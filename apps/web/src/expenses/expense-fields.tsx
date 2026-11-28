@@ -232,7 +232,9 @@ export function ActionNotice({
       <CircleAlertIcon aria-hidden="true" />
       <AlertDescription
         className={
-          onUndo ? "flex flex-wrap items-center gap-x-3 gap-y-1" : undefined
+          onUndo
+            ? "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]"
+            : "min-w-0 [overflow-wrap:anywhere]"
         }
       >
         {feedback.text}
@@ -255,7 +257,9 @@ export function ActionNotice({
       <CircleCheckIcon aria-hidden="true" />
       <AlertDescription
         className={
-          onUndo ? "flex flex-wrap items-center gap-x-3 gap-y-1" : undefined
+          onUndo
+            ? "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]"
+            : "min-w-0 [overflow-wrap:anywhere]"
         }
       >
         {feedback.text}
