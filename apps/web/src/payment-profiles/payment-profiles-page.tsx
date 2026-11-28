@@ -607,13 +607,16 @@ export function PaymentProfilesPage() {
               </Button>
             }
           >
-            <div className="flex items-center gap-1">
-              <ScreenTitle>Formas de receber</ScreenTitle>
-              <HelpTip about="Formas de receber">
-                Organize métodos, parcelamento, prazo de recebimento e taxas por
-                perfil.
-              </HelpTip>
-            </div>
+            <ScreenTitle
+              help={
+                <HelpTip about="Formas de receber">
+                  Organize métodos, parcelamento, prazo de recebimento e taxas
+                  por perfil.
+                </HelpTip>
+              }
+            >
+              Formas de receber
+            </ScreenTitle>
           </TitleLine>
         </header>
         {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}

@@ -512,21 +512,21 @@ export function DevicesPage() {
     <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
       <header className="grid gap-1">
         <TitleLine>
-          <div className="flex items-center gap-1">
-            <ScreenTitle
-              className="focus-ring"
-              id={DEVICES_HEADING_ID}
-              ref={headingRef}
-              tabIndex={-1}
-            >
-              Aparelhos
-            </ScreenTitle>
-            <HelpTip about="Aparelhos">
-              Os aparelhos em que você usa o Polaris offline. Se perdeu um
-              celular ou computador, revogue o aparelho: o servidor deixa de
-              aceitar o que ele enviar.
-            </HelpTip>
-          </div>
+          <ScreenTitle
+            className="focus-ring"
+            help={
+              <HelpTip about="Aparelhos">
+                Os aparelhos em que você usa o Polaris offline. Se perdeu um
+                celular ou computador, revogue o aparelho: o servidor deixa de
+                aceitar o que ele enviar.
+              </HelpTip>
+            }
+            id={DEVICES_HEADING_ID}
+            ref={headingRef}
+            tabIndex={-1}
+          >
+            Aparelhos
+          </ScreenTitle>
         </TitleLine>
       </header>
       {online ? null : (
