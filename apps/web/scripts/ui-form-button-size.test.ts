@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * DESIGN.md manda o botão principal de formulário de página ou de diálogo de formulário em `Button size="xl"`, e o
  * "Cancelar" da mesma linha na mesma altura. A varredura lê todo `.tsx` de produção de `src/` e acha os que montam um
- * formulário com botão de envio (`<form`, `<DialogForm`, `type="submit"` ou `<SubmitButton`). Cada um cai numa de
+ * formulário com botão de envio (`<form`, `<DialogForm`, `type="submit"`, `type={"submit"}` ou `<SubmitButton`). Cada um cai numa de
  * três listas exatas e ordenadas: `FORM_BUTTONS` (quantos `<Button size="xl" type="submit">`, o principal, e quantos
  * `<Button size="xl">` de outro tipo, o Cancelar e a ação irmã da linha, o fonte tem: a conta é exata), `SUBMIT_BUTTON`
  * (só usa o `SubmitButton` de `sign-in/entry-ui.tsx`, que é xl e está em `FORM_BUTTONS`) e `NOT_PRIMARY` (o que não
@@ -17,7 +17,8 @@ const web = fileURLToPath(new URL("..", import.meta.url));
 
 const TAG_BOUNDARY = /[\s/>]/;
 const SIZE_XL = /\bsize="xl"/;
-const TYPE_SUBMIT = /\btype="submit"/;
+const SUBMIT_TYPE = String.raw`\btype=(?:"submit"|\{\s*(?:"submit"|'submit')\s*\})`;
+const TYPE_SUBMIT = new RegExp(SUBMIT_TYPE);
 
 interface Expected {
   readonly file: string;
@@ -210,8 +211,11 @@ function problems(expected: Expected, source: string): string[] {
   return out;
 }
 
-const FORM_MARKER = /<form\b|<DialogForm\b|\btype="submit"|<SubmitButton\b/g;
-const OWN_SUBMIT = /\btype="submit"/;
+const FORM_MARKER = new RegExp(
+  `<form\\b|<DialogForm\\b|${SUBMIT_TYPE}|<SubmitButton\\b`,
+  "g"
+);
+const OWN_SUBMIT = TYPE_SUBMIT;
 const SUBMIT_BUTTON_TAG = /<SubmitButton\b/;
 const TSX = /\.tsx$/;
 const TEST_TSX = /\.test\.tsx$/;
@@ -555,6 +559,59 @@ describe("o botão principal dos formulários é size xl", () => {
         none
       )
     ).toEqual([]);
+  });
+
+  it('controle plantado: type={"submit"} e type={\'submit\'} contam como envio, type="button" e type={"button"} não', () => {
+    const submits = [
+      '<Button type="submit">',
+      '<Button type={"submit"}>',
+      "<Button type={'submit'}>",
+      '<Button type={ "submit" }>',
+      "<Button type={\n'submit'\n}>",
+    ];
+    for (const tag of submits) {
+      expect(formMarks(tag), tag).toBe(1);
+      expect(OWN_SUBMIT.test(tag), tag).toBe(true);
+    }
+    const others = [
+      '<Button type="button">',
+      '<Button type={"button"}>',
+      "<Button type={'button'}>",
+      "<Button type={submitType}>",
+    ];
+    for (const tag of others) {
+      expect(formMarks(tag), tag).toBe(0);
+      expect(OWN_SUBMIT.test(tag), tag).toBe(false);
+    }
+  });
+
+  it("controle plantado: o envio escrito entre chaves tem de estar numa lista e conta como xl de envio", () => {
+    const source = `<Button size="xl" type={"submit"}>Salvar</Button>
+      <Button size="xl" type={'button'}>Cancelar</Button>`;
+    expect(xlCounts(source)).toEqual({ other: 1, submit: 1 });
+    const none: Lists = { buttons: [], delegated: [], notPrimary: [] };
+    expect(
+      sweepProblems(new Map([["src/f/f.tsx", source]]), none)
+    ).toHaveLength(1);
+    expect(
+      sweepProblems(
+        new Map([["src/g/g.tsx", "<Button type={'button'} />"]]),
+        none
+      )
+    ).toEqual([]);
+    expect(
+      sweepProblems(
+        new Map([
+          [
+            "src/h/h.tsx",
+            "<form><SubmitButton>Ok</SubmitButton><Button type={'submit'}>X</Button></form>",
+          ],
+        ]),
+        { buttons: [], delegated: ["src/h/h.tsx"], notPrimary: [] }
+      )
+    ).toEqual([
+      'src/h/h.tsx: escreve o próprio type="submit"; passe a ele em FORM_BUTTONS com a conta dos botões xl.',
+    ]);
   });
 
   it("só os .tsx de produção entram na varredura", () => {
