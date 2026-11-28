@@ -10,7 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Block } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button, buttonVariants, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -342,7 +342,7 @@ function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
+            className={`${OFF} ${WRAPPING_LABEL_CLASS}`}
             onClick={pending ? undefined : onConfirm}
             type="button"
           >
