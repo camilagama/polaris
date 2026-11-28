@@ -327,15 +327,15 @@ describe("o tamanho do percentual no furo do anel", () => {
 
   it("é o menor entre text-xl e o que o texto escrito pede do furo, com piso de 0,875 rem, em rem", () => {
     expect(FONT_SIZE.exec(renderActive("100.0"))?.[1]).toBe(
-      "max(0.875rem, min(1.25rem, calc((4.75rem - 4px) / 3.3)))"
+      "max(0.875rem, min(1.25rem, calc((4.75rem - 4px) / 3.6)))"
     );
-    expect(FONT_SIZE.exec(renderActive("12500.0"))?.[1]).toContain("/ 4.5)");
+    expect(FONT_SIZE.exec(renderActive("12500.0"))?.[1]).toContain("/ 4.8)");
   });
 
   it("a vírgula do percentual fica encostada nos algarismos e o texto lido é o mesmo", () => {
     const html = renderActive("53.4");
     expect(html).toContain(
-      '53<span class="-mx-[0.15em]" data-decimal-comma="">,</span>4%'
+      '53<span class="-ml-[0.15em] [letter-spacing:-0.15em]" data-decimal-comma="">,</span>4%'
     );
     expect(html).toContain("53,4% da meta");
   });

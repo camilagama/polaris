@@ -5,7 +5,11 @@ import {
   useHiddenValues,
 } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
-import { decimalCommaPullEm, TightDecimal } from "./figure";
+import {
+  decimalCommaPullEm,
+  OPENING_COMMA_PULL_CLASS,
+  TightDecimal,
+} from "./figure";
 
 /**
  * The one component that writes an amount in reais: it decides the "R$", the cents and the mask, so that hiding the
@@ -36,7 +40,7 @@ const AMOUNT = /^([-+−]?)R\$\s?([\d.]+)(,\d{2})$/;
 
 /* the "R$" is a size smaller than the number and the cents one step under it, in the color of the number */
 const CURRENCY_CLASS = "font-medium text-[0.56em] tracking-normal";
-const CENTS_CLASS = "text-[0.72em]";
+const CENTS_CLASS = `text-[0.72em] ${OPENING_COMMA_PULL_CLASS}`;
 
 /** What the mask takes at the size of its box, in em: the small "R$ " and the dots at the size of the figure. */
 export function maskedAmountWidthEm(): number {
@@ -140,7 +144,7 @@ export function Money({
       <span data-money-number="">{parts[2]}</span>
       {/* the split form is the display form (lg, xl and the hero of a card): the list sizes never split, and keep the full advance of the comma */}
       <span className={CENTS_CLASS} data-money-cents="">
-        <TightDecimal text={parts[3] ?? ""} />
+        <TightDecimal opening text={parts[3] ?? ""} />
       </span>
     </span>
   );

@@ -202,8 +202,8 @@ interface KnownFinding {
 const KNOWN_FINDINGS_24: readonly KnownFinding[] = [
   {
     clientWidth: 145,
-    reason: "valor em mono: 165 px em 145 px",
-    scrollWidth: 165,
+    reason: "valor em mono: 160 px em 145 px",
+    scrollWidth: 160,
     selector: 'div[data-slot="card"] > div',
   },
 ];
@@ -326,7 +326,7 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
     }
   );
 
-  test("a 1280 px a área do número de um cartão é estreita: um valor de quatro dígitos de milhar desce até caber, na conta do ajuste, e não corta, e Vendas hoje mantém o lg", async ({
+  test("a 1280 px a área do número de um cartão é estreita: um valor de cinco dígitos desce até caber, na conta do ajuste, e não corta, e Vendas hoje mantém o lg", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -338,7 +338,13 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
       height: 800,
       width: 1280,
     });
-    await openHome(page, new FakeServer(SOLD));
+    await openHome(
+      page,
+      new FakeServer({
+        ...SOLD,
+        days: { ...SOLD.days, "2026-10-18": [1_184_000, 6] },
+      })
+    );
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
     const reads = await page.locator("[data-kpi-value]").evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -356,7 +362,7 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
     );
     const [today, month] = reads;
     expect(today?.size, `${today?.text} cabe e mantém o lg`).toBe(26);
-    expect(month?.text).toBe("R$ 2.660,60");
+    expect(month?.text).toBe("R$ 12.660,60");
     expect(
       month?.atLarge,
       "o valor do mês não cabe na área em 26 px"

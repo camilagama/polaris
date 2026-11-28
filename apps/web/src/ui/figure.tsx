@@ -34,16 +34,35 @@ export function Figure({ align = "start", children, className }: FigureProps) {
  * the comma stands 0.255 em from each side (a digit to a digit is 0.068 em): "129 ,90". Pulling 0.15 em leaves about
  * 0.1 em on each side, a comma that belongs to the number. Lists (`sm` and `md`) keep the full advance: it lines the
  * decimals of a column up.
+ *
+ * The left pull is a negative margin and the right one a negative letter-spacing on the comma, so the box of the
+ * comma stays inside the box of its parent (a margin on both sides would put it 0.15 em out of a parent that starts
+ * with it, and the overflow guard of the screens reads that as a cut).
  */
 export const DECIMAL_COMMA_PULL_EM = 0.15;
+
+const COMMA_PULL_LEFT = "-ml-[0.15em]";
+const COMMA_PULL_RIGHT = "[letter-spacing:-0.15em]";
 
 /** What the pulled-in comma takes less than a full cell of the figure, in em of the figure, for a comma written at `commaEm` of it. */
 export function decimalCommaPullEm(text: string, commaEm = 1): number {
   return text.includes(",") ? 2 * DECIMAL_COMMA_PULL_EM * commaEm : 0;
 }
 
-/** A figure of the display written with its decimal comma against the digits; the text a reader gets is the same. */
-export function TightDecimal({ text }: { text: string }) {
+/** The class that pulls the left side of a figure whose text opens with the comma (the cents): the margin goes on the figure, not on the comma. */
+export const OPENING_COMMA_PULL_CLASS = COMMA_PULL_LEFT;
+
+/**
+ * A figure of the display written with its decimal comma against the digits; the text a reader gets is the same.
+ * `opening` is for a text that starts with the comma: its parent carries `OPENING_COMMA_PULL_CLASS`.
+ */
+export function TightDecimal({
+  opening = false,
+  text,
+}: {
+  opening?: boolean;
+  text: string;
+}) {
   const at = text.indexOf(",");
   if (at < 0) {
     return text;
@@ -51,7 +70,12 @@ export function TightDecimal({ text }: { text: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <span className="-mx-[0.15em]" data-decimal-comma="">
+      <span
+        className={
+          opening ? COMMA_PULL_RIGHT : `${COMMA_PULL_LEFT} ${COMMA_PULL_RIGHT}`
+        }
+        data-decimal-comma=""
+      >
         ,
       </span>
       {text.slice(at + 1)}

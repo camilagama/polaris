@@ -43,7 +43,7 @@ describe("TightDecimal", () => {
   it("puts the decimal comma in its own pulled-in box and keeps the text", () => {
     const markup = renderToStaticMarkup(<TightDecimal text="53,4%" />);
     expect(markup).toBe(
-      '53<span class="-mx-[0.15em]" data-decimal-comma="">,</span>4%'
+      '53<span class="-ml-[0.15em] [letter-spacing:-0.15em]" data-decimal-comma="">,</span>4%'
     );
     expect(textOf(markup)).toBe("53,4%");
   });
@@ -53,7 +53,10 @@ describe("TightDecimal", () => {
   });
 
   it("takes the pull of the class from one number, and the width of the text from the same", () => {
-    expect(`-mx-[${DECIMAL_COMMA_PULL_EM}em]`).toBe("-mx-[0.15em]");
+    expect(`-ml-[${DECIMAL_COMMA_PULL_EM}em]`).toBe("-ml-[0.15em]");
+    expect(`[letter-spacing:-${DECIMAL_COMMA_PULL_EM}em]`).toBe(
+      "[letter-spacing:-0.15em]"
+    );
     expect(decimalCommaPullEm("53,4%")).toBeCloseTo(0.3, 10);
     expect(decimalCommaPullEm("R$ 12", 0.72)).toBe(0);
   });

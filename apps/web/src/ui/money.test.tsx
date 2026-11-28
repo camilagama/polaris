@@ -98,7 +98,7 @@ describe("Money, with the values showing", () => {
         <Money size={size} text="R$ 1.234,50" />
       );
       expect(markup).toContain(
-        '<span class="-mx-[0.15em]" data-decimal-comma="">,</span>'
+        '<span class="[letter-spacing:-0.15em]" data-decimal-comma="">,</span>'
       );
       expect(textOf(markup)).toBe("R$ 1.234,50");
       expect(markup).not.toMatch(NAME_ATTRIBUTES);
@@ -111,7 +111,7 @@ describe("Money, with the values showing", () => {
         <Money size={size} text="R$ 1.234,50" />
       );
       expect(markup).not.toContain("data-decimal-comma");
-      expect(markup).not.toContain("-mx-");
+      expect(markup).not.toContain("-ml-");
       expect(textOf(markup)).toBe("R$ 1.234,50");
       expect(markup).toMatch(WHOLE_TEXT);
     }

@@ -346,7 +346,7 @@ describe("HeroPercent", () => {
     expect(markup).toContain("font-semibold");
     expect(markup).toContain("text-value-lg");
     expect(markup).toContain(
-      'data-kpi-value="">41<span class="-mx-[0.15em]" data-decimal-comma="">,</span>2<span'
+      'data-kpi-value="">41<span class="-ml-[0.15em] [letter-spacing:-0.15em]" data-decimal-comma="">,</span>2<span'
     );
     expect(markup).toContain("text-[0.56em]");
   });
