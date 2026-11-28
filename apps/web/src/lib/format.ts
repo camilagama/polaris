@@ -42,7 +42,7 @@ export function formatBrlCents(value: string): string {
   return `${isZero ? "" : sign}R$ ${whole},${digits.slice(-2)}`;
 }
 
-/** An instant in the device's locale and, without `timeZone`, its time zone, e.g. `13/10/2026, 15:30`. An unknown zone falls back to the device zone. */
+/** An instant in the device's locale and, without `timeZone`, its time zone, e.g. `14/10/2026, 09:00`. An unknown zone falls back to the device zone. */
 export function formatInstant(value: string, timeZone?: string | null): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
