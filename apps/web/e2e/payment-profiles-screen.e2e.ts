@@ -577,7 +577,10 @@ for (const width of FORM_WIDTHS) {
     await openServerScreen(page, { lists: [answer([MACHINE])] });
 
     const checkbox = page.getByRole("checkbox", { name: "Incluir arquivados" });
-    const frame = page.locator("div.grid.gap-4").filter({ has: checkbox }).last();
+    const frame = page
+      .locator("div.grid.gap-4")
+      .filter({ has: checkbox })
+      .last();
     const [box, list, firstRow] = await Promise.all([
       checkbox.boundingBox(),
       frame.boundingBox(),
