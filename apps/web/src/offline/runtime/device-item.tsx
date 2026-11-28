@@ -7,7 +7,7 @@ import { useCallback, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import {
   Dialog,
@@ -136,8 +136,7 @@ export function RevokeForm({
         <Button
           aria-describedby={offline ? reasonId : undefined}
           aria-disabled={blocked || undefined}
-          // the label is long ("…e encerrar outras sessões"): it wraps and shrinks (Button is shrink-0), so it stays inside the 384 px dialog beside "Manter aparelho"
-          className="h-auto! min-h-ctl-md min-w-0 shrink whitespace-normal py-1.5 text-center"
+          className={WRAPPING_LABEL_CLASS}
           onClick={blocked ? undefined : onRevoke}
           type="button"
           variant="destructive"

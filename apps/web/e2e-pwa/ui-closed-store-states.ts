@@ -8,6 +8,7 @@ import {
   fixClosedStoreClock,
   READY_COPY,
 } from "../e2e/closed-store-fixture";
+import { seedOutbox } from "../e2e/outbox-commands";
 import { json, settle } from "./ui-entry-states";
 import { serveHealth } from "./worker-mark";
 
@@ -62,62 +63,16 @@ async function serve(
 
 /** Two confirmed-sale commands of the signed-in person ("u") for this store, left in the outbox of this browser. */
 async function seedQueue(page: Page) {
-  await page.evaluate(
-    async ({ at, organizationId, user }) => {
-      const material = `polaris:v1:${user.length}:${user}:${organizationId}`;
-      const digest = new Uint8Array(
-        await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(material)
-        )
-      );
-      const key = [...digest]
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("")
-        .slice(0, 32);
-      const database = await new Promise<IDBDatabase>((resolve, reject) => {
-        const opening = indexedDB.open(`polaris-outbox-${key}`, 1);
-        opening.onupgradeneeded = () => {
-          const created = opening.result;
-          created
-            .createObjectStore("commands", { keyPath: "commandId" })
-            .createIndex("seq", "seq", { unique: true });
-          created.createObjectStore("meta");
-        };
-        opening.onsuccess = () => resolve(opening.result);
-        opening.onerror = () => reject(opening.error);
-      });
-      await new Promise<void>((resolve, reject) => {
-        const tx = database.transaction(["commands", "meta"], "readwrite");
-        for (const seq of [1, 2]) {
-          tx.objectStore("commands").put({
-            attempts: 0,
-            baseVersion: null,
-            commandId: crypto.randomUUID(),
-            createdAt: at,
-            deviceId: crypto.randomUUID(),
-            lastAttemptAt: null,
-            lease: "lease",
-            organizationId,
-            payload: {},
-            rejection: null,
-            seq,
-            status: "pending",
-            type: "sale.confirm",
-          });
-        }
-        tx.objectStore("meta").put(2, "lastSeq");
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-      database.close();
-      window.localStorage.setItem(
-        "polaris.offline.namespaces",
-        JSON.stringify([{ organizationId, userId: user }])
-      );
-    },
-    { at: CLOSED_NOW.toISOString(), organizationId: STORE_ID, user: "u" }
-  );
+  await seedOutbox(page, {
+    append: false,
+    at: CLOSED_NOW.toISOString(),
+    commands: [
+      { payload: {}, type: "sale.confirm" },
+      { payload: {}, type: "sale.confirm" },
+    ],
+    organizationId: STORE_ID,
+    user: "u",
+  });
 }
 
 async function open(
@@ -199,4 +154,14 @@ export const closedStoreStates = {
     });
     await settle(page);
   },
+  /** "Desfazer o encerramento?" open: what comes back, what is not sent by itself and the two buttons. */
+  undoDialog: (page: Page) =>
+    open(page, { copies: [], store: closingStore() }, async (current) => {
+      await current
+        .getByRole("button", { exact: true, name: "Desfazer encerramento" })
+        .click();
+      await current
+        .getByRole("dialog", { name: "Desfazer o encerramento?" })
+        .waitFor();
+    }),
 };
