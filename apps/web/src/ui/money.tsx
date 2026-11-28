@@ -138,6 +138,7 @@ export function Money({
         R${" "}
       </span>
       <span data-money-number="">{parts[2]}</span>
+      {/* the split form is the display form (lg, xl and the hero of a card): the list sizes never split, and keep the full advance of the comma */}
       <span className={CENTS_CLASS} data-money-cents="">
         <TightDecimal text={parts[3] ?? ""} />
       </span>
