@@ -1,5 +1,6 @@
 import ChartColumnIcon from "lucide-react/dist/esm/icons/chart-column";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import InfoIcon from "lucide-react/dist/esm/icons/info";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
@@ -1637,7 +1638,7 @@ export function UiGallery() {
               </AlertDescription>
             </Alert>
             <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
+              <CircleAlertIcon aria-hidden="true" />
               <AlertTitle>Não deu para carregar os perfis.</AlertTitle>
               <AlertDescription className="grid justify-items-start gap-2">
                 Confira a conexão e tente de novo.

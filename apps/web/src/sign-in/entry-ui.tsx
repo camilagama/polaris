@@ -1,7 +1,7 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import InfoIcon from "lucide-react/dist/esm/icons/info";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -306,7 +306,7 @@ export function EntryAlert({
       tabIndex={-1}
       variant="destructive"
     >
-      <TriangleAlertIcon aria-hidden="true" />
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription>{children}</AlertDescription>
     </Alert>
   );
