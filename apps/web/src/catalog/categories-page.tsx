@@ -256,7 +256,10 @@ export function CategoriesPage() {
         </TitleLine>
       </header>
       <ActionFeedback error={error} notice={notice} regionRef={feedbackRef} />
-      <div className="flex flex-wrap items-center gap-3" data-status-line="">
+      <div
+        className="flex min-w-0 flex-wrap items-center gap-3"
+        data-status-line=""
+      >
         <SegmentedFilter
           disabled={pendingAction !== null}
           label="Estado das categorias"
