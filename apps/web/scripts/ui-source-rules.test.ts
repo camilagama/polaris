@@ -2885,6 +2885,80 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
   });
 });
 
+/**
+ * O aviso em linha (DESIGN.md "Tentar novamente é o `RetryButton`"): a `AlertDescription` em `flex` (ou `inline-flex`)
+ * só traz botão `variant="link"`, a ação que fecha a frase (Desfazer, Cadastrar outro). Botão de contorno, o
+ * `RetryButton` e o padrão ficam sob a frase, num aviso `grid justify-items-start gap-2`. O botão sem `variant` literal
+ * (`variant={…}`) também reprova: a regra não adivinha o valor, e a tag que ela não consegue ler (chaves demais)
+ * reprova em vez de passar. Só lê `flex` escrito como texto na `className`; o botão dentro de outra peça
+ * (`UndoButton`) fica fora, e o dele é `link` na própria peça.
+ */
+const NOTICE_BUTTON_TAG =
+  /<(Button|RetryButton)\b((?:[^>"{}]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*)>/g;
+const NOTICE_BUTTON_OPEN = /<(?:Button|RetryButton)\b/g;
+const LINK_VARIANT = /\bvariant="link"/;
+
+export function inlineNoticeButtonFaults(path: string, text: string): string[] {
+  const faults: string[] = [];
+  for (const notice of withoutComments(text).matchAll(ALERT_DESCRIPTION)) {
+    const classes = noticeClasses(notice[1] ?? "");
+    if (!(classes.includes("flex") || classes.includes("inline-flex"))) {
+      continue;
+    }
+    const body = notice[2] ?? "";
+    const opened = (body.match(NOTICE_BUTTON_OPEN) ?? []).length;
+    const buttons = [...body.matchAll(NOTICE_BUTTON_TAG)];
+    if (opened !== buttons.length) {
+      faults.push(
+        `${path}: AlertDescription em flex com um <Button> ou <RetryButton> que a regra não consegue ler (chaves demais na tag): escreva o aviso em grid`
+      );
+    }
+    for (const button of buttons) {
+      if (button[1] === "Button" && LINK_VARIANT.test(button[2] ?? "")) {
+        continue;
+      }
+      faults.push(
+        `${path}: AlertDescription em flex com <${button[1]}> que não é variant="link": só a ação em link fica na linha da frase; botão de contorno e "Atualizar" ficam sob a frase, em "grid justify-items-start gap-2"`
+      );
+    }
+  }
+  return faults;
+}
+
+describe("o aviso em linha (flex) só traz botão em link (DESIGN.md)", () => {
+  const files = sourcesUnder("src").filter((path) => TSX.test(path));
+
+  it("nenhum aviso de src em flex traz botão de contorno ou RetryButton", () => {
+    expect(
+      files.flatMap((path) => inlineNoticeButtonFaults(path, read(path)))
+    ).toEqual([]);
+  });
+
+  it.each([
+    '<AlertDescription className="flex flex-wrap items-center gap-x-3"><p>x</p><Button size="sm" variant="outline">Ok</Button></AlertDescription>',
+    '<AlertDescription className="flex items-center gap-3">x<Button size="sm">Ok</Button></AlertDescription>',
+    '<AlertDescription className="inline-flex">x<RetryButton onRetry={retry} /></AlertDescription>',
+    '<AlertDescription className={cn(open && "flex gap-3")}>x<Button variant={tone}>Ok</Button></AlertDescription>',
+    '<AlertDescription className={ready ? "flex gap-3" : undefined}>x<Button onClick={() => go()} variant="outline">Ok</Button></AlertDescription>',
+    '<AlertDescription className="flex gap-3">x<Button variant="link">Desfazer</Button><Button variant="outline">Ok</Button></AlertDescription>',
+    '<AlertDescription className="flex gap-3">x<Button onClick={() => { go({ a: { b: 1 } }); }} variant="link">Ok</Button></AlertDescription>',
+  ])("%s reprova (controle plantado)", (text) => {
+    expect(inlineNoticeButtonFaults("src/x.tsx", text)).toHaveLength(1);
+  });
+
+  it.each([
+    '<AlertDescription className="flex flex-wrap items-center gap-x-3">x<Button size="sm" type="button" variant="link">Desfazer</Button></AlertDescription>',
+    '<AlertDescription className={ready ? "flex gap-3" : undefined}>x<Button onClick={() => go()} variant="link">Ok</Button></AlertDescription>',
+    '<AlertDescription className="flex gap-3">x<UndoButton onUndo={undo} /></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2">x<Button variant="outline">Ok</Button></AlertDescription>',
+    '<AlertDescription className="flex gap-3">só a frase</AlertDescription>',
+    '<AlertDescription>x<Button variant="outline">Ok</Button></AlertDescription>',
+    '// <AlertDescription className="flex gap-3"><Button variant="outline">Ok</Button></AlertDescription>',
+  ])("%s passa (controle plantado)", (text) => {
+    expect(inlineNoticeButtonFaults("src/x.tsx", text)).toEqual([]);
+  });
+});
+
 const ROW_MENU_COMPONENT = "src/ui/row-menu.tsx";
 const HAND_ROW_MENU_LABEL = /aria-label=\{?\s*["'`]Mais ações para/;
 const ELLIPSIS_ICON = /from\s+["']lucide-react\/dist\/esm\/icons\/ellipsis["']/;
