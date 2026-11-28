@@ -25,8 +25,8 @@ interface StatePanelProps {
 /**
  * A screen of the shell that says what happened and gives the way out (v5.1): the 404, the failure of a screen, the
  * organization that did not open, the offline access that expired. One plain `Block` of 32 rem under the frame; the
- * section is the block's own width, so the focus ring wraps it, and the heading is the page's `h1`, so the block
- * brings no title of its own. In `fullPage` it also stands alone on the page (the failure of the whole app has no
+ * section is the block's own width, so the focus ring wraps it, and the heading is the page's `h1` (an `h2` inside a tab,
+ * where the screen that holds it already has the `h1`), so the block brings no title of its own. In `fullPage` it also stands alone on the page (the failure of the whole app has no
  * shell to sit in).
  */
 export function StatePanel({
