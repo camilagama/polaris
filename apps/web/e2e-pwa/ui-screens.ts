@@ -1072,4 +1072,9 @@ export const SCREENS: UiScreen[] = [
     "descartar o que não foi enviado",
     closedStoreStates.discardDialog
   ),
+  subscriptionScreen(
+    "desistir e receber o reembolso",
+    subscriptionStates.refundDialog
+  ),
+  closedStoreScreen("desfazer o encerramento", closedStoreStates.undoDialog),
 ];

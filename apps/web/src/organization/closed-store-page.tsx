@@ -99,6 +99,9 @@ import {
 const PAGE_TITLE = "Loja encerrada";
 const COPY_SECTION_ID = "copia-dos-dados";
 const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
+/** The label that does not fit beside the other button wraps inside its own button (Button is `shrink-0`), so the small dialog does not widen. */
+const WRAPPING_LABEL =
+  "h-auto! min-h-ctl-md min-w-0 shrink whitespace-normal py-1.5 text-center";
 const TITLE_ID = "titulo-do-painel";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `setTimeout` takes no longer delay: a later end of the window is caught by the next read. */
@@ -342,7 +345,7 @@ function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
+            className={`${OFF} ${WRAPPING_LABEL}`}
             onClick={pending ? undefined : onConfirm}
             type="button"
           >

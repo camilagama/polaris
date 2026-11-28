@@ -165,6 +165,19 @@ export const subscriptionStates = {
         .getByLabel("Por que está cancelando? Opcional")
         .waitFor();
     }),
+  /** "Desistir e receber o reembolso" open: what the person gets back, what changes and the two buttons. */
+  refundDialog: (page: Page) =>
+    openSubscription(page, [ACTIVE_IN_WINDOW], async (current) => {
+      await current
+        .getByRole("button", {
+          exact: true,
+          name: "Desistir e receber o reembolso",
+        })
+        .click();
+      await current
+        .getByRole("dialog", { name: "Desistir do Pro e receber o reembolso?" })
+        .waitFor();
+    }),
   /** The grace: the notice at the top, the plan's own title and the page of the charge that failed. */
   grace: (page: Page) =>
     openSubscription(
