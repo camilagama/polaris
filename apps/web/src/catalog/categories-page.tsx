@@ -242,13 +242,16 @@ export function CategoriesPage() {
     <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
       <header className="grid gap-1">
         <TitleLine tabNamesIt>
-          <div className="flex items-center gap-1">
-            <ScreenTitle>Categorias</ScreenTitle>
-            <HelpTip about="Categorias">
-              Agrupam os produtos do catálogo. As categorias de despesa ficam em
-              Despesas.
-            </HelpTip>
-          </div>
+          <ScreenTitle
+            help={
+              <HelpTip about="Categorias">
+                Agrupam os produtos do catálogo. As categorias de despesa ficam
+                em Despesas.
+              </HelpTip>
+            }
+          >
+            Categorias
+          </ScreenTitle>
         </TitleLine>
       </header>
       <ActionFeedback error={error} notice={notice} regionRef={feedbackRef} />
