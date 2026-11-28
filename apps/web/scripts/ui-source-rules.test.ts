@@ -2533,7 +2533,10 @@ describe("o diálogo pequeno tem a medida do padrão, sem largura nem altura à 
  * O aviso com texto e botão (DESIGN.md "Tentar novamente é o `RetryButton`"): a `AlertDescription` em `grid` que traz um
  * `Button` ou `RetryButton` escreve `grid justify-items-start gap-2`, o espaço do aviso. Outro `gap-` (12 px) ou
  * nenhum (botão colado à frase) faz o mesmo aviso ter medidas diferentes de uma tela para outra. Só olha quem tem
- * botão: o aviso de frase e lista (`grid gap-2`) não entra. O espaço entre dois botões é de `flex flex-wrap gap-3`
+ * botão: o aviso de frase e lista (`grid gap-2`) não entra. Com `<p>` na descrição, a classe
+ * `[&_p:not(:last-child)]:mb-0` (ou `mb-0!` no próprio `<p>`) tira o `mb-4` que a peça dá ao parágrafo que não é o último,
+ * senão a margem soma com o `gap-2`; `mb-0` sem `!` perde na especificidade. Todo `<p>` conta, também o último: o falso
+ * positivo é aceito, a árvore não tem caso assim. O espaço entre dois botões é de `flex flex-wrap gap-3`
  * e fica numa linha própria, dentro da descrição. Uma `className` que não é texto à vista (`cn(…)`, condicional,
  * modelo) é lida pelos textos que ela contém.
  */
@@ -2544,6 +2547,9 @@ const NOTICE_BUTTON = /<(?:Button|RetryButton)\b/;
 const CLASS_NAME_ATTR = /\bclassName=([\s\S]*)/;
 const STRING_LITERAL = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
 const WHITESPACE = /\s+/;
+const NOTICE_PARAGRAPH = /<p(?:\s[^>]*)?>/g;
+const PARAGRAPH_OWN_RESET = /["'`\s]mb-0!/;
+const DESCRIPTION_PARAGRAPH_RESET = /^\[&_p(?::not\(:last-child\))?\]:mb-0!?$/;
 
 function noticeClasses(attrs: string): string[] {
   const rest = CLASS_NAME_ATTR.exec(attrs)?.[1] ?? "";
@@ -2558,20 +2564,36 @@ export function noticeButtonGapFaults(path: string, text: string): string[] {
   const faults: string[] = [];
   for (const notice of withoutComments(text).matchAll(ALERT_DESCRIPTION)) {
     const classes = noticeClasses(notice[1] ?? "");
-    if (
-      !(classes.includes("grid") && NOTICE_BUTTON.test(notice[2] ?? "")) ||
-      (classes.includes("justify-items-start") && classes.includes("gap-2"))
-    ) {
+    const body = notice[2] ?? "";
+    if (!(classes.includes("grid") && NOTICE_BUTTON.test(body))) {
       continue;
     }
-    faults.push(
-      `${path}: AlertDescription com botão e grid sem "grid justify-items-start gap-2" (${classes.join(" ")}): o aviso com botão tem o espaço de 8 px da peça`
-    );
+    if (
+      !(classes.includes("justify-items-start") && classes.includes("gap-2"))
+    ) {
+      faults.push(
+        `${path}: AlertDescription com botão e grid sem "grid justify-items-start gap-2" (${classes.join(" ")}): o aviso com botão tem o espaço de 8 px da peça`
+      );
+      continue;
+    }
+    const paragraphs = body.match(NOTICE_PARAGRAPH) ?? [];
+    if (
+      paragraphs.some((tag) => !PARAGRAPH_OWN_RESET.test(tag)) &&
+      !classes.some(
+        (name) =>
+          DESCRIPTION_PARAGRAPH_RESET.test(name) &&
+          (name.includes(":not(:last-child)") || name.endsWith("!"))
+      )
+    ) {
+      faults.push(
+        `${path}: AlertDescription com botão e <p> sem "[&_p:not(:last-child)]:mb-0" (${classes.join(" ")}): a peça dá mb-4 ao <p> que não é o último e a margem soma com o gap-2, o botão sai a 24 px da frase e não a 8 px`
+      );
+    }
   }
   return faults;
 }
 
-describe("o aviso com botão é grid justify-items-start gap-2 em toda tela (DESIGN.md)", () => {
+describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem margem (DESIGN.md)", () => {
   const files = sourcesUnder("src").filter((path) => TSX.test(path));
   const notices = files.flatMap((path) =>
     [...withoutComments(read(path)).matchAll(ALERT_DESCRIPTION)].map(
@@ -2632,15 +2654,24 @@ describe("o aviso com botão é grid justify-items-start gap-2 em toda tela (DES
     '<AlertDescription className={cn("grid gap-3", open && "mb-2")}><p>x</p><Button>Ok</Button></AlertDescription>',
     '<AlertDescription className={"grid gap-3 " + extra}><p>x</p><Button>Ok</Button></AlertDescription>',
     '<AlertDescription className={busy ? "grid gap-3" : "grid"}><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2"><p>x</p><p>y</p><div className="flex flex-wrap gap-3"><Button>Sim</Button></div></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2"><p className="mb-0!">x</p><p>y</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2"><p className="mb-0">x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2 [&_p]:mb-0"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0.5"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2 md:[&_p:not(:last-child)]:mb-0"><p>x</p><Button>Ok</Button></AlertDescription>',
   ])("%s reprova (controle plantado)", (text) => {
     expect(noticeButtonGapFaults("src/x.tsx", text)).toHaveLength(1);
   });
 
   it.each([
-    '<AlertDescription className="grid justify-items-start gap-2"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2"><span>x</span><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-2"><p className="mb-0!">x</p><Button>Ok</Button></AlertDescription>',
     '<AlertDescription className="grid min-w-0 justify-items-start gap-2 [&_p]:mb-0!"><p>x</p><RetryButton /></AlertDescription>',
     '<AlertDescription className="grid gap-2"><p>x</p><ul><li>y</li></ul></AlertDescription>',
-    '<AlertDescription className={cn("grid justify-items-start gap-2", extra)}><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className={cn("grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0", extra)}><p>x</p><Button>Ok</Button></AlertDescription>',
     '<AlertDescription className="grid gap-3"><p>texto legal</p></AlertDescription>',
     "<AlertDescription><p>x</p><Button>Ok</Button></AlertDescription>",
     '// <AlertDescription className="grid gap-3"><Button>Ok</Button></AlertDescription>',
