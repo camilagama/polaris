@@ -133,8 +133,9 @@ export function ImportResultStep({
         <Button
           className="w-fit"
           onClick={handleDownload}
+          size="sm"
           type="button"
-          variant="link"
+          variant="ghost"
         >
           <DownloadIcon aria-hidden="true" data-icon="inline-start" />
           {failedCsvLabel(failed)}
