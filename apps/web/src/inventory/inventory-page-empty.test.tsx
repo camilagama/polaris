@@ -62,5 +62,10 @@ describe("o Estoque com a busca sem resultado", () => {
     const sentence = screen.getAllByText("Nenhuma variante com “zzz”.");
     expect(sentence).toHaveLength(1);
     expect(sentence[0]?.getAttribute("role")).toBe("status");
+    expect(
+      sentence[0]?.parentElement?.closest(
+        '[aria-live], [role="status"], [role="alert"], [role="log"]'
+      )
+    ).toBeNull();
   });
 });

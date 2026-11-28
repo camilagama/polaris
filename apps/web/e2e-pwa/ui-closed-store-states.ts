@@ -2,6 +2,7 @@
 // Only types from Playwright: `ui-screens.ts` is read under Vitest by the source rules.
 import type { Page, Route } from "@playwright/test";
 import {
+  CLOSED_NOW,
   CLOSED_STORE_ID,
   closingStore,
   fixClosedStoreClock,
@@ -59,6 +60,66 @@ async function serve(
   });
 }
 
+/** Two confirmed-sale commands of the signed-in person ("u") for this store, left in the outbox of this browser. */
+async function seedQueue(page: Page) {
+  await page.evaluate(
+    async ({ at, organizationId, user }) => {
+      const material = `polaris:v1:${user.length}:${user}:${organizationId}`;
+      const digest = new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(material)
+        )
+      );
+      const key = [...digest]
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 32);
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const opening = indexedDB.open(`polaris-outbox-${key}`, 1);
+        opening.onupgradeneeded = () => {
+          const created = opening.result;
+          created
+            .createObjectStore("commands", { keyPath: "commandId" })
+            .createIndex("seq", "seq", { unique: true });
+          created.createObjectStore("meta");
+        };
+        opening.onsuccess = () => resolve(opening.result);
+        opening.onerror = () => reject(opening.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = database.transaction(["commands", "meta"], "readwrite");
+        for (const seq of [1, 2]) {
+          tx.objectStore("commands").put({
+            attempts: 0,
+            baseVersion: null,
+            commandId: crypto.randomUUID(),
+            createdAt: at,
+            deviceId: crypto.randomUUID(),
+            lastAttemptAt: null,
+            lease: "lease",
+            organizationId,
+            payload: {},
+            rejection: null,
+            seq,
+            status: "pending",
+            type: "sale.confirm",
+          });
+        }
+        tx.objectStore("meta").put(2, "lastSeq");
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      database.close();
+      window.localStorage.setItem(
+        "polaris.offline.namespaces",
+        JSON.stringify([{ organizationId, userId: user }])
+      );
+    },
+    { at: CLOSED_NOW.toISOString(), organizationId: STORE_ID, user: "u" }
+  );
+}
+
 async function open(
   page: Page,
   options: { copies: Answer[]; store: Answer },
@@ -108,4 +169,34 @@ export const closedStoreStates = {
         );
       }
     ),
+  /** The undo window over and two commands left on the device: "Descartar 2 operações deste aparelho?" open. */
+  discardDialog: async (page: Page) => {
+    await serve(page, {
+      copies: [],
+      store: closingStore({ canRecover: false, phase: "closed" }),
+    });
+    const title = page.getByRole("heading", {
+      exact: true,
+      level: 1,
+      name: "Loja do teste está encerrada",
+    });
+    await page.goto(PATH);
+    await title.waitFor();
+    await seedQueue(page);
+    await page.reload();
+    await title.waitFor();
+    await page
+      .getByRole("button", {
+        exact: true,
+        name: "Descartar o que não foi enviado…",
+      })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Descartar 2 operações deste aparelho?" })
+      .waitFor();
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await settle(page);
+  },
 };

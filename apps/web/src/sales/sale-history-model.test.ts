@@ -269,6 +269,11 @@ describe("rows", () => {
     expect(saleDetailHref(id(1))).toBe(`/sales/detail?saleId=${id(1)}`);
   });
 
+  it("writes the item count with the thousands separator", () => {
+    const [row] = historyRows(loaded([entry(1, { itemCount: 1234 })]));
+    expect(row?.itemCountText).toBe("1.234 itens");
+  });
+
   it("writes the method of every sale with the short names of the choice cards of Vender", () => {
     const methods = [
       "pix",

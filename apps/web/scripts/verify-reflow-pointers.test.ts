@@ -102,7 +102,7 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     bare: 0,
     coarse: 0,
     from: 'test.describe("a confirmação da linha a 320 px com a letra do navegador em 20 px"',
-    why: "",
+    why: "no plain test and no coarse option: every case of the confirmation at 320 px runs with a mouse and with a finger",
   },
   "listas-quadro-selo.e2e.ts": {
     bare: 0,
