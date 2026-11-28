@@ -15,9 +15,6 @@ const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
 
 export const PENDING: readonly string[] = [
-  "src/inventory/inventory-page.tsx",
-  "src/inventory/stock-command-panel.tsx",
-  "src/inventory/stock-panel-fields.tsx",
   "src/sales/operation-failure-notice.tsx",
   "src/sales/sale-customer-panel.tsx",
   "src/sales/sale-detail-page.tsx",
