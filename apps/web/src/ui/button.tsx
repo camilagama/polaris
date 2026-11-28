@@ -56,4 +56,12 @@ function Button({
   );
 }
 
-export { Button, buttonVariants };
+/**
+ * For the button whose label does not fit beside the other one (a small dialog's footer, a row's confirmation): the
+ * label wraps inside its own button, which grows in height, because `Button` is `shrink-0` and `whitespace-nowrap` and
+ * would otherwise widen its container.
+ */
+const WRAPPING_LABEL_CLASS =
+  "h-auto! min-h-ctl-md min-w-0 shrink whitespace-normal py-1.5 text-center";
+
+export { Button, buttonVariants, WRAPPING_LABEL_CLASS };
