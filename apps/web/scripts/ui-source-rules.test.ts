@@ -2528,3 +2528,123 @@ describe("o diálogo pequeno tem a medida do padrão, sem largura nem altura à 
     expect(smallDialogSizeFaults("src/x.tsx", text)).toEqual([]);
   });
 });
+
+/**
+ * O aviso com texto e botão (DESIGN.md "Tentar novamente é o `RetryButton`"): a `AlertDescription` em `grid` que traz um
+ * `Button` ou `RetryButton` escreve `grid justify-items-start gap-2`, o espaço do aviso. Outro `gap-` (12 px) ou
+ * nenhum (botão colado à frase) faz o mesmo aviso ter medidas diferentes de uma tela para outra. Só olha quem tem
+ * botão: o aviso de frase e lista (`grid gap-2`) não entra. O espaço entre dois botões é de `flex flex-wrap gap-3`
+ * e fica numa linha própria, dentro da descrição. Uma `className` que não é texto à vista (`cn(…)`, condicional,
+ * modelo) é lida pelos textos que ela contém.
+ */
+const ALERT_DESCRIPTION =
+  /<AlertDescription\b((?:[^>"{}]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*)>([\s\S]*?)<\/AlertDescription>/g;
+const ALERT_DESCRIPTION_OPEN = /<AlertDescription\b/g;
+const NOTICE_BUTTON = /<(?:Button|RetryButton)\b/;
+const CLASS_NAME_ATTR = /\bclassName=([\s\S]*)/;
+const STRING_LITERAL = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
+const WHITESPACE = /\s+/;
+
+function noticeClasses(attrs: string): string[] {
+  const rest = CLASS_NAME_ATTR.exec(attrs)?.[1] ?? "";
+  return [...rest.matchAll(STRING_LITERAL)].flatMap((literal) =>
+    (literal[1] ?? literal[2] ?? literal[3] ?? "")
+      .split(WHITESPACE)
+      .filter(Boolean)
+  );
+}
+
+export function noticeButtonGapFaults(path: string, text: string): string[] {
+  const faults: string[] = [];
+  for (const notice of withoutComments(text).matchAll(ALERT_DESCRIPTION)) {
+    const classes = noticeClasses(notice[1] ?? "");
+    if (
+      !(classes.includes("grid") && NOTICE_BUTTON.test(notice[2] ?? "")) ||
+      (classes.includes("justify-items-start") && classes.includes("gap-2"))
+    ) {
+      continue;
+    }
+    faults.push(
+      `${path}: AlertDescription com botão e grid sem "grid justify-items-start gap-2" (${classes.join(" ")}): o aviso com botão tem o espaço de 8 px da peça`
+    );
+  }
+  return faults;
+}
+
+describe("o aviso com botão é grid justify-items-start gap-2 em toda tela (DESIGN.md)", () => {
+  const files = sourcesUnder("src").filter((path) => TSX.test(path));
+  const notices = files.flatMap((path) =>
+    [...withoutComments(read(path)).matchAll(ALERT_DESCRIPTION)].map(
+      (notice) => ({ path, body: notice[2] ?? "", attrs: notice[1] ?? "" })
+    )
+  );
+
+  it("a árvore foi lida e há aviso com botão para a regra olhar", () => {
+    expect(files.length).toBeGreaterThan(300);
+    const withButton = notices.filter(
+      ({ body, attrs }) =>
+        NOTICE_BUTTON.test(body) && noticeClasses(attrs).includes("grid")
+    );
+    expect(withButton.length).toBeGreaterThanOrEqual(20);
+    expect(withButton.map(({ path }) => path)).toEqual(
+      expect.arrayContaining([
+        "src/catalog/product-media-panel.tsx",
+        "src/inventory/stock-panel-fields.tsx",
+        "src/organization/closed-refresh-notice.tsx",
+        "src/inventory/stock-command-panel.tsx",
+        "src/sales/operation-failure-notice.tsx",
+      ])
+    );
+  });
+
+  it("toda abertura de AlertDescription em src é lida pela regra (nenhuma some por causa da sintaxe)", () => {
+    const opened = files.reduce(
+      (total, path) =>
+        total +
+        (withoutComments(read(path)).match(ALERT_DESCRIPTION_OPEN) ?? [])
+          .length,
+      0
+    );
+    expect(notices.length).toBe(opened);
+  });
+
+  it("nenhum aviso de src com botão escreve outro espaço", () => {
+    expect(
+      files.flatMap((path) => noticeButtonGapFaults(path, read(path)))
+    ).toEqual([]);
+  });
+
+  it("a frase com lista, sem botão, segue passando", () => {
+    for (const path of [
+      "src/offline/attention-panel.tsx",
+      "src/sales/sale-detail-page.tsx",
+    ]) {
+      expect(noticeButtonGapFaults(path, read(path)), path).toEqual([]);
+    }
+  });
+
+  it.each([
+    '<AlertDescription className="grid justify-items-start gap-3"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid gap-3"><span>x</span><Button className="w-fit">Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start"><p>x</p><Button size="sm">Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-3"><p>x</p><div className="flex gap-3"><Button>Sim</Button></div></AlertDescription>',
+    '<AlertDescription className="grid gap-2 [&_p]:mb-0"><p>x</p><RetryButton onRetry={retry} /></AlertDescription>',
+    '<AlertDescription className={cn("grid gap-3", open && "mb-2")}><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className={"grid gap-3 " + extra}><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className={busy ? "grid gap-3" : "grid"}><p>x</p><Button>Ok</Button></AlertDescription>',
+  ])("%s reprova (controle plantado)", (text) => {
+    expect(noticeButtonGapFaults("src/x.tsx", text)).toHaveLength(1);
+  });
+
+  it.each([
+    '<AlertDescription className="grid justify-items-start gap-2"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid min-w-0 justify-items-start gap-2 [&_p]:mb-0!"><p>x</p><RetryButton /></AlertDescription>',
+    '<AlertDescription className="grid gap-2"><p>x</p><ul><li>y</li></ul></AlertDescription>',
+    '<AlertDescription className={cn("grid justify-items-start gap-2", extra)}><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid gap-3"><p>texto legal</p></AlertDescription>',
+    "<AlertDescription><p>x</p><Button>Ok</Button></AlertDescription>",
+    '// <AlertDescription className="grid gap-3"><Button>Ok</Button></AlertDescription>',
+  ])("%s passa (controle plantado)", (text) => {
+    expect(noticeButtonGapFaults("src/x.tsx", text)).toEqual([]);
+  });
+});
