@@ -266,6 +266,32 @@ describe("the sale as a receipt", () => {
     expect(markup).not.toContain("Recebido");
   });
 
+  it("writes the names of the strip at 13 px: the total at weight 500 and Itens at 400, both muted", () => {
+    const markup = render();
+    const strip = markup.slice(
+      markup.search(TOTALS_STRIP),
+      markup.indexOf(PERFORATION)
+    );
+    const classesOf = (name: string) =>
+      strip
+        .match(new RegExp(`<dt class="([^"]*)">${name}</dt>`))?.[1]
+        ?.split(" ");
+    expect(classesOf("Total devido")).toEqual(
+      expect.arrayContaining([
+        "font-medium",
+        "text-muted-foreground",
+        "text-support",
+      ])
+    );
+    expect(classesOf("Itens")).toEqual(
+      expect.arrayContaining(["text-muted-foreground", "text-support"])
+    );
+    expect(classesOf("Itens")).not.toContain("font-medium");
+    for (const name of ["Total devido", "Itens"]) {
+      expect(classesOf(name)).not.toContain("text-sm");
+    }
+  });
+
   it("writes Item in the singular for a sale of one line, as the history does", () => {
     const markup = renderToStaticMarkup(
       <SaleReceipt

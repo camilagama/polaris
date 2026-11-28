@@ -590,7 +590,7 @@ export function SummaryPanel({
             <Perforation className="-mx-(--card-spacing)" />
             <dl aria-atomic="true" aria-live="polite">
               <div className="flex items-baseline justify-between gap-3">
-                <dt className="font-medium text-muted-foreground">
+                <dt className="font-medium text-muted-foreground text-support">
                   {total.label}
                 </dt>
                 <dd>

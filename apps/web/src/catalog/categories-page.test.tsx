@@ -155,6 +155,34 @@ describe("the title of the categories screen", () => {
     ).toBeNull();
   });
 
+  it("puts the (i) in the container of the state filter, after it, in the tab of Produtos", async () => {
+    const { container } = renderPage(true);
+    await screen.findByText("Nenhuma categoria ativa.");
+    const tip = screen.getByRole("button", { name: "Sobre Categorias" });
+    const filter = screen.getByRole("tablist", {
+      name: "Estado das categorias",
+    });
+    const row = tip.parentElement;
+    expect(row?.contains(filter)).toBe(true);
+    const order = [...(row?.children ?? [])];
+    expect(order.indexOf(tip)).toBeGreaterThan(
+      order.findIndex((child) => child.contains(filter))
+    );
+    const header = container.querySelector("header");
+    expect(header?.contains(tip)).toBe(false);
+    expect(header?.className).toBe("contents");
+  });
+
+  it("keeps the (i) beside the name, out of the filter row, when the title is drawn", async () => {
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+    const tip = screen.getByRole("button", { name: "Sobre Categorias" });
+    const filter = screen.getByRole("tablist", {
+      name: "Estado das categorias",
+    });
+    expect(tip.parentElement?.contains(filter)).toBe(false);
+  });
+
   it("stays only for a screen reader in the tab of Produtos, and its line takes no room", async () => {
     const { container } = renderPage(true);
     await screen.findByText("Nenhuma categoria ativa.");
