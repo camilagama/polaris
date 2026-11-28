@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { type MouseEvent, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -119,6 +120,7 @@ export function DataExportList({
       <BlockPanel className="gap-3">
         {loadError ? (
           <Alert role="alert" variant="destructive">
+            <CircleAlertIcon aria-hidden="true" />
             <AlertDescription>{loadError}</AlertDescription>
           </Alert>
         ) : null}
