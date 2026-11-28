@@ -520,8 +520,10 @@ const CATEGORIES_VIEWPORTS = [
   { height: 800, name: "1280", width: 1280 },
   { height: 740, name: "360", width: 360 },
 ] as const;
-/** The gap of the page grid of a screen (`gap-4`): the tabs' panel to the first block of Categorias. */
+/** The gap of the page grid of a screen (`gap-4`): the line of the state filter to the next block of Categorias. */
 const CATEGORIES_BLOCK_GAP = 16;
+/** From this width the filter and the (i) share one line; below it the (i) goes under the filter. */
+const CATEGORIES_NARROW = 320;
 /** `sr-only` leaves the heading 1 px wide and high: more than that is a title that is drawn. */
 const SR_ONLY_SIDE = 1;
 /** The (i) sits at the centre of the filter line, give or take the rounding of two boxes. */
@@ -553,38 +555,34 @@ for (const viewport of CATEGORIES_VIEWPORTS) {
       name: "Sobre Categorias",
     });
     await expect(tip).toBeVisible();
-    const shape = await title.evaluate(
-      (heading, names) => {
-        const line = heading.closest("[data-title-line]") as HTMLElement;
-        const header = line.parentElement as HTMLElement;
-        const row = document.querySelector("[data-status-line]") as HTMLElement;
-        const tipButton = row.querySelector(
-          '[data-slot="help-tip"]'
-        ) as HTMLElement;
-        const strip = row.querySelector(
-          `[aria-label="${names.filter}"]`
-        ) as HTMLElement;
-        const next = row.nextElementSibling as HTMLElement;
-        const rect = (element: Element) => element.getBoundingClientRect();
-        return {
-          gapToBlock: rect(next).top - rect(row).bottom,
-          headerDisplay: getComputedStyle(header).display,
-          headingHeight: rect(heading).height,
-          headingWidth: rect(heading).width,
-          lineDisplay: getComputedStyle(line).display,
-          rowHeight: rect(row).height,
-          stripBottom: rect(strip).bottom,
-          stripRight: rect(strip).right,
-          stripTop: rect(strip).top,
-          tipBottom: rect(tipButton).bottom,
-          tipLeft: rect(tipButton).left,
-          tipRight: rect(tipButton).right,
-          tipTop: rect(tipButton).top,
-          headerHasTip: header.contains(tipButton),
-        };
-      },
-      { filter: "Estado das categorias" }
-    );
+    const shape = await title.evaluate((heading) => {
+      const line = heading.closest("[data-title-line]") as HTMLElement;
+      const header = line.parentElement as HTMLElement;
+      const row = document.querySelector("[data-status-line]") as HTMLElement;
+      const tipButton = row.querySelector(
+        '[data-slot="help-tip"]'
+      ) as HTMLElement;
+      const strip = row.querySelector('[role="tablist"]') as HTMLElement;
+      const next = row.nextElementSibling as HTMLElement;
+      const rect = (element: Element) => element.getBoundingClientRect();
+      return {
+        gapToBlock: rect(next).top - rect(row).bottom,
+        headerDisplay: getComputedStyle(header).display,
+        headingHeight: rect(heading).height,
+        headingWidth: rect(heading).width,
+        lineDisplay: getComputedStyle(line).display,
+        rowHeight: rect(row).height,
+        stripBottom: rect(strip).bottom,
+        stripRight: rect(strip).right,
+        stripTop: rect(strip).top,
+        tipBottom: rect(tipButton).bottom,
+        tipLeft: rect(tipButton).left,
+        tipRight: rect(tipButton).right,
+        tipTop: rect(tipButton).top,
+        headerHasTip: header.contains(tipButton),
+        scrollWidth: document.documentElement.scrollWidth,
+      };
+    });
     expect(
       shape.headingWidth,
       "título só para o leitor de tela"
@@ -604,7 +602,9 @@ for (const viewport of CATEGORIES_VIEWPORTS) {
       ),
       "o (i) está no centro vertical do filtro"
     ).toBeLessThanOrEqual(CENTRE_TOLERANCE);
-    expect(shape.tipRight).toBeLessThanOrEqual(viewport.width);
+    expect(shape.scrollWidth, "rolagem lateral").toBeLessThanOrEqual(
+      viewport.width
+    );
     await expect(filter).toBeVisible();
     expect(
       shape.gapToBlock,
@@ -612,6 +612,35 @@ for (const viewport of CATEGORIES_VIEWPORTS) {
     ).toBeCloseTo(CATEGORIES_BLOCK_GAP, 0);
   });
 }
+
+test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo, junto ao filtro, sem rolagem lateral", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 640, width: CATEGORIES_NARROW });
+  await openServerScreen(page, {
+    lists: [answerByStatus({ active: [product(1, "Produto 01")] })],
+    path: "/products?aba=categorias",
+  });
+  const filter = page.getByRole("tablist", { name: "Estado das categorias" });
+  const tip = page.getByRole("button", {
+    exact: true,
+    name: "Sobre Categorias",
+  });
+  await expect(tip).toBeVisible();
+  const filterBox = await filter.boundingBox();
+  const tipBox = await tip.boundingBox();
+  expect(filterBox).not.toBeNull();
+  expect(tipBox).not.toBeNull();
+  expect(
+    (tipBox?.y ?? 0) - ((filterBox?.y ?? 0) + (filterBox?.height ?? 0)),
+    "o (i) fica numa linha própria, a 12 px do filtro"
+  ).toBeCloseTo(12, 0);
+  expect(tipBox?.x ?? -1).toBeGreaterThanOrEqual(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    "rolagem lateral"
+  ).toBeLessThanOrEqual(CATEGORIES_NARROW);
+});
 
 const STATUS_FILTER_JUMP = 1;
 
