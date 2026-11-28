@@ -787,7 +787,7 @@ export function ProductMediaPanel({
 
       {replacementPending ? (
         <Alert variant="warning">
-          <AlertDescription className="grid justify-items-start gap-3">
+          <AlertDescription className="grid justify-items-start gap-2">
             {replacementPendingText}
             <Button
               disabled={isUploading}

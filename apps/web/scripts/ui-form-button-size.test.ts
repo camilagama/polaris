@@ -1,15 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
  * DESIGN.md manda o botão principal de formulário de página ou de diálogo de formulário em `Button size="xl"`, e o
- * "Cancelar" da mesma linha na mesma altura. A lista abaixo é a dos formulários em que isso foi aplicado: por arquivo,
- * quantos `<Button size="xl" type="submit">` (o principal) e quantos `<Button size="xl">` de outro tipo (o Cancelar e a
- * ação irmã da linha) o fonte tem. A conta é exata: voltar um botão a outro tamanho derruba a contagem, e um botão
- * `xl` novo num desses arquivos pede a linha atualizada aqui. Confirmação destrutiva, formulário dentro de linha de
- * lista e botão fora de formulário não entram: ficam no tamanho padrão de propósito.
+ * "Cancelar" da mesma linha na mesma altura. A varredura lê todo `.tsx` de produção de `src/` e acha os que montam um
+ * formulário com botão de envio (`<form`, `<DialogForm`, `type="submit"` ou `<SubmitButton`). Cada um cai numa de
+ * três listas exatas e ordenadas: `FORM_BUTTONS` (quantos `<Button size="xl" type="submit">`, o principal, e quantos
+ * `<Button size="xl">` de outro tipo, o Cancelar e a ação irmã da linha, o fonte tem: a conta é exata), `SUBMIT_BUTTON`
+ * (só usa o `SubmitButton` de `sign-in/entry-ui.tsx`, que é xl e está em `FORM_BUTTONS`) e `NOT_PRIMARY` (o que não
+ * usa xl de propósito, ou ainda não, com o motivo). Formulário novo fora das três reprova, e entrada que já não acha
+ * formulário no arquivo também.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 
@@ -39,7 +41,95 @@ const FORM_BUTTONS: readonly Expected[] = [
     submit: 1,
   },
   { file: "src/sales/sale-customer-panel.tsx", other: 1, submit: 1 },
+  { file: "src/sales/sale-summary-panel.tsx", other: 0, submit: 2 },
+  { file: "src/sign-in/entry-ui.tsx", other: 1, submit: 1 },
+  { file: "src/subscription/subscription-offer.tsx", other: 0, submit: 1 },
   { file: "src/ui/filter-bar.tsx", other: 1, submit: 1 },
+];
+
+const SUBMIT_BUTTON: readonly string[] = [
+  "src/legal/acceptance/acceptance-page.tsx",
+  "src/organization/organization-setup.tsx",
+  "src/sign-in/change-password-page.tsx",
+  "src/sign-in/confirm-email-page.tsx",
+  "src/sign-in/email-sign-in-form.tsx",
+  "src/sign-in/forgot-password-page.tsx",
+  "src/sign-in/reset-password-page.tsx",
+  "src/sign-in/sign-up-page.tsx",
+];
+
+interface NotPrimary {
+  readonly file: string;
+  readonly marks: number;
+  readonly why: string;
+}
+
+const NOT_PRIMARY: readonly NotPrimary[] = [
+  {
+    file: "src/catalog/category-form.tsx",
+    marks: 2,
+    why: "o botão fica na linha do campo, ao lado de Nova categoria, e não é a ação que conclui uma tela (DESIGN.md)",
+  },
+  {
+    file: "src/catalog/category-list.tsx",
+    marks: 2,
+    why: "formulário dentro de linha de lista (renomear a categoria): ação de linha, no tamanho padrão",
+  },
+  {
+    file: "src/catalog/product-delete-dialog.tsx",
+    marks: 2,
+    why: "confirmação destrutiva (Excluir produto): fica no tamanho padrão de propósito",
+  },
+  {
+    file: "src/catalog/product-form.tsx",
+    marks: 1,
+    why: "só o <form id>: o botão de envio é o do rodapé de product-dialog.tsx (form=), que está em FORM_BUTTONS",
+  },
+  {
+    file: "src/catalog/product-variant-parts.tsx",
+    marks: 2,
+    why: "formulário de uma linha de campo (preço ou código da combinação), com o botão de contorno ao lado do campo",
+  },
+  {
+    file: "src/inventory/stock-command-panel.tsx",
+    marks: 1,
+    why: "pendente: o envio é o Confirmar do `Actions` do próprio arquivo (type=button, tamanho padrão) e DESIGN.md não diz se é ação principal em xl",
+  },
+  {
+    file: "src/offline-poc/offline-persistence-lab.tsx",
+    marks: 2,
+    why: "laboratório de prova do offline, com <button> nu fora do padrão de telas",
+  },
+  {
+    file: "src/organization/close-store-section.tsx",
+    marks: 2,
+    why: "confirmação destrutiva (encerrar a loja): fica no tamanho padrão de propósito",
+  },
+  {
+    file: "src/sales/sale-cancel-panel.tsx",
+    marks: 1,
+    why: "confirmação destrutiva (cancelar a venda): o Confirmar do OperationActions fica no tamanho padrão de propósito",
+  },
+  {
+    file: "src/sales/sale-page.tsx",
+    marks: 1,
+    why: "só o <form> da Nova venda: o botão de envio é o da barra e do resumo, em sale-summary-panel.tsx, que está em FORM_BUTTONS",
+  },
+  {
+    file: "src/sales/sale-return-panel.tsx",
+    marks: 1,
+    why: "pendente: o envio é o Confirmar do OperationActions (type=button, tamanho padrão) e DESIGN.md não diz se é ação principal em xl",
+  },
+  {
+    file: "src/ui-gallery/ui-gallery.tsx",
+    marks: 2,
+    why: "galeria dos componentes: mostra o botão no tamanho padrão e em xl lado a lado, de exemplo",
+  },
+  {
+    file: "src/ui/dialog.tsx",
+    marks: 1,
+    why: "define o DialogForm; o botão de envio é de quem o usa",
+  },
 ];
 
 interface Counts {
@@ -120,10 +210,134 @@ function problems(expected: Expected, source: string): string[] {
   return out;
 }
 
+const FORM_MARKER = /<form\b|<DialogForm\b|\btype="submit"|<SubmitButton\b/g;
+const OWN_SUBMIT = /\btype="submit"/;
+const SUBMIT_BUTTON_TAG = /<SubmitButton\b/;
+const TSX = /\.tsx$/;
+const TEST_TSX = /\.test\.tsx$/;
+
+interface Lists {
+  readonly buttons: readonly Expected[];
+  readonly delegated: readonly string[];
+  readonly notPrimary: readonly NotPrimary[];
+}
+
+const LISTS: Lists = {
+  buttons: FORM_BUTTONS,
+  delegated: SUBMIT_BUTTON,
+  notPrimary: NOT_PRIMARY,
+};
+
+const formMarks = (source: string) =>
+  withoutComments(source).match(FORM_MARKER)?.length ?? 0;
+
+const isProductionTsx = (name: string) =>
+  TSX.test(name) && !TEST_TSX.test(name);
+
+const sourcesUnder = (dir: string): string[] =>
+  readdirSync(join(web, dir), { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name, "en"))
+    .flatMap((entry) => {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        return sourcesUnder(path);
+      }
+      return isProductionTsx(entry.name) ? [path] : [];
+    });
+
+const isSorted = (names: readonly string[]) =>
+  names.every(
+    (name, index) =>
+      index === 0 || (names[index - 1] ?? "").localeCompare(name, "en") < 0
+  );
+
+function listProblems(lists: Lists): string[] {
+  const out: string[] = [];
+  const groups: [string, string[]][] = [
+    ["FORM_BUTTONS", lists.buttons.map((entry) => entry.file)],
+    ["SUBMIT_BUTTON", [...lists.delegated]],
+    ["NOT_PRIMARY", lists.notPrimary.map((entry) => entry.file)],
+  ];
+  for (const [name, files] of groups) {
+    if (!isSorted(files)) {
+      out.push(`${name} não está em ordem alfabética, sem repetir arquivo.`);
+    }
+  }
+  const all = groups.flatMap(([, files]) => files);
+  for (const file of new Set(all)) {
+    if (all.indexOf(file) !== all.lastIndexOf(file)) {
+      out.push(`${file}: está em mais de uma das três listas.`);
+    }
+  }
+  for (const entry of lists.notPrimary) {
+    if (entry.why.trim() === "") {
+      out.push(`${entry.file}: a exceção precisa de um motivo (why).`);
+    }
+  }
+  return out;
+}
+
+/** Every production `.tsx` that builds a form is in exactly one list; an entry whose file has no form (or is gone) is stale. */
+function sweepProblems(
+  sources: ReadonlyMap<string, string>,
+  lists: Lists
+): string[] {
+  const out = listProblems(lists);
+  const exact = new Map(lists.buttons.map((entry) => [entry.file, entry]));
+  const delegated = new Set(lists.delegated);
+  const exempt = new Map(lists.notPrimary.map((entry) => [entry.file, entry]));
+  for (const [file, source] of sources) {
+    if (formMarks(source) === 0) {
+      continue;
+    }
+    const expected = exact.get(file);
+    const exception = exempt.get(file);
+    if (expected !== undefined) {
+      out.push(...problems(expected, source));
+    } else if (delegated.has(file)) {
+      const clean = withoutComments(source);
+      if (OWN_SUBMIT.test(clean)) {
+        out.push(
+          `${file}: escreve o próprio type="submit"; passe a ele em FORM_BUTTONS com a conta dos botões xl.`
+        );
+      }
+      if (!SUBMIT_BUTTON_TAG.test(clean)) {
+        out.push(
+          `${file}: está em SUBMIT_BUTTON mas já não usa <SubmitButton>; o botão de envio do formulário usa size="xl" (DESIGN.md).`
+        );
+      }
+    } else if (exception === undefined) {
+      out.push(
+        `${file}: monta formulário com botão de envio e não está em nenhuma lista. O botão principal usa size="xl" (DESIGN.md): ponha o arquivo em FORM_BUTTONS, ou em NOT_PRIMARY com o motivo.`
+      );
+    } else {
+      const found = formMarks(source);
+      if (found !== exception.marks) {
+        out.push(
+          `${file}: ${found} marca(s) de formulário ou de envio (<form, <DialogForm, type="submit", <SubmitButton), esperado ${exception.marks}. Um formulário ou botão novo aqui pede a conta atualizada, e o botão principal usa size="xl" (DESIGN.md).`
+        );
+      }
+    }
+  }
+  for (const file of [...exact.keys(), ...delegated, ...exempt.keys()]) {
+    const source = sources.get(file);
+    if (source === undefined || formMarks(source) === 0) {
+      out.push(
+        `${file}: está numa lista mas o arquivo não existe ou já não monta formulário; tire a entrada.`
+      );
+    }
+  }
+  return out;
+}
+
 describe("o botão principal dos formulários é size xl", () => {
-  it.each(FORM_BUTTONS)("$file", (expected) => {
-    const source = readFileSync(join(web, expected.file), "utf8");
-    expect(problems(expected, source)).toEqual([]);
+  it("todo formulário de src/ está numa lista e leva o xl que ela diz", () => {
+    const files = sourcesUnder("src");
+    const sources = new Map(
+      files.map((file) => [file, readFileSync(join(web, file), "utf8")])
+    );
+    expect(files.length).toBeGreaterThan(100);
+    expect(sweepProblems(sources, LISTS)).toEqual([]);
   });
 
   it("lê o fim do botão fora de chaves e de textos: => e > dentro de um valor não o cortam", () => {
@@ -189,9 +403,163 @@ describe("o botão principal dos formulários é size xl", () => {
     ).toEqual({ other: 0, submit: 0 });
   });
 
-  it("cada arquivo da lista existe uma vez só", () => {
-    expect(new Set(FORM_BUTTONS.map((entry) => entry.file)).size).toBe(
-      FORM_BUTTONS.length
-    );
+  it("controle plantado: formulário de diálogo sem xl fora das listas reprova", () => {
+    const form = `<DialogForm onSubmit={save}><DialogFooter><Button type="submit">Salvar</Button></DialogFooter></DialogForm>`;
+    const sources = new Map([["src/novo/novo-form.tsx", form]]);
+    const expected =
+      'src/novo/novo-form.tsx: monta formulário com botão de envio e não está em nenhuma lista. O botão principal usa size="xl" (DESIGN.md): ponha o arquivo em FORM_BUTTONS, ou em NOT_PRIMARY com o motivo.';
+    expect(
+      sweepProblems(sources, {
+        ...LISTS,
+        buttons: [],
+        delegated: [],
+        notPrimary: [],
+      })
+    ).toEqual([expected]);
+    expect(
+      sweepProblems(sources, {
+        buttons: [],
+        delegated: [],
+        notPrimary: [
+          { file: "src/novo/novo-form.tsx", marks: 2, why: "de teste" },
+        ],
+      })
+    ).toEqual([]);
+    expect(
+      sweepProblems(sources, {
+        buttons: [{ file: "src/novo/novo-form.tsx", other: 0, submit: 1 }],
+        delegated: [],
+        notPrimary: [],
+      })
+    ).toEqual([
+      'src/novo/novo-form.tsx: 0 botão(ões) de envio em size="xl", esperado 1. O botão principal do formulário usa size="xl" (DESIGN.md).',
+    ]);
+  });
+
+  it("controle plantado: formulário que passa a usar xl e <SubmitButton> sem type próprio passam", () => {
+    const withXl =
+      '<form><Button size="xl" type="submit">Salvar</Button></form>';
+    const delegated = "<form><SubmitButton>Entrar</SubmitButton></form>";
+    const sources = new Map([
+      ["src/a/a.tsx", withXl],
+      ["src/b/b.tsx", delegated],
+    ]);
+    expect(
+      sweepProblems(sources, {
+        buttons: [{ file: "src/a/a.tsx", other: 0, submit: 1 }],
+        delegated: ["src/b/b.tsx"],
+        notPrimary: [],
+      })
+    ).toEqual([]);
+  });
+
+  it("controle plantado: entrada que já não acha formulário, repetida ou sem motivo reprova", () => {
+    const sources = new Map([
+      ["src/a/a.tsx", "<div>sem formulário</div>"],
+      [
+        "src/b/b.tsx",
+        '<form><Button size="xl" type="submit">Ok</Button></form>',
+      ],
+    ]);
+    const stale =
+      "src/a/a.tsx: está numa lista mas o arquivo não existe ou já não monta formulário; tire a entrada.";
+    expect(
+      sweepProblems(sources, {
+        buttons: [{ file: "src/b/b.tsx", other: 0, submit: 1 }],
+        delegated: [],
+        notPrimary: [{ file: "src/a/a.tsx", marks: 1, why: "x" }],
+      })
+    ).toEqual([stale]);
+    expect(
+      sweepProblems(sources, {
+        buttons: [{ file: "src/b/b.tsx", other: 0, submit: 1 }],
+        delegated: ["src/b/b.tsx"],
+        notPrimary: [{ file: "src/z/gone.tsx", marks: 1, why: " " }],
+      })
+    ).toEqual([
+      "src/b/b.tsx: está em mais de uma das três listas.",
+      "src/z/gone.tsx: a exceção precisa de um motivo (why).",
+      "src/z/gone.tsx: está numa lista mas o arquivo não existe ou já não monta formulário; tire a entrada.",
+    ]);
+  });
+
+  it("controle plantado: arquivo delegado que escreve o próprio type=submit reprova, e a lista fora de ordem também", () => {
+    const sources = new Map([
+      ["src/b/b.tsx", '<form><Button type="submit">Ok</Button></form>'],
+    ]);
+    expect(
+      sweepProblems(sources, {
+        buttons: [],
+        delegated: ["src/b/b.tsx"],
+        notPrimary: [],
+      })
+    ).toEqual([
+      'src/b/b.tsx: escreve o próprio type="submit"; passe a ele em FORM_BUTTONS com a conta dos botões xl.',
+      'src/b/b.tsx: está em SUBMIT_BUTTON mas já não usa <SubmitButton>; o botão de envio do formulário usa size="xl" (DESIGN.md).',
+    ]);
+    expect(
+      listProblems({
+        buttons: [],
+        delegated: ["src/b.tsx", "src/a.tsx"],
+        notPrimary: [],
+      })
+    ).toEqual([
+      "SUBMIT_BUTTON não está em ordem alfabética, sem repetir arquivo.",
+    ]);
+  });
+
+  it("controle plantado: formulário ou botão a mais num arquivo de exceção reprova", () => {
+    const lists: Lists = {
+      buttons: [],
+      delegated: [],
+      notPrimary: [{ file: "src/c/c.tsx", marks: 2, why: "de teste" }],
+    };
+    const one = '<form><Button type="submit">Ok</Button></form>';
+    expect(sweepProblems(new Map([["src/c/c.tsx", one]]), lists)).toEqual([]);
+    expect(
+      sweepProblems(
+        new Map([["src/c/c.tsx", `${one}<form><Button>Outro</Button></form>`]]),
+        lists
+      )
+    ).toEqual([
+      'src/c/c.tsx: 3 marca(s) de formulário ou de envio (<form, <DialogForm, type="submit", <SubmitButton), esperado 2. Um formulário ou botão novo aqui pede a conta atualizada, e o botão principal usa size="xl" (DESIGN.md).',
+    ]);
+  });
+
+  it("controle plantado: o botão que sai do <SubmitButton> reprova, e type=submit sozinho ou só em comentário", () => {
+    const delegated: Lists = {
+      buttons: [],
+      delegated: ["src/d/d.tsx"],
+      notPrimary: [],
+    };
+    expect(
+      sweepProblems(
+        new Map([
+          ["src/d/d.tsx", '<form><Button size="sm">Ok</Button></form>'],
+        ]),
+        delegated
+      )
+    ).toEqual([
+      'src/d/d.tsx: está em SUBMIT_BUTTON mas já não usa <SubmitButton>; o botão de envio do formulário usa size="xl" (DESIGN.md).',
+    ]);
+    const none: Lists = { buttons: [], delegated: [], notPrimary: [] };
+    expect(
+      sweepProblems(
+        new Map([["src/e/e.tsx", '<Button type="submit">Salvar</Button>']]),
+        none
+      )
+    ).toHaveLength(1);
+    expect(
+      sweepProblems(
+        new Map([["src/e/e.tsx", '// <form>\n/* <Button type="submit"> */']]),
+        none
+      )
+    ).toEqual([]);
+  });
+
+  it("só os .tsx de produção entram na varredura", () => {
+    expect(isProductionTsx("a.tsx")).toBe(true);
+    expect(isProductionTsx("a.test.tsx")).toBe(false);
+    expect(isProductionTsx("a.ts")).toBe(false);
   });
 });
