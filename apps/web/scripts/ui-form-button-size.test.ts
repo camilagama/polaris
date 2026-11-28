@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
  * usa xl de propósito, ou ainda não, com o motivo). Formulário novo fora das três reprova, e entrada que já não acha
  * formulário no arquivo também. Quando os botões do rodapé de um diálogo moram num arquivo compartilhado sem `<form`
  * (`OperationActions`), o diálogo leva `footer` e o arquivo compartilhado tem a conta exata em `FOOTERS`, com o total de `<Button` do arquivo
- * (não só os xl), para um botão comum a mais não passar.
+ * (não só os xl), para um `<Button` comum a mais não passar; `<button>` nu e outros componentes não entram na conta.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 

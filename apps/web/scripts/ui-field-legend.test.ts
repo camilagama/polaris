@@ -19,7 +19,7 @@ const TEST_TSX = /\.test\.tsx$/;
 
 const EXCLUDED: readonly string[] = ["src/ui/field.tsx"];
 
-const LEGEND_OPEN = /<legend\b/;
+const LEGEND_OPEN = /<legend(?=[\s/>])/;
 const LEGEND_START = /<legend(?=[\s/>])/g;
 const QUOTES = new Set(['"', "'", "`"]);
 
@@ -158,6 +158,26 @@ describe("a legenda de grupo é o FieldLegend", () => {
       )
     ).toEqual(['<legend onClick={() => go(a > b)} title="x > y">', "<legend>"]);
     expect(legendTags("<legendary>A</legendary>")).toEqual([]);
+    expect(legendTags("<legend-x>A</legend-x>")).toEqual([]);
+  });
+
+  it("controle plantado: aspas escapadas, chaves aninhadas, crase fora de chaves e tag sem fechar", () => {
+    expect(
+      handwrittenLabelLegends(
+        '<legend title="a\\" > b" className="font-medium text-sm">A</legend>'
+      )
+    ).toHaveLength(1);
+    expect(
+      handwrittenLabelLegends(
+        '<legend className={cn({ a: 1 }, ok > 1 && "font-medium text-sm")}>A</legend>'
+      )
+    ).toHaveLength(1);
+    expect(
+      legendTags('<legend title=`a > b` className="font-medium text-sm">A')
+    ).toEqual(['<legend title=`a > b` className="font-medium text-sm">']);
+    expect(
+      handwrittenLabelLegends('<legend className="font-medium text-sm"')
+    ).toHaveLength(1);
   });
 
   it("controle plantado: a legenda só para leitor de tela e o FieldLegend passam", () => {
