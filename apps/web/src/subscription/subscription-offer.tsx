@@ -23,6 +23,8 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
   FieldTitle,
 } from "@/ui/field";
 import { Input } from "@/ui/input";
@@ -127,8 +129,10 @@ function PayerFields({
     </FieldError>
   );
   return (
-    <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
-      <legend className="mb-1 font-medium text-sm">Quem paga</legend>
+    <FieldSet className="gap-3">
+      <FieldLegend className="mb-1" variant="label">
+        Quem paga
+      </FieldLegend>
       <Field data-invalid={problems.includes("name") || undefined}>
         <FieldLabel htmlFor={`${id}-name`}>Nome</FieldLabel>
         <Input autoComplete="name" {...field("name")} />
@@ -163,7 +167,7 @@ function PayerFields({
         Esses dados vão para o serviço de pagamento do Pix só para criar a
         cobrança.
       </p>
-    </fieldset>
+    </FieldSet>
   );
 }
 
