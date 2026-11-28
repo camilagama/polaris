@@ -3,7 +3,9 @@ import type {
   ProductVariantConfigurationReadModel,
   ProductVariantOptionName,
 } from "@polaris/contracts";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import ListPlusIcon from "lucide-react/dist/esm/icons/list-plus";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type FormEvent,
   useCallback,
@@ -217,6 +219,7 @@ function AllCombinationsNotice({
   }
   return (
     <Alert variant={notice.over ? "warning" : "default"}>
+      {notice.over ? <TriangleAlertIcon aria-hidden="true" /> : null}
       <AlertDescription>
         {notice.text}
         <LimitHelp help={notice.help} shown={notice.help !== null} />
@@ -691,6 +694,7 @@ export function ProductVariantConfigurationForm({
       </div>
       {defaultVariantHasSku && selectedOptions.length > 0 ? (
         <Alert variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             Limpe o SKU da variante padrão antes de configurar opções: a
             configuração a substitui.
@@ -714,6 +718,7 @@ export function ProductVariantConfigurationForm({
       ) : null}
       {clearError ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>{clearError}</AlertDescription>
         </Alert>
       ) : null}
@@ -801,6 +806,7 @@ export function ProductVariantConfigurationForm({
 
       {!validation.combinationsAreUnique && variants.length > 1 ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>
             Cada combinação precisa ser única.
           </AlertDescription>
@@ -809,6 +815,7 @@ export function ProductVariantConfigurationForm({
       <AllCombinationsNotice notice={allCombinations.notice} />
       {saveError ? (
         <Alert ref={saveErrorRef} tabIndex={-1} variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>
             {saveError}
             <LimitHelp
