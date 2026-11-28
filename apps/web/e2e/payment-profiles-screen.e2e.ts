@@ -568,6 +568,30 @@ for (const width of FORM_WIDTHS) {
   });
 }
 
+for (const width of FORM_WIDTHS) {
+  test(`a ${width} px a caixa "Incluir arquivados" fica na borda esquerda da lista que filtra`, async ({
+    page,
+  }, testInfo) => {
+    onlyDesktop(testInfo.project.name);
+    await page.setViewportSize(sizeFor(width));
+    await openServerScreen(page, { lists: [answer([MACHINE])] });
+
+    const checkbox = page.getByRole("checkbox", { name: "Incluir arquivados" });
+    const frame = page.locator("div.grid.gap-4").filter({ has: checkbox }).last();
+    const [box, list, firstRow] = await Promise.all([
+      checkbox.boundingBox(),
+      frame.boundingBox(),
+      page.locator("[data-profile-id]").first().boundingBox(),
+    ]);
+    if (!(box && list && firstRow)) {
+      throw new Error("the checkbox, the list or its first row has no box");
+    }
+    expect(box.x - list.x).toBeLessThan(8);
+    expect(box.x + box.width).toBeLessThan(list.x + list.width / 2);
+    expect(Math.abs(box.x - firstRow.x)).toBeLessThan(8);
+  });
+}
+
 function boxOf(locator: ReturnType<Page["locator"]>) {
   return locator.evaluate((element) => {
     const style = getComputedStyle(element);
