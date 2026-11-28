@@ -1,5 +1,4 @@
 import type { CategoryReadModel } from "@polaris/contracts";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
 import {
   type ChangeEvent,
@@ -11,18 +10,13 @@ import {
 } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { ListBlock } from "@/ui/list-block";
+import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { focusLater } from "../lib/focus";
@@ -98,43 +92,32 @@ function CategoryMenu({
     [category, onDeleteStart]
   );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${category.name}`}
-            data-category-menu=""
-            disabled={pending}
-            size="icon"
-            variant="ghost"
-          />
-        }
-      >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem onClick={handleRename}>Renomear</DropdownMenuItem>
-        {category.status === "active" ? (
-          <DropdownMenuItem
-            {...connectionControlProps(online)}
-            className={ITEM_OFFLINE}
-            onClick={handleArchive}
-          >
-            Arquivar
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem
-            {...connectionControlProps(online)}
-            className={ITEM_OFFLINE}
-            onClick={handleRestore}
-          >
-            Restaurar
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleDelete}>Remover</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowMenu
+      disabled={pending}
+      label={`Mais ações para ${category.name}`}
+      triggerProps={{ "data-category-menu": "" }}
+    >
+      <DropdownMenuItem onClick={handleRename}>Renomear</DropdownMenuItem>
+      {category.status === "active" ? (
+        <DropdownMenuItem
+          {...connectionControlProps(online)}
+          className={ITEM_OFFLINE}
+          onClick={handleArchive}
+        >
+          Arquivar
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem
+          {...connectionControlProps(online)}
+          className={ITEM_OFFLINE}
+          onClick={handleRestore}
+        >
+          Restaurar
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={handleDelete}>Remover</DropdownMenuItem>
+    </RowMenu>
   );
 }
 
