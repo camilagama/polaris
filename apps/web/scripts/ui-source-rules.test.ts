@@ -2767,7 +2767,7 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
   const files = sourcesUnder("src").filter((path) => TSX.test(path));
   const notices = files.flatMap((path) =>
     [...withoutComments(read(path)).matchAll(ALERT_DESCRIPTION)].map(
-      (notice) => ({ path, body: notice[2] ?? "", attrs: notice[1] ?? "" })
+      (notice) => ({ attrs: notice[1] ?? "", body: notice[2] ?? "", path })
     )
   );
 
@@ -2847,5 +2847,104 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
     '// <AlertDescription className="grid gap-3"><Button>Ok</Button></AlertDescription>',
   ])("%s passa (controle plantado)", (text) => {
     expect(noticeButtonGapFaults("src/x.tsx", text)).toEqual([]);
+  });
+});
+
+const ROW_MENU_COMPONENT = "src/ui/row-menu.tsx";
+const HAND_ROW_MENU_LABEL = /aria-label=\{?\s*["'`]Mais ações para/;
+const ELLIPSIS_ICON = /from\s+["']lucide-react\/dist\/esm\/icons\/ellipsis["']/;
+const MENU_TRIGGER = /\bDropdownMenuTrigger\b/;
+const handRowMenu = (code: string) =>
+  HAND_ROW_MENU_LABEL.test(code) ||
+  (ELLIPSIS_ICON.test(code) && MENU_TRIGGER.test(code));
+const ROW_MENU_SCOPE = sourcesUnder("src").filter((path) => TSX.test(path));
+
+export function handRowMenuFaults(
+  files: readonly string[],
+  source: (path: string) => string
+): string[] {
+  return files
+    .filter(
+      (path) =>
+        path !== ROW_MENU_COMPONENT &&
+        handRowMenu(withoutComments(source(path)))
+    )
+    .map(
+      (path) =>
+        `${path}: gatilho "…" do menu da linha escrito à mão (rótulo "Mais ações para" ou ícone ellipsis num DropdownMenuTrigger): use <RowMenu label={...}> (ui/row-menu.tsx), que leva o botão, o ícone e o menu alinhado ao fim`
+    );
+}
+
+describe('o menu "…" da linha é o RowMenu, não o gatilho escrito à mão', () => {
+  it("a árvore de src foi lida e a peça e as cinco telas estão nela", () => {
+    expect(ROW_MENU_SCOPE.length).toBeGreaterThan(300);
+    for (const path of [
+      ROW_MENU_COMPONENT,
+      "src/catalog/category-list.tsx",
+      "src/catalog/product-list.tsx",
+      "src/customers/customer-list.tsx",
+      "src/expenses/expense-list.tsx",
+      "src/payment-profiles/payment-profile-list.tsx",
+    ]) {
+      expect(ROW_MENU_SCOPE).toContain(path);
+    }
+  });
+
+  it("nenhum .tsx de src escreve o aria-label do gatilho fora da peça", () => {
+    expect(handRowMenuFaults(ROW_MENU_SCOPE, read)).toEqual([]);
+  });
+
+  it("a peça escreve o rótulo pela prop label e as cinco telas a usam", () => {
+    const piece = withoutComments(read(ROW_MENU_COMPONENT));
+    expect(piece).toContain("aria-label={label}");
+    for (const path of [
+      "src/catalog/category-list.tsx",
+      "src/catalog/product-list.tsx",
+      "src/customers/customer-list.tsx",
+      "src/expenses/expense-list.tsx",
+      "src/payment-profiles/payment-profile-list.tsx",
+    ]) {
+      expect(withoutComments(read(path)), path).toContain("<RowMenu");
+    }
+  });
+
+  it.each([
+    '<Button aria-label={`Mais ações para item`} size="icon" variant="ghost" />',
+    '<Button aria-label={"Mais ações para " + item.name} size="icon" />',
+    '<Button aria-label="Mais ações para a linha" size="icon" />',
+    "<Button\n  aria-label={\n    `Mais ações para row`\n  }\n/>",
+    "<Button aria-label='Mais ações para x' />",
+    'import MoreIcon from "lucide-react/dist/esm/icons/ellipsis";\n<DropdownMenuTrigger render={<Button aria-label={moreLabel(row)} />}><MoreIcon /></DropdownMenuTrigger>',
+    "import Dots from 'lucide-react/dist/esm/icons/ellipsis';\nconst Menu = () => <DropdownMenuTrigger>…</DropdownMenuTrigger>;",
+  ])("%s reprova num arquivo qualquer (controle plantado)", (text) => {
+    expect(
+      handRowMenuFaults(["src/sales/sale-list.tsx"], () => text)
+    ).toHaveLength(1);
+  });
+
+  it("a exceção vale para o caminho exato: a peça passa e o mesmo nome em outra pasta reprova (controle plantado)", () => {
+    const plant = "<Button aria-label={`Mais ações para name`} />";
+    expect(handRowMenuFaults([ROW_MENU_COMPONENT], () => plant)).toEqual([]);
+    expect(handRowMenuFaults(["src/x/row-menu.tsx"], () => plant)).toHaveLength(
+      1
+    );
+    expect(
+      handRowMenuFaults(["src/ui/row-menu.tsx.bak"], () => plant)
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    "<RowMenu label={`Mais ações para item`}>…</RowMenu>",
+    '<Button aria-label={label} size="icon" />',
+    'const selector = `[data-product-id="p1"] [aria-label^="Mais ações para"]`;',
+    "// <Button aria-label={`Mais ações para x`} />",
+    "{/* <Button aria-label={`Mais ações para x`} /> */}",
+    '<Button aria-label="Mais opções" />',
+    'import EllipsisIcon from "lucide-react/dist/esm/icons/ellipsis";\n<EllipsisIcon aria-hidden="true" />',
+    'import { DropdownMenuTrigger } from "@/ui/dropdown-menu";\n<DropdownMenuTrigger>Tema</DropdownMenuTrigger>',
+  ])("%s passa (controle plantado)", (text) => {
+    expect(handRowMenuFaults(["src/sales/sale-list.tsx"], () => text)).toEqual(
+      []
+    );
   });
 });

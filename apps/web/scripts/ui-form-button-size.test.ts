@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
  * `<Button size="xl">` de outro tipo, o Cancelar e a ação irmã da linha, o fonte tem: a conta é exata), `SUBMIT_BUTTON`
  * (só usa o `SubmitButton` de `sign-in/entry-ui.tsx`, que é xl e está em `FORM_BUTTONS`) e `NOT_PRIMARY` (o que não
  * usa xl de propósito, ou ainda não, com o motivo). Formulário novo fora das três reprova, e entrada que já não acha
- * formulário no arquivo também.
+ * formulário no arquivo também. Quando os botões do rodapé de um diálogo moram num arquivo compartilhado sem `<form`
+ * (`OperationActions`), o diálogo leva `footer` e o arquivo compartilhado tem a conta exata em `FOOTERS`.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 
@@ -22,9 +23,15 @@ const TYPE_SUBMIT = new RegExp(SUBMIT_TYPE);
 
 interface Expected {
   readonly file: string;
+  /** The form's footer buttons live in this shared file, which `FOOTERS` counts; the form file itself has none. */
+  readonly footer?: string;
+  /** The component of the footer file that the form renders: an import nobody uses does not count. */
+  readonly footerTag?: string;
   readonly other: number;
   readonly submit: number;
 }
+
+const FOOTER_OPERATION = "src/sales/sale-operation-actions.tsx";
 
 const FORM_BUTTONS: readonly Expected[] = [
   { file: "src/catalog/product-dialog.tsx", other: 1, submit: 1 },
@@ -37,15 +44,38 @@ const FORM_BUTTONS: readonly Expected[] = [
   { file: "src/expenses/expense-form.tsx", other: 1, submit: 1 },
   { file: "src/expenses/expense-rule-form.tsx", other: 1, submit: 1 },
   {
+    file: "src/organization/close-store-section.tsx",
+    other: 1,
+    submit: 1,
+  },
+  {
     file: "src/payment-profiles/payment-profile-form.tsx",
     other: 1,
     submit: 1,
   },
+  {
+    file: "src/sales/sale-cancel-panel.tsx",
+    footer: FOOTER_OPERATION,
+    footerTag: "OperationActions",
+    other: 0,
+    submit: 0,
+  },
   { file: "src/sales/sale-customer-panel.tsx", other: 1, submit: 1 },
+  {
+    file: "src/sales/sale-return-panel.tsx",
+    footer: FOOTER_OPERATION,
+    footerTag: "OperationActions",
+    other: 0,
+    submit: 0,
+  },
   { file: "src/sales/sale-summary-panel.tsx", other: 0, submit: 2 },
   { file: "src/sign-in/entry-ui.tsx", other: 1, submit: 1 },
   { file: "src/subscription/subscription-offer.tsx", other: 0, submit: 1 },
   { file: "src/ui/filter-bar.tsx", other: 1, submit: 1 },
+];
+
+const FOOTERS: readonly Expected[] = [
+  { file: FOOTER_OPERATION, other: 4, submit: 0 },
 ];
 
 const SUBMIT_BUTTON: readonly string[] = [
@@ -79,7 +109,7 @@ const NOT_PRIMARY: readonly NotPrimary[] = [
   {
     file: "src/catalog/product-delete-dialog.tsx",
     marks: 2,
-    why: "confirmação destrutiva (Excluir produto): fica no tamanho padrão de propósito",
+    why: "diálogo pequeno",
   },
   {
     file: "src/catalog/product-form.tsx",
@@ -94,7 +124,7 @@ const NOT_PRIMARY: readonly NotPrimary[] = [
   {
     file: "src/inventory/stock-command-panel.tsx",
     marks: 1,
-    why: "pendente: o envio é o Confirmar do `Actions` do próprio arquivo (type=button, tamanho padrão) e DESIGN.md não diz se é ação principal em xl",
+    why: "painel dentro da linha da lista",
   },
   {
     file: "src/offline-poc/offline-persistence-lab.tsx",
@@ -102,24 +132,9 @@ const NOT_PRIMARY: readonly NotPrimary[] = [
     why: "laboratório de prova do offline, com <button> nu fora do padrão de telas",
   },
   {
-    file: "src/organization/close-store-section.tsx",
-    marks: 2,
-    why: "confirmação destrutiva (encerrar a loja): fica no tamanho padrão de propósito",
-  },
-  {
-    file: "src/sales/sale-cancel-panel.tsx",
-    marks: 1,
-    why: "confirmação destrutiva (cancelar a venda): o Confirmar do OperationActions fica no tamanho padrão de propósito",
-  },
-  {
     file: "src/sales/sale-page.tsx",
     marks: 1,
     why: "só o <form> da Nova venda: o botão de envio é o da barra e do resumo, em sale-summary-panel.tsx, que está em FORM_BUTTONS",
-  },
-  {
-    file: "src/sales/sale-return-panel.tsx",
-    marks: 1,
-    why: "pendente: o envio é o Confirmar do OperationActions (type=button, tamanho padrão) e DESIGN.md não diz se é ação principal em xl",
   },
   {
     file: "src/ui-gallery/ui-gallery.tsx",
@@ -223,12 +238,14 @@ const TEST_TSX = /\.test\.tsx$/;
 interface Lists {
   readonly buttons: readonly Expected[];
   readonly delegated: readonly string[];
+  readonly footers?: readonly Expected[];
   readonly notPrimary: readonly NotPrimary[];
 }
 
 const LISTS: Lists = {
   buttons: FORM_BUTTONS,
   delegated: SUBMIT_BUTTON,
+  footers: FOOTERS,
   notPrimary: NOT_PRIMARY,
 };
 
@@ -281,6 +298,36 @@ function listProblems(lists: Lists): string[] {
   return out;
 }
 
+/** A form whose footer buttons live in a shared file has to import it, and the shared file has to be counted in `footers`. */
+function footerProblems(
+  expected: Expected,
+  source: string,
+  lists: Lists
+): string[] {
+  if (expected.footer === undefined) {
+    return [];
+  }
+  const name = expected.footer.replace(/^.*\/|\.tsx$/g, "");
+  const clean = withoutComments(source);
+  const out: string[] = [];
+  if (!clean.includes(`from "./${name}"`)) {
+    out.push(
+      `${expected.file}: declara os botões do rodapé em ${expected.footer} mas não o importa.`
+    );
+  }
+  if (!new RegExp(`<${expected.footerTag ?? name}\\b`).test(clean)) {
+    out.push(
+      `${expected.file}: declara os botões do rodapé em ${expected.footer} mas não renderiza <${expected.footerTag ?? name}: botão escrito aqui não entra na conta dos xl.`
+    );
+  }
+  if (!(lists.footers ?? []).some((entry) => entry.file === expected.footer)) {
+    out.push(
+      `${expected.file}: o rodapé ${expected.footer} não está em FOOTERS, e sem a conta dos botões xl a guarda não o vê.`
+    );
+  }
+  return out;
+}
+
 /** Every production `.tsx` that builds a form is in exactly one list; an entry whose file has no form (or is gone) is stale. */
 function sweepProblems(
   sources: ReadonlyMap<string, string>,
@@ -298,6 +345,7 @@ function sweepProblems(
     const exception = exempt.get(file);
     if (expected !== undefined) {
       out.push(...problems(expected, source));
+      out.push(...footerProblems(expected, source, lists));
     } else if (delegated.has(file)) {
       const clean = withoutComments(source);
       if (OWN_SUBMIT.test(clean)) {
@@ -321,6 +369,19 @@ function sweepProblems(
           `${file}: ${found} marca(s) de formulário ou de envio (<form, <DialogForm, type="submit", <SubmitButton), esperado ${exception.marks}. Um formulário ou botão novo aqui pede a conta atualizada, e o botão principal usa size="xl" (DESIGN.md).`
         );
       }
+    }
+  }
+  for (const footer of lists.footers ?? []) {
+    if (!lists.buttons.some((entry) => entry.footer === footer.file)) {
+      out.push(
+        `${footer.file}: está em FOOTERS mas nenhum formulário de FORM_BUTTONS o declara em footer; tire a entrada.`
+      );
+    }
+    const source = sources.get(footer.file);
+    if (source === undefined) {
+      out.push(`${footer.file}: está em FOOTERS mas o arquivo não existe.`);
+    } else {
+      out.push(...problems(footer, source));
     }
   }
   for (const file of [...exact.keys(), ...delegated, ...exempt.keys()]) {
@@ -415,6 +476,7 @@ describe("o botão principal dos formulários é size xl", () => {
     expect(
       sweepProblems(sources, {
         ...LISTS,
+        footers: [],
         buttons: [],
         delegated: [],
         notPrimary: [],
@@ -611,6 +673,87 @@ describe("o botão principal dos formulários é size xl", () => {
       )
     ).toEqual([
       'src/h/h.tsx: escreve o próprio type="submit"; passe a ele em FORM_BUTTONS com a conta dos botões xl.',
+    ]);
+  });
+
+  it("controle plantado: o botão comum no rodapé compartilhado, ou o rodapé não importado, reprova", () => {
+    const footer = (confirm: string) =>
+      `<Button onClick={a} size="xl" type="button">Voltar</Button><Button onClick={b} ${confirm} type="button">Ok</Button>`;
+    const panel = "<DialogForm onSubmit={s}><Actions /></DialogForm>";
+    const lists = (importsFooter: boolean): [Map<string, string>, Lists] => [
+      new Map([
+        [
+          "src/p/panel.tsx",
+          importsFooter ? `import { A } from "./actions";${panel}` : panel,
+        ],
+        ["src/p/actions.tsx", footer('size="xl"')],
+      ]),
+      {
+        buttons: [
+          {
+            file: "src/p/panel.tsx",
+            footer: "src/p/actions.tsx",
+            footerTag: "Actions",
+            other: 0,
+            submit: 0,
+          },
+        ],
+        delegated: [],
+        footers: [{ file: "src/p/actions.tsx", other: 2, submit: 0 }],
+        notPrimary: [],
+      },
+    ];
+    expect(sweepProblems(...lists(true))).toEqual([]);
+    expect(sweepProblems(...lists(false))).toEqual([
+      "src/p/panel.tsx: declara os botões do rodapé em src/p/actions.tsx mas não o importa.",
+    ]);
+    const [sources, withFooters] = lists(true);
+    expect(
+      sweepProblems(
+        new Map([...sources, ["src/p/actions.tsx", footer("")]]),
+        withFooters
+      )
+    ).toEqual([
+      'src/p/actions.tsx: 1 botão(ões) size="xl" que não é de envio (o Cancelar da linha), esperado 2.',
+    ]);
+    expect(sweepProblems(sources, { ...withFooters, footers: [] })).toEqual([
+      "src/p/panel.tsx: o rodapé src/p/actions.tsx não está em FOOTERS, e sem a conta dos botões xl a guarda não o vê.",
+    ]);
+  });
+
+  it("controle plantado: o painel que importa o rodapé mas escreve o próprio botão, e a entrada de FOOTERS sem dono, reprovam", () => {
+    const own =
+      'import { A } from "./actions";<DialogForm onSubmit={s}><Button type="button">Ok</Button></DialogForm>';
+    const lists: Lists = {
+      buttons: [
+        {
+          file: "src/p/panel.tsx",
+          footer: "src/p/actions.tsx",
+          footerTag: "Actions",
+          other: 0,
+          submit: 0,
+        },
+      ],
+      delegated: [],
+      footers: [{ file: "src/p/actions.tsx", other: 1, submit: 0 }],
+      notPrimary: [],
+    };
+    const actions = '<Button size="xl" type="button">Ok</Button>';
+    const sources = new Map([
+      ["src/p/panel.tsx", own],
+      ["src/p/actions.tsx", actions],
+    ]);
+    expect(sweepProblems(sources, lists)).toEqual([
+      "src/p/panel.tsx: declara os botões do rodapé em src/p/actions.tsx mas não renderiza <Actions: botão escrito aqui não entra na conta dos xl.",
+    ]);
+    expect(
+      sweepProblems(sources, {
+        ...lists,
+        buttons: [],
+        notPrimary: [{ file: "src/p/panel.tsx", marks: 1, why: "de teste" }],
+      })
+    ).toEqual([
+      "src/p/actions.tsx: está em FOOTERS mas nenhum formulário de FORM_BUTTONS o declara em footer; tire a entrada.",
     ]);
   });
 

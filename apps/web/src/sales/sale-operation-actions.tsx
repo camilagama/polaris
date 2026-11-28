@@ -44,13 +44,14 @@ export function OperationActions({
     return (
       <>
         {locked ? null : (
-          <Button onClick={onBack} type="button" variant="ghost">
+          <Button onClick={onBack} size="xl" type="button" variant="ghost">
             Voltar
           </Button>
         )}
         <Button
           disabled={submitting}
           onClick={onConfirm}
+          size="xl"
           type="button"
           variant={destructive && !retrying ? "destructive" : "default"}
         >
@@ -61,10 +62,10 @@ export function OperationActions({
   }
   return (
     <>
-      <Button onClick={onClose} type="button" variant="ghost">
+      <Button onClick={onClose} size="xl" type="button" variant="ghost">
         {closeLabel}
       </Button>
-      <Button onClick={onReview} type="button">
+      <Button onClick={onReview} size="xl" type="button">
         {reviewLabel}
       </Button>
     </>
