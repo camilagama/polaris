@@ -23,7 +23,7 @@ function ReceiptRows({
       className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
       key={detail.label}
     >
-      <dt className="min-w-0 text-muted-foreground text-xs [overflow-wrap:break-word]">
+      <dt className="min-w-0 text-muted-foreground text-support [overflow-wrap:break-word]">
         {detail.label}
       </dt>
       <dd
@@ -74,7 +74,9 @@ export function ConfirmedDetails({
       <dl className="grid gap-3 md:grid-cols-2">
         {details.map((detail) => (
           <div className="grid gap-0.5" key={detail.label}>
-            <dt className="text-muted-foreground text-xs">{detail.label}</dt>
+            <dt className="text-muted-foreground text-support">
+              {detail.label}
+            </dt>
             <dd className="text-sm [overflow-wrap:anywhere]">
               {detail.tone === "plain" ? (
                 <MoneyText text={detail.value} />
