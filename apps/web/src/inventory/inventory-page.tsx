@@ -25,7 +25,7 @@ import { SearchField } from "@/ui/search-field";
 import { Skeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
 import { OfflineNotice } from "../app-shell/offline-notice";
-import { SCREEN_TITLE_CLASS, TitleLine } from "../app-shell/screen-title";
+import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import {
   ProductThumbnail,
   useThumbnailSequence,
@@ -413,15 +413,18 @@ export function InventoryPage() {
     <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
       <header className="grid gap-1">
         <TitleLine action={<RefreshButton fill onClick={handleReload} />}>
-          <div className="flex items-center gap-1">
-            <h1 className={SCREEN_TITLE_CLASS} ref={focus.title} tabIndex={-1}>
-              Estoque
-            </h1>
-            <HelpTip about="Estoque">
-              Receber, contar e baixar mudam o saldo aqui. Venda e devolução
-              mudam sozinhas.
-            </HelpTip>
-          </div>
+          <ScreenTitle
+            help={
+              <HelpTip about="Estoque">
+                Receber, contar e baixar mudam o saldo aqui. Venda e devolução
+                mudam sozinhas.
+              </HelpTip>
+            }
+            ref={focus.title}
+            tabIndex={-1}
+          >
+            Estoque
+          </ScreenTitle>
         </TitleLine>
       </header>
 
