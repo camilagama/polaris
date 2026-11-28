@@ -2648,6 +2648,92 @@ describe("o diálogo pequeno tem a medida do padrão, sem largura nem altura à 
   });
 });
 
+const SEARCH_TAG = /<SearchField\b/g;
+const SEARCH_WIDTH = /(?<![\w:-])md:max-w-sm(?![\w-])/;
+const SEARCH_ANY_WIDTH = /max-w-/g;
+const SEARCH_GALLERY = "src/ui-gallery/ui-gallery.tsx";
+const SEARCH_LISTS = [
+  "src/catalog/products-page-parts.tsx",
+  "src/customers/customers-page-parts.tsx",
+  "src/inventory/inventory-page.tsx",
+];
+const SEARCH_SCOPE = sourcesUnder("src").filter(
+  (path) => TSX.test(path) && path !== SEARCH_GALLERY
+);
+
+export function searchWidthFaults(path: string, text: string): string[] {
+  const code = withoutComments(text);
+  const faults: string[] = [];
+  for (const open of code.matchAll(SEARCH_TAG)) {
+    const start = open.index + open[0].length;
+    const value = dialogClassNameValue(
+      code.slice(start, dialogTagEnd(code, start))
+    );
+    const widths = value?.match(SEARCH_ANY_WIDTH) ?? [];
+    if (
+      value === undefined ||
+      !SEARCH_WIDTH.test(value) ||
+      widths.length !== 1
+    ) {
+      faults.push(
+        `${path}: SearchField sem a largura da lista (md:max-w-sm, 24 rem, 384 px) escrita à vista na className e sem outro max-w-: as três listas com busca têm a mesma largura (DESIGN.md)`
+      );
+    }
+  }
+  return faults;
+}
+
+describe("a busca das listas tem a mesma largura, 384 px (DESIGN.md)", () => {
+  const withSearch = SEARCH_SCOPE.filter((path) =>
+    withoutComments(read(path)).includes("<SearchField")
+  );
+
+  it("a árvore foi lida e as únicas telas com SearchField são as três listas", () => {
+    expect(SEARCH_SCOPE.length).toBeGreaterThan(300);
+    expect(SEARCH_SCOPE).toContain("src/ui/search-field.tsx");
+    expect(
+      withSearch,
+      "lista nova com busca: some-a a SEARCH_LISTS e use md:max-w-sm"
+    ).toEqual(SEARCH_LISTS);
+  });
+
+  it("todo SearchField de tela leva md:max-w-sm", () => {
+    expect(
+      SEARCH_SCOPE.flatMap((path) => searchWidthFaults(path, read(path)))
+    ).toEqual([]);
+  });
+
+  it("a exceção da galeria é viva e exata: o SearchField dela, sem largura, reprovaria no escopo", () => {
+    expect(
+      searchWidthFaults(SEARCH_GALLERY, read(SEARCH_GALLERY))
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    '<SearchField className="min-w-0 flex-1 md:max-w-md" label="x" />',
+    '<SearchField className="md:max-w-md" label="x" />',
+    '<SearchField className="md:max-w-sm md:max-w-md" label="x" />',
+    '<SearchField className="md:max-w-sm sm:max-w-lg" label="x" />',
+    '<SearchField className="md:max-w-sm-x" label="x" />',
+    '<SearchField className="min-[48rem]:md:max-w-sm" label="x" />',
+    '<SearchField label="x" />',
+    '<SearchField className={WIDTH} label="x" />',
+    '<SearchField label="x" className="md:max-w-[28rem]" />',
+  ])("%s reprova (controle plantado)", (text) => {
+    expect(searchWidthFaults("src/x.tsx", text)).toHaveLength(1);
+  });
+
+  it.each([
+    '<SearchField className="md:max-w-sm" label="x" />',
+    '<SearchField className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-sm" label="x" />',
+    '<SearchField label="x" className={cn("flex-1", "md:max-w-sm")} />',
+    '// <SearchField className="md:max-w-md" />',
+    '<SearchFieldX className="md:max-w-md" />',
+  ])("%s passa (controle plantado)", (text) => {
+    expect(searchWidthFaults("src/x.tsx", text)).toEqual([]);
+  });
+});
+
 /**
  * O aviso com texto e botão (DESIGN.md "Tentar novamente é o `RetryButton`"): a `AlertDescription` em `grid` que traz um
  * `Button` ou `RetryButton` escreve `grid justify-items-start gap-2`, o espaço do aviso. Outro `gap-` (12 px) ou

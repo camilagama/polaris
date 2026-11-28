@@ -440,7 +440,7 @@ export function InventoryPage() {
         filters={filters}
         leading={
           <SearchField
-            className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-md"
+            className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-sm"
             hintClassName="order-last basis-full"
             label="Buscar no estoque"
             onValueChange={handleQuery}
