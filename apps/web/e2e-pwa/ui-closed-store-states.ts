@@ -175,16 +175,16 @@ export const closedStoreStates = {
       copies: [],
       store: closingStore({ canRecover: false, phase: "closed" }),
     });
+    const title = page.getByRole("heading", {
+      exact: true,
+      level: 1,
+      name: "Loja do teste está encerrada",
+    });
     await page.goto(PATH);
+    await title.waitFor();
     await seedQueue(page);
     await page.reload();
-    await page
-      .getByRole("heading", {
-        exact: true,
-        level: 1,
-        name: "Loja do teste está encerrada",
-      })
-      .waitFor();
+    await title.waitFor();
     await page
       .getByRole("button", {
         exact: true,
