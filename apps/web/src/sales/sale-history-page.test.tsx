@@ -335,7 +335,7 @@ describe("as vendas guardadas no Histórico", () => {
     ];
     const html = openWith(null);
 
-    expect(html).toContain("Vendas guardadas neste aparelho");
+    expect(html).toContain("Guardadas neste aparelho");
     expect(html).toContain(" · 3 itens</span>");
     expect(html).not.toContain("3 linhas");
     expect(html).not.toContain("unidades");

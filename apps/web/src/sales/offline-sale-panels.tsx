@@ -265,10 +265,7 @@ export function SavedSalesCard({
       ref={focusTarget}
       tabIndex={-1}
     >
-      <BlockHeader
-        id="sale-saved-title"
-        title="Vendas guardadas neste aparelho"
-      />
+      <BlockHeader id="sale-saved-title" title="Guardadas neste aparelho" />
       <BlockPanel className="items-start">
         <ul className="grid w-full gap-2">
           {lines.map((line) => (

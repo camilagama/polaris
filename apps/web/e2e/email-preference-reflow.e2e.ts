@@ -11,7 +11,7 @@ import {
 } from "./reflow";
 
 /**
- * The card "E-mails que você recebe" read at 320 px with the browser font at 20 px and at 360 px with 16 px, light and
+ * The card "Seus e-mails" read at 320 px with the browser font at 20 px and at 360 px with 16 px, light and
  * dark, with the line of what was sent drawn (the tallest state): the label breaks in two lines before it pushes the
  * switch, the switch stays inside the card with a touch area of 44 px, and nothing is cut or scrolls sideways.
  */
@@ -36,7 +36,7 @@ for (const { fontPixels, width } of SIZES) {
 
         const card = page.getByRole("region", {
           exact: true,
-          name: "E-mails que você recebe",
+          name: "Seus e-mails",
         });
         const toggle = card.getByRole("switch", { name: "Dicas para começar" });
         await expect(toggle).toBeVisible();

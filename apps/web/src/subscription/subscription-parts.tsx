@@ -176,7 +176,7 @@ export function PlanLoadError({
   return (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
-      <AlertTitle>Não foi possível carregar a assinatura.</AlertTitle>
+      <AlertTitle>Falha ao carregar a assinatura.</AlertTitle>
       <AlertDescription className="grid justify-items-start gap-2">
         {refusal.text}
         {refusal.retry ? <RetryButton onClick={onRetry} /> : null}
