@@ -196,7 +196,7 @@ describe("the sale as a receipt", () => {
     expect(blocks[0]).toContain("md:grid-cols-2");
     expect(blocks[1]).not.toContain("md:grid-cols-2");
     expect(markup).toContain(
-      'class="text-muted-foreground text-xs">Data da venda<'
+      'class="text-muted-foreground text-support">Data da venda<'
     );
   });
 
@@ -289,6 +289,23 @@ describe("the sale as a receipt", () => {
     expect(classesOf("Itens")).not.toContain("font-medium");
     for (const name of ["Total devido", "Itens"]) {
       expect(classesOf(name)).not.toContain("text-sm");
+    }
+  });
+
+  it("writes the label of every line of the dates and of the payment at 13 px, muted, so a long label still wraps", () => {
+    const markup = render();
+    const labels = [...sale.saleDetails, ...sale.paymentDetails]
+      .map((detail) => detail.label)
+      .filter((label) => label !== "Venda");
+    expect(labels.length).toBeGreaterThan(4);
+    for (const label of labels) {
+      const names = markup
+        .match(new RegExp(`<dt class="([^"]*)">\\s*${label}</dt>`))?.[1]
+        ?.split(" ");
+      expect(names, label).toEqual(
+        expect.arrayContaining(["text-muted-foreground", "text-support"])
+      );
+      expect(names, label).not.toContain("text-xs");
     }
   });
 
