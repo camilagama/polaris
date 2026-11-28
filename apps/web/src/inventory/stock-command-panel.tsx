@@ -1,5 +1,6 @@
 import type { InventoryBalanceReadModel } from "@polaris/contracts";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type FormEvent,
   type RefObject,
@@ -490,6 +491,7 @@ export function StockCommandPanel({
       </div>
       {state.target.archived ? (
         <Alert role="note" variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription>
             Produto arquivado: o estoque ainda pode ser ajustado, mas ele não
             aparece para venda.
@@ -498,6 +500,7 @@ export function StockCommandPanel({
       ) : null}
       {block ? (
         <Alert id={`${prefix}-block`} role="note" variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0">
             <p>
               <MoneyText text={block} />
