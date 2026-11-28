@@ -120,6 +120,7 @@ describe("o aviso de espera do Histórico", () => {
     expect(document.querySelector("[data-list-count]")).toBeNull();
     const phrase = screen.getByText("Atualizando a lista…");
     expect(phrase.classList.contains("sr-only")).toBe(false);
+    expect(phrase.classList.contains("text-muted-foreground")).toBe(true);
     expect(phrase.closest('[role="status"]')).not.toBeNull();
   });
 
