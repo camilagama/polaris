@@ -36,6 +36,7 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldLegend,
   FieldSet,
   FieldTitle,
 } from "@/ui/field";
@@ -246,9 +247,9 @@ function Adjustments({
 }: AdjustmentsProps) {
   return (
     <FieldSet className="gap-3">
-      <legend className="font-medium text-sm">
+      <FieldLegend className="mb-0" variant="label">
         Desconto, acréscimo ou frete
-      </legend>
+      </FieldLegend>
       {adjustments.length === 0 ? (
         <p className="text-muted-foreground text-support">
           Nenhum ajuste nesta venda.
@@ -337,10 +338,10 @@ function SaleDate({
   }
   return (
     <FieldSet className="gap-3">
-      <legend className="font-medium text-sm">
+      <FieldLegend className="mb-0" variant="label">
         Data e hora da venda{" "}
         <span className="font-normal text-muted-foreground">Opcional</span>
-      </legend>
+      </FieldLegend>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-4">
         <DateField
           disabledReason="Só até hoje"
@@ -592,7 +593,9 @@ function PartFields({
   const card = payment.method === "credit_card";
   return (
     <FieldGroup className="gap-4">
-      <legend className="px-1 font-medium text-sm">Parte {ordinal}</legend>
+      <FieldLegend className="mb-0 px-1" variant="label">
+        Parte {ordinal}
+      </FieldLegend>
       <div className="@container">
         <div className="grid @[24.5rem]:grid-cols-2 gap-4">
           <SelectField
