@@ -13,7 +13,7 @@ import { InlineConfirm } from "@/ui/inline-confirm";
 import { ActionStrip } from "@/ui/action-strip";
 import { tabHref } from "../app-shell/navigation-model";
 import {
-  SCREEN_TITLE_CLASS,
+  ScreenTitle,
   type TitleBack,
   TitleLine,
 } from "../app-shell/screen-title";
@@ -129,11 +129,7 @@ export function AttentionFrame({
   children: ReactNode;
   withSubtitle?: boolean;
 }) {
-  const title = (
-    <h1 className={SCREEN_TITLE_CLASS} id="attention-title">
-      Pendências
-    </h1>
-  );
+  const title = <ScreenTitle id="attention-title">Pendências</ScreenTitle>;
   return (
     <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
       <header className="grid gap-1">

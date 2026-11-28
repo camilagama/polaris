@@ -1,7 +1,7 @@
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import type { MouseEvent, Ref } from "react";
 import {
-  SCREEN_TITLE_CLASS,
+  ScreenTitle,
   TITLE_ACTION_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
@@ -37,7 +37,7 @@ export function CustomersHeader({ newButton }: CustomersHeaderProps) {
         ) : null
       }
     >
-      <h1 className={SCREEN_TITLE_CLASS}>Clientes</h1>
+      <ScreenTitle>Clientes</ScreenTitle>
     </TitleLine>
   );
 }

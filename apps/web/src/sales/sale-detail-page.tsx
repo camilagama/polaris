@@ -15,7 +15,7 @@ import { HelpTip } from "@/ui/help-tip";
 import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
 import {
-  SCREEN_TITLE_CLASS,
+  ScreenTitle,
   type TitleBack,
   TitleLine,
 } from "../app-shell/screen-title";
@@ -118,13 +118,16 @@ interface DetailContentProps {
 /** The title of the screen, and its one `h1`. */
 function DetailTitle() {
   return (
-    <div className="flex items-center gap-1">
-      <h1 className={SCREEN_TITLE_CLASS}>Detalhe da venda</h1>
-      <HelpTip about="Detalhe da venda">
-        A venda confirmada é um registro que não muda. Cancelamento e cliente
-        são registros à parte.
-      </HelpTip>
-    </div>
+    <ScreenTitle
+      help={
+        <HelpTip about="Detalhe da venda">
+          A venda confirmada é um registro que não muda. Cancelamento e cliente
+          são registros à parte.
+        </HelpTip>
+      }
+    >
+      Detalhe da venda
+    </ScreenTitle>
   );
 }
 

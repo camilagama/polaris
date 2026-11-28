@@ -2309,18 +2309,29 @@ const TITLE_CLASS_FILE = "src/ui/title-class.ts";
 const TITLE_CLASS_WRAP =
   /text-title[^"]*\[overflow-wrap:anywhere\][^"]*hyphens-auto/;
 const HAND_TITLE = /<h1\b(?:=>|[^>])*?(?<![\w-])text-title(?![\w-])/;
+const HAND_TITLE_CLASS =
+  /<h1\b(?:=>|[^>])*?(?<![\w-])SCREEN_TITLE_CLASS(?![\w-])/;
 const TITLE_SCOPE = sourcesUnder("src").filter((path) => TSX.test(path));
 
 export function handTitleFaults(
   files: readonly string[],
   source: (path: string) => string
 ): string[] {
-  return files
-    .filter((path) => HAND_TITLE.test(withoutComments(source(path))))
-    .map(
-      (path) =>
-        `${path}: <h1> com text-title escrito à mão: use SCREEN_TITLE_CLASS (screen-title.tsx) ou <ScreenTitle>, que levam a mesma proteção de quebra e a hifenização`
-    );
+  return files.flatMap((path) => {
+    const code = withoutComments(source(path));
+    const faults: string[] = [];
+    if (HAND_TITLE.test(code)) {
+      faults.push(
+        `${path}: <h1> com text-title escrito à mão: use <ScreenTitle> (screen-title.tsx), que leva a mesma proteção de quebra e a hifenização`
+      );
+    }
+    if (HAND_TITLE_CLASS.test(code)) {
+      faults.push(
+        `${path}: <h1> com SCREEN_TITLE_CLASS escrito à mão: use <ScreenTitle> (screen-title.tsx), que decide h1 ou h2 pela aba e leva o (i) em help`
+      );
+    }
+    return faults;
+  });
 }
 
 describe("o h1 de tela usa a classe do título, não text-title escrito à mão", () => {
@@ -2332,7 +2343,7 @@ describe("o h1 de tela usa a classe do título, não text-title escrito à mão"
     expect(code).toMatch(TITLE_CLASS_WRAP);
   });
 
-  it("nenhum .tsx de src tem <h1> com text-title escrito à mão", () => {
+  it("nenhum .tsx de src tem <h1> com text-title ou SCREEN_TITLE_CLASS escrito à mão", () => {
     expect(handTitleFaults(TITLE_SCOPE, read)).toEqual([]);
   });
 
@@ -2343,6 +2354,10 @@ describe("o h1 de tela usa a classe do título, não text-title escrito à mão"
     '<h1\n  className="min-w-0 text-title"\n  ref={ref}\n>',
     '<h1 onClick={() => go()} className="text-title">',
     '<h1 className="min-[47.5rem]:text-title">',
+    "<h1 className={SCREEN_TITLE_CLASS}>Início</h1>",
+    '<h1 className={cn(SCREEN_TITLE_CLASS, "flex gap-2")} ref={ref} tabIndex={-1}>',
+    "<h1\n  className={SCREEN_TITLE_CLASS}\n  ref={ref}\n>",
+    "<h1 onClick={() => go()} className={SCREEN_TITLE_CLASS}>",
   ])("%s reprova (controle plantado)", (text) => {
     expect(
       handTitleFaults(["src/home/home-page.tsx"], () => text)
@@ -2350,13 +2365,16 @@ describe("o h1 de tela usa a classe do título, não text-title escrito à mão"
   });
 
   it.each([
-    "<h1 className={SCREEN_TITLE_CLASS}>Início</h1>",
-    '<h1 className={cn(SCREEN_TITLE_CLASS, "flex gap-2")} ref={ref} tabIndex={-1}>',
+    "<ScreenTitle>Início</ScreenTitle>",
+    '<ScreenTitle className="flex gap-2" ref={ref} tabIndex={-1}>Estoque</ScreenTitle>',
     "<h1 className={H1_CLASS}>Galeria</h1>",
     '<h1 className="font-semibold text-2xl">Entrar</h1>',
     '<p className="font-medium text-title">Resultado</p>',
     '<h1 className="text-title-foreground">x</h1>',
-    "<h1 className={SCREEN_TITLE_CLASS}>Texto com a classe text-title</h1>",
+    "<ScreenTitle>Texto com a classe text-title</ScreenTitle>",
+    "<h1>Texto com SCREEN_TITLE_CLASS</h1>",
+    "<p className={SCREEN_TITLE_CLASS}>x</p>",
+    "{/* <h1 className={SCREEN_TITLE_CLASS}>x</h1> */}",
     '{/* <h1 className="text-title">x</h1> */}',
   ])("%s passa (controle plantado)", (text) => {
     expect(handTitleFaults(["src/home/home-page.tsx"], () => text)).toEqual([]);
@@ -2370,38 +2388,12 @@ const TITLE_HELP_WRAP = new RegExp(
   `${FLEX_LINE_OPEN}(?:${TITLE_ELEMENT}${NOT_CLOSED}<HelpTip\\b|<HelpTip\\b${NOT_CLOSED}${TITLE_ELEMENT})`
 );
 
-/**
- * The screens that still write the title and the (i) side by side by hand: the `ScreenTitle` of a screen drawn in a tab is
- * an `h2`, and these three keep an `h1` that the one-`h1`-a-page rule and the focus of the title were checked against.
- * Closed: a screen that can use `<ScreenTitle help={…}>` does not enter, and each one leaves when its `h1` becomes a
- * `ScreenTitle`.
- */
-export const HAND_TITLE_HELP: readonly { file: string; why: string }[] = [
-  {
-    file: "src/dashboard/dashboard-page.tsx",
-    why: "o h1 do Resultado ainda é escrito à mão com SCREEN_TITLE_CLASS: a troca por ScreenTitle pede conferir o h1 e o h2 das abas da tela",
-  },
-  {
-    file: "src/inventory/inventory-page.tsx",
-    why: "o h1 do Estoque ainda é escrito à mão com SCREEN_TITLE_CLASS e leva o foco do título (ref e tabIndex): a troca por ScreenTitle pede conferir o foco em cada estado",
-  },
-  {
-    file: "src/sales/sale-detail-page.tsx",
-    why: "o h1 do Detalhe da venda ainda é escrito à mão com SCREEN_TITLE_CLASS: a troca por ScreenTitle pede conferir o h1 junto da seta de voltar do TitleLine",
-  },
-];
-
 export function titleHelpWrapFaults(
   files: readonly string[],
   source: (path: string) => string
 ): string[] {
-  const allowed = new Set(HAND_TITLE_HELP.map((entry) => entry.file));
   return files
-    .filter(
-      (path) =>
-        !allowed.has(path) &&
-        TITLE_HELP_WRAP.test(withoutComments(source(path)))
-    )
+    .filter((path) => TITLE_HELP_WRAP.test(withoutComments(source(path))))
     .map(
       (path) =>
         `${path}: título e HelpTip dentro de <div className="flex items-center gap-1"> escrito à mão: use <ScreenTitle help={<HelpTip …>}> (screen-title.tsx)`
@@ -2415,21 +2407,8 @@ describe("o título com o (i) é o ScreenTitle com help, não um div escrito à 
     expect(TITLE_SCOPE).toContain("src/expenses/expenses-page.tsx");
   });
 
-  it("nenhum .tsx de src embrulha ScreenTitle e HelpTip num div à mão, fora da lista", () => {
+  it("nenhum .tsx de src embrulha ScreenTitle e HelpTip num div à mão", () => {
     expect(titleHelpWrapFaults(TITLE_SCOPE, read)).toEqual([]);
-  });
-
-  it("a lista é exata e ordenada: cada arquivo dela ainda escreve o par à mão e a razão está escrita", () => {
-    const files = HAND_TITLE_HELP.map((entry) => entry.file);
-    expect(files).toEqual([...files].sort());
-    for (const entry of HAND_TITLE_HELP) {
-      expect(entry.why.length, entry.file).toBeGreaterThan(20);
-      expect(
-        TITLE_HELP_WRAP.test(withoutComments(read(entry.file))),
-        entry.file
-      ).toBe(true);
-      expect(read(entry.file), entry.file).toContain("<h1 ");
-    }
   });
 
   it("o ScreenTitle leva a prop help", () => {
@@ -2450,20 +2429,6 @@ describe("o título com o (i) é o ScreenTitle com help, não um div escrito à 
   ])("%s reprova num arquivo qualquer (controle plantado)", (text) => {
     expect(
       titleHelpWrapFaults(["src/expenses/expenses-page.tsx"], () => text)
-    ).toHaveLength(1);
-  });
-
-  it("a exceção vale para o caminho exato: o mesmo nome em outra pasta reprova (controle plantado)", () => {
-    const plant =
-      '<div className="flex items-center gap-1"><h1 className={SCREEN_TITLE_CLASS}>Estoque</h1><HelpTip about="Estoque">Texto.</HelpTip></div>';
-    expect(
-      titleHelpWrapFaults(["src/inventory/inventory-page.tsx"], () => plant)
-    ).toEqual([]);
-    expect(
-      titleHelpWrapFaults(["src/x/inventory-page.tsx"], () => plant)
-    ).toHaveLength(1);
-    expect(
-      titleHelpWrapFaults(["src/inventory/inventory-page.tsx.bak"], () => plant)
     ).toHaveLength(1);
   });
 
