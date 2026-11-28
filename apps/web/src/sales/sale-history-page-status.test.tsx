@@ -16,11 +16,12 @@ import { SaleHistoryPage } from "./sale-history-page";
 const history = vi.hoisted(() => ({
   filters: undefined as unknown,
   state: undefined as unknown as HistoryState,
+  workspace: null as unknown,
 }));
 
 vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 vi.mock("../offline/runtime/use-local-workspace", () => ({
-  useLocalWorkspace: () => null,
+  useLocalWorkspace: () => history.workspace,
 }));
 vi.mock("./pending-sales", () => ({ usePendingSales: () => [] }));
 vi.mock("./use-history-period-total", () => ({
@@ -80,6 +81,7 @@ const listCount = () =>
 beforeEach(() => {
   history.filters = undefined;
   history.state = ready();
+  history.workspace = null;
 });
 
 afterEach(cleanup);
@@ -128,6 +130,15 @@ describe("o aviso de espera do Histórico", () => {
     );
     renderPage();
     expect(listCount().textContent).toBe("Atualizando a lista…");
+    expect(listCount().classList.contains("text-muted-foreground")).toBe(true);
     expect(screen.getAllByText("Atualizando a lista…")).toEqual([listCount()]);
+  });
+
+  it("sem conexão a releitura não diz Atualizando a lista…: a lista vem do aparelho e a contagem segue", () => {
+    history.workspace = { online: false };
+    history.state = historyLoading(ready());
+    renderPage();
+    expect(screen.queryByText("Atualizando a lista…")).toBeNull();
+    expect(listCount().textContent).toBe("1 venda · há mais");
   });
 });
