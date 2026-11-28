@@ -1,6 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { FeePreview, SplitEvaluation } from "./sale-form-model";
+import type {
+  FeePreview,
+  SaleEvaluation,
+  SaleSummary,
+  SplitEvaluation,
+} from "./sale-form-model";
 
 const state = vi.hoisted(() => ({ hidden: false }));
 
@@ -9,9 +14,12 @@ vi.mock("@/lib/hidden-values", async (importOriginal) => ({
   useHiddenValues: () => [state.hidden, () => undefined],
 }));
 
-const { FeePreviewDetails, Money, partsSentence } = await import(
+vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
+
+const { FeePreviewDetails, Money, SummaryPanel, partsSentence } = await import(
   "./sale-summary-panel"
 );
+const { idleSubmission } = await import("./sale-form-model");
 
 const PREVIEW: FeePreview = {
   anticipation: { text: "não solicitada", tone: "not_applicable" },
@@ -103,5 +111,60 @@ describe("a frase falada das partes", () => {
     expect(partsSentence(split("prazo desconhecido — não é zero"))).toBe(
       "Parte 1: taxa 2,5% (R$ 2,50), prazo desconhecido — não é zero."
     );
+  });
+});
+
+const NOOP = () => undefined;
+const TOTAL_LABEL = /<dt class="([^"]*)">Total devido<\/dt>/;
+
+describe("o nome do total do Resumo", () => {
+  const panel = (summary: SaleSummary | null) =>
+    renderToStaticMarkup(
+      <SummaryPanel
+        errors={{}}
+        evaluation={
+          {
+            dateText: "agora",
+            errors: {},
+            feePreview: null,
+            methodText: "Pix",
+            profileText: "Sem perfil",
+            summary,
+          } as unknown as SaleEvaluation
+        }
+        offline={false}
+        onDiscardCancel={NOOP}
+        onDiscardConfirm={NOOP}
+        onDiscardRequest={NOOP}
+        onKeepOnDevice={undefined}
+        onRefresh={NOOP}
+        showRequired={false}
+        submission={idleSubmission}
+        summary={summary}
+      />
+    );
+  const SUMMARY: SaleSummary = {
+    lines: [],
+    rows: [
+      {
+        key: "total-due",
+        label: "Total devido",
+        tone: "total",
+        value: "R$ 10,00",
+      },
+    ],
+    totalDue: "R$ 10,00",
+  };
+
+  it("escreve 'Total devido' a 13 px, em peso 500 e apagado, como o resto dos totais", () => {
+    const classes = panel(SUMMARY).match(TOTAL_LABEL)?.[1]?.split(" ");
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "font-medium",
+        "text-muted-foreground",
+        "text-support",
+      ])
+    );
+    expect(classes).not.toContain("text-sm");
   });
 });
