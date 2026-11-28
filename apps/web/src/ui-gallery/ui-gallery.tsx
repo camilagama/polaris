@@ -149,6 +149,7 @@ import { ProgressRing } from "@/ui/progress-ring";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { RefreshButton } from "@/ui/refresh-button";
 import { RetryButton } from "@/ui/retry-button";
+import { RowMenu } from "@/ui/row-menu";
 import { RowInitials, RowTile } from "@/ui/row-tile";
 import { ScrollArea } from "@/ui/scroll-area";
 import { SearchField } from "@/ui/search-field";
@@ -1508,6 +1509,13 @@ export function UiGallery() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              <RowMenu label="Mais ações para Camiseta azul">
+                <DropdownMenuItem>Editar</DropdownMenuItem>
+                <DropdownMenuItem variant="destructive">
+                  Arquivar
+                </DropdownMenuItem>
+              </RowMenu>
 
               <Tooltip>
                 {/* An icon trigger is named by the text of its tooltip, so a screen reader hears it too. */}

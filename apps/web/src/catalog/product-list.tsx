@@ -1,21 +1,14 @@
 import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
 import { useCallback, useMemo } from "react";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { ListBlock } from "@/ui/list-block";
+import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
 import { Skeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import type { PendingProduct } from "../offline/product-create";
 import { ProductThumbnail, useThumbnailSequence } from "./product-thumbnail";
@@ -94,52 +87,38 @@ function ProductMenu({
   );
   const disabled = locked || pending;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${product.name}`}
-            disabled={pending}
-            size="icon"
-            variant="ghost"
-          />
-        }
-      >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem disabled={disabled} onClick={handleVariants}>
-          Variantes
+    <RowMenu disabled={pending} label={`Mais ações para ${product.name}`}>
+      <DropdownMenuItem disabled={disabled} onClick={handleVariants}>
+        Variantes
+      </DropdownMenuItem>
+      {product.status === "active" ? (
+        <DropdownMenuItem disabled={disabled} onClick={handleMedia}>
+          Imagens
         </DropdownMenuItem>
-        {product.status === "active" ? (
-          <DropdownMenuItem disabled={disabled} onClick={handleMedia}>
-            Imagens
+      ) : null}
+      <DropdownMenuSeparator />
+      {product.status === "active" ? (
+        <DropdownMenuItem disabled={disabled} onClick={handleArchive}>
+          Arquivar
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem disabled={disabled} onClick={handleRestore}>
+          Restaurar
+        </DropdownMenuItem>
+      )}
+      {product.status === "archived" ? (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            disabled={disabled}
+            onClick={handleDelete}
+            variant="destructive"
+          >
+            Excluir…
           </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuSeparator />
-        {product.status === "active" ? (
-          <DropdownMenuItem disabled={disabled} onClick={handleArchive}>
-            Arquivar
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem disabled={disabled} onClick={handleRestore}>
-            Restaurar
-          </DropdownMenuItem>
-        )}
-        {product.status === "archived" ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              disabled={disabled}
-              onClick={handleDelete}
-              variant="destructive"
-            >
-              Excluir…
-            </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </>
+      ) : null}
+    </RowMenu>
   );
 }
 

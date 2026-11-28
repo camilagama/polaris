@@ -1,20 +1,13 @@
 import type { CustomerReadModel } from "@polaris/contracts";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import UsersIcon from "lucide-react/dist/esm/icons/users";
 import { type ReactNode, useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { ListBlock } from "@/ui/list-block";
+import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
 import { Skeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
@@ -70,36 +63,25 @@ function CustomerMenu({
     [customer, onRestore]
   );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${customer.name}`}
-            data-customer-menu=""
-            disabled={pending}
-            size="icon"
-            variant="ghost"
-          />
-        }
-      >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        {customer.status === "active" ? (
-          <DropdownMenuItem disabled={lifecycleLocked} onClick={handleArchive}>
-            Arquivar
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem disabled={lifecycleLocked} onClick={handleRestore}>
-            Restaurar
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={lifecycleLocked} onClick={onAskAnonymize}>
-          Anonimizar
+    <RowMenu
+      disabled={pending}
+      label={`Mais ações para ${customer.name}`}
+      triggerProps={{ "data-customer-menu": "" }}
+    >
+      {customer.status === "active" ? (
+        <DropdownMenuItem disabled={lifecycleLocked} onClick={handleArchive}>
+          Arquivar
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      ) : (
+        <DropdownMenuItem disabled={lifecycleLocked} onClick={handleRestore}>
+          Restaurar
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem disabled={lifecycleLocked} onClick={onAskAnonymize}>
+        Anonimizar
+      </DropdownMenuItem>
+    </RowMenu>
   );
 }
 

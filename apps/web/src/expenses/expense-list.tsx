@@ -1,17 +1,12 @@
 import type { ExpenseReadModel } from "@polaris/contracts";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import { useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
+import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
@@ -114,32 +109,18 @@ function VoidMenu({ expense, isBusy, onVoid }: VoidMenuProps) {
     }
   }, [expense, online, onVoid]);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${expense.description}`}
-            disabled={isBusy}
-            size="icon"
-            variant="ghost"
-          />
-        }
+    <RowMenu disabled={isBusy} label={`Mais ações para ${expense.description}`}>
+      <DropdownMenuItem
+        {...connectionControlProps(online)}
+        aria-label={`Anular despesa ${expense.description}`}
+        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        closeOnClick={online}
+        onClick={handleVoid}
+        variant="destructive"
       >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem
-          {...connectionControlProps(online)}
-          aria-label={`Anular despesa ${expense.description}`}
-          className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-          closeOnClick={online}
-          onClick={handleVoid}
-          variant="destructive"
-        >
-          Anular
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        Anular
+      </DropdownMenuItem>
+    </RowMenu>
   );
 }
 
