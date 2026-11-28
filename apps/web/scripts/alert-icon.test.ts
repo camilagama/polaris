@@ -30,13 +30,6 @@ export const PENDING: readonly string[] = [
   "src/organization/closed-queue-section.tsx",
   "src/organization/closed-refresh-notice.tsx",
   "src/organization/closed-store-page.tsx",
-  "src/sales/operation-failure-notice.tsx",
-  "src/sales/sale-customer-panel.tsx",
-  "src/sales/sale-detail-page.tsx",
-  "src/sales/sale-draft-bar.tsx",
-  "src/sales/sale-fields.tsx",
-  "src/sales/sale-history-page.tsx",
-  "src/sales/sale-notice-region.tsx",
   "src/subscription/subscription-page.tsx",
   "src/subscription/subscription-parts.tsx",
 ];
