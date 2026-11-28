@@ -52,6 +52,7 @@ const VARIANT_EXPRESSION = /\bvariant=\{([\s\S]*)\}/;
 const QUOTED = /"([^"\n]*)"|'([^'\n]*)'/g;
 const WITH_ICON_REQUIRED = new Set(["warning", "destructive"]);
 const TRIANGLE = "TriangleAlertIcon";
+const ARIA_HIDDEN = /\saria-hidden(?:="true"|=\{true\}|(?=[\s/>]))/;
 
 /** Comments become spaces (newlines stay), so a commented `<Alert` is not read and the lines keep their numbers. */
 const blankComments = (text: string) =>
@@ -199,7 +200,7 @@ export function alertIconFaults(source: string): string[] {
     for (const icon of before) {
       const tag = openingTagEnd(node.content, icon.index + icon[0].length);
       const attrs = tag ? node.content.slice(icon.index, tag.end) : "";
-      if (!attrs.includes("aria-hidden")) {
+      if (!ARIA_HIDDEN.test(attrs)) {
         faults.push(`${label}: o ícone precisa de aria-hidden`);
       }
       if (
@@ -233,31 +234,83 @@ const sources = sourceFiles(SRC)
   }))
   .sort((a, b) => a.file.localeCompare(b.file));
 
-const faulty = sources
-  .map((source) => ({
-    faults: alertIconFaults(source.text),
-    file: source.file,
-  }))
-  .filter((entry) => entry.faults.length > 0);
+/** What is wrong between the closed list and the files: faulty files off the list, entries without a fault or without a file, order and repeats. */
+export function pendingProblems(
+  pending: readonly string[],
+  entries: readonly { file: string; text: string }[]
+): string[] {
+  const listed = new Set(pending);
+  const faulty = entries.filter(
+    (entry) => alertIconFaults(entry.text).length > 0
+  );
+  const withFault = new Set(faulty.map((entry) => entry.file));
+  const known = new Set(entries.map((entry) => entry.file));
+  return [
+    ...faulty
+      .filter((entry) => !listed.has(entry.file))
+      .map(
+        (entry) => `${entry.file}: aviso sem o ícone da regra e fora de PENDING`
+      ),
+    ...pending
+      .filter((file) => !(known.has(file) && withFault.has(file)))
+      .map(
+        (file) =>
+          `${file}: entrada de PENDING sem arquivo ou sem aviso fora da regra`
+      ),
+    ...(pending.every(
+      (file, index) => index === 0 || (pending[index - 1] ?? "") < file
+    )
+      ? []
+      : ["PENDING fora de ordem ou com repetição"]),
+  ];
+}
 
 describe("ícone do aviso (Alert)", () => {
-  it("os arquivos fora de PENDING não têm aviso de erro ou atenção sem ícone", () => {
-    const pending = new Set(PENDING);
-    const unlisted = faulty
-      .filter((entry) => !pending.has(entry.file))
-      .map((entry) => `${entry.file}: ${entry.faults.join("; ")}`);
-    expect(unlisted).toEqual([]);
+  it("os arquivos de src/ cumprem a regra e PENDING é exata", () => {
+    expect(pendingProblems(PENDING, sources)).toEqual([]);
+  });
+});
+
+describe("controle plantado da lista PENDING", () => {
+  const faulty = `<Alert variant="destructive"><AlertDescription>x</AlertDescription></Alert>`;
+  const clean = `<Alert variant="destructive"><CircleAlertIcon aria-hidden="true" /><AlertDescription>x</AlertDescription></Alert>`;
+
+  it("reprova o arquivo com falha que está fora da lista", () => {
+    expect(pendingProblems([], [{ file: "a.tsx", text: faulty }])).toHaveLength(
+      1
+    );
   });
 
-  it("PENDING é exata: sem entrada de arquivo que não existe ou que já cumpre a regra", () => {
-    const withFault = new Set(faulty.map((entry) => entry.file));
-    const known = new Set(sources.map((source) => source.file));
-    const stale = PENDING.filter(
-      (file) => !(known.has(file) && withFault.has(file))
+  it("reprova a entrada de um arquivo que já cumpre a regra", () => {
+    expect(
+      pendingProblems(["a.tsx"], [{ file: "a.tsx", text: clean }])
+    ).toHaveLength(1);
+  });
+
+  it("reprova a entrada de um arquivo que não existe mais", () => {
+    expect(pendingProblems(["gone.tsx"], [])).toHaveLength(1);
+  });
+
+  it("reprova a lista fora de ordem ou com repetição", () => {
+    const entries = [
+      { file: "a.tsx", text: faulty },
+      { file: "b.tsx", text: faulty },
+    ];
+    expect(pendingProblems(["b.tsx", "a.tsx"], entries)).toHaveLength(1);
+    expect(pendingProblems(["a.tsx", "a.tsx", "b.tsx"], entries)).toHaveLength(
+      1
     );
-    expect(stale).toEqual([]);
-    expect([...PENDING]).toEqual([...PENDING].sort());
-    expect(new Set(PENDING).size).toBe(PENDING.length);
+  });
+
+  it("aceita a lista exata", () => {
+    expect(
+      pendingProblems(["a.tsx"], [{ file: "a.tsx", text: faulty }])
+    ).toEqual([]);
+  });
+
+  it("não lê os arquivos de teste", () => {
+    expect(TEST_FILE.test("alert.test.tsx")).toBe(true);
+    expect(TEST_FILE.test("alert.tsx")).toBe(false);
   });
 });
 
@@ -292,6 +345,14 @@ describe("controle plantado da regra do ícone do aviso", () => {
     expect(
       alertIconFaults(
         `<Alert variant="warning"><CloudOffIcon /><AlertDescription>Sem conexão.</AlertDescription></Alert>`
+      )
+    ).toHaveLength(1);
+  });
+
+  it("reprova o aria-hidden falso", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant="warning"><CloudOffIcon aria-hidden="false" /><AlertDescription>x</AlertDescription></Alert>`
       )
     ).toHaveLength(1);
   });
