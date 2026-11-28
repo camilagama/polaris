@@ -418,6 +418,9 @@ test.describe("a confirmação da linha a 320 px com a letra do navegador em 20 
         "Remover categoria",
       ]);
       release();
+      await expect(
+        box.getByRole("button", { exact: true, name: "Manter categoria" })
+      ).toBeEnabled();
     }
   );
 
