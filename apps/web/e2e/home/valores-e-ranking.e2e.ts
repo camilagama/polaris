@@ -338,13 +338,13 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
       height: 800,
       width: 1280,
     });
-    await openHome(
-      page,
-      new FakeServer({
-        ...SOLD,
-        days: { ...SOLD.days, "2026-10-18": [1_184_000, 6] },
-      })
-    );
+    const fiveDigitMonth = Object.fromEntries(
+      Object.entries(SOLD.days).map(([day, [cents, count]]) => [
+        day,
+        [cents === 184_000 ? cents + 1_000_000 : cents, count],
+      ])
+    ) as Scenario["days"];
+    await openHome(page, new FakeServer({ ...SOLD, days: fiveDigitMonth }));
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
     const reads = await page.locator("[data-kpi-value]").evaluateAll((nodes) =>
       nodes.map((node) => {
