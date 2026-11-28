@@ -86,10 +86,7 @@ export function PixWaiting({
     <div className="grid grid-cols-1 gap-3 border-t pt-(--card-spacing)">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="m-0 font-medium text-sm">Pix Automático</h3>
-        <Badge
-          className="h-auto min-h-5 min-w-0 shrink whitespace-normal py-px text-start leading-tight"
-          variant="warning"
-        >
+        <Badge variant="warning" wrap>
           Aguardando a aprovação no app do banco
         </Badge>
       </div>
