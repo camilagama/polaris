@@ -498,7 +498,7 @@ export function StockCommandPanel({
       ) : null}
       {block ? (
         <Alert id={`${prefix}-block`} role="note" variant="warning">
-          <AlertDescription className="grid justify-items-start gap-2">
+          <AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0">
             <p>
               <MoneyText text={block} />
             </p>
