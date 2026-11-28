@@ -253,6 +253,7 @@ function CloseDialog({
             <Button
               disabled={sending}
               onClick={handleBack}
+              size="xl"
               type="button"
               variant="outline"
             >
@@ -261,6 +262,7 @@ function CloseDialog({
             <Button
               aria-busy={sending}
               disabled={sending}
+              size="xl"
               type="submit"
               variant="destructive"
               {...confirmProps(gate, sending)}
