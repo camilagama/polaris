@@ -58,13 +58,16 @@ export const SECTION_TITLE_CLASS = H2_CLASS;
 
 /**
  * The title of a screen: the `h1` of the page when it stands alone, and a section title under the screen's `h1` when it
- * is a tab, as the Metas of the Resultado (one `h1` a page).
+ * is a tab, as the Metas of the Resultado (one `h1` a page). `help` is the (i) of the screen (a `HelpTip`): the title and
+ * the (i) are drawn on one line, the (i) after the title, and the title wraps before it pushes the (i).
  */
 export function ScreenTitle({
   className,
+  help,
   ...props
 }: Omit<ComponentProps<"h1">, "className"> & {
   className?: string;
+  help?: ReactNode;
 }) {
   const inTab = useContext(InTabContext);
   const tabNamesIt = useContext(TabNamesTitleContext);
@@ -73,10 +76,19 @@ export function ScreenTitle({
     base = `${base} sr-only`;
   }
   const merged = className ? `${base} ${className}` : base;
-  return inTab ? (
+  const title = inTab ? (
     <h2 className={merged} {...props} />
   ) : (
     <h1 className={merged} {...props} />
+  );
+  if (!help) {
+    return title;
+  }
+  return (
+    <div className="flex items-center gap-1">
+      {title}
+      {help}
+    </div>
   );
 }
 

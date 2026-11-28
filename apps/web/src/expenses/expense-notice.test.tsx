@@ -4,6 +4,7 @@ import { ActionNotice } from "./expense-fields";
 
 const noop = () => undefined;
 const UNDO_BUTTON = /<button[^>]*>Desfazer<\/button>/;
+const DESCRIPTION = /<div[^>]*data-slot="alert-description"[^>]*>/;
 const NATIVE_DISABLED = /\sdisabled(=|>)/;
 const voided = {
   kind: "success",
@@ -53,4 +54,23 @@ describe("ActionNotice with Desfazer", () => {
     expect(button).toContain('aria-describedby="connection-required-text"');
     expect(button).not.toMatch(NATIVE_DISABLED);
   });
+
+  it.each([
+    ["success", "Despesa “%s” anulada."],
+    ["error", "A despesa “%s” não foi reativada."],
+  ] as const)(
+    "a %s notice with a long unbroken description wraps it at any point, with and without Desfazer",
+    (kind, template) => {
+      const text = template.replace("%s", "a".repeat(100));
+      for (const onUndo of [undefined, noop]) {
+        const html = renderToStaticMarkup(
+          <ActionNotice feedback={{ kind, text }} onUndo={onUndo} />
+        );
+        const description = html.match(DESCRIPTION)?.[0] ?? "";
+        expect(html).toContain(text);
+        expect(description).toContain("[overflow-wrap:anywhere]");
+        expect(description).toContain("min-w-0");
+      }
+    }
+  );
 });
