@@ -5,6 +5,7 @@ import {
   useHiddenValues,
 } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
+import { decimalCommaPullEm, TightDecimal } from "./figure";
 
 /**
  * The one component that writes an amount in reais: it decides the "R$", the cents and the mask, so that hiding the
@@ -59,7 +60,7 @@ export function splitAmountWidthEm(text: string): number {
     whole.length +
     "R$ ".length * CURRENCY_EM +
     cents.length * CENTS_EM;
-  return characters * MONO_ADVANCE_EM;
+  return characters * MONO_ADVANCE_EM - decimalCommaPullEm(cents, CENTS_EM);
 }
 
 interface MoneyProps {
@@ -138,7 +139,7 @@ export function Money({
       </span>
       <span data-money-number="">{parts[2]}</span>
       <span className={CENTS_CLASS} data-money-cents="">
-        {parts[3]}
+        <TightDecimal text={parts[3] ?? ""} />
       </span>
     </span>
   );

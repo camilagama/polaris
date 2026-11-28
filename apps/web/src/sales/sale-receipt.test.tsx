@@ -34,7 +34,7 @@ const MONO_DATE = /font-mono[^>]*>15\/10\/2026/;
 const MASKED_TOTAL =
   /data-money-currency="">R\$ <\/span><span data-money-number="">••••</;
 const TOTAL_PARTS =
-  /data-money-currency="">R\$ <\/span><span data-money-number="">219<\/span><span[^>]*data-money-cents="">,90</;
+  /data-money-currency="">R\$ <\/span><span data-money-number="">219<\/span><span[^>]*data-money-cents=""><span[^>]*data-decimal-comma="">,<\/span>90</;
 const SALE_ID = "77777777-7777-4777-8777-777777777777";
 
 const sale: ConfirmedSaleView = {

@@ -12,6 +12,13 @@ import {
 } from "./kpi-card";
 import { splitAmountWidthEm } from "./money";
 
+/** What a reader gets from the markup: its text, with no tags. */
+const textOf = (markup: string) =>
+  markup
+    .split("<")
+    .map((piece) => piece.slice(piece.indexOf(">") + 1))
+    .join("");
+
 /**
  * The geometry of a KPI tile does not depend on what it says now: the support line is always there, and the number, the dash and "R$ ••••" share
  * one box of exactly the line height. The heights themselves are measured in the browser (e2e-real/cls).
@@ -338,8 +345,16 @@ describe("HeroPercent", () => {
     const markup = renderToStaticMarkup(<HeroPercent text="41,2%" />);
     expect(markup).toContain("font-semibold");
     expect(markup).toContain("text-value-lg");
-    expect(markup).toContain('data-kpi-value="">41,2<span');
+    expect(markup).toContain(
+      'data-kpi-value="">41<span class="-mx-[0.15em]" data-decimal-comma="">,</span>2<span'
+    );
     expect(markup).toContain("text-[0.56em]");
+  });
+
+  it("writes the decimal comma against the digits and reads the same text", () => {
+    const markup = renderToStaticMarkup(<HeroPercent text="41,2%" />);
+    expect(textOf(markup)).toBe("41,2%");
+    expect(markup).not.toContain("aria-label");
   });
 
   it("says a dash and a word for a screen reader when there is no percent, and writes a negative in red", () => {

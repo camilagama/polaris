@@ -11,9 +11,8 @@ vi.mock("@/lib/hidden-values", async (importOriginal) => ({
 
 const { MoneyText } = await import("./hidden-values");
 const { HeroValue } = await import("./kpi-card");
-const { maskedAmountWidthEm, Money, splitAmountWidthEm } = await import(
-  "./money"
-);
+const { maskedAmountWidthEm, Money, monoWidthEm, splitAmountWidthEm } =
+  await import("./money");
 
 const SIZES = [undefined, "sm", "md", "lg", "xl"] as const;
 const DIGIT = /\d/;
@@ -93,6 +92,33 @@ describe("Money, with the values showing", () => {
     }
   });
 
+  it("pulls the decimal comma against the digits only in lg and xl, and reads the same text", () => {
+    for (const size of ["lg", "xl"] as const) {
+      const markup = renderToStaticMarkup(
+        <Money size={size} text="R$ 1.234,50" />
+      );
+      expect(markup).toContain(
+        '<span class="-mx-[0.15em]" data-decimal-comma="">,</span>'
+      );
+      expect(textOf(markup)).toBe("R$ 1.234,50");
+      expect(markup).not.toMatch(NAME_ATTRIBUTES);
+    }
+  });
+
+  it("leaves sm, md and the amount with no size as they were: one text, the comma with the advance of a digit", () => {
+    for (const size of [undefined, "sm", "md"] as const) {
+      const markup = renderToStaticMarkup(
+        <Money size={size} text="R$ 1.234,50" />
+      );
+      expect(markup).not.toContain("data-decimal-comma");
+      expect(markup).not.toContain("-mx-");
+      expect(textOf(markup)).toBe("R$ 1.234,50");
+      expect(markup).toMatch(WHOLE_TEXT);
+    }
+    expect(monoWidthEm("R$ 1.234,50")).toBeCloseTo(11 * 0.6, 10);
+    expect(splitAmountWidthEm("R$ 12")).toBeCloseTo(5 * 0.6, 10);
+  });
+
   it("takes only one of the four text-value sizes, and none when it has no size", () => {
     for (const size of ["sm", "md", "lg", "xl"] as const) {
       const markup = renderToStaticMarkup(<Money size={size} text="R$ 1,00" />);
@@ -139,6 +165,7 @@ describe("Money, with the values showing", () => {
   });
 });
 
+const WHOLE_TEXT = />R\$ 1\.234,50<\/span>$/;
 const FAMILY_MONO = /\bfont-mono\b/;
 const EM_OF_SPAN =
   /class="[^"]*text-\[([\d.]+)em\][^"]*" data-money-(?:currency|cents)/g;
@@ -193,7 +220,9 @@ describe("Money, the display in Geist Mono", () => {
       <Money size="lg" text="R$ 99.640,35" />
     );
     const [currency, cents] = emOf(markup);
-    const expected = (1 * 6 + 3 * (currency ?? 0) + 3 * (cents ?? 0)) * 0.6;
+    const pulled = 2 * 0.15 * (cents ?? 0);
+    const expected =
+      (1 * 6 + 3 * (currency ?? 0) + 3 * (cents ?? 0)) * 0.6 - pulled;
     expect(splitAmountWidthEm("R$ 99.640,35")).toBeCloseTo(expected, 10);
     expect(splitAmountWidthEm("-R$ 99.640,35")).toBeCloseTo(expected + 0.6, 10);
     expect(splitAmountWidthEm("R$ 12")).toBeCloseTo(5 * 0.6, 10);

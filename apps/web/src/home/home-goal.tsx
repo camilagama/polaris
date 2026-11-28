@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { buttonVariants } from "@/ui/button";
-import { Figure } from "@/ui/figure";
+import { decimalCommaPullEm, Figure, TightDecimal } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { PaceLine } from "@/ui/pace-line";
 import { Skeleton } from "@/ui/skeleton";
@@ -108,7 +108,7 @@ const MONO_ADVANCE = 0.6;
  * the room, over the advance of its characters); never under 0.875 rem. It follows the letter because the hole does.
  */
 function percentFontSize(percent: string): string {
-  const fit = `calc((${HOLE_REM}rem - ${HOLE_ROOM}px) / ${Number((MONO_ADVANCE * percent.length).toFixed(2))})`;
+  const fit = `calc((${HOLE_REM}rem - ${HOLE_ROOM}px) / ${Number((MONO_ADVANCE * percent.length - decimalCommaPullEm(percent)).toFixed(2))})`;
   return `max(0.875rem, min(1.25rem, ${fit}))`;
 }
 
@@ -171,7 +171,9 @@ function GoalRing({
           className="font-semibold leading-6"
           style={{ fontSize: percentFontSize(percent) }}
         >
-          <Figure>{percent}</Figure>
+          <Figure>
+            <TightDecimal text={percent} />
+          </Figure>
         </span>
         <span className="text-muted-foreground text-xs">da meta</span>
       </span>

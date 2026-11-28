@@ -27,3 +27,34 @@ export function Figure({ align = "start", children, className }: FigureProps) {
     </span>
   );
 }
+
+/**
+ * How much the decimal comma of a display figure is pulled in on each side, in em of the comma's own size. Geist Mono
+ * gives the comma the advance of a digit (0.6 em) but its ink is 0.157 em wide, centred in it, so between two digits
+ * the comma stands 0.255 em from each side (a digit to a digit is 0.068 em): "129 ,90". Pulling 0.15 em leaves about
+ * 0.1 em on each side, a comma that belongs to the number. Lists (`sm` and `md`) keep the full advance: it lines the
+ * decimals of a column up.
+ */
+export const DECIMAL_COMMA_PULL_EM = 0.15;
+
+/** What the pulled-in comma takes less than a full cell of the figure, in em of the figure, for a comma written at `commaEm` of it. */
+export function decimalCommaPullEm(text: string, commaEm = 1): number {
+  return text.includes(",") ? 2 * DECIMAL_COMMA_PULL_EM * commaEm : 0;
+}
+
+/** A figure of the display written with its decimal comma against the digits; the text a reader gets is the same. */
+export function TightDecimal({ text }: { text: string }) {
+  const at = text.indexOf(",");
+  if (at < 0) {
+    return text;
+  }
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="-mx-[0.15em]" data-decimal-comma="">
+        ,
+      </span>
+      {text.slice(at + 1)}
+    </>
+  );
+}
