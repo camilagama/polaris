@@ -148,7 +148,7 @@ interface FeedbackProps {
 }
 
 /** What the last action did, at the top of the screen; nothing is drawn (not even a gap) without a message. */
-function ActionFeedback({
+export function ActionFeedback({
   error,
   notice,
   regionRef,
@@ -176,9 +176,7 @@ function ActionFeedback({
           <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription
             className={
-              uncertainAction
-                ? "flex flex-wrap items-center gap-x-3 gap-y-1"
-                : undefined
+              uncertainAction ? "grid justify-items-start gap-2" : undefined
             }
           >
             {uncertain}
