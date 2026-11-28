@@ -12,7 +12,6 @@ import { describe, expect, it } from "vitest";
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 
-const LEGEND_TAG = /<legend\b(?:=>|[^>])*>/g;
 const FONT_MEDIUM = /(?<![\w-])font-medium(?![\w-])/;
 const TEXT_SM = /(?<![\w-])text-sm(?![\w-])/;
 const TSX = /\.tsx$/;
@@ -21,9 +20,42 @@ const TEST_TSX = /\.test\.tsx$/;
 const EXCLUDED: readonly string[] = ["src/ui/field.tsx"];
 
 const LEGEND_OPEN = /<legend\b/;
+const LEGEND_START = /<legend(?=[\s/>])/g;
+const QUOTES = new Set(['"', "'", "`"]);
+
+/** Index of the `>` that closes the tag opened before `from`: a `>` inside quotes or JSX braces (`has-[>svg]:pl-0`, `a > b`, `=>`) does not end it. */
+function tagEnd(source: string, from: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let at = from; at < source.length; at += 1) {
+    const ch = source[at] ?? "";
+    if (quote !== null) {
+      if (ch === "\\") {
+        at += 1;
+      } else if (ch === quote) {
+        quote = null;
+      }
+    } else if (QUOTES.has(ch)) {
+      quote = ch;
+    } else if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+    } else if (ch === ">" && depth <= 0) {
+      return at;
+    }
+  }
+  return source.length - 1;
+}
+
+function legendTags(source: string): string[] {
+  return [...source.matchAll(LEGEND_START)].map((match) =>
+    source.slice(match.index, tagEnd(source, match.index + match[0].length) + 1)
+  );
+}
 
 function handwrittenLabelLegends(source: string): string[] {
-  return (source.match(LEGEND_TAG) ?? []).filter(
+  return legendTags(source).filter(
     (tag) => FONT_MEDIUM.test(tag) && TEXT_SM.test(tag)
   );
 }
@@ -86,6 +118,46 @@ describe("a legenda de grupo é o FieldLegend", () => {
         '<legend onClick={() => go()} className="font-medium text-sm">A</legend>'
       )
     ).toHaveLength(1);
+  });
+
+  it("controle plantado: um > dentro de aspas ou de chaves não corta a tag antes das classes", () => {
+    expect(
+      handwrittenLabelLegends(
+        '<legend className="has-[>svg]:pl-0 font-medium text-sm">A</legend>'
+      )
+    ).toHaveLength(1);
+    expect(
+      handwrittenLabelLegends(
+        "<legend className='has-[>svg]:pl-0 font-medium text-sm'>A</legend>"
+      )
+    ).toHaveLength(1);
+    expect(
+      handwrittenLabelLegends(
+        "<legend className={`has-[>svg]:pl-0 font-medium text-sm`}>A</legend>"
+      )
+    ).toHaveLength(1);
+    expect(
+      handwrittenLabelLegends(
+        '<legend className={cn("has-[>svg]:pl-0", ok > 1 && "font-medium text-sm")}>A</legend>'
+      )
+    ).toHaveLength(1);
+  });
+
+  it("controle plantado: a mesma tag com has-[>svg] e sem as duas classes passa, e a tag lida vai até o fim", () => {
+    expect(
+      handwrittenLabelLegends(
+        '<legend className="has-[>svg]:pl-0 sr-only">A</legend>'
+      )
+    ).toEqual([]);
+    expect(
+      legendTags('<legend className="has-[>svg]:pl-0 text-xs">A</legend>')
+    ).toEqual(['<legend className="has-[>svg]:pl-0 text-xs">']);
+    expect(
+      legendTags(
+        '<legend onClick={() => go(a > b)} title="x > y">A</legend><legend>B</legend>'
+      )
+    ).toEqual(['<legend onClick={() => go(a > b)} title="x > y">', "<legend>"]);
+    expect(legendTags("<legendary>A</legendary>")).toEqual([]);
   });
 
   it("controle plantado: a legenda só para leitor de tela e o FieldLegend passam", () => {
