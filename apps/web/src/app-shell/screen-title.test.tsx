@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { HelpTip } from "@/ui/help-tip";
 import {
   SCREEN_TITLE_CLASS,
   SECTION_TITLE_CLASS,
@@ -288,5 +289,85 @@ describe("TitleLine decide sozinho se o título é só para o leitor de tela", (
       </TabPanelScope>
     );
     expect(titleTag(html).classes).not.toContain("sr-only");
+  });
+});
+
+const HELP_LINE = /^<div class="flex items-center gap-1">(<h[12]\b[\s\S]*)$/;
+const HELP_SLOT = 'data-slot="help-tip"';
+
+const aboutAparelhos = (
+  <HelpTip about="Aparelhos">Os aparelhos em que você usa o Polaris.</HelpTip>
+);
+
+describe("ScreenTitle com help", () => {
+  it("põe o (i) depois do título, na mesma linha, com o espaço de 4 px", () => {
+    const html = renderToStaticMarkup(
+      <ScreenTitle help={aboutAparelhos}>Aparelhos</ScreenTitle>
+    );
+    expect(html).toMatch(HELP_LINE);
+    expect(html.indexOf("<h1")).toBeLessThan(html.indexOf(HELP_SLOT));
+    expect(html.indexOf("Aparelhos</h1>")).toBeLessThan(
+      html.indexOf(HELP_SLOT)
+    );
+    expect(html).toContain('aria-label="Sobre Aparelhos"');
+    expect(html.endsWith("</div>")).toBe(true);
+    expect(html.split(HELP_SLOT)).toHaveLength(2);
+  });
+
+  it("sem help devolve só o título, o mesmo markup de antes", () => {
+    const html = renderToStaticMarkup(<ScreenTitle>Aparelhos</ScreenTitle>);
+    expect(html).toBe(`<h1 class="${SCREEN_TITLE_CLASS}">Aparelhos</h1>`);
+    expect(
+      renderToStaticMarkup(
+        <ScreenTitle className="focus-ring" id="t" tabIndex={-1}>
+          Aparelhos
+        </ScreenTitle>
+      )
+    ).toBe(
+      `<h1 class="${SCREEN_TITLE_CLASS} focus-ring" id="t" tabindex="-1">Aparelhos</h1>`
+    );
+    expect(
+      renderToStaticMarkup(
+        <TabPanelScope>
+          <ScreenTitle>Metas</ScreenTitle>
+        </TabPanelScope>
+      )
+    ).toBe(`<h2 class="${SECTION_TITLE_CLASS}">Metas</h2>`);
+    expect(
+      renderToStaticMarkup(<ScreenTitle help={null}>Aparelhos</ScreenTitle>)
+    ).toBe(`<h1 class="${SCREEN_TITLE_CLASS}">Aparelhos</h1>`);
+  });
+
+  it("os atributos e a className vão ao título, não ao embrulho", () => {
+    const html = renderToStaticMarkup(
+      <ScreenTitle
+        className="focus-ring"
+        help={aboutAparelhos}
+        id="titulo"
+        tabIndex={-1}
+      >
+        Aparelhos
+      </ScreenTitle>
+    );
+    expect(html).toContain(
+      `<h1 class="${SCREEN_TITLE_CLASS} focus-ring" id="titulo" tabindex="-1">Aparelhos</h1>`
+    );
+    expect(html).not.toContain("help=");
+  });
+
+  it("em aba que já diz o nome, só o h2 fica para o leitor de tela: o (i) continua à vista", () => {
+    const html = renderToStaticMarkup(
+      <TabPanelScope>
+        <TitleLine tabNamesIt>
+          <ScreenTitle help={aboutAparelhos}>Assinatura</ScreenTitle>
+        </TitleLine>
+      </TabPanelScope>
+    );
+    const { classes, tag } = titleTag(html);
+    expect(tag).toBe("h2");
+    expect(classes).toContain("sr-only");
+    expect(html.slice(html.indexOf("</h2>"))).not.toContain("sr-only");
+    expect(html).toContain('<div class="flex items-center gap-1"><h2');
+    expect(html).toContain('aria-label="Sobre Aparelhos"');
   });
 });

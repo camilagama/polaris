@@ -1546,6 +1546,16 @@ export function UiGallery() {
             </div>
           </Section>
 
+          <Section title="Título com (i)">
+            {/* The gallery cannot import a screen: this is the line `ScreenTitle help={<HelpTip …>}` draws, with the same title class. */}
+            <div className="flex items-center gap-1">
+              <p className={H1_CLASS}>Aparelhos</p>
+              <HelpTip about="Aparelhos">
+                Os aparelhos em que você usa o Polaris offline.
+              </HelpTip>
+            </div>
+          </Section>
+
           <Section title="Ajuda (i)">
             {/* The cards clip their overflow, as in the app: the popup is in a portal and must come out whole. */}
             <div className="grid gap-3 sm:grid-cols-2">

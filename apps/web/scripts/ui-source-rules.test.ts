@@ -2362,6 +2362,113 @@ describe("o h1 de tela usa a classe do título, não text-title escrito à mão"
   });
 });
 
+const TITLE_HELP_WRAP =
+  /<div className="flex items-center gap-1">\s*<(?:ScreenTitle|h1)\b(?:(?!<\/div>)[\s\S])*?<HelpTip\b/;
+
+/**
+ * The screens that still write the title and the (i) side by side by hand, because their `h1` carries the focus of the
+ * title (`ref`, `tabIndex`) and the rule of one `h1` a page, which the `ScreenTitle` does not carry yet. Closed: a screen
+ * that can use `<ScreenTitle help={…}>` does not enter, and each one leaves when its `h1` becomes a `ScreenTitle`.
+ */
+export const HAND_TITLE_HELP: readonly { file: string; why: string }[] = [
+  {
+    file: "src/dashboard/dashboard-page.tsx",
+    why: "o h1 do Resultado é escrito à mão com SCREEN_TITLE_CLASS: trocá-lo por ScreenTitle mexe no h1 e no h2 das abas da tela",
+  },
+  {
+    file: "src/inventory/inventory-page.tsx",
+    why: "o h1 do Estoque é escrito à mão com SCREEN_TITLE_CLASS e leva o foco do título (ref e tabIndex) que o ScreenTitle da tela ainda não repassa",
+  },
+  {
+    file: "src/sales/sale-detail-page.tsx",
+    why: "o h1 do Detalhe da venda é escrito à mão com SCREEN_TITLE_CLASS, ao lado da seta de voltar do TitleLine",
+  },
+];
+
+export function titleHelpWrapFaults(
+  files: readonly string[],
+  source: (path: string) => string
+): string[] {
+  const allowed = new Set(HAND_TITLE_HELP.map((entry) => entry.file));
+  return files
+    .filter(
+      (path) =>
+        !allowed.has(path) &&
+        TITLE_HELP_WRAP.test(withoutComments(source(path)))
+    )
+    .map(
+      (path) =>
+        `${path}: título e HelpTip dentro de <div className="flex items-center gap-1"> escrito à mão: use <ScreenTitle help={<HelpTip …>}> (screen-title.tsx)`
+    );
+}
+
+describe("o título com o (i) é o ScreenTitle com help, não um div escrito à mão", () => {
+  it("a árvore de src foi lida e a peça está nela", () => {
+    expect(TITLE_SCOPE.length).toBeGreaterThan(300);
+    expect(TITLE_SCOPE).toContain("src/app-shell/screen-title.tsx");
+    expect(TITLE_SCOPE).toContain("src/expenses/expenses-page.tsx");
+  });
+
+  it("nenhum .tsx de src embrulha ScreenTitle e HelpTip num div à mão, fora da lista", () => {
+    expect(titleHelpWrapFaults(TITLE_SCOPE, read)).toEqual([]);
+  });
+
+  it("a lista é exata e ordenada: cada arquivo dela ainda escreve o par à mão e a razão está escrita", () => {
+    const files = HAND_TITLE_HELP.map((entry) => entry.file);
+    expect(files).toEqual([...files].sort());
+    for (const entry of HAND_TITLE_HELP) {
+      expect(entry.why.length, entry.file).toBeGreaterThan(20);
+      expect(
+        TITLE_HELP_WRAP.test(withoutComments(read(entry.file))),
+        entry.file
+      ).toBe(true);
+      expect(read(entry.file), entry.file).toContain("<h1 ");
+    }
+  });
+
+  it("o ScreenTitle leva a prop help", () => {
+    expect(withoutComments(read("src/app-shell/screen-title.tsx"))).toContain(
+      "help?: ReactNode"
+    );
+  });
+
+  it.each([
+    '<div className="flex items-center gap-1">\n  <ScreenTitle>Despesas</ScreenTitle>\n  <HelpTip about="Despesas">Texto.</HelpTip>\n</div>',
+    '<div className="flex items-center gap-1">\n  <ScreenTitle className="focus-ring" id={ID} ref={ref} tabIndex={-1}>\n    Aparelhos\n  </ScreenTitle>\n  <HelpTip about="Aparelhos">Texto.</HelpTip>\n</div>',
+    '<div className="flex items-center gap-1"><h1 className={SCREEN_TITLE_CLASS}>Estoque</h1><HelpTip about="Estoque">Texto.</HelpTip></div>',
+  ])("%s reprova num arquivo qualquer (controle plantado)", (text) => {
+    expect(
+      titleHelpWrapFaults(["src/expenses/expenses-page.tsx"], () => text)
+    ).toHaveLength(1);
+  });
+
+  it("a exceção vale para o caminho exato: o mesmo nome em outra pasta reprova (controle plantado)", () => {
+    const plant =
+      '<div className="flex items-center gap-1"><h1 className={SCREEN_TITLE_CLASS}>Estoque</h1><HelpTip about="Estoque">Texto.</HelpTip></div>';
+    expect(
+      titleHelpWrapFaults(["src/inventory/inventory-page.tsx"], () => plant)
+    ).toEqual([]);
+    expect(
+      titleHelpWrapFaults(["src/x/inventory-page.tsx"], () => plant)
+    ).toHaveLength(1);
+    expect(
+      titleHelpWrapFaults(["src/inventory/inventory-page.tsx.bak"], () => plant)
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    '<ScreenTitle help={<HelpTip about="Despesas">Texto.</HelpTip>}>Despesas</ScreenTitle>',
+    '<div className="flex items-center gap-1">\n  <CardTitle>Ticket médio</CardTitle>\n  <HelpTip about="Ticket médio">Texto.</HelpTip>\n</div>',
+    '<div className="flex items-center gap-1"><ScreenTitle>Despesas</ScreenTitle></div><HelpTip about="x">Texto.</HelpTip>',
+    '<div className="flex items-center gap-2"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="x">Texto.</HelpTip></div>',
+    '{/* <div className="flex items-center gap-1"><ScreenTitle>x</ScreenTitle><HelpTip about="x">Texto.</HelpTip></div> */}',
+  ])("%s passa (controle plantado)", (text) => {
+    expect(
+      titleHelpWrapFaults(["src/expenses/expenses-page.tsx"], () => text)
+    ).toEqual([]);
+  });
+});
+
 const DIALOG_TAG = /<DialogContent\b/g;
 const DIALOG_FORM_LAYOUT = /\blayout=(?:"form"|\{[^}]*"form")/;
 const DIALOG_OWN_SIZE = /\bmax-[wh]-/;
