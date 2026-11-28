@@ -11,7 +11,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -194,9 +194,6 @@ function useDialogExits(
 }
 
 const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
-/** The label that does not fit beside the other button wraps inside its own button (Button is `shrink-0`), so the small dialog does not widen. */
-const WRAPPING_LABEL =
-  "h-auto! min-h-ctl-md min-w-0 shrink whitespace-normal py-1.5 text-center";
 
 interface CommandDialogProps {
   onOpenChange: (open: boolean) => void;
@@ -369,7 +366,7 @@ function RefundDialog({
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={`${OFF} ${WRAPPING_LABEL}`}
+            className={`${OFF} ${WRAPPING_LABEL_CLASS}`}
             onClick={pending ? undefined : confirm}
             type="button"
             variant="destructive"

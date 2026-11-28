@@ -2,7 +2,7 @@ import type * as React from "react";
 import { type ReactNode, useCallback, useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { focusLater } from "@/lib/focus";
-import { Button } from "./button";
+import { Button, WRAPPING_LABEL_CLASS } from "./button";
 import { InsetBlock } from "./inset-block";
 
 interface InlineConfirmProps {
@@ -32,9 +32,6 @@ interface InlineConfirmProps {
    */
   opener: () => HTMLElement | null;
 }
-
-const BUTTON_CLASS =
-  "h-auto! min-h-ctl-md min-w-0 shrink whitespace-normal py-1.5 text-center";
 
 /**
  * The confirmation of something that cannot be undone, asked in the row itself in place of the row's actions. It is a
@@ -98,7 +95,7 @@ function InlineConfirm({
       </p>
       <div className="flex flex-wrap gap-3">
         <Button
-          className={BUTTON_CLASS}
+          className={WRAPPING_LABEL_CLASS}
           disabled={busy}
           onClick={keep}
           type="button"
@@ -108,7 +105,7 @@ function InlineConfirm({
         </Button>
         <Button
           {...confirmProps}
-          className={BUTTON_CLASS}
+          className={WRAPPING_LABEL_CLASS}
           disabled={busy}
           onClick={onConfirm}
           type="button"
