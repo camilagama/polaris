@@ -7,10 +7,11 @@ const CLASS = /<span[^>]*class="([^"]*)"/;
 const PLAIN_OUTLINE =
   "group/badge focus-ring inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full border px-2 font-medium text-xs leading-none motion-full:transition-colors has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:pointer-events-none [&>svg]:size-3! border-border bg-card text-foreground";
 
+const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", ">": "&gt;" };
+const HTML_SPECIAL = /[&>]/g;
+
 function classAttribute(markup: string) {
-  return (CLASS.exec(markup)?.[1] ?? "")
-    .replaceAll("&amp;", "&")
-    .replaceAll("&gt;", ">");
+  return CLASS.exec(markup)?.[1] ?? "";
 }
 
 function classesOf(markup: string) {
@@ -20,7 +21,9 @@ function classesOf(markup: string) {
 describe("Badge", () => {
   it("without wrap keeps the one-line pill exactly as before", () => {
     const html = renderToStaticMarkup(<Badge>Pronto</Badge>);
-    expect(classAttribute(html)).toBe(PLAIN_OUTLINE);
+    expect(classAttribute(html)).toBe(
+      PLAIN_OUTLINE.replace(HTML_SPECIAL, (char) => HTML_ESCAPES[char] ?? char)
+    );
     expect(html).toContain('data-slot="badge"');
   });
 
