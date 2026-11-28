@@ -39,7 +39,7 @@ export function RefreshFailedNotice({
   }, []);
   return (
     <Alert role="alert" variant="warning">
-      <AlertDescription className="grid gap-3">
+      <AlertDescription className="grid justify-items-start gap-2">
         <span>{PANEL_REFRESH_FAILED_TEXT}</span>
         <Button
           className="w-fit max-md:w-full"
