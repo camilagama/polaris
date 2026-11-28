@@ -114,12 +114,15 @@ function Heading({
           </Button>
         }
       >
-        <div className="flex items-center gap-1">
-          <ScreenTitle>Despesas</ScreenTitle>
-          <HelpTip about="Despesas">
-            Cada despesa conta no mês de competência, não no dia do pagamento.
-          </HelpTip>
-        </div>
+        <ScreenTitle
+          help={
+            <HelpTip about="Despesas">
+              Cada despesa conta no mês de competência, não no dia do pagamento.
+            </HelpTip>
+          }
+        >
+          Despesas
+        </ScreenTitle>
       </TitleLine>
     </header>
   );
