@@ -6,7 +6,6 @@ import BanknoteIcon from "lucide-react/dist/esm/icons/banknote";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleEllipsisIcon from "lucide-react/dist/esm/icons/circle-ellipsis";
 import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
@@ -17,19 +16,14 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldLabel } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { ListBlock } from "@/ui/list-block";
 import { RetryButton } from "@/ui/retry-button";
+import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { describeFee, settlementText } from "./payment-fee-model";
@@ -131,40 +125,29 @@ function ProfileMenu({
     [onChangeLifecycle, profile]
   );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${profile.name}`}
-            data-profile-edit=""
-            disabled={pending}
-            size="icon"
-            variant="ghost"
-          />
-        }
+    <RowMenu
+      disabled={pending}
+      label={`Mais ações para ${profile.name}`}
+      triggerProps={{ "data-profile-edit": "" }}
+    >
+      <DropdownMenuItem
+        aria-label={`Editar perfil ${profile.name}`}
+        onClick={handleEdit}
       >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem
-          aria-label={`Editar perfil ${profile.name}`}
-          onClick={handleEdit}
-        >
-          Editar
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          {...connectionControlProps(online)}
-          aria-label={`Arquivar perfil ${profile.name}`}
-          className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-          closeOnClick={online}
-          onClick={handleLifecycle}
-          variant="destructive"
-        >
-          Arquivar
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        Editar
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        {...connectionControlProps(online)}
+        aria-label={`Arquivar perfil ${profile.name}`}
+        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        closeOnClick={online}
+        onClick={handleLifecycle}
+        variant="destructive"
+      >
+        Arquivar
+      </DropdownMenuItem>
+    </RowMenu>
   );
 }
 
