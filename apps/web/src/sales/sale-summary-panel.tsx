@@ -1,6 +1,5 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackagePlusIcon from "lucide-react/dist/esm/icons/package-plus";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   MASKED_MONEY,
@@ -369,7 +368,7 @@ function FailureNotice({
   if (submission.phase === "failed") {
     return (
       <Alert variant="destructive">
-        <TriangleAlertIcon aria-hidden="true" />
+        <CircleAlertIcon aria-hidden="true" />
         <AlertDescription className="grid min-w-0 justify-items-start gap-2">
           <p className="mb-0!">{submission.failure.message}</p>
           {submission.failure.entry === null ? null : (
@@ -411,7 +410,7 @@ function FailureNotice({
   }
   return (
     <Alert variant="destructive">
-      <TriangleAlertIcon aria-hidden="true" />
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription className="grid min-w-0 justify-items-start gap-2 [&_p]:mb-0!">
         <p>{submission.failure.message}</p>
         {submission.confirmingDiscard ? (
@@ -606,7 +605,7 @@ export function SummaryPanel({
         <div className="-mx-(--card-spacing) grid gap-3 border-border border-t px-(--card-spacing) pt-(--card-spacing)">
           {showRequired && errorCount > 0 ? (
             <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
+              <CircleAlertIcon aria-hidden="true" />
               <AlertDescription>
                 Corrija {errorCount} {errorCount === 1 ? "campo" : "campos"}{" "}
                 antes de confirmar a venda.

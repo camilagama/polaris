@@ -1,4 +1,4 @@
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import {
   createContext,
@@ -226,7 +226,7 @@ export function BlockError({
 }) {
   return (
     <Alert className={className} variant="destructive">
-      <TriangleAlertIcon aria-hidden="true" />
+      <CircleAlertIcon aria-hidden="true" />
       <AlertTitle>{onRetry ? withoutRetryAsk(message) : message}</AlertTitle>
       {onRetry ? (
         <AlertDescription>
