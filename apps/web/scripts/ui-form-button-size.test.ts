@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
  * (só usa o `SubmitButton` de `sign-in/entry-ui.tsx`, que é xl e está em `FORM_BUTTONS`) e `NOT_PRIMARY` (o que não
  * usa xl de propósito, ou ainda não, com o motivo). Formulário novo fora das três reprova, e entrada que já não acha
  * formulário no arquivo também. Quando os botões do rodapé de um diálogo moram num arquivo compartilhado sem `<form`
- * (`OperationActions`), o diálogo leva `footer` e o arquivo compartilhado tem a conta exata em `FOOTERS`.
+ * (`OperationActions`), o diálogo leva `footer` e o arquivo compartilhado tem a conta exata em `FOOTERS`, com o total de `<Button` do arquivo
+ * (não só os xl), para um `<Button` comum a mais não passar; `<button>` nu e outros componentes não entram na conta.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 
@@ -29,6 +30,12 @@ interface Expected {
   readonly footerTag?: string;
   readonly other: number;
   readonly submit: number;
+  /** Every `<Button` in the file, whatever its size: a shared footer fixes it so a plain button added there is seen. */
+  readonly total?: number;
+}
+
+interface FooterExpected extends Expected {
+  readonly total: number;
 }
 
 const FOOTER_OPERATION = "src/sales/sale-operation-actions.tsx";
@@ -74,8 +81,8 @@ const FORM_BUTTONS: readonly Expected[] = [
   { file: "src/ui/filter-bar.tsx", other: 1, submit: 1 },
 ];
 
-const FOOTERS: readonly Expected[] = [
-  { file: FOOTER_OPERATION, other: 4, submit: 0 },
+const FOOTERS: readonly FooterExpected[] = [
+  { file: FOOTER_OPERATION, other: 4, submit: 0, total: 4 },
 ];
 
 const SUBMIT_BUTTON: readonly string[] = [
@@ -223,6 +230,12 @@ function problems(expected: Expected, source: string): string[] {
       `${expected.file}: ${found.other} botão(ões) size="xl" que não é de envio (o Cancelar da linha), esperado ${expected.other}.`
     );
   }
+  const total = expected.total === undefined ? null : buttonTags(source).length;
+  if (total !== null && total !== expected.total) {
+    out.push(
+      `${expected.file}: ${total} <Button no arquivo, esperado ${expected.total}. Botão comum no rodapé compartilhado fica fora da conta dos xl: use size="xl" e atualize a entrada de FOOTERS.`
+    );
+  }
   return out;
 }
 
@@ -238,7 +251,7 @@ const TEST_TSX = /\.test\.tsx$/;
 interface Lists {
   readonly buttons: readonly Expected[];
   readonly delegated: readonly string[];
-  readonly footers?: readonly Expected[];
+  readonly footers?: readonly FooterExpected[];
   readonly notPrimary: readonly NotPrimary[];
 }
 
@@ -279,7 +292,8 @@ function listProblems(lists: Lists): string[] {
     ["SUBMIT_BUTTON", [...lists.delegated]],
     ["NOT_PRIMARY", lists.notPrimary.map((entry) => entry.file)],
   ];
-  for (const [name, files] of groups) {
+  const footers = (lists.footers ?? []).map((entry) => entry.file);
+  for (const [name, files] of [...groups, ["FOOTERS", footers]] as const) {
     if (!isSorted(files)) {
       out.push(`${name} não está em ordem alfabética, sem repetir arquivo.`);
     }
@@ -699,7 +713,7 @@ describe("o botão principal dos formulários é size xl", () => {
           },
         ],
         delegated: [],
-        footers: [{ file: "src/p/actions.tsx", other: 2, submit: 0 }],
+        footers: [{ file: "src/p/actions.tsx", other: 2, submit: 0, total: 2 }],
         notPrimary: [],
       },
     ];
@@ -721,6 +735,65 @@ describe("o botão principal dos formulários é size xl", () => {
     ]);
   });
 
+  it("controle plantado: um botão comum a mais no rodapé compartilhado reprova, e o xl a mais também", () => {
+    const panel =
+      'import { A } from "./actions";<DialogForm onSubmit={s}><Actions /></DialogForm>';
+    const plain = '<Button size="xl" type="button">Ok</Button>';
+    const lists: Lists = {
+      buttons: [
+        {
+          file: "src/p/panel.tsx",
+          footer: "src/p/actions.tsx",
+          footerTag: "Actions",
+          other: 0,
+          submit: 0,
+        },
+      ],
+      delegated: [],
+      footers: [{ file: "src/p/actions.tsx", other: 1, submit: 0, total: 1 }],
+      notPrimary: [],
+    };
+    const run = (actions: string) =>
+      sweepProblems(
+        new Map([
+          ["src/p/panel.tsx", panel],
+          ["src/p/actions.tsx", actions],
+        ]),
+        lists
+      );
+    expect(run(plain)).toEqual([]);
+    expect(
+      run(`${plain}<Button onClick={x} type="button">Mais</Button>`)
+    ).toEqual([
+      'src/p/actions.tsx: 2 <Button no arquivo, esperado 1. Botão comum no rodapé compartilhado fica fora da conta dos xl: use size="xl" e atualize a entrada de FOOTERS.',
+    ]);
+    expect(run(`${plain}${plain}`)).toEqual([
+      'src/p/actions.tsx: 2 botão(ões) size="xl" que não é de envio (o Cancelar da linha), esperado 1.',
+      'src/p/actions.tsx: 2 <Button no arquivo, esperado 1. Botão comum no rodapé compartilhado fica fora da conta dos xl: use size="xl" e atualize a entrada de FOOTERS.',
+    ]);
+    expect(run(`${plain}<ButtonGroup />`)).toEqual([]);
+  });
+
+  it("controle plantado: o mesmo arquivo duas vezes em FOOTERS, ou FOOTERS fora de ordem, reprova", () => {
+    const entry = { file: "src/p/actions.tsx", other: 1, submit: 0, total: 1 };
+    const base: Lists = {
+      buttons: [],
+      delegated: [],
+      footers: [entry],
+      notPrimary: [],
+    };
+    expect(listProblems(base)).toEqual([]);
+    expect(listProblems({ ...base, footers: [entry, entry] })).toEqual([
+      "FOOTERS não está em ordem alfabética, sem repetir arquivo.",
+    ]);
+    expect(
+      listProblems({
+        ...base,
+        footers: [entry, { ...entry, file: "src/a/actions.tsx" }],
+      })
+    ).toEqual(["FOOTERS não está em ordem alfabética, sem repetir arquivo."]);
+  });
+
   it("controle plantado: o painel que importa o rodapé mas escreve o próprio botão, e a entrada de FOOTERS sem dono, reprovam", () => {
     const own =
       'import { A } from "./actions";<DialogForm onSubmit={s}><Button type="button">Ok</Button></DialogForm>';
@@ -735,7 +808,7 @@ describe("o botão principal dos formulários é size xl", () => {
         },
       ],
       delegated: [],
-      footers: [{ file: "src/p/actions.tsx", other: 1, submit: 0 }],
+      footers: [{ file: "src/p/actions.tsx", other: 1, submit: 0, total: 1 }],
       notPrimary: [],
     };
     const actions = '<Button size="xl" type="button">Ok</Button>';
