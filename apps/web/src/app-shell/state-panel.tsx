@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
-import { SCREEN_TITLE_CLASS } from "./screen-title";
+import { ScreenTitle } from "./screen-title";
 
 interface StatePanelProps {
   /** The buttons or links under the text. */
@@ -60,13 +60,10 @@ export function StatePanel({
             {eyebrow ? (
               <p className="text-muted-foreground text-support">{eyebrow}</p>
             ) : null}
-            <h1
-              className={cn(SCREEN_TITLE_CLASS, "flex items-center gap-2")}
-              id={titleId}
-            >
+            <ScreenTitle className="flex items-center gap-2" id={titleId}>
               {icon}
               {title}
-            </h1>
+            </ScreenTitle>
           </div>
           <div className="grid gap-4">
             {children}
