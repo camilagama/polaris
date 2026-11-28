@@ -1346,7 +1346,8 @@ describe("controle: as regras de fonte pegam o que existem para pegar", () => {
  * "Atualizar" (DESIGN.md "A mesma ação é o mesmo componente"): the button that reads a screen again is
  * `RefreshButton` (`ui/refresh-button.tsx`), the only file with that text as the name of a button. The screens that
  * read again are scanned for JSX text that starts with "Atualizar" and for an `aria-label` that does, with no
- * exception.
+ * exception. The closed-store panel is outside the scope on purpose: its label turns into "Atualizando…" and it is one of
+ * three equal actions in a row (DESIGN.md, the "Atualizar" exception).
  */
 const REFRESH_COMPONENT = "src/ui/refresh-button.tsx";
 const REFRESH_SCOPE = [
