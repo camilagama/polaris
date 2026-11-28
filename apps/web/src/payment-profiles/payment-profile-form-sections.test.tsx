@@ -77,7 +77,7 @@ describe("sections of the payment profile form", () => {
     );
   });
 
-  it("keeps the remove button of a rule light, never the filled destructive one", () => {
+  it("keeps the remove button of a rule ghost, never the destructive variant", () => {
     const dialog = drawForm(2);
     const buttons = within(dialog).getAllByRole("button", {
       name: REMOVE_RULE_NAME,

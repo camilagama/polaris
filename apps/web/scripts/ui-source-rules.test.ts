@@ -2187,7 +2187,7 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
   },
   {
     file: "src/organization/closed-store-model.ts",
-    why: "o rótulo do botão do aviso da Loja encerrada, que vira Atualizando… e leva a ref de foco: o RetryButton não aceita os dois",
+    why: "o rótulo do botão do aviso da Loja encerrada, que vira Atualizando…: o RetryButton tem o rótulo fixo e a tela usa o Button",
   },
   {
     file: "src/sign-in/password-texts.ts",
