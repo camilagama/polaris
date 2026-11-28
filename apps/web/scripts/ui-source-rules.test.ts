@@ -2362,26 +2362,31 @@ describe("o h1 de tela usa a classe do título, não text-title escrito à mão"
   });
 });
 
-const TITLE_HELP_WRAP =
-  /<div className="flex items-center gap-1">\s*<(?:ScreenTitle|h1)\b(?:(?!<\/div>)[\s\S])*?<HelpTip\b/;
+const TITLE_ELEMENT = String.raw`<(?:ScreenTitle|h1)\b`;
+const FLEX_LINE_OPEN = String.raw`<div\b[^>]*\bitems-center\b[^>]*>\s*`;
+const NOT_CLOSED = String.raw`(?:(?!<\/div>)[\s\S])*?`;
+const TITLE_HELP_WRAP = new RegExp(
+  `${FLEX_LINE_OPEN}(?:${TITLE_ELEMENT}${NOT_CLOSED}<HelpTip\\b|<HelpTip\\b${NOT_CLOSED}${TITLE_ELEMENT})`
+);
 
 /**
- * The screens that still write the title and the (i) side by side by hand, because their `h1` carries the focus of the
- * title (`ref`, `tabIndex`) and the rule of one `h1` a page, which the `ScreenTitle` does not carry yet. Closed: a screen
- * that can use `<ScreenTitle help={…}>` does not enter, and each one leaves when its `h1` becomes a `ScreenTitle`.
+ * The screens that still write the title and the (i) side by side by hand: the `ScreenTitle` of a screen drawn in a tab is
+ * an `h2`, and these three keep an `h1` that the one-`h1`-a-page rule and the focus of the title were checked against.
+ * Closed: a screen that can use `<ScreenTitle help={…}>` does not enter, and each one leaves when its `h1` becomes a
+ * `ScreenTitle`.
  */
 export const HAND_TITLE_HELP: readonly { file: string; why: string }[] = [
   {
     file: "src/dashboard/dashboard-page.tsx",
-    why: "o h1 do Resultado é escrito à mão com SCREEN_TITLE_CLASS: trocá-lo por ScreenTitle mexe no h1 e no h2 das abas da tela",
+    why: "o h1 do Resultado ainda é escrito à mão com SCREEN_TITLE_CLASS: a troca por ScreenTitle pede conferir o h1 e o h2 das abas da tela",
   },
   {
     file: "src/inventory/inventory-page.tsx",
-    why: "o h1 do Estoque é escrito à mão com SCREEN_TITLE_CLASS e leva o foco do título (ref e tabIndex) que o ScreenTitle da tela ainda não repassa",
+    why: "o h1 do Estoque ainda é escrito à mão com SCREEN_TITLE_CLASS e leva o foco do título (ref e tabIndex): a troca por ScreenTitle pede conferir o foco em cada estado",
   },
   {
     file: "src/sales/sale-detail-page.tsx",
-    why: "o h1 do Detalhe da venda é escrito à mão com SCREEN_TITLE_CLASS, ao lado da seta de voltar do TitleLine",
+    why: "o h1 do Detalhe da venda ainda é escrito à mão com SCREEN_TITLE_CLASS: a troca por ScreenTitle pede conferir o h1 junto da seta de voltar do TitleLine",
   },
 ];
 
@@ -2436,6 +2441,11 @@ describe("o título com o (i) é o ScreenTitle com help, não um div escrito à 
     '<div className="flex items-center gap-1">\n  <ScreenTitle>Despesas</ScreenTitle>\n  <HelpTip about="Despesas">Texto.</HelpTip>\n</div>',
     '<div className="flex items-center gap-1">\n  <ScreenTitle className="focus-ring" id={ID} ref={ref} tabIndex={-1}>\n    Aparelhos\n  </ScreenTitle>\n  <HelpTip about="Aparelhos">Texto.</HelpTip>\n</div>',
     '<div className="flex items-center gap-1"><h1 className={SCREEN_TITLE_CLASS}>Estoque</h1><HelpTip about="Estoque">Texto.</HelpTip></div>',
+    '<div className="flex items-center gap-2"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="Despesas">Texto.</HelpTip></div>',
+    '<div className="flex items-center gap-1.5"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="Despesas">Texto.</HelpTip></div>',
+    '<div className="gap-1 flex items-center"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="Despesas">Texto.</HelpTip></div>',
+    '<div className="flex items-center gap-1" data-title="">\n  <ScreenTitle>Despesas</ScreenTitle>\n  <HelpTip about="Despesas">Texto.</HelpTip>\n</div>',
+    '<div className="flex items-center gap-1"><HelpTip about="Despesas">Texto.</HelpTip><ScreenTitle>Despesas</ScreenTitle></div>',
   ])("%s reprova num arquivo qualquer (controle plantado)", (text) => {
     expect(
       titleHelpWrapFaults(["src/expenses/expenses-page.tsx"], () => text)
@@ -2460,7 +2470,8 @@ describe("o título com o (i) é o ScreenTitle com help, não um div escrito à 
     '<ScreenTitle help={<HelpTip about="Despesas">Texto.</HelpTip>}>Despesas</ScreenTitle>',
     '<div className="flex items-center gap-1">\n  <CardTitle>Ticket médio</CardTitle>\n  <HelpTip about="Ticket médio">Texto.</HelpTip>\n</div>',
     '<div className="flex items-center gap-1"><ScreenTitle>Despesas</ScreenTitle></div><HelpTip about="x">Texto.</HelpTip>',
-    '<div className="flex items-center gap-2"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="x">Texto.</HelpTip></div>',
+    '<div className="flex items-center gap-1"><h2 className="text-support">Ticket médio</h2><HelpTip about="Ticket médio">Texto.</HelpTip></div>',
+    '<div className="flex gap-2"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="x">Texto.</HelpTip></div>',
     '{/* <div className="flex items-center gap-1"><ScreenTitle>x</ScreenTitle><HelpTip about="x">Texto.</HelpTip></div> */}',
   ])("%s passa (controle plantado)", (text) => {
     expect(
