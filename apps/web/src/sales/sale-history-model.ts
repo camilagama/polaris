@@ -333,7 +333,7 @@ export function historyRows(state: HistoryState): HistoryRow[] {
     dateText: formatCalendarDate(sale.occurredOn),
     detailHref: saleDetailHref(sale.id),
     id: sale.id,
-    itemCountText: `${sale.itemCount} ${sale.itemCount === 1 ? "item" : "itens"}`,
+    itemCountText: `${formatQuantity(sale.itemCount)} ${sale.itemCount === 1 ? "item" : "itens"}`,
     methodText: rowMethodText(sale),
     returnsBadge: sale.hasReturns ? RETURNS_BADGE : null,
     splitPayment: (sale.paymentMethods?.length ?? 0) > 1,
