@@ -351,8 +351,8 @@ test("Categorias: enquanto a remoção corre, a caixa fica, Manter e Remover fic
   await expect(remove).toBeDisabled();
   await expect(box).toBeFocused();
 
-  await remove.click({ force: true });
-  await keep.click({ force: true });
+  await remove.dispatchEvent("click");
+  await keep.dispatchEvent("click");
   await page.keyboard.press("Escape");
   await expect(box).toBeVisible();
   await expect(box).toBeFocused();
@@ -381,6 +381,46 @@ test.describe("a confirmação da linha a 320 px com a letra do navegador em 20 
         "Manter cliente",
         "Anonimizar definitivamente",
       ]);
+    }
+  );
+
+  reflowTest(
+    "Categorias com a remoção em andamento: a caixa fica, os dois botões desligados e inteiros dentro dela",
+    async ({ page }) => {
+      let asked = 0;
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await openReflowViewport(page);
+      await openScreen(page, "/categories", "Categorias", {
+        ...CATEGORY_LIST,
+        "category/delete": async (route) => {
+          asked += 1;
+          await held;
+          await route.abort("failed");
+        },
+      });
+      await expectReflowFont(page);
+      const box = await askCategoryConfirmation(page);
+      await box
+        .getByRole("button", { exact: true, name: "Remover categoria" })
+        .click();
+      await expect.poll(() => asked).toBe(1);
+      await expect(
+        box.getByRole("button", { exact: true, name: "Manter categoria" })
+      ).toBeDisabled();
+      await expect(
+        box.getByRole("button", { exact: true, name: "Remover categoria" })
+      ).toBeDisabled();
+      await expectAnswersWhole(page, box, [
+        "Manter categoria",
+        "Remover categoria",
+      ]);
+      release();
+      await expect(
+        box.getByRole("button", { exact: true, name: "Manter categoria" })
+      ).toBeEnabled();
     }
   );
 

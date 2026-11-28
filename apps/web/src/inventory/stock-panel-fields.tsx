@@ -303,7 +303,7 @@ export function LockedNotice({
 }: LockedNoticeProps) {
   return (
     <Alert variant="destructive">
-      <AlertDescription className="grid justify-items-start gap-3">
+      <AlertDescription className="grid justify-items-start gap-2">
         <p>{failure.message}</p>
         {confirmingDiscard ? (
           <>
