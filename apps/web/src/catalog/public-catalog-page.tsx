@@ -388,13 +388,16 @@ export function PublicCatalogPage() {
 
   return (
     <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
-      <div className="flex items-center gap-1">
-        <ScreenTitle>Catálogo público</ScreenTitle>
-        <HelpTip about="Catálogo público">
-          Mostre produtos a quem não tem conta, num endereço só seu. Aparecem
-          nome, descrição, fotos e preço de tabela do que você escolher.
-        </HelpTip>
-      </div>
+      <ScreenTitle
+        help={
+          <HelpTip about="Catálogo público">
+            Mostre produtos a quem não tem conta, num endereço só seu. Aparecem
+            nome, descrição, fotos e preço de tabela do que você escolher.
+          </HelpTip>
+        }
+      >
+        Catálogo público
+      </ScreenTitle>
       {feedback?.where === "load" && feedback.error ? (
         <LoadErrorNotice message={feedback.error} onRetry={handleRetry} />
       ) : null}

@@ -11,7 +11,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -193,7 +193,6 @@ function useDialogExits(
   return { back, guarded };
 }
 
-const DIALOG = "max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md";
 const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 interface CommandDialogProps {
@@ -254,7 +253,7 @@ function CancelRenewalDialog({
   const text = cancelDialogText(plan);
   return (
     <Dialog onOpenChange={guarded} open={open}>
-      <DialogContent className={DIALOG} showCloseButton={false}>
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription>{text.description}</DialogDescription>
@@ -346,7 +345,7 @@ function RefundDialog({
   const text = refundDialogText(amount);
   return (
     <Dialog onOpenChange={guarded} open={open}>
-      <DialogContent className={DIALOG} showCloseButton={false}>
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription>{text.description}</DialogDescription>
@@ -367,7 +366,7 @@ function RefundDialog({
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
+            className={`${OFF} ${WRAPPING_LABEL_CLASS}`}
             onClick={pending ? undefined : confirm}
             type="button"
             variant="destructive"

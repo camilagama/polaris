@@ -5,6 +5,8 @@ import { attentionStates } from "./ui-device-states";
 import { axeFaults } from "./ui-guardrails/measures";
 import { NEAR_MIDNIGHT_STORE_DAY, stockStates } from "./ui-stock-states";
 
+const DISCARD_CONFIRMATION = /^Confirmar descarte de /;
+
 /**
  * "Precisa de ação" on Estoque and Pendências, and the texts of Estoque: each link of the strip applies its filter
  * without leaving the screen; the strip is not there with nothing to do or without a connection; the help in the title
@@ -12,7 +14,7 @@ import { NEAR_MIDNIGHT_STORE_DAY, stockStates } from "./ui-stock-states";
  * finds nothing on either screen.
  */
 const JEANS_PANEL = /^Saldo atual: 3 · custo médio R\$ 62,40$/;
-const LAST_MOVEMENT_DATE = /^\d{2}\/\d{2}(\/\d{4})? \d{2}:\d{2}$/;
+const LAST_MOVEMENT_DATE = /^\d{2}\/\d{2}(\/\d{4})?, \d{2}:\d{2}$/;
 const DATE_BUTTON = /^Data/;
 const CONFIRM_BUTTON = /^Confirmar/;
 const RECEIVE_JEANS = /^Receber estoque de Calça jeans/;
@@ -186,7 +188,9 @@ test.describe("Estoque, Precisa de ação", () => {
     ).toBeVisible();
     await expect(page.getByText(JEANS_PANEL)).toHaveCount(0);
     await expect(page.getByText(LAST_MOVEMENT)).toHaveCount(0);
-    await page.getByLabel("Custo unitário (R$)").fill("12,50");
+    await page
+      .getByLabel("Custo de cada unidade", { exact: true })
+      .fill("12,50");
     await page.getByRole("button", { exact: true, name: "Revisar" }).click();
     await expect(
       page.getByText("Último movimento", { exact: true })
@@ -307,10 +311,12 @@ test.describe("Pendências, Precisa de ação", () => {
     await expect(failure).toContainText("Não foi possível reenviar");
     const top = async (locator: typeof failure) =>
       (await locator.boundingBox())?.y ?? Number.NaN;
-    const confirmation = card.getByRole("alertdialog");
+    const confirmation = card.getByRole("group", {
+      name: DISCARD_CONFIRMATION,
+    });
     expect(await top(failure)).toBeGreaterThan(await top(confirmation));
 
-    await card.getByRole("button", { name: "Manter" }).click();
+    await card.getByRole("button", { name: "Manter registro" }).click();
     const resubmit = card.getByRole("button", { name: "Reenviar venda" });
     await expect(resubmit).toBeVisible();
     expect(await top(failure)).toBeGreaterThan(await top(resubmit));
@@ -397,9 +403,7 @@ test.describe("Estoque, a lista na moldura", () => {
     const frame = page.getByRole("region", { name: "Saldos em estoque" });
     await expect(frame).toHaveAttribute("data-state", "filtered-empty");
     await expect(frame.locator("[data-list-count]")).toHaveText("0 variantes");
-    await expect(
-      frame.getByText("Nenhuma variante encontrada para “zzz”.")
-    ).toBeVisible();
+    await expect(frame.getByText("Nenhuma variante com “zzz”.")).toBeVisible();
     await expect(frame.getByRole("list")).toHaveCount(0);
   });
 

@@ -1068,4 +1068,13 @@ export const SCREENS: UiScreen[] = [
     open: organizationGateStates.failed,
     sourceDirs: [...SHELL_PIECE_SOURCES, "src/app-shell/app-shell.tsx"],
   },
+  closedStoreScreen(
+    "descartar o que não foi enviado",
+    closedStoreStates.discardDialog
+  ),
+  subscriptionScreen(
+    "desistir e receber o reembolso",
+    subscriptionStates.refundDialog
+  ),
+  closedStoreScreen("desfazer o encerramento", closedStoreStates.undoDialog),
 ];

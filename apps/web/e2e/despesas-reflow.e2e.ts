@@ -32,6 +32,7 @@ const ROWS = 14;
 const LONG_CATEGORY = "Material de embalagem e limpeza do ateliê";
 const LONG_GROUP = "Operacional/Administrativa";
 const SHORT_CATEGORY = "Aluguel";
+const LONG_DESCRIPTION = "Materialpromocional".repeat(6).slice(0, 100);
 
 const CATEGORIES = [
   ["commercial", "Marketing"],
@@ -109,9 +110,17 @@ async function openExpenses(
   page: Page,
   {
     categoriesFail = false,
+    longLast = false,
     split = false,
-  }: { categoriesFail?: boolean; split?: boolean } = {}
+  }: { categoriesFail?: boolean; longLast?: boolean; split?: boolean } = {}
 ) {
+  const expenses = longLast
+    ? EXPENSES.map((expense, index) =>
+        index === ROWS - 1
+          ? { ...expense, description: LONG_DESCRIPTION }
+          : expense
+      )
+    : EXPENSES;
   await page.clock.setFixedTime(new Date(NOW));
   await serveLabWorker(page);
   await page.route("**/rpc/**", (route) => {
@@ -140,14 +149,28 @@ async function openExpenses(
                 totalsByCategory: splitTotals(),
               })
             : answer({
-                count: EXPENSES.length,
-                expenses: EXPENSES,
+                count: expenses.length,
+                expenses,
                 nextCursor: null,
                 total: (EXPENSES.length * 1500.5).toFixed(2),
               })
         );
       case "expense/listRules":
         return route.fulfill(answer({ rules: [] }));
+      case "expense/void": {
+        const target = expenses[ROWS - 1] as (typeof expenses)[number];
+        return route.fulfill(
+          answer({
+            changed: true,
+            expense: {
+              ...target,
+              status: "voided",
+              version: 2,
+              voidedAt: NOW,
+            },
+          })
+        );
+      }
       default:
         return route.fulfill({
           ...answer({ code: "NOT_FOUND" }),
@@ -636,4 +659,45 @@ test.describe("o valor do seletor a 360 px com letra de 16 px", () => {
       }
     );
   }
+});
+
+test.describe("o aviso de despesa anulada a 320 px com letra de 20 px", () => {
+  reflowTest(
+    "uma descrição de 100 letras sem espaço quebra dentro do aviso, com o Desfazer, sem cortar nada nem rolar a página",
+    async ({ page }) => {
+      await openReflowViewport(page);
+      await openExpenses(page, { longLast: true });
+      await expectReflowFont(page);
+      await page
+        .getByRole("button", { name: `Mais ações para ${LONG_DESCRIPTION}` })
+        .click();
+      await page
+        .getByRole("menuitem", { name: `Anular despesa ${LONG_DESCRIPTION}` })
+        .click();
+      const notice = page.getByRole("status").filter({
+        hasText: `Despesa “${LONG_DESCRIPTION}” anulada.`,
+      });
+      await expect(notice).toBeVisible();
+      await expect(
+        notice.getByRole("button", { name: "Desfazer" })
+      ).toBeVisible();
+
+      const widths = await notice.evaluate((element) => ({
+        clientWidth: element.clientWidth,
+        right: element.getBoundingClientRect().right,
+        scrollWidth: element.scrollWidth,
+        viewport: window.innerWidth,
+      }));
+      expect(
+        widths.right,
+        "the notice goes past the right edge of the window"
+      ).toBeLessThanOrEqual(widths.viewport);
+      expect(
+        widths.scrollWidth,
+        "the notice is wider than its box"
+      ).toBeLessThanOrEqual(widths.clientWidth);
+      await assertNothingClipped(notice);
+      await assertNoPageScroll(page);
+    }
+  );
 });

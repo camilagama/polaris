@@ -1,6 +1,5 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
-import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import Trash2Icon from "lucide-react/dist/esm/icons/trash-2";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
@@ -11,6 +10,7 @@ import {
   useId,
   useState,
 } from "react";
+import { AddRowButton } from "@/lib/add-row-button";
 import { focusLater } from "../lib/focus";
 import {
   SPLIT_PROFILE_HINT,
@@ -201,7 +201,7 @@ function AdjustmentEditor({
               label="Como informar"
               onChange={handleType}
               options={adjustmentTypeOptions}
-              placeholder="Escolha"
+              placeholder="Escolha como informar"
               value={adjustment.valueType}
             />
           ) : null}
@@ -266,16 +266,12 @@ function Adjustments({
         />
       ))}
       <FieldError>{errors[formFieldKeys.adjustments]}</FieldError>
-      <Button
-        className="self-start"
+      <AddRowButton
         disabled={adjustments.length >= MAX_SALE_ADJUSTMENTS}
         onClick={onAdd}
-        type="button"
-        variant="outline"
       >
-        <PlusIcon aria-hidden="true" data-icon="inline-start" />
         Adicionar ajuste
-      </Button>
+      </AddRowButton>
     </FieldSet>
   );
 }
@@ -677,7 +673,7 @@ function PartFields({
         label="Perfil de pagamento"
         onChange={onProfileChange}
         options={[noProfileOption, ...profileOptions]}
-        placeholder="Escolha uma opção"
+        placeholder="Escolha um perfil"
         value={profile.choice}
       />
       {showReview && profile.reviewNotice ? (
@@ -1177,7 +1173,7 @@ export function PaymentSection({
           )}
           {offline ? (
             <p className="-mt-3 text-muted-foreground text-support" role="note">
-              Sem conexão: estes são os perfis da última vez com conexão.{" "}
+              Sem conexão. Estes são os perfis da última leitura.{" "}
               {splitOn
                 ? "Se o perfil de uma parte mudar até o servidor confirmar a venda, ela é recusada inteira e fica em Pendências para você refazer com as duas partes."
                 : "Se o perfil mudar até o servidor confirmar a venda, ela é recusada e você pode reenviá-la sem perfil em Pendências."}
@@ -1379,7 +1375,7 @@ function SinglePayment({
         label="Perfil de pagamento"
         onChange={onProfileChange}
         options={options}
-        placeholder="Escolha uma opção"
+        placeholder="Escolha um perfil"
         value={form.profile.choice}
       />
     </>

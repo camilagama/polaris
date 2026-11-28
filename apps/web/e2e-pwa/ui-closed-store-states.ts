@@ -2,11 +2,13 @@
 // Only types from Playwright: `ui-screens.ts` is read under Vitest by the source rules.
 import type { Page, Route } from "@playwright/test";
 import {
+  CLOSED_NOW,
   CLOSED_STORE_ID,
   closingStore,
   fixClosedStoreClock,
   READY_COPY,
 } from "../e2e/closed-store-fixture";
+import { seedOutbox } from "../e2e/outbox-commands";
 import { json, settle } from "./ui-entry-states";
 import { serveHealth } from "./worker-mark";
 
@@ -21,9 +23,9 @@ const RPC_PREFIX = /^.*\/rpc\//;
 const DOWNLOAD = /^Baixar dados\.json \(820 KB\)$/;
 /** What the fields of `READY_COPY` that the screen shows read as: a change in one of them fails here. */
 const READY_COPY_ON_SCREEN = [
-  "Pedida em 30/10/2026 11:10",
+  "Pedida em 30/10/2026, 11:10",
   "JSON e planilha",
-  "Sua cópia está pronta. Baixe até 31/10/2026 11:40.",
+  "Sua cópia está pronta. Baixe até 31/10/2026, 11:40.",
 ];
 const procedureOf = (route: Route) =>
   new URL(route.request().url()).pathname.replace(RPC_PREFIX, "");
@@ -56,6 +58,20 @@ async function serve(
       default:
         return route.abort("internetdisconnected");
     }
+  });
+}
+
+/** Two confirmed-sale commands of the signed-in person ("u") for this store, left in the outbox of this browser. */
+async function seedQueue(page: Page) {
+  await seedOutbox(page, {
+    append: false,
+    at: CLOSED_NOW.toISOString(),
+    commands: [
+      { payload: {}, type: "sale.confirm" },
+      { payload: {}, type: "sale.confirm" },
+    ],
+    organizationId: STORE_ID,
+    user: "u",
   });
 }
 
@@ -108,4 +124,44 @@ export const closedStoreStates = {
         );
       }
     ),
+  /** The undo window over and two commands left on the device: "Descartar 2 operações deste aparelho?" open. */
+  discardDialog: async (page: Page) => {
+    await serve(page, {
+      copies: [],
+      store: closingStore({ canRecover: false, phase: "closed" }),
+    });
+    const title = page.getByRole("heading", {
+      exact: true,
+      level: 1,
+      name: "Loja do teste está encerrada",
+    });
+    await page.goto(PATH);
+    await title.waitFor();
+    await seedQueue(page);
+    await page.reload();
+    await title.waitFor();
+    await page
+      .getByRole("button", {
+        exact: true,
+        name: "Descartar o que não foi enviado…",
+      })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Descartar 2 operações deste aparelho?" })
+      .waitFor();
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await settle(page);
+  },
+  /** "Desfazer o encerramento?" open: what comes back, what is not sent by itself and the two buttons. */
+  undoDialog: (page: Page) =>
+    open(page, { copies: [], store: closingStore() }, async (current) => {
+      await current
+        .getByRole("button", { exact: true, name: "Desfazer encerramento" })
+        .click();
+      await current
+        .getByRole("dialog", { name: "Desfazer o encerramento?" })
+        .waitFor();
+    }),
 };

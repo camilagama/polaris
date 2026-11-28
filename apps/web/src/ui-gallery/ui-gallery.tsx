@@ -18,6 +18,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { focusLater } from "@/lib/focus";
 import { cn } from "@/lib/utils";
 import { ActionStrip } from "@/ui/action-strip";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
@@ -124,6 +125,7 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/ui/input-group";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
@@ -147,7 +149,7 @@ import { ProgressRing } from "@/ui/progress-ring";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { RefreshButton } from "@/ui/refresh-button";
 import { RetryButton } from "@/ui/retry-button";
-import { RowTile } from "@/ui/row-tile";
+import { RowInitials, RowTile } from "@/ui/row-tile";
 import { ScrollArea } from "@/ui/scroll-area";
 import { SearchField } from "@/ui/search-field";
 import { SectionTabs } from "@/ui/section-tabs";
@@ -289,6 +291,45 @@ function GallerySegmentedFilter() {
   );
 }
 
+const askButton = () => document.getElementById("gallery-inline-confirm-ask");
+
+/** The confirmation of a row, opened by "Remover…": keeping and confirming both close it, and the focus goes back. */
+
+function GalleryInlineConfirm() {
+  const [asking, setAsking] = useState(false);
+  const ask = useCallback(() => setAsking(true), []);
+  const keep = useCallback(() => setAsking(false), []);
+  const confirm = useCallback(() => {
+    setAsking(false);
+    focusLater(() => askButton()?.focus());
+  }, []);
+  if (!asking) {
+    return (
+      <Button
+        id="gallery-inline-confirm-ask"
+        onClick={ask}
+        type="button"
+        variant="outline"
+      >
+        Remover…
+      </Button>
+    );
+  }
+  return (
+    <InlineConfirm
+      action="remoção"
+      confirmLabel="Remover cliente"
+      keepLabel="Manter cliente"
+      object="Ana Lima"
+      onConfirm={confirm}
+      onKeep={keep}
+      opener={askButton}
+    >
+      Remover tira a ficha da lista. Não dá para desfazer.
+    </InlineConfirm>
+  );
+}
+
 /** The search box of the lists, with text so that "Limpar busca" shows; it empties and gives the focus back. */
 function GallerySearch() {
   const [text, setText] = useState("Camiseta");
@@ -332,7 +373,9 @@ function GalleryCombobox() {
           />
         </InputGroup>
         <ComboboxContent anchor={anchor}>
-          <ComboboxEmpty>Nenhuma variante encontrada.</ComboboxEmpty>
+          <ComboboxEmpty>
+            Nenhuma variante com “azul”. Confira o nome, a variante ou o SKU.
+          </ComboboxEmpty>
           <ComboboxList aria-label="Variantes encontradas">
             {(item: GalleryVariant) => (
               <ComboboxItem key={item.id} value={item}>
@@ -1505,6 +1548,16 @@ export function UiGallery() {
             </div>
           </Section>
 
+          <Section title="Título com (i)">
+            {/* The gallery cannot import a screen: this is the line `ScreenTitle help={<HelpTip …>}` draws, with the same title class. */}
+            <div className="flex items-center gap-1">
+              <p className={H1_CLASS}>Aparelhos</p>
+              <HelpTip about="Aparelhos">
+                Os aparelhos em que você usa o Polaris offline.
+              </HelpTip>
+            </div>
+          </Section>
+
           <Section title="Ajuda (i)">
             {/* The cards clip their overflow, as in the app: the popup is in a portal and must come out whole. */}
             <div className="grid gap-3 sm:grid-cols-2">
@@ -2159,16 +2212,21 @@ export function UiGallery() {
             <p className="max-w-prose text-muted-foreground text-support">
               O aviso, o quadro do ícone e o total que o <code>ListBlock</code>{" "}
               compõe. As telas que ainda não migraram os usam soltos, e a trava
-              (R4) não deixa entrar tela nova com eles.
+              (R4) não deixa entrar tela nova com eles. O círculo de iniciais (
+              <code>RowInitials</code>) é a exceção: as listas de pessoas e de
+              produtos o usam direto.
             </p>
             <div className="grid items-start gap-4 md:grid-cols-2">
               <ListNotice>
                 <p>Nenhum cliente com essa busca.</p>
               </ListNotice>
               <div className="grid gap-4">
-                <RowTile>
-                  <UsersIcon />
-                </RowTile>
+                <div className="flex items-center gap-3">
+                  <RowTile>
+                    <UsersIcon />
+                  </RowTile>
+                  <RowInitials>AL</RowInitials>
+                </div>
                 <ListTotalFooter count="3 vendas" value="R$ 111,80" />
               </div>
             </div>
@@ -2181,9 +2239,10 @@ export function UiGallery() {
               cheio, sem borda, para o dado que se lê (com{" "}
               <code>tone="destructive"</code>, a confirmação do que não tem
               volta, na própria linha: o mesmo cinza com um anel de 1 px em
-              perigo); o grupo de campos (<code>FieldGroup</code>) é o{" "}
-              <code>fieldset</code> com borda de 1 px e sem fundo, para os
-              campos de um formulário.
+              perigo; a peça <code>InlineConfirm</code> o monta, com a frase, os
+              dois botões e o foco, e o exemplo abre com "Remover…"); o grupo de
+              campos (<code>FieldGroup</code>) é o <code>fieldset</code> com
+              borda de 1 px e sem fundo, para os campos de um formulário.
             </p>
             <div className="grid items-start gap-4 md:grid-cols-2">
               <InsetBlock data-gallery-panel="inset">
@@ -2201,6 +2260,12 @@ export function UiGallery() {
                   o mesmo cinza, com anel de perigo.
                 </p>
               </InsetBlock>
+              <div
+                className="md:col-span-2"
+                data-gallery-panel="inline-confirm"
+              >
+                <GalleryInlineConfirm />
+              </div>
               <FieldGroup data-gallery-panel="group">
                 <FieldLegend>Contato</FieldLegend>
                 <Field>

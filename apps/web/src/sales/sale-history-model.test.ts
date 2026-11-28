@@ -11,10 +11,10 @@ import {
   emptyHistoryFilters,
   HISTORY_STATUS_FILTERS,
   type HistoryState,
+  historyListCount,
   historyListRequest,
   historyLoaded,
   historyLoadFailed,
-  historyListCount,
   historyLoading,
   historyRows,
   historyTotal,
@@ -33,9 +33,8 @@ import {
 } from "./sale-history-model";
 
 const organizationId = "org_1";
-const OTHER_YEAR_TEXT = /^\d{1,2} [a-z]{3} 2027 \d{2}:\d{2}$/;
-const SAME_YEAR_TEXT = /^\d{1,2} [a-z]{3} \d{2}:\d{2}$/;
-const JUNE_TEXT = /^\d{1,2} jun \d{2}:\d{2}$/;
+const NEXT_YEAR_TEXT = /^\d{2}\/06\/2027,? \d{2}:\d{2}$/;
+const SALE_YEAR_TEXT = /^\d{2}\/06\/2026,? \d{2}:\d{2}$/;
 const timePattern = /\d{2}:\d{2}/;
 const ana = "a0000000-0000-4000-8000-000000000001";
 const gone = "d0000000-0000-4000-8000-000000000004";
@@ -268,6 +267,11 @@ describe("rows", () => {
       statusTone: "cancelled",
     });
     expect(saleDetailHref(id(1))).toBe(`/sales/detail?saleId=${id(1)}`);
+  });
+
+  it("writes the item count with the thousands separator", () => {
+    const [row] = historyRows(loaded([entry(1, { itemCount: 1234 })]));
+    expect(row?.itemCountText).toBe("1.234 itens");
   });
 
   it("writes the method of every sale with the short names of the choice cards of Vender", () => {
@@ -520,6 +524,28 @@ describe("the count beside the title of the list", () => {
     expect(countOf([entry(1)])).toBe("1 venda");
     expect(countOf([entry(1), entry(2), entry(3), entry(4)], true)).toBe(
       "4 vendas · há mais"
+    );
+  });
+
+  it("writes the thousands with a separator, as Produtos does", () => {
+    const sales = Array.from({ length: 1234 }, (_, n) => entry(n + 1));
+    expect(countOf(sales, true)).toBe("1.234 vendas · há mais");
+    expect(countOf(sales)).toBe("1.234 vendas");
+    expect(historyTotal(sales, true).countText).toBe("1.234 vendas · há mais");
+  });
+
+  it("writes the thousands of cancelled ones in the note, as the count does", () => {
+    const cancelled = Array.from({ length: 1234 }, (_, n) =>
+      entry(n + 1, {
+        cancelledAt: "2026-05-02T12:00:00.000Z",
+        status: "cancelled",
+      })
+    );
+    expect(historyTotal([entry(5000), ...cancelled]).noteText).toBe(
+      "1.234 canceladas ficam fora da soma."
+    );
+    expect(historyTotal([entry(1), ...cancelled.slice(0, 1)]).noteText).toBe(
+      "1 cancelada fica fora da soma."
     );
   });
 
@@ -1015,7 +1041,7 @@ describe("sale detail", () => {
       ]);
     });
 
-    it("writes day, short month and time, and the year only when it is not the sale's", () => {
+    it("writes dd/mm/aaaa and time on every line, the year included even in the sale's own year", () => {
       const view = at(
         "2026-06-10T12:00:00.000Z",
         "2026-06-10T12:10:00.000Z",
@@ -1023,9 +1049,9 @@ describe("sale detail", () => {
         "2027-06-22T12:00:00.000Z"
       );
       const [cancelled, registered, sale] = saleTimelineEvents(view);
-      expect(cancelled?.timeText).toMatch(OTHER_YEAR_TEXT);
-      expect(registered?.timeText).toMatch(SAME_YEAR_TEXT);
-      expect(sale?.timeText).toMatch(JUNE_TEXT);
+      expect(cancelled?.timeText).toMatch(NEXT_YEAR_TEXT);
+      expect(registered?.timeText).toMatch(SALE_YEAR_TEXT);
+      expect(sale?.timeText).toMatch(SALE_YEAR_TEXT);
     });
   });
 });

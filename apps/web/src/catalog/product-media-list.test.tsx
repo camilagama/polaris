@@ -39,7 +39,7 @@ const base: Props = {
 const render = (overrides: Partial<Props> = {}) =>
   renderToStaticMarkup(<ProductMediaList {...base} {...overrides} />);
 
-const ALERT_DIALOG_TAG = /<div[^>]*role="alertdialog"[^>]*>/;
+const CONFIRM_TAG = /<div[^>]*role="group"[^>]*>/;
 const OFF = ' disabled=""';
 /** The tag of the button of an action of an image, as drawn: to say whether it is off. */
 function button(markup: string, label: string): string {
@@ -90,6 +90,18 @@ describe("the list of images of a product", () => {
     expect(button(html, "Mover imagem 2 para antes")).not.toContain(OFF);
   });
 
+  it("draws Remover as text in ghost sm at the end of the item header, never as the filled red", () => {
+    const html = render({ assets: [asset(0)] });
+    const tag = button(html, "Remover imagem 1");
+    expect(tag).toContain("hover:bg-accent");
+    expect(tag).toContain("h-ctl-sm");
+    expect(tag).not.toContain("bg-destructive");
+    expect(html.indexOf(tag)).toBeLessThan(html.indexOf("<fieldset"));
+    expect(html.slice(html.indexOf("<fieldset"))).not.toContain(
+      'data-media-action="remove"'
+    );
+  });
+
   it("turns off every action while a command runs", () => {
     const html = render({ busy: true });
     for (const label of [
@@ -106,13 +118,17 @@ describe("the list of images of a product", () => {
     const html = render({
       confirm: { assetId: base.assets[1]?.assetId ?? "", kind: "remove" },
     });
-    expect(html).toContain('role="alertdialog"');
+    expect(html).toContain('role="group"');
+    expect(html).toContain('aria-label="Confirmar remoção de imagem 2"');
+    expect(html).not.toContain("alertdialog");
     expect(html).toContain("Remover a imagem 2?");
     expect(html).toContain("As variantes que a usam deixam de mostrá-la.");
     expect(html).toContain("Manter imagem");
     expect(html).toContain("Remover imagem");
+    expect(html).not.toContain('aria-label="Remover imagem 2"');
     // the other rows keep their actions
     expect(html).toContain('aria-label="Mover imagem 1 para depois"');
+    expect(html).toContain('aria-label="Remover imagem 1"');
   });
 
   it("names the replacement for what it does: the image goes now", () => {
@@ -128,7 +144,7 @@ describe("the list of images of a product", () => {
       const html = render({
         confirm: { assetId: base.assets[1]?.assetId ?? "", kind },
       });
-      const tag = ALERT_DIALOG_TAG.exec(html)?.[0] ?? "";
+      const tag = CONFIRM_TAG.exec(html)?.[0] ?? "";
       expect(tag).toContain('data-slot="inset-block"');
       expect(tag).toContain("ring-destructive/60");
     }

@@ -202,7 +202,7 @@ async function useEveryControl(page: Page) {
   await expect(name).toHaveValue("Camiseta do teste");
   await expect(name).toBeFocused();
   await expect(page.getByRole("dialog")).toContainText(
-    "Produto · atualizado em 14 de out. de 2026"
+    "Produto · atualizado em 14/10/2026"
   );
   const category = page.getByRole("combobox", {
     exact: true,
@@ -1642,7 +1642,7 @@ test("saldo diferente de zero: a mensagem diz quanto há e leva ao Estoque, e o 
   await expect(dialog.getByRole("alert")).toContainText(
     `Não dá para excluir “${JACKET}” porque ele ainda tem 3 em estoque. Zere o estoque na baixa ou na contagem e tente de novo.`
   );
-  const toStock = dialog.getByRole("link", { name: "Ir ao Estoque" });
+  const toStock = dialog.getByRole("link", { name: "Ver estoque" });
   await expect(toStock).toHaveAttribute("href", STOCK_ADDRESS);
   await expect(
     dialog.getByLabel("Digite o nome do produto para confirmar")

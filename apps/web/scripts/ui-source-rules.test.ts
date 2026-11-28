@@ -1346,7 +1346,8 @@ describe("controle: as regras de fonte pegam o que existem para pegar", () => {
  * "Atualizar" (DESIGN.md "A mesma ação é o mesmo componente"): the button that reads a screen again is
  * `RefreshButton` (`ui/refresh-button.tsx`), the only file with that text as the name of a button. The screens that
  * read again are scanned for JSX text that starts with "Atualizar" and for an `aria-label` that does, with no
- * exception.
+ * exception. The closed-store panel is outside the scope on purpose: its label turns into "Atualizando…" and it is one of
+ * three equal actions in a row (DESIGN.md, the "Atualizar" exception).
  */
 const REFRESH_COMPONENT = "src/ui/refresh-button.tsx";
 const REFRESH_SCOPE = [
@@ -2186,6 +2187,10 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
     why: "a ação de um comando guardado na fila de pendências, que o envia de novo: não relê uma tela",
   },
   {
+    file: "src/organization/closed-store-model.ts",
+    why: "o rótulo do botão do aviso da Loja encerrada, que vira Atualizando…: o RetryButton tem o rótulo fixo e a tela usa o Button",
+  },
+  {
     file: "src/sign-in/password-texts.ts",
     why: "o rótulo do botão de contorno do login e do desafio (`EntryRetry`), página fora do shell",
   },
@@ -2355,5 +2360,410 @@ describe("o h1 de tela usa a classe do título, não text-title escrito à mão"
     '{/* <h1 className="text-title">x</h1> */}',
   ])("%s passa (controle plantado)", (text) => {
     expect(handTitleFaults(["src/home/home-page.tsx"], () => text)).toEqual([]);
+  });
+});
+
+const TITLE_ELEMENT = String.raw`<(?:ScreenTitle|h1)\b`;
+const FLEX_LINE_OPEN = String.raw`<div\b[^>]*\bitems-center\b[^>]*>\s*`;
+const NOT_CLOSED = String.raw`(?:(?!<\/div>)[\s\S])*?`;
+const TITLE_HELP_WRAP = new RegExp(
+  `${FLEX_LINE_OPEN}(?:${TITLE_ELEMENT}${NOT_CLOSED}<HelpTip\\b|<HelpTip\\b${NOT_CLOSED}${TITLE_ELEMENT})`
+);
+
+/**
+ * The screens that still write the title and the (i) side by side by hand: the `ScreenTitle` of a screen drawn in a tab is
+ * an `h2`, and these three keep an `h1` that the one-`h1`-a-page rule and the focus of the title were checked against.
+ * Closed: a screen that can use `<ScreenTitle help={…}>` does not enter, and each one leaves when its `h1` becomes a
+ * `ScreenTitle`.
+ */
+export const HAND_TITLE_HELP: readonly { file: string; why: string }[] = [
+  {
+    file: "src/dashboard/dashboard-page.tsx",
+    why: "o h1 do Resultado ainda é escrito à mão com SCREEN_TITLE_CLASS: a troca por ScreenTitle pede conferir o h1 e o h2 das abas da tela",
+  },
+  {
+    file: "src/inventory/inventory-page.tsx",
+    why: "o h1 do Estoque ainda é escrito à mão com SCREEN_TITLE_CLASS e leva o foco do título (ref e tabIndex): a troca por ScreenTitle pede conferir o foco em cada estado",
+  },
+  {
+    file: "src/sales/sale-detail-page.tsx",
+    why: "o h1 do Detalhe da venda ainda é escrito à mão com SCREEN_TITLE_CLASS: a troca por ScreenTitle pede conferir o h1 junto da seta de voltar do TitleLine",
+  },
+];
+
+export function titleHelpWrapFaults(
+  files: readonly string[],
+  source: (path: string) => string
+): string[] {
+  const allowed = new Set(HAND_TITLE_HELP.map((entry) => entry.file));
+  return files
+    .filter(
+      (path) =>
+        !allowed.has(path) &&
+        TITLE_HELP_WRAP.test(withoutComments(source(path)))
+    )
+    .map(
+      (path) =>
+        `${path}: título e HelpTip dentro de <div className="flex items-center gap-1"> escrito à mão: use <ScreenTitle help={<HelpTip …>}> (screen-title.tsx)`
+    );
+}
+
+describe("o título com o (i) é o ScreenTitle com help, não um div escrito à mão", () => {
+  it("a árvore de src foi lida e a peça está nela", () => {
+    expect(TITLE_SCOPE.length).toBeGreaterThan(300);
+    expect(TITLE_SCOPE).toContain("src/app-shell/screen-title.tsx");
+    expect(TITLE_SCOPE).toContain("src/expenses/expenses-page.tsx");
+  });
+
+  it("nenhum .tsx de src embrulha ScreenTitle e HelpTip num div à mão, fora da lista", () => {
+    expect(titleHelpWrapFaults(TITLE_SCOPE, read)).toEqual([]);
+  });
+
+  it("a lista é exata e ordenada: cada arquivo dela ainda escreve o par à mão e a razão está escrita", () => {
+    const files = HAND_TITLE_HELP.map((entry) => entry.file);
+    expect(files).toEqual([...files].sort());
+    for (const entry of HAND_TITLE_HELP) {
+      expect(entry.why.length, entry.file).toBeGreaterThan(20);
+      expect(
+        TITLE_HELP_WRAP.test(withoutComments(read(entry.file))),
+        entry.file
+      ).toBe(true);
+      expect(read(entry.file), entry.file).toContain("<h1 ");
+    }
+  });
+
+  it("o ScreenTitle leva a prop help", () => {
+    expect(withoutComments(read("src/app-shell/screen-title.tsx"))).toContain(
+      "help?: ReactNode"
+    );
+  });
+
+  it.each([
+    '<div className="flex items-center gap-1">\n  <ScreenTitle>Despesas</ScreenTitle>\n  <HelpTip about="Despesas">Texto.</HelpTip>\n</div>',
+    '<div className="flex items-center gap-1">\n  <ScreenTitle className="focus-ring" id={ID} ref={ref} tabIndex={-1}>\n    Aparelhos\n  </ScreenTitle>\n  <HelpTip about="Aparelhos">Texto.</HelpTip>\n</div>',
+    '<div className="flex items-center gap-1"><h1 className={SCREEN_TITLE_CLASS}>Estoque</h1><HelpTip about="Estoque">Texto.</HelpTip></div>',
+    '<div className="flex items-center gap-2"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="Despesas">Texto.</HelpTip></div>',
+    '<div className="flex items-center gap-1.5"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="Despesas">Texto.</HelpTip></div>',
+    '<div className="gap-1 flex items-center"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="Despesas">Texto.</HelpTip></div>',
+    '<div className="flex items-center gap-1" data-title="">\n  <ScreenTitle>Despesas</ScreenTitle>\n  <HelpTip about="Despesas">Texto.</HelpTip>\n</div>',
+    '<div className="flex items-center gap-1"><HelpTip about="Despesas">Texto.</HelpTip><ScreenTitle>Despesas</ScreenTitle></div>',
+  ])("%s reprova num arquivo qualquer (controle plantado)", (text) => {
+    expect(
+      titleHelpWrapFaults(["src/expenses/expenses-page.tsx"], () => text)
+    ).toHaveLength(1);
+  });
+
+  it("a exceção vale para o caminho exato: o mesmo nome em outra pasta reprova (controle plantado)", () => {
+    const plant =
+      '<div className="flex items-center gap-1"><h1 className={SCREEN_TITLE_CLASS}>Estoque</h1><HelpTip about="Estoque">Texto.</HelpTip></div>';
+    expect(
+      titleHelpWrapFaults(["src/inventory/inventory-page.tsx"], () => plant)
+    ).toEqual([]);
+    expect(
+      titleHelpWrapFaults(["src/x/inventory-page.tsx"], () => plant)
+    ).toHaveLength(1);
+    expect(
+      titleHelpWrapFaults(["src/inventory/inventory-page.tsx.bak"], () => plant)
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    '<ScreenTitle help={<HelpTip about="Despesas">Texto.</HelpTip>}>Despesas</ScreenTitle>',
+    '<div className="flex items-center gap-1">\n  <CardTitle>Ticket médio</CardTitle>\n  <HelpTip about="Ticket médio">Texto.</HelpTip>\n</div>',
+    '<div className="flex items-center gap-1"><ScreenTitle>Despesas</ScreenTitle></div><HelpTip about="x">Texto.</HelpTip>',
+    '<div className="flex items-center gap-1"><h2 className="text-support">Ticket médio</h2><HelpTip about="Ticket médio">Texto.</HelpTip></div>',
+    '<div className="flex gap-2"><ScreenTitle>Despesas</ScreenTitle><HelpTip about="x">Texto.</HelpTip></div>',
+    '{/* <div className="flex items-center gap-1"><ScreenTitle>x</ScreenTitle><HelpTip about="x">Texto.</HelpTip></div> */}',
+  ])("%s passa (controle plantado)", (text) => {
+    expect(
+      titleHelpWrapFaults(["src/expenses/expenses-page.tsx"], () => text)
+    ).toEqual([]);
+  });
+});
+
+const DIALOG_TAG = /<DialogContent\b/g;
+const DIALOG_FORM_LAYOUT = /\blayout=(?:"form"|\{[^}]*"form")/;
+const DIALOG_OWN_SIZE = /\bmax-[wh]-/;
+const DIALOG_CLASS_NAME = /\bclassName=(["{])/;
+const DIALOG_BARE_CLASS = /^([A-Za-z_$][\w$.]*)(?:\([\s\S]*\))?$/;
+const DIALOG_PROP_END = /^[\s/>]/;
+
+function dialogTagEnd(code: string, from: number): number {
+  let depth = 0;
+  let quote = "";
+  for (let at = from; at < code.length; at += 1) {
+    const char = code[at];
+    if (quote !== "") {
+      quote = char === quote ? "" : quote;
+    } else if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+    } else if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
+      depth -= 1;
+    } else if (char === ">" && depth === 0) {
+      return at;
+    }
+  }
+  return code.length;
+}
+
+function dialogConstants(code: string): Map<string, string> {
+  const constants = new Map<string, string>();
+  for (const match of code.matchAll(
+    /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*("[^"]*"|'[^']*'|`[^`]*`)/g
+  )) {
+    constants.set(match[1] ?? "", match[2] ?? "");
+  }
+  return constants;
+}
+
+function dialogClassNameValue(tag: string): string | undefined {
+  const given = DIALOG_CLASS_NAME.exec(tag);
+  if (!given) {
+    return;
+  }
+  const from = given.index + given[0].length;
+  if (given[1] === '"') {
+    return tag.slice(from, tag.indexOf('"', from));
+  }
+  let depth = 1;
+  for (let at = from; at < tag.length; at += 1) {
+    depth += tag[at] === "{" ? 1 : 0;
+    depth -= tag[at] === "}" ? 1 : 0;
+    if (depth === 0) {
+      return tag.slice(from, at);
+    }
+  }
+  return tag.slice(from);
+}
+
+export function smallDialogSizeFaults(path: string, text: string): string[] {
+  const code = withoutComments(text);
+  const constants = dialogConstants(code);
+  const faults: string[] = [];
+  for (const open of code.matchAll(DIALOG_TAG)) {
+    const start = open.index + open[0].length;
+    if (!DIALOG_PROP_END.test(code.slice(start, start + 1))) {
+      continue;
+    }
+    const tag = code.slice(start, dialogTagEnd(code, start));
+    if (DIALOG_FORM_LAYOUT.test(tag)) {
+      continue;
+    }
+    const value = dialogClassNameValue(tag);
+    if (value === undefined) {
+      continue;
+    }
+    const bare = DIALOG_BARE_CLASS.exec(value.trim())?.[1];
+    if (bare !== undefined && !constants.has(bare)) {
+      faults.push(
+        `${path}: DialogContent pequeno com className que não é texto à vista nem constante do arquivo (${bare}): a medida é a do padrão`
+      );
+      continue;
+    }
+    const names = value.match(/[A-Za-z_$][\w$]*/g) ?? [];
+    const written = [value, ...names.map((name) => constants.get(name) ?? "")];
+    if (written.some((part) => DIALOG_OWN_SIZE.test(part))) {
+      faults.push(
+        `${path}: DialogContent pequeno com largura ou altura própria (max-w-, max-h-): a medida é a do padrão, SMALL_POPUP_CLASS em src/ui/dialog-layout.ts`
+      );
+    }
+  }
+  return faults;
+}
+
+describe("o diálogo pequeno tem a medida do padrão, sem largura nem altura à mão (DESIGN.md)", () => {
+  const files = sourcesUnder("src").filter((path) => TSX.test(path));
+  const tags = (matcher: (tag: string) => boolean) =>
+    files.flatMap((path) => {
+      const code = withoutComments(read(path));
+      return [...code.matchAll(DIALOG_TAG)].filter((open) =>
+        matcher(
+          code.slice(
+            open.index + open[0].length,
+            dialogTagEnd(code, open.index + open[0].length)
+          )
+        )
+      );
+    });
+
+  it("a árvore foi lida e há diálogo pequeno e de formulário para a regra olhar", () => {
+    expect(files.length).toBeGreaterThan(300);
+    expect(files).toContain("src/subscription/subscription-commands.tsx");
+    expect(files).toContain("src/organization/closed-store-page.tsx");
+    expect(files).toContain("src/organization/closed-queue-section.tsx");
+    expect(files).toContain("src/offline/runtime/device-item.tsx");
+    expect(
+      tags((tag) => !DIALOG_FORM_LAYOUT.test(tag)).length
+    ).toBeGreaterThanOrEqual(8);
+    expect(
+      tags((tag) => DIALOG_FORM_LAYOUT.test(tag)).length
+    ).toBeGreaterThanOrEqual(8);
+  });
+
+  it("nenhum DialogContent pequeno de src passa max-w- ou max-h-", () => {
+    expect(
+      files.flatMap((path) => smallDialogSizeFaults(path, read(path)))
+    ).toEqual([]);
+  });
+
+  it('os dois diálogos de formulário que mudam a largura passam só pelo layout="form": sem ele a regra os reprova', () => {
+    for (const path of [
+      "src/catalog/product-dialog.tsx",
+      "src/catalog/product-import/product-import-dialog.tsx",
+    ]) {
+      expect(smallDialogSizeFaults(path, read(path)), path).toEqual([]);
+      const withoutLayout = read(path).replaceAll('layout="form"', "");
+      expect(smallDialogSizeFaults(path, withoutLayout), path).toHaveLength(1);
+    }
+  });
+
+  it.each([
+    '<DialogContent className="sm:max-w-md" showCloseButton={false}>',
+    '<DialogContent\n  className="max-h-[calc(100dvh-2rem)] overflow-y-auto"\n  finalFocus={ref}\n>',
+    '<DialogContent className={cn("grid", "sm:max-w-md")}>',
+    'const DIALOG = "overflow-y-auto sm:max-w-md";\n<DialogContent className={DIALOG} showCloseButton={false}>',
+    "const DIALOG = 'max-h-[calc(100dvh-2rem)]';\n<DialogContent className={DIALOG}>",
+    '<DialogContent finalFocus={() => ref.current} className="md:max-w-lg">',
+    '<DialogContent className={open ? "max-w-sm" : undefined}>',
+    "<DialogContent className={SIZE} showCloseButton={false}>",
+    "<DialogContent className={dialogSize()} showCloseButton={false}>",
+    "<DialogContent className={sizes.small}>",
+  ])("%s reprova (controle plantado)", (text) => {
+    expect(smallDialogSizeFaults("src/x.tsx", text)).toHaveLength(1);
+  });
+
+  it.each([
+    '<DialogContent className="md:max-w-[36rem]" layout="form">',
+    '<DialogContent className={product ? undefined : "md:max-w-[36rem]"} layout="form">',
+    '<DialogContent layout="form" className="md:max-w-[40rem]">',
+    "<DialogContent finalFocus={finalFocus} showCloseButton={false}>",
+    '<DialogContent className="gap-3" showCloseButton={false}>',
+    '<DialogContentX className="sm:max-w-md">',
+    '// <DialogContent className="sm:max-w-md">',
+    '<div className="sm:max-w-md"><DialogContent showCloseButton={false}>',
+  ])("%s passa (controle plantado)", (text) => {
+    expect(smallDialogSizeFaults("src/x.tsx", text)).toEqual([]);
+  });
+});
+
+/**
+ * O aviso com texto e botão (DESIGN.md "Tentar novamente é o `RetryButton`"): a `AlertDescription` em `grid` que traz um
+ * `Button` ou `RetryButton` escreve `grid justify-items-start gap-2`, o espaço do aviso. Outro `gap-` (12 px) ou
+ * nenhum (botão colado à frase) faz o mesmo aviso ter medidas diferentes de uma tela para outra. Só olha quem tem
+ * botão: o aviso de frase e lista (`grid gap-2`) não entra. O espaço entre dois botões é de `flex flex-wrap gap-3`
+ * e fica numa linha própria, dentro da descrição. Uma `className` que não é texto à vista (`cn(…)`, condicional,
+ * modelo) é lida pelos textos que ela contém.
+ */
+const ALERT_DESCRIPTION =
+  /<AlertDescription\b((?:[^>"{}]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*)>([\s\S]*?)<\/AlertDescription>/g;
+const ALERT_DESCRIPTION_OPEN = /<AlertDescription\b/g;
+const NOTICE_BUTTON = /<(?:Button|RetryButton)\b/;
+const CLASS_NAME_ATTR = /\bclassName=([\s\S]*)/;
+const STRING_LITERAL = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
+const WHITESPACE = /\s+/;
+
+function noticeClasses(attrs: string): string[] {
+  const rest = CLASS_NAME_ATTR.exec(attrs)?.[1] ?? "";
+  return [...rest.matchAll(STRING_LITERAL)].flatMap((literal) =>
+    (literal[1] ?? literal[2] ?? literal[3] ?? "")
+      .split(WHITESPACE)
+      .filter(Boolean)
+  );
+}
+
+export function noticeButtonGapFaults(path: string, text: string): string[] {
+  const faults: string[] = [];
+  for (const notice of withoutComments(text).matchAll(ALERT_DESCRIPTION)) {
+    const classes = noticeClasses(notice[1] ?? "");
+    if (
+      !(classes.includes("grid") && NOTICE_BUTTON.test(notice[2] ?? "")) ||
+      (classes.includes("justify-items-start") && classes.includes("gap-2"))
+    ) {
+      continue;
+    }
+    faults.push(
+      `${path}: AlertDescription com botão e grid sem "grid justify-items-start gap-2" (${classes.join(" ")}): o aviso com botão tem o espaço de 8 px da peça`
+    );
+  }
+  return faults;
+}
+
+describe("o aviso com botão é grid justify-items-start gap-2 em toda tela (DESIGN.md)", () => {
+  const files = sourcesUnder("src").filter((path) => TSX.test(path));
+  const notices = files.flatMap((path) =>
+    [...withoutComments(read(path)).matchAll(ALERT_DESCRIPTION)].map(
+      (notice) => ({ path, body: notice[2] ?? "", attrs: notice[1] ?? "" })
+    )
+  );
+
+  it("a árvore foi lida e há aviso com botão para a regra olhar", () => {
+    expect(files.length).toBeGreaterThan(300);
+    const withButton = notices.filter(
+      ({ body, attrs }) =>
+        NOTICE_BUTTON.test(body) && noticeClasses(attrs).includes("grid")
+    );
+    expect(withButton.length).toBeGreaterThanOrEqual(20);
+    expect(withButton.map(({ path }) => path)).toEqual(
+      expect.arrayContaining([
+        "src/catalog/product-media-panel.tsx",
+        "src/inventory/stock-panel-fields.tsx",
+        "src/organization/closed-refresh-notice.tsx",
+        "src/inventory/stock-command-panel.tsx",
+        "src/sales/operation-failure-notice.tsx",
+      ])
+    );
+  });
+
+  it("toda abertura de AlertDescription em src é lida pela regra (nenhuma some por causa da sintaxe)", () => {
+    const opened = files.reduce(
+      (total, path) =>
+        total +
+        (withoutComments(read(path)).match(ALERT_DESCRIPTION_OPEN) ?? [])
+          .length,
+      0
+    );
+    expect(notices.length).toBe(opened);
+  });
+
+  it("nenhum aviso de src com botão escreve outro espaço", () => {
+    expect(
+      files.flatMap((path) => noticeButtonGapFaults(path, read(path)))
+    ).toEqual([]);
+  });
+
+  it("a frase com lista, sem botão, segue passando", () => {
+    for (const path of [
+      "src/offline/attention-panel.tsx",
+      "src/sales/sale-detail-page.tsx",
+    ]) {
+      expect(noticeButtonGapFaults(path, read(path)), path).toEqual([]);
+    }
+  });
+
+  it.each([
+    '<AlertDescription className="grid justify-items-start gap-3"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid gap-3"><span>x</span><Button className="w-fit">Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start"><p>x</p><Button size="sm">Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid justify-items-start gap-3"><p>x</p><div className="flex gap-3"><Button>Sim</Button></div></AlertDescription>',
+    '<AlertDescription className="grid gap-2 [&_p]:mb-0"><p>x</p><RetryButton onRetry={retry} /></AlertDescription>',
+    '<AlertDescription className={cn("grid gap-3", open && "mb-2")}><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className={"grid gap-3 " + extra}><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className={busy ? "grid gap-3" : "grid"}><p>x</p><Button>Ok</Button></AlertDescription>',
+  ])("%s reprova (controle plantado)", (text) => {
+    expect(noticeButtonGapFaults("src/x.tsx", text)).toHaveLength(1);
+  });
+
+  it.each([
+    '<AlertDescription className="grid justify-items-start gap-2"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid min-w-0 justify-items-start gap-2 [&_p]:mb-0!"><p>x</p><RetryButton /></AlertDescription>',
+    '<AlertDescription className="grid gap-2"><p>x</p><ul><li>y</li></ul></AlertDescription>',
+    '<AlertDescription className={cn("grid justify-items-start gap-2", extra)}><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="grid gap-3"><p>texto legal</p></AlertDescription>',
+    "<AlertDescription><p>x</p><Button>Ok</Button></AlertDescription>",
+    '// <AlertDescription className="grid gap-3"><Button>Ok</Button></AlertDescription>',
+  ])("%s passa (controle plantado)", (text) => {
+    expect(noticeButtonGapFaults("src/x.tsx", text)).toEqual([]);
   });
 });
