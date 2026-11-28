@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
  * - R2: nenhuma tela importa `Card`, `CardHeader`, `CardContent`, `CardTitle` nem `CardDescription`: a moldura é o `Block`.
  * - R3: nenhuma tela escreve à mão uma moldura (`rounded` e `border` de largura simples na mesma string de classe; uma
  *   string com `border-0` não conta, porque essa classe tira a borda).
- * - R4: `ListTotalFooter`, `ListNotice` e `RowTile` só vivem em `ui/`: a tela usa o `ListBlock` (o total é o
+ * - R4: `ListTotalFooter`, `ListNotice`, `ListNoticeBody` e `RowTile` só vivem em `ui/`: a tela usa o `ListBlock` (o total é o
  *   `ListBlock.Total`), nunca as peças soltas.
  * - R5 (aviso, não reprova): um `Block` cujo conteúdo faz `.map(` de linhas fora de um `ListBlock`. `R5_EXEMPT` guarda
  *   os arquivos cujas linhas não são lista de registros (painel de várias ações, relato de estado).
