@@ -520,13 +520,15 @@ const CATEGORIES_VIEWPORTS = [
   { height: 800, name: "1280", width: 1280 },
   { height: 740, name: "360", width: 360 },
 ] as const;
-/** The gap of the page grid of a screen (`gap-4`): the header of Categorias to the block after it. */
-const CATEGORIES_HEADER_GAP = 16;
+/** The gap of the page grid of a screen (`gap-4`): the tabs' panel to the first block of Categorias. */
+const CATEGORIES_BLOCK_GAP = 16;
 /** `sr-only` leaves the heading 1 px wide and high: more than that is a title that is drawn. */
 const SR_ONLY_SIDE = 1;
+/** The (i) sits at the centre of the filter line, give or take the rounding of two boxes. */
+const CENTRE_TOLERANCE = 1.5;
 
 for (const viewport of CATEGORIES_VIEWPORTS) {
-  test(`Categorias na aba de Produtos: o título fica só para o leitor de tela, a linha é contents e o cabeçalho, só com o (i), está a 16 px do primeiro bloco · ${viewport.name}`, async ({
+  test(`Categorias na aba de Produtos: o título fica só para o leitor de tela, o cabeçalho não ocupa lugar e o (i) fecha a linha do filtro de estado · ${viewport.name}`, async ({
     page,
   }) => {
     await page.setViewportSize({
@@ -543,39 +545,71 @@ for (const viewport of CATEGORIES_VIEWPORTS) {
       name: "Categorias",
     });
     await expect(title).toHaveCount(1);
-    const shape = await title.evaluate((heading) => {
-      const line = heading.closest("[data-title-line]") as HTMLElement;
-      const header = line.parentElement as HTMLElement;
-      const tip = header.querySelector("button") as HTMLElement;
-      const next = header.nextElementSibling as HTMLElement;
-      const rect = (element: Element) => element.getBoundingClientRect();
-      return {
-        gapToBlock: rect(next).top - rect(header).bottom,
-        headerHeight: rect(header).height,
-        headingHeight: rect(heading).height,
-        headingWidth: rect(heading).width,
-        tipHeight: rect(tip).height,
-        tipTop: rect(tip).top,
-        headerTop: rect(header).top,
-        lineDisplay: getComputedStyle(line).display,
-        nextRole: next.getAttribute("role") ?? next.tagName,
-      };
+    const filter = page.getByRole("tablist", {
+      name: "Estado das categorias",
     });
+    const tip = page.getByRole("button", {
+      exact: true,
+      name: "Sobre Categorias",
+    });
+    await expect(tip).toBeVisible();
+    const shape = await title.evaluate(
+      (heading, names) => {
+        const line = heading.closest("[data-title-line]") as HTMLElement;
+        const header = line.parentElement as HTMLElement;
+        const row = document.querySelector("[data-status-line]") as HTMLElement;
+        const tipButton = row.querySelector(
+          '[data-slot="help-tip"]'
+        ) as HTMLElement;
+        const strip = row.querySelector(
+          `[aria-label="${names.filter}"]`
+        ) as HTMLElement;
+        const next = row.nextElementSibling as HTMLElement;
+        const rect = (element: Element) => element.getBoundingClientRect();
+        return {
+          gapToBlock: rect(next).top - rect(row).bottom,
+          headerDisplay: getComputedStyle(header).display,
+          headingHeight: rect(heading).height,
+          headingWidth: rect(heading).width,
+          lineDisplay: getComputedStyle(line).display,
+          rowHeight: rect(row).height,
+          stripBottom: rect(strip).bottom,
+          stripRight: rect(strip).right,
+          stripTop: rect(strip).top,
+          tipBottom: rect(tipButton).bottom,
+          tipLeft: rect(tipButton).left,
+          tipRight: rect(tipButton).right,
+          tipTop: rect(tipButton).top,
+          headerHasTip: header.contains(tipButton),
+        };
+      },
+      { filter: "Estado das categorias" }
+    );
     expect(
       shape.headingWidth,
       "título só para o leitor de tela"
     ).toBeLessThanOrEqual(SR_ONLY_SIDE);
     expect(shape.headingHeight).toBeLessThanOrEqual(SR_ONLY_SIDE);
     expect(shape.lineDisplay, "a linha não ocupa lugar").toBe("contents");
+    expect(shape.headerDisplay, "o cabeçalho não ocupa lugar").toBe("contents");
+    expect(shape.headerHasTip, "o (i) não está no cabeçalho").toBe(false);
     expect(
-      shape.headerHeight,
-      "o cabeçalho é só o (i), sem espaço extra da linha"
-    ).toBeCloseTo(shape.tipHeight, 0);
-    expect(shape.tipTop).toBeCloseTo(shape.headerTop, 0);
+      shape.tipLeft,
+      "o (i) vem depois do filtro, na mesma linha"
+    ).toBeGreaterThanOrEqual(shape.stripRight);
+    expect(
+      Math.abs(
+        (shape.tipTop + shape.tipBottom) / 2 -
+          (shape.stripTop + shape.stripBottom) / 2
+      ),
+      "o (i) está no centro vertical do filtro"
+    ).toBeLessThanOrEqual(CENTRE_TOLERANCE);
+    expect(shape.tipRight).toBeLessThanOrEqual(viewport.width);
+    await expect(filter).toBeVisible();
     expect(
       shape.gapToBlock,
-      `do cabeçalho ao primeiro bloco (${shape.nextRole})`
-    ).toBeCloseTo(CATEGORIES_HEADER_GAP, 0);
+      "da linha do filtro ao bloco seguinte"
+    ).toBeCloseTo(CATEGORIES_BLOCK_GAP, 0);
   });
 }
 
