@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ChangeEvent, useCallback } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -278,6 +279,7 @@ export function EditFields({
 export function FailureNotice({ failure }: { failure: StockFailure }) {
   return (
     <Alert variant="destructive">
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription>{failure.message}</AlertDescription>
     </Alert>
   );
@@ -303,6 +305,7 @@ export function LockedNotice({
 }: LockedNoticeProps) {
   return (
     <Alert variant="destructive">
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0">
         <p>{failure.message}</p>
         {confirmingDiscard ? (
