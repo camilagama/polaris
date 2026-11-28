@@ -373,7 +373,9 @@ function GalleryCombobox() {
           />
         </InputGroup>
         <ComboboxContent anchor={anchor}>
-          <ComboboxEmpty>Nenhuma variante encontrada.</ComboboxEmpty>
+          <ComboboxEmpty>
+            Nenhuma variante com “azul”. Confira o nome, a variante ou o SKU.
+          </ComboboxEmpty>
           <ComboboxList aria-label="Variantes encontradas">
             {(item: GalleryVariant) => (
               <ComboboxItem key={item.id} value={item}>

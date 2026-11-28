@@ -351,8 +351,8 @@ test("Categorias: enquanto a remoção corre, a caixa fica, Manter e Remover fic
   await expect(remove).toBeDisabled();
   await expect(box).toBeFocused();
 
-  await remove.click({ force: true });
-  await keep.click({ force: true });
+  await remove.dispatchEvent("click");
+  await keep.dispatchEvent("click");
   await page.keyboard.press("Escape");
   await expect(box).toBeVisible();
   await expect(box).toBeFocused();
