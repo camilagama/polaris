@@ -120,7 +120,7 @@ export function PlanCard({
             <dl className="m-0 grid gap-x-6 gap-y-2 sm:grid-cols-3">
               {payment.map((line) => (
                 <div className="grid gap-0.5" key={line.label}>
-                  <dt className="text-muted-foreground text-xs">
+                  <dt className="text-muted-foreground text-support">
                     {line.label}
                   </dt>
                   <dd className="m-0 font-medium tabular-nums">{line.value}</dd>

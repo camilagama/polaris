@@ -90,3 +90,24 @@ describe("the three usage lines of the Assinatura", () => {
     expect(html).toContain(">Metas em andamento<");
   });
 });
+
+describe("the Pagamento block of the Assinatura", () => {
+  it("writes the label of each payment line at 13 px, muted, never at 12 px", () => {
+    const html = render({
+      ...PLAN,
+      method: "card",
+      nextCharge: { amount: "24.90", cycleMonths: 1, on: "2026-11-23" },
+      state: "active",
+    });
+    const classes = [...html.matchAll(/<dt class="([^"]*)">/g)].map((found) =>
+      (found[1] ?? "").split(" ")
+    );
+    expect(classes.length).toBeGreaterThan(0);
+    for (const names of classes) {
+      expect(names).toEqual(
+        expect.arrayContaining(["text-muted-foreground", "text-support"])
+      );
+      expect(names).not.toContain("text-xs");
+    }
+  });
+});
