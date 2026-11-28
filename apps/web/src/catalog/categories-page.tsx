@@ -24,7 +24,7 @@ import {
 import { CategoryForm } from "./category-form";
 import { CategoryList } from "./category-list";
 import { ActionFeedback, LoadErrorNotice } from "./products-page-parts";
-import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
+import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
 
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:
@@ -230,6 +230,8 @@ export function CategoriesPage() {
   }, []);
   const handleDeleteCancel = useCallback(() => setPendingDeleteId(null), []);
 
+  const inTab = useInTab();
+
   const handleStatus = useCallback((next: CategoryListStatus) => {
     setStatus(next);
     setPendingDeleteId(null);
@@ -238,30 +240,35 @@ export function CategoriesPage() {
     setNotice(null);
   }, []);
 
+  const help = (
+    <HelpTip about="Categorias">
+      Agrupam os produtos do catálogo. As categorias de despesa ficam em
+      Despesas.
+    </HelpTip>
+  );
+
   return (
     <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
-      <header className="grid gap-1">
+      {/* in the tab the title is only for a screen reader and the (i) is in the filter line: a box here would add a 16 px gap to the page grid */}
+      <header className={inTab ? "contents" : "grid gap-1"}>
         <TitleLine tabNamesIt>
-          <ScreenTitle
-            help={
-              <HelpTip about="Categorias">
-                Agrupam os produtos do catálogo. As categorias de despesa ficam
-                em Despesas.
-              </HelpTip>
-            }
-          >
-            Categorias
-          </ScreenTitle>
+          <ScreenTitle help={inTab ? undefined : help}>Categorias</ScreenTitle>
         </TitleLine>
       </header>
       <ActionFeedback error={error} notice={notice} regionRef={feedbackRef} />
-      <SegmentedFilter
-        disabled={pendingAction !== null}
-        label="Estado das categorias"
-        onSelect={handleStatus}
-        options={STATUS_OPTIONS}
-        value={status}
-      />
+      <div
+        className="flex min-w-0 flex-wrap items-center gap-3"
+        data-status-line=""
+      >
+        <SegmentedFilter
+          disabled={pendingAction !== null}
+          label="Estado das categorias"
+          onSelect={handleStatus}
+          options={STATUS_OPTIONS}
+          value={status}
+        />
+        {inTab ? help : null}
+      </div>
       {status === "active" ? (
         <CategoryForm
           isPending={pendingAction === "create"}
