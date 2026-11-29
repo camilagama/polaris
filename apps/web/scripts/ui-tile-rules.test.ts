@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { ELEMENT_BOUNDARY } from "./jsx-element-boundary";
 
 /**
  * Screens outside `ui/` and `app-shell/` do not write their own icon size or their own tint of a tone. The icon scale
@@ -22,7 +23,7 @@ import { describe, expect, it } from "vitest";
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 const TEST_FILE = /\.(?:test|spec)\.tsx?$/;
 const OUTSIDE = ["ui", "app-shell", "ui-gallery", "offline-poc", "server"];
-const ICON_ELEMENT = /<(?:[A-Z]\w*)?Icon\b[^<]*?\/?>/g;
+const ICON_START = /<(?:[A-Z]\w*)?Icon\b/g;
 const SIZE_PROP = /(?<![\w-])size=\{(\d+)\}/g;
 const SIZE_CLASS =
   /(?<![\w-])(?:[^\s"'`]*:)?(?:size|h|w)-(\[[^\]\s"'`]+\]|[\d.]+)(?![\w.-])/g;
@@ -56,8 +57,16 @@ function pixels(value: string): number | null {
   return PLAIN_SIZE.test(value) ? Number(value) * 4 : null;
 }
 
+function iconElements(text: string): string[] {
+  return [...text.matchAll(ICON_START)].map((match) => {
+    const rest = text.slice(match.index + 1);
+    const end = rest.search(ELEMENT_BOUNDARY);
+    return end === -1 ? rest : rest.slice(0, end);
+  });
+}
+
 export function bigIconSizes(text: string): string[] {
-  return [...text.matchAll(ICON_ELEMENT)].flatMap(([element]) => [
+  return iconElements(text).flatMap((element) => [
     ...[...element.matchAll(SIZE_CLASS)]
       .filter(([, value = ""]) => (pixels(value) ?? 0) > 16)
       .map(([token]) => token),
@@ -172,6 +181,29 @@ describe("ícone e fundo de tom nas telas (regra 11 e contraste)", () => {
     expect(
       bigIconSizes(
         '<A className="size-6" /><TagIcon className="size-4" /><B className="size-5" />'
+      )
+    ).toEqual([]);
+  });
+
+  it("o > de uma variante ou de uma seta no className do ícone não corta a leitura: o tamanho depois dele é checado", () => {
+    for (const before of [
+      "[&>path]:fill-current",
+      "has-[>svg]:pl-0",
+      "[&:has(>svg)]:opacity-50",
+    ]) {
+      expect(
+        bigIconSizes(`<TagIcon className="${before} size-5" />`),
+        before
+      ).toEqual(["size-5"]);
+    }
+    expect(
+      bigIconSizes(
+        '<TagIcon className={cn(f((x) => x) && "text-warning", "size-5")} />'
+      )
+    ).toEqual(["size-5"]);
+    expect(
+      bigIconSizes(
+        '<TagIcon className="[&>path]:fill-current size-4" /><i className="size-5" />'
       )
     ).toEqual([]);
   });
