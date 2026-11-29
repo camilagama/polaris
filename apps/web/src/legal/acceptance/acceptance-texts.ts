@@ -37,6 +37,6 @@ export const ACCEPTANCE_NOTICE =
 export const ACCEPTANCE_NOTICE_LINK = "Ler e aceitar";
 /** With something typed on the screen the acceptance opens in another tab, so nothing is lost. */
 export const ACCEPTANCE_NOTICE_KEEPS_INPUT =
-  "abre em outra aba; o que você digitou fica nesta";
+  "o que você digitou fica nesta aba";
 /** The app was opened without the acceptance: it goes to `/aceite` by itself. */
 export const ACCEPTANCE_OPENING_SCREEN = "Abrindo os termos para aceite…";
