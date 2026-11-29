@@ -47,10 +47,6 @@ export const PENDING: readonly { file: string; reason: string }[] = [
     reason: "2ª parte: aviso do cliente da venda",
   },
   {
-    file: "src/sales/sale-detail-page.tsx",
-    reason: "PR 1884: aviso do Detalhe da venda",
-  },
-  {
     file: "src/sales/sale-fields.tsx",
     reason: "2ª parte: aviso dos campos da venda",
   },
