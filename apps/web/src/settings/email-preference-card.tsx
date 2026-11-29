@@ -152,7 +152,7 @@ function useEmailPreference(
 }
 
 /**
- * "E-mails que você recebe" in Seus dados (ADR 0106, D8): the tips series is the one preference the person turns on
+ * "Seus e-mails" in Seus dados (ADR 0106, D8): the tips series is the one preference the person turns on
  * and off, and it is the same one the link of the e-mail turns off, for every store of theirs. The account and billing
  * notices are listed with no control, because they are part of the service. A touch on the switch saves at once.
  */
@@ -200,7 +200,7 @@ export function EmailPreferenceCard({
 
   return (
     <Block aria-labelledby={TITLE_ID}>
-      <BlockHeader id={TITLE_ID} level={3} title="E-mails que você recebe" />
+      <BlockHeader id={TITLE_ID} level={3} title="Seus e-mails" />
       <BlockPanel>
         <div className="grid gap-1">
           <p className="font-medium">{NOTICES_LABEL}</p>

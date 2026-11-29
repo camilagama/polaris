@@ -420,7 +420,7 @@ function SplitStart({
           onClick={handleClick}
           size="sm"
           type="button"
-          variant="link"
+          variant="ghost"
         >
           {SPLIT_START_LABEL}
         </Button>
@@ -483,7 +483,7 @@ function SaleExtras({
     <CollapsibleTrigger
       aria-describedby="sale-extras-summary"
       render={
-        <Button className="shrink-0" size="sm" type="button" variant="link" />
+        <Button className="shrink-0" size="sm" type="button" variant="ghost" />
       }
     >
       {expanded ? "Fechar" : "Alterar"}
@@ -832,7 +832,7 @@ function SplitEnd({ onEnd }: SplitEndProps) {
         onClick={handleAsk}
         size="sm"
         type="button"
-        variant="link"
+        variant="ghost"
       >
         {SPLIT_END_LABEL}
       </Button>

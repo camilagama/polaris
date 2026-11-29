@@ -338,6 +338,56 @@ describe("confirmation step", () => {
   });
 });
 
+describe("quantities of 1.234 or more", () => {
+  const bigRows = returnTableRows(
+    [
+      {
+        availableToReturn: 1234,
+        position: 0,
+        restockedQuantity: 0,
+        returnedQuantity: 0,
+        sold: 1234,
+      },
+    ],
+    new Map([[0, "Camiseta — Azul"]])
+  );
+
+  it("writes the range error with a dot for thousands", () => {
+    const validated = validateReturnDraft(
+      draftOf(editReturned(openReturn(initialReturnState(), bigRows), 0, "0"))
+    );
+    expect(validated.errors.lines[0]?.returned).toBe(
+      "Informe de 1 a 1.234, sem vírgula."
+    );
+  });
+
+  it("writes the confirmation step with a dot for thousands", () => {
+    const state = reviewReturn(
+      editRestocked(
+        editReturned(openReturn(initialReturnState(), bigRows), 0, "1234"),
+        0,
+        "1200"
+      )
+    );
+    const review = returnReview(state);
+    expect(review?.lines[0]?.text).toBe(
+      "Camiseta — Azul: devolvidas 1.234, voltam ao estoque 1.200"
+    );
+    expect(review?.totalsText).toContain(
+      "Total: 1.234 devolvidas · 1.200 voltam ao estoque · 34 não voltam"
+    );
+  });
+
+  it("writes the success notice with a dot for thousands", () => {
+    const message = returnSuccessMessage({
+      ...result(false),
+      lines: [{ position: 0, restockedQuantity: 1200, returnedQuantity: 1234 }],
+    });
+    expect(message).toContain("1.234 unidades no total");
+    expect(message).toContain("1.200 voltaram ao estoque");
+  });
+});
+
 describe("submission and idempotency", () => {
   it("builds one return request with the version 1 command", () => {
     const prepared = submitting(

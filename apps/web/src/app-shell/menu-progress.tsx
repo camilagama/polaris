@@ -11,6 +11,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/ui/sidebar";
+import { formatQuantity } from "../lib/format";
 import { leaveForReturn } from "../lib/kept-for-return";
 import { isPlainClick } from "../lib/plain-click";
 import { limitUsageText } from "../subscription/limit-help-model";
@@ -160,7 +161,9 @@ export function PlanCard({ view }: { view: PlanCardView }) {
   const { usage } = view;
   if (!isMobile && state === "collapsed") {
     const counted =
-      usage === null ? "" : `${usage.used} de ${usage.max} variantes`;
+      usage === null
+        ? ""
+        : `${formatQuantity(usage.used)} de ${formatQuantity(usage.max)} variantes`;
     return (
       <SidebarMenu data-plan-card-folded="">
         <SidebarMenuItem>

@@ -1,4 +1,8 @@
-import { formatBrlAmount, formatShortInstant } from "../lib/format";
+import {
+  formatBrlAmount,
+  formatQuantity,
+  formatShortInstant,
+} from "../lib/format";
 import { SUPPORT_EMAIL } from "../lib/support-contact";
 import type { LocalWriter } from "./bootstrap";
 import { discardPendingCustomer } from "./customer-create";
@@ -228,7 +232,9 @@ function titleOf(command: OutboxCommand, kind: AttentionItem["kind"]): string {
   const quantity =
     field(command, "quantity") ?? field(command, "physicalQuantity");
   const label = STOCK_LABELS[command.type] ?? "Movimento de estoque";
-  return typeof quantity === "number" ? `${label}: ${quantity}` : label;
+  return typeof quantity === "number"
+    ? `${label}: ${formatQuantity(quantity)}`
+    : label;
 }
 
 const REVOKED_CODE = "authorization_revoked";

@@ -6,6 +6,7 @@ import {
   MAX_PRODUCT_OPTION_VALUE_LENGTH,
   MAX_PRODUCT_VARIANT_SKU_LENGTH,
 } from "@polaris/domain/catalog/product";
+import { formatQuantity } from "../lib/format";
 import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
@@ -417,14 +418,14 @@ export function addCombinationReason(
 export function overCapMessage(total: number, cap: CombinationCap): string {
   const limit =
     cap.source === "product"
-      ? `o limite é ${cap.max} por produto`
-      : `seu plano deixa este produto com até ${cap.max}`;
-  return `Seriam ${total} combinações e ${limit}. Nenhuma foi adicionada.`;
+      ? `o limite é ${formatQuantity(cap.max)} por produto`
+      : `seu plano deixa este produto com até ${formatQuantity(cap.max)}`;
+  return `Seriam ${formatQuantity(total)} combinações e ${limit}. Nenhuma foi adicionada.`;
 }
 
 export function addAllCombinationsLabel(missing: number): string {
   return missing > 0
-    ? `Adicionar todas as combinações (${missing})`
+    ? `Adicionar todas as combinações (${formatQuantity(missing)})`
     : "Adicionar todas as combinações";
 }
 

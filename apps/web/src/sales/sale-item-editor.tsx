@@ -258,7 +258,7 @@ function ChosenVariant({
           onClick={onChange}
           size="sm"
           type="button"
-          variant="link"
+          variant="ghost"
         >
           Trocar<span className="sr-only"> variante de {item.label}</span>
         </Button>

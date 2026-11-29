@@ -42,7 +42,7 @@ import { formatDate } from "./screen-parts";
 import { ProductMediaPanel } from "./product-media-panel";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
-import { ActionFeedback } from "./products-page-parts";
+import { ResultNotice } from "@/ui/result-notice";
 
 /** The three tabs of a product that exists; a new one has only its data (the product in one step, AC-24). */
 export type ProductTab = "dados" | "imagens" | "variantes";
@@ -400,7 +400,7 @@ function ProductDialogBody({
       </DialogHeader>
       <div className={FORM_ELEMENT_CLASS}>
         <DialogBody ref={bodyRef}>
-          <ActionFeedback
+          <ResultNotice
             error={error}
             errorExtra={errorExtra}
             notice={notice}

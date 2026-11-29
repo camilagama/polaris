@@ -302,7 +302,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
   const missing = refusedSale.getByRole("alert");
   await expect(missing).toContainText("Não preenchi a venda em Vender");
   await expect(missing).toContainText(
-    `Caneca: a venda tinha ${SOLD} un. e o saldo é 1.`
+    `Caneca: a venda tinha ${SOLD} unidades e o saldo é 1.`
   );
   await expect(page).toHaveURL(ATTENTION_URL);
   expect(

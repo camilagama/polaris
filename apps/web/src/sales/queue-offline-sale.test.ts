@@ -173,6 +173,27 @@ describe("queueing a validated sale on the device", () => {
     expect((await outbox.snapshot()).commands).toHaveLength(1);
   });
 
+  it("writes the device's stock and the quantity of the sale with the thousands dot", async () => {
+    const { stores, writer } = await setup();
+    await writer.upsert("inventory", [
+      {
+        productId,
+        quantity: 1234,
+        updatedAt: now.toISOString(),
+        variantId: shirt,
+        version: 2,
+      },
+    ]);
+    const view = await queueOfflineSale({
+      labels,
+      request: prepared({ quantity: 1500 }).request,
+      stores,
+    });
+    expect(view.stockWarnings).toEqual([
+      "Camiseta — Azul / M: o aparelho mostra 1.234 em estoque e a venda tem 1.500.",
+    ]);
+  });
+
   it("shows the queued sale as pending until the server answers", async () => {
     const { outbox, stores } = await setup();
     await queueOfflineSale({ labels, request: prepared().request, stores });

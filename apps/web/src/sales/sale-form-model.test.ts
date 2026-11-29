@@ -603,6 +603,25 @@ describe("exact totals and command body", () => {
     });
   });
 
+  it("writes the balance of the stock line and of the warning with the thousands dot", () => {
+    expect(stockView(balance(1234, null), true)?.text).toBe(
+      "Saldo atual: 1.234 unidades."
+    );
+    const form = validForm();
+    const result = evaluate(
+      form,
+      context({ stock: { [variantId]: balance(1234, null) } })
+    );
+    expect(result.stockWarnings).toEqual({});
+    const over = evaluate(
+      { ...form, items: [{ ...lineOf(form), quantity: "1500" }] },
+      context({ stock: { [variantId]: balance(1234, null) } })
+    );
+    expect(Object.values(over.stockWarnings)).toEqual([
+      "Acima do saldo (1.234): a venda é recusada se ele não bastar.",
+    ]);
+  });
+
   it("warns, without blocking, when the quantity exceeds the shown balance", () => {
     const form = validForm();
     const result = evaluate(
@@ -2330,6 +2349,15 @@ describe("the refusal for stock", () => {
       missing: 2,
       variantId: first,
     });
+  });
+
+  it("writes the asked and the balance with the thousands dot", () => {
+    const failure = refuse([{ quantity: 1500, variantId: first }], {
+      [first]: 1234,
+    });
+    expect(failure.message).toBe(
+      "A venda não foi registrada: falta estoque de Caneca esmaltada (pediu 1.500, saldo 1.234)."
+    );
   });
 
   it("counts the lines of one variant together", () => {

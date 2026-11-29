@@ -192,6 +192,16 @@ describe("recusa de Excluir produto", () => {
     });
   });
 
+  it("saldo de milhar leva o ponto", () => {
+    const refused = productDeleteRefusal(
+      failure("CONFLICT", { reason: "product_stock_not_empty" }),
+      "Jaqueta",
+      1234,
+      now
+    );
+    expect(refused.text).toContain("porque ele ainda tem 1.234 em estoque.");
+  });
+
   it("saldo que não deu para ler não inventa número", () => {
     const refused = productDeleteRefusal(
       failure("CONFLICT", { reason: "product_stock_not_empty" }),

@@ -220,7 +220,7 @@ describe("the attention panel", () => {
       html.indexOf("Refazer esta venda")
     );
     expect(html).toContain("Não preenchi a venda.");
-    expect(html).toContain("Caneca: a venda tinha 3 un. e o saldo é 1.");
+    expect(html).toContain("Caneca: a venda tinha 3 unidades e o saldo é 1.");
   });
 
   it("takes a plan refusal to Assinatura with a real link, not to a button that does nothing", () => {

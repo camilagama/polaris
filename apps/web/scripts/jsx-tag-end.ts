@@ -1,5 +1,5 @@
 /**
- * Leitor de tags JSX das travas de código-fonte (`ui-field-legend.test.ts`, `ui-form-button-size.test.ts`): acha o `>`
+ * Leitor de tags JSX das travas de código-fonte (`ui-field-legend.test.ts`, `ui-form-button-size.test.ts`, `ui-pattern-rules.test.ts`): acha o `>`
  * que fecha uma tag aberta. Um `>` dentro de aspas, de crases (com `${...}` aninhado, que pode ter outras aspas e
  * crases) ou de chaves de JSX (`has-[>svg]:pl-0`, `a > b`, `=>`) não a fecha.
  */
@@ -39,6 +39,15 @@ function skipTemplate(source: string, at: number): number {
     }
   }
   return source.length;
+}
+
+/** Index just after the string or template literal that opens at `at` (a quote or a backtick); `at + 1` for any other character. */
+export function skipLiteral(source: string, at: number): number {
+  const ch = source[at] ?? "";
+  if (QUOTES.has(ch)) {
+    return skipQuoted(source, at);
+  }
+  return ch === "`" ? skipTemplate(source, at) : at + 1;
 }
 
 /** Index just after the `}` that matches the `{` at `at`. */
