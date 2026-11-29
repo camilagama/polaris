@@ -4,11 +4,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * DESIGN.md "Quantidade em frase": every quantity written inside a sentence goes through `formatQuantity`, so the same
+ * DESIGN.md (the thousands dot of Nova venda): every quantity written inside a sentence goes through `formatQuantity`, so the same
  * balance reads "1.500" in Estoque, in Nova venda and in Pendências. The rule reads the `.ts` and `.tsx` of `src/`
  * (tests, the gallery, `server/` and `offline-poc/` excluded) and fails an interpolation `${…}` whose last name is a
  * quantity (`quantity`, `…Quantity`, `requested`, `available`, `units`, `balance`) and that is not wrapped by
- * `formatQuantity(`.
+ * `formatQuantity(`. It reads template literals only: a number written as JSX text (`{row.available}`) or under another name is out of its reach.
  *
  * `PENDENTES` is the closed list of the files whose sentences are not migrated yet and `EXCECOES` the closed list of the
  * interpolations that read like a quantity but are not one, each with its reason. An entry that no longer has the fault
