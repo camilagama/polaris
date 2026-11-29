@@ -92,7 +92,10 @@ export function moneySizeFaults(rawSource: string): string[] {
     }
     const name = match[2] ?? "";
     if (match[1] === "/") {
-      const found = stack.findLastIndex((open) => open.name === name);
+      let found = stack.length - 1;
+      while (found >= 0 && stack[found]?.name !== name) {
+        found -= 1;
+      }
       if (found >= 0) {
         stack.length = found;
       }
