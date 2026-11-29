@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ATTENTION_DATA_CODES,
   type AttentionItem,
   buildAttention,
   discardWarning,
@@ -68,9 +69,10 @@ const CAUSE_OF_CODE: [string, string][] = [
 ];
 
 describe("the cause of each refusal code", () => {
-  it("covers the 15 data codes", () => {
-    expect(CAUSE_OF_CODE).toHaveLength(15);
-    expect(new Set(CAUSE_OF_CODE.map(([code]) => code)).size).toBe(15);
+  it("covers exactly the data codes of the production table", () => {
+    const codes = CAUSE_OF_CODE.map(([code]) => code);
+    expect(new Set(codes).size).toBe(codes.length);
+    expect([...codes].sort()).toEqual([...ATTENTION_DATA_CODES].sort());
   });
 
   it.each(CAUSE_OF_CODE)("%s is %s", (code, cause) => {

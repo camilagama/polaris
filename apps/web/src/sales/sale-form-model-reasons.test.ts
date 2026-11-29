@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { mapSaleSubmitError } from "./sale-form-model";
+import {
+  mapSaleSubmitError,
+  SALE_SUBMIT_REASON_CODES,
+} from "./sale-form-model";
 
 const VARIANT_GONE =
   "Uma das variantes não existe mais nesta loja. Remova a linha, atualize os dados e revise a venda.";
@@ -180,9 +183,10 @@ const REASON_ROWS: readonly ReasonRow[] = [
 ];
 
 describe("mapSaleSubmitError: o motivo que o servidor deu", () => {
-  it("cobre os 18 motivos, cada um com uma frase só dele", () => {
-    expect(REASON_ROWS).toHaveLength(18);
-    expect(new Set(REASON_ROWS.map((row) => row.reason)).size).toBe(18);
+  it("cobre exatamente os motivos da tabela de produção, cada um com uma frase só dele", () => {
+    const reasons = REASON_ROWS.map((row) => row.reason);
+    expect(new Set(reasons).size).toBe(reasons.length);
+    expect([...reasons].sort()).toEqual([...SALE_SUBMIT_REASON_CODES].sort());
   });
 
   it.each(REASON_ROWS.map((row) => [row.code, row.reason, row] as const))(
