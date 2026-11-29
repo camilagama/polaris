@@ -14,6 +14,11 @@ const HELP_TIP_MAX_SENTENCES = 2;
 // "vs." that DESIGN.md allows inside a help text is an abbreviation, not an end
 const SENTENCE_END = /(?<!\bvs)[.!?…]+(?=\s|$)/g;
 
+/** How many sentences a text has, by the same rule the help text limit uses. */
+export function countSentences(text: string): number {
+  return (text.match(SENTENCE_END) ?? []).length;
+}
+
 /** What is wrong with a help text, or null when it fits the limits. */
 export function helpTipTextProblem(text: string): string | null {
   const trimmed = text.trim();
@@ -23,7 +28,7 @@ export function helpTipTextProblem(text: string): string | null {
   if (trimmed.length > HELP_TIP_MAX_CHARS) {
     return `${trimmed.length} characters, the limit is ${HELP_TIP_MAX_CHARS}`;
   }
-  const sentences = (trimmed.match(SENTENCE_END) ?? []).length;
+  const sentences = countSentences(trimmed);
   if (sentences > HELP_TIP_MAX_SENTENCES) {
     return `${sentences} sentences, the limit is ${HELP_TIP_MAX_SENTENCES}`;
   }
