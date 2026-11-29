@@ -150,7 +150,7 @@ function SettingsRow({
   );
   return (
     <a
-      className={`${MENU_ROW} focus-ring hover:bg-muted/50 focus-visible:-outline-offset-3`}
+      className={`${MENU_ROW} focus-ring hover:bg-muted/60 focus-visible:-outline-offset-3`}
       data-settings-row={tab.value}
       href={href}
       onClick={open}
