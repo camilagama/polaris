@@ -6,9 +6,7 @@ import { LoadingBlock } from "./loading-block";
 import { Skeleton } from "./skeleton";
 
 function parse(html: string): HTMLElement {
-  const host = document.createElement("div");
-  host.innerHTML = html;
-  return host;
+  return new DOMParser().parseFromString(html, "text/html").body;
 }
 
 /** The label is on screen when it sits in an element that is neither `sr-only` nor hidden from the reader. */
