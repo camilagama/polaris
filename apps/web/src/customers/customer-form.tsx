@@ -51,7 +51,6 @@ import { NAME_REQUIRED_TEXT } from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
 
 interface ContactFieldProps {
-  autoComplete: string;
   id: string;
   invalid: boolean;
   label: string;
@@ -63,7 +62,6 @@ interface ContactFieldProps {
 
 /** Phone or e-mail: both are marked and read the one message of the form (U-24), which is by the button. */
 function ContactField({
-  autoComplete,
   id,
   invalid,
   label,
@@ -83,7 +81,7 @@ function ContactField({
         <InputGroupInput
           aria-describedby={invalid ? "customer-contact-error" : undefined}
           aria-invalid={invalid ? true : undefined}
-          autoComplete={autoComplete}
+          autoComplete="off"
           id={id}
           maxLength={maxLength}
           onChange={handleChange}
@@ -118,7 +116,6 @@ export function ContactGroup({
       </FieldLegend>
       <div className="grid gap-4 md:grid-cols-2">
         <ContactField
-          autoComplete="tel"
           id="customer-phone"
           invalid={contactError !== null}
           label="Telefone"
@@ -128,7 +125,6 @@ export function ContactGroup({
           value={phone}
         />
         <ContactField
-          autoComplete="email"
           id="customer-email"
           invalid={contactError !== null}
           label="E-mail"
@@ -405,7 +401,6 @@ export function CustomerForm({
             />
             <div className="min-w-0" ref={nameRef}>
               <ProductTextField
-                autoComplete="name"
                 error={nameError}
                 id="customer-name"
                 label="Nome"
