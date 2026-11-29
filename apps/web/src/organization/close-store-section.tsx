@@ -31,7 +31,6 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { closedStorePath } from "../lib/closed-store-path";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
-import { INLINE_LINK, TEXT_LINK } from "../sign-in/entry-ui";
 import { NEW_TAB_HINT } from "../sign-in/sign-in-texts";
 import {
   CLOSE_BACK_BUTTON,
@@ -54,6 +53,7 @@ import {
   queueNotice,
 } from "./closure-model";
 import { useDeviceQueue } from "./use-device-queue";
+import { TextLink } from "@/ui/text-link";
 
 const SECTION_TITLE_ID = "close-store-title";
 const FIELD_ID = "close-store-name";
@@ -70,15 +70,14 @@ function Warnings({ billingSelfService }: { billingSelfService: boolean }) {
         ))}
       </ul>
       <p>
-        <a
-          className={TEXT_LINK}
+        <TextLink
           href={LEGAL_PATHS.terms}
           rel="noopener noreferrer"
           target="_blank"
         >
           Leia os Termos de Uso
           <span className="sr-only"> ({NEW_TAB_HINT})</span>
-        </a>
+        </TextLink>
       </p>
     </div>
   );
@@ -112,9 +111,13 @@ function RefusalAlert({ refusal }: { refusal: CloseRefusal }) {
         {refusal.panelLink ? (
           <>
             {" "}
-            <a className={INLINE_LINK} href={closedStorePath()}>
+            <TextLink
+              className="whitespace-nowrap"
+              href={closedStorePath()}
+              inline
+            >
               Ver a loja encerrada
-            </a>
+            </TextLink>
           </>
         ) : null}
       </AlertDescription>

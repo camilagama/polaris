@@ -21,7 +21,6 @@ import {
   EntryGate,
   EntryScreen,
   GoogleButton,
-  INLINE_LINK,
   OrSeparator,
   Progressive,
   SubmitButton,
@@ -65,6 +64,7 @@ import {
   TERMS_LINK,
 } from "./sign-in-texts";
 import { challengeToken, useChallenge } from "./turnstile";
+import { TextLink } from "@/ui/text-link";
 
 function SignUpForm({
   google: googleOn,
@@ -284,25 +284,27 @@ function SignUpForm({
                 htmlFor={acceptId}
               >
                 {ACCEPT_PREFIX}{" "}
-                <a
-                  className={INLINE_LINK}
+                <TextLink
+                  className="whitespace-nowrap"
+                  inline
                   href={LEGAL_PATHS.terms}
                   rel="noopener noreferrer"
                   target="_blank"
                 >
                   {TERMS_LINK}
                   <span className="sr-only"> ({NEW_TAB_HINT})</span>
-                </a>{" "}
+                </TextLink>{" "}
                 {ACCEPT_AND}{" "}
-                <a
-                  className={INLINE_LINK}
+                <TextLink
+                  className="whitespace-nowrap"
+                  inline
                   href={LEGAL_PATHS.privacy}
                   rel="noopener noreferrer"
                   target="_blank"
                 >
                   {PRIVACY_LINK}
                   <span className="sr-only"> ({NEW_TAB_HINT})</span>
-                </a>
+                </TextLink>
                 .
               </FieldLabel>
               {acceptError ? (
@@ -328,9 +330,13 @@ function SignUpForm({
       </form>
       <p className="text-muted-foreground text-sm">
         {HAVE_ACCOUNT}{" "}
-        <a className={`${INLINE_LINK} text-foreground`} href="/entrar">
+        <TextLink
+          className="whitespace-nowrap text-foreground"
+          href="/entrar"
+          inline
+        >
           {GO_TO_SIGN_IN}
-        </a>
+        </TextLink>
       </p>
     </EntryScreen>
   );
