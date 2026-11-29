@@ -24,7 +24,7 @@ import {
   deviceClosedText,
 } from "../organization/closed-store-model";
 import { rememberClosedStore } from "../organization/closed-stores-memory";
-import { TEXT_LINK } from "../sign-in/entry-ui";
+import { TextLink } from "@/ui/text-link";
 
 /**
  * The store the server said was closed while this page used it: from any call of the page (`orpc.ts` marks it) or
@@ -115,12 +115,9 @@ export function ClosedStoreNotice({
           )}
         </p>
         {store ? (
-          <a
-            className={TEXT_LINK}
-            href={closedStorePath({ storeId: store.id })}
-          >
+          <TextLink href={closedStorePath({ storeId: store.id })}>
             {DEVICE_CLOSED_LINK}
-          </a>
+          </TextLink>
         ) : null}
       </AlertDescription>
     </Alert>
