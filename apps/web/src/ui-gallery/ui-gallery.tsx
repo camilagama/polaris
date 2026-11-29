@@ -929,7 +929,7 @@ function ResultNoticeExamples() {
       <ResultAlert onUndo={noop} tone="success" undoDisabled>
         Despesa “Panfletos de lançamento da loja nova no centro” anulada.
       </ResultAlert>
-      <div className="w-80 max-w-full">
+      <div className="max-w-80">
         <ResultAlert onUndo={noop} tone="error">
           A despesa
           “aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa” não foi
