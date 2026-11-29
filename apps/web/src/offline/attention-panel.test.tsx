@@ -436,7 +436,7 @@ describe("the attention panel, with Esconder valores", () => {
       lines: [
         {
           kind: "unavailable" as const,
-          label: "Item 1 (2 un. a R$ 20,00)",
+          label: "Item 1 (2 unidades a R$ 20,00)",
         },
       ],
       message: "Não preenchi a venda.",
@@ -458,7 +458,7 @@ describe("the attention panel, with Esconder valores", () => {
     const html = render({ items: [sale], waitingBehind: 0 }, redo);
     expect(html).not.toMatch(AMOUNT);
     expect(html).toContain("· 01/11, 14:20");
-    expect(html).toContain("un. a ");
+    expect(html).toContain("unidades a ");
     expect(html).toContain("valor escondido");
   });
 });
