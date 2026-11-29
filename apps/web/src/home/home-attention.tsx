@@ -30,12 +30,12 @@ function LineIcon({ id }: { id: AttentionLine["id"] }) {
       className={cn(
         "grid size-9 shrink-0 place-items-center rounded-md",
         tone === "warning"
-          ? "bg-[color-mix(in_oklab,var(--warning)_14%,var(--card))] text-warning"
+          ? "bg-warning/10 text-warning"
           : "bg-muted text-foreground"
       )}
       data-attention-tone={tone}
     >
-      <Icon className="size-[1.125rem]" />
+      <Icon className="size-4" />
     </span>
   );
 }

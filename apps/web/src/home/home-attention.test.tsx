@@ -62,6 +62,33 @@ describe("Precisa de ação", () => {
     expect(markup.match(/text-muted-foreground text-xs/g)).toHaveLength(1);
   });
 
+  it("o quadrado do ícone: tom de aviso a 10%, neutro em muted, ícone com size-4 (16 px)", () => {
+    const markup = block({
+      refused: 1,
+      soldWithoutCost: 3,
+      stock: ready(1, 3),
+    });
+    const squares = markup.match(/<span[^>]*data-attention-tone[^>]*>/g) ?? [];
+    const warning = squares.filter((square) =>
+      square.includes('data-attention-tone="warning"')
+    );
+    const neutral = squares.filter((square) =>
+      square.includes('data-attention-tone="neutral"')
+    );
+    expect(warning).toHaveLength(2);
+    expect(neutral).toHaveLength(1);
+    for (const square of warning) {
+      expect(square).toContain("bg-warning/10");
+      expect(square).toContain("text-warning");
+    }
+    expect(neutral[0]).toContain("bg-muted text-foreground");
+    expect(
+      markup.match(/data-attention-tone="[a-z]+"><svg[^>]*\bsize-4\b/g)
+    ).toHaveLength(3);
+    expect(markup).not.toContain("color-mix");
+    expect(markup).not.toContain("size-[1.125rem]");
+  });
+
   it("no plural diz 'registros recusados'", () => {
     expect(block({ refused: 2, stock: { status: "hidden" } })).toContain(
       "2 registros recusados neste aparelho"
