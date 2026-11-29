@@ -2,7 +2,11 @@ import type { BillingPlanView } from "@polaris/contracts";
 import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { Money } from "@polaris/domain/money/money";
-import { formatBrlAmount, formatCalendarDate } from "../lib/format";
+import {
+  formatBrlAmount,
+  formatCalendarDate,
+  formatQuantity,
+} from "../lib/format";
 import {
   isConnectionFailure,
   isPlatformCut,
@@ -41,7 +45,7 @@ function freeSupport(plan: BillingPlanView): string | null {
   const limit = plan.limits.variants;
   return limit === null
     ? null
-    : `Você usa ${plan.usage.variants} de ${limit} variantes.`;
+    : `Você usa ${formatQuantity(plan.usage.variants)} de ${formatQuantity(limit)} variantes.`;
 }
 
 /** The title, the badge and the line under it, one per state (AC-9, with the amendment of the "Ativo" line). */
