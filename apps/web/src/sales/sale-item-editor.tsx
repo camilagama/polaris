@@ -153,7 +153,7 @@ export function ItemEditor({
           (stockState?.needsEntry || stockWarning !== undefined) ? (
             <a
               className={cn(
-                buttonVariants({ size: "sm", variant: "link" }),
+                buttonVariants({ size: "sm", variant: "ghost" }),
                 "justify-self-start text-support"
               )}
               href={stockEntryHref(item.variantId, missing)}
