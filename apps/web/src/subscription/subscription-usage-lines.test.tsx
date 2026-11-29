@@ -61,6 +61,20 @@ describe("the three usage lines of the Assinatura", () => {
     expect(html).toContain(">acima do limite</span>");
   });
 
+  it("write a four-digit use with the dot, in the text and in the name of the bar, with numeric value and max", () => {
+    const html = render({
+      ...PLAN,
+      limits: { goals: 3, images: 5000, variants: 2000 },
+      usage: { goals: 1, images: 12, variants: 1280 },
+    });
+    expect(progressNames(html)[0]).toBe("Variantes: 1.280 de 2.000");
+    expect(html).toContain(">1.280</span> de 2.000</span>");
+    expect(html).toContain("12</span> de 5.000</span>");
+    expect(html).toContain('aria-valuenow="1280"');
+    expect(html).toContain('aria-valuemax="2000"');
+    expect(html).not.toContain("1280 de");
+  });
+
   it("have no box of their own: no border, no ring, no rounded block, no capital letters", () => {
     const html = render();
     const start = html.indexOf("data-usage-lines");

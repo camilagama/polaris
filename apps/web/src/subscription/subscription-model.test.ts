@@ -96,6 +96,16 @@ describe("planHeadline", () => {
     });
   });
 
+  it("writes the variants of a store with thousands with the dot", () => {
+    const view = plan({
+      limits: { goals: 1, images: 30, variants: 2000 },
+      usage: { goals: 0, images: 0, variants: 1234 },
+    });
+    expect(planHeadline(view, NOW).support).toBe(
+      "Você usa 1.234 de 2.000 variantes."
+    );
+  });
+
   it("has no support line when variants are unlimited", () => {
     const view = plan({ limits: { goals: 1, images: 30, variants: null } });
     expect(planHeadline(view, NOW).support).toBeNull();

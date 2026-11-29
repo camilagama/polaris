@@ -178,6 +178,27 @@ describe("o tipo da operação (AC-7)", () => {
     expect(text).toContain("não estará na cópia dos seus dados");
   });
 
+  it("de mil em diante, o número leva o ponto do milhar", () => {
+    expect(windowText(1234)).toContain(
+      "1.234 operações deste aparelho ainda não foram confirmadas"
+    );
+    expect(discardTitle(1234)).toBe(
+      "Descartar 1.234 operações deste aparelho?"
+    );
+    expect(leftText(1234)).toBe(
+      "Não foi possível descartar tudo. Restaram 1.234 operações neste aparelho. Nada mais foi apagado."
+    );
+    expect(
+      queueView(counted({ pending: 1000, rejected: 234 }), STORE)
+    ).toMatchObject({
+      kind: "after",
+      text: expect.stringContaining(
+        "1.234 operações deste aparelho ficaram sem confirmação"
+      ),
+      total: 1234,
+    });
+  });
+
   it("três tipos juntos: vendas, cadastros e outras operações", () => {
     expect(discardBody({ others: 1, registers: 1, sales: 1 })).toContain(
       "vendas, cadastros e outras operações"

@@ -2,6 +2,7 @@ import type { BillingPlanView } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import type { ReactNode } from "react";
+import { formatQuantity } from "@/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
@@ -30,7 +31,9 @@ export const WRAPS_XL = "h-auto min-h-ctl-xl whitespace-normal py-1.5";
 
 function UsageLine({ row }: { row: UsageRow }) {
   const used =
-    row.limit === null ? `${row.used}` : `${row.used} de ${row.limit}`;
+    row.limit === null
+      ? formatQuantity(row.used)
+      : `${formatQuantity(row.used)} de ${formatQuantity(row.limit)}`;
   const summary = `${row.label}: ${used}${row.over ? ", acima do limite" : ""}`;
   return (
     <div className="grid grid-cols-[minmax(min-content,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_7rem]">
@@ -40,9 +43,9 @@ function UsageLine({ row }: { row: UsageRow }) {
       <p className="m-0 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-muted-foreground text-sm sm:col-start-3 sm:row-start-1">
         <span>
           <span className="font-semibold text-foreground tabular-nums">
-            {row.used}
+            {formatQuantity(row.used)}
           </span>
-          {row.limit === null ? "" : ` de ${row.limit}`}
+          {row.limit === null ? "" : ` de ${formatQuantity(row.limit)}`}
         </span>
         {row.over ? <Badge variant="warning">acima do limite</Badge> : null}
       </p>

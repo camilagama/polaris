@@ -49,7 +49,7 @@ interface AuthHelpers {
   saveUser: (user: { id: string }) => Promise<{ id: string }>;
 }
 
-type Sql = ReturnType<typeof createAuthDatabase>["pool"];
+export type Sql = ReturnType<typeof createAuthDatabase>["pool"];
 
 export interface JourneyUser {
   headers: Headers;

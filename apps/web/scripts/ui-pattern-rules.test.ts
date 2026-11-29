@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { jsxTagEnd } from "./jsx-tag-end";
+import { jsxTagEnd, skipLiteral } from "./jsx-tag-end";
 
 /**
  * O padrão visual das telas (DESIGN.md "Peças de padrão"): uma peça pública por papel, e o que foge dela reprova.
@@ -81,8 +81,6 @@ const CARD_NAMES = new Set([
 // a string literal of any quote, a template included: the class of an element is one of them
 const STRING_LITERAL =
   /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
-// its own state: `matchAll` copies the `lastIndex` of the regex it is given
-const STICKY_LITERAL = new RegExp(STRING_LITERAL.source, "y");
 // `rounded`, `rounded-xl`, `md:rounded-[calc(…)]`; not `rounded-none` nor `rounded-t-*`, `-b-*`… (no corner, or one side only)
 const ROUNDED =
   /(?:^|[\s"'`])(?:[\w[\]-]+:)*!?rounded(?:-(?!(?:none|t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee)(?:-|[\s"'`]|$))[^\s"'`]+)?!?(?=[\s"'`]|$)/;
@@ -98,16 +96,14 @@ const isFrame = (classes: string) => {
   return ROUNDED.test(kept) && BORDER.test(kept);
 };
 
-/** The text of the call whose `(` is at `open`, up to its matching `)`, skipping what is inside strings. */
+/** The text of the call whose `(` is at `open`, up to its matching `)`, skipping what is inside strings and templates, `@{...}` included. */
 function callBody(code: string, open: number): { body: string; end: number } {
   let depth = 0;
   let index = open;
   while (index < code.length) {
     const char = code[index];
     if (char === '"' || char === "'" || char === "`") {
-      STICKY_LITERAL.lastIndex = index;
-      const literal = STICKY_LITERAL.exec(code);
-      index = literal ? index + literal[0].length : index + 1;
+      index = skipLiteral(code, index);
       continue;
     }
     if (char === "(") {
@@ -570,6 +566,15 @@ describe("a trava lê os .ts e não lê os testes (controles)", () => {
   });
 });
 
+/** Escreve `@{` onde a amostra precisa de um `${...}`, para o arquivo não ter `$` + `{` em string comum (Biome noTemplateCurlyInString). */
+const withPlaceholder = (text: string): string =>
+  text.replaceAll("@{", "$\u007B");
+
+// a template whose `@{...}` holds another template with a `)`: the call does not end there, so "rounded" and "border" are strings of the same cn call
+const CN_WITH_PAREN_IN_NESTED_TEMPLATE = withPlaceholder(
+  'const c = cn("rounded", `a @{x ? `)` : ""}`, "border");'
+);
+
 describe("a trava reprova o que planto (controles)", () => {
   it.each([
     [
@@ -589,6 +594,7 @@ describe("a trava reprova o que planto (controles)", () => {
     ["R3", 'const c = cn("rounded-xl", "border p-3");'],
     ["R3", 'const c = cn("rounded-xl", ativo && "border", "p-3");'],
     ["R3", 'const c = cn("flex", cn("rounded-lg", "border"));'],
+    ["R3", CN_WITH_PAREN_IN_NESTED_TEMPLATE],
     ["R3", 'const c = "rounded-full border-2";'],
     ["R1", 'import "@/ui/tabs";'],
     ["R2", 'export { Card } from "../ui/card";'],
@@ -824,10 +830,6 @@ describe("R4: as peças soltas da lista só vivem em ui/ (controles)", () => {
     expect(DEBT.R4).toEqual([]);
   });
 });
-
-/** Escreve `@{` onde a amostra precisa de um `${...}`, para o arquivo não ter `$` + `{` em string comum (Biome noTemplateCurlyInString). */
-const withPlaceholder = (text: string): string =>
-  text.replaceAll("@{", "$\u007B");
 
 describe("R5: Block com .map de linhas fora de um ListBlock (aviso)", () => {
   const BLOCK_WITH_ROWS = [
