@@ -52,6 +52,9 @@ describe("the notice of the offline access that expired", () => {
     expect(storedOperationsText(3)).toBe(
       "Há 3 operações guardadas neste aparelho. Elas não se perdem."
     );
+    expect(storedOperationsText(1234)).toBe(
+      "Há 1.234 operações guardadas neste aparelho. Elas não se perdem."
+    );
   });
 
   it("shows the title, the body and the queue, waiting, being sent and refused", () => {

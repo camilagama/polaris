@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Button } from "@/ui/button";
 import { StatePanel } from "../../app-shell/state-panel";
+import { formatQuantity } from "../../lib/format";
 import type { RuntimeSnapshot } from "./offline-runtime";
 import { useOfflineRuntime, useRuntimeSnapshot } from "./runtime-context";
 
@@ -52,7 +53,7 @@ export function storedOperationsText(count: number): string {
   }
   return count === 1
     ? "Há 1 operação guardada neste aparelho. Ela não se perde."
-    : `Há ${count} operações guardadas neste aparelho. Elas não se perdem.`;
+    : `Há ${formatQuantity(count)} operações guardadas neste aparelho. Elas não se perdem.`;
 }
 
 /** What the status line says: renewing, refused for good, or (online, not renewing) that it will try again. */

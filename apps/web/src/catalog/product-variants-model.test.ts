@@ -692,6 +692,15 @@ describe("Adicionar todas as combinações", () => {
     );
   });
 
+  it("writes the thousands with a dot in the over-cap message", () => {
+    expect(overCapMessage(1234, { max: 1000, source: "product" })).toBe(
+      "Seriam 1.234 combinações e o limite é 1.000 por produto. Nenhuma foi adicionada."
+    );
+    expect(overCapMessage(1234, { max: 1280, source: "plan" })).toBe(
+      "Seriam 1.234 combinações e seu plano deixa este produto com até 1.280. Nenhuma foi adicionada."
+    );
+  });
+
   it("fits exactly at the cap", () => {
     const fifty = productOptionValues({
       color: Array.from({ length: 5 }, (_, index) => `Cor ${index}`).join("\n"),
@@ -773,6 +782,9 @@ describe("Adicionar todas as combinações", () => {
   it("names the count it adds on the button", () => {
     expect(addAllCombinationsLabel(12)).toBe(
       "Adicionar todas as combinações (12)"
+    );
+    expect(addAllCombinationsLabel(1234)).toBe(
+      "Adicionar todas as combinações (1.234)"
     );
     expect(addAllCombinationsLabel(0)).toBe("Adicionar todas as combinações");
   });

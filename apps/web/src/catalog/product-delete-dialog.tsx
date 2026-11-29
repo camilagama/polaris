@@ -22,6 +22,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { navigateInApp } from "../app-shell/address";
+import { formatQuantity } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { isPlainClick } from "../lib/plain-click";
 import { INLINE_LINK } from "../sign-in/entry-ui";
@@ -42,7 +43,7 @@ function variantsSentence(count: number | null): string | null {
   }
   return count === 1
     ? "Este produto libera 1 variante do seu plano."
-    : `Este produto libera ${count} variantes do seu plano.`;
+    : `Este produto libera ${formatQuantity(count)} variantes do seu plano.`;
 }
 
 type VariantRead =
