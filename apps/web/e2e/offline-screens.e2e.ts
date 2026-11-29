@@ -553,12 +553,13 @@ test.describe("venda", () => {
         .filter({ hasText: "Venda guardada neste aparelho" })
     ).toBeVisible();
     await expect(
-      page.getByText("Vendas guardadas neste aparelho")
+      page.getByText("Guardadas neste aparelho", { exact: true })
     ).toBeVisible();
     await expect(page.getByText("Aguardando envio")).toBeVisible();
     // one card, one line: when, lines and units, how much (P-3)
     const saved = page.getByRole("region", {
-      name: "Vendas guardadas neste aparelho",
+      exact: true,
+      name: "Guardadas neste aparelho",
     });
     await expect(saved.getByRole("listitem")).toHaveCount(1);
     await expect(saved.getByRole("listitem")).toContainText(MONEY);
@@ -581,10 +582,9 @@ test.describe("venda", () => {
     await expect(page.getByTestId("server-records")).toHaveText("1", {
       timeout: 20_000,
     });
-    await expect(page.getByText("Vendas guardadas neste aparelho")).toHaveCount(
-      0,
-      { timeout: 20_000 }
-    );
+    await expect(
+      page.getByText("Guardadas neste aparelho", { exact: true })
+    ).toHaveCount(0, { timeout: 20_000 });
     // back online the form is the online one again
     await expect(page.getByLabel("Perfil de pagamento")).toBeVisible();
     await expect(
@@ -598,7 +598,8 @@ test.describe("venda", () => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
     await page.getByLabel("Rede disponível").uncheck();
     const saved = page.getByRole("region", {
-      name: "Vendas guardadas neste aparelho",
+      exact: true,
+      name: "Guardadas neste aparelho",
     });
     await fillShirtSale(page, 1);
     await keepSale(page).click();
@@ -890,9 +891,9 @@ test.describe("venda sem resposta do servidor", () => {
     await expect(page.getByLabel("Quantidade")).toHaveValue("2");
     // nothing was queued or discarded by itself
     await expect(page.getByTestId("server-records")).toHaveText("0");
-    await expect(page.getByText("Vendas guardadas neste aparelho")).toHaveCount(
-      0
-    );
+    await expect(
+      page.getByText("Guardadas neste aparelho", { exact: true })
+    ).toHaveCount(0);
 
     await keep.click();
     await expect(

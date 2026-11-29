@@ -138,14 +138,19 @@ export function ImportFileStep({
         </Alert>
       ) : null}
       <div className="grid justify-items-start gap-1">
-        <Button onClick={handleTemplate} type="button" variant="link">
+        <Button
+          onClick={handleTemplate}
+          size="sm"
+          type="button"
+          variant="ghost"
+        >
           <DownloadIcon aria-hidden="true" data-icon="inline-start" />
           Baixar o modelo (CSV)
         </Button>
         <Collapsible>
           <CollapsibleTrigger
             className="group/how"
-            render={<Button type="button" variant="link" />}
+            render={<Button size="sm" type="button" variant="ghost" />}
           >
             <ChevronDownIcon
               aria-hidden="true"

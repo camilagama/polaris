@@ -33,7 +33,7 @@ import {
   ExpenseCategoriesPanel,
 } from "./expense-categories-panel";
 import { ExpenseByCategory } from "./expense-by-category";
-import { ActionNotice, LoadError } from "./expense-fields";
+import { LoadError } from "./expense-fields";
 import { ExpenseForm } from "./expense-form";
 import { ExpenseFiltersBar, focusFilterAfterClear } from "./expense-filters";
 import { ExpenseList } from "./expense-list";
@@ -52,6 +52,7 @@ import { useExpenseCategories } from "./use-expense-categories";
 import { type ExpenseFilters, useExpenseList } from "./use-expense-list";
 import { useFormDialog } from "./use-form-dialog";
 import { useStoreToday } from "../lib/use-store-today";
+import { ResultAlert } from "@/ui/result-notice";
 
 type StatusChange = "restore" | "void";
 
@@ -429,14 +430,17 @@ export function ExpensesPage() {
             onChange={handleFilters}
           />
           {/* while the form is open it covers the screen: what the commands say is said inside it */}
-          <ActionNotice
-            errorRef={noticeRef}
-            feedback={form.open ? null : feedback}
-            noticeRef={noticeRef}
-            onUndo={undo ? handleUndo : undefined}
-            undoDisabled={busy !== null || !online}
-            undoReasonId={connectionControlProps(online)["aria-describedby"]}
-          />
+          {form.open || !feedback ? null : (
+            <ResultAlert
+              onUndo={undo ? handleUndo : undefined}
+              ref={noticeRef}
+              tone={feedback.kind}
+              undoDisabled={busy !== null || !online}
+              undoReasonId={connectionControlProps(online)["aria-describedby"]}
+            >
+              {feedback.text}
+            </ResultAlert>
+          )}
           <Dialog disablePointerDismissal {...form.dialog}>
             <DialogContent finalFocus={form.finalFocus} layout="form">
               <ExpenseForm

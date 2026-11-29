@@ -32,7 +32,7 @@ const L2 =
   "Seu plano chegou ao limite de imagens da loja. Remova uma imagem para liberar um lugar e envie de novo.";
 const L3 =
   "Este produto chegou ao limite de imagens do seu plano. Remova uma imagem dele para liberar um lugar e envie de novo.";
-const L4 = "Seu plano não inclui o catálogo público.";
+const L4 = "Plano sem catálogo público.";
 const L5 = "Seu plano chegou ao limite de metas em andamento. Nada foi criado.";
 const L5_CANCEL = "Cancele uma meta para abrir lugar.";
 const CREATE_LIMIT =

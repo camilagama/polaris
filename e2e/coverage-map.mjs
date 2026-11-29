@@ -758,6 +758,10 @@ export const SPEC_SCREENS = {
     "products",
     "customers",
   ],
+  "apps/web/e2e-real/jornadas/estoque-contagem-versao-antiga.e2e.ts": [
+    "home",
+    "inventory",
+  ],
   "apps/web/e2e-real/jornadas/estoque-produto-ida-e-volta.e2e.ts": [
     "home",
     "inventory",

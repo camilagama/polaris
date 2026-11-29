@@ -1130,7 +1130,7 @@ test("login antigo com 2 operações na fila: o diálogo do Sair protege o traba
   await page.getByRole("button", { name: "Entrar de novo" }).click();
 
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("Há trabalho que ainda não foi enviado");
+  await expect(dialog).toContainText("Trabalho não enviado");
   await expect(dialog).toContainText("2 operações");
   expect(state.signOutCalls).toBe(0);
   expect(await queuedOperations(page)).toBe(2);

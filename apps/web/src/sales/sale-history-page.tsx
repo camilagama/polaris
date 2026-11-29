@@ -1,11 +1,14 @@
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, buttonVariants } from "@/ui/button";
 import { ListBlock } from "@/ui/list-block";
+import { ResultAlert } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
 import {
   dropNavigationState,
@@ -328,6 +331,7 @@ export function SaleHistoryPage() {
       {resultPeriod ? <ResultLink period={resultPeriod} /> : null}
       {more.refreshFailed ? (
         <Alert variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {LIST_REFRESH_FAILED_TEXT}
             <RetryButton
@@ -347,6 +351,7 @@ export function SaleHistoryPage() {
       ) : null}
       {view.kind === "error" ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {withoutRetryAsk(view.message)}
             <RetryButton
@@ -382,11 +387,7 @@ export function SaleHistoryPage() {
         refreshing={refreshingList}
         view={view}
       />
-      {more.error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{more.error}</AlertDescription>
-        </Alert>
-      ) : null}
+      {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
       {more.visible ? (
         <Button
           className="justify-self-start"

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import {
   Dialog,
@@ -10,6 +9,7 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { MoneyText } from "@/ui/hidden-values";
+import { ResultAlert } from "@/ui/result-notice";
 import type { SaleCount } from "./sale-count-text";
 import { clearSaleConsequence } from "./sale-draft-restore";
 
@@ -62,11 +62,9 @@ export function SaleDraftBar({
     <>
       <div aria-live="polite" className="empty:absolute">
         {notice ? (
-          <Alert variant="warning">
-            <AlertDescription>
-              <MoneyText text={notice} />
-            </AlertDescription>
-          </Alert>
+          <ResultAlert tone="warning">
+            <MoneyText text={notice} />
+          </ResultAlert>
         ) : null}
         {mounted && newDayNotice ? (
           <p className="m-0 text-muted-foreground text-support">

@@ -10,7 +10,7 @@ import { seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
 const SHIRT = /Camiseta lisa/;
-const SAVED_CARD = "Vendas guardadas neste aparelho";
+const SAVED_CARD = "Guardadas neste aparelho";
 const REFUSED_TITLE =
   /^Venda de R\$ 300,00 · Pix \+ Débito · \d{2}\/\d{2}, \d{2}:\d{2}$/;
 const PROFILE_NAME = "Maquininha da jornada";
@@ -212,7 +212,7 @@ test("venda dividida sem conexão: guarda as partes, sobrevive à reabertura do 
   await expect(syncChip(page).filter({ hasText: "Sem conexão" })).toBeVisible({
     timeout: 30_000,
   });
-  const saved = page.getByRole("region", { name: SAVED_CARD });
+  const saved = page.getByRole("region", { exact: true, name: SAVED_CARD });
   await expect(saved.getByRole("listitem")).toHaveCount(1, { timeout: 30_000 });
   await expect(saved.getByRole("listitem")).toContainText("Pix + Crédito");
   await expect(saved.getByRole("listitem")).toContainText("Aguardando envio");

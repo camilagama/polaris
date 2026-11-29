@@ -133,6 +133,7 @@ import { Label } from "@/ui/label";
 import { ListBlock } from "@/ui/list-block";
 import { ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
+import { LoadingBlock } from "@/ui/loading-block";
 import { Logo } from "@/ui/logo";
 import { Money } from "@/ui/money";
 import { PaceLine, type PaceState } from "@/ui/pace-line";
@@ -149,6 +150,7 @@ import { Progress, ProgressLabel, ProgressValue } from "@/ui/progress";
 import { ProgressRing } from "@/ui/progress-ring";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { RefreshButton } from "@/ui/refresh-button";
+import { ResultAlert, ResultNotice } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
 import { RowMenu } from "@/ui/row-menu";
 import { RowInitials, RowTile } from "@/ui/row-tile";
@@ -902,6 +904,40 @@ function RoutedSectionTabsExample() {
         Painel da aba Metas.
       </TabsContent>
     </SectionTabs>
+  );
+}
+
+const noop = () => undefined;
+
+function ResultNoticeExamples() {
+  return (
+    <div className="grid gap-3">
+      <ResultNotice
+        notice="Produto “Camiseta de algodão” arquivado."
+        onUndo={noop}
+        regionRef={null}
+      />
+      <ResultNotice
+        error="Não foi possível abrir o produto."
+        onRetryError={noop}
+        regionRef={null}
+      />
+      <ResultNotice
+        regionRef={null}
+        uncertain="Não deu para confirmar se o perfil foi salvo."
+        uncertainAction={{ label: "Fechar e conferir", onClick: noop }}
+      />
+      <ResultAlert onUndo={noop} tone="success" undoDisabled>
+        Despesa “Panfletos de lançamento da loja nova no centro” anulada.
+      </ResultAlert>
+      <div className="max-w-80">
+        <ResultAlert onUndo={noop} tone="error">
+          A despesa
+          “aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa” não foi
+          reativada.
+        </ResultAlert>
+      </div>
+    </div>
   );
 }
 
@@ -2020,6 +2056,10 @@ export function UiGallery() {
             </div>
           </Section>
 
+          <Section title="Bloco carregando">
+            <LoadingBlock label="Carregando aparelhos" />
+          </Section>
+
           <Section title="Ritmo da meta">
             <PaceExamples />
           </Section>
@@ -2318,6 +2358,19 @@ export function UiGallery() {
               </TextLink>
               {" · 2 sem saldo"}
             </ActionStrip>
+          </Section>
+
+          <Section title="Aviso de resultado">
+            <p className="max-w-prose text-muted-foreground text-support">
+              O aviso do que a última ação fez é o <code>ResultNotice</code> (a
+              região que recebe o foco, com erro, dúvida, atenção e sucesso) e o{" "}
+              <code>ResultAlert</code> (um aviso só, que a tela pode focar). O
+              texto digitado pelo lojista quebra em qualquer ponto, e o
+              “Desfazer” é um link ao lado da frase que desce quando não cabe;
+              desligado, continua focável e lê o motivo. Na última linha, 320 px
+              de nome sem espaço.
+            </p>
+            <ResultNoticeExamples />
           </Section>
 
           <Section title="Controles desligados">

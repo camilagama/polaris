@@ -88,6 +88,28 @@ describe("o texto do cartão", () => {
     expect(html(usageView(50))).not.toContain("chegou ao limite");
   });
 
+  it("escreve o uso com o ponto do milhar, e a barra segue proporcional ao número", () => {
+    const text = html(usageView(1280, 2000));
+    expect(text).toContain("Você usa 1.280 de 2.000 variantes no plano Free.");
+    expect(text).toContain("width:64%");
+  });
+
+  it("com a barra lateral dobrada, o rótulo e a dica escrevem o uso com o ponto do milhar", () => {
+    window.localStorage.setItem("sidebar_state", "false");
+    try {
+      const folded = renderToStaticMarkup(
+        <SidebarProvider>
+          <PlanCard view={usageView(1280, 2000)} />
+        </SidebarProvider>
+      );
+      expect(folded).toContain("data-plan-card-folded");
+      expect(folded).toContain("1.280 de 2.000 variantes");
+      expect(folded).not.toContain("1280");
+    } finally {
+      window.localStorage.removeItem("sidebar_state");
+    }
+  });
+
   it("sem os números não há linha de uso nem barra, e o pitch e o botão ficam", () => {
     const text = html({ usage: null });
     expect(text).not.toContain("Você usa");

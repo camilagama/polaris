@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type ComponentProps,
   type FormEvent,
@@ -13,6 +14,7 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
+import { ResultAlert } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
 import { TextLink } from "@/ui/text-link";
 import {
@@ -165,11 +167,7 @@ function ChooseDialog({
             <DialogTitle>{actionButtonLabels[asking]}</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            {error ? (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            ) : null}
+            {error ? <ResultAlert tone="error">{error}</ResultAlert> : null}
             {picker}
             {!action.enabled && action.hint ? (
               <p className="text-muted-foreground text-support" id={hintId}>
@@ -280,11 +278,7 @@ function CustomerPicker({ disabled, onChange, selectedId, view }: PickerProps) {
     );
   }
   if (view.kind === "error") {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{view.message}</AlertDescription>
-      </Alert>
-    );
+    return <ResultAlert tone="error">{view.message}</ResultAlert>;
   }
   if (view.kind === "empty") {
     return (
@@ -598,11 +592,7 @@ export function CustomerSaveError({ link }: { link: SaleCustomerLink }) {
   if (link.status.kind !== "error" || link.choosing) {
     return null;
   }
-  return (
-    <Alert variant="destructive">
-      <AlertDescription>{link.status.message}</AlertDescription>
-    </Alert>
-  );
+  return <ResultAlert tone="error">{link.status.message}</ResultAlert>;
 }
 
 /** The two dialogs of the customer, which open from the buttons of the card or from the items of the menu. */
@@ -736,6 +726,7 @@ function CustomerPanelBody({
     <>
       {currentView.kind === "error" ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {withoutRetryAsk(currentView.label)}
             <RetryButton onClick={link.handleRetry} />

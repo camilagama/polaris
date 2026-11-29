@@ -632,7 +632,7 @@ function returnsHistory(
       id: entry.id,
       lines: entry.items.map((line) => ({
         key: `${entry.id}-${line.position}`,
-        text: `${labels.get(line.position) ?? `Item ${line.position + 1}`}: devolvidas ${line.returnedQuantity} · voltaram ao estoque ${line.restockedQuantity}`,
+        text: `${labels.get(line.position) ?? `Item ${line.position + 1}`}: devolvidas ${formatQuantity(line.returnedQuantity)} · voltaram ao estoque ${formatQuantity(line.restockedQuantity)}`,
       })),
       noteText: entry.reasonNote,
       reasonText: returnReasonLabel(entry.reasonCode),
