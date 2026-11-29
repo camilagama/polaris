@@ -1002,7 +1002,7 @@ export const SCREENS: UiScreen[] = [
   shellPieceScreen(
     "sair com trabalho a perder",
     "sair",
-    headingOf("Há trabalho que ainda não foi enviado", 2)
+    headingOf("Trabalho não enviado", 2)
   ),
   shellPieceScreen("sair confirmando o descarte", "sair", async (page) => {
     await page.getByRole("button", { name: "Descartar e sair…" }).click();

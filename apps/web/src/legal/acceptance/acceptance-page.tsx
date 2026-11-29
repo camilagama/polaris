@@ -2,7 +2,6 @@ import {
   LEGAL_PATHS,
   type LegalDocumentId,
 } from "@polaris/domain/legal/legal-documents";
-import InfoIcon from "lucide-react/dist/esm/icons/info";
 import {
   type FormEvent,
   useCallback,
@@ -105,7 +104,6 @@ function PendingList({
           </div>
           {item.changes ? (
             <Alert className="bg-muted/60 text-foreground">
-              <InfoIcon aria-hidden="true" className="text-muted-foreground" />
               <AlertTitle>{ACCEPTANCE_WHAT_CHANGED}</AlertTitle>
               <AlertDescription className="text-foreground">
                 {item.changes}

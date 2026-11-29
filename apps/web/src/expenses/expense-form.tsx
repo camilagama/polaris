@@ -32,11 +32,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { useHoldSwap } from "../lib/unsent-work";
 import { DateField } from "../sales/sale-fields";
-import {
-  ActionNotice,
-  ExpenseCategorySelect,
-  ExpenseTextField,
-} from "./expense-fields";
+import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
 import {
   EARLIEST_COMPETENCE_REASON,
   EXPENSE_DRAFT_FIELDS,
@@ -49,6 +45,7 @@ import {
   validateExpenseDraft,
 } from "./expense-model";
 import type { Feedback } from "./use-command-runner";
+import { ResultAlert } from "@/ui/result-notice";
 
 interface ExpenseFormProps {
   /** Every category, archived ones included. */
@@ -202,7 +199,7 @@ export function ExpenseForm({
       <DialogBody className="md:grid-cols-2">
         {feedback ? (
           <div className="md:col-span-2">
-            <ActionNotice feedback={feedback} />
+            <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
           </div>
         ) : null}
         <ExpenseTextField
@@ -214,7 +211,7 @@ export function ExpenseForm({
           label="Valor"
           name="amount"
           onChange={handleChange}
-          placeholder="0,00"
+          placeholder="Ex.: 150,00"
           value={draft.amount}
         />
         <ExpenseCategorySelect

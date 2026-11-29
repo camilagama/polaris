@@ -24,9 +24,10 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { SelectField } from "../sales/sale-fields";
-import { ActionNotice, ExpenseTextField } from "./expense-fields";
+import { ExpenseTextField } from "./expense-fields";
 import { EXPENSE_GROUP_ORDER, type ExpenseGroupKey } from "./expense-model";
 import type { Feedback } from "./use-command-runner";
+import { ResultAlert } from "@/ui/result-notice";
 
 export interface CategoryDraft {
   group: ExpenseGroupKey;
@@ -123,7 +124,9 @@ export function ExpenseCategoryForm({
         </DialogTitle>
       </DialogHeader>
       <DialogBody>
-        {feedback ? <ActionNotice feedback={feedback} /> : null}
+        {feedback ? (
+          <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
+        ) : null}
         {editing ? null : (
           <SelectField
             disabled={disabled}

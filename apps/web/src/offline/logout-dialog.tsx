@@ -66,7 +66,7 @@ export function LogoutDialog({
       aria-describedby="logout-description"
       className="font-sans"
       role="alertdialog"
-      title="Há trabalho que ainda não foi enviado"
+      title="Trabalho não enviado"
       variant="plain"
     >
       <p className="text-muted-foreground" id="logout-description">

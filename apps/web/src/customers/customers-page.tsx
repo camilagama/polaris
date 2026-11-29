@@ -11,10 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  ActionFeedback,
-  LoadErrorNotice,
-} from "../catalog/products-page-parts";
+import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { shownListCount } from "../catalog/list-page-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { focusLater } from "../lib/focus";
@@ -61,6 +58,7 @@ import {
 } from "./local-customers";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
+import { ResultNotice } from "@/ui/result-notice";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 
@@ -625,7 +623,7 @@ export function CustomersPage() {
         </OfflineNotice>
       ) : null}
       {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}
-      <ActionFeedback
+      <ResultNotice
         error={formOpen ? null : error}
         notice={formOpen ? null : notice}
         noticeAction={formOpen ? undefined : noticeAction}

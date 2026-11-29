@@ -1,17 +1,9 @@
 import type { ExpenseCategoryReadModel } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
-import {
-  type ChangeEvent,
-  type ComponentProps,
-  type ReactNode,
-  type Ref,
-  useCallback,
-} from "react";
+import { type ChangeEvent, type ComponentProps, useCallback } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
 import { RetryButton } from "@/ui/retry-button";
@@ -27,7 +19,6 @@ import {
 import { Skeleton } from "@/ui/skeleton";
 import { describedBy, FieldTexts } from "../sales/sale-fields";
 import { groupCategories } from "./expense-model";
-import type { Feedback } from "./use-command-runner";
 
 /* The fields and notices of the expenses screen on the components of src/ui (ADR 0103): label, control, help and
    error, with the ids of the error ("{id}-error") and of the help ("{id}-hint") in aria-describedby. */
@@ -169,109 +160,6 @@ export function ExpenseCategorySelect({
       </Select>
       <FieldTexts error={error} hint={undefined} id={id} />
     </Field>
-  );
-}
-
-/** "Desfazer" stays reachable while it cannot run (`aria-disabled`) and reads why, as in Produtos. */
-function UndoButton({
-  disabled,
-  onUndo,
-  reasonId,
-}: {
-  disabled: boolean | undefined;
-  onUndo: () => void;
-  reasonId: string | undefined;
-}) {
-  return (
-    <Button
-      aria-describedby={disabled ? reasonId : undefined}
-      aria-disabled={disabled || undefined}
-      onClick={disabled ? undefined : onUndo}
-      size="sm"
-      type="button"
-      variant="link"
-    >
-      Desfazer
-    </Button>
-  );
-}
-
-/**
- * A success note (`status`) or an error (`alert`), or nothing: no gap is drawn without a message. An error may carry
- * more under its text (the way to the Pro of a plan's limit) and take the focus (`errorRef`).
- */
-export function ActionNotice({
-  errorExtra,
-  errorRef,
-  feedback,
-  noticeRef,
-  onUndo,
-  undoDisabled,
-  undoReasonId,
-}: {
-  errorExtra?: ReactNode;
-  errorRef?: Ref<HTMLDivElement> | undefined;
-  feedback: Feedback | null;
-  /** The success notice takes the focus (a button that left the list had it). */
-  noticeRef?: Ref<HTMLDivElement> | undefined;
-  /** The button "Desfazer" of the success notice; none without it. */
-  onUndo?: (() => void) | undefined;
-  /** No connection or a command running: "Desfazer" stays reachable and reads why it is off. */
-  undoDisabled?: boolean | undefined;
-  undoReasonId?: string | undefined;
-}) {
-  if (!feedback) {
-    return null;
-  }
-  return feedback.kind === "error" ? (
-    <Alert
-      ref={errorRef}
-      tabIndex={errorRef ? -1 : undefined}
-      variant="destructive"
-    >
-      <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription
-        className={
-          onUndo
-            ? "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]"
-            : "min-w-0 [overflow-wrap:anywhere]"
-        }
-      >
-        {feedback.text}
-        {errorExtra}
-        {onUndo ? (
-          <UndoButton
-            disabled={undoDisabled}
-            onUndo={onUndo}
-            reasonId={undoReasonId}
-          />
-        ) : null}
-      </AlertDescription>
-    </Alert>
-  ) : (
-    <Alert
-      className="focus-ring"
-      ref={noticeRef}
-      tabIndex={noticeRef ? -1 : undefined}
-    >
-      <CircleCheckIcon aria-hidden="true" />
-      <AlertDescription
-        className={
-          onUndo
-            ? "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]"
-            : "min-w-0 [overflow-wrap:anywhere]"
-        }
-      >
-        {feedback.text}
-        {onUndo ? (
-          <UndoButton
-            disabled={undoDisabled}
-            onUndo={onUndo}
-            reasonId={undoReasonId}
-          />
-        ) : null}
-      </AlertDescription>
-    </Alert>
   );
 }
 

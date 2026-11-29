@@ -870,7 +870,11 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     await server.install(page);
     await page.goto(PANEL);
     await expect(
-      page.getByRole("heading", { exact: true, level: 1 })
+      page.getByRole("heading", {
+        exact: true,
+        level: 1,
+        name: "Loja do teste está encerrada",
+      })
     ).toBeVisible();
     await expect(queueSection(page)).toHaveCount(0);
   });
