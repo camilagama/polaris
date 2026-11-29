@@ -24,7 +24,14 @@ describe("the Loja encerrada panel while the first read is on its way", () => {
       expect(html).toContain(">Loja encerrada</h1>");
       expect(html).toContain('role="status"');
       expect(html).toContain('aria-busy="true"');
-      expect(html).toContain("Carregando…");
+      const phrase = [
+        ...new DOMParser()
+          .parseFromString(html, "text/html")
+          .body.querySelectorAll("p"),
+      ].filter((line) => line.textContent === "Carregando…");
+      expect(phrase).toHaveLength(1);
+      expect(phrase[0]?.classList.contains("sr-only")).toBe(true);
+      expect(phrase[0]?.closest("[aria-hidden]")).toBeNull();
       expect(html).toContain('data-slot="skeleton"');
     }
   );
