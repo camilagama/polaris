@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { type ChangeEvent, type ReactNode, useCallback } from "react";
@@ -471,6 +472,7 @@ export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
   if (view.kind === "error") {
     return (
       <Alert variant="destructive">
+        <CircleAlertIcon aria-hidden="true" />
         <AlertDescription className="grid justify-items-start gap-2">
           {withoutRetryAsk(view.message)}
           <RetryButton onClick={onRetry} />

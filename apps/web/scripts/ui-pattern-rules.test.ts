@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * O padrão visual das telas (DESIGN.md "Peças de padrão"): uma peça pública por papel, e o que foge dela reprova.
@@ -191,30 +192,6 @@ const BLOCK_TAG = /<Block(?![\w.])|<\/Block>/g;
 const LIST_BLOCK_BODY = /<ListBlock\b[\s\S]*?<\/ListBlock>/g;
 const ROW_MAP = /\.map\s*\(/;
 
-/** Where the opening tag that starts at `from` ends: its `>`, past the braces and strings of its attributes. */
-function openTagEnd(code: string, from: number): number {
-  let depth = 0;
-  let index = from;
-  while (index < code.length) {
-    const char = code[index];
-    if (char === '"' || char === "'" || char === "`") {
-      STICKY_LITERAL.lastIndex = index;
-      const literal = STICKY_LITERAL.exec(code);
-      index += literal ? literal[0].length : 1;
-      continue;
-    }
-    if (char === "{") {
-      depth += 1;
-    } else if (char === "}") {
-      depth -= 1;
-    } else if (char === ">" && depth === 0) {
-      return index;
-    }
-    index += 1;
-  }
-  return code.length;
-}
-
 /**
  * How many `Block`s of the source hold a `.map(` of rows outside a `ListBlock` (R5, a warning): a list drawn by hand
  * on the frame is the `ListBlock`'s job. `<BlockHeader` and the like are other tags; a self-closing `Block` has no body.
@@ -233,7 +210,7 @@ export function blockMapHits(text: string): number {
       }
       continue;
     }
-    const end = openTagEnd(code, at + tag[0].length);
+    const end = jsxTagEnd(code, at + tag[0].length);
     if (code[end - 1] !== "/") {
       open.push(end + 1);
     }
@@ -848,6 +825,10 @@ describe("R4: as peças soltas da lista só vivem em ui/ (controles)", () => {
   });
 });
 
+/** Escreve `@{` onde a amostra precisa de um `${...}`, para o arquivo não ter `$` + `{` em string comum (Biome noTemplateCurlyInString). */
+const withPlaceholder = (text: string): string =>
+  text.replaceAll("@{", "$\u007B");
+
 describe("R5: Block com .map de linhas fora de um ListBlock (aviso)", () => {
   const BLOCK_WITH_ROWS = [
     'import { Block, BlockPanel } from "@/ui/block";',
@@ -967,6 +948,13 @@ describe("R5: Block com .map de linhas fora de um ListBlock (aviso)", () => {
     [
       "um Block com atributo que tem > e uma função",
       '<Block aria-labelledby="a" data-x={(a) => a > 1}>{rows.map(f)}</Block>',
+      1,
+    ],
+    [
+      "um Block com linhas e outro, sem corpo, com crase dentro de um placeholder de template no atributo",
+      withPlaceholder(
+        '<Block>{rows.map(f)}<Block className={`a @{open ? "`" : ""} has-[>svg]:pl-0`} /></Block>'
+      ),
       1,
     ],
   ])("avisa %s", (_name, text, count) => {

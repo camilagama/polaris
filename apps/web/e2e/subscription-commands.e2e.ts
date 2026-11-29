@@ -445,7 +445,7 @@ test("desistir pelo app no dia 6: o botão, o aviso com o valor e o efeito, o pe
   await expect(outcome.locator("xpath=..")).toBeFocused();
   // the refund taken is not said as not done, and is not offered again
   await expect(page.locator("main")).not.toContainText(
-    "o reembolso não foi concluído"
+    "Reembolso não concluído"
   );
   await expect(
     page.getByRole("button", { name: "Tentar o reembolso de novo" })
@@ -514,12 +514,10 @@ test("reembolso não concluído: o texto do AS-42, 'Tentar o reembolso de novo' 
   await page.getByRole("button", REFUND_BUTTON).click();
   await page.getByRole("dialog").getByRole("button", REFUND_BUTTON).click();
   await expect(page.getByText("Reembolso pendente")).toBeVisible();
-  await expect(
-    page.getByText("Cancelamos a renovação, mas o reembolso não foi concluído.")
-  ).toBeVisible();
+  await expect(page.getByText("Reembolso não concluído.")).toBeVisible();
   await expect(
     page.getByText(
-      "Nada será cobrado a mais. O prazo de desistência continua valendo até 30/10/2026, 23:59."
+      "Cancelamos a renovação. Nada será cobrado a mais. O prazo de desistência continua valendo até 30/10/2026, 23:59."
     )
   ).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Nada foi cancelado");

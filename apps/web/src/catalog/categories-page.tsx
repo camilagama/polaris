@@ -23,8 +23,9 @@ import {
 } from "./categories-model";
 import { CategoryForm } from "./category-form";
 import { CategoryList } from "./category-list";
-import { ActionFeedback, LoadErrorNotice } from "./products-page-parts";
+import { LoadErrorNotice } from "./products-page-parts";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
+import { ResultNotice } from "@/ui/result-notice";
 
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:
@@ -255,7 +256,7 @@ export function CategoriesPage() {
           <ScreenTitle help={inTab ? undefined : help}>Categorias</ScreenTitle>
         </TitleLine>
       </header>
-      <ActionFeedback error={error} notice={notice} regionRef={feedbackRef} />
+      <ResultNotice error={error} notice={notice} regionRef={feedbackRef} />
       <div
         className="flex min-w-0 flex-wrap items-center gap-3"
         data-status-line=""

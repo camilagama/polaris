@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -162,6 +163,7 @@ function RequestFeedback({
           role="alert"
           variant="destructive"
         >
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>{outcome.text}</AlertDescription>
         </Alert>
       ) : null}

@@ -600,26 +600,20 @@ test("reembolso pedido e não concluído: dentro das 72 h, o texto do AS-42; dep
     ],
   });
   await expect(page.getByText("Reembolso pendente")).toBeVisible();
-  await expect(
-    page.getByText("Cancelamos a renovação, mas o reembolso não foi concluído.")
-  ).toBeVisible();
+  await expect(page.getByText("Reembolso não concluído.")).toBeVisible();
   await expect(
     page.getByText(
-      "Nada será cobrado a mais. O prazo de desistência continua valendo até 30/10/2026, 23:59."
+      "Cancelamos a renovação. Nada será cobrado a mais. O prazo de desistência continua valendo até 30/10/2026, 23:59."
     )
   ).toBeVisible();
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await openScreen(page, { plans: [{ ...pending, refund: null }] });
   await expect(page.getByText("Reembolso pendente")).toBeVisible();
+  await expect(page.getByText("Reembolso em andamento.")).toBeVisible();
   await expect(
     page.getByText(
-      "Cancelamos a renovação. O reembolso está com o nosso suporte."
-    )
-  ).toBeVisible();
-  await expect(
-    page.getByText(
-      "Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído."
+      "Cancelamos a renovação. Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído."
     )
   ).toBeVisible();
   await expect(page.getByRole("button", { name: REFUND_WORD })).toHaveCount(0);
@@ -1187,7 +1181,7 @@ test("a leitura que falha diz o motivo e oferece 'Tentar novamente'; sem a capac
     ],
   });
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Não foi possível carregar a assinatura.");
+  await expect(alert).toContainText("Falha ao carregar a assinatura.");
   await expect(alert).toContainText(
     "O servidor não respondeu. Nada mudou no seu plano."
   );

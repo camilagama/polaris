@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { jsxTagEnd } from "./jsx-tag-end";
 
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 
@@ -30,34 +31,11 @@ function walk(dir: string): string[] {
   });
 }
 
-/** The text of each `<Badge …>` opening tag, up to its closing `>` outside braces and quotes. */
+/** The text of each `<Badge …>` opening tag, up to its closing `>` outside braces, strings and templates. */
 function badgeTags(source: string): string[] {
-  const tags: string[] = [];
-  for (const start of source.matchAll(BADGE_START)) {
-    let depth = 0;
-    let quote = "";
-    let end = start.index;
-    for (; end < source.length; end += 1) {
-      const char = source.charAt(end);
-      if (quote) {
-        quote = char === quote ? "" : quote;
-      } else if (char === '"' || char === "'" || char === "`") {
-        quote = char;
-      } else if (char === "{") {
-        depth += 1;
-      } else if (char === "}") {
-        depth -= 1;
-      } else if (
-        char === ">" &&
-        depth === 0 &&
-        source.charAt(end - 1) !== "="
-      ) {
-        break;
-      }
-    }
-    tags.push(source.slice(start.index, end + 1));
-  }
-  return tags;
+  return [...source.matchAll(BADGE_START)].map((start) =>
+    source.slice(start.index, jsxTagEnd(source, start.index) + 1)
+  );
 }
 
 function constantWithWrap(source: string, name: string): boolean {
@@ -130,6 +108,19 @@ describe("the badges that break into lines", () => {
     expect(handWrittenWrap('<Badge variant="warning" wrap>x</Badge>')).toEqual(
       []
     );
+  });
+
+  it("a backtick inside a placeholder of a template does not close the tag early", () => {
+    const code = [
+      '<Badge className={`a @{open ? "`" : ""} has-[>svg]:pl-0`}>x</Badge>',
+      '<p className="whitespace-normal">y</p>',
+    ]
+      .join("\n")
+      .replaceAll("@{", "$\u007B");
+    expect(badgeTags(code)).toEqual([
+      code.slice(0, code.indexOf(">x</Badge>") + 1),
+    ]);
+    expect(handWrittenWrap(code)).toEqual([]);
   });
 
   it("the wrap check does not take flex-wrap for the option", () => {

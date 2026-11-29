@@ -58,7 +58,6 @@ import {
   productStockHref,
 } from "./products-link-model";
 import {
-  ActionFeedback,
   LoadErrorNotice,
   OFFLINE_NOTICE_ID,
   importedNotice,
@@ -72,6 +71,7 @@ import { LoadMoreButton, useListPage } from "./screen-parts";
 import { useProductDelete } from "./use-product-delete";
 import { useProductsData } from "./use-products-data";
 import { useProductsLink } from "./use-products-link";
+import { ResultNotice } from "@/ui/result-notice";
 
 /** The data of a product as the form shows it, to edit or to compare with what was typed. */
 function draftOf(product: ProductReadModel): ProductDraft {
@@ -913,7 +913,7 @@ export function ProductsPage() {
               </OfflineNotice>
             ) : null}
             {/* while the dialog is open it covers this part of the screen: what the actions say is said inside it */}
-            <ActionFeedback
+            <ResultNotice
               error={dialogShown ? null : feedbackError.message}
               errorExtra={<LimitHelp help={shownLimitHelp} />}
               notice={dialogShown ? null : notice}

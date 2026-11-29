@@ -572,7 +572,7 @@ test("sem internet, cada parte usa os perfis da última leitura: o Resumo mostra
   ).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: "Vendas guardadas neste aparelho" })
+      .getByRole("region", { exact: true, name: "Guardadas neste aparelho" })
       .getByRole("listitem")
   ).toContainText("Pix + Débito");
   const [payload] = await queuedPayloads(page);

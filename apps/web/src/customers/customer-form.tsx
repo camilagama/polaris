@@ -44,11 +44,11 @@ import {
   ProductTextAreaField,
   ProductTextField,
 } from "../catalog/product-fields";
-import { ActionFeedback } from "../catalog/products-page-parts";
 import { formatDate } from "../catalog/screen-parts";
 import { focusLater } from "../lib/focus";
 import type { CustomerDraft } from "./customer-draft";
 import { NAME_REQUIRED_TEXT } from "./customers-model";
+import { ResultNotice } from "@/ui/result-notice";
 
 interface ContactFieldProps {
   autoComplete: string;
@@ -398,7 +398,7 @@ export function CustomerForm({
             ) : null}
           </DialogHeader>
           <DialogBody>
-            <ActionFeedback
+            <ResultNotice
               error={error}
               notice={notice}
               regionRef={feedbackRef}

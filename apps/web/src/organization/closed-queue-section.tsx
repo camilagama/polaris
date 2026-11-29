@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { ResultAlert } from "@/ui/result-notice";
 import { NoSessionForDiscardError } from "../offline/runtime/offline-runtime";
 import { useOfflineRuntime } from "../offline/runtime/runtime-context";
 import {
@@ -197,11 +198,7 @@ function OutcomeNotice({ outcome }: { outcome: DiscardOutcome }) {
       </Alert>
     );
   }
-  return (
-    <Alert role="alert" variant="destructive">
-      <AlertDescription>{failureText(outcome)}</AlertDescription>
-    </Alert>
-  );
+  return <ResultAlert tone="error">{failureText(outcome)}</ResultAlert>;
 }
 
 /**
