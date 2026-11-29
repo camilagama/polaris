@@ -3173,10 +3173,18 @@ describe("o aviso em linha (flex) só traz botão em link (DESIGN.md)", () => {
   });
 
   describe("cada aviso lê a constante do próprio componente, a mais próxima declarada antes dele", () => {
-    const component = (name: string, classes: string) =>
-      `function ${name}() {\n  const CLS = "${classes}";\n  return <AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>;\n}\n`;
-    const flex = component("Inline", "flex items-center gap-3");
-    const grid = component("Stacked", "grid justify-items-start gap-2");
+    const component = (name: string, classes: string, button: string) =>
+      `function ${name}() {\n  const CLS = "${classes}";\n  return <AlertDescription className={CLS}>x${button}</AlertDescription>;\n}\n`;
+    const flex = component(
+      "Inline",
+      "flex items-center gap-3",
+      '<Button variant="outline">Ok</Button>'
+    );
+    const grid = component(
+      "Stacked",
+      "grid justify-items-start gap-2",
+      "<RetryButton onRetry={retry} />"
+    );
 
     it.each([
       ["flex antes de grid", flex + grid],
@@ -3184,6 +3192,8 @@ describe("o aviso em linha (flex) só traz botão em link (DESIGN.md)", () => {
     ])("%s: reprova só a tag do flex", (_name, text) => {
       const faults = inlineNoticeButtonFaults("src/x.tsx", text);
       expect(faults).toHaveLength(1);
+      expect(faults[0]).toContain(`<Button> que não é variant="link"`);
+      expect(faults[0]).not.toContain("<RetryButton>");
     });
 
     it("a constante declarada depois do aviso, no fim do módulo, ainda é lida", () => {
