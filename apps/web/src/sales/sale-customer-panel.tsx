@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type ComponentProps,
   type FormEvent,
@@ -167,6 +168,7 @@ function ChooseDialog({
           <DialogBody>
             {error ? (
               <Alert variant="destructive">
+                <CircleAlertIcon aria-hidden="true" />
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             ) : null}
@@ -282,6 +284,7 @@ function CustomerPicker({ disabled, onChange, selectedId, view }: PickerProps) {
   if (view.kind === "error") {
     return (
       <Alert variant="destructive">
+        <CircleAlertIcon aria-hidden="true" />
         <AlertDescription>{view.message}</AlertDescription>
       </Alert>
     );
@@ -600,6 +603,7 @@ export function CustomerSaveError({ link }: { link: SaleCustomerLink }) {
   }
   return (
     <Alert variant="destructive">
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription>{link.status.message}</AlertDescription>
     </Alert>
   );
@@ -736,6 +740,7 @@ function CustomerPanelBody({
     <>
       {currentView.kind === "error" ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {withoutRetryAsk(currentView.label)}
             <RetryButton onClick={link.handleRetry} />
