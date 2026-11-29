@@ -385,6 +385,9 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
     });
     await openHome(page, new FakeServer(SOLD));
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
+    await expect(page.locator("[data-kpi-value]").nth(1)).toHaveText(
+      "R$ 2.660,60"
+    );
     const reads = await page.locator("[data-kpi-value]").evaluateAll((nodes) =>
       nodes.map((node) => {
         const area = node.closest("[data-kpi-headline]");
