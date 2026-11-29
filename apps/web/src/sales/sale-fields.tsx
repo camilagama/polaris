@@ -12,6 +12,7 @@ import { DateRangePicker } from "@/ui/date-range-picker";
 import type { DateRange, IsoDate } from "@/ui/date-values";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
 import { RetryButton } from "@/ui/retry-button";
 import {
   Select,
@@ -83,7 +84,7 @@ interface TextFieldProps {
   label: string;
   maxLength?: number | undefined;
   onChange: (value: string) => void;
-  /** "Opcional" beside the label, in the same words on every form. */
+  /** The `OptionalMark` seal beside the label. */
   optional?: boolean | undefined;
   placeholder?: string | undefined;
   value: string;
@@ -116,7 +117,7 @@ export function TextField({
         {optional ? (
           <>
             {" "}
-            <span className="font-normal text-muted-foreground">Opcional</span>
+            <OptionalMark />
           </>
         ) : null}
       </FieldLabel>
@@ -191,9 +192,7 @@ export function DateField({
     <Field className={cn("min-w-0", className)} data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         {label}
-        {optional ? (
-          <span className="font-normal text-muted-foreground">Opcional</span>
-        ) : null}
+        {optional ? <OptionalMark /> : null}
       </FieldLabel>
       <div className="flex flex-wrap items-center gap-2">
         <DatePicker
@@ -377,7 +376,7 @@ interface SelectFieldProps {
   id: string;
   label: string;
   onChange: (value: string) => void;
-  /** "Opcional" beside the label, in the same words on every form. */
+  /** The `OptionalMark` seal beside the label. */
   optional?: boolean | undefined;
   options: readonly ChoiceOption[];
   placeholder: string;
@@ -416,7 +415,7 @@ export function SelectField({
         {optional ? (
           <>
             {" "}
-            <span className="font-normal text-muted-foreground">Opcional</span>
+            <OptionalMark />
           </>
         ) : null}
       </FieldLabel>
