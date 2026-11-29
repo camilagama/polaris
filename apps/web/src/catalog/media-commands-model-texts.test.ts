@@ -122,12 +122,12 @@ describe("describeMediaFailure: a frase de cada código do servidor", () => {
   it.each(
     CODE_FAILURES.map((failure) => ({
       ...failure,
-      recarga: failure.reloadList
+      reloadListPhrase: failure.reloadList
         ? "pede recarregar a lista"
         : "não pede recarregar a lista",
     }))
   )(
-    "$code diz a sua frase e $recarga",
+    "$code diz a sua frase e $reloadListPhrase",
     ({ code, message, reloadList, status }) => {
       expect(
         describeMediaFailure("upload", new MediaUploadHttpError(code, status))

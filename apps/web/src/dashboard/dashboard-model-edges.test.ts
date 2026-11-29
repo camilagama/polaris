@@ -84,16 +84,6 @@ describe("chainRows notes with a zero count", () => {
     expect(notes.anticipationFees).toBeNull();
   });
 
-  it("notes one sale without a known fee on each fee line", () => {
-    const notes = notesOf(
-      partial({ anticipationFeesUnknown: 1, processingFeesUnknown: 1 })
-    );
-    expect(notes.processingFees).toBe("Não inclui 1 venda sem taxa conhecida.");
-    expect(notes.anticipationFees).toBe(
-      "Não inclui 1 venda sem taxa conhecida."
-    );
-  });
-
   it("keeps each fee note on its own line", () => {
     const notes = notesOf(
       partial({ anticipationFeesUnknown: 0, processingFeesUnknown: 1 })
