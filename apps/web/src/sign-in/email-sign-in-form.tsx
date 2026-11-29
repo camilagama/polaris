@@ -16,7 +16,6 @@ import {
   PasswordInput,
   Progressive,
   SubmitButton,
-  TEXT_LINK,
   useProgressive,
   useReveal,
 } from "./entry-ui";
@@ -37,6 +36,7 @@ import {
   SIGN_IN_BUTTON_PENDING,
 } from "./password-texts";
 import { challengeToken, useChallenge } from "./turnstile";
+import { TextLink } from "@/ui/text-link";
 
 interface Pause {
   email: string;
@@ -280,13 +280,9 @@ export function EmailSignInForm({
       {/* below the button and apart from it: their touch areas never meet the button's nor the field's */}
       <p className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-3 text-sm">
         {progressive.open ? (
-          <a className={TEXT_LINK} href="/esqueci-a-senha">
-            {FORGOT_PASSWORD_LINK}
-          </a>
+          <TextLink href="/esqueci-a-senha">{FORGOT_PASSWORD_LINK}</TextLink>
         ) : null}
-        <a className={TEXT_LINK} href="/criar-conta">
-          {CREATE_ACCOUNT_LINK}
-        </a>
+        <TextLink href="/criar-conta">{CREATE_ACCOUNT_LINK}</TextLink>
       </p>
     </form>
   );
