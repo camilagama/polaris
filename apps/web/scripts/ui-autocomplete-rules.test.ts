@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 /**
  * Um valor de `autoComplete` que nomeia dado pessoal diz ao navegador "este campo é você". Só vale onde quem digita é
  * a própria pessoa (entrada, pagador da assinatura, abertura da loja); no cadastro de um terceiro (cliente do lojista)
- * o navegador ofereceria os dados do dono. A varredura lê todo `.tsx` de produção de `src/` (menos testes, galeria,
- * laboratório e `server/`) e reprova esses valores fora de `OWN_DATA`: cada arquivo traz a conta de usos e o motivo.
+ * o navegador ofereceria os dados do dono. A varredura lê todo `.tsx` de `src/`, inclusive galeria, laboratório e
+ * `server/` (só os `*.test.tsx` ficam de fora), e reprova esses valores fora de `OWN_DATA`: cada arquivo traz a conta
+ * de usos e o motivo.
  * Entrada que já não acha o uso (ou com outra conta) reprova; a lista só encolhe.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
