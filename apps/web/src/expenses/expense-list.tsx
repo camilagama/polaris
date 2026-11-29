@@ -113,7 +113,6 @@ function VoidMenu({ expense, isBusy, onVoid }: VoidMenuProps) {
       <DropdownMenuItem
         {...connectionControlProps(online)}
         aria-label={`Anular despesa ${expense.description}`}
-        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
         closeOnClick={online}
         onClick={handleVoid}
         variant="destructive"

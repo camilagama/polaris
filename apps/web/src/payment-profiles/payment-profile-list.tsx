@@ -137,7 +137,6 @@ function ProfileMenu({
       <DropdownMenuItem
         {...connectionControlProps(online)}
         aria-label={`Arquivar perfil ${profile.name}`}
-        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
         closeOnClick={online}
         onClick={handleLifecycle}
         variant="destructive"

@@ -39,10 +39,6 @@ const BADGE_VARIANT = {
 /** What a row is doing besides showing the category. */
 export type RowMode = "delete" | "rename" | null;
 
-/** What an item of the menu that needs the connection looks like while there is none. */
-const ITEM_OFFLINE =
-  "aria-disabled:pointer-events-none aria-disabled:opacity-50";
-
 interface RowActions {
   onArchive: (category: CategoryReadModel) => void;
   onDelete: (category: CategoryReadModel) => void;
@@ -101,7 +97,6 @@ function CategoryMenu({
       {category.status === "active" ? (
         <DropdownMenuItem
           {...connectionControlProps(online)}
-          className={ITEM_OFFLINE}
           onClick={handleArchive}
         >
           Arquivar
@@ -109,7 +104,6 @@ function CategoryMenu({
       ) : (
         <DropdownMenuItem
           {...connectionControlProps(online)}
-          className={ITEM_OFFLINE}
           onClick={handleRestore}
         >
           Restaurar
