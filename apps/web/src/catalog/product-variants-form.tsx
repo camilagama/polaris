@@ -21,6 +21,7 @@ import { Checkbox } from "@/ui/checkbox";
 import { FieldLegend, FieldSet } from "@/ui/field";
 import { FieldGroup } from "@/ui/field-group";
 import { Label } from "@/ui/label";
+import { ResultAlert } from "@/ui/result-notice";
 import { canManageBilling } from "../lib/billing-access";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
@@ -716,12 +717,7 @@ export function ProductVariantConfigurationForm({
           <AlertDescription>{clearedNotice}</AlertDescription>
         </Alert>
       ) : null}
-      {clearError ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{clearError}</AlertDescription>
-        </Alert>
-      ) : null}
+      {clearError ? <ResultAlert tone="error">{clearError}</ResultAlert> : null}
 
       <FieldSet>
         <FieldLegend variant="label">Opções do produto</FieldLegend>
@@ -805,12 +801,9 @@ export function ProductVariantConfigurationForm({
       </div>
 
       {!validation.combinationsAreUnique && variants.length > 1 ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>
-            Cada combinação precisa ser única.
-          </AlertDescription>
-        </Alert>
+        <ResultAlert tone="error">
+          Cada combinação precisa ser única.
+        </ResultAlert>
       ) : null}
       <AllCombinationsNotice notice={allCombinations.notice} />
       {saveError ? (

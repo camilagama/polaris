@@ -1,8 +1,7 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { type ReactNode, type Ref, useCallback } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Progress } from "@/ui/progress";
+import { ResultAlert } from "@/ui/result-notice";
 import type { ImportRun } from "../product-import-send";
 import { summarizeImport } from "../product-import-send";
 import { IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
@@ -219,12 +218,9 @@ export function ImportRunStep({
         </p>
       ) : null}
       {pause?.kind === "refused" ? (
-        <Alert role="alert" variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>
-            O que entrou fica. Confira antes de continuar.
-          </AlertDescription>
-        </Alert>
+        <ResultAlert tone="error">
+          O que entrou fica. Confira antes de continuar.
+        </ResultAlert>
       ) : null}
     </StepFrame>
   );
