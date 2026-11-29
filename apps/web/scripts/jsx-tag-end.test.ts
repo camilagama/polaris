@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jsxTagEnd, skipLiteral } from "./jsx-tag-end";
+import { braceRanges, jsxTagEnd, skipLiteral } from "./jsx-tag-end";
 
 const NAME = "<Tag".length;
 
@@ -167,6 +167,129 @@ describe("jsxTagEnd", () => {
     expect(source.slice(0, jsxTagEnd(source, NAME) + 1)).toBe(
       source.slice(0, source.indexOf(opening) + opening.length)
     );
+  });
+
+  it("barra no fim da linha termina a string, como a quebra: a linha seguinte volta a ser código", () => {
+    const source = [
+      "<Tag x={f( // don't use C:\\",
+      ')} id="z">',
+      "texto</Tag>",
+    ].join("\n");
+    expect(tagOf(source)).toBe(
+      ["<Tag x={f( // don't use C:\\", ')} id="z">'].join("\n")
+    );
+  });
+
+  it("valor de atributo entre aspas que atravessa a linha é um valor só, e o > dentro dele não fecha a tag", () => {
+    expect(tagOf('<Tag title="a\nb > c\nd" id="z">x</Tag>')).toBe(
+      '<Tag title="a\nb > c\nd" id="z">'
+    );
+    expect(tagOf("<Tag title='a\nb > c' id='z'>x</Tag>")).toBe(
+      "<Tag title='a\nb > c' id='z'>"
+    );
+  });
+
+  it("comentário entre atributos, com apóstrofo solto, não abre string que atravesse a linha", () => {
+    const line = ["<Tag", "  // don't", '  id="z"', ">texto's</Tag>"].join(
+      "\n"
+    );
+    expect(tagOf(line)).toBe(
+      ["<Tag", "  // don't", '  id="z"', ">"].join("\n")
+    );
+    const block = '<Tag /* it\'s */ id="z" title="a > b">x\'s</Tag>';
+    expect(tagOf(block)).toBe('<Tag /* it\'s */ id="z" title="a > b">');
+  });
+
+  it("> dentro de comentário entre atributos não fecha a tag", () => {
+    expect(tagOf('<Tag // a > b\n id="z">x</Tag>')).toBe(
+      '<Tag // a > b\n id="z">'
+    );
+    expect(tagOf('<Tag /* a > b */ id="z">x</Tag>')).toBe(
+      '<Tag /* a > b */ id="z">'
+    );
+  });
+
+  it("apóstrofo de texto JSX dentro de {...} é texto: o } depois dele, na mesma linha, fecha o bloco", () => {
+    const source =
+      "<Tag icon={a ? <><Triangle /> d'água</> : <Circle />} title=\"x > y\">texto's</Tag>";
+    expect(tagOf(source)).toBe(
+      '<Tag icon={a ? <><Triangle /> d\'água</> : <Circle />} title="x > y">'
+    );
+  });
+
+  it.each([
+    ["depois de &&", "{a && <b>d'água}</b>}"],
+    ["depois de =>", "{() => <b>d'água}</b>}"],
+    ["depois de return", "{() => { return <b>d'água}</b>; }}"],
+    ["em elemento aninhado", "{a ? <p><b>d'água}</b> d'um</p> : null}"],
+    ["com atributo e chave no texto", "{a ? <p id='k'>{n} d'água</p> : null}"],
+  ])("texto JSX com apóstrofo e } %s", (_name, expression) => {
+    const source = `<Tag x=${expression} id="z">texto's</Tag>`;
+    expect(tagOf(source)).toBe(`<Tag x=${expression} id="z">`);
+  });
+
+  it("< de comparação e de tipo genérico não abre elemento: a string seguinte continua sendo string", () => {
+    const comparison = `<Tag x={a < b ? "d'água" : 'e'} id="z">y</Tag>`;
+    expect(tagOf(comparison)).toBe(`<Tag x={a < b ? "d'água" : 'e'} id="z">`);
+    const generic = `<Tag x={useState<string>("d'água")} id="z">y</Tag>`;
+    expect(tagOf(generic)).toBe(`<Tag x={useState<string>("d'água")} id="z">`);
+  });
+
+  it("fechamento de outro nome não fecha o elemento: o < volta a ser código", () => {
+    const source = `<Tag x={f(<a><b>x, "}")} id="z">y</Tag>`;
+    expect(tagOf(source)).toBe(`<Tag x={f(<a><b>x, "}")} id="z">`);
+  });
+
+  it("elemento que não fecha volta a ser lido como código", () => {
+    const source = `<Tag x={f(<T,>(v) => v, "a}")} id="z">y</Tag>`;
+    expect(tagOf(source)).toBe(`<Tag x={f(<T,>(v) => v, "a}")} id="z">`);
+  });
+});
+
+describe("braceRanges", () => {
+  const rangesOf = (text: string) =>
+    braceRanges(text).map(([from, to]) => text.slice(from, to + 1));
+
+  it("acha cada {...}, os aninhados também", () => {
+    expect(rangesOf("<A a={x({ b: 1 })}>{c}</A>")).toEqual(
+      expect.arrayContaining(["{x({ b: 1 })}", "{ b: 1 }", "{c}"])
+    );
+    expect(braceRanges("<A a={x({ b: 1 })}>{c}</A>")).toHaveLength(3);
+  });
+
+  it("chave dentro de string, de template e de valor de atributo não abre {...}", () => {
+    expect(rangesOf(jsx('<A title="{" b={"}"} c={`@{1}}`}>x</A>'))).toEqual([
+      '{"}"}',
+      jsx("{`@{1}}`}"),
+    ]);
+  });
+
+  it("apóstrofo de texto JSX dentro de {...} não esconde o } do bloco", () => {
+    const text = "<A>{a ? <><Triangle /> d'água</> : <Circle />}</A>";
+    expect(rangesOf(text)).toEqual([
+      "{a ? <><Triangle /> d'água</> : <Circle />}",
+    ]);
+  });
+
+  it("apóstrofo de texto JSX fora de {...} é texto", () => {
+    expect(rangesOf("<A>d'água {a} e d'um {b}</A>")).toEqual(["{a}", "{b}"]);
+  });
+
+  it("chave dentro do texto de um elemento é um {...} de dentro do bloco", () => {
+    const text = "<A>{a ? <p>d'{n}água</p> : null}</A>";
+    expect(rangesOf(text)).toEqual(
+      expect.arrayContaining(["{a ? <p>d'{n}água</p> : null}", "{n}"])
+    );
+    expect(braceRanges(text)).toHaveLength(2);
+  });
+
+  it("elemento que não fecha volta a ser código e não deixa faixa repetida", () => {
+    const text = '<A>{f(<T,>(v) => {a}, "x")}</A>';
+    expect(rangesOf(text).sort()).toEqual(["{a}", '{f(<T,>(v) => {a}, "x")}']);
+  });
+
+  it("bloco que não fecha não vira faixa", () => {
+    expect(braceRanges("<A>{a ? <b>x</b>")).toEqual([]);
   });
 });
 

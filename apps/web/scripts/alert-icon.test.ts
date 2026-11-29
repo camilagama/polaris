@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { skipLiteral } from "./jsx-tag-end";
+import { braceRanges } from "./jsx-tag-end";
 
 /**
  * DESIGN.md "Ícone do aviso (Alert)": every `<Alert variant="warning|destructive">` has an `aria-hidden` icon before
@@ -16,8 +16,8 @@ import { skipLiteral } from "./jsx-tag-end";
  * (`variant={TONE[tone]}`): the icon counts as an icon, its shape is not checked. For an expression that can give
  * `destructive`, the rule reads that the triangle and the circle sit in the same `{…}`, not which branch has which: an
  * icon chosen in two separate `{…}` (one for each branch) fails even when it is right, which errs to the safe side and
- * stays. A brace inside a string or a template does not open a `{…}`. An alert whose variant is `"default"` on one
- * branch and `"warning"` on the other is read as a warning one.
+ * stays. A brace inside a string or a template does not open a `{…}`, and the text of a JSX element inside one
+ * (`d'água`) is text (`braceRanges`, in `jsx-tag-end.ts`). An alert whose variant is `"default"` on one branch and `"warning"` on the other is read as a warning one.
  *
  * `PENDING` is the closed list of the files whose alerts are not migrated yet; the screens that migrate take their
  * entry off. An entry that no longer has a fault, or whose file is gone, fails too, so the list never outlives the work.
@@ -191,37 +191,6 @@ function variantsOf(tag: string): string[] {
     (match) => match[1] ?? match[2] ?? ""
   );
   return found.length > 0 ? found : ["expression"];
-}
-
-const isQuote = (char: string) => char === '"' || char === "'" || char === "`";
-
-/**
- * The `{…}` regions of a text, as ranges: what sits inside is chosen by a condition, not drawn always. A brace inside
- * a string or a template does not count. Outside braces a quote is JSX text (`d'água`) unless it is an attribute
- * value (`title="{"`), so only that one is skipped there.
- */
-function braceRanges(text: string): [number, number][] {
-  const ranges: [number, number][] = [];
-  const opens: number[] = [];
-  let i = 0;
-  while (i < text.length) {
-    const char = text[i] ?? "";
-    const literal = isQuote(char) && (opens.length > 0 || text[i - 1] === "=");
-    if (literal) {
-      i = skipLiteral(text, i);
-      continue;
-    }
-    if (char === "{") {
-      opens.push(i);
-    } else if (char === "}") {
-      const start = opens.pop();
-      if (start !== undefined) {
-        ranges.push([start, i]);
-      }
-    }
-    i += 1;
-  }
-  return ranges;
 }
 
 /** Both positions sit in one same `{…}`: the two icons are the branches of one condition. */
@@ -492,6 +461,14 @@ describe("controle plantado da regra do ícone do aviso", () => {
 <Alert><CircleCheckIcon aria-hidden="true" /><AlertDescription>sucesso</AlertDescription></Alert>
 <Alert variant={over ? "destructive" : "warning"}>{over ? <CircleAlertIcon aria-hidden="true" /> : <TriangleAlertIcon aria-hidden="true" />}<AlertDescription>x</AlertDescription></Alert>
 <Alert variant="warning" className="a" onClick={() => go("destructive")}>${icon("TriangleAlertIcon")}<AlertDescription>x</AlertDescription></Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("aceita o ícone escolhido pela condição quando o texto do ramo tem apóstrofo (d'água)", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={over ? "destructive" : "warning"}>{over ? <><CircleAlertIcon aria-hidden="true" /> d'água</> : <TriangleAlertIcon aria-hidden="true" />}<AlertDescription>x</AlertDescription></Alert>`
       )
     ).toEqual([]);
   });
