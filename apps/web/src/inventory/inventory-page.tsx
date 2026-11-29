@@ -214,7 +214,8 @@ function StockItem({
             <span
               className={cn(
                 "tabular-nums",
-                row.costUnknown && "text-warning italic"
+                row.costUnknown &&
+                  "border-warning/50 border-b border-dashed text-warning italic"
               )}
             >
               <MoneyText text={row.costText} />
