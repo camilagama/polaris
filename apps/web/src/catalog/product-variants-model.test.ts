@@ -135,12 +135,24 @@ describe("tamanho do SKU", () => {
       "Use até 64 caracteres. Agora são 65."
     );
   });
+
+  it("escreve a contagem de 1.000 caracteres ou mais com o ponto do milhar", () => {
+    expect(skuLengthError("A".repeat(1234))).toBe(
+      "Use até 64 caracteres. Agora são 1.234."
+    );
+  });
 });
 
 describe("tamanho do valor de opção, por linha do campo", () => {
   const emoji = "\u{1F600}";
   const over = (line: number, count: number) =>
     `Use até 80 caracteres por valor. A linha ${line} tem ${count}.`;
+
+  it("escreve a contagem de 1.000 caracteres ou mais com o ponto do milhar", () => {
+    expect(optionValueLengthError("a".repeat(1234))).toBe(
+      "Use até 80 caracteres por valor. A linha 1 tem 1.234."
+    );
+  });
 
   it("aceita 80 caracteres e diz a linha e a contagem com 81", () => {
     expect(optionValueLengthError("a".repeat(80))).toBeNull();

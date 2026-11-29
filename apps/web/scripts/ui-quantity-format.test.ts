@@ -10,12 +10,23 @@ import { describe, expect, it } from "vitest";
  * quantity (`quantity`, `…Quantity`, `requested`, `available`, `units`, `balance`) and that is not wrapped by
  * `formatQuantity(`. It reads template literals only: a number written as JSX text (`{row.available}`) or under another name is out of its reach.
  *
+ * `ARQUIVOS_DE_CONTAGEM` is the closed list of the files whose sentences count things under names the common rule does not
+ * know (`count`, `counts[i]`, `total`, `remaining`, a count of characters, operations or variants): in them those names are
+ * read as quantities too, with the same two lists as the way out.
+ *
  * `PENDENTES` is the closed list of the files whose sentences are not migrated yet and `EXCECOES` the closed list of the
  * interpolations that read like a quantity but are not one, each with its reason. An entry that no longer has the fault
  * or whose file is gone fails too, so neither list outlives the work.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
+
+export const ARQUIVOS_DE_CONTAGEM: readonly string[] = [
+  "src/catalog/product-delete-dialog.tsx",
+  "src/catalog/product-variants-model.ts",
+  "src/offline/runtime/offline-access-expired.tsx",
+  "src/organization/closed-queue-model.ts",
+];
 
 export const PENDENTES: readonly { file: string; motivo: string }[] = [
   {
@@ -67,6 +78,8 @@ const INTERPOLATION = /\$\{([^{}]*)\}/g;
 const LAST_NAME = /(?:^|[^\w$])([A-Za-z_$][\w$]*)$/;
 const QUANTITY_NAME =
   /^(?:\w*Quantity|quantity|requested|available|units|balance)$/;
+const COUNT_NAME =
+  /^(?:\w*Quantity|quantity|requested|available|units|balance|count|counts|total|remaining)$/;
 
 /** Comments become spaces (newlines stay), so a commented `${x.quantity}` is not read and the lines keep their numbers. */
 const blankComments = (text: string) =>
@@ -74,12 +87,45 @@ const blankComments = (text: string) =>
     part.replace(/[^\n]/g, " ")
   );
 
-/** The `${…}` expressions of a source that end in a quantity name, so not wrapped by a call such as `formatQuantity(…)`. */
-export function bareQuantities(source: string): string[] {
+const INDEX_PREFIX = /\??\.?$/;
+
+/** `counts?.[idx[0]]` becomes `counts`: the balanced `[…]` groups at the end go, with the `?.` or `.` before them. */
+function withoutIndexes(expression: string): string {
+  let text = expression;
+  while (text.endsWith("]")) {
+    let depth = 0;
+    let open = -1;
+    for (const [at, char] of [...text].entries().toArray().reverse()) {
+      depth += char === "]" ? 1 : 0;
+      depth -= char === "[" ? 1 : 0;
+      if (depth === 0) {
+        open = at;
+        break;
+      }
+    }
+    if (open < 0) {
+      return text;
+    }
+    text = text.slice(0, open).replace(INDEX_PREFIX, "");
+  }
+  return text;
+}
+
+/**
+ * The `${…}` expressions of a source that end in a quantity name, so not wrapped by a call such as `formatQuantity(…)`.
+ * With `counting` the names of a count (`count`, `total`, `remaining`) are read too and a trailing index (`counts[i]`,
+ * `counts?.[idx[0]]`) is looked through.
+ */
+export function bareQuantities(source: string, counting = false): string[] {
+  const names = counting ? COUNT_NAME : QUANTITY_NAME;
   return [...blankComments(source).matchAll(INTERPOLATION)]
     .map((match) => (match[1] ?? "").trim())
     .filter((expression) =>
-      QUANTITY_NAME.test(LAST_NAME.exec(expression)?.[1] ?? "")
+      names.test(
+        LAST_NAME.exec(
+          counting ? withoutIndexes(expression) : expression
+        )?.[1] ?? ""
+      )
     );
 }
 
@@ -113,14 +159,21 @@ interface Entry {
   text: string;
 }
 
-/** What is wrong between the two closed lists and the files: bare quantities off the lists, entries without the fault or the file, order and repeats. */
+/** What is wrong between the closed lists (the third, ARQUIVOS_DE_CONTAGEM, only widens the names read in its files) and the files: bare quantities off the lists, entries without the fault or the file, order and repeats. */
 export function listProblems(
   pendentes: readonly { file: string; motivo: string }[],
   excecoes: readonly { expressao: string; file: string; motivo: string }[],
-  entries: readonly Entry[]
+  entries: readonly Entry[],
+  contagem: readonly string[] = []
 ): string[] {
   const bare = new Map(
-    entries.map((entry) => [entry.file, bareQuantities(entry.text)] as const)
+    entries.map(
+      (entry) =>
+        [
+          entry.file,
+          bareQuantities(entry.text, contagem.includes(entry.file)),
+        ] as const
+    )
   );
   const pending = new Set(pendentes.map((item) => item.file));
   const excused = (file: string, expression: string) =>
@@ -163,6 +216,12 @@ export function listProblems(
         (item) =>
           `${item.file}: entrada de EXCECOES \${${item.expressao}} sem motivo`
       ),
+    ...contagem
+      .filter((file) => !bare.has(file))
+      .map((file) => `${file}: entrada de ARQUIVOS_DE_CONTAGEM sem arquivo`),
+    ...(strictlyAscending(contagem)
+      ? []
+      : ["ARQUIVOS_DE_CONTAGEM fora de ordem ou com repetição"]),
     ...(strictlyAscending(files)
       ? []
       : ["PENDENTES fora de ordem ou com repetição"]),
@@ -174,7 +233,18 @@ export function listProblems(
 
 describe("quantidade em frase com o ponto do milhar", () => {
   it("os arquivos de src/ passam a quantidade por formatQuantity e as duas listas são exatas", () => {
-    expect(listProblems(PENDENTES, EXCECOES, sources)).toEqual([]);
+    expect(
+      listProblems(PENDENTES, EXCECOES, sources, ARQUIVOS_DE_CONTAGEM)
+    ).toEqual([]);
+  });
+
+  it("a lista de contagem é exatamente os quatro arquivos", () => {
+    expect(ARQUIVOS_DE_CONTAGEM).toEqual([
+      "src/catalog/product-delete-dialog.tsx",
+      "src/catalog/product-variants-model.ts",
+      "src/offline/runtime/offline-access-expired.tsx",
+      "src/organization/closed-queue-model.ts",
+    ]);
   });
 
   it("lê arquivos de src/", () => {
@@ -324,6 +394,60 @@ describe("controle plantado da regra", () => {
     });
     expect(
       listProblems([], [excuse("src/b.ts"), excuse("src/a.ts")], entries)
+    ).toHaveLength(1);
+  });
+
+  it("nos arquivos de contagem, count, counts[i], total e remaining também são quantidade", () => {
+    expect(bareQuantities(fx("`«count» «a.total» «remaining»`"), true)).toEqual(
+      ["count", "a.total", "remaining"]
+    );
+    expect(bareQuantities(fx("`tem «counts[only - 1]»`"), true)).toEqual([
+      "counts[only - 1]",
+    ]);
+    expect(
+      bareQuantities(fx("`«counts[idx[0]]» «counts?.[i]»`"), true)
+    ).toEqual(["counts[idx[0]]", "counts?.[i]"]);
+    expect(
+      bareQuantities(
+        fx("`«formatQuantity(count)» «formatQuantity(counts[i] ?? 0)»`"),
+        true
+      )
+    ).toEqual([]);
+  });
+
+  it("fora dos arquivos de contagem, count e total não são lidos", () => {
+    expect(found("`«count» «total» «counts[i]»`")).toEqual([]);
+  });
+
+  it("reprova a contagem crua num arquivo de contagem e aceita a que passa por formatQuantity", () => {
+    const file = "src/a.ts";
+    expect(
+      listProblems([], [], [{ file, text: fx("`são «count»`") }], [file])
+    ).toHaveLength(1);
+    expect(
+      listProblems([], [], [{ file, text: fx("`são «count»`") }], [])
+    ).toEqual([]);
+    expect(
+      listProblems(
+        [],
+        [],
+        [{ file, text: fx("`são «formatQuantity(count)»`") }],
+        [file]
+      )
+    ).toEqual([]);
+  });
+
+  it("reprova a lista de contagem com arquivo que não existe, fora de ordem ou repetido", () => {
+    const entries = [
+      { file: "src/a.ts", text: "" },
+      { file: "src/b.ts", text: "" },
+    ];
+    expect(listProblems([], [], entries, ["src/gone.ts"])).toHaveLength(1);
+    expect(
+      listProblems([], [], entries, ["src/b.ts", "src/a.ts"])
+    ).toHaveLength(1);
+    expect(
+      listProblems([], [], entries, ["src/a.ts", "src/a.ts"])
     ).toHaveLength(1);
   });
 
