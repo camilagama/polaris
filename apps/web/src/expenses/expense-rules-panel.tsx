@@ -15,7 +15,7 @@ import { connectionControlProps } from "../app-shell/connection-required-notice"
 import { useConnectionOnline } from "../lib/browser-connection";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
-import { ActionNotice, ListNote, LoadError } from "./expense-fields";
+import { ListNote, LoadError } from "./expense-fields";
 import { expenseGroupLabel } from "./expense-model";
 import { ExpenseRuleForm } from "./expense-rule-form";
 import {
@@ -26,6 +26,7 @@ import {
 import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import { type ExpenseRulesState, useExpenseRules } from "./use-expense-rules";
 import { useFormDialog } from "./use-form-dialog";
+import { ResultAlert } from "@/ui/result-notice";
 
 interface ExpenseRulesPanelProps {
   /** Every category, archived ones included. */
@@ -355,7 +356,9 @@ export function ExpenseRulesPanel({
     <Block variant="plain">
       <RulesIntro />
       {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
-      <ActionNotice feedback={form.open ? null : feedback} />
+      {form.open || !feedback ? null : (
+        <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <Field className="min-h-ctl-md w-auto" orientation="horizontal">
           <Checkbox

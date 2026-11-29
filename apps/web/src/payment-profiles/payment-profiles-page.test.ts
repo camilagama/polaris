@@ -2,8 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CHANGE_FAULT_UNKNOWN } from "../lib/rpc-error";
+import { ResultNotice } from "@/ui/result-notice";
 import {
-  ActionFeedback,
   errorText,
   lifecycleNotConfirmedText,
   offersCheckAndClose,
@@ -72,7 +72,7 @@ describe("o 503 de Formas de receber", () => {
 describe("o aviso de resultado incerto", () => {
   const draw = (action: { label: string; onClick: () => void } | undefined) =>
     renderToStaticMarkup(
-      createElement(ActionFeedback, {
+      createElement(ResultNotice, {
         error: null,
         notice: null,
         regionRef: null,
