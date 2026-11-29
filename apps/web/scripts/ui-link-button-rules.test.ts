@@ -19,19 +19,14 @@ interface Allowed {
 
 const ALLOWED: readonly Allowed[] = [
   {
-    file: "src/catalog/products-page-parts.tsx",
-    uses: 2,
-    why: "o Desfazer e a ação do aviso de resultado fecham a frase do aviso e são lidos junto com ela",
-  },
-  {
-    file: "src/expenses/expense-fields.tsx",
-    uses: 1,
-    why: "o Desfazer fecha a frase do aviso de resultado",
-  },
-  {
     file: "src/ui-gallery/ui-gallery.tsx",
     uses: 1,
     why: "a galeria mostra a variante link de exemplo",
+  },
+  {
+    file: "src/ui/result-notice.tsx",
+    uses: 1,
+    why: "o Desfazer fecha a frase do aviso de resultado",
   },
   {
     file: "src/ui/toast.tsx",
