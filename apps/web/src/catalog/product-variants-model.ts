@@ -123,7 +123,7 @@ function listedLines(lines: number[]): string {
   const shown = lines.slice(0, SHOWN_LONG_LINES);
   const rest = lines.length - shown.length;
   if (rest > 0) {
-    return `${shown.join(", ")} e mais ${rest}`;
+    return `${shown.join(", ")} e mais ${formatQuantity(rest)}`;
   }
   return shown.length > 1
     ? `${shown.slice(0, -1).join(", ")} e ${shown.at(-1)}`
