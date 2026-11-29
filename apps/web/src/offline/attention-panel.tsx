@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { MoneyText } from "@/ui/hidden-values";
 import { InlineConfirm } from "@/ui/inline-confirm";
+import { ResultAlert } from "@/ui/result-notice";
 import { ActionStrip } from "@/ui/action-strip";
 import { tabHref } from "../app-shell/navigation-model";
 import {
@@ -336,10 +337,7 @@ function ItemCard({
           </div>
         )}
         {errorMessage ? (
-          <Alert variant="destructive">
-            <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription>{errorMessage}</AlertDescription>
-          </Alert>
+          <ResultAlert tone="error">{errorMessage}</ResultAlert>
         ) : null}
         {redoProblem ? (
           <Alert variant="destructive">

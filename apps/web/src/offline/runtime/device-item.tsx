@@ -1,11 +1,9 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import MonitorIcon from "lucide-react/dist/esm/icons/monitor";
 import MonitorSmartphoneIcon from "lucide-react/dist/esm/icons/monitor-smartphone";
 import SmartphoneIcon from "lucide-react/dist/esm/icons/smartphone";
 import TabletIcon from "lucide-react/dist/esm/icons/tablet";
 import { useCallback, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
@@ -19,6 +17,7 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/ui/field";
 import { ListBlock } from "@/ui/list-block";
+import { ResultAlert } from "@/ui/result-notice";
 import { ROW_BODY_CLASS, ROW_TEXT_CLASS } from "../../catalog/screen-parts";
 import {
   confirmLabel,
@@ -119,10 +118,7 @@ export function RevokeForm({
         <p className="font-medium">{END_OTHER_SESSIONS_WARNING}</p>
       ) : null}
       {actionError ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
+        <ResultAlert tone="error">{actionError}</ResultAlert>
       ) : null}
       <DialogFooter className="gap-3">
         <Button
