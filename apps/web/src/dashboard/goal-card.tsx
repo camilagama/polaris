@@ -277,7 +277,7 @@ function CancelDialog({
             para desfazer.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-3">
+        <DialogFooter>
           <Button
             aria-disabled={busy || undefined}
             className={OFF}

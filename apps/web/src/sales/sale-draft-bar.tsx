@@ -99,7 +99,7 @@ export function SaleDraftBar({
             <DialogTitle>Limpar venda?</DialogTitle>
             <DialogDescription>{clearSaleConsequence(count)}</DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-3">
+          <DialogFooter>
             <Button onClick={handleCancel} type="button" variant="outline">
               Cancelar
             </Button>

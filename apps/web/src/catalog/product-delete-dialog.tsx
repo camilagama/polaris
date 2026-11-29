@@ -243,7 +243,7 @@ function DeleteBody({
           {NAME_REASON_TEXT}
         </span>
       ) : null}
-      <DialogFooter className="gap-3">
+      <DialogFooter>
         <Button
           aria-disabled={pending || undefined}
           onClick={pending ? undefined : onCancel}

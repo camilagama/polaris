@@ -42,7 +42,7 @@ export const SMALL_POPUP_CLASS =
   "fixed top-[var(--dialog-center,50%)] left-1/2 z-50 grid max-h-[calc(var(--dialog-height,100dvh)-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl bg-popover p-4 text-popover-foreground text-sm shadow-lg outline-none ring-1 ring-foreground/[0.06] sm:max-w-sm";
 
 export const SMALL_FOOTER_CLASS =
-  "-mx-4 -mb-4 flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end";
+  "-mx-4 -mb-4 flex-col-reverse gap-3 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end";
 
 /**
  * Keeps a dialog on the part of the screen the person can see. With the keyboard open the layout viewport does not
