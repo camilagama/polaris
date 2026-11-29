@@ -3008,7 +3008,8 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
  * `RetryButton` e o padrão ficam sob a frase, num aviso `grid justify-items-start gap-2`. O botão sem `variant` literal
  * (`variant={…}`) também reprova: a regra não adivinha o valor, e a tag que ela não consegue ler (chaves demais)
  * reprova em vez de passar. Lê `flex` escrito como texto na `className` ou em `className={NOME}` com `const NOME = "…"`
- * no mesmo arquivo; a constante importada de outro arquivo não é lida; o botão dentro de outra peça
+ * no mesmo arquivo, só quando a constante é um literal simples; a constante importada de outro arquivo e a que vem de `cn(…)`
+ * ou de objeto não são lidas; o botão dentro de outra peça
  * (`UndoButton`) fica fora, e o dele é `link` na própria peça.
  */
 const NOTICE_BUTTON_TAG =
