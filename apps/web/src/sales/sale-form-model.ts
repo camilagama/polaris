@@ -1141,7 +1141,7 @@ export function stockView(
     costText,
     needsEntry: false,
     quantity,
-    text: `Saldo atual: ${quantity} ${quantity === 1 ? "unidade" : "unidades"}.`,
+    text: `Saldo atual: ${formatQuantity(quantity)} ${quantity === 1 ? "unidade" : "unidades"}.`,
     tone: "ok",
   };
 }
@@ -1960,7 +1960,7 @@ function stockWarnings(
       shortBy(total, balance.value.quantity) !== undefined
     ) {
       warnings[item.draftId] =
-        `Acima do saldo (${balance.value.quantity}): a venda é recusada se ele não bastar.`;
+        `Acima do saldo (${formatQuantity(balance.value.quantity)}): a venda é recusada se ele não bastar.`;
     }
   }
   return warnings;
@@ -3080,7 +3080,7 @@ function confirmedItems(sale: ConfirmedSaleReadModel): ConfirmedSaleItemView[] {
     const charged = formatBrlAmount(item.chargedUnitPrice);
     const listed = formatBrlAmount(item.listedUnitPrice);
     return {
-      chargedText: `${item.quantity} × ${charged}`,
+      chargedText: `${formatQuantity(item.quantity)} × ${charged}`,
       costText:
         item.unitCost === null
           ? "Custo desconhecido. Margem indeterminada."
@@ -3495,7 +3495,7 @@ function stockRefusalNotice(
   const prefix = "A venda não foi registrada:";
   const detailed = shortages.map(
     (shortage) =>
-      `${shortage.label} (pediu ${shortage.requested}, saldo ${shortage.balance})`
+      `${shortage.label} (pediu ${formatQuantity(shortage.requested)}, saldo ${formatQuantity(shortage.balance)})`
   );
   const names = shortages.map((shortage) => shortage.label);
   const only = shortages.length === 1;
