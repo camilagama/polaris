@@ -34,7 +34,7 @@ const REASON = {
   ENTRADA:
     "Entrada: o aviso leva `role` próprio, `id` ou `ref` com animação, que a peça não tem",
   ESTOQUE: "Estoque: migra junto com a ReadErrorNotice",
-  IMPORT_FILE: "Importar, passo do arquivo: outro PR mexe no arquivo",
+  IMPORT_FILE: "Importar, passo do arquivo: migra com a tela do passo",
   LOJA_ENCERRADA: "Loja encerrada: ainda não migrou",
   NOTE: 'Aviso de contexto com `role="note"` e `id`: a peça não tem `role`',
   SAIR: "Sair do aparelho: ainda não migrou",
@@ -73,6 +73,7 @@ export const PENDENTES: readonly Pending[] = [
     file: "src/inventory/stock-panel-fields.tsx",
     reason: REASON.ESTOQUE,
   },
+  { count: 2, file: "src/legal/legal-page.tsx", reason: REASON.NOTE },
   { count: 2, file: "src/offline/logout-dialog.tsx", reason: REASON.SAIR },
   {
     count: 3,
@@ -117,7 +118,8 @@ const TEST_FILE = /\.test\.tsx$/;
 const OPEN = /<Alert(?=[\s>/])|<\/Alert>/g;
 const TITLE = /<AlertTitle(?=[\s>/])/;
 const DESCRIPTIONS = /<AlertDescription(?=[\s>/])/g;
-const PLAIN_DESCRIPTION = /<AlertDescription>([^<]*)<\/AlertDescription>/;
+const DESCRIPTION_OPEN = /<AlertDescription(?=[\s>/])/;
+const DESCRIPTION_CLOSE = "</AlertDescription>";
 const ICON_VARIANT =
   /\bvariant=(?:"(?:warning|destructive)"|\{[^}]*["'](?:warning|destructive)["'])/;
 
@@ -156,9 +158,20 @@ function alertNodes(source: string): AlertNode[] {
   return nodes;
 }
 
+/** The description holds only text and expressions: no link, list or button inside it, whatever attributes it has. */
+function hasPlainDescription(content: string): boolean {
+  const open = DESCRIPTION_OPEN.exec(content);
+  if (!open) {
+    return false;
+  }
+  const bodyStart = jsxTagEnd(content, open.index + open[0].length) + 1;
+  const close = content.indexOf(DESCRIPTION_CLOSE, bodyStart);
+  return close !== -1 && !content.slice(bodyStart, close).includes("<");
+}
+
 /**
- * How many one-sentence alerts a source writes by hand: a warning or an error with one bare `<AlertDescription>`
- * that holds only text and expressions, and no `<AlertTitle>`. A description with a link, a list or a button inside
+ * How many one-sentence alerts a source writes by hand: a warning or an error with one `<AlertDescription>` (any
+ * attributes) that holds only text and expressions, and no `<AlertTitle>`. The variant is read from its literals. A description with a link, a list or a button inside
  * (`<LimitHelp`, `<ul`) is more than a sentence and stays outside the rule.
  */
 export function handWrittenNotices(source: string): number {
@@ -167,7 +180,7 @@ export function handWrittenNotices(source: string): number {
       ICON_VARIANT.test(tag) &&
       !TITLE.test(content) &&
       (content.match(DESCRIPTIONS)?.length ?? 0) === 1 &&
-      PLAIN_DESCRIPTION.test(content)
+      hasPlainDescription(content)
   ).length;
 }
 
@@ -283,8 +296,48 @@ describe("controle plantado do ResultAlert", () => {
   });
 
   it("não deixa o aviso aninhado esconder o de fora", () => {
-    const outer = `<Alert><AlertDescription><Alert variant="warning"><AlertDescription>b</AlertDescription></Alert></AlertDescription></Alert>`;
+    const outer = `<Alert variant="warning"><AlertDescription><Alert variant="warning"><AlertDescription>b</AlertDescription></Alert></AlertDescription></Alert>`;
     expect(handWrittenNotices(outer)).toBe(1);
+  });
+
+  it("conta a descrição de texto com atributos e a expressão sozinha", () => {
+    expect(
+      handWrittenNotices(
+        `<Alert role="note" variant="warning"><Icon aria-hidden="true" /><AlertDescription className="a has-[>svg]:b">{TEXT}</AlertDescription></Alert>`
+      )
+    ).toBe(1);
+  });
+
+  it("não conta a descrição com botão, lista ou link dentro", () => {
+    for (const inside of [
+      "<Button>a</Button>",
+      "<ul><li>a</li></ul>",
+      "<LimitHelp help={h} />",
+    ]) {
+      expect(
+        handWrittenNotices(
+          `<Alert variant="warning"><AlertDescription>x${inside}</AlertDescription></Alert>`
+        )
+      ).toBe(0);
+    }
+  });
+
+  it("não conta o aviso neutro e lê o variant em expressão com literal", () => {
+    expect(
+      handWrittenNotices(
+        "<Alert><AlertDescription>x</AlertDescription></Alert>"
+      )
+    ).toBe(0);
+    expect(
+      handWrittenNotices(
+        `<Alert variant={over ? "warning" : "default"}><AlertDescription>x</AlertDescription></Alert>`
+      )
+    ).toBe(1);
+  });
+
+  it("não lê os arquivos de teste", () => {
+    expect(TEST_FILE.test("a.test.tsx")).toBe(true);
+    expect(TEST_FILE.test("a.tsx")).toBe(false);
   });
 
   it("aceita o ResultAlert e as peças", () => {
