@@ -143,7 +143,7 @@ const contextsOf = (file: string): readonly UiContext[] =>
 const SCREENSHOT = {
   animations: "disabled",
   caret: "hide",
-  maxDiffPixelRatio: 0.001,
+  maxDiffPixels: 0,
   scale: "css",
   threshold: 0.2,
   // two equal screenshots in a row of a tall page take more than the default 5 s on a loaded runner
