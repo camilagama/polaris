@@ -11,9 +11,12 @@ import {
   formatCustomerPhone,
   hasCustomerContact,
   lockedReasonFor,
+  STATUS_OPTIONS,
   syncStateLabel,
 } from "./customers-model";
 
+const DUPLICATE_CHECK_FAILED =
+  "Não foi possível verificar possíveis clientes repetidos. Tente novamente antes de salvar.";
 const refusal = (code: string) => ({ code });
 const customer = (overrides: Partial<CustomerReadModel> = {}) =>
   ({
@@ -65,6 +68,15 @@ describe("what a saved edit of a customer says", () => {
   });
 });
 
+describe("the tabs of the customer list", () => {
+  it("name the two lists, Ativos and Arquivados", () => {
+    expect(STATUS_OPTIONS).toEqual([
+      ["active", "Ativos"],
+      ["archived", "Arquivados"],
+    ]);
+  });
+});
+
 describe("the state of a customer in words", () => {
   it("puts anonymized before the lifecycle", () => {
     expect(customerStatusLabel(customer())).toBe("Ativo");
@@ -91,8 +103,8 @@ describe("what waits for the server", () => {
   });
 
   it("sends a refused edit to Pendências before another one", () => {
-    expect(lockedReasonFor(undefined, edited("rejected"))).toContain(
-      "Resolva em Pendências"
+    expect(lockedReasonFor(undefined, edited("rejected"))).toBe(
+      "A alteração foi recusada. Resolva em Pendências antes de alterar de novo."
     );
   });
 
@@ -126,6 +138,43 @@ describe("what the screen says when a call fails", () => {
     expect(customerErrorMessage(refusal("UNAUTHORIZED"), "save")).toBe(
       "O cliente não foi salvo."
     );
+    expect(customerErrorMessage(refusal("UNAUTHORIZED"), "restore")).toBe(
+      "O cliente não foi restaurado."
+    );
+  });
+
+  it("diz que o cliente não foi salvo quando a sessão acaba sem ação informada", () => {
+    expect(customerErrorMessage(refusal("UNAUTHORIZED"))).toBe(
+      "O cliente não foi salvo."
+    );
+  });
+
+  it("pede para revisar os campos quando a escrita falha sem texto próprio, e a leitura da lista pede só nova tentativa", () => {
+    for (const action of ["save", "archive", "restore", "anonymize"] as const) {
+      expect(
+        customerErrorMessage(refusal("INTERNAL_SERVER_ERROR"), action)
+      ).toBe(
+        "Não foi possível salvar o cliente. Revise os campos e tente novamente."
+      );
+    }
+    expect(customerErrorMessage(refusal("ALGO_DESCONHECIDO"))).toBe(
+      "Não foi possível salvar o cliente. Revise os campos e tente novamente."
+    );
+    expect(customerErrorMessage(refusal("INTERNAL_SERVER_ERROR"), "load")).toBe(
+      "Não foi possível carregar os clientes. Tente novamente."
+    );
+  });
+
+  it("diz o mesmo da conta sem acesso, do cliente que sumiu e dos dados que mudaram em qualquer ação", () => {
+    expect(customerErrorMessage(refusal("FORBIDDEN"), "archive")).toBe(
+      "Sua conta não tem acesso a esta loja ou a esta ação."
+    );
+    expect(customerErrorMessage(refusal("NOT_FOUND"), "restore")).toBe(
+      "O cliente não existe mais nesta loja."
+    );
+    expect(customerErrorMessage(refusal("CONFLICT"), "save")).toBe(
+      "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente."
+    );
   });
 
   it("asks to check the name and the contact when the server refuses the form", () => {
@@ -137,15 +186,13 @@ describe("what the screen says when a call fails", () => {
   it("separates the duplicate check that failed from the load", () => {
     expect(
       customerErrorMessage(refusal("SERVICE_UNAVAILABLE"), "duplicate-check")
-    ).toContain("possíveis clientes repetidos");
+    ).toBe(DUPLICATE_CHECK_FAILED);
     expect(customerErrorMessage(refusal("SERVICE_UNAVAILABLE"), "load")).toBe(
       "A lista de clientes está temporariamente indisponível. Tente novamente."
     );
   });
 
   it("a conferência de repetidos que falha sem texto próprio não diz para revisar os campos", () => {
-    const check =
-      "Não foi possível verificar possíveis clientes repetidos. Tente novamente antes de salvar.";
     for (const error of [
       refusal("INTERNAL_SERVER_ERROR"),
       refusal("ALGO_DESCONHECIDO"),
@@ -155,7 +202,7 @@ describe("what the screen says when a call fails", () => {
       { data: { reason: PLATFORM_CUT_REASON }, status: 502 },
     ]) {
       const message = customerErrorMessage(error, "duplicate-check");
-      expect(message).toBe(check);
+      expect(message).toBe(DUPLICATE_CHECK_FAILED);
       expect(message).not.toContain("Revise os campos");
     }
   });
@@ -212,7 +259,9 @@ describe("what the screen says when a call fails", () => {
   it("sends a customer with a command waiting to Pendências", () => {
     expect(
       customerErrorMessage(new Error("customer_has_pending_command"), "archive")
-    ).toContain("resolva em Pendências");
+    ).toBe(
+      "Este cliente já tem uma alteração ou um cadastro aguardando envio. Espere o envio ou resolva em Pendências."
+    );
   });
 });
 
@@ -239,8 +288,8 @@ describe("customerErrorMessage com o 503 de uma escrita", () => {
     expect(customerErrorMessage(busy, "load")).toBe(
       "A lista de clientes está temporariamente indisponível. Tente novamente."
     );
-    expect(customerErrorMessage(busy, "duplicate-check")).toContain(
-      "possíveis clientes repetidos"
+    expect(customerErrorMessage(busy, "duplicate-check")).toBe(
+      DUPLICATE_CHECK_FAILED
     );
   });
 
@@ -263,7 +312,7 @@ describe("customerErrorMessage com o 503 de uma escrita", () => {
         { code: "SERVICE_UNAVAILABLE", data: { reason: "other" } },
         "duplicate-check"
       )
-    ).toContain("possíveis clientes repetidos");
+    ).toBe(DUPLICATE_CHECK_FAILED);
   });
 
   it("um 503 com outro motivo, na leitura da lista, mantém o texto das leituras", () => {
