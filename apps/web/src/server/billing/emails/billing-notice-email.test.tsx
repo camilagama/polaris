@@ -578,7 +578,9 @@ describe("the links", () => {
       `Se o botão não funcionar, abra este endereço: ${SUBSCRIPTION_URL}`
     );
   });
+});
 
+describe("the counts", () => {
   it("writes the variant count and the limit with the thousands separator", () => {
     const content = accessEndedContent({
       endedAt: new Date("2026-10-29T15:00:00.000Z"),

@@ -5,6 +5,7 @@ import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { WRAPS } from "./subscription-parts";
 
 /** The Pix authorization just made: the "copia e cola" and Woovi's page, when it gave one (no QR, R-4). */
@@ -22,6 +23,7 @@ function PageLink({ className, url }: { className: string; url: string }) {
       target="_blank"
     >
       Abrir a página de pagamento
+      <NewTabHint />
     </a>
   );
 }

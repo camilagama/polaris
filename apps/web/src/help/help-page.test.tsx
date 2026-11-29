@@ -73,6 +73,15 @@ describe("the page Ajuda e contato", () => {
     expect(html).toContain(`href="${LEGAL_PATHS.privacy}"`);
   });
 
+  it("avisa ao leitor de tela que os dois links legais abrem em outra aba", () => {
+    const html = markup();
+    for (const name of ["Termos de Uso", "Política de Privacidade"]) {
+      expect(html).toContain(
+        `${name}<span class="sr-only"> (abre em outra aba)</span></a>`
+      );
+    }
+  });
+
   it("never shows a token, an empty address or a promise of answer time (AC-2, AC-6)", () => {
     expect(markup()).not.toMatch(TOKEN);
     expect(markup()).not.toContain('href="mailto:"');
