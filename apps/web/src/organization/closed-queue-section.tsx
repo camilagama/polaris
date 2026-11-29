@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type RefObject,
   useCallback,
@@ -199,6 +200,7 @@ function OutcomeNotice({ outcome }: { outcome: DiscardOutcome }) {
   }
   return (
     <Alert role="alert" variant="destructive">
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription>{failureText(outcome)}</AlertDescription>
     </Alert>
   );

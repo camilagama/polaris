@@ -1,3 +1,4 @@
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useEffect, useRef } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -39,6 +40,7 @@ export function RefreshFailedNotice({
   }, []);
   return (
     <Alert role="alert" variant="warning">
+      <TriangleAlertIcon aria-hidden="true" />
       <AlertDescription className="grid justify-items-start gap-2">
         <span>{PANEL_REFRESH_FAILED_TEXT}</span>
         <Button

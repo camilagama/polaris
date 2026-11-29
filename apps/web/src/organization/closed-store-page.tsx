@@ -1,4 +1,7 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ReactNode,
   useCallback,
@@ -481,6 +484,11 @@ function UndoNotice({ text }: { text: string }) {
       // the outcome is not known: a warning, not a refusal
       variant={undoOutcomeUnknown(text) ? "warning" : "destructive"}
     >
+      {undoOutcomeUnknown(text) ? (
+        <TriangleAlertIcon aria-hidden="true" />
+      ) : (
+        <CircleAlertIcon aria-hidden="true" />
+      )}
       <AlertDescription>{text}</AlertDescription>
     </Alert>
   );
@@ -625,6 +633,7 @@ export function PanelBody({
       <>
         <PanelTitle>{PAGE_TITLE}</PanelTitle>
         <Alert role="alert" variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {PANEL_LOAD_FAILED_TEXT}
             <RetryButton onClick={onRefresh} />
@@ -730,6 +739,7 @@ export function ClosedStorePage() {
           </p>
           {online ? null : (
             <Alert id={OFFLINE_ID} role="status" variant="warning">
+              <CloudOffIcon aria-hidden="true" />
               <AlertDescription>{PANEL_OFFLINE_TEXT}</AlertDescription>
             </Alert>
           )}

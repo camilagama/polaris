@@ -1,4 +1,6 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -88,6 +90,7 @@ function QueueLines({ queue }: { queue: QueueState }) {
     <div className="grid gap-2" id={QUEUE_ID}>
       {notice.lines.length > 0 ? (
         <Alert role="status" variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription>
             {notice.lines.map((line) => (
               <p key={line}>{line}</p>
@@ -103,6 +106,7 @@ function QueueLines({ queue }: { queue: QueueState }) {
 function RefusalAlert({ refusal }: { refusal: CloseRefusal }) {
   return (
     <Alert role="alert" variant="destructive">
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription>
         {refusal.text}
         {refusal.panelLink ? (
