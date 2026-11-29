@@ -231,6 +231,34 @@ describe("parseGoalTarget", () => {
     });
   });
 
+  it("says the ceiling, not 'whole numbers', for a count with ten or more digits", () => {
+    const ceiling = "O alvo é de no máximo 1.000.000 vendas.";
+    for (const text of ["1000001", "1234567890", "9".repeat(25)]) {
+      expect(parseGoalTarget("sale_count", text)).toEqual({
+        error: ceiling,
+        ok: false,
+      });
+    }
+  });
+
+  it("keeps the other count refusals and their sentences", () => {
+    const whole = "Use só números inteiros, por exemplo 50.";
+    for (const text of ["1,5", "abc", "-3"]) {
+      expect(parseGoalTarget("sale_count", text)).toEqual({
+        error: whole,
+        ok: false,
+      });
+    }
+    expect(parseGoalTarget("sale_count", "0")).toEqual({
+      error: "O alvo precisa ser maior que zero.",
+      ok: false,
+    });
+    expect(parseGoalTarget("sale_count", "1000000")).toEqual({
+      ok: true,
+      value: "1000000",
+    });
+  });
+
   it("fills the field the way a person types it", () => {
     expect(goalTargetInputText(goal({ target: "1500.50" }))).toBe("1500,50");
     expect(

@@ -209,7 +209,7 @@ export function groupGoals(goals: readonly GoalReadModel[]): GoalGroups {
 
 type TargetResult = { ok: true; value: string } | { error: string; ok: false };
 
-const wholeNumberPattern = /^\d{1,9}$/;
+const wholeNumberPattern = /^\d+$/;
 
 const moneyMessages: Record<MoneyInputError, string> = {
   empty: "Informe o alvo da meta.",
