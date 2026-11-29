@@ -133,16 +133,37 @@ function pieceProblems(source: string): string[] {
     );
 }
 
-/** The `FieldItem` of the filter bar keeps its blocked item as it was: it carries the reason inside, which must stay readable. */
-function filterBarProblems(source: string): string[] {
-  const start = source.indexOf("function FieldItem(");
+interface Undo {
+  readonly classes: readonly string[];
+  readonly file: string;
+  readonly fn: string;
+  readonly why: string;
+}
+
+const UNDOS: readonly Undo[] = [
+  {
+    classes: UNDO_CLASSES,
+    file: FILTER_BAR,
+    fn: "FieldItem",
+    why: "o item bloqueado traz o motivo escrito dentro e não esmaece",
+  },
+  {
+    classes: ["aria-disabled:opacity-100"],
+    file: "src/sales/sale-actions-menu.tsx",
+    fn: "ActionItem",
+    why: "o item desligado só esmaece o nome, nunca o motivo ao lado (o disabled do Base UI também põe aria-disabled)",
+  },
+];
+
+/** The function of a menu item that undoes what the piece dims: the classes must stay in that function. */
+function undoProblems(undo: Undo, source: string): string[] {
+  const start = source.indexOf(`function ${undo.fn}(`);
   const end = source.indexOf("\nfunction ", start + 1);
   const body =
     start === -1 ? "" : source.slice(start, end === -1 ? undefined : end);
-  return UNDO_CLASSES.filter((name) => !body.includes(name)).map(
-    (name) =>
-      `${FILTER_BAR}: o FieldItem perdeu ${name}. O item bloqueado traz o motivo escrito dentro e não esmaece.`
-  );
+  return undo.classes
+    .filter((name) => !body.includes(name))
+    .map((name) => `${undo.file}: ${undo.fn} perdeu ${name}. ${undo.why}.`);
 }
 
 function problems(
@@ -182,10 +203,12 @@ describe("o item de menu segurado por aria-disabled tem a aparência vinda da pe
     expect(pieceProblems(readFileSync(join(web, PIECE), "utf8"))).toEqual([]);
   });
 
-  it("o FieldItem do filtro desfaz o esmaecido, para o motivo escrito dentro continuar legível", () => {
-    expect(
-      filterBarProblems(readFileSync(join(web, FILTER_BAR), "utf8"))
-    ).toEqual([]);
+  it("o item do filtro e o da venda desfazem o esmaecido, para o motivo escrito dentro continuar legível", () => {
+    for (const undo of UNDOS) {
+      expect(
+        undoProblems(undo, readFileSync(join(web, undo.file), "utf8"))
+      ).toEqual([]);
+    }
   });
 
   it("nenhum .tsx de src/ fora de ui/ repete as classes, fora da lista exata", () => {
@@ -288,12 +311,20 @@ describe("o item de menu segurado por aria-disabled tem a aparência vinda da pe
       ).toEqual([]);
     }
     expect(isSorted(EXEMPT_DIRS.map((entry) => entry.dir))).toBe(true);
+    const [filterBar, saleMenu] = UNDOS as [Undo, Undo];
     expect(
-      filterBarProblems(
+      undoProblems(
+        filterBar,
         "function FieldItem() {\n return 'aria-disabled:pointer-events-auto';\n}\nfunction Outra() { return 'aria-disabled:opacity-100'; }"
       )
     ).toEqual([
-      "src/ui/filter-bar.tsx: o FieldItem perdeu aria-disabled:opacity-100. O item bloqueado traz o motivo escrito dentro e não esmaece.",
+      "src/ui/filter-bar.tsx: FieldItem perdeu aria-disabled:opacity-100. o item bloqueado traz o motivo escrito dentro e não esmaece.",
     ]);
+    expect(
+      undoProblems(
+        saleMenu,
+        "function ActionItem() { return 'data-disabled:opacity-100'; }"
+      )
+    ).toHaveLength(1);
   });
 });

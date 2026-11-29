@@ -53,7 +53,7 @@ function ActionItem({
   const handleClick = useCallback(() => onAction(action), [action, onAction]);
   return (
     <DropdownMenuItem
-      className="data-disabled:opacity-100"
+      className="aria-disabled:opacity-100 data-disabled:opacity-100"
       disabled={disabled || !online}
       onClick={handleClick}
       variant={variant ?? "default"}
