@@ -40,6 +40,7 @@ import {
   FieldSet,
   FieldTitle,
 } from "@/ui/field";
+import { OptionalMark } from "@/ui/optional-mark";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { Separator } from "@/ui/separator";
 import {
@@ -339,8 +340,7 @@ function SaleDate({
   return (
     <FieldSet className="gap-3">
       <FieldLegend className="mb-0" variant="label">
-        Data e hora da venda{" "}
-        <span className="font-normal text-muted-foreground">Opcional</span>
+        Data e hora da venda <OptionalMark />
       </FieldLegend>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-4">
         <DateField

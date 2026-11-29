@@ -1,6 +1,7 @@
 import { type ChangeEvent, useCallback } from "react";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/ui/field";
 import { InputGroup, InputGroupTextarea } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
 import { describedBy, FieldTexts, SelectField } from "./sale-fields";
 
 /* The optional reason of a cancellation or of a return, on the components of src/ui (ADR 0103): the reason in a
@@ -72,10 +73,7 @@ export function ReasonFields({
               "Observação (obrigatória para “Outro”)"
             ) : (
               <>
-                Observação{" "}
-                <span className="font-normal text-muted-foreground">
-                  Opcional
-                </span>
+                Observação <OptionalMark />
               </>
             )}
           </FieldLabel>

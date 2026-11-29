@@ -22,6 +22,7 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { InsetBlock } from "@/ui/inset-block";
+import { OptionalMark } from "@/ui/optional-mark";
 import { Textarea } from "@/ui/textarea";
 import { TextLink } from "@/ui/text-link";
 import { orpcClient } from "../lib/orpc";
@@ -261,8 +262,7 @@ function CancelRenewalDialog({
         <WhatChanges plan={plan} />
         <Field>
           <FieldLabel htmlFor="subscription-cancel-reason">
-            Por que está cancelando?{" "}
-            <span className="font-normal text-muted-foreground">Opcional</span>
+            Por que está cancelando? <OptionalMark />
           </FieldLabel>
           <Textarea
             aria-describedby="subscription-cancel-reason-hint"
