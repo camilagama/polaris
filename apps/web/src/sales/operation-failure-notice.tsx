@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import type { OperationSubmission } from "./sale-cancellation-model";
@@ -25,6 +26,7 @@ export function OperationFailureNotice({
   if (submission.phase === "failed") {
     return (
       <Alert variant="destructive">
+        <CircleAlertIcon aria-hidden="true" />
         <AlertDescription>{submission.failure.message}</AlertDescription>
       </Alert>
     );
@@ -34,6 +36,7 @@ export function OperationFailureNotice({
   }
   return (
     <Alert variant="destructive">
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0">
         <p>{submission.failure.message}</p>
         {submission.confirmingDiscard ? (

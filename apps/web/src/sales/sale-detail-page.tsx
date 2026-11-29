@@ -1,4 +1,6 @@
 import type { SaleDetailReadModel } from "@polaris/contracts";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ComponentProps,
   type ReactNode,
@@ -371,6 +373,7 @@ function SaleDetailContent({
       ) : null}
       {load.status === "error" ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {withoutRetryAsk(load.message)}
             <RetryButton onClick={handleRetry} />
@@ -475,6 +478,7 @@ export function ReadyDetailTop({
         before={
           view.cancellation ? (
             <Alert role="note" variant="destructive">
+              <CircleAlertIcon aria-hidden="true" />
               <AlertTitle>Venda cancelada</AlertTitle>
               <AlertDescription className="grid gap-2">
                 <p>
@@ -509,6 +513,7 @@ export function ReadyDetailTop({
       ) : null}
       {view.cancelBlockedReason ? (
         <Alert variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription>{view.cancelBlockedReason}</AlertDescription>
         </Alert>
       ) : null}

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * DESIGN.md manda o botão principal de formulário de página ou de diálogo de formulário em `Button size="xl"`, e o
@@ -166,7 +167,7 @@ const COMMENT_OR_STRING =
 const withoutComments = (text: string) =>
   text.replace(COMMENT_OR_STRING, (_match, quoted?: string) => quoted ?? "");
 
-/** The opening tags of every `<Button`: the end is the first `>` outside braces and strings, so `=>` in a handler does not cut it. */
+/** The opening tags of every `<Button`: the end comes from `jsxTagEnd`, so `=>` in a handler does not cut it. */
 function buttonTags(rawSource: string): string[] {
   const source = withoutComments(rawSource);
   const tags: string[] = [];
@@ -175,26 +176,7 @@ function buttonTags(rawSource: string): string[] {
     const after = source[from + "<Button".length] ?? "";
     let end = from + "<Button".length;
     if (TAG_BOUNDARY.test(after)) {
-      let depth = 0;
-      let quote: string | null = null;
-      for (; end < source.length; end += 1) {
-        const ch = source[end] ?? "";
-        if (quote !== null) {
-          if (ch === "\\") {
-            end += 1;
-          } else if (ch === quote) {
-            quote = null;
-          }
-        } else if (ch === '"' || ch === "'" || (ch === "`" && depth > 0)) {
-          quote = ch;
-        } else if (ch === "{") {
-          depth += 1;
-        } else if (ch === "}") {
-          depth -= 1;
-        } else if (ch === ">" && depth === 0) {
-          break;
-        }
-      }
+      end = jsxTagEnd(source, end);
       tags.push(source.slice(from, end + 1));
     }
     from = source.indexOf("<Button", end);
