@@ -127,3 +127,54 @@ describe("validateRuleDraft", () => {
     expect(tooLong.errors.payee).toBeDefined();
   });
 });
+
+describe("validateRuleDraft texts", () => {
+  const options = { fixedStart: false, today: TODAY };
+
+  it("says each start date refusal in these exact words", () => {
+    expect(
+      validateRuleDraft(draft({ startsOn: "2026-02-30" }), options).errors
+        .startsOn
+    ).toBe("Informe uma data de início válida.");
+    expect(
+      validateRuleDraft(draft({ startsOn: "1999-12-31" }), options).errors
+        .startsOn
+    ).toBe("A data de início não pode ser anterior a 2000.");
+    expect(
+      validateRuleDraft(draft({ startsOn: "2027-10-16" }), options).errors
+        .startsOn
+    ).toBe("A data de início pode ser no máximo um ano à frente.");
+  });
+
+  it("says each end date refusal in these exact words", () => {
+    expect(
+      validateRuleDraft(draft({ endsOn: "2026-02-30" }), options).errors.endsOn
+    ).toBe("Informe uma data de término válida ou deixe em branco.");
+    expect(
+      validateRuleDraft(draft({ endsOn: "2026-10-13" }), options).errors.endsOn
+    ).toBe("O término não pode ser antes do início.");
+  });
+
+  it("says each description and payee refusal in these exact words", () => {
+    expect(
+      validateRuleDraft(draft({ description: "  " }), options).errors
+        .description
+    ).toBe("Descreva a despesa recorrente.");
+    expect(
+      validateRuleDraft(draft({ description: "a".repeat(201) }), options).errors
+        .description
+    ).toBe("Use no máximo 200 caracteres.");
+    expect(
+      validateRuleDraft(draft({ payee: "b".repeat(121) }), options).errors.payee
+    ).toBe("Use no máximo 120 caracteres.");
+  });
+
+  it("asks for a category and refuses the amount in these exact words", () => {
+    const { errors } = validateRuleDraft(
+      draft({ amount: "", categoryId: "" }),
+      options
+    );
+    expect(errors.categoryId).toBe("Escolha uma categoria.");
+    expect(errors.amount).toBe("Informe o valor da despesa.");
+  });
+});

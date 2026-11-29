@@ -143,7 +143,23 @@ describe("parseMoneyInput", () => {
     ];
     const messages = errors.map(moneyInputMessage);
     expect(new Set(messages).size).toBe(errors.length);
-    expect(moneyInputMessage("too_many_decimals")).toContain("duas casas");
+  });
+
+  it("says each refusal in these exact words", () => {
+    expect(moneyInputMessage("empty")).toBe("Informe o valor da despesa.");
+    expect(moneyInputMessage("invalid")).toBe(
+      "Use apenas números, por exemplo 1500, 1.500,50 ou 1500,5."
+    );
+    expect(moneyInputMessage("negative")).toBe(
+      "O valor não pode ser negativo."
+    );
+    expect(moneyInputMessage("not_positive")).toBe(
+      "O valor precisa ser maior que zero."
+    );
+    expect(moneyInputMessage("too_large")).toBe("O valor é grande demais.");
+    expect(moneyInputMessage("too_many_decimals")).toBe(
+      "Use no máximo duas casas decimais."
+    );
   });
 });
 
@@ -312,6 +328,12 @@ describe("validateExpenseDraft", () => {
     });
     expect(check({ ...draft, payee: " Imobiliária " }).input?.payee).toBe(
       "Imobiliária"
+    );
+  });
+
+  it("asks for a category in these exact words", () => {
+    expect(check({ ...draft, categoryId: "" }).errors.categoryId).toBe(
+      "Escolha uma categoria."
     );
   });
 
