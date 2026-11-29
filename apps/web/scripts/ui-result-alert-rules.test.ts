@@ -54,11 +54,6 @@ export const PENDENTES: readonly Pending[] = [
     reason: REASON.SEUS_DADOS,
   },
   {
-    count: 1,
-    file: "src/data-export/data-export-list.tsx",
-    reason: REASON.SEUS_DADOS,
-  },
-  {
     count: 2,
     file: "src/inventory/inventory-page.tsx",
     reason: REASON.ESTOQUE,
@@ -81,27 +76,11 @@ export const PENDENTES: readonly Pending[] = [
     reason: REASON.DEVICES,
   },
   {
-    count: 1,
-    file: "src/organization/closed-queue-section.tsx",
-    reason: REASON.LOJA_ENCERRADA,
-  },
-  {
     count: 2,
     file: "src/organization/closed-store-page.tsx",
     reason: REASON.LOJA_ENCERRADA,
   },
-  {
-    count: 1,
-    file: "src/sales/operation-failure-notice.tsx",
-    reason: REASON.VENDAS,
-  },
-  {
-    count: 3,
-    file: "src/sales/sale-customer-panel.tsx",
-    reason: REASON.VENDAS,
-  },
   { count: 1, file: "src/sales/sale-detail-page.tsx", reason: REASON.VENDAS },
-  { count: 1, file: "src/sales/sale-history-page.tsx", reason: REASON.VENDAS },
   { count: 1, file: "src/sales/sale-notice-region.tsx", reason: REASON.VENDAS },
   { count: 1, file: "src/sales/sale-summary-panel.tsx", reason: REASON.VENDAS },
   { count: 1, file: "src/sign-in/entry-ui.tsx", reason: REASON.ENTRADA },
