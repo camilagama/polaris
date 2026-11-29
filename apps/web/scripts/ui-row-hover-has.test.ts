@@ -23,10 +23,14 @@ const OUT_OF_SCOPE = /^src\/(?:ui-gallery|offline-poc|server)\//;
 const HAS_HOVER_BG =
   /:hover\]:bg-muted(?:\/(?<opacity>[\w.[\]]+))?(?![\w/[\]-])/g;
 
-/** Comments become spaces (newlines stay), so a commented class is not read. */
+const COMMENT =
+  /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|^\s*\/\/[^\n]*/gm;
+
+/** Block comments and whole-line comments become spaces; a `//` after code or inside a string is not a comment. */
 const blankComments = (text: string) =>
-  text.replace(/\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm, (part) =>
-    part.replace(/[^\n]/g, " ")
+  text.replace(
+    COMMENT,
+    (match, quoted?: string) => quoted ?? match.replace(/[^\n]/g, " ")
   );
 
 export function wrongHasHovers(source: string): string[] {
@@ -140,6 +144,16 @@ describe("controle plantado do hover dentro de has-[…]", () => {
         )
       )
     ).toEqual([]);
+  });
+
+  it("a classe depois de // no meio da linha ou numa crase reprova", () => {
+    for (const text of [
+      `<b>a // b</b><a className="has-[:hover]:bg-muted/50" />`,
+      "const c = `a // x has-[:hover]:bg-muted/50`;",
+      `const g = "src/**/*.tsx"; const c = "has-[:hover]:bg-muted/50";`,
+    ]) {
+      expect(rowHoverHasProblems([], entry(text))).toHaveLength(1);
+    }
   });
 
   it("não lê o texto em comentário", () => {
