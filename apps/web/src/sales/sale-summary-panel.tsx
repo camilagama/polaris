@@ -613,7 +613,7 @@ export function SummaryPanel({
             </Alert>
           ) : null}
           <div
-            className="grid rounded-lg outline-none empty:hidden focus-visible:ring-[3px] focus-visible:ring-ring/30"
+            className="focus-ring grid rounded-lg empty:hidden"
             ref={failureRef}
             tabIndex={-1}
           >
