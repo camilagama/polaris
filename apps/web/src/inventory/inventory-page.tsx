@@ -1,7 +1,5 @@
 import type { InventoryBalanceReadModel } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackageIcon from "lucide-react/dist/esm/icons/package";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type MouseEvent,
   type ReactNode,
@@ -11,9 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Button, buttonVariants } from "@/ui/button";
 import { Block } from "@/ui/block";
@@ -21,8 +17,9 @@ import { EmptyState } from "@/ui/empty-state";
 import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
 import { ListBlock } from "@/ui/list-block";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
-import { RetryButton } from "@/ui/retry-button";
+import { ResultAlert } from "@/ui/result-notice";
 import { SearchField } from "@/ui/search-field";
 import { Skeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
@@ -97,14 +94,11 @@ function isPanelMounted(
 
 function EntryNotFoundNotice({ unavailable }: { unavailable: boolean }) {
   return (
-    <Alert variant="warning">
-      <TriangleAlertIcon aria-hidden="true" />
-      <AlertDescription>
-        {unavailable
-          ? "Não conseguimos abrir essa variante agora. Procure o produto na lista e use Receber."
-          : "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."}
-      </AlertDescription>
-    </Alert>
+    <ResultAlert tone="warning">
+      {unavailable
+        ? "Não conseguimos abrir essa variante agora. Procure o produto na lista e use Receber."
+        : "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."}
+    </ResultAlert>
   );
 }
 
@@ -478,30 +472,21 @@ export function InventoryPage() {
       ) : null}
 
       {more.refreshFailed ? (
-        <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
-            {LIST_REFRESH_FAILED_TEXT}
-            <RetryButton
-              onBlur={focus.onBlur}
-              onClick={handleReload}
-              onFocus={focus.onFocus}
-            />
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice
+          message={LIST_REFRESH_FAILED_TEXT}
+          onBlur={focus.onBlur}
+          onFocus={focus.onFocus}
+          onRetry={handleReload}
+          tone="warning"
+        />
       ) : null}
       {view.kind === "error" ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
-            {withoutRetryAsk(view.message)}
-            <RetryButton
-              onBlur={focus.onBlur}
-              onClick={handleReload}
-              onFocus={focus.onFocus}
-            />
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice
+          message={view.message}
+          onBlur={focus.onBlur}
+          onFocus={focus.onFocus}
+          onRetry={handleReload}
+        />
       ) : null}
       {view.kind === "empty" && view.showCatalogLink ? (
         <EmptyState
@@ -564,12 +549,7 @@ export function InventoryPage() {
         </ListBlock>
       )}
 
-      {more.error ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{more.error}</AlertDescription>
-        </Alert>
-      ) : null}
+      {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
       {more.visible ? (
         <Button
           className="justify-self-start"
