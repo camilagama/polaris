@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * `formatQuantity(`. It reads template literals only: a number written as JSX text (`{row.available}`) or under another name is out of its reach.
  *
  * `ARQUIVOS_DE_CONTAGEM` is the closed list of the files whose sentences count things under names the common rule does not
- * know (`count`, `counts[i]`, `total`, `remaining`, a count of characters, operations or variants): in them those names are
+ * know (`count`, `counts[i]`, `total`, `remaining`, `rest`, a count of characters, operations or variants): in them those names are
  * read as quantities too, with the same two lists as the way out.
  *
  * `PENDENTES` is the closed list of the files whose sentences are not migrated yet and `EXCECOES` the closed list of the
@@ -47,6 +47,12 @@ export const EXCECOES: readonly {
       "balance já é o saldo passado por formatQuantity na primeira linha de balanceReadMessage",
   },
   {
+    expressao: "rest",
+    file: "src/organization/closed-queue-model.ts",
+    motivo:
+      'rest é a frase inteira ("Restou 1 operação…" ou a que já passa remaining por formatQuantity), não um número',
+  },
+  {
     expressao: "requested",
     file: "src/organization/closed-store-model.ts",
     motivo: "requested é a data do pedido de encerramento, não uma quantidade",
@@ -73,7 +79,7 @@ const LAST_NAME = /(?:^|[^\w$])([A-Za-z_$][\w$]*)$/;
 const QUANTITY_NAME =
   /^(?:\w*Quantity|quantity|requested|available|units|balance)$/;
 const COUNT_NAME =
-  /^(?:\w*Quantity|quantity|requested|available|units|balance|count|counts|total|remaining)$/;
+  /^(?:\w*Quantity|quantity|requested|available|units|balance|count|counts|total|remaining|rest)$/;
 
 /** Comments become spaces (newlines stay), so a commented `${x.quantity}` is not read and the lines keep their numbers. */
 const blankComments = (text: string) =>
@@ -121,6 +127,16 @@ export function bareQuantities(source: string, counting = false): string[] {
         )?.[1] ?? ""
       )
     );
+}
+
+/** Whether a source writes a count in a sentence: an interpolation that is a bare count name or goes through `formatQuantity(`. */
+export function hasCountSentence(source: string): boolean {
+  return (
+    bareQuantities(source, true).length > 0 ||
+    [...blankComments(source).matchAll(INTERPOLATION)].some((match) =>
+      (match[1] ?? "").includes("formatQuantity(")
+    )
+  );
 }
 
 function sourceFiles(dir: string): string[] {
@@ -213,6 +229,13 @@ export function listProblems(
     ...contagem
       .filter((file) => !bare.has(file))
       .map((file) => `${file}: entrada de ARQUIVOS_DE_CONTAGEM sem arquivo`),
+    ...entries
+      .filter((entry) => contagem.includes(entry.file))
+      .filter((entry) => !hasCountSentence(entry.text))
+      .map(
+        (entry) =>
+          `${entry.file}: entrada de ARQUIVOS_DE_CONTAGEM sem contagem em frase`
+      ),
     ...(strictlyAscending(contagem)
       ? []
       : ["ARQUIVOS_DE_CONTAGEM fora de ordem ou com repetição"]),
@@ -230,15 +253,6 @@ describe("quantidade em frase com o ponto do milhar", () => {
     expect(
       listProblems(PENDENTES, EXCECOES, sources, ARQUIVOS_DE_CONTAGEM)
     ).toEqual([]);
-  });
-
-  it("a lista de contagem é exatamente os quatro arquivos", () => {
-    expect(ARQUIVOS_DE_CONTAGEM).toEqual([
-      "src/catalog/product-delete-dialog.tsx",
-      "src/catalog/product-variants-model.ts",
-      "src/offline/runtime/offline-access-expired.tsx",
-      "src/organization/closed-queue-model.ts",
-    ]);
   });
 
   it("lê arquivos de src/", () => {
@@ -398,6 +412,8 @@ describe("controle plantado da regra", () => {
     expect(bareQuantities(fx("`tem «counts[only - 1]»`"), true)).toEqual([
       "counts[only - 1]",
     ]);
+    expect(bareQuantities(fx("`e mais «rest»`"), true)).toEqual(["rest"]);
+    expect(found("`e mais «rest»`")).toEqual([]);
     expect(
       bareQuantities(fx("`«counts[idx[0]]» «counts?.[i]»`"), true)
     ).toEqual(["counts[idx[0]]", "counts?.[i]"]);
@@ -431,10 +447,39 @@ describe("controle plantado da regra", () => {
     ).toEqual([]);
   });
 
+  it("reprova o arquivo listado em ARQUIVOS_DE_CONTAGEM que não tem mais contagem em frase", () => {
+    const file = "src/a.ts";
+    expect(
+      listProblems([], [], [{ file, text: fx("`sem número aqui`") }], [file])
+    ).toEqual([
+      `${file}: entrada de ARQUIVOS_DE_CONTAGEM sem contagem em frase`,
+    ]);
+    expect(
+      listProblems([], [], [{ file, text: fx("`são «x.name»`") }], [file])
+    ).toHaveLength(1);
+    expect(
+      listProblems(
+        [],
+        [],
+        [{ file, text: fx("`são «formatQuantity(count)»`") }],
+        [file]
+      )
+    ).toEqual([]);
+    expect(
+      listProblems(
+        [],
+        [],
+        [{ file, text: fx("// `são «formatQuantity(count)»`") }],
+        [file]
+      )
+    ).toHaveLength(1);
+  });
+
   it("reprova a lista de contagem com arquivo que não existe, fora de ordem ou repetido", () => {
+    const text = fx("`«formatQuantity(count)»`");
     const entries = [
-      { file: "src/a.ts", text: "" },
-      { file: "src/b.ts", text: "" },
+      { file: "src/a.ts", text },
+      { file: "src/b.ts", text },
     ];
     expect(listProblems([], [], entries, ["src/gone.ts"])).toHaveLength(1);
     expect(
