@@ -22,14 +22,16 @@ const ALLOWED: readonly Allowed[] = [
   {
     file: "src/sales/sale-payment-section.tsx",
     uses: 1,
-    why: "espera o PR 1886, que edita o arquivo; depois dele o exemplo passa a 'Ex.: ...'",
+    why: "segundo passo do corte, fora da tarefa que trocou Despesas: o exemplo passa a 'Ex.: ...' e a entrada sai da lista",
   },
 ];
 
 const TAG_START = /<[A-Z][\w.]*(?=[\s/>])/g;
 const MONEY_ADDON = /\baddon=(?:"R\$"|'R\$'|\{\s*["'`]R\$["'`]\s*\})/;
-const DECIMAL_MODE = /\binputMode=(?:"decimal"|'decimal')/;
-const ZERO_EXAMPLE = /\bplaceholder=(?:"0[,.]00"|'0[,.]00')/;
+const DECIMAL_MODE =
+  /\binputMode=(?:"decimal"|'decimal'|\{\s*["'`]decimal["'`]\s*\})/;
+const ZERO_EXAMPLE =
+  /\bplaceholder=(?:"0[,.]00"|'0[,.]00'|\{\s*["'`]0[,.]00["'`]\s*\})/;
 
 const COMMENT_OR_STRING =
   /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
@@ -143,6 +145,19 @@ describe("o exemplo do campo de valor em reais começa com Ex.:", () => {
     expect(
       zeroExamples(field(`addon="%" inputMode="decimal" placeholder="0,00"`))
     ).toBe(0);
+  });
+
+  it("pega o exemplo e o modo escritos entre chaves", () => {
+    expect(
+      zeroExamples(
+        field(`addon="R$" inputMode={"decimal"} placeholder={"0,00"}`)
+      )
+    ).toBe(1);
+    expect(
+      zeroExamples(
+        field("addon={'R$'} inputMode=\"decimal\" placeholder={`0.00`}")
+      )
+    ).toBe(1);
   });
 
   it("controle plantado: o campo R$ com placeholder 0,00 fora da lista reprova", () => {
