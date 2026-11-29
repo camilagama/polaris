@@ -1,7 +1,6 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
-import InfoIcon from "lucide-react/dist/esm/icons/info";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -324,7 +323,6 @@ export function EntryNotice({ children }: { children: ReactNode }) {
       ref={ref}
       tabIndex={-1}
     >
-      <InfoIcon aria-hidden="true" className="text-muted-foreground" />
       <AlertDescription className="text-foreground">
         {children}
       </AlertDescription>
