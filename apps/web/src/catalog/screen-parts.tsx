@@ -145,4 +145,4 @@ export const ROW_TEXT_CLASS =
 
 /** A row that opens by a `RowOpenButton`: the hover of the whole row while the button under the pointer opens. */
 export const OPENABLE_ROW_CLASS =
-  "has-[[data-row-open]:not([aria-disabled]):hover]:bg-muted/50";
+  "has-[[data-row-open]:not([aria-disabled]):hover]:bg-muted/60";
