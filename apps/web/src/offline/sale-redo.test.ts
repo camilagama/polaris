@@ -439,12 +439,12 @@ describe("what stopped the redo, in words", () => {
     const problems: RedoLineProblem[] = [
       { kind: "archived", label: "Caneca" },
       { available: 1, kind: "short", label: "Camisa", requested: 3 },
-      { kind: "unavailable", label: "Item 2 (1 un. a R$ 9,00)" },
+      { kind: "unavailable", label: "Item 2 (1 unidade a R$ 9,00)" },
     ];
     expect(problems.map(redoProblemText)).toEqual([
       "Caneca: o produto foi arquivado e não está mais à venda.",
       "Camisa: a venda tinha 3 unidades e o saldo é 1.",
-      "Item 2 (1 un. a R$ 9,00): não está mais no catálogo.",
+      "Item 2 (1 unidade a R$ 9,00): não está mais no catálogo.",
     ]);
   });
 

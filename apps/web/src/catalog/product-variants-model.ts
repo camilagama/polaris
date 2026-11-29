@@ -107,7 +107,7 @@ function characterCount(text: string): number {
 export function skuLengthError(sku: string): string | null {
   const count = characterCount(sku.trim());
   return count > MAX_PRODUCT_VARIANT_SKU_LENGTH
-    ? `Use até ${MAX_PRODUCT_VARIANT_SKU_LENGTH} caracteres. Agora são ${count}.`
+    ? `Use até ${MAX_PRODUCT_VARIANT_SKU_LENGTH} caracteres. Agora são ${formatQuantity(count)}.`
     : null;
 }
 
@@ -144,7 +144,7 @@ export function optionValueLengthError(lines: string): string | null {
   }
   const prefix = `Use até ${MAX_PRODUCT_OPTION_VALUE_LENGTH} caracteres por valor.`;
   return tooLong.length === 1
-    ? `${prefix} A linha ${only} tem ${counts[only - 1]}.`
+    ? `${prefix} A linha ${only} tem ${formatQuantity(counts[only - 1] ?? 0)}.`
     : `${prefix} As linhas ${listedLines(tooLong)} passam de ${MAX_PRODUCT_OPTION_VALUE_LENGTH}.`;
 }
 

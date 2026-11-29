@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { skipLiteral } from "./jsx-tag-end";
 
 /**
  * DESIGN.md "Ícone do aviso (Alert)": every `<Alert variant="warning|destructive">` has an `aria-hidden` icon before
@@ -13,8 +14,10 @@ import { describe, expect, it } from "vitest";
  *
  * Limits: an icon that is a variable (`<Icon />`) is not resolved, and neither is a `variant` without a quoted string
  * (`variant={TONE[tone]}`): the icon counts as an icon, its shape is not checked. For an expression that can give
- * `destructive`, the rule reads that the triangle and the circle sit in the same `{…}`, not which branch has which. An
- * alert whose variant is `"default"` on one branch and `"warning"` on the other is read as a warning one.
+ * `destructive`, the rule reads that the triangle and the circle sit in the same `{…}`, not which branch has which: an
+ * icon chosen in two separate `{…}` (one for each branch) fails even when it is right, which errs to the safe side and
+ * stays. A brace inside a string or a template does not open a `{…}`. An alert whose variant is `"default"` on one
+ * branch and `"warning"` on the other is read as a warning one.
  *
  * `PENDING` is the closed list of the files whose alerts are not migrated yet; the screens that migrate take their
  * entry off. An entry that no longer has a fault, or whose file is gone, fails too, so the list never outlives the work.
@@ -190,19 +193,33 @@ function variantsOf(tag: string): string[] {
   return found.length > 0 ? found : ["expression"];
 }
 
-/** The `{…}` regions of a text, as ranges: what sits inside is chosen by a condition, not drawn always. */
+const isQuote = (char: string) => char === '"' || char === "'" || char === "`";
+
+/**
+ * The `{…}` regions of a text, as ranges: what sits inside is chosen by a condition, not drawn always. A brace inside
+ * a string or a template does not count. Outside braces a quote is JSX text (`d'água`) unless it is an attribute
+ * value (`title="{"`), so only that one is skipped there.
+ */
 function braceRanges(text: string): [number, number][] {
   const ranges: [number, number][] = [];
   const opens: number[] = [];
-  for (let i = 0; i < text.length; i += 1) {
-    if (text[i] === "{") {
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i] ?? "";
+    const literal = isQuote(char) && (opens.length > 0 || text[i - 1] === "=");
+    if (literal) {
+      i = skipLiteral(text, i);
+      continue;
+    }
+    if (char === "{") {
       opens.push(i);
-    } else if (text[i] === "}") {
+    } else if (char === "}") {
       const start = opens.pop();
       if (start !== undefined) {
         ranges.push([start, i]);
       }
     }
+    i += 1;
   }
   return ranges;
 }
@@ -561,6 +578,27 @@ describe("controle plantado do variant em expressão", () => {
     expect(
       alertIconFaults(
         `<Alert variant={lost ? "warning" : "destructive"}>{lost ? ${icon("TriangleAlertIcon")} : ${icon("CircleAlertIcon")}}${text}</Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("a chave dentro de aspas ou de crases não desloca o bloco da condição", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>{lost ? ${icon("TriangleAlertIcon")} : (label("{"), ${icon("CircleAlertIcon")})}${text}</Alert>`
+      )
+    ).toEqual([]);
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>{lost ? ${icon("TriangleAlertIcon")} : (label(\`}\`), ${icon("CircleAlertIcon")})}${text}</Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("o apóstrofo no texto antes do ícone não esconde a condição que vem depois", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>Sem d'água {lost ? ${icon("TriangleAlertIcon")} : ${icon("CircleAlertIcon")}} ' x<AlertDescription>x</AlertDescription></Alert>`
       )
     ).toEqual([]);
   });

@@ -28,7 +28,8 @@ export const ACCEPTANCE_OPENING = "Abrindo o Polaris…";
 export const ACCEPTANCE_WHAT_CHANGED = "O que mudou";
 export const ACCEPTANCE_READ_TERMS = "Ler os Termos de Uso";
 export const ACCEPTANCE_READ_PRIVACY = "Ler a Política de Privacidade";
-export const NEW_TAB_HINT = "abre em outra aba";
+// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of this file working while the hint lives in `ui/new-tab-hint`
+export { NEW_TAB_HINT } from "@/ui/new-tab-hint";
 
 /** The fixed notice of the shell when a call was refused for lack of the acceptance. */
 export const ACCEPTANCE_NOTICE =
