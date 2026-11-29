@@ -1,18 +1,43 @@
 /**
- * Leitor de tags JSX das travas de código-fonte (`ui-field-legend.test.ts`, `ui-form-button-size.test.ts`, `ui-pattern-rules.test.ts`): acha o `>`
- * que fecha uma tag aberta. Um `>` dentro de aspas, de crases (com `${...}` aninhado, que pode ter outras aspas e
+ * Leitor de JSX das travas de código-fonte (`ui-field-legend.test.ts`, `ui-form-button-size.test.ts`, `ui-pattern-rules.test.ts`, `alert-icon.test.ts`): acha o `>`
+ * que fecha uma tag aberta e as regiões `{...}` de um trecho. Um `>` dentro de aspas, de crases (com `${...}` aninhado, que pode ter outras aspas e
  * crases) ou de chaves de JSX (`has-[>svg]:pl-0`, `a > b`, `=>`) não a fecha.
+ *
+ * Dentro de `{...}` o texto de um elemento JSX (`{a ? <><Icon /> d'água</> : null}`) é lido como texto: o apóstrofo
+ * dele não abre string. O leitor só reconhece o elemento em posição de expressão (depois de `(`, `?`, `:`, `=>`,
+ * `&&`, `return`...), nunca depois de um identificador (`a < b`, `useState<string>`), e um elemento que não fecha volta
+ * a ser lido como código.
  */
 
 const QUOTES = new Set(['"', "'"]);
+const EXPRESSION_BEFORE_ELEMENT = new Set([
+  "(",
+  ",",
+  "?",
+  ":",
+  "=",
+  "&",
+  "|",
+  "{",
+  "[",
+  ";",
+  "!",
+]);
+const ELEMENT_START = /[A-Za-z_$>]/;
+const ELEMENT_NAME = /^[\w.$:-]*/;
+const RETURN_BEFORE = /(?:^|[^\w$])return$/;
+const WHITESPACE = /\s/;
+
+type Ranges = [number, number][];
 
 /**
- * Index just after the closing quote of the string that opens at `at`. A single or double quoted string does not cross a
- * line break (no string in `apps/web/src` does), so a lone apostrophe, such as in a `// don't` comment, stops at the end
- * of its line instead of swallowing text up to the next equal quote: the index of the line break is returned. A backslash
- * line continuation inside such a string ends it too.
- * `backslashEscapes` is true for a JS string (inside `{...}`) and false for a JSX attribute value, where a backslash is
- * an ordinary character and the next quote closes the value.
+ * Index just after the closing quote of the string that opens at `at`.
+ * With `backslashEscapes` (a JS string, inside `{...}`) the string does not cross a line break (no string in
+ * `apps/web/src` does), so a lone apostrophe, such as in a `// don't` comment, stops at the end of its line instead of
+ * swallowing text up to the next equal quote: the index of the line break is returned. A backslash line continuation
+ * inside such a string ends it too.
+ * Without it (a JSX attribute value) a backslash is an ordinary character, the next equal quote closes the value and
+ * the value may span lines, as JSX allows.
  */
 function skipQuoted(
   source: string,
@@ -20,13 +45,17 @@ function skipQuoted(
   backslashEscapes: boolean
 ): number {
   const quote = source[at];
+  if (!backslashEscapes) {
+    const close = source.indexOf(quote ?? "", at + 1);
+    return close === -1 ? source.length : close + 1;
+  }
   let cursor = at + 1;
   while (cursor < source.length) {
     const ch = source[cursor];
     if (ch === "\n") {
       return cursor;
     }
-    if (backslashEscapes && ch === "\\" && source[cursor + 1] !== "\n") {
+    if (ch === "\\" && source[cursor + 1] !== "\n") {
       cursor += 2;
     } else if (ch === quote) {
       return cursor + 1;
@@ -64,47 +93,183 @@ export function skipLiteral(source: string, at: number): number {
   return ch === "`" ? skipTemplate(source, at) : at + 1;
 }
 
-/** Index just after the `}` that matches the `{` at `at`. */
-function skipBraces(source: string, at: number): number {
-  let depth = 0;
-  let cursor = at;
+/** True when the `<` at `at` opens a JSX element in code: it is followed by a name or `>` and comes where an expression starts. */
+function opensElement(source: string, at: number): boolean {
+  if (!ELEMENT_START.test(source[at + 1] ?? "")) {
+    return false;
+  }
+  let before = at - 1;
+  while (before >= 0 && WHITESPACE.test(source[before] ?? "")) {
+    before -= 1;
+  }
+  const last = source[before] ?? "";
+  if (EXPRESSION_BEFORE_ELEMENT.has(last)) {
+    return true;
+  }
+  if (last === ">") {
+    return source[before - 1] === "=";
+  }
+  return RETURN_BEFORE.test(source.slice(Math.max(0, before - 6), before + 1));
+}
+
+/** The tag name of the element that opens at `at`: empty for a fragment. */
+const nameOf = (source: string, at: number) =>
+  ELEMENT_NAME.exec(source.slice(at + 1, at + 80))?.[0] ?? "";
+
+/** Index just after the element that opens at `at`, its text read as text, or null when it never closes (then the `<` was code and the ranges the attempt found are dropped, since the code is read again). */
+function skipElement(
+  source: string,
+  at: number,
+  ranges: Ranges | undefined
+): number | null {
+  const found = ranges?.length ?? 0;
+  const end = readElement(source, at, ranges);
+  if (end === null && ranges) {
+    ranges.length = found;
+  }
+  return end;
+}
+
+function readElement(
+  source: string,
+  at: number,
+  ranges: Ranges | undefined
+): number | null {
+  const end = tagEnd(source, at + 1, ranges);
+  if (source[end] !== ">") {
+    return null;
+  }
+  if (source[end - 1] === "/" && end - 1 > at) {
+    return end + 1;
+  }
+  let cursor = end + 1;
   while (cursor < source.length) {
-    const ch = source[cursor] ?? "";
-    if (QUOTES.has(ch)) {
-      cursor = skipQuoted(source, cursor, true);
-    } else if (ch === "`") {
-      cursor = skipTemplate(source, cursor);
+    const ch = source[cursor];
+    if (ch === "{") {
+      cursor = skipBraces(source, cursor, ranges);
+    } else if (ch === "<" && source[cursor + 1] === "/") {
+      const close = source.indexOf(">", cursor);
+      const closing = source.slice(cursor + 2, close).trim();
+      return close === -1 || closing !== nameOf(source, at) ? null : close + 1;
+    } else if (ch === "<" && ELEMENT_START.test(source[cursor + 1] ?? "")) {
+      cursor = skipElement(source, cursor, ranges) ?? cursor + 1;
     } else {
       cursor += 1;
-      if (ch === "{") {
-        depth += 1;
-      } else if (ch === "}") {
-        depth -= 1;
-        if (depth === 0) {
-          return cursor;
-        }
+    }
+  }
+  return null;
+}
+
+/** Where the string, template or element that opens at `at` ends, or null when `at` opens none of them. */
+function skipCodeLiteral(
+  source: string,
+  at: number,
+  ranges: Ranges | undefined
+): number | null {
+  const ch = source[at] ?? "";
+  if (QUOTES.has(ch)) {
+    return skipQuoted(source, at, true);
+  }
+  if (ch === "`") {
+    return skipTemplate(source, at);
+  }
+  if (ch === "<" && opensElement(source, at)) {
+    return skipElement(source, at, ranges) ?? at + 1;
+  }
+  return null;
+}
+
+/** Index just after the `}` that matches the `{` at `at`; each `{...}` met, nested ones included, is added to `ranges` as `[open, close]`. */
+function skipBraces(
+  source: string,
+  at: number,
+  ranges?: Ranges | undefined
+): number {
+  const opens: number[] = [];
+  let cursor = at;
+  while (cursor < source.length) {
+    const skipped = skipCodeLiteral(source, cursor, ranges);
+    if (skipped !== null) {
+      cursor = skipped;
+      continue;
+    }
+    const ch = source[cursor];
+    cursor += 1;
+    if (ch === "{") {
+      opens.push(cursor - 1);
+    } else if (ch === "}") {
+      const start = opens.pop();
+      if (start !== undefined) {
+        ranges?.push([start, cursor - 1]);
+      }
+      if (opens.length === 0) {
+        return cursor;
       }
     }
   }
   return source.length;
 }
 
-/** Index of the `>` that closes the tag whose name ends before `from`; the last index of the source if the tag never closes. */
-export function jsxTagEnd(source: string, from: number): number {
+/** Index just after the comment that opens at `at`, or null when `at` opens none. */
+function skipComment(source: string, at: number): number | null {
+  if (source[at] !== "/") {
+    return null;
+  }
+  const next = source[at + 1];
+  const close =
+    next === "/" ? source.indexOf("\n", at) : source.indexOf("*/", at + 2);
+  if (next !== "/" && next !== "*") {
+    return null;
+  }
+  if (close === -1) {
+    return source.length;
+  }
+  return next === "/" ? close : close + 2;
+}
+
+/** Index of the `>` that closes the tag whose name ends before `from`; the last index of the source if it never closes. */
+function tagEnd(source: string, from: number, ranges: Ranges | undefined) {
   let cursor = from;
   while (cursor < source.length) {
     const ch = source[cursor] ?? "";
+    if (ch === ">") {
+      return cursor;
+    }
     if (QUOTES.has(ch)) {
       cursor = skipQuoted(source, cursor, false);
     } else if (ch === "`") {
       cursor = skipTemplate(source, cursor);
     } else if (ch === "{") {
-      cursor = skipBraces(source, cursor);
-    } else if (ch === ">") {
-      return cursor;
+      cursor = skipBraces(source, cursor, ranges);
+    } else {
+      cursor = skipComment(source, cursor) ?? cursor + 1;
+    }
+  }
+  return source.length - 1;
+}
+
+/** Index of the `>` that closes the tag whose name ends before `from`; the last index of the source if the tag never closes. */
+export function jsxTagEnd(source: string, from: number): number {
+  return tagEnd(source, from, undefined);
+}
+
+/**
+ * The `{...}` regions of a JSX text, as `[open, close]` ranges, the nested ones too: what sits inside is chosen by a
+ * condition, not drawn always. A brace inside a string or a template does not count, and the text of an element is
+ * text, so `d'água` neither opens a string nor hides a `}`.
+ */
+export function braceRanges(text: string): Ranges {
+  const ranges: Ranges = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    const ch = text[cursor];
+    if (ch === "{") {
+      cursor = skipBraces(text, cursor, ranges);
+    } else if (ch === "<" && ELEMENT_START.test(text[cursor + 1] ?? "")) {
+      cursor = tagEnd(text, cursor + 1, ranges) + 1;
     } else {
       cursor += 1;
     }
   }
-  return source.length - 1;
+  return ranges;
 }
