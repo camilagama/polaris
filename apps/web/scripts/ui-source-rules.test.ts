@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SCREENS } from "../e2e-pwa/ui-screens";
+import { jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * Source rules of the interface guardrails (items 4 and 5): what the review of the CSS and the classes finds
@@ -118,6 +119,7 @@ const STRING = /"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g;
 const SPACES = /\s+/;
 const TS_OR_TSX = /\.tsx?$/;
 const TSX = /\.tsx$/;
+const DOLLAR = "$";
 
 /** The words of the strings of a source: the classes, among other words. */
 const classTokens = (text: string) =>
@@ -2615,32 +2617,30 @@ const DIALOG_CLASS_NAME = /\bclassName=(["{])/;
 const DIALOG_BARE_CLASS = /^([A-Za-z_$][\w$.]*)(?:\([\s\S]*\))?$/;
 const DIALOG_PROP_END = /^[\s/>]/;
 
-function dialogTagEnd(code: string, from: number): number {
-  let depth = 0;
-  let quote = "";
-  for (let at = from; at < code.length; at += 1) {
-    const char = code[at];
-    if (quote !== "") {
-      quote = char === quote ? "" : quote;
-    } else if (char === '"' || char === "'" || char === "`") {
-      quote = char;
-    } else if (char === "{") {
-      depth += 1;
-    } else if (char === "}") {
-      depth -= 1;
-    } else if (char === ">" && depth === 0) {
-      return at;
-    }
-  }
-  return code.length;
-}
+const CONST_DECLARATION =
+  /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*("[^"]*"|'[^']*'|`[^`]*`)?/g;
 
-function dialogConstants(code: string): Map<string, string> {
+function dialogConstants(
+  code: string,
+  before = code.length
+): Map<string, string> {
   const constants = new Map<string, string>();
-  for (const match of code.matchAll(
-    /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*("[^"]*"|'[^']*'|`[^`]*`)/g
-  )) {
-    constants.set(match[1] ?? "", match[2] ?? "");
+  const declared = new Set<string>();
+  for (const match of code.matchAll(CONST_DECLARATION)) {
+    const name = match[1] ?? "";
+    if (match.index >= before) {
+      if (!(declared.has(name) || constants.has(name)) && match[2]) {
+        constants.set(name, match[2]);
+      }
+      declared.add(name);
+      continue;
+    }
+    declared.add(name);
+    if (match[2] === undefined) {
+      constants.delete(name);
+    } else {
+      constants.set(name, match[2]);
+    }
   }
   return constants;
 }
@@ -2667,14 +2667,14 @@ function dialogClassNameValue(tag: string): string | undefined {
 
 export function smallDialogSizeFaults(path: string, text: string): string[] {
   const code = withoutComments(text);
-  const constants = dialogConstants(code);
   const faults: string[] = [];
   for (const open of code.matchAll(DIALOG_TAG)) {
+    const constants = dialogConstants(code, open.index);
     const start = open.index + open[0].length;
     if (!DIALOG_PROP_END.test(code.slice(start, start + 1))) {
       continue;
     }
-    const tag = code.slice(start, dialogTagEnd(code, start));
+    const tag = code.slice(start, jsxTagEnd(code, start));
     if (DIALOG_FORM_LAYOUT.test(tag)) {
       continue;
     }
@@ -2709,7 +2709,7 @@ describe("o diálogo pequeno tem a medida do padrão, sem largura nem altura à 
         matcher(
           code.slice(
             open.index + open[0].length,
-            dialogTagEnd(code, open.index + open[0].length)
+            jsxTagEnd(code, open.index + open[0].length)
           )
         )
       );
@@ -2761,6 +2761,61 @@ describe("o diálogo pequeno tem a medida do padrão, sem largura nem altura à 
     expect(smallDialogSizeFaults("src/x.tsx", text)).toHaveLength(1);
   });
 
+  it("a crase dentro das chaves de um modelo não faz a tag engolir o diálogo de formulário que vem depois", () => {
+    const text = [
+      "<DialogContent className={`p-4 $",
+      '{"`"} max-w-md`}>x</DialogContent>\n',
+      '<DialogContent layout="form">y</DialogContent>',
+    ].join("");
+    expect(smallDialogSizeFaults("src/x.tsx", text)).toHaveLength(1);
+  });
+
+  it.each([
+    "const DIALOG = `overflow-y-auto sm:max-w-md`;\n<DialogContent className={DIALOG} showCloseButton={false}>",
+    `<DialogContent className={\`p-4 ${DOLLAR}{open > 1 ? "x" : "y"} max-w-md\`} showCloseButton={false}>`,
+    `const DIALOG = \`p-4\`;\n<DialogContent className={\`${DOLLAR}{DIALOG} max-w-md\`}>`,
+  ])(
+    "%s reprova com a constante ou o modelo em crase (controle plantado)",
+    (text) => {
+      expect(smallDialogSizeFaults("src/x.tsx", text)).toHaveLength(1);
+    }
+  );
+
+  it("a constante em crase sem largura própria passa", () => {
+    expect(
+      smallDialogSizeFaults(
+        "src/x.tsx",
+        "const DIALOG = `overflow-y-auto gap-3`;\n<DialogContent className={DIALOG}>"
+      )
+    ).toEqual([]);
+  });
+
+  it("cada DialogContent lê a constante do próprio componente, a mais próxima declarada antes dele", () => {
+    const sized =
+      'function Sized() {\n  const CLS = "sm:max-w-md";\n  return <DialogContent className={CLS}>x</DialogContent>;\n}\n';
+    const plain =
+      'function Plain() {\n  const CLS = "gap-3";\n  return <DialogContent className={CLS}>y</DialogContent>;\n}\n';
+    expect(smallDialogSizeFaults("src/x.tsx", sized + plain)).toHaveLength(1);
+    expect(smallDialogSizeFaults("src/x.tsx", plain + sized)).toHaveLength(1);
+    expect(smallDialogSizeFaults("src/x.tsx", plain + plain)).toEqual([]);
+  });
+
+  it("a constante declarada depois da tag, no fim do módulo, ainda é lida", () => {
+    const text =
+      'function Sized() {\n  return <DialogContent className={CLS}>x</DialogContent>;\n}\nconst CLS = "sm:max-w-md";';
+    const faults = smallDialogSizeFaults("src/x.tsx", text);
+    expect(faults).toHaveLength(1);
+    expect(faults[0]).toContain("largura ou altura própria");
+  });
+
+  it("a constante que deixa de ser texto à vista não herda a anterior", () => {
+    const text =
+      'const CLS = "sm:max-w-md";\nconst CLS2 = 1;\nfunction B() {\n  const CLS = size();\n  return <DialogContent className={CLS}>y</DialogContent>;\n}';
+    const faults = smallDialogSizeFaults("src/x.tsx", text);
+    expect(faults).toHaveLength(1);
+    expect(faults[0]).toContain("não é texto à vista nem constante do arquivo");
+  });
+
   it.each([
     '<DialogContent className="md:max-w-[36rem]" layout="form">',
     '<DialogContent className={product ? undefined : "md:max-w-[36rem]"} layout="form">',
@@ -2794,7 +2849,7 @@ export function searchWidthFaults(path: string, text: string): string[] {
   for (const open of code.matchAll(SEARCH_TAG)) {
     const start = open.index + open[0].length;
     const value = dialogClassNameValue(
-      code.slice(start, dialogTagEnd(code, start))
+      code.slice(start, jsxTagEnd(code, start))
     );
     const widths = value?.match(SEARCH_ANY_WIDTH) ?? [];
     if (
@@ -2846,6 +2901,9 @@ describe("a busca das listas tem a mesma largura, 384 px (DESIGN.md)", () => {
     '<SearchField label="x" />',
     '<SearchField className={WIDTH} label="x" />',
     '<SearchField label="x" className="md:max-w-[28rem]" />',
+    '<SearchField className={`md:max-w-md`} label="x" />',
+    `<SearchField className={\`md:max-w-sm ${DOLLAR}{open > 1 ? "max-w-xs" : "x"}\`} label="x" />`,
+    `<SearchField className={\`md:max-w-sm ${DOLLAR}{"\`"} x\`} label="x" /><SearchField label="y" />`,
   ])("%s reprova (controle plantado)", (text) => {
     expect(searchWidthFaults("src/x.tsx", text)).toHaveLength(1);
   });
@@ -2856,6 +2914,8 @@ describe("a busca das listas tem a mesma largura, 384 px (DESIGN.md)", () => {
     '<SearchField label="x" className={cn("flex-1", "md:max-w-sm")} />',
     '// <SearchField className="md:max-w-md" />',
     '<SearchFieldX className="md:max-w-md" />',
+    '<SearchField className={`md:max-w-sm`} label="x" />',
+    `<SearchField className={\`flex-1 md:max-w-sm ${DOLLAR}{open > 1 ? "x" : "y"}\`} label="x" />`,
   ])("%s passa (controle plantado)", (text) => {
     expect(searchWidthFaults("src/x.tsx", text)).toEqual([]);
   });
@@ -3017,7 +3077,9 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
  * só traz botão `variant="link"`, a ação que fecha a frase (Desfazer, Cadastrar outro). Botão de contorno, o
  * `RetryButton` e o padrão ficam sob a frase, num aviso `grid justify-items-start gap-2`. O botão sem `variant` literal
  * (`variant={…}`) também reprova: a regra não adivinha o valor, e a tag que ela não consegue ler (chaves demais)
- * reprova em vez de passar. Só lê `flex` escrito como texto na `className`; o botão dentro de outra peça
+ * reprova em vez de passar. Lê `flex` escrito como texto na `className` ou em `className={NOME}` com `const NOME = "…"`
+ * declarada antes da tag (a mais próxima: cada componente lê a sua; sem nenhuma antes, vale a primeira depois, que um módulo carrega antes de a função rodar), só quando a constante é um literal simples; a constante importada de outro arquivo e a que vem de `cn(…)`
+ * ou de objeto não são lidas; o botão dentro de outra peça
  * (`UndoButton`) fica fora, e o dele é `link` na própria peça.
  */
 const NOTICE_BUTTON_TAG =
@@ -3025,10 +3087,27 @@ const NOTICE_BUTTON_TAG =
 const NOTICE_BUTTON_OPEN = /<(?:Button|RetryButton)\b/g;
 const LINK_VARIANT = /\bvariant="link"/;
 
+const CLASS_NAME_CONSTANT = /\bclassName=\{\s*([A-Za-z_$][\w$]*)\s*\}/;
+
+function noticeClassesWithConstant(
+  attrs: string,
+  constants: ReadonlyMap<string, string>
+): string[] {
+  const named = CLASS_NAME_CONSTANT.exec(attrs)?.[1];
+  const value = named === undefined ? undefined : constants.get(named);
+  return value === undefined
+    ? noticeClasses(attrs)
+    : noticeClasses(`className=${value}`);
+}
+
 export function inlineNoticeButtonFaults(path: string, text: string): string[] {
   const faults: string[] = [];
-  for (const notice of withoutComments(text).matchAll(ALERT_DESCRIPTION)) {
-    const classes = noticeClasses(notice[1] ?? "");
+  const code = withoutComments(text);
+  for (const notice of code.matchAll(ALERT_DESCRIPTION)) {
+    const classes = noticeClassesWithConstant(
+      notice[1] ?? "",
+      dialogConstants(code, notice.index)
+    );
     if (!(classes.includes("flex") || classes.includes("inline-flex"))) {
       continue;
     }
@@ -3069,6 +3148,10 @@ describe("o aviso em linha (flex) só traz botão em link (DESIGN.md)", () => {
     '<AlertDescription className={ready ? "flex gap-3" : undefined}>x<Button onClick={() => go()} variant="outline">Ok</Button></AlertDescription>',
     '<AlertDescription className="flex gap-3">x<Button variant="link">Desfazer</Button><Button variant="outline">Ok</Button></AlertDescription>',
     '<AlertDescription className="flex gap-3">x<Button onClick={() => { go({ a: { b: 1 } }); }} variant="link">Ok</Button></AlertDescription>',
+    'const CLS = "flex items-center gap-3";\n<AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>',
+    "const CLS = 'inline-flex gap-3';\n<AlertDescription className={ CLS }>x<RetryButton onRetry={retry} /></AlertDescription>",
+    'const CLS = `flex items-center gap-3`;\n<AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>',
+    `<AlertDescription className={\`flex items-center ${DOLLAR}{a > b ? "gap-3" : "gap-2"}\`}>x<Button variant="outline">Ok</Button></AlertDescription>`,
   ])("%s reprova (controle plantado)", (text) => {
     expect(inlineNoticeButtonFaults("src/x.tsx", text)).toHaveLength(1);
   });
@@ -3081,8 +3164,45 @@ describe("o aviso em linha (flex) só traz botão em link (DESIGN.md)", () => {
     '<AlertDescription className="flex gap-3">só a frase</AlertDescription>',
     '<AlertDescription>x<Button variant="outline">Ok</Button></AlertDescription>',
     '// <AlertDescription className="flex gap-3"><Button variant="outline">Ok</Button></AlertDescription>',
+    'const CLS = "flex items-center gap-3";\n<AlertDescription className={CLS}>x<Button variant="link">Desfazer</Button></AlertDescription>',
+    'const CLS = "grid justify-items-start gap-2";\n<AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>',
+    '<AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>',
+    'const CLS = `grid justify-items-start gap-2`;\n<AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>',
   ])("%s passa (controle plantado)", (text) => {
     expect(inlineNoticeButtonFaults("src/x.tsx", text)).toEqual([]);
+  });
+
+  describe("cada aviso lê a constante do próprio componente, a mais próxima declarada antes dele", () => {
+    const component = (name: string, classes: string) =>
+      `function ${name}() {\n  const CLS = "${classes}";\n  return <AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>;\n}\n`;
+    const flex = component("Inline", "flex items-center gap-3");
+    const grid = component("Stacked", "grid justify-items-start gap-2");
+
+    it.each([
+      ["flex antes de grid", flex + grid],
+      ["grid antes de flex", grid + flex],
+    ])("%s: reprova só a tag do flex", (_name, text) => {
+      const faults = inlineNoticeButtonFaults("src/x.tsx", text);
+      expect(faults).toHaveLength(1);
+    });
+
+    it("a constante declarada depois do aviso, no fim do módulo, ainda é lida", () => {
+      const text =
+        'function Inline() {\n  return <AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>;\n}\nconst CLS = "flex gap-3";';
+      expect(inlineNoticeButtonFaults("src/x.tsx", text)).toHaveLength(1);
+    });
+
+    it("duas constantes em grid passam e duas em flex reprovam as duas tags", () => {
+      expect(inlineNoticeButtonFaults("src/x.tsx", grid + grid)).toEqual([]);
+      expect(inlineNoticeButtonFaults("src/x.tsx", flex + flex)).toHaveLength(
+        2
+      );
+    });
+
+    it("a constante que deixa de ser texto simples não herda a anterior", () => {
+      const text = `${flex}function Third() {\n  const CLS = cn("flex");\n  return <AlertDescription className={CLS}>x<Button variant="outline">Ok</Button></AlertDescription>;\n}\n`;
+      expect(inlineNoticeButtonFaults("src/x.tsx", text)).toHaveLength(1);
+    });
   });
 });
 

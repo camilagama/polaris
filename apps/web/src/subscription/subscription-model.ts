@@ -2,7 +2,11 @@ import type { BillingPlanView } from "@polaris/contracts";
 import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { Money } from "@polaris/domain/money/money";
-import { formatBrlAmount, formatCalendarDate } from "../lib/format";
+import {
+  formatBrlAmount,
+  formatCalendarDate,
+  formatQuantity,
+} from "../lib/format";
 import {
   isConnectionFailure,
   isPlatformCut,
@@ -41,7 +45,7 @@ function freeSupport(plan: BillingPlanView): string | null {
   const limit = plan.limits.variants;
   return limit === null
     ? null
-    : `Você usa ${plan.usage.variants} de ${limit} variantes.`;
+    : `Você usa ${formatQuantity(plan.usage.variants)} de ${formatQuantity(limit)} variantes.`;
 }
 
 /** The title, the badge and the line under it, one per state (AC-9, with the amendment of the "Ativo" line). */
@@ -321,15 +325,15 @@ export function refundPendingNotice(
   }
   if (plan.refund !== null) {
     return {
-      description: `Nada será cobrado a mais. O prazo de desistência continua valendo até ${untilText(plan.refund.until)}.`,
-      title: "Cancelamos a renovação, mas o reembolso não foi concluído.",
+      description: `Cancelamos a renovação. Nada será cobrado a mais. O prazo de desistência continua valendo até ${untilText(plan.refund.until)}.`,
+      title: "Reembolso não concluído.",
     };
   }
   // past the 72 hours the request is the operator's (ADR 0104, decision 3): no way to try again here
   return {
     description:
-      "Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído.",
-    title: "Cancelamos a renovação. O reembolso está com o nosso suporte.",
+      "Cancelamos a renovação. Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído.",
+    title: "Reembolso em andamento.",
   };
 }
 

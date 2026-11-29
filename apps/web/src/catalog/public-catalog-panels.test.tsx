@@ -71,6 +71,9 @@ describe("the catalog switch", () => {
 
   it("links to the public address only while the catalog is live", () => {
     expect(render()).toContain('href="https://catalogo.example/loja-da-ana"');
+    expect(render()).toContain(
+      'rel="noopener noreferrer" target="_blank">Abrir o catálogo<span class="sr-only"> (abre em outra aba)</span></a>'
+    );
     expect(render()).toContain("Desligar catálogo");
     expect(render({ visibility: "off" })).not.toContain(
       "https://catalogo.example"

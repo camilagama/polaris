@@ -17,12 +17,28 @@ const { maskedAmountWidthEm, Money, monoWidthEm, splitAmountWidthEm } =
 const SIZES = [undefined, "sm", "md", "lg", "xl"] as const;
 const DIGIT = /\d/;
 const CURRENCY_CLASS = /data-money-currency=""/;
-const CURRENCY_TAG = /<span class="([^"]*)" data-money-currency="">/;
 const BOX_CLASS = /<span[^>]*class="([^"]*whitespace-nowrap[^"]*)"/;
 const OTHER_TEXT_SIZE = /\btext-(?!\[0\.56em\])/;
 const BOX_MONO = /<span[^>]*class="[^"]*\bfont-mono\b[^"]*\btabular-nums\b/;
 const NAME_ATTRIBUTES = /\b(?:aria-label|title|alt)=/;
-const CENTS_TAG = /<span class="([^"]*)" data-money-cents="">/;
+const SPAN_OPENING = /<span\b[^>]*>/g;
+const CLASS_ATTRIBUTE = /\sclass="([^"]*)"/;
+const EM_OF_CLASS = /\btext-\[([\d.]+)em\]/;
+
+/** The class of the span that carries `marker`, wherever the marker sits among its attributes. */
+const classOfMarked = (
+  markup: string,
+  marker: "data-money-currency" | "data-money-cents"
+) => {
+  const tag = markup
+    .match(SPAN_OPENING)
+    ?.find((opening) => opening.includes(` ${marker}=""`));
+  const found = tag === undefined ? undefined : CLASS_ATTRIBUTE.exec(tag)?.[1];
+  if (found === undefined) {
+    throw new Error(`no span with a class carries ${marker} in: ${markup}`);
+  }
+  return found;
+};
 
 /** What a reader gets from the markup: its text, with no tags. */
 const textOf = (markup: string) =>
@@ -78,7 +94,7 @@ describe("Money, with the values showing", () => {
       const markup = renderToStaticMarkup(
         <Money size={size} text="R$ 1.234,50" />
       );
-      const currency = CURRENCY_TAG.exec(markup)?.[1] ?? "";
+      const currency = classOfMarked(markup, "data-money-currency");
       expect(currency).toContain("text-[0.56em]");
       expect(currency).toContain("font-medium");
       expect(currency).not.toMatch(OTHER_TEXT_SIZE);
@@ -111,7 +127,7 @@ describe("Money, with the values showing", () => {
       const markup = renderToStaticMarkup(
         <Money size={size} text="R$ 1.234,50" />
       );
-      const cents = CENTS_TAG.exec(markup)?.[1] ?? "";
+      const cents = classOfMarked(markup, "data-money-cents");
       expect(cents.split(" ")).toContain("-ml-[0.15em]");
       expect(cents.split(" ")).toContain("text-[0.72em]");
     }
@@ -179,8 +195,6 @@ describe("Money, with the values showing", () => {
 
 const WHOLE_TEXT = />R\$ 1\.234,50<\/span>$/;
 const FAMILY_MONO = /\bfont-mono\b/;
-const EM_OF_SPAN =
-  /class="[^"]*text-\[([\d.]+)em\][^"]*" data-money-(?:currency|cents)/g;
 
 describe("Money, the display in Geist Mono", () => {
   it("sets every size in the mono face and takes the tracking away only from lg and xl", () => {
@@ -227,7 +241,9 @@ describe("Money, the display in Geist Mono", () => {
 
   it("knows the width of a split amount from the em of its small parts, the same the markup says", () => {
     const emOf = (written: string) =>
-      [...written.matchAll(EM_OF_SPAN)].map((match) => Number(match[1]));
+      (["data-money-currency", "data-money-cents"] as const).map((marker) =>
+        Number(EM_OF_CLASS.exec(classOfMarked(written, marker))?.[1])
+      );
     const markup = renderToStaticMarkup(
       <Money size="lg" text="R$ 99.640,35" />
     );
@@ -272,8 +288,8 @@ describe("Money, with the values hidden", () => {
       const shown = renderToStaticMarkup(<Money size={size} text={text} />);
       state.hidden = true;
       const masked = renderToStaticMarkup(<Money size={size} text={text} />);
-      expect(CURRENCY_TAG.exec(masked)?.[1]).toBe(
-        CURRENCY_TAG.exec(shown)?.[1]
+      expect(classOfMarked(masked, "data-money-currency")).toBe(
+        classOfMarked(shown, "data-money-currency")
       );
       expect(BOX_CLASS.exec(masked)?.[1]).toContain("text-value");
       expect(BOX_CLASS.exec(masked)?.[1]).toBe(BOX_CLASS.exec(shown)?.[1]);

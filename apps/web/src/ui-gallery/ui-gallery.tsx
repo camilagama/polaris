@@ -119,6 +119,7 @@ import { Figure } from "@/ui/figure";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
 import { HelpTip } from "@/ui/help-tip";
 import { HideValuesButton, MoneyText } from "@/ui/hidden-values";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { Input } from "@/ui/input";
 import {
   InputGroup,
@@ -126,15 +127,16 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/ui/input-group";
-import { InlineConfirm } from "@/ui/inline-confirm";
 import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
 import { ListBlock } from "@/ui/list-block";
 import { ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
+import { LoadingBlock } from "@/ui/loading-block";
 import { Logo } from "@/ui/logo";
 import { Money } from "@/ui/money";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { PaceLine, type PaceState } from "@/ui/pace-line";
 import { PlanCard } from "@/ui/plan-card";
 import {
@@ -148,6 +150,7 @@ import {
 import { Progress, ProgressLabel, ProgressValue } from "@/ui/progress";
 import { ProgressRing } from "@/ui/progress-ring";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ResultAlert, ResultNotice } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
@@ -293,6 +296,8 @@ function GallerySegmentedFilter() {
     </div>
   );
 }
+
+const noop = () => undefined;
 
 const askButton = () => document.getElementById("gallery-inline-confirm-ask");
 
@@ -905,8 +910,6 @@ function RoutedSectionTabsExample() {
     </SectionTabs>
   );
 }
-
-const noop = () => undefined;
 
 function ResultNoticeExamples() {
   return (
@@ -1680,8 +1683,16 @@ export function UiGallery() {
                 <RetryButton />
               </AlertDescription>
             </Alert>
+            <ReadErrorNotice
+              message="Não foi possível carregar os clientes."
+              onRetry={noop}
+            />
+            <ReadErrorNotice
+              message="Não foi possível atualizar a lista. O que está na tela pode estar desatualizado."
+              onRetry={noop}
+              tone="warning"
+            />
             <Alert>
-              <InfoIcon aria-hidden="true" />
               <AlertDescription>
                 Esta venda ainda não foi enviada.
               </AlertDescription>
@@ -1901,6 +1912,16 @@ export function UiGallery() {
                 <Logo />
                 Polaris
               </p>
+              <p className="m-0 text-support">
+                <TextLink
+                  href="/termos"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  Termos de Uso
+                  <NewTabHint />
+                </TextLink>
+              </p>
             </div>
             {/* the parts of the sidebar that are not fixed to the window (the column itself is in the shell) */}
             <div className="w-60 rounded-lg bg-sidebar text-sidebar-foreground">
@@ -2053,6 +2074,10 @@ export function UiGallery() {
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-4 w-1/3" />
             </div>
+          </Section>
+
+          <Section title="Bloco carregando">
+            <LoadingBlock label="Carregando aparelhos" />
           </Section>
 
           <Section title="Ritmo da meta">

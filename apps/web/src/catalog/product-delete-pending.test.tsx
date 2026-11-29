@@ -13,12 +13,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const deleteCall = vi.fn();
 const keepLocalRow = vi.fn();
+const getVariantsCall = vi.fn();
 
 vi.mock("../lib/orpc", () => ({
   orpcClient: {
     product: {
       delete: (input: unknown) => deleteCall(input),
-      getVariants: () => Promise.resolve({ variants: [] }),
+      getVariants: () => getVariantsCall(),
     },
   },
 }));
@@ -115,6 +116,7 @@ function holdTheServer(): Deferred {
 
 const keepFocusDefault = () => true;
 const CLOSE_BUTTON_SELECTOR = '[data-slot="dialog-close"]';
+const THOUSAND_VARIANTS = /Este produto libera 1\.234 variantes do seu plano\./;
 const NAME_FIELD = /Digite o nome do produto/;
 const DELETE_BUTTON = { name: /Excluir produto|Excluindo/ };
 
@@ -137,6 +139,8 @@ async function typeNameAndSubmit(field: HTMLElement, name: string) {
 }
 
 beforeEach(() => {
+  getVariantsCall.mockReset();
+  getVariantsCall.mockResolvedValue({ variants: [] });
   deleteCall.mockReset();
   keepLocalRow.mockReset();
   keepLocalRow.mockResolvedValue(undefined);
@@ -149,6 +153,16 @@ afterEach(async () => {
   });
   heldNow = null;
   cleanup();
+});
+
+describe("Excluir produto: quantas variantes libera", () => {
+  it("escreve o ponto do milhar na contagem", async () => {
+    getVariantsCall.mockResolvedValue({
+      variants: Array.from({ length: 1234 }, (_, index) => ({ id: index })),
+    });
+    await openFor([product(1), product(2)], 0);
+    expect(await screen.findByText(THOUSAND_VARIANTS)).toBeTruthy();
+  });
 });
 
 describe("Excluir produto: a chamada em andamento", () => {

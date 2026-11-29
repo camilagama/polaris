@@ -1155,8 +1155,8 @@ test.describe("AC-4: a folha Mais só com navegação", () => {
     await expect(sheet.getByRole("button", { name: "Sair" })).toHaveCount(0);
     const legal = sheet.locator("[data-sheet-legal] a");
     await expect(legal).toHaveText([
-      "Termos de Uso",
-      "Política de Privacidade",
+      "Termos de Uso (abre em outra aba)",
+      "Política de Privacidade (abre em outra aba)",
     ]);
     await expect(legal.first()).toHaveCSS("font-size", "12px");
     for (const link of await legal.all()) {

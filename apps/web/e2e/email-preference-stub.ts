@@ -3,7 +3,7 @@ import type { Page, Route } from "@playwright/test";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
- * The server of the specs of the card "E-mails que você recebe": a signed-in person with one store, the two
+ * The server of the specs of the card "Seus e-mails": a signed-in person with one store, the two
  * procedures of the preference answered from a state the test owns, and the other reads of Seus dados empty.
  */
 const ORGANIZATION = {

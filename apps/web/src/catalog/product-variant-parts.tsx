@@ -1,8 +1,7 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import type { FormEvent, ReactNode } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { FieldError } from "@/ui/field";
+import { ResultAlert } from "@/ui/result-notice";
 
 /* The two sections of the variants panel that save one value per variant (the SKU and the list price) draw the
    same three things: a block with a title and a sentence, a form of one field and its button, and the line that
@@ -108,15 +107,16 @@ export function VariantSaveNotice({
   }
   if (outcome.kind === "conflict") {
     return (
-      <Alert variant="destructive">
-        <CircleAlertIcon aria-hidden="true" />
-        <AlertDescription className="grid justify-items-start gap-2">
-          {outcome.text}
+      <ResultAlert
+        stacked={
           <Button onClick={onReload} size="sm" type="button" variant="outline">
             Atualizar variantes
           </Button>
-        </AlertDescription>
-      </Alert>
+        }
+        tone="error"
+      >
+        {outcome.text}
+      </ResultAlert>
     );
   }
   if (outcome.kind === "error") {

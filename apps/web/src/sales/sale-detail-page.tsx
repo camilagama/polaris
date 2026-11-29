@@ -14,8 +14,9 @@ import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { HelpTip } from "@/ui/help-tip";
+import { LoadingBlock } from "@/ui/loading-block";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RetryButton } from "@/ui/retry-button";
-import { Skeleton } from "@/ui/skeleton";
 import {
   ScreenTitle,
   type TitleBack,
@@ -90,23 +91,6 @@ function StateCard({ children }: { children: ReactNode }) {
   return (
     <Block className="items-center text-center" variant="plain">
       <p className="text-muted-foreground">{children}</p>
-    </Block>
-  );
-}
-
-const LOADING_ROWS = [0, 1, 2];
-
-/** Loading: three rows of skeleton in the card, and the line that says it for the screen reader. */
-function LoadingCard({ message }: { message: string }) {
-  return (
-    <Block aria-busy="true" role="status" variant="plain">
-      <p className="sr-only">{message}</p>
-      {LOADING_ROWS.map((row) => (
-        <div aria-hidden="true" className="grid gap-1.5" key={row}>
-          <Skeleton className="h-3.5 w-2/3" />
-          <Skeleton className="h-3 w-1/3" />
-        </div>
-      ))}
     </Block>
   );
 }
@@ -369,16 +353,10 @@ function SaleDetailContent({
         </p>
       ) : null}
       {load.status === "loading" ? (
-        <LoadingCard message="Carregando venda…" />
+        <LoadingBlock label="Carregando venda…" />
       ) : null}
       {load.status === "error" ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
-            {withoutRetryAsk(load.message)}
-            <RetryButton onClick={handleRetry} />
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice message={load.message} onRetry={handleRetry} />
       ) : null}
       {detail ? (
         <>

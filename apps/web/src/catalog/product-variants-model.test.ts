@@ -135,12 +135,24 @@ describe("tamanho do SKU", () => {
       "Use até 64 caracteres. Agora são 65."
     );
   });
+
+  it("escreve a contagem de 1.000 caracteres ou mais com o ponto do milhar", () => {
+    expect(skuLengthError("A".repeat(1234))).toBe(
+      "Use até 64 caracteres. Agora são 1.234."
+    );
+  });
 });
 
 describe("tamanho do valor de opção, por linha do campo", () => {
   const emoji = "\u{1F600}";
   const over = (line: number, count: number) =>
     `Use até 80 caracteres por valor. A linha ${line} tem ${count}.`;
+
+  it("escreve a contagem de 1.000 caracteres ou mais com o ponto do milhar", () => {
+    expect(optionValueLengthError("a".repeat(1234))).toBe(
+      "Use até 80 caracteres por valor. A linha 1 tem 1.234."
+    );
+  });
 
   it("aceita 80 caracteres e diz a linha e a contagem com 81", () => {
     expect(optionValueLengthError("a".repeat(80))).toBeNull();
@@ -692,6 +704,15 @@ describe("Adicionar todas as combinações", () => {
     );
   });
 
+  it("writes the thousands with a dot in the over-cap message", () => {
+    expect(overCapMessage(1234, { max: 1000, source: "product" })).toBe(
+      "Seriam 1.234 combinações e o limite é 1.000 por produto. Nenhuma foi adicionada."
+    );
+    expect(overCapMessage(1234, { max: 1280, source: "plan" })).toBe(
+      "Seriam 1.234 combinações e seu plano deixa este produto com até 1.280. Nenhuma foi adicionada."
+    );
+  });
+
   it("fits exactly at the cap", () => {
     const fifty = productOptionValues({
       color: Array.from({ length: 5 }, (_, index) => `Cor ${index}`).join("\n"),
@@ -773,6 +794,9 @@ describe("Adicionar todas as combinações", () => {
   it("names the count it adds on the button", () => {
     expect(addAllCombinationsLabel(12)).toBe(
       "Adicionar todas as combinações (12)"
+    );
+    expect(addAllCombinationsLabel(1234)).toBe(
+      "Adicionar todas as combinações (1.234)"
     );
     expect(addAllCombinationsLabel(0)).toBe("Adicionar todas as combinações");
   });

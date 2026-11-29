@@ -1,3 +1,4 @@
+import { formatQuantity } from "../lib/format";
 import { isLimitReached } from "../subscription/limit-help-model";
 import {
   CHANGE_FAULT_UNKNOWN,
@@ -147,7 +148,7 @@ function retryAfterOf(error: unknown): unknown {
 
 /** The balance of the product when the server refused for it, or `null` when it could not be read. */
 function stockText(balance: number | null): string {
-  return balance === null ? "estoque" : `${balance} em estoque`;
+  return balance === null ? "estoque" : `${formatQuantity(balance)} em estoque`;
 }
 
 /**

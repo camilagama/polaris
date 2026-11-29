@@ -2,7 +2,6 @@ import {
   type BillingPlanView,
   billingStartCheckoutInput,
 } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -30,6 +29,7 @@ import {
 import { Input } from "@/ui/input";
 import { InsetBlock } from "@/ui/inset-block";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
+import { ResultAlert } from "@/ui/result-notice";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useHoldSwap } from "../lib/unsent-work";
 import {
@@ -451,11 +451,9 @@ export function OfferCard({
             ) : null}
           </InsetBlock>
           {refusal ? (
-            <Alert variant="destructive">
-              <CircleAlertIcon aria-hidden="true" />
-              <AlertDescription className="grid justify-items-start gap-2">
-                {refusal.text}
-                {refusal.reread ? (
+            <ResultAlert
+              stacked={
+                refusal.reread ? (
                   <Button
                     onClick={onReread}
                     size="sm"
@@ -464,9 +462,12 @@ export function OfferCard({
                   >
                     Atualizar
                   </Button>
-                ) : null}
-              </AlertDescription>
-            </Alert>
+                ) : undefined
+              }
+              tone="error"
+            >
+              {refusal.text}
+            </ResultAlert>
           ) : null}
           <div>
             <Button
