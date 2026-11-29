@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, runT0, type Sql, test } from "../fixtures";
 import { nextCommandId, seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
@@ -13,8 +13,6 @@ const COUNT_BALANCE_READ =
   "O saldo no sistema mudou para 3. Confira a quantidade contada e confirme de novo.";
 const COST_BALANCE_READ =
   "O saldo no sistema mudou para 3. Confira o custo e confirme de novo.";
-
-type Sql = Parameters<Parameters<typeof test>[2]>[0]["sql"];
 
 interface Stored {
   cost: string | null;
