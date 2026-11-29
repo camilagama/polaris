@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { EMPTY_TITLE_MAX } from "@/ui/empty-state";
+import { countSentences } from "@/ui/help-tip-text";
 import { emptyRulesText } from "./expense-rules-panel";
 
 vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 
 const IMPERATIVE = /\bCrie\b/;
-const SENTENCE_END = /(?<!\bvs)[.!?…]+(?=\s|$)/g;
 
 const OLD_EMPTY =
   "Nenhuma despesa recorrente. Crie uma para lançar aluguel, assinaturas e outros custos fixos sozinha.";
@@ -15,7 +15,7 @@ function emptyTextProblems(text: string): string[] {
   if (text.length > EMPTY_TITLE_MAX) {
     problems.push(`${text.length} characters, the limit is ${EMPTY_TITLE_MAX}`);
   }
-  const sentences = (text.match(SENTENCE_END) ?? []).length;
+  const sentences = countSentences(text);
   if (sentences !== 1) {
     problems.push(`${sentences} sentences, expected 1`);
   }

@@ -112,7 +112,7 @@ describe("o Custo médio de uma linha do Estoque", () => {
     }
   });
 
-  it("conhecido não leva nenhuma das quatro", () => {
+  it("conhecido não leva nenhuma das classes do custo desconhecido", () => {
     pageWith([entry({ movingAverageCost: "10.000000" })]);
     const span = costSpan();
     for (const name of COST_UNKNOWN_CLASSES) {
