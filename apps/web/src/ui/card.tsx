@@ -3,7 +3,7 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "./button";
 
-const CARD_SURFACE =
+export const CARD_SURFACE =
   "overflow-hidden rounded-xl text-card-foreground text-sm shadow-xs ring-1 ring-foreground/[0.06] dark:shadow-[inset_0_1px_0_var(--card-glow)]";
 
 /* Polaris v5.1: 12 px of breathing room with touch, 16 with a mouse (`--card-spacing`); a 6% ring plus a short
