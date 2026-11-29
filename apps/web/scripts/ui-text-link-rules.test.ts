@@ -37,7 +37,7 @@ const PENDENTES: readonly Pendente[] = [
     anchors: 3,
     file: "src/legal/legal-page.tsx",
     motivo:
-      "texto legal, com a constante INLINE_LINK própria: exceção escrita do DESIGN.md:177",
+      "texto legal, com a constante INLINE_LINK própria: exceção escrita do DESIGN.md (link de texto)",
   },
   {
     anchors: 3,
@@ -58,7 +58,7 @@ const withoutComments = (text: string) =>
   text.replace(COMMENT, (_match, quoted?: string) => quoted ?? "");
 
 const TAG_BOUNDARY = /\s/;
-const LINK_CONSTANT = /\b(?:TEXT_LINK|INLINE_LINK)\b/;
+const LINK_CONSTANT = /\b(?:INLINE_)?(?:TEXT_LINK(?:_CLASS)?|INLINE_LINK)\b/;
 const CLASS_NAME = /\bclassName=/;
 
 /** The opening tags of every `<a`: the end is the first `>` outside braces and strings. */
@@ -163,7 +163,7 @@ function problems(
     const found = handWrittenAnchors(source);
     if (found > 0) {
       out.push(
-        `${file}: ${found} <a className={TEXT_LINK|INLINE_LINK}> à mão. O link de texto é o <TextLink> de @/ui/text-link (DESIGN.md:177): sem prop para o link na própria linha, com \`inline\` para o link dentro da frase.`
+        `${file}: ${found} <a className={TEXT_LINK|INLINE_LINK}> à mão. O link de texto é o <TextLink> de @/ui/text-link (DESIGN.md, link de texto): sem prop para o link na própria linha, com \`inline\` para o link dentro da frase.`
       );
     }
   }
@@ -188,7 +188,7 @@ describe("link de texto é o TextLink", () => {
       ],
     ]);
     expect(problems(sources, [])).toEqual([
-      "src/novo/novo.tsx: 1 <a className={TEXT_LINK|INLINE_LINK}> à mão. O link de texto é o <TextLink> de @/ui/text-link (DESIGN.md:177): sem prop para o link na própria linha, com `inline` para o link dentro da frase.",
+      "src/novo/novo.tsx: 1 <a className={TEXT_LINK|INLINE_LINK}> à mão. O link de texto é o <TextLink> de @/ui/text-link (DESIGN.md, link de texto): sem prop para o link na própria linha, com `inline` para o link dentro da frase.",
     ]);
   });
 
@@ -228,6 +228,14 @@ describe("link de texto é o TextLink", () => {
     expect(
       handWrittenAnchors(`<a className="p-2" href="/x">{TEXT_LINK}</a>`)
     ).toBe(0);
+    expect(
+      handWrittenAnchors(`<a className={TEXT_LINK_CLASS} href="/x">x</a>`)
+    ).toBe(1);
+    expect(
+      handWrittenAnchors(
+        `<a className={INLINE_TEXT_LINK_CLASS} href="/x">x</a>`
+      )
+    ).toBe(1);
     expect(handWrittenAnchors("<abbr className={TEXT_LINK}>x</abbr>")).toBe(0);
   });
 
