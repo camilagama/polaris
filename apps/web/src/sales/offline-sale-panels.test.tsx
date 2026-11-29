@@ -109,7 +109,7 @@ describe("SavedSalesCard", () => {
     const html = renderToStaticMarkup(
       <SavedSalesCard justSaved={justSaved} workspace={null} />
     );
-    expect(html).toContain("Vendas guardadas neste aparelho");
+    expect(html).toContain("Guardadas neste aparelho");
     expect(html).not.toContain("aguardando o servidor");
     expect(html.match(/role="status"/g)).toHaveLength(1);
     expect(html).toContain("Venda guardada neste aparelho.");
