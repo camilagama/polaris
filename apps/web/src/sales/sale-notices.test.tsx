@@ -11,6 +11,11 @@ import { SaleDraftBar } from "./sale-draft-bar";
 const noop = () => undefined;
 const LONG_NAME = "A".repeat(80);
 
+const WRAP = "[overflow-wrap:anywhere]";
+
+const descriptionOf = (alert: Element) =>
+  alert.querySelector('[data-slot="alert-description"]');
+
 const linkWith = (status: unknown, choosing = false) =>
   ({ choosing, status }) as unknown as SaleCustomerLink;
 
@@ -27,9 +32,9 @@ describe("sales one-sentence notices", () => {
       />
     );
     const alert = screen.getByRole("alert");
-    const description = alert.querySelector('[data-slot="alert-description"]');
+    const description = descriptionOf(alert);
     expect(description?.textContent).toContain(LONG_NAME);
-    expect(description?.className).toContain("[overflow-wrap:anywhere]");
+    expect(description?.className).toContain(WRAP);
     expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
     expect(alert.querySelector("svg.lucide-triangle-alert")).toBeNull();
   });
@@ -51,11 +56,12 @@ describe("sales one-sentence notices", () => {
     );
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain(LONG_NAME);
+    expect(descriptionOf(alert)?.className).toContain(WRAP);
     expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
   });
 
   it("draws the cart notice as a warning with the triangle", () => {
-    render(
+    const { container } = render(
       <SaleDraftBar
         canClear
         count={{ lines: 1, units: 1 }}
@@ -65,7 +71,10 @@ describe("sales one-sentence notices", () => {
         open={false}
       />
     );
-    const alert = screen.getAllByRole("status")[0] as HTMLElement;
+    const alert = container.querySelector('[data-slot="alert"]') as HTMLElement;
+    expect(alert.getAttribute("role")).toBe("status");
+    expect(alert.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(descriptionOf(alert)?.className).toContain(WRAP);
     expect(alert.querySelector("svg.lucide-triangle-alert")).not.toBeNull();
     expect(alert.querySelector("svg.lucide-circle-alert")).toBeNull();
   });
