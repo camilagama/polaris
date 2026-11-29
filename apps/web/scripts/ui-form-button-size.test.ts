@@ -179,7 +179,7 @@ function buttonTags(rawSource: string): string[] {
       end = jsxTagEnd(source, end);
       tags.push(source.slice(from, end + 1));
     }
-    from = source.indexOf("<Button", end);
+    from = source.indexOf("<Button", from + 1);
   }
   return tags;
 }
@@ -407,6 +407,17 @@ describe("o botão principal dos formulários é size xl", () => {
     expect(xlCounts(source)).toEqual({ other: 1, submit: 1 });
   });
 
+  it("controle plantado: o <Button escrito dentro dos atributos de outro também é lido", () => {
+    expect(
+      xlCounts(
+        `<Button size="xl" type="button" render={<Button size="xl" />}>Cancelar</Button>`
+      )
+    ).toEqual({ other: 2, submit: 0 });
+    expect(
+      buttonTags(`<Button render={<Button size="xl" />}>x</Button>`)
+    ).toHaveLength(2);
+  });
+
   it("controle plantado: o botão de envio que volta ao padrão reprova", () => {
     const expected: Expected = { file: "planted.tsx", other: 1, submit: 1 };
     const kept = `<Button onClick={onCancel} size="xl" type="button" variant="outline">Cancelar</Button>
@@ -472,9 +483,9 @@ describe("o botão principal dos formulários é size xl", () => {
     expect(
       sweepProblems(sources, {
         ...LISTS,
-        footers: [],
         buttons: [],
         delegated: [],
+        footers: [],
         notPrimary: [],
       })
     ).toEqual([expected]);
