@@ -6,13 +6,15 @@ import { describe, expect, it } from "vitest";
 /**
  * DESIGN.md ("Foco, hover e movimento"): o hover de linha clicável, de tabela ou de lista que é link, tem uma medida só,
  * `bg-muted/60`, a que o contraste mede (`docs/design/contraste-v5.1.md`). A varredura lê todo `.tsx` de produção de `src/` e
- * reprova `hover:bg-muted/NN` com `NN` diferente de `60`. `hover:bg-muted` sem barra (a linha marcada) e o
- * `hover:bg-accent` do item de menu não são lidos, nem o comentário de bloco ou de linha inteira (um `//` depois de código na mesma linha é lido: a forma não esconde a classe). Sem lista de pendentes: não há arquivo que fique com outra medida.
+ * reprova `hover:bg-muted/NN` com `NN` diferente de `60` e `hover:bg-muted` sem barra: o fundo cheio é a cor da linha marcada
+ * (`data-[state=selected]:bg-muted`, que a varredura não lê), e no hover ele deixaria a linha sob o ponteiro igual à escolhida. O
+ * `hover:bg-accent` do item de menu não é lido, nem o comentário de bloco ou de linha inteira (um `//` depois de código na mesma linha é lido: a forma não esconde a classe). Sem lista de pendentes: não há arquivo que fique com outra medida.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 
 const MEASURE = "60";
-const ROW_HOVER = /(?<![\w-])hover:bg-muted\/(\d+|\[[^\]]*\])/g;
+const ROW_HOVER =
+  /(?<![\w-])hover:bg-muted(?:\/(?<opacity>\d+|\[[^\]]*\]))?(?![\w/[\]-])/g;
 
 const COMMENT =
   /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|^\s*\/\/[^\n]*/gm;
@@ -47,10 +49,10 @@ const problems = (sources: ReadonlyMap<string, string>): string[] =>
       return [];
     }
     return [...withoutComments(source).matchAll(ROW_HOVER)]
-      .filter((match) => match[1] !== MEASURE)
+      .filter((match) => match.groups?.opacity !== MEASURE)
       .map(
         (match) =>
-          `${file}: escreve ${match[0]}. O hover de linha clicável é hover:bg-muted/${MEASURE}, a medida do DESIGN.md e do contraste.`
+          `${file}: escreve ${match[0]}. O hover de linha clicável é hover:bg-muted/${MEASURE}, a medida do DESIGN.md e do contraste; o fundo cheio é a linha marcada.`
       );
   });
 
@@ -86,7 +88,7 @@ describe("o hover de linha clicável tem uma medida só", () => {
         ])
       )
     ).toEqual([
-      "src/novo/novo.tsx: escreve hover:bg-muted/50. O hover de linha clicável é hover:bg-muted/60, a medida do DESIGN.md e do contraste.",
+      "src/novo/novo.tsx: escreve hover:bg-muted/50. O hover de linha clicável é hover:bg-muted/60, a medida do DESIGN.md e do contraste; o fundo cheio é a linha marcada.",
     ]);
     expect(
       problems(
@@ -95,6 +97,25 @@ describe("o hover de linha clicável tem uma medida só", () => {
         ])
       )
     ).toHaveLength(1);
+  });
+
+  it("controle plantado: hover:bg-muted sem barra, o fundo cheio da linha marcada, reprova e nomeia o arquivo", () => {
+    expect(
+      problems(
+        new Map([["src/novo/novo.tsx", `<a className="hover:bg-muted" />`]])
+      )
+    ).toEqual([
+      "src/novo/novo.tsx: escreve hover:bg-muted. O hover de linha clicável é hover:bg-muted/60, a medida do DESIGN.md e do contraste; o fundo cheio é a linha marcada.",
+    ]);
+    for (const text of [
+      `<a className="md:hover:bg-muted focus-ring" />`,
+      `<a className="hover:bg-muted!" />`,
+      `<a className='hover:bg-muted' />`,
+      "const c = `hover:bg-muted`;",
+      `<a className="data-[state=selected]:bg-muted hover:bg-muted" />`,
+    ]) {
+      expect(problems(new Map([["src/novo/novo.tsx", text]]))).toHaveLength(1);
+    }
   });
 
   it("controle plantado: a forma com ! e a classe depois de // no meio da linha ou numa crase reprovam", () => {
@@ -116,7 +137,8 @@ describe("o hover de linha clicável tem uma medida só", () => {
             "src/novo/novo.tsx",
             [
               `<a className="hover:bg-muted/60" />`,
-              `<a className="hover:bg-muted data-[state=selected]:bg-muted" />`,
+              `<a className="data-[state=selected]:bg-muted" />`,
+              `<a className="hover:bg-muted-foreground" />`,
               `<li className="hover:bg-accent" />`,
               `<li className="group-hover:bg-muted/50" />`,
               "  // hover:bg-muted/50",

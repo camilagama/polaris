@@ -7,8 +7,9 @@ import { describe, expect, it } from "vitest";
  * DESIGN.md "hover de linha": o fundo de uma linha clicável sob o ponteiro é `bg-muted/60`. Uma linha cujo botão de
  * abrir acende a linha toda escreve o hover dentro de um `has-[…]` (`has-[…:hover]:bg-muted/NN`), forma que a regex de
  * `hover:bg-muted/NN` não alcança. A varredura lê todo `.tsx` de produção de `src/` e reprova o `:hover]:bg-muted/NN` com
- * `NN` diferente de 60. Sem barra (`:hover]:bg-muted`) passa, por simetria com o `hover:bg-muted` sem barra de
- * `ui-row-hover.test.ts` (a cor da linha marcada); nenhum arquivo escreve essa forma hoje. `PENDENTES` é a lista exata
+ * `NN` diferente de 60 e o `:hover]:bg-muted` sem barra: o fundo cheio é a cor da linha marcada
+ * (`data-[state=selected]:bg-muted`, que a varredura não lê), como na trava do `hover:bg-muted` de
+ * `ui-row-hover.test.ts`. `PENDENTES` é a lista exata
  * dos arquivos que ainda escrevem o hover com outra medida; só encolhe.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
@@ -37,11 +38,7 @@ const blankComments = (text: string) =>
 
 export function wrongHasHovers(source: string): string[] {
   return [...blankComments(source).matchAll(HAS_HOVER_BG)]
-    .filter(
-      (match) =>
-        match.groups?.opacity !== undefined &&
-        match.groups.opacity !== ROW_HOVER_OPACITY
-    )
+    .filter((match) => match.groups?.opacity !== ROW_HOVER_OPACITY)
     .map((match) => match[0]);
 }
 
@@ -66,7 +63,7 @@ export function rowHoverHasProblems(
       seen.add(file);
       if (!listed.has(file)) {
         problems.push(
-          `${file}: hover de linha dentro de has-[…] com opacidade fora de ${ROW_HOVER_OPACITY} (${[...new Set(wrong)].join(", ")}); use bg-muted/${ROW_HOVER_OPACITY}`
+          `${file}: hover de linha dentro de has-[…] com opacidade fora de ${ROW_HOVER_OPACITY} ou sem opacidade (${[...new Set(wrong)].join(", ")}); use bg-muted/${ROW_HOVER_OPACITY}, o fundo cheio é a linha marcada`
         );
       }
     }
@@ -140,15 +137,30 @@ describe("controle plantado do hover dentro de has-[…]", () => {
     ).toHaveLength(1);
   });
 
-  it("aceita bg-muted sem barra, a cor da linha marcada, como a trava do hover:bg-muted", () => {
-    for (const cls of [
-      "has-[[data-row-open]:hover]:bg-muted",
-      "md:has-[[data-row-open]:hover]:bg-muted",
-    ]) {
-      expect(
-        rowHoverHasProblems([], entry(`<div className="${cls}" />`))
-      ).toEqual([]);
-    }
+  it.each([
+    "has-[[data-row-open]:hover]:bg-muted",
+    "md:has-[[data-row-open]:hover]:bg-muted",
+    "has-[[data-row-open]:not([aria-disabled]):hover]:bg-muted",
+    "has-[[data-row-open]:hover]:bg-muted!",
+  ])("reprova o fundo cheio, a cor da linha marcada: %s", (cls) => {
+    const problems = rowHoverHasProblems(
+      [],
+      entry(`<div className="${cls}" />`)
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("src/a.tsx");
+    expect(problems[0]).toContain(":hover]:bg-muted");
+  });
+
+  it("aceita a cor da linha marcada fora do hover e o bg-muted-foreground", () => {
+    expect(
+      rowHoverHasProblems(
+        [],
+        entry(
+          `<div className="data-[state=selected]:bg-muted has-[[data-row-open]:hover]:text-muted-foreground has-[:hover]:bg-muted-foreground" />`
+        )
+      )
+    ).toEqual([]);
   });
 
   it("aceita o hover em 60 e o hover de fora do has-[…]", () => {
