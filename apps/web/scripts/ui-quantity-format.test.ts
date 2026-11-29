@@ -19,22 +19,6 @@ const SRC = join(web, "src");
 
 export const PENDENTES: readonly { file: string; motivo: string }[] = [
   {
-    file: "src/sales/queue-offline-sale.ts",
-    motivo: "corte 1 (Nova venda e Detalhe)",
-  },
-  {
-    file: "src/sales/sale-form-model.ts",
-    motivo: "corte 1 (Nova venda e Detalhe)",
-  },
-  {
-    file: "src/sales/sale-history-model.ts",
-    motivo: "corte 2 (Devolução e histórico de devoluções)",
-  },
-  {
-    file: "src/sales/sale-return-model.ts",
-    motivo: "corte 2 (Devolução e histórico de devoluções)",
-  },
-  {
     file: "src/sales/sale-return-table.tsx",
     motivo:
       "tabela da devolução: o rótulo do campo (até N) e as células Vendido, Já devolvido, Já voltou e Disponível ainda escrevem o número cru; fora dos cortes 1 e 2",
@@ -61,6 +45,11 @@ export const EXCECOES: readonly {
     expressao: "requested",
     file: "src/organization/closed-store-model.ts",
     motivo: "requested é a data do pedido de encerramento, não uma quantidade",
+  },
+  {
+    expressao: "row.available",
+    file: "src/sales/sale-return-model.ts",
+    motivo: "chave interna de posição, não é texto para o lojista",
   },
 ];
 
