@@ -19,6 +19,7 @@ import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
+import { Logo } from "@/ui/logo";
 import { SkeletonArt } from "@/ui/skeleton-art";
 import {
   INLINE_TEXT_LINK_CLASS,
@@ -68,23 +69,6 @@ export const TEXT_LINK = `${TEXT_LINK_CLASS} relative`;
 /** A link inside a line of running text: no area of its own, which would cover the line above and below
    (WCAG 2.5.8 exempts it from the size), and in one piece, so its box never spans two lines. */
 export const INLINE_LINK = `${INLINE_TEXT_LINK_CLASS} whitespace-nowrap`;
-
-/** The provisional brand: an "i" with its dot in the mark color. */
-function BrandMark() {
-  return (
-    <svg aria-hidden="true" className="size-6" viewBox="0 0 24 24">
-      <rect
-        className="fill-current"
-        height="13"
-        rx="1.2"
-        width="2.4"
-        x="10.8"
-        y="9.2"
-      />
-      <circle className="fill-(--mark)" cx="12" cy="4.4" r="2.7" />
-    </svg>
-  );
-}
 
 const EMAIL_WORD = /(e-mail)/i;
 
@@ -216,7 +200,7 @@ export function EntryScreen({
   const split = halves ?? width === "narrow";
   const brand = (
     <>
-      <BrandMark />
+      <Logo />
       <span>Polaris</span>
     </>
   );
