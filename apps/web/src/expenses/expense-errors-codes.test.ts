@@ -116,9 +116,12 @@ describe("expenseErrorMessage por ação e por código", () => {
     });
 
     it("as frases de despesa, de regra e de categoria são distintas entre si", () => {
-      expect(
-        expenseErrorMessage({ code: "BAD_REQUEST" }, "rule-save")
-      ).not.toBe(expenseErrorMessage({ code: "BAD_REQUEST" }, "save"));
+      const phrases = new Set(
+        (["save", "rule-save", "category-create"] as const).map((action) =>
+          expenseErrorMessage({ code: "BAD_REQUEST" }, action)
+        )
+      );
+      expect(phrases.size).toBe(3);
     });
 
     it.each(ACTIONS.filter((action) => !ownBadRequestActions.has(action)))(

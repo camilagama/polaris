@@ -153,6 +153,21 @@ describe("jsxTagEnd", () => {
     const source = jsx("<Tag className={`a @{b");
     expect(jsxTagEnd(source, NAME)).toBe(source.length - 1);
   });
+
+  it("apóstrofo solto num comentário dentro de cn(...) para na quebra de linha", () => {
+    const source = [
+      "<Tag className={cn(",
+      "  // don't wrap",
+      '  "a has-[>svg]:pl-0",',
+      '  open && "b"',
+      ')} id="z">',
+      "texto's</Tag>",
+    ].join("\n");
+    const opening = 'id="z">';
+    expect(source.slice(0, jsxTagEnd(source, NAME) + 1)).toBe(
+      source.slice(0, source.indexOf(opening) + opening.length)
+    );
+  });
 });
 
 describe("skipLiteral", () => {
@@ -167,6 +182,11 @@ describe("skipLiteral", () => {
 
   it("a barra escapa a aspa: string de código JS, não valor de atributo", () => {
     expect(skipLiteral('"a\\"b"x', 0)).toBe(6);
+  });
+
+  it.each(["'", '"'])("aspa %s sem fechar na linha para na quebra", (quote) => {
+    const source = `${quote}sem fechar\nlinha seguinte${quote}`;
+    expect(skipLiteral(source, 0)).toBe(source.indexOf("\n"));
   });
 
   it("fora de aspas e crases anda um caractere", () => {
