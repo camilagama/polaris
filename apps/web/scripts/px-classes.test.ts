@@ -63,12 +63,6 @@ const PX_EXCEPTIONS: readonly PxException[] = [
     segment: "shadow-[0_0_0_1px_var(--background)]",
   },
   {
-    count: 1,
-    path: "sales/sale-summary-panel.tsx",
-    reason: RING,
-    segment: "ring-[3px]",
-  },
-  {
     count: 2,
     path: "ui/bklit/charts/tooltip/tooltip-box.tsx",
     reason: "raio interno é o raio do painel menos a borda de 1 px",
