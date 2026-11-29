@@ -148,6 +148,7 @@ import {
 import { Progress, ProgressLabel, ProgressValue } from "@/ui/progress";
 import { ProgressRing } from "@/ui/progress-ring";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { RetryButton } from "@/ui/retry-button";
 import { RowMenu } from "@/ui/row-menu";
@@ -292,6 +293,8 @@ function GallerySegmentedFilter() {
     </div>
   );
 }
+
+const noop = () => undefined;
 
 const askButton = () => document.getElementById("gallery-inline-confirm-ask");
 
@@ -1645,6 +1648,15 @@ export function UiGallery() {
                 <RetryButton />
               </AlertDescription>
             </Alert>
+            <ReadErrorNotice
+              message="Não foi possível carregar os clientes."
+              onRetry={noop}
+            />
+            <ReadErrorNotice
+              message="Não foi possível atualizar a lista. O que está na tela pode estar desatualizado."
+              onRetry={noop}
+              tone="warning"
+            />
             <Alert>
               <InfoIcon aria-hidden="true" />
               <AlertDescription>

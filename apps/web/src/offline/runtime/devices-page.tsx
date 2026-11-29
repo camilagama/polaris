@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { HelpTip } from "@/ui/help-tip";
 import { ListBlock } from "@/ui/list-block";
-import { RetryButton } from "@/ui/retry-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { orpcClient } from "../../lib/orpc";
 import { signInPath } from "../../lib/sign-in-path";
 import { loadAuthMethods } from "../../sign-in/sign-in-model";
@@ -285,13 +285,7 @@ export function ListSection({
         </Block>
       ) : null}
       {loadFailed && online && !panel ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
-            {loadFailed}
-            <RetryButton onClick={onRetry} />
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice message={loadFailed} onRetry={onRetry} />
       ) : null}
       {actionError && !errorInsideRow ? (
         <Alert variant="destructive">

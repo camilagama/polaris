@@ -3,16 +3,13 @@ import type {
   PaymentProfileReadModel,
 } from "@polaris/contracts";
 import BanknoteIcon from "lucide-react/dist/esm/icons/banknote";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleEllipsisIcon from "lucide-react/dist/esm/icons/circle-ellipsis";
 import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
 import { type ReactNode, useCallback } from "react";
-import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
@@ -22,7 +19,7 @@ import { Field, FieldLabel } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { ListBlock } from "@/ui/list-block";
-import { RetryButton } from "@/ui/retry-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
@@ -281,15 +278,7 @@ function ListBody({
   }
   if (loadError) {
     // a list that could not be read is not an empty list: it says so, and offers to read again
-    return (
-      <Alert variant="destructive">
-        <CircleAlertIcon aria-hidden="true" />
-        <AlertDescription className="grid justify-items-start gap-2">
-          {withoutRetryAsk(loadError)}
-          <RetryButton onClick={onRetry} />
-        </AlertDescription>
-      </Alert>
-    );
+    return <ReadErrorNotice message={loadError} onRetry={onRetry} />;
   }
   if (profiles.length === 0 && !hasAnyProfile) {
     return (

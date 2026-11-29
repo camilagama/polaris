@@ -2,7 +2,6 @@ import type {
   ProductReadModel,
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import {
   type ReactNode,
@@ -11,10 +10,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { InsetBlock } from "@/ui/inset-block";
-import { RetryButton } from "@/ui/retry-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { Skeleton } from "@/ui/skeleton";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
@@ -221,15 +219,7 @@ export function ProductVariantsPanel({
       </div>
     );
   } else if (loadError) {
-    content = (
-      <Alert variant="destructive">
-        <CircleAlertIcon aria-hidden="true" />
-        <AlertDescription className="grid justify-items-start gap-2">
-          {withoutRetryAsk(loadError)}
-          <RetryButton onClick={handleReload} />
-        </AlertDescription>
-      </Alert>
-    );
+    content = <ReadErrorNotice message={loadError} onRetry={handleReload} />;
   } else if (configuration?.configured) {
     content = <ConfiguredVariants configuration={configuration} />;
   } else if (configuration) {
