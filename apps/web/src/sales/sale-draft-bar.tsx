@@ -1,3 +1,4 @@
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -63,6 +64,7 @@ export function SaleDraftBar({
       <div aria-live="polite" className="empty:absolute">
         {notice ? (
           <Alert variant="warning">
+            <TriangleAlertIcon aria-hidden="true" />
             <AlertDescription>
               <MoneyText text={notice} />
             </AlertDescription>
