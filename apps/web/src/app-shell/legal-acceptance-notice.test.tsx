@@ -4,11 +4,16 @@ import { afterEach, describe, expect, it } from "vitest";
 import { markUnsentWork } from "../lib/unsent-work";
 import { LegalAcceptanceNotice } from "./legal-acceptance-notice";
 
-afterEach(cleanup);
+let release: () => void = () => undefined;
+
+afterEach(() => {
+  act(release);
+  release = () => undefined;
+  cleanup();
+});
 
 describe("o aviso de aceite pendente", () => {
   it("com trabalho não enviado, Ler e aceitar abre outra aba e o nome termina em (abre em outra aba)", () => {
-    let release: () => void = () => undefined;
     act(() => {
       release = markUnsentWork("teste");
     });
@@ -20,7 +25,6 @@ describe("o aviso de aceite pendente", () => {
     expect(link.getAttribute("aria-describedby")).toBe(
       "legal-acceptance-notice-hint"
     );
-    act(release);
   });
 
   it("sem trabalho não enviado, o link abre na mesma aba e não traz a dica", () => {

@@ -89,7 +89,7 @@ function contentOf(
       depth += 1;
     }
   }
-  return source.slice(openEnd + 1);
+  return "";
 }
 
 interface NewTabElement {
