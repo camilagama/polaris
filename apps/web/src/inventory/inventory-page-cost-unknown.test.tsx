@@ -91,6 +91,7 @@ const COST_UNKNOWN_CLASSES = [
   "text-warning",
   "border-dashed",
   "border-b",
+  "border-warning/50",
 ];
 
 const costSpan = () => {
