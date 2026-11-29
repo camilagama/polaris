@@ -53,7 +53,7 @@ function skipTemplate(source: string, at: number): number {
 export function skipLiteral(source: string, at: number): number {
   const ch = source[at] ?? "";
   if (QUOTES.has(ch)) {
-    return skipQuoted(source, at);
+    return skipQuoted(source, at, true);
   }
   return ch === "`" ? skipTemplate(source, at) : at + 1;
 }

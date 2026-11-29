@@ -165,6 +165,10 @@ describe("skipLiteral", () => {
     expect(skipLiteral(jsx(sample), 0)).toBe(end);
   });
 
+  it("a barra escapa a aspa: string de código JS, não valor de atributo", () => {
+    expect(skipLiteral('"a\\"b"x', 0)).toBe(6);
+  });
+
   it("fora de aspas e crases anda um caractere", () => {
     expect(skipLiteral("a(b", 1)).toBe(2);
   });
