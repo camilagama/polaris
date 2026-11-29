@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { ELEMENT_BOUNDARY } from "./jsx-element-boundary";
 
 /**
  * The icon scale of the app is 12, 16 and 18 px (DESIGN.md, rule 11), so a Lucide icon is never `size-3.5` (14 px),
@@ -18,7 +19,6 @@ const TEST_FILE = /\.(?:test|spec)\.tsx?$/;
 const FOURTEEN_PX =
   /(?<![\w-])((?:[^\s"'`]*:)?)!?(size|[hw])-(?:3\.5|\[14px\])(?![\w.-])/g;
 const DOLLAR = "$";
-const ELEMENT_BOUNDARY = /[;<]|(?<!=|(?:^|[\s"'`])[\w!:-]*\[[^\s"'`;<]*)>/;
 
 const BRAND_MARKS: Readonly<Record<string, number>> = {
   "sign-in/entry-ui.tsx": 1,
