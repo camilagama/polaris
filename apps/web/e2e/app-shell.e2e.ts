@@ -354,7 +354,10 @@ test.describe("celular (360 px)", () => {
     await expect(panel).not.toContainText(EMAIL);
     await expect(
       panel.locator("[data-sheet-legal]").getByRole("link")
-    ).toHaveText(["Termos de Uso", "Política de Privacidade"]);
+    ).toHaveText([
+      "Termos de Uso (abre em outra aba)",
+      "Política de Privacidade (abre em outra aba)",
+    ]);
     await panel.getByRole("link", { name: "Clientes" }).click();
     await page.waitForURL("**/customers");
     await expect(bar.locator('[aria-current="true"]')).toHaveText("Estoque");
