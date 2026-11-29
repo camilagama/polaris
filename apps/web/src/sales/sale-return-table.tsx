@@ -1,4 +1,5 @@
 import { type ChangeEvent, useCallback } from "react";
+import { formatQuantity } from "@/lib/format";
 import { FieldError } from "@/ui/field";
 import { Input } from "@/ui/input";
 import {
@@ -106,16 +107,16 @@ function ReturnRow({
         {row.label}
       </th>
       <TableCell className={NUMBER_CELL} data-label="Vendido">
-        {row.sold}
+        {formatQuantity(row.sold)}
       </TableCell>
       <TableCell className={NUMBER_CELL} data-label="Já devolvido">
-        {row.returned}
+        {formatQuantity(row.returned)}
       </TableCell>
       <TableCell className={NUMBER_CELL} data-label="Já voltou ao estoque">
-        {row.restocked}
+        {formatQuantity(row.restocked)}
       </TableCell>
       <TableCell className={NUMBER_CELL} data-label="Disponível">
-        {row.available}
+        {formatQuantity(row.available)}
       </TableCell>
       <TableCell className={INPUT_CELL} data-label="Devolvido">
         {draft ? (
@@ -123,7 +124,7 @@ function ReturnRow({
             disabled={disabled}
             error={errors?.returned}
             id={`${prefix}-returned`}
-            label={`Devolvido: ${row.label} (até ${row.available})`}
+            label={`Devolvido: ${row.label} (até ${formatQuantity(row.available)})`}
             onChange={handleReturned}
             value={draft.returned}
           />
