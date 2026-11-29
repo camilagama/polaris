@@ -70,7 +70,8 @@ test("venda-offline", async ({ context, evidence, page }) => {
     page.getByRole("status").filter({ hasText: SAVED_SALE })
   ).toBeVisible();
   const saved = page.getByRole("region", {
-    name: "Vendas guardadas neste aparelho",
+    exact: true,
+    name: "Guardadas neste aparelho",
   });
   await expect(saved).toContainText(total);
   await expect(saved).toContainText("Aguardando envio");

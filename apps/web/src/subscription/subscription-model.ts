@@ -321,15 +321,15 @@ export function refundPendingNotice(
   }
   if (plan.refund !== null) {
     return {
-      description: `Nada será cobrado a mais. O prazo de desistência continua valendo até ${untilText(plan.refund.until)}.`,
-      title: "Cancelamos a renovação, mas o reembolso não foi concluído.",
+      description: `Cancelamos a renovação. Nada será cobrado a mais. O prazo de desistência continua valendo até ${untilText(plan.refund.until)}.`,
+      title: "Reembolso não concluído.",
     };
   }
   // past the 72 hours the request is the operator's (ADR 0104, decision 3): no way to try again here
   return {
     description:
-      "Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído.",
-    title: "Cancelamos a renovação. O reembolso está com o nosso suporte.",
+      "Cancelamos a renovação. Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído.",
+    title: "Reembolso em andamento.",
   };
 }
 

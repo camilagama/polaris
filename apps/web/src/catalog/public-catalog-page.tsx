@@ -413,7 +413,7 @@ export function PublicCatalogPage() {
       {planBlocks ? (
         <Alert id={PLAN_NOTICE_ID} variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
-          <AlertTitle>Seu plano não inclui o catálogo público.</AlertTitle>
+          <AlertTitle>Plano sem catálogo público.</AlertTitle>
           <AlertDescription>
             O catálogo público faz parte do plano Pro. Você pode ver o que já
             está guardado, mas só poderá salvar o perfil e escolher produtos
