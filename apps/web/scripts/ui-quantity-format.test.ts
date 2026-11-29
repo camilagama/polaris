@@ -28,13 +28,7 @@ export const ARQUIVOS_DE_CONTAGEM: readonly string[] = [
   "src/organization/closed-queue-model.ts",
 ];
 
-export const PENDENTES: readonly { file: string; motivo: string }[] = [
-  {
-    file: "src/sales/sale-return-table.tsx",
-    motivo:
-      "tabela da devolução: o rótulo do campo (até N) e as células Vendido, Já devolvido, Já voltou e Disponível ainda escrevem o número cru; fora dos cortes 1 e 2",
-  },
-];
+export const PENDENTES: readonly { file: string; motivo: string }[] = [];
 
 export const EXCECOES: readonly {
   expressao: string;
