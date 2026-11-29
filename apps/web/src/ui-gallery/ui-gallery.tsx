@@ -133,6 +133,7 @@ import { Label } from "@/ui/label";
 import { ListBlock } from "@/ui/list-block";
 import { ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
+import { LoadingBlock } from "@/ui/loading-block";
 import { Logo } from "@/ui/logo";
 import { Money } from "@/ui/money";
 import { PaceLine, type PaceState } from "@/ui/pace-line";
@@ -2018,6 +2019,10 @@ export function UiGallery() {
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-4 w-1/3" />
             </div>
+          </Section>
+
+          <Section title="Bloco carregando">
+            <LoadingBlock label="Carregando aparelhos" />
           </Section>
 
           <Section title="Ritmo da meta">
