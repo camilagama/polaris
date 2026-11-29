@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, buttonVariants } from "@/ui/button";
 import { ListBlock } from "@/ui/list-block";
+import { ResultAlert } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
 import {
   dropNavigationState,
@@ -386,12 +387,7 @@ export function SaleHistoryPage() {
         refreshing={refreshingList}
         view={view}
       />
-      {more.error ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{more.error}</AlertDescription>
-        </Alert>
-      ) : null}
+      {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
       {more.visible ? (
         <Button
           className="justify-self-start"
