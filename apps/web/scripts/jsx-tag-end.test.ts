@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jsxTagEnd } from "./jsx-tag-end";
+import { jsxTagEnd, skipLiteral } from "./jsx-tag-end";
 
 const NAME = "<Tag".length;
 
@@ -104,5 +104,20 @@ describe("jsxTagEnd", () => {
   it("tag que não fecha devolve o último índice", () => {
     const source = jsx("<Tag className={`a @{b");
     expect(jsxTagEnd(source, NAME)).toBe(source.length - 1);
+  });
+});
+
+describe("skipLiteral", () => {
+  it.each([
+    ['"a)"x', 4],
+    ["'a`b'x", 5],
+    ["`a`x", 3],
+    ['`a @{x ? `)` : "`"} b`x', 22],
+  ])("%s termina logo depois da string ou do template", (sample, end) => {
+    expect(skipLiteral(jsx(sample), 0)).toBe(end);
+  });
+
+  it("fora de aspas e crases anda um caractere", () => {
+    expect(skipLiteral("a(b", 1)).toBe(2);
   });
 });

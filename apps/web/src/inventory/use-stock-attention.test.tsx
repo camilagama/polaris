@@ -188,6 +188,19 @@ describe("useStockAttention", () => {
     expect(result.current.unavailable).toBe(false);
   });
 
+  it("flags the failure of the without-stock read alone as unavailable and shows no link", async () => {
+    const { result } = renderHook(() =>
+      useStockAttention(ORGANIZATION_ID, true, 0)
+    );
+
+    reads["without-stock"][0]?.reject(new Error("read_failed"));
+    reads["unknown-cost"][0]?.resolve(entries(4));
+    await waitFor(() => {
+      expect(result.current.unavailable).toBe(true);
+    });
+    expect(result.current.links).toEqual([]);
+  });
+
   it("does not read while disabled and reads once enabled again", async () => {
     const { rerender, result } = renderHook(
       ({ enabled }) => useStockAttention(ORGANIZATION_ID, enabled, 0),
@@ -211,6 +224,13 @@ describe("useStockAttention", () => {
 
     rerender({ enabled: true });
     expect(listBalances).toHaveBeenCalledTimes(4);
+    expect(result.current).toEqual({ links: [], unavailable: false });
+
+    settle(1, 0, 4);
+    await waitFor(() => {
+      expect(texts(result.current.links)).toEqual(["4 variantes sem custo"]);
+    });
+    expect(result.current.unavailable).toBe(false);
   });
 
   it("ignores the failure of a read that is no longer the current one", async () => {
