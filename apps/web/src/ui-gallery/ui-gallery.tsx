@@ -119,6 +119,7 @@ import { Figure } from "@/ui/figure";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
 import { HelpTip } from "@/ui/help-tip";
 import { HideValuesButton, MoneyText } from "@/ui/hidden-values";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { Input } from "@/ui/input";
 import {
   InputGroup,
@@ -126,7 +127,6 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/ui/input-group";
-import { InlineConfirm } from "@/ui/inline-confirm";
 import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
@@ -908,8 +908,6 @@ function RoutedSectionTabsExample() {
     </SectionTabs>
   );
 }
-
-const noop = () => undefined;
 
 function ResultNoticeExamples() {
   return (
