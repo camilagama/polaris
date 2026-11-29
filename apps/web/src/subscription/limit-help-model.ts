@@ -1,4 +1,5 @@
 import type { BillingPlanView } from "@polaris/contracts";
+import { formatQuantity } from "../lib/format";
 import { rpcErrorCode, rpcErrorReason } from "../lib/rpc-error";
 
 /**
@@ -101,7 +102,7 @@ const SUBJECT_WORDS: Record<LimitUsage["subject"], [string, string]> = {
 export function limitUsageText(usage: LimitUsage): string {
   const [one, many] = SUBJECT_WORDS[usage.subject];
   const word = usage.max === 1 && usage.used <= 1 ? one : many;
-  return `Você usa ${usage.used} de ${usage.max} ${word} no plano Free.`;
+  return `Você usa ${formatQuantity(usage.used)} de ${formatQuantity(usage.max)} ${word} no plano Free.`;
 }
 
 /** The warning starts at this share of the limit, rounded up (45 of 50), and goes on at the limit and above it. */
@@ -164,7 +165,7 @@ export function nearLimitText(view: NearLimitView): string {
     return limitUsageText(view.usage);
   }
   const [, many] = SUBJECT_WORDS[view.usage.subject];
-  return `Você chegou ao limite de ${view.usage.max} ${many} do plano Free.`;
+  return `Você chegou ao limite de ${formatQuantity(view.usage.max)} ${many} do plano Free.`;
 }
 
 /**
@@ -177,5 +178,5 @@ export function freeableLineText(view: NearLimitView): string | null {
     return null;
   }
   const what = count === 1 ? "produto arquivado" : "produtos arquivados";
-  return `Você tem ${count} ${what} sem estoque. Excluir libera vaga.`;
+  return `Você tem ${formatQuantity(count)} ${what} sem estoque. Excluir libera vaga.`;
 }

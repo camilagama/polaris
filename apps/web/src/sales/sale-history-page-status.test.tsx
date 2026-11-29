@@ -10,6 +10,7 @@ import {
   historyLoading,
   initialHistoryState,
   loadMoreStarted,
+  moreLoadFailed,
 } from "./sale-history-model";
 import { SaleHistoryPage } from "./sale-history-page";
 
@@ -95,6 +96,24 @@ describe("o aviso de espera do Histórico", () => {
     expect(phrase.closest('[role="status"]')).not.toBeNull();
     const button = screen.getByRole("button", { name: "Carregando…" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("a falha do Carregar mais é um aviso de erro com o círculo, e o botão segue à vista para tentar de novo", () => {
+    history.state = moreLoadFailed(ready(), new Error("rede"));
+    renderPage();
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe(
+      "Não foi possível carregar mais vendas. Tente novamente."
+    );
+    expect(alert.getAttribute("data-slot")).toBe("alert");
+    expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(alert.querySelector("svg.lucide-triangle-alert")).toBeNull();
+    expect(
+      alert
+        .querySelector('[data-slot="alert-description"]')
+        ?.className.includes("[overflow-wrap:anywhere]")
+    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Carregar mais" })).toBeTruthy();
   });
 
   it("com a lista pronta a contagem diz quantas vendas há", () => {

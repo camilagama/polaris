@@ -140,6 +140,19 @@ describe("the lines of the items of a confirmed sale", () => {
     expect(line).not.toHaveProperty("detail");
   });
 
+  it("writes a quantity of four digits with the thousands dot", () => {
+    const base = sale([1234], "2468.00");
+    const [line] = confirmedSaleView({
+      ...base,
+      items: base.items.map((entry) => ({
+        ...entry,
+        chargedUnitPrice: "2.00",
+        listedUnitPrice: "2.00",
+      })),
+    }).items;
+    expect(line?.chargedText).toBe("1.234 × R$ 2,00");
+  });
+
   it("leaves the table price out when it is the charged price", () => {
     const [line] = withPrices("114.95", "114.95").items;
     expect(line?.listedText).toBeNull();

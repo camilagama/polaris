@@ -661,9 +661,7 @@ export const chooseRange = async (page: Page, from: string, to: string) => {
 };
 
 export const copyNotice = (page: Page) =>
-  page
-    .getByRole("status")
-    .filter({ hasText: "Não foi possível falar com o servidor." });
+  page.getByRole("status").filter({ hasText: "Sem contato com o servidor." });
 
 /** The text of the line that reads the day in focus of the chart (the last one until the pointer moves it). */
 export const reading = (page: Page) =>

@@ -2,11 +2,22 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { skipLiteral } from "./jsx-tag-end";
 
 /**
  * DESIGN.md "Ícone do aviso (Alert)": every `<Alert variant="warning|destructive">` has an `aria-hidden` icon before
- * the text, and an error (`destructive`) never wears the triangle: it is the circle (`CircleAlertIcon`). The rule
- * reads the `.tsx` of `src/` (tests excluded) and each fault has a control case planted in `alertIconFaults`.
+ * the text, and an error (`destructive`) never wears the triangle: it is the circle (`CircleAlertIcon`). When the
+ * variant is an expression that can give `destructive`, the icon is chosen by the same condition (the circle on the
+ * error branch). The neutral alert (no variant, or `default`) only informs and has no leading icon; the success
+ * alert is the neutral one with `CircleCheckIcon`. The rule reads the `.tsx` of `src/` (tests excluded) and each
+ * fault has a control case planted in `alertIconFaults`.
+ *
+ * Limits: an icon that is a variable (`<Icon />`) is not resolved, and neither is a `variant` without a quoted string
+ * (`variant={TONE[tone]}`): the icon counts as an icon, its shape is not checked. For an expression that can give
+ * `destructive`, the rule reads that the triangle and the circle sit in the same `{…}`, not which branch has which: an
+ * icon chosen in two separate `{…}` (one for each branch) fails even when it is right, which errs to the safe side and
+ * stays. A brace inside a string or a template does not open a `{…}`. An alert whose variant is `"default"` on one
+ * branch and `"warning"` on the other is read as a warning one.
  *
  * `PENDING` is the closed list of the files whose alerts are not migrated yet; the screens that migrate take their
  * entry off. An entry that no longer has a fault, or whose file is gone, fails too, so the list never outlives the work.
@@ -23,10 +34,13 @@ const ALERT_CLOSE = /<\/Alert>/g;
 const ICON_TAG = /<(?:[A-Z]\w*)?Icon(?=[\s/>])/g;
 const TEXT_PART = /<Alert(?:Title|Description)(?=[\s>/])/;
 const VARIANT_LITERAL = /\bvariant="([^"]*)"/;
-const VARIANT_EXPRESSION = /\bvariant=\{([\s\S]*)\}/;
+const VARIANT_EXPRESSION_OPEN = /\bvariant=\{/;
 const QUOTED = /"([^"\n]*)"|'([^'\n]*)'/g;
 const WITH_ICON_REQUIRED = new Set(["warning", "destructive"]);
 const TRIANGLE = "TriangleAlertIcon";
+const CIRCLE = "CircleAlertIcon";
+const SUCCESS_ICON = "CircleCheckIcon";
+const SUCCESS_TAG = new RegExp(`^<${SUCCESS_ICON}(?=[\\s/>])`);
 const ARIA_HIDDEN = /\saria-hidden(?:="true"|=\{true\}|(?=[\s/>]))/;
 
 /** Comments become spaces (newlines stay), so a commented `<Alert` is not read and the lines keep their numbers. */
@@ -134,57 +148,157 @@ function alertNodes(source: string): AlertNode[] {
     .sort((a, b) => a.start - b.start);
 }
 
+/** The text of the `{…}` that starts at `open` (just after the `{`), up to the matching `}` outside strings. */
+function balancedExpression(text: string, open: number): string {
+  let depth = 1;
+  let quote = "";
+  for (let i = open; i < text.length; i += 1) {
+    const char = text[i];
+    if (quote) {
+      if (char === "\\") {
+        i += 1;
+      } else if (char === quote) {
+        quote = "";
+      }
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+    } else if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return text.slice(open, i);
+      }
+    }
+  }
+  return text.slice(open);
+}
+
 /** The variants a tag can take: the literal, or every string of a `variant={…}` expression. */
 function variantsOf(tag: string): string[] {
   const literal = VARIANT_LITERAL.exec(tag);
   if (literal) {
     return [literal[1] ?? ""];
   }
-  const expression = VARIANT_EXPRESSION.exec(tag);
+  const expression = VARIANT_EXPRESSION_OPEN.exec(tag);
   if (!expression) {
     return ["default"];
   }
-  const found = [...(expression[1] ?? "").matchAll(QUOTED)].map(
+  const body = balancedExpression(tag, expression.index + expression[0].length);
+  const found = [...body.matchAll(QUOTED)].map(
     (match) => match[1] ?? match[2] ?? ""
   );
   return found.length > 0 ? found : ["expression"];
 }
 
-/** The faults of one source: an alert of error or warning without the icon, and an error with the triangle. */
+const isQuote = (char: string) => char === '"' || char === "'" || char === "`";
+
+/**
+ * The `{…}` regions of a text, as ranges: what sits inside is chosen by a condition, not drawn always. A brace inside
+ * a string or a template does not count. Outside braces a quote is JSX text (`d'água`) unless it is an attribute
+ * value (`title="{"`), so only that one is skipped there.
+ */
+function braceRanges(text: string): [number, number][] {
+  const ranges: [number, number][] = [];
+  const opens: number[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const char = text[i] ?? "";
+    const literal = isQuote(char) && (opens.length > 0 || text[i - 1] === "=");
+    if (literal) {
+      i = skipLiteral(text, i);
+      continue;
+    }
+    if (char === "{") {
+      opens.push(i);
+    } else if (char === "}") {
+      const start = opens.pop();
+      if (start !== undefined) {
+        ranges.push([start, i]);
+      }
+    }
+    i += 1;
+  }
+  return ranges;
+}
+
+/** Both positions sit in one same `{…}`: the two icons are the branches of one condition. */
+const sharesBraces = (ranges: [number, number][], a: number, b: number) =>
+  ranges.some(([from, to]) => a > from && a < to && b > from && b < to);
+
+const isNeutral = (variants: string[]) =>
+  variants.every((variant) => variant === "default");
+
+const mayBeDestructive = (variants: string[]) =>
+  variants.includes("destructive");
+
+/** The icon tags of an alert that come before its first text part: the icon of the alert itself. */
+function leadingIcons(node: AlertNode) {
+  const firstText = TEXT_PART.exec(node.content)?.index ?? node.content.length;
+  return [...node.content.matchAll(ICON_TAG)]
+    .filter((icon) => icon.index < firstText)
+    .map((icon) => {
+      const tag = openingTagEnd(node.content, icon.index + icon[0].length);
+      return {
+        attrs: tag ? node.content.slice(icon.index, tag.end) : "",
+        index: icon.index,
+      };
+    });
+}
+
+/** The faults of one source: an alert of error or warning without the icon, an error with the triangle, a neutral one with an icon. */
 export function alertIconFaults(source: string): string[] {
   const faults: string[] = [];
   for (const node of alertNodes(source)) {
     const variants = variantsOf(node.tag);
+    const label = `<Alert> da linha ${node.line}`;
+    const before = leadingIcons(node);
+    if (isNeutral(variants)) {
+      for (const icon of before) {
+        if (!SUCCESS_TAG.test(icon.attrs)) {
+          faults.push(
+            `${label}: o aviso neutro só informa e não leva ícone (o de sucesso leva ${SUCCESS_ICON})`
+          );
+        } else if (!ARIA_HIDDEN.test(icon.attrs)) {
+          faults.push(`${label}: o ícone precisa de aria-hidden`);
+        }
+      }
+      continue;
+    }
     const needsIcon =
       variants.includes("expression") ||
       variants.some((variant) => WITH_ICON_REQUIRED.has(variant));
     if (!needsIcon) {
       continue;
     }
-    const label = `<Alert> da linha ${node.line}`;
-    const icons = [...node.content.matchAll(ICON_TAG)];
-    const firstText =
-      TEXT_PART.exec(node.content)?.index ?? node.content.length;
-    const before = icons.filter((icon) => icon.index < firstText);
     if (before.length === 0) {
       faults.push(
         `${label} (${variants.join("|")}) não tem ícone antes do texto: CircleAlertIcon no erro, TriangleAlertIcon ou CloudOffIcon na atenção`
       );
       continue;
     }
+    const ranges = braceRanges(node.content);
     for (const icon of before) {
-      const tag = openingTagEnd(node.content, icon.index + icon[0].length);
-      const attrs = tag ? node.content.slice(icon.index, tag.end) : "";
-      if (!ARIA_HIDDEN.test(attrs)) {
+      if (!ARIA_HIDDEN.test(icon.attrs)) {
         faults.push(`${label}: o ícone precisa de aria-hidden`);
       }
       if (
-        attrs.startsWith(`<${TRIANGLE}`) &&
-        variants.length === 1 &&
-        variants[0] === "destructive"
+        !(icon.attrs.startsWith(`<${TRIANGLE}`) && mayBeDestructive(variants))
       ) {
+        continue;
+      }
+      const sameCondition =
+        variants.length > 1 &&
+        before.some(
+          (other) =>
+            other.attrs.startsWith(`<${CIRCLE}`) &&
+            sharesBraces(ranges, icon.index, other.index)
+        );
+      if (!sameCondition) {
         faults.push(
-          `${label}: erro (destructive) com ${TRIANGLE}; o erro leva CircleAlertIcon`
+          `${label}: erro (destructive) com ${TRIANGLE}; o erro leva ${CIRCLE}, escolhido pela mesma condição do variant quando ele é uma expressão`
         );
       }
     }
@@ -224,7 +338,8 @@ export function pendingProblems(
     ...faulty
       .filter((entry) => !listed.has(entry.file))
       .map(
-        (entry) => `${entry.file}: aviso sem o ícone da regra e fora de PENDING`
+        (entry) =>
+          `${entry.file}: aviso fora da regra do ícone e fora de PENDING`
       ),
     ...pending
       .filter((file) => !(known.has(file) && withFault.has(file)))
@@ -374,7 +489,132 @@ describe("controle plantado da regra do ícone do aviso", () => {
 <Alert variant="warning" onClick={() => go(a > b)}><Icon aria-hidden="true" /><AlertTitle>d</AlertTitle></Alert>
 <Alert><AlertDescription>neutro, sem ícone</AlertDescription></Alert>
 <Alert variant="default"><AlertDescription>neutro</AlertDescription></Alert>
-<Alert><CircleCheckIcon aria-hidden="true" /><AlertDescription>sucesso</AlertDescription></Alert>`
+<Alert><CircleCheckIcon aria-hidden="true" /><AlertDescription>sucesso</AlertDescription></Alert>
+<Alert variant={over ? "destructive" : "warning"}>{over ? <CircleAlertIcon aria-hidden="true" /> : <TriangleAlertIcon aria-hidden="true" />}<AlertDescription>x</AlertDescription></Alert>
+<Alert variant="warning" className="a" onClick={() => go("destructive")}>${icon("TriangleAlertIcon")}<AlertDescription>x</AlertDescription></Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("reprova o aviso neutro com ícone, sem variant ou com default", () => {
+    const sentence = "<AlertDescription>Só informa.</AlertDescription>";
+    for (const tag of [
+      "<Alert>",
+      '<Alert variant="default">',
+      '<Alert className="a">',
+    ]) {
+      const faults = alertIconFaults(
+        `${tag}${icon("InfoIcon")}${sentence}</Alert>`
+      );
+      expect(faults).toHaveLength(1);
+      expect(faults[0]).toContain("neutro");
+    }
+    expect(
+      alertIconFaults(`<Alert>${icon("CircleAlertIcon")}${sentence}</Alert>`)
+    ).toHaveLength(1);
+  });
+
+  it("aceita o aviso neutro sem ícone, o de sucesso e o ícone de um botão dentro do texto", () => {
+    expect(
+      alertIconFaults(
+        `<Alert><AlertDescription>Só informa.</AlertDescription></Alert>
+<Alert><CircleCheckIcon aria-hidden="true" /><AlertDescription>Feito.</AlertDescription></Alert>
+<Alert><AlertDescription>Veja <Button>${icon("InfoIcon")}</Button></AlertDescription></Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("lê o variant em expressão sem engolir os outros atributos do aviso", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={x ? "default" : undefined} className="a" onClick={() => go("warning")}>${icon("InfoIcon")}<AlertDescription>x</AlertDescription></Alert>`
+      )
+    ).toHaveLength(1);
+  });
+});
+
+describe("controle plantado do variant em expressão", () => {
+  const icon = (name: string) => `<${name} aria-hidden="true" />`;
+  const text = "<AlertDescription>x</AlertDescription>";
+
+  it("reprova a expressão que pode dar erro com o triângulo fixo", () => {
+    const faults = alertIconFaults(
+      `<Alert variant={lost ? "warning" : "destructive"}>${icon("TriangleAlertIcon")}${text}</Alert>`
+    );
+    expect(faults).toHaveLength(1);
+    expect(faults[0]).toContain("mesma condição");
+  });
+
+  it("reprova o triângulo na condição sem o círculo no ramo de erro", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>{lost ? ${icon("TriangleAlertIcon")} : null}${text}</Alert>`
+      )
+    ).toHaveLength(1);
+  });
+
+  it("reprova o círculo fixo ao lado do triângulo condicional", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>{lost ? ${icon("TriangleAlertIcon")} : null}${icon("CircleAlertIcon")}${text}</Alert>`
+      )
+    ).toHaveLength(1);
+  });
+
+  it("reprova o sucesso sem aria-hidden e o nome que só começa como o do sucesso", () => {
+    expect(
+      alertIconFaults(
+        "<Alert><CircleCheckIcon /><AlertDescription>x</AlertDescription></Alert>"
+      )
+    ).toHaveLength(1);
+    expect(
+      alertIconFaults(
+        `<Alert>${icon("CircleCheckBigIcon")}<AlertDescription>x</AlertDescription></Alert>`
+      )
+    ).toHaveLength(1);
+  });
+
+  it("aceita o ícone escolhido pela mesma condição", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>{lost ? ${icon("TriangleAlertIcon")} : ${icon("CircleAlertIcon")}}${text}</Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("a chave dentro de aspas ou de crases não desloca o bloco da condição", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>{lost ? ${icon("TriangleAlertIcon")} : (label("{"), ${icon("CircleAlertIcon")})}${text}</Alert>`
+      )
+    ).toEqual([]);
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>{lost ? ${icon("TriangleAlertIcon")} : (label(\`}\`), ${icon("CircleAlertIcon")})}${text}</Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("o apóstrofo no texto antes do ícone não esconde a condição que vem depois", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={lost ? "warning" : "destructive"}>Sem d'água {lost ? ${icon("TriangleAlertIcon")} : ${icon("CircleAlertIcon")}} ' x<AlertDescription>x</AlertDescription></Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("aceita a expressão que só dá atenção com o triângulo fixo", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={over ? "warning" : "default"}>{over ? ${icon("TriangleAlertIcon")} : null}${text}</Alert>`
+      )
+    ).toEqual([]);
+  });
+
+  it("não resolve o ícone por variável: conta como ícone, sem checar a forma", () => {
+    expect(
+      alertIconFaults(
+        `<Alert variant={TONE_VARIANT[tone]}>${icon("Icon")}${text}</Alert>`
       )
     ).toEqual([]);
   });

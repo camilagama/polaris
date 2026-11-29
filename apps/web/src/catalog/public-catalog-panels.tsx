@@ -12,6 +12,7 @@ import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { formatQuantity } from "../lib/format";
@@ -346,8 +347,9 @@ export function SwitchCard(props: SwitchCardProps) {
         ) : null}
         {address && props.visibility === "live" ? (
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <TextLink href={address} rel="noopener" target="_blank">
+            <TextLink href={address} rel="noopener noreferrer" target="_blank">
               Abrir o catálogo
+              <NewTabHint />
             </TextLink>
             <span className="text-muted-foreground text-support [overflow-wrap:anywhere]">
               {address}

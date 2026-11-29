@@ -153,7 +153,7 @@ export function ItemEditor({
           (stockState?.needsEntry || stockWarning !== undefined) ? (
             <a
               className={cn(
-                buttonVariants({ size: "sm", variant: "link" }),
+                buttonVariants({ size: "sm", variant: "ghost" }),
                 "justify-self-start text-support"
               )}
               href={stockEntryHref(item.variantId, missing)}
@@ -258,7 +258,7 @@ function ChosenVariant({
           onClick={onChange}
           size="sm"
           type="button"
-          variant="link"
+          variant="ghost"
         >
           Trocar<span className="sr-only"> variante de {item.label}</span>
         </Button>

@@ -23,12 +23,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { CheckableOption } from "@/ui/checkable-option";
 import { Field, FieldDescription, FieldLegend, FieldSet } from "@/ui/field";
-import { RetryButton } from "@/ui/retry-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { Skeleton } from "@/ui/skeleton";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
@@ -745,15 +744,7 @@ export function ProductMediaPanel({
       </div>
     );
   } else if (loadError) {
-    list = (
-      <Alert variant="destructive">
-        <CircleAlertIcon aria-hidden="true" />
-        <AlertDescription className="grid justify-items-start gap-2">
-          {withoutRetryAsk(loadError)}
-          <RetryButton onClick={handleReload} />
-        </AlertDescription>
-      </Alert>
-    );
+    list = <ReadErrorNotice message={loadError} onRetry={handleReload} />;
   } else {
     list = (
       <ProductMediaList
