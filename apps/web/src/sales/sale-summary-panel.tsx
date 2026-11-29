@@ -673,7 +673,9 @@ export function SubmitBar({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="grid min-w-0 shrink-0">
-          <span className="text-muted-foreground text-xs">Total devido</span>
+          <span className="font-medium text-muted-foreground text-support">
+            Total devido
+          </span>
           {summary ? (
             <Money
               className="font-semibold text-value-md"
