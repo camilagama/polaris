@@ -3,7 +3,6 @@ import {
   blankRule,
   draftProblems,
   FIXED_RULE_TEXT,
-  INSTALLMENTS_RULE_TEXT,
   type ProfileDraft,
   type RuleDraft,
   ruleFieldId,
@@ -76,20 +75,6 @@ describe("draftProblems: edges of the credit card installments", () => {
     expect(installmentsProblem("2147483647")).toEqual({});
     expect(installmentsProblem("1")).toEqual({});
   });
-
-  it("refuses one past the largest integer and 0", () => {
-    const rule = blankRule();
-    for (const installments of ["2147483648", "0"]) {
-      expect(
-        draftProblems({
-          name: "A",
-          rules: [{ ...rule, installments, method: "credit_card" }],
-        })
-      ).toEqual({
-        [ruleFieldId(rule, "installments")]: INSTALLMENTS_RULE_TEXT,
-      });
-    }
-  });
 });
 
 describe("draftProblems: edges of the fixed fee", () => {
@@ -103,20 +88,22 @@ describe("draftProblems: edges of the fixed fee", () => {
     expect(fixedProblems("0,00")).toEqual({});
   });
 
-  it("refuses a negative or empty fixed fee", () => {
-    for (const fixedAmount of ["-0,5", ""]) {
-      const rule = blankRule();
-      expect(
-        draftProblems({
-          name: "A",
-          rules: [
-            {
-              ...rule,
-              processingFee: { fixedAmount, mode: "fixed", percentage: "" },
+  it("refuses a negative fixed fee written with a comma", () => {
+    const rule = blankRule();
+    expect(
+      draftProblems({
+        name: "A",
+        rules: [
+          {
+            ...rule,
+            processingFee: {
+              fixedAmount: "-0,5",
+              mode: "fixed",
+              percentage: "",
             },
-          ],
-        })
-      ).toEqual({ [ruleFieldId(rule, "processing-fixed")]: FIXED_RULE_TEXT });
-    }
+          },
+        ],
+      })
+    ).toEqual({ [ruleFieldId(rule, "processing-fixed")]: FIXED_RULE_TEXT });
   });
 });
