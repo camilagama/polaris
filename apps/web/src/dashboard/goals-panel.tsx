@@ -14,7 +14,7 @@ import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { RefreshButton } from "@/ui/refresh-button";
-import { ActionNotice, ListNote, LoadError } from "../expenses/expense-fields";
+import { ListNote, LoadError } from "../expenses/expense-fields";
 import { focusLater } from "../lib/focus";
 import { keepForReturn, takeKept } from "../lib/kept-for-return";
 import { LimitHelp, useLimitHelp } from "../subscription/limit-help";
@@ -31,6 +31,7 @@ import {
 import type { GoalDraft } from "./goal-model";
 import { type GoalOutcome, useGoalCommands } from "./use-goal-commands";
 import type { GoalsState } from "./use-goals";
+import { ResultAlert } from "@/ui/result-notice";
 
 interface GoalsPanelProps {
   /** The title line's slot for "Atualizar metas" and "Nova meta": null while the Metas tab is not the open one. */
@@ -319,10 +320,11 @@ export function GoalsPanel({
         Também estimativas. Uma meta concluída continua concluída.
       </p>
       {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
-      <ActionNotice
-        errorExtra={limitExtra}
-        feedback={creating ? null : feedback}
-      />
+      {creating || !feedback ? null : (
+        <ResultAlert extra={limitExtra} tone={feedback.kind}>
+          {feedback.text}
+        </ResultAlert>
+      )}
       <GoalCreateForm
         disabled={busy !== null}
         feedback={feedback?.kind === "error" ? feedback : null}

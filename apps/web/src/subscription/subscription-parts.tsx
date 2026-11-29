@@ -1,5 +1,6 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
@@ -105,6 +106,7 @@ export function PlanCard({
         ) : null}
         {pending ? (
           <Alert variant="warning">
+            <TriangleAlertIcon aria-hidden="true" />
             <AlertTitle>{pending.title}</AlertTitle>
             <AlertDescription className="grid justify-items-start gap-2">
               {pending.description}
