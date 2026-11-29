@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * A legenda de um grupo de campos é o `FieldLegend` de `ui/field.tsx` (`variant="label"` é `font-medium text-sm`), para
@@ -21,36 +22,12 @@ const EXCLUDED: readonly string[] = ["src/ui/field.tsx"];
 
 const LEGEND_OPEN = /<legend(?=[\s/>])/;
 const LEGEND_START = /<legend(?=[\s/>])/g;
-const QUOTES = new Set(['"', "'", "`"]);
-
-/** Index of the `>` that closes the tag opened before `from`: a `>` inside quotes or JSX braces (`has-[>svg]:pl-0`, `a > b`, `=>`) does not end it. */
-function tagEnd(source: string, from: number): number {
-  let depth = 0;
-  let quote: string | null = null;
-  for (let at = from; at < source.length; at += 1) {
-    const ch = source[at] ?? "";
-    if (quote !== null) {
-      if (ch === "\\") {
-        at += 1;
-      } else if (ch === quote) {
-        quote = null;
-      }
-    } else if (QUOTES.has(ch)) {
-      quote = ch;
-    } else if (ch === "{") {
-      depth += 1;
-    } else if (ch === "}") {
-      depth -= 1;
-    } else if (ch === ">" && depth <= 0) {
-      return at;
-    }
-  }
-  return source.length - 1;
-}
-
 function legendTags(source: string): string[] {
   return [...source.matchAll(LEGEND_START)].map((match) =>
-    source.slice(match.index, tagEnd(source, match.index + match[0].length) + 1)
+    source.slice(
+      match.index,
+      jsxTagEnd(source, match.index + match[0].length) + 1
+    )
   );
 }
 
