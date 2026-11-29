@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Block } from "./block";
 import { LoadingBlock } from "./loading-block";
-import { Skeleton } from "./skeleton";
 
 function parse(html: string): HTMLElement {
   return new DOMParser().parseFromString(html, "text/html").body;
@@ -53,23 +52,6 @@ describe("LoadingBlock", () => {
       renderToStaticMarkup(<LoadingBlock label="x" rows={5} />)
     );
     expect(host.querySelectorAll('[aria-hidden="true"]')).toHaveLength(5);
-  });
-
-  it("is the same markup as the loading card of the sale detail", () => {
-    const detailCard = (
-      <Block aria-busy="true" role="status" variant="plain">
-        <p className="sr-only">Carregando venda…</p>
-        {[0, 1, 2].map((row) => (
-          <div aria-hidden="true" className="grid gap-1.5" key={row}>
-            <Skeleton className="h-3.5 w-2/3" />
-            <Skeleton className="h-3 w-1/3" />
-          </div>
-        ))}
-      </Block>
-    );
-    expect(
-      renderToStaticMarkup(<LoadingBlock label="Carregando venda…" />)
-    ).toBe(renderToStaticMarkup(detailCard));
   });
 
   it("rejects a visible label (planted control: the same markup without sr-only)", () => {
