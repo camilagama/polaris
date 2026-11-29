@@ -499,7 +499,10 @@ function SeeStockLink({
   );
   return (
     <a
-      className={cn(buttonVariants({ variant: "link" }), "h-ctl-md md:mr-auto")}
+      className={cn(
+        buttonVariants({ size: "sm", variant: "ghost" }),
+        "md:mr-auto"
+      )}
       href={href}
       onClick={handleClick}
     >
