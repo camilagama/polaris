@@ -137,6 +137,7 @@ import { LoadingBlock } from "@/ui/loading-block";
 import { Logo } from "@/ui/logo";
 import { Money } from "@/ui/money";
 import { PaceLine, type PaceState } from "@/ui/pace-line";
+import { OptionalMark } from "@/ui/optional-mark";
 import { PlanCard } from "@/ui/plan-card";
 import {
   Popover,
@@ -1118,6 +1119,12 @@ function DatePickerStates() {
 
       <Section title="Data">
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="galeria-apelido">
+              Apelido da loja <OptionalMark />
+            </FieldLabel>
+            <Input id="galeria-apelido" />
+          </Field>
           <Field>
             <FieldLabel htmlFor="galeria-data-vazia">
               Data da despesa
