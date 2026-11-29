@@ -203,7 +203,7 @@ describe("useExpenseCategories", () => {
     expect(result.current.state.isLoading).toBe(false);
   });
 
-  it("leaving the screen with a read open invalidates it: the read in flight is cancelled", async () => {
+  it("leaving the screen with a read open invalidates it: the read in flight is cancelled", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const inFlight = deferred<Answer>();
     let signal: AbortSignal | undefined;
