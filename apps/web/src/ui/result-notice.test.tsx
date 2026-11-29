@@ -8,6 +8,7 @@ const UNDO_BUTTON = /<button[^>]*>Desfazer<\/button>/;
 const DESCRIPTION = /<div[^>]*data-slot="alert-description"[^>]*>/g;
 const NATIVE_DISABLED = /\sdisabled(=|>)/;
 const REGION = /<div[^>]*tabindex="-1"[^>]*>/;
+const ALERT_ROOT = /<div[^>]*data-slot="alert"[^>]*>/;
 const LONG_NAME = "a".repeat(100);
 
 describe("ResultAlert with Desfazer", () => {
@@ -106,6 +107,52 @@ describe("the notice of a result wraps what the person typed, at 320 px", () => 
     for (const description of descriptions) {
       expect(description).toContain("[overflow-wrap:anywhere]");
       expect(description).toContain("min-w-0");
+    }
+  });
+});
+
+describe("the alert that takes the focus by code", () => {
+  it.each(["success", "error", "warning"] as const)(
+    "a %s alert with a ref is out of the Tab order and carries the focus ring",
+    (tone) => {
+      const html = renderToStaticMarkup(
+        <ResultAlert ref={createRef()} tone={tone}>
+          Feito.
+        </ResultAlert>
+      );
+      const root = html.match(ALERT_ROOT)?.[0] ?? "";
+      expect(root).toContain('tabindex="-1"');
+      expect(root).toContain("focus-ring");
+    }
+  );
+
+  it.each(["success", "error", "warning"] as const)(
+    "a %s alert without a ref has no ring and no tabindex",
+    (tone) => {
+      const html = renderToStaticMarkup(
+        <ResultAlert tone={tone}>Feito.</ResultAlert>
+      );
+      const root = html.match(ALERT_ROOT)?.[0] ?? "";
+      expect(root).not.toContain("tabindex");
+      expect(root).not.toContain("focus-ring");
+    }
+  );
+
+  it("the alerts inside the region of a notice take no focus of their own", () => {
+    const html = renderToStaticMarkup(
+      <ResultNotice
+        error="E."
+        notice="N."
+        regionRef={createRef()}
+        uncertain="U."
+        warning="W."
+      />
+    );
+    const roots = html.match(new RegExp(ALERT_ROOT.source, "g")) ?? [];
+    expect(roots).toHaveLength(4);
+    for (const root of roots) {
+      expect(root).not.toContain("tabindex");
+      expect(root).not.toContain("focus-ring");
     }
   });
 });
