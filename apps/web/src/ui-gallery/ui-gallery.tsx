@@ -136,6 +136,7 @@ import { ListTotalFooter } from "@/ui/list-total-footer";
 import { LoadingBlock } from "@/ui/loading-block";
 import { Logo } from "@/ui/logo";
 import { Money } from "@/ui/money";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { PaceLine, type PaceState } from "@/ui/pace-line";
 import { PlanCard } from "@/ui/plan-card";
 import {
@@ -1901,6 +1902,17 @@ export function UiGallery() {
               <p className="m-0 flex items-center gap-2.5 font-semibold tracking-tight">
                 <Logo />
                 Polaris
+              </p>
+              <p className="m-0 text-support">
+                <TextLink
+                  href="/termos"
+                  inline
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  Termos de Uso
+                  <NewTabHint />
+                </TextLink>
               </p>
             </div>
             {/* the parts of the sidebar that are not fixed to the window (the column itself is in the shell) */}

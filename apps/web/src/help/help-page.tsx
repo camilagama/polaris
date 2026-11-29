@@ -1,6 +1,7 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import type { ReactNode } from "react";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 import { HELP_LABEL } from "../app-shell/navigation-model";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
@@ -104,6 +105,7 @@ export function HelpPage() {
           target="_blank"
         >
           Termos de Uso
+          <NewTabHint />
         </TextLink>
         <TextLink
           href={LEGAL_PATHS.privacy}
@@ -111,6 +113,7 @@ export function HelpPage() {
           target="_blank"
         >
           Política de Privacidade
+          <NewTabHint />
         </TextLink>
       </p>
     </div>
