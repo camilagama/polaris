@@ -136,8 +136,8 @@ import { ListTotalFooter } from "@/ui/list-total-footer";
 import { LoadingBlock } from "@/ui/loading-block";
 import { Logo } from "@/ui/logo";
 import { Money } from "@/ui/money";
-import { PaceLine, type PaceState } from "@/ui/pace-line";
 import { OptionalMark } from "@/ui/optional-mark";
+import { PaceLine, type PaceState } from "@/ui/pace-line";
 import { PlanCard } from "@/ui/plan-card";
 import {
   Popover,
