@@ -1,11 +1,11 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ChangeEvent, useCallback } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InputGroup, InputGroupTextarea } from "@/ui/input-group";
+import { ResultAlert } from "@/ui/result-notice";
 import {
   DateField,
   describedBy,
@@ -277,12 +277,7 @@ export function EditFields({
 }
 
 export function FailureNotice({ failure }: { failure: StockFailure }) {
-  return (
-    <Alert variant="destructive">
-      <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription>{failure.message}</AlertDescription>
-    </Alert>
-  );
+  return <ResultAlert tone="error">{failure.message}</ResultAlert>;
 }
 
 interface LockedNoticeProps {
@@ -342,12 +337,9 @@ export function Confirmation({ state }: { state: StockCommandState }) {
   }
   if (body.action === "cost") {
     return (
-      <Alert variant="warning">
-        <TriangleAlertIcon aria-hidden="true" />
-        <AlertDescription>
-          <MoneyText text={costSummaryText(body)} />
-        </AlertDescription>
-      </Alert>
+      <ResultAlert tone="warning">
+        <MoneyText text={costSummaryText(body)} />
+      </ResultAlert>
     );
   }
   return (
@@ -362,10 +354,7 @@ export function Confirmation({ state }: { state: StockCommandState }) {
           </div>
         ))}
       </dl>
-      <Alert variant="warning">
-        <TriangleAlertIcon aria-hidden="true" />
-        <AlertDescription>{stockConsequence(state.action)}</AlertDescription>
-      </Alert>
+      <ResultAlert tone="warning">{stockConsequence(state.action)}</ResultAlert>
     </>
   );
 }

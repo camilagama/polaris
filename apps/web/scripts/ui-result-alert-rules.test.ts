@@ -33,7 +33,6 @@ const REASON = {
     "Aparelhos (devices-page): a tela é das tarefas da ReadErrorNotice e do carregando",
   ENTRADA:
     "Entrada: o aviso leva `role` próprio, `id` ou `ref` com animação, que a peça não tem",
-  ESTOQUE: "Estoque: migra junto com a ReadErrorNotice",
   IMPORT_FILE: "Importar, passo do arquivo: migra com a tela do passo",
   LOJA_ENCERRADA: "Loja encerrada: ainda não migrou",
   NOTE: 'Aviso de contexto com `role="note"` e `id`: a peça não tem `role`',
@@ -54,19 +53,9 @@ export const PENDENTES: readonly Pending[] = [
     reason: REASON.SEUS_DADOS,
   },
   {
-    count: 2,
-    file: "src/inventory/inventory-page.tsx",
-    reason: REASON.ESTOQUE,
-  },
-  {
     count: 1,
     file: "src/inventory/stock-command-panel.tsx",
     reason: REASON.NOTE,
-  },
-  {
-    count: 2,
-    file: "src/inventory/stock-panel-fields.tsx",
-    reason: REASON.ESTOQUE,
   },
   { count: 2, file: "src/legal/legal-page.tsx", reason: REASON.NOTE },
   { count: 2, file: "src/offline/logout-dialog.tsx", reason: REASON.SAIR },

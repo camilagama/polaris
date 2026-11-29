@@ -34,11 +34,6 @@ export const PENDING: readonly { file: string; reason: string }[] = [
     reason: "2ª parte: o BlockError do Início leva título",
   },
   {
-    file: "src/inventory/inventory-page.tsx",
-    reason:
-      "PR 1882: avisos de erro e de atenção do Estoque (tone warning na 2ª parte)",
-  },
-  {
     file: "src/organization/closed-store-page.tsx",
     reason: 'PR 1885: aviso da Loja encerrada, com role="alert" e sem ícone',
   },
