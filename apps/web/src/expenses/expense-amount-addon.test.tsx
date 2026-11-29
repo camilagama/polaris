@@ -50,6 +50,7 @@ describe("o R$ do valor da despesa fica dentro do campo", () => {
     );
     const field = screen.getByLabelText("Valor", { exact: true });
     expect(addonOf(field)).toBe("R$");
+    expect(field).toHaveProperty("placeholder", "Ex.: 150,00");
   });
 
   it("a recorrente chama o campo de Valor de cada ocorrência e põe o R$ no addon", () => {
@@ -72,5 +73,6 @@ describe("o R$ do valor da despesa fica dentro do campo", () => {
       exact: true,
     });
     expect(addonOf(field)).toBe("R$");
+    expect(field).toHaveProperty("placeholder", "Ex.: 150,00");
   });
 });
