@@ -1906,7 +1906,6 @@ export function UiGallery() {
               <p className="m-0 text-support">
                 <TextLink
                   href="/termos"
-                  inline
                   rel="noopener noreferrer"
                   target="_blank"
                 >
