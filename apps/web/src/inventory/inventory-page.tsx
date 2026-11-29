@@ -1,5 +1,7 @@
 import type { InventoryBalanceReadModel } from "@polaris/contracts";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackageIcon from "lucide-react/dist/esm/icons/package";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type MouseEvent,
   type ReactNode,
@@ -96,6 +98,7 @@ function isPanelMounted(
 function EntryNotFoundNotice({ unavailable }: { unavailable: boolean }) {
   return (
     <Alert variant="warning">
+      <TriangleAlertIcon aria-hidden="true" />
       <AlertDescription>
         {unavailable
           ? "Não conseguimos abrir essa variante agora. Procure o produto na lista e use Receber."
@@ -476,6 +479,7 @@ export function InventoryPage() {
 
       {more.refreshFailed ? (
         <Alert variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {LIST_REFRESH_FAILED_TEXT}
             <RetryButton
@@ -488,6 +492,7 @@ export function InventoryPage() {
       ) : null}
       {view.kind === "error" ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {withoutRetryAsk(view.message)}
             <RetryButton
@@ -561,6 +566,7 @@ export function InventoryPage() {
 
       {more.error ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>{more.error}</AlertDescription>
         </Alert>
       ) : null}

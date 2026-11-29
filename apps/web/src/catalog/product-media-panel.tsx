@@ -9,7 +9,9 @@ import {
   type NormalizedMediaCropRect,
   UnsupportedMediaImageError,
 } from "@polaris/domain/catalog/media";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -745,6 +747,7 @@ export function ProductMediaPanel({
   } else if (loadError) {
     list = (
       <Alert variant="destructive">
+        <CircleAlertIcon aria-hidden="true" />
         <AlertDescription className="grid justify-items-start gap-2">
           {withoutRetryAsk(loadError)}
           <RetryButton onClick={handleReload} />
@@ -772,6 +775,7 @@ export function ProductMediaPanel({
     <div className="grid gap-4" ref={panelRef}>
       {error ? (
         <Alert ref={errorRef} tabIndex={-1} variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>
             {error}
             <LimitHelp help={limitHelp.help} shown={isImageLimitText(error)} />
@@ -787,6 +791,7 @@ export function ProductMediaPanel({
 
       {replacementPending ? (
         <Alert variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             {replacementPendingText}
             <Button

@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import type { FormEvent, ReactNode } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -108,6 +109,7 @@ export function VariantSaveNotice({
   if (outcome.kind === "conflict") {
     return (
       <Alert variant="destructive">
+        <CircleAlertIcon aria-hidden="true" />
         <AlertDescription className="grid justify-items-start gap-2">
           {outcome.text}
           <Button onClick={onReload} size="sm" type="button" variant="outline">

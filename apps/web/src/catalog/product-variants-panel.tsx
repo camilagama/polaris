@@ -2,6 +2,7 @@ import type {
   ProductReadModel,
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import {
   type ReactNode,
@@ -222,6 +223,7 @@ export function ProductVariantsPanel({
   } else if (loadError) {
     content = (
       <Alert variant="destructive">
+        <CircleAlertIcon aria-hidden="true" />
         <AlertDescription className="grid justify-items-start gap-2">
           {withoutRetryAsk(loadError)}
           <RetryButton onClick={handleReload} />
