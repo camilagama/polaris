@@ -1,10 +1,9 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { type MouseEvent, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
-import { Skeleton } from "@/ui/skeleton";
-import { Button, buttonVariants } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
+import { Button, buttonVariants } from "@/ui/button";
+import { ResultAlert } from "@/ui/result-notice";
+import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
   type DataExportItem,
@@ -118,12 +117,7 @@ export function DataExportList({
         title="Suas cópias"
       />
       <BlockPanel className="gap-3">
-        {loadError ? (
-          <Alert role="alert" variant="destructive">
-            <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription>{loadError}</AlertDescription>
-          </Alert>
-        ) : null}
+        {loadError ? <ResultAlert tone="error">{loadError}</ResultAlert> : null}
         {/* the list is being read: the line of the empty list keeps its place, the case of a store with no copy */}
         {exports === null && !loadError ? (
           <div aria-hidden="true" className="flex h-5 items-center">

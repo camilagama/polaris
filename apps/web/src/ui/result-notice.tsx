@@ -94,7 +94,7 @@ export function ResultAlert({
   }
   return (
     <Alert
-      className={ref && tone === "success" ? "focus-ring" : undefined}
+      className={ref ? "focus-ring" : undefined}
       ref={ref}
       tabIndex={ref ? -1 : undefined}
       variant={TONE_VARIANT[tone]}
