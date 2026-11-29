@@ -95,11 +95,11 @@ function withoutIndexes(expression: string): string {
   while (text.endsWith("]")) {
     let depth = 0;
     let open = -1;
-    for (const [at, char] of [...text].entries().toArray().reverse()) {
+    for (const [back, char] of text.split("").reverse().entries()) {
       depth += char === "]" ? 1 : 0;
       depth -= char === "[" ? 1 : 0;
       if (depth === 0) {
-        open = at;
+        open = text.length - 1 - back;
         break;
       }
     }
