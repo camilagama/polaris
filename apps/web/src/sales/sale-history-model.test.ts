@@ -826,6 +826,31 @@ describe("sale detail", () => {
     expect(view.returnsHistory[0]?.noteText).toBeNull();
   });
 
+  it("writes thousands with a dot in the per-item return lines", () => {
+    const view = saleDetailView(
+      detail(null, {
+        ...partial,
+        returns: [
+          {
+            commandId: id(90),
+            id: id(91),
+            reasonCode: null,
+            reasonNote: null,
+            returnedAt: "2026-05-02T12:00:00.000Z",
+            returnedBy: "user_1",
+            saleId: id(70),
+            items: [
+              { position: 0, restockedQuantity: 1200, returnedQuantity: 1234 },
+            ],
+          },
+        ],
+      })
+    );
+    expect(view.returnsHistory[0]?.lines[0]?.text).toBe(
+      "Camiseta — Azul / M: devolvidas 1.234 · voltaram ao estoque 1.200"
+    );
+  });
+
   it("says everything was returned when nothing is available", () => {
     const view = saleDetailView(
       detail(null, {
