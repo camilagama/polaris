@@ -119,6 +119,8 @@ function Heading({
           help={
             <HelpTip about="Despesas">
               Cada despesa conta no mês de competência, não no dia do pagamento.
+              A despesa recorrente lança aluguel, assinaturas e outros custos
+              fixos sozinha.
             </HelpTip>
           }
         >

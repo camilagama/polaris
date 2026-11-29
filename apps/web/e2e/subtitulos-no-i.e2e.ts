@@ -30,7 +30,7 @@ const DESKTOP_WIDTH = 1280;
 const SALE_DETAIL_TEXT =
   "A venda confirmada é um registro que não muda. Cancelamento e cliente são registros à parte.";
 const EXPENSES_TEXT =
-  "Cada despesa conta no mês de competência, não no dia do pagamento.";
+  "Cada despesa conta no mês de competência, não no dia do pagamento. A despesa recorrente lança aluguel, assinaturas e outros custos fixos sozinha.";
 const PROFILES_TEXT =
   "Organize métodos, parcelamento, prazo de recebimento e taxas por perfil.";
 
