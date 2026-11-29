@@ -6,13 +6,21 @@
 
 const QUOTES = new Set(['"', "'"]);
 
-/** Index just after the closing quote of the string that opens at `at`; the end of the source if it never closes. */
+/**
+ * Index just after the closing quote of the string that opens at `at`. A single or double quoted string does not cross a
+ * line break (no string in `apps/web/src` does), so a lone apostrophe, such as in a `// don't` comment, stops at the end
+ * of its line instead of swallowing text up to the next equal quote: the index of the line break is returned. A backslash
+ * line continuation inside such a string ends it too.
+ */
 function skipQuoted(source: string, at: number): number {
   const quote = source[at];
   let cursor = at + 1;
   while (cursor < source.length) {
     const ch = source[cursor];
-    if (ch === "\\") {
+    if (ch === "\n") {
+      return cursor;
+    }
+    if (ch === "\\" && source[cursor + 1] !== "\n") {
       cursor += 2;
     } else if (ch === quote) {
       return cursor + 1;
@@ -41,7 +49,7 @@ function skipTemplate(source: string, at: number): number {
   return source.length;
 }
 
-/** Index just after the string or template literal that opens at `at` (a quote or a backtick); `at + 1` for any other character. */
+/** Index just after the string or template literal that opens at `at` (a quote or a backtick), or the line break that ends an unclosed quoted string; `at + 1` for any other character. */
 export function skipLiteral(source: string, at: number): number {
   const ch = source[at] ?? "";
   if (QUOTES.has(ch)) {
