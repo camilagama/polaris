@@ -2886,6 +2886,11 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   ],
 ]);
 
+// Existe só para o teste de paridade com a tabela de motivos.
+export const SALE_SUBMIT_REASON_CODES: readonly string[] = [
+  ...reasonOutcomes.keys(),
+];
+
 const lockHint =
   "A venda foi bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o servidor não duplica a venda se ela já tiver sido registrada.";
 

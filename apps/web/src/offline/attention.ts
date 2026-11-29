@@ -104,6 +104,9 @@ const DATA_CAUSES: Readonly<Record<string, AttentionCause>> = {
   variant_not_found: "unavailable",
 };
 
+// Existe só para o teste de paridade com a tabela de causas.
+export const ATTENTION_DATA_CODES: readonly string[] = Object.keys(DATA_CAUSES);
+
 /** The causes a sale can recover from by being sent again once fixed. */
 const RESUBMITTABLE: ReadonlySet<AttentionCause> = new Set([
   "insufficient_stock",
