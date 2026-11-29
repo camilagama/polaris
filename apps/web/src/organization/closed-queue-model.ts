@@ -1,3 +1,4 @@
+import { formatQuantity } from "../lib/format";
 import type { ClosedStore } from "./closed-store-model";
 import {
   QUEUE_CHECKING_TEXT,
@@ -71,19 +72,19 @@ export function discardOpen(store: ClosedStore): boolean {
 }
 
 function operations(count: number): string {
-  return count === 1 ? "1 operação" : `${count} operações`;
+  return count === 1 ? "1 operação" : `${formatQuantity(count)} operações`;
 }
 
 export function windowText(total: number): string {
   return total === 1
     ? "1 operação deste aparelho ainda não foi confirmada pelo servidor. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
-    : `${total} operações deste aparelho ainda não foram confirmadas pelo servidor. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas.`;
+    : `${formatQuantity(total)} operações deste aparelho ainda não foram confirmadas pelo servidor. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas.`;
 }
 
 function afterText(total: number): string {
   return total === 1
     ? "1 operação deste aparelho ficou sem confirmação do servidor e não será mais enviada: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados."
-    : `${total} operações deste aparelho ficaram sem confirmação do servidor e não serão mais enviadas: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.`;
+    : `${formatQuantity(total)} operações deste aparelho ficaram sem confirmação do servidor e não serão mais enviadas: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.`;
 }
 
 export function discardTitle(total: number): string {
@@ -119,7 +120,7 @@ export function leftText(remaining: number): string {
   const rest =
     remaining === 1
       ? "Restou 1 operação neste aparelho"
-      : `Restaram ${remaining} operações neste aparelho`;
+      : `Restaram ${formatQuantity(remaining)} operações neste aparelho`;
   return `Não foi possível descartar tudo. ${rest}. Nada mais foi apagado.`;
 }
 

@@ -119,6 +119,7 @@ import { Figure } from "@/ui/figure";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
 import { HelpTip } from "@/ui/help-tip";
 import { HideValuesButton, MoneyText } from "@/ui/hidden-values";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { Input } from "@/ui/input";
 import {
   InputGroup,
@@ -126,7 +127,6 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/ui/input-group";
-import { InlineConfirm } from "@/ui/inline-confirm";
 import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
@@ -149,6 +149,7 @@ import {
 import { Progress, ProgressLabel, ProgressValue } from "@/ui/progress";
 import { ProgressRing } from "@/ui/progress-ring";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ResultAlert, ResultNotice } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
@@ -294,6 +295,8 @@ function GallerySegmentedFilter() {
     </div>
   );
 }
+
+const noop = () => undefined;
 
 const askButton = () => document.getElementById("gallery-inline-confirm-ask");
 
@@ -906,8 +909,6 @@ function RoutedSectionTabsExample() {
     </SectionTabs>
   );
 }
-
-const noop = () => undefined;
 
 function ResultNoticeExamples() {
   return (
@@ -1681,6 +1682,15 @@ export function UiGallery() {
                 <RetryButton />
               </AlertDescription>
             </Alert>
+            <ReadErrorNotice
+              message="Não foi possível carregar os clientes."
+              onRetry={noop}
+            />
+            <ReadErrorNotice
+              message="Não foi possível atualizar a lista. O que está na tela pode estar desatualizado."
+              onRetry={noop}
+              tone="warning"
+            />
             <Alert>
               <InfoIcon aria-hidden="true" />
               <AlertDescription>

@@ -247,7 +247,7 @@ export function ExpenseRuleForm({
           label="Valor de cada ocorrência"
           name="amount"
           onChange={handleChange}
-          placeholder="0,00"
+          placeholder="Ex.: 150,00"
           value={draft.amount}
         />
         <ExpenseCategorySelect
