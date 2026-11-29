@@ -11,6 +11,7 @@ import { Button, buttonVariants } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { HelpTip } from "@/ui/help-tip";
 import { ListBlock } from "@/ui/list-block";
+import { LoadingBlock } from "@/ui/loading-block";
 import { RetryButton } from "@/ui/retry-button";
 import { orpcClient } from "../../lib/orpc";
 import { signInPath } from "../../lib/sign-in-path";
@@ -279,11 +280,7 @@ export function ListSection({
   return (
     <>
       {panel ? <SignInAgain onDismiss={onDismiss} panel={panel} /> : null}
-      {loading ? (
-        <Block aria-busy="true" role="status" variant="plain">
-          <p className="text-center text-muted-foreground">{LOADING_TEXT}</p>
-        </Block>
-      ) : null}
+      {loading ? <LoadingBlock label={LOADING_TEXT} /> : null}
       {loadFailed && online && !panel ? (
         <Alert variant="destructive">
           <CircleAlertIcon aria-hidden="true" />
