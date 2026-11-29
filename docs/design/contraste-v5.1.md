@@ -86,6 +86,8 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `foreground` / `muted/60 sobre card` | texto do aviso neutro "sem link" (EntryNotice, bg-muted/60) | EntryNotice | **16.9** | 7 | ✓ |
 | `muted-foreground` / `muted/60 sobre card` | ícone i do aviso neutro | EntryNotice | **7.53** | 3 | ✓ |
 | `ring` / `destructive/10 sobre card` | foco do teclado sobre o alerta de erro (claro, destructive/10) | EntryAlert focus-ring | **15.26** | 3 | ✓ |
+| `ring` / `warning/10 sobre card` | foco do teclado sobre o aviso de atenção (Alert warning, `ResultAlert` com `ref`, bg-warning/10) | ResultAlert focus-ring | **15.53** | 3 | ✓ |
+| `ring` / `warning/15 sobre card` | foco do teclado sobre o aviso de atenção em fundo mais forte (warning/15; nenhum componente usa esse tom hoje, medido para o caso de ele entrar) | ResultAlert focus-ring | **14.33** | 3 | ✓ |
 | `foreground` / `card` | texto do aviso de sucesso (EntrySuccess, fundo card) | EntrySuccess | **18.09** | 7 | ✓ |
 | `foreground/15 sobre card` / `card` | borda do aviso de sucesso (border-foreground/15, decorativa) | EntrySuccess | **1.37** | 1 | ✓ |
 | `popover-foreground` / `popover` | título do toast | Toast | **18.09** | 7 | ✓ |
@@ -192,6 +194,8 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `foreground` / `muted/60 sobre card` | texto do aviso neutro "sem link" (EntryNotice, bg-muted/60) | EntryNotice | **12.57** | 7 | ✓ |
 | `muted-foreground` / `muted/60 sobre card` | ícone i do aviso neutro | EntryNotice | **7.61** | 3 | ✓ |
 | `ring` / `destructive/15 sobre card` | foco do teclado sobre o alerta de erro (escuro, destructive/15) | EntryAlert focus-ring | **10.73** | 3 | ✓ |
+| `ring` / `warning/10 sobre card` | foco do teclado sobre o aviso de atenção (Alert warning, `ResultAlert` com `ref`, bg-warning/10) | ResultAlert focus-ring | **11.56** | 3 | ✓ |
+| `ring` / `warning/15 sobre card` | foco do teclado sobre o aviso de atenção em fundo mais forte (warning/15; nenhum componente usa esse tom hoje, medido para o caso de ele entrar) | ResultAlert focus-ring | **10.28** | 3 | ✓ |
 | `foreground` / `card` | texto do aviso de sucesso (EntrySuccess, fundo card) | EntrySuccess | **14.22** | 7 | ✓ |
 | `foreground/15 sobre card` / `card` | borda do aviso de sucesso (border-foreground/15, decorativa) | EntrySuccess | **1.54** | 1 | ✓ |
 | `popover-foreground` / `popover` | título do toast | Toast | **13.24** | 7 | ✓ |
@@ -214,6 +218,7 @@ Notas:
 
 - `--border` (1,28:1 sobre o cartão e 1,23:1 sobre o fundo, no claro) é **decorativo**; nenhum controle depende dele. Campo, seletor e escolha usam `--input` (≥ 3:1) ou `--foreground`.
 - O foco do teclado é `--ring` cheio, na cor do texto (tinta; 10,4 a 18,1:1 contra fundo, cartão, menu e hover nos dois temas): é o que conta, o halo dos campos é só reforço. Tinta e não vermelho, para um campo só focado não se parecer com um campo com erro (`--destructive`, mesmo matiz da marca).
+- Foco sobre o aviso de atenção (`warning`): o `ResultAlert` com `ref` leva o `focus-ring` em qualquer tom (`outline: 3px solid var(--ring)`), então o anel também aparece sobre `warning/10`, o fundo do `Alert` warning (o mesmo do `Badge` e do chip de `SyncStatus`). As quatro linhas `ring` / `warning/10 sobre card` e `ring` / `warning/15 sobre card` (claro e escuro) usam o método das de `destructive` e passam 3:1 (WCAG 1.4.11). Conta: o fundo é `0,10 × warning + 0,90 × card` (e `0,15` / `0,85`), canal a canal em sRGB, e a razão é a do cabeçalho; no claro, `ring` `#171613` sobre `#f1ede6` (warning/10) dá 15,53:1 e sobre `#eae4d9` (warning/15) dá 14,33:1; no escuro, `ring` `#eeede9` sobre `#332d24` dá 11,56:1 e sobre `#3d3528` dá 10,28:1. Só o `/10` está em uso no código; o `/15` fica como margem caso o tom entre. O contorno fica 2 px fora da borda (`outline-offset: 2px`), então ele toca o fundo atrás do aviso (`ring` / `card`, 18,10:1 no claro e 14,19:1 no escuro); a medida sobre o fundo do aviso é a mais rigorosa dos dois casos.
 - A marca é o vermelho do dgimports (matiz 27): `--mark` é `#e7000b` no claro (4,06 a 4,76:1) e `#fb2c36` no escuro (3,20 a 4,74:1), acima dos 3:1 de elemento gráfico, e o texto da marca, `--mark-foreground` (6,42:1 no claro, 4,5 de meta; 7,87:1 no escuro; token removido em 23/11/2026, t1747, por não ter uso: as duas linhas dele saíram das tabelas, que o teste lê). O vermelho fica só em marca e posição (ponto do logo, indicador do menu, ícone do app), nunca em botão nem em frase; o erro leva ícone e texto. O verde das vendas (`--chart-sales`, `--chart-heat-*`, `--chart-sales-foreground`) não é a marca.
 - Estados com transparência estão na lista; nenhum cai abaixo da meta.
 - A moldura (lateral e cabeçalho em `--sidebar`) e o painel do conteúdo (`--background`) são superfícies decorativas: a diferença de cor entre as duas não é a marca do limite, que é o anel de 1 px (`--card-ring`) nas bordas esquerda e superior do painel. O chip do cabeçalho sincronizado ou enviando tem fundo próprio (`--card`), medido em `foreground` / `card`.
