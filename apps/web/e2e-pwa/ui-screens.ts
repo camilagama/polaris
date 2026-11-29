@@ -601,6 +601,7 @@ async function exerciseStockReason(page: Page) {
 const DEVICE_SOURCES = [
   "src/offline/runtime/device-item.tsx",
   "src/offline/runtime/devices-page.tsx",
+  "src/ui/loading-block.tsx",
 ];
 const ATTENTION_SOURCES = [
   "src/offline/attention-panel.tsx",
