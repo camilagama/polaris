@@ -14,6 +14,7 @@ import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { AnimatedFigure } from "./animated-figure";
 import { Card } from "./card";
+import { TightDecimal } from "./figure";
 import { HelpTip } from "./help-tip";
 import { MoneyText } from "./hidden-values";
 import { maskedAmountWidthEm, Money, splitAmountWidthEm } from "./money";
@@ -171,7 +172,7 @@ export function HeroPercent({
       )}
       data-kpi-value=""
     >
-      {text.replace("%", "")}
+      <TightDecimal text={text.replace("%", "")} />
       <span className="font-medium text-[0.56em] tracking-normal">%</span>
     </p>
   );

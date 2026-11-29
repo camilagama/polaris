@@ -2,6 +2,7 @@ import type {
   ProductReadModel,
   PublicCatalogSetupReadModel,
 } from "@polaris/contracts";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type FormEvent,
   useCallback,
@@ -411,6 +412,7 @@ export function PublicCatalogPage() {
       ) : null}
       {planBlocks ? (
         <Alert id={PLAN_NOTICE_ID} variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>Seu plano não inclui o catálogo público.</AlertTitle>
           <AlertDescription>
             O catálogo público faz parte do plano Pro. Você pode ver o que já
