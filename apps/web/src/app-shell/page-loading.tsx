@@ -18,7 +18,8 @@ const ROWS = [0, 1, 2];
  * is the fallback of every lazy screen, so it is in the first chunk: the card is drawn with classes and not with
  * `Card`, which would take the component (and what it brings) out of the screens' chunk into the first one. The
  * surface is the one of `Card` (`ui/card.tsx`, `CARD_SURFACE`), with the glow of the dark theme; `page-loading.test.tsx`
- * compares the two.
+ * reads `CARD_SURFACE` and requires every class of it on this card, except the short list of classes that the skeleton
+ * leaves out on purpose (each with its reason in the test), and fails on an exception that `CARD_SURFACE` no longer has.
  */
 export function PageLoading({
   fullPage = false,
