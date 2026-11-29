@@ -14,17 +14,7 @@ import { describe, expect, it } from "vitest";
 const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
 
-export const PENDING: readonly string[] = [
-  "src/data-export/data-export-cards.tsx",
-  "src/data-export/data-export-list.tsx",
-  "src/offline/logout-dialog.tsx",
-  "src/organization/close-store-section.tsx",
-  "src/organization/closed-queue-section.tsx",
-  "src/organization/closed-refresh-notice.tsx",
-  "src/organization/closed-store-page.tsx",
-  "src/subscription/subscription-page.tsx",
-  "src/subscription/subscription-parts.tsx",
-];
+export const PENDING: readonly string[] = [];
 
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
