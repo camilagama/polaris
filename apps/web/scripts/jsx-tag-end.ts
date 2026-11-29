@@ -11,8 +11,14 @@ const QUOTES = new Set(['"', "'"]);
  * line break (no string in `apps/web/src` does), so a lone apostrophe, such as in a `// don't` comment, stops at the end
  * of its line instead of swallowing text up to the next equal quote: the index of the line break is returned. A backslash
  * line continuation inside such a string ends it too.
+ * `backslashEscapes` is true for a JS string (inside `{...}`) and false for a JSX attribute value, where a backslash is
+ * an ordinary character and the next quote closes the value.
  */
-function skipQuoted(source: string, at: number): number {
+function skipQuoted(
+  source: string,
+  at: number,
+  backslashEscapes: boolean
+): number {
   const quote = source[at];
   let cursor = at + 1;
   while (cursor < source.length) {
@@ -20,7 +26,7 @@ function skipQuoted(source: string, at: number): number {
     if (ch === "\n") {
       return cursor;
     }
-    if (ch === "\\" && source[cursor + 1] !== "\n") {
+    if (backslashEscapes && ch === "\\" && source[cursor + 1] !== "\n") {
       cursor += 2;
     } else if (ch === quote) {
       return cursor + 1;
@@ -53,7 +59,7 @@ function skipTemplate(source: string, at: number): number {
 export function skipLiteral(source: string, at: number): number {
   const ch = source[at] ?? "";
   if (QUOTES.has(ch)) {
-    return skipQuoted(source, at);
+    return skipQuoted(source, at, true);
   }
   return ch === "`" ? skipTemplate(source, at) : at + 1;
 }
@@ -65,7 +71,7 @@ function skipBraces(source: string, at: number): number {
   while (cursor < source.length) {
     const ch = source[cursor] ?? "";
     if (QUOTES.has(ch)) {
-      cursor = skipQuoted(source, cursor);
+      cursor = skipQuoted(source, cursor, true);
     } else if (ch === "`") {
       cursor = skipTemplate(source, cursor);
     } else {
@@ -89,7 +95,7 @@ export function jsxTagEnd(source: string, from: number): number {
   while (cursor < source.length) {
     const ch = source[cursor] ?? "";
     if (QUOTES.has(ch)) {
-      cursor = skipQuoted(source, cursor);
+      cursor = skipQuoted(source, cursor, false);
     } else if (ch === "`") {
       cursor = skipTemplate(source, cursor);
     } else if (ch === "{") {
