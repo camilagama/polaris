@@ -221,7 +221,7 @@ describe("jsxTagEnd", () => {
     ["depois de &&", "{a && <b>d'água}</b>}"],
     ["depois de =>", "{() => <b>d'água}</b>}"],
     ["depois de return", "{() => { return <b>d'água}</b>; }}"],
-    ["em elemento aninhado", "{a ? <p><b>d'água}</b> d'um</p> : null}"],
+    ["em elemento aninhado", "{a ? <p><b>x</b> d'água}</p> : null}"],
     ["com atributo e chave no texto", "{a ? <p id='k'>{n} d'água</p> : null}"],
   ])("texto JSX com apóstrofo e } %s", (_name, expression) => {
     const source = `<Tag x=${expression} id="z">texto's</Tag>`;
@@ -233,6 +233,11 @@ describe("jsxTagEnd", () => {
     expect(tagOf(comparison)).toBe(`<Tag x={a < b ? "d'água" : 'e'} id="z">`);
     const generic = `<Tag x={useState<string>("d'água")} id="z">y</Tag>`;
     expect(tagOf(generic)).toBe(`<Tag x={useState<string>("d'água")} id="z">`);
+  });
+
+  it("< depois de um identificador não abre elemento, mesmo que o fechamento do mesmo nome venha depois da tag", () => {
+    const source = `<Tag x={a<b>(x)} id="z">y</b></Tag>`;
+    expect(tagOf(source)).toBe(`<Tag x={a<b>(x)} id="z">`);
   });
 
   it("fechamento de outro nome não fecha o elemento: o < volta a ser código", () => {

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * DESIGN.md (link de texto): o link para ir a outro lugar a partir de um texto é o `TextLink` (`src/ui/text-link.tsx`),
@@ -61,38 +62,19 @@ const TAG_BOUNDARY = /\s/;
 const LINK_CONSTANT = /\b(?:INLINE_)?(?:TEXT_LINK(?:_CLASS)?|INLINE_LINK)\b/;
 const CLASS_NAME = /\bclassName=/;
 
-/** The opening tags of every `<a`: the end is the first `>` outside braces and strings. */
+/** The opening tags of every `<a`: the end comes from `jsxTagEnd`, so a `>` in a string, a handler or the text of a JSX element inside `{...}` does not cut it. */
 function anchorTags(rawSource: string): string[] {
   const source = withoutComments(rawSource);
   const tags: string[] = [];
   let from = source.indexOf("<a");
   while (from !== -1) {
     const after = source[from + "<a".length] ?? "";
+    let end = from + "<a".length;
     if (TAG_BOUNDARY.test(after)) {
-      let end = from + "<a".length;
-      let depth = 0;
-      let quote: string | null = null;
-      for (; end < source.length; end += 1) {
-        const ch = source[end] ?? "";
-        if (quote !== null) {
-          if (ch === "\\") {
-            end += 1;
-          } else if (ch === quote) {
-            quote = null;
-          }
-        } else if (ch === '"' || ch === "'" || (ch === "`" && depth > 0)) {
-          quote = ch;
-        } else if (ch === "{") {
-          depth += 1;
-        } else if (ch === "}") {
-          depth -= 1;
-        } else if (ch === ">" && depth === 0) {
-          break;
-        }
-      }
+      end = jsxTagEnd(source, end);
       tags.push(source.slice(from, end + 1));
     }
-    from = source.indexOf("<a", from + 1);
+    from = source.indexOf("<a", end);
   }
   return tags;
 }
@@ -201,6 +183,11 @@ describe("link de texto é o TextLink", () => {
     expect(
       handWrittenAnchors("<a className={cn(onClick(a > b), INLINE_LINK)}>x</a>")
     ).toBe(1);
+    expect(
+      handWrittenAnchors(
+        `<a className="p-2" title={a ? <i>d'água}</i> : null}>{TEXT_LINK}</a>`
+      )
+    ).toBe(0);
     expect(handWrittenAnchors(`<TextLink href="/x">Ir</TextLink>`)).toBe(0);
     expect(
       handWrittenAnchors(`<TextLink className="whitespace-nowrap" inline />`)
