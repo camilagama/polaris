@@ -327,7 +327,8 @@ describe("Dialog, layout pequeno", () => {
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 const FOOTER_EXCLUDED_FOLDERS = ["offline-poc/", "server/", "ui-gallery/"];
 const FOOTER_TEST_FILE = /\.(?:test|spec)\.tsx?$/;
-const FOOTER_WITH_CLASS_NAME = /<DialogFooter\s(?:[^>]|=>)*?\bclassName\s*=/g;
+const FOOTER_WITH_CLASS_NAME =
+  /<DialogFooter\s(?:[^>{]|\{[^}]*\})*?\bclassName\s*=/g;
 
 interface PendingFooter {
   count: number;
@@ -461,6 +462,16 @@ describe("DialogFooter usa o espaço do padrão", () => {
     });
     expect(footerProblems(root, [])).toEqual([
       "customers/form.tsx: 1 <DialogFooter className=…> (a lista PENDENTES tem 0)",
+    ]);
+  });
+
+  it("plant: um > dentro de uma prop antes do className não esconde o desvio", () => {
+    const root = plantFooters({
+      "sales/compare.tsx":
+        'export const A = (p: { a: number }) => <DialogFooter disabled={p.a > 1} className="gap-2" />;',
+    });
+    expect(footerProblems(root, [])).toEqual([
+      "sales/compare.tsx: 1 <DialogFooter className=…> (a lista PENDENTES tem 0)",
     ]);
   });
 
