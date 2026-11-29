@@ -622,7 +622,7 @@ export function ResultChartSkeleton() {
           {["Vendas líquidas", "Custos"].map((name) => (
             <div className="grid gap-0.5" key={name}>
               <span className="text-muted-foreground text-support">{name}</span>
-              <span className="flex h-7 items-center">
+              <span className="flex h-6 items-center">
                 <Skeleton aria-hidden="true" className="h-5 w-28" />
               </span>
             </div>
