@@ -22,6 +22,7 @@ const BOX_CLASS = /<span[^>]*class="([^"]*whitespace-nowrap[^"]*)"/;
 const OTHER_TEXT_SIZE = /\btext-(?!\[0\.56em\])/;
 const BOX_MONO = /<span[^>]*class="[^"]*\bfont-mono\b[^"]*\btabular-nums\b/;
 const NAME_ATTRIBUTES = /\b(?:aria-label|title|alt)=/;
+const CENTS_TAG = /<span class="([^"]*)" data-money-cents="">/;
 
 /** What a reader gets from the markup: its text, with no tags. */
 const textOf = (markup: string) =>
@@ -102,6 +103,17 @@ describe("Money, with the values showing", () => {
       );
       expect(textOf(markup)).toBe("R$ 1.234,50");
       expect(markup).not.toMatch(NAME_ATTRIBUTES);
+    }
+  });
+
+  it("pulls the cents against the digits with a margin on their own box, in lg and xl, at the size under the number", () => {
+    for (const size of ["lg", "xl"] as const) {
+      const markup = renderToStaticMarkup(
+        <Money size={size} text="R$ 1.234,50" />
+      );
+      const cents = CENTS_TAG.exec(markup)?.[1] ?? "";
+      expect(cents.split(" ")).toContain("-ml-[0.15em]");
+      expect(cents.split(" ")).toContain("text-[0.72em]");
     }
   });
 
