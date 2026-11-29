@@ -141,7 +141,7 @@ describe("a legenda de grupo é o FieldLegend", () => {
   it("controle plantado: aspas escapadas, chaves aninhadas, crase fora de chaves e tag sem fechar", () => {
     expect(
       handwrittenLabelLegends(
-        '<legend title="a\\" > b" className="font-medium text-sm">A</legend>'
+        '<legend title={"a\\" > b"} className="font-medium text-sm">A</legend>'
       )
     ).toHaveLength(1);
     expect(

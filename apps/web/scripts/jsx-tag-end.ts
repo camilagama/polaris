@@ -6,13 +6,21 @@
 
 const QUOTES = new Set(['"', "'"]);
 
-/** Index just after the closing quote of the string that opens at `at`; the end of the source if it never closes. */
-function skipQuoted(source: string, at: number): number {
+/**
+ * Index just after the closing quote of the string that opens at `at`; the end of the source if it never closes.
+ * `backslashEscapes` is true for a JS string (inside `{...}`) and false for a JSX attribute value, where a backslash is
+ * an ordinary character and the next quote closes the value.
+ */
+function skipQuoted(
+  source: string,
+  at: number,
+  backslashEscapes: boolean
+): number {
   const quote = source[at];
   let cursor = at + 1;
   while (cursor < source.length) {
     const ch = source[cursor];
-    if (ch === "\\") {
+    if (backslashEscapes && ch === "\\") {
       cursor += 2;
     } else if (ch === quote) {
       return cursor + 1;
@@ -48,7 +56,7 @@ function skipBraces(source: string, at: number): number {
   while (cursor < source.length) {
     const ch = source[cursor] ?? "";
     if (QUOTES.has(ch)) {
-      cursor = skipQuoted(source, cursor);
+      cursor = skipQuoted(source, cursor, true);
     } else if (ch === "`") {
       cursor = skipTemplate(source, cursor);
     } else {
@@ -72,7 +80,7 @@ export function jsxTagEnd(source: string, from: number): number {
   while (cursor < source.length) {
     const ch = source[cursor] ?? "";
     if (QUOTES.has(ch)) {
-      cursor = skipQuoted(source, cursor);
+      cursor = skipQuoted(source, cursor, false);
     } else if (ch === "`") {
       cursor = skipTemplate(source, cursor);
     } else if (ch === "{") {

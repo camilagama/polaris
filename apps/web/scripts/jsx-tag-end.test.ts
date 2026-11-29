@@ -36,6 +36,26 @@ function previousTagEnd(source: string, from: number): number {
   return source.length - 1;
 }
 
+/** Leitor com o `skipQuoted` antigo: a barra escapa também num atributo entre aspas, então `title="C:\\"` não fecha e a tag engole o resto. */
+function previousQuotedEnd(source: string, from: number): number {
+  let cursor = from;
+  while (cursor < source.length) {
+    const ch = source[cursor] ?? "";
+    if (ch === '"' || ch === "'") {
+      cursor += 1;
+      while (cursor < source.length && source[cursor] !== ch) {
+        cursor += source[cursor] === "\\" ? 2 : 1;
+      }
+      cursor += 1;
+    } else if (ch === ">") {
+      return cursor;
+    } else {
+      cursor += 1;
+    }
+  }
+  return source.length - 1;
+}
+
 const NESTED_BACKTICK =
   '<Tag className={`a @{open ? "`" : ""} has-[>svg]:pl-0 font-medium text-sm`} id="z">texto</Tag>';
 const NESTED_BACKTICK_TAG =
@@ -92,6 +112,34 @@ describe("jsxTagEnd", () => {
   it("aspas escapadas não encerram a string", () => {
     expect(tagOf('<Tag title={"a\\"}>b"} id="z">x</Tag>')).toBe(
       '<Tag title={"a\\"}>b"} id="z">'
+    );
+  });
+
+  it("barra em atributo entre aspas é caractere comum: a aspa seguinte fecha o valor", () => {
+    expect(tagOf('<Tag title="C:\\" href="x">y</Tag>')).toBe(
+      '<Tag title="C:\\" href="x">'
+    );
+    expect(tagOf("<Tag title='C:\\' href='x'>y</Tag>")).toBe(
+      "<Tag title='C:\\' href='x'>"
+    );
+  });
+
+  it("controle plantado: o skipQuoted antigo (barra sempre escapa) reprova a barra em atributo", () => {
+    const source = '<Tag title="C:\\" href="x">y</Tag>';
+    expect(previousQuotedEnd(source, NAME)).toBe(source.length - 1);
+  });
+
+  it("aspas escapadas em string de {...} continuam escapando", () => {
+    expect(tagOf('<Tag title={"a\\"b>"} id="z">x</Tag>')).toBe(
+      '<Tag title={"a\\"b>"} id="z">'
+    );
+  });
+
+  it("crase escapada em template dentro de @{...} continua escapando", () => {
+    const source =
+      "<Tag className={`a @{x ? `b\\`c>d` : ''} e`} id='k'>x</Tag>";
+    expect(tagOf(source)).toBe(
+      jsx("<Tag className={`a @{x ? `b\\`c>d` : ''} e`} id='k'>")
     );
   });
 
