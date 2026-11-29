@@ -153,7 +153,7 @@ function HistoryItem({
         </div>
       ) : (
         <a
-          className={`${ROW} focus-ring hover:bg-muted/50 focus-visible:-outline-offset-3`}
+          className={`${ROW} focus-ring hover:bg-muted/60 focus-visible:-outline-offset-3`}
           href={row.detailHref}
           onClick={
             onOpen === undefined

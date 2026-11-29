@@ -9,7 +9,6 @@ import {
   EntryScreen,
   EntryStatus,
   EntrySuccess,
-  TEXT_LINK,
 } from "./entry-ui";
 import {
   type LinkOutcome,
@@ -28,6 +27,7 @@ import {
   UNLOCK_PAGE_TITLE,
   UNLOCK_TITLE,
 } from "./password-texts";
+import { TextLink } from "@/ui/text-link";
 
 /** `neutral`: the page was opened without its link, which is an instruction and not a failure. */
 function UnlockLinkFailed({
@@ -46,9 +46,7 @@ function UnlockLinkFailed({
       )}
       <EntryLinkButton href="/entrar">{GO_TO_SIGN_IN}</EntryLinkButton>
       <p className="mt-2 flex text-sm">
-        <a className={TEXT_LINK} href="/esqueci-a-senha">
-          {FORGOT_PASSWORD_LINK}
-        </a>
+        <TextLink href="/esqueci-a-senha">{FORGOT_PASSWORD_LINK}</TextLink>
       </p>
     </EntryScreen>
   );
