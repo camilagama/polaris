@@ -145,9 +145,9 @@ interface RuleListProps {
   state: ExpenseRulesState;
 }
 
-function emptyRulesText(total: number): string {
+export function emptyRulesText(total: number): string {
   return total === 0
-    ? "Nenhuma despesa recorrente. Crie uma para lançar aluguel, assinaturas e outros custos fixos sozinha."
+    ? "Nenhuma despesa recorrente."
     : "Todas as despesas recorrentes estão pausadas. Marque “Incluir pausadas” para vê-las.";
 }
 
