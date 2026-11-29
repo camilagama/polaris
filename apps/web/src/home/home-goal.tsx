@@ -288,7 +288,7 @@ function ActiveGoal({
             width={goalProgressWidth(progress.percent)}
           />
           <div className="grid min-w-30 grow basis-30 gap-0.5">
-            <p className="font-semibold text-lg leading-7 tracking-tight">
+            <p className="font-semibold text-value-md leading-7 tracking-tight">
               <Figure>
                 <MoneyText text={formatGoalValue(goal.kind, progress.value)} />
               </Figure>
