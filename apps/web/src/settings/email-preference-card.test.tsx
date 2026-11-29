@@ -48,7 +48,7 @@ describe("the card of the e-mails the person receives", () => {
   it("lists the account and billing notices with no control, and says why (AC-8b.2)", async () => {
     await opened({ sent: 0, tips: true });
     const region = screen.getByRole("region", {
-      name: "E-mails que você recebe",
+      name: "Seus e-mails",
     });
     expect(region.textContent).toContain("Avisos da conta e da cobrança");
     expect(region.textContent).toContain(
@@ -92,8 +92,7 @@ describe("the card of the e-mails the person receives", () => {
   it("uses no word of the jargon, with and without a sent tip (AC-8b.5)", async () => {
     await opened({ sent: 2, tips: true });
     expect(
-      screen.getByRole("region", { name: "E-mails que você recebe" })
-        .textContent
+      screen.getByRole("region", { name: "Seus e-mails" }).textContent
     ).not.toMatch(FORBIDDEN_WORDS);
   });
 
@@ -206,9 +205,7 @@ describe("the read of the card", () => {
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByText("Salvo.")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "E-mails que você recebe" })
-    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Seus e-mails" })).toBeTruthy();
     expect(screen.getByText("Avisos da conta e da cobrança")).toBeTruthy();
 
     await answer(() => pending.resolve({ sent: 0, tips: false }));

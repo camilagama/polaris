@@ -1,4 +1,5 @@
 import type { BillingPlanView } from "@polaris/contracts";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -500,6 +501,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
         ) : null}
         {unconfirmed ? (
           <Alert variant="warning">
+            <TriangleAlertIcon aria-hidden="true" />
             <AlertDescription>{UNCONFIRMED_RETURN_TEXT}</AlertDescription>
           </Alert>
         ) : null}

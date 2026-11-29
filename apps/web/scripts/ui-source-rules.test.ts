@@ -2305,6 +2305,168 @@ describe('"Tentar novamente" é o RetryButton', () => {
   });
 });
 
+/**
+ * The notice of a result (DESIGN.md "Foco que o código move"): the success of an action, the error of a command and
+ * the "Desfazer" that goes with them are `ResultAlert` and `ResultNotice` (`ui/result-notice.tsx`). A success alert
+ * (`<Alert>` with `CircleCheckIcon`) or a "Desfazer" written by hand drops the break of the typed text (a long name
+ * widens the notice) and the link that goes down a line. The files below still draw the success alert by hand; the
+ * list is exact, and whoever migrates one takes it out of the list in the same change.
+ */
+const RESULT_COMPONENT = "src/ui/result-notice.tsx";
+export const RESULT_PENDING: readonly { file: string; why: string }[] = [
+  {
+    file: "src/catalog/product-media-panel.tsx",
+    why: "o aviso de sucesso das fotos, sem Desfazer nem foco: ainda escrito à mão",
+  },
+  {
+    file: "src/catalog/product-variants-panel.tsx",
+    why: "o aviso de sucesso das variantes, sem Desfazer nem foco: ainda escrito à mão",
+  },
+  {
+    file: "src/offline/runtime/devices-page.tsx",
+    why: "o aviso de sucesso dos aparelhos, sem Desfazer nem foco: ainda escrito à mão",
+  },
+  {
+    file: "src/sign-in/entry-ui.tsx",
+    why: "página de entrada, fora do shell, com a região de foco e a cor do texto próprias",
+  },
+];
+
+const JSX_ATTRIBUTES = String.raw`(?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^>"'{])*`;
+const HAND_SUCCESS_ALERT = new RegExp(
+  String.raw`<Alert(?![\w-])(?!${JSX_ATTRIBUTES}\bvariant=)${JSX_ATTRIBUTES}>\s*<CircleCheckIcon\b`
+);
+const HAND_UNDO_TEXT = />\s*Desfazer\s*</;
+const HAND_UNDO_STRING = /(["'`])Desfazer\1/;
+const RESULT_SCOPE = sourcesUnder("src").filter((path) => TSX.test(path));
+const writesSuccessAlert = (source: string) =>
+  HAND_SUCCESS_ALERT.test(withoutComments(source));
+const writesUndoLabel = (source: string) => {
+  const code = withoutComments(source);
+  return HAND_UNDO_TEXT.test(code) || HAND_UNDO_STRING.test(code);
+};
+
+export function handResultNoticeFaults(
+  files: readonly string[],
+  source: (path: string) => string
+): string[] {
+  const pending = new Set(RESULT_PENDING.map((entry) => entry.file));
+  return files.flatMap((path) => {
+    if (path === RESULT_COMPONENT) {
+      return [];
+    }
+    const text = source(path);
+    const faults: string[] = [];
+    if (writesSuccessAlert(text) && !pending.has(path)) {
+      faults.push(
+        `${path}: aviso de sucesso escrito à mão (<Alert> com CircleCheckIcon): use <ResultAlert tone="success"> ou <ResultNotice> (ui/result-notice.tsx), que quebram o texto digitado em qualquer ponto`
+      );
+    }
+    if (writesUndoLabel(text)) {
+      faults.push(
+        `${path}: "Desfazer" escrito à mão: passe onUndo ao <ResultAlert> ou <ResultNotice> (link ao lado da frase, que desce quando não cabe)`
+      );
+    }
+    return faults;
+  });
+}
+
+describe("o aviso de resultado é o ResultAlert, não um Alert escrito à mão", () => {
+  it("a árvore de src foi lida e a peça está nela", () => {
+    expect(RESULT_SCOPE.length).toBeGreaterThan(250);
+    expect(RESULT_SCOPE).toContain(RESULT_COMPONENT);
+    expect(RESULT_SCOPE).toContain("src/expenses/expenses-page.tsx");
+  });
+
+  it("nenhum .tsx de src escreve o aviso de sucesso ou o Desfazer fora da peça e da lista", () => {
+    expect(handResultNoticeFaults(RESULT_SCOPE, read)).toEqual([]);
+  });
+
+  it("a peça escreve o aviso, o link e a quebra, e as telas de Produtos, Clientes, Categorias, Formas de receber e Despesas a usam", () => {
+    const piece = withoutComments(read(RESULT_COMPONENT));
+    expect(writesSuccessAlert(piece)).toBe(false);
+    expect(piece).toContain("CircleCheckIcon");
+    expect(piece).toContain("[overflow-wrap:anywhere]");
+    expect(writesUndoLabel(piece)).toBe(true);
+    for (const screen of [
+      "src/catalog/categories-page.tsx",
+      "src/catalog/products-page.tsx",
+      "src/customers/customers-page.tsx",
+      "src/dashboard/goals-panel.tsx",
+      "src/expenses/expenses-page.tsx",
+      "src/payment-profiles/payment-profiles-page.tsx",
+    ]) {
+      expect(read(screen), screen).toContain("@/ui/result-notice");
+    }
+  });
+
+  it("a lista é exata e ordenada: cada arquivo dela ainda escreve o aviso à mão e a razão está escrita (uma lista velha deixaria passar outro)", () => {
+    const files = RESULT_PENDING.map((entry) => entry.file);
+    expect(files).toEqual([...files].sort());
+    for (const entry of RESULT_PENDING) {
+      expect(entry.why.length, entry.file).toBeGreaterThan(20);
+      expect(writesSuccessAlert(read(entry.file)), entry.file).toBe(true);
+    }
+  });
+
+  it.each([
+    "<Alert>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{notice}</AlertDescription>\n</Alert>",
+    '<Alert className="focus-ring" ref={ref} tabIndex={-1}>\n  <CircleCheckIcon aria-hidden="true" />\n  <AlertDescription>{text}</AlertDescription>\n</Alert>',
+    '<Alert className="[&>svg]:size-4">\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>',
+    "<Alert onClick={() => open()}>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>",
+  ])(
+    "o aviso de sucesso à mão reprova num arquivo qualquer (controle plantado)",
+    (text) => {
+      expect(
+        handResultNoticeFaults(["src/sales/sale-detail-page.tsx"], () => text)
+      ).toHaveLength(1);
+    }
+  );
+
+  it.each([
+    '<Button variant="link">Desfazer</Button>',
+    '<Button variant="link">\n  Desfazer\n</Button>',
+    'const LABEL = "Desfazer";',
+    "const label = `Desfazer`;",
+  ])(
+    "o Desfazer à mão reprova num arquivo qualquer (controle plantado)",
+    (text) => {
+      expect(
+        handResultNoticeFaults(["src/sales/sale-detail-page.tsx"], () => text)
+      ).toHaveLength(1);
+    }
+  );
+
+  it("a exceção vale para o caminho exato: a peça e a lista passam, o mesmo nome em outra pasta reprova (controle plantado)", () => {
+    const plant =
+      '<Alert>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>\n<Button variant="link">Desfazer</Button>';
+    expect(handResultNoticeFaults([RESULT_COMPONENT], () => plant)).toEqual([]);
+    expect(
+      handResultNoticeFaults(["src/sign-in/entry-ui.tsx"], () => plant)
+    ).toHaveLength(1);
+    expect(
+      handResultNoticeFaults(["src/x/entry-ui.tsx"], () => plant)
+    ).toHaveLength(2);
+    expect(
+      handResultNoticeFaults(["src/sign-in/entry-ui.tsx.bak"], () => plant)
+    ).toHaveLength(2);
+  });
+
+  it.each([
+    '<Alert variant="warning">\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>',
+    '<ResultAlert tone="success">{notice}</ResultAlert>',
+    "<ResultNotice notice={notice} onUndo={undo} regionRef={ref} />",
+    "{/* <Alert><CircleCheckIcon /></Alert> */}",
+    '// <Button variant="link">Desfazer</Button>',
+    "<p>Toque em Desfazer para voltar.</p>",
+    "<Button>Desfazer a troca</Button>",
+  ])("%s passa (controle plantado)", (text) => {
+    expect(
+      handResultNoticeFaults(["src/sales/sale-detail-page.tsx"], () => text)
+    ).toEqual([]);
+  });
+});
+
 const TITLE_CLASS_FILE = "src/ui/title-class.ts";
 const TITLE_CLASS_WRAP =
   /text-title[^"]*\[overflow-wrap:anywhere\][^"]*hyphens-auto/;

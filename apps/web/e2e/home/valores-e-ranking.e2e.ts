@@ -371,6 +371,48 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
     expect(month?.size).toBeGreaterThanOrEqual(0.875 * 16);
   });
 
+  test("a 1280 px um valor de quatro dígitos de milhar fica a menos de 1 px do lg e cabe na área do cartão, sem descer como o de cinco dígitos", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name === "chromium-mobile-emulated",
+      "with a finger text-value-lg is 24 px: the 26 px of the mouse is the case"
+    );
+    await openReflowViewport(page, {
+      fontPixels: 16,
+      height: 800,
+      width: 1280,
+    });
+    await openHome(page, new FakeServer(SOLD));
+    await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
+    await expect(page.locator("[data-kpi-value]").nth(1)).toHaveText(
+      "R$ 2.660,60"
+    );
+    const reads = await page.locator("[data-kpi-value]").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const area = node.closest("[data-kpi-headline]");
+        return {
+          area: area?.getBoundingClientRect().width ?? 0,
+          size: Number.parseFloat(getComputedStyle(node).fontSize),
+          text: node.textContent?.trim() ?? "",
+          width: node.firstElementChild?.getBoundingClientRect().width ?? 0,
+        };
+      })
+    );
+    const [today, month] = reads;
+    expect(today?.size, `${today?.text} mantém o lg`).toBe(26);
+    expect(month?.text).toBe("R$ 2.660,60");
+    expect(
+      month?.size,
+      `${month?.text} desce só a folga do ajuste, não os degraus do valor de cinco dígitos`
+    ).toBeGreaterThanOrEqual(25);
+    expect(month?.size).toBeLessThanOrEqual(26);
+    expect(
+      month?.width,
+      `${month?.text} cabe na área do cartão`
+    ).toBeLessThanOrEqual(month?.area ?? 0);
+  });
+
   for (const [width, fontPixels] of [
     [360, 16],
     [375, 16],
