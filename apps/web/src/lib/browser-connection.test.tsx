@@ -248,6 +248,7 @@ describe("tryConnectionNow", () => {
   it("a função devolvida por addConnectionTry tira a tentativa", async () => {
     const attempt = vi.fn(() => Promise.resolve());
     const remove = addConnectionTry(attempt);
+    removers.push(remove);
 
     await tryConnectionNow();
     expect(attempt).toHaveBeenCalledTimes(1);
