@@ -50,7 +50,7 @@ export const EXCECOES: readonly {
     expressao: "rest",
     file: "src/organization/closed-queue-model.ts",
     motivo:
-      "rest é a frase inteira (\"Restou 1 operação…\" ou a que já passa remaining por formatQuantity), não um número",
+      'rest é a frase inteira ("Restou 1 operação…" ou a que já passa remaining por formatQuantity), não um número',
   },
   {
     expressao: "requested",
@@ -451,7 +451,9 @@ describe("controle plantado da regra", () => {
     const file = "src/a.ts";
     expect(
       listProblems([], [], [{ file, text: fx("`sem número aqui`") }], [file])
-    ).toEqual([`${file}: entrada de ARQUIVOS_DE_CONTAGEM sem contagem em frase`]);
+    ).toEqual([
+      `${file}: entrada de ARQUIVOS_DE_CONTAGEM sem contagem em frase`,
+    ]);
     expect(
       listProblems([], [], [{ file, text: fx("`são «x.name»`") }], [file])
     ).toHaveLength(1);

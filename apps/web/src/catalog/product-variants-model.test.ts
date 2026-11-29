@@ -194,7 +194,11 @@ describe("tamanho do valor de opção, por linha do campo", () => {
 
   it("'e mais N' escreve as linhas restantes com o ponto do milhar", () => {
     const long = "a".repeat(81);
-    expect(optionValueLengthError(Array(1237).fill(long).join("\n"))).toBe(
+    expect(
+      optionValueLengthError(
+        Array.from({ length: 1237 }, () => long).join("\n")
+      )
+    ).toBe(
       "Use até 80 caracteres por valor. As linhas 1, 2, 3 e mais 1.234 passam de 80."
     );
   });
