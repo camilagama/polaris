@@ -5,12 +5,12 @@ import { axeFaults } from "../e2e-pwa/ui-guardrails/measures";
 import { openPreferenceScreen, rpc } from "./email-preference-stub";
 
 /**
- * The card "E-mails que você recebe" in Seus dados, in the real route with the API answered by the test: the owner
+ * The card "Seus e-mails" in Seus dados, in the real route with the API answered by the test: the owner
  * sees it before "Pedir cópia", turns the tips off and on with one touch each, reads "Salvo." or the inline refusal,
  * and with no connection the switch is off and says why. Whoever is not the owner does not see it. The two doors of the
  * preference (the screen and the link of the e-mail) meet in `e2e-real/jornadas/dicas-por-duas-portas.e2e.ts`.
  */
-const CARD = "E-mails que você recebe";
+const CARD = "Seus e-mails";
 const FORBIDDEN_WORDS =
   /descadastr|cancelar inscri|opt-out|série|ativação|trial/i;
 

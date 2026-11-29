@@ -331,9 +331,7 @@ describe("refundPendingNotice", () => {
         refundPending: true,
       } as Partial<BillingPlanView>)
     );
-    expect(notice?.title).toBe(
-      "Cancelamos a renovação, mas o reembolso não foi concluído."
-    );
+    expect(notice?.title).toBe("Reembolso não concluído.");
     expect(notice?.description).toContain("até 30/10/2026, 23:59");
   });
 
@@ -343,8 +341,8 @@ describe("refundPendingNotice", () => {
     );
     expect(notice).toEqual({
       description:
-        "Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído.",
-      title: "Cancelamos a renovação. O reembolso está com o nosso suporte.",
+        "Cancelamos a renovação. Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído.",
+      title: "Reembolso em andamento.",
     });
     expect(`${notice?.title} ${notice?.description}`).not.toContain("Tentar");
   });
