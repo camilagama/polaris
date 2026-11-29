@@ -157,7 +157,7 @@ describe("controle plantado do hover dentro de has-[…]", () => {
       rowHoverHasProblems(
         [],
         entry(
-          `<div className="data-[state=selected]:bg-muted has-[[data-row-open]:hover]:text-muted-foreground has-[:hover]:bg-muted-foreground" />`
+          `<div className="data-[state=selected]:bg-muted has-[[data-row-open]:hover]:text-muted-foreground has-[:hover]:bg-muted-foreground has-[:hover]:bg-muted/60!" />`
         )
       )
     ).toEqual([]);

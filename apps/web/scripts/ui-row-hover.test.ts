@@ -129,7 +129,7 @@ describe("o hover de linha clicável tem uma medida só", () => {
     }
   });
 
-  it("controle plantado: hover:bg-muted/60, sem barra, bg-accent e comentário não reprovam", () => {
+  it("controle plantado: hover:bg-muted/60, data-[state=selected]:bg-muted, bg-muted-foreground, bg-accent e comentário não reprovam", () => {
     expect(
       problems(
         new Map([
@@ -137,6 +137,7 @@ describe("o hover de linha clicável tem uma medida só", () => {
             "src/novo/novo.tsx",
             [
               `<a className="hover:bg-muted/60" />`,
+              `<a className="hover:bg-muted/60!" />`,
               `<a className="data-[state=selected]:bg-muted" />`,
               `<a className="hover:bg-muted-foreground" />`,
               `<li className="hover:bg-accent" />`,
