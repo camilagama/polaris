@@ -1,4 +1,5 @@
 import type { PolarisRpcClient, SaleDetailReadModel } from "@polaris/contracts";
+import { formatQuantity } from "../lib/format";
 import {
   MAX_RETURN_NOTE_CODE_POINTS,
   normalizeReturnSaleCommand,
@@ -151,7 +152,7 @@ export function returnNoteCounterText(draft: ReturnDraft): string {
 function returnedRangeError(available: number): string {
   return available === 1
     ? "Só resta 1 para devolver."
-    : `Informe de 1 a ${available}, sem vírgula.`;
+    : `Informe de 1 a ${formatQuantity(available)}, sem vírgula.`;
 }
 
 function validateLine(line: ReturnLineDraft): {
@@ -500,7 +501,7 @@ export interface ReturnReview {
 }
 
 function units(count: number): string {
-  return `${count} ${count === 1 ? "unidade" : "unidades"}`;
+  return `${formatQuantity(count)} ${count === 1 ? "unidade" : "unidades"}`;
 }
 
 /** What the confirmation step shows: per item, and the stock effect. */
@@ -523,10 +524,10 @@ export function returnReview(state: ReturnState): ReturnReview | null {
   return {
     lines: input.items.map((item) => ({
       key: `p${item.position}`,
-      text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: devolvidas ${item.returnedQuantity}, voltam ao estoque ${item.restockedQuantity}`,
+      text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: devolvidas ${formatQuantity(item.returnedQuantity)}, voltam ao estoque ${formatQuantity(item.restockedQuantity)}`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${returned} devolvidas · ${restocked} voltam ao estoque · ${returned - restocked} não voltam (por exemplo, com defeito). Nenhum reembolso é processado pelo Polaris.`,
+    totalsText: `Total: ${formatQuantity(returned)} devolvidas · ${formatQuantity(restocked)} voltam ao estoque · ${formatQuantity(returned - restocked)} não voltam (por exemplo, com defeito). Nenhum reembolso é processado pelo Polaris.`,
   };
 }
 
@@ -622,7 +623,7 @@ export function returnSuccessMessage(result: ReturnSaleResult): string {
     (total, line) => total + line.restockedQuantity,
     0
   );
-  return `Devolução registrada: ${units(returned)} no total; ${restocked} voltaram ao estoque. O Polaris não processou nenhum reembolso.`;
+  return `Devolução registrada: ${units(returned)} no total; ${formatQuantity(restocked)} voltaram ao estoque. O Polaris não processou nenhum reembolso.`;
 }
 
 export function returnSucceeded(result: ReturnSaleResult): ReturnState {
