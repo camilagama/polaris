@@ -84,7 +84,6 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `foreground` / `card` | rótulo do cartão de escolha marcado | FieldLabel + RadioGroup | **18.09** | 7 | ✓ |
 | `ring` / `muted/60 sobre card` | foco do teclado sobre linha de tabela em hover | focus-ring | **16.95** | 3 | ✓ |
 | `foreground` / `muted/60 sobre card` | texto do aviso neutro "sem link" (EntryNotice, bg-muted/60) | EntryNotice | **16.9** | 7 | ✓ |
-| `muted-foreground` / `muted/60 sobre card` | ícone i do aviso neutro | EntryNotice | **7.53** | 3 | ✓ |
 | `ring` / `destructive/10 sobre card` | foco do teclado sobre o alerta de erro (claro, destructive/10) | EntryAlert focus-ring | **15.26** | 3 | ✓ |
 | `foreground` / `card` | texto do aviso de sucesso (EntrySuccess, fundo card) | EntrySuccess | **18.09** | 7 | ✓ |
 | `foreground/15 sobre card` / `card` | borda do aviso de sucesso (border-foreground/15, decorativa) | EntrySuccess | **1.37** | 1 | ✓ |
@@ -190,7 +189,6 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `foreground` / `card` | rótulo do cartão de escolha marcado | FieldLabel + RadioGroup | **14.22** | 7 | ✓ |
 | `ring` / `muted/60 sobre card` | foco do teclado sobre linha de tabela em hover | focus-ring | **12.65** | 3 | ✓ |
 | `foreground` / `muted/60 sobre card` | texto do aviso neutro "sem link" (EntryNotice, bg-muted/60) | EntryNotice | **12.57** | 7 | ✓ |
-| `muted-foreground` / `muted/60 sobre card` | ícone i do aviso neutro | EntryNotice | **7.61** | 3 | ✓ |
 | `ring` / `destructive/15 sobre card` | foco do teclado sobre o alerta de erro (escuro, destructive/15) | EntryAlert focus-ring | **10.73** | 3 | ✓ |
 | `foreground` / `card` | texto do aviso de sucesso (EntrySuccess, fundo card) | EntrySuccess | **14.22** | 7 | ✓ |
 | `foreground/15 sobre card` / `card` | borda do aviso de sucesso (border-foreground/15, decorativa) | EntrySuccess | **1.54** | 1 | ✓ |
