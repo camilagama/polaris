@@ -112,7 +112,7 @@ export function ImportResultStep({
       <div className="flex gap-2.5" role="status">
         <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <div className="grid gap-0.5">
-          <p className="font-medium text-title">{texts.title}</p>
+          <p className="font-medium">{texts.title}</p>
           {texts.notEntered ? <p>{texts.notEntered}</p> : null}
           {texts.existing ? <p>{texts.existing}</p> : null}
           {texts.unconfirmed ? <p>{texts.unconfirmed}</p> : null}
