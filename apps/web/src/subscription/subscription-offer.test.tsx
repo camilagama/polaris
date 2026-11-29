@@ -1,0 +1,95 @@
+// @vitest-environment happy-dom
+import type { BillingPlanView } from "@polaris/contracts";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { OfferCard } from "./subscription-offer";
+
+const PLAN: BillingPlanView = {
+  accessEndsAt: null,
+  cycleMonths: null,
+  kept: { historyMonths: 3, products: 18, sales: 47 },
+  limits: { goals: 3, images: 50, variants: 50 },
+  method: null,
+  nextCharge: null,
+  offer: {
+    methods: ["card", "pix_automatic"],
+    prices: [
+      { amount: "24.90", cycleMonths: 1 },
+      { amount: "249.00", cycleMonths: 12 },
+    ],
+  },
+  recovery: null,
+  refund: null,
+  refundPending: false,
+  refundWindowEndedOn: null,
+  renewalCancelled: false,
+  resubscribeFrom: null,
+  state: "free",
+  trialAvailable: true,
+  usage: { goals: 4, images: 12, variants: 26 },
+};
+
+const REREAD_TEXT = "Sua loja já tem o Pro. Atualize para ver o plano.";
+const PLAIN_TEXT =
+  "A conexão falhou antes da resposta. Nada foi cobrado. Confira a conexão e tente de novo.";
+const noop = () => undefined;
+
+function renderOffer(
+  refusal: { reread: boolean; retry: boolean; text: string } | null,
+  onReread: () => void = noop
+) {
+  return render(
+    <OfferCard
+      now={new Date("2026-11-20T15:00:00.000Z")}
+      onEdit={noop}
+      onReread={onReread}
+      onStart={noop}
+      online
+      organizationId="org_1"
+      payerDefaults={{ email: "dono@loja.test", name: "Dono" }}
+      pending={false}
+      plan={PLAN}
+      refusal={refusal}
+    />
+  );
+}
+
+const descriptionOf = (alert: Element) =>
+  alert.querySelector('[data-slot="alert-description"]');
+
+afterEach(cleanup);
+
+describe("a recusa da oferta do Pro", () => {
+  it("sem recusa não há aviso", () => {
+    renderOffer(null);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("com Atualizar: aviso de erro com o círculo, a frase quebrando em qualquer ponto e o botão em linha própria que relê o plano", () => {
+    const onReread = vi.fn();
+    renderOffer({ reread: true, retry: false, text: REREAD_TEXT }, onReread);
+    const alert = screen.getByRole("alert");
+    expect(alert.getAttribute("data-slot")).toBe("alert");
+    expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(alert.querySelector("svg.lucide-triangle-alert")).toBeNull();
+    const description = descriptionOf(alert);
+    expect(description?.className).toContain("[overflow-wrap:anywhere]");
+    expect(description?.className).toContain("grid justify-items-start");
+    expect(description?.textContent).toContain(REREAD_TEXT);
+    const reread = screen.getByRole("button", { name: "Atualizar" });
+    expect(alert.contains(reread)).toBe(true);
+    fireEvent.click(reread);
+    expect(onReread).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem Atualizar: só a frase no aviso de erro, sem botão e sem a grade da linha própria", () => {
+    renderOffer({ reread: false, retry: true, text: PLAIN_TEXT });
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    const description = descriptionOf(alert);
+    expect(description?.textContent).toBe(PLAIN_TEXT);
+    expect(description?.className).toContain("[overflow-wrap:anywhere]");
+    expect(description?.className).not.toContain("justify-items-start");
+    expect(alert.querySelector("button")).toBeNull();
+  });
+});

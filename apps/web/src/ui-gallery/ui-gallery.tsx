@@ -1699,7 +1699,6 @@ export function UiGallery() {
               tone="warning"
             />
             <Alert>
-              <InfoIcon aria-hidden="true" />
               <AlertDescription>
                 Esta venda ainda não foi enviada.
               </AlertDescription>

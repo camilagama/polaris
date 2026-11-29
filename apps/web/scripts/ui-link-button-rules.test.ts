@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 /**
  * DESIGN.md (regra 9): `variant="link"` é o link dentro de uma frase. Ação sozinha, em cartão ou em linha, é
  * `variant="ghost"` `size="sm"`. A varredura lê todo `.tsx` de produção de `src/` e reprova `<Button … variant="link"`,
- * também quando o botão vai dentro de `render={<Button … />}`, fora da lista exata `ALLOWED`: cada arquivo traz a
+ * também quando o botão vai dentro de `render={<Button … />}`, e `buttonVariants({ … variant: "link" … })` em qualquer
+ * elemento (a `<a>` com o visual do botão), fora da lista exata `ALLOWED`: cada arquivo traz a
  * conta de usos e o motivo. Entrada que já não acha o `variant="link"` no arquivo (ou com outra conta) reprova.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
@@ -38,6 +39,10 @@ const ALLOWED: readonly Allowed[] = [
 const TAG_BOUNDARY = /[\s/>]/;
 const LINK_VARIANT =
   /\bvariant=(?:"link"|'link'|\{[^{}]*["'`]link["'`][^{}]*\})/;
+
+const LINK_VARIANT_OPTION =
+  /["']?\bvariant["']?\s*:\s*(?:[^,}?]*\?\s*(?:["'`]\w+["'`]\s*:\s*)?)?["'`]link["'`]/;
+const IDENTIFIER_CHAR = /[\w$]/;
 
 const COMMENT_OR_STRING =
   /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
@@ -81,8 +86,45 @@ function buttonTags(rawSource: string): string[] {
   return tags;
 }
 
+/** Every `buttonVariants(…)` call: the end is the first `)` outside strings and nested parentheses. */
+function buttonVariantsCalls(rawSource: string): string[] {
+  const source = withoutComments(rawSource);
+  const calls: string[] = [];
+  const opening = "buttonVariants(";
+  let from = source.indexOf(opening);
+  while (from !== -1) {
+    const before = source[from - 1] ?? "";
+    if (!IDENTIFIER_CHAR.test(before)) {
+      let end = from + opening.length;
+      let depth = 1;
+      let quote: string | null = null;
+      for (; end < source.length && depth > 0; end += 1) {
+        const ch = source[end] ?? "";
+        if (quote !== null) {
+          if (ch === "\\") {
+            end += 1;
+          } else if (ch === quote) {
+            quote = null;
+          }
+        } else if (ch === '"' || ch === "'" || ch === "`") {
+          quote = ch;
+        } else if (ch === "(") {
+          depth += 1;
+        } else if (ch === ")") {
+          depth -= 1;
+        }
+      }
+      calls.push(source.slice(from, end));
+    }
+    from = source.indexOf(opening, from + 1);
+  }
+  return calls;
+}
+
 const linkButtons = (source: string) =>
-  buttonTags(source).filter((tag) => LINK_VARIANT.test(tag)).length;
+  buttonTags(source).filter((tag) => LINK_VARIANT.test(tag)).length +
+  buttonVariantsCalls(source).filter((call) => LINK_VARIANT_OPTION.test(call))
+    .length;
 
 const TSX = /\.tsx$/;
 const TEST_TSX = /\.test\.tsx$/;
@@ -126,11 +168,11 @@ function problems(
     }
     if (entry === undefined) {
       out.push(
-        `${file}: ${found} <Button variant="link" fora de uma frase. Ação sozinha é variant="ghost" size="sm" (DESIGN.md, regra 9); só o link dentro de um parágrafo ou o botão que fecha a frase de um aviso fica em link, e então entra em ALLOWED com o motivo.`
+        `${file}: ${found} variant="link" (<Button ou buttonVariants) fora de uma frase. Ação sozinha é variant="ghost" size="sm" (DESIGN.md, regra 9); só o link dentro de um parágrafo ou o botão que fecha a frase de um aviso fica em link, e então entra em ALLOWED com o motivo.`
       );
     } else if (found !== entry.uses) {
       out.push(
-        `${file}: ${found} <Button variant="link", esperado ${entry.uses}. Tire a entrada de ALLOWED se o arquivo já não usa o link, ou acerte a conta.`
+        `${file}: ${found} variant="link", esperado ${entry.uses}. Tire a entrada de ALLOWED se o arquivo já não usa o link, ou acerte a conta.`
       );
     }
   }
@@ -173,12 +215,79 @@ describe("variant link só em link dentro de frase", () => {
     ).toBe(1);
   });
 
+  it("lê o buttonVariants com variant link em qualquer elemento, e só ele", () => {
+    expect(
+      linkButtons(
+        `<a className={cn(buttonVariants({ size: "sm", variant: "link" }), "x")} href="/e">Ver</a>`
+      )
+    ).toBe(1);
+    expect(
+      linkButtons(
+        `<a className={buttonVariants({ variant: open ? "link" : "ghost" })} href="/e">Ver</a>`
+      )
+    ).toBe(1);
+    expect(
+      linkButtons(
+        `<a className={cn(buttonVariants({ variant: "ghost", size: "sm" }), f("link"))} href="/e">Ver</a>`
+      )
+    ).toBe(0);
+    expect(
+      linkButtons(
+        `const link = { link: "x" }; <a className={buttonVariants({ variant: "ghost" })}>Ver</a>`
+      )
+    ).toBe(0);
+    expect(
+      linkButtons(`// buttonVariants({ variant: "link" })
+        <a className={buttonVariants({ variant: "ghost", size: "sm" })}>x</a>`)
+    ).toBe(0);
+  });
+
+  it("buttonVariants: namespace, várias linhas, dois usos, ternário; prefixo de nome, chave em outro lugar e comparação não contam", () => {
+    expect(
+      linkButtons(`<a className={ui.buttonVariants({ variant: "link" })}>x</a>`)
+    ).toBe(1);
+    expect(
+      linkButtons(`<a className={buttonVariants({
+        size: "sm",
+        variant: "link",
+      })}>x</a>`)
+    ).toBe(1);
+    expect(
+      linkButtons(
+        `${`buttonVariants({ variant: "link" })`}${`buttonVariants({ variant: "link" })`}`
+      )
+    ).toBe(2);
+    expect(
+      linkButtons(`buttonVariants({ variant: open ? "ghost" : "link" })`)
+    ).toBe(1);
+    expect(linkButtons(`buttonVariants({ "variant": "link" })`)).toBe(1);
+    expect(linkButtons(`mybuttonVariants({ variant: "link" })`)).toBe(0);
+    expect(
+      linkButtons(
+        `buttonVariants({ variant: kind === "link" ? "ghost" : "outline" })`
+      )
+    ).toBe(0);
+  });
+
+  it("controle plantado: a âncora sozinha com buttonVariants em link reprova; dentro de uma frase, na lista, passa", () => {
+    const anchor = `<a className={cn(buttonVariants({ size: "sm", variant: "link" }), "x")} href="/e">Ver estoque</a>`;
+    expect(problems(new Map([["src/novo/novo.tsx", anchor]]), [])).toEqual([
+      'src/novo/novo.tsx: 1 variant="link" (<Button ou buttonVariants) fora de uma frase. Ação sozinha é variant="ghost" size="sm" (DESIGN.md, regra 9); só o link dentro de um parágrafo ou o botão que fecha a frase de um aviso fica em link, e então entra em ALLOWED com o motivo.',
+    ]);
+    const allowed: Allowed[] = [
+      { file: "src/novo/novo.tsx", uses: 1, why: "o link fecha a frase" },
+    ];
+    expect(problems(new Map([["src/novo/novo.tsx", anchor]]), allowed)).toEqual(
+      []
+    );
+  });
+
   it("controle plantado: o botão sozinho em link fora da lista reprova", () => {
     const sources = new Map([
       ["src/novo/novo.tsx", `<Button variant="link">Trocar</Button>`],
     ]);
     expect(problems(sources, [])).toEqual([
-      'src/novo/novo.tsx: 1 <Button variant="link" fora de uma frase. Ação sozinha é variant="ghost" size="sm" (DESIGN.md, regra 9); só o link dentro de um parágrafo ou o botão que fecha a frase de um aviso fica em link, e então entra em ALLOWED com o motivo.',
+      'src/novo/novo.tsx: 1 variant="link" (<Button ou buttonVariants) fora de uma frase. Ação sozinha é variant="ghost" size="sm" (DESIGN.md, regra 9); só o link dentro de um parágrafo ou o botão que fecha a frase de um aviso fica em link, e então entra em ALLOWED com o motivo.',
     ]);
   });
 
@@ -189,7 +298,7 @@ describe("variant link só em link dentro de frase", () => {
     expect(
       problems(new Map([["src/a/a.tsx", `${one}${one}`]]), allowed)
     ).toEqual([
-      'src/a/a.tsx: 2 <Button variant="link", esperado 1. Tire a entrada de ALLOWED se o arquivo já não usa o link, ou acerte a conta.',
+      'src/a/a.tsx: 2 variant="link", esperado 1. Tire a entrada de ALLOWED se o arquivo já não usa o link, ou acerte a conta.',
     ]);
   });
 
@@ -201,7 +310,7 @@ describe("variant link só em link dentro de frase", () => {
         allowed
       )
     ).toEqual([
-      'src/a/a.tsx: 0 <Button variant="link", esperado 1. Tire a entrada de ALLOWED se o arquivo já não usa o link, ou acerte a conta.',
+      'src/a/a.tsx: 0 variant="link", esperado 1. Tire a entrada de ALLOWED se o arquivo já não usa o link, ou acerte a conta.',
     ]);
     expect(problems(new Map(), allowed)).toEqual([
       "src/a/a.tsx: está em ALLOWED mas o arquivo não existe.",
