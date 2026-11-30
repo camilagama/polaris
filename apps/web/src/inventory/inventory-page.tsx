@@ -14,6 +14,7 @@ import { Badge } from "@/ui/badge";
 import { Button, buttonVariants } from "@/ui/button";
 import { Block } from "@/ui/block";
 import { EmptyState } from "@/ui/empty-state";
+import { Figure } from "@/ui/figure";
 import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
@@ -183,14 +184,14 @@ function StockItem({
         <dl className="grid @max-[15.999rem]:grid-cols-1 grid-cols-2 gap-x-3 gap-y-2 text-support">
           <LabeledValue label="Saldo">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span
+              <Figure
                 className={cn(
-                  "font-semibold text-value-md tabular-nums",
+                  "font-semibold text-value-md",
                   row.tone === "empty" && "text-warning"
                 )}
               >
                 {row.quantityText}
-              </span>
+              </Figure>
               {row.tone === "empty" ? (
                 <Badge variant="warning">Sem saldo</Badge>
               ) : null}
@@ -199,7 +200,6 @@ function StockItem({
           <LabeledValue label="Custo médio">
             <span
               className={cn(
-                "tabular-nums",
                 row.costUnknown &&
                   "border-warning/50 border-b border-dashed text-warning italic"
               )}
