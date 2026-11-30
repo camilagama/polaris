@@ -41,7 +41,6 @@ import type { ClosedStore } from "./closed-store-model";
 import { readClosedQueueOnDisk } from "./use-device-queue";
 
 const TITLE_ID = "closed-queue-title";
-const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 const NONE: ClosedQueue = {
   counts: { pending: 0, rejected: 0, sending: 0 },
   kind: "counted",
@@ -155,7 +154,6 @@ function DiscardDialog({
         <DialogFooter className="gap-3">
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : onBack}
             ref={backRef}
             type="button"
@@ -166,7 +164,6 @@ function DiscardDialog({
           <Button
             aria-busy={pending}
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : onConfirm}
             type="button"
             variant="destructive"

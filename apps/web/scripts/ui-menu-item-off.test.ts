@@ -24,27 +24,12 @@ interface Pendente {
 
 const PENDENTES: readonly Pendente[] = [
   {
-    file: "src/dashboard/goal-card.tsx",
-    motivo:
-      "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
-  },
-  {
-    file: "src/organization/closed-queue-section.tsx",
-    motivo:
-      "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
-  },
-  {
     file: "src/organization/closed-store-page.tsx",
     motivo:
       "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
   },
   {
     file: "src/sales/sale-payment-section.tsx",
-    motivo:
-      "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
-  },
-  {
-    file: "src/subscription/subscription-commands.tsx",
     motivo:
       "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
   },
