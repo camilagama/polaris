@@ -313,7 +313,7 @@ export function ProductMediaPanel({
   // targets are enabled again (a disabled button cannot take focus).
   useEffect(() => {
     const request = focusRequest.current;
-    if (!request || running !== null) {
+    if (!request || imagesBusy) {
       return;
     }
     focusRequest.current = null;
@@ -580,6 +580,7 @@ export function ProductMediaPanel({
         );
         setReplacementPending(false);
         setPreparedFile(null);
+        focusRequest.current = { type: "file" };
         setPreviewUrl(null);
         setPreviewDimensions(null);
         setSelectedVariantIds([]);
