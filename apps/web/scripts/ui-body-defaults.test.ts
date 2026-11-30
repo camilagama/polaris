@@ -101,6 +101,12 @@ describe("tipografia do corpo na raiz da tela", () => {
     expect(actual).toEqual(expected);
   });
 
+  it("cada pasta de SKIPPED_DIRS existe em src/", () => {
+    for (const name of SKIPPED_DIRS) {
+      expect(statSync(join(SRC, name)).isDirectory(), name).toBe(true);
+    }
+  });
+
   it("cada entrada de EXCECOES diz o motivo", () => {
     for (const [file, { reason }] of Object.entries(EXCECOES)) {
       expect(reason.trim().length, file).toBeGreaterThan(10);
@@ -109,7 +115,7 @@ describe("tipografia do corpo na raiz da tela", () => {
 });
 
 describe("controle plantado da trava", () => {
-  it("reprova as quatro juntas, em qualquer ordem e em cn()", () => {
+  it("reprova as quatro juntas, em qualquer ordem, e não as junta entre strings de um cn()", () => {
     expect(
       repeatedBodyDefaults(
         '<div className="grid gap-4 font-sans text-foreground text-sm antialiased" />'
