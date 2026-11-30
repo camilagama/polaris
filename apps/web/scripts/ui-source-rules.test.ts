@@ -401,13 +401,12 @@ const NUMBER_FONT_ELSEWHERE: readonly {
     tokens: 2,
     why: SLICE_REASON,
   },
-  { file: "src/ui-gallery/ui-gallery.tsx", tokens: 12, why: SLICE_REASON },
+  { file: "src/ui-gallery/ui-gallery.tsx", tokens: 11, why: SLICE_REASON },
   { file: "src/ui/calendar.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/ui/date-picker.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/ui/date-range-picker.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/ui/kpi-card.tsx", tokens: 7, why: SLICE_REASON },
   { file: "src/ui/list-total-footer.tsx", tokens: 1, why: SLICE_REASON },
-  { file: "src/ui/progress.tsx", tokens: 1, why: SLICE_REASON },
 ];
 
 const isNumberFontHome = (path: string) =>
