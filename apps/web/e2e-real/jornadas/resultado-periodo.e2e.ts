@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { addDays, localDate, monthStart } from "../calendar";
+import { seedDatedSale } from "../dated-sales";
 import { expect, openJourney, runT0, test } from "../fixtures";
 import { cents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { periodPill, salesCard, ZONE } from "../pages/resultado-historico";
-import { seedCashSale, seedProduct, seedStock } from "../seed";
+import { seedProduct, seedStock } from "../seed";
 
 const NET_SALES = "(=) Vendas líquidas";
 const EXPENSES_OF_PERIOD = "(−) Despesas do período (sem venda)";
@@ -12,25 +13,9 @@ const PERIOD_BUTTON = /^Período: .+, editar$/;
 const SALES_LINK =
   /^Ver as (\d+) vendas de (\d\d\/\d\d) a (\d\d\/\d\d) no Histórico$/;
 const HISTORY_URL = /\/sales\/history$/;
-const SALE_WINDOW_DAYS = 30;
 const READ_TIMEOUT_MS = 15_000;
 
 const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
-
-/**
- * A sale is accepted up to 30 calendar days back, counted by the server's real clock, while the dates here come from
- * T0. A run that crosses midnight in São Paulo would move the server a day past T0, so one day of margin is kept:
- * on the 30th and 31st the last day of last month is out of reach.
- */
-function lastDayOfLastMonthIsInReach(): boolean {
-  const today = localDate(runT0(), ZONE);
-  const lastEnd = addDays(monthStart(today), -1);
-  return (
-    (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${lastEnd}T12:00:00Z`)) /
-      86_400_000 <=
-    SALE_WINDOW_DAYS - 1
-  );
-}
 
 async function pickPeriod(page: Page, period: "Este mês" | "Mês passado") {
   await page.getByRole("button", { name: PERIOD_BUTTON }).click();
@@ -78,10 +63,6 @@ async function readResultado(page: Page, period: Period): Promise<Reading> {
 test("o Resultado troca de período: este mês e o mês passado somam só o que é de cada um, em centavos, e ao voltar não sobra nada", async ({
   browser,
 }, testInfo) => {
-  test.skip(
-    !lastDayOfLastMonthIsInReach(),
-    "a venda do último dia do mês passado está na borda da janela retroativa de 30 dias (ou além dela), sem 1 dia de folga"
-  );
   const journey = await openJourney(browser, testInfo, "resultado-periodo", {
     organization: { timezone: ZONE },
   });
@@ -116,9 +97,8 @@ test("o Resultado troca de período: este mês e o mês passado somam só o que 
     addDays(lastEnd, -3)
   );
   const sell = (quantity: number, occurredAt: string) =>
-    seedCashSale(
-      rpc,
-      organizationId,
+    seedDatedSale(
+      journey,
       [{ price: "45.00", quantity, variantId: candle.variantId }],
       occurredAt
     );
