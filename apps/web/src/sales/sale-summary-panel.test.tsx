@@ -66,7 +66,9 @@ describe("the amounts of the Resumo, with Esconder valores", () => {
 
   it("writes the total as it is while the values show", () => {
     const total = renderToStaticMarkup(<Money size="lg" text="R$ 229,90" />);
-    expect(total.replace(/<[^>]*>/g, "")).toBe("R$ 229,90");
+    expect(total).toContain('data-money-currency="">R$ </span>');
+    expect(total).toContain('data-money-number="">229</span>');
+    expect(total).toContain("</span>90</span>");
   });
 
   it("masks the total of the receipt and says 'valor escondido' to a screen reader", () => {
