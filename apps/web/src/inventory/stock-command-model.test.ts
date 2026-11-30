@@ -1267,6 +1267,7 @@ describe("informing the cost of units on hand (the cost panel)", () => {
     });
     expect(failure).toMatchObject({
       discardAttempt: true,
+      field: "valuationUnitCost",
       message:
         "O saldo mudou depois que você abriu o painel. Atualizamos o saldo: revise e confirme o custo de novo.",
       refreshBalance: true,
