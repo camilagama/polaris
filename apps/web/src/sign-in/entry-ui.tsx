@@ -225,13 +225,13 @@ export function EntryScreen({
             <div className="flex flex-col gap-4 py-1">
               {brandHref ? (
                 <a
-                  className="focus-ring touch-hit relative flex w-fit items-center gap-2 rounded-sm font-semibold text-[1.0625rem] tracking-tight"
+                  className="focus-ring touch-hit relative flex w-fit items-center gap-2 rounded-sm text-heading"
                   href={brandHref}
                 >
                   {brand}
                 </a>
               ) : (
-                <p className="flex w-fit items-center gap-2 font-semibold text-[1.0625rem] tracking-tight">
+                <p className="flex w-fit items-center gap-2 text-heading">
                   {brand}
                 </p>
               )}
@@ -241,7 +241,7 @@ export function EntryScreen({
                     "text-balance",
                     reading
                       ? "font-semibold text-2xl/8 tracking-tight"
-                      : "text-[1.0625rem] text-section"
+                      : "text-heading"
                   )}
                 >
                   {withoutBreakInEmail(title)}
