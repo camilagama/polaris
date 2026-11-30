@@ -13,13 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { OfflineNotice } from "../../app-shell/offline-notice";
 import { useConnectionOnline } from "../../lib/browser-connection";
 import { useCurrentOrganization } from "../../lib/current-organization";
 import { calendarDayInTimezone } from "../../lib/dates";
 import { useLimitHelp } from "../../subscription/limit-help";
 import { IMPORT_PICK_BUTTON_ID, ImportFileStep } from "./import-file-step";
 import {
-  ImportOfflineNotice,
+  IMPORT_OFFLINE_ID,
   ImportStepBar,
   importStepText,
   OFFLINE_DETAIL,
@@ -137,7 +138,9 @@ export function ProductImportDialog({
   }, [actions]);
 
   const offline = online ? null : (
-    <ImportOfflineNotice detail={OFFLINE_DETAILS[step.kind]} />
+    <OfflineNotice id={IMPORT_OFFLINE_ID}>
+      {OFFLINE_DETAILS[step.kind]}
+    </OfflineNotice>
   );
   const today = calendarDayInTimezone(new Date(), organization.timezone);
 

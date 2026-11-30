@@ -1,23 +1,10 @@
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import type { ReactNode, Ref } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { DialogBody, DialogFooter } from "@/ui/dialog";
 import { FORM_ELEMENT_CLASS } from "@/ui/dialog-layout";
 import type { ImportStep } from "./use-product-import";
 
 /** The id of the notice that says the import needs a connection: the buttons it keeps off point at it. */
 export const IMPORT_OFFLINE_ID = "product-import-offline";
-
-/** Said at the top of each step while there is no connection: the import never goes to the offline queue. */
-export function ImportOfflineNotice({ detail }: { detail: string }) {
-  return (
-    <Alert id={IMPORT_OFFLINE_ID} variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem conexão.</AlertTitle>
-      <AlertDescription>{detail}</AlertDescription>
-    </Alert>
-  );
-}
 
 export const OFFLINE_DETAIL =
   "Importar precisa de conexão. O arquivo que você escolheu fica aqui enquanto esta janela estiver aberta.";
