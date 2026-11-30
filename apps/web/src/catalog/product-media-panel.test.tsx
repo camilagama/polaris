@@ -210,3 +210,55 @@ describe("o botão Enviar imagem", () => {
     expect(document.activeElement).not.toBe(notice.closest('[role="status"]'));
   });
 });
+
+async function prepareImageToSend() {
+  class DecodedImage {
+    naturalHeight = 800;
+    naturalWidth = 1000;
+    src = "";
+    decode() {
+      return Promise.resolve();
+    }
+  }
+  vi.stubGlobal("Image", DecodedImage);
+  URL.createObjectURL = () => "blob:foto";
+  URL.revokeObjectURL = noop;
+  prepareMediaUploadFile.mockImplementation((file: File) =>
+    Promise.resolve(file)
+  );
+  listProductMedia.mockResolvedValue({ media: [first] });
+  drawPanel();
+  await screen.findByText("Imagem 1 de 1");
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  fireEvent.change(input as HTMLInputElement, {
+    target: {
+      files: [new File(["x"], "foto.webp", { type: "image/webp" })],
+    },
+  });
+  const send = await screen.findByRole("button", { name: "Enviar imagem" });
+  await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(false));
+  send.focus();
+  return send as HTMLButtonElement;
+}
+
+describe("o foco depois de enviar uma imagem", () => {
+  it("sucesso: o foco vai ao botão Escolher imagem, já ligado", async () => {
+    uploadProductMedia.mockResolvedValue({});
+    const send = await prepareImageToSend();
+    fireEvent.click(send);
+    await screen.findByText("Imagem adicionada ao produto.");
+    const pick = screen.getByRole("button", { name: "Escolher imagem" });
+    await waitFor(() => expect(document.activeElement).toBe(pick));
+    expect((pick as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("erro: o foco segue em Enviar imagem, que volta a ligar", async () => {
+    uploadProductMedia.mockRejectedValue(new Error("falhou"));
+    const send = await prepareImageToSend();
+    fireEvent.click(send);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    await waitFor(() => expect(send.disabled).toBe(false));
+    expect(document.activeElement).toBe(send);
+    expect(screen.queryByText("Imagem adicionada ao produto.")).toBeNull();
+  });
+});
