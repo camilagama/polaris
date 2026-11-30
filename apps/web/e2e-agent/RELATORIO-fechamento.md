@@ -328,3 +328,95 @@ Todos os testes estão em `apps/web/e2e-agent/tests/r4a/`, com a tag `r4a`, só 
 - **Passos curtos:** objetivos de uma tela só, com os endereços certos, em vez de uma área inteira por passo.
 
 ## Total de tokens da R4a: 2.961.800
+
+## Rodada R4b (30/11): o que o R4a não cobriu e o que mudou de 26 a 30/11
+
+Mesma ferramenta, pilha e regras da R4a. Partiu da branch do PR 707 (já fechado: a branch remota `piloto/e2e-bug-bash-fechamento` foi apagada, então saiu da ref `pull/707/head`, `e2c4d63f0`) com a `origin/main` em `f17cd9c5d10e0e6aeca6e7813a0dcba35b2ef080` mesclada (merge, não rebase; sem conflito). Nenhum bug foi corrigido, nada mudou no CI nem na `main`, e **o PR é rascunho, com `segurar`**. Alvo: só a pilha local do e2e-real com dados fictícios (PostgreSQL 18 descartável na porta 5446); nunca o staging, o Google ou dados reais. O Admin, a troca de senha e Aparelhos ficaram fora. Entendimento em `~/tasks/t2488.entendimento.md`.
+
+### Resumo
+
+- **8 sessões de explore** (Sonnet 5.5, `--agent explorador`, 1 passo cada; a Resultado usou o `cetico`), 6 áreas. **Total: 2.736.900 tokens**, 91,2% do teto de 3 milhões; os testes (só locators) custaram 0.
+- **Passos: 1 por área, 2 nas áreas 1 e 6**, e não 3 em cada uma: um passo custou de 250 a 449 mil tokens (média 342 mil), então 6 × 3 passos dariam cerca de 6,2 milhões. A área 1 gastou o 2º passo porque o 1º só montou e dividiu a venda; a área 6 gastou o 2º porque o 1º não abriu as telas de aviso.
+- **Achados dos exploradores: 3**, todos na área 6 (1 no 1º passo, 2 no 2º). Com teste: **3 desenhados, nenhum confirmado, nenhum que toque o servidor.** Mais 2 observações que o explorador fez sem marcar como achado, vistas como **falso positivo**.
+- **19 testes** em `tests/r4b/` (mais 1 de fumaça e as sessões do setup, uma por loja `bb-r4b-achados-N`): **16 passam, 3 falham de propósito** (os 3 desenhados; os controles passam). Não é para virar spec.
+
+### Mudanças na pilha desde a R4a
+
+- **Lojas desta rodada:** `bb-r4b-venda`, `-catalogo`, `-clientes`, `-despesas`, `-inicio`, `-avisos` (uma por sessão de explore, semeadura padrão; a `-venda` serviu aos 2 passos da área 1 e a `-avisos` aos 2 da área 6) e `bb-r4b-achados-1` a `-8` (uma por teste que muda dados). Um teste que muda dados não roda duas vezes na mesma loja: a importação na `-2` deixou os produtos e o segundo `run` já via "0 vão entrar" (o teste ficou na `-7`).
+- **Sem mudança de código da pilha:** `pilha/preparar.ts`, `com-pilha.sh` e a config seguem os da R4a. Entrou só `fixtures/produtos-r4b.csv` (3 linhas fictícias) e `tests/r4b/`.
+- **A máquina estava com carga de 60 a 97 em 2 núcleos** durante a prova final: 3 testes passaram no limite de 5 s do `expect` nas execuções leves e estouraram na pesada. Ganharam `timeout` de 20 s no sinal que esperam (não é espera cega). A importação leva 7 s por linha, então espera até 40 s o "Importamos 2 produtos".
+
+### Por área
+
+| Área | Loja | Passos | Ações / chamadas | Tokens (cache) | Tempo do explore | Achados do explorador |
+|---|---|---|---|---|---|---|
+| 1. Fluxo da venda dividida | `bb-r4b-venda` | 2 (326,4 mil + 326,8 mil) | 16 + 16 ações, 18 + 18 chamadas | 653,2 mil (81% e 86%) | 1 min 15 s + 1 min 10 s | 0 |
+| 2. Catálogo | `bb-r4b-catalogo` | 1 | 16 ações, 18 chamadas | 336,3 mil (77%) | 1 min 16 s | 0 |
+| 3. Clientes e Estoque | `bb-r4b-clientes` | 1 | 16 ações, 18 chamadas | 409,5 mil (86%) | 1 min 3 s | 0 |
+| 4. Despesas | `bb-r4b-despesas` | 1 | 17 ações, 16 chamadas | 295,5 mil (85%) | 58 s | 0 |
+| 5. Início, Resultado e Metas | `bb-r4b-inicio` | 1 (`cetico`) | 14 ações, 18 chamadas | 448,6 mil (72%) | 1 min 53 s | 0 |
+| 6. Avisos e shell | `bb-r4b-avisos` | 2 (344,2 mil + 249,6 mil) | 13 + 9 ações, 16 + 12 chamadas | 593,8 mil (68% e 75%) | 1 min 58 s + 1 min 17 s | 3 |
+| **Total** | | 8 passos | | **2.736,9 mil** | 11 min | 3 |
+
+Cada execução da pilha (build, preview, setup e explore) levou de 1,5 a 2,5 minutos, e a prova final dos 19 testes, 4 min 47 s mais a repetição de 3 arquivos que estouraram com a carga.
+
+### O que cada sessão cobriu e o que ficou de fora
+
+- **Fluxo da venda dividida:** montou Camiseta básica e Boné aba curva (R$ 84,90), dividiu em Pix e Dinheiro e testou 0, 10,50 ("Fechou") e 100 ("Passou R$ 15,10"); no 2º passo deixou a venda pronta (Pix R$ 40,00 e Dinheiro R$ 22,40, as duas "Sem perfil de pagamento") mas o limite de 16 ações veio antes de "Confirmar venda". **Cobertos por teste:** a venda dividida confirma e baixa o estoque da Camiseta (de 18 para 17, `venda-dividida-estoque.e2e.ts`); a R4a já provara o Histórico, o Detalhe com 2 partes e o cancelamento. **Ficou de fora:** valor vazio e com vírgula nas partes, troca de método, filtro de Pagamento do Histórico, calendário do período. **Refazer e S5 (sem internet)** não cabem na pilha: o motor do e2e não corta a rede, e o runtime offline e o plano Pro estão desligados; segue só a jornada real `e2e-real/jornadas/venda-dividida-sem-conexao.e2e.ts`, que não rodei nesta rodada (a R4a a rodou: 2 passam).
+  - **Estoque 18 e 27 em Vender** (o explorador esperava 20 e 30): é a semeadura, que já vendeu 2 camisetas e 3 meias. Falso positivo.
+- **Catálogo:** criou "Tênis corrida" com preço de tabela R$ 199,90 e as variantes 38 e 40, viu o preço herdado no diálogo e salvou R$ 189,90 na 40; sem achado. **Coberto por teste:** a planilha de 3 linhas (1 com nome de produto da loja, 1 sem preço) mostra "2 vão entrar" e "1 já existe (fica como está)", importa as 2 e elas chegam ao Estoque com 4 e 3 (`catalogo-importacao.e2e.ts`). **Ficou de fora:** o preço herdado das variantes em Vender (as variantes novas aparecem "Sem saldo" e não entram na venda), **fotos** (envio de imagem) e editar/arquivar a variante. A linha sem preço entrar na importação é como a prévia a conta; não conferi no desenho se o preço é opcional.
+- **Clientes e Estoque:** só Clientes (dois cadastros de "Ana Souza", busca, edição do telefone); não chegou ao Estoque. **Coberto por teste:** dois clientes com o mesmo nome, telefones diferentes, mostram os dois telefones na lista (`clientes-mesmo-nome.e2e.ts`) e a busca "zzz" diz "Nenhum cliente…". **Ficou de fora:** busca e filtro de sem saldo no Estoque, **Contar** e ajuste (a R4a e a t886 já cobriram Receber, Baixar e Contar).
+  - **"Dois cadastros idênticos na lista, sem telefone visível":** a observação do explorador, sem marcar como achado, é falso positivo: o teste vê os dois telefones na lista.
+- **Despesas:** registrou "Aluguel" R$ 800,00, editou para R$ 850,00, anulou e conferiu o total do mês; o valor 0 foi recusado ("O valor precisa ser maior que zero."). **Coberto por teste:** editar para 850, Anular, a linha sai de Ativas e entra em Anuladas, e Reativar a devolve (`despesa-anular-reativar.e2e.ts`). **Ficou de fora:** a despesa com data de amanhã (a jornada real `despesa-editar-anular.e2e.ts` cobre o resto). O explorador notou que **Anular não pede confirmação**: é o desenho, porque a anulada se desfaz por Reativar (o teste prova a volta).
+- **Início, Resultado e Metas:** leu os números do Início e do Resultado, trocou o período e criou "Meta de teste" de R$ 5.000,00 (R$ 172,30, 3,4%, "Atrasada"), coerente. **Cobertos por teste:** "Mês passado" mostra "Sem vendas nem despesas em …" e a meta criada continua na região Metas depois de recarregar a aba (`resultado-mes-passado-e-meta.e2e.ts`). **Ficou de fora:** 30 dias e Este ano (a rodada 2 e a jornada real `resultado-periodo.e2e.ts` os cobrem) e a comparação linha a linha do Início com o Resultado.
+- **Avisos e shell:** leu o menu lateral e o do círculo da conta (sem defeito) e abriu `/attention`, `/loja-encerrada`, `/ajuda` e `/xyz` (todas com saída para o Início). **Ficou de fora:** o destaque do item ativo em cada tela, Recolher menu, Esconder valores, o menu no celular, as telas de **Pendências com registro recusado, loja encerrada de verdade e os avisos de offline** (precisam do runtime offline, que a pilha não liga).
+
+## Achados R4b
+
+Todos os testes estão em `apps/web/e2e-agent/tests/r4b/`, com a tag `r4b`, só com locators. Resultado: 19 testes, **16 passam e 3 falham de propósito**. A prova é a soma de 4 execuções sobre o mesmo banco novo, porque a carga da máquina estourou 3 testes na 1ª e uma loja só serve a um teste que muda dados: a suíte inteira (13 passam, 3 de propósito e 3 por tempo), depois os 3 arquivos que estouraram (passam), depois os 2 que mudei para passar no `biome` (passam, o de clientes numa loja nova). Nenhuma execução única reúne os 19.
+
+| # | Área | Achado | Teste | Resultado | Veredito | Toca servidor? |
+|---|---|---|---|---|---|---|
+| 1 | 6 | "Vale depois que o servidor confirmar." sob Confirmar venda usa a palavra "servidor" | `avisos-textos.e2e.ts` (1º) | **Falha**: `getByText(/servidor/i)` visível | **Desenhado** | Não |
+| controle | 6 | A nota existe com o texto do DESIGN.md | mesmo arquivo | Passa | — | — |
+| 2 | 6 | `/loja-encerrada` numa loja ativa tem o título "Loja encerrada" e o texto "Não encontramos uma loja encerrada nesta conta." | `avisos-textos.e2e.ts` (3º) | **Falha**: `heading "Loja encerrada"` visível | **Desenhado** | Não |
+| 3 | 6 | `/attention` sem registro recusado diz só "O modo offline não está ativo neste aparelho." e traz o subtítulo "O que o servidor recusou…" | `avisos-textos.e2e.ts` (4º) | **Falha**: o subtítulo está visível e o aviso "Sem modo offline neste aparelho" não | **Conhecido / desenhado** (build sem o runtime) | Não |
+| controle | 6 | `/xyz` tem o link "Ir para o Início" | mesmo arquivo | Passa | — | — |
+| — | 1 | Venda dividida (Pix R$ 20,00 e Dinheiro R$ 29,90 de 1 camiseta) confirma e o estoque da Camiseta cai de 18 para 17 | `venda-dividida-estoque.e2e.ts` | Passa | sem achado | — |
+| — | 2 | Importação da planilha de 3 linhas | `catalogo-importacao.e2e.ts` | Passa | sem achado | — |
+| — | 3 | Dois clientes "Ana Souza" mostram os dois telefones na lista | `clientes-mesmo-nome.e2e.ts` | Passa | falso positivo da observação do explorador | — |
+| — | 4 | Editar, Anular, Anuladas e Reativar | `despesa-anular-reativar.e2e.ts` | Passa | sem achado | — |
+| — | 5 | Mês passado sem vendas e meta persistida | `resultado-mes-passado-e-meta.e2e.ts` | Passa (2) | sem achado | — |
+
+### 1. "servidor" no texto de Vender (desenhado)
+
+- **Onde:** `/sales`, sob "Confirmar venda" e no Resumo (`apps/web/src/sales/sale-summary-panel.tsx:446`).
+- **Por que não é bug:** o DESIGN.md (§ Nova venda) escreve a frase entre aspas: "A venda vale depois que o servidor confirmar ("Vale depois que o servidor confirmar."; sem conexão, "Fica guardada aqui e vai quando a conexão voltar.")". O explorador achou o termo técnico e a frase sem sujeito.
+- **Para UX, se quiser:** trocar por uma frase sem "servidor" (a do offline já fala em "conexão"). Mudança só de texto no app web, com o DESIGN.md e o teste do componente no mesmo PR.
+
+### 2. Título "Loja encerrada" numa loja ativa (desenhado)
+
+- **Onde:** `/loja-encerrada` sem `?loja=` e sem loja encerrada na conta; só se chega digitando o endereço (ou por um e-mail de encerramento já desfeito).
+- **Por que não é bug:** o DESIGN.md (§ Loja encerrada, "Estados") prevê "nada encontrado" com "Não encontramos uma loja encerrada nesta conta." e "Voltar ao início", e `.claude/skills/verify-polaris/features/outros-enderecos.md` registra que o `h1` é "Loja encerrada" nesse estado. A página é de fora do shell, sem menu, e tem "Abrir outra loja" e a volta.
+- **Para UX, se quiser:** título neutro ou redirecionar ao Início quando a conta não tem loja encerrada. Decisão de UX; só app web.
+
+### 3. `/attention` sem o runtime offline (conhecido, de ambiente)
+
+- **Onde:** `/attention` na pilha local.
+- **Observado:** o subtítulo "O que o servidor recusou e precisa da sua decisão." e um cartão com "O modo offline não está ativo neste aparelho.", sem dizer que nada foi recusado.
+- **Por que não é bug da tela:** o build da pilha não liga `VITE_OFFLINE_RUNTIME_ENABLED` (`offline/runtime/enabled.ts`), então `useOfflineRuntime()` volta nulo e a página cai no ramo `!(runtime && snapshot)` de `attention-page.tsx`. O DESIGN.md descreve outro ramo, o do runtime existente mas indisponível: título "Pendências" e o aviso "Sem modo offline neste aparelho" com um motivo. A mesma causa já valia na R4a (Minha conta e Sair fora do menu).
+- **Não confirmei** se algum build de produção chega nesse ramo; se o do staging liga o runtime, o ramo não aparece. Vale uma olhada de quem conhece o build de staging.
+
+## O que vazou ou poderia vazar (R4b)
+
+- **Chave:** `E2E_ANTHROPIC_API_KEY` só no comando do e2e (`com-pilha.sh` já tira do build, do preview e do preparar), nunca impressa, gravada ou commitada. Instalação, criação e limpeza do banco com `env -u`.
+- **Antes do push:** `gitleaks detect --no-git --source apps/web/e2e-agent` e varredura própria de valores (a chave inteira e os últimos 12 caracteres, o segredo do run, as senhas dos logins, os cookies): ver o corpo do PR.
+- **Para a Anthropic:** a instrução, a árvore de acessibilidade e capturas de telas locais com dados fictícios (lojas `Loja bb-r4b-…`, `qa-bb-r4b-…@e2e.invalid`). O `.e2e/` fica fora do git.
+
+## Para a próxima rodada
+
+- **Profundidade:** o limite foi o teto de 3 milhões, não a ferramenta: 342 mil tokens por passo, 1 passo por área.
+- **Sem cobertura:** Refazer da venda dividida, S5, Pendências com registro recusado, loja encerrada de verdade e os avisos de offline (pedem a pilha com o runtime offline e o plano Pro ligados e um motor que corte a rede), fotos do produto, Estoque (busca, filtro, Contar), despesa com data futura, o menu no celular.
+- **Passos curtos:** o explore pára em 16 ações; objetivos de uma tela só rendem mais que uma área inteira por passo.
+
+## Total de tokens da R4b: 2.736.900
