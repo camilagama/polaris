@@ -2,7 +2,6 @@ import type {
   ProductReadModel,
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import {
   type ReactNode,
   useCallback,
@@ -10,10 +9,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Figure } from "@/ui/figure";
 import { InsetBlock } from "@/ui/inset-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { ResultAlert } from "@/ui/result-notice";
 import { Skeleton } from "@/ui/skeleton";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
@@ -241,12 +240,7 @@ export function ProductVariantsPanel({
   // no card around it: the sections keep their rules between them, without the side spacing of a card
   return (
     <div className="grid gap-4 [--card-spacing:0px] [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
-      {notice ? (
-        <Alert>
-          <CircleCheckIcon aria-hidden="true" />
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      ) : null}
+      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
       {ready ? (
         <>
           <ProductVariantSkuSection

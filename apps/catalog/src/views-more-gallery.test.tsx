@@ -3,18 +3,9 @@ import type {
   PublicCatalogProduct,
   PublicCatalogProfile,
 } from "@polaris/db/public-catalog-reader";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ProductView, StoreView, useFooterHref } from "./views";
+import { render } from "./render-test-support";
+import { ProductView, StoreView } from "./views";
 
 const ORIGIN = "https://catalogo.example";
 const SLUG = "loja-da-ana";
@@ -64,41 +55,6 @@ const product: PublicCatalogProduct = {
   name: "Camiseta básica",
   variants: [{ id: "v1", label: "Branca · P", price: "49.90" }],
 };
-
-/** The element inside a router with the real paths and a root loader like the app's, so Link and the footer hook work. */
-async function render(
-  view: (footerHref: string | null) => ReactNode,
-  footerHref: string | null
-): Promise<string> {
-  const root = createRootRoute({
-    component: () => {
-      const href = useFooterHref();
-      return (
-        <>
-          {view(href)}
-          <Outlet />
-        </>
-      );
-    },
-    loader: () => ({ footerHref }),
-  });
-  const store = createRoute({
-    component: () => null,
-    getParentRoute: () => root,
-    path: "/$slug",
-  });
-  const detail = createRoute({
-    component: () => null,
-    getParentRoute: () => root,
-    path: "/$slug/p/$productId",
-  });
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: [`/${SLUG}`] }),
-    routeTree: root.addChildren([store, detail]),
-  });
-  await router.load();
-  return renderToStaticMarkup(<RouterProvider router={router} />);
-}
 
 const storePage = (next: string | null) =>
   render(
