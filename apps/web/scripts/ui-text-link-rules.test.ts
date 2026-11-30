@@ -74,7 +74,7 @@ function anchorTags(rawSource: string): string[] {
       end = jsxTagEnd(source, end);
       tags.push(source.slice(from, end + 1));
     }
-    from = source.indexOf("<a", end);
+    from = source.indexOf("<a", from + 1);
   }
   return tags;
 }
@@ -198,6 +198,22 @@ describe("link de texto é o TextLink", () => {
         []
       )
     ).toEqual([]);
+  });
+
+  it("controle plantado: a âncora escrita dentro dos atributos de outra também é lida (a de fora e a de dentro contam, cada uma)", () => {
+    expect(
+      handWrittenAnchors(
+        `<a href="/x" render={<a className={TEXT_LINK} href="/y">y</a>}>x</a>`
+      )
+    ).toBe(2);
+    expect(
+      handWrittenAnchors(
+        "<a className={TEXT_LINK} render={<a className={INLINE_LINK} />}>x</a>"
+      )
+    ).toBe(2);
+    expect(
+      handWrittenAnchors(`<a href="/x" render={<a className="p-2" />}>x</a>`)
+    ).toBe(0);
   });
 
   it("o texto em comentário não é lido; o botão com a constante, o prefixo de nome e a âncora sem ela também não", () => {
