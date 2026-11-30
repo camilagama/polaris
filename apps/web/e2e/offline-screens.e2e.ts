@@ -940,7 +940,7 @@ test.describe("histórico de vendas", () => {
 
     await expect(
       page.getByText(
-        "Estas são as vendas mais recentes guardadas neste aparelho"
+        "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou)"
       )
     ).toBeVisible();
     const list = page.getByRole("list", { name: "Vendas" });
@@ -1320,7 +1320,7 @@ for (const mode of ["offline", "mentindo"] as const) {
       }
       await expect(
         page.getByText(
-          "Estas são as vendas mais recentes guardadas neste aparelho"
+          "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou)"
         )
       ).toBeVisible({ timeout: 15_000 });
       await expect(
@@ -1811,7 +1811,7 @@ test.describe("conexão com prova", () => {
       .click();
     await expect(
       page.getByText(
-        "Estas são as vendas mais recentes guardadas neste aparelho"
+        "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou)"
       )
     ).toBeVisible({ timeout: 15_000 });
     await expect(chip(page)).toContainText("Offline");
@@ -1839,7 +1839,7 @@ test.describe("conexão com prova", () => {
     await page.getByRole("button", { exact: true, name: "Iniciar" }).click();
     await expect(
       page.getByText(
-        "Estas são as vendas mais recentes guardadas neste aparelho"
+        "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou)"
       )
     ).toBeVisible({ timeout: 5000 });
     expect(Date.now() - clicked).toBeLessThan(5000);
