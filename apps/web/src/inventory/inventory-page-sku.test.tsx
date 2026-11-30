@@ -84,8 +84,10 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+const VARIANT_START = /^Azul \/ M/;
+
 const variantLine = () => {
-  const line = screen.getByText(/^Azul \/ M/);
+  const line = screen.getByText(VARIANT_START);
   expect(line.tagName).toBe("P");
   return line;
 };
