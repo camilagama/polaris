@@ -2303,14 +2303,6 @@ describe('"Tentar novamente" é o RetryButton', () => {
 const RESULT_COMPONENT = "src/ui/result-notice.tsx";
 export const RESULT_PENDING: readonly { file: string; why: string }[] = [
   {
-    file: "src/catalog/product-media-panel.tsx",
-    why: "o aviso de sucesso das fotos, sem Desfazer nem foco: ainda escrito à mão",
-  },
-  {
-    file: "src/catalog/product-variants-panel.tsx",
-    why: "o aviso de sucesso das variantes, sem Desfazer nem foco: ainda escrito à mão",
-  },
-  {
     file: "src/offline/runtime/devices-page.tsx",
     why: "o aviso de sucesso dos aparelhos, sem Desfazer nem foco: ainda escrito à mão",
   },
