@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Field, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
 import { RetryButton } from "@/ui/retry-button";
 import {
   Select,
@@ -63,9 +64,7 @@ export function ExpenseTextField({
     <Field className={cn("min-w-0", className)} data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         {label}
-        {optional ? (
-          <span className="font-normal text-muted-foreground">Opcional</span>
-        ) : null}
+        {optional ? <OptionalMark /> : null}
       </FieldLabel>
       <InputGroup>
         {addon ? <InputGroupAddon>{addon}</InputGroupAddon> : null}

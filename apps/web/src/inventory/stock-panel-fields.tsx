@@ -5,6 +5,7 @@ import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InputGroup, InputGroupTextarea } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
 import { ResultAlert } from "@/ui/result-notice";
 import {
   DateField,
@@ -81,7 +82,7 @@ function NoteField({
         {optional ? (
           <>
             {" "}
-            <span className="font-normal text-muted-foreground">Opcional</span>
+            <OptionalMark />
           </>
         ) : null}
       </FieldLabel>
