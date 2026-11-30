@@ -378,17 +378,6 @@ const NUMBER_FONT_ELSEWHERE: readonly {
     tokens: 1,
     why: IDENTIFIER_REASON,
   },
-  {
-    file: "src/expenses/expense-by-category.tsx",
-    tokens: 1,
-    why: SLICE_REASON,
-  },
-  { file: "src/expenses/expense-list.tsx", tokens: 1, why: SLICE_REASON },
-  {
-    file: "src/expenses/expense-rules-panel.tsx",
-    tokens: 1,
-    why: SLICE_REASON,
-  },
   { file: "src/expenses/month-picker.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/inventory/inventory-page.tsx", tokens: 3, why: SLICE_REASON },
   {

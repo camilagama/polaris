@@ -89,6 +89,8 @@ describe("ExpenseByCategory", () => {
     expect(html).toContain("Frete");
     expect(html).toContain("25%");
     expect(html).toContain("499,50");
+    expect(html).toContain('data-figure="">75%</span>');
+    expect(html).toContain('data-figure="">25%</span>');
     const tracks = html.match(/<div aria-hidden="true"[^>]*data-share-track/g);
     expect(tracks).toHaveLength(2);
   });
@@ -111,7 +113,7 @@ describe("ExpenseByCategory", () => {
     const groups = classLists.filter((classes) => classes.includes("ml-auto"));
     expect(groups).toHaveLength(2);
     for (const classes of groups) {
-      expect(classes).toContain("tabular-nums");
+      expect(classes).toContain("shrink-0");
     }
   });
 

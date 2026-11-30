@@ -2,6 +2,7 @@ import type { ExpenseCategoryReadModel } from "@polaris/contracts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
+import { Figure } from "@/ui/figure";
 import { Money } from "@/ui/money";
 import { Skeleton } from "@/ui/skeleton";
 import { formatBrlAmount } from "../lib/format";
@@ -80,9 +81,9 @@ function ShareLineBody({
           {action ? <span className="sr-only">{action}</span> : null}
           {row.name}
         </span>
-        <span className="ml-auto flex shrink-0 items-baseline gap-2 tabular-nums">
+        <span className="ml-auto flex shrink-0 items-baseline gap-2">
           <span className="text-muted-foreground text-support">
-            {row.percent}%
+            <Figure>{row.percent}%</Figure>
           </span>
           <Money size="sm" text={formatBrlAmount(row.amount)} />
         </span>
