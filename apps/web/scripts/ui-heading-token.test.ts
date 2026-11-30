@@ -4,13 +4,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * DESIGN.md: 17/24 at 600 is the `text-heading` token (`packages/ui/src/theme.css`), between `text-section` (15/20) and
+ * 17/24 at 600 is the `text-heading` token (`packages/ui/src/theme.css`), between `text-section` (15/20) and
  * `text-title` (24/32); money at 17 px is `text-value-md`. The size written by hand (`text-[1.0625rem]`, with or
  * without a line height after it, or `text-[17px]`) lets the line height and the tracking depend on whatever else the
  * element writes, and sits next to `text-section` in the same class list. The rule reads the `.ts` and `.tsx` of
  * `src/` (tests left out) and fails on that class in any element, `cn(...)` call or template string.
  *
- * What it does not see: a class built at run time, and CSS (`src/styles/` alone may hold a size). A comment is skipped
+ * What it does not see: a class built at run time, an arbitrary property (`[font-size:1.0625rem]`), a `style` prop,
+ * and CSS, including the one written in a string of `src/server/` (`tips-stop-page.ts`); `src/styles/` alone may hold a size. A comment is skipped
  * only when it starts its line or follows whitespace or `{`, so a `//` or `/*` inside a string never hides code.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
