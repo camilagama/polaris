@@ -8,7 +8,7 @@ import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
-import { type ReactNode, useCallback } from "react";
+import { useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -18,6 +18,7 @@ import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldLabel } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
+import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
@@ -34,15 +35,6 @@ const LIST_TITLE = "Perfis cadastrados";
 const PROFILES_NOT_LOADED =
   "Os perfis não carregaram. Eles aparecem quando a conexão voltar.";
 
-function Figure({ children, label }: { children: ReactNode; label: string }) {
-  return (
-    <div className="grid min-w-0 content-start gap-0.5">
-      <dt className="text-muted-foreground text-support">{label}</dt>
-      <dd className="[overflow-wrap:anywhere]">{children}</dd>
-    </div>
-  );
-}
-
 function FeeFigure({
   fee,
   label,
@@ -52,7 +44,7 @@ function FeeFigure({
 }) {
   const { text, unknown } = describeFee(fee);
   return (
-    <Figure label={label}>
+    <LabeledValue label={label}>
       <span
         className={cn(
           "tabular-nums",
@@ -62,7 +54,7 @@ function FeeFigure({
       >
         <MoneyText text={text} />
       </span>
-    </Figure>
+    </LabeledValue>
   );
 }
 
@@ -208,9 +200,9 @@ function ProfileRow(props: ProfileRowProps) {
                   {ruleTitle(rule)}
                 </p>
                 <dl className="grid gap-x-3 gap-y-2 text-support min-[30rem]:grid-cols-3">
-                  <Figure label="Recebimento">
+                  <LabeledValue label="Recebimento">
                     {settlementText(rule.expectedSettlementDays)}
-                  </Figure>
+                  </LabeledValue>
                   <FeeFigure fee={rule.processingFee} label="Processamento" />
                   <FeeFigure fee={rule.anticipationFee} label="Antecipação" />
                 </dl>
