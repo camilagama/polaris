@@ -251,7 +251,7 @@ test("Free com o teste: plano, uso, oferta com o mensal marcado e o anual em des
     )
   ).toBeVisible();
 
-  const cycle = page.getByRole("radiogroup", { name: "Ciclo" });
+  const cycle = page.getByRole("radiogroup", { name: "Cobrança" });
   await expect(cycle.getByRole("radio", { name: MONTHLY })).toBeChecked();
   await expect(cycle).toContainText("R$ 24,90 por mês");
   await expect(cycle).toContainText("2 meses grátis");
@@ -803,7 +803,7 @@ test("a volta 'concluida' numa loja que segue Free: depois dos 2 minutos a ofert
   await expect(unconfirmed).toBeVisible();
   const notice = await unconfirmed.boundingBox();
   const offer = await page
-    .getByRole("radiogroup", { name: "Ciclo" })
+    .getByRole("radiogroup", { name: "Cobrança" })
     .boundingBox();
   expect(notice?.y).toBeLessThan(offer?.y ?? 0);
   const { reads } = calls;
@@ -843,7 +843,9 @@ test("depois do aviso da volta sem o fato, 'Escolher outra forma' depois do Pix 
   await page
     .getByRole("button", { name: "Escolher outra forma de pagamento" })
     .click();
-  await expect(page.getByRole("radiogroup", { name: "Ciclo" })).toBeVisible();
+  await expect(
+    page.getByRole("radiogroup", { name: "Cobrança" })
+  ).toBeVisible();
   await expect(page.getByText("Confirmando o pagamento…")).toHaveCount(0);
 });
 
