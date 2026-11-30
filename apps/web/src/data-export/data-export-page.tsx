@@ -40,7 +40,7 @@ export function DataExportPage() {
   const { organization, organizationId } = useCurrentOrganization();
   if (!hasCapabilityForRole(organization.role, "organization:export")) {
     return (
-      <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+      <div className="grid gap-4">
         <Title />
         <Alert>
           <AlertDescription>{NO_EXPORT_PERMISSION_TEXT}</AlertDescription>
@@ -97,7 +97,7 @@ function DataExportScreen({
   );
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <Title />
       <EmailPreferenceCard calls={emailCalls} online={online} />
       <DataExportCards

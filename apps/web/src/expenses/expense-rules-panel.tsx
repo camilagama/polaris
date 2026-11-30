@@ -103,7 +103,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[30rem]:justify-end">
-        <p className="whitespace-nowrap font-semibold text-value-md tabular-nums">
+        <p className="whitespace-nowrap font-semibold text-value-md">
           <Money text={formatBrlAmount(rule.amount)} />
         </p>
         <div className="flex gap-2">

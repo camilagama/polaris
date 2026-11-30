@@ -367,7 +367,7 @@ function ChosenItemFields({
           ) : null}
         </FieldDescription>
         {summaryLine ? (
-          <span className="shrink-0 font-semibold tabular-nums">
+          <span className="shrink-0 font-semibold">
             <MoneyText text={summaryLine.lineTotalText} />
           </span>
         ) : null}

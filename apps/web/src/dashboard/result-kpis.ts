@@ -434,6 +434,11 @@ export interface PriorSeries {
   period: Period;
 }
 
+/** How many days of the period before a reading at day index `at` compares: from its first day, at most all of it. */
+export function priorDaysRead(prior: Period, at: number): number {
+  return Math.min(at + 1, dayCount(prior));
+}
+
 /**
  * The period before, as many days of it as from the first to the day read (at most all of it); a series with a gap
  * compares only as far as it goes.
@@ -443,9 +448,8 @@ function priorReader(
   thisYear: string
 ): (at: number) => Prior {
   const sums = series ? cumulate(consecutive(series.days, series.period)) : [];
-  const length = series ? dayCount(series.period) : 0;
   return (at) => {
-    const compared = Math.min(at + 1, length);
+    const compared = series ? priorDaysRead(series.period, at) : 0;
     return {
       range: series
         ? periodShort(

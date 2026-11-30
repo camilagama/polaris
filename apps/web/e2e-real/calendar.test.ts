@@ -5,11 +5,11 @@ import {
   extremeTimeZone,
   isBeyondConfirmReach,
   isMonthEnd,
-  last30DaysComparison,
   localDate,
   monthEnd,
   monthStart,
 } from "./calendar";
+import { last30DaysComparison } from "./last-30-days-comparison";
 
 describe("the calendar of the e2e journeys", () => {
   it("always picks a zone whose date differs from UTC", () => {
@@ -136,5 +136,48 @@ describe("the dates the month journeys seed, at the edges of the month", () => {
     expect(outside.every((today) => monthEnd(today).endsWith("-30"))).toBe(
       true
     );
+  });
+});
+
+describe("the days the chips of the last 30 days compare with, as the Resultado reads them", () => {
+  it.each([
+    [
+      "the last day of a month of 30 days: the first 30 days of the month before",
+      ymd(2026, 11, 30),
+      ymd(2026, 10, 1),
+      ymd(2026, 10, 30),
+    ],
+    [
+      "the last day of a month of 31 days: the 30 days that end the day before",
+      ymd(2026, 12, 31),
+      ymd(2026, 11, 2),
+      ymd(2026, 12, 1),
+    ],
+    [
+      "the last day of February: the 30 days that end the day before",
+      ymd(2027, 2, 28),
+      ymd(2026, 12, 31),
+      ymd(2027, 1, 29),
+    ],
+    [
+      "the middle of a month: the 30 days that end the day before",
+      ymd(2026, 11, 15),
+      ymd(2026, 9, 17),
+      ymd(2026, 10, 16),
+    ],
+    [
+      "the turn of the year: the 30 days that end the day before",
+      ymd(2027, 1, 5),
+      ymd(2026, 11, 7),
+      ymd(2026, 12, 6),
+    ],
+    [
+      "the first day of a year",
+      ymd(2027, 1, 1),
+      ymd(2026, 11, 3),
+      ymd(2026, 12, 2),
+    ],
+  ] as const)("%s", (_name, today, from, to) => {
+    expect(last30DaysComparison(today)).toEqual({ from, to });
   });
 });

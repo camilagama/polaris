@@ -122,7 +122,7 @@ export function ConfirmEmailPanel({
       ) : null}
       {alert ? <EntryAlert>{alert}</EntryAlert> : null}
       <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
-        <h2 className="font-semibold text-sm">{CONFIRM_NOT_ARRIVED}</h2>
+        <h2 className="text-section">{CONFIRM_NOT_ARRIVED}</h2>
         {email === null ? (
           <EmailInput
             autoComplete="username"

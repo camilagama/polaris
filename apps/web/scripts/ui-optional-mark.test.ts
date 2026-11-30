@@ -32,10 +32,7 @@ interface Pending {
   reason: string;
 }
 
-export const PENDING: readonly Pending[] = [
-  { file: "src/expenses/expense-fields.tsx", reason: "t2329" },
-  { file: "src/inventory/stock-panel-fields.tsx", reason: "t2308" },
-];
+export const PENDING: readonly Pending[] = [];
 
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
@@ -245,7 +242,7 @@ describe("selo Opcional do rótulo (OptionalMark)", () => {
     expect(pendingProblems(PENDING, sources)).toEqual([]);
   });
 
-  it("lê a árvore: a peça existe e os dois arquivos da lista ainda o escrevem", () => {
+  it("lê a árvore: a peça existe e cada arquivo da lista ainda o escreve", () => {
     const files = new Set(sources.map((entry) => entry.file));
     expect(files.has(PIECE)).toBe(true);
     for (const entry of PENDING) {

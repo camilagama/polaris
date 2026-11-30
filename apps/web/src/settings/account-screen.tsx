@@ -70,7 +70,7 @@ export function AccountScreen() {
   }, [nothing]);
   if (waiting) {
     return (
-      <div className="grid gap-5 font-sans text-foreground text-sm antialiased">
+      <div className="grid gap-5">
         <ScreenTitle>{ACCOUNT_LABEL}</ScreenTitle>
         <PageLoading />
       </div>

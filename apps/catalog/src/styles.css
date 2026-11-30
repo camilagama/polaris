@@ -484,3 +484,17 @@ a {
 .variants li > span:first-child {
   min-width: 0;
 }
+
+/* Texto só para leitor de tela: some da vista e da largura do botão, mas fica na árvore de acessibilidade
+   (nada de display:none nem visibility:hidden, que o tirariam do nome do link) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}

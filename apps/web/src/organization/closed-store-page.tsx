@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { LoadingBlock } from "@/ui/loading-block";
+import { Brand } from "@/ui/logo";
 import { RetryButton } from "@/ui/retry-button";
 import { documentTitle } from "../app-shell/navigation-model";
 import {
@@ -732,7 +733,7 @@ export function ClosedStorePage() {
         id="conteudo"
       >
         <IdleRuntimeProvider>
-          <p className="text-heading">Polaris</p>
+          <Brand variant="large" />
           {online ? null : (
             <Alert id={OFFLINE_ID} role="status" variant="warning">
               <CloudOffIcon aria-hidden="true" />

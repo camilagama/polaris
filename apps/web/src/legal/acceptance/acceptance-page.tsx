@@ -12,6 +12,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Checkbox } from "@/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
+import { TextLink } from "@/ui/text-link";
 import { documentTitle } from "../../app-shell/navigation-model";
 import {
   acceptanceReturnPath,
@@ -29,7 +30,6 @@ import {
   EntryStatus,
   EntrySuccess,
   SubmitButton,
-  TEXT_LINK,
 } from "../../sign-in/entry-ui";
 import { LEGAL_PAGE_TITLES } from "../legal-routes";
 import {
@@ -72,15 +72,14 @@ function ReadLinks() {
     <ul className="m-0 flex list-none flex-wrap gap-x-6 p-0 text-sm">
       {(["terms", "privacy"] as const).map((document) => (
         <li className="flex min-h-8 touch:min-h-11 items-center" key={document}>
-          <a
-            className={TEXT_LINK}
+          <TextLink
             href={LEGAL_PATHS[document]}
             rel="noopener noreferrer"
             target="_blank"
           >
             {READ_LINK_TEXT[document]}
             <span className="sr-only"> ({NEW_TAB_HINT})</span>
-          </a>
+          </TextLink>
         </li>
       ))}
     </ul>

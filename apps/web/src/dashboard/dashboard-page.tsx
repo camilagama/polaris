@@ -445,7 +445,7 @@ export function DashboardPage() {
       : groupGoals(goals.state.goals).active.length;
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <Heading
         action={
           tab === "resultado" ? (

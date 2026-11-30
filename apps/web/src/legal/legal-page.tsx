@@ -235,7 +235,7 @@ export function LegalDocumentView({ document, text }: LegalDocumentViewProps) {
         {essential ? <SectionView section={essential} /> : null}
         <nav aria-labelledby="legal-summary-title" id={SUMMARY_ID}>
           <InsetBlock>
-            <h2 className="font-semibold text-section" id="legal-summary-title">
+            <h2 className="text-section" id="legal-summary-title">
               Sumário
             </h2>
             <ol className="m-0 mt-1 grid list-none p-0">

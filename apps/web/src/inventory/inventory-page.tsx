@@ -16,6 +16,7 @@ import { Block } from "@/ui/block";
 import { EmptyState } from "@/ui/empty-state";
 import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
+import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
@@ -116,21 +117,6 @@ function OfflineStockNotice() {
   );
 }
 
-interface FigureProps {
-  children: ReactNode;
-  className?: string | undefined;
-  label: string;
-}
-
-function Figure({ children, className, label }: FigureProps) {
-  return (
-    <div className={cn("grid min-w-0 content-start gap-0.5", className)}>
-      <dt className="text-muted-foreground text-support">{label}</dt>
-      <dd className="[overflow-wrap:anywhere]">{children}</dd>
-    </div>
-  );
-}
-
 interface StockItemProps {
   canOpenProduct: boolean;
   children: ReactNode;
@@ -195,7 +181,7 @@ function StockItem({
           </div>
         </div>
         <dl className="grid @max-[15.999rem]:grid-cols-1 grid-cols-2 gap-x-3 gap-y-2 text-support">
-          <Figure label="Saldo">
+          <LabeledValue label="Saldo">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span
                 className={cn(
@@ -209,8 +195,8 @@ function StockItem({
                 <Badge variant="warning">Sem saldo</Badge>
               ) : null}
             </span>
-          </Figure>
-          <Figure label="Custo médio">
+          </LabeledValue>
+          <LabeledValue label="Custo médio">
             <span
               className={cn(
                 "tabular-nums",
@@ -220,7 +206,7 @@ function StockItem({
             >
               <MoneyText text={row.costText} />
             </span>
-          </Figure>
+          </LabeledValue>
         </dl>
         <RowActions disabled={rowLocked} onOpen={onOpen} row={row} />
       </div>
@@ -408,7 +394,7 @@ export function InventoryPage() {
   );
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <header className="grid gap-1">
         <TitleLine action={<RefreshButton fill onClick={handleReload} />}>
           <ScreenTitle

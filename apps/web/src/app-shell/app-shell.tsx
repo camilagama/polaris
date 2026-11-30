@@ -22,7 +22,7 @@ import {
   useRef,
 } from "react";
 import { Button } from "@/ui/button";
-import { Logo } from "@/ui/logo";
+import { Brand } from "@/ui/logo";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import {
   Sidebar,
@@ -250,13 +250,7 @@ function AppSidebar({
       {isMobile ? (
         <SidebarHeader className="px-4 pt-2 pb-2">
           <div className="flex min-h-10 items-center">
-            <a
-              className="touch-hit focus-ring flex w-fit items-center gap-2.5 rounded-sm font-semibold tracking-tight"
-              href="/"
-            >
-              <Logo />
-              <span>Polaris</span>
-            </a>
+            <Brand href="/" variant="compact" />
           </div>
           <SyncStatusMenuLine onlineOnly={onlineOnly} />
         </SidebarHeader>

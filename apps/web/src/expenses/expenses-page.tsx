@@ -394,7 +394,7 @@ export function ExpensesPage() {
   const isSaving = busy === "create" || (busy?.startsWith("save:") ?? false);
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <Heading busy={busy !== null} onNew={handleNew} />
       {categories.state.error ? (
         <LoadError

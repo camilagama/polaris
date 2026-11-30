@@ -378,17 +378,6 @@ const NUMBER_FONT_ELSEWHERE: readonly {
     tokens: 1,
     why: IDENTIFIER_REASON,
   },
-  {
-    file: "src/expenses/expense-by-category.tsx",
-    tokens: 1,
-    why: SLICE_REASON,
-  },
-  { file: "src/expenses/expense-list.tsx", tokens: 1, why: SLICE_REASON },
-  {
-    file: "src/expenses/expense-rules-panel.tsx",
-    tokens: 1,
-    why: SLICE_REASON,
-  },
   { file: "src/expenses/month-picker.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/inventory/inventory-page.tsx", tokens: 3, why: SLICE_REASON },
   {
@@ -403,9 +392,7 @@ const NUMBER_FONT_ELSEWHERE: readonly {
   },
   { file: "src/sales/confirmed-sale-parts.tsx", tokens: 4, why: SLICE_REASON },
   { file: "src/sales/offline-sale-panels.tsx", tokens: 2, why: SLICE_REASON },
-  { file: "src/sales/sale-confirmed-panel.tsx", tokens: 1, why: SLICE_REASON },
-  { file: "src/sales/sale-history-list.tsx", tokens: 1, why: SLICE_REASON },
-  { file: "src/sales/sale-item-editor.tsx", tokens: 1, why: SLICE_REASON },
+  { file: "src/sales/sale-history-list.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/sales/sale-receipt.tsx", tokens: 3, why: SLICE_REASON },
   { file: "src/sales/sale-summary-panel.tsx", tokens: 2, why: SLICE_REASON },
   { file: "src/sales/sale-timeline.tsx", tokens: 1, why: DATE_REASON },

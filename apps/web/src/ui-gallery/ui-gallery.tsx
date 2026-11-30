@@ -130,11 +130,12 @@ import {
 import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
+import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
 import { ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
 import { LoadingBlock } from "@/ui/loading-block";
-import { Logo } from "@/ui/logo";
+import { Brand } from "@/ui/logo";
 import { Money } from "@/ui/money";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { OptionalMark } from "@/ui/optional-mark";
@@ -1915,10 +1916,8 @@ export function UiGallery() {
 
           <Section title="Shell">
             <div className="flex flex-wrap items-start gap-6">
-              <p className="m-0 flex items-center gap-2.5 font-semibold tracking-tight">
-                <Logo />
-                Polaris
-              </p>
+              <Brand variant="compact" />
+              <Brand variant="large" />
               <p className="m-0 text-support">
                 <TextLink
                   href="/termos"
@@ -2582,6 +2581,17 @@ export function UiGallery() {
               <Figure>30</Figure>
               <span>dias</span>
             </p>
+          </Section>
+
+          <Section title="Rótulo sobre o valor">
+            <p className="max-w-prose text-muted-foreground text-support">
+              O rótulo de 13 px apagado em cima e o valor embaixo, dentro de um{" "}
+              <code>dl</code>: a peça <code>LabeledValue</code>.
+            </p>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <LabeledValue label="Recebimento">Pix</LabeledValue>
+              <LabeledValue label="Processamento">Sem taxa</LabeledValue>
+            </dl>
           </Section>
 
           <Section title="Visor em Geist Mono">

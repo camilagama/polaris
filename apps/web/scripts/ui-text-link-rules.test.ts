@@ -25,16 +25,6 @@ interface Pendente {
 
 const PENDENTES: readonly Pendente[] = [
   {
-    anchors: 1,
-    file: "src/catalog/product-delete-dialog.tsx",
-    motivo: "PR 1936",
-  },
-  {
-    anchors: 1,
-    file: "src/legal/acceptance/acceptance-page.tsx",
-    motivo: "t2368/t2374",
-  },
-  {
     anchors: 3,
     file: "src/legal/legal-page.tsx",
     motivo:

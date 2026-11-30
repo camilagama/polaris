@@ -3,15 +3,24 @@ import type {
   ProductReadModel,
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { ProductVariantsPanel } from "./product-variants-panel";
+import { emptyConfigurationDraft } from "./product-variants-model";
 
 const getVariants = vi.hoisted(() => vi.fn());
+const configureVariants = vi.hoisted(() => vi.fn());
 
 vi.mock("../lib/orpc", () => ({
-  orpcClient: { product: { getVariants } },
+  orpcClient: { product: { configureVariants, getVariants } },
 }));
 
 const noop = () => undefined;
@@ -71,6 +80,7 @@ function renderConfiguredList() {
 afterEach(() => {
   cleanup();
   getVariants.mockReset();
+  configureVariants.mockReset();
 });
 
 describe("a lista Variantes cadastradas", () => {
@@ -141,5 +151,69 @@ describe("a espera das variantes", () => {
     expect(sections[0]?.className).not.toContain("border-t");
     expect(sections[1]?.className).toContain("border-t");
     expect(sections[1]?.className).toContain("pt-4");
+  });
+});
+
+describe("o foco depois de configurar as variantes", () => {
+  const unconfigured = {
+    configured: false,
+    options: [],
+    productId: "p1",
+    productVersion: 1,
+    variants: [
+      {
+        id: "v0",
+        isDefault: true,
+        listPrice: null,
+        position: null,
+        sku: null,
+        values: [],
+        version: 1,
+      },
+    ],
+  } as unknown as ProductVariantConfigurationReadModel;
+  const draft = {
+    ...emptyConfigurationDraft,
+    selectedOptions: ["color" as const],
+    valueLines: { ...emptyConfigurationDraft.valueLines, color: "Azul" },
+    variants: [{ values: { color: "Azul" } }],
+  };
+
+  it("vai ao aviso de sucesso, porque o botão Salvar variantes sai da tela com o formulário", async () => {
+    getVariants.mockResolvedValue(unconfigured);
+    configureVariants.mockResolvedValue({
+      configuration: configured,
+      product: { id: "p1" },
+    });
+    render(
+      <StaticOrganizationProvider
+        organization={{
+          id: "o1",
+          name: "Loja",
+          role: "owner",
+          timezone: "UTC",
+        }}
+      >
+        <ProductVariantsPanel
+          configurationDraft={draft}
+          focusVariantId={null}
+          onConfigurationDraftChange={noop}
+          onProductUpdated={noop}
+          organizationId="o1"
+          product={{ id: "p1" } as ProductReadModel}
+        />
+      </StaticOrganizationProvider>
+    );
+    const save = await screen.findByRole("button", {
+      name: "Salvar variantes",
+    });
+    save.focus();
+    expect(document.activeElement).toBe(save);
+    fireEvent.click(save);
+    const notice = await screen.findByText("Variantes configuradas e salvas.");
+    expect(save.isConnected).toBe(false);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(notice.closest('[role="status"]'))
+    );
   });
 });

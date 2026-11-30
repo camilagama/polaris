@@ -249,7 +249,7 @@ export function CategoriesPage() {
   );
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       {/* in the tab the title is only for a screen reader and the (i) is in the filter line: a box here would add a 16 px gap to the page grid */}
       <header className={inTab ? "contents" : "grid gap-1"}>
         <TitleLine tabNamesIt>

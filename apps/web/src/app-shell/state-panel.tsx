@@ -1,5 +1,4 @@
 import type { ReactNode, Ref } from "react";
-import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
 import { ScreenTitle } from "./screen-title";
 
@@ -42,12 +41,7 @@ export function StatePanel({
   titleId,
 }: StatePanelProps) {
   return (
-    <div
-      className={cn(
-        "font-sans text-foreground text-sm antialiased",
-        fullPage ? "min-h-dvh bg-background p-(--gutter)" : "py-2"
-      )}
-    >
+    <div className={fullPage ? "min-h-dvh bg-background p-(--gutter)" : "py-2"}>
       <section
         aria-labelledby={titleId}
         className="focus-ring mx-auto w-full max-w-lg rounded-xl"

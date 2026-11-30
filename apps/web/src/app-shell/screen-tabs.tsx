@@ -207,7 +207,7 @@ export function ScreenTabs({
   // one tab alone has nothing to choose between: the screen shows its content under the title
   const showStrip = !phone && tabs.length > 1;
   return (
-    <div className="grid gap-5 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-5">
       {phoneBack ? (
         <TitleLine back={phoneBack}>
           <ScreenTitle>{title}</ScreenTitle>
