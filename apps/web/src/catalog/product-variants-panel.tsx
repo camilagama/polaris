@@ -120,6 +120,7 @@ export function ProductVariantsPanel({
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const [reloadVersion, setReloadVersion] = useState(0);
 
   useEffect(() => {
@@ -190,6 +191,8 @@ export function ProductVariantsPanel({
     ) => {
       setConfiguration(resultConfiguration);
       setNotice("Variantes configuradas e salvas.");
+      // the form that held the focus leaves with this save: the notice takes it
+      focusLater(() => noticeRef.current?.focus());
       onProductUpdated(updatedProduct);
     },
     [onProductUpdated]
@@ -240,7 +243,11 @@ export function ProductVariantsPanel({
   // no card around it: the sections keep their rules between them, without the side spacing of a card
   return (
     <div className="grid gap-4 [--card-spacing:0px] [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
-      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
+      {notice ? (
+        <ResultAlert ref={noticeRef} tone="success">
+          {notice}
+        </ResultAlert>
+      ) : null}
       {ready ? (
         <>
           <ProductVariantSkuSection
