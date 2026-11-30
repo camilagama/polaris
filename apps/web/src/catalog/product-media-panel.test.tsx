@@ -12,6 +12,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { MediaUploadHttpError } from "../lib/media-upload";
+import { STORE_IMAGES_LIMIT_REACHED } from "./media-commands-model";
 import { ProductMediaPanel } from "./product-media-panel";
 
 const listProductMedia = vi.hoisted(() => vi.fn());
@@ -260,5 +262,24 @@ describe("o foco depois de enviar uma imagem", () => {
     await waitFor(() => expect(send.disabled).toBe(false));
     expect(document.activeElement).toBe(send);
     expect(screen.queryByText("Imagem adicionada ao produto.")).toBeNull();
+  });
+
+  it("limite do plano: o foco fica no aviso do limite, não em Enviar imagem", async () => {
+    uploadProductMedia.mockRejectedValue(
+      new MediaUploadHttpError(
+        "entitlement_limit_reached",
+        403,
+        undefined,
+        "images.active.max"
+      )
+    );
+    const send = await prepareImageToSend();
+    fireEvent.click(send);
+    await screen.findByText(STORE_IMAGES_LIMIT_REACHED);
+    await waitFor(() => expect(send.disabled).toBe(false));
+    expect(document.activeElement).not.toBe(send);
+    expect(document.activeElement).toBe(
+      screen.getByText(STORE_IMAGES_LIMIT_REACHED).closest("[tabindex='-1']")
+    );
   });
 });

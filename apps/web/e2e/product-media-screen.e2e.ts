@@ -407,9 +407,10 @@ test("enviar sem internet diz 'Sem internet' e que repetir é seguro, e a imagem
     "Sem conexão. Tente de novo quando a conexão voltar; repetir é seguro."
   );
   // nothing was lost: the crop area and the button are still there for the next try
-  await expect(
-    page.getByRole("button", { name: "Enviar imagem" })
-  ).toBeEnabled();
+  const send = page.getByRole("button", { name: "Enviar imagem" });
+  await expect(send).toBeEnabled();
+  // the button was off while sending, so the browser dropped the focus on the body: it comes back to the button
+  await expect(send).toBeFocused();
 });
 
 type Rgb = [number, number, number];
