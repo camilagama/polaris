@@ -231,8 +231,8 @@ function ChainCard({
           {parts}
           <p className="text-muted-foreground text-support">
             Despesas do período: as que não vêm de venda, pelo mês de
-            competência. É estimativa operacional, não lucro líquido nem caixa
-            liquidado.
+            competência. O resultado é estimativa operacional, não lucro líquido
+            nem caixa liquidado.
           </p>
         </div>
       </BlockPanel>
