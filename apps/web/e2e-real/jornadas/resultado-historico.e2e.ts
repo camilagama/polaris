@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
-import { addDays, localDate } from "../calendar";
+import { addDays, isMonthEnd, localDate } from "../calendar";
+import { seedDatedSale } from "../dated-sales";
 import { expect, openJourney, runT0, test } from "../fixtures";
 import {
   historyRows,
@@ -12,7 +13,7 @@ import {
   seedSales,
   ZONE,
 } from "../pages/resultado-historico";
-import { nextCommandId, seedCashSale, seedProduct, seedStock } from "../seed";
+import { nextCommandId, seedProduct, seedStock } from "../seed";
 
 const ANY_PERIOD_BUTTON = /^Período: .+, editar$/;
 const HISTORY_URL = /\/sales\/history$/;
@@ -22,6 +23,12 @@ const STATUS_PILL = "Situação: Confirmadas, editar";
 const RESULT_LINK = /^Ver o resultado/;
 const SALES_LINK =
   /^Ver as \d+ vendas de \d\d\/\d\d a \d\d\/\d\d no Histórico$/;
+/**
+ * The day, back from today, of the sale the chip of "Últimos 30 dias" compares with: 31 days back is in the 30 days
+ * before the period and, on the last day of a month of 30 days (when the 30 days are the whole month and the chips
+ * compare with the first 30 days of the month before), it is the 30th of that month.
+ */
+const COMPARED_DAYS_BACK = 31;
 
 test("o cartão de vendas leva ao Histórico com o período do cartão, e o menu abre o Histórico sem ele", async ({
   browser,
@@ -192,16 +199,15 @@ test("com o chip de comparação o cartão não cresce: chip e contagem na mesma
     candle.variantId,
     10,
     "12.00",
-    addDays(today, -31)
+    addDays(today, -COMPARED_DAYS_BACK - 1)
   );
   const sell = (occurredAt: string) =>
-    seedCashSale(
-      rpc,
-      organizationId,
+    seedDatedSale(
+      journey,
       [{ price: "45.00", quantity: 1, variantId: candle.variantId }],
       occurredAt
     );
-  await sell(`${addDays(today, -30)}T15:00:00.000Z`);
+  await sell(`${addDays(today, -COMPARED_DAYS_BACK)}T15:00:00.000Z`);
   await sell(new Date(runT0()).toISOString());
   const { page } = journey;
   await page.setViewportSize({ height: 800, width: 1280 });
@@ -303,11 +309,15 @@ test("o Histórico com o período leva ao Resultado no mesmo período, e recarre
   });
   await expect(back).toHaveText("Ver o resultado deste período");
   await back.click();
+  // on the last day of the month the period of the card is the whole month: "Este mês", the default, which writes no
+  // parameter in the address; any other day it is a range
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === "/dashboard" &&
-      url.searchParams.get("de") === from &&
-      url.searchParams.get("ate") === to
+      (isMonthEnd(to)
+        ? ["de", "ate", "periodo"].every((name) => !url.searchParams.has(name))
+        : url.searchParams.get("de") === from &&
+          url.searchParams.get("ate") === to)
   );
   await expect(
     page.getByRole("button", { exact: true, name: `Período: ${label}, editar` })
