@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EMPTY_TITLE_MAX } from "@/ui/empty-state";
 import { helpTipTextProblem } from "@/ui/help-tip-text";
+import type { AreaChartProps } from "@/ui/charts/on-demand";
 import { ChartBlock, chartHelp, NumbersTable } from "./home-chart";
 import type { ComponentProps } from "react";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
@@ -11,6 +12,20 @@ import type { StoredPeriodSummary } from "../lib/period-summary-cache";
  * no line that repeats what the chart says, and the invisible table with every day. The drawing (peak with its date,
  * reading only while a day is read) is in the e2e.
  */
+
+const drawn: AreaChartProps[] = [];
+
+vi.mock("@/ui/charts/on-demand", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/ui/charts/on-demand")>();
+  return {
+    ...original,
+    OnDemandAreaChart: (props: AreaChartProps) => {
+      drawn.push(props);
+      return original.OnDemandAreaChart(props);
+    },
+  };
+});
 
 const TODAY = "2026-10-23";
 
@@ -217,5 +232,22 @@ describe("a ajuda do bloco", () => {
     const text = chartHelp(true);
     expect(text).toContain("cada mês");
     expect(helpTipTextProblem(text)).toBeNull();
+  });
+});
+
+describe("o canto dos dois eixos do gráfico", () => {
+  it("o rótulo de baixo do eixo vertical não é escrito, para não encostar na primeira data do eixo horizontal", () => {
+    drawn.length = 0;
+    renderToStaticMarkup(<ChartBlock summary={MONTH} today={TODAY} />);
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0]?.axisBottom).toBe(false);
+  });
+
+  it("o texto lido pelo leitor de tela do gráfico é o de sempre", () => {
+    drawn.length = 0;
+    renderToStaticMarkup(<ChartBlock summary={MONTH} today={TODAY} />);
+    expect(drawn[0]?.label).toBe(
+      "Vendas líquidas por dia, de 1 a 23/10: R$ 3.260,10 no total. A tabela dia a dia está no fim deste bloco."
+    );
   });
 });

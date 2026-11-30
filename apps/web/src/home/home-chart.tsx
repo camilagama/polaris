@@ -152,6 +152,7 @@ function DayChart({
           readingAtRest={false}
           still={still}
           valueLabels="peak"
+          axisBottom={false}
           {...(hidden ? {} : { axisUnit: "R$" })}
         />
       </div>

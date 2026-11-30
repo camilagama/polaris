@@ -36,6 +36,7 @@ import {
   MARGIN,
   type SecondaryDatum,
   seriesMax,
+  yAxisLabel,
   yAxisMargin,
 } from "./chart-data";
 import {
@@ -85,6 +86,11 @@ interface AreaChartSecondary {
 }
 
 export interface AreaChartProps {
+  /**
+   * Whether the lowest line of the y axis is written. `false` leaves its text out (the grid line stays), so it never
+   * touches the first date of the x axis at the corner of the two axes on a narrow card. True by default.
+   */
+  axisBottom?: boolean;
   /** The unit of the y axis ("R$"), written once, before the label of the top line ("R$ 2 mil"); none when absent. */
   axisUnit?: string;
   className?: string;
@@ -348,7 +354,7 @@ function AreaTop({
 }
 
 interface PlotProps {
-  axisText: (value: number, isTop: boolean) => string;
+  axisText: (value: number, isTop: boolean, isBottom: boolean) => string;
   best: number | null;
   boxHidden: boolean;
   markers: DayMarkers;
@@ -513,6 +519,7 @@ function Plot({
  * best day beside it, and the table of the numbers (`details`) is the way to them for assistive technology.
  */
 export function AreaChart({
+  axisBottom = true,
   axisUnit,
   className,
   color,
@@ -556,15 +563,22 @@ export function AreaChart({
   const axisValue = formatAxis ?? formatValue;
   // the unit goes once, on the highest line: the margin is measured by the widest label, so it fits
   const axisText = useCallback(
-    (value: number, isTop: boolean) =>
-      axisUnit && isTop ? `${axisUnit} ${axisValue(value)}` : axisValue(value),
-    [axisUnit, axisValue]
+    (value: number, isTop: boolean, isBottom: boolean) =>
+      yAxisLabel({
+        bottom: axisBottom,
+        format: axisValue,
+        isBottom,
+        isTop,
+        unit: axisUnit,
+        value,
+      }),
+    [axisBottom, axisUnit, axisValue]
   );
   const top = Math.max(seriesMax(data), seriesMax(secondaryData ?? []));
   const margin = useMemo(
     () => ({
       ...MARGIN,
-      left: Math.max(LEFT_MARGIN_MIN, yAxisMargin(axisText(top, true))),
+      left: Math.max(LEFT_MARGIN_MIN, yAxisMargin(axisText(top, true, false))),
     }),
     [axisText, top]
   );
