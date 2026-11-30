@@ -27,8 +27,9 @@ import { commandSeed, startCommandIds } from "./seed";
  * The session is made here, in Node, with Better Auth's `testUtils` and the run secret (the same the preview signs
  * with); the Worker never loads `testUtils` (e2e-real/confinement.test.ts). The data of a journey enters through
  * the Worker's own commands (`rpc`); only a state that `rpc` cannot produce (a billing row, a recurring expense's
- * `starts_on` moved to today) enters by SQL, and nothing else does. `sql` is the owner connection of the run database,
- * for that and for the oracle (it ignores RLS, so it never proves isolation).
+ * `starts_on` moved to today, a sale dated beyond the server's 30-day window: `seedDatedSale`) enters by SQL, and
+ * nothing else does. `sql` is the owner connection of the run database, for that and for the oracle (it ignores RLS,
+ * so it never proves isolation).
  */
 
 interface AuthHelpers {
@@ -63,6 +64,8 @@ export interface Journey {
   name: string;
   organizationId: string | undefined;
   page: Page;
+  /** The owner connection of the run database (see the note at the top): for the state `rpc` cannot produce. */
+  sql: Sql;
   user: JourneyUser;
 }
 
@@ -199,6 +202,7 @@ export async function openJourney(
     testInfo.repeatEachIndex
   );
   const user = await createJourneyUser(origin, name);
+  const { sql } = await authHelpers();
   let organizationId: string | undefined;
   if (options.organization !== false) {
     const created = await user.rpc.organization.createInitial({
@@ -254,7 +258,7 @@ export async function openJourney(
   // fixed at T0 and RUNNING: timers (outbox, the 4 s get-session, the lease `exp`, debounce) advance as usual
   await page.clock.install({ time: runT0() });
   console.log(`journey ${name} (T0 ${new Date(runT0()).toISOString()})`);
-  return { name, organizationId, page, user };
+  return { name, organizationId, page, sql, user };
 }
 
 export const test = base.extend<{ contexts: undefined }, { sql: Sql }>({
