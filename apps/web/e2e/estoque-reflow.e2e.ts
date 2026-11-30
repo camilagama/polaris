@@ -21,6 +21,7 @@ skipOutsideChromium();
 
 const NOW = new Date("2026-10-14T12:00:00-03:00");
 const TOUCH = 44;
+const MONO_FACE = /Geist Mono/;
 const ACTIONS = '[data-slot="button-group"] [data-stock-action]';
 
 const BASE = {
@@ -73,7 +74,7 @@ const ENTRIES = [
     ...BASE,
     productId: id(50),
     productName: "Tênis",
-    quantity: 1234,
+    quantity: 1_234_567,
     variantId: id(51),
   },
 ];
@@ -311,6 +312,21 @@ reflowTest(
       // a word broken in the middle would make a third line
       expect(fit.lines).toBeLessThanOrEqual(2);
     }
+    const seven = page.locator("[data-figure]", { hasText: "1.234.567" });
+    await expect(seven).toHaveCount(1);
+    await expect(seven).toHaveCSS("font-family", MONO_FACE);
+    const sevenFits = await seven.evaluate((element) => {
+      const row = element.closest("li");
+      const rowStyle = row ? getComputedStyle(row) : null;
+      const { right } = element.getBoundingClientRect();
+      return {
+        contentRight:
+          (row?.getBoundingClientRect().right ?? 0) -
+          Number.parseFloat(rowStyle?.paddingRight ?? "0"),
+        right,
+      };
+    });
+    expect(sevenFits.right).toBeLessThanOrEqual(sevenFits.contentRight + 0.5);
     const columns = await page
       .locator("li dl")
       .evaluateAll((lists) =>

@@ -47,7 +47,6 @@ function FeeFigure({
     <LabeledValue label={label}>
       <span
         className={cn(
-          "tabular-nums",
           unknown &&
             "border-warning/50 border-b border-dashed text-warning italic"
         )}
