@@ -76,9 +76,11 @@ function GoalHeader({ goal, today }: { goal: GoalReadModel; today: string }) {
         </Badge>
       </div>
       <p className={MUTED}>
-        {goal.name ? `${goalKindLabel(goal.kind)} · ` : ""}
+        {goal.name ? `${goalKindLabel(goal.kind)} ·\u00A0` : ""}
         {goalPeriodText(goal)}
-        {waiting ? ` · começa em ${formatCalendarDate(goal.startsOn)}` : ""}
+        {waiting
+          ? ` ·\u00A0começa em ${formatCalendarDate(goal.startsOn)}`
+          : ""}
       </p>
     </div>
   );
