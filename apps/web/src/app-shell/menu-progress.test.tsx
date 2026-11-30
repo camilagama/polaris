@@ -6,6 +6,8 @@ import { MenuProgress } from "./menu-progress";
 const STEPS_NAME = 'aria-label="Primeiros passos, 2 de 3 concluídos"';
 const TRIAL_NAME =
   'aria-label="Teste grátis, primeira cobrança em 10/11, abrir Assinatura"';
+const stepsCount = (done: number) =>
+  new RegExp(`data-figure="">${done}</span> de <span[^>]*data-figure="">3<`);
 const DAYS = /\d+ dias?\b/;
 
 describe("the foot of the menu", () => {
@@ -22,7 +24,7 @@ describe("the foot of the menu", () => {
     expect(html).toContain(STEPS_NAME);
     expect(html).toContain('href="/#home-checklist"');
     expect(html).toContain("Primeiros passos");
-    expect(html).toContain("2 de 3");
+    expect(html).toMatch(stepsCount(2));
     expect(html).toContain("data-progress-ring");
     expect(html).not.toContain("w-2/3");
     expect(html).not.toContain("Teste grátis");
@@ -36,7 +38,7 @@ describe("the foot of the menu", () => {
       expect(html).toContain(
         `aria-label="Primeiros passos, ${done} de 3 concluídos"`
       );
-      expect(html).toContain(`${done} de 3`);
+      expect(html).toMatch(stepsCount(done));
       expect(html).toContain("data-progress-ring");
       expect(html).not.toContain("lucide-list-checks");
       expect(html).not.toContain("h-1 ");
