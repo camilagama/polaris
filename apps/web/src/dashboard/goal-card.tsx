@@ -232,9 +232,6 @@ export function SettledGoalCard({
 
 type Mode = "cancel" | "edit" | "idle";
 
-/** A button that is off for a reason keeps its place in the focus order. */
-const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
-
 interface CancelDialogProps {
   busyKey: string | null;
   goal: GoalReadModel;
@@ -280,7 +277,6 @@ function CancelDialog({
         <DialogFooter>
           <Button
             aria-disabled={busy || undefined}
-            className={OFF}
             onClick={handleBack}
             type="button"
             variant="outline"
@@ -289,7 +285,6 @@ function CancelDialog({
           </Button>
           <Button
             aria-disabled={busy || undefined}
-            className={OFF}
             onClick={busy ? undefined : onConfirm}
             type="button"
             variant="destructive"
