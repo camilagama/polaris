@@ -1,0 +1,265 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The pair "13 px label over the value" is the `LabeledValue` piece (`ui/labeled-value.tsx`), never
+ * `<dt className="text-muted-foreground text-support">` written by hand. The rule reads the `.tsx` of `src/` (tests,
+ * `ui/`, the gallery, the offline lab and `server/` excluded) and fails on that exact markup, with a line break allowed
+ * after `<dt`, in a file that is not in `PENDING`.
+ *
+ * `PENDING` is the closed list of the files that still write it by hand, with how many times and why the file is held;
+ * it only shrinks. An entry whose file no longer writes it, writes it a different number of times, or is gone fails
+ * too, so whoever migrates the file takes the entry off.
+ */
+const web = fileURLToPath(new URL("..", import.meta.url));
+const SRC = join(web, "src");
+
+const PIECE = "src/ui/labeled-value.tsx";
+
+interface Pending {
+  count: number;
+  file: string;
+  reason: string;
+}
+
+export const PENDING: readonly Pending[] = [
+  {
+    file: "src/dashboard/result-chart.tsx",
+    count: 2,
+    reason: "legenda do gráfico, sem `dd`",
+  },
+  {
+    file: "src/sales/confirmed-sale-parts.tsx",
+    count: 1,
+    reason: "o `dd` leva `text-sm` e a taxa desconhecida",
+  },
+  {
+    file: "src/sales/customer-summary.tsx",
+    count: 1,
+    reason: "Indicator com padding e `font-medium` próprios de coluna",
+  },
+  {
+    file: "src/sales/sale-customer-panel.tsx",
+    count: 2,
+    reason: "o `dd` leva o foco e o botão de repetir",
+  },
+  {
+    file: "src/sales/sale-receipt.tsx",
+    count: 1,
+    reason: "o recibo é desenho próprio, `OWN_DESIGN`",
+  },
+  {
+    file: "src/subscription/subscription-parts.tsx",
+    count: 1,
+    reason: "o `dd` leva `font-medium` e `tabular-nums`",
+  },
+];
+
+const TSX = /\.tsx$/;
+const TEST_FILE = /\.test\.tsx$/;
+const EXCLUDED_PREFIXES = [
+  "src/ui/",
+  "src/ui-gallery/",
+  "src/offline-poc/",
+  "src/server/",
+];
+const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
+const BY_HAND = /<dt\s+className="text-muted-foreground text-support"/g;
+
+const blankComments = (text: string) =>
+  text.replace(COMMENT, (part) => part.replace(/[^\n]/g, " "));
+
+const isExcluded = (file: string) =>
+  EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix));
+
+/** How many times the text writes the label markup by hand (comments not read). */
+export function handWrittenCount(source: string): number {
+  return blankComments(source).match(BY_HAND)?.length ?? 0;
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      const file = `${relative(web, path).replaceAll("\\", "/")}/`;
+      return isExcluded(file) ? [] : sourceFiles(path);
+    }
+    return TSX.test(name) && !TEST_FILE.test(name) ? [path] : [];
+  });
+}
+
+const sources = sourceFiles(SRC)
+  .map((path) => ({
+    file: relative(web, path).replaceAll("\\", "/"),
+    text: readFileSync(path, "utf8"),
+  }))
+  .sort((a, b) => a.file.localeCompare(b.file));
+
+/** What is wrong between the closed list and the files: files off the list that write the markup, stale or miscounted entries, empty reasons, order. */
+export function pendingProblems(
+  pending: readonly Pending[],
+  entries: readonly { file: string; text: string }[]
+): string[] {
+  const counts = new Map(
+    entries
+      .filter((entry) => !isExcluded(entry.file))
+      .map((entry) => [entry.file, handWrittenCount(entry.text)] as const)
+      .filter(([, count]) => count > 0)
+  );
+  const listed = new Set(pending.map((entry) => entry.file));
+  const files = pending.map((entry) => entry.file);
+  return [
+    ...[...counts.keys()]
+      .filter((file) => !listed.has(file))
+      .map(
+        (file) =>
+          `${file}: o rótulo de 13 px sobre o valor é <LabeledValue> (ui/labeled-value.tsx)`
+      ),
+    ...pending
+      .filter((entry) => !counts.has(entry.file))
+      .map(
+        (entry) =>
+          `${entry.file}: entrada de PENDING (${entry.reason}) sem arquivo ou que já não escreve a marcação; tire-a da lista`
+      ),
+    ...pending
+      .filter(
+        (entry) =>
+          counts.has(entry.file) && counts.get(entry.file) !== entry.count
+      )
+      .map(
+        (entry) =>
+          `${entry.file}: PENDING diz ${entry.count} e o arquivo escreve ${counts.get(entry.file)}; acerte a conta`
+      ),
+    ...pending
+      .filter((entry) => entry.reason.trim() === "")
+      .map((entry) => `${entry.file}: entrada de PENDING sem motivo`),
+    ...(files.every(
+      (file, index) => index === 0 || (files[index - 1] ?? "") < file
+    )
+      ? []
+      : ["PENDING fora de ordem ou com repetição"]),
+  ];
+}
+
+describe("rótulo sobre o valor (LabeledValue)", () => {
+  it("nenhum arquivo de src/ escreve a marcação à mão e PENDING é exata", () => {
+    expect(pendingProblems(PENDING, sources)).toEqual([]);
+  });
+
+  it("lê a árvore: a peça existe e os arquivos da lista estão nela", () => {
+    const files = new Set(sources.map((entry) => entry.file));
+    expect(files.has("src/inventory/inventory-page.tsx")).toBe(true);
+    expect(files.has("src/payment-profiles/payment-profile-list.tsx")).toBe(
+      true
+    );
+    for (const entry of PENDING) {
+      expect(files.has(entry.file)).toBe(true);
+    }
+    const piece = readFileSync(join(web, PIECE), "utf8");
+    expect(piece).toContain(
+      `<dt className="text-muted-foreground text-support">`
+    );
+    expect(piece).toContain(`"grid min-w-0 content-start gap-0.5"`);
+    expect(piece).toContain(`<dd className="[overflow-wrap:anywhere]">`);
+  });
+});
+
+describe("controle plantado da regra do rótulo", () => {
+  const byHand = `<dt className="text-muted-foreground text-support">{label}</dt>`;
+  const fresh = "src/x/new.tsx";
+
+  it("reprova a marcação num arquivo novo e nomeia o arquivo", () => {
+    const problems = pendingProblems([], [{ file: fresh, text: byHand }]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(fresh);
+    expect(problems[0]).toContain("<LabeledValue>");
+  });
+
+  it("reprova a marcação com quebra de linha depois do <dt", () => {
+    expect(
+      pendingProblems(
+        [],
+        [
+          {
+            file: fresh,
+            text: `<dt\n  className="text-muted-foreground text-support"\n>\n  x\n</dt>`,
+          },
+        ]
+      )
+    ).toHaveLength(1);
+  });
+
+  it("aceita <LabeledValue>, o <dt> com outras classes e a marcação dentro de comentário", () => {
+    for (const text of [
+      `<LabeledValue label="Saldo">{x}</LabeledValue>`,
+      `<dt className="font-medium text-muted-foreground text-support">x</dt>`,
+      `<dt className="text-muted-foreground">x</dt>`,
+      `// ${byHand}`,
+      `/** ${byHand} */`,
+    ]) {
+      expect(pendingProblems([], [{ file: fresh, text }])).toEqual([]);
+    }
+  });
+
+  it("aceita a marcação em ui/, na galeria, no laboratório e em server/", () => {
+    for (const file of [
+      PIECE,
+      "src/ui-gallery/ui-gallery.tsx",
+      "src/offline-poc/outbox-lab.tsx",
+      "src/server/page.tsx",
+    ]) {
+      expect(pendingProblems([], [{ file, text: byHand }])).toEqual([]);
+    }
+  });
+
+  it("reprova a entrada de um arquivo que já migrou e a de um que não existe mais", () => {
+    const entry = [{ file: fresh, count: 1, reason: "r" }];
+    expect(
+      pendingProblems(entry, [{ file: fresh, text: "<LabeledValue />" }])
+    ).toHaveLength(1);
+    expect(pendingProblems(entry, [])).toHaveLength(1);
+  });
+
+  it("reprova a entrada com outra conta, para mais e para menos", () => {
+    const twice = `${byHand}${byHand}`;
+    expect(
+      pendingProblems(
+        [{ file: fresh, count: 1, reason: "r" }],
+        [{ file: fresh, text: twice }]
+      )
+    ).toHaveLength(1);
+    expect(
+      pendingProblems(
+        [{ file: fresh, count: 2, reason: "r" }],
+        [{ file: fresh, text: byHand }]
+      )
+    ).toHaveLength(1);
+    expect(
+      pendingProblems(
+        [{ file: fresh, count: 2, reason: "r" }],
+        [{ file: fresh, text: twice }]
+      )
+    ).toEqual([]);
+  });
+
+  it("reprova a entrada sem motivo", () => {
+    expect(
+      pendingProblems(
+        [{ file: fresh, count: 1, reason: " " }],
+        [{ file: fresh, text: byHand }]
+      )
+    ).toHaveLength(1);
+  });
+
+  it("reprova a lista fora de ordem ou com repetição", () => {
+    const a = { file: "src/x/a.tsx", text: byHand };
+    const b = { file: "src/x/b.tsx", text: byHand };
+    const entryA = { file: a.file, count: 1, reason: "r" };
+    const entryB = { file: b.file, count: 1, reason: "r" };
+    expect(pendingProblems([entryB, entryA], [a, b])).toHaveLength(1);
+    expect(pendingProblems([entryA, entryA, entryB], [a, b])).toHaveLength(1);
+    expect(pendingProblems([entryA, entryB], [a, b])).toEqual([]);
+  });
+});
