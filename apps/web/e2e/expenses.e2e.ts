@@ -2535,7 +2535,7 @@ for (const width of [480, 1280]) {
       return (box?.x ?? 0) + (box?.width ?? 0);
     };
     const footerValue = page.locator("[data-list-total] .tabular-nums").first();
-    const rowValues = page.locator("[data-expense-id] p.tabular-nums");
+    const rowValues = page.locator("[data-expense-id] [data-money]");
     const expectColumn = async () => {
       await expect(rowValues).toHaveCount(2);
       await expect(footerValue).not.toHaveText("…");

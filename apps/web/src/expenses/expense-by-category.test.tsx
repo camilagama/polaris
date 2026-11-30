@@ -89,6 +89,8 @@ describe("ExpenseByCategory", () => {
     expect(html).toContain("Frete");
     expect(html).toContain("25%");
     expect(html).toContain("499,50");
+    expect(html).toContain('data-figure="">75%</span>');
+    expect(html).toContain('data-figure="">25%</span>');
     const tracks = html.match(/<div aria-hidden="true"[^>]*data-share-track/g);
     expect(tracks).toHaveLength(2);
   });
