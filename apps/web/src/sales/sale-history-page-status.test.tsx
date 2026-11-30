@@ -167,7 +167,7 @@ describe("o aviso de espera do Histórico", () => {
     renderPage();
     const notice = document.querySelector('[data-slot="alert-description"]');
     expect(notice?.textContent).toBe(
-      "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou). Detalhes, busca por produto e vendas antigas só com conexão."
+      "Vendas recentes guardadas neste aparelho (as 100 mais recentes, canceladas incluídas). Detalhes, busca por produto e vendas antigas só com conexão."
     );
   });
 });
