@@ -732,9 +732,7 @@ export function ClosedStorePage() {
         id="conteudo"
       >
         <IdleRuntimeProvider>
-          <p className="font-semibold text-[1.0625rem] tracking-tight">
-            Polaris
-          </p>
+          <p className="text-heading">Polaris</p>
           {online ? null : (
             <Alert id={OFFLINE_ID} role="status" variant="warning">
               <CloudOffIcon aria-hidden="true" />
