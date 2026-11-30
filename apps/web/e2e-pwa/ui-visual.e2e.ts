@@ -65,6 +65,8 @@ const VISUAL_STATES = [
   ["venda pagamento dividido", "venda-dividida"],
   ["resultado metas", "resultado-metas"],
   ["assinatura Pro ativo", "assinatura-pro-ativo"],
+  ["loja encerrada recuperável sem cópias", "loja-encerrada-sem-copias"],
+  ["loja encerrada recuperável com cópia", "loja-encerrada-com-copia"],
 ] as const;
 
 /**
