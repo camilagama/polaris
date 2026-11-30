@@ -162,7 +162,7 @@ describe("o aviso de espera do Histórico", () => {
     expect(listCount().textContent).toBe("1 venda · há mais");
   });
 
-  it("sem conexão o aviso diz que só a busca por produto espera a conexão, porque o campo Cliente segue funcionando", () => {
+  it("sem conexão o aviso diz que a busca por produto espera a conexão", () => {
     history.workspace = { online: false };
     renderPage();
     const notice = document.querySelector('[data-slot="alert-description"]');
