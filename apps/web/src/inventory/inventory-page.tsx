@@ -176,7 +176,7 @@ function StockItem({
               {row.skuText ? (
                 <>
                   {" "}
-                  · <span className="font-mono">SKU {row.skuText}</span>
+                  · SKU <span className="font-mono">{row.skuText}</span>
                 </>
               ) : null}
             </p>
