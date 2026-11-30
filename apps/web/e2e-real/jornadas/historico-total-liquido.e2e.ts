@@ -2,6 +2,7 @@
 
 import type { Page } from "@playwright/test";
 import { addDays, localDate, monthStart } from "../calendar";
+import { seedDatedSale } from "../dated-sales";
 import { expect, openJourney, runT0, test } from "../fixtures";
 import { cents } from "../oracle";
 import { chainValue } from "../pages/resultado";
@@ -9,7 +10,6 @@ import { salesCard, ZONE } from "../pages/resultado-historico";
 import {
   nextCommandId,
   type SaleAdjustments,
-  seedCashSale,
   seedProduct,
   seedStock,
 } from "../seed";
@@ -172,9 +172,8 @@ test("o total do Histórico com o período é o netSales do Resultado no mesmo p
     occurredAt: string,
     adjustments: SaleAdjustments = []
   ) =>
-    seedCashSale(
-      rpc,
-      organizationId,
+    seedDatedSale(
+      journey,
       [{ price: "45.00", quantity, variantId: candle.variantId }],
       occurredAt,
       adjustments
@@ -251,23 +250,6 @@ function zonedInstant(
   return guess - (wall - guess);
 }
 
-const SALE_WINDOW_DAYS = 30;
-
-/**
- * A sale is accepted up to 30 calendar days back, counted by the server's real clock, while the dates here come from
- * T0. A run that crosses midnight in São Paulo would move the server a day past T0, so one day of margin is kept:
- * on the 30th and 31st the last day of last month is out of reach.
- */
-function lastDayOfLastMonthIsInReach(): boolean {
-  const today = localDate(runT0(), ZONE);
-  const lastEnd = addDays(monthStart(today), -1);
-  return (
-    (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${lastEnd}T12:00:00Z`)) /
-      86_400_000 <=
-    SALE_WINDOW_DAYS - 1
-  );
-}
-
 const TURN_THIS_MONTH_NET = 31_500;
 const TURN_LAST_MONTH_NET = 36_000;
 
@@ -276,8 +258,7 @@ const TURN_LAST_MONTH_NET = 36_000;
  * the last day are already the next day in UTC: a cut by the UTC date moves those two sales into this month):
  * - this month, 2 sales, 7 candles: 00:00:10 and 00:01:00 of the 1st;
  * - last month, 3 sales, 8 candles: 12:00, 21:00:00 (00:00 UTC of the 1st) and 23:59:50 of its last day.
- * The candle costs 45,00, so this month is 315,00 and last month 360,00. A sale is accepted up to 30 calendar days back,
- * which is why nothing is seeded before the last day of last month.
+ * The candle costs 45,00, so this month is 315,00 and last month 360,00.
  */
 async function seedTurnOfTheMonth(
   journey: Awaited<ReturnType<typeof openJourney>>
@@ -302,9 +283,8 @@ async function seedTurnOfTheMonth(
     addDays(lastEnd, -3)
   );
   const sell = (quantity: number, date: string, time: string) =>
-    seedCashSale(
-      rpc,
-      organizationId,
+    seedDatedSale(
+      journey,
       [{ price: "45.00", quantity, variantId: candle.variantId }],
       new Date(zonedInstant(date, time, ZONE)).toISOString()
     );
@@ -346,10 +326,6 @@ async function readTurn(page: Page) {
 test("o total do Histórico e o do Resultado na virada do mês: aparelho às 23:59 do último dia, vendas coladas na fronteira", async ({
   browser,
 }, testInfo) => {
-  test.skip(
-    !lastDayOfLastMonthIsInReach(),
-    "a venda do último dia do mês passado está na borda da janela retroativa de 30 dias (ou além dela), sem 1 dia de folga"
-  );
   const journey = await openJourney(
     browser,
     testInfo,
@@ -366,10 +342,6 @@ test("o total do Histórico e o do Resultado na virada do mês: aparelho às 23:
 test("o total do Histórico e o do Resultado na virada do mês: aparelho logo depois da meia-noite do dia 1º", async ({
   browser,
 }, testInfo) => {
-  test.skip(
-    !lastDayOfLastMonthIsInReach(),
-    "a venda do último dia do mês passado está na borda da janela retroativa de 30 dias (ou além dela), sem 1 dia de folga"
-  );
   const journey = await openJourney(
     browser,
     testInfo,
