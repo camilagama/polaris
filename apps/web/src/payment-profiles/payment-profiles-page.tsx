@@ -510,7 +510,7 @@ export function PaymentProfilesPage() {
   );
   return (
     <div ref={rootRef}>
-      <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+      <div className="grid gap-4">
         <header className="grid gap-1">
           <TitleLine
             action={

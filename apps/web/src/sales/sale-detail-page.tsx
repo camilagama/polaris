@@ -70,7 +70,7 @@ import { SaleTimeline } from "./sale-timeline";
 type DialogFinalFocus = ComponentProps<typeof SaleReturnPanel>["finalFocus"];
 
 /** The root of a piece of the screen, as the other screens write it. */
-const UI_ROOT = "grid gap-4 font-sans text-foreground text-sm antialiased";
+const UI_ROOT = "grid gap-4";
 
 function historyBack(saleId: string | null): TitleBack {
   return {

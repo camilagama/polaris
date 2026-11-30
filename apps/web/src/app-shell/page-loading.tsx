@@ -29,7 +29,7 @@ export function PageLoading({
   return (
     <div
       className={cn(
-        "grid content-start gap-4 font-sans text-foreground text-sm antialiased",
+        "grid content-start gap-4",
         fullPage ? "min-h-dvh bg-background p-(--gutter)" : "py-2"
       )}
       role="status"

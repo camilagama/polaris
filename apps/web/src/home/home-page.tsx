@@ -1139,7 +1139,7 @@ export function HomePage() {
 
   return (
     <HomeRoleProvider value={organization.role}>
-      <div className="grid gap-5 font-sans text-foreground text-sm antialiased">
+      <div className="grid gap-5">
         <HomeHeader
           explained={explained}
           offlineText={offlineText}
