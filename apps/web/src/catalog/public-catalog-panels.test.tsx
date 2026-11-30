@@ -10,6 +10,7 @@ import { ProductsCard, ProfileForm, SwitchCard } from "./public-catalog-panels";
 const none = () => undefined;
 const SAVED_IN_STATUS = /<div role="status"><p[^>]*>.*Perfil salvo\./;
 const REFUSED_IN_ALERT = /<div role="alert"><p[^>]*>.*O perfil não foi salvo\./;
+const SUBMIT_LABEL = /<button[^>]*type="submit"[^>]*>([^<]*)<\/button>/;
 const noFeedback = { error: null, notice: null };
 // a button that is off for a reason on the screen: aria-disabled and the id of the reason, never `disabled`
 const OFF_TURN_ON = /<button[^>]*aria-disabled="true"[^>]*>Ligar catálogo/;
@@ -113,7 +114,6 @@ describe("the product list", () => {
     renderToStaticMarkup(
       <ProductsCard
         feedback={noFeedback}
-        hasProfile={false}
         onChange={none}
         online
         pending={false}
@@ -219,8 +219,7 @@ describe("the profile form", () => {
   });
 
   it("says Criar perfil before the profile exists and Salvar alterações after it, and Salvando… while sending", () => {
-    const button = (markup: string) =>
-      /<button[^>]*type="submit"[^>]*>([^<]*)<\/button>/.exec(markup)?.[1];
+    const button = (markup: string) => SUBMIT_LABEL.exec(markup)?.[1];
     expect(button(renderForm({ hasProfile: false }))).toBe("Criar perfil");
     expect(button(renderForm({ hasProfile: true }))).toBe("Salvar alterações");
     expect(button(renderForm({ hasProfile: false, pending: true }))).toBe(
@@ -324,7 +323,6 @@ describe("without a connection (the shell's notice)", () => {
     const html = renderToStaticMarkup(
       <ProductsCard
         feedback={noFeedback}
-        hasProfile={false}
         onChange={none}
         online={false}
         pending={false}
