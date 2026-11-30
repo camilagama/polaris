@@ -633,7 +633,7 @@ export function PanelBody({
         <PanelTitle>{PAGE_TITLE}</PanelTitle>
         <Alert role="alert" variant="destructive">
           <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
+          <AlertDescription stacked>
             {PANEL_LOAD_FAILED_TEXT}
             <RetryButton onClick={onRefresh} />
           </AlertDescription>

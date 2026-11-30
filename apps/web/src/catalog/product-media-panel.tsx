@@ -787,7 +787,7 @@ export function ProductMediaPanel({
       {replacementPending ? (
         <Alert variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
+          <AlertDescription stacked>
             {replacementPendingText}
             <Button
               disabled={isUploading}
