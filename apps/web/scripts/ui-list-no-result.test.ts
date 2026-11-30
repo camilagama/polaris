@@ -9,6 +9,9 @@ import { describe, expect, it } from "vitest";
  * is the copy it replaced. The rule reads the `.tsx` of `src/` (tests excluded) and a control case is planted for
  * each way to break it.
  *
+ * It sees only the paragraph written inside the literal braces of `emptyNotice={…}`: one built in a helper the prop
+ * calls, or written outside the prop, is not read.
+ *
  * `EXCEPTIONS` is the closed list of the files that may keep the paragraph by hand, each with why; it is empty. An
  * entry whose file no longer writes the paragraph, or is gone, fails too, so the list only shrinks.
  */
