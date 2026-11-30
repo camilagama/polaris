@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
+import { Figure } from "@/ui/figure";
 import { Progress } from "@/ui/progress";
 import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
@@ -42,10 +43,15 @@ function UsageLine({ row }: { row: UsageRow }) {
       </p>
       <p className="m-0 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-muted-foreground text-sm sm:col-start-3 sm:row-start-1">
         <span>
-          <span className="font-semibold text-foreground tabular-nums">
+          <Figure className="font-semibold text-foreground">
             {formatQuantity(row.used)}
-          </span>
-          {row.limit === null ? "" : ` de ${formatQuantity(row.limit)}`}
+          </Figure>
+          {row.limit === null ? null : (
+            <>
+              {" de "}
+              <Figure>{formatQuantity(row.limit)}</Figure>
+            </>
+          )}
         </span>
         {row.over ? <Badge variant="warning">acima do limite</Badge> : null}
       </p>

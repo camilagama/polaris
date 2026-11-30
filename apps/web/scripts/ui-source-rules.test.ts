@@ -396,7 +396,7 @@ const NUMBER_FONT_ELSEWHERE: readonly {
   { file: "src/sales/sale-timeline.tsx", tokens: 1, why: DATE_REASON },
   {
     file: "src/subscription/subscription-parts.tsx",
-    tokens: 2,
+    tokens: 1,
     why: SLICE_REASON,
   },
   { file: "src/ui-gallery/ui-gallery.tsx", tokens: 11, why: SLICE_REASON },
