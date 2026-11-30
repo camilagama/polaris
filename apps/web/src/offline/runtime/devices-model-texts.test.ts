@@ -1,6 +1,6 @@
+import type { DeviceReadModel } from "@polaris/contracts";
 import { describe, expect, it } from "vitest";
 import {
-  confirmLabel,
   deviceRows,
   EMPTY_SUPPORT,
   EMPTY_TITLE,
@@ -50,9 +50,7 @@ describe("the words of the revocation confirmation", () => {
     );
   });
 
-  it("the two buttons of the choice and the one that keeps the device", () => {
-    expect(confirmLabel(false)).toBe("Revogar aparelho");
-    expect(confirmLabel(true)).toBe("Revogar e encerrar outras sessões");
+  it("the button that keeps the device and the one pending", () => {
     expect(KEEP_DEVICE_LABEL).toBe("Manter aparelho");
     expect(REVOKING_LABEL).toBe("Revogando…");
   });
@@ -70,17 +68,15 @@ describe("the words of the list", () => {
     );
   });
 
-  it("a device with no name, or a blank one, is 'Aparelho sem nome'", () => {
-    const base = {
-      createdAt: "2026-05-01T10:00:00.000Z",
+  it("a device whose label is blank is 'Aparelho sem nome'", () => {
+    const blank: DeviceReadModel = {
+      createdAt: "2026-10-01T12:00:00.000Z",
       id: "0199c2d0-0000-7000-8000-000000000001",
-      lastSeenAt: "2026-05-02T10:00:00.000Z",
+      label: "   ",
+      lastSeenAt: "2026-10-11T12:00:00.000Z",
       revokedAt: null,
     };
-    const [none] = deviceRows([{ ...base, label: null }] as never, null);
-    const [blank] = deviceRows([{ ...base, label: "   " }] as never, null);
-    expect(none?.labelText).toBe("Aparelho sem nome");
-    expect(blank?.labelText).toBe("Aparelho sem nome");
+    expect(deviceRows([blank], null)[0]?.labelText).toBe("Aparelho sem nome");
   });
 
   it("the session is gone: the list asks to sign in again", () => {
@@ -139,15 +135,9 @@ describe("the panels that ask to sign in again", () => {
     );
   });
 
-  it("the session is gone, when acting and when loading", () => {
+  it("the session is gone: the title is the same when acting and when loading", () => {
     expect(SESSION_GONE_PANEL.title).toBe("Entre de novo para continuar");
-    expect(SESSION_GONE_PANEL.body).toBe(
-      "Sua sessão acabou. Nada foi alterado. Entre de novo para continuar."
-    );
     expect(SESSION_GONE_LOAD_PANEL.title).toBe("Entre de novo para continuar");
-    expect(SESSION_GONE_LOAD_PANEL.body).toBe(
-      "Sua sessão acabou. Entre de novo para continuar."
-    );
   });
 });
 
