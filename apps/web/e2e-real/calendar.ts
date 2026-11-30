@@ -1,8 +1,6 @@
 /**
  * Dates of the journeys, computed from T0 and the organization's time zone, never written by hand (T-125a §4.1).
  */
-import { comparisonPeriod, priorDaysRead } from "../src/dashboard/result-kpis";
-import { dayCount } from "../src/dashboard/result-period";
 
 /** "AAAA-MM-DD" of an instant in a time zone. */
 export function localDate(instant: number, timeZone: string): string {
@@ -73,18 +71,4 @@ export function isBeyondConfirmReach(occurredAt: number, t0: number): boolean {
 export interface DayRange {
   from: string;
   to: string;
-}
-
-/**
- * The days of the period before that the chips of "Últimos 30 dias" read at rest, taken from the Resultado's own rule
- * (`comparisonPeriod` and the cut of `priorDaysRead`), so a change there changes this too.
- */
-export function last30DaysComparison(today: string): DayRange {
-  const period = { from: addDays(today, -29), to: today };
-  const prior = comparisonPeriod(period, today);
-  if (prior === null) {
-    throw new Error(`no comparison period for the 30 days ending ${today}`);
-  }
-  const read = priorDaysRead(prior, dayCount(period) - 1);
-  return { from: prior.from, to: addDays(prior.from, read - 1) };
 }
