@@ -32,17 +32,20 @@ export interface YAxisProps {
   /** Format large numbers (e.g. 1000 as "1k"). Default: true */
   formatLargeNumbers?: boolean | undefined;
   /** Custom formatter for tick labels (e.g. USD). Overrides formatLargeNumbers when set. */
-  formatValue?: ((value: number, isTop: boolean) => string) | undefined;
+  formatValue?:
+    | ((value: number, isTop: boolean, isBottom: boolean) => string)
+    | undefined;
 }
 
 function formatLabel(
   value: number,
   formatLargeNumbers: boolean,
-  formatValue?: (value: number, isTop: boolean) => string,
-  isTop = false
+  formatValue?: (value: number, isTop: boolean, isBottom: boolean) => string,
+  isTop = false,
+  isBottom = false
 ): string {
   if (formatValue) {
-    return formatValue(value, isTop);
+    return formatValue(value, isTop, isBottom);
   }
   if (formatLargeNumbers && value >= 1000) {
     return `${(value / 1000).toFixed(0)}k`;
@@ -114,7 +117,8 @@ const YAxisInner = memo(function YAxisInner({
           value,
           formatLargeNumbers,
           formatValue,
-          tickIndex === tickValues.length - 1
+          tickIndex === tickValues.length - 1,
+          tickIndex === 0
         ),
         labelColor: resolveTickLabelColor(
           y - margin.top,
