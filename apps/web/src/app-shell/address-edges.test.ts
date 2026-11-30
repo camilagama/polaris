@@ -5,13 +5,13 @@ import { replaceAddress, useAddress } from "./address";
 
 const ADDRESS_EVENT = "polaris:address";
 
+const listeners: (() => void)[] = [];
+
 function listenToAddressEvents() {
   const listener = vi.fn();
   window.addEventListener(ADDRESS_EVENT, listener);
-  return {
-    listener,
-    stop: () => window.removeEventListener(ADDRESS_EVENT, listener),
-  };
+  listeners.push(() => window.removeEventListener(ADDRESS_EVENT, listener));
+  return listener;
 }
 
 beforeEach(() => {
@@ -20,6 +20,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  for (const stop of listeners.splice(0)) {
+    stop();
+  }
   vi.restoreAllMocks();
   window.history.replaceState({}, "", "/");
 });
@@ -32,9 +35,8 @@ describe("replaceAddress", () => {
 
     replaceAddress("/conta?aba=senha#topo");
 
-    events.stop();
     expect(replaceState).not.toHaveBeenCalled();
-    expect(events.listener).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
   });
 
   it("rewrites the entry once and tells the shell once when the address changes", () => {
@@ -44,14 +46,13 @@ describe("replaceAddress", () => {
 
     replaceAddress("/conta?aba=dados");
 
-    events.stop();
     expect(replaceState).toHaveBeenCalledTimes(1);
     expect(replaceState).toHaveBeenCalledWith(
       expect.anything(),
       "",
       "/conta?aba=dados"
     );
-    expect(events.listener).toHaveBeenCalledTimes(1);
+    expect(events).toHaveBeenCalledTimes(1);
     expect(`${window.location.pathname}${window.location.search}`).toBe(
       "/conta?aba=dados"
     );
