@@ -163,8 +163,70 @@ describe("the Polaris footer (A3)", () => {
   }
 });
 
+const CONTACT_HREF = /href="https:\/\/(?:wa\.me|www\.instagram\.com)/;
+const contactLinkProblems = (html: string) =>
+  anchors(html)
+    .filter((tag) => CONTACT_HREF.test(tag))
+    .filter(
+      (tag) =>
+        !(
+          tag.includes('target="_blank"') &&
+          tag.includes('rel="noopener noreferrer"')
+        )
+    );
+
+describe("every contact link of the catalog", () => {
+  it("opens in a new tab with the safer rel, on the store and the product page", async () => {
+    const store = await render(
+      (href) => (
+        <StoreView
+          footerHref={href}
+          page={page}
+          profile={profile}
+          slug="loja-da-ana"
+        />
+      ),
+      SITE
+    );
+    const detail = await render(
+      (href) => (
+        <ProductView
+          footerHref={href}
+          origin={ORIGIN}
+          product={product}
+          profile={profile}
+          slug="loja-da-ana"
+        />
+      ),
+      SITE
+    );
+    expect(anchors(store).filter((tag) => CONTACT_HREF.test(tag))).toHaveLength(
+      2
+    );
+    expect(
+      anchors(detail).filter((tag) => CONTACT_HREF.test(tag))
+    ).toHaveLength(1);
+    expect(contactLinkProblems(store)).toEqual([]);
+    expect(contactLinkProblems(detail)).toEqual([]);
+  });
+
+  it("catches a contact link without the new tab (planted control)", () => {
+    const planted =
+      '<a class="btn" href="https://wa.me/5511912345678" rel="noopener noreferrer">Planted</a>';
+    expect(contactLinkProblems(planted)).toHaveLength(1);
+    expect(
+      contactLinkProblems(
+        '<a href="https://www.instagram.com/x/" target="_blank">x</a>'
+      )
+    ).toHaveLength(1);
+    expect(
+      contactLinkProblems('<a href="/loja-da-ana/p/1" class="card">x</a>')
+    ).toEqual([]);
+  });
+});
+
 describe("the contacts of the store", () => {
-  it("shows both, with the safer rel", async () => {
+  it("shows both, with the safer rel, and open in a new tab", async () => {
     const html = await render(
       (href) => (
         <StoreView
@@ -178,8 +240,11 @@ describe("the contacts of the store", () => {
     );
     expect(html).toContain('href="https://wa.me/5511912345678"');
     expect(html).toContain('href="https://www.instagram.com/loja.ana/"');
-    for (const tag of anchors(html).filter((a) => a.includes("btn-sm"))) {
-      expect(tag).toContain('rel="noopener noreferrer"');
+    const buttons = anchors(html).filter((a) => a.includes("btn-sm"));
+    expect(buttons).toHaveLength(2);
+    for (const tag of buttons) {
+      expect(tag, tag).toContain('rel="noopener noreferrer"');
+      expect(tag, tag).toContain('target="_blank"');
     }
   });
 

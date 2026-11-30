@@ -63,7 +63,12 @@ function StoreContacts({ profile }: { profile: PublicCatalogProfile }) {
   return (
     <p className="contacts">
       {whatsapp ? (
-        <a className="btn btn-sm" href={whatsapp} rel="noopener noreferrer">
+        <a
+          className="btn btn-sm"
+          href={whatsapp}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
           <WhatsAppIcon /> WhatsApp
         </a>
       ) : null}
@@ -72,6 +77,7 @@ function StoreContacts({ profile }: { profile: PublicCatalogProfile }) {
           className="btn btn-sm"
           href={instagramLink(profile.instagram)}
           rel="noopener noreferrer"
+          target="_blank"
         >
           <InstagramIcon /> Instagram
         </a>
