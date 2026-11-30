@@ -18,6 +18,7 @@ describe("sections of the public profile form", () => {
         disabled={false}
         draft={blankProfileDraft}
         feedback={{ error: null, notice: null }}
+        hasProfile={false}
         onChange={noop}
         online
         onSlugEdited={noop}
