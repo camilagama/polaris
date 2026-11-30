@@ -1,6 +1,6 @@
 /**
  * Leitor de JSX das travas de código-fonte (`ui-field-legend.test.ts`, `ui-form-button-size.test.ts`, `ui-pattern-rules.test.ts`, `alert-icon.test.ts`): acha o `>`
- * que fecha uma tag aberta e as regiões `{...}` de um trecho. Um `>` dentro de aspas, de crases (com `${...}` aninhado, que pode ter outras aspas e
+ * que fecha uma tag aberta, as regiões `{...}` de um trecho e as que são filhas de um elemento (`jsxChildBraces`). Um `>` dentro de aspas, de crases (com `${...}` aninhado, que pode ter outras aspas e
  * crases) ou de chaves de JSX (`has-[>svg]:pl-0`, `a > b`, `=>`) não a fecha.
  *
  * Dentro de `{...}` o texto de um elemento JSX (`{a ? <><Icon /> d'água</> : null}`) é lido como texto: o apóstrofo
@@ -29,6 +29,9 @@ const RETURN_BEFORE = /(?:^|[^\w$])return$/;
 const WHITESPACE = /\s/;
 
 type Ranges = [number, number][];
+
+/** Where `jsxChildBraces` collects the `{...}` that are children of an element; undefined outside it. */
+let childBraces: Ranges | undefined;
 
 /**
  * Index just after the closing quote of the string that opens at `at`.
@@ -102,6 +105,9 @@ function opensElement(source: string, at: number): boolean {
   while (before >= 0 && WHITESPACE.test(source[before] ?? "")) {
     before -= 1;
   }
+  if (before < 0) {
+    return true;
+  }
   const last = source[before] ?? "";
   if (EXPRESSION_BEFORE_ELEMENT.has(last)) {
     return true;
@@ -123,9 +129,13 @@ function skipElement(
   ranges: Ranges | undefined
 ): number | null {
   const found = ranges?.length ?? 0;
+  const foundChildren = childBraces?.length ?? 0;
   const end = readElement(source, at, ranges);
   if (end === null && ranges) {
     ranges.length = found;
+  }
+  if (end === null && childBraces) {
+    childBraces.length = foundChildren;
   }
   return end;
 }
@@ -146,7 +156,9 @@ function readElement(
   while (cursor < source.length) {
     const ch = source[cursor];
     if (ch === "{") {
-      cursor = skipBraces(source, cursor, ranges);
+      const next = skipBraces(source, cursor, ranges);
+      childBraces?.push([cursor, next - 1]);
+      cursor = next;
     } else if (ch === "<" && source[cursor + 1] === "/") {
       const close = source.indexOf(">", cursor);
       const closing = source.slice(cursor + 2, close).trim();
@@ -272,4 +284,23 @@ export function braceRanges(text: string): Ranges {
     }
   }
   return ranges;
+}
+
+/**
+ * The `{...}` that are children of a JSX element in a source of code (comments already blanked), as `[open, close]`
+ * ranges, the ones nested in another child too: the expressions that draw text in the page. A brace that is the value
+ * of an attribute, a function body, an object or a block is not one, though an element inside it has its own.
+ */
+export function jsxChildBraces(code: string): Ranges {
+  const found: Ranges = [];
+  childBraces = found;
+  try {
+    let cursor = 0;
+    while (cursor < code.length) {
+      cursor = skipCodeLiteral(code, cursor, undefined) ?? cursor + 1;
+    }
+  } finally {
+    childBraces = undefined;
+  }
+  return found;
 }

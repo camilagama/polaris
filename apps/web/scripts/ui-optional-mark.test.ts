@@ -2,13 +2,19 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { braceRanges, jsxTagEnd } from "./jsx-tag-end";
+import {
+  braceRanges,
+  jsxChildBraces,
+  jsxTagEnd,
+  skipLiteral,
+} from "./jsx-tag-end";
 
 /**
  * DESIGN.md: the "Opcional" seal beside a field's label is the `OptionalMark` piece (`ui/optional-mark.tsx`), never
  * the word written by hand in a `<span>`. The rule reads the `.tsx` of `src/` (tests, the gallery, the offline lab and
  * `server/` excluded) and fails on the word `Opcional` outside the piece as a JSX child (`>Opcional<`, alone on its
- * line, or as an expression: `{"Opcional"}`, `{'Opcional'}`, a template without `${}`) and as the whole value of a
+ * line, or as an expression: `{"Opcional"}`, `{'Opcional'}`, a template without `${}`, also as a branch of a conditional
+ * child: `{cond && "Opcional"}`, `||`, `??` and either side of `? :`) and as the whole value of a
  * `label` or `title` prop (`label="Opcional"`, `title={"Opcional"}`): `label` is the prop that carries a field's name
  * in `catalog/product-fields.tsx` and `sales/sale-fields.tsx`, and `title` names a section or a dialog. Help text that merely starts with "Opcional:" is not the seal and is not read.
  *
@@ -38,6 +44,7 @@ const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
 const AS_CHILD = />\s*Opcional\s*</;
 const ALONE_ON_LINE = /^\s*Opcional\s*$/m;
 const AS_EXPRESSION = /(?<!=\s*)\{\s*(["'`])Opcional\1\s*\}/;
+const OPTIONAL_LITERAL = /^(["'`])Opcional\1$/;
 const LABEL_PROPS = new Set(["label", "title"]);
 const PLAIN_OPTIONAL = /^(?:(["'])Opcional\1|\{\s*(["'`])Opcional\2\s*\})$/;
 const TAG_OPEN = /<[A-Za-z][\w.]*(?=[\s/>])/g;
@@ -102,6 +109,73 @@ function hasOptionalLabelProp(text: string): boolean {
   return false;
 }
 
+const CONDITIONAL_OPERATORS = ["&&", "||", "??", "?", ":"];
+const GROUPING_OPEN_END = /[\s(]+$/;
+const GROUPING_CLOSE_START = /^[\s)]+/;
+const IDENTIFIER_CHAR = /[\w$)\]]/;
+
+/** True when the text before a literal leaves it as an operand: the start of the expression or one of `&&`, `||`, `??` and the two ends of `? :` (open parentheses of a grouping do not count). */
+function operandBefore(before: string): boolean {
+  const head = before.replace(GROUPING_OPEN_END, "");
+  return (
+    head === "" ||
+    CONDITIONAL_OPERATORS.some((operator) => head.endsWith(operator))
+  );
+}
+
+/** True when the text after a literal ends the operand: the end of the expression or one of the same operators (closing parentheses of a grouping do not count). */
+function operandAfter(after: string): boolean {
+  const tail = after.replace(GROUPING_CLOSE_START, "");
+  return (
+    tail === "" ||
+    CONDITIONAL_OPERATORS.some((operator) => tail.startsWith(operator))
+  );
+}
+
+/** True when an expression, read at its own level, holds `Opcional` as a plain string operand: nested braces, brackets and the arguments of a call are not read. The text of an element inside the expression is read as code, so an apostrophe in it can hide a later operand of the same expression. */
+function hasOptionalOperand(expression: string): boolean {
+  const groups: boolean[] = [];
+  let skipping = 0;
+  let cursor = 0;
+  while (cursor < expression.length) {
+    const ch = expression[cursor] ?? "";
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const end = skipLiteral(expression, cursor);
+      if (
+        skipping === 0 &&
+        OPTIONAL_LITERAL.test(expression.slice(cursor, end)) &&
+        operandBefore(expression.slice(0, cursor)) &&
+        operandAfter(expression.slice(end))
+      ) {
+        return true;
+      }
+      cursor = end;
+      continue;
+    }
+    if (ch === "{" || ch === "[") {
+      groups.push(true);
+      skipping += 1;
+    } else if (ch === "(") {
+      const call = IDENTIFIER_CHAR.test(
+        expression.slice(0, cursor).trimEnd().slice(-1)
+      );
+      groups.push(call);
+      skipping += call ? 1 : 0;
+    } else if (ch === "}" || ch === "]" || ch === ")") {
+      skipping -= groups.pop() ? 1 : 0;
+    }
+    cursor += 1;
+  }
+  return false;
+}
+
+/** True when a child expression of an element carries `Opcional` as a branch: after `&&`, `||`, `??` or on either side of `? :`. */
+function hasConditionalOptional(text: string): boolean {
+  return jsxChildBraces(text).some(([open, close]) =>
+    hasOptionalOperand(text.slice(open + 1, close))
+  );
+}
+
 /** True when the word `Opcional` is written by hand as the seal: a JSX child (text or expression) or the whole value of a label prop. */
 export function writesSealByHand(source: string): boolean {
   const text = blankComments(source);
@@ -109,6 +183,7 @@ export function writesSealByHand(source: string): boolean {
     AS_CHILD.test(text) ||
     ALONE_ON_LINE.test(text) ||
     AS_EXPRESSION.test(text) ||
+    hasConditionalOptional(text) ||
     hasOptionalLabelProp(text)
   );
 }
@@ -212,6 +287,104 @@ describe("controle plantado da regra do selo", () => {
           [{ file: fresh, text: `<span className="a">${child}</span>` }]
         )
       ).toHaveLength(1);
+    }
+  });
+
+  it("reprova a palavra num ramo de && e || e ?? dentro de uma expressão filha", () => {
+    for (const child of [
+      `{cond && "Opcional"}`,
+      `{cond && 'Opcional'}`,
+      "{cond && `Opcional`}",
+      `{!cond && "Opcional"}`,
+      `{a && b && "Opcional"}`,
+      `{cond && ("Opcional")}`,
+      `{"Opcional" && cond}`,
+      `{cond || "Opcional"}`,
+      `{cond ?? "Opcional"}`,
+      `{"Opcional" ?? cond}`,
+    ]) {
+      expect(writesSealByHand(`<span className="a">${child}</span>`)).toBe(
+        true
+      );
+    }
+  });
+
+  it("reprova a palavra nos dois ramos de ? :", () => {
+    expect(writesSealByHand(`<span>{cond ? "Opcional" : null}</span>`)).toBe(
+      true
+    );
+    expect(writesSealByHand(`<span>{cond ? null : "Opcional"}</span>`)).toBe(
+      true
+    );
+    expect(
+      writesSealByHand(`<span>{a ? b : c ? null : 'Opcional'}</span>`)
+    ).toBe(true);
+    expect(
+      pendingProblems(
+        [],
+        [
+          {
+            file: fresh,
+            text: `<Label>Motivo {cond ? "Opcional" : null}</Label>`,
+          },
+        ]
+      )
+    ).toHaveLength(1);
+  });
+
+  it("acha a expressão condicional filha de um elemento dentro de uma expressão ou de uma prop", () => {
+    expect(
+      writesSealByHand(
+        `<a>{list.map((x) => <b key={x}>{x.ok && "Opcional"}</b>)}</a>`
+      )
+    ).toBe(true);
+    expect(
+      writesSealByHand(`<A hint={<b>{cond ? "Opcional" : null}</b>} />`)
+    ).toBe(true);
+    expect(
+      writesSealByHand(`<a>{cond && <b>texto d'água</b>}{x ?? "Opcional"}</a>`)
+    ).toBe(true);
+  });
+
+  it("não lê como filha a chave de um arrow genérico que não fecha como elemento", () => {
+    expect(
+      writesSealByHand(
+        `const f = <T,>(x: T) => { return cond ? null : "Opcional" };`
+      )
+    ).toBe(false);
+  });
+
+  it("não reprova a palavra condicional fora de uma expressão filha de JSX", () => {
+    for (const code of [
+      `const hint = cond && "Opcional";`,
+      `const hint = cond ? "Opcional" : null;`,
+      `function f() { return cond ? null : "Opcional"; }`,
+      `if (cond) { hint = cond && "Opcional"; }`,
+      `const a = { hint: cond && "Opcional" };`,
+      `const el = <Field onChange={() => { hint = cond && "Opcional"; }} />;`,
+      `const el = <Field hint={cond && "Opcional"} />;`,
+      `const el = <Field hint={cond ? "Opcional" : null} />;`,
+      `// {cond && "Opcional"}`,
+      `/** {cond ? "Opcional" : null} */`,
+    ]) {
+      expect(writesSealByHand(code)).toBe(false);
+    }
+  });
+
+  it("não reprova a condicional que não entrega a palavra sozinha", () => {
+    for (const child of [
+      `{cond && "Opcional: só sugere"}`,
+      `{cond && "Campo Opcional"}`,
+      `{cond ? "Sim" : "Não"}`,
+      `{x === "Opcional" && <b />}`,
+      `{"Opcional" === x && <b />}`,
+      `{cond && "Opcional" + x}`,
+      `{t("Opcional")}`,
+      `{list.map((x) => x ?? "Opcional")}`,
+      `{cond && { a: "Opcional" }.a}`,
+      ["{cond && `Opcional ", "$", "{x}`}"].join(""),
+    ]) {
+      expect(writesSealByHand(`<span>${child}</span>`)).toBe(false);
     }
   });
 
