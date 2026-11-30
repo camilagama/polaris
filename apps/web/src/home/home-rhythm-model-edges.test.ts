@@ -84,7 +84,7 @@ describe("the edges of the rhythm map", () => {
     expect(view.weekdays.best).toBe(TUESDAY);
   });
 
-  it("on a tie of means the best weekday is the first one, with Sunday ahead", () => {
+  it("on a tie of means the best weekday is the first one in the week order (Monday over Thursday)", () => {
     const view = rhythmView(
       daysWith(
         byWeekday((weekday) =>
