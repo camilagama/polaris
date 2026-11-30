@@ -50,14 +50,18 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+const STACKED = "grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0";
+
 function AlertDescription({
   className,
+  stacked = false,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { stacked?: boolean }) {
   return (
     <div
       className={cn(
         "text-pretty text-muted-foreground text-support [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+        stacked && STACKED,
         className
       )}
       data-slot="alert-description"
