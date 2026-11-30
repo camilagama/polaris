@@ -184,7 +184,7 @@ function ExpenseRow({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[30rem]:justify-end">
         <p
           className={cn(
-            "font-semibold tabular-nums",
+            "font-semibold",
             voided && "text-muted-foreground line-through"
           )}
         >

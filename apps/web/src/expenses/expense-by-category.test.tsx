@@ -111,7 +111,7 @@ describe("ExpenseByCategory", () => {
     const groups = classLists.filter((classes) => classes.includes("ml-auto"));
     expect(groups).toHaveLength(2);
     for (const classes of groups) {
-      expect(classes).toContain("tabular-nums");
+      expect(classes).toContain("shrink-0");
     }
   });
 
