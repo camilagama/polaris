@@ -19,6 +19,7 @@ import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
+import { ListNoResult } from "@/ui/list-notice";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ResultAlert } from "@/ui/result-notice";
@@ -220,9 +221,7 @@ const LIST_TITLE = "Saldos em estoque";
 /** The sentence of a search or filter with no result, in the panel of the frame; nothing for the other states. */
 function frameNotice(view: StockListView) {
   return view.kind === "empty" ? (
-    <p className="text-muted-foreground" role="status">
-      {view.message}
-    </p>
+    <ListNoResult>{view.message}</ListNoResult>
   ) : null;
 }
 

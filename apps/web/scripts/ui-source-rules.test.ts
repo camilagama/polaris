@@ -2896,6 +2896,7 @@ const ALERT_DESCRIPTION =
   /<AlertDescription\b((?:[^>"{}]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*)>([\s\S]*?)<\/AlertDescription>/g;
 const ALERT_DESCRIPTION_OPEN = /<AlertDescription\b/g;
 const NOTICE_BUTTON = /<(?:Button|RetryButton)\b/;
+const STACKED_PROP = /(?:^|\s)stacked(?=\s|\/?$)/;
 const CLASS_NAME_ATTR = /\bclassName=([\s\S]*)/;
 const STRING_LITERAL = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
 const WHITESPACE = /\s+/;
@@ -2959,7 +2960,7 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
       ({ body, attrs }) =>
         NOTICE_BUTTON.test(body) &&
         (noticeClasses(attrs).includes("grid") ||
-          attrs.split(WHITESPACE).includes("stacked"))
+          STACKED_PROP.test(attrs.replace(STRING_LITERAL, '""')))
     );
     expect(withButton.length).toBeGreaterThanOrEqual(20);
     expect(withButton.map(({ path }) => path)).toEqual(

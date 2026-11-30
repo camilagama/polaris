@@ -132,7 +132,7 @@ import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
 import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
-import { ListNotice } from "@/ui/list-notice";
+import { ListNoResult, ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
 import { LoadingBlock } from "@/ui/loading-block";
 import { Brand } from "@/ui/logo";
@@ -620,7 +620,7 @@ function ListBlockExample({
       }
       className={wide ? "lg:col-span-2" : undefined}
       count={LIST_COUNTS[state]}
-      emptyNotice={<p>Nenhum produto com essa busca.</p>}
+      emptyNotice={<ListNoResult>Nenhum produto com essa busca.</ListNoResult>}
       skeleton={<ListRowShape wide={wide} />}
       state={state}
       title={title}
@@ -2293,7 +2293,7 @@ export function UiGallery() {
             </p>
             <div className="grid items-start gap-4 md:grid-cols-2">
               <ListNotice>
-                <p>Nenhum cliente com essa busca.</p>
+                <ListNoResult>Nenhum cliente com essa busca.</ListNoResult>
               </ListNotice>
               <div className="grid gap-4">
                 <div className="flex items-center gap-3">
