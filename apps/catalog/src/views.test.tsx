@@ -493,6 +493,52 @@ describe("the states of the pages (AC-6)", () => {
     expect(many).toContain('loading="lazy"');
   });
 
+  it("gives the photos of the product page a text, and leaves the grid cover empty", async () => {
+    const IMG_ALTS = /<img\b[^>]*?\balt="([^"]*)"/g;
+    const alts = (html: string) =>
+      [...html.matchAll(IMG_ALTS)].map((m) => m[1]);
+    const detail = (media: PublicCatalogProduct["media"], name?: string) =>
+      render(
+        (href) => (
+          <ProductView
+            footerHref={href}
+            origin={ORIGIN}
+            product={{ ...product, media, name: name ?? product.name }}
+            profile={profile}
+            slug="s"
+          />
+        ),
+        null
+      );
+    const photo = (assetId: string) => ({ assetId, height: 1, width: 1 });
+
+    expect(alts(await detail([photo("a1")]))).toEqual([
+      "Foto de Camiseta básica",
+    ]);
+    expect(alts(await detail([photo("a1"), photo("a2"), photo("a3")]))).toEqual(
+      [
+        "Camiseta básica, foto 1 de 3",
+        "Camiseta básica, foto 2 de 3",
+        "Camiseta básica, foto 3 de 3",
+      ]
+    );
+    expect(alts(await detail([photo("a1"), photo("a2")]))).toEqual([
+      "Camiseta básica, foto 1 de 2",
+      "Camiseta básica, foto 2 de 2",
+    ]);
+    expect(alts(await detail([photo("a1")], 'Bolsa "A" & <B>'))).toEqual([
+      "Foto de Bolsa &quot;A&quot; &amp; &lt;B&gt;",
+    ]);
+
+    const grid = await render(
+      (href) => (
+        <StoreView footerHref={href} page={page} profile={profile} slug="s" />
+      ),
+      null
+    );
+    expect(alts(grid)).toEqual([""]);
+  });
+
   it("has the error and not-found texts in Portuguese", async () => {
     expect(
       await render((href) => <UnavailableView footerHref={href} />, null)
