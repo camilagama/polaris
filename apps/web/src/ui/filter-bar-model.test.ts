@@ -45,9 +45,15 @@ describe("visibleRules: a regra que volta é a da lista", () => {
     expect(shown[0]?.rule).toBe(PERIOD);
     expect(shown[1]?.rule).toBe(ANA);
     expect(shown[1]?.field).toBe(FIELDS[2]);
+    expect(shown.map((item) => item.text)).toEqual(["01/10 a 24/10", "Ana"]);
   });
 
-  it("o repetido que vale é o primeiro que serve: um primeiro inválido não esconde o segundo", () => {
+  it("de dois repetidos que servem, fica o primeiro", () => {
+    const shown = visibleRules(FIELDS, [ANA, BETO]);
+    expect(shown.map((item) => item.rule)).toEqual([ANA]);
+  });
+
+  it("um repetido que não serve não esconde o que serve depois dele", () => {
     const stale: FilterRule = { fieldId: "situacao", value: "devolvida" };
     const shown = visibleRules(FIELDS, [stale, PAID, PERIOD]);
     expect(shown.map((item) => item.rule)).toEqual([PAID, PERIOD]);
