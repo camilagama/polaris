@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeCrop } from "./media-crop-model";
 
+const IN_PERCENT = /^Recorte: \d+% da largura por /;
 const whole = { height: 1, width: 1, x: 0, y: 0 };
 
 describe("the description of the crop", () => {
@@ -19,7 +20,7 @@ describe("the description of the crop", () => {
     "describes in percent a crop that differs from the whole image only in %s",
     (_field, crop) => {
       expect(describeCrop(crop)).not.toBe("Recorte: imagem inteira.");
-      expect(describeCrop(crop)).toMatch(/^Recorte: \d+% da largura por /);
+      expect(describeCrop(crop)).toMatch(IN_PERCENT);
     }
   );
 
