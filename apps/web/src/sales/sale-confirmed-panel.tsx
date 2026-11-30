@@ -34,7 +34,7 @@ function ConfirmedReceipt({ sale }: { sale: ConfirmedSaleView }) {
               key={row.key}
             >
               <dt>{row.label}</dt>
-              <dd className="tabular-nums">
+              <dd>
                 <MoneyText text={row.value} />
               </dd>
             </div>
