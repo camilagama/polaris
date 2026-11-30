@@ -132,7 +132,7 @@ export function AttentionFrame({
 }) {
   const title = <ScreenTitle id="attention-title">Pendências</ScreenTitle>;
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <header className="grid gap-1">
         {back ? <TitleLine back={back}>{title}</TitleLine> : title}
         {withSubtitle ? (

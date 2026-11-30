@@ -63,7 +63,7 @@ function Title() {
 /** The screen for someone who may not open it: what it is not, and nothing to do (AS-19). */
 function Unavailable({ text }: { text: string }) {
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <Title />
       <Alert>
         <AlertDescription>{text}</AlertDescription>
@@ -457,7 +457,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
   // the payer's fields are a form while they show: offline, the notice says what was typed stays
   useConnectionNoticeForm(showOffer && !stale);
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <Title />
       {/* offline the shell's notice is the whole screen: never a plan of before (AS-8); hidden, not taken away, so
           what was typed in the offer stays */}

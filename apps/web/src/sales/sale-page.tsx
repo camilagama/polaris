@@ -1130,7 +1130,7 @@ export function SalePage() {
         })
       : null;
   return (
-    <div className="@container/sale grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="@container/sale grid gap-4">
       <ScreenTitle>Nova venda</ScreenTitle>
       <SaleDraftBar
         canClear={!locked}

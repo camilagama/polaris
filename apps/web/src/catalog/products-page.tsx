@@ -897,7 +897,7 @@ export function ProductsPage() {
     <ViewArchivedScope value={handleViewArchived}>
       <FreeableLineScope value={FREEABLE_LINE[status]}>
         <div className="products-page" ref={rootRef}>
-          <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+          <div className="grid gap-4">
             <ProductsHeader
               buttonRef={newButtonRef}
               importButtonRef={importButtonRef}
