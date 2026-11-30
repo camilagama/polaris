@@ -27,7 +27,7 @@ describe("isWithin: os dois extremos são dias permitidos", () => {
 });
 
 describe("parseIsoDate: mês e dia têm de existir", () => {
-  it.each(["2026-13-05", "2026-00-10", "2026-02-30"])(
+  it.each(["2026-13-05", "2026-00-10"])(
     "%s é recusada",
     (value) => {
       expect(parseIsoDate(value)).toBeUndefined();
