@@ -178,6 +178,12 @@ function Price({ value }: { value: string }) {
   );
 }
 
+function photoAlt(name: string, index: number, total: number): string {
+  return total > 1
+    ? `${name}, foto ${index + 1} de ${total}`
+    : `Foto de ${name}`;
+}
+
 export function ProductView({
   footerHref,
   origin,
@@ -212,7 +218,7 @@ export function ProductView({
         <section aria-label="Fotos do produto" className="gallery" tabIndex={0}>
           {product.media.map((image, index) => (
             <img
-              alt=""
+              alt={photoAlt(product.name, index, product.media.length)}
               height={image.height}
               key={image.assetId}
               loading={index === 0 ? "eager" : "lazy"}

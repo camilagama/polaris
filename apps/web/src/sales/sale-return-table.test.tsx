@@ -42,6 +42,21 @@ function render(row: ReturnTableRow) {
   );
 }
 
+const FIGURE_OPEN = 'data-figure="">';
+
+function figureOf(html: string, label: string): string | undefined {
+  const cell = html.indexOf(`data-label="${label}"><span`);
+  if (cell < 0) {
+    return undefined;
+  }
+  const open = html.indexOf(FIGURE_OPEN, cell);
+  const close = html.indexOf("</span>", open);
+  if (open < 0 || close < 0 || open > html.indexOf("</td>", cell)) {
+    return undefined;
+  }
+  return html.slice(open + FIGURE_OPEN.length, close);
+}
+
 describe("ReturnTable", () => {
   it("writes the four quantities and the field label with the thousands point", () => {
     const html = render(ROW);
@@ -51,7 +66,7 @@ describe("ReturnTable", () => {
       "Já voltou ao estoque",
       "Disponível",
     ]) {
-      expect(html).toContain(`data-label="${label}">1.234<`);
+      expect(figureOf(html, label)).toBe("1.234");
     }
     expect(html).toContain('aria-label="Devolvido: Camiseta (até 1.234)"');
     expect(html).not.toContain("1234");
@@ -59,7 +74,7 @@ describe("ReturnTable", () => {
 
   it("leaves a quantity under a thousand as it is", () => {
     const html = render({ ...ROW, available: 999, sold: 5 });
-    expect(html).toContain('data-label="Vendido">5<');
+    expect(figureOf(html, "Vendido")).toBe("5");
     expect(html).toContain("(até 999)");
   });
 });
