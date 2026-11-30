@@ -2957,7 +2957,9 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
     expect(files.length).toBeGreaterThan(300);
     const withButton = notices.filter(
       ({ body, attrs }) =>
-        NOTICE_BUTTON.test(body) && noticeClasses(attrs).includes("grid")
+        NOTICE_BUTTON.test(body) &&
+        (noticeClasses(attrs).includes("grid") ||
+          attrs.split(WHITESPACE).includes("stacked"))
     );
     expect(withButton.length).toBeGreaterThanOrEqual(20);
     expect(withButton.map(({ path }) => path)).toEqual(
