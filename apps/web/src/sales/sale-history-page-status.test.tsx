@@ -161,4 +161,13 @@ describe("o aviso de espera do Histórico", () => {
     expect(screen.queryByText("Atualizando a lista…")).toBeNull();
     expect(listCount().textContent).toBe("1 venda · há mais");
   });
+
+  it("sem conexão o aviso diz que a busca por produto espera a conexão", () => {
+    history.workspace = { online: false };
+    renderPage();
+    const notice = document.querySelector('[data-slot="alert-description"]');
+    expect(notice?.textContent).toBe(
+      "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou). Detalhes, busca por produto e vendas antigas só com conexão."
+    );
+  });
 });
