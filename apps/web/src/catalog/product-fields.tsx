@@ -7,6 +7,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Field, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
 import { Textarea } from "@/ui/textarea";
 import { describedBy, FieldTexts } from "../sales/sale-fields";
 
@@ -20,7 +21,7 @@ interface FieldBaseProps {
   hint?: string | undefined;
   id: string;
   label: string;
-  /** "Opcional" beside the label, in the same words on every form. */
+  /** The `OptionalMark` seal beside the label. */
   optional?: boolean | undefined;
 }
 
@@ -33,8 +34,7 @@ function LabelText({
   }
   return (
     <>
-      {label}{" "}
-      <span className="font-normal text-muted-foreground">Opcional</span>
+      {label} <OptionalMark />
     </>
   );
 }

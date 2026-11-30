@@ -12,6 +12,7 @@ import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { formatQuantity } from "../lib/format";
@@ -100,6 +101,8 @@ interface ProfileFormProps {
   disabled: boolean;
   draft: PublicProfileDraft;
   feedback: ActionFeedback;
+  /** The first save creates the profile; later ones edit it. */
+  hasProfile: boolean;
   onChange: (draft: PublicProfileDraft) => void;
   /** Offline the commands send nothing and say why (the connection notice). */
   online: boolean;
@@ -146,6 +149,7 @@ export function ProfileForm(props: ProfileFormProps) {
     (instagram: string) => onChange({ ...draft, instagram }),
     [draft, onChange]
   );
+  const saveLabel = props.hasProfile ? "Salvar alterações" : "Criar perfil";
   const example = draft.slug.trim() || "seu-endereco";
   const preview = publicUrl(props.publicOrigin, example) ?? `/${example}`;
 
@@ -237,14 +241,15 @@ export function ProfileForm(props: ProfileFormProps) {
             />
           </FieldSet>
           <div>
-            <div className="grid gap-2 min-[30rem]:flex min-[30rem]:items-center min-[30rem]:gap-3">
+            <div className="grid gap-2 md:flex md:items-center md:gap-3">
               <Button
                 aria-describedby={reasonId}
                 aria-disabled={reasonId !== undefined || undefined}
                 disabled={props.pending}
+                size="xl"
                 type="submit"
               >
-                {props.pending ? "Salvando…" : "Salvar perfil"}
+                {props.pending ? "Salvando…" : saveLabel}
               </Button>
               {reasonId === SAVE_REASON_ID ? (
                 <p
@@ -345,8 +350,9 @@ export function SwitchCard(props: SwitchCardProps) {
         ) : null}
         {address && props.visibility === "live" ? (
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <TextLink href={address} rel="noopener" target="_blank">
+            <TextLink href={address} rel="noopener noreferrer" target="_blank">
               Abrir o catálogo
+              <NewTabHint />
             </TextLink>
             <span className="text-muted-foreground text-support [overflow-wrap:anywhere]">
               {address}
@@ -378,7 +384,7 @@ function ProductRow({
     [onToggle, product.id, shown]
   );
   return (
-    <li className="grid justify-items-start gap-2 py-2.5 min-[30rem]:flex min-[30rem]:items-center min-[30rem]:justify-between min-[30rem]:gap-3">
+    <li className="grid justify-items-start gap-2 py-3 min-[30rem]:flex min-[30rem]:items-center min-[30rem]:justify-between min-[30rem]:gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-medium [overflow-wrap:anywhere]">
           {product.name}
@@ -482,6 +488,9 @@ export function ProductsCard(props: ProductsCardProps) {
             produtos ativos escolhidos. Produto arquivado ou removido sai do
             catálogo sozinho.
           </p>
+          <p className="text-muted-foreground text-support">
+            Custo, estoque e SKU nunca aparecem no catálogo.
+          </p>
           <ActionMessages {...props.feedback} />
         </div>
         {products.length === 0 ? (
@@ -504,7 +513,7 @@ export function ProductsCard(props: ProductsCardProps) {
           </>
         )}
         {products.length > 0 && found.length === 0 ? (
-          <p className="text-muted-foreground" role="status">
+          <p className="px-4 text-center text-muted-foreground" role="status">
             Nenhum produto com “{query.trim()}”.
           </p>
         ) : null}

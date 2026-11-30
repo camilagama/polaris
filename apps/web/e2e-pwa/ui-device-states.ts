@@ -177,7 +177,7 @@ export const deviceStates = {
     await page
       .getByRole("button", {
         exact: true,
-        name: "Sim, revogar e encerrar as outras sessões",
+        name: "Revogar e encerrar outras sessões",
       })
       .click();
     await page.getByText("Não conseguimos confirmar se o aparelho").waitFor();
@@ -193,7 +193,7 @@ export const deviceStates = {
     await page.getByText("Celular da Ana").waitFor();
     await page.getByRole("button", { name: REVOKE_OTHER }).click();
     await page
-      .getByRole("button", { exact: true, name: "Sim, revogar este aparelho" })
+      .getByRole("button", { exact: true, name: "Revogar aparelho" })
       .click();
     await page
       .getByRole("heading", { name: "Entre de novo para continuar" })
@@ -216,7 +216,7 @@ export const attentionStates = {
   /** The last attempt to resolve an item failed: the message, and the discard asking for its confirmation. */
   async discarding(page: Page) {
     await startLab(page, "screen=attention&state=error");
-    await page.getByText("Venda de R$ 20,00 · 14/10 09:30").waitFor();
+    await page.getByText("Venda de R$ 20,00 · 14/10, 09:30").waitFor();
     await page.getByRole("button", { name: "Descartar…" }).first().click();
     await page.getByRole("button", { name: "Confirmar descarte" }).waitFor();
     await showScreenAlone(page);
@@ -240,7 +240,7 @@ export const attentionStates = {
   /** A refused sale holding the queue, a refused product and an account change. */
   async items(page: Page) {
     await openNoticeLab(page, "screen=attention", () =>
-      page.getByText("Venda de R$ 20,00 · 14/10 09:30").waitFor()
+      page.getByText("Venda de R$ 20,00 · 14/10, 09:30").waitFor()
     );
   },
 };

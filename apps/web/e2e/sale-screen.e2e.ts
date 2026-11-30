@@ -130,7 +130,7 @@ async function useEveryControl(page: Page) {
   await page
     .getByRole("option", { exact: true, name: "Percentual (%)" })
     .click();
-  await adjustment.getByLabel("Percentual (%)").fill("5");
+  await adjustment.getByLabel("Percentual", { exact: true }).fill("5");
   // the day on the DatePicker (no datetime-local), the time typed beside it
   const day = page.getByRole("button", { name: "Dia, Escolher data" });
   await day.click();
@@ -342,15 +342,15 @@ async function expectCount(count: Locator, visible: string, spoken: string) {
   await expect(count.locator(".sr-only")).toHaveText(spoken);
 }
 
-test("a venda vazia não mostra o contador nem Adicionar item, e escolher o 1º produto não empurra o item", async ({
-  page,
-}) => {
-  await openSaleLab(page, "claro");
+/**
+ * Without a variant chosen the panel starts at its first field and draws no counter; the first choice brings the
+ * counter in and must leave the heading row and the item exactly where they were.
+ */
+async function expectCounterDoesNotPushItem(page: Page) {
   const items = page.getByRole("group", { exact: true, name: "Item 1" });
   const addItem = page.getByRole("button", { name: "Adicionar item" });
-  const count = page
-    .getByRole("region", { exact: true, name: "Itens" })
-    .locator("[data-slot=items-count]");
+  const region = page.getByRole("region", { exact: true, name: "Itens" });
+  const count = region.locator("[data-slot=items-count]");
   await expect(items.getByLabel("Produto ou variante")).toBeVisible();
   await expect(addItem).toHaveCount(0);
   await expect(count).toHaveCount(0);
@@ -358,15 +358,32 @@ test("a venda vazia não mostra o contador nem Adicionar item, e escolher o 1º 
   // the "Venda em andamento" bar above the card appears with the first choice, so the gap to the card's own title
   // is what shows whether the counter pushed the item
   const title = page.getByRole("heading", { exact: true, name: "Itens" });
+  const header = region.locator("[data-slot=block-header]");
   const top = async () =>
     ((await items.boundingBox())?.y ?? Number.NaN) -
     ((await title.boundingBox())?.y ?? Number.NaN);
+  const headerHeight = async () =>
+    (await header.boundingBox())?.height ?? Number.NaN;
   const before = await top();
+  const headerBefore = await headerHeight();
   await pickShirt(page);
   const quantity = items.getByLabel("Quantidade");
   await expect(quantity).toBeVisible();
   await expectCount(count, "1 linha · 1 unidade", "1 linha, 1 unidade");
   await expect(addItem).toBeVisible();
+  const fontSize = (target: Locator) =>
+    target.evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).fontSize)
+    );
+  const countSize = await fontSize(count);
+  const titleSize = await fontSize(title);
+  expect(
+    countSize,
+    "the counter is auxiliary text, smaller than the title it sits beside"
+  ).toBeLessThan(titleSize);
+  expect(Math.abs((await headerHeight()) - headerBefore)).toBeLessThanOrEqual(
+    1
+  );
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
 
   await addItem.click();
@@ -374,6 +391,21 @@ test("a venda vazia não mostra o contador nem Adicionar item, e escolher o 1º 
     page.getByRole("group", { exact: true, name: "Item 2" })
   ).toBeVisible();
   await expectCount(count, "1 linha · 1 unidade", "1 linha, 1 unidade");
+}
+
+test("a venda vazia não mostra o contador nem Adicionar item, e escolher o 1º produto não empurra o item", async ({
+  page,
+}) => {
+  await openSaleLab(page, "claro");
+  await expectCounterDoesNotPushItem(page);
+});
+
+test("a 360 px, escolher o 1º produto não muda a altura do cabeçalho de Itens nem empurra o item", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 740, width: 360 });
+  await openSaleLab(page, "claro");
+  await expectCounterDoesNotPushItem(page);
 });
 
 test("Itens, Pagamento e Resumo são anunciados uma vez só pelo nome: região sem grupo nem complementar com o mesmo nome", async ({
@@ -548,6 +580,61 @@ test("Trocar abre a busca com a variante atual marcada; Escape volta à linha co
   await search.press("Escape");
   await expect(change).toBeFocused();
   await expect(item.getByLabel("Quantidade")).toHaveValue("3");
+});
+
+for (const width of [360, 1280]) {
+  test(`a ${width} px, Adicionar item (clique e Enter) leva o foco à busca de produto do item novo e a linha continua a última`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 740, width });
+    await openSaleLab(page, "claro");
+    await pickShirt(page);
+    const addItem = page.getByRole("button", { name: "Adicionar item" });
+    for (const how of ["clique", "Enter"] as const) {
+      const number = how === "clique" ? 2 : 3;
+      if (how === "clique") {
+        // biome-ignore lint/performance/noAwaitInLoops: the second add starts from the first one's result
+        await addItem.click();
+      } else {
+        await addItem.focus();
+        await page.keyboard.press("Enter");
+      }
+      const added = page.getByRole("group", {
+        exact: true,
+        name: `Item ${number}`,
+      });
+      const search = added.getByRole("combobox", {
+        name: "Produto ou variante",
+      });
+      await expect(search).toBeFocused();
+      await expect(search).toHaveAttribute("aria-expanded", "false");
+      const itemBox = await added.boundingBox();
+      const addBox = await addItem.boundingBox();
+      expect(addBox?.y ?? 0).toBeGreaterThanOrEqual(
+        (itemBox?.y ?? Number.POSITIVE_INFINITY) + (itemBox?.height ?? 0)
+      );
+    }
+  });
+}
+
+test("Adicionar ajuste leva o foco ao Tipo de ajuste do ajuste novo, também com dois ajustes", async ({
+  page,
+}) => {
+  await openSaleLab(page, "claro");
+  await pickShirt(page);
+  await page.getByRole("button", { name: "Alterar data e ajustes" }).click();
+  const addAdjustment = page.getByRole("button", { name: "Adicionar ajuste" });
+  for (const number of [1, 2]) {
+    // biome-ignore lint/performance/noAwaitInLoops: the second add starts from the first one's result
+    await addAdjustment.click();
+    const added = page.getByRole("group", {
+      exact: true,
+      name: `Ajuste ${number}`,
+    });
+    await expect(
+      added.getByRole("combobox", { exact: true, name: "Tipo de ajuste" })
+    ).toBeFocused();
+  }
 });
 
 const NON_BLANK = /\S/;

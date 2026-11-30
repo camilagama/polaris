@@ -1,30 +1,27 @@
 import type { ExpenseReadModel } from "@polaris/contracts";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
-import WalletIcon from "lucide-react/dist/esm/icons/wallet";
 import { useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
-import { EmptyState } from "@/ui/empty-state";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
+import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
-import { formatBrlAmount, formatCalendarDate } from "../lib/format";
+import {
+  formatBrlAmount,
+  formatCalendarDate,
+  formatQuantity,
+} from "../lib/format";
 import { sumBrlAmounts } from "../lib/sum-brl";
 import { LoadError } from "./expense-fields";
 import { formatMonthLabel } from "./expense-model";
 import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
 
 function countLabel(count: number): string {
-  return count === 1 ? "1 despesa" : `${count} despesas`;
+  return count === 1 ? "1 despesa" : `${formatQuantity(count)} despesas`;
 }
 
 function loadedCountLabel(count: number, hasMore: boolean): string {
@@ -112,32 +109,17 @@ function VoidMenu({ expense, isBusy, onVoid }: VoidMenuProps) {
     }
   }, [expense, online, onVoid]);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${expense.description}`}
-            disabled={isBusy}
-            size="icon"
-            variant="ghost"
-          />
-        }
+    <RowMenu disabled={isBusy} label={`Mais ações para ${expense.description}`}>
+      <DropdownMenuItem
+        {...connectionControlProps(online)}
+        aria-label={`Anular despesa ${expense.description}`}
+        closeOnClick={online}
+        onClick={handleVoid}
+        variant="destructive"
       >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem
-          {...connectionControlProps(online)}
-          aria-label={`Anular despesa ${expense.description}`}
-          className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-          closeOnClick={online}
-          onClick={handleVoid}
-          variant="destructive"
-        >
-          Anular
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        Anular
+      </DropdownMenuItem>
+    </RowMenu>
   );
 }
 
@@ -202,7 +184,7 @@ function ExpenseRow({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[30rem]:justify-end">
         <p
           className={cn(
-            "font-semibold tabular-nums",
+            "font-semibold",
             voided && "text-muted-foreground line-through"
           )}
         >
@@ -283,29 +265,22 @@ function EmptyExpenses({
 }) {
   if (filters.categoryId === "") {
     return (
-      <EmptyState
-        afterRead
-        bare
-        icon={WalletIcon}
-        title={
-          filters.status === "voided"
-            ? "Nenhuma despesa anulada neste período."
-            : "Nenhuma despesa neste período."
-        }
-      />
+      <p className="text-muted-foreground" role="status">
+        {filters.status === "voided"
+          ? "Nenhuma despesa anulada neste período."
+          : "Nenhuma despesa neste período."}
+      </p>
     );
   }
   return (
-    <EmptyState
-      afterRead
-      bare
-      icon={WalletIcon}
-      title="Nenhuma despesa encontrada com estes filtros."
-    >
+    <>
+      <p className="text-muted-foreground" role="status">
+        Nenhuma despesa encontrada com estes filtros.
+      </p>
       <Button onClick={onClearFilters} type="button" variant="outline">
         Limpar filtros
       </Button>
-    </EmptyState>
+    </>
   );
 }
 
@@ -397,16 +372,15 @@ export function ExpenseList({
       {loadError}
       {block}
       {state.nextCursor === null ? null : (
-        <div className="flex justify-center pt-2">
-          <Button
-            disabled={state.isLoadingMore || busyKey !== null}
-            onClick={onLoadMore}
-            type="button"
-            variant="outline"
-          >
-            {state.isLoadingMore ? "Carregando…" : "Carregar mais"}
-          </Button>
-        </div>
+        <Button
+          className="justify-self-start"
+          disabled={state.isLoadingMore || busyKey !== null}
+          onClick={onLoadMore}
+          type="button"
+          variant="outline"
+        >
+          {state.isLoadingMore ? "Carregando…" : "Carregar mais"}
+        </Button>
       )}
     </div>
   );

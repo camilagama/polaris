@@ -185,7 +185,32 @@ describe("the form of a refused sale", () => {
     const result = buildRedoDraft(sale(), [], createId);
     expect(result).toEqual({
       kind: "blocked",
-      problems: [{ kind: "unavailable", label: "Item 1 (2 un. a R$ 35,00)" }],
+      problems: [
+        { kind: "unavailable", label: "Item 1 (2 unidades a R$ 35,00)" },
+      ],
+    });
+  });
+
+  it("writes the quantity of the missing line with the thousands dot", () => {
+    const result = buildRedoDraft(
+      sale({
+        items: [
+          {
+            chargedUnitPrice: "35.00",
+            listedUnitPrice: "40.00",
+            quantity: 1234,
+            variantId: MUG,
+          },
+        ],
+      }),
+      [],
+      createId
+    );
+    expect(result).toEqual({
+      kind: "blocked",
+      problems: [
+        { kind: "unavailable", label: "Item 1 (1.234 unidades a R$ 35,00)" },
+      ],
     });
   });
 
@@ -414,12 +439,31 @@ describe("what stopped the redo, in words", () => {
     const problems: RedoLineProblem[] = [
       { kind: "archived", label: "Caneca" },
       { available: 1, kind: "short", label: "Camisa", requested: 3 },
-      { kind: "unavailable", label: "Item 2 (1 un. a R$ 9,00)" },
+      { kind: "unavailable", label: "Item 2 (1 unidade a R$ 9,00)" },
     ];
     expect(problems.map(redoProblemText)).toEqual([
       "Caneca: o produto foi arquivado e não está mais à venda.",
-      "Camisa: a venda tinha 3 un. e o saldo é 1.",
-      "Item 2 (1 un. a R$ 9,00): não está mais no catálogo.",
+      "Camisa: a venda tinha 3 unidades e o saldo é 1.",
+      "Item 2 (1 unidade a R$ 9,00): não está mais no catálogo.",
     ]);
+  });
+
+  it("writes the quantities with the thousands dot and the unit in full", () => {
+    expect(
+      redoProblemText({
+        available: 1234,
+        kind: "short",
+        label: "Camisa",
+        requested: 1500,
+      })
+    ).toBe("Camisa: a venda tinha 1.500 unidades e o saldo é 1.234.");
+    expect(
+      redoProblemText({
+        available: 0,
+        kind: "short",
+        label: "Camisa",
+        requested: 1,
+      })
+    ).toBe("Camisa: a venda tinha 1 unidade e o saldo é 0.");
   });
 });

@@ -1,11 +1,11 @@
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { OfflineNotice } from "../app-shell/offline-notice";
+import { ResultNotice } from "@/ui/result-notice";
 import {
-  ActionFeedback,
   importedNotice,
   OFFLINE_NOTICE_ID,
-  OfflineNotice,
   ProductsHeader,
 } from "./products-page-parts";
 
@@ -18,10 +18,10 @@ const NATIVE_DISABLED = /<button[^>]*\sdisabled(?:=|\s|>)/;
 const POINTS_AT_REASON =
   /<button[^>]*aria-describedby="products-offline-notice"/;
 
-describe("ActionFeedback", () => {
+describe("ResultNotice", () => {
   it("has no button on a notice without an undo (the restored one)", () => {
     const markup = renderToStaticMarkup(
-      <ActionFeedback
+      <ResultNotice
         error={null}
         notice="Produto “Camiseta” restaurado."
         regionRef={regionRef}
@@ -34,7 +34,7 @@ describe("ActionFeedback", () => {
 
   it("offers Desfazer on the archived notice, and switches it off when it cannot start", () => {
     const on = renderToStaticMarkup(
-      <ActionFeedback
+      <ResultNotice
         error={null}
         notice="Produto “Camiseta” arquivado."
         onUndo={noop}
@@ -45,7 +45,7 @@ describe("ActionFeedback", () => {
     expect(on).toContain("Desfazer");
     expect(on).not.toMatch(ANY_DISABLED_BUTTON);
     const off = renderToStaticMarkup(
-      <ActionFeedback
+      <ResultNotice
         error={null}
         notice="Produto “Camiseta” arquivado."
         onUndo={noop}
@@ -58,14 +58,16 @@ describe("ActionFeedback", () => {
     // not `disabled`: the button stays reachable by keyboard and reads the reason (the offline notice)
     expect(off).not.toMatch(NATIVE_DISABLED);
     expect(off).toMatch(POINTS_AT_REASON);
-    expect(renderToStaticMarkup(<OfflineNotice />)).toContain(
-      `id="${OFFLINE_NOTICE_ID}"`
-    );
+    expect(
+      renderToStaticMarkup(
+        <OfflineNotice id={OFFLINE_NOTICE_ID}>Corpo.</OfflineNotice>
+      )
+    ).toContain(`id="${OFFLINE_NOTICE_ID}"`);
   });
 
   it("does not point at the offline notice while only an action is running", () => {
     const busy = renderToStaticMarkup(
-      <ActionFeedback
+      <ResultNotice
         error={null}
         notice="Produto “Camiseta” arquivado."
         onUndo={noop}

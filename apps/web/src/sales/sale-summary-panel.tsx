@@ -1,12 +1,6 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackagePlusIcon from "lucide-react/dist/esm/icons/package-plus";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import {
-  MASKED_MONEY,
-  MASKED_SPOKEN,
-  useHiddenValues,
-} from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
@@ -14,6 +8,7 @@ import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
+import { Money } from "@/ui/money";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { focusLater } from "../lib/focus";
 import {
@@ -92,46 +87,6 @@ export function Perforation({ className }: { className?: string }) {
       )}
       data-receipt-perforation=""
     />
-  );
-}
-
-const CURRENCY_PREFIX = /^R\$\s*/u;
-
-/** A value in reais: "R$" small and set back, the number in tabular figures. */
-export function Money({
-  className,
-  text,
-}: {
-  className?: string;
-  /** As formatBrlAmount writes it: "R$ 1.234,56". */
-  text: string;
-}) {
-  const [hidden] = useHiddenValues();
-  if (hidden) {
-    return (
-      <>
-        <span
-          aria-hidden="true"
-          className={cn("whitespace-nowrap tabular-nums", className)}
-          data-masked-money=""
-        >
-          {MASKED_MONEY}
-        </span>
-        <span className="sr-only">{MASKED_SPOKEN}</span>
-      </>
-    );
-  }
-  const number = text.replace(CURRENCY_PREFIX, "");
-  return (
-    <span
-      className={cn(
-        "inline-flex items-baseline gap-1 whitespace-nowrap tabular-nums",
-        className
-      )}
-    >
-      <span className="font-medium text-muted-foreground text-xs">R$</span>
-      <span>{number}</span>
-    </span>
   );
 }
 
@@ -243,12 +198,17 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
   );
 }
 
+/** The visible value has no "prazo" (the row label carries it); the spoken sentence has no label, so it says it. */
+function spokenSettlement(text: string): string {
+  return text.startsWith(UNKNOWN_SETTLEMENT) ? text : `prazo ${text}`;
+}
+
 /** What the live region of the parts reads once the person leaves an amount: each part's fee and term, then the sum. */
-function partsSentence(split: SplitEvaluation): string {
+export function partsSentence(split: SplitEvaluation): string {
   const parts = split.partPreviews.map((preview, index) =>
     preview === null
       ? null
-      : `Parte ${index + 1}: taxa ${preview.processing.text}, ${preview.settlementText}.`
+      : `Parte ${index + 1}: taxa ${preview.processing.text}, ${spokenSettlement(preview.settlementText)}.`
   );
   const total =
     split.feesTotal === null
@@ -274,10 +234,10 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
         const ordinal = index + 1;
         return (
           <div className="grid gap-1.5" key={ordinal}>
-            {/* wraps instead of a leader: a long method beside a large amount does not fit 320 px with a big font */}
+            {/* the name wraps inside its own column (basis + grow) so the amount stays on its first line; the basis is small because rem grows with the browser font: a 10 rem basis plus the amount does not fit 320 px at a 20 px font, so a short name would send the amount to the second line */}
             <dl className="grid">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <dt className="min-w-0 font-medium">
+                <dt className="min-w-0 flex-1 basis-24 font-medium">
                   Parte {ordinal} · {part.methodText}
                 </dt>
                 <dd className="ms-auto text-right font-medium">
@@ -364,7 +324,7 @@ function FailureNotice({
   if (submission.phase === "failed") {
     return (
       <Alert variant="destructive">
-        <TriangleAlertIcon aria-hidden="true" />
+        <CircleAlertIcon aria-hidden="true" />
         <AlertDescription className="grid min-w-0 justify-items-start gap-2">
           <p className="mb-0!">{submission.failure.message}</p>
           {submission.failure.entry === null ? null : (
@@ -394,7 +354,7 @@ function FailureNotice({
               type="button"
               variant="outline"
             >
-              Atualizar dados e revisar a venda
+              Atualizar e revisar a venda
             </Button>
           ) : null}
         </AlertDescription>
@@ -406,7 +366,7 @@ function FailureNotice({
   }
   return (
     <Alert variant="destructive">
-      <TriangleAlertIcon aria-hidden="true" />
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription className="grid min-w-0 justify-items-start gap-2 [&_p]:mb-0!">
         <p>{submission.failure.message}</p>
         {submission.confirmingDiscard ? (
@@ -424,7 +384,7 @@ function FailureNotice({
                 type="button"
                 variant="destructive"
               >
-                Sim, descartar e começar outra
+                Descartar venda
               </Button>
               <Button
                 className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
@@ -433,7 +393,7 @@ function FailureNotice({
                 type="button"
                 variant="outline"
               >
-                Voltar
+                Manter venda
               </Button>
             </div>
           </>
@@ -469,7 +429,7 @@ function FailureNotice({
               type="button"
               variant="outline"
             >
-              Descartar esta venda e começar outra
+              Descartar e começar outra venda
             </Button>
           </>
         )}
@@ -585,12 +545,13 @@ export function SummaryPanel({
             <Perforation className="-mx-(--card-spacing)" />
             <dl aria-atomic="true" aria-live="polite">
               <div className="flex items-baseline justify-between gap-3">
-                <dt className="font-medium text-muted-foreground">
+                <dt className="font-medium text-muted-foreground text-support">
                   {total.label}
                 </dt>
                 <dd>
                   <Money
-                    className="font-semibold text-value-lg tracking-[-0.035em]"
+                    className="font-semibold"
+                    size="lg"
                     text={total.value}
                   />
                 </dd>
@@ -601,7 +562,7 @@ export function SummaryPanel({
         <div className="-mx-(--card-spacing) grid gap-3 border-border border-t px-(--card-spacing) pt-(--card-spacing)">
           {showRequired && errorCount > 0 ? (
             <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
+              <CircleAlertIcon aria-hidden="true" />
               <AlertDescription>
                 Corrija {errorCount} {errorCount === 1 ? "campo" : "campos"}{" "}
                 antes de confirmar a venda.
@@ -609,7 +570,7 @@ export function SummaryPanel({
             </Alert>
           ) : null}
           <div
-            className="grid rounded-lg outline-none empty:hidden focus-visible:ring-[3px] focus-visible:ring-ring/30"
+            className="focus-ring grid rounded-lg empty:hidden"
             ref={failureRef}
             tabIndex={-1}
           >
@@ -667,12 +628,15 @@ export function SubmitBar({
       className="sticky bottom-[var(--app-bottom-bar,0rem)] z-10 grid @[44rem]/sale:hidden gap-1 border-border border-t bg-background py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       data-submit-bar=""
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="grid min-w-0 shrink-0">
-          <span className="text-muted-foreground text-xs">Total devido</span>
+          <span className="font-medium text-muted-foreground text-support">
+            Total devido
+          </span>
           {summary ? (
             <Money
-              className="font-semibold text-value-md"
+              className="font-semibold"
+              size="md"
               text={
                 summary.rows.find((row) => row.tone === "total")?.value ?? ""
               }
@@ -683,7 +647,7 @@ export function SubmitBar({
         </div>
         <Button
           aria-busy={isSubmitting(submission) || undefined}
-          className="h-auto min-h-ctl-xl min-w-0 shrink whitespace-normal py-1.5"
+          className="ml-auto h-auto min-h-ctl-xl min-w-0 shrink whitespace-normal py-1.5"
           disabled={isSubmitting(submission)}
           size="xl"
           type="submit"

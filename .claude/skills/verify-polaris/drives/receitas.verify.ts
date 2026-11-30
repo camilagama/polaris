@@ -141,7 +141,7 @@ test("estoque-receber", async ({ evidence, page }) => {
     })
     .click();
   await page.getByLabel("Quantidade recebida").fill("5");
-  await page.getByLabel("Custo unitário (R$)").fill("10,00");
+  await page.getByLabel("Custo de cada unidade", { exact: true }).fill("10,00");
   await page.getByRole("button", { exact: true, name: "Revisar" }).click();
   await evidence.shot("estoque-revisar", "recebimento de 5 em revisão");
   await page.getByRole("button", { name: "Confirmar recebimento" }).click();
@@ -330,7 +330,7 @@ test("despesas", async ({ evidence, page }) => {
     .and(page.locator("[data-expense-new]"))
     .click();
   const dialog = page.getByRole("dialog", { name: "Nova despesa" });
-  await dialog.getByLabel("Valor (R$)").fill("120,00");
+  await dialog.getByLabel("Valor", { exact: true }).fill("120,00");
   await dialog
     .getByRole("combobox", { exact: true, name: "Categoria" })
     .click();

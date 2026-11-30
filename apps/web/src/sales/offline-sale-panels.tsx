@@ -1,11 +1,12 @@
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type RefObject, useCallback, useEffect, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
+import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { InsetBlock } from "@/ui/inset-block";
+import { Money } from "@/ui/money";
 import { TextLink } from "@/ui/text-link";
+import { OfflineNotice } from "../app-shell/offline-notice";
 import { formatBrlAmount } from "../lib/format";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import type { PendingSale } from "../offline/sale-confirm";
@@ -17,24 +18,18 @@ import {
 import { SaleCountLabel } from "./sale-count-label";
 import type { SaleCount } from "./sale-count-text";
 import { type QueuedSaleView, SALE_METHOD_CARDS } from "./sale-form-model";
-import { Money } from "./sale-summary-panel";
 
 /** Said at the top of the sale form while there is no connection. */
 export function OfflineSaleNotice() {
   return (
-    <Alert variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem internet.</AlertTitle>
-      <AlertDescription>
-        Pode vender: a venda fica guardada neste aparelho e vai quando a conexão
-        voltar. O estoque é o do aparelho; se não bastar, o servidor recusa e a
-        venda fica em{" "}
-        <TextLink inline href="/attention">
-          Pendências
-        </TextLink>{" "}
-        para você corrigir.
-      </AlertDescription>
-    </Alert>
+    <OfflineNotice>
+      Pode vender: a venda fica guardada neste aparelho e vai quando a conexão
+      voltar. Se o estoque não bastar, ela fica em{" "}
+      <TextLink inline href="/attention">
+        Pendências
+      </TextLink>{" "}
+      para você corrigir.
+    </OfflineNotice>
   );
 }
 
@@ -270,10 +265,7 @@ export function SavedSalesCard({
       ref={focusTarget}
       tabIndex={-1}
     >
-      <BlockHeader
-        id="sale-saved-title"
-        title="Vendas guardadas neste aparelho"
-      />
+      <BlockHeader id="sale-saved-title" title="Guardadas neste aparelho" />
       <BlockPanel className="items-start">
         <ul className="grid w-full gap-2">
           {lines.map((line) => (

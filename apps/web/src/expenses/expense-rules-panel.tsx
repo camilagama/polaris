@@ -15,7 +15,7 @@ import { connectionControlProps } from "../app-shell/connection-required-notice"
 import { useConnectionOnline } from "../lib/browser-connection";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
-import { ActionNotice, ListNote, LoadError } from "./expense-fields";
+import { ListNote, LoadError } from "./expense-fields";
 import { expenseGroupLabel } from "./expense-model";
 import { ExpenseRuleForm } from "./expense-rule-form";
 import {
@@ -26,6 +26,7 @@ import {
 import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import { type ExpenseRulesState, useExpenseRules } from "./use-expense-rules";
 import { useFormDialog } from "./use-form-dialog";
+import { ResultAlert } from "@/ui/result-notice";
 
 interface ExpenseRulesPanelProps {
   /** Every category, archived ones included. */
@@ -102,7 +103,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[30rem]:justify-end">
-        <p className="whitespace-nowrap font-semibold text-value-md tabular-nums">
+        <p className="whitespace-nowrap font-semibold text-value-md">
           <Money text={formatBrlAmount(rule.amount)} />
         </p>
         <div className="flex gap-2">
@@ -144,10 +145,10 @@ interface RuleListProps {
   state: ExpenseRulesState;
 }
 
-function emptyRulesText(total: number): string {
+export function emptyRulesText(total: number): string {
   return total === 0
-    ? "Nenhuma despesa recorrente. Crie uma para lançar aluguel, assinaturas e outros custos fixos sozinha."
-    : "Todas as despesas recorrentes estão pausadas. Marque “Mostrar pausadas” para vê-las.";
+    ? "Nenhuma despesa recorrente."
+    : "Todas as despesas recorrentes estão pausadas. Marque “Incluir pausadas” para vê-las.";
 }
 
 function RuleList({
@@ -271,7 +272,7 @@ function useRuleCommands({
               : await orpcClient.expense.restoreRule(input);
             upsert(result.rule);
             return pausing
-              ? "Despesa recorrente pausada. Nenhuma ocorrência nova será lançada até retomar; marque “Mostrar pausadas” para vê-la."
+              ? "Despesa recorrente pausada. Nenhuma ocorrência nova será lançada até retomar; marque “Incluir pausadas” para vê-la."
               : "Despesa recorrente retomada. Os períodos que passaram durante a pausa não são lançados.";
           }
         )
@@ -355,7 +356,9 @@ export function ExpenseRulesPanel({
     <Block variant="plain">
       <RulesIntro />
       {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
-      <ActionNotice feedback={form.open ? null : feedback} />
+      {form.open || !feedback ? null : (
+        <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <Field className="min-h-ctl-md w-auto" orientation="horizontal">
           <Checkbox
@@ -364,10 +367,11 @@ export function ExpenseRulesPanel({
             onCheckedChange={setShowPaused}
           />
           <FieldLabel htmlFor="expense-rules-paused">
-            Mostrar pausadas
+            Incluir pausadas
           </FieldLabel>
         </Field>
         <Button
+          className="h-auto min-h-ctl-md max-w-full whitespace-normal py-1 text-center"
           data-rule-new=""
           disabled={busy !== null}
           onClick={handleNew}

@@ -1,6 +1,5 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
-import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import Trash2Icon from "lucide-react/dist/esm/icons/trash-2";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
@@ -11,6 +10,7 @@ import {
   useId,
   useState,
 } from "react";
+import { AddRowButton } from "@/lib/add-row-button";
 import { focusLater } from "../lib/focus";
 import {
   SPLIT_PROFILE_HINT,
@@ -36,9 +36,11 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldLegend,
   FieldSet,
   FieldTitle,
 } from "@/ui/field";
+import { OptionalMark } from "@/ui/optional-mark";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { Separator } from "@/ui/separator";
 import {
@@ -201,7 +203,7 @@ function AdjustmentEditor({
               label="Como informar"
               onChange={handleType}
               options={adjustmentTypeOptions}
-              placeholder="Escolha"
+              placeholder="Escolha como informar"
               value={adjustment.valueType}
             />
           ) : null}
@@ -215,10 +217,10 @@ function AdjustmentEditor({
             }
             id={`${prefix}-value`}
             inputMode="decimal"
-            label={percentage ? "Percentual (%)" : "Valor (R$)"}
+            label={percentage ? "Percentual" : "Valor"}
             maxLength={22}
             onChange={handleValue}
-            placeholder={percentage ? "2,5" : "15,00"}
+            placeholder={percentage ? "Ex.: 2,5" : "Ex.: 15,00"}
             value={adjustment.value}
           />
         </div>
@@ -246,9 +248,9 @@ function Adjustments({
 }: AdjustmentsProps) {
   return (
     <FieldSet className="gap-3">
-      <legend className="font-medium text-sm">
+      <FieldLegend className="mb-0" variant="label">
         Desconto, acréscimo ou frete
-      </legend>
+      </FieldLegend>
       {adjustments.length === 0 ? (
         <p className="text-muted-foreground text-support">
           Nenhum ajuste nesta venda.
@@ -266,16 +268,12 @@ function Adjustments({
         />
       ))}
       <FieldError>{errors[formFieldKeys.adjustments]}</FieldError>
-      <Button
-        className="self-start"
+      <AddRowButton
         disabled={adjustments.length >= MAX_SALE_ADJUSTMENTS}
         onClick={onAdd}
-        type="button"
-        variant="outline"
       >
-        <PlusIcon aria-hidden="true" data-icon="inline-start" />
         Adicionar ajuste
-      </Button>
+      </AddRowButton>
     </FieldSet>
   );
 }
@@ -341,9 +339,9 @@ function SaleDate({
   }
   return (
     <FieldSet className="gap-3">
-      <legend className="font-medium text-sm">
-        Data e hora da venda (opcional)
-      </legend>
+      <FieldLegend className="mb-0" variant="label">
+        Data e hora da venda <OptionalMark />
+      </FieldLegend>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-4">
         <DateField
           disabledReason="Só até hoje"
@@ -422,7 +420,7 @@ function SplitStart({
           onClick={handleClick}
           size="sm"
           type="button"
-          variant="link"
+          variant="ghost"
         >
           {SPLIT_START_LABEL}
         </Button>
@@ -485,7 +483,7 @@ function SaleExtras({
     <CollapsibleTrigger
       aria-describedby="sale-extras-summary"
       render={
-        <Button className="shrink-0" size="sm" type="button" variant="link" />
+        <Button className="shrink-0" size="sm" type="button" variant="ghost" />
       }
     >
       {expanded ? "Fechar" : "Alterar"}
@@ -595,7 +593,9 @@ function PartFields({
   const card = payment.method === "credit_card";
   return (
     <FieldGroup className="gap-4">
-      <legend className="px-1 font-medium text-sm">Parte {ordinal}</legend>
+      <FieldLegend className="mb-0 px-1" variant="label">
+        Parte {ordinal}
+      </FieldLegend>
       <div className="@container">
         <div className="grid @[24.5rem]:grid-cols-2 gap-4">
           <SelectField
@@ -676,7 +676,7 @@ function PartFields({
         label="Perfil de pagamento"
         onChange={onProfileChange}
         options={[noProfileOption, ...profileOptions]}
-        placeholder="Escolha uma opção"
+        placeholder="Escolha um perfil"
         value={profile.choice}
       />
       {showReview && profile.reviewNotice ? (
@@ -832,7 +832,7 @@ function SplitEnd({ onEnd }: SplitEndProps) {
         onClick={handleAsk}
         size="sm"
         type="button"
-        variant="link"
+        variant="ghost"
       >
         {SPLIT_END_LABEL}
       </Button>
@@ -1176,7 +1176,7 @@ export function PaymentSection({
           )}
           {offline ? (
             <p className="-mt-3 text-muted-foreground text-support" role="note">
-              Sem conexão: estes são os perfis da última vez com conexão.{" "}
+              Sem conexão. Estes são os perfis da última leitura.{" "}
               {splitOn
                 ? "Se o perfil de uma parte mudar até o servidor confirmar a venda, ela é recusada inteira e fica em Pendências para você refazer com as duas partes."
                 : "Se o perfil mudar até o servidor confirmar a venda, ela é recusada e você pode reenviá-la sem perfil em Pendências."}
@@ -1378,7 +1378,7 @@ function SinglePayment({
         label="Perfil de pagamento"
         onChange={onProfileChange}
         options={options}
-        placeholder="Escolha uma opção"
+        placeholder="Escolha um perfil"
         value={form.profile.choice}
       />
     </>

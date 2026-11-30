@@ -3,7 +3,9 @@ import type {
   ProductVariantConfigurationReadModel,
   ProductVariantOptionName,
 } from "@polaris/contracts";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import ListPlusIcon from "lucide-react/dist/esm/icons/list-plus";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type FormEvent,
   useCallback,
@@ -19,6 +21,7 @@ import { Checkbox } from "@/ui/checkbox";
 import { FieldLegend, FieldSet } from "@/ui/field";
 import { FieldGroup } from "@/ui/field-group";
 import { Label } from "@/ui/label";
+import { ResultAlert } from "@/ui/result-notice";
 import { canManageBilling } from "../lib/billing-access";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
@@ -44,6 +47,8 @@ import { ProductTextAreaField } from "./product-fields";
 import {
   ALL_COMBINATIONS_PRESENT,
   addAllCombinations,
+  type AddCombinationBlocker,
+  addCombinationReason,
   addAllCombinationsLabel,
   clearDefaultSkuLabel,
   combinationCap,
@@ -189,7 +194,7 @@ function CombinationRow({
                 id: option,
                 label: option,
               }))}
-              placeholder="Selecione"
+              placeholder="Escolha um valor"
               value={variant.values[name] ?? ""}
             />
           ))}
@@ -215,6 +220,7 @@ function AllCombinationsNotice({
   }
   return (
     <Alert variant={notice.over ? "warning" : "default"}>
+      {notice.over ? <TriangleAlertIcon aria-hidden="true" /> : null}
       <AlertDescription>
         {notice.text}
         <LimitHelp help={notice.help} shown={notice.help !== null} />
@@ -235,7 +241,7 @@ function refusalIsShown(
 const PLAN_READ_TIMEOUT_MS = 5000;
 
 /** The label may be longer than the window with a large font: the button grows in height instead of past the box. */
-const WRAPPING_ACTION = "h-auto min-h-ctl-md whitespace-normal py-1";
+const WRAPPING_ACTION = "h-auto min-h-ctl-xl whitespace-normal py-1.5";
 
 type PlanView = Awaited<ReturnType<typeof orpcClient.billing.readPlan>>;
 
@@ -358,6 +364,50 @@ interface ConfigurationFormProps {
   product: ProductReadModel;
 }
 
+const noOptionsSentenceId = (productId: string) =>
+  `product-variant-no-options-${productId}`;
+
+interface AddCombinationRowProps {
+  blocker: AddCombinationBlocker | null;
+  busy: boolean;
+  onAdd: () => void;
+  productId: string;
+  reason: string | null;
+}
+
+/** Off for a reason (aria-disabled, so it stays reachable and reads why): written under it, or, with no option checked, the sentence at the top that the button points to; only the save in flight turns it really off. */
+function AddCombinationRow({
+  blocker,
+  busy,
+  onAdd,
+  productId,
+  reason,
+}: AddCombinationRowProps) {
+  const reasonId = `product-variant-add-reason-${productId}`;
+  const blocked = blocker !== null && !busy;
+  let describedBy: string | undefined;
+  if (blocked) {
+    describedBy = reason === null ? noOptionsSentenceId(productId) : reasonId;
+  }
+  return (
+    <>
+      <AddRowButton
+        aria-describedby={describedBy}
+        aria-disabled={blocked ? true : undefined}
+        disabled={busy}
+        onClick={blocker === null ? onAdd : undefined}
+      >
+        Adicionar combinação
+      </AddRowButton>
+      {blocked && reason !== null ? (
+        <p className="text-muted-foreground text-support" id={reasonId}>
+          {reason}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** The first configuration of the options and of the sellable combinations of a product. */
 export function ProductVariantConfigurationForm({
   configuration,
@@ -434,6 +484,7 @@ export function ProductVariantConfigurationForm({
           .map((name) => `product-variant-values-${name}-error`)
           .join(" ")
       : undefined;
+  const addReason = addCombinationReason(validation.addBlocker);
   const defaultVariant = configuration.variants.find(
     (variant) => variant.isDefault
   );
@@ -644,6 +695,7 @@ export function ProductVariantConfigurationForm({
       </div>
       {defaultVariantHasSku && selectedOptions.length > 0 ? (
         <Alert variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="grid justify-items-start gap-2">
             Limpe o SKU da variante padrão antes de configurar opções: a
             configuração a substitui.
@@ -665,11 +717,7 @@ export function ProductVariantConfigurationForm({
           <AlertDescription>{clearedNotice}</AlertDescription>
         </Alert>
       ) : null}
-      {clearError ? (
-        <Alert variant="destructive">
-          <AlertDescription>{clearError}</AlertDescription>
-        </Alert>
-      ) : null}
+      {clearError ? <ResultAlert tone="error">{clearError}</ResultAlert> : null}
 
       <FieldSet>
         <FieldLegend variant="label">Opções do produto</FieldLegend>
@@ -700,7 +748,10 @@ export function ProductVariantConfigurationForm({
           ))}
         </div>
       ) : (
-        <p className="text-muted-foreground text-support">
+        <p
+          className="text-muted-foreground text-support"
+          id={noOptionsSentenceId(product.id)}
+        >
           Marque ao menos uma opção para começar.
         </p>
       )}
@@ -740,24 +791,24 @@ export function ProductVariantConfigurationForm({
             Nenhuma combinação adicionada.
           </p>
         )}
-        <AddRowButton
-          disabled={!validation.canAdd || busy}
-          onClick={handleAddCombination}
-        >
-          Adicionar combinação
-        </AddRowButton>
+        <AddCombinationRow
+          blocker={validation.addBlocker}
+          busy={busy}
+          onAdd={handleAddCombination}
+          productId={product.id}
+          reason={addReason}
+        />
       </div>
 
       {!validation.combinationsAreUnique && variants.length > 1 ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            Cada combinação precisa ser única.
-          </AlertDescription>
-        </Alert>
+        <ResultAlert tone="error">
+          Cada combinação precisa ser única.
+        </ResultAlert>
       ) : null}
       <AllCombinationsNotice notice={allCombinations.notice} />
       {saveError ? (
         <Alert ref={saveErrorRef} tabIndex={-1} variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>
             {saveError}
             <LimitHelp
@@ -773,6 +824,7 @@ export function ProductVariantConfigurationForm({
           className={WRAPPING_ACTION}
           disabled={!allCombinations.canAdd}
           onClick={allCombinations.add}
+          size="xl"
           type="button"
           variant="outline"
         >
@@ -787,6 +839,7 @@ export function ProductVariantConfigurationForm({
             !tooLongReason &&
             (!validation.canSubmit || defaultVariantHasSku || busy)
           }
+          size="xl"
           type="submit"
         >
           {isPending ? "Salvando…" : "Salvar variantes"}

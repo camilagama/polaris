@@ -88,58 +88,12 @@ const KNOWN_FINDINGS_24: readonly KnownFinding[] = [
       'div[data-slot="tabs"] > div[data-slot="tabs-content"] > div[data-slot="card"]',
   },
   {
-    clientWidth: 212,
-    reason:
-      'em Configurações no celular, dentro de uma aba, o título "Configurações" (221 px, uma palavra só) divide a linha com a seta de voltar e passa 9 px da borda direita da coluna',
-    screens: [
-      "assinatura oferta com Pix",
-      "assinatura Pix aguardando o banco",
-      "assinatura Pro ativo",
-      "assinatura em teste, com o pé do menu",
-      "assinatura cancelar a renovação",
-      "assinatura carência com o aviso",
-      "seus dados com uma cópia pronta e um pedido em andamento",
-    ],
-    scrollWidth: 221,
-    selector: "main#conteudo > h1",
-  },
-  {
-    clientWidth: 272,
-    reason:
-      'na aba Recorrentes, o cartão tem 272 px e o conteúdo (o texto "Cada ocorrência vira uma despesa comum…", o "Mostrar pausadas", o botão "Nova despesa recorrente" e as linhas de regra) mede 331 px: passa 59 px da borda direita do cartão',
-    screens: ["despesas recorrentes e o diálogo da regra"],
-    scrollWidth: 331,
-    selector:
-      'div[data-slot="tabs"] > div[data-slot="tabs-content"] > div[data-slot="card"]',
-  },
-  {
-    clientWidth: 272,
-    reason:
-      'na aba Categorias, o cartão tem 272 px e o conteúdo (o "Mostrar categorias arquivadas" e a lista de categorias, com Renomear e Arquivar) mede 291 px: passa 19 px da borda direita do cartão',
-    screens: ["despesas categorias e o diálogo da categoria"],
-    scrollWidth: 291,
-    selector:
-      'div[data-slot="tabs"] > div[data-slot="tabs-content"] > div[data-slot="card"]',
-  },
-  {
     clientWidth: 320,
     reason:
       "no diálogo de produto, o conteúdo do corpo mede 342 px em 320 px e passa 22 px: o painel Variantes (as seções de opções e de combinações, com o formulário de cada uma) pede 318 px numa coluna de 272 px; a faixa de abas Dados, Variantes e Imagens rola dentro da própria caixa e já não alarga o corpo",
     screens: ["produtos variantes, opções e combinação"],
     scrollWidth: 342,
     selector: 'div[data-slot="dialog-content"] > div[data-slot="dialog-body"]',
-  },
-  {
-    clientWidth: 272,
-    reason:
-      'no Detalhe da venda, a data da linha do tempo ("15 out 09:00", 107 px, sem quebra) passa 2 px da borda direita do cartão "Linha do tempo"',
-    screens: [
-      "detalhe da venda aberto",
-      "detalhe da venda cliente da venda",
-      "detalhe da venda trocar o cliente",
-    ],
-    scrollWidth: 274,
-    selector: 'main > div[data-slot="card-frame"]',
   },
   {
     clientWidth: 272,
@@ -846,7 +800,7 @@ test.describe("a guarda pega o que corta só a 24 px", () => {
   });
 });
 
-const REVOKE_ALL = "Sim, revogar e encerrar as outras sessões";
+const REVOKE_ALL = "Revogar e encerrar outras sessões";
 const OTHER_SESSIONS = "Encerrar também as outras sessões";
 
 interface DialogWindow {
@@ -1001,7 +955,7 @@ async function expectSmallDialogScrolls(
   expect([...reached]).toEqual(
     expect.arrayContaining([
       `button|${REVOKE_ALL}`,
-      "button|Cancelar",
+      "button|Manter aparelho",
       "checkbox|",
     ])
   );
@@ -1057,8 +1011,9 @@ test.describe("o diálogo pequeno mais alto que a janela rola inteiro", () => {
     context,
     page,
   }) => {
-    // measured: this confirmation is 415 px tall at 320 px / 24 px and 271 px at 568 × 320 / 20 px, which both fit; at
-    // 24 px in a 320 px-high window it passes the window, and its first focus is the footer button, below the fold
+    // measured with the "Manter meta" button: this confirmation is 415 px tall at 320 px / 24 px (740 px window) and
+    // 271 px at 568 × 320 / 20 px, which both fit; at 24 px in a 320 px-high window its content is 325 px, past the
+    // window, and its first focus is the footer button, below the fold
     await openReflowViewport(page, {
       fontPixels: BEST_EFFORT_FONT_PIXELS,
       height: 320,
@@ -1072,7 +1027,10 @@ test.describe("o diálogo pequeno mais alto que a janela rola inteiro", () => {
     await expectReflowFont(page, BEST_EFFORT_FONT_PIXELS);
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    const back = dialog.getByRole("button", { exact: true, name: "Voltar" });
+    const back = dialog.getByRole("button", {
+      exact: true,
+      name: "Manter meta",
+    });
     await expect(back).toBeFocused();
     await page.evaluate(
       () =>

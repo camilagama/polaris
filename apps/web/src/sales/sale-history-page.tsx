@@ -1,18 +1,22 @@
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
-import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
+import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, buttonVariants } from "@/ui/button";
 import { ListBlock } from "@/ui/list-block";
+import { ResultAlert } from "@/ui/result-notice";
+import { RetryButton } from "@/ui/retry-button";
 import {
   dropNavigationState,
   navigateInApp,
   readNavigationState,
 } from "../app-shell/address";
-import { TitleLine } from "../app-shell/screen-title";
+import { OfflineNotice } from "../app-shell/offline-notice";
+import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import {
   HISTORY_PERIOD_STATE,
   HISTORY_STATUS_STATE,
@@ -61,15 +65,10 @@ import { useSaleHistory } from "./use-sale-history";
 
 function OfflineHistoryNotice() {
   return (
-    <Alert variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem conexão.</AlertTitle>
-      <AlertDescription>
-        Estas são as vendas mais recentes guardadas neste aparelho (as últimas
-        100 que o servidor confirmou); detalhes, busca por item e vendas mais
-        antigas só com conexão.
-      </AlertDescription>
-    </Alert>
+    <OfflineNotice>
+      Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor
+      confirmou). Detalhes, busca por produto e vendas antigas só com conexão.
+    </OfflineNotice>
   );
 }
 
@@ -135,10 +134,12 @@ function historyTotalLine(view: HistoryFooterView, className?: string) {
 function HistoryNoSales({
   footer,
   onClearFilters,
+  refreshing,
   view,
 }: {
   footer: HistoryFooterView;
   onClearFilters: () => void;
+  refreshing: boolean;
   view: Extract<HistoryView, { kind: "empty" }>;
 }) {
   if (!view.clearFilters) {
@@ -146,11 +147,41 @@ function HistoryNoSales({
   }
   return (
     <SaleHistoryNoRows
-      count={historyListCount(view, false)}
+      count={shownCount(view, false, refreshing)}
       notice={<HistoryEmptyCard onClearFilters={onClearFilters} view={view} />}
       state="filtered-empty"
       total={historyTotalLine(footer)}
     />
+  );
+}
+
+/** The count beside the title, or the refresh sentence in its place while the first page is read again. */
+function shownCount(
+  view: HistoryView,
+  hasMore: boolean,
+  refreshing: boolean
+): string {
+  return refreshing ? LIST_REFRESHING_TEXT : historyListCount(view, hasMore);
+}
+
+/** "Carregando mais vendas…" is only for the screen reader, the button already says "Carregando…". The refresh reads in the count; a list with no frame has none, so there the sentence stays in view, the only sign that the empty state is not the server's answer yet. */
+function HistoryWaitStatus({
+  busy,
+  refreshing,
+  view,
+}: {
+  busy: boolean;
+  refreshing: boolean;
+  view: HistoryView;
+}) {
+  const frameless = view.kind === "empty" && !view.clearFilters;
+  return (
+    <div aria-live="polite" role="status">
+      {busy ? <p className="sr-only">Carregando mais vendas…</p> : null}
+      {refreshing && frameless ? (
+        <p className="text-muted-foreground">{LIST_REFRESHING_TEXT}</p>
+      ) : null}
+    </div>
   );
 }
 
@@ -268,6 +299,7 @@ export function SaleHistoryPage() {
     [setFilters]
   );
   const more = loadMoreView(state, listKey);
+  const refreshingList = more.refreshing && !offline;
   const handleOpenSale = useRememberHistoryOnOpen(organizationId, filters);
   useScrollBackOnce(view.kind === "ready", opening.scrollY);
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
@@ -275,16 +307,16 @@ export function SaleHistoryPage() {
   );
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <header className="grid gap-1">
         <TitleLine
           action={
             <HistoryPeriodPicker filters={filters} onChange={setFilters} />
           }
         >
-          <h1 className="text-title" ref={focus.title} tabIndex={-1}>
+          <ScreenTitle ref={focus.title} tabIndex={-1}>
             Histórico de vendas
-          </h1>
+          </ScreenTitle>
         </TitleLine>
       </header>
       {offline ? <OfflineHistoryNotice /> : null}
@@ -298,19 +330,14 @@ export function SaleHistoryPage() {
       {resultPeriod ? <ResultLink period={resultPeriod} /> : null}
       {more.refreshFailed ? (
         <Alert variant="warning">
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <TriangleAlertIcon aria-hidden="true" />
+          <AlertDescription className="grid justify-items-start gap-2">
             {LIST_REFRESH_FAILED_TEXT}
-            <Button
+            <RetryButton
               onBlur={focus.onBlur}
               onClick={reload}
               onFocus={focus.onFocus}
-              size="sm"
-              type="button"
-              variant="link"
-            >
-              <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-              Tentar novamente
-            </Button>
+            />
           </AlertDescription>
         </Alert>
       ) : null}
@@ -323,19 +350,14 @@ export function SaleHistoryPage() {
       ) : null}
       {view.kind === "error" ? (
         <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {view.message}
-            <Button
+          <CircleAlertIcon aria-hidden="true" />
+          <AlertDescription className="grid justify-items-start gap-2">
+            {withoutRetryAsk(view.message)}
+            <RetryButton
               onBlur={focus.onBlur}
               onClick={reload}
               onFocus={focus.onFocus}
-              size="sm"
-              type="button"
-              variant="link"
-            >
-              <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-              Tentar novamente
-            </Button>
+            />
           </AlertDescription>
         </Alert>
       ) : null}
@@ -343,12 +365,13 @@ export function SaleHistoryPage() {
         <HistoryNoSales
           footer={footer}
           onClearFilters={handleClearFilters}
+          refreshing={refreshingList}
           view={view}
         />
       ) : null}
       {view.kind === "ready" ? (
         <SaleHistoryList
-          count={historyListCount(view, state.hasMore)}
+          count={shownCount(view, state.hasMore, refreshingList)}
           footer={historyTotalLine(
             footer,
             offline ? undefined : TOTAL_UNDER_VALUES
@@ -358,19 +381,12 @@ export function SaleHistoryPage() {
           rows={view.rows}
         />
       ) : null}
-      <div aria-live="polite" role="status">
-        {more.busy ? (
-          <p className="text-muted-foreground">Carregando mais vendas…</p>
-        ) : null}
-        {more.refreshing && !offline ? (
-          <p className="text-muted-foreground">{LIST_REFRESHING_TEXT}</p>
-        ) : null}
-      </div>
-      {more.error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{more.error}</AlertDescription>
-        </Alert>
-      ) : null}
+      <HistoryWaitStatus
+        busy={more.busy}
+        refreshing={refreshingList}
+        view={view}
+      />
+      {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
       {more.visible ? (
         <Button
           className="justify-self-start"

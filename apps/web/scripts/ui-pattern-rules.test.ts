@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { jsxTagEnd, skipLiteral } from "./jsx-tag-end";
 
 /**
  * O padrão visual das telas (DESIGN.md "Peças de padrão"): uma peça pública por papel, e o que foge dela reprova.
@@ -19,9 +20,10 @@ import { describe, expect, it } from "vitest";
  * - R2: nenhuma tela importa `Card`, `CardHeader`, `CardContent`, `CardTitle` nem `CardDescription`: a moldura é o `Block`.
  * - R3: nenhuma tela escreve à mão uma moldura (`rounded` e `border` de largura simples na mesma string de classe; uma
  *   string com `border-0` não conta, porque essa classe tira a borda).
- * - R4: `ListTotalFooter`, `ListNotice` e `RowTile` só vivem em `ui/`: a tela usa o `ListBlock` (o total é o
+ * - R4: `ListTotalFooter`, `ListNotice`, `ListNoticeBody` e `RowTile` só vivem em `ui/`: a tela usa o `ListBlock` (o total é o
  *   `ListBlock.Total`), nunca as peças soltas.
- * - R5 (aviso, não reprova): um `Block` cujo conteúdo faz `.map(` de linhas fora de um `ListBlock`.
+ * - R5 (aviso, não reprova): um `Block` cujo conteúdo faz `.map(` de linhas fora de um `ListBlock`. `R5_EXEMPT` guarda
+ *   os arquivos cujas linhas não são lista de registros (painel de várias ações, relato de estado).
  *
  * A varredura é `src/**` fora de `ui/`, da galeria e dos testes. Cada regra tem uma lista de dívida com os arquivos de
  * antes do padrão, uma linha de comentário por pasta separando os grupos (dois pacotes de pastas diferentes não
@@ -79,8 +81,6 @@ const CARD_NAMES = new Set([
 // a string literal of any quote, a template included: the class of an element is one of them
 const STRING_LITERAL =
   /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
-// its own state: `matchAll` copies the `lastIndex` of the regex it is given
-const STICKY_LITERAL = new RegExp(STRING_LITERAL.source, "y");
 // `rounded`, `rounded-xl`, `md:rounded-[calc(…)]`; not `rounded-none` nor `rounded-t-*`, `-b-*`… (no corner, or one side only)
 const ROUNDED =
   /(?:^|[\s"'`])(?:[\w[\]-]+:)*!?rounded(?:-(?!(?:none|t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee)(?:-|[\s"'`]|$))[^\s"'`]+)?!?(?=[\s"'`]|$)/;
@@ -96,16 +96,14 @@ const isFrame = (classes: string) => {
   return ROUNDED.test(kept) && BORDER.test(kept);
 };
 
-/** The text of the call whose `(` is at `open`, up to its matching `)`, skipping what is inside strings. */
+/** The text of the call whose `(` is at `open`, up to its matching `)`, skipping what is inside strings and templates, `@{...}` included. */
 function callBody(code: string, open: number): { body: string; end: number } {
   let depth = 0;
   let index = open;
   while (index < code.length) {
     const char = code[index];
     if (char === '"' || char === "'" || char === "`") {
-      STICKY_LITERAL.lastIndex = index;
-      const literal = STICKY_LITERAL.exec(code);
-      index = literal ? index + literal[0].length : index + 1;
+      index = skipLiteral(code, index);
       continue;
     }
     if (char === "(") {
@@ -190,30 +188,6 @@ const BLOCK_TAG = /<Block(?![\w.])|<\/Block>/g;
 const LIST_BLOCK_BODY = /<ListBlock\b[\s\S]*?<\/ListBlock>/g;
 const ROW_MAP = /\.map\s*\(/;
 
-/** Where the opening tag that starts at `from` ends: its `>`, past the braces and strings of its attributes. */
-function openTagEnd(code: string, from: number): number {
-  let depth = 0;
-  let index = from;
-  while (index < code.length) {
-    const char = code[index];
-    if (char === '"' || char === "'" || char === "`") {
-      STICKY_LITERAL.lastIndex = index;
-      const literal = STICKY_LITERAL.exec(code);
-      index += literal ? literal[0].length : 1;
-      continue;
-    }
-    if (char === "{") {
-      depth += 1;
-    } else if (char === "}") {
-      depth -= 1;
-    } else if (char === ">" && depth === 0) {
-      return index;
-    }
-    index += 1;
-  }
-  return code.length;
-}
-
 /**
  * How many `Block`s of the source hold a `.map(` of rows outside a `ListBlock` (R5, a warning): a list drawn by hand
  * on the frame is the `ListBlock`'s job. `<BlockHeader` and the like are other tags; a self-closing `Block` has no body.
@@ -232,7 +206,7 @@ export function blockMapHits(text: string): number {
       }
       continue;
     }
-    const end = openTagEnd(code, at + tag[0].length);
+    const end = jsxTagEnd(code, at + tag[0].length);
     if (code[end - 1] !== "/") {
       open.push(end + 1);
     }
@@ -240,14 +214,91 @@ export function blockMapHits(text: string): number {
   return hits;
 }
 
-/** The warnings of R5 for the files that hold one: they do not fail the test. */
-export function r5Warnings(hits: ReadonlyMap<string, number>): string[] {
+/** The only reasons a file may give to stay out of the `ListBlock`: its rows are not a list of records. */
+export const R5_EXEMPT_REASONS = [
+  "multi-action-panel",
+  "status-report",
+] as const;
+
+export interface R5Exemption {
+  file: string;
+  blocks: number;
+  reason: (typeof R5_EXEMPT_REASONS)[number];
+  why: string;
+}
+
+/**
+ * The files whose hand-drawn rows are not a list of records, so R5 does not warn about them. `blocks` is the exact
+ * number of `Block`s the file holds with a `.map(`: one more warns again, and one less (a file that migrated) fails
+ * the test, so a stale exemption leaves the list in the same change. Sorted by file. It is not the `ALLOWLIST`: that
+ * one is R3's and fails for a file that draws a list.
+ */
+export const R5_EXEMPT: readonly R5Exemption[] = [
+  {
+    file: "src/catalog/public-catalog-panels.tsx",
+    blocks: 1,
+    reason: "multi-action-panel",
+    why: "O cartão Produtos tem duas ações no cabeçalho (Mostrar todos e Tirar todos), frase de contagem, mensagens, busca e carregar mais no mesmo painel; a ListBlock só tem lugar para uma ação. Converter é redesenho.",
+  },
+  {
+    file: "src/data-export/data-export-list.tsx",
+    blocks: 1,
+    reason: "status-report",
+    why: "Cada cópia é um pequeno relato de estado (data do pedido, formatos, uma frase e botões de arquivo que quebram de linha), não uma linha de registro; são poucos itens.",
+  },
+  {
+    file: "src/organization/closed-store-page.tsx",
+    blocks: 1,
+    reason: "status-report",
+    why: "O cartão de situação da loja encerrada mostra frases corridas sobre a fase da loja, não linhas de registro; a lista de links da escolha de loja fica fora de Block e a trava não a conta.",
+  },
+];
+
+/**
+ * The warnings of R5 for the files that hold one: they do not fail the test. A file in `exempt` warns only for the
+ * `Block`s beyond the number its exemption counts.
+ */
+export function r5Warnings(
+  hits: ReadonlyMap<string, number>,
+  exempt: readonly R5Exemption[] = R5_EXEMPT
+): string[] {
+  const covered = new Map(exempt.map((entry) => [entry.file, entry.blocks]));
   return [...hits]
-    .filter(([, count]) => count > 0)
-    .map(
-      ([file]) =>
-        `${file}: Block com .map de linhas fora de um ListBlock (R5, aviso): use o ListBlock`
-    );
+    .filter(([file, count]) => count > (covered.get(file) ?? 0))
+    .map(([file, count]) => {
+      const blocks = covered.get(file);
+      const extra =
+        blocks === undefined
+          ? ""
+          : ` (${count} Blocks, a isenção cobre ${blocks})`;
+      return `${file}: Block com .map de linhas fora de um ListBlock (R5, aviso)${extra}: use o ListBlock`;
+    });
+}
+
+/** What is wrong with the R5 exemptions themselves, given how many `Block`s with a `.map(` each file holds. */
+export function r5ExemptFaults(
+  exempt: readonly R5Exemption[],
+  hits: ReadonlyMap<string, number>
+): string[] {
+  return exempt.flatMap(({ file, blocks, reason, why }, index) => {
+    const faults: string[] = [];
+    if (exempt.findIndex((entry) => entry.file === file) !== index) {
+      faults.push(`${file}: isenção repetida: uma por arquivo`);
+    }
+    if (!R5_EXEMPT_REASONS.includes(reason)) {
+      faults.push(`${file}: motivo "${reason}" fora da lista fechada`);
+    }
+    if (why.length <= 20) {
+      faults.push(`${file}: a razão da isenção está curta demais`);
+    }
+    const found = hits.get(file) ?? 0;
+    if (found < blocks) {
+      faults.push(
+        `${file}: isenção de R5 para ${blocks} Block(s) e o arquivo tem ${found}: tire-a da lista ou baixe a contagem`
+      );
+    }
+    return faults;
+  });
 }
 
 /** The only reasons an exception of R3 may give: an image, and the bubble of a chart. */
@@ -398,6 +449,8 @@ const read = (path: string) => readFileSync(join(web, path), "utf8");
 
 const HITS = new Map(SCOPE.map((path) => [path, ruleHits(read(path))]));
 
+const R5_HITS = new Map(SCOPE.map((path) => [path, blockMapHits(read(path))]));
+
 const filesOf = (rule: Rule) =>
   [...HITS].filter(([, found]) => found[rule] > 0).map(([file]) => file);
 
@@ -413,13 +466,21 @@ describe("o padrão visual das telas (R1 a R3)", () => {
   });
 
   it("R5 (aviso): a árvore diz onde um Block ainda desenha linhas à mão, sem reprovar", () => {
-    const warnings = r5Warnings(
-      new Map(SCOPE.map((path) => [path, blockMapHits(read(path))]))
-    );
+    const warnings = r5Warnings(R5_HITS);
     for (const warning of warnings) {
       console.warn(warning);
     }
     expect(SCOPE.length).toBeGreaterThan(0);
+  });
+
+  it("as isenções de R5 são ordenadas, só têm os motivos da lista fechada e batem com os Blocks do arquivo", () => {
+    expect(R5_EXEMPT.map((entry) => entry.file)).toEqual(
+      R5_EXEMPT.map((entry) => entry.file).sort()
+    );
+    for (const entry of R5_EXEMPT) {
+      expect(existsSync(join(web, entry.file)), entry.file).toBe(true);
+    }
+    expect(r5ExemptFaults(R5_EXEMPT, R5_HITS)).toEqual([]);
   });
 
   it("nada foge do padrão fora das listas, e nenhuma lista guarda o que já está limpo", () => {
@@ -505,6 +566,15 @@ describe("a trava lê os .ts e não lê os testes (controles)", () => {
   });
 });
 
+/** Escreve `@{` onde a amostra precisa de um `${...}`, para o arquivo não ter `$` + `{` em string comum (Biome noTemplateCurlyInString). */
+const withPlaceholder = (text: string): string =>
+  text.replaceAll("@{", "$\u007B");
+
+// a template whose `@{...}` holds another template with a `)`: the call does not end there, so "rounded" and "border" are strings of the same cn call
+const CN_WITH_PAREN_IN_NESTED_TEMPLATE = withPlaceholder(
+  'const c = cn("rounded", `a @{x ? `)` : ""}`, "border");'
+);
+
 describe("a trava reprova o que planto (controles)", () => {
   it.each([
     [
@@ -524,6 +594,7 @@ describe("a trava reprova o que planto (controles)", () => {
     ["R3", 'const c = cn("rounded-xl", "border p-3");'],
     ["R3", 'const c = cn("rounded-xl", ativo && "border", "p-3");'],
     ["R3", 'const c = cn("flex", cn("rounded-lg", "border"));'],
+    ["R3", CN_WITH_PAREN_IN_NESTED_TEMPLATE],
     ["R3", 'const c = "rounded-full border-2";'],
     ["R1", 'import "@/ui/tabs";'],
     ["R2", 'export { Card } from "../ui/card";'],
@@ -783,6 +854,69 @@ describe("R5: Block com .map de linhas fora de um ListBlock (aviso)", () => {
     ).toEqual([]);
   });
 
+  describe("a isenção de R5", () => {
+    const FILE = "src/x/lista.tsx";
+    const WHY = "Cada linha é um relato de estado da fase, não um registro.";
+    const exemption = (
+      overrides: Partial<R5Exemption> = {}
+    ): readonly R5Exemption[] => [
+      {
+        file: FILE,
+        blocks: 1,
+        reason: "status-report",
+        why: WHY,
+        ...overrides,
+      },
+    ];
+    const TWO_BLOCKS = `${BLOCK_WITH_ROWS}\n${BLOCK_WITH_ROWS}`;
+
+    it("isento com a contagem exata não avisa nem reprova", () => {
+      const hits = new Map([[FILE, blockMapHits(BLOCK_WITH_ROWS)]]);
+      expect(r5Warnings(hits, exemption())).toEqual([]);
+      expect(r5ExemptFaults(exemption(), hits)).toEqual([]);
+    });
+
+    it("um Block a mais com .map no mesmo arquivo volta a avisar", () => {
+      const hits = new Map([[FILE, blockMapHits(TWO_BLOCKS)]]);
+      expect(r5Warnings(hits, exemption())).toEqual([
+        `${FILE}: Block com .map de linhas fora de um ListBlock (R5, aviso) (2 Blocks, a isenção cobre 1): use o ListBlock`,
+      ]);
+      expect(r5ExemptFaults(exemption(), hits)).toEqual([]);
+    });
+
+    it("isento sem hit reprova: a exceção velha sai da lista", () => {
+      const hits = new Map([[FILE, blockMapHits("<Block>{x}</Block>")]]);
+      expect(r5ExemptFaults(exemption(), hits)).toEqual([
+        `${FILE}: isenção de R5 para 1 Block(s) e o arquivo tem 0: tire-a da lista ou baixe a contagem`,
+      ]);
+      expect(
+        r5ExemptFaults(exemption({ blocks: 2 }), new Map([[FILE, 1]]))
+      ).toEqual([
+        `${FILE}: isenção de R5 para 2 Block(s) e o arquivo tem 1: tire-a da lista ou baixe a contagem`,
+      ]);
+    });
+
+    it("o mesmo arquivo duas vezes reprova", () => {
+      const twice = [...exemption(), ...exemption()];
+      expect(r5ExemptFaults(twice, new Map([[FILE, 1]]))).toEqual([
+        `${FILE}: isenção repetida: uma por arquivo`,
+      ]);
+    });
+
+    it("motivo fora da lista fechada reprova, e razão curta também", () => {
+      const hits = new Map([[FILE, 1]]);
+      const outside = exemption({
+        reason: "porque-sim" as R5Exemption["reason"],
+      });
+      expect(r5ExemptFaults(outside, hits)).toEqual([
+        `${FILE}: motivo "porque-sim" fora da lista fechada`,
+      ]);
+      expect(r5ExemptFaults(exemption({ why: "curta" }), hits)).toEqual([
+        `${FILE}: a razão da isenção está curta demais`,
+      ]);
+    });
+  });
+
   it.each([
     [
       "o ListBlock com as linhas",
@@ -816,6 +950,13 @@ describe("R5: Block com .map de linhas fora de um ListBlock (aviso)", () => {
     [
       "um Block com atributo que tem > e uma função",
       '<Block aria-labelledby="a" data-x={(a) => a > 1}>{rows.map(f)}</Block>',
+      1,
+    ],
+    [
+      "um Block com linhas e outro, sem corpo, com crase dentro de um placeholder de template no atributo",
+      withPlaceholder(
+        '<Block>{rows.map(f)}<Block className={`a @{open ? "`" : ""} has-[>svg]:pl-0`} /></Block>'
+      ),
       1,
     ],
   ])("avisa %s", (_name, text, count) => {

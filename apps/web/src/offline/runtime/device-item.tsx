@@ -1,13 +1,11 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import MonitorIcon from "lucide-react/dist/esm/icons/monitor";
 import MonitorSmartphoneIcon from "lucide-react/dist/esm/icons/monitor-smartphone";
 import SmartphoneIcon from "lucide-react/dist/esm/icons/smartphone";
 import TabletIcon from "lucide-react/dist/esm/icons/tablet";
 import { useCallback, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import {
   Dialog,
@@ -19,9 +17,11 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/ui/field";
 import { ListBlock } from "@/ui/list-block";
+import { ResultAlert } from "@/ui/result-notice";
 import { ROW_BODY_CLASS, ROW_TEXT_CLASS } from "../../catalog/screen-parts";
 import {
   confirmLabel,
+  KEEP_DEVICE_LABEL,
   type DeviceKind,
   type DeviceRow,
   END_OTHER_SESSIONS_HELP,
@@ -118,10 +118,7 @@ export function RevokeForm({
         <p className="font-medium">{END_OTHER_SESSIONS_WARNING}</p>
       ) : null}
       {actionError ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
+        <ResultAlert tone="error">{actionError}</ResultAlert>
       ) : null}
       <DialogFooter className="gap-3">
         <Button
@@ -130,13 +127,12 @@ export function RevokeForm({
           type="button"
           variant="outline"
         >
-          Cancelar
+          {KEEP_DEVICE_LABEL}
         </Button>
         <Button
           aria-describedby={offline ? reasonId : undefined}
           aria-disabled={blocked || undefined}
-          // the label is long ("…e encerrar as outras sessões"): it wraps, so it fits a 320 px dialog
-          className="h-auto! min-h-ctl-md whitespace-normal py-1.5 text-center"
+          className={WRAPPING_LABEL_CLASS}
           onClick={blocked ? undefined : onRevoke}
           type="button"
           variant="destructive"
@@ -235,9 +231,17 @@ export function DeviceItem({
           <p className="font-medium [overflow-wrap:anywhere]">
             {row.labelText}
           </p>
+          {/* below 640 px each fact keeps its own line (a dot would end or start one); from there the dot walks with the fact it opens */}
           <p className="text-muted-foreground text-support">
-            Registrado em {row.registeredText} · visto por último em{" "}
-            {row.lastSeenText}
+            <span className="max-sm:block sm:inline-block">
+              Registrado em{" "}
+              <span className="whitespace-nowrap">{row.registeredText}</span>
+            </span>{" "}
+            <span className="max-sm:block sm:inline-block">
+              <span className="max-sm:hidden">{"· "}</span>
+              visto por último em{" "}
+              <span className="whitespace-nowrap">{row.lastSeenText}</span>
+            </span>
           </p>
           {row.isCurrent && !sessionGone ? (
             <p className="text-muted-foreground text-support">
@@ -257,16 +261,12 @@ export function DeviceItem({
             onClick={busy || offline ? undefined : handleAsk}
             ref={askRef}
             type="button"
-            variant="destructive"
+            variant="outline"
           >
             Revogar
           </Button>
           <Dialog onOpenChange={handleOpenChange} open={confirming}>
-            <DialogContent
-              className="sm:max-w-md"
-              finalFocus={finalFocus}
-              showCloseButton={false}
-            >
+            <DialogContent finalFocus={finalFocus} showCloseButton={false}>
               <RevokeBody
                 actionError={actionError}
                 busy={busy}

@@ -26,6 +26,7 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
   useConnectionOnline: () => true,
 }));
 
+import { TabPanelScope } from "../app-shell/screen-title";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { CategoriesPage } from "./categories-page";
 
@@ -46,7 +47,8 @@ function category(name: string): CategoryReadModel {
   };
 }
 
-function renderPage() {
+function renderPage(inTab = false) {
+  const page = <CategoriesPage />;
   return render(
     <StaticOrganizationProvider
       organization={{
@@ -56,7 +58,7 @@ function renderPage() {
         timezone: "America/Sao_Paulo",
       }}
     >
-      <CategoriesPage />
+      {inTab ? <TabPanelScope>{page}</TabPanelScope> : page}
     </StaticOrganizationProvider>
   );
 }
@@ -107,7 +109,86 @@ describe("the categories screen with an empty list", () => {
       })
     );
     expect(
-      await screen.findByText("Categoria “Acessórios” criada.")
+      await screen.findByText("Categoria “Acessórios” adicionada.")
     ).toBeTruthy();
+  });
+});
+
+describe("the title of the categories screen", () => {
+  it("is the h1 of the page, drawn on a line of its own, when the screen stands alone", async () => {
+    const { container } = renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+    const title = screen.getByRole("heading", { level: 1, name: "Categorias" });
+    expect(title.className).not.toContain("sr-only");
+    expect(title.closest("[data-title-line]")?.className).not.toContain(
+      "contents"
+    );
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+  });
+
+  it("carries its explanation in the (i) beside the name, not in a paragraph under it", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+    const phrase =
+      "Agrupam os produtos do catálogo. As categorias de despesa ficam em Despesas.";
+    expect(screen.queryByText(phrase)).toBeNull();
+    const tip = screen.getByRole("button", { name: "Sobre Categorias" });
+    expect(tip.parentElement).toBe(
+      screen.getByRole("heading", { level: 1, name: "Categorias" })
+        .parentElement
+    );
+    await user.click(tip);
+    expect(await screen.findByText(phrase)).toBeTruthy();
+  });
+
+  it("keeps the (i) in the tab of Produtos, with the title for a screen reader only", async () => {
+    renderPage(true);
+    await screen.findByText("Nenhuma categoria ativa.");
+    expect(
+      screen.getByRole("button", { name: "Sobre Categorias" })
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(
+        "Agrupam os produtos do catálogo. As categorias de despesa ficam em Despesas."
+      )
+    ).toBeNull();
+  });
+
+  it("puts the (i) in the container of the state filter, after it, in the tab of Produtos", async () => {
+    const { container } = renderPage(true);
+    await screen.findByText("Nenhuma categoria ativa.");
+    const tip = screen.getByRole("button", { name: "Sobre Categorias" });
+    const filter = screen.getByRole("tablist", {
+      name: "Estado das categorias",
+    });
+    const row = tip.parentElement;
+    expect(row?.contains(filter)).toBe(true);
+    const order = [...(row?.children ?? [])];
+    expect(order.indexOf(tip)).toBeGreaterThan(
+      order.findIndex((child) => child.contains(filter))
+    );
+    const header = container.querySelector("header");
+    expect(header?.contains(tip)).toBe(false);
+    expect(header?.className).toBe("contents");
+  });
+
+  it("keeps the (i) beside the name, out of the filter row, when the title is drawn", async () => {
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+    const tip = screen.getByRole("button", { name: "Sobre Categorias" });
+    const filter = screen.getByRole("tablist", {
+      name: "Estado das categorias",
+    });
+    expect(tip.parentElement?.contains(filter)).toBe(false);
+  });
+
+  it("stays only for a screen reader in the tab of Produtos, and its line takes no room", async () => {
+    const { container } = renderPage(true);
+    await screen.findByText("Nenhuma categoria ativa.");
+    const title = screen.getByRole("heading", { level: 2, name: "Categorias" });
+    expect(title.className).toContain("sr-only");
+    expect(title.closest("[data-title-line]")?.className).toBe("contents");
+    expect(container.querySelectorAll("h1")).toHaveLength(0);
   });
 });

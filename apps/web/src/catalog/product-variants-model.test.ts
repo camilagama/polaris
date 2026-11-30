@@ -4,10 +4,11 @@ import { planRoom } from "../subscription/limit-help-model";
 import {
   ALL_COMBINATIONS_PRESENT,
   addAllCombinations,
+  addCombinationReason,
   addAllCombinationsLabel,
   clearDefaultSkuLabel,
-  combinationCap,
   clearedDefaultSkuNotice,
+  combinationCap,
   duplicateSkuMessage,
   emptyConfigurationDraft,
   isConfigurationDraftEmpty,
@@ -16,6 +17,7 @@ import {
   missingCombinationCount,
   missingCombinations,
   optionLabel,
+  optionValueLengthError,
   optionValuesError,
   overCapMessage,
   parseOptionValues,
@@ -133,6 +135,90 @@ describe("tamanho do SKU", () => {
       "Use até 64 caracteres. Agora são 65."
     );
   });
+
+  it("escreve a contagem de 1.000 caracteres ou mais com o ponto do milhar", () => {
+    expect(skuLengthError("A".repeat(1234))).toBe(
+      "Use até 64 caracteres. Agora são 1.234."
+    );
+  });
+});
+
+describe("tamanho do valor de opção, por linha do campo", () => {
+  const emoji = "\u{1F600}";
+  const over = (line: number, count: number) =>
+    `Use até 80 caracteres por valor. A linha ${line} tem ${count}.`;
+
+  it("escreve a contagem de 1.000 caracteres ou mais com o ponto do milhar", () => {
+    expect(optionValueLengthError("a".repeat(1234))).toBe(
+      "Use até 80 caracteres por valor. A linha 1 tem 1.234."
+    );
+  });
+
+  it("aceita 80 caracteres e diz a linha e a contagem com 81", () => {
+    expect(optionValueLengthError("a".repeat(80))).toBeNull();
+    expect(optionValueLengthError("a".repeat(81))).toBe(over(1, 81));
+  });
+
+  it("conta depois de aparar: 80 com espaços nas pontas cabem, um espaço no meio a mais não", () => {
+    expect(optionValueLengthError(`  ${"a".repeat(80)}  `)).toBeNull();
+    expect(optionValueLengthError(`${"a".repeat(40)} ${"a".repeat(40)}`)).toBe(
+      over(1, 81)
+    );
+  });
+
+  it("conta por caractere: 80 emojis cabem, 81 não", () => {
+    expect(emoji.repeat(80)).toHaveLength(160);
+    expect(optionValueLengthError(emoji.repeat(80))).toBeNull();
+    expect(optionValueLengthError(emoji.repeat(81))).toBe(over(1, 81));
+  });
+
+  it("numera pelo que a pessoa vê: a linha em branco ocupa um número, com \\n e com \\r\\n", () => {
+    const long = "a".repeat(82);
+    expect(optionValueLengthError(`P\n\n${long}`)).toBe(over(3, 82));
+    expect(optionValueLengthError(`P\r\n\r\n${long}`)).toBe(over(3, 82));
+  });
+
+  it("duas linhas longas dizem as linhas no plural", () => {
+    const long = "a".repeat(81);
+    expect(optionValueLengthError(`${long}\nP\n${long}`)).toBe(
+      "Use até 80 caracteres por valor. As linhas 1 e 3 passam de 80."
+    );
+  });
+
+  it("três linhas longas listam 1, 2 e 3", () => {
+    const long = "a".repeat(81);
+    expect(optionValueLengthError(`${long}\n${long}\n${long}`)).toBe(
+      "Use até 80 caracteres por valor. As linhas 1, 2 e 3 passam de 80."
+    );
+  });
+
+  it("'e mais N' escreve as linhas restantes com o ponto do milhar", () => {
+    const long = "a".repeat(81);
+    expect(
+      optionValueLengthError(
+        Array.from({ length: 1237 }, () => long).join("\n")
+      )
+    ).toBe(
+      "Use até 80 caracteres por valor. As linhas 1, 2, 3 e mais 1.234 passam de 80."
+    );
+  });
+
+  it("quatro ou mais mostram as três primeiras e 'e mais N'", () => {
+    const long = "a".repeat(81);
+    const lines = (count: number) =>
+      Array.from({ length: count }, () => long).join("\n");
+    expect(optionValueLengthError(lines(4))).toBe(
+      "Use até 80 caracteres por valor. As linhas 1, 2, 3 e mais 1 passam de 80."
+    );
+    expect(optionValueLengthError(lines(6))).toBe(
+      "Use até 80 caracteres por valor. As linhas 1, 2, 3 e mais 3 passam de 80."
+    );
+  });
+
+  it("texto vazio e só espaços não têm erro", () => {
+    expect(optionValueLengthError("")).toBeNull();
+    expect(optionValueLengthError("   \n  ")).toBeNull();
+  });
 });
 
 describe("opções marcadas", () => {
@@ -159,6 +245,99 @@ describe("validação das combinações", () => {
     const result = validateVariantDrafts([], values, []);
     expect(result.canAdd).toBe(false);
     expect(result.canSubmit).toBe(false);
+  });
+
+  describe("o motivo de não poder adicionar, uma frase por causa", () => {
+    const row = (index: number) => ({
+      values: { color: "Azul", size: String(index) },
+    });
+    const full = Array.from({ length: MAX_VARIANTS }, (_, index) => row(index));
+
+    it("nenhuma opção marcada", () => {
+      const result = validateVariantDrafts([], values, []);
+      const blocker = result.addBlocker;
+      expect(result.canAdd).toBe(false);
+      expect(blocker).toBe("no_options");
+      expect(addCombinationReason(blocker)).toBeNull();
+    });
+
+    it("opção marcada sem valor", () => {
+      const missingValues = { color: ["Azul"], model: [], size: [] };
+      const blocker = validateVariantDrafts(
+        names,
+        missingValues,
+        []
+      ).addBlocker;
+      expect(blocker).toBe("missing_values");
+      expect(addCombinationReason(blocker)).toBe(
+        "Preencha os valores de cada opção para adicionar combinações."
+      );
+    });
+
+    it("valor repetido ou acima de 80 caracteres", () => {
+      const repeated = { color: ["Azul", "azul"], model: [], size: ["P"] };
+      const tooLong = { color: ["a".repeat(81)], model: [], size: ["P"] };
+      for (const bad of [repeated, tooLong]) {
+        const blocker = validateVariantDrafts(names, bad, []).addBlocker;
+        expect(blocker).toBe("invalid_values");
+        expect(addCombinationReason(blocker)).toBe(
+          "Corrija os valores das opções para adicionar combinações."
+        );
+      }
+    });
+
+    it("50 combinações", () => {
+      const blocker = validateVariantDrafts(names, values, full).addBlocker;
+      expect(blocker).toBe("limit");
+      expect(addCombinationReason(blocker)).toBe(
+        "O limite é de 50 combinações por produto."
+      );
+    });
+
+    it("com mais de uma causa vale a ordem: nenhuma opção, sem valor, repetido ou longo, limite", () => {
+      const missingAndRepeated = {
+        color: ["Azul", "azul"],
+        model: [],
+        size: [],
+      };
+      expect(
+        validateVariantDrafts(names, missingAndRepeated, full).addBlocker
+      ).toBe("missing_values");
+      const repeated = { color: ["Azul", "azul"], model: [], size: ["P"] };
+      expect(validateVariantDrafts(names, repeated, full).addBlocker).toBe(
+        "invalid_values"
+      );
+      expect(validateVariantDrafts([], repeated, full).addBlocker).toBe(
+        "no_options"
+      );
+    });
+
+    it("cada causa desliga canAdd", () => {
+      const repeated = { color: ["Azul", "azul"], model: [], size: ["P"] };
+      const missingValues = { color: ["Azul"], model: [], size: [] };
+      for (const result of [
+        validateVariantDrafts([], values, []),
+        validateVariantDrafts(names, missingValues, []),
+        validateVariantDrafts(names, repeated, []),
+        validateVariantDrafts(names, values, full),
+      ]) {
+        expect(result.canAdd).toBe(false);
+      }
+    });
+
+    it("sem causa, o botão pode adicionar", () => {
+      expect(validateVariantDrafts(names, values, full.slice(1))).toMatchObject(
+        {
+          addBlocker: null,
+          canAdd: true,
+        }
+      );
+      expect(validateVariantDrafts(names, values, [])).toMatchObject({
+        addBlocker: null,
+        canAdd: true,
+      });
+      expect(addCombinationReason(null)).toBeNull();
+    });
   });
 
   it("com opções válidas já se pode adicionar, mas salvar pede ao menos uma combinação completa", () => {
@@ -536,6 +715,15 @@ describe("Adicionar todas as combinações", () => {
     );
   });
 
+  it("writes the thousands with a dot in the over-cap message", () => {
+    expect(overCapMessage(1234, { max: 1000, source: "product" })).toBe(
+      "Seriam 1.234 combinações e o limite é 1.000 por produto. Nenhuma foi adicionada."
+    );
+    expect(overCapMessage(1234, { max: 1280, source: "plan" })).toBe(
+      "Seriam 1.234 combinações e seu plano deixa este produto com até 1.280. Nenhuma foi adicionada."
+    );
+  });
+
   it("fits exactly at the cap", () => {
     const fifty = productOptionValues({
       color: Array.from({ length: 5 }, (_, index) => `Cor ${index}`).join("\n"),
@@ -617,6 +805,9 @@ describe("Adicionar todas as combinações", () => {
   it("names the count it adds on the button", () => {
     expect(addAllCombinationsLabel(12)).toBe(
       "Adicionar todas as combinações (12)"
+    );
+    expect(addAllCombinationsLabel(1234)).toBe(
+      "Adicionar todas as combinações (1.234)"
     );
     expect(addAllCombinationsLabel(0)).toBe("Adicionar todas as combinações");
   });

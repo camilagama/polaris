@@ -1,0 +1,216 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
+import type { ReactNode, Ref } from "react";
+import { withoutRetryAsk } from "@/lib/retry-notice";
+import { Alert, AlertDescription } from "./alert";
+import { Button } from "./button";
+import { RetryButton } from "./retry-button";
+
+type ResultTone = "error" | "success" | "warning";
+
+interface ResultLinkAction {
+  /** Reachable but off (`aria-disabled`), reading `reasonId`: no connection or a command running. */
+  disabled?: boolean | undefined;
+  label: string;
+  onClick: () => void;
+  reasonId?: string | undefined;
+}
+
+const TONE_VARIANT = {
+  error: "destructive",
+  success: undefined,
+  warning: "warning",
+} as const;
+
+const TONE_ICON = {
+  error: CircleAlertIcon,
+  success: CircleCheckIcon,
+  warning: TriangleAlertIcon,
+} as const;
+
+/** What the person typed rides in the sentence: it breaks at any point, so a long name never widens the notice. */
+const WRAP_CLASS = "min-w-0 [overflow-wrap:anywhere]";
+const BESIDE_CLASS = "flex flex-wrap items-center gap-x-3 gap-y-1";
+const STACKED_CLASS = "grid justify-items-start gap-2";
+
+function ResultLink({ disabled, label, onClick, reasonId }: ResultLinkAction) {
+  return (
+    <Button
+      aria-describedby={disabled ? reasonId : undefined}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+      size="sm"
+      type="button"
+      variant="link"
+    >
+      {label}
+    </Button>
+  );
+}
+
+interface ResultAlertProps {
+  /** A link beside the sentence ("Cadastrar outro"); it goes down a line when it does not fit. */
+  action?: { label: string; onClick: () => void } | undefined;
+  /** The sentence. */
+  children: ReactNode;
+  /** What follows the sentence (the way to the Pro after a plan's limit). */
+  extra?: ReactNode;
+  /** The button "Desfazer", a link beside the sentence; none without it. */
+  onUndo?: (() => void) | undefined;
+  /** The alert takes the focus itself (`tabIndex` `-1`), when no region around it does. */
+  ref?: Ref<HTMLDivElement> | undefined;
+  /** A button on its own line under the sentence ("Tentar novamente", "Fechar e conferir"). */
+  stacked?: ReactNode;
+  tone: ResultTone;
+  /** No connection or a command running: "Desfazer" stays reachable and reads why it is off. */
+  undoDisabled?: boolean | undefined;
+  undoReasonId?: string | undefined;
+}
+
+/**
+ * One result of an action, as one alert: a success (`status`), an error (`alert`) or a doubt (`status`). The sentence
+ * breaks at any point; "Desfazer" is a link beside it that goes down a line when it does not fit, kept reachable (not
+ * `disabled`) while it cannot run. Every screen that says what an action did draws it with this piece.
+ */
+export function ResultAlert({
+  action,
+  children,
+  extra,
+  onUndo,
+  ref,
+  stacked,
+  tone,
+  undoDisabled,
+  undoReasonId,
+}: ResultAlertProps) {
+  const Icon = TONE_ICON[tone];
+  const beside = Boolean(action || onUndo);
+  let layout = "";
+  if (stacked) {
+    layout = ` ${STACKED_CLASS}`;
+  } else if (beside) {
+    layout = ` ${BESIDE_CLASS}`;
+  }
+  return (
+    <Alert
+      className={ref ? "focus-ring" : undefined}
+      ref={ref}
+      tabIndex={ref ? -1 : undefined}
+      variant={TONE_VARIANT[tone]}
+    >
+      <Icon aria-hidden="true" />
+      <AlertDescription className={`${WRAP_CLASS}${layout}`}>
+        {children}
+        {extra}
+        {action ? (
+          <ResultLink label={action.label} onClick={action.onClick} />
+        ) : null}
+        {onUndo ? (
+          <ResultLink
+            disabled={undoDisabled}
+            label="Desfazer"
+            onClick={onUndo}
+            reasonId={undoReasonId}
+          />
+        ) : null}
+        {stacked}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+interface ResultNoticeProps {
+  error?: string | null | undefined;
+  errorExtra?: ReactNode;
+  /** The success sentence, with the links that may go with it. */
+  notice?: string | null | undefined;
+  noticeAction?: { label: string; onClick: () => void } | undefined;
+  /** The error has its own "Tentar novamente" (a read that failed). */
+  onRetryError?: (() => void) | undefined;
+  onUndo?: (() => void) | undefined;
+  /** The focus goes here when an action ends, so a person far down the page reads the result. */
+  regionRef: Ref<HTMLDivElement>;
+  /** The answer of a change the connection cut: not an error, not a success. */
+  uncertain?: string | null | undefined;
+  /** The button of the doubt ("Fechar e conferir"), under its sentence. */
+  uncertainAction?: { label: string; onClick: () => void } | undefined;
+  undoDisabled?: boolean | undefined;
+  undoReasonId?: string | undefined;
+  /** Something the person can still fix before going on (a name already on the list). */
+  warning?: string | null | undefined;
+}
+
+/**
+ * What the last action did, at the top of a screen or a dialog: the region that takes the focus (`focus-ring`, the
+ * radius of the alert) with the alerts it holds, error first and success last. Nothing is drawn, not even a gap,
+ * without a message.
+ */
+export function ResultNotice({
+  error,
+  errorExtra,
+  notice,
+  noticeAction,
+  onRetryError,
+  onUndo,
+  regionRef,
+  uncertain,
+  uncertainAction,
+  undoDisabled,
+  undoReasonId,
+  warning,
+}: ResultNoticeProps) {
+  if (!(error || notice || uncertain || warning)) {
+    return null;
+  }
+  return (
+    <div
+      className="focus-ring grid gap-2 rounded-lg"
+      ref={regionRef}
+      tabIndex={-1}
+    >
+      {error ? (
+        <ResultAlert
+          extra={errorExtra}
+          stacked={
+            onRetryError ? <RetryButton onClick={onRetryError} /> : undefined
+          }
+          tone="error"
+        >
+          {onRetryError ? withoutRetryAsk(error) : error}
+        </ResultAlert>
+      ) : null}
+      {uncertain ? (
+        <ResultAlert
+          stacked={
+            uncertainAction ? (
+              <Button
+                onClick={uncertainAction.onClick}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                {uncertainAction.label}
+              </Button>
+            ) : undefined
+          }
+          tone="warning"
+        >
+          {uncertain}
+        </ResultAlert>
+      ) : null}
+      {warning ? <ResultAlert tone="warning">{warning}</ResultAlert> : null}
+      {notice ? (
+        <ResultAlert
+          action={noticeAction}
+          onUndo={onUndo}
+          tone="success"
+          undoDisabled={undoDisabled}
+          undoReasonId={undoReasonId}
+        >
+          {notice}
+        </ResultAlert>
+      ) : null}
+    </div>
+  );
+}

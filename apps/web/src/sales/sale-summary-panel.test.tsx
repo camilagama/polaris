@@ -1,6 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { FeePreview } from "./sale-form-model";
+import type {
+  FeePreview,
+  SaleEvaluation,
+  SaleSummary,
+  SplitEvaluation,
+} from "./sale-form-model";
 
 const state = vi.hoisted(() => ({ hidden: false }));
 
@@ -9,7 +14,13 @@ vi.mock("@/lib/hidden-values", async (importOriginal) => ({
   useHiddenValues: () => [state.hidden, () => undefined],
 }));
 
-const { FeePreviewDetails, Money } = await import("./sale-summary-panel");
+vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
+
+const { FeePreviewDetails, SummaryPanel, partsSentence } = await import(
+  "./sale-summary-panel"
+);
+const { Money } = await import("@/ui/money");
+const { idleSubmission } = await import("./sale-form-model");
 
 const PREVIEW: FeePreview = {
   anticipation: { text: "não solicitada", tone: "not_applicable" },
@@ -54,15 +65,18 @@ describe("the amounts of the Resumo, with Esconder valores", () => {
   });
 
   it("writes the total as it is while the values show", () => {
-    const total = renderToStaticMarkup(<Money text="R$ 229,90" />);
-    expect(total).toContain("229,90");
+    const total = renderToStaticMarkup(<Money size="lg" text="R$ 229,90" />);
+    expect(total).toContain('data-money-currency="">R$ </span>');
+    expect(total).toContain('data-money-number="">229</span>');
+    expect(total).toContain("</span>90</span>");
   });
 
   it("masks the total of the receipt and says 'valor escondido' to a screen reader", () => {
     state.hidden = true;
-    const html = renderToStaticMarkup(<Money text="R$ 229,90" />);
+    const html = renderToStaticMarkup(<Money size="lg" text="R$ 229,90" />);
     expect(html).not.toContain("229");
-    expect(html).toContain("R$ ••••");
+    expect(html).toContain("data-masked-money");
+    expect(html).toContain("••••");
     expect(html).toContain("valor escondido");
   });
 
@@ -79,5 +93,82 @@ describe("the amounts of the Resumo, with Esconder valores", () => {
     const html = renderToStaticMarkup(<FeePreviewDetails preview={PREVIEW} />);
     expect(html).toContain("2,5% (<span");
     expect(html).toContain("R$ 2,50");
+  });
+});
+
+describe("a frase falada das partes", () => {
+  const split = (settlementText: string) =>
+    ({
+      feesTotal: null,
+      partPreviews: [{ ...PREVIEW, settlementText }, null],
+    }) as unknown as SplitEvaluation;
+
+  it("diz 'prazo' antes do valor conhecido, que na tela vem sem o rótulo", () => {
+    expect(
+      partsSentence(split("30 dias (estimativa, não é a data de liquidação)"))
+    ).toBe(
+      "Parte 1: taxa 2,5% (R$ 2,50), prazo 30 dias (estimativa, não é a data de liquidação)."
+    );
+  });
+
+  it("não repete 'prazo' quando o prazo é desconhecido", () => {
+    expect(partsSentence(split("prazo desconhecido — não é zero"))).toBe(
+      "Parte 1: taxa 2,5% (R$ 2,50), prazo desconhecido — não é zero."
+    );
+  });
+});
+
+const NOOP = () => undefined;
+const TOTAL_LABEL = /<dt class="([^"]*)">Total devido<\/dt>/;
+
+describe("o nome do total do Resumo", () => {
+  const panel = (summary: SaleSummary | null) =>
+    renderToStaticMarkup(
+      <SummaryPanel
+        errors={{}}
+        evaluation={
+          {
+            dateText: "agora",
+            errors: {},
+            feePreview: null,
+            methodText: "Pix",
+            profileText: "Sem perfil",
+            summary,
+          } as unknown as SaleEvaluation
+        }
+        offline={false}
+        onDiscardCancel={NOOP}
+        onDiscardConfirm={NOOP}
+        onDiscardRequest={NOOP}
+        onKeepOnDevice={undefined}
+        onRefresh={NOOP}
+        showRequired={false}
+        submission={idleSubmission}
+        summary={summary}
+      />
+    );
+  const SUMMARY: SaleSummary = {
+    lines: [],
+    rows: [
+      {
+        key: "total-due",
+        label: "Total devido",
+        tone: "total",
+        value: "R$ 10,00",
+      },
+    ],
+    totalDue: "R$ 10,00",
+  };
+
+  it("escreve 'Total devido' a 13 px, em peso 500 e apagado, como o resto dos totais", () => {
+    const classes = panel(SUMMARY).match(TOTAL_LABEL)?.[1]?.split(" ");
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "font-medium",
+        "text-muted-foreground",
+        "text-support",
+      ])
+    );
+    expect(classes).not.toContain("text-sm");
   });
 });

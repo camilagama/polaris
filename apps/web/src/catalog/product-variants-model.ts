@@ -6,6 +6,7 @@ import {
   MAX_PRODUCT_OPTION_VALUE_LENGTH,
   MAX_PRODUCT_VARIANT_SKU_LENGTH,
 } from "@polaris/domain/catalog/product";
+import { formatQuantity } from "../lib/format";
 import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
@@ -106,7 +107,7 @@ function characterCount(text: string): number {
 export function skuLengthError(sku: string): string | null {
   const count = characterCount(sku.trim());
   return count > MAX_PRODUCT_VARIANT_SKU_LENGTH
-    ? `Use até ${MAX_PRODUCT_VARIANT_SKU_LENGTH} caracteres. Agora são ${count}.`
+    ? `Use até ${MAX_PRODUCT_VARIANT_SKU_LENGTH} caracteres. Agora são ${formatQuantity(count)}.`
     : null;
 }
 
@@ -122,7 +123,7 @@ function listedLines(lines: number[]): string {
   const shown = lines.slice(0, SHOWN_LONG_LINES);
   const rest = lines.length - shown.length;
   if (rest > 0) {
-    return `${shown.join(", ")} e mais ${rest}`;
+    return `${shown.join(", ")} e mais ${formatQuantity(rest)}`;
   }
   return shown.length > 1
     ? `${shown.slice(0, -1).join(", ")} e ${shown.at(-1)}`
@@ -143,7 +144,7 @@ export function optionValueLengthError(lines: string): string | null {
   }
   const prefix = `Use até ${MAX_PRODUCT_OPTION_VALUE_LENGTH} caracteres por valor.`;
   return tooLong.length === 1
-    ? `${prefix} A linha ${only} tem ${counts[only - 1]}.`
+    ? `${prefix} A linha ${only} tem ${formatQuantity(counts[only - 1] ?? 0)}.`
     : `${prefix} As linhas ${listedLines(tooLong)} passam de ${MAX_PRODUCT_OPTION_VALUE_LENGTH}.`;
 }
 
@@ -185,6 +186,35 @@ export function productOptionValues(
   };
 }
 
+export type AddCombinationBlocker =
+  | "no_options"
+  | "missing_values"
+  | "invalid_values"
+  | "limit";
+
+function addBlocker(
+  optionNames: ProductVariantOptionName[],
+  optionValues: Record<ProductVariantOptionName, string[]>,
+  count: number
+): AddCombinationBlocker | null {
+  if (optionNames.length === 0) {
+    return "no_options";
+  }
+  if (optionNames.some((name) => optionValues[name].length === 0)) {
+    return "missing_values";
+  }
+  if (
+    optionNames.some(
+      (name) =>
+        hasTooLongOptionValue(optionValues[name]) ||
+        hasRepeatedOptionValue(optionValues[name])
+    )
+  ) {
+    return "invalid_values";
+  }
+  return count < MAX_VARIANTS ? null : "limit";
+}
+
 export function validateVariantDrafts(
   optionNames: ProductVariantOptionName[],
   optionValues: Record<ProductVariantOptionName, string[]>,
@@ -197,6 +227,7 @@ export function validateVariantDrafts(
       hasRepeatedOptionValue(optionValues[name])
   );
   const optionsAreReady = optionNames.length > 0 && invalidOptions.length === 0;
+  const blocker = addBlocker(optionNames, optionValues, variants.length);
   const completeVariants = variants.every((variant) => {
     const keys = Object.keys(variant.values).filter((name) =>
       optionNames.includes(name as ProductVariantOptionName)
@@ -222,7 +253,8 @@ export function validateVariantDrafts(
     tooLongOptions: optionNames.filter((name) =>
       hasTooLongOptionValue(optionValues[name])
     ),
-    canAdd: optionsAreReady && variants.length < MAX_VARIANTS,
+    addBlocker: blocker,
+    canAdd: blocker === null,
     canGenerate: optionsAreReady,
     canSubmit:
       optionNames.length > 0 &&
@@ -357,17 +389,43 @@ export function addAllCombinations(
 export const ALL_COMBINATIONS_PRESENT =
   "Todas as combinações já estão na lista.";
 
+export const ADD_NEEDS_VALUES =
+  "Preencha os valores de cada opção para adicionar combinações.";
+
+const ADD_FIX_VALUES =
+  "Corrija os valores das opções para adicionar combinações.";
+
+export const ADD_AT_LIMIT = `O limite é de ${MAX_VARIANTS} combinações por produto.`;
+
+const ADD_REASONS: Record<
+  Exclude<AddCombinationBlocker, "no_options">,
+  string
+> = {
+  invalid_values: ADD_FIX_VALUES,
+  limit: ADD_AT_LIMIT,
+  missing_values: ADD_NEEDS_VALUES,
+};
+
+/** The sentence under the button; `null` when nothing is blocked or when no option is checked, which the sentence at the top of the form already says. */
+export function addCombinationReason(
+  blocker: AddCombinationBlocker | null
+): string | null {
+  return blocker === null || blocker === "no_options"
+    ? null
+    : ADD_REASONS[blocker];
+}
+
 export function overCapMessage(total: number, cap: CombinationCap): string {
   const limit =
     cap.source === "product"
-      ? `o limite é ${cap.max} por produto`
-      : `seu plano deixa este produto com até ${cap.max}`;
-  return `Seriam ${total} combinações e ${limit}. Nenhuma foi adicionada.`;
+      ? `o limite é ${formatQuantity(cap.max)} por produto`
+      : `seu plano deixa este produto com até ${formatQuantity(cap.max)}`;
+  return `Seriam ${formatQuantity(total)} combinações e ${limit}. Nenhuma foi adicionada.`;
 }
 
 export function addAllCombinationsLabel(missing: number): string {
   return missing > 0
-    ? `Adicionar todas as combinações (${missing})`
+    ? `Adicionar todas as combinações (${formatQuantity(missing)})`
     : "Adicionar todas as combinações";
 }
 

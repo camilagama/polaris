@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { HelpTip } from "@/ui/help-tip";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
@@ -22,8 +23,9 @@ import {
 } from "./categories-model";
 import { CategoryForm } from "./category-form";
 import { CategoryList } from "./category-list";
-import { ActionFeedback, LoadErrorNotice } from "./products-page-parts";
-import { ScreenTitle } from "../app-shell/screen-title";
+import { LoadErrorNotice } from "./products-page-parts";
+import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
+import { ResultNotice } from "@/ui/result-notice";
 
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:
@@ -124,7 +126,7 @@ export function CategoriesPage() {
           organizationId,
         });
         setCategoryName("");
-        setNotice(`Categoria “${category.name}” criada.`);
+        setNotice(`Categoria “${category.name}” adicionada.`);
         refresh();
       } catch (cause: unknown) {
         setError(categoryErrorMessage(cause, "create"));
@@ -197,8 +199,8 @@ export function CategoriesPage() {
         });
         setNotice(
           result.changed
-            ? `Categoria renomeada para “${result.category.name}”.`
-            : `O nome da categoria continua “${result.category.name}”.`
+            ? `Categoria “${result.category.name}” renomeada.`
+            : "Nada mudou."
         );
         setRenamingCategoryId(null);
         setRenameValue("");
@@ -229,6 +231,8 @@ export function CategoriesPage() {
   }, []);
   const handleDeleteCancel = useCallback(() => setPendingDeleteId(null), []);
 
+  const inTab = useInTab();
+
   const handleStatus = useCallback((next: CategoryListStatus) => {
     setStatus(next);
     setPendingDeleteId(null);
@@ -237,23 +241,35 @@ export function CategoriesPage() {
     setNotice(null);
   }, []);
 
+  const help = (
+    <HelpTip about="Categorias">
+      Agrupam os produtos do catálogo. As categorias de despesa ficam em
+      Despesas.
+    </HelpTip>
+  );
+
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
-      <div className="grid gap-1">
-        <ScreenTitle tabNamesIt>Categorias</ScreenTitle>
-        <p className="text-muted-foreground text-support">
-          Agrupam os produtos do catálogo. As categorias de despesa ficam em
-          Despesas.
-        </p>
+    <div className="grid gap-4">
+      {/* in the tab the title is only for a screen reader and the (i) is in the filter line: a box here would add a 16 px gap to the page grid */}
+      <header className={inTab ? "contents" : "grid gap-1"}>
+        <TitleLine tabNamesIt>
+          <ScreenTitle help={inTab ? undefined : help}>Categorias</ScreenTitle>
+        </TitleLine>
+      </header>
+      <ResultNotice error={error} notice={notice} regionRef={feedbackRef} />
+      <div
+        className="flex min-w-0 flex-wrap items-center gap-3"
+        data-status-line=""
+      >
+        <SegmentedFilter
+          disabled={pendingAction !== null}
+          label="Estado das categorias"
+          onSelect={handleStatus}
+          options={STATUS_OPTIONS}
+          value={status}
+        />
+        {inTab ? help : null}
       </div>
-      <ActionFeedback error={error} notice={notice} regionRef={feedbackRef} />
-      <SegmentedFilter
-        disabled={pendingAction !== null}
-        label="Estado das categorias"
-        onSelect={handleStatus}
-        options={STATUS_OPTIONS}
-        value={status}
-      />
       {status === "active" ? (
         <CategoryForm
           isPending={pendingAction === "create"}

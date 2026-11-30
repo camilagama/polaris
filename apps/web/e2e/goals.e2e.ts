@@ -46,6 +46,10 @@ const rpcPrefix = /^\/rpc\//;
 const goalActionName = /^(Editar|Cancelar) meta/;
 const fortyFivePercent = /45,0%/;
 const LAB_ADDRESS = /\/offline-screens-lab\?/;
+const GOALS_READ_FAILED =
+  /^Não foi possível carregar as metas\.\s*Tentar novamente$/;
+const GOALS_UNAVAILABLE =
+  /^As metas estão temporariamente indisponíveis\.\s*Tentar novamente$/;
 const uuid = (n: number) =>
   `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
@@ -973,6 +977,72 @@ test("o histórico de uma meta sem mudanças diz que o alvo nunca mudou", async 
   await expect(page.getByText("O alvo nunca foi alterado.")).toBeVisible();
 });
 
+test("o histórico do alvo ocupa a mesma altura esperando a resposta e depois dela, com mudança e sem", async ({
+  page,
+}) => {
+  const server = new FakeGoalServer();
+  const changedName = "Com mudança";
+  const intactName = "Intacta";
+  const cases = [
+    {
+      goal: server.seed({
+        changes: [{ changedAt: NOW, newTarget: "5", previousTarget: "10" }],
+        kind: "sale_count",
+        name: changedName,
+        target: "5",
+      }),
+      name: changedName,
+      text: "de 10 para 5 em 14/10/2026",
+    },
+    {
+      goal: server.seed({
+        kind: "net_sales",
+        name: intactName,
+        target: "2000.00",
+      }),
+      name: intactName,
+      text: "O alvo nunca foi alterado.",
+    },
+  ];
+  await openGoals(page, server);
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/rpc/goal/targetChanges", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  const heightOf = async (body: Locator) =>
+    (await body.boundingBox())?.height ?? 0;
+
+  const openHistory = (name: string) =>
+    card(page, name).getByRole("button", { name: "Histórico do alvo" }).click();
+  // one pointer: two clicks at once would interleave their press and release
+  await openHistory(changedName);
+  await openHistory(intactName);
+  const waiting = await Promise.all(
+    cases.map(async (item) => {
+      const body = page.locator(`#goal-history-${item.goal.id}`);
+      await expect(body.getByRole("status")).toBeVisible();
+      return { ...item, body, before: await heightOf(body) };
+    })
+  );
+  release();
+  await Promise.all(
+    waiting.map(async ({ before, body, name, text }) => {
+      await expect(body.getByText(text)).toBeVisible();
+      await expect(body.getByRole("status")).toHaveCount(0);
+      const after = await heightOf(body);
+      expect(before, `${name}: a espera tem altura`).toBeGreaterThan(10);
+      expect(
+        Math.abs(after - before),
+        `${name}: esperando ${before} px, com a resposta ${after} px`
+      ).toBeLessThanOrEqual(1);
+    })
+  );
+});
+
 test("cancela a meta só depois da confirmação", async ({ page }) => {
   const server = new FakeGoalServer();
   server.seed({ kind: "net_sales", name: "Meta de vendas", target: "1000.00" });
@@ -983,11 +1053,11 @@ test("cancela a meta só depois da confirmação", async ({ page }) => {
   await goal
     .getByRole("button", { name: "Cancelar meta Meta de vendas" })
     .click();
-  await expect(dialog).toContainText("isso não poderá ser desfeito");
+  await expect(dialog).toContainText("Não dá para desfazer.");
   expect(server.goals[0]?.status).toBe("active");
 
   // back out: nothing was cancelled
-  await dialog.getByRole("button", { name: "Voltar" }).click();
+  await dialog.getByRole("button", { name: "Manter meta" }).click();
   await expect(dialog).toHaveCount(0);
   expect(server.goals[0]?.status).toBe("active");
 
@@ -1408,10 +1478,7 @@ test("uma falha ao carregar mostra o erro e deixa tentar de novo", async ({
 
   const alert = page.getByRole("alert");
   // three tries (~1.5 s and ~4 s between them) before the screen says it failed
-  await expect(alert).toContainText(
-    "Não foi possível carregar as metas. Tente novamente.",
-    { timeout: 15_000 }
-  );
+  await expect(alert).toHaveText(GOALS_READ_FAILED, { timeout: 15_000 });
   await expect(
     page
       .locator("[data-slot=card]")
@@ -1545,10 +1612,9 @@ test("três 503 seguidos nas metas mostram o erro, depois de duas repetições",
   server.listUnavailable = 3;
   await openGoals(page, server);
 
-  await expect(page.getByRole("alert")).toContainText(
-    "As metas estão temporariamente indisponíveis. Tente novamente.",
-    { timeout: 15_000 }
-  );
+  await expect(page.getByRole("alert")).toHaveText(GOALS_UNAVAILABLE, {
+    timeout: 15_000,
+  });
   expect(server.listCalls).toBe(3);
 });
 
@@ -1644,6 +1710,60 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
       first.boundingBox(),
     ]);
     expect(Math.abs((a?.height ?? 0) - (b?.height ?? 0))).toBeLessThan(1);
+  });
+
+  test("a 360 px as duas fileiras de ações ficam encostadas: o vão entre elas não passa o da barra à primeira, e as áreas de 44 px não se sobrepõem", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "chromium-desktop",
+      "a largura é a do teste"
+    );
+    await page.setViewportSize({ height: 740, width: 360 });
+    const server = new FakeGoalServer();
+    server.seed({
+      kind: "net_sales",
+      name: "Meta de outubro",
+      target: "1400.00",
+    });
+    await openGoals(page, server);
+    const goal = card(page, "Meta de outubro");
+    const edit = goal.getByRole("button", {
+      name: "Editar meta Meta de outubro",
+    });
+    const history = goal.getByRole("button", { name: "Histórico do alvo" });
+    const cancel = goal.getByRole("button", {
+      name: "Cancelar meta Meta de outubro",
+    });
+    const [track, first, second, last] = await Promise.all([
+      goal.locator("[data-slot=progress-track]").boundingBox(),
+      edit.boundingBox(),
+      history.boundingBox(),
+      cancel.boundingBox(),
+    ]);
+    if (!(track && first && second && last)) {
+      throw new Error("o cartão da meta não mediu");
+    }
+    expect(
+      last.y,
+      "o caso só vale com Cancelar meta numa segunda fileira"
+    ).toBeGreaterThan(first.y + first.height);
+    const rowGap = last.y - (first.y + first.height);
+    const barGap = first.y - (track.y + track.height);
+    expect(rowGap).toBeLessThanOrEqual(barGap);
+    expect(
+      rowGap,
+      "o vão é o mínimo que as áreas de 44 px pedem com toque"
+    ).toBeLessThanOrEqual(12);
+    const AREA = 44;
+    const overlap = AREA - first.height - rowGap;
+    expect(
+      overlap,
+      "as áreas de toque das duas fileiras não se encontram"
+    ).toBeLessThanOrEqual(0);
+    expect(Math.abs(first.y - second.y)).toBeLessThanOrEqual(1);
+    expect(first.x).toBeLessThan(second.x);
+    expect(last.x).toBeLessThanOrEqual(first.x + 1);
   });
 
   test("abrir a aba não pede nada além do que pedia", async ({ page }) => {

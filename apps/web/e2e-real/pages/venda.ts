@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { pickDate } from "../../e2e/date-pickers";
 
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
 const CONFIRMED_HEADLINE = /Venda confirmada|já estava confirmada/;
@@ -85,10 +86,27 @@ export function termValue(scope: Locator, label: string | RegExp): Locator {
     .getByRole("definition");
 }
 
+/** An adjustment of the "Desconto, acréscimo ou frete" block, as typed in the field ("5,00", "10"). */
+export type SaleAdjustmentInput =
+  | { kind: "Desconto" | "Acréscimo"; mode: "percent"; value: string }
+  | { kind: "Desconto" | "Acréscimo" | "Frete"; mode: "fixed"; value: string };
+
+/** The "Data e hora da venda": the day on the calendar and the time typed beside it ("12:00"). */
+export interface SaleDateInput {
+  day: string;
+  time: string;
+}
+
+/**
+ * `adjustments` and `date` come after the percentage discounts and are optional: the callers that pass two arguments
+ * stay as they are.
+ */
 export async function fillSale(
   page: Page,
   lines: SaleLineInput[],
-  discountPercents: string[]
+  discountPercents: string[],
+  adjustments: SaleAdjustmentInput[] = [],
+  date?: SaleDateInput
 ): Promise<void> {
   for (const [index, line] of lines.entries()) {
     if (index > 0) {
@@ -110,13 +128,19 @@ export async function fillSale(
     }
     await item.getByLabel("Preço cobrado").fill(line.charged);
   }
-  if (discountPercents.length > 0) {
+  if (discountPercents.length + adjustments.length > 0 || date) {
     // date and adjustments stay closed in one line until "Alterar"
     await page.getByRole("button", { name: "Alterar data e ajustes" }).click();
     await expect(
       page.getByRole("button", { name: "Fechar data e ajustes" })
     ).toBeVisible();
     await animationsEnded(page);
+  }
+  if (date) {
+    await pickDate(page, "Dia", date.day);
+    const time = page.getByLabel("Hora", { exact: true });
+    await time.fill(date.time);
+    await expect(time).toHaveValue(date.time);
   }
   for (const [index, percent] of discountPercents.entries()) {
     // biome-ignore lint/performance/noAwaitInLoops: one adjustment after the other
@@ -128,7 +152,30 @@ export async function fillSale(
     await expect(adjustment).toBeVisible();
     await choose(page, adjustment, "Tipo de ajuste", "Desconto");
     await choose(page, adjustment, "Como informar", "Percentual (%)");
-    await adjustment.getByLabel("Percentual (%)").fill(percent);
+    await adjustment.getByLabel("Percentual", { exact: true }).fill(percent);
+  }
+  for (const [offset, input] of adjustments.entries()) {
+    // biome-ignore lint/performance/noAwaitInLoops: one adjustment after the other
+    await page.getByRole("button", { name: "Adicionar ajuste" }).click();
+    const adjustment = page.getByRole("group", {
+      exact: true,
+      name: `Ajuste ${discountPercents.length + offset + 1}`,
+    });
+    await expect(adjustment).toBeVisible();
+    await choose(page, adjustment, "Tipo de ajuste", input.kind);
+    if (input.kind !== "Frete") {
+      await choose(
+        page,
+        adjustment,
+        "Como informar",
+        input.mode === "percent" ? "Percentual (%)" : "Valor fixo (R$)"
+      );
+    }
+    await adjustment
+      .getByLabel(input.mode === "percent" ? "Percentual" : "Valor", {
+        exact: true,
+      })
+      .fill(input.value);
   }
   await page
     .getByRole("radiogroup", { name: "Método de pagamento" })

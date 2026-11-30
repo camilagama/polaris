@@ -9,6 +9,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/ui/button";
+import { H1_CLASS, H2_CLASS } from "@/ui/title-class";
 
 /** Whether a screen is drawn inside a tab of another one (Configurações, Produtos, Resultado: map of navigation, § 1). */
 const InTabContext = createContext(false);
@@ -46,29 +47,48 @@ export function useInTab(): boolean {
   return useContext(InTabContext);
 }
 
+/** Set by `TitleLine`: the tab it is drawn in already carries the name of the screen, so the title is not drawn twice. */
+const TabNamesTitleContext = createContext(false);
+
+/** The h1 of a screen: one wrap rule for every title (the class lives in `ui/` so the gallery writes the same one). */
+export const SCREEN_TITLE_CLASS = H1_CLASS;
+
+/** The h2 of a screen drawn as a tab: same wrap rule as the title. */
+export const SECTION_TITLE_CLASS = H2_CLASS;
+
 /**
  * The title of a screen: the `h1` of the page when it stands alone, and a section title under the screen's `h1` when it
- * is a tab, as the Metas of the Resultado (one `h1` a page).
+ * is a tab, as the Metas of the Resultado (one `h1` a page). `help` is the (i) of the screen (a `HelpTip`): the title and
+ * the (i) are drawn on one line, the (i) after the title, and the title wraps before it pushes the (i).
  */
 export function ScreenTitle({
   className,
-  tabNamesIt = false,
+  help,
   ...props
 }: Omit<ComponentProps<"h1">, "className"> & {
   className?: string;
-  /** The tab it is drawn in already carries this name: the heading stays for a screen reader and is not drawn twice. */
-  tabNamesIt?: boolean;
+  help?: ReactNode;
 }) {
   const inTab = useContext(InTabContext);
-  let base = inTab ? "text-section" : "text-title";
+  const tabNamesIt = useContext(TabNamesTitleContext);
+  let base = inTab ? H2_CLASS : H1_CLASS;
   if (inTab && tabNamesIt) {
     base = `${base} sr-only`;
   }
   const merged = className ? `${base} ${className}` : base;
-  return inTab ? (
+  const title = inTab ? (
     <h2 className={merged} {...props} />
   ) : (
     <h1 className={merged} {...props} />
+  );
+  if (!help) {
+    return title;
+  }
+  return (
+    <div className="flex items-center gap-1">
+      {title}
+      {help}
+    </div>
   );
 }
 
@@ -106,6 +126,10 @@ function BackButton({ href, label, onClick, ref }: TitleBack) {
   );
 }
 
+/** The line from 760 px: the title and the action side by side, at the height of a control even when the action is missing. */
+const WIDE_LINE =
+  "min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:items-center min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3";
+
 /**
  * The line of a screen's title with its main action: under the title, as wide as the screen, on a phone, and at the
  * right of the title from 760 px. The action is never inside a card and the first control after the title in the tab order.
@@ -115,33 +139,51 @@ function BackButton({ href, label, onClick, ref }: TitleBack) {
 export function TitleLine({
   action,
   back,
+  canHaveAction = false,
   children,
+  tabNamesIt = false,
 }: {
   action?: ReactNode;
   back?: TitleBack | undefined;
+  /**
+   * The screen has an action in some state (Produtos has none on Arquivados): from 760 px the line keeps its box when the
+   * action is missing, so what is under it does not move when the action comes and goes. On a phone the action is a row
+   * of its own, so without it the line draws no box and leaves no gap in the grid.
+   */
+  canHaveAction?: boolean;
   children: ReactNode;
+  /**
+   * The tab this screen is drawn in already carries its name: the `ScreenTitle` inside stays for a screen reader only,
+   * and without an action, on a screen that never has one, the line draws no box, so it takes no room in the grid of
+   * the page. Outside a tab it does nothing.
+   */
+  tabNamesIt?: boolean;
 }) {
+  const titleHidden = useContext(InTabContext) && tabNamesIt;
+  let lineClass = `grid gap-3 ${WIDE_LINE}`;
+  if (titleHidden && !action) {
+    lineClass = canHaveAction ? `contents ${WIDE_LINE}` : "contents";
+  }
   return (
-    <div
-      className="grid gap-3 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:items-center min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3"
-      data-title-line=""
-    >
-      {back ? (
-        <div className="flex min-w-0 items-center gap-1">
-          <BackButton {...back} />
-          <div className="min-w-0">{children}</div>
-        </div>
-      ) : (
-        children
-      )}
-      {action ? (
-        <div
-          className="grid gap-3 min-[47.5rem]:ml-auto min-[47.5rem]:flex min-[47.5rem]:min-w-0 min-[47.5rem]:items-start min-[47.5rem]:gap-2"
-          data-title-actions=""
-        >
-          {action}
-        </div>
-      ) : null}
-    </div>
+    <TabNamesTitleContext.Provider value={tabNamesIt}>
+      <div className={lineClass} data-title-line="">
+        {back ? (
+          <div className="flex min-w-0 items-center gap-1">
+            <BackButton {...back} />
+            <div className="min-w-0">{children}</div>
+          </div>
+        ) : (
+          children
+        )}
+        {action ? (
+          <div
+            className="grid gap-3 min-[47.5rem]:ml-auto min-[47.5rem]:flex min-[47.5rem]:min-w-0 min-[47.5rem]:items-start min-[47.5rem]:gap-2"
+            data-title-actions=""
+          >
+            {action}
+          </div>
+        ) : null}
+      </div>
+    </TabNamesTitleContext.Provider>
   );
 }

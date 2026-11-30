@@ -21,6 +21,7 @@ skipOutsideChromium();
 
 const NOW = new Date("2026-10-14T12:00:00-03:00");
 const TOUCH = 44;
+const MONO_FACE = /Geist Mono/;
 const ACTIONS = '[data-slot="button-group"] [data-stock-action]';
 
 const BASE = {
@@ -73,7 +74,7 @@ const ENTRIES = [
     ...BASE,
     productId: id(50),
     productName: "Tênis",
-    quantity: 1234,
+    quantity: 1_234_567,
     variantId: id(51),
   },
 ];
@@ -311,6 +312,21 @@ reflowTest(
       // a word broken in the middle would make a third line
       expect(fit.lines).toBeLessThanOrEqual(2);
     }
+    const seven = page.locator("[data-figure]", { hasText: "1.234.567" });
+    await expect(seven).toHaveCount(1);
+    await expect(seven).toHaveCSS("font-family", MONO_FACE);
+    const sevenFits = await seven.evaluate((element) => {
+      const row = element.closest("li");
+      const rowStyle = row ? getComputedStyle(row) : null;
+      const { right } = element.getBoundingClientRect();
+      return {
+        contentRight:
+          (row?.getBoundingClientRect().right ?? 0) -
+          Number.parseFloat(rowStyle?.paddingRight ?? "0"),
+        right,
+      };
+    });
+    expect(sevenFits.right).toBeLessThanOrEqual(sevenFits.contentRight + 0.5);
     const columns = await page
       .locator("li dl")
       .evaluateAll((lists) =>
@@ -402,6 +418,273 @@ for (const width of [360, WIDE_WINDOW]) {
     { coarse: width !== WIDE_WINDOW }
   );
 }
+
+/** The x where "Saldo" and "Custo médio" start in each row, read from the labels of the rows as the screen shows them. */
+function figureColumns(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("li")]
+      .filter((row) => row.querySelector("[data-stock-action]") !== null)
+      .map((row) => {
+        const left = (label: string) =>
+          [...row.querySelectorAll("dt")]
+            .find((term) => term.textContent === label)
+            ?.getBoundingClientRect().left ?? Number.NaN;
+        const buttons = [...row.querySelectorAll("[data-stock-action]")];
+        return {
+          balance: left("Saldo"),
+          cost: left("Custo médio"),
+          last: buttons.at(-1)?.getBoundingClientRect().right ?? Number.NaN,
+        };
+      })
+  );
+}
+
+for (const width of [WIDE_WINDOW, 1024]) {
+  reflowTest(
+    `a ${width} px Saldo e Custo médio começam no mesmo x em todas as linhas, qualquer que seja o grupo de botões`,
+    async ({ page }) => {
+      await openStock(page, width, 16);
+      const labels = await page
+        .locator(ACTIONS)
+        .evaluateAll((buttons) =>
+          buttons.map((button) => button.textContent?.trim())
+        );
+      expect(labels).toContain("Informar custo");
+      expect(labels).toContain("Dar entrada");
+      expect(labels).toContain("Contar");
+      const widest = await page
+        .locator('[data-slot="button-group"]')
+        .evaluateAll((groups) =>
+          Math.max(
+            ...groups.map((group) => group.getBoundingClientRect().width)
+          )
+        );
+      const rem = await page.evaluate(() =>
+        Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+      );
+      expect(
+        widest,
+        "o grupo mais largo cabe na coluna de 18,5 rem"
+      ).toBeLessThanOrEqual(18.5 * rem);
+      const rows = await figureColumns(page);
+      expect(rows).toHaveLength(ENTRIES.length);
+      for (const row of rows) {
+        expect(Math.abs(row.balance - (rows[0]?.balance ?? 0))).toBeLessThan(1);
+        expect(Math.abs(row.cost - (rows[0]?.cost ?? 0))).toBeLessThan(1);
+        expect(Math.abs(row.last - (rows[0]?.last ?? 0))).toBeLessThan(1);
+      }
+      await assertNoPageScroll(page);
+    },
+    { coarse: false }
+  );
+}
+
+/** Per row, as the screen shows it: where the figures block (`dl`) ends and where the button group starts. */
+function rowPlacement(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("li")]
+      .filter((row) => row.querySelector("[data-stock-action]") !== null)
+      .map((row) => {
+        const figures = row.querySelector("dl")?.getBoundingClientRect();
+        const group = row
+          .querySelector('[data-slot="button-group"]')
+          ?.getBoundingClientRect();
+        return {
+          contentWidth: Number.parseFloat(getComputedStyle(row).width),
+          figuresBottom: figures?.bottom ?? Number.NaN,
+          figuresRight: figures?.right ?? Number.NaN,
+          groupLeft: group?.left ?? Number.NaN,
+          groupTop: group?.top ?? Number.NaN,
+        };
+      })
+  );
+}
+
+/** The width, in rem, at which the row's container query changes from stacked to three columns, read from the rule the page loaded. */
+function containerLineRem(page: Page) {
+  return page.evaluate(() => {
+    const lines = new Set<number>();
+    const visit = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (
+          rule instanceof CSSContainerRule &&
+          [...rule.cssRules].some(
+            (inner) =>
+              inner instanceof CSSStyleRule &&
+              inner.selectorText.includes("_18\\.5rem")
+          )
+        ) {
+          const [, minimum = ""] = rule.conditionText.split(">=");
+          if (minimum.includes("rem")) {
+            lines.add(Number.parseFloat(minimum));
+          }
+        }
+        if ("cssRules" in rule) {
+          visit((rule as CSSGroupingRule).cssRules);
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      visit(sheet.cssRules);
+    }
+    return [...lines];
+  });
+}
+
+/** Per row, the three blocks of the row grid as the screen shows them: the name, the figures (`dl`) and the group of buttons. */
+function rowBlocks(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("li")]
+      .filter((row) => row.querySelector("[data-stock-action]") !== null)
+      .map((row) => {
+        const figures = row.querySelector("dl");
+        const blocks = [...(figures?.parentElement?.children ?? [])];
+        return blocks.map((block) => {
+          const { bottom, left, right, top } = block.getBoundingClientRect();
+          return {
+            bottom,
+            isButtonGroup: block.matches('[data-slot="button-group"]'),
+            left,
+            right,
+            top,
+          };
+        });
+      })
+  );
+}
+
+const THREE_COLUMNS_TOLERANCE_PIXELS = 1;
+
+const FIGURES_TO_GROUP_TOLERANCE_PIXELS = 0;
+
+for (const width of [WIDE_WINDOW, 1024]) {
+  reflowTest(
+    `a ${width} px os três blocos de cada linha (nome, valores e botões) ficam lado a lado, na mesma faixa vertical`,
+    async ({ page }) => {
+      await openStock(page, width, 16);
+      const rows = await rowBlocks(page);
+      expect(rows).toHaveLength(ENTRIES.length);
+      for (const blocks of rows) {
+        expect(
+          blocks,
+          "a linha não tem três blocos (nome, valores, botões): o markup mudou"
+        ).toHaveLength(3);
+        const [name, figures, group] = blocks;
+        expect(
+          group?.isButtonGroup,
+          "o terceiro bloco da linha não é o grupo de botões: o markup mudou"
+        ).toBe(true);
+        expect(
+          group?.top,
+          "linha empilhou: o topo do grupo não fica acima do fim dos valores"
+        ).toBeLessThan(figures?.bottom ?? Number.NaN);
+        for (const [before, after, tolerance] of [
+          [name, figures, THREE_COLUMNS_TOLERANCE_PIXELS],
+          [figures, group, FIGURES_TO_GROUP_TOLERANCE_PIXELS],
+        ] as const) {
+          expect(
+            after?.left,
+            "linha empilhou: os blocos não estão em x crescente"
+          ).toBeGreaterThanOrEqual((before?.right ?? Number.NaN) - tolerance);
+        }
+        for (const [one, other] of [
+          [name, figures],
+          [figures, group],
+          [name, group],
+        ] as const) {
+          expect(
+            Math.min(one?.bottom ?? Number.NaN, other?.bottom ?? Number.NaN) -
+              Math.max(one?.top ?? Number.NaN, other?.top ?? Number.NaN),
+            "linha empilhou: os blocos não dividem a mesma faixa vertical"
+          ).toBeGreaterThan(THREE_COLUMNS_TOLERANCE_PIXELS);
+        }
+      }
+    },
+    { coarse: false }
+  );
+}
+
+const LINE_OFFSET_PIXELS = 1;
+
+const CONTAINER_LINE_REM = 42;
+
+reflowTest(
+  "a linha de contêiner das três colunas é de 42 rem, como o DESIGN.md diz",
+  async ({ page }) => {
+    await openStock(page, WIDE_WINDOW, 16);
+    expect(
+      await containerLineRem(page),
+      `a regra das três colunas (o md:@2xl: da linha, em inventory-page.tsx) não está em ${CONTAINER_LINE_REM} rem (ou o seletor _18.5rem deixou de achá-la); se a linha mudou de propósito, mude o DESIGN.md (Estoque), o nome dos testes de fronteira e CONTAINER_LINE_REM juntos`
+    ).toEqual([CONTAINER_LINE_REM]);
+  },
+  { coarse: false }
+);
+
+for (const [side, sign] of [
+  ["acima", 1],
+  ["abaixo", -1],
+] as const) {
+  reflowTest(
+    `a linha de contêiner de 42 rem é medida pela largura da linha: logo ${side} dela as colunas ${sign > 0 ? "ficam lado a lado" : "empilham"}, com a janela de 1280 px`,
+    async ({ page }) => {
+      await openStock(page, WIDE_WINDOW, 16);
+      const [lineRem, ...others] = await containerLineRem(page);
+      expect(others, "uma só linha de contêiner na regra das colunas").toEqual(
+        []
+      );
+      expect(lineRem, "a regra das três colunas foi lida do CSS").toBeDefined();
+      const line = (lineRem ?? 0) * 16;
+      await page.addStyleTag({
+        content: `[data-list-block] ul[aria-labelledby] > li { box-sizing: content-box; max-width: none; width: calc(${lineRem}rem + ${sign * LINE_OFFSET_PIXELS}px); }`,
+      });
+      const rows = await rowPlacement(page);
+      expect(rows).toHaveLength(ENTRIES.length);
+      for (const row of rows) {
+        expect(
+          sign * (row.contentWidth - line),
+          "a largura do contêiner da linha"
+        ).toBeGreaterThan(0);
+        if (sign > 0) {
+          expect(row.groupTop).toBeLessThan(row.figuresBottom);
+          expect(row.groupLeft).toBeGreaterThanOrEqual(row.figuresRight);
+        } else {
+          expect(row.groupTop).toBeGreaterThanOrEqual(row.figuresBottom);
+        }
+      }
+    },
+    { coarse: false }
+  );
+}
+
+reflowTest(
+  "numa linha de menos de 42 rem (a lateral aberta) o grupo desce para baixo dos valores, sem rolagem lateral",
+  async ({ page }) => {
+    await openStock(page, 900, 16);
+    await page.addStyleTag({
+      content: "body { box-sizing: border-box; padding-left: 16rem; }",
+    });
+    const rows = await page.evaluate(() =>
+      [...document.querySelectorAll("li")]
+        .filter((row) => row.querySelector("[data-stock-action]") !== null)
+        .map((row) => ({
+          figuresBottom: row.querySelector("dl")?.getBoundingClientRect()
+            .bottom,
+          groupTop: row
+            .querySelector('[data-slot="button-group"]')
+            ?.getBoundingClientRect().top,
+          rowWidth: row.getBoundingClientRect().width,
+        }))
+    );
+    expect(rows).toHaveLength(ENTRIES.length);
+    const [lineRem] = await containerLineRem(page);
+    for (const row of rows) {
+      expect(row.rowWidth).toBeLessThan((lineRem ?? 0) * 16);
+      expect(row.groupTop).toBeGreaterThanOrEqual(row.figuresBottom ?? 0);
+    }
+    await assertNoPageScroll(page);
+  },
+  { coarse: false }
+);
 
 const BAR = "Filtrar estoque";
 

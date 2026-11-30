@@ -41,10 +41,7 @@ import type { ComparisonDays, ComparisonSales } from "./use-period-summary";
 export function IncompleteBadge() {
   // two columns at 320 px leave less room than the words: the badge breaks its line inside its own box
   return (
-    <Badge
-      className="h-auto min-h-5 max-w-full whitespace-normal py-0.5 text-left leading-4"
-      variant="warning"
-    >
+    <Badge variant="warning" wrap>
       estimativa incompleta
     </Badge>
   );

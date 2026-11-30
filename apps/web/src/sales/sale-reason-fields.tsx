@@ -1,6 +1,7 @@
 import { type ChangeEvent, useCallback } from "react";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/ui/field";
 import { InputGroup, InputGroupTextarea } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
 import { describedBy, FieldTexts, SelectField } from "./sale-fields";
 
 /* The optional reason of a cancellation or of a return, on the components of src/ui (ADR 0103): the reason in a
@@ -55,8 +56,9 @@ export function ReasonFields({
         disabled={disabled}
         error={errors.reason}
         id={`${prefix}-reason`}
-        label="Motivo (opcional)"
+        label="Motivo"
         onChange={handleReason}
+        optional
         options={[
           { id: NO_REASON, label: "Sem motivo informado" },
           ...reasons.map(([code, label]) => ({ id: code, label })),
@@ -67,9 +69,13 @@ export function ReasonFields({
       {reasonCode === "" ? null : (
         <Field className="min-w-0" data-invalid={Boolean(errors.note)}>
           <FieldLabel htmlFor={noteId}>
-            {reasonCode === "other"
-              ? "Observação (obrigatória para “Outro”)"
-              : "Observação (opcional)"}
+            {reasonCode === "other" ? (
+              "Observação (obrigatória para “Outro”)"
+            ) : (
+              <>
+                Observação <OptionalMark />
+              </>
+            )}
           </FieldLabel>
           <InputGroup className="h-auto touch:h-auto items-stretch">
             <InputGroupTextarea

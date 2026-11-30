@@ -175,7 +175,7 @@ test("Categorias sem internet: a faixa diz que a tela precisa de conexão, o que
   });
   await page.getByLabel("Nova categoria").fill("Acessórios");
   await page.context().setOffline(true);
-  const strip = page.getByRole("status").filter({ hasText: "Sem internet." });
+  const strip = page.getByRole("status").filter({ hasText: "Sem conexão." });
   await expect(strip).toContainText(STRIP);
   await expect(strip).toContainText("O que você digitou fica aqui");
   await expect(page.getByLabel("Nova categoria")).toHaveValue("Acessórios");
@@ -227,7 +227,9 @@ test("Categorias: criar deixa o cursor no campo, que se esvazia, e diz o resulta
   await field.fill("Acessórios");
   await expect(page.getByText("Informe o nome da categoria.")).toHaveCount(0);
   await field.press("Enter");
-  await expect(page.getByText("Categoria “Acessórios” criada.")).toBeVisible();
+  await expect(
+    page.getByText("Categoria “Acessórios” adicionada.")
+  ).toBeVisible();
   expect(created).toEqual([
     { name: "Acessórios", organizationId: ORGANIZATION.id },
   ]);
@@ -297,9 +299,7 @@ test("Categorias: renomear na própria linha leva o cursor ao campo, 'Cancelar' 
 
   await field.fill("Camisetas de algodão");
   await field.press("Enter");
-  const notice = page.getByText(
-    "Categoria renomeada para “Camisetas de algodão”."
-  );
+  const notice = page.getByText("Categoria “Camisetas de algodão” renomeada.");
   await expect(notice).toBeVisible();
   // the row that had the field is gone: the focus goes to what was done
   await expect(page.locator(":focus").filter({ has: notice })).toHaveCount(1);
@@ -310,6 +310,180 @@ test("Categorias: renomear na própria linha leva o cursor ao campo, 'Cancelar' 
       organizationId: ORGANIZATION.id,
     },
   ]);
+});
+
+test("Categorias a 360 px: renomear com o nome em branco diz que falta o nome no lugar do contador, devolve o foco ao campo e salvar com nome funciona", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "chromium-desktop",
+    "a largura é a do teste"
+  );
+  await page.setViewportSize({ height: 740, width: 360 });
+  const renamed: unknown[] = [];
+  await openScreen(page, "/categories", "Categorias", {
+    "category/list": reply({ categories: [category(1, "Camisetas")] }),
+    "category/rename": (route) => {
+      renamed.push((route.request().postDataJSON() as { json: unknown }).json);
+      return route.fulfill(
+        rpc({ category: category(1, "Blusas"), changed: true })
+      );
+    },
+  });
+  await menuOf(page, "Camisetas").click();
+  await page.getByRole("menuitem", { exact: true, name: "Renomear" }).click();
+  const field = page.getByLabel("Novo nome para Camisetas");
+  await expect(field).toBeFocused();
+  await expect(page.getByText("9/100 caracteres")).toBeVisible();
+  const save = page.getByRole("button", { name: "Salvar" });
+  const cancel = page.getByRole("button", { name: "Cancelar" });
+  const saveBefore = await save.boundingBox();
+  expect(saveBefore).not.toBeNull();
+
+  await field.fill("   ");
+  await save.click();
+
+  const message = page.getByText("Informe o nome da categoria.");
+  await expect(message).toBeVisible();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toBeFocused();
+  await expect(
+    page.locator("form[data-category-id]").getByText("/100 caracteres")
+  ).toHaveCount(0);
+  const box = await message.boundingBox();
+  expect(box).not.toBeNull();
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
+  const saveWithError = await save.boundingBox();
+  const cancelWithError = await cancel.boundingBox();
+  expect(saveWithError?.width).toBe(saveBefore?.width);
+  expect(saveWithError?.height).toBe(saveBefore?.height);
+  expect(saveWithError?.x).toBeGreaterThanOrEqual(0);
+  expect(
+    (saveWithError?.x ?? 0) + (saveWithError?.width ?? 0)
+  ).toBeLessThanOrEqual(cancelWithError?.x ?? 0);
+  expect(
+    (cancelWithError?.x ?? 0) + (cancelWithError?.width ?? 0)
+  ).toBeLessThanOrEqual(360);
+  expect(Math.abs((saveWithError?.y ?? 0) - (cancelWithError?.y ?? 99))).toBe(
+    0
+  );
+  await expectNoSidewaysScroll(page);
+  expect(renamed).toEqual([]);
+
+  await field.fill("Blusas");
+  await expect(message).toHaveCount(0);
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
+  await save.click();
+  await expect(page.getByText("Categoria “Blusas” renomeada.")).toBeVisible();
+  expect(renamed).toEqual([
+    { id: id(41), name: "Blusas", organizationId: ORGANIZATION.id },
+  ]);
+});
+
+test("Categorias a 360 px: nome de 100 caracteres sem espaço quebra na linha, o Salvar fica à vista e clicável e o aviso não rola a página", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "chromium-desktop",
+    "a largura é a do teste"
+  );
+  await page.setViewportSize({ height: 740, width: 360 });
+  const longName = "A".repeat(100);
+  const newName = "B".repeat(100);
+  const renamed: unknown[] = [];
+  await openScreen(page, "/categories", "Categorias", {
+    "category/list": reply({ categories: [category(1, longName)] }),
+    "category/rename": (route) => {
+      renamed.push((route.request().postDataJSON() as { json: unknown }).json);
+      return route.fulfill(
+        rpc({ category: category(1, newName), changed: true })
+      );
+    },
+  });
+  const row = page.locator("[data-category-id]").first();
+  const name = row.getByText(longName);
+  await expect(name).toBeVisible();
+  const nameBox = await name.boundingBox();
+  expect((nameBox?.x ?? 0) + (nameBox?.width ?? 0)).toBeLessThanOrEqual(360);
+  expect(nameBox?.height).toBeGreaterThan(40);
+  await expectNoSidewaysScroll(page);
+
+  await menuOf(page, longName).click();
+  await page.getByRole("menuitem", { exact: true, name: "Renomear" }).click();
+  const form = page.locator("form[data-category-id]");
+  const field = form.getByRole("textbox");
+  await expect(field).toHaveValue(longName);
+  await expect(form.getByText("100/100 caracteres")).toBeVisible();
+  const save = form.getByRole("button", { name: "Salvar" });
+  const cancel = form.getByRole("button", { name: "Cancelar" });
+  await expect(save).toBeVisible();
+  await expect(save).toBeEnabled();
+  const saveBox = await save.boundingBox();
+  const cancelBox = await cancel.boundingBox();
+  expect(saveBox?.x).toBeGreaterThanOrEqual(0);
+  expect((cancelBox?.x ?? 0) + (cancelBox?.width ?? 0)).toBeLessThanOrEqual(
+    360
+  );
+  expect(saveBox?.y).toBe(cancelBox?.y);
+  await expectNoSidewaysScroll(page);
+
+  await field.fill(newName);
+  await save.click();
+  const notice = page.getByText(`Categoria “${newName}” renomeada.`);
+  await expect(notice).toBeVisible();
+  const noticeBox = await notice.boundingBox();
+  expect((noticeBox?.x ?? 0) + (noticeBox?.width ?? 0)).toBeLessThanOrEqual(
+    360
+  );
+  await expectNoSidewaysScroll(page);
+  expect(renamed).toEqual([
+    { id: id(41), name: newName, organizationId: ORGANIZATION.id },
+  ]);
+});
+
+test("Categorias a 360 px: o rótulo escondido do campo de renomear tem 1 px no Field e, clonado num pai de bloco, flex-col ou flex-row, fora dele", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "chromium-desktop",
+    "a largura é a do teste"
+  );
+  await page.setViewportSize({ height: 740, width: 360 });
+  const longName = "A".repeat(100);
+  await openScreen(page, "/categories", "Categorias", {
+    "category/list": reply({ categories: [category(1, longName)] }),
+  });
+  await menuOf(page, longName).click();
+  await page.getByRole("menuitem", { exact: true, name: "Renomear" }).click();
+  const hidden = page.locator("form[data-category-id] label.sr-only");
+  await expect(hidden).toHaveText(`Novo nome para ${longName}`);
+  await expect(hidden).toHaveCSS("width", "1px");
+
+  const outside = await page.evaluate(() => {
+    const source = document.querySelector(
+      "form[data-category-id] label.sr-only"
+    );
+    if (!source) {
+      return null;
+    }
+    const widthIn = (parentClass: string) => {
+      const parent = document.createElement("div");
+      parent.className = parentClass;
+      const clone = source.cloneNode(true) as HTMLElement;
+      parent.append(clone);
+      document.body.append(parent);
+      const { width } = clone.getBoundingClientRect();
+      parent.remove();
+      return width;
+    };
+    return {
+      block: widthIn(""),
+      flexColumn: widthIn("flex flex-col"),
+      flexRow: widthIn("flex flex-row"),
+    };
+  });
+  expect(outside).toEqual({ block: 1, flexColumn: 1, flexRow: 1 });
+  await expectNoSidewaysScroll(page);
 });
 
 test("Categorias: o nome passa de 100 caracteres, o campo diz quantos e nada é enviado", async ({
@@ -327,7 +501,7 @@ test("Categorias: o nome passa de 100 caracteres, o campo diz quantos e nada é 
   ).toBeDisabled();
 });
 
-test("Categorias: remover pede confirmação na linha, 'Cancelar' desiste e confirmar remove dizendo o que fica", async ({
+test("Categorias: remover pede confirmação na linha, 'Manter categoria' desiste e confirmar remove dizendo o que fica", async ({
   page,
 }) => {
   const removed: unknown[] = [];
@@ -356,7 +530,7 @@ test("Categorias: remover pede confirmação na linha, 'Cancelar' desiste e conf
   await expect(confirmation).toContainText(
     "O histórico de vendas continua igual."
   );
-  await confirmation.getByRole("button", { name: "Cancelar" }).click();
+  await confirmation.getByRole("button", { name: "Manter categoria" }).click();
   await expect(confirmation).toHaveCount(0);
   expect(removed).toEqual([]);
 
@@ -534,6 +708,55 @@ test("Clientes: cadastrar um cliente fecha o formulário, diz o resultado e o pr
   await done.getByRole("button", { name: "Cadastrar outro" }).click();
   await expect(name).toHaveValue("");
   await expect(name).toBeFocused();
+});
+
+test("Clientes: editar com conexão fecha o formulário e o aviso diz o nome que o servidor devolveu, como cadastrar, arquivar e restaurar", async ({
+  page,
+}) => {
+  await openScreen(page, "/customers", "Clientes", {
+    "customer/findPossibleDuplicates": reply({ matches: [] }),
+    "customer/list": reply({ customers: [customer(1, "Ana Lima")] }),
+    "customer/update": reply({
+      changed: true,
+      customer: customer(1, "Ana Lima Souza", { version: 2 }),
+    }),
+  });
+  await page
+    .getByRole("button", { exact: true, name: "Editar Ana Lima" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Editar cliente" });
+  await dialog.getByLabel("Nome", { exact: true }).fill("ana lima souza");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Cliente “Ana Lima Souza” atualizado." })
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Clientes: salvar uma edição em que o servidor não achou mudança diz Nada mudou., sem o nome", async ({
+  page,
+}) => {
+  await openScreen(page, "/customers", "Clientes", {
+    "customer/findPossibleDuplicates": reply({ matches: [] }),
+    "customer/list": reply({ customers: [customer(1, "Ana Lima")] }),
+    "customer/update": reply({
+      changed: false,
+      customer: customer(1, "Ana Lima"),
+    }),
+  });
+  await page
+    .getByRole("button", { exact: true, name: "Editar Ana Lima" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Editar cliente" });
+  await dialog.getByLabel("Nome", { exact: true }).fill("Ana Lima ");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+  const notice = page.getByRole("status").filter({ hasText: "Nada mudou." });
+  await expect(notice).toBeVisible();
+  await expect(notice).not.toContainText("atualizado");
+  await expect(notice).not.toContainText("Ana Lima");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("Clientes: cadastrar com o 503 server_busy diz que pode ter sido salvo, não repete sozinho e não oferece tentar de novo", async ({
@@ -764,7 +987,7 @@ test("Clientes: a linha não traz observações nem a data, e o editor traz a da
     .getByRole("button", { exact: true, name: "Editar Ana Lima" })
     .click();
   const dialog = page.getByRole("dialog", { name: "Editar cliente" });
-  await expect(dialog).toContainText("Atualizado em 14 de out. de 2026");
+  await expect(dialog).toContainText("Atualizado em 14/10/2026");
   await expect(dialog.getByLabel("Observações")).toHaveValue(
     "Prefere o WhatsApp."
   );
@@ -835,13 +1058,13 @@ test("Clientes: a linha abre o cliente pelo clique ou pelo Enter, sem 'Editar' n
   await page.mouse.click(contact.x + 4, contact.y + contact.height / 2);
   const dialog = page.getByRole("dialog", { name: "Editar cliente" });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Cancelar edição" }).click();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
   await expect(open).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();
 });
 
-test("Clientes: anonimizar pede a confirmação na linha, 'Cancelar' desiste e confirmar diz que não dá para desfazer e anonimiza", async ({
+test("Clientes: anonimizar pede a confirmação na linha, 'Manter cliente' desiste e confirmar diz que não dá para desfazer e anonimiza", async ({
   page,
 }) => {
   const anonymized: unknown[] = [];
@@ -863,13 +1086,20 @@ test("Clientes: anonimizar pede a confirmação na linha, 'Cancelar' desiste e c
     "customer/list": reply({ customers: [customer(1, "Ana Lima")] }),
   });
   await page.getByRole("button", { name: "Mais ações para Ana Lima" }).click();
-  await page.getByRole("menuitem", { exact: true, name: "Anonimizar" }).click();
+  await activateByKeyboard(
+    page,
+    page.getByRole("menuitem", { exact: true, name: "Anonimizar" })
+  );
   const confirmation = page.getByRole("group", {
     name: "Confirmar a anonimização de Ana Lima",
   });
   await expect(confirmation).toContainText("Não dá para desfazer.");
-  await confirmation.getByRole("button", { name: "Cancelar" }).click();
+  await expectFocusRing(confirmation);
+  await confirmation.getByRole("button", { name: "Manter cliente" }).click();
   await expect(confirmation).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Mais ações para Ana Lima" })
+  ).toBeFocused();
   expect(anonymized).toEqual([]);
 
   await page.getByRole("button", { name: "Mais ações para Ana Lima" }).click();
@@ -963,7 +1193,7 @@ test("Catálogo público sem internet: a faixa diz que a tela precisa de conexã
   await expect(page.getByText(STRIP)).toHaveCount(0);
 });
 
-test("Catálogo público fora do plano: o aviso diz por quê e 'Salvar perfil' desligado o lê, focável", async ({
+test("Catálogo público fora do plano: o aviso diz por quê e 'Criar perfil' desligado o lê, focável", async ({
   page,
 }) => {
   await openScreen(page, "/public-catalog", "Catálogo público", {
@@ -972,7 +1202,7 @@ test("Catálogo público fora do plano: o aviso diz por quê e 'Salvar perfil' d
   });
   await expect(page.getByText("faz parte do plano Pro")).toBeVisible();
   await page.getByLabel("Nome público").fill("Loja da Ana");
-  const save = page.getByRole("button", { name: "Salvar perfil" });
+  const save = page.getByRole("button", { name: "Criar perfil" });
   await expect(save).toHaveAttribute("aria-disabled", "true");
   // off by aria-disabled, not by `disabled`: it keeps the focus, and with it the reason it reads
   await expect(save).not.toHaveAttribute("disabled", "");
@@ -993,7 +1223,7 @@ test("Catálogo público: sem nada para salvar o botão diz por quê, e Enter nu
     },
     "publicCatalog/setup": reply(SETUP),
   });
-  const save = page.getByRole("button", { name: "Salvar perfil" });
+  const save = page.getByRole("button", { name: "Criar perfil" });
   await expect(save).toHaveAccessibleDescription("Nada mudou para salvar.");
   await page.getByLabel("Instagram").press("Enter");
   expect(saves).toBe(0);
@@ -1101,7 +1331,7 @@ test("Catálogo público a 320 px: nada transborda com o endereço de teste long
   });
   await page.getByLabel("Nome público").fill("Loja da Ana");
   await page.getByLabel("Endereço", { exact: true }).fill("Loja da Ana!");
-  await page.getByRole("button", { name: "Salvar perfil" }).click();
+  await page.getByRole("button", { name: "Criar perfil" }).click();
   await expect(page.locator("#public-slug-error")).toBeVisible();
   await expectNoSidewaysScroll(page);
 });

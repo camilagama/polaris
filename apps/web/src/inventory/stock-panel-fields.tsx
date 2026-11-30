@@ -1,10 +1,12 @@
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { type ChangeEvent, useCallback } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InputGroup, InputGroupTextarea } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
+import { ResultAlert } from "@/ui/result-notice";
 import {
   DateField,
   describedBy,
@@ -55,6 +57,8 @@ interface NoteFieldProps {
   id: string;
   label: string;
   onChange: (value: string) => void;
+  /** "Opcional" beside the label, in the same words on every form. */
+  optional?: boolean | undefined;
   value: string;
 }
 
@@ -64,6 +68,7 @@ function NoteField({
   id,
   label,
   onChange,
+  optional,
   value,
 }: NoteFieldProps) {
   const handleChange = useCallback(
@@ -72,7 +77,15 @@ function NoteField({
   );
   return (
     <Field className="min-w-0 md:col-span-2" data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        {label}
+        {optional ? (
+          <>
+            {" "}
+            <OptionalMark />
+          </>
+        ) : null}
+      </FieldLabel>
       <InputGroup className="h-auto touch:h-auto items-stretch">
         <InputGroupTextarea
           aria-describedby={describedBy(id, error, undefined)}
@@ -150,11 +163,12 @@ export function EditFields({
             value={draft.quantity}
           />
           <TextField
+            addon="R$"
             error={errors.unitCost}
             hint="Em reais, por unidade. Obrigatório: alimenta o custo médio."
             id={id("unitCost")}
             inputMode="decimal"
-            label="Custo unitário (R$)"
+            label="Custo de cada unidade"
             maxLength={26}
             onChange={handleUnitCost}
             placeholder="Ex.: 12,50"
@@ -166,11 +180,12 @@ export function EditFields({
         <>
           <p className="md:col-span-2">{costUnitsText(target.quantity)}</p>
           <TextField
+            addon="R$"
             error={errors.valuationUnitCost}
             hint="Vale para as unidades de agora e para as próximas vendas. Depois não dá para editar."
             id={id("valuationUnitCost")}
             inputMode="decimal"
-            label="Custo de cada unidade (R$)"
+            label="Custo de cada unidade"
             maxLength={26}
             onChange={handleValuation}
             placeholder="Ex.: 12,50"
@@ -192,13 +207,15 @@ export function EditFields({
           />
           {valuationApplies(target) ? (
             <TextField
+              addon="R$"
               error={errors.valuationUnitCost}
-              hint="Opcional. Vale só se a quantidade contada for maior que zero."
+              hint="Vale só se a quantidade contada for maior que zero."
               id={id("valuationUnitCost")}
               inputMode="decimal"
-              label="Custo de cada unidade (R$)"
+              label="Custo de cada unidade"
               maxLength={26}
               onChange={handleValuation}
+              optional
               placeholder="Ex.: 12,50"
               value={draft.valuationUnitCost}
             />
@@ -234,9 +251,10 @@ export function EditFields({
             label={
               draft.reasonCode === "other"
                 ? "Observação (obrigatória para “Outro”)"
-                : "Observação (opcional)"
+                : "Observação"
             }
             onChange={handleReasonNote}
+            optional={draft.reasonCode !== "other"}
             value={draft.reasonNote}
           />
         </>
@@ -260,11 +278,7 @@ export function EditFields({
 }
 
 export function FailureNotice({ failure }: { failure: StockFailure }) {
-  return (
-    <Alert variant="destructive">
-      <AlertDescription>{failure.message}</AlertDescription>
-    </Alert>
-  );
+  return <ResultAlert tone="error">{failure.message}</ResultAlert>;
 }
 
 interface LockedNoticeProps {
@@ -287,7 +301,8 @@ export function LockedNotice({
 }: LockedNoticeProps) {
   return (
     <Alert variant="destructive">
-      <AlertDescription className="grid justify-items-start gap-3">
+      <CircleAlertIcon aria-hidden="true" />
+      <AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0">
         <p>{failure.message}</p>
         {confirmingDiscard ? (
           <>
@@ -302,10 +317,10 @@ export function LockedNotice({
                 type="button"
                 variant="destructive"
               >
-                Sim, descartar e recomeçar
+                Descartar movimento
               </Button>
               <Button onClick={onDiscardCancel} type="button" variant="outline">
-                Voltar
+                Manter movimento
               </Button>
             </div>
           </>
@@ -323,12 +338,9 @@ export function Confirmation({ state }: { state: StockCommandState }) {
   }
   if (body.action === "cost") {
     return (
-      <Alert variant="warning">
-        <TriangleAlertIcon aria-hidden="true" />
-        <AlertDescription>
-          <MoneyText text={costSummaryText(body)} />
-        </AlertDescription>
-      </Alert>
+      <ResultAlert tone="warning">
+        <MoneyText text={costSummaryText(body)} />
+      </ResultAlert>
     );
   }
   return (
@@ -343,10 +355,7 @@ export function Confirmation({ state }: { state: StockCommandState }) {
           </div>
         ))}
       </dl>
-      <Alert variant="warning">
-        <TriangleAlertIcon aria-hidden="true" />
-        <AlertDescription>{stockConsequence(state.action)}</AlertDescription>
-      </Alert>
+      <ResultAlert tone="warning">{stockConsequence(state.action)}</ResultAlert>
     </>
   );
 }

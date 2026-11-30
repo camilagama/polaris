@@ -5,10 +5,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { Button } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { Label } from "@/ui/label";
+import { RetryButton } from "@/ui/retry-button";
 import { Separator } from "@/ui/separator";
 import { Skeleton } from "@/ui/skeleton";
 import { Switch } from "@/ui/switch";
@@ -151,7 +152,7 @@ function useEmailPreference(
 }
 
 /**
- * "E-mails que você recebe" in Seus dados (ADR 0106, D8): the tips series is the one preference the person turns on
+ * "Seus e-mails" in Seus dados (ADR 0106, D8): the tips series is the one preference the person turns on
  * and off, and it is the same one the link of the e-mail turns off, for every store of theirs. The account and billing
  * notices are listed with no control, because they are part of the service. A touch on the switch saves at once.
  */
@@ -199,7 +200,7 @@ export function EmailPreferenceCard({
 
   return (
     <Block aria-labelledby={TITLE_ID}>
-      <BlockHeader id={TITLE_ID} level={3} title="E-mails que você recebe" />
+      <BlockHeader id={TITLE_ID} level={3} title="Seus e-mails" />
       <BlockPanel>
         <div className="grid gap-1">
           <p className="font-medium">{NOTICES_LABEL}</p>
@@ -229,18 +230,13 @@ export function EmailPreferenceCard({
         {preference || loadError ? null : <Skeleton className="h-10 w-full" />}
         {loadError ? (
           <div className="grid justify-items-start gap-2">
-            <FieldError>{loadError}</FieldError>
-            <Button
+            <FieldError>{withoutRetryAsk(loadError)}</FieldError>
+            <RetryButton
               aria-busy={readingNow}
               onClick={handleRetry}
               ref={retryButton}
-              size="sm"
-              type="button"
-              variant="outline"
               {...connectionControlProps(online)}
-            >
-              Tentar novamente
-            </Button>
+            />
           </div>
         ) : null}
         {preference && preference.sent > 0 ? (

@@ -1,7 +1,6 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
-import InfoIcon from "lucide-react/dist/esm/icons/info";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -20,6 +19,7 @@ import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
+import { Brand } from "@/ui/logo";
 import { SkeletonArt } from "@/ui/skeleton-art";
 import {
   INLINE_TEXT_LINK_CLASS,
@@ -69,23 +69,6 @@ export const TEXT_LINK = `${TEXT_LINK_CLASS} relative`;
 /** A link inside a line of running text: no area of its own, which would cover the line above and below
    (WCAG 2.5.8 exempts it from the size), and in one piece, so its box never spans two lines. */
 export const INLINE_LINK = `${INLINE_TEXT_LINK_CLASS} whitespace-nowrap`;
-
-/** The provisional brand: an "i" with its dot in the mark color. */
-function BrandMark() {
-  return (
-    <svg aria-hidden="true" className="size-6" viewBox="0 0 24 24">
-      <rect
-        className="fill-current"
-        height="13"
-        rx="1.2"
-        width="2.4"
-        x="10.8"
-        y="9.2"
-      />
-      <circle className="fill-(--mark)" cx="12" cy="4.4" r="2.7" />
-    </svg>
-  );
-}
 
 const EMAIL_WORD = /(e-mail)/i;
 
@@ -199,7 +182,7 @@ export function EntryScreen({
   children: ReactNode;
   /** The right half with the drawing, from 1024 px: on by default for the entry card, off for a page that stays one column. */
   halves?: boolean;
-  /** The line "Precisa de ajuda?" with the address of the support: the sign-in and the first access. */
+  /** The line "Precisa de ajuda?" with the address of the support: the sign-in, the first access, the sign-up and the password screens (forgot, confirm the e-mail, reset). */
   help?: boolean;
   /** Without them (the legal texts, which are the pages they point to). */
   legalLinks?: boolean;
@@ -215,12 +198,6 @@ export function EntryScreen({
 }) {
   const reading = width === "reading";
   const split = halves ?? width === "narrow";
-  const brand = (
-    <>
-      <BrandMark />
-      <span>Polaris</span>
-    </>
-  );
   return (
     <div
       className={cn(
@@ -240,25 +217,14 @@ export function EntryScreen({
         <div className={cn("mx-auto w-full min-w-0", ENTRY_WIDTH[width])}>
           <Block className="motion-full:animate-rise" variant="plain">
             <div className="flex flex-col gap-4 py-1">
-              {brandHref ? (
-                <a
-                  className="focus-ring touch-hit relative flex w-fit items-center gap-2 rounded-sm font-semibold text-[1.0625rem] tracking-tight"
-                  href={brandHref}
-                >
-                  {brand}
-                </a>
-              ) : (
-                <p className="flex w-fit items-center gap-2 font-semibold text-[1.0625rem] tracking-tight">
-                  {brand}
-                </p>
-              )}
+              <Brand href={brandHref} variant="large" />
               <div className="grid gap-1">
                 <h1
                   className={cn(
                     "text-balance",
                     reading
                       ? "font-semibold text-2xl/8 tracking-tight"
-                      : "text-[1.0625rem] text-section"
+                      : "text-heading"
                   )}
                 >
                   {withoutBreakInEmail(title)}
@@ -306,7 +272,7 @@ export function EntryAlert({
       tabIndex={-1}
       variant="destructive"
     >
-      <TriangleAlertIcon aria-hidden="true" />
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription>{children}</AlertDescription>
     </Alert>
   );
@@ -324,7 +290,6 @@ export function EntryNotice({ children }: { children: ReactNode }) {
       ref={ref}
       tabIndex={-1}
     >
-      <InfoIcon aria-hidden="true" className="text-muted-foreground" />
       <AlertDescription className="text-foreground">
         {children}
       </AlertDescription>
@@ -816,9 +781,11 @@ export function SubmitButton({
  */
 export function EntryGate({
   children,
+  help = false,
   title,
 }: {
   children: (methods: { google: boolean; siteKey: string | null }) => ReactNode;
+  help?: boolean;
   title: string;
 }) {
   const { methods, retry } = useEntryMethods();
@@ -830,7 +797,7 @@ export function EntryGate({
     return null;
   }
   return (
-    <EntryScreen title={title}>
+    <EntryScreen help={help} title={title}>
       {methods.state === "loading" ? (
         <EntryStatus>{PAGE_LOADING}</EntryStatus>
       ) : (

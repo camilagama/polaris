@@ -42,7 +42,7 @@ import { formatDate } from "./screen-parts";
 import { ProductMediaPanel } from "./product-media-panel";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
-import { ActionFeedback } from "./products-page-parts";
+import { ResultNotice } from "@/ui/result-notice";
 
 /** The three tabs of a product that exists; a new one has only its data (the product in one step, AC-24). */
 export type ProductTab = "dados" | "imagens" | "variantes";
@@ -115,7 +115,7 @@ function OfflineAlert({ isNew }: { isNew: boolean }) {
   return (
     <Alert variant="warning">
       <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem internet.</AlertTitle>
+      <AlertTitle>Sem conexão.</AlertTitle>
       <AlertDescription className="grid justify-items-start gap-2">
         {isNew
           ? "Cadastrar funciona e é enviado depois."
@@ -400,7 +400,7 @@ function ProductDialogBody({
       </DialogHeader>
       <div className={FORM_ELEMENT_CLASS}>
         <DialogBody ref={bodyRef}>
-          <ActionFeedback
+          <ResultNotice
             error={error}
             errorExtra={errorExtra}
             notice={notice}
@@ -430,7 +430,7 @@ function ProductDialogBody({
             className={`${FORM_NOTICE_CLASS} text-muted-foreground text-support`}
             id={OFFLINE_REASON_ID}
           >
-            Sem internet: salvar precisa de conexão.
+            Sem conexão. Não dá para salvar agora.
           </p>
         ) : null}
         <DialogFooter>
@@ -440,6 +440,7 @@ function ProductDialogBody({
           <Button
             disabled={isPending}
             onClick={onCancel}
+            size="xl"
             type="button"
             variant="outline"
           >
@@ -450,6 +451,7 @@ function ProductDialogBody({
             aria-disabled={offlineEdit || undefined}
             disabled={isPending}
             form={PRODUCT_FORM_ID}
+            size="xl"
             type="submit"
           >
             {submitLabel}
@@ -497,7 +499,10 @@ function SeeStockLink({
   );
   return (
     <a
-      className={cn(buttonVariants({ variant: "link" }), "h-ctl-md md:mr-auto")}
+      className={cn(
+        buttonVariants({ size: "sm", variant: "ghost" }),
+        "md:mr-auto"
+      )}
       href={href}
       onClick={handleClick}
     >

@@ -21,10 +21,11 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
+import { TextLink } from "@/ui/text-link";
 import { navigateInApp } from "../app-shell/address";
+import { formatQuantity } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { isPlainClick } from "../lib/plain-click";
-import { INLINE_LINK } from "../sign-in/entry-ui";
 import type { ProductDeleteRefusal } from "./product-errors";
 import { typedNameMatches } from "./product-search-model";
 
@@ -42,7 +43,7 @@ function variantsSentence(count: number | null): string | null {
   }
   return count === 1
     ? "Este produto libera 1 variante do seu plano."
-    : `Este produto libera ${count} variantes do seu plano.`;
+    : `Este produto libera ${formatQuantity(count)} variantes do seu plano.`;
 }
 
 type VariantRead =
@@ -92,9 +93,14 @@ function RefusalAlert({ onGoToStock, refusal, stockHref }: RefusalProps) {
         {refusal.toStock && stockHref ? (
           <>
             {" "}
-            <a className={INLINE_LINK} href={stockHref} onClick={onGoToStock}>
-              Ir ao Estoque
-            </a>
+            <TextLink
+              className="whitespace-nowrap"
+              href={stockHref}
+              inline
+              onClick={onGoToStock}
+            >
+              Ver estoque
+            </TextLink>
           </>
         ) : null}
       </AlertDescription>
@@ -188,8 +194,9 @@ function DeleteBody({
         </DialogTitle>
         <DialogDescription render={<div />}>
           <p>
-            Não tem volta. As vendas antigas continuam no histórico, com o nome
-            que o item tinha. {sentence} O SKU não poderá ser usado de novo.
+            Não dá para desfazer. As vendas antigas continuam no histórico, com
+            o nome que o item tinha. {sentence} O SKU não poderá ser usado de
+            novo.
           </p>
         </DialogDescription>
       </DialogHeader>

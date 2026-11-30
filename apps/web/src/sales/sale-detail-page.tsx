@@ -1,5 +1,6 @@
 import type { SaleDetailReadModel } from "@polaris/contracts";
-import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ComponentProps,
   type ReactNode,
@@ -9,12 +10,18 @@ import {
   useState,
 } from "react";
 
+import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
-import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { HelpTip } from "@/ui/help-tip";
-import { Skeleton } from "@/ui/skeleton";
-import { type TitleBack, TitleLine } from "../app-shell/screen-title";
+import { LoadingBlock } from "@/ui/loading-block";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { RetryButton } from "@/ui/retry-button";
+import {
+  ScreenTitle,
+  type TitleBack,
+  TitleLine,
+} from "../app-shell/screen-title";
 import { invalidatePreviousWindow } from "../home/previous-window-copy";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
@@ -63,7 +70,7 @@ import { SaleTimeline } from "./sale-timeline";
 type DialogFinalFocus = ComponentProps<typeof SaleReturnPanel>["finalFocus"];
 
 /** The root of a piece of the screen, as the other screens write it. */
-const UI_ROOT = "grid gap-4 font-sans text-foreground text-sm antialiased";
+const UI_ROOT = "grid gap-4";
 
 function historyBack(saleId: string | null): TitleBack {
   return {
@@ -88,23 +95,6 @@ function StateCard({ children }: { children: ReactNode }) {
   );
 }
 
-const LOADING_ROWS = [0, 1, 2];
-
-/** Loading: three rows of skeleton in the card, and the line that says it for the screen reader. */
-function LoadingCard({ message }: { message: string }) {
-  return (
-    <Block aria-busy="true" role="status" variant="plain">
-      <p className="sr-only">{message}</p>
-      {LOADING_ROWS.map((row) => (
-        <div aria-hidden="true" className="grid gap-1.5" key={row}>
-          <Skeleton className="h-3.5 w-2/3" />
-          <Skeleton className="h-3 w-1/3" />
-        </div>
-      ))}
-    </Block>
-  );
-}
-
 interface DetailContentProps {
   back: TitleBack;
   organizationId: string;
@@ -114,13 +104,16 @@ interface DetailContentProps {
 /** The title of the screen, and its one `h1`. */
 function DetailTitle() {
   return (
-    <div className="flex items-center gap-1">
-      <h1 className="text-title">Detalhe da venda</h1>
-      <HelpTip about="Detalhe da venda">
-        A venda confirmada é um registro que não muda. Cancelamento e cliente
-        são registros à parte.
-      </HelpTip>
-    </div>
+    <ScreenTitle
+      help={
+        <HelpTip about="Detalhe da venda">
+          A venda confirmada é um registro que não muda. Cancelamento e cliente
+          são registros à parte.
+        </HelpTip>
+      }
+    >
+      Detalhe da venda
+    </ScreenTitle>
   );
 }
 
@@ -146,15 +139,12 @@ function CustomerLine({ link }: { link: SaleCustomerLink }) {
           role="status"
           tabIndex={-1}
         >
-          {currentView.label}
+          {failed ? withoutRetryAsk(currentView.label) : currentView.label}
         </span>
-        {failed ? (
-          <Button onClick={retry} size="sm" type="button" variant="link">
-            <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-            Tentar novamente
-          </Button>
-        ) : null}
       </p>
+      {failed ? (
+        <RetryButton className="justify-self-start" onClick={retry} />
+      ) : null}
       <CurrentCustomerSummary
         customerId={link.linkedCustomerId}
         load={link.state.currentCustomer}
@@ -363,23 +353,10 @@ function SaleDetailContent({
         </p>
       ) : null}
       {load.status === "loading" ? (
-        <LoadingCard message="Carregando venda…" />
+        <LoadingBlock label="Carregando venda…" />
       ) : null}
       {load.status === "error" ? (
-        <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {load.message}
-            <Button
-              onClick={handleRetry}
-              size="sm"
-              type="button"
-              variant="link"
-            >
-              <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-              Tentar novamente
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice message={load.message} onRetry={handleRetry} />
       ) : null}
       {detail ? (
         <>
@@ -479,11 +456,12 @@ export function ReadyDetailTop({
         before={
           view.cancellation ? (
             <Alert role="note" variant="destructive">
+              <CircleAlertIcon aria-hidden="true" />
               <AlertTitle>Venda cancelada</AlertTitle>
               <AlertDescription className="grid gap-2">
                 <p>
-                  O registro original abaixo foi preservado, sem edição. O
-                  cancelamento não pode ser desfeito.
+                  O registro original abaixo foi preservado, sem edição. Não dá
+                  para desfazer o cancelamento.
                 </p>
                 <dl className="grid gap-2 sm:grid-cols-2">
                   {view.cancellation.rows.map((row) => (
@@ -513,6 +491,7 @@ export function ReadyDetailTop({
       ) : null}
       {view.cancelBlockedReason ? (
         <Alert variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription>{view.cancelBlockedReason}</AlertDescription>
         </Alert>
       ) : null}

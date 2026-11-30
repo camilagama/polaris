@@ -40,7 +40,8 @@ export const RECENT_LOGIN_REASON =
 
 export const PRIVACY_LINK = "Política de Privacidade";
 export const TERMS_LINK = "Termos de Uso";
-export const NEW_TAB_HINT = "abre em outra aba";
+// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of this file working while the hint lives in `ui/new-tab-hint`
+export { NEW_TAB_HINT } from "@/ui/new-tab-hint";
 
 /** The line above the button for the reason the person was sent here, if any. */
 export function reasonText(reason: SignInReason | undefined): string | null {

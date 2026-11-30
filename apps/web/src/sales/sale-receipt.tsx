@@ -50,13 +50,15 @@ export function SaleReceipt({
       {total ? (
         <dl className="flex flex-wrap gap-x-6 gap-y-3" data-receipt-totals="">
           <div className="grid grow-[1.4] gap-1">
-            <dt className="font-medium text-muted-foreground">{total.label}</dt>
+            <dt className="font-medium text-muted-foreground text-support">
+              {total.label}
+            </dt>
             <dd>
               <Money className="font-semibold" size="lg" text={total.value} />
             </dd>
           </div>
           <div className="grid grow gap-1">
-            <dt className="font-medium text-muted-foreground">
+            <dt className="text-muted-foreground text-support">
               {sale.summary.itemCount === 1 ? "Item" : "Itens"}
             </dt>
             <dd className="font-mono text-value-md tabular-nums">
@@ -104,9 +106,13 @@ export function SaleReceipt({
           />
         )}
         <p className="text-muted-foreground text-support">{sale.note}</p>
-        <p className="pt-1 font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
-          <span className="sr-only">Identificador da venda: </span>
-          {sale.saleId}
+        <p className="grid gap-0.5 pt-1">
+          <span className="text-muted-foreground text-support">
+            Identificador da venda
+          </span>
+          <span className="font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
+            {sale.saleId}
+          </span>
         </p>
       </div>
     </Block>

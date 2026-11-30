@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
+  type AdjustmentDraft,
   createBlankSaleForm,
   evaluateSaleForm,
   type ItemDraft,
   joinSaleDate,
+  MAX_SALE_ITEMS,
   type SaleFormState,
   saleExtrasSummary,
   splitSaleDate,
@@ -91,6 +93,7 @@ function renderItem(item: ItemDraft, canRemove = true): string {
   );
 }
 
+const BARE_ESCOLHA = />Escolha</;
 const CONTROL_TAG = /<(?:input|button)[^>]*>/g;
 const ID_ATTRIBUTE = /\sid="([^"]+)"/;
 
@@ -199,6 +202,39 @@ describe("o contador e o Adicionar item da venda", () => {
     expect(html).toContain(COUNT_SLOT);
     expect(html).not.toContain("card-description");
     expect(html).toContain("Adicionar item");
+  });
+
+  it("com variante escolhida, 'Adicionar item' é a última linha da lista: a peça tracejada de largura toda", () => {
+    const form: SaleFormState = {
+      ...createBlankSaleForm(ids()),
+      items: [{ ...chosenItem, draftId: "d1" }],
+    };
+    const html = renderItemsChrome(form);
+    expect(html).toContain("border-dashed");
+    expect(html).toContain("w-full");
+    expect(html).toContain("min-h-ctl-lg");
+    expect(html).toContain("Adicionar item</button>");
+    expect(html).not.toContain("justify-self-start");
+    expect(html).not.toContain('disabled=""');
+  });
+
+  it("com 50 itens o 'Adicionar item' fica desligado e continua tracejado", () => {
+    const items = Array.from({ length: MAX_SALE_ITEMS }, (_, index) => ({
+      ...chosenItem,
+      draftId: `d${index}`,
+    }));
+    const html = renderToStaticMarkup(
+      <AddItemButton chosen={items.length} onAdd={noop} total={items.length} />
+    );
+    expect(html).toContain('disabled=""');
+    expect(html).toContain("border-dashed");
+    expect(html).toContain("Adicionar item");
+  });
+
+  it("sem variante escolhida não desenha nada", () => {
+    expect(
+      renderToStaticMarkup(<AddItemButton chosen={0} onAdd={noop} total={1} />)
+    ).toBe("");
   });
 
   it("1 escolhida e 1 linha vazia: o contador diz '1 linha · 1 unidade'", () => {
@@ -315,13 +351,15 @@ describe("Data e ajustes numa linha fechada", () => {
       ],
       occurredAtLocal: "2026-11-02T09:30",
     };
-    expect(saleExtrasSummary(dated, false)).toBe("02/11/2026 09:30 · 1 ajuste");
+    expect(saleExtrasSummary(dated, false)).toBe(
+      "02/11/2026, 09:30 · 1 ajuste"
+    );
     expect(
       saleExtrasSummary(
         { ...dated, adjustments: [...dated.adjustments, ...dated.adjustments] },
         false
       )
-    ).toBe("02/11/2026 09:30 · 2 ajustes");
+    ).toBe("02/11/2026, 09:30 · 2 ajustes");
     // sem conexão a venda fica com a hora de agora: a data digitada não vale
     expect(saleExtrasSummary(dated, true)).toBe("Agora · 1 ajuste");
   });
@@ -397,13 +435,35 @@ describe("Data e ajustes numa linha fechada", () => {
     expect(html).not.toContain("datetime-local");
   });
 
+  it("Adicionar ajuste é a última linha da lista, de largura toda e borda tracejada (AddRowButton)", () => {
+    const html = renderPayment(
+      {
+        ...form,
+        adjustments: [
+          { draftId: "a1", kind: "discount", value: "5", valueType: "fixed" },
+        ],
+      },
+      false
+    );
+    const button = [...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)]
+      .map((match) => match[0])
+      .find((markup) => markup.includes("Adicionar ajuste"));
+    expect(button).toBeDefined();
+    expect(button).toContain("border-dashed");
+    expect(button).toContain("w-full");
+    expect(button).not.toContain("self-start");
+    expect(html.lastIndexOf("Ajuste 1")).toBeLessThan(
+      html.indexOf("Adicionar ajuste")
+    );
+  });
+
   it("a hora digitada sem ':' vale, e o erro de hora fica no campo Hora, não no Dia", () => {
     const typed = {
       ...form,
       occurredAtLocal: joinSaleDate("2026-11-02", "930"),
     };
     expect(saleExtrasSummary(typed, false)).toBe(
-      "02/11/2026 09:30 · Sem ajuste"
+      "02/11/2026, 09:30 · Sem ajuste"
     );
     const message = "Informe uma data e hora válidas.";
     const invalidIds = (html: string) =>
@@ -445,6 +505,40 @@ describe("Data e ajustes numa linha fechada", () => {
     expect(dated).toContain('aria-expanded="true"');
   });
 
+  it("o campo de valor do ajuste diz só Valor ou Percentual: a unidade é o addon, não o rótulo", () => {
+    const withAdjustment = (valueType: "fixed" | "percentage") =>
+      renderPayment(
+        {
+          ...form,
+          adjustments: [
+            { draftId: "a1", kind: "discount", value: "", valueType },
+          ],
+        },
+        false
+      );
+    const fixed = withAdjustment("fixed");
+    expect(fixed).toContain(">Valor</label>");
+    expect(fixed).toContain(">R$<");
+    expect(fixed).not.toContain("Valor (R$)");
+    expect(fixed).toContain('placeholder="Ex.: 15,00"');
+    const percentage = withAdjustment("percentage");
+    expect(percentage).toContain(">Percentual</label>");
+    expect(percentage).toContain(">%<");
+    expect(percentage).not.toContain("Percentual (%)</label>");
+    expect(percentage).toContain('placeholder="Ex.: 2,5"');
+  });
+
+  it("a data e hora da venda leva o selo Opcional, não o parêntese", () => {
+    const html = renderPayment(
+      { ...form, occurredAtLocal: "2026-11-02T09:30" },
+      false
+    );
+    expect(html).toContain(
+      'Data e hora da venda <span class="font-normal text-muted-foreground">Opcional</span>'
+    );
+    expect(html).not.toContain("(opcional)");
+  });
+
   it("com Sem perfil já escolhido numa loja sem perfil, sem o parágrafo do vazio", () => {
     const html = renderPayment(
       {
@@ -457,6 +551,28 @@ describe("Data e ajustes numa linha fechada", () => {
     expect(renderPayment(form, false)).toContain(
       "Nenhum perfil de pagamento ativo."
     );
+  });
+
+  it("os seletores dizem o que se escolhe: Escolha um perfil e Escolha como informar, nunca Escolha uma opção", () => {
+    const html = renderPayment(
+      {
+        ...form,
+        adjustments: [
+          {
+            draftId: "a1",
+            kind: "discount",
+            value: "",
+            // o tipo nunca fica vazio na tela; vazio aqui só faz o placeholder aparecer no HTML
+            valueType: "" as AdjustmentDraft["valueType"],
+          },
+        ],
+      },
+      false
+    );
+    expect(html).toContain("Escolha um perfil");
+    expect(html).toContain("Escolha como informar");
+    expect(html).not.toContain("Escolha uma opção");
+    expect(html).not.toMatch(BARE_ESCOLHA);
   });
 });
 

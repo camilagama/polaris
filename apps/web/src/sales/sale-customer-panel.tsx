@@ -1,4 +1,4 @@
-import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type ComponentProps,
   type FormEvent,
@@ -9,10 +9,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
+import { ResultAlert } from "@/ui/result-notice";
+import { RetryButton } from "@/ui/retry-button";
 import { TextLink } from "@/ui/text-link";
 import {
   Dialog,
@@ -164,11 +167,7 @@ function ChooseDialog({
             <DialogTitle>{actionButtonLabels[asking]}</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            {error ? (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            ) : null}
+            {error ? <ResultAlert tone="error">{error}</ResultAlert> : null}
             {picker}
             {!action.enabled && action.hint ? (
               <p className="text-muted-foreground text-support" id={hintId}>
@@ -180,6 +179,7 @@ function ChooseDialog({
             <Button
               disabled={submitting}
               onClick={onCancel}
+              size="xl"
               type="button"
               variant="outline"
             >
@@ -190,6 +190,7 @@ function ChooseDialog({
                 !action.enabled && action.hint ? hintId : undefined
               }
               aria-disabled={!action.enabled || undefined}
+              size="xl"
               type="submit"
             >
               {submitting ? action.label : actionButtonLabels[asking]}
@@ -250,10 +251,10 @@ function RemoveDialog({
         </DialogHeader>
         <DialogFooter className="gap-3">
           <Button onClick={onCancel} type="button" variant="outline">
-            Cancelar
+            Manter cliente
           </Button>
           <Button onClick={onConfirm} type="button" variant="destructive">
-            Sim, remover cliente
+            Remover cliente
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -277,11 +278,7 @@ function CustomerPicker({ disabled, onChange, selectedId, view }: PickerProps) {
     );
   }
   if (view.kind === "error") {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{view.message}</AlertDescription>
-      </Alert>
-    );
+    return <ResultAlert tone="error">{view.message}</ResultAlert>;
   }
   if (view.kind === "empty") {
     return (
@@ -300,7 +297,7 @@ function CustomerPicker({ disabled, onChange, selectedId, view }: PickerProps) {
       label="Cliente"
       onChange={onChange}
       options={view.options}
-      placeholder="Escolha"
+      placeholder="Escolha um cliente"
       value={selectedId}
     />
   );
@@ -595,11 +592,7 @@ export function CustomerSaveError({ link }: { link: SaleCustomerLink }) {
   if (link.status.kind !== "error" || link.choosing) {
     return null;
   }
-  return (
-    <Alert variant="destructive">
-      <AlertDescription>{link.status.message}</AlertDescription>
-    </Alert>
-  );
+  return <ResultAlert tone="error">{link.status.message}</ResultAlert>;
 }
 
 /** The two dialogs of the customer, which open from the buttons of the card or from the items of the menu. */
@@ -733,17 +726,10 @@ function CustomerPanelBody({
     <>
       {currentView.kind === "error" ? (
         <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {currentView.label}
-            <Button
-              onClick={link.handleRetry}
-              size="sm"
-              type="button"
-              variant="link"
-            >
-              <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-              Tentar novamente
-            </Button>
+          <CircleAlertIcon aria-hidden="true" />
+          <AlertDescription className="grid justify-items-start gap-2">
+            {withoutRetryAsk(currentView.label)}
+            <RetryButton onClick={link.handleRetry} />
           </AlertDescription>
         </Alert>
       ) : (
@@ -755,23 +741,19 @@ function CustomerPanelBody({
             <dd
               className={
                 currentView.kind === "customer-error"
-                  ? "focus-ring flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm text-destructive"
+                  ? "focus-ring grid justify-items-start gap-2 rounded-sm text-destructive"
                   : "focus-ring rounded-sm font-medium [overflow-wrap:anywhere]"
               }
               ref={link.nameLine}
               tabIndex={-1}
             >
-              <span role="status">{currentView.label}</span>
+              <span role="status">
+                {currentView.kind === "customer-error"
+                  ? withoutRetryAsk(currentView.label)
+                  : currentView.label}
+              </span>
               {currentView.kind === "customer-error" ? (
-                <Button
-                  onClick={link.retryName}
-                  size="sm"
-                  type="button"
-                  variant="link"
-                >
-                  <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-                  Tentar novamente
-                </Button>
+                <RetryButton onClick={link.retryName} />
               ) : null}
             </dd>
           </div>

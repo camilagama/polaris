@@ -3,6 +3,7 @@ import SparklesIcon from "lucide-react/dist/esm/icons/sparkles";
 import { type MouseEvent, useSyncExternalStore } from "react";
 import { Badge } from "@/ui/badge";
 import { dialogEntries } from "@/ui/dialog-history";
+import { Figure } from "@/ui/figure";
 import { PlanCard as PlanCardBox } from "@/ui/plan-card";
 import { ProgressRing } from "@/ui/progress-ring";
 import {
@@ -11,6 +12,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/ui/sidebar";
+import { formatQuantity } from "../lib/format";
 import { leaveForReturn } from "../lib/kept-for-return";
 import { isPlainClick } from "../lib/plain-click";
 import { limitUsageText } from "../subscription/limit-help-model";
@@ -63,8 +65,8 @@ function FirstStepsItem({ done }: { done: number }) {
         <ProgressRing done={done} total={FIRST_STEPS_TOTAL} />
         <span className="flex min-w-0 flex-1 items-baseline justify-between gap-2 group-data-[collapsible=icon]:sr-only">
           <span className="truncate">Primeiros passos</span>
-          <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-            {text}
+          <span className="shrink-0 text-muted-foreground text-xs">
+            <Figure>{done}</Figure> de <Figure>{FIRST_STEPS_TOTAL}</Figure>
           </span>
         </span>
       </SidebarMenuButton>
@@ -160,7 +162,9 @@ export function PlanCard({ view }: { view: PlanCardView }) {
   const { usage } = view;
   if (!isMobile && state === "collapsed") {
     const counted =
-      usage === null ? "" : `${usage.used} de ${usage.max} variantes`;
+      usage === null
+        ? ""
+        : `${formatQuantity(usage.used)} de ${formatQuantity(usage.max)} variantes`;
     return (
       <SidebarMenu data-plan-card-folded="">
         <SidebarMenuItem>

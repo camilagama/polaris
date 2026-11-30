@@ -1,6 +1,5 @@
 import { Money } from "@polaris/domain/money/money";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/ui/button";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
   EXTRA_HEIGHT,
@@ -9,6 +8,7 @@ import {
 } from "@/ui/charts/on-demand";
 import { EmptyState } from "@/ui/empty-state";
 import { MoneyText } from "@/ui/hidden-values";
+import { RetryButton } from "@/ui/retry-button";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { formatBrlAmount } from "../lib/format";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
@@ -38,7 +38,7 @@ import { HomeBlock } from "./home-parts";
  * does not open the table is shown in the place of the drawing, and the sentence of § 5.5 says why.
  */
 
-/** The least height of the plot: 140 px on a phone, 200 from 768 px; the empty period keeps the same one. */
+/** The least height of the plot: 140 px on a phone, 200 from 760 px; the empty period keeps the same one. */
 function useChartHeight() {
   const still = useIsMobile();
   return { height: still ? 140 : 200, still };
@@ -90,9 +90,7 @@ export function ChartFailed() {
   return online ? (
     <div className="grid justify-items-start gap-2">
       <p className="text-muted-foreground text-support">O gráfico não abriu.</p>
-      <Button onClick={reloadPage} size="sm" type="button" variant="outline">
-        Tentar novamente
-      </Button>
+      <RetryButton onClick={reloadPage} />
     </div>
   ) : (
     <p className="text-muted-foreground text-support">
@@ -225,7 +223,7 @@ function Period({
   return (
     <div className="flex flex-1 flex-col gap-3">
       <p className="grid gap-0.5">
-        <span className="font-semibold text-lg">
+        <span className="font-semibold text-value-md">
           <MoneyText text={formatBrlAmount(total)} />
         </span>
         <span className="text-muted-foreground text-support">{where}</span>

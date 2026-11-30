@@ -1,19 +1,13 @@
 import type { ExpenseCategoryReadModel } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
-import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
-import {
-  type ChangeEvent,
-  type ComponentProps,
-  type ReactNode,
-  type Ref,
-  useCallback,
-} from "react";
+import { type ChangeEvent, type ComponentProps, useCallback } from "react";
+import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
+import { RetryButton } from "@/ui/retry-button";
 import {
   Select,
   SelectContent,
@@ -26,7 +20,6 @@ import {
 import { Skeleton } from "@/ui/skeleton";
 import { describedBy, FieldTexts } from "../sales/sale-fields";
 import { groupCategories } from "./expense-model";
-import type { Feedback } from "./use-command-runner";
 
 /* The fields and notices of the expenses screen on the components of src/ui (ADR 0103): label, control, help and
    error, with the ids of the error ("{id}-error") and of the help ("{id}-hint") in aria-describedby. */
@@ -71,9 +64,7 @@ export function ExpenseTextField({
     <Field className={cn("min-w-0", className)} data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         {label}
-        {optional ? (
-          <span className="font-normal text-muted-foreground">Opcional</span>
-        ) : null}
+        {optional ? <OptionalMark /> : null}
       </FieldLabel>
       <InputGroup>
         {addon ? <InputGroupAddon>{addon}</InputGroupAddon> : null}
@@ -171,105 +162,6 @@ export function ExpenseCategorySelect({
   );
 }
 
-/** "Desfazer" stays reachable while it cannot run (`aria-disabled`) and reads why, as in Produtos. */
-function UndoButton({
-  disabled,
-  onUndo,
-  reasonId,
-}: {
-  disabled: boolean | undefined;
-  onUndo: () => void;
-  reasonId: string | undefined;
-}) {
-  return (
-    <Button
-      aria-describedby={disabled ? reasonId : undefined}
-      aria-disabled={disabled || undefined}
-      onClick={disabled ? undefined : onUndo}
-      size="sm"
-      type="button"
-      variant="link"
-    >
-      Desfazer
-    </Button>
-  );
-}
-
-/**
- * A success note (`status`) or an error (`alert`), or nothing: no gap is drawn without a message. An error may carry
- * more under its text (the way to the Pro of a plan's limit) and take the focus (`errorRef`).
- */
-export function ActionNotice({
-  errorExtra,
-  errorRef,
-  feedback,
-  noticeRef,
-  onUndo,
-  undoDisabled,
-  undoReasonId,
-}: {
-  errorExtra?: ReactNode;
-  errorRef?: Ref<HTMLDivElement> | undefined;
-  feedback: Feedback | null;
-  /** The success notice takes the focus (a button that left the list had it). */
-  noticeRef?: Ref<HTMLDivElement> | undefined;
-  /** The button "Desfazer" of the success notice; none without it. */
-  onUndo?: (() => void) | undefined;
-  /** No connection or a command running: "Desfazer" stays reachable and reads why it is off. */
-  undoDisabled?: boolean | undefined;
-  undoReasonId?: string | undefined;
-}) {
-  if (!feedback) {
-    return null;
-  }
-  return feedback.kind === "error" ? (
-    <Alert
-      ref={errorRef}
-      tabIndex={errorRef ? -1 : undefined}
-      variant="destructive"
-    >
-      <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription
-        className={
-          onUndo ? "flex flex-wrap items-center gap-x-3 gap-y-1" : undefined
-        }
-      >
-        {feedback.text}
-        {errorExtra}
-        {onUndo ? (
-          <UndoButton
-            disabled={undoDisabled}
-            onUndo={onUndo}
-            reasonId={undoReasonId}
-          />
-        ) : null}
-      </AlertDescription>
-    </Alert>
-  ) : (
-    <Alert
-      className="focus-ring"
-      ref={noticeRef}
-      tabIndex={noticeRef ? -1 : undefined}
-    >
-      <CircleCheckIcon aria-hidden="true" />
-      <AlertDescription
-        className={
-          onUndo ? "flex flex-wrap items-center gap-x-3 gap-y-1" : undefined
-        }
-      >
-        {feedback.text}
-        {onUndo ? (
-          <UndoButton
-            disabled={undoDisabled}
-            onUndo={onUndo}
-            reasonId={undoReasonId}
-          />
-        ) : null}
-      </AlertDescription>
-    </Alert>
-  );
-}
-
 interface LoadErrorProps {
   busy?: boolean | undefined;
   message: string;
@@ -281,18 +173,9 @@ export function LoadError({ busy, message, onRetry }: LoadErrorProps) {
   return (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {message}
-        <Button
-          disabled={busy}
-          onClick={onRetry}
-          size="sm"
-          type="button"
-          variant="link"
-        >
-          <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-          Tentar novamente
-        </Button>
+      <AlertDescription className="grid justify-items-start gap-2">
+        {withoutRetryAsk(message)}
+        <RetryButton disabled={busy} onClick={onRetry} />
       </AlertDescription>
     </Alert>
   );
@@ -333,7 +216,7 @@ export function ListNote({
     );
   }
   return (
-    // two lines kept on a phone: the empty list of the recurring rules ("Nenhuma despesa recorrente. Crie uma para…") takes this box
+    // two lines kept on a phone: the paused-rules note of the recurring rules wraps to this box, and the box is the height the loading skeleton holds
     <p className="min-h-[5.25rem] py-6 text-center text-muted-foreground text-support md:min-h-0">
       {children}
     </p>

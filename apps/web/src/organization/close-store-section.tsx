@@ -1,4 +1,6 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -29,7 +31,6 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { closedStorePath } from "../lib/closed-store-path";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
-import { INLINE_LINK, TEXT_LINK } from "../sign-in/entry-ui";
 import { NEW_TAB_HINT } from "../sign-in/sign-in-texts";
 import {
   CLOSE_BACK_BUTTON,
@@ -52,6 +53,7 @@ import {
   queueNotice,
 } from "./closure-model";
 import { useDeviceQueue } from "./use-device-queue";
+import { TextLink } from "@/ui/text-link";
 
 const SECTION_TITLE_ID = "close-store-title";
 const FIELD_ID = "close-store-name";
@@ -68,15 +70,14 @@ function Warnings({ billingSelfService }: { billingSelfService: boolean }) {
         ))}
       </ul>
       <p>
-        <a
-          className={TEXT_LINK}
+        <TextLink
           href={LEGAL_PATHS.terms}
           rel="noopener noreferrer"
           target="_blank"
         >
           Leia os Termos de Uso
           <span className="sr-only"> ({NEW_TAB_HINT})</span>
-        </a>
+        </TextLink>
       </p>
     </div>
   );
@@ -88,6 +89,7 @@ function QueueLines({ queue }: { queue: QueueState }) {
     <div className="grid gap-2" id={QUEUE_ID}>
       {notice.lines.length > 0 ? (
         <Alert role="status" variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription>
             {notice.lines.map((line) => (
               <p key={line}>{line}</p>
@@ -103,14 +105,19 @@ function QueueLines({ queue }: { queue: QueueState }) {
 function RefusalAlert({ refusal }: { refusal: CloseRefusal }) {
   return (
     <Alert role="alert" variant="destructive">
+      <CircleAlertIcon aria-hidden="true" />
       <AlertDescription>
         {refusal.text}
         {refusal.panelLink ? (
           <>
             {" "}
-            <a className={INLINE_LINK} href={closedStorePath()}>
+            <TextLink
+              className="whitespace-nowrap"
+              href={closedStorePath()}
+              inline
+            >
               Ver a loja encerrada
-            </a>
+            </TextLink>
           </>
         ) : null}
       </AlertDescription>
@@ -253,6 +260,7 @@ function CloseDialog({
             <Button
               disabled={sending}
               onClick={handleBack}
+              size="xl"
               type="button"
               variant="outline"
             >
@@ -261,6 +269,7 @@ function CloseDialog({
             <Button
               aria-busy={sending}
               disabled={sending}
+              size="xl"
               type="submit"
               variant="destructive"
               {...confirmProps(gate, sending)}

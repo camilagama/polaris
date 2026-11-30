@@ -1,12 +1,15 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import type { ReactNode } from "react";
+import { formatQuantity } from "@/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { Button } from "@/ui/button";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
+import { Figure } from "@/ui/figure";
 import { Progress } from "@/ui/progress";
+import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
 import {
   keptLine,
@@ -29,7 +32,9 @@ export const WRAPS_XL = "h-auto min-h-ctl-xl whitespace-normal py-1.5";
 
 function UsageLine({ row }: { row: UsageRow }) {
   const used =
-    row.limit === null ? `${row.used}` : `${row.used} de ${row.limit}`;
+    row.limit === null
+      ? formatQuantity(row.used)
+      : `${formatQuantity(row.used)} de ${formatQuantity(row.limit)}`;
   const summary = `${row.label}: ${used}${row.over ? ", acima do limite" : ""}`;
   return (
     <div className="grid grid-cols-[minmax(min-content,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_7rem]">
@@ -38,10 +43,15 @@ function UsageLine({ row }: { row: UsageRow }) {
       </p>
       <p className="m-0 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-muted-foreground text-sm sm:col-start-3 sm:row-start-1">
         <span>
-          <span className="font-semibold text-foreground tabular-nums">
-            {row.used}
-          </span>
-          {row.limit === null ? "" : ` de ${row.limit}`}
+          <Figure className="font-semibold text-foreground">
+            {formatQuantity(row.used)}
+          </Figure>
+          {row.limit === null ? null : (
+            <>
+              {" de "}
+              <Figure>{formatQuantity(row.limit)}</Figure>
+            </>
+          )}
         </span>
         {row.over ? <Badge variant="warning">acima do limite</Badge> : null}
       </p>
@@ -105,6 +115,7 @@ export function PlanCard({
         ) : null}
         {pending ? (
           <Alert variant="warning">
+            <TriangleAlertIcon aria-hidden="true" />
             <AlertTitle>{pending.title}</AlertTitle>
             <AlertDescription className="grid justify-items-start gap-2">
               {pending.description}
@@ -114,11 +125,11 @@ export function PlanCard({
         ) : null}
         {payment ? (
           <div className="grid gap-2 border-t pt-(--card-spacing)">
-            <h3 className="m-0 font-medium text-sm">Pagamento</h3>
+            <h3 className="m-0 font-medium">Pagamento</h3>
             <dl className="m-0 grid gap-x-6 gap-y-2 sm:grid-cols-3">
               {payment.map((line) => (
                 <div className="grid gap-0.5" key={line.label}>
-                  <dt className="text-muted-foreground text-xs">
+                  <dt className="text-muted-foreground text-support">
                     {line.label}
                   </dt>
                   <dd className="m-0 font-medium tabular-nums">{line.value}</dd>
@@ -176,14 +187,10 @@ export function PlanLoadError({
   return (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
-      <AlertTitle>Não foi possível carregar a assinatura.</AlertTitle>
+      <AlertTitle>Falha ao carregar a assinatura.</AlertTitle>
       <AlertDescription className="grid justify-items-start gap-2">
         {refusal.text}
-        {refusal.retry ? (
-          <Button onClick={onRetry} size="sm" type="button" variant="outline">
-            Tentar novamente
-          </Button>
-        ) : null}
+        {refusal.retry ? <RetryButton onClick={onRetry} /> : null}
       </AlertDescription>
     </Alert>
   );

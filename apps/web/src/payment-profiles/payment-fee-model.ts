@@ -74,26 +74,39 @@ export function settlementText(days: number | null): string {
 }
 
 export interface FeeText {
+  /** The fixed amount in reais ("R$ 0,50"), when the fee has one. */
+  fixed: string | null;
+  /** The percentage ("2,99%"), when the fee has one. */
+  percentage: string | null;
+  /** The whole line: the parts joined by " + ", or the words for a fee that is unknown or none. */
   text: string;
   /** The fee was never told: it is shown apart, and never as zero. */
   unknown: boolean;
 }
 
+export const FEE_PARTS_SEPARATOR = " + ";
+
 /** A fee as the list says it: the fixed amount in reais with the comma ("R$ 0,50"), the percentage, or both. */
 export function describeFee(fee: PaymentFeeConfigurationReadModel): FeeText {
   if (fee.mode === "unknown") {
-    return { text: "desconhecida (não é zero)", unknown: true };
+    return {
+      fixed: null,
+      percentage: null,
+      text: "desconhecida (não é zero)",
+      unknown: true,
+    };
   }
   if (fee.mode === "none") {
-    return { text: "nenhuma", unknown: false };
+    return { fixed: null, percentage: null, text: "nenhuma", unknown: false };
   }
+  const fixed =
+    fee.fixedAmount === null ? null : formatBrlAmount(fee.fixedAmount);
+  const percentage =
+    fee.percentage === null ? null : formatFeePercentage(fee.percentage);
   return {
-    text: [
-      fee.fixedAmount === null ? null : formatBrlAmount(fee.fixedAmount),
-      fee.percentage === null ? null : formatFeePercentage(fee.percentage),
-    ]
-      .filter(Boolean)
-      .join(" + "),
+    fixed,
+    percentage,
+    text: [fixed, percentage].filter(Boolean).join(FEE_PARTS_SEPARATOR),
     unknown: false,
   };
 }

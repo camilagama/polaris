@@ -2,7 +2,6 @@ import {
   type BillingPlanView,
   billingStartCheckoutInput,
 } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -12,6 +11,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
@@ -22,11 +22,14 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
   FieldTitle,
 } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { InsetBlock } from "@/ui/inset-block";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
+import { ResultAlert } from "@/ui/result-notice";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useHoldSwap } from "../lib/unsent-work";
 import {
@@ -126,8 +129,10 @@ function PayerFields({
     </FieldError>
   );
   return (
-    <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
-      <legend className="mb-1 font-medium text-sm">Quem paga</legend>
+    <FieldSet className="gap-3">
+      <FieldLegend className="mb-1" variant="label">
+        Quem paga
+      </FieldLegend>
       <Field data-invalid={problems.includes("name") || undefined}>
         <FieldLabel htmlFor={`${id}-name`}>Nome</FieldLabel>
         <Input autoComplete="name" {...field("name")} />
@@ -162,7 +167,7 @@ function PayerFields({
         Esses dados vão para o serviço de pagamento do Pix só para criar a
         cobrança.
       </p>
-    </fieldset>
+    </FieldSet>
   );
 }
 
@@ -446,11 +451,9 @@ export function OfferCard({
             ) : null}
           </InsetBlock>
           {refusal ? (
-            <Alert variant="destructive">
-              <CircleAlertIcon aria-hidden="true" />
-              <AlertDescription className="grid justify-items-start gap-2">
-                {refusal.text}
-                {refusal.reread ? (
+            <ResultAlert
+              stacked={
+                refusal.reread ? (
                   <Button
                     onClick={onReread}
                     size="sm"
@@ -459,15 +462,18 @@ export function OfferCard({
                   >
                     Atualizar
                   </Button>
-                ) : null}
-              </AlertDescription>
-            </Alert>
+                ) : undefined
+              }
+              tone="error"
+            >
+              {refusal.text}
+            </ResultAlert>
           ) : null}
           <div>
             <Button
               {...connectionControlProps(online)}
               aria-busy={pending || undefined}
-              className={WRAPS_XL}
+              className={cn(WRAPS_XL, "max-md:w-full")}
               disabled={pending}
               size="xl"
               type="submit"

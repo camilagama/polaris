@@ -1,4 +1,7 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ReactNode,
   useCallback,
@@ -10,7 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Block } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button, buttonVariants, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +22,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { LoadingBlock } from "@/ui/loading-block";
+import { Brand } from "@/ui/logo";
+import { RetryButton } from "@/ui/retry-button";
 import { documentTitle } from "../app-shell/navigation-model";
 import {
   type DataExportCalls,
@@ -97,7 +103,6 @@ import {
 
 const PAGE_TITLE = "Loja encerrada";
 const COPY_SECTION_ID = "copia-dos-dados";
-const UNDO_DIALOG = "max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md";
 const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 const TITLE_ID = "titulo-do-painel";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -227,7 +232,7 @@ export function StatusCard({
       <div className="flex flex-wrap gap-3">
         {store.phase === "purged" ? null : (
           <a
-            className={cn(buttonVariants(), "max-sm:w-full")}
+            className={cn(buttonVariants(), "max-md:w-full")}
             href={`#${COPY_SECTION_ID}`}
           >
             {DOWNLOAD_BUTTON}
@@ -235,7 +240,7 @@ export function StatusCard({
         )}
         {undo ? (
           <Button
-            className="max-sm:w-full"
+            className="max-md:w-full"
             onClick={handleUndo}
             variant="outline"
             {...offlineOff(online)}
@@ -244,7 +249,7 @@ export function StatusCard({
           </Button>
         ) : null}
         <Button
-          className="max-sm:w-full"
+          className="max-md:w-full"
           variant="outline"
           {...refreshButtonProps(online, reading, onRefresh)}
         >
@@ -325,7 +330,7 @@ function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
   );
   return (
     <Dialog onOpenChange={guarded} open={open}>
-      <DialogContent className={UNDO_DIALOG} showCloseButton={false}>
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{UNDO_TITLE}</DialogTitle>
           <DialogDescription>{UNDO_EFFECTS_TEXT}</DialogDescription>
@@ -342,7 +347,7 @@ function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
+            className={`${OFF} ${WRAPPING_LABEL_CLASS}`}
             onClick={pending ? undefined : onConfirm}
             type="button"
           >
@@ -481,6 +486,11 @@ function UndoNotice({ text }: { text: string }) {
       // the outcome is not known: a warning, not a refusal
       variant={undoOutcomeUnknown(text) ? "warning" : "destructive"}
     >
+      {undoOutcomeUnknown(text) ? (
+        <TriangleAlertIcon aria-hidden="true" />
+      ) : (
+        <CircleAlertIcon aria-hidden="true" />
+      )}
       <AlertDescription>{text}</AlertDescription>
     </Alert>
   );
@@ -611,13 +621,10 @@ export function PanelBody({
     load.status === "acceptance"
   ) {
     return (
-      <p
-        aria-busy="true"
-        className="min-h-31 text-muted-foreground"
-        role="status"
-      >
-        {PANEL_LOADING_TEXT}
-      </p>
+      <>
+        <PanelTitle>{PAGE_TITLE}</PanelTitle>
+        <LoadingBlock label={PANEL_LOADING_TEXT} />
+      </>
     );
   }
   if (load.status === "error") {
@@ -625,15 +632,12 @@ export function PanelBody({
       <>
         <PanelTitle>{PAGE_TITLE}</PanelTitle>
         <Alert role="alert" variant="destructive">
-          <AlertDescription>{PANEL_LOAD_FAILED_TEXT}</AlertDescription>
+          <CircleAlertIcon aria-hidden="true" />
+          <AlertDescription className="grid justify-items-start gap-2">
+            {PANEL_LOAD_FAILED_TEXT}
+            <RetryButton onClick={onRefresh} />
+          </AlertDescription>
         </Alert>
-        <Button
-          className="w-fit max-sm:w-full"
-          onClick={onRefresh}
-          variant="outline"
-        >
-          Tentar novamente
-        </Button>
       </>
     );
   }
@@ -654,7 +658,7 @@ export function PanelBody({
         <a
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "w-fit max-sm:w-full"
+            "w-fit max-md:w-full"
           )}
           href="/"
         >
@@ -729,11 +733,10 @@ export function ClosedStorePage() {
         id="conteudo"
       >
         <IdleRuntimeProvider>
-          <p className="font-semibold text-[1.0625rem] tracking-tight">
-            Polaris
-          </p>
+          <Brand variant="large" />
           {online ? null : (
             <Alert id={OFFLINE_ID} role="status" variant="warning">
+              <CloudOffIcon aria-hidden="true" />
               <AlertDescription>{PANEL_OFFLINE_TEXT}</AlertDescription>
             </Alert>
           )}
@@ -744,7 +747,7 @@ export function ClosedStorePage() {
             onRefresh={handleRefresh}
             reading={reading}
           />
-          <footer className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-border border-t pt-4">
+          <footer className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4 border-border border-t pt-4">
             <a className={TEXT_LINK} href={NEW_STORE_PATH}>
               {NEW_STORE_LINK}
             </a>

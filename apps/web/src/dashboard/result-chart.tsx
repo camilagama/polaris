@@ -2,7 +2,6 @@ import { useCallback, useId, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
-import { Button } from "@/ui/button";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
@@ -11,6 +10,7 @@ import {
   useChartsFailed,
 } from "@/ui/charts/on-demand";
 import { MoneyText } from "@/ui/hidden-values";
+import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "../app-shell/read-wait";
 import { useConnectionOnline } from "../lib/browser-connection";
@@ -63,9 +63,7 @@ export function ChartFailed() {
       <p className="text-muted-foreground text-support">
         O gráfico não abriu. Os totais estão acima e a tabela, abaixo.
       </p>
-      <Button onClick={reloadPage} size="sm" type="button" variant="outline">
-        Tentar novamente
-      </Button>
+      <RetryButton onClick={reloadPage} />
     </div>
   ) : (
     <p className="text-muted-foreground text-support">
@@ -341,14 +339,14 @@ function Totals({
     <dl className="flex flex-wrap gap-x-6 gap-y-2">
       <div className="grid gap-0.5">
         <dt className="text-muted-foreground text-support">Vendas líquidas</dt>
-        <dd className="font-semibold text-lg">
+        <dd className="font-semibold text-value-md">
           <MoneyText text={formatBrlAmount(salesTotal)} />
         </dd>
       </div>
       {costsTotal ? (
         <div className="grid gap-0.5">
           <dt className="text-muted-foreground text-support">Custos</dt>
-          <dd className="font-semibold text-lg">
+          <dd className="font-semibold text-value-md">
             <MoneyText text={formatBrlAmount(costsTotal)} />
           </dd>
         </div>
@@ -422,7 +420,7 @@ const spokenMasked = () => MASKED_SPOKEN;
 const noAxis = () => "";
 
 /**
- * The height of the plot of the Início (140 px on a phone, 200 from 768 px), one for every period and every cost
+ * The height of the plot of the Início (140 px on a phone, 200 from 760 px), one for every period and every cost
  * state, so the card of the chart never changes its box and the two screens draw the same area.
  */
 function usePlotHeight() {
@@ -624,7 +622,7 @@ export function ResultChartSkeleton() {
           {["Vendas líquidas", "Custos"].map((name) => (
             <div className="grid gap-0.5" key={name}>
               <span className="text-muted-foreground text-support">{name}</span>
-              <span className="flex h-7 items-center">
+              <span className="flex h-6 items-center">
                 <Skeleton aria-hidden="true" className="h-5 w-28" />
               </span>
             </div>

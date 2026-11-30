@@ -5,6 +5,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useState } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
+import { Figure } from "@/ui/figure";
 import {
   Table,
   TableBody,
@@ -33,16 +34,12 @@ export interface ImportTableRow {
 
 const PAGE = 20;
 
-/** The mark wraps in two lines when the column is narrow (320 px), never cut at the edge of the table. */
-const MARK =
-  "h-auto min-h-5 max-w-full overflow-visible whitespace-normal rounded-xl py-0.5 text-left leading-tight";
-
 const CELL = "whitespace-normal px-2 align-top [overflow-wrap:anywhere]";
 
 function RowMark({ label, tone }: Pick<ImportTableRow, "label" | "tone">) {
   if (tone === "problem") {
     return (
-      <Badge className={MARK} variant="destructive">
+      <Badge variant="destructive" wrap>
         <CircleAlertIcon aria-hidden="true" data-icon="inline-start" />
         {label}
       </Badge>
@@ -50,7 +47,7 @@ function RowMark({ label, tone }: Pick<ImportTableRow, "label" | "tone">) {
   }
   if (tone === "warning") {
     return (
-      <Badge className={MARK} variant="warning">
+      <Badge variant="warning" wrap>
         <TriangleAlertIcon aria-hidden="true" data-icon="inline-start" />
         {label}
       </Badge>
@@ -58,14 +55,14 @@ function RowMark({ label, tone }: Pick<ImportTableRow, "label" | "tone">) {
   }
   if (tone === "left_out") {
     return (
-      <Badge className={MARK} variant="secondary">
+      <Badge variant="secondary" wrap>
         <CircleMinusIcon aria-hidden="true" data-icon="inline-start" />
         {label}
       </Badge>
     );
   }
   return (
-    <Badge className={MARK}>
+    <Badge wrap>
       <CircleCheckIcon aria-hidden="true" data-icon="inline-start" />
       {label}
     </Badge>
@@ -111,11 +108,8 @@ export function ImportRowsTable({
         <TableBody>
           {visible.map((row) => (
             <TableRow key={row.rowNumber}>
-              <TableCell
-                className={`${CELL} tabular-nums first:pl-2`}
-                data-label="Linha"
-              >
-                {row.rowNumber}
+              <TableCell className={`${CELL} first:pl-2`} data-label="Linha">
+                <Figure>{row.rowNumber}</Figure>
               </TableCell>
               <TableCell className={CELL} data-label="Nome">
                 {row.name === "" ? (

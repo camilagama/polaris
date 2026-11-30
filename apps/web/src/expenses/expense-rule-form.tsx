@@ -34,11 +34,7 @@ import { focusLater } from "../lib/focus";
 import { formatCalendarDate } from "../lib/format";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { DateField, SelectField } from "../sales/sale-fields";
-import {
-  ActionNotice,
-  ExpenseCategorySelect,
-  ExpenseTextField,
-} from "./expense-fields";
+import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
 import { EARLIEST_COMPETENCE_REASON, moneyInputText } from "./expense-model";
 import type { Feedback } from "./use-command-runner";
 import {
@@ -53,6 +49,7 @@ import {
   ruleFrequencyLabel,
   validateRuleDraft,
 } from "./expense-rule-model";
+import { ResultAlert } from "@/ui/result-notice";
 
 interface ExpenseRuleFormProps {
   /** Every category, archived ones included. */
@@ -238,18 +235,19 @@ export function ExpenseRuleForm({
       <DialogBody className="md:grid-cols-2">
         {feedback ? (
           <div className="md:col-span-2">
-            <ActionNotice feedback={feedback} />
+            <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
           </div>
         ) : null}
         <ExpenseTextField
+          addon="R$"
           disabled={disabled}
           error={errors.amount}
           id={fieldId("amount")}
           inputMode="decimal"
-          label="Valor de cada ocorrência (R$)"
+          label="Valor de cada ocorrência"
           name="amount"
           onChange={handleChange}
-          placeholder="0,00"
+          placeholder="Ex.: 150,00"
           value={draft.amount}
         />
         <ExpenseCategorySelect
@@ -334,6 +332,7 @@ export function ExpenseRuleForm({
         <Button
           disabled={disabled}
           onClick={onCancel}
+          size="xl"
           type="button"
           variant="outline"
         >
@@ -341,8 +340,9 @@ export function ExpenseRuleForm({
         </Button>
         <Button
           {...connectionControlProps(online, connectionDialogReasonId)}
-          className="h-auto min-h-ctl-md whitespace-normal"
+          className="h-auto min-h-ctl-xl whitespace-normal"
           disabled={disabled}
+          size="xl"
           type="submit"
         >
           {submitLabel(saving, editing !== null)}

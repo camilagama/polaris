@@ -2,6 +2,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { buttonVariants } from "@/ui/button";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import {
   ACCEPTANCE_NOTICE,
   ACCEPTANCE_NOTICE_KEEPS_INPUT,
@@ -27,7 +28,7 @@ export function LegalAcceptanceNotice() {
       variant="warning"
     >
       <TriangleAlertIcon aria-hidden="true" />
-      <AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0">
+      <AlertDescription stacked>
         <p>{ACCEPTANCE_NOTICE}</p>
         {unsent ? (
           <>
@@ -40,6 +41,7 @@ export function LegalAcceptanceNotice() {
               target="_blank"
             >
               {ACCEPTANCE_NOTICE_LINK}
+              <NewTabHint />
             </a>
             <p id="legal-acceptance-notice-hint">
               ({ACCEPTANCE_NOTICE_KEEPS_INPUT})

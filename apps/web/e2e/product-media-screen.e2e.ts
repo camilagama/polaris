@@ -150,7 +150,7 @@ test("abre pelo menu na aba Imagens do produto, com o foco na aba, com as imagen
   ).toBeVisible();
   await expect(page.getByRole("tab", { name: "Imagens" })).toBeFocused();
   await expect(page.getByText("Imagem 1 de 3")).toBeVisible();
-  await expect(page.getByText("1000 × 800 · 0,3 MB").first()).toBeVisible();
+  await expect(page.getByText("1000 × 800 · 280 KB").first()).toBeVisible();
   const first = page.getByRole("img", { name: "Camiseta do teste, imagem 1" });
   await expect(first).toBeVisible();
   await expect
@@ -217,27 +217,30 @@ test("remover pergunta antes, diz o que acontece e o que fica, e depois leva o f
     },
   });
   await page.getByRole("button", { name: "Remover imagem 2" }).click();
-  const dialog = page.getByRole("alertdialog");
+  const dialog = page.getByRole("group", { name: IMAGE_CONFIRMATION });
   await expect(dialog).toContainText("Remover a imagem 2?");
   await expect(dialog).toContainText(
     "Para voltar a usá-la, será preciso enviar o arquivo de novo."
   );
-  // the safe answer takes the focus
-  await expect(
-    dialog.getByRole("button", { name: "Manter imagem" })
-  ).toBeFocused();
+  // the box takes the focus
+  await expect(dialog).toBeFocused();
   expect(removed).toBe(0);
   await dialog.getByRole("button", { name: "Manter imagem" }).click();
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("group", { name: IMAGE_CONFIRMATION })
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Remover imagem 2" })
   ).toBeFocused();
 
   await page.getByRole("button", { name: "Remover imagem 2" }).click();
+  await expect(
+    page.getByRole("group", { name: IMAGE_CONFIRMATION })
+  ).toBeFocused();
   await activateByKeyboard(
     page,
     page
-      .getByRole("alertdialog")
+      .getByRole("group", { name: IMAGE_CONFIRMATION })
       .getByRole("button", { name: "Remover imagem" })
   );
   await expect(
@@ -253,6 +256,8 @@ test("remover pergunta antes, diz o que acontece e o que fica, e depois leva o f
   );
 });
 
+const IMAGE_CONFIRMATION = /^Confirmar (remoção|substituição) de imagem/;
+
 const REFUSED = (route: Route) =>
   route.fulfill(api({ error: { code: "not_found" } }, 404));
 const REFUSAL_TEXT =
@@ -264,7 +269,7 @@ test("remover com recusa definitiva diz que a lista foi recarregada e leva o foc
   await openMediaPanel(page, { lists: [list(2), list(1)], remove: REFUSED });
   await page.getByRole("button", { name: "Remover imagem 2" }).click();
   await page
-    .getByRole("alertdialog")
+    .getByRole("group", { name: IMAGE_CONFIRMATION })
     .getByRole("button", { name: "Remover imagem" })
     .click();
   await expect(page.getByRole("alert")).toHaveText(REFUSAL_TEXT);
@@ -277,7 +282,7 @@ test("remover com recusa definitiva diz que a lista foi recarregada e leva o foc
 async function confirmReplace(page: Page) {
   await page.getByRole("button", { name: "Substituir imagem 2" }).click();
   await page
-    .getByRole("alertdialog")
+    .getByRole("group", { name: IMAGE_CONFIRMATION })
     .getByRole("button", { name: "Remover e escolher outra" })
     .click();
 }
@@ -339,11 +344,11 @@ test("remover sem internet anuncia o resultado incerto como alerta, mantém a li
   });
   await page.getByRole("button", { name: "Remover imagem 2" }).click();
   await page
-    .getByRole("alertdialog")
+    .getByRole("group", { name: IMAGE_CONFIRMATION })
     .getByRole("button", { name: "Remover imagem" })
     .click();
   await expect(page.getByRole("alert")).toHaveText(
-    "Sem internet. Tente de novo quando a conexão voltar; repetir é seguro."
+    "Sem conexão. Tente de novo quando a conexão voltar; repetir é seguro."
   );
   await expect(page.getByText("Imagem 1 de 2")).toBeVisible();
   await expect(
@@ -399,12 +404,13 @@ test("enviar sem internet diz 'Sem internet' e que repetir é seguro, e a imagem
   ).toBeVisible();
   await page.getByRole("button", { name: "Enviar imagem" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "Sem internet. Tente de novo quando a conexão voltar; repetir é seguro."
+    "Sem conexão. Tente de novo quando a conexão voltar; repetir é seguro."
   );
   // nothing was lost: the crop area and the button are still there for the next try
-  await expect(
-    page.getByRole("button", { name: "Enviar imagem" })
-  ).toBeEnabled();
+  const send = page.getByRole("button", { name: "Enviar imagem" });
+  await expect(send).toBeEnabled();
+  // the button was off while sending, so the browser dropped the focus on the body: it comes back to the button
+  await expect(send).toBeFocused();
 });
 
 type Rgb = [number, number, number];
@@ -702,7 +708,7 @@ test("a nova tentativa depois de cair a conexão envia os mesmos bytes, com o me
     name: "foto.png",
   });
   await page.getByRole("button", { name: "Enviar imagem" }).click();
-  await expect(page.getByRole("alert")).toContainText("Sem internet.");
+  await expect(page.getByRole("alert")).toContainText("Sem conexão.");
   await page.getByRole("button", { name: "Enviar imagem" }).click();
   await expect(page.getByText("Imagem adicionada ao produto.")).toBeVisible();
 
@@ -750,12 +756,14 @@ test("a 320 px nada transborda no painel aberto: a lista, a confirmação de rem
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("button", { name: "Remover imagem 2" }).click();
-  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: IMAGE_CONFIRMATION })
+  ).toBeVisible();
   await expectNoSidewaysScroll(page);
   // the answers of the confirmation are controls of the shop's size, side by side or stacked, never cut
   const answers = ["Manter imagem", "Remover imagem"].map((name) =>
     page
-      .getByRole("alertdialog")
+      .getByRole("group", { name: IMAGE_CONFIRMATION })
       .getByRole("button", { exact: true, name })
       .boundingBox()
   );

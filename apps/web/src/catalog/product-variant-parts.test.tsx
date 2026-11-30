@@ -37,6 +37,25 @@ describe("VariantSaveNotice", () => {
     expect(markup).toContain("Atualizar variantes");
   });
 
+  it("puts the conflict button under the sentence as an outline button, not an inline link", () => {
+    const markup = draw({ kind: "conflict", text: "O produto mudou." });
+    expect(markup).toContain("grid justify-items-start gap-2");
+    expect(markup).not.toContain("flex-wrap");
+    expect(markup.indexOf("O produto mudou.")).toBeLessThan(
+      markup.indexOf("Atualizar variantes")
+    );
+    const button = markup.slice(markup.indexOf("<button"));
+    expect(button).toContain("border");
+    expect(button).not.toContain("underline");
+  });
+
+  it("draws the conflict as ResultAlert: the circle of an error and a sentence that breaks at any point", () => {
+    const markup = draw({ kind: "conflict", text: "O produto mudou." });
+    expect(markup).toContain("lucide-circle-alert");
+    expect(markup).not.toContain("lucide-triangle-alert");
+    expect(markup).toContain("[overflow-wrap:anywhere]");
+  });
+
   it("says a saved value as a status, not an alert", () => {
     const markup = draw({ kind: "saved", text: "SKU salvo." });
     expect(markup).toContain('role="status"');

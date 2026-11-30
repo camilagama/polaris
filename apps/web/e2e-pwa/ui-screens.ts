@@ -1,12 +1,14 @@
 /// <reference lib="dom" />
 // Only types from Playwright: the source rules (scripts/ui-source-rules.test.ts) read this list under Vitest.
 import type { BrowserContext, Locator, Page } from "@playwright/test";
+import { openSaleAction } from "./sale-detail-fixture";
 import {
   acceptanceStates,
   firstAccessStates,
   legalStates,
+  organizationGateStates,
 } from "./ui-account-states";
-import { openSaleAction } from "./sale-detail-fixture";
+import { closedStoreStates } from "./ui-closed-store-states";
 import { attentionStates, deviceStates } from "./ui-device-states";
 import { entryStates, settle } from "./ui-entry-states";
 import { expenseStates } from "./ui-expense-states";
@@ -541,7 +543,7 @@ async function exerciseCancelReason(page: Page) {
   await page.getByRole("button", { name: "Voltar" }).click();
   await openAndClose(
     page,
-    { name: "Motivo (opcional)", role: "combobox" },
+    { name: "Motivo Opcional", role: "combobox" },
     { role: "listbox" }
   );
 }
@@ -763,6 +765,15 @@ const settingsScreen = (name: string, open: UiScreen["open"]): UiScreen => ({
   name,
   open,
   sourceDirs: SETTINGS_SOURCES,
+});
+
+/** The files of "Loja encerrada" and of its copies of the data (`ui-closed-store-states.ts`). */
+const CLOSED_STORE_SOURCES = ["src/organization", "src/data-export"];
+
+const closedStoreScreen = (name: string, open: UiScreen["open"]): UiScreen => ({
+  name: `loja encerrada ${name}`,
+  open,
+  sourceDirs: CLOSED_STORE_SOURCES,
 });
 
 /** One state of the first access, the acceptance or a legal page (`ui-account-states.ts`). */
@@ -991,7 +1002,7 @@ export const SCREENS: UiScreen[] = [
   shellPieceScreen(
     "sair com trabalho a perder",
     "sair",
-    headingOf("Há trabalho que ainda não foi enviado", 2)
+    headingOf("Trabalho não enviado", 2)
   ),
   shellPieceScreen("sair confirmando o descarte", "sair", async (page) => {
     await page.getByRole("button", { name: "Descartar e sair…" }).click();
@@ -1050,4 +1061,20 @@ export const SCREENS: UiScreen[] = [
   settingsScreen("ajuda", settingsStates.help),
   settingsScreen("configurações lista", settingsStates.list),
   settingsScreen("seus dados com cópias", settingsStates.yourData),
+  closedStoreScreen("recuperável sem cópias", closedStoreStates.recoverable),
+  closedStoreScreen("recuperável com cópia", closedStoreStates.withCopy),
+  {
+    name: "peças do shell loja que não abriu",
+    open: organizationGateStates.failed,
+    sourceDirs: [...SHELL_PIECE_SOURCES, "src/app-shell/app-shell.tsx"],
+  },
+  closedStoreScreen(
+    "descartar o que não foi enviado",
+    closedStoreStates.discardDialog
+  ),
+  subscriptionScreen(
+    "desistir e receber o reembolso",
+    subscriptionStates.refundDialog
+  ),
+  closedStoreScreen("desfazer o encerramento", closedStoreStates.undoDialog),
 ];

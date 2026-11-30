@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { signOfflineLease } from "../src/lib/offline-lease-token";
 import { SaleLabServer } from "../src/offline-poc/sale-lab-server";
-import { outboxCommands } from "./outbox-commands";
+import { outboxCommands, seedOutbox } from "./outbox-commands";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
@@ -586,67 +586,16 @@ const CHECKING = "Conferindo as operações guardadas neste aparelho";
 const DISCARDED = "Operações descartadas neste aparelho.";
 
 async function seedOtherStore(page: Page, userId: string) {
-  return await page.evaluate(
-    async ({ at, organizationId, user }) => {
-      const material = `polaris:v1:${user.length}:${user}:${organizationId}`;
-      const digest = new Uint8Array(
-        await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(material)
-        )
-      );
-      const key = [...digest]
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("")
-        .slice(0, 32);
-      const name = `polaris-outbox-${key}`;
-      const database = await new Promise<IDBDatabase>((resolve, reject) => {
-        const opening = indexedDB.open(name, 1);
-        opening.onupgradeneeded = () => {
-          const created = opening.result;
-          created
-            .createObjectStore("commands", { keyPath: "commandId" })
-            .createIndex("seq", "seq", { unique: true });
-          created.createObjectStore("meta");
-        };
-        opening.onsuccess = () => resolve(opening.result);
-        opening.onerror = () => reject(opening.error);
-      });
-      const commandId = crypto.randomUUID();
-      await new Promise<void>((resolve, reject) => {
-        const tx = database.transaction(["commands", "meta"], "readwrite");
-        tx.objectStore("commands").put({
-          attempts: 0,
-          baseVersion: null,
-          commandId,
-          createdAt: at,
-          deviceId: crypto.randomUUID(),
-          lastAttemptAt: null,
-          lease: "lease",
-          organizationId,
-          payload: { name: "Cliente da outra loja" },
-          rejection: null,
-          seq: 1,
-          status: "pending",
-          type: "customer.create",
-        });
-        tx.objectStore("meta").put(1, "lastSeq");
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-      database.close();
-      const list = JSON.parse(
-        window.localStorage.getItem("polaris.offline.namespaces") ?? "[]"
-      ) as { organizationId: string; userId: string }[];
-      list.push({ organizationId, userId: user });
-      window.localStorage.setItem(
-        "polaris.offline.namespaces",
-        JSON.stringify(list)
-      );
-      return { commandId, name };
-    },
-    { at: NOW.toISOString(), organizationId: OTHER_STORE, user: userId }
-  );
+  const { commandIds, name } = await seedOutbox(page, {
+    append: true,
+    at: NOW.toISOString(),
+    commands: [
+      { payload: { name: "Cliente da outra loja" }, type: "customer.create" },
+    ],
+    organizationId: OTHER_STORE,
+    user: userId,
+  });
+  return { commandId: commandIds[0], name };
 }
 
 async function commandsIn(page: Page, name: string) {
@@ -756,7 +705,10 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     await discardOpener(page).click();
     await expect(discardDialog(page)).toBeVisible();
     await expect(
-      discardDialog(page).getByRole("button", { exact: true, name: "Voltar" })
+      discardDialog(page).getByRole("button", {
+        exact: true,
+        name: "Manter operações",
+      })
     ).toBeFocused();
     const text = await discardDialog(page).innerText();
     expect(text).toContain(
@@ -768,7 +720,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     expect(text).toContain("Isso não tem volta.");
 
     await discardDialog(page)
-      .getByRole("button", { exact: true, name: "Voltar" })
+      .getByRole("button", { exact: true, name: "Manter operações" })
       .click();
     await expect(discardDialog(page)).toHaveCount(0);
     expect(await outboxCommands(page)).toEqual(expect.arrayContaining(queued));
@@ -790,7 +742,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     });
     await discardOpener(page).click();
     await discardDialog(page)
-      .getByRole("button", { exact: true, name: "Sim, descartar" })
+      .getByRole("button", { exact: true, name: "Descartar operações" })
       .dblclick();
 
     await expect(
@@ -850,7 +802,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
 
     await discardOpener(page).click();
     await discardDialog(page)
-      .getByRole("button", { exact: true, name: "Sim, descartar" })
+      .getByRole("button", { exact: true, name: "Descartar operações" })
       .click();
 
     await expect(
@@ -878,7 +830,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
 
     await discardOpener(page).click();
     await discardDialog(page)
-      .getByRole("button", { exact: true, name: "Sim, descartar" })
+      .getByRole("button", { exact: true, name: "Descartar operações" })
       .click();
 
     await expect(
@@ -918,7 +870,11 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     await server.install(page);
     await page.goto(PANEL);
     await expect(
-      page.getByRole("heading", { exact: true, level: 1 })
+      page.getByRole("heading", {
+        exact: true,
+        level: 1,
+        name: "Loja do teste está encerrada",
+      })
     ).toBeVisible();
     await expect(queueSection(page)).toHaveCount(0);
   });

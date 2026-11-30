@@ -73,13 +73,14 @@ export function ImportFileStep({
       bodyRef={bodyRef}
       footer={
         <>
-          <Button onClick={onCancel} type="button" variant="outline">
+          <Button onClick={onCancel} size="xl" type="button" variant="outline">
             Cancelar
           </Button>
           <Button
             aria-describedby={off ? offReason : undefined}
             aria-disabled={off || undefined}
             onClick={off ? undefined : onRead}
+            size="xl"
             type="button"
           >
             {reading ? "Lendo o arquivo…" : "Ver a prévia"}
@@ -98,6 +99,7 @@ export function ImportFileStep({
             aria-describedby={`${FILE_NAME_ID} ${FILE_HINT_ID}`}
             id={IMPORT_PICK_BUTTON_ID}
             onClick={handlePick}
+            size="xl"
             type="button"
             variant="outline"
           >
@@ -136,14 +138,19 @@ export function ImportFileStep({
         </Alert>
       ) : null}
       <div className="grid justify-items-start gap-1">
-        <Button onClick={handleTemplate} type="button" variant="link">
+        <Button
+          onClick={handleTemplate}
+          size="sm"
+          type="button"
+          variant="ghost"
+        >
           <DownloadIcon aria-hidden="true" data-icon="inline-start" />
           Baixar o modelo (CSV)
         </Button>
         <Collapsible>
           <CollapsibleTrigger
             className="group/how"
-            render={<Button type="button" variant="link" />}
+            render={<Button size="sm" type="button" variant="ghost" />}
           >
             <ChevronDownIcon
               aria-hidden="true"

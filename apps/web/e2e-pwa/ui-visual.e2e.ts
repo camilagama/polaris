@@ -49,6 +49,9 @@ const VISUAL_STATES = [
   ["histórico lista", "historico-lista"],
   ["detalhe da venda aberto", "detalhe-da-venda"],
   ["peças do shell 404", "shell-404"],
+  ["peças do shell falha da tela", "shell-falha-da-tela"],
+  ["peças do shell loja que não abriu", "shell-loja-nao-abriu"],
+  ["peças do shell acesso sem internet vencido", "shell-acesso-vencido"],
   ["produtos lista", "produtos-lista"],
   ["clientes lista", "clientes-lista"],
   ["catálogo público no ar", "catalogo-no-ar"],
@@ -59,6 +62,11 @@ const VISUAL_STATES = [
   ["trocar senha", "trocar-senha"],
   ["seus dados com cópias", "seus-dados"],
   ["configurações lista", "configuracoes"],
+  ["venda pagamento dividido", "venda-dividida"],
+  ["resultado metas", "resultado-metas"],
+  ["assinatura Pro ativo", "assinatura-pro-ativo"],
+  ["loja encerrada recuperável sem cópias", "loja-encerrada-sem-copias"],
+  ["loja encerrada recuperável com cópia", "loja-encerrada-com-copia"],
 ] as const;
 
 /**
@@ -137,7 +145,7 @@ const contextsOf = (file: string): readonly UiContext[] =>
 const SCREENSHOT = {
   animations: "disabled",
   caret: "hide",
-  maxDiffPixelRatio: 0.001,
+  maxDiffPixels: 0,
   scale: "css",
   threshold: 0.2,
   // two equal screenshots in a row of a tall page take more than the default 5 s on a loaded runner

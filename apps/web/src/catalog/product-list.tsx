@@ -1,20 +1,15 @@
 import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
 import { useCallback, useMemo } from "react";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { ListBlock } from "@/ui/list-block";
+import { ListNoResult } from "@/ui/list-notice";
+import { RowMenu } from "@/ui/row-menu";
+import { RowInitials } from "@/ui/row-tile";
 import { Skeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import type { PendingProduct } from "../offline/product-create";
 import { ProductThumbnail, useThumbnailSequence } from "./product-thumbnail";
@@ -93,52 +88,38 @@ function ProductMenu({
   );
   const disabled = locked || pending;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${product.name}`}
-            disabled={pending}
-            size="icon"
-            variant="ghost"
-          />
-        }
-      >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem disabled={disabled} onClick={handleVariants}>
-          Variantes
+    <RowMenu disabled={pending} label={`Mais ações para ${product.name}`}>
+      <DropdownMenuItem disabled={disabled} onClick={handleVariants}>
+        Variantes
+      </DropdownMenuItem>
+      {product.status === "active" ? (
+        <DropdownMenuItem disabled={disabled} onClick={handleMedia}>
+          Imagens
         </DropdownMenuItem>
-        {product.status === "active" ? (
-          <DropdownMenuItem disabled={disabled} onClick={handleMedia}>
-            Imagens
+      ) : null}
+      <DropdownMenuSeparator />
+      {product.status === "active" ? (
+        <DropdownMenuItem disabled={disabled} onClick={handleArchive}>
+          Arquivar
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem disabled={disabled} onClick={handleRestore}>
+          Restaurar
+        </DropdownMenuItem>
+      )}
+      {product.status === "archived" ? (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            disabled={disabled}
+            onClick={handleDelete}
+            variant="destructive"
+          >
+            Excluir…
           </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuSeparator />
-        {product.status === "active" ? (
-          <DropdownMenuItem disabled={disabled} onClick={handleArchive}>
-            Arquivar
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem disabled={disabled} onClick={handleRestore}>
-            Restaurar
-          </DropdownMenuItem>
-        )}
-        {product.status === "archived" ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              disabled={disabled}
-              onClick={handleDelete}
-              variant="destructive"
-            >
-              Excluir…
-            </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </>
+      ) : null}
+    </RowMenu>
   );
 }
 
@@ -201,14 +182,7 @@ function RowMark({
       />
     );
   }
-  return (
-    <span
-      aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-muted font-medium text-muted-foreground text-xs"
-    >
-      {productInitials(product.name)}
-    </span>
-  );
+  return <RowInitials>{productInitials(product.name)}</RowInitials>;
 }
 
 function ProductRow({
@@ -334,7 +308,6 @@ interface ProductListProps extends RowActions {
   isLoading: boolean;
   /** Working from this device's collections while the connection is down. */
   isOffline: boolean;
-  onNew: () => void;
   pendingAction: string | null;
   /** The products that match the search. */
   products: ProductReadModel[];
@@ -352,7 +325,6 @@ export function ProductList({
   count,
   isLoading,
   isOffline,
-  onNew,
   pendingAction,
   products,
   query,
@@ -386,16 +358,10 @@ export function ProductList({
         icon={TagIcon}
         title={
           status === "active"
-            ? "Nenhum produto ainda"
+            ? "Nenhum produto ainda."
             : "Nenhum produto arquivado."
         }
-      >
-        {status === "active" ? (
-          <Button onClick={onNew} type="button">
-            Novo produto
-          </Button>
-        ) : null}
-      </EmptyState>
+      />
     );
   }
 
@@ -404,9 +370,7 @@ export function ProductList({
       <ListBlock
         count={count}
         emptyNotice={
-          <p className="text-muted-foreground" role="status">
-            Nenhum produto com “{query.trim()}”.
-          </p>
+          <ListNoResult>Nenhum produto com “{query.trim()}”.</ListNoResult>
         }
         id={PRODUCT_LIST_TITLE_ID}
         state="filtered-empty"

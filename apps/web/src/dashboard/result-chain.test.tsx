@@ -203,3 +203,11 @@ describe("the link to the expenses in the header of the block", () => {
     expect(markup).not.toContain("Ver despesas");
   });
 });
+
+describe("the footer of the chain", () => {
+  it("says what the expenses of the period are and that the result is an estimate", () => {
+    expect(words(chain(summary([])))).toContain(
+      "Despesas do período: as que não vêm de venda, pelo mês de competência. O resultado é estimativa operacional, não lucro líquido nem caixa liquidado."
+    );
+  });
+});

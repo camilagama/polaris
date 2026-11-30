@@ -1,9 +1,10 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import type { ReactNode } from "react";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 import { HELP_LABEL } from "../app-shell/navigation-model";
-import { ScreenTitle } from "../app-shell/screen-title";
+import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { DPO_EMAIL, mailtoHref, SUPPORT_EMAIL } from "../lib/support-contact";
 
 export const HELP_INTRO =
@@ -59,26 +60,30 @@ function ContactCard({
 export function HelpPage() {
   return (
     <div className="grid max-w-[40rem] gap-6">
-      <header className="grid gap-2">
-        <ScreenTitle>{HELP_LABEL}</ScreenTitle>
-        <p className="m-0 text-muted-foreground">{HELP_INTRO}</p>
-      </header>
-      <ContactCard
-        address={SUPPORT_EMAIL}
-        id="ajuda-suporte"
-        label="Escrever para o suporte"
-        title="Suporte"
-      >
-        {SUPPORT_LINE}
-      </ContactCard>
-      <ContactCard
-        address={DPO_EMAIL}
-        id="ajuda-dados-pessoais"
-        label="Escrever ao encarregado de dados"
-        title="Dados pessoais"
-      >
-        {DPO_LINE}
-      </ContactCard>
+      <div className="grid gap-4">
+        <header className="grid gap-1">
+          <TitleLine>
+            <ScreenTitle>{HELP_LABEL}</ScreenTitle>
+          </TitleLine>
+          <p className="m-0 text-muted-foreground">{HELP_INTRO}</p>
+        </header>
+        <ContactCard
+          address={SUPPORT_EMAIL}
+          id="ajuda-suporte"
+          label="Escrever para o suporte"
+          title="Suporte"
+        >
+          {SUPPORT_LINE}
+        </ContactCard>
+        <ContactCard
+          address={DPO_EMAIL}
+          id="ajuda-dados-pessoais"
+          label="Escrever ao encarregado de dados"
+          title="Dados pessoais"
+        >
+          {DPO_LINE}
+        </ContactCard>
+      </div>
       <section aria-labelledby="ajuda-antes" className="grid gap-2">
         <h2 className="text-section" id="ajuda-antes">
           Antes de escrever
@@ -100,6 +105,7 @@ export function HelpPage() {
           target="_blank"
         >
           Termos de Uso
+          <NewTabHint />
         </TextLink>
         <TextLink
           href={LEGAL_PATHS.privacy}
@@ -107,6 +113,7 @@ export function HelpPage() {
           target="_blank"
         >
           Política de Privacidade
+          <NewTabHint />
         </TextLink>
       </p>
     </div>

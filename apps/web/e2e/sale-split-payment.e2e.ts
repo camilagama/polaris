@@ -1,6 +1,11 @@
 /// <reference lib="dom" />
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import {
+  LAB_PROFILE_SERVER_VERSION,
+  LAB_SECOND_PROFILE_ID,
+  LAB_SECOND_PROFILE_SERVER_VERSION,
+} from "../src/offline-poc/sale-lab-server";
 import { SPLIT_PROFILE_HINT } from "../src/sales/sale-payment-hints";
 import { chooseSelectOption } from "./select-option";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
@@ -36,6 +41,13 @@ const PROFILE = {
   version: 1,
 };
 
+const SECOND_PROFILE = {
+  ...PROFILE,
+  id: LAB_SECOND_PROFILE_ID,
+  name: "Cartão reserva",
+  version: LAB_SECOND_PROFILE_SERVER_VERSION,
+};
+
 const rpc = (json: unknown, status = 200) => ({
   body: JSON.stringify({ json, meta: [] }),
   contentType: "application/json",
@@ -56,13 +68,19 @@ async function openSaleLab(
     route.fulfill(
       refusal("BAD_REQUEST", 400, { reason: "sale_payment_split_mismatch" })
     ),
-  profileVersion: { current: number } = { current: 1 }
+  profileVersion: { current: number } = { current: 1 },
+  withSecondProfile = false
 ): Promise<ConfirmCalls> {
   const calls: ConfirmCalls = { bodies: [] };
   await page.clock.setFixedTime(NOW);
   await page.route("**/rpc/paymentProfile/list", (route) =>
     route.fulfill(
-      rpc({ profiles: [{ ...PROFILE, version: profileVersion.current }] })
+      rpc({
+        profiles: [
+          { ...PROFILE, version: profileVersion.current },
+          ...(withSecondProfile ? [SECOND_PROFILE] : []),
+        ],
+      })
     )
   );
   await page.route("**/rpc/sale/confirm", async (route) => {
@@ -337,6 +355,54 @@ test("perfil por parte: cada parte tem o seu no Resumo; a recusa do servidor diz
   await expect(part(page, 2).getByLabel("Valor")).toHaveValue("200,00");
 });
 
+for (const viewport of [
+  { height: 740, width: 360 },
+  { height: 800, width: 1280 },
+]) {
+  test(`a ${viewport.width} px o valor de cada parte do Resumo fica na primeira linha do nome, à direita, como o Subtotal, com o método longo quebrando`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openSaleLab(page);
+    await sellShirtFor300(page);
+    await splitButton(page).click();
+    await chooseSelectOption(part(page, 1), "Método", "Pix");
+    await part(page, 1).getByLabel("Valor").fill("100,00");
+    await chooseSelectOption(part(page, 2), "Método", "Crédito");
+    await part(page, 2).getByLabel("Número de parcelas").fill("3");
+    await chooseSelectOption(part(page, 2), "Quem parcela", "Lojista (eu)");
+    await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+    const summary = page.getByRole("region", { exact: true, name: "Resumo" });
+    const amountOf = (name: Locator) =>
+      name.locator("xpath=following-sibling::dd[1]");
+    const nameOf = (ordinal: number) =>
+      summary.locator("dt", { hasText: `Parte ${ordinal} ·` });
+    await expect(nameOf(2)).toContainText("3x");
+    const boxes = await Promise.all([
+      nameOf(1).boundingBox(),
+      amountOf(nameOf(1)).boundingBox(),
+      nameOf(2).boundingBox(),
+      amountOf(nameOf(2)).boundingBox(),
+      amountOf(summary.getByText("Subtotal", { exact: true })).boundingBox(),
+    ]);
+    const [name1, amount1, name2, amount2, subtotal] = boxes;
+    if (!(name1 && amount1 && name2 && amount2 && subtotal)) {
+      throw new Error("sem caixa para medir");
+    }
+    const right = (box: { x: number; width: number }) => box.x + box.width;
+    expect(name2.height).toBeGreaterThan(name1.height * 1.5);
+    for (const [name, amount] of [
+      [name1, amount1],
+      [name2, amount2],
+    ] as const) {
+      expect(amount.y).toBeLessThan(name.y + name.height / 2);
+      expect(amount.x).toBeGreaterThanOrEqual(right(name) - 1);
+    }
+    expect(Math.abs(right(amount2) - right(amount1))).toBeLessThan(1);
+    expect(Math.abs(right(amount2) - right(subtotal))).toBeLessThan(1);
+  });
+}
+
 test("o mesmo perfil editado nas duas partes dá um aviso só, com um botão que revisa as duas", async ({
   page,
 }) => {
@@ -416,10 +482,22 @@ test("sem internet: Dividir pagamento fica ligado, a venda dividida é guardada 
   expect(calls.bodies).toHaveLength(0);
 });
 
-/** The payloads of the commands this page keeps to send (IndexedDB stores named `commands`). */
-function queuedPayloads(page: Page): Promise<Record<string, unknown>[]> {
+interface QueuedCommand {
+  commandId: string;
+  payload: Record<string, unknown>;
+  rejection: { code: string } | null;
+  status: string;
+}
+
+/** The payloads of the commands this page keeps to send. */
+async function queuedPayloads(page: Page): Promise<Record<string, unknown>[]> {
+  return (await queuedCommands(page)).map((command) => command.payload);
+}
+
+/** The commands this page keeps to send (IndexedDB stores named `commands`). */
+function queuedCommands(page: Page): Promise<QueuedCommand[]> {
   return page.evaluate(async () => {
-    const payloads: Record<string, unknown>[] = [];
+    const payloads: QueuedCommand[] = [];
     for (const { name } of await indexedDB.databases()) {
       if (!name) {
         continue;
@@ -440,7 +518,9 @@ function queuedPayloads(page: Page): Promise<Record<string, unknown>[]> {
           request.onsuccess = () => resolve(request.result);
         });
         for (const row of rows) {
-          payloads.push((row as { payload: Record<string, unknown> }).payload);
+          const { commandId, payload, rejection, status } =
+            row as QueuedCommand;
+          payloads.push({ commandId, payload, rejection, status });
         }
       }
       database.close();
@@ -449,7 +529,7 @@ function queuedPayloads(page: Page): Promise<Record<string, unknown>[]> {
   });
 }
 
-test("sem internet, cada parte usa os perfis da última conexão: o Resumo mostra a prévia de cada parte e a fila leva o perfil e a versão de cada uma", async ({
+test("sem internet, cada parte usa os perfis da última leitura: o Resumo mostra a prévia de cada parte e a fila leva o perfil e a versão de cada uma", async ({
   page,
 }) => {
   await openSaleLab(page, undefined, { current: 4 });
@@ -460,7 +540,7 @@ test("sem internet, cada parte usa os perfis da última conexão: o Resumo mostr
   ).toBeVisible();
   await page.getByLabel("Rede disponível").uncheck();
   await expect(
-    page.getByText("estes são os perfis da última vez com conexão")
+    page.getByText("Estes são os perfis da última leitura")
   ).toBeVisible();
   await splitButton(page).click();
   await chooseSelectOption(part(page, 1), "Método", "Pix");
@@ -475,7 +555,7 @@ test("sem internet, cada parte usa os perfis da última conexão: o Resumo mostr
   await expect(
     page
       .getByRole("note")
-      .filter({ hasText: "estes são os perfis da última vez com conexão" })
+      .filter({ hasText: "Estes são os perfis da última leitura" })
   ).toHaveCount(1);
   const summary = page.getByRole("region", { exact: true, name: "Resumo" });
   await expect(summary).toContainText("Parte 1 · Pix");
@@ -492,7 +572,7 @@ test("sem internet, cada parte usa os perfis da última conexão: o Resumo mostr
   ).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: "Vendas guardadas neste aparelho" })
+      .getByRole("region", { exact: true, name: "Guardadas neste aparelho" })
       .getByRole("listitem")
   ).toContainText("Pix + Débito");
   const [payload] = await queuedPayloads(page);
@@ -532,6 +612,163 @@ test("sem internet, a venda de 1 parte segue como hoje", async ({ page }) => {
       .getByRole("status")
       .filter({ hasText: "Venda guardada neste aparelho" })
   ).toBeVisible();
+
+  await page.getByLabel("Rede disponível").check();
+  await expect(page.getByTestId("server-records")).toHaveText("1", {
+    timeout: 20_000,
+  });
+  const recorded = await recordedSales(page);
+  expect(recorded).toHaveLength(1);
+  expect(recorded[0]?.payments).toEqual([
+    expect.objectContaining({ method: "pix", paymentProfile: null }),
+  ]);
+});
+
+test("sem internet, a venda de 1 parte com perfil leva o id e a versão dele até o que o servidor guardou", async ({
+  page,
+}) => {
+  const chosen = {
+    expectedVersion: LAB_PROFILE_SERVER_VERSION,
+    id: PROFILE.id,
+  };
+  await openSaleLab(page, undefined, { current: chosen.expectedVersion });
+  await sellShirtFor300(page);
+  await expect(
+    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+  ).toBeVisible();
+  await page.getByLabel("Rede disponível").uncheck();
+  await page
+    .getByRole("radiogroup", { name: "Método de pagamento" })
+    .getByRole("radio", { name: "Pix" })
+    .check();
+  await chooseSelectOption(
+    page.locator("form"),
+    "Perfil de pagamento",
+    LAB_PROFILE
+  );
+  await page
+    .getByRole("button", { name: "Guardar venda neste aparelho" })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Venda guardada neste aparelho" })
+  ).toBeVisible();
+  const [queued] = await queuedPayloads(page);
+  expect(queued?.paymentProfile).toEqual(chosen);
+
+  await page.getByLabel("Rede disponível").check();
+  await expect(page.getByTestId("server-records")).toHaveText("1", {
+    timeout: 20_000,
+  });
+  const recorded = await recordedSales(page);
+  expect(recorded).toHaveLength(1);
+  expect(recorded[0]?.payments).toEqual([
+    expect.objectContaining({
+      method: "pix",
+      paymentProfile: chosen,
+    }),
+  ]);
+});
+
+test("sem internet, a venda dividida com 2 perfis leva o id e a versão do perfil escolhido em cada parte, e não os do 1º", async ({
+  page,
+}) => {
+  const first = { expectedVersion: LAB_PROFILE_SERVER_VERSION, id: PROFILE.id };
+  const second = {
+    expectedVersion: SECOND_PROFILE.version,
+    id: SECOND_PROFILE.id,
+  };
+  await openSaleLab(page, undefined, { current: first.expectedVersion }, true);
+  await sellShirtFor300(page);
+  await expect(
+    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+  ).toBeVisible();
+  await page.getByLabel("Rede disponível").uncheck();
+  await splitButton(page).click();
+  await chooseSelectOption(part(page, 1), "Método", "Pix");
+  await part(page, 1).getByLabel("Valor").fill("100,00");
+  await chooseSelectOption(
+    part(page, 1),
+    "Perfil de pagamento",
+    SECOND_PROFILE.name
+  );
+  await chooseSelectOption(part(page, 2), "Método", "Débito");
+  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await page
+    .getByRole("button", { name: "Guardar venda neste aparelho" })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Venda guardada neste aparelho" })
+  ).toBeVisible();
+  const [queued] = await queuedPayloads(page);
+  expect(queued?.payments).toEqual([
+    expect.objectContaining({ method: "pix", paymentProfile: second }),
+    expect.objectContaining({ method: "debit_card", paymentProfile: first }),
+  ]);
+
+  await page.getByLabel("Rede disponível").check();
+  await expect(page.getByTestId("server-records")).toHaveText("1", {
+    timeout: 20_000,
+  });
+  const recorded = await recordedSales(page);
+  expect(recorded).toHaveLength(1);
+  expect(recorded[0]?.payments).toEqual([
+    expect.objectContaining({ method: "pix", paymentProfile: second }),
+    expect.objectContaining({ method: "debit_card", paymentProfile: first }),
+  ]);
+});
+
+test("sem internet, a venda dividida com o perfil de uma parte numa versão velha é recusada pelo servidor como a de 1 parte, e fica guardada para corrigir", async ({
+  page,
+}) => {
+  const stale = LAB_PROFILE_SERVER_VERSION - 1;
+  await openSaleLab(page, undefined, { current: stale });
+  await sellShirtFor300(page);
+  await expect(
+    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+  ).toBeVisible();
+  await page.getByLabel("Rede disponível").uncheck();
+  await splitButton(page).click();
+  await chooseSelectOption(part(page, 1), "Método", "Pix");
+  await part(page, 1).getByLabel("Valor").fill("100,00");
+  await chooseSelectOption(
+    part(page, 1),
+    "Perfil de pagamento",
+    "Sem perfil de pagamento"
+  );
+  await chooseSelectOption(part(page, 2), "Método", "Débito");
+  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await page
+    .getByRole("button", { name: "Guardar venda neste aparelho" })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Venda guardada neste aparelho" })
+  ).toBeVisible();
+  const [queued] = await queuedCommands(page);
+  expect(queued?.payload).not.toHaveProperty("paymentProfile");
+  expect(queued?.payload.payments).toEqual([
+    expect.objectContaining({ method: "pix", paymentProfile: null }),
+    expect.objectContaining({
+      method: "debit_card",
+      paymentProfile: { expectedVersion: stale, id: PROFILE.id },
+    }),
+  ]);
+
+  await page.getByLabel("Rede disponível").check();
+  await expect
+    .poll(async () => (await queuedCommands(page))[0]?.status, {
+      timeout: 20_000,
+    })
+    .toBe("rejected");
+  const [refused] = await queuedCommands(page);
+  expect(refused?.commandId).toBe(queued?.commandId);
+  expect(refused?.rejection?.code).toBe("payment_profile_changed");
+  await expect(page.getByTestId("server-records")).toHaveText("0");
 });
 
 test("sem item: Dividir pagamento fica desligado e diz por quê", async ({
@@ -654,3 +891,106 @@ test("a rede cai com a venda já dividida: Guardar neste aparelho guarda a venda
   await expect(page.getByText(OWN_DATE_REFUSAL)).toHaveCount(0);
   await expect(page.getByText("Dividir precisa de internet")).toHaveCount(0);
 });
+
+test("1 venda com 2 partes: travada sem resposta, guardada no aparelho com as partes enviadas e o mesmo ID, e o servidor a recebe uma vez", async ({
+  page,
+}) => {
+  const calls = await openSaleLab(
+    page,
+    (route) => route.abort("connectionreset"),
+    { current: LAB_PROFILE_SERVER_VERSION }
+  );
+  await sellShirtFor300(page);
+  await splitButton(page).click();
+  await chooseSelectOption(part(page, 1), "Método", "Pix");
+  await part(page, 1).getByLabel("Valor").fill("100,00");
+  await chooseSelectOption(
+    part(page, 1),
+    "Perfil de pagamento",
+    "Sem perfil de pagamento"
+  );
+  await chooseSelectOption(part(page, 2), "Método", "Débito");
+  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await page.getByRole("button", { name: "Confirmar venda" }).click();
+
+  const keep = page.getByRole("button", {
+    name: "Guardar esta venda neste aparelho",
+  });
+  await expect(
+    page.getByRole("button", { name: "Tentar novamente (seguro)" })
+  ).toBeVisible();
+  await expect(keep).toBeVisible();
+  expect(calls.bodies).toHaveLength(1);
+  const [sent] = calls.bodies;
+  // the queue is read before it is sent: the connection comes back only after
+  await page.getByLabel("Rede disponível").uncheck();
+  await keep.click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Venda guardada neste aparelho" })
+  ).toBeVisible();
+
+  const queued = await queuedCommands(page);
+  expect(queued).toHaveLength(1);
+  const [command] = queued;
+  expect(command?.commandId).toBe(sent?.commandId);
+  expect(command?.payload.occurredAt).toBe(sent?.occurredAt);
+  expect(command?.payload.recordedAt).toBe(sent?.recordedAt);
+  expect(command?.payload).not.toHaveProperty("payment");
+  expect(command?.payload.payments).toEqual(sent?.payments);
+  expect(command?.payload.payments).toEqual([
+    expect.objectContaining({
+      amount: "100.00",
+      method: "pix",
+      paymentProfile: null,
+    }),
+    expect.objectContaining({
+      amount: "200.00",
+      method: "debit_card",
+      paymentProfile: {
+        expectedVersion: LAB_PROFILE_SERVER_VERSION,
+        id: PROFILE.id,
+      },
+    }),
+  ]);
+
+  await page.getByLabel("Rede disponível").check();
+  await expect(page.getByTestId("server-records")).toHaveText("1", {
+    timeout: 20_000,
+  });
+  await expect.poll(() => queuedCommands(page)).toEqual([]);
+  expect(calls.bodies).toHaveLength(1);
+
+  const recorded = await recordedSales(page);
+  expect(recorded).toHaveLength(1);
+  expect(recorded[0]?.commandId).toBe(sent?.commandId);
+  expect(recorded[0]?.payments).toEqual([
+    expect.objectContaining({
+      amount: "100.00",
+      method: "pix",
+      paymentProfile: null,
+    }),
+    expect.objectContaining({
+      amount: "200.00",
+      method: "debit_card",
+      paymentProfile: {
+        expectedVersion: LAB_PROFILE_SERVER_VERSION,
+        id: PROFILE.id,
+      },
+    }),
+  ]);
+});
+
+interface RecordedSale {
+  commandId: string;
+  payments: unknown[];
+}
+
+/** The sales the simulated server of the lab recorded, with the command ID and the payments each carried. */
+async function recordedSales(page: Page): Promise<RecordedSale[]> {
+  const raw = await page
+    .getByTestId("server-records")
+    .getAttribute("data-sales");
+  return JSON.parse(raw ?? "[]") as RecordedSale[];
+}

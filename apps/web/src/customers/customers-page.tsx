@@ -11,10 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  ActionFeedback,
-  LoadErrorNotice,
-} from "../catalog/products-page-parts";
+import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { shownListCount } from "../catalog/list-page-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { focusLater } from "../lib/focus";
@@ -48,6 +45,7 @@ import {
   type CustomerAction,
   type CustomerListStatus,
   customerErrorMessage,
+  editedCustomerNotice,
   filterCustomers,
   hasCustomerContact,
   lockedReasonFor,
@@ -58,11 +56,9 @@ import {
   listLocalCustomers,
   toLocalCustomerRow,
 } from "./local-customers";
-import {
-  CustomerSearch,
-  CustomersHeader,
-  OfflineNotice,
-} from "./customers-page-parts";
+import { OfflineNotice } from "../app-shell/offline-notice";
+import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
+import { ResultNotice } from "@/ui/result-notice";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 
@@ -422,7 +418,7 @@ export function CustomersPage() {
         id: editingCustomer.id,
       });
       await keepLocalRow(workspace, updated.customer);
-      return "Dados do cliente atualizados.";
+      return editedCustomerNotice(updated.changed, updated.customer.name);
     }
     if (workspace) {
       // Queued on this device and shown at once; sent now when there is a connection.
@@ -559,11 +555,11 @@ export function CustomersPage() {
         } else if (action === "archive") {
           const archived = await orpcClient.customer.archive(input);
           await keepLocalRow(workspace, archived.customer);
-          setNotice("Cliente arquivado.");
+          setNotice(`Cliente “${archived.customer.name}” arquivado.`);
         } else {
           const restored = await orpcClient.customer.restore(input);
           await keepLocalRow(workspace, restored.customer);
-          setNotice("Cliente restaurado.");
+          setNotice(`Cliente “${restored.customer.name}” restaurado.`);
         }
         if (editingCustomer?.id === customer.id) {
           setEditingCustomer(null);
@@ -618,11 +614,16 @@ export function CustomersPage() {
   );
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <CustomersHeader newButton={newButton} />
-      {isOffline ? <OfflineNotice /> : null}
+      {isOffline ? (
+        <OfflineNotice>
+          Cadastrar e editar funciona e é enviado quando a conexão voltar;
+          arquivar, restaurar e anonimizar precisam de conexão.
+        </OfflineNotice>
+      ) : null}
       {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}
-      <ActionFeedback
+      <ResultNotice
         error={formOpen ? null : error}
         notice={formOpen ? null : notice}
         noticeAction={formOpen ? undefined : noticeAction}

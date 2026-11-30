@@ -3,6 +3,12 @@ import type {
   CustomerReadModel,
 } from "@polaris/contracts";
 import {
+  MAX_CUSTOMER_EMAIL_LENGTH,
+  MAX_CUSTOMER_NAME_LENGTH,
+  MAX_CUSTOMER_NOTES_LENGTH,
+  MAX_CUSTOMER_PHONE_LENGTH,
+} from "@polaris/domain/customers/customer";
+import {
   type ChangeEvent,
   type FormEvent,
   type Ref,
@@ -38,17 +44,17 @@ import {
   ProductTextAreaField,
   ProductTextField,
 } from "../catalog/product-fields";
-import { ActionFeedback } from "../catalog/products-page-parts";
 import { formatDate } from "../catalog/screen-parts";
 import { focusLater } from "../lib/focus";
 import type { CustomerDraft } from "./customer-draft";
 import { NAME_REQUIRED_TEXT } from "./customers-model";
+import { ResultNotice } from "@/ui/result-notice";
 
 interface ContactFieldProps {
-  autoComplete: string;
   id: string;
   invalid: boolean;
   label: string;
+  maxLength: number;
   onChange: (value: string) => void;
   type: "email" | "tel";
   value: string;
@@ -56,10 +62,10 @@ interface ContactFieldProps {
 
 /** Phone or e-mail: both are marked and read the one message of the form (U-24), which is by the button. */
 function ContactField({
-  autoComplete,
   id,
   invalid,
   label,
+  maxLength,
   onChange,
   type,
   value,
@@ -75,8 +81,9 @@ function ContactField({
         <InputGroupInput
           aria-describedby={invalid ? "customer-contact-error" : undefined}
           aria-invalid={invalid ? true : undefined}
-          autoComplete={autoComplete}
+          autoComplete="off"
           id={id}
+          maxLength={maxLength}
           onChange={handleChange}
           type={type}
           value={value}
@@ -109,26 +116,26 @@ export function ContactGroup({
       </FieldLegend>
       <div className="grid gap-4 md:grid-cols-2">
         <ContactField
-          autoComplete="tel"
           id="customer-phone"
           invalid={contactError !== null}
           label="Telefone"
+          maxLength={MAX_CUSTOMER_PHONE_LENGTH}
           onChange={onPhone}
           type="tel"
           value={phone}
         />
         <ContactField
-          autoComplete="email"
           id="customer-email"
           invalid={contactError !== null}
-          label="Email"
+          label="E-mail"
+          maxLength={MAX_CUSTOMER_EMAIL_LENGTH}
           onChange={onEmail}
           type="email"
           value={email}
         />
       </div>
       <FieldDescription id="customer-contact-help">
-        Email e telefone podem se repetir entre clientes.
+        E-mail e telefone podem se repetir entre clientes.
       </FieldDescription>
     </FieldSet>
   );
@@ -141,10 +148,10 @@ interface CandidateProps {
   onUseExisting: (customer: CustomerReadModel) => void;
 }
 
-/** What the two customers have in common, in the order the person reads it: "Mesmo email e telefone". */
+/** What the two customers have in common, in the order the person reads it: "Mesmo e-mail e telefone". */
 function matchLabel(matchedBy: Array<"email" | "phone">): string {
   const fields = [
-    matchedBy.includes("email") ? "email" : null,
+    matchedBy.includes("email") ? "e-mail" : null,
     matchedBy.includes("phone") ? "telefone" : null,
   ].filter((field) => field !== null);
   return `Mesmo ${fields.join(" e ")}`;
@@ -220,7 +227,7 @@ function PossibleDuplicates({
         Encontramos possíveis clientes existentes
       </h3>
       <p className="text-muted-foreground text-support">
-        Revise os cadastros por email ou telefone. Nenhum dado será mesclado
+        Revise os cadastros por e-mail ou telefone. Nenhum dado será mesclado
         automaticamente.
       </p>
       <ul className="divide-y divide-border">
@@ -387,17 +394,17 @@ export function CustomerForm({
             ) : null}
           </DialogHeader>
           <DialogBody>
-            <ActionFeedback
+            <ResultNotice
               error={error}
               notice={notice}
               regionRef={feedbackRef}
             />
             <div className="min-w-0" ref={nameRef}>
               <ProductTextField
-                autoComplete="name"
                 error={nameError}
                 id="customer-name"
                 label="Nome"
+                maxLength={MAX_CUSTOMER_NAME_LENGTH}
                 onChange={handleName}
                 value={draft.name}
               />
@@ -426,6 +433,7 @@ export function CustomerForm({
             <ProductTextAreaField
               id="customer-notes"
               label="Observações"
+              maxLength={MAX_CUSTOMER_NOTES_LENGTH}
               onChange={handleNotes}
               optional
               value={draft.notes}
@@ -442,12 +450,13 @@ export function CustomerForm({
             <Button
               disabled={isPending}
               onClick={onCancel}
+              size="xl"
               type="button"
               variant="outline"
             >
-              {editingCustomer ? "Cancelar edição" : "Cancelar"}
+              Cancelar
             </Button>
-            <Button disabled={isPending} type="submit">
+            <Button disabled={isPending} size="xl" type="submit">
               {submitLabelFor(isPending, editingCustomer)}
             </Button>
           </DialogFooter>

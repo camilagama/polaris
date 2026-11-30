@@ -1,5 +1,23 @@
-import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   FORM_BODY_CLASS,
   FORM_CLOSE_CLASS,
@@ -11,6 +29,7 @@ import {
   SMALL_FOOTER_CLASS,
   SMALL_POPUP_CLASS,
 } from "../src/ui/dialog-layout";
+import { braceRanges, jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * The form layout of the Dialog, read as classes: a Base UI dialog renders in a portal, which the server renderer of
@@ -122,10 +141,10 @@ const fakePopup = () => {
       set.add(listener);
       listeners.set(type, set);
     },
+    ownerDocument: { activeElement: active },
     removeEventListener: (type: string, listener: () => void) => {
       listeners.get(type)?.delete(listener);
     },
-    ownerDocument: { activeElement: active },
     scrollTop: 0,
     style: {
       setProperty: (name: string, value: string) => values.set(name, value),
@@ -287,7 +306,7 @@ describe("Dialog, layout pequeno", () => {
       ])
     );
     expect(SMALL_FOOTER_CLASS).toBe(
-      "-mx-4 -mb-4 flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end"
+      "-mx-4 -mb-4 flex-col-reverse gap-3 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end"
     );
   });
 
@@ -303,5 +322,302 @@ describe("Dialog, layout pequeno", () => {
     expect(SMALL_FOOTER_CLASS).not.toContain("sticky");
     expect(SMALL_FOOTER_CLASS).not.toContain("shrink-0");
     expect(SMALL_POPUP_CLASS).not.toContain("100vh");
+  });
+});
+
+const SRC = fileURLToPath(new URL("../src", import.meta.url));
+const FOOTER_EXCLUDED_FOLDERS = ["offline-poc/", "server/", "ui-gallery/"];
+const FOOTER_TEST_FILE = /\.(?:test|spec)\.tsx?$/;
+const FOOTER_OPEN = /<DialogFooter\s/g;
+const CLASS_NAME_ATTRIBUTE = /\bclassName\s*=/;
+const SPREAD_ATTRIBUTE = /^\{\s*\.\.\./;
+
+interface FooterUses {
+  classNames: number;
+  spreads: number;
+}
+
+/**
+ * The attributes of one `<DialogFooter ...>` tag at its own level, as a text where each `{...}` is kept whole and each
+ * string value is blanked: a `className=` inside a string (`title="className="`) or inside an expression
+ * (`render={<div className="x" />}`) is not the footer's own.
+ */
+function footerOwnAttributes(tag: string): string[] {
+  const closes = new Map(
+    braceRanges(tag).map(([open, close]) => [open, close])
+  );
+  const attributes: string[] = [];
+  let level = "";
+  let cursor = 0;
+  while (cursor < tag.length) {
+    const ch = tag[cursor] ?? "";
+    const close = closes.get(cursor);
+    if (ch === "{" && close !== undefined) {
+      attributes.push(tag.slice(cursor, close + 1));
+      level += " ";
+      cursor = close + 1;
+    } else if (ch === '"' || ch === "'") {
+      const end = tag.indexOf(ch, cursor + 1);
+      level += " ";
+      cursor = end === -1 ? tag.length : end + 1;
+    } else {
+      level += ch;
+      cursor += 1;
+    }
+  }
+  return [level, ...attributes];
+}
+
+function footerUses(source: string): FooterUses {
+  const uses: FooterUses = { classNames: 0, spreads: 0 };
+  for (const open of source.matchAll(FOOTER_OPEN)) {
+    const from = open.index + "<DialogFooter".length;
+    const tag = source.slice(open.index, jsxTagEnd(source, from) + 1);
+    const [level = "", ...expressions] = footerOwnAttributes(tag);
+    if (CLASS_NAME_ATTRIBUTE.test(level)) {
+      uses.classNames += 1;
+    }
+    if (expressions.some((expression) => SPREAD_ATTRIBUTE.test(expression))) {
+      uses.spreads += 1;
+    }
+  }
+  return uses;
+}
+
+interface PendingFooter {
+  count: number;
+  path: string;
+  reason: string;
+}
+
+const PENDENTES: readonly PendingFooter[] = [
+  {
+    count: 2,
+    path: "subscription/subscription-commands.tsx",
+    reason: "t2321/PR 1935",
+  },
+  {
+    count: 1,
+    path: "offline/runtime/device-item.tsx",
+    reason: "t2307/PR 1902",
+  },
+  { count: 1, path: "sales/sale-customer-panel.tsx", reason: "t2354" },
+  { count: 1, path: "organization/closed-queue-section.tsx", reason: "t2354" },
+  { count: 1, path: "organization/closed-store-page.tsx", reason: "t2291" },
+];
+
+function footerSources(directory: string): string[] {
+  const entries = readdirSync(directory, { withFileTypes: true });
+  return entries
+    .sort((a, b) => a.name.localeCompare(b.name, "en"))
+    .flatMap((entry) => {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        return footerSources(path);
+      }
+      return entry.name.endsWith(".tsx") && !FOOTER_TEST_FILE.test(entry.name)
+        ? [path]
+        : [];
+    });
+}
+
+function footersByFile(root: string): Record<string, FooterUses> {
+  const found: Record<string, FooterUses> = {};
+  for (const path of footerSources(root)) {
+    const name = relative(root, path).split(sep).join("/");
+    if (FOOTER_EXCLUDED_FOLDERS.some((folder) => name.startsWith(folder))) {
+      continue;
+    }
+    const uses = footerUses(readFileSync(path, "utf8"));
+    if (uses.classNames > 0 || uses.spreads > 0) {
+      found[name] = uses;
+    }
+  }
+  return found;
+}
+
+/**
+ * `{...props}` on the footer is refused, not listed: the spread may carry a `className` the rule cannot see, and no
+ * screen spreads into the footer today, so the way out is to pass the props the footer takes one by one.
+ */
+function footerProblems(
+  root: string,
+  pending: readonly PendingFooter[]
+): string[] {
+  const found = footersByFile(root);
+  const listed = new Map(pending.map((entry) => [entry.path, entry.count]));
+  return [
+    ...Object.entries(found)
+      .filter(
+        ([path, uses]) =>
+          uses.classNames > 0 && listed.get(path) !== uses.classNames
+      )
+      .map(
+        ([path, uses]) =>
+          `${path}: ${uses.classNames} <DialogFooter className=…> (a lista PENDENTES tem ${listed.get(path) ?? 0})`
+      ),
+    ...Object.entries(found)
+      .filter(([, uses]) => uses.spreads > 0)
+      .map(
+        ([path, uses]) =>
+          `${path}: ${uses.spreads} <DialogFooter {...props}> (o espalhamento pode levar className; passe as props uma a uma)`
+      ),
+    ...pending
+      .filter((entry) => !((found[entry.path]?.classNames ?? 0) > 0))
+      .map(
+        (entry) =>
+          `${entry.path}: já está limpo, tire da lista PENDENTES (${entry.reason})`
+      ),
+  ];
+}
+
+const plantedFooters = mkdtempSync(join(tmpdir(), "dialog-footer-"));
+afterAll(() => rmSync(plantedFooters, { force: true, recursive: true }));
+
+function plantFooters(files: Record<string, string>): string {
+  const root = mkdtempSync(join(plantedFooters, "src-"));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  return root;
+}
+
+describe("DialogFooter usa o espaço do padrão", () => {
+  it("nenhuma tela passa className ao DialogFooter, fora os pendentes", () => {
+    expect(footerProblems(SRC, PENDENTES)).toEqual([]);
+  });
+
+  it("a lista PENDENTES é exata: 5 arquivos, 6 usos", () => {
+    expect(PENDENTES.map((entry) => entry.path)).toEqual([
+      "subscription/subscription-commands.tsx",
+      "offline/runtime/device-item.tsx",
+      "sales/sale-customer-panel.tsx",
+      "organization/closed-queue-section.tsx",
+      "organization/closed-store-page.tsx",
+    ]);
+    expect(PENDENTES.reduce((sum, entry) => sum + entry.count, 0)).toBe(6);
+  });
+
+  it("varre a árvore inteira de src e deixa de fora só a galeria, o laboratório e o servidor", () => {
+    expect(FOOTER_EXCLUDED_FOLDERS).toEqual([
+      "offline-poc/",
+      "server/",
+      "ui-gallery/",
+    ]);
+    expect(footerSources(SRC).length).toBeGreaterThan(250);
+  });
+
+  it("plant: um className no rodapé reprova, e o rodapé nu passa", () => {
+    const dirty = plantFooters({
+      "sales/deep/new-dialog.tsx":
+        'export const A = () => <DialogFooter className="gap-2"><Button /></DialogFooter>;',
+    });
+    expect(footerProblems(dirty, [])).toEqual([
+      "sales/deep/new-dialog.tsx: 1 <DialogFooter className=…> (a lista PENDENTES tem 0)",
+    ]);
+    const clean = plantFooters({
+      "sales/deep/new-dialog.tsx":
+        "export const A = () => <DialogFooter><Button /></DialogFooter>;",
+    });
+    expect(footerProblems(clean, [])).toEqual([]);
+  });
+
+  it("plant: o className em outra linha e em outro tipo de rodapé também reprova", () => {
+    const root = plantFooters({
+      "customers/form.tsx":
+        'export const A = () => (\n  <DialogFooter\n    onClick={() => 1}\n    className="mt-2"\n  >x</DialogFooter>\n);',
+    });
+    expect(footerProblems(root, [])).toEqual([
+      "customers/form.tsx: 1 <DialogFooter className=…> (a lista PENDENTES tem 0)",
+    ]);
+  });
+
+  it("plant: um > dentro de uma prop antes do className não esconde o desvio", () => {
+    const root = plantFooters({
+      "sales/compare.tsx":
+        'export const A = (p: { a: number }) => <DialogFooter disabled={p.a > 1} className="gap-2" />;',
+    });
+    expect(footerProblems(root, [])).toEqual([
+      "sales/compare.tsx: 1 <DialogFooter className=…> (a lista PENDENTES tem 0)",
+    ]);
+  });
+
+  it("plant: um > dentro de uma string de atributo antes do className não corta a leitura", () => {
+    const root = plantFooters({
+      "sales/title-template.tsx":
+        'export const A = () => <DialogFooter title={`a > b`} className="gap-2" />;',
+      "sales/title.tsx":
+        'export const A = () => <DialogFooter title="a > b" className="gap-2" />;',
+    });
+    expect(footerProblems(root, [])).toEqual([
+      "sales/title-template.tsx: 1 <DialogFooter className=…> (a lista PENDENTES tem 0)",
+      "sales/title.tsx: 1 <DialogFooter className=…> (a lista PENDENTES tem 0)",
+    ]);
+  });
+
+  it("plant: className dentro de uma string ou de uma expressão do atributo não é do rodapé", () => {
+    const root = plantFooters({
+      "sales/inner.tsx":
+        'export const A = () => <><DialogFooter title="className=" /><DialogFooter title="a > b" render={<div className="x" />} /></>;',
+    });
+    expect(footerProblems(root, [])).toEqual([]);
+  });
+
+  it("plant: {...props} no rodapé reprova com o motivo, com ou sem > numa string antes", () => {
+    const root = plantFooters({
+      "sales/spread-multiline.tsx":
+        "export const A = (p: object) => (\n  <DialogFooter\n    {...p}\n  />\n);",
+      "sales/spread.tsx":
+        'export const A = (p: object) => <DialogFooter title="a > b" {...p} />;',
+    });
+    expect(footerProblems(root, [])).toEqual([
+      "sales/spread-multiline.tsx: 1 <DialogFooter {...props}> (o espalhamento pode levar className; passe as props uma a uma)",
+      "sales/spread.tsx: 1 <DialogFooter {...props}> (o espalhamento pode levar className; passe as props uma a uma)",
+    ]);
+  });
+
+  it("plant: um espalhamento comum em outro componente ou dentro de uma expressão não reprova", () => {
+    const root = plantFooters({
+      "sales/other.tsx":
+        "export const A = (p: object) => <><DialogHeader {...p} /><DialogFooter render={<div {...p} />} /></>;",
+    });
+    expect(footerProblems(root, [])).toEqual([]);
+  });
+
+  it("plant: arquivo de teste, galeria e servidor não entram na varredura", () => {
+    const root = plantFooters({
+      "sales/x.test.tsx": '<DialogFooter className="gap-2" />',
+      "server/mail.tsx": '<DialogFooter className="gap-2" />',
+      "ui-gallery/g.tsx": '<DialogFooter className="gap-2" />',
+    });
+    expect(footerProblems(root, [])).toEqual([]);
+  });
+
+  it("plant: arquivo que já foi limpo reprova até sair da lista PENDENTES", () => {
+    const root = plantFooters({
+      "sales/cleaned.tsx": "export const A = () => <DialogFooter />;",
+    });
+    expect(
+      footerProblems(root, [
+        { count: 1, path: "sales/cleaned.tsx", reason: "t0000" },
+      ])
+    ).toEqual([
+      "sales/cleaned.tsx: já está limpo, tire da lista PENDENTES (t0000)",
+    ]);
+  });
+
+  it("plant: mais usos do que a lista aceita reprova", () => {
+    const root = plantFooters({
+      "sales/more.tsx":
+        '<DialogFooter className="a" /><DialogFooter className="b" />',
+    });
+    expect(
+      footerProblems(root, [
+        { count: 1, path: "sales/more.tsx", reason: "t0000" },
+      ])
+    ).toEqual([
+      "sales/more.tsx: 2 <DialogFooter className=…> (a lista PENDENTES tem 1)",
+    ]);
   });
 });

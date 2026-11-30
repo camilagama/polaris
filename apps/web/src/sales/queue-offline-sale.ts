@@ -1,4 +1,4 @@
-import { formatBrlAmount } from "../lib/format";
+import { formatBrlAmount, formatQuantity } from "../lib/format";
 import type { RuntimeContext } from "../offline/runtime/offline-runtime";
 import { createOfflineSale } from "../offline/sale-confirm";
 import type { PreparedConfirmation, QueuedSaleView } from "./sale-form-model";
@@ -62,7 +62,7 @@ export async function queueOfflineSale(input: {
     commandId: result.command.commandId,
     stockWarnings: result.warnings.map(
       (warning) =>
-        `${labels.get(warning.variantId) ?? "Item"}: o aparelho mostra ${warning.available} em estoque e a venda tem ${warning.requested}.`
+        `${labels.get(warning.variantId) ?? "Item"}: o aparelho mostra ${formatQuantity(warning.available)} em estoque e a venda tem ${formatQuantity(warning.requested)}.`
     ),
     totalDue: formatBrlAmount(result.totalDue),
   };

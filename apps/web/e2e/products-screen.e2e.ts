@@ -7,9 +7,11 @@ import {
   watchCspViolations,
 } from "./csp-fixture";
 import { emptyIconFaults } from "../e2e-pwa/ui-guardrails/measures";
+import { FORM_VIEWPORTS } from "./date-pickers";
 import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import { solidPng } from "./media-fixtures";
 import { outboxCommands } from "./outbox-commands";
+import { expectSamePlaces, placesOf } from "./same-place";
 import { expectScreenTabsKeyboard, expectTabsKeyboard } from "./tabs-keyboard";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -24,6 +26,8 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
  */
 const DARK = /\bdark\b/;
 const NOT_DARK = /^(?!.*\bdark\b).*$/;
+const PRODUCT_OPEN_FAILED =
+  /^Não foi possível abrir o produto\.\s*Tentar novamente$/;
 const THEMES = [
   { dark: false, name: "claro", stored: "claro" },
   { dark: true, name: "escuro", stored: "escuro" },
@@ -198,7 +202,7 @@ async function useEveryControl(page: Page) {
   await expect(name).toHaveValue("Camiseta do teste");
   await expect(name).toBeFocused();
   await expect(page.getByRole("dialog")).toContainText(
-    "Produto · atualizado em 14 de out. de 2026"
+    "Produto · atualizado em 14/10/2026"
   );
   const category = page.getByRole("combobox", {
     exact: true,
@@ -512,6 +516,222 @@ test("Produtos e Categorias: o título do bloco igual à aba aberta não se vê 
   });
 });
 
+const CATEGORIES_VIEWPORTS = [
+  { height: 800, name: "1280", width: 1280 },
+  { height: 740, name: "360", width: 360 },
+] as const;
+/** The gap of the page grid of a screen (`gap-4`): the line of the state filter to the next block of Categorias. */
+const CATEGORIES_BLOCK_GAP = 16;
+/** From this width the filter and the (i) share one line; below it the (i) goes under the filter. */
+const CATEGORIES_NARROW = 320;
+/** `sr-only` leaves the heading 1 px wide and high: more than that is a title that is drawn. */
+const SR_ONLY_SIDE = 1;
+/** The (i) sits at the centre of the filter line, give or take the rounding of two boxes. */
+const CENTRE_TOLERANCE = 1.5;
+
+for (const viewport of CATEGORIES_VIEWPORTS) {
+  test(`Categorias na aba de Produtos: o título fica só para o leitor de tela, o cabeçalho não ocupa lugar e o (i) fecha a linha do filtro de estado · ${viewport.name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      height: viewport.height,
+      width: viewport.width,
+    });
+    await openServerScreen(page, {
+      lists: [answerByStatus({ active: [product(1, "Produto 01")] })],
+      path: "/products?aba=categorias",
+    });
+    const title = page.getByRole("heading", {
+      exact: true,
+      level: 2,
+      name: "Categorias",
+    });
+    await expect(title).toHaveCount(1);
+    const filter = page.getByRole("tablist", {
+      name: "Estado das categorias",
+    });
+    const tip = page.getByRole("button", {
+      exact: true,
+      name: "Sobre Categorias",
+    });
+    await expect(tip).toBeVisible();
+    const shape = await title.evaluate((heading) => {
+      const line = heading.closest("[data-title-line]") as HTMLElement;
+      const header = line.parentElement as HTMLElement;
+      const row = document.querySelector("[data-status-line]") as HTMLElement;
+      const tipButton = row.querySelector(
+        '[data-slot="help-tip"]'
+      ) as HTMLElement;
+      const strip = row.querySelector('[role="tablist"]') as HTMLElement;
+      const next = row.nextElementSibling as HTMLElement;
+      const rect = (element: Element) => element.getBoundingClientRect();
+      return {
+        gapToBlock: rect(next).top - rect(row).bottom,
+        headerDisplay: getComputedStyle(header).display,
+        headingHeight: rect(heading).height,
+        headingWidth: rect(heading).width,
+        lineDisplay: getComputedStyle(line).display,
+        rowHeight: rect(row).height,
+        stripBottom: rect(strip).bottom,
+        stripRight: rect(strip).right,
+        stripTop: rect(strip).top,
+        tipBottom: rect(tipButton).bottom,
+        tipLeft: rect(tipButton).left,
+        tipRight: rect(tipButton).right,
+        tipTop: rect(tipButton).top,
+        headerHasTip: header.contains(tipButton),
+        scrollWidth: document.documentElement.scrollWidth,
+      };
+    });
+    expect(
+      shape.headingWidth,
+      "título só para o leitor de tela"
+    ).toBeLessThanOrEqual(SR_ONLY_SIDE);
+    expect(shape.headingHeight).toBeLessThanOrEqual(SR_ONLY_SIDE);
+    expect(shape.lineDisplay, "a linha não ocupa lugar").toBe("contents");
+    expect(shape.headerDisplay, "o cabeçalho não ocupa lugar").toBe("contents");
+    expect(shape.headerHasTip, "o (i) não está no cabeçalho").toBe(false);
+    expect(
+      shape.tipLeft,
+      "o (i) vem depois do filtro, na mesma linha"
+    ).toBeGreaterThanOrEqual(shape.stripRight);
+    expect(
+      Math.abs(
+        (shape.tipTop + shape.tipBottom) / 2 -
+          (shape.stripTop + shape.stripBottom) / 2
+      ),
+      "o (i) está no centro vertical do filtro"
+    ).toBeLessThanOrEqual(CENTRE_TOLERANCE);
+    expect(shape.scrollWidth, "rolagem lateral").toBeLessThanOrEqual(
+      viewport.width
+    );
+    await expect(filter).toBeVisible();
+    expect(
+      shape.gapToBlock,
+      "da linha do filtro ao bloco seguinte"
+    ).toBeCloseTo(CATEGORIES_BLOCK_GAP, 0);
+  });
+}
+
+test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo, junto ao filtro, sem rolagem lateral", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 640, width: CATEGORIES_NARROW });
+  await openServerScreen(page, {
+    lists: [answerByStatus({ active: [product(1, "Produto 01")] })],
+    path: "/products?aba=categorias",
+  });
+  const filter = page.getByRole("tablist", { name: "Estado das categorias" });
+  const tip = page.getByRole("button", {
+    exact: true,
+    name: "Sobre Categorias",
+  });
+  await expect(tip).toBeVisible();
+  const filterBox = await filter.boundingBox();
+  const tipBox = await tip.boundingBox();
+  expect(filterBox).not.toBeNull();
+  expect(tipBox).not.toBeNull();
+  expect(
+    (tipBox?.y ?? 0) - ((filterBox?.y ?? 0) + (filterBox?.height ?? 0)),
+    "o (i) fica numa linha própria, a 12 px do filtro"
+  ).toBeCloseTo(12, 0);
+  expect(tipBox?.x ?? -1).toBeGreaterThanOrEqual(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    "rolagem lateral"
+  ).toBeLessThanOrEqual(CATEGORIES_NARROW);
+});
+
+const STATUS_FILTER_JUMP = 1;
+
+test("Produtos a 1280 px: o filtro Estado dos produtos fica no mesmo lugar em Ativos e em Arquivados, com e sem o botão Novo produto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 800, width: 1280 });
+  await openServerScreen(page, {
+    lists: [
+      answerByStatus({
+        active: [product(1, "Produto 01")],
+        archived: [product(2, "Produto 02")],
+      }),
+    ],
+  });
+  const filter = page.locator('[aria-label="Estado dos produtos"]');
+  const newProduct = page.getByRole("button", { name: "Novo produto" });
+  await expect(newProduct).toBeVisible();
+  await expect(page.getByText("Produto 01").first()).toBeVisible();
+  const activeTop = (await filter.boundingBox())?.y ?? Number.NaN;
+  await statusTab(page, "Arquivados").click();
+  await expect(statusTab(page, "Arquivados")).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  await expect(newProduct).toHaveCount(0);
+  const archivedTop = (await filter.boundingBox())?.y ?? Number.NaN;
+  expect(
+    Math.abs(archivedTop - activeTop),
+    "o filtro não sobe quando o botão some"
+  ).toBeLessThanOrEqual(STATUS_FILTER_JUMP);
+  await statusTab(page, "Ativos").click();
+  await expect(newProduct).toBeVisible();
+  expect(
+    Math.abs(((await filter.boundingBox())?.y ?? Number.NaN) - activeTop)
+  ).toBeLessThanOrEqual(STATUS_FILTER_JUMP);
+});
+
+const TITLE_LINE_VIEWS = {
+  desktop: { width: 1280, height: 800 },
+  phone: { width: 360, height: 740 },
+} as const;
+
+for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
+  test(`Produtos em Arquivados a ${view.width} px: a linha do título ${name === "phone" ? "não ocupa lugar na grade" : "guarda a altura do botão"}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: view.height, width: view.width });
+    await openServerScreen(page, {
+      lists: [
+        answerByStatus({
+          active: [product(1, "Produto 01")],
+          archived: [product(2, "Produto 02")],
+        }),
+      ],
+    });
+    await expect(page.getByText("Produto 01").first()).toBeVisible();
+    const line = page.locator("[data-title-line]").first();
+    await expect(line).toHaveCSS("display", name === "phone" ? "grid" : "flex");
+    const filter = page.locator('[aria-label="Estado dos produtos"]');
+    const newProduct = page.getByRole("button", { name: "Novo produto" });
+    const activeTop = (await filter.boundingBox())?.y ?? Number.NaN;
+    const buttonHeight = (await newProduct.boundingBox())?.height ?? Number.NaN;
+    const pageGridGap = await page
+      .locator(".products-page > div")
+      .first()
+      .evaluate((grid) => Number.parseFloat(getComputedStyle(grid).rowGap));
+    expect(
+      pageGridGap,
+      "o gap da grade da página vem do estilo"
+    ).toBeGreaterThan(0);
+    await statusTab(page, "Arquivados").click();
+    await expect(statusTab(page, "Arquivados")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(page.getByText("Produto 02").first()).toBeVisible();
+    const archivedTop = (await filter.boundingBox())?.y ?? Number.NaN;
+    const expectedRise = name === "phone" ? buttonHeight + pageGridGap : 0;
+    expect(
+      Math.abs(activeTop - archivedTop - expectedRise),
+      name === "phone"
+        ? "no toque o filtro sobe só o botão e o espaço dele, sem o item vazio da linha"
+        : "a partir de 760 px o filtro não sobe"
+    ).toBeLessThanOrEqual(STATUS_FILTER_JUMP);
+    await expect(
+      page.getByRole("heading", { exact: true, level: 2, name: "Produtos" })
+    ).toHaveCount(1);
+  });
+}
+
 // ---- the addresses: ?produto=<uuid> and ?novo=1 ----------------------------------------------------------------
 
 const variantsOf = {
@@ -597,9 +817,7 @@ test("?produto=<uuid> que só a leitura do produto não consegue: o aviso tem o 
   const alert = page.getByRole("alert");
   // three tries (~1.5 s and ~4 s between them) before the screen says it failed
   await expect(alert).toHaveCount(1, { timeout: 15_000 });
-  await expect(alert).toContainText(
-    "Não foi possível abrir o produto. Tente novamente."
-  );
+  await expect(alert).toHaveText(PRODUCT_OPEN_FAILED);
   await expect(page.getByText("Camiseta do teste")).toBeVisible();
   // the person is taken to the alert, which is where the button is
   await expect(page.locator(":focus").filter({ has: alert })).toHaveCount(1);
@@ -761,15 +979,73 @@ test("a lista que não carrega diz o motivo, oferece 'Tentar novamente' e some q
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("sem produto, a tela convida a cadastrar o primeiro, e o botão abre o formulário com o cursor no nome", async ({
+test("sem produto, o vazio é só a frase, e o único Novo produto, o do título, abre o formulário com o cursor no nome e devolve o foco no Esc", async ({
   page,
 }) => {
   await openServerScreen(page, { lists: [answer([])] });
-  await expect(page.getByText("Nenhum produto ainda")).toBeVisible();
+  const empty = page.locator("[data-empty-state]");
+  await expect(empty.getByText("Nenhum produto ainda")).toBeVisible();
   expect(await emptyIconFaults(page, 1)).toEqual([]);
-  await page.getByRole("button", { name: "Novo produto" }).last().click();
+  await expect(empty.getByRole("button")).toHaveCount(0);
+  const newProduct = page.getByRole("button", { name: "Novo produto" });
+  await expect(newProduct).toHaveCount(1);
+  await newProduct.click();
   await expect(page.getByLabel("Nome do produto")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(newProduct).toBeFocused();
 });
+
+for (const viewport of FORM_VIEWPORTS) {
+  test(`Produtos a ${viewport.name} px: o título, as abas, a busca, o filtro e o botão ficam no mesmo lugar (até 1 px) lendo, com produtos e vazio, e o botão é um só`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "chromium-desktop",
+      "a largura é a do teste"
+    );
+    await page.setViewportSize(viewport);
+    let rows = [product(1, "Produto 01")];
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await openServerScreen(page, {
+      lists: [
+        async (route) => {
+          await gate;
+          await answer(rows)(route);
+        },
+        (route) => answer(rows)(route),
+      ],
+    });
+    const parts = {
+      button: page.getByRole("button", { name: "Novo produto" }),
+      filter: page.getByRole("tablist", { name: "Estado dos produtos" }),
+      search: page.getByLabel("Buscar produto"),
+      tabs: page.getByRole("tablist", { name: "Produtos e categorias" }),
+      title: page.getByRole("heading", {
+        exact: true,
+        level: 1,
+        name: "Produtos",
+      }),
+    };
+
+    await expect(parts.button).toHaveCount(1);
+    const reading = await placesOf(parts);
+
+    release();
+    await expect(page.getByText("Produto 01")).toBeVisible();
+    await expect(parts.button).toHaveCount(1);
+    expectSamePlaces("com produtos", reading, await placesOf(parts));
+
+    rows = [];
+    await page.reload();
+    await expect(page.getByText("Nenhum produto ainda")).toBeVisible();
+    await expect(parts.button).toHaveCount(1);
+    expectSamePlaces("vazio", reading, await placesOf(parts));
+  });
+}
 
 test("a busca ignora maiúsculas e acentos, diz quando nada casa e o número acompanha", async ({
   page,
@@ -1336,7 +1612,7 @@ test("o diálogo de Excluir diz o que acontece, pede o nome e só habilita com o
     )
   );
   const dialog = await askToDelete(page);
-  await expect(dialog).toContainText("Não tem volta.");
+  await expect(dialog).toContainText("Não dá para desfazer.");
   await expect(dialog).toContainText(
     "As vendas antigas continuam no histórico, com o nome que o item tinha."
   );
@@ -1429,7 +1705,7 @@ test("saldo diferente de zero: a mensagem diz quanto há e leva ao Estoque, e o 
   await expect(dialog.getByRole("alert")).toContainText(
     `Não dá para excluir “${JACKET}” porque ele ainda tem 3 em estoque. Zere o estoque na baixa ou na contagem e tente de novo.`
   );
-  const toStock = dialog.getByRole("link", { name: "Ir ao Estoque" });
+  const toStock = dialog.getByRole("link", { name: "Ver estoque" });
   await expect(toStock).toHaveAttribute("href", STOCK_ADDRESS);
   await expect(
     dialog.getByLabel("Digite o nome do produto para confirmar")
@@ -2382,14 +2658,14 @@ test("sem internet no produto aberto: a faixa com 'Tentar agora', Salvar desliga
   ).toBeVisible();
 
   await setLabNetwork(page, false);
-  await expect(dialog.getByText("Sem internet.")).toBeVisible();
+  await expect(dialog.getByText("Sem conexão.", { exact: true })).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Tentar agora" })
   ).toBeVisible();
   const save = dialog.getByRole("button", { name: "Salvar alterações" });
   await expect(save).toHaveAttribute("aria-disabled", "true");
   await expect(save).toHaveAccessibleDescription(
-    "Sem internet: salvar precisa de conexão."
+    "Sem conexão. Não dá para salvar agora."
   );
   await save.click({ force: true });
   // the picked image and its crop are still there, on the device
@@ -2405,7 +2681,9 @@ test("sem internet no produto aberto: a faixa com 'Tentar agora', Salvar desliga
   expect(updates).toBe(0);
 
   await setLabNetwork(page, true);
-  await expect(dialog.getByText("Sem internet.")).toHaveCount(0);
+  await expect(dialog.getByText("Sem conexão.", { exact: true })).toHaveCount(
+    0
+  );
   await expect(save).not.toHaveAttribute("aria-disabled", "true");
 });
 

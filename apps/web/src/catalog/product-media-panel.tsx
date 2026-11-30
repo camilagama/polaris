@@ -9,7 +9,8 @@ import {
   type NormalizedMediaCropRect,
   UnsupportedMediaImageError,
 } from "@polaris/domain/catalog/media";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -25,6 +26,9 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { CheckableOption } from "@/ui/checkable-option";
 import { Field, FieldDescription, FieldLegend, FieldSet } from "@/ui/field";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { ResultAlert } from "@/ui/result-notice";
+import { Skeleton } from "@/ui/skeleton";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
   listProductMedia,
@@ -178,9 +182,9 @@ function variantLabel(variant: {
 
 type FocusRequest =
   | { assetId: string; fallbacks: readonly string[]; type: "item" }
-  | { assetId: string; type: "keep" }
   | { type: "file" }
-  | { type: "heading" };
+  | { type: "heading" }
+  | { type: "upload" };
 
 interface VariantOptionProps {
   checked: boolean;
@@ -257,6 +261,7 @@ export function ProductMediaPanel({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const fileButtonRef = useRef<HTMLButtonElement | null>(null);
+  const uploadButtonRef = useRef<HTMLButtonElement | null>(null);
   const listHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const imagesBusy = running !== null || isUploading;
 
@@ -310,7 +315,7 @@ export function ProductMediaPanel({
   // targets are enabled again (a disabled button cannot take focus).
   useEffect(() => {
     const request = focusRequest.current;
-    if (!request || running !== null) {
+    if (!request || imagesBusy) {
       return;
     }
     focusRequest.current = null;
@@ -319,12 +324,8 @@ export function ProductMediaPanel({
       fileButtonRef.current?.scrollIntoView?.({ block: "center" });
     } else if (request.type === "heading") {
       listHeadingRef.current?.focus();
-    } else if (request.type === "keep") {
-      panelRef.current
-        ?.querySelector<HTMLElement>(
-          `[data-asset-id="${request.assetId}"] [data-media-action="keep"]`
-        )
-        ?.focus();
+    } else if (request.type === "upload") {
+      uploadButtonRef.current?.focus();
     } else {
       for (const action of request.fallbacks) {
         const target = panelRef.current?.querySelector<HTMLButtonElement>(
@@ -349,6 +350,7 @@ export function ProductMediaPanel({
       if (failure.reloadList) {
         loadAssets(true);
       }
+      return failure;
     },
     [focusLimit, limitHelp.show, loadAssets]
   );
@@ -583,6 +585,7 @@ export function ProductMediaPanel({
         );
         setReplacementPending(false);
         setPreparedFile(null);
+        focusRequest.current = { type: "file" };
         setPreviewUrl(null);
         setPreviewDimensions(null);
         setSelectedVariantIds([]);
@@ -590,7 +593,10 @@ export function ProductMediaPanel({
         setReloadVersion((version) => version + 1);
         setUsageVersion((version) => version + 1);
       } catch (cause: unknown) {
-        failCommand("upload", cause);
+        // the plan's limit text takes the focus itself; any other refusal leaves the picked photo, so the way back is "Enviar imagem", off while sending
+        if (!failCommand("upload", cause).limit) {
+          focusRequest.current = { type: "upload" };
+        }
       } finally {
         setIsUploading(false);
       }
@@ -663,17 +669,15 @@ export function ProductMediaPanel({
       setError(null);
       setNotice(null);
       setConfirm({ assetId, kind });
-      focusRequest.current = { assetId, type: "keep" };
     },
     [isUploading]
   );
 
-  const handleKeep = useCallback((assetId: string, kind: ConfirmKind) => {
+  const handleKeep = useCallback(() => {
     if (commandLock.current) {
       return;
     }
     setConfirm(null);
-    focusRequest.current = { assetId, fallbacks: [kind], type: "item" };
   }, []);
 
   const handleConfirm = useCallback(
@@ -743,21 +747,13 @@ export function ProductMediaPanel({
   let list: ReactNode;
   if (isLoading) {
     list = (
-      <p className="text-muted-foreground text-support" role="status">
-        Carregando imagens…
-      </p>
+      <div aria-busy="true" role="status">
+        <span className="sr-only">Carregando imagens…</span>
+        <Skeleton aria-hidden="true" className="h-24 w-full rounded-lg" />
+      </div>
     );
   } else if (loadError) {
-    list = (
-      <Alert variant="destructive">
-        <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {loadError}
-          <Button onClick={handleReload} size="sm" type="button" variant="link">
-            Tentar novamente
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+    list = <ReadErrorNotice message={loadError} onRetry={handleReload} />;
   } else {
     list = (
       <ProductMediaList
@@ -779,22 +775,19 @@ export function ProductMediaPanel({
     <div className="grid gap-4" ref={panelRef}>
       {error ? (
         <Alert ref={errorRef} tabIndex={-1} variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>
             {error}
             <LimitHelp help={limitHelp.help} shown={isImageLimitText(error)} />
           </AlertDescription>
         </Alert>
       ) : null}
-      {notice ? (
-        <Alert>
-          <CircleCheckIcon aria-hidden="true" />
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      ) : null}
+      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
 
       {replacementPending ? (
         <Alert variant="warning">
-          <AlertDescription className="grid justify-items-start gap-3">
+          <TriangleAlertIcon aria-hidden="true" />
+          <AlertDescription className="grid justify-items-start gap-2">
             {replacementPendingText}
             <Button
               disabled={isUploading}
@@ -885,6 +878,8 @@ export function ProductMediaPanel({
           <Button
             className="max-[29.99rem]:w-full"
             disabled={!preparedFile || isPreparing || imagesBusy}
+            ref={uploadButtonRef}
+            size="xl"
             type="submit"
           >
             {uploadButtonLabel}

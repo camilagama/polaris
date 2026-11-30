@@ -220,7 +220,7 @@ describe("the attention panel", () => {
       html.indexOf("Refazer esta venda")
     );
     expect(html).toContain("Não preenchi a venda.");
-    expect(html).toContain("Caneca: a venda tinha 3 un. e o saldo é 1.");
+    expect(html).toContain("Caneca: a venda tinha 3 unidades e o saldo é 1.");
   });
 
   it("takes a plan refusal to Assinatura with a real link, not to a button that does nothing", () => {
@@ -304,7 +304,7 @@ describe("the attention panel", () => {
       {
         items: [
           item({ commandId: first }),
-          item({ commandId: second, title: "Venda de R$ 5,00 · 01/11 10:00" }),
+          item({ commandId: second, title: "Venda de R$ 5,00 · 01/11, 10:00" }),
         ],
         waitingBehind: 0,
       },
@@ -428,7 +428,7 @@ describe("Pendências without the offline mode", () => {
 describe("the attention panel, with Esconder valores", () => {
   const sale = item({
     actions: ["redo_sale", "discard"],
-    title: "Venda de R$ 89,90 · 01/11 14:20",
+    title: "Venda de R$ 89,90 · 01/11, 14:20",
   });
   const redo = {
     redoProblem: {
@@ -436,7 +436,7 @@ describe("the attention panel, with Esconder valores", () => {
       lines: [
         {
           kind: "unavailable" as const,
-          label: "Item 1 (2 un. a R$ 20,00)",
+          label: "Item 1 (2 unidades a R$ 20,00)",
         },
       ],
       message: "Não preenchi a venda.",
@@ -457,8 +457,8 @@ describe("the attention panel, with Esconder valores", () => {
     hiding.hidden = true;
     const html = render({ items: [sale], waitingBehind: 0 }, redo);
     expect(html).not.toMatch(AMOUNT);
-    expect(html).toContain("· 01/11 14:20");
-    expect(html).toContain("un. a ");
+    expect(html).toContain("· 01/11, 14:20");
+    expect(html).toContain("unidades a ");
     expect(html).toContain("valor escondido");
   });
 });

@@ -10,9 +10,9 @@ import { seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
 const SHIRT = /Camiseta lisa/;
-const SAVED_CARD = "Vendas guardadas neste aparelho";
+const SAVED_CARD = "Guardadas neste aparelho";
 const REFUSED_TITLE =
-  /^Venda de R\$ 300,00 · Pix \+ Débito · \d{2}\/\d{2} \d{2}:\d{2}$/;
+  /^Venda de R\$ 300,00 · Pix \+ Débito · \d{2}\/\d{2}, \d{2}:\d{2}$/;
 const PROFILE_NAME = "Maquininha da jornada";
 
 type Sql = Parameters<Parameters<typeof test>[2]>[0]["sql"];
@@ -83,7 +83,8 @@ async function payments(sql: Sql, organizationId: string) {
   ).rows.map((row) => ({ ...row, amount: numericCents(row.amount) }));
 }
 
-const syncChip = (page: Page) => page.getByRole("status");
+const syncChip = (page: Page) =>
+  page.locator('[data-slot="badge"][role="status"]');
 const part = (page: Page, ordinal: 1 | 2) =>
   page.getByRole("group", { exact: true, name: `Parte ${ordinal}` });
 
@@ -211,7 +212,7 @@ test("venda dividida sem conexão: guarda as partes, sobrevive à reabertura do 
   await expect(syncChip(page).filter({ hasText: "Sem conexão" })).toBeVisible({
     timeout: 30_000,
   });
-  const saved = page.getByRole("region", { name: SAVED_CARD });
+  const saved = page.getByRole("region", { exact: true, name: SAVED_CARD });
   await expect(saved.getByRole("listitem")).toHaveCount(1, { timeout: 30_000 });
   await expect(saved.getByRole("listitem")).toContainText("Pix + Crédito");
   await expect(saved.getByRole("listitem")).toContainText("Aguardando envio");
@@ -364,4 +365,254 @@ test("venda dividida sem conexão com o perfil da parte 2 mudado: a venda inteir
       has: page.getByRole("heading", { name: REFUSED_TITLE }),
     })
   ).toContainText("Você já refez esta venda", { timeout: 30_000 });
+});
+
+const NO_PROFILE = "Sem perfil de pagamento";
+const ITEM_GROUP = /^Item \d+$/;
+const PART_GROUP = /^Parte \d+$/;
+const CHANGE_VARIANT = /^Trocar/;
+const CHANGE_PREFIX = /^Trocar variante de /;
+
+/** What Vender shows after Refazer: each item's name, quantity and charged price, each part's amount, method and profile. */
+async function restoredSale(page: Page) {
+  const items = page.getByRole("group", { name: ITEM_GROUP });
+  const parts = page.getByRole("group", { name: PART_GROUP });
+  return {
+    items: await Promise.all(
+      (await items.all()).map(async (line) => ({
+        charged: await line.getByLabel("Preço cobrado").inputValue(),
+        name: (
+          (await line
+            .getByRole("button", { name: CHANGE_VARIANT })
+            .textContent()) ?? ""
+        ).replace(CHANGE_PREFIX, ""),
+        quantity: await line.getByLabel("Quantidade").inputValue(),
+      }))
+    ),
+    parts: await Promise.all(
+      (await parts.all()).map(async (scope) => {
+        const select = async (name: string) =>
+          (
+            await scope
+              .getByRole("combobox", { exact: true, name })
+              .textContent()
+          )?.trim();
+        return {
+          amount: await scope.getByLabel("Valor").inputValue(),
+          method: await select("Método"),
+          profile: await select("Perfil de pagamento"),
+        };
+      })
+    ),
+  };
+}
+
+const REDONE_TITLE =
+  /^Venda de R\$ 750,00 · Pix \+ Dinheiro · \d{2}\/\d{2}, \d{2}:\d{2}$/;
+const PANTS = /Calça jeans/;
+
+/** The items the server recorded for the store, by position. */
+async function soldItems(sql: Sql, organizationId: string) {
+  return (
+    await sql.query<{
+      charged: string;
+      label: string;
+      position: number;
+      quantity: number;
+    }>(
+      `SELECT i.position, i.product_label AS label, i.quantity,
+              i.charged_unit_price::text AS charged
+         FROM sale_items i WHERE i.organization_id = $1 ORDER BY i.position`,
+      [organizationId]
+    )
+  ).rows.map((row) => ({ ...row, charged: numericCents(row.charged) }));
+}
+
+/**
+ * Refazer a refused sale paid in two parts (Pix with a profile + Dinheiro) with two items: Vender comes back with the
+ * same items, quantities, prices and both parts with the same amounts; confirming records ONE new sale with the two
+ * parts, and the refused one stays on the device, untouched, until it is discarded.
+ */
+test("Refazer uma venda dividida recusada: mesmos itens e as duas partes, a nova entra uma vez e a recusada fica até ser descartada", async ({
+  browser,
+  sql,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  const { journey, organizationId } = await openStore(
+    browser,
+    sql,
+    testInfo,
+    "refazer-venda-dividida"
+  );
+  const { page } = journey;
+  const { rpc } = journey.user;
+  const pants = await seedProduct(rpc, organizationId, "Calça jeans", "150.00");
+  await seedStock(
+    rpc,
+    organizationId,
+    pants.variantId,
+    2,
+    "60.00",
+    localDate(runT0(), ZONE)
+  );
+  const noFee = { fixedAmount: null, mode: "none" as const, percentage: null };
+  const rule = {
+    anticipationFee: noFee,
+    expectedSettlementDays: 1,
+    installmentPlan: null,
+    installments: null,
+    method: "pix" as const,
+    processingFee: noFee,
+  };
+  const profile = await rpc.paymentProfile.create({
+    name: PROFILE_NAME,
+    organizationId,
+    rules: [rule],
+  });
+
+  await sellerOffline(page);
+  await fillSale(
+    page,
+    [
+      { charged: "300,00", option: SHIRT, quantity: 2, search: "Camiseta" },
+      { charged: "150,00", option: PANTS, quantity: 1, search: "Calça" },
+    ],
+    []
+  );
+  await page
+    .getByRole("button", { exact: true, name: "Dividir pagamento" })
+    .click();
+  await choose(page, part(page, 1), "Método", "Pix");
+  await choose(page, part(page, 1), "Perfil de pagamento", PROFILE_NAME);
+  await part(page, 1).getByLabel("Valor").fill("250,00");
+  await expect(part(page, 2).getByLabel("Valor")).toHaveValue("500,00");
+  await choose(page, part(page, 2), "Método", "Dinheiro");
+  await choose(
+    page,
+    part(page, 2),
+    "Perfil de pagamento",
+    "Sem perfil de pagamento"
+  );
+  await keepOnDevice(page);
+  const [kept, ...otherCommands] = await outbox(page);
+  expect(otherCommands).toEqual([]);
+  expect(kept?.payload).toMatchObject({
+    payments: [
+      { amount: "250.00", method: "pix" },
+      { amount: "500.00", method: "cash" },
+    ],
+  });
+
+  const changed = await rpc.paymentProfile.update({
+    expectedVersion: profile.version,
+    id: profile.id,
+    name: PROFILE_NAME,
+    organizationId,
+    rules: [{ ...rule, expectedSettlementDays: 2 }],
+  });
+  await page.context().setOffline(false);
+  await expect
+    .poll(async () => (await outbox(page)).map((command) => command.status), {
+      timeout: 60_000,
+    })
+    .toEqual(["rejected"]);
+  expect(
+    (
+      await sql.query<{ code: string }>(
+        "SELECT outcome_code AS code FROM sync_commands WHERE organization_id = $1",
+        [organizationId]
+      )
+    ).rows
+  ).toEqual([{ code: "payment_profile_changed" }]);
+  expect(await payments(sql, organizationId)).toEqual([]);
+
+  await page.goto("/attention");
+  const refused = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: REDONE_TITLE }),
+  });
+  await expect(refused).toBeVisible({ timeout: 30_000 });
+  await expect(refused).toContainText("O perfil de pagamento da parte 1");
+  await refused.getByRole("button", { name: "Refazer esta venda" }).click();
+
+  await page.waitForURL("**/sales");
+  await expect(
+    page.getByText("Você está refazendo uma venda recusada")
+  ).toBeVisible();
+  await expect(page.getByRole("group", { name: ITEM_GROUP })).toHaveCount(2);
+  await expect(page.getByRole("group", { name: PART_GROUP })).toHaveCount(2);
+  await expect
+    .poll(() => restoredSale(page), { timeout: 30_000 })
+    .toEqual({
+      items: [
+        {
+          charged: "300,00",
+          name: "Camiseta lisa",
+          quantity: "2",
+        },
+        {
+          charged: "150,00",
+          name: "Calça jeans",
+          quantity: "1",
+        },
+      ],
+      parts: [
+        { amount: "250,00", method: "Pix", profile: PROFILE_NAME },
+        { amount: "500,00", method: "Dinheiro", profile: NO_PROFILE },
+      ],
+    });
+  const review = page.getByRole("button", {
+    name: "Revisei a prévia da parte 1",
+  });
+  await expect(review).toBeVisible({ timeout: 30_000 });
+  await review.click();
+  await confirmSale(page);
+
+  await expect
+    .poll(() => payments(sql, organizationId), { timeout: 30_000 })
+    .toEqual([
+      {
+        amount: 25_000,
+        method: "pix",
+        position: 0,
+        profile_version: changed.profile.version,
+      },
+      { amount: 50_000, method: "cash", position: 1, profile_version: null },
+    ]);
+  expect(await soldItems(sql, organizationId)).toEqual([
+    {
+      charged: 30_000,
+      label: "Camiseta lisa",
+      position: 0,
+      quantity: 2,
+    },
+    {
+      charged: 15_000,
+      label: "Calça jeans",
+      position: 1,
+      quantity: 1,
+    },
+  ]);
+
+  expect(
+    await outbox(page),
+    "the refused sale is still on the device, as it was"
+  ).toEqual([{ ...kept, status: "rejected" }]);
+  await page.goto("/attention");
+  await expect(refused).toContainText("Você já refez esta venda", {
+    timeout: 30_000,
+  });
+  await expect(
+    refused.getByRole("button", { name: "Refazer esta venda" })
+  ).toHaveCount(0);
+  await refused
+    .getByRole("button", { name: "Descartar a venda recusada…" })
+    .click();
+  await page.getByRole("button", { name: "Confirmar descarte" }).click();
+  await expect.poll(() => outbox(page), { timeout: 15_000 }).toEqual([]);
+  await page.goto("/attention");
+  await expect(refused).toHaveCount(0);
+  expect(
+    (await payments(sql, organizationId)).map((row) => row.method),
+    "the new sale is still the one recorded"
+  ).toEqual(["pix", "cash"]);
 });

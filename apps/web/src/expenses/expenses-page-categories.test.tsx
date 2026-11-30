@@ -192,6 +192,94 @@ function renameCommand(name: string) {
   });
 }
 
+describe("the Categorias part is a list block per group", () => {
+  it("names each group's region by its title and keeps the rows, the badge and the actions in it", async () => {
+    names[FRETE] = { archived: true, name: "Frete" };
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText(FIRST_ROW);
+    await openCategories(user);
+    await user.click(
+      screen.getByRole("checkbox", { name: "Incluir arquivadas" })
+    );
+
+    const region = await screen.findByRole("region", {
+      name: "Operacional/Administrativa",
+    });
+    const rows = within(region).getAllByRole("listitem");
+    expect(rows.map((row) => row.getAttribute("data-category-id"))).toEqual([
+      FRETE,
+      ALUGUEL,
+    ]);
+    const frete = rows[0] as HTMLElement;
+    expect(within(frete).getByText("Arquivada")).toBeTruthy();
+    expect(
+      within(frete).getByRole("button", { name: "Renomear categoria Frete" })
+    ).toBeTruthy();
+    expect(
+      within(frete).getByRole("button", { name: "Restaurar categoria Frete" })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Operacional/Administrativa",
+      })
+    ).toBeTruthy();
+    expect(region.querySelector("[data-list-count]")).toBeNull();
+  });
+});
+
+describe("the Categorias part has no card around the list blocks", () => {
+  it("puts no plain block or card above a group's region, while loaded and while loading", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText(FIRST_ROW);
+    await openCategories(user);
+
+    const region = await screen.findByRole("region", {
+      name: "Operacional/Administrativa",
+    });
+    expect(region.closest('[data-block="plain"]')).toBeNull();
+    expect(region.parentElement?.closest('[data-slot="card"]')).toBeNull();
+    const controls = screen.getByRole("button", { name: "Nova categoria" });
+    expect(controls.closest('[data-slot="card"]')).toBeNull();
+    expect(controls.closest('[data-block="plain"]')).toBeNull();
+  });
+
+  it("keeps the loading block outside any card", async () => {
+    listCategories.mockImplementation(() => new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderPage();
+    await openCategories(user);
+
+    const block = await screen.findByRole("region", {
+      name: "Categorias de despesa",
+    });
+    expect(block.closest('[data-block="plain"]')).toBeNull();
+    expect(block.parentElement?.closest('[data-slot="card"]')).toBeNull();
+  });
+});
+
+describe("the Categorias part while the categories load", () => {
+  it("draws the skeleton block, not the rows, and no group yet", async () => {
+    listCategories.mockImplementation(() => new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderPage();
+    await openCategories(user);
+
+    const block = await screen.findByRole("region", {
+      name: "Categorias de despesa",
+    });
+    expect(block.getAttribute("data-state")).toBe("loading");
+    expect(
+      screen.queryByRole("region", { name: "Operacional/Administrativa" })
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Renomear categoria Frete" })
+    ).toBeNull();
+  });
+});
+
 describe("renaming a category on the Categorias part", () => {
   it("reads the list again and the split by category shows the new name", async () => {
     const user = userEvent.setup();
@@ -208,6 +296,7 @@ describe("renaming a category on the Categorias part", () => {
       expect(within(block).getByText("Transporte")).toBeTruthy()
     );
     expect(within(block).queryByText("Frete")).toBeNull();
+    expect(screen.getByText("Categoria “Transporte” renomeada.")).toBeTruthy();
   });
 
   it("keeps the second page and shows the new name in the rows and in the split", async () => {
@@ -280,9 +369,7 @@ describe("a rename while the page is moving", () => {
 
     await renameFrete(user, "Transporte");
 
-    await screen.findByText(
-      "Não foi possível carregar as despesas. Tente novamente."
-    );
+    await screen.findByText("Não foi possível carregar as despesas.");
     expect(screen.getByText(THIRD_ROW)).toBeTruthy();
     expect(screen.getByText(FIRST_ROW)).toBeTruthy();
   });
@@ -317,6 +404,7 @@ describe("archiving a category on the Categorias part", () => {
       expect(within(block).getByText("Frete (arquivada)")).toBeTruthy()
     );
     expect(screen.getByText(THIRD_ROW)).toBeTruthy();
+    expect(screen.getByText("Categoria “Frete” arquivada.")).toBeTruthy();
   });
 });
 
@@ -343,7 +431,7 @@ describe("creating a category on the Categorias part", () => {
     );
 
     await screen.findByText("Embalagens");
-    await screen.findByText("Categoria criada.");
+    await screen.findByText("Categoria “Embalagens” adicionada.");
     expect(createCategory).toHaveBeenCalledTimes(1);
     expect(list).toHaveBeenCalledTimes(before);
     expect(screen.getByText(THIRD_ROW)).toBeTruthy();
@@ -458,14 +546,10 @@ describe("a failed re-read of the list", () => {
 
     await renameFrete(user, "Transporte");
     await user.click(screen.getByRole("tab", { name: "Lançamentos" }));
-    await screen.findByText(
-      "Não foi possível carregar as despesas. Tente novamente."
-    );
+    await screen.findByText("Não foi possível carregar as despesas.");
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
     await waitFor(() => expect(cursorsRead().length).toBeGreaterThan(2));
-    await screen.findByText(
-      "Não foi possível carregar as despesas. Tente novamente."
-    );
+    await screen.findByText("Não foi possível carregar as despesas.");
     list.mockImplementation((input: ListInput) =>
       Promise.resolve(answer(input))
     );
@@ -520,9 +604,7 @@ describe("a failed re-read after Carregar mais", () => {
     await waitFor(() =>
       expect(list.mock.calls.length).toBeGreaterThan(beforeRetry)
     );
-    await screen.findByText(
-      "Não foi possível carregar as despesas. Tente novamente."
-    );
+    await screen.findByText("Não foi possível carregar as despesas.");
     list.mockImplementation((input: ListInput) =>
       Promise.resolve(threePages(input))
     );

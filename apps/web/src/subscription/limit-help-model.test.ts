@@ -137,6 +137,49 @@ describe("a linha de uso", () => {
   });
 });
 
+describe("os números de quatro dígitos", () => {
+  it("levam o ponto do milhar na linha de uso e no limite atingido", () => {
+    expect(limitUsageText({ max: 2000, subject: "variants", used: 1234 })).toBe(
+      "Você usa 1.234 de 2.000 variantes no plano Free."
+    );
+    const reached = nearLimitFor({
+      billingSelfService: true,
+      canManageBilling: true,
+      plan: {
+        limits: { goals: 1, images: 1234, variants: 1234 },
+        state: "free",
+        usage: { goals: 0, images: 1234, variants: 1234 },
+      },
+      subject: "images",
+    });
+    expect(reached?.kind).toBe("reached");
+    expect(reached && nearLimitText(reached)).toBe(
+      "Você chegou ao limite de 1.234 imagens do plano Free."
+    );
+  });
+
+  it("levam o ponto do milhar nos produtos arquivados sem estoque", () => {
+    const view = nearLimitFor({
+      billingSelfService: true,
+      canManageBilling: true,
+      plan: {
+        limits: { goals: 1, images: 50, variants: 1234 },
+        state: "free",
+        usage: {
+          freeable: { products: 1234, variants: 4 },
+          goals: 0,
+          images: 0,
+          variants: 1234,
+        },
+      },
+      subject: "variants",
+    });
+    expect(view && freeableLineText(view)).toBe(
+      "Você tem 1.234 produtos arquivados sem estoque. Excluir libera vaga."
+    );
+  });
+});
+
 describe("a recusa por limite", () => {
   it("é um CONFLICT com o motivo do limite, e só ele", () => {
     const refusal = (code: string, reason?: string) => ({

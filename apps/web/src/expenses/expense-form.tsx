@@ -32,11 +32,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { useHoldSwap } from "../lib/unsent-work";
 import { DateField } from "../sales/sale-fields";
-import {
-  ActionNotice,
-  ExpenseCategorySelect,
-  ExpenseTextField,
-} from "./expense-fields";
+import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
 import {
   EARLIEST_COMPETENCE_REASON,
   EXPENSE_DRAFT_FIELDS,
@@ -49,6 +45,7 @@ import {
   validateExpenseDraft,
 } from "./expense-model";
 import type { Feedback } from "./use-command-runner";
+import { ResultAlert } from "@/ui/result-notice";
 
 interface ExpenseFormProps {
   /** Every category, archived ones included. */
@@ -174,7 +171,11 @@ export function ExpenseForm({
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const result = validateExpenseDraft(draft);
+      const result = validateExpenseDraft(
+        draft,
+        today,
+        editing?.competenceOn ?? null
+      );
       if (result.input === null) {
         setErrors(result.errors);
         const first = EXPENSE_DRAFT_FIELDS.find(
@@ -187,7 +188,7 @@ export function ExpenseForm({
       }
       await onSave(result.input);
     },
-    [draft, onSave]
+    [draft, editing, onSave, today]
   );
 
   return (
@@ -198,18 +199,19 @@ export function ExpenseForm({
       <DialogBody className="md:grid-cols-2">
         {feedback ? (
           <div className="md:col-span-2">
-            <ActionNotice feedback={feedback} />
+            <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
           </div>
         ) : null}
         <ExpenseTextField
+          addon="R$"
           disabled={disabled}
           error={errors.amount}
           id={fieldId("amount")}
           inputMode="decimal"
-          label="Valor (R$)"
+          label="Valor"
           name="amount"
           onChange={handleChange}
-          placeholder="0,00"
+          placeholder="Ex.: 150,00"
           value={draft.amount}
         />
         <ExpenseCategorySelect
@@ -263,6 +265,7 @@ export function ExpenseForm({
         <Button
           disabled={disabled}
           onClick={onCancel}
+          size="xl"
           type="button"
           variant="outline"
         >
@@ -270,8 +273,9 @@ export function ExpenseForm({
         </Button>
         <Button
           {...connectionControlProps(online, connectionDialogReasonId)}
-          className="h-auto min-h-ctl-md whitespace-normal"
+          className="h-auto min-h-ctl-xl whitespace-normal"
           disabled={disabled}
+          size="xl"
           type="submit"
         >
           {submitLabel(saving, editing !== null)}

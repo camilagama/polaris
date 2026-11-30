@@ -1,7 +1,5 @@
 import type { InventoryBalanceReadModel } from "@polaris/contracts";
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import PackageIcon from "lucide-react/dist/esm/icons/package";
-import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import {
   type MouseEvent,
   type ReactNode,
@@ -12,19 +10,23 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Button, buttonVariants } from "@/ui/button";
 import { Block } from "@/ui/block";
 import { EmptyState } from "@/ui/empty-state";
+import { Figure } from "@/ui/figure";
 import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
+import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
+import { ResultAlert } from "@/ui/result-notice";
 import { SearchField } from "@/ui/search-field";
 import { Skeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
-import { TitleLine } from "../app-shell/screen-title";
+import { OfflineNotice } from "../app-shell/offline-notice";
+import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import {
   ProductThumbnail,
   useThumbnailSequence,
@@ -94,46 +96,25 @@ function isPanelMounted(
 
 function EntryNotFoundNotice({ unavailable }: { unavailable: boolean }) {
   return (
-    <Alert variant="warning">
-      <AlertDescription>
-        {unavailable
-          ? "Não conseguimos abrir essa variante agora. Procure o produto na lista e use Receber."
-          : "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."}
-      </AlertDescription>
-    </Alert>
+    <ResultAlert tone="warning">
+      {unavailable
+        ? "Não conseguimos abrir essa variante agora. Procure o produto na lista e use Receber."
+        : "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."}
+    </ResultAlert>
   );
 }
 
 /** Said at the top of the screen while there is no connection. */
 function OfflineStockNotice() {
   return (
-    <Alert variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem conexão.</AlertTitle>
-      <AlertDescription>
-        Saldo do aparelho. Receber, contar e baixar vão quando a conexão voltar
-        (veja{" "}
-        <TextLink inline href="/attention">
-          Pendências
-        </TextLink>
-        ). Custo médio só com conexão.
-      </AlertDescription>
-    </Alert>
-  );
-}
-
-interface FigureProps {
-  children: ReactNode;
-  className?: string | undefined;
-  label: string;
-}
-
-function Figure({ children, className, label }: FigureProps) {
-  return (
-    <div className={cn("grid min-w-0 content-start gap-0.5", className)}>
-      <dt className="text-muted-foreground text-support">{label}</dt>
-      <dd className="[overflow-wrap:anywhere]">{children}</dd>
-    </div>
+    <OfflineNotice>
+      Saldo do aparelho. Receber, contar e baixar vão quando a conexão voltar
+      (veja{" "}
+      <TextLink inline href="/attention">
+        Pendências
+      </TextLink>
+      ). Custo médio só com conexão.
+    </OfflineNotice>
   );
 }
 
@@ -161,7 +142,8 @@ function StockItem({
       className="@container grid items-stretch gap-3"
       data-open={panelOpen ? "" : undefined}
     >
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_auto] md:items-center md:gap-6">
+      {/* each row is its own grid: the actions column has the width of the widest group ("Dar entrada", "Informar custo", "Baixar": 18.4 rem), not the width of its own buttons, so Saldo and Custo médio start at the same x in every row; a row narrower than 42 rem (the side menu open on a tablet) stacks as on a phone, because the three columns would crush the name */}
+      <div className="grid gap-3 md:@2xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_18.5rem] md:@2xl:items-center md:@2xl:gap-6">
         <div className={thumbs ? "flex min-w-0 items-center gap-3" : "min-w-0"}>
           {thumbs ? (
             // the two text lines are 38 px tall: the 40 px box would lift the stacked row by 2 px, so it
@@ -186,7 +168,7 @@ function StockItem({
               ) : (
                 row.productName
               )}
-              {row.archived ? <Badge variant="outline">Arquivado</Badge> : null}
+              {row.archived ? <Badge variant="warning">Arquivado</Badge> : null}
             </p>
             <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
               {row.variantText}
@@ -200,31 +182,31 @@ function StockItem({
           </div>
         </div>
         <dl className="grid @max-[15.999rem]:grid-cols-1 grid-cols-2 gap-x-3 gap-y-2 text-support">
-          <Figure label="Saldo">
+          <LabeledValue label="Saldo">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span
+              <Figure
                 className={cn(
-                  "font-semibold text-value-md tabular-nums",
+                  "font-semibold text-value-md",
                   row.tone === "empty" && "text-warning"
                 )}
               >
                 {row.quantityText}
-              </span>
+              </Figure>
               {row.tone === "empty" ? (
                 <Badge variant="warning">Sem saldo</Badge>
               ) : null}
             </span>
-          </Figure>
-          <Figure label="Custo médio">
+          </LabeledValue>
+          <LabeledValue label="Custo médio">
             <span
               className={cn(
-                "tabular-nums",
-                row.costUnknown && "text-warning italic"
+                row.costUnknown &&
+                  "border-warning/50 border-b border-dashed text-warning italic"
               )}
             >
               <MoneyText text={row.costText} />
             </span>
-          </Figure>
+          </LabeledValue>
         </dl>
         <RowActions disabled={rowLocked} onOpen={onOpen} row={row} />
       </div>
@@ -238,7 +220,9 @@ const LIST_TITLE = "Saldos em estoque";
 /** The sentence of a search or filter with no result, in the panel of the frame; nothing for the other states. */
 function frameNotice(view: StockListView) {
   return view.kind === "empty" ? (
-    <p className="text-muted-foreground">{view.message}</p>
+    <p className="text-muted-foreground" role="status">
+      {view.message}
+    </p>
   ) : null;
 }
 
@@ -410,18 +394,21 @@ export function InventoryPage() {
   );
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <header className="grid gap-1">
         <TitleLine action={<RefreshButton fill onClick={handleReload} />}>
-          <div className="flex items-center gap-1">
-            <h1 className="text-title" ref={focus.title} tabIndex={-1}>
-              Estoque
-            </h1>
-            <HelpTip about="Estoque">
-              Receber, contar e baixar mudam o saldo aqui. Venda e devolução
-              mudam sozinhas.
-            </HelpTip>
-          </div>
+          <ScreenTitle
+            help={
+              <HelpTip about="Estoque">
+                Receber, contar e baixar mudam o saldo aqui. Venda e devolução
+                mudam sozinhas.
+              </HelpTip>
+            }
+            ref={focus.title}
+            tabIndex={-1}
+          >
+            Estoque
+          </ScreenTitle>
         </TitleLine>
       </header>
 
@@ -440,7 +427,7 @@ export function InventoryPage() {
         filters={filters}
         leading={
           <SearchField
-            className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-md"
+            className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-sm"
             hintClassName="order-last basis-full"
             label="Buscar no estoque"
             onValueChange={handleQuery}
@@ -472,40 +459,21 @@ export function InventoryPage() {
       ) : null}
 
       {more.refreshFailed ? (
-        <Alert variant="warning">
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {LIST_REFRESH_FAILED_TEXT}
-            <Button
-              onBlur={focus.onBlur}
-              onClick={handleReload}
-              onFocus={focus.onFocus}
-              size="sm"
-              type="button"
-              variant="link"
-            >
-              <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-              Tentar novamente
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice
+          message={LIST_REFRESH_FAILED_TEXT}
+          onBlur={focus.onBlur}
+          onFocus={focus.onFocus}
+          onRetry={handleReload}
+          tone="warning"
+        />
       ) : null}
       {view.kind === "error" ? (
-        <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {view.message}
-            <Button
-              onBlur={focus.onBlur}
-              onClick={handleReload}
-              onFocus={focus.onFocus}
-              size="sm"
-              type="button"
-              variant="link"
-            >
-              <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-              Tentar novamente
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice
+          message={view.message}
+          onBlur={focus.onBlur}
+          onFocus={focus.onFocus}
+          onRetry={handleReload}
+        />
       ) : null}
       {view.kind === "empty" && view.showCatalogLink ? (
         <EmptyState
@@ -568,11 +536,7 @@ export function InventoryPage() {
         </ListBlock>
       )}
 
-      {more.error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{more.error}</AlertDescription>
-        </Alert>
-      ) : null}
+      {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
       {more.visible ? (
         <Button
           className="justify-self-start"

@@ -1,9 +1,10 @@
+// @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { DataExportList } from "./data-export-list";
 import type { DataExportItem } from "./data-export-model";
-import { exportFileHref } from "./data-export-model";
+import { exportFileHref, listRefusal } from "./data-export-model";
 import { DataExportPage } from "./data-export-page";
 
 // the client of the server reads `window` when it loads: a static render runs no effect, so nothing is called
@@ -46,12 +47,16 @@ const fileHref = (id: string, ordinal: number) =>
   exportFileHref(id, ordinal, ORGANIZATION.id);
 const ignore = () => undefined;
 
-function listOf(exports: DataExportItem[] | null, online = true) {
+function listOf(
+  exports: DataExportItem[] | null,
+  online = true,
+  loadError: string | null = null
+) {
   return renderToStaticMarkup(
     <DataExportList
       exports={exports}
       fileHref={fileHref}
-      loadError={null}
+      loadError={loadError}
       now={NOW}
       online={online}
       onRefresh={ignore}
@@ -70,7 +75,7 @@ describe("Seus dados without organization:export (AC-1)", () => {
     expect(html).not.toMatch(CONTROL);
     expect(html).not.toContain("Pedir cópia dos dados");
     expect(html).not.toContain("Encerrar a loja");
-    expect(html).not.toContain("E-mails que você recebe");
+    expect(html).not.toContain("Seus e-mails");
   });
 });
 
@@ -98,9 +103,9 @@ describe("Seus dados for the owner", () => {
 
   it("draws the card of the e-mails the person receives before Pedir cópia (AC-8b.4)", () => {
     const html = pageOf("owner");
-    expect(html).toContain("E-mails que você recebe");
+    expect(html).toContain("Seus e-mails");
     expect(html).toContain("Avisos da conta e da cobrança");
-    expect(html.indexOf("E-mails que você recebe")).toBeLessThan(
+    expect(html.indexOf("Seus e-mails")).toBeLessThan(
       html.indexOf("Pedir cópia")
     );
   });
@@ -140,6 +145,24 @@ describe("the list of copies", () => {
     expect(listOf(null)).not.toContain("Nenhuma cópia pedida ainda.");
   });
 
+  it("draws the failed read as an error alert with the circle, in place of the loading line (AC-4)", () => {
+    const html = listOf(null, true, listRefusal(new Error("rede")));
+    const document = new DOMParser().parseFromString(html, "text/html");
+    const alert = document.querySelector('[role="alert"]');
+    expect(alert?.getAttribute("data-slot")).toBe("alert");
+    expect(alert?.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(alert?.querySelector("svg.lucide-triangle-alert")).toBeNull();
+    const description = alert?.querySelector('[data-slot="alert-description"]');
+    expect(description?.textContent).toBe(
+      "Não foi possível carregar suas cópias. Tente novamente."
+    );
+    expect(description?.className).toContain("[overflow-wrap:anywhere]");
+    expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
+    const loading = new DOMParser().parseFromString(listOf(null), "text/html");
+    expect(loading.querySelector('[role="alert"]')).toBeNull();
+    expect(loading.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+  });
+
   it("marks each entry with its state, in words and not only by color (AC-9)", () => {
     const html = listOf([
       { ...READY, files: [], id: "a", status: "running" },
@@ -152,7 +175,7 @@ describe("the list of copies", () => {
     expect(html).toContain("Preparando sua cópia.");
     expect(html).toContain("Esta cópia expirou. Peça outra.");
     expect(html).toContain(
-      "Sua cópia está pronta. Baixe até 31/10/2026 11:40."
+      "Sua cópia está pronta. Baixe até 31/10/2026, 11:40."
     );
   });
 });

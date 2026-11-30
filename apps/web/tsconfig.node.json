@@ -4,7 +4,11 @@
     "jsx": "react-jsx",
     "lib": ["ES2022"],
     "types": ["node", "vite/client"],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/lib/*": ["./src/lib/*"],
+      "@/ui/*": ["./src/ui/*"]
+    }
   },
   "include": [
     "vite.config.ts",

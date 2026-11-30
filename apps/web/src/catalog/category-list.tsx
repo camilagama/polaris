@@ -1,5 +1,4 @@
 import type { CategoryReadModel } from "@polaris/contracts";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
 import {
   type ChangeEvent,
@@ -7,20 +6,17 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
 } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { ListBlock } from "@/ui/list-block";
+import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { focusLater } from "../lib/focus";
@@ -31,6 +27,7 @@ import {
   EMPTY_TEXT,
   STATUS_LABELS,
 } from "./categories-model";
+import { NAME_REQUIRED } from "./category-form";
 import { formatDate } from "./screen-parts";
 
 const BADGE_VARIANT = {
@@ -41,10 +38,6 @@ const BADGE_VARIANT = {
 
 /** What a row is doing besides showing the category. */
 export type RowMode = "delete" | "rename" | null;
-
-/** What an item of the menu that needs the connection looks like while there is none. */
-const ITEM_OFFLINE =
-  "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 interface RowActions {
   onArchive: (category: CategoryReadModel) => void;
@@ -95,42 +88,30 @@ function CategoryMenu({
     [category, onDeleteStart]
   );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${category.name}`}
-            disabled={pending}
-            size="icon"
-            variant="ghost"
-          />
-        }
-      >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem onClick={handleRename}>Renomear</DropdownMenuItem>
-        {category.status === "active" ? (
-          <DropdownMenuItem
-            {...connectionControlProps(online)}
-            className={ITEM_OFFLINE}
-            onClick={handleArchive}
-          >
-            Arquivar
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem
-            {...connectionControlProps(online)}
-            className={ITEM_OFFLINE}
-            onClick={handleRestore}
-          >
-            Restaurar
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleDelete}>Remover</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowMenu
+      disabled={pending}
+      label={`Mais ações para ${category.name}`}
+      triggerProps={{ "data-category-menu": "" }}
+    >
+      <DropdownMenuItem onClick={handleRename}>Renomear</DropdownMenuItem>
+      {category.status === "active" ? (
+        <DropdownMenuItem
+          {...connectionControlProps(online)}
+          onClick={handleArchive}
+        >
+          Arquivar
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem
+          {...connectionControlProps(online)}
+          onClick={handleRestore}
+        >
+          Restaurar
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={handleDelete}>Remover</DropdownMenuItem>
+    </RowMenu>
   );
 }
 
@@ -155,20 +136,32 @@ function RenameForm({
   value,
 }: RenameFormProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [showRequired, setShowRequired] = useState(false);
   const tooLong = categoryNameIsTooLong(value);
   const id = `rename-category-${category.id}`;
+  const error = tooLong
+    ? categoryNameCountLabel(value)
+    : (showRequired && value.trim() === "" && NAME_REQUIRED) || undefined;
   useEffect(() => {
     focusLater(() => inputRef.current?.focus());
   }, []);
   const handleChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
+    (event: ChangeEvent<HTMLInputElement>) => {
+      setShowRequired(false);
+      onChange(event.target.value);
+    },
     [onChange]
   );
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      if (value.trim() === "") {
+        setShowRequired(true);
+        inputRef.current?.focus();
+        return;
+      }
       // offline nothing leaves and nothing typed is touched: the button says why
-      if (online && value.trim() !== "") {
+      if (online) {
         onSubmit(category);
       }
     },
@@ -181,14 +174,14 @@ function RenameForm({
       noValidate
       onSubmit={handleSubmit}
     >
-      <Field className="min-w-0" data-invalid={tooLong}>
+      <Field className="min-w-0" data-invalid={Boolean(error)}>
         <FieldLabel className="sr-only" htmlFor={id}>
           Novo nome para {category.name}
         </FieldLabel>
         <InputGroup>
           <InputGroupInput
             aria-describedby={`${id}-count`}
-            aria-invalid={tooLong ? true : undefined}
+            aria-invalid={error ? true : undefined}
             autoComplete="off"
             id={id}
             onChange={handleChange}
@@ -196,10 +189,8 @@ function RenameForm({
             value={value}
           />
         </InputGroup>
-        {tooLong ? (
-          <FieldError id={`${id}-count`}>
-            {categoryNameCountLabel(value)}
-          </FieldError>
+        {error ? (
+          <FieldError id={`${id}-count`}>{error}</FieldError>
         ) : (
           <FieldDescription id={`${id}-count`}>
             {categoryNameCountLabel(value)}
@@ -243,50 +234,38 @@ function DeleteConfirm({
   onConfirm,
   online,
 }: DeleteConfirmProps) {
-  const groupRef = useRef<HTMLFieldSetElement>(null);
-  useEffect(() => {
-    focusLater(() => groupRef.current?.focus());
-  }, []);
   const handleConfirm = useCallback(() => {
     if (online) {
       onConfirm(category);
     }
   }, [category, online, onConfirm]);
+  const opener = useCallback(
+    () =>
+      document.querySelector<HTMLElement>(
+        `[data-category-id="${category.id}"] [data-category-menu]`
+      ),
+    [category.id]
+  );
   return (
-    <fieldset
-      className="focus-ring grid w-full min-w-0 gap-3"
-      ref={groupRef}
-      tabIndex={-1}
+    <InlineConfirm
+      action="remoção"
+      busy={isPending}
+      className="w-full"
+      confirmLabel="Remover categoria"
+      confirmProps={connectionControlProps(online)}
+      keepLabel="Manter categoria"
+      object={category.name}
+      onConfirm={handleConfirm}
+      onKeep={onCancel}
+      opener={opener}
     >
-      <legend className="sr-only">Confirmar remoção de {category.name}</legend>
-      <p className="text-support">
-        Remover{" "}
-        <strong className="font-medium [overflow-wrap:anywhere]">
-          “{category.name}”
-        </strong>
-        ? Ela some da lista e não pode ser restaurada. O histórico de vendas
-        continua igual.
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          disabled={isPending}
-          onClick={onCancel}
-          type="button"
-          variant="outline"
-        >
-          Cancelar
-        </Button>
-        <Button
-          {...connectionControlProps(online)}
-          disabled={isPending}
-          onClick={handleConfirm}
-          type="button"
-          variant="destructive"
-        >
-          Remover categoria
-        </Button>
-      </div>
-    </fieldset>
+      Remover{" "}
+      <strong className="font-medium [overflow-wrap:anywhere]">
+        “{category.name}”
+      </strong>
+      ? Ela some da lista e não pode ser restaurada. O histórico de vendas
+      continua igual.
+    </InlineConfirm>
   );
 }
 

@@ -102,7 +102,7 @@ const renderReason = (reasonCode: string, note?: string) =>
     <ReasonFields
       disabled={false}
       errors={note ? { note } : {}}
-      legend="Motivo do cancelamento (opcional)"
+      legend="Motivo do cancelamento"
       noteCounter="0/500"
       onNoteChange={NOOP}
       onReasonChange={NOOP}
@@ -113,12 +113,24 @@ const renderReason = (reasonCode: string, note?: string) =>
     />
   );
 
+const REASON_SEAL = /Motivo <span[^>]*>Opcional<\/span>/;
+const NOTE_SEAL = /Observação <span[^>]*>Opcional<\/span>/;
+
 describe("ReasonFields", () => {
   it("starts on 'Sem motivo informado', with no note to write", () => {
     const html = renderReason("");
-    expect(html).toContain("Motivo do cancelamento (opcional)");
+    expect(html).toContain("Motivo do cancelamento");
+    expect(html).not.toContain("Motivo do cancelamento (opcional)");
     expect(html).toContain("Sem motivo informado");
     expect(html).not.toContain("sale-cancel-note");
+    expect(html).not.toContain("Motivo (opcional)");
+    expect(html).toMatch(REASON_SEAL);
+  });
+
+  it("puts the same 'Opcional' seal on the note of a reason that is not 'Outro'", () => {
+    const html = renderReason("entry_error");
+    expect(html).toMatch(NOTE_SEAL);
+    expect(html).not.toContain("Observação (opcional)");
   });
 
   it("asks for the note of 'Outro' and reads its counter and its error", () => {
@@ -164,7 +176,7 @@ describe("OperationFailureNotice", () => {
     });
     expect(first).toContain('role="alert"');
     expect(first).toContain("Descartar esta tentativa");
-    expect(first).not.toContain("Sim, descartar");
+    expect(first).not.toContain("Manter tentativa");
 
     const second = renderFailure({
       confirmingDiscard: true,
@@ -172,8 +184,9 @@ describe("OperationFailureNotice", () => {
       phase: "locked",
     });
     expect(second).toContain("O cancelamento pode já ter sido registrado.");
-    expect(second).toContain("Sim, descartar esta tentativa");
-    expect(second).toContain("Voltar");
+    expect(second).toContain("Descartar tentativa");
+    expect(second).toContain("Manter tentativa");
+    expect(second).not.toContain("Voltar");
   });
 });
 
@@ -247,6 +260,26 @@ describe("OperationActions", () => {
     expect(inkButtonsOf(renderActions(editing, true))).toHaveLength(1);
     expect(inkButtonsOf(renderActions(confirming, true))).toHaveLength(0);
     expect(inkButtonsOf(renderActions(retrying, true))).toHaveLength(1);
+  });
+
+  it("puts the main button last on every step, as the footer of a form does", () => {
+    const labelsOf = (html: string) =>
+      [...html.matchAll(/<button[^>]*>([^<]*)</g)].map((match) => match[1]);
+    expect(
+      labelsOf(renderActions({ confirming: false, locked: false }))
+    ).toEqual(["Não cancelar", "Revisar cancelamento"]);
+    expect(
+      labelsOf(renderActions({ confirming: true, locked: false }))
+    ).toEqual(["Voltar", "Confirmar cancelamento"]);
+    expect(labelsOf(renderActions({ confirming: true, locked: true }))).toEqual(
+      ["Confirmar cancelamento"]
+    );
+  });
+
+  it("returns the buttons as direct children, with no wrapper of their own", () => {
+    expect(
+      renderActions({ confirming: false, locked: false }).startsWith("<button")
+    ).toBe(true);
   });
 
   it("makes Voltar the ghost button, with no outline", () => {

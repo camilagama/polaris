@@ -1,17 +1,12 @@
 import type { PaymentProfileReadModel } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type FormEvent,
-  type Ref,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { HelpTip } from "@/ui/help-tip";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
@@ -49,6 +44,7 @@ import {
   TITLE_ACTION_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
+import { ResultNotice } from "@/ui/result-notice";
 
 const REPEATED_RULES_TEXT =
   "Remova regras repetidas para o mesmo método e combinação de parcelas.";
@@ -132,83 +128,6 @@ export function errorText(
     return "Este perfil não existe mais nesta loja.";
   }
   return fallback;
-}
-
-interface FeedbackProps {
-  error: string | null;
-  notice: string | null;
-  /** The focus goes here when an action ends, so a person far down the page reads the result. */
-  regionRef: Ref<HTMLDivElement>;
-  /** The answer of a change the connection cut: not an error, not a success. */
-  uncertain: string | null;
-  /** The button of the doubt ("Fechar e conferir"), inside the amber notice. */
-  uncertainAction?: { label: string; onClick: () => void } | undefined;
-  /** A profile with the name typed is already on the list: says so, before it is made again. */
-  warning?: string | null | undefined;
-}
-
-/** What the last action did, at the top of the screen; nothing is drawn (not even a gap) without a message. */
-function ActionFeedback({
-  error,
-  notice,
-  regionRef,
-  uncertain,
-  uncertainAction,
-  warning,
-}: FeedbackProps) {
-  if (!(error || notice || uncertain || warning)) {
-    return null;
-  }
-  return (
-    <div
-      className="focus-ring grid gap-2 rounded-lg"
-      ref={regionRef}
-      tabIndex={-1}
-    >
-      {error ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
-      {uncertain ? (
-        <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription
-            className={
-              uncertainAction
-                ? "flex flex-wrap items-center gap-x-3 gap-y-1"
-                : undefined
-            }
-          >
-            {uncertain}
-            {uncertainAction ? (
-              <Button
-                onClick={uncertainAction.onClick}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                {uncertainAction.label}
-              </Button>
-            ) : null}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {warning ? (
-        <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{warning}</AlertDescription>
-        </Alert>
-      ) : null}
-      {notice ? (
-        <Alert>
-          <CircleCheckIcon aria-hidden="true" />
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      ) : null}
-    </div>
-  );
 }
 
 export function PaymentProfilesPage() {
@@ -591,7 +510,7 @@ export function PaymentProfilesPage() {
   );
   return (
     <div ref={rootRef}>
-      <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+      <div className="grid gap-4">
         <header className="grid gap-1">
           <TitleLine
             action={
@@ -607,18 +526,21 @@ export function PaymentProfilesPage() {
               </Button>
             }
           >
-            <div className="flex items-center gap-1">
-              <ScreenTitle>Formas de receber</ScreenTitle>
-              <HelpTip about="Formas de receber">
-                Organize métodos, parcelamento, prazo de recebimento e taxas por
-                perfil.
-              </HelpTip>
-            </div>
+            <ScreenTitle
+              help={
+                <HelpTip about="Formas de receber">
+                  Organize métodos, parcelamento, prazo de recebimento e taxas
+                  por perfil.
+                </HelpTip>
+              }
+            >
+              Formas de receber
+            </ScreenTitle>
           </TitleLine>
         </header>
         {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}
         {formOpen ? null : (
-          <ActionFeedback
+          <ResultNotice
             error={error}
             notice={notice}
             regionRef={feedbackRef}
@@ -631,7 +553,7 @@ export function PaymentProfilesPage() {
           errors={fieldErrors}
           feedback={
             formOpen ? (
-              <ActionFeedback
+              <ResultNotice
                 error={error}
                 notice={null}
                 regionRef={feedbackRef}

@@ -1,0 +1,312 @@
+// @vitest-environment happy-dom
+import type {
+  ProductMediaAssetReadModel,
+  ProductReadModel,
+} from "@polaris/contracts";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StaticOrganizationProvider } from "../lib/current-organization";
+import { MediaUploadHttpError } from "../lib/media-upload";
+import { STORE_IMAGES_LIMIT_REACHED } from "./media-commands-model";
+import { ProductMediaPanel } from "./product-media-panel";
+
+const listProductMedia = vi.hoisted(() => vi.fn());
+const removeProductMedia = vi.hoisted(() => vi.fn());
+const reorderProductMedia = vi.hoisted(() => vi.fn());
+const getVariants = vi.hoisted(() => vi.fn());
+const prepareMediaUploadFile = vi.hoisted(() => vi.fn());
+const uploadProductMedia = vi.hoisted(() => vi.fn());
+const noop = () => undefined;
+
+vi.mock("../lib/media-upload", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/media-upload")>()),
+  listProductMedia,
+  prepareMediaUploadFile,
+  removeProductMedia,
+  reorderProductMedia,
+  uploadProductMedia,
+}));
+
+vi.mock("../lib/orpc", () => ({
+  orpcClient: { product: { getVariants } },
+}));
+
+beforeEach(() => {
+  getVariants.mockReturnValue(new Promise(noop));
+});
+
+const urlOriginals = {
+  createObjectURL: URL.createObjectURL,
+  revokeObjectURL: URL.revokeObjectURL,
+};
+
+afterEach(() => {
+  cleanup();
+  dropFocusObserver?.disconnect();
+  dropFocusObserver = null;
+  focusDrops = 0;
+  vi.unstubAllGlobals();
+  URL.createObjectURL = urlOriginals.createObjectURL;
+  URL.revokeObjectURL = urlOriginals.revokeObjectURL;
+  listProductMedia.mockReset();
+  removeProductMedia.mockReset();
+  reorderProductMedia.mockReset();
+  prepareMediaUploadFile.mockReset();
+  uploadProductMedia.mockReset();
+  getVariants.mockReset();
+});
+
+const asset = (n: number) =>
+  ({
+    assetId: `0199c2d0-0000-7000-8000-0000000000${10 + n}`,
+    byteSize: 300_000,
+    contentType: "image/webp",
+    createdAt: "2026-10-14T12:00:00.000Z",
+    height: 800,
+    position: n,
+    variantIds: [],
+    width: 1000,
+  }) satisfies ProductMediaAssetReadModel;
+
+const first = asset(0);
+const second = asset(1);
+
+function drawPanel() {
+  getVariants.mockResolvedValue({
+    configured: false,
+    options: [],
+    productId: "p1",
+    productVersion: 1,
+    variants: [],
+  });
+  render(
+    <StaticOrganizationProvider
+      organization={{ id: "o1", name: "Loja", role: "owner", timezone: "UTC" }}
+    >
+      <ProductMediaPanel
+        organizationId="o1"
+        product={{ id: "p1", name: "Camiseta" } as ProductReadModel}
+      />
+    </StaticOrganizationProvider>
+  );
+}
+
+const actionOf = (image: ProductMediaAssetReadModel, action: string) =>
+  document.querySelector<HTMLButtonElement>(
+    `[data-asset-id="${image.assetId}"] [data-media-action="${action}"]`
+  );
+
+describe("a espera das imagens do produto", () => {
+  it("guarda a altura de uma imagem no esqueleto escondido e diz a frase só ao leitor de tela, num status", () => {
+    listProductMedia.mockReturnValue(new Promise(() => undefined));
+    render(
+      <StaticOrganizationProvider
+        organization={{
+          id: "o1",
+          name: "Loja",
+          role: "owner",
+          timezone: "UTC",
+        }}
+      >
+        <ProductMediaPanel
+          organizationId="o1"
+          product={{ id: "p1", name: "Camiseta" } as ProductReadModel}
+        />
+      </StaticOrganizationProvider>
+    );
+    const phrase = screen.getByText("Carregando imagens…");
+    const status = phrase.closest("[role='status']") as HTMLElement;
+    expect(phrase.className).toBe("sr-only");
+    expect(status.textContent).toBe("Carregando imagens…");
+    const shape = status.querySelector('[data-slot="skeleton"]');
+    expect(shape?.getAttribute("aria-hidden")).toBe("true");
+    expect(shape?.className).toContain("h-24");
+  });
+});
+
+describe("o foco depois de um comando das imagens", () => {
+  it("mover: o foco segue no botão da imagem que andou, no que ainda está ligado", async () => {
+    listProductMedia.mockResolvedValue({ media: [first, second] });
+    reorderProductMedia.mockResolvedValue({ media: [second, first] });
+    drawPanel();
+    const later = await waitFor(() => {
+      const button = actionOf(first, "moveLater");
+      expect(button).not.toBeNull();
+      return button as HTMLButtonElement;
+    });
+    later.focus();
+    fireEvent.click(later);
+    await screen.findByText("Imagem 1 movida para a posição 2.");
+    await waitFor(() => {
+      const target = actionOf(first, "moveEarlier");
+      expect(target).not.toBeNull();
+      expect(document.activeElement).toBe(target);
+    });
+  });
+
+  it("remover: o foco vai ao título da lista, não ao aviso", async () => {
+    listProductMedia
+      .mockResolvedValueOnce({ media: [first, second] })
+      .mockResolvedValue({ media: [second] });
+    removeProductMedia.mockResolvedValue({ removed: true });
+    drawPanel();
+    const remove = await waitFor(() => {
+      const button = actionOf(first, "remove");
+      expect(button).not.toBeNull();
+      return button as HTMLButtonElement;
+    });
+    fireEvent.click(remove);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remover imagem" })
+    );
+    const notice = await screen.findByText(
+      "Imagem 1 removida do produto. Um lugar foi liberado no plano."
+    );
+    const heading = screen.getByRole("heading", { name: "Imagens associadas" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(document.activeElement).not.toBe(notice.closest('[role="status"]'));
+  });
+});
+
+describe("o botão Enviar imagem", () => {
+  it("fica na tela, desligado, depois do envio: o botão não sai com a foto, e o aviso não pede o foco", async () => {
+    class DecodedImage {
+      naturalHeight = 800;
+      naturalWidth = 1000;
+      src = "";
+      decode() {
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal("Image", DecodedImage);
+    URL.createObjectURL = () => "blob:foto";
+    URL.revokeObjectURL = noop;
+    prepareMediaUploadFile.mockImplementation((file: File) =>
+      Promise.resolve(file)
+    );
+    uploadProductMedia.mockResolvedValue({});
+    listProductMedia.mockResolvedValue({ media: [first] });
+    drawPanel();
+    await screen.findByText("Imagem 1 de 1");
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(input as HTMLInputElement, {
+      target: {
+        files: [new File(["x"], "foto.webp", { type: "image/webp" })],
+      },
+    });
+    const send = await screen.findByRole("button", { name: "Enviar imagem" });
+    await waitFor(() =>
+      expect((send as HTMLButtonElement).disabled).toBe(false)
+    );
+    send.focus();
+    fireEvent.click(send);
+    const notice = await screen.findByText("Imagem adicionada ao produto.");
+    expect(send.isConnected).toBe(true);
+    await waitFor(() =>
+      expect((send as HTMLButtonElement).disabled).toBe(true)
+    );
+    expect(document.activeElement).not.toBe(notice.closest('[role="status"]'));
+  });
+});
+
+let dropFocusObserver: MutationObserver | null = null;
+let focusDrops = 0;
+
+// A browser moves the focus to the body when the focused button turns disabled; happy-dom ignores blur() on a disabled button, so the focus is parked on a throwaway element that is then removed.
+function dropFocusWhenDisabled(button: HTMLButtonElement) {
+  dropFocusObserver?.disconnect();
+  dropFocusObserver = new MutationObserver(() => {
+    if (button.disabled && document.activeElement === button) {
+      const sink = document.createElement("div");
+      sink.tabIndex = -1;
+      document.body.append(sink);
+      sink.focus();
+      sink.remove();
+      focusDrops += 1;
+    }
+  });
+  dropFocusObserver.observe(button, {
+    attributeFilter: ["disabled"],
+    attributes: true,
+  });
+}
+
+async function prepareImageToSend() {
+  class DecodedImage {
+    naturalHeight = 800;
+    naturalWidth = 1000;
+    src = "";
+    decode() {
+      return Promise.resolve();
+    }
+  }
+  vi.stubGlobal("Image", DecodedImage);
+  URL.createObjectURL = () => "blob:foto";
+  URL.revokeObjectURL = noop;
+  prepareMediaUploadFile.mockImplementation((file: File) =>
+    Promise.resolve(file)
+  );
+  listProductMedia.mockResolvedValue({ media: [first] });
+  drawPanel();
+  await screen.findByText("Imagem 1 de 1");
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  fireEvent.change(input as HTMLInputElement, {
+    target: {
+      files: [new File(["x"], "foto.webp", { type: "image/webp" })],
+    },
+  });
+  const send = await screen.findByRole("button", { name: "Enviar imagem" });
+  await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(false));
+  send.focus();
+  dropFocusWhenDisabled(send as HTMLButtonElement);
+  return send as HTMLButtonElement;
+}
+
+describe("o foco depois de enviar uma imagem", () => {
+  it("sucesso: o foco vai ao botão Escolher imagem, já ligado", async () => {
+    uploadProductMedia.mockResolvedValue({});
+    const send = await prepareImageToSend();
+    fireEvent.click(send);
+    await screen.findByText("Imagem adicionada ao produto.");
+    const pick = screen.getByRole("button", { name: "Escolher imagem" });
+    await waitFor(() => expect(document.activeElement).toBe(pick));
+    expect((pick as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("erro: o foco, perdido quando o botão desligou, volta a Enviar imagem já ligado", async () => {
+    uploadProductMedia.mockRejectedValue(new Error("falhou"));
+    const send = await prepareImageToSend();
+    fireEvent.click(send);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    await waitFor(() => expect(send.disabled).toBe(false));
+    expect(focusDrops).toBe(1);
+    await waitFor(() => expect(document.activeElement).toBe(send));
+    expect(screen.queryByText("Imagem adicionada ao produto.")).toBeNull();
+  });
+
+  it("limite do plano: o foco fica no aviso do limite, não em Enviar imagem", async () => {
+    uploadProductMedia.mockRejectedValue(
+      new MediaUploadHttpError(
+        "entitlement_limit_reached",
+        403,
+        undefined,
+        "images.active.max"
+      )
+    );
+    const send = await prepareImageToSend();
+    fireEvent.click(send);
+    await screen.findByText(STORE_IMAGES_LIMIT_REACHED);
+    await waitFor(() => expect(send.disabled).toBe(false));
+    expect(document.activeElement).not.toBe(send);
+    expect(document.activeElement).toBe(
+      screen.getByText(STORE_IMAGES_LIMIT_REACHED).closest("[tabindex='-1']")
+    );
+  });
+});

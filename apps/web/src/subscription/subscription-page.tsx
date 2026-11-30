@@ -1,4 +1,5 @@
 import type { BillingPlanView } from "@polaris/contracts";
+import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -48,17 +49,21 @@ import {
   PixWaiting,
   WaitingLine,
 } from "./subscription-waiting";
-import { ScreenTitle } from "../app-shell/screen-title";
+import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 
 function Title() {
   const phone = useIsMobile();
-  return <ScreenTitle tabNamesIt={!phone}>Assinatura</ScreenTitle>;
+  return (
+    <TitleLine tabNamesIt={!phone}>
+      <ScreenTitle>Assinatura</ScreenTitle>
+    </TitleLine>
+  );
 }
 
 /** The screen for someone who may not open it: what it is not, and nothing to do (AS-19). */
 function Unavailable({ text }: { text: string }) {
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <Title />
       <Alert>
         <AlertDescription>{text}</AlertDescription>
@@ -452,7 +457,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
   // the payer's fields are a form while they show: offline, the notice says what was typed stays
   useConnectionNoticeForm(showOffer && !stale);
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <Title />
       {/* offline the shell's notice is the whole screen: never a plan of before (AS-8); hidden, not taken away, so
           what was typed in the offer stays */}
@@ -496,6 +501,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
         ) : null}
         {unconfirmed ? (
           <Alert variant="warning">
+            <TriangleAlertIcon aria-hidden="true" />
             <AlertDescription>{UNCONFIRMED_RETURN_TEXT}</AlertDescription>
           </Alert>
         ) : null}

@@ -32,7 +32,7 @@ const L2 =
   "Seu plano chegou ao limite de imagens da loja. Remova uma imagem para liberar um lugar e envie de novo.";
 const L3 =
   "Este produto chegou ao limite de imagens do seu plano. Remova uma imagem dele para liberar um lugar e envie de novo.";
-const L4 = "Seu plano não inclui o catálogo público.";
+const L4 = "Plano sem catálogo público.";
 const L5 = "Seu plano chegou ao limite de metas em andamento. Nada foi criado.";
 const L5_CANCEL = "Cancele uma meta para abrir lugar.";
 const CREATE_LIMIT =
@@ -455,7 +455,7 @@ test("L4: fora do plano, o aviso do catálogo leva o dono ao Pro e os outros ao 
   const notice = page.getByRole("status").filter({ hasText: L4 });
   await expect(notice).toContainText("faz parte do plano Pro");
   await expect(
-    page.getByRole("button", { name: "Salvar perfil" })
+    page.getByRole("button", { name: "Criar perfil" })
   ).toHaveAttribute("aria-disabled", "true");
   await goToProAndBack(page, upgradeIn(notice), CATALOG_ADDRESS);
 

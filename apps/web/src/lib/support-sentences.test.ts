@@ -19,9 +19,7 @@ const OUT_OF_THE_APP = [/^server\//u, /^legal\/content\//u];
  * The files that say "suporte" and do not read the address: they only tell a fact ("o nosso suporte") and send nobody
  * to write. Exact paths, and the test below keeps the list honest.
  */
-const SAYS_SUPPORT_WITHOUT_AN_ADDRESS: readonly string[] = [
-  "subscription/subscription-model.ts",
-];
+const SAYS_SUPPORT_WITHOUT_AN_ADDRESS: readonly string[] = [];
 
 const mentionsSupport = (text: string) =>
   MENTIONS_SUPPORT.test(text.replaceAll(THE_BARE_VALUE, ""));
@@ -81,7 +79,6 @@ describe("the sentences that send the person to the support (AC-4)", () => {
       "organization/organization-setup-model.ts",
       "sign-in/entry-ui.tsx",
       "subscription/subscription-commands-model.ts",
-      "subscription/subscription-model.ts",
     ]);
   });
 
@@ -140,10 +137,14 @@ describe("the sentences that send the person to the support (AC-4)", () => {
     });
 
     it("the exemption is by exact path: a file of the same name elsewhere is found", () => {
+      const exempt = ["subscription/subscription-model.ts"];
       expect(
         unsourcedSupportSentences(
-          [{ path: "sales/subscription-model.ts", text: sentence }],
-          SAYS_SUPPORT_WITHOUT_AN_ADDRESS
+          [
+            { path: "subscription/subscription-model.ts", text: sentence },
+            { path: "sales/subscription-model.ts", text: sentence },
+          ],
+          exempt
         )
       ).toEqual(["sales/subscription-model.ts"]);
     });

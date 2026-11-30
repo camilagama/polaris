@@ -202,8 +202,8 @@ interface KnownFinding {
 const KNOWN_FINDINGS_24: readonly KnownFinding[] = [
   {
     clientWidth: 145,
-    reason: "valor em mono: 165 px em 145 px",
-    scrollWidth: 165,
+    reason: "valor em mono: 160 px em 145 px",
+    scrollWidth: 160,
     selector: 'div[data-slot="card"] > div',
   },
 ];
@@ -326,7 +326,7 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
     }
   );
 
-  test("a 1280 px a área do número de um cartão é estreita: um valor de quatro dígitos de milhar desce até caber, na conta do ajuste, e não corta, e Vendas hoje mantém o lg", async ({
+  test("a 1280 px a área do número de um cartão é estreita: um valor de cinco dígitos desce até caber, na conta do ajuste, e não corta, e Vendas hoje mantém o lg", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -338,7 +338,13 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
       height: 800,
       width: 1280,
     });
-    await openHome(page, new FakeServer(SOLD));
+    const fiveDigitMonth = Object.fromEntries(
+      Object.entries(SOLD.days).map(([day, [cents, count]]) => [
+        day,
+        [cents === 184_000 ? cents + 1_000_000 : cents, count],
+      ])
+    ) as Scenario["days"];
+    await openHome(page, new FakeServer({ ...SOLD, days: fiveDigitMonth }));
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
     const reads = await page.locator("[data-kpi-value]").evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -356,13 +362,55 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
     );
     const [today, month] = reads;
     expect(today?.size, `${today?.text} cabe e mantém o lg`).toBe(26);
-    expect(month?.text).toBe("R$ 2.660,60");
+    expect(month?.text).toBe("R$ 12.660,60");
     expect(
       month?.atLarge,
       "o valor do mês não cabe na área em 26 px"
     ).toBeGreaterThan(month?.area ?? 0);
     expect(month?.size).toBeLessThan(26);
     expect(month?.size).toBeGreaterThanOrEqual(0.875 * 16);
+  });
+
+  test("a 1280 px um valor de quatro dígitos de milhar fica a menos de 1 px do lg e cabe na área do cartão, sem descer como o de cinco dígitos", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name === "chromium-mobile-emulated",
+      "with a finger text-value-lg is 24 px: the 26 px of the mouse is the case"
+    );
+    await openReflowViewport(page, {
+      fontPixels: 16,
+      height: 800,
+      width: 1280,
+    });
+    await openHome(page, new FakeServer(SOLD));
+    await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
+    await expect(page.locator("[data-kpi-value]").nth(1)).toHaveText(
+      "R$ 2.660,60"
+    );
+    const reads = await page.locator("[data-kpi-value]").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const area = node.closest("[data-kpi-headline]");
+        return {
+          area: area?.getBoundingClientRect().width ?? 0,
+          size: Number.parseFloat(getComputedStyle(node).fontSize),
+          text: node.textContent?.trim() ?? "",
+          width: node.firstElementChild?.getBoundingClientRect().width ?? 0,
+        };
+      })
+    );
+    const [today, month] = reads;
+    expect(today?.size, `${today?.text} mantém o lg`).toBe(26);
+    expect(month?.text).toBe("R$ 2.660,60");
+    expect(
+      month?.size,
+      `${month?.text} desce só a folga do ajuste, não os degraus do valor de cinco dígitos`
+    ).toBeGreaterThanOrEqual(25);
+    expect(month?.size).toBeLessThanOrEqual(26);
+    expect(
+      month?.width,
+      `${month?.text} cabe na área do cartão`
+    ).toBeLessThanOrEqual(month?.area ?? 0);
   });
 
   for (const [width, fontPixels] of [

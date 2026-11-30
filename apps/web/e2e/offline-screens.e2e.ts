@@ -530,7 +530,7 @@ test.describe("venda", () => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
     await page.getByLabel("Rede disponível").uncheck();
     await expect(
-      page.getByRole("status").filter({ hasText: "Sem internet." })
+      page.getByRole("status").filter({ hasText: "Sem conexão." })
     ).toBeVisible();
     // the profile is offered (the ones of the last connection), a typed date is not: the note says so where the
     // field would be
@@ -553,12 +553,13 @@ test.describe("venda", () => {
         .filter({ hasText: "Venda guardada neste aparelho" })
     ).toBeVisible();
     await expect(
-      page.getByText("Vendas guardadas neste aparelho")
+      page.getByText("Guardadas neste aparelho", { exact: true })
     ).toBeVisible();
     await expect(page.getByText("Aguardando envio")).toBeVisible();
     // one card, one line: when, lines and units, how much (P-3)
     const saved = page.getByRole("region", {
-      name: "Vendas guardadas neste aparelho",
+      exact: true,
+      name: "Guardadas neste aparelho",
     });
     await expect(saved.getByRole("listitem")).toHaveCount(1);
     await expect(saved.getByRole("listitem")).toContainText(MONEY);
@@ -581,10 +582,9 @@ test.describe("venda", () => {
     await expect(page.getByTestId("server-records")).toHaveText("1", {
       timeout: 20_000,
     });
-    await expect(page.getByText("Vendas guardadas neste aparelho")).toHaveCount(
-      0,
-      { timeout: 20_000 }
-    );
+    await expect(
+      page.getByText("Guardadas neste aparelho", { exact: true })
+    ).toHaveCount(0, { timeout: 20_000 });
     // back online the form is the online one again
     await expect(page.getByLabel("Perfil de pagamento")).toBeVisible();
     await expect(
@@ -598,7 +598,8 @@ test.describe("venda", () => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
     await page.getByLabel("Rede disponível").uncheck();
     const saved = page.getByRole("region", {
-      name: "Vendas guardadas neste aparelho",
+      exact: true,
+      name: "Guardadas neste aparelho",
     });
     await fillShirtSale(page, 1);
     await keepSale(page).click();
@@ -697,7 +698,9 @@ test.describe("estoque", () => {
       })
       .click();
     await page.getByLabel("Quantidade recebida").fill("10");
-    await page.getByLabel("Custo unitário (R$)").fill("12,50");
+    await page
+      .getByLabel("Custo de cada unidade", { exact: true })
+      .fill("12,50");
     await page.getByRole("button", { name: "Revisar" }).click();
     await page.getByRole("button", { name: "Confirmar recebimento" }).click();
 
@@ -813,7 +816,7 @@ test.describe("venda sem resposta do servidor", () => {
       notice.getByText("toque em “Tentar novamente (seguro)”")
     ).toBeVisible();
     await expect(notice.getByRole("button").last()).toHaveText(
-      "Descartar esta venda e começar outra"
+      "Descartar e começar outra venda"
     );
     // locked: nothing of the sale can change (Base UI's radio and checkbox are <span>s, which the
     // <fieldset disabled> alone would not turn off)
@@ -888,9 +891,9 @@ test.describe("venda sem resposta do servidor", () => {
     await expect(page.getByLabel("Quantidade")).toHaveValue("2");
     // nothing was queued or discarded by itself
     await expect(page.getByTestId("server-records")).toHaveText("0");
-    await expect(page.getByText("Vendas guardadas neste aparelho")).toHaveCount(
-      0
-    );
+    await expect(
+      page.getByText("Guardadas neste aparelho", { exact: true })
+    ).toHaveCount(0);
 
     await keep.click();
     await expect(
@@ -937,7 +940,7 @@ test.describe("histórico de vendas", () => {
 
     await expect(
       page.getByText(
-        "Estas são as vendas mais recentes guardadas neste aparelho"
+        "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou)"
       )
     ).toBeVisible();
     const list = page.getByRole("list", { name: "Vendas" });
@@ -1034,14 +1037,14 @@ async function rememberProfile(page: Page, version: number) {
 }
 
 test.describe("venda com perfil de pagamento sem conexão", () => {
-  test("oferece o perfil da última vez com conexão, guarda a venda com ele, e o servidor aceita se a versão é a atual", async ({
+  test("oferece o perfil da última leitura, guarda a venda com ele, e o servidor aceita se a versão é a atual", async ({
     page,
   }) => {
     await rememberProfile(page, 3);
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
     await page.getByLabel("Rede disponível").uncheck();
     await expect(
-      page.getByText("estes são os perfis da última vez com conexão")
+      page.getByText("Estes são os perfis da última leitura")
     ).toBeVisible();
 
     await fillShirtSale(page, 1);
@@ -1317,7 +1320,7 @@ for (const mode of ["offline", "mentindo"] as const) {
       }
       await expect(
         page.getByText(
-          "Estas são as vendas mais recentes guardadas neste aparelho"
+          "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou)"
         )
       ).toBeVisible({ timeout: 15_000 });
       await expect(
@@ -1357,7 +1360,7 @@ for (const mode of ["offline", "mentindo"] as const) {
         .getByRole("button", { exact: true, name: "Sincronizar" })
         .click();
       await expect(
-        page.getByRole("status").filter({ hasText: "Sem internet." })
+        page.getByRole("status").filter({ hasText: "Sem conexão." })
       ).toBeVisible({ timeout: 15_000 });
       await fillShirtSale(page, 1);
       await expect(keepSale(page)).toBeVisible();
@@ -1399,7 +1402,7 @@ for (const mode of ["offline", "mentindo"] as const) {
         "Esta tela precisa de conexão. O que você digitou fica aqui enquanto esta página estiver aberta."
       );
       await expect(
-        page.getByRole("dialog").getByText("Sem internet.")
+        page.getByRole("dialog").getByText("Sem conexão.")
       ).toBeVisible();
       // it also looks off (the Button base class), not just reads off
       await expect(create).toHaveCSS("opacity", "0.5");
@@ -1433,7 +1436,7 @@ for (const mode of ["offline", "mentindo"] as const) {
         timeout: 15_000,
       });
       await expect(
-        page.getByRole("button", { name: "Salvar perfil" })
+        page.getByRole("button", { name: "Criar perfil" })
       ).toHaveCount(0);
       await expect(page.getByText("Perfil salvo.")).toHaveCount(0);
       await expect(
@@ -1446,7 +1449,7 @@ for (const mode of ["offline", "mentindo"] as const) {
       await expect(page.getByText(WITHOUT_FORM)).toHaveCount(0);
     });
 
-    test(`U-59: o catálogo carregado antes do corte guarda o texto, e "Salvar perfil" não envia (${mode})`, async ({
+    test(`U-59: o catálogo carregado antes do corte guarda o texto, e "Criar perfil" não envia (${mode})`, async ({
       page,
     }) => {
       const catalog = await serveCatalogSetup(page);
@@ -1458,7 +1461,7 @@ for (const mode of ["offline", "mentindo"] as const) {
         .getByRole("button", { exact: true, name: "Sincronizar" })
         .click();
       await expect(page.getByText(WITH_FORM)).toBeVisible({ timeout: 15_000 });
-      const save = page.getByRole("button", { name: "Salvar perfil" });
+      const save = page.getByRole("button", { name: "Criar perfil" });
       await expect(save).toHaveAttribute("aria-disabled", "true");
       // only the keyboard reaches it (a click falls to what is below), so focus and Enter
       await save.focus();
@@ -1808,7 +1811,7 @@ test.describe("conexão com prova", () => {
       .click();
     await expect(
       page.getByText(
-        "Estas são as vendas mais recentes guardadas neste aparelho"
+        "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou)"
       )
     ).toBeVisible({ timeout: 15_000 });
     await expect(chip(page)).toContainText("Offline");
@@ -1836,7 +1839,7 @@ test.describe("conexão com prova", () => {
     await page.getByRole("button", { exact: true, name: "Iniciar" }).click();
     await expect(
       page.getByText(
-        "Estas são as vendas mais recentes guardadas neste aparelho"
+        "Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor confirmou)"
       )
     ).toBeVisible({ timeout: 5000 });
     expect(Date.now() - clicked).toBeLessThan(5000);

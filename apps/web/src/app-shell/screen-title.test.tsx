@@ -1,6 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ScreenTitle, TabPanelScope, TitleLine } from "./screen-title";
+import { HelpTip } from "@/ui/help-tip";
+import {
+  SCREEN_TITLE_CLASS,
+  SECTION_TITLE_CLASS,
+  ScreenTitle,
+  TabPanelScope,
+  TitleLine,
+} from "./screen-title";
 
 const BACK = { href: "/sales/history", label: "Voltar para o histórico" };
 const WORD_ON_SCREEN = />\s*Voltar/;
@@ -39,6 +46,9 @@ describe("TitleLine with back", () => {
   });
 });
 
+const TITLE_LAST_IN_LINE =
+  /^<div class="[^"]*" data-title-line=""><h2\b[^>]*>Assinatura<\/h2><\/div>$/;
+
 const OPENING_TAG = /<(h[12])\s+class="([^"]*)"/;
 
 function titleTag(html: string) {
@@ -49,7 +59,11 @@ function titleTag(html: string) {
 describe("ScreenTitle", () => {
   it("fora de aba é o h1 da página, em text-title, e nunca fica só para o leitor de tela, mesmo com tabNamesIt", () => {
     const { classes, tag } = titleTag(
-      renderToStaticMarkup(<ScreenTitle tabNamesIt>Assinatura</ScreenTitle>)
+      renderToStaticMarkup(
+        <TitleLine tabNamesIt>
+          <ScreenTitle>Assinatura</ScreenTitle>
+        </TitleLine>
+      )
     );
     expect(tag).toBe("h1");
     expect(classes).toContain("text-title");
@@ -75,7 +89,9 @@ describe("ScreenTitle", () => {
     const { classes, tag } = titleTag(
       renderToStaticMarkup(
         <TabPanelScope>
-          <ScreenTitle tabNamesIt>Assinatura</ScreenTitle>
+          <TitleLine tabNamesIt>
+            <ScreenTitle>Assinatura</ScreenTitle>
+          </TitleLine>
         </TabPanelScope>
       )
     );
@@ -88,9 +104,9 @@ describe("ScreenTitle", () => {
     const hidden = titleTag(
       renderToStaticMarkup(
         <TabPanelScope>
-          <ScreenTitle className="mb-2" tabNamesIt>
-            Assinatura
-          </ScreenTitle>
+          <TitleLine tabNamesIt>
+            <ScreenTitle className="mb-2">Assinatura</ScreenTitle>
+          </TitleLine>
         </TabPanelScope>
       )
     );
@@ -105,16 +121,253 @@ describe("ScreenTitle", () => {
     );
   });
 
+  it("deixa a palavra única quebrar na coluna, no h1 e no h2", () => {
+    const h1 = titleTag(
+      renderToStaticMarkup(<ScreenTitle>Configurações</ScreenTitle>)
+    );
+    const h2 = titleTag(
+      renderToStaticMarkup(
+        <TabPanelScope>
+          <ScreenTitle>Configurações</ScreenTitle>
+        </TabPanelScope>
+      )
+    );
+    expect(h1.tag).toBe("h1");
+    expect(h2.tag).toBe("h2");
+    for (const { classes } of [h1, h2]) {
+      expect(classes).toEqual(
+        expect.arrayContaining(["min-w-0", "[overflow-wrap:anywhere]"])
+      );
+    }
+  });
+
+  it("a classe exportada do título hifeniza e quebra por letra só em último caso, e é a que o ScreenTitle usa", () => {
+    for (const exported of [SCREEN_TITLE_CLASS, SECTION_TITLE_CLASS]) {
+      expect(exported.split(" ")).toEqual(
+        expect.arrayContaining(["hyphens-auto", "[overflow-wrap:anywhere]"])
+      );
+    }
+    expect(
+      titleTag(renderToStaticMarkup(<ScreenTitle>Produtos</ScreenTitle>))
+        .classes
+    ).toEqual(SCREEN_TITLE_CLASS.split(" "));
+    expect(
+      titleTag(
+        renderToStaticMarkup(
+          <TabPanelScope>
+            <ScreenTitle>Metas</ScreenTitle>
+          </TabPanelScope>
+        )
+      ).classes
+    ).toEqual(SECTION_TITLE_CLASS.split(" "));
+  });
+
   it("leva o texto como filho, uma só vez, e repassa os atributos ao título", () => {
     const html = renderToStaticMarkup(
       <TabPanelScope>
-        <ScreenTitle id="titulo-assinatura" tabNamesIt>
-          Assinatura
-        </ScreenTitle>
+        <TitleLine tabNamesIt>
+          <ScreenTitle id="titulo-assinatura">Assinatura</ScreenTitle>
+        </TitleLine>
       </TabPanelScope>
     );
     expect(html.split("Assinatura")).toHaveLength(2);
     expect(html).toContain('id="titulo-assinatura"');
-    expect(html.endsWith(">Assinatura</h2>")).toBe(true);
+    expect(html).toMatch(TITLE_LAST_IN_LINE);
+  });
+});
+
+const LINE_TAG = /<div class="([^"]*)" data-title-line=""/;
+
+function lineClasses(html: string) {
+  return (LINE_TAG.exec(html)?.[1] ?? "").split(" ");
+}
+
+describe("TitleLine with a title only for a screen reader", () => {
+  it("takes no room in the grid of the page when it has no action", () => {
+    const classes = lineClasses(
+      renderToStaticMarkup(
+        <TabPanelScope>
+          <TitleLine tabNamesIt>
+            <ScreenTitle>Categorias</ScreenTitle>
+          </TitleLine>
+        </TabPanelScope>
+      )
+    );
+    expect(classes).toEqual(["contents"]);
+  });
+
+  it("keeps the height of a control when the title is drawn or when there is an action", () => {
+    const drawn = lineClasses(
+      renderToStaticMarkup(
+        <TitleLine>
+          <h2>Seus dados</h2>
+        </TitleLine>
+      )
+    );
+    const withAction = lineClasses(
+      renderToStaticMarkup(
+        <TabPanelScope>
+          <TitleLine action={<button type="button">Novo</button>} tabNamesIt>
+            <ScreenTitle>Produtos</ScreenTitle>
+          </TitleLine>
+        </TabPanelScope>
+      )
+    );
+    expect(drawn).toContain("min-[47.5rem]:min-h-ctl-md");
+    expect(withAction).toContain("min-[47.5rem]:min-h-ctl-md");
+    expect(drawn).not.toContain("contents");
+    expect(withAction).not.toContain("contents");
+  });
+});
+
+const OPEN_TITLE = /<h[12] class="([^"]*)"/;
+
+function screenOf(html: string): { drawn: boolean; lineClasses: string[] } {
+  const title = (OPEN_TITLE.exec(html)?.[1] ?? "").split(" ");
+  return { drawn: !title.includes("sr-only"), lineClasses: lineClasses(html) };
+}
+
+describe("TitleLine decide sozinho se o título é só para o leitor de tela", () => {
+  const cases = [
+    { inTab: true, tabNamesIt: true },
+    { inTab: true, tabNamesIt: false },
+    { inTab: false, tabNamesIt: true },
+    { inTab: false, tabNamesIt: false },
+  ];
+
+  it.each(cases)(
+    "em aba: $inTab, a aba diz o nome: $tabNamesIt, a linha some da grade se e só se o título não é desenhado",
+    ({ inTab, tabNamesIt }) => {
+      const line = (
+        <TitleLine tabNamesIt={tabNamesIt}>
+          <ScreenTitle>Categorias</ScreenTitle>
+        </TitleLine>
+      );
+      const { drawn, lineClasses: classes } = screenOf(
+        renderToStaticMarkup(
+          inTab ? <TabPanelScope>{line}</TabPanelScope> : line
+        )
+      );
+      expect(drawn).toBe(!(inTab && tabNamesIt));
+      expect(classes.includes("contents")).toBe(!drawn);
+    }
+  );
+
+  it("com ação a linha segue na grade mesmo com o título só para o leitor de tela", () => {
+    const html = renderToStaticMarkup(
+      <TabPanelScope>
+        <TitleLine action={<button type="button">Novo</button>} tabNamesIt>
+          <ScreenTitle>Produtos</ScreenTitle>
+        </TitleLine>
+      </TabPanelScope>
+    );
+    expect(screenOf(html).drawn).toBe(false);
+    expect(screenOf(html).lineClasses).not.toContain("contents");
+  });
+
+  it("tela que pode ter ação, sem ação agora: sem caixa no toque e com a altura do botão a partir de 760 px", () => {
+    const html = renderToStaticMarkup(
+      <TabPanelScope>
+        <TitleLine canHaveAction tabNamesIt>
+          <ScreenTitle>Produtos</ScreenTitle>
+        </TitleLine>
+      </TabPanelScope>
+    );
+    const { drawn, lineClasses: classes } = screenOf(html);
+    expect(drawn).toBe(false);
+    expect(classes).toContain("contents");
+    expect(classes).not.toContain("grid");
+    expect(classes).toContain("min-[47.5rem]:flex");
+    expect(classes).toContain("min-[47.5rem]:min-h-ctl-md");
+  });
+
+  it("o ScreenTitle não aceita a flag: ela só existe no TitleLine", () => {
+    const html = renderToStaticMarkup(
+      <TabPanelScope>
+        {/* @ts-expect-error a flag é do TitleLine */}
+        <ScreenTitle tabNamesIt>Assinatura</ScreenTitle>
+      </TabPanelScope>
+    );
+    expect(titleTag(html).classes).not.toContain("sr-only");
+  });
+});
+
+const HELP_LINE = /^<div class="flex items-center gap-1">(<h[12]\b[\s\S]*)$/;
+const HELP_SLOT = 'data-slot="help-tip"';
+
+const aboutAparelhos = (
+  <HelpTip about="Aparelhos">Os aparelhos em que você usa o Polaris.</HelpTip>
+);
+
+describe("ScreenTitle com help", () => {
+  it("põe o (i) depois do título, na mesma linha, com o espaço de 4 px", () => {
+    const html = renderToStaticMarkup(
+      <ScreenTitle help={aboutAparelhos}>Aparelhos</ScreenTitle>
+    );
+    expect(html).toMatch(HELP_LINE);
+    expect(html.indexOf("<h1")).toBeLessThan(html.indexOf(HELP_SLOT));
+    expect(html.indexOf("Aparelhos</h1>")).toBeLessThan(
+      html.indexOf(HELP_SLOT)
+    );
+    expect(html).toContain('aria-label="Sobre Aparelhos"');
+    expect(html.endsWith("</div>")).toBe(true);
+    expect(html.split(HELP_SLOT)).toHaveLength(2);
+  });
+
+  it("sem help devolve só o título, o mesmo markup de antes", () => {
+    const html = renderToStaticMarkup(<ScreenTitle>Aparelhos</ScreenTitle>);
+    expect(html).toBe(`<h1 class="${SCREEN_TITLE_CLASS}">Aparelhos</h1>`);
+    expect(
+      renderToStaticMarkup(
+        <ScreenTitle className="focus-ring" id="t" tabIndex={-1}>
+          Aparelhos
+        </ScreenTitle>
+      )
+    ).toBe(
+      `<h1 class="${SCREEN_TITLE_CLASS} focus-ring" id="t" tabindex="-1">Aparelhos</h1>`
+    );
+    expect(
+      renderToStaticMarkup(
+        <TabPanelScope>
+          <ScreenTitle>Metas</ScreenTitle>
+        </TabPanelScope>
+      )
+    ).toBe(`<h2 class="${SECTION_TITLE_CLASS}">Metas</h2>`);
+    expect(
+      renderToStaticMarkup(<ScreenTitle help={null}>Aparelhos</ScreenTitle>)
+    ).toBe(`<h1 class="${SCREEN_TITLE_CLASS}">Aparelhos</h1>`);
+  });
+
+  it("os atributos e a className vão ao título, não ao embrulho", () => {
+    const html = renderToStaticMarkup(
+      <ScreenTitle
+        className="focus-ring"
+        help={aboutAparelhos}
+        id="titulo"
+        tabIndex={-1}
+      >
+        Aparelhos
+      </ScreenTitle>
+    );
+    expect(html).toContain(
+      `<h1 class="${SCREEN_TITLE_CLASS} focus-ring" id="titulo" tabindex="-1">Aparelhos</h1>`
+    );
+    expect(html).not.toContain("help=");
+  });
+
+  it("em aba que já diz o nome, só o h2 fica para o leitor de tela: o (i) continua à vista", () => {
+    const html = renderToStaticMarkup(
+      <TabPanelScope>
+        <TitleLine tabNamesIt>
+          <ScreenTitle help={aboutAparelhos}>Assinatura</ScreenTitle>
+        </TitleLine>
+      </TabPanelScope>
+    );
+    const { classes, tag } = titleTag(html);
+    expect(tag).toBe("h2");
+    expect(classes).toContain("sr-only");
+    expect(html.slice(html.indexOf("</h2>"))).not.toContain("sr-only");
+    expect(html).toContain('<div class="flex items-center gap-1"><h2');
+    expect(html).toContain('aria-label="Sobre Aparelhos"');
   });
 });

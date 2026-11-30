@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { ResultAlert } from "@/ui/result-notice";
 import { NoSessionForDiscardError } from "../offline/runtime/offline-runtime";
 import { useOfflineRuntime } from "../offline/runtime/runtime-context";
 import {
@@ -40,7 +41,6 @@ import type { ClosedStore } from "./closed-store-model";
 import { readClosedQueueOnDisk } from "./use-device-queue";
 
 const TITLE_ID = "closed-queue-title";
-const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 const NONE: ClosedQueue = {
   counts: { pending: 0, rejected: 0, sending: 0 },
   kind: "counted",
@@ -143,7 +143,6 @@ function DiscardDialog({
   return (
     <Dialog disablePointerDismissal onOpenChange={guarded} open={open}>
       <DialogContent
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
         finalFocus={finalFocus}
         initialFocus={backRef}
         showCloseButton={false}
@@ -155,7 +154,6 @@ function DiscardDialog({
         <DialogFooter className="gap-3">
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : onBack}
             ref={backRef}
             type="button"
@@ -166,7 +164,6 @@ function DiscardDialog({
           <Button
             aria-busy={pending}
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : onConfirm}
             type="button"
             variant="destructive"
@@ -198,11 +195,7 @@ function OutcomeNotice({ outcome }: { outcome: DiscardOutcome }) {
       </Alert>
     );
   }
-  return (
-    <Alert role="alert" variant="destructive">
-      <AlertDescription>{failureText(outcome)}</AlertDescription>
-    </Alert>
-  );
+  return <ResultAlert tone="error">{failureText(outcome)}</ResultAlert>;
 }
 
 /**
@@ -255,7 +248,7 @@ export function ClosedQueueSection({ store }: { store: ClosedStore }) {
         )}
         {view.kind === "after" && queue.kind === "counted" ? (
           <>
-            <Button className="max-sm:w-full" onClick={open} variant="outline">
+            <Button className="max-md:w-full" onClick={open} variant="outline">
               {DISCARD_BUTTON}
             </Button>
             <DiscardDialog

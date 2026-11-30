@@ -52,15 +52,15 @@ const PX_EXCEPTIONS: readonly PxException[] = [
   },
   {
     count: 1,
-    path: "catalog/product-media-crop.tsx",
-    reason: "contorno de 1 px do retângulo de recorte sobre a foto (traço)",
-    segment: "shadow-[0_0_0_1px_var(--background)]",
+    path: "app-shell/page-loading.tsx",
+    reason: GLOW,
+    segment: "shadow-[inset_0_1px_0_var(--card-glow)]",
   },
   {
     count: 1,
-    path: "sales/sale-summary-panel.tsx",
-    reason: RING,
-    segment: "ring-[3px]",
+    path: "catalog/product-media-crop.tsx",
+    reason: "contorno de 1 px do retângulo de recorte sobre a foto (traço)",
+    segment: "shadow-[0_0_0_1px_var(--background)]",
   },
   {
     count: 2,

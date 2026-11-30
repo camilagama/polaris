@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
+import { MAX_EXPENSE_COMPETENCE_DAYS_AHEAD } from "@polaris/domain/expenses/expense";
 import { expect, test } from "@playwright/test";
-import { axeFaults, emptyIconFaults } from "../e2e-pwa/ui-guardrails/measures";
+import { axeFaults } from "../e2e-pwa/ui-guardrails/measures";
 import {
   datePickerButton,
   FORM_VIEWPORTS,
@@ -41,6 +42,15 @@ const TODAY = "2026-10-14";
 const TODAY_BR = "14/10/2026";
 const rpcPrefix = /^\/rpc\//;
 const TABULAR_NUMS = /tabular-nums/;
+const COMPETENCE_TOO_FAR_AHEAD =
+  "A data de competência pode ser no máximo um ano à frente.";
+const COMPETENCE_LABEL = "Data de competência";
+const daysAfterToday = (days: number) => {
+  const [year = 0, month = 1, day = 1] = TODAY.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
+};
 
 interface FakeCategory {
   archivedAt: string | null;
@@ -564,7 +574,7 @@ async function fillExpense(
   if (!(await expenseForm(page).isVisible())) {
     await openNewExpense(page);
   }
-  await page.getByLabel("Valor (R$)").fill(values.amount);
+  await page.getByLabel("Valor", { exact: true }).fill(values.amount);
   await choose(page, expenseForm(page), "Categoria", values.category);
   await page.getByLabel("Descrição").fill(values.description);
 }
@@ -812,6 +822,60 @@ test("o calendário da data de competência: o teclado abre, as setas andam, Ent
   ).toHaveAccessibleName("Data de competência, 13/10/2026");
 });
 
+test("a competência além de um ano à frente é recusada no campo da data e não vai ao servidor; no último dia da janela, salva", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(NOW));
+  const server = new FakeExpenseServer();
+  await openExpenses(page, server);
+  await fillExpense(page, {
+    amount: "80",
+    category: "Aluguel",
+    description: "Conta de luz",
+  });
+  expect(
+    MAX_EXPENSE_COMPETENCE_DAYS_AHEAD,
+    "a janela da competência à frente mudou: mude este teste e a regra do domínio juntos (docs/business-rules)"
+  ).toBe(366);
+  const lastDay = daysAfterToday(MAX_EXPENSE_COMPETENCE_DAYS_AHEAD);
+  const beyond = daysAfterToday(MAX_EXPENSE_COMPETENCE_DAYS_AHEAD + 1);
+  const callsBefore = server.calls.length;
+
+  await pickDate(page, COMPETENCE_LABEL, beyond);
+  await page.getByRole("button", { name: "Registrar despesa" }).click();
+
+  const field = datePickerButton(page, COMPETENCE_LABEL);
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  const describedBy = (await field.getAttribute("aria-describedby")) ?? "";
+  const message = page
+    .locator(
+      describedBy
+        .split(" ")
+        .map((id) => `[id="${id}"]`)
+        .join(",")
+    )
+    .filter({ hasText: COMPETENCE_TOO_FAR_AHEAD });
+  await expect(message).toBeVisible();
+  await expect(
+    page.getByText(COMPETENCE_TOO_FAR_AHEAD),
+    "a frase da competência tem de aparecer uma só vez na página, no campo da data; se ela passou a aparecer em outro lugar de propósito (resumo de erros, aviso), aponte aqui o ponto novo e conte-o à parte"
+  ).toHaveCount(1);
+  expect(server.calls.slice(callsBefore)).not.toContain("expense/create");
+  expect(server.expenses).toHaveLength(0);
+
+  await pickDate(page, COMPETENCE_LABEL, lastDay);
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
+  await expect(message).toHaveCount(0);
+  // counts the whole page: a copy of the phrase outside the field's describedby ids would not be caught by `message`
+  await expect(
+    page.getByText(COMPETENCE_TOO_FAR_AHEAD),
+    "a frase da competência continua na página depois de a data voltar à janela: ela sobrou em algum ponto fora do campo, apague-a de lá (ou, se é de propósito, conte esse ponto à parte)"
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Registrar despesa" }).click();
+  await expect(page.getByText("Despesa registrada.")).toBeVisible();
+  expect(server.expenses[0]?.competenceOn).toBe(lastDay);
+});
+
 test("um valor inválido é recusado na tela, sem chamar o servidor", async ({
   page,
 }) => {
@@ -935,15 +999,19 @@ test("o vazio com categoria diz 'Nenhuma despesa encontrada com estes filtros.' 
   await expect(page.getByText("Nenhuma despesa neste período.")).toHaveCount(0);
 
   await filterCategory(page, "Marketing");
-  const empty = page.locator("[data-empty-state]");
-  await expect(empty).toContainText(EMPTY_WITH_FILTERS);
-  await expect(empty).toHaveAttribute("role", "status");
-  expect(await emptyIconFaults(page, 1)).toEqual([]);
+  const empty = page
+    .getByRole("status")
+    .filter({ hasText: EMPTY_WITH_FILTERS });
+  await expect(empty).toBeVisible();
+  await expect(page.locator("[data-empty-state]")).toHaveCount(0);
   await expect(
-    empty.getByRole("button", { exact: true, name: "Nova despesa" })
-  ).toHaveCount(0);
+    page.getByRole("button", { exact: true, name: "Nova despesa" })
+  ).toHaveCount(1);
+  await expect(
+    page.locator("[data-list-block-notice]").getByRole("button")
+  ).toHaveCount(1);
 
-  await empty.getByRole("button", { name: "Limpar filtros" }).click();
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
   await expect(page.locator("[data-slot='filter-pill']")).toHaveCount(0);
   await expect(page.locator("[data-expense-id]")).toHaveCount(1);
   await expect(filterButton(page)).toBeFocused();
@@ -1031,7 +1099,7 @@ test("editar sobre uma versão antiga mostra o conflito e recarrega", async ({
     stored.version += 1;
     stored.amount = "75.00";
   }
-  await page.getByLabel("Valor (R$)").fill("60");
+  await page.getByLabel("Valor", { exact: true }).fill("60");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
 
   await expect(page.getByRole("alert").first()).toBeVisible();
@@ -1081,7 +1149,9 @@ async function createMonthlyRule(page: Page, description: string) {
   await panel.getByRole("button", { name: "Nova despesa recorrente" }).click();
   // the form is a dialog, outside the panel
   const form = page.getByRole("dialog", { name: "Nova despesa recorrente" });
-  await form.getByLabel("Valor de cada ocorrência (R$)").fill("1.200");
+  await form
+    .getByLabel("Valor de cada ocorrência", { exact: true })
+    .fill("1.200");
   await choose(page, form, "Categoria", "Aluguel");
   await choose(page, form, "Frequência", "Todo mês");
   await pickDate(form, "Começa em", "2026-07-14");
@@ -1125,6 +1195,53 @@ test("uma despesa recorrente criada no passado lança a ocorrência do mês e mo
   );
 });
 
+/** The height of a medium control: 36 px under the phone line and 32 px from it. */
+const RULE_BUTTON_HEIGHT = { 360: 36, 1280: 32 } as const;
+
+for (const width of FORM_WIDTHS) {
+  test(`o botão Nova despesa recorrente a ${width} px fica dentro do cartão e tem a altura de controle`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "chromium-desktop",
+      "a largura é a do teste"
+    );
+    await page.setViewportSize(sizeFor(width));
+    await page.clock.setFixedTime(new Date(NOW));
+    await openExpenses(page, new FakeExpenseServer());
+    await openRulesPanel(page);
+    const button = rulesPanel(page).getByRole("button", {
+      exact: true,
+      name: "Nova despesa recorrente",
+    });
+    await expect(button).toBeVisible();
+    const reading = await button.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const card = element
+        .closest('[data-slot="card"]')
+        ?.getBoundingClientRect();
+      return {
+        cardLeft: card?.left ?? Number.NaN,
+        cardRight: card?.right ?? Number.NaN,
+        height: box.height,
+        left: box.left,
+        right: box.right,
+      };
+    });
+    expect(
+      reading.left,
+      "the button starts inside the card"
+    ).toBeGreaterThanOrEqual(reading.cardLeft);
+    expect(
+      reading.right,
+      "the button ends inside the card"
+    ).toBeLessThanOrEqual(reading.cardRight);
+    expect(reading.height, "the height of a control").toBe(
+      RULE_BUTTON_HEIGHT[width]
+    );
+  });
+}
+
 for (const width of FORM_WIDTHS) {
   test(`Despesa recorrente a ${width} px: o formulário abre, cancela e salva na tela inteira do celular ou no diálogo central`, async ({
     page,
@@ -1147,7 +1264,7 @@ for (const width of FORM_WIDTHS) {
     });
     await expect(dialog).toBeVisible();
     await expect(
-      dialog.getByLabel("Valor de cada ocorrência (R$)")
+      dialog.getByLabel("Valor de cada ocorrência", { exact: true })
     ).toBeFocused();
     await expectFormDialogLayout(dialog, width);
 
@@ -1156,18 +1273,24 @@ for (const width of FORM_WIDTHS) {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await openForm.click();
     await expect(
-      dialog.getByLabel("Valor de cada ocorrência (R$)")
+      dialog.getByLabel("Valor de cada ocorrência", { exact: true })
     ).toHaveValue("");
-    await dialog.getByLabel("Valor de cada ocorrência (R$)").fill("7");
-    await dialog.getByLabel("Valor de cada ocorrência (R$)").fill("");
+    await dialog
+      .getByLabel("Valor de cada ocorrência", { exact: true })
+      .fill("7");
+    await dialog
+      .getByLabel("Valor de cada ocorrência", { exact: true })
+      .fill("");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await openForm.click();
     await expect(
-      dialog.getByLabel("Valor de cada ocorrência (R$)")
+      dialog.getByLabel("Valor de cada ocorrência", { exact: true })
     ).toHaveValue("");
 
-    await dialog.getByLabel("Valor de cada ocorrência (R$)").fill("1.200");
+    await dialog
+      .getByLabel("Valor de cada ocorrência", { exact: true })
+      .fill("1.200");
     if (width < 760) {
       await expectKeyboardKeepsMainButton(
         page,
@@ -1182,7 +1305,7 @@ for (const width of FORM_WIDTHS) {
     await expect(openForm).toBeFocused();
     await openForm.click();
     await expect(
-      dialog.getByLabel("Valor de cada ocorrência (R$)")
+      dialog.getByLabel("Valor de cada ocorrência", { exact: true })
     ).toHaveValue("1.200");
 
     await dialog.getByRole("button", { exact: true, name: "Cancelar" }).click();
@@ -1193,9 +1316,11 @@ for (const width of FORM_WIDTHS) {
     // o que foi digitado não fica para a próxima vez, e salvar fecha o formulário e diz o resultado
     await openForm.click();
     await expect(
-      dialog.getByLabel("Valor de cada ocorrência (R$)")
+      dialog.getByLabel("Valor de cada ocorrência", { exact: true })
     ).toHaveValue("");
-    await dialog.getByLabel("Valor de cada ocorrência (R$)").fill("1.200");
+    await dialog
+      .getByLabel("Valor de cada ocorrência", { exact: true })
+      .fill("1.200");
     await choose(page, dialog, "Categoria", "Aluguel");
     await choose(page, dialog, "Frequência", "Todo mês");
     await pickDate(dialog, "Começa em", "2026-07-14");
@@ -1275,7 +1400,7 @@ test("pausar uma despesa recorrente a esconde, e retomar não lança os período
   await expect(panel.getByText("Despesa recorrente pausada.")).toBeVisible();
   await expect(rule).toHaveCount(0);
 
-  await panel.getByRole("checkbox", { name: "Mostrar pausadas" }).check();
+  await panel.getByRole("checkbox", { name: "Incluir pausadas" }).check();
   await expect(rule.getByText("Pausada", { exact: true })).toBeVisible();
   await expect(rule).toContainText("Geração suspensa até retomar");
 
@@ -1803,12 +1928,13 @@ test("o vazio do período é só a frase: o Nova despesa único é o do título,
     .getByRole("status")
     .filter({ hasText: "Nenhuma despesa neste período." });
   await expect(empty).toBeVisible();
-  await expect(empty.getByText("Toque em")).toHaveCount(0);
-  expect(await axeFaults(page, "[data-empty-state]")).toEqual([]);
-  expect(await emptyIconFaults(page, 1)).toEqual([]);
+  const notice = page.locator("[data-list-block-notice]");
+  await expect(notice.getByText("Toque em")).toHaveCount(0);
+  expect(await axeFaults(page, "[data-list-block-notice]")).toEqual([]);
+  await expect(page.locator("[data-empty-state]")).toHaveCount(0);
   const only = page.getByRole("button", { exact: true, name: "Nova despesa" });
   await expect(only).toHaveCount(1);
-  await expect(empty.getByRole("button")).toHaveCount(0);
+  await expect(notice.getByRole("button")).toHaveCount(0);
   await expect(newExpenseButton(page)).toBeVisible();
   await only.click();
   await expect(expenseForm(page)).toBeVisible();
@@ -2012,7 +2138,7 @@ test("o segmentado Lançamentos · Recorrentes · Categorias: nome acessível, e
   await expect(
     page
       .getByRole("tabpanel", { name: "Categorias" })
-      .getByRole("checkbox", { name: "Mostrar categorias arquivadas" })
+      .getByRole("checkbox", { name: "Incluir arquivadas" })
   ).toBeVisible();
   await page.getByRole("tab", { name: "Lançamentos" }).click();
   await expect(page).not.toHaveURL(VER_ANY);
@@ -2029,12 +2155,12 @@ test("o segmentado Lançamentos · Recorrentes · Categorias: nome acessível, e
 
   // the address opens a part: what was ticked in another survives (the three stay mounted)
   await rulesPanel(page)
-    .getByRole("checkbox", { name: "Mostrar pausadas" })
+    .getByRole("checkbox", { name: "Incluir pausadas" })
     .check();
   await page.getByRole("tab", { name: "Lançamentos" }).click();
   await page.getByRole("tab", { name: "Recorrentes" }).click();
   await expect(
-    rulesPanel(page).getByRole("checkbox", { name: "Mostrar pausadas" })
+    rulesPanel(page).getByRole("checkbox", { name: "Incluir pausadas" })
   ).toBeChecked();
 });
 
@@ -2155,20 +2281,20 @@ test("despesa no diálogo: Nova despesa e Editar abrem o formulário, Esc guarda
 
   await openNewExpense(page);
   const form = expenseForm(page);
-  await expect(form.getByLabel("Valor (R$)")).toBeFocused();
-  await form.getByLabel("Valor (R$)").fill("80");
+  await expect(form.getByLabel("Valor", { exact: true })).toBeFocused();
+  await form.getByLabel("Valor", { exact: true }).fill("80");
   // Esc closes keeping the draft (in memory): the focus goes back to "Nova despesa", and it brings the draft back
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(newExpenseButton(page)).toBeFocused();
   await openNewExpense(page);
-  await expect(form.getByLabel("Valor (R$)")).toHaveValue("80");
+  await expect(form.getByLabel("Valor", { exact: true })).toHaveValue("80");
   // "Cancelar" throws it away
   await form.getByRole("button", { exact: true, name: "Cancelar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(newExpenseButton(page)).toBeFocused();
   await openNewExpense(page);
-  await expect(form.getByLabel("Valor (R$)")).toHaveValue("");
+  await expect(form.getByLabel("Valor", { exact: true })).toHaveValue("");
 
   await fillExpense(page, {
     amount: "80",
@@ -2184,12 +2310,14 @@ test("despesa no diálogo: Nova despesa e Editar abrem o formulário, Esc guarda
   const edit = page.getByRole("button", { name: "Editar despesa Panfletos" });
   await edit.click();
   const editForm = page.getByRole("dialog", { name: "Editar despesa" });
-  await expect(editForm.getByLabel("Valor (R$)")).toHaveValue("80,00");
+  await expect(editForm.getByLabel("Valor", { exact: true })).toHaveValue(
+    "80,00"
+  );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(edit).toBeFocused();
   await edit.click();
-  await editForm.getByLabel("Valor (R$)").fill("95");
+  await editForm.getByLabel("Valor", { exact: true }).fill("95");
   await editForm.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Despesa atualizada.")).toBeVisible();
@@ -2228,7 +2356,7 @@ test("categoria no diálogo: Nova categoria cria no grupo, Renomear muda o nome 
   await form.getByLabel("Nome da categoria").fill("Frete");
   await form.getByRole("button", { name: "Adicionar categoria" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(panel.getByText("Categoria criada.")).toBeVisible();
+  await expect(panel.getByText("Categoria “Frete” adicionada.")).toBeVisible();
   await expect(newCategory).toBeFocused();
   await expect(
     panel
@@ -2266,7 +2394,9 @@ test("categoria no diálogo: Nova categoria cria no grupo, Renomear muda o nome 
     .getByRole("button", { exact: true, name: "Salvar alterações" })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(panel.getByText("Categoria renomeada.")).toBeVisible();
+  await expect(
+    panel.getByText("Categoria “Frete e entregas” renomeada.")
+  ).toBeVisible();
   await expect(
     panel.getByRole("button", { name: "Renomear categoria Frete e entregas" })
   ).toBeFocused();
@@ -2405,7 +2535,7 @@ for (const width of [480, 1280]) {
       return (box?.x ?? 0) + (box?.width ?? 0);
     };
     const footerValue = page.locator("[data-list-total] .tabular-nums").first();
-    const rowValues = page.locator("[data-expense-id] p.tabular-nums");
+    const rowValues = page.locator("[data-expense-id] [data-money]");
     const expectColumn = async () => {
       await expect(rowValues).toHaveCount(2);
       await expect(footerValue).not.toHaveText("…");

@@ -1,9 +1,9 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
-import CirclePlusIcon from "lucide-react/dist/esm/icons/circle-plus";
 import Trash2Icon from "lucide-react/dist/esm/icons/trash-2";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useState } from "react";
+import { AddRowButton } from "@/lib/add-row-button";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/ui/button";
 import { FieldDescription } from "@/ui/field";
@@ -153,7 +153,7 @@ export function ItemEditor({
           (stockState?.needsEntry || stockWarning !== undefined) ? (
             <a
               className={cn(
-                buttonVariants({ size: "sm", variant: "link" }),
+                buttonVariants({ size: "sm", variant: "ghost" }),
                 "justify-self-start text-support"
               )}
               href={stockEntryHref(item.variantId, missing)}
@@ -233,8 +233,9 @@ function ChosenVariant({
           <span className="font-medium">{item.label}</span>
           {stockState ? (
             <>
+              {" "}
               <span aria-hidden="true" className="text-muted-foreground">
-                {" · "}
+                {"·\u00A0"}
               </span>
               <span
                 className={cn(
@@ -257,7 +258,7 @@ function ChosenVariant({
           onClick={onChange}
           size="sm"
           type="button"
-          variant="link"
+          variant="ghost"
         >
           Trocar<span className="sr-only"> variante de {item.label}</span>
         </Button>
@@ -335,7 +336,7 @@ function ChosenItemFields({
             label="Preço cobrado"
             maxLength={22}
             onChange={onCharged}
-            placeholder="49,90"
+            placeholder="Ex.: 49,90"
             value={item.chargedUnitPrice}
           />
           <TextField
@@ -347,7 +348,7 @@ function ChosenItemFields({
             label="Preço de tabela"
             maxLength={22}
             onChange={onListed}
-            placeholder="59,90"
+            placeholder="Ex.: 59,90"
             value={item.listedUnitPrice}
           />
         </div>
@@ -366,7 +367,7 @@ function ChosenItemFields({
           ) : null}
         </FieldDescription>
         {summaryLine ? (
-          <span className="shrink-0 font-semibold tabular-nums">
+          <span className="shrink-0 font-semibold">
             <MoneyText text={summaryLine.lineTotalText} />
           </span>
         ) : null}
@@ -407,15 +408,8 @@ export function AddItemButton({
     return null;
   }
   return (
-    <Button
-      className="w-full sm:w-auto sm:justify-self-start"
-      disabled={total >= MAX_SALE_ITEMS}
-      onClick={onAdd}
-      type="button"
-      variant="outline"
-    >
-      <CirclePlusIcon aria-hidden="true" data-icon="inline-start" />
+    <AddRowButton disabled={total >= MAX_SALE_ITEMS} onClick={onAdd}>
       Adicionar item
-    </Button>
+    </AddRowButton>
   );
 }

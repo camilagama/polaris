@@ -2,6 +2,7 @@
 
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
 import { cn } from "@/lib/utils";
+import { Figure } from "@/ui/figure";
 
 /* Polaris v5.1: a 4 px track in the muted color and the indicator in ink (`primary`): the brand red is only
    for the mark dot and "where you are", never for a progress indicator. The width changes without a
@@ -83,16 +84,28 @@ function ProgressLabel({ className, ...props }: ProgressPrimitive.Label.Props) {
   );
 }
 
-function ProgressValue({ className, ...props }: ProgressPrimitive.Value.Props) {
+/* Without a child the percent is a quantity, so it is written with `Figure` (Geist Mono); Base UI hands the
+   formatted text to a child function, and an indeterminate bar has no text to show. A child brings its own markup. */
+function ProgressValue({
+  children,
+  className,
+  ...props
+}: ProgressPrimitive.Value.Props) {
   return (
     <ProgressPrimitive.Value
-      className={cn(
-        "ml-auto text-muted-foreground text-sm tabular-nums",
-        className
-      )}
+      className={cn("ml-auto text-muted-foreground text-sm", className)}
       data-slot="progress-value"
       {...props}
-    />
+    >
+      {children ?? figureOfFormattedValue}
+    </ProgressPrimitive.Value>
+  );
+}
+
+function figureOfFormattedValue(formattedValue: string | null) {
+  return formattedValue === null ||
+    formattedValue === "indeterminate" ? null : (
+    <Figure>{formattedValue}</Figure>
   );
 }
 

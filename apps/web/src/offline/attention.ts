@@ -1,4 +1,8 @@
-import { formatBrlAmount, formatShortInstant } from "../lib/format";
+import {
+  formatBrlAmount,
+  formatQuantity,
+  formatShortInstant,
+} from "../lib/format";
 import { SUPPORT_EMAIL } from "../lib/support-contact";
 import type { LocalWriter } from "./bootstrap";
 import { discardPendingCustomer } from "./customer-create";
@@ -100,6 +104,9 @@ const DATA_CAUSES: Readonly<Record<string, AttentionCause>> = {
   variant_not_found: "unavailable",
 };
 
+// Existe só para o teste de paridade com a tabela de causas.
+export const ATTENTION_DATA_CODES: readonly string[] = Object.keys(DATA_CAUSES);
+
 /** The causes a sale can recover from by being sent again once fixed. */
 const RESUBMITTABLE: ReadonlySet<AttentionCause> = new Set([
   "insufficient_stock",
@@ -190,8 +197,8 @@ export const PART_METHOD_LABELS: ReadonlyMap<string, string> = new Map([
 ]);
 
 /**
- * "Venda de R$ 89,90 · 01/11 14:20": the value and the moment tell two refused sales apart; the count of items when the
- * payload has no total. A sale paid in parts names its parts ("Venda de R$ 300,00 · Pix + Crédito · 01/11 14:20").
+ * "Venda de R$ 89,90 · 01/11, 14:20": the value and the moment tell two refused sales apart; the count of items when the
+ * payload has no total. A sale paid in parts names its parts ("Venda de R$ 300,00 · Pix + Crédito · 01/11, 14:20").
  */
 function saleTitle(command: OutboxCommand): string {
   const sale = refusedSaleFacts(command);
@@ -228,7 +235,9 @@ function titleOf(command: OutboxCommand, kind: AttentionItem["kind"]): string {
   const quantity =
     field(command, "quantity") ?? field(command, "physicalQuantity");
   const label = STOCK_LABELS[command.type] ?? "Movimento de estoque";
-  return typeof quantity === "number" ? `${label}: ${quantity}` : label;
+  return typeof quantity === "number"
+    ? `${label}: ${formatQuantity(quantity)}`
+    : label;
 }
 
 const REVOKED_CODE = "authorization_revoked";

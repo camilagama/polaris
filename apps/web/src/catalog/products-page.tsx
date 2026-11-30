@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { OfflineNotice } from "../app-shell/offline-notice";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserConnection } from "../lib/browser-connection";
 import { calendarDayInTimezone } from "../lib/dates";
@@ -57,10 +58,8 @@ import {
   productStockHref,
 } from "./products-link-model";
 import {
-  ActionFeedback,
   LoadErrorNotice,
   OFFLINE_NOTICE_ID,
-  OfflineNotice,
   importedNotice,
   PRODUCT_STATUS_OPTIONS,
   ProductSearch,
@@ -72,6 +71,7 @@ import { LoadMoreButton, useListPage } from "./screen-parts";
 import { useProductDelete } from "./use-product-delete";
 import { useProductsData } from "./use-products-data";
 import { useProductsLink } from "./use-products-link";
+import { ResultNotice } from "@/ui/result-notice";
 
 /** The data of a product as the form shows it, to edit or to compare with what was typed. */
 function draftOf(product: ProductReadModel): ProductDraft {
@@ -109,7 +109,7 @@ function editNotice(
 ): string {
   const saved = changed
     ? `Produto “${product.name}” atualizado.`
-    : `O produto “${product.name}” continua sem alterações.`;
+    : "Nada mudou.";
   if (unsent.length === 0) {
     return saved;
   }
@@ -897,7 +897,7 @@ export function ProductsPage() {
     <ViewArchivedScope value={handleViewArchived}>
       <FreeableLineScope value={FREEABLE_LINE[status]}>
         <div className="products-page" ref={rootRef}>
-          <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+          <div className="grid gap-4">
             <ProductsHeader
               buttonRef={newButtonRef}
               importButtonRef={importButtonRef}
@@ -906,9 +906,14 @@ export function ProductsPage() {
               onNew={handleNew}
               showNew={status === "active"}
             />
-            {isOffline ? <OfflineNotice /> : null}
+            {isOffline ? (
+              <OfflineNotice id={OFFLINE_NOTICE_ID}>
+                Cadastrar funciona e é enviado depois; editar, arquivar,
+                variantes e imagens precisam de conexão.
+              </OfflineNotice>
+            ) : null}
             {/* while the dialog is open it covers this part of the screen: what the actions say is said inside it */}
-            <ActionFeedback
+            <ResultNotice
               error={dialogShown ? null : feedbackError.message}
               errorExtra={<LimitHelp help={shownLimitHelp} />}
               notice={dialogShown ? null : notice}
@@ -1009,7 +1014,6 @@ export function ProductsPage() {
                 onEdit={handleEdit}
                 onManageMedia={handleManageMedia}
                 onManageVariants={handleManageVariants}
-                onNew={handleNew}
                 onRestore={handleRestoreProduct}
                 pendingAction={pendingAction}
                 products={page.items}

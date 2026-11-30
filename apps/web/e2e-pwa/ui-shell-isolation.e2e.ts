@@ -323,7 +323,9 @@ const MEDIA_SCREENS = [
     open: (page: Page) =>
       openMediaPanel(page, async () => {
         await page.getByRole("button", { name: "Remover imagem 2" }).click();
-        await expect(page.getByRole("alertdialog")).toBeVisible();
+        await expect(
+          page.getByRole("group", { name: "Confirmar remoção de imagem 2" })
+        ).toBeVisible();
       }),
   },
   {
@@ -468,7 +470,7 @@ const LOT2_SCREENS = [
           await page
             .getByLabel("Endereço", { exact: true })
             .fill("Loja da Ana!");
-          await page.getByRole("button", { name: "Salvar perfil" }).click();
+          await page.getByRole("button", { name: "Salvar alterações" }).click();
           await expect(page.locator("#public-slug-error")).toBeVisible();
         },
         {
@@ -759,9 +761,7 @@ const EXPENSE_SCREENS = [
         await page
           .getByRole("button", { name: "Nova despesa recorrente" })
           .click();
-        await expect(
-          page.getByLabel("Valor de cada ocorrência (R$)")
-        ).toBeVisible();
+        await expect(page.getByLabel("Valor de cada ocorrência")).toBeVisible();
       }),
   },
   {
@@ -888,7 +888,7 @@ const SCREENS = [
             page.getByRole("heading", { level: 1, name: "Estoque" })
           ).toBeVisible();
           await page.getByRole("button", { name: WRITE_OFF_SHIRT }).click();
-          await expect(page.getByLabel("Observação (opcional)")).toBeVisible();
+          await expect(page.getByLabel("Observação Opcional")).toBeVisible();
         },
         {},
         serveStockRows

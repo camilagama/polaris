@@ -1,5 +1,7 @@
 import { type ChangeEvent, useCallback } from "react";
+import { formatQuantity } from "@/lib/format";
 import { FieldError } from "@/ui/field";
+import { Figure } from "@/ui/figure";
 import { Input } from "@/ui/input";
 import {
   Table,
@@ -25,7 +27,6 @@ const CARD_ROW =
   "@max-3xl:grid @max-3xl:gap-1 @max-3xl:border-b @max-3xl:py-3 @max-3xl:hover:bg-transparent";
 const CARD_CELL =
   "@max-3xl:grid @max-3xl:grid-cols-[minmax(7rem,45%)_minmax(0,1fr)] @max-3xl:items-center @max-3xl:gap-2 @max-3xl:whitespace-normal @max-3xl:px-0! @max-3xl:py-0.5 @max-3xl:before:text-muted-foreground @max-3xl:before:text-support @max-3xl:before:content-[attr(data-label)]";
-const NUMBER_CELL = `${CARD_CELL} tabular-nums`;
 /* the two fields of a card are one above the other: 12 px between them keeps their 44 px touch areas apart */
 const INPUT_CELL = `${CARD_CELL} @max-3xl:py-1.5`;
 
@@ -105,17 +106,17 @@ function ReturnRow({
       >
         {row.label}
       </th>
-      <TableCell className={NUMBER_CELL} data-label="Vendido">
-        {row.sold}
+      <TableCell className={CARD_CELL} data-label="Vendido">
+        <Figure>{formatQuantity(row.sold)}</Figure>
       </TableCell>
-      <TableCell className={NUMBER_CELL} data-label="Já devolvido">
-        {row.returned}
+      <TableCell className={CARD_CELL} data-label="Já devolvido">
+        <Figure>{formatQuantity(row.returned)}</Figure>
       </TableCell>
-      <TableCell className={NUMBER_CELL} data-label="Já voltou ao estoque">
-        {row.restocked}
+      <TableCell className={CARD_CELL} data-label="Já voltou ao estoque">
+        <Figure>{formatQuantity(row.restocked)}</Figure>
       </TableCell>
-      <TableCell className={NUMBER_CELL} data-label="Disponível">
-        {row.available}
+      <TableCell className={CARD_CELL} data-label="Disponível">
+        <Figure>{formatQuantity(row.available)}</Figure>
       </TableCell>
       <TableCell className={INPUT_CELL} data-label="Devolvido">
         {draft ? (
@@ -123,7 +124,7 @@ function ReturnRow({
             disabled={disabled}
             error={errors?.returned}
             id={`${prefix}-returned`}
-            label={`Devolvido: ${row.label} (até ${row.available})`}
+            label={`Devolvido: ${row.label} (até ${formatQuantity(row.available)})`}
             onChange={handleReturned}
             value={draft.returned}
           />

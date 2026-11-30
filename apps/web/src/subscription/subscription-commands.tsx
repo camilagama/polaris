@@ -11,7 +11,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,7 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { InsetBlock } from "@/ui/inset-block";
+import { OptionalMark } from "@/ui/optional-mark";
 import { Textarea } from "@/ui/textarea";
 import { TextLink } from "@/ui/text-link";
 import { orpcClient } from "../lib/orpc";
@@ -128,13 +129,13 @@ function useOwnerCommand<T>(
 function WhatChanges({ plan }: { plan: BillingPlanView }) {
   return (
     <InsetBlock className="grid gap-2 p-3">
-      <h3 className="m-0 font-medium text-sm">O que muda no Free</h3>
+      <h3 className="m-0 font-medium">O que muda no Free</h3>
       <ul className="m-0 grid list-disc gap-1 pl-5 text-muted-foreground">
         {FREE_CHANGES.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
-      <h3 className="m-0 font-medium text-sm">O que fica guardado</h3>
+      <h3 className="m-0 font-medium">O que fica guardado</h3>
       <p className="m-0 text-muted-foreground">{keptText(plan)}</p>
     </InsetBlock>
   );
@@ -192,9 +193,6 @@ function useDialogExits(
   const back = useCallback(() => onOpenChange(false), [onOpenChange]);
   return { back, guarded };
 }
-
-const DIALOG = "max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md";
-const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 interface CommandDialogProps {
   onOpenChange: (open: boolean) => void;
@@ -254,7 +252,7 @@ function CancelRenewalDialog({
   const text = cancelDialogText(plan);
   return (
     <Dialog onOpenChange={guarded} open={open}>
-      <DialogContent className={DIALOG} showCloseButton={false}>
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription>{text.description}</DialogDescription>
@@ -262,7 +260,7 @@ function CancelRenewalDialog({
         <WhatChanges plan={plan} />
         <Field>
           <FieldLabel htmlFor="subscription-cancel-reason">
-            Por que está cancelando? (opcional)
+            Por que está cancelando? <OptionalMark />
           </FieldLabel>
           <Textarea
             aria-describedby="subscription-cancel-reason-hint"
@@ -283,7 +281,6 @@ function CancelRenewalDialog({
         <DialogFooter className="gap-3">
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : back}
             type="button"
             variant="outline"
@@ -292,7 +289,6 @@ function CancelRenewalDialog({
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : confirm}
             type="button"
           >
@@ -345,7 +341,7 @@ function RefundDialog({
   const text = refundDialogText(amount);
   return (
     <Dialog onOpenChange={guarded} open={open}>
-      <DialogContent className={DIALOG} showCloseButton={false}>
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription>{text.description}</DialogDescription>
@@ -357,7 +353,6 @@ function RefundDialog({
         <DialogFooter className="gap-3">
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : back}
             type="button"
             variant="outline"
@@ -366,7 +361,7 @@ function RefundDialog({
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
+            className={WRAPPING_LABEL_CLASS}
             onClick={pending ? undefined : confirm}
             type="button"
             variant="destructive"
@@ -433,7 +428,7 @@ function OverduePayment({
       <p className="m-0 text-muted-foreground">{overdueText(plan)}</p>
       <Button
         aria-disabled={pending || undefined}
-        className={cn(OFF, WRAPS)}
+        className={cn(WRAPS, "max-md:w-full")}
         onClick={pending ? undefined : open}
         type="button"
       >

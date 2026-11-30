@@ -14,6 +14,7 @@ import {
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { RefreshButton } from "@/ui/refresh-button";
 import { deviceSaleKept } from "../app-shell/first-steps";
+import { ScreenTitle } from "../app-shell/screen-title";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserStorage } from "../lib/current-organization-model";
 import { focusLater } from "../lib/focus";
@@ -691,19 +692,25 @@ export function SalePage() {
     },
     [editByPerson, form.items, lastPrices, listPrices, seedStock, setKeptNotice]
   );
-  const handleAddItem = useCallback(
-    () => editByPerson((current) => addItem(current, newId())),
-    [editByPerson]
-  );
+  const handleAddItem = useCallback(() => {
+    const draftId = newId();
+    editByPerson((current) => addItem(current, draftId));
+    focusLater(() =>
+      document.getElementById(`sale-item-${draftId}-search`)?.focus()
+    );
+  }, [editByPerson]);
   const handleRemoveItem = useCallback(
     (draftId: string) =>
       editByPerson((current) => removeItem(current, draftId)),
     [editByPerson]
   );
-  const handleAddAdjustment = useCallback(
-    () => editByPerson((current) => addAdjustment(current, newId())),
-    [editByPerson]
-  );
+  const handleAddAdjustment = useCallback(() => {
+    const draftId = newId();
+    editByPerson((current) => addAdjustment(current, draftId));
+    focusLater(() =>
+      document.getElementById(`sale-adjustment-${draftId}-kind`)?.focus()
+    );
+  }, [editByPerson]);
   const handleAdjustmentChange = useCallback(
     (draftId: string, changes: Partial<Omit<AdjustmentDraft, "draftId">>) =>
       editByPerson((current) => updateAdjustment(current, draftId, changes)),
@@ -1123,8 +1130,8 @@ export function SalePage() {
         })
       : null;
   return (
-    <div className="@container/sale grid gap-4 font-sans text-foreground text-sm antialiased">
-      <h1 className="text-title">Nova venda</h1>
+    <div className="@container/sale grid gap-4">
+      <ScreenTitle>Nova venda</ScreenTitle>
       <SaleDraftBar
         canClear={!locked}
         count={chosen}

@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/ui/select";
-import { ActionNotice, ExpenseTextField } from "../expenses/expense-fields";
+import { ExpenseTextField } from "../expenses/expense-fields";
 import { formatMonthLabel } from "../expenses/expense-model";
 import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
@@ -53,6 +53,7 @@ import {
   validateGoalDraft,
   validateGoalEdit,
 } from "./goal-model";
+import { ResultAlert } from "@/ui/result-notice";
 
 const PERIOD_HELP = "O período pode ter no máximo 366 dias.";
 
@@ -66,7 +67,7 @@ function targetAddon(kind: GoalKind): string | undefined {
 }
 
 function targetPlaceholder(kind: GoalKind): string {
-  return kind === "sale_count" ? "50" : "0,00";
+  return kind === "sale_count" ? "50" : "Ex.: 5000,00";
 }
 
 function targetInputMode(kind: GoalKind): "decimal" | "numeric" {
@@ -151,12 +152,13 @@ function FormActions({
 }: FormActionsProps) {
   return (
     <div className="flex flex-wrap gap-2 sm:col-span-2">
-      <Button disabled={disabled} type="submit">
+      <Button disabled={disabled} size="xl" type="submit">
         {label}
       </Button>
       <Button
         disabled={disabled}
         onClick={onCancel}
+        size="xl"
         type="button"
         variant="outline"
       >
@@ -331,11 +333,13 @@ function GoalCreateContent({
       <DialogBody className="md:grid-cols-2">
         {feedback ? (
           <div className="md:col-span-2">
-            <ActionNotice
-              errorExtra={feedbackExtra}
-              errorRef={feedbackRef}
-              feedback={feedback}
-            />
+            <ResultAlert
+              extra={feedbackExtra}
+              ref={feedbackRef}
+              tone={feedback.kind}
+            >
+              {feedback.text}
+            </ResultAlert>
           </div>
         ) : null}
         <GoalKindSelect
@@ -387,12 +391,13 @@ function GoalCreateContent({
         <Button
           disabled={disabled}
           onClick={onCancel}
+          size="xl"
           type="button"
           variant="outline"
         >
           Cancelar
         </Button>
-        <Button disabled={disabled} type="submit">
+        <Button disabled={disabled} size="xl" type="submit">
           {saving ? "Criando…" : "Criar meta"}
         </Button>
       </DialogFooter>

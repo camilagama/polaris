@@ -42,13 +42,27 @@ export function formatBrlCents(value: string): string {
   return `${isZero ? "" : sign}R$ ${whole},${digits.slice(-2)}`;
 }
 
-/** An instant in the device's locale and time zone, e.g. `13/10/2026 15:30`. */
-export function formatInstant(value: string): string {
+/** An instant in the device's locale and, without `timeZone`, its time zone, e.g. `14/10/2026, 09:00`. An unknown zone falls back to the device zone. */
+export function formatInstant(value: string, timeZone?: string | null): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : instantFormatter.format(date);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  if (!timeZone) {
+    return instantFormatter.format(date);
+  }
+  try {
+    return new Intl.DateTimeFormat("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone,
+    }).format(date);
+  } catch {
+    return instantFormatter.format(date);
+  }
 }
 
-/** An instant without the year, in the device's locale and time zone, e.g. `13/10 15:30`. */
+/** An instant without the year, in the device's locale and time zone, e.g. `13/10, 15:30`. */
 export function formatShortInstant(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
@@ -59,7 +73,7 @@ export function formatShortInstant(value: string): string {
       .formatToParts(date)
       .map((part) => [part.type, part.value])
   );
-  return `${parts.day}/${parts.month} ${parts.hour}:${parts.minute}`;
+  return `${parts.day}/${parts.month}, ${parts.hour}:${parts.minute}`;
 }
 
 /** dd/mm/aaaa from a YYYY-MM-DD calendar date, without any time zone shift. */
@@ -71,4 +85,16 @@ export function formatCalendarDate(value: string): string {
 /** Whole units with thousands separators: 12345 becomes "12.345". */
 export function formatQuantity(value: number): string {
   return String(value).replace(thousandsPattern, ".");
+}
+
+const KB = 1000;
+const MB = 1_000_000;
+
+/** A file size the way screens write it: "820 KB" under a megabyte (never below "1 KB", never "1000 KB"), "1,2 MB" once the KB figure would round to 1000. */
+export function formatFileSize(bytes: number): string {
+  const kilobytes = Math.max(1, Math.round(bytes / KB));
+  if (kilobytes < MB / KB) {
+    return `${kilobytes} KB`;
+  }
+  return `${(bytes / MB).toFixed(1).replace(".", ",")} MB`;
 }

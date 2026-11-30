@@ -37,6 +37,7 @@ const PHONE = /telefone/i;
 const FREE_WORD = /grátis/;
 const SUBSCRIBE_ACTION = /Assinar|Começar/;
 const REFUND_WORD = /reembolso/i;
+const REAIS_SIGN = /R\$/;
 /** `23/10/2026` at noon in São Paulo: the first charge of a trial started now is on `30/10/2026`. */
 const NOW = new Date("2026-10-23T15:00:00.000Z");
 
@@ -176,6 +177,8 @@ async function openScreen(
 const title = (page: Page) =>
   page.getByRole("heading", { exact: true, level: 2, name: "Assinatura" });
 const planTitle = (page: Page) => page.locator("#subscription-plan-title");
+const planBlock = (page: Page) =>
+  page.locator('[aria-labelledby="subscription-plan-title"]');
 const terms = (page: Page) => page.getByTestId("subscription-terms");
 
 test.beforeEach(async ({ page }) => {
@@ -357,7 +360,7 @@ test("sem o teste disponível, 'Assinar o Pro' e 'Seu teste grátis já foi usad
 test("cada estado tem título e linha de apoio próprios (AS-9)", async ({
   page,
 }) => {
-  const cases: [Plan, string, string][] = [
+  const cases: [Plan, string, string | null][] = [
     [
       plan({
         state: "free_over_limit",
@@ -382,7 +385,12 @@ test("cada estado tem título e linha de apoio próprios (AS-9)", async ({
       "Pro, em teste",
       "A primeira cobrança é em 30/10/2026. Cancele antes e nada é cobrado.",
     ],
-    [ACTIVE, "Plano Pro", "Próxima cobrança em 23/11/2026, R$ 24,90."],
+    [ACTIVE, "Plano Pro", null],
+    [
+      { ...ACTIVE, method: null },
+      "Plano Pro",
+      "Próxima cobrança em 23/11/2026, R$ 24,90.",
+    ],
     [
       {
         ...ACTIVE,
@@ -404,7 +412,13 @@ test("cada estado tem título e linha de apoio próprios (AS-9)", async ({
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await openScreen(page, { plans: [answer] });
     await expect(planTitle(page)).toHaveText(heading);
-    await expect(page.getByText(support, { exact: true })).toBeVisible();
+    if (support === null) {
+      await expect(planBlock(page)).toBeVisible();
+      const sentence = planBlock(page).getByText("Próxima cobrança em");
+      await expect(sentence).toHaveCount(0);
+    } else {
+      await expect(page.getByText(support, { exact: true })).toBeVisible();
+    }
   }
   // the cancelled renewal offers no "Assinar" before its end (AS-27)
   await expect(
@@ -417,11 +431,17 @@ test("Pro ativo e renovação cancelada: como paga, o ciclo, a próxima cobranç
 }) => {
   await openScreen(page, { plans: [ACTIVE] });
   await expect(page.getByText("Ativo", { exact: true })).toBeVisible();
-  const payment = page.locator("dl");
+  const card = planBlock(page);
+  const payment = card.locator("dl");
+  await expect(payment).toHaveCount(1);
   await expect(payment).toContainText("Como paga");
   await expect(payment).toContainText("Cartão de crédito");
-  await expect(payment).toContainText("Mensal · R$ 24,90");
+  await expect(payment).toContainText("Mensal");
+  await expect(payment).not.toContainText("Mensal · R$");
   await expect(payment).toContainText("23/11/2026 · R$ 24,90");
+  await expect(card.getByText("R$ 24,90")).toHaveCount(1);
+  await expect(card.getByText("23/11/2026")).toHaveCount(1);
+  await expect(card.getByText("Próxima cobrança em")).toHaveCount(0);
   await expect(page.getByRole("radiogroup")).toHaveCount(0);
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -436,12 +456,62 @@ test("Pro ativo e renovação cancelada: como paga, o ciclo, a próxima cobranç
     ],
   });
   await expect(page.getByText("Renovação cancelada")).toBeVisible();
-  await expect(page.locator("dl")).toContainText("Nenhuma");
+  // toContainText on a locator that matches a second dl in the card fails in strict mode, so this also proves the card has exactly one
+  await expect(planBlock(page).locator("dl")).toContainText("Nenhuma");
   await expect(
     page.getByText(
       "Dá para assinar de novo depois de 23/11/2026, quando este período termina."
     )
   ).toBeVisible();
+});
+
+test("Pro ativo sem forma de pagamento registrada: a frase sob o selo sem o valor, com o ciclo novo, e nenhuma sem próxima cobrança", async ({
+  page,
+}) => {
+  const cases: [string, Plan, string | null][] = [
+    [
+      "sem valor",
+      {
+        ...ACTIVE,
+        method: null,
+        nextCharge: { amount: null, cycleMonths: 1, on: "2026-11-23" },
+      },
+      "Próxima cobrança em 23/11/2026.",
+    ],
+    [
+      "com o ciclo novo",
+      {
+        ...ACTIVE,
+        method: null,
+        nextCharge: { amount: null, cycleMonths: 12, on: "2026-12-12" },
+      },
+      "Próxima cobrança em 12/12/2026, já no ciclo Anual; o valor aparece na renovação.",
+    ],
+    [
+      "sem próxima cobrança",
+      { ...ACTIVE, method: null, nextCharge: null },
+      null,
+    ],
+  ];
+  for (const [label, answer, sentence] of cases) {
+    // biome-ignore lint/performance/noAwaitInLoops: one case after the other, on the same page
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await openScreen(page, { plans: [answer] });
+    const card = planBlock(page);
+    await expect(planTitle(page), label).toHaveText("Plano Pro");
+    await expect(card.getByText("Ativo", { exact: true }), label).toBeVisible();
+    await expect(card.locator("dl"), label).toHaveCount(0);
+    await expect(card.getByText(REAIS_SIGN), label).toHaveCount(0);
+    if (sentence === null) {
+      await expect(card.getByText("Próxima cobrança"), label).toHaveCount(0);
+    } else {
+      await expect(
+        card.getByText(sentence, { exact: true }),
+        label
+      ).toHaveCount(1);
+      await expect(card.getByText("Próxima cobrança"), label).toHaveCount(1);
+    }
+  }
 });
 
 test("uso acima do limite, também no Pro: selo e barra cheia; sem limite, só o número", async ({
@@ -530,26 +600,20 @@ test("reembolso pedido e não concluído: dentro das 72 h, o texto do AS-42; dep
     ],
   });
   await expect(page.getByText("Reembolso pendente")).toBeVisible();
-  await expect(
-    page.getByText("Cancelamos a renovação, mas o reembolso não foi concluído.")
-  ).toBeVisible();
+  await expect(page.getByText("Reembolso não concluído.")).toBeVisible();
   await expect(
     page.getByText(
-      "Nada será cobrado a mais. O prazo de desistência continua valendo até 30/10/2026, 23:59."
+      "Cancelamos a renovação. Nada será cobrado a mais. O prazo de desistência continua valendo até 30/10/2026, 23:59."
     )
   ).toBeVisible();
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await openScreen(page, { plans: [{ ...pending, refund: null }] });
   await expect(page.getByText("Reembolso pendente")).toBeVisible();
+  await expect(page.getByText("Reembolso em andamento.")).toBeVisible();
   await expect(
     page.getByText(
-      "Cancelamos a renovação. O reembolso está com o nosso suporte."
-    )
-  ).toBeVisible();
-  await expect(
-    page.getByText(
-      "Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído."
+      "Cancelamos a renovação. Nada será cobrado a mais. Você recebe um e-mail quando o reembolso for concluído."
     )
   ).toBeVisible();
   await expect(page.getByRole("button", { name: REFUND_WORD })).toHaveCount(0);
@@ -1057,29 +1121,30 @@ test("cada recusa do checkout tem texto próprio, e 'Atualizar' quando o plano p
   expect(seen.size).toBe(reasons.length);
 });
 
-test("sem conexão a tela diz 'Sem internet' e não mostra o plano de antes; com a volta, lê de novo (AS-8)", async ({
+test("sem conexão a tela diz 'Sem conexão' e não mostra o plano de antes; com a volta, lê de novo (AS-8)", async ({
   page,
 }) => {
   const calls = await openScreen(page, { plans: [ACTIVE] });
   await expect(planTitle(page)).toHaveText("Plano Pro");
   await page.context().setOffline(true);
-  await expect(page.getByText("Sem internet.")).toBeVisible();
+  await expect(page.getByText("Sem conexão.")).toBeVisible();
   // hidden, not taken away (what was typed in the offer stays): nothing of the plan is seen nor read
   await expect(planTitle(page)).toBeHidden();
-  await expect(
-    page.getByText("Próxima cobrança em 23/11/2026, R$ 24,90.")
-  ).toBeHidden();
+  await expect(page.getByText("Próxima cobrança")).toBeHidden();
   const before = calls.reads;
   await page.context().setOffline(false);
   await expect(planTitle(page)).toHaveText("Plano Pro");
   await expect.poll(() => calls.reads).toBeGreaterThan(before);
+  await expect(
+    page.getByText("Próxima cobrança", { exact: true })
+  ).toBeVisible();
 
   // in grace, the notice at the top goes with the plan: nothing of before on the Assinatura
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await openScreen(page, { plans: [GRACE] });
   await expect(page.locator("[data-grace-notice]")).toBeVisible();
   await page.context().setOffline(true);
-  await expect(page.getByText("Sem internet.")).toBeVisible();
+  await expect(page.getByText("Sem conexão.")).toBeVisible();
   await expect(page.locator("[data-grace-notice]")).toHaveCount(0);
   await expect(planTitle(page)).toBeHidden();
 });
@@ -1094,7 +1159,7 @@ test("sem conexão, o que foi digitado na oferta fica; com a volta, está lá", 
     .click();
   await page.getByLabel("CPF ou CNPJ").fill("529.982.247-25");
   await page.context().setOffline(true);
-  await expect(page.getByText("Sem internet.")).toBeVisible();
+  await expect(page.getByText("Sem conexão.")).toBeVisible();
   await expect(
     page.getByText(
       "Esta tela precisa de conexão. O que você digitou fica aqui enquanto esta página estiver aberta."
@@ -1116,7 +1181,7 @@ test("a leitura que falha diz o motivo e oferece 'Tentar novamente'; sem a capac
     ],
   });
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Não foi possível carregar a assinatura.");
+  await expect(alert).toContainText("Falha ao carregar a assinatura.");
   await expect(alert).toContainText(
     "O servidor não respondeu. Nada mudou no seu plano."
   );

@@ -2,7 +2,6 @@ import type { DeviceReadModel } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
-import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -10,7 +9,10 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
+import { HelpTip } from "@/ui/help-tip";
 import { ListBlock } from "@/ui/list-block";
+import { LoadingBlock } from "@/ui/loading-block";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { orpcClient } from "../../lib/orpc";
 import { signInPath } from "../../lib/sign-in-path";
 import { loadAuthMethods } from "../../sign-in/sign-in-model";
@@ -47,7 +49,7 @@ import {
 } from "./session-ended";
 import { leaveSessionOver } from "./session-over";
 import { tabHref } from "../../app-shell/navigation-model";
-import { ScreenTitle } from "../../app-shell/screen-title";
+import { ScreenTitle, TitleLine } from "../../app-shell/screen-title";
 
 const DEVICES_PATH = tabHref("account", "aparelhos");
 /** The lines of the screen that say why the buttons of the rows are off. */
@@ -87,7 +89,7 @@ function SecuritySection() {
         <a
           className={cn(
             buttonVariants({ variant: "outline" }),
-            "self-start max-sm:w-full"
+            "self-start max-md:w-full"
           )}
           href={tabHref("account", "senha")}
         >
@@ -278,22 +280,9 @@ export function ListSection({
   return (
     <>
       {panel ? <SignInAgain onDismiss={onDismiss} panel={panel} /> : null}
-      {loading ? (
-        <Block aria-busy="true" role="status" variant="plain">
-          <p className="text-center text-muted-foreground">{LOADING_TEXT}</p>
-        </Block>
-      ) : null}
+      {loading ? <LoadingBlock label={LOADING_TEXT} /> : null}
       {loadFailed && online && !panel ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {loadFailed}
-            <Button onClick={onRetry} size="sm" type="button" variant="link">
-              <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-              Tentar novamente
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice message={loadFailed} onRetry={onRetry} />
       ) : null}
       {actionError && !errorInsideRow ? (
         <Alert variant="destructive">
@@ -511,21 +500,25 @@ export function DevicesPage() {
   const rows = devices ? deviceRows(devices, currentDeviceId) : [];
   const loading = devices === null && loadFailed === null && !sessionOver;
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <header className="grid gap-1">
-        <ScreenTitle
-          className="focus-ring"
-          id={DEVICES_HEADING_ID}
-          ref={headingRef}
-          tabIndex={-1}
-        >
-          Aparelhos
-        </ScreenTitle>
-        <p className="text-muted-foreground text-support">
-          Os aparelhos em que você usa o Polaris offline. Se perdeu um celular
-          ou computador, revogue o aparelho: o servidor deixa de aceitar o que
-          ele enviar.
-        </p>
+        <TitleLine>
+          <ScreenTitle
+            className="focus-ring"
+            help={
+              <HelpTip about="Aparelhos">
+                Os aparelhos em que você usa o Polaris offline. Se perdeu um
+                celular ou computador, revogue o aparelho: o servidor deixa de
+                aceitar o que ele enviar.
+              </HelpTip>
+            }
+            id={DEVICES_HEADING_ID}
+            ref={headingRef}
+            tabIndex={-1}
+          >
+            Aparelhos
+          </ScreenTitle>
+        </TitleLine>
       </header>
       {online ? null : (
         <Alert id={OFFLINE_NOTICE_ID} variant="warning">

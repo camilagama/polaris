@@ -59,10 +59,11 @@ interface GoalCardProps {
 const MUTED = "text-muted-foreground text-support";
 
 /**
- * The text actions of a card: 32 px with a 44 px area, bled out to the card's padding so the words align with the
- * title. Between two lines of them the gap is 16 px, so the areas of 44 px do not meet.
+ * The text actions of a card: bled out to the card's padding so the words align with the title. With touch they are
+ * 32 px with a 44 px area, so two lines need 12 px between them for the areas not to meet; with a mouse there is no
+ * such area and the gap stays 16 px.
  */
-const ACTIONS = "-mx-2 -mb-1 flex flex-wrap gap-x-1 gap-y-4";
+const ACTIONS = "-mx-2 -mb-1 flex flex-wrap gap-x-1 gap-y-4 touch:gap-y-3";
 
 function GoalHeader({ goal, today }: { goal: GoalReadModel; today: string }) {
   const waiting = goal.status === "active" && goalNotStarted(goal, today);
@@ -231,9 +232,6 @@ export function SettledGoalCard({
 
 type Mode = "cancel" | "edit" | "idle";
 
-/** A button that is off for a reason keeps its place in the focus order. */
-const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
-
 interface CancelDialogProps {
   busyKey: string | null;
   goal: GoalReadModel;
@@ -272,23 +270,21 @@ function CancelDialog({
         <DialogHeader>
           <DialogTitle>Cancelar a meta {goalTitle(goal)}?</DialogTitle>
           <DialogDescription>
-            Cancelar a meta a encerra: ela fica na lista só para leitura e isso
-            não poderá ser desfeito.
+            Cancelar a meta a encerra: ela fica na lista só para leitura. Não dá
+            para desfazer.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-3">
+        <DialogFooter>
           <Button
             aria-disabled={busy || undefined}
-            className={OFF}
             onClick={handleBack}
             type="button"
             variant="outline"
           >
-            Voltar
+            Manter meta
           </Button>
           <Button
             aria-disabled={busy || undefined}
-            className={OFF}
             onClick={busy ? undefined : onConfirm}
             type="button"
             variant="destructive"

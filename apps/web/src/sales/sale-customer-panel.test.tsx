@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCustomerLink = vi.fn();
 const getCustomer = vi.fn();
+const assignCustomer = vi.fn();
 const listCustomers = vi.fn();
 
 vi.mock("../lib/orpc", () => ({
@@ -23,7 +24,10 @@ vi.mock("../lib/orpc", () => ({
       get: (input: unknown) => getCustomer(input),
       list: (input: unknown) => listCustomers(input),
     },
-    sale: { getCustomerLink: (input: unknown) => getCustomerLink(input) },
+    sale: {
+      assignCustomer: (input: unknown) => assignCustomer(input),
+      getCustomerLink: (input: unknown) => getCustomerLink(input),
+    },
   },
 }));
 
@@ -90,12 +94,22 @@ function renderPanel() {
   );
 }
 
+function expectErrorAlert(alert: HTMLElement) {
+  expect(alert.getAttribute("data-slot")).toBe("alert");
+  expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+  expect(alert.querySelector("svg.lucide-triangle-alert")).toBeNull();
+  expect(
+    alert.querySelector('[data-slot="alert-description"]')?.className
+  ).toContain("[overflow-wrap:anywhere]");
+}
+
 const refused = () =>
   Object.assign(new Error("recusado"), { code: "FORBIDDEN" });
 
 beforeEach(() => {
   getCustomerLink.mockReset();
   getCustomer.mockReset();
+  assignCustomer.mockReset();
   listCustomers.mockReset();
   listCustomers.mockResolvedValue({
     customers: [customer(ana, "Ana"), customer(bruno, "Bruno")],
@@ -211,6 +225,16 @@ describe("the customer panel of a sale", () => {
     expect(getCustomer).not.toHaveBeenCalled();
   });
 
+  it("asks Escolha um cliente in the empty select once the list is read", async () => {
+    getCustomerLink.mockResolvedValue(link(null));
+    renderPanel();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Associar cliente" })
+    );
+    const select = await screen.findByRole("combobox", { name: "Cliente" });
+    expect(within(select).getByText("Escolha um cliente")).toBeTruthy();
+  });
+
   it("says the read of the name failed on the name's own line, with Tentar novamente that reads only that customer again", async () => {
     getCustomerLink.mockResolvedValue(link(ana));
     getCustomer.mockRejectedValueOnce(refused());
@@ -324,5 +348,43 @@ describe("the customer panel of a sale", () => {
       screen.getByText("v2 · Cliente trocado: Bruno", { exact: false })
     ).toBeTruthy();
     expect(listCustomers).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws the failed read of the customer list in the dialog as an error alert with the circle", async () => {
+    getCustomerLink.mockResolvedValue(link(null));
+    listCustomers.mockRejectedValue(new Error("rede"));
+    renderPanel();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Associar cliente" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toBe(
+      "Não foi possível carregar os clientes. Tente novamente."
+    );
+    expectErrorAlert(alert);
+  });
+
+  it("draws the refusal of the link in the dialog, above the picker, as an error alert with the circle", async () => {
+    getCustomerLink.mockResolvedValue(link(null));
+    assignCustomer.mockRejectedValue(refused());
+    renderPanel();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Associar cliente" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(
+      await within(dialog).findByRole("combobox", { name: "Cliente" })
+    );
+    await userEvent.click(await screen.findByRole("option", { name: "Bruno" }));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Associar cliente" })
+    );
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toBe(
+      "Sua conta não tem acesso a esta loja ou a esta ação."
+    );
+    expectErrorAlert(alert);
+    expect(assignCustomer).toHaveBeenCalledTimes(1);
   });
 });

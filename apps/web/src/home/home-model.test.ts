@@ -13,6 +13,7 @@ import {
   goalProjection,
   homePeriods,
   homeReads,
+  homeUpdatedLine,
   monthTitle,
   msUntilNextMidnight,
   newSaleOfflineText,
@@ -26,6 +27,9 @@ import {
   storeToday,
   sumNetSales,
 } from "./home-model";
+
+const UPDATED_LINE_SHAPE =
+  /^[A-Za-zÀ-ú-]+, \d{1,2} de [a-zç]+ · atualizado às \d{2}:\d{2}$/;
 
 type Daily = { date: string; netSales: string; salesCount: number }[];
 
@@ -144,6 +148,47 @@ describe("the store's today and the turn of the day (§ 5.1)", () => {
     expect(shouldRefreshOnReturn(0, 299_999)).toBe(false);
     expect(shouldRefreshOnReturn(0, 300_000)).toBe(true);
     expect(shouldRefreshOnReturn(1_000_000, 1_000_000 + 600_000)).toBe(true);
+  });
+});
+
+describe("homeUpdatedLine: the store's day and the time of the read", () => {
+  it("writes the store's day and hour, not the device's, for the same instant", () => {
+    const instant = "2026-10-23T02:30:00.000Z";
+    expect(homeUpdatedLine(instant, "America/Sao_Paulo")).toBe(
+      "Quinta-feira, 22 de outubro · atualizado às 23:30"
+    );
+    expect(homeUpdatedLine(instant, "Pacific/Kiritimati")).toBe(
+      "Sexta-feira, 23 de outubro · atualizado às 16:30"
+    );
+    expect(homeUpdatedLine(instant, "Pacific/Pago_Pago")).toBe(
+      "Quinta-feira, 22 de outubro · atualizado às 15:30"
+    );
+  });
+
+  it("writes the day without a leading zero and the hour with one", () => {
+    expect(
+      homeUpdatedLine("2026-03-05T12:05:00.000Z", "America/Sao_Paulo")
+    ).toBe("Quinta-feira, 5 de março · atualizado às 09:05");
+  });
+
+  it("capitalizes the weekday and keeps the month lowercase", () => {
+    expect(
+      homeUpdatedLine("2026-03-08T15:00:00.000Z", "America/Sao_Paulo")
+    ).toBe("Domingo, 8 de março · atualizado às 12:00");
+    expect(
+      homeUpdatedLine("2026-12-14T15:45:00.000Z", "America/Sao_Paulo")
+    ).toBe("Segunda-feira, 14 de dezembro · atualizado às 12:45");
+  });
+
+  it("writes no line for an instant that is not a date, and does not throw without a zone", () => {
+    expect(homeUpdatedLine("não é data", "America/Sao_Paulo")).toBe("");
+    expect(homeUpdatedLine("não é data", null)).toBe("");
+    expect(() =>
+      homeUpdatedLine("2026-10-23T12:00:00.000Z", null)
+    ).not.toThrow();
+    expect(homeUpdatedLine("2026-10-23T12:00:00.000Z", null)).toMatch(
+      UPDATED_LINE_SHAPE
+    );
   });
 });
 
@@ -716,35 +761,35 @@ describe("copyLine (AC-28, AC-31)", () => {
 
   it("says when the copy was confirmed, in the store's clock", () => {
     expect(copyLine(confirmed, "America/Sao_Paulo", false)).toBe(
-      "Confirmado em 14/10 12:30"
+      "Confirmado em 14/10, 12:30"
     );
   });
 
   it("adds that it may be out of date, and only then", () => {
     expect(copyLine(confirmed, "America/Sao_Paulo", true)).toBe(
-      "Confirmado em 14/10 12:30 · pode estar desatualizado"
+      "Confirmado em 14/10, 12:30 · pode estar desatualizado"
     );
   });
 });
 
 describe("newSaleOfflineText (AC-30)", () => {
-  it("com cópia, a linha da venda é a única que diz 'Sem internet'", () => {
+  it("com cópia, a linha da venda é a única que diz 'Sem conexão'", () => {
     expect(newSaleOfflineText(true, false)).toBe(
-      "Sem internet. A venda é enviada quando a conexão voltar."
+      "Sem conexão. A venda é enviada quando a conexão voltar."
     );
     expect(newSaleOfflineText(false, false)).toBe(
-      "Sem internet: para vender é preciso conexão."
+      "Sem conexão. Não dá para vender agora."
     );
   });
 
-  it("sem cópia, a linha sob o título já diz 'Sem internet' e a da venda não repete", () => {
+  it("sem cópia, a linha sob o título já diz 'Sem conexão' e a da venda não repete", () => {
     expect(newSaleOfflineText(true, true)).toBe(
       "A venda é enviada quando a conexão voltar."
     );
     expect(newSaleOfflineText(false, true)).toBeNull();
   });
 
-  it("'Sem internet' aparece uma vez só nos quatro casos, e cada frase continua verdadeira", () => {
+  it("'Sem conexão' aparece uma vez só nos quatro casos, e cada frase continua verdadeira", () => {
     for (const canSell of [true, false]) {
       const withCopy = [
         copyLine("2026-10-14T15:30:00.000Z", "America/Sao_Paulo", false),
@@ -752,7 +797,7 @@ describe("newSaleOfflineText (AC-30)", () => {
       ];
       const noCopy = [noCopyText(canSell), newSaleOfflineText(canSell, true)];
       for (const lines of [withCopy, noCopy]) {
-        const said = lines.filter((line) => line?.includes("Sem internet"));
+        const said = lines.filter((line) => line?.includes("Sem conexão"));
         expect(said).toHaveLength(1);
       }
       expect(noCopyText(canSell).includes("vendas")).toBe(!canSell);
@@ -763,10 +808,10 @@ describe("newSaleOfflineText (AC-30)", () => {
 describe("noCopyText (sem conexão e sem cópia)", () => {
   it("diz uma vez por que os cartões estão sem número, e as vendas só quando o aparelho não pode vender", () => {
     expect(noCopyText(false)).toBe(
-      "Sem internet. Os números e as vendas voltam com a conexão."
+      "Sem conexão. Os números e as vendas voltam com a conexão."
     );
     expect(noCopyText(true)).toBe(
-      "Sem internet. Os números voltam com a conexão."
+      "Sem conexão. Os números voltam com a conexão."
     );
   });
 });

@@ -230,9 +230,9 @@ function ChainCard({
         <div className="grid gap-4 border-t pt-(--card-spacing)">
           {parts}
           <p className="text-muted-foreground text-support">
-            Despesas do período são as que não estão ligadas a uma venda,
-            contadas pelo mês de competência. O resultado é uma estimativa
-            operacional, não lucro líquido nem caixa liquidado.
+            Despesas do período: as que não vêm de venda, pelo mês de
+            competência. O resultado é estimativa operacional, não lucro líquido
+            nem caixa liquidado.
           </p>
         </div>
       </BlockPanel>

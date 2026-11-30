@@ -464,7 +464,9 @@ function PhoneEditorContent({
         />
       </DialogBody>
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>
+        <DialogClose
+          render={<Button size="xl" type="button" variant="outline" />}
+        >
           Cancelar
         </DialogClose>
         {showApply ? (
@@ -791,7 +793,10 @@ function FieldItem({
   return (
     <DropdownMenuItem
       aria-disabled={blocked || undefined}
-      className={cn(blocked && "text-muted-foreground")}
+      className={cn(
+        blocked &&
+          "text-muted-foreground aria-disabled:pointer-events-auto aria-disabled:opacity-100"
+      )}
       closeOnClick={!blocked}
       onClick={blocked ? undefined : choose}
     >

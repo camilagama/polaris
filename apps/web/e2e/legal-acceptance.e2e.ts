@@ -412,6 +412,6 @@ test("uma recusa por aceite com a tela em uso não navega: mostra o aviso fixo c
   );
   await expect(page.getByText("Sua conta não tem acesso")).toHaveCount(0);
   await expect(
-    notice.getByText("(abre em outra aba; o que você digitou fica nesta)")
+    notice.getByText("(o que você digitou fica nesta aba)")
   ).toBeVisible();
 });

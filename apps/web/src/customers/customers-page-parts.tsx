@@ -1,8 +1,10 @@
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import type { MouseEvent, Ref } from "react";
-import { TITLE_ACTION_CLASS, TitleLine } from "../app-shell/screen-title";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
+import {
+  ScreenTitle,
+  TITLE_ACTION_CLASS,
+  TitleLine,
+} from "../app-shell/screen-title";
 import { Button } from "@/ui/button";
 import { SearchField } from "@/ui/search-field";
 
@@ -35,22 +37,8 @@ export function CustomersHeader({ newButton }: CustomersHeaderProps) {
         ) : null
       }
     >
-      <h1 className="text-title">Clientes</h1>
+      <ScreenTitle>Clientes</ScreenTitle>
     </TitleLine>
-  );
-}
-
-/** Said while there is no connection: what still works from this device and what waits for the server. */
-export function OfflineNotice() {
-  return (
-    <Alert variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem conexão.</AlertTitle>
-      <AlertDescription>
-        Cadastrar e editar funciona e é enviado quando a conexão voltar;
-        arquivar, restaurar e anonimizar precisam de conexão.
-      </AlertDescription>
-    </Alert>
   );
 }
 

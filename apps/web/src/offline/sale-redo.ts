@@ -5,7 +5,7 @@ import {
 } from "@polaris/contracts";
 import { calculateSaleAdjustments } from "@polaris/domain/sales/sale-adjustments";
 import { variantFullLabel } from "../inventory/stock-target";
-import { formatBrlAmount } from "../lib/format";
+import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { priceFieldText } from "../sales/last-prices-model";
 import {
   type AdjustmentDraft,
@@ -40,11 +40,15 @@ export type RedoDraft =
   | { kind: "blocked"; problems: RedoLineProblem[] }
   | { kind: "unreadable" };
 
+function units(quantity: number): string {
+  return `${formatQuantity(quantity)} ${quantity === 1 ? "unidade" : "unidades"}`;
+}
+
 function itemLine(
   item: OfflineSalePayload["items"][number],
   position: number
 ): string {
-  return `Item ${position + 1} (${item.quantity} un. a ${formatBrlAmount(item.chargedUnitPrice)})`;
+  return `Item ${position + 1} (${units(item.quantity)} a ${formatBrlAmount(item.chargedUnitPrice)})`;
 }
 
 function adjustmentDraft(
@@ -239,7 +243,7 @@ export function redoProblemText(problem: RedoLineProblem): string {
     case "archived":
       return `${problem.label}: o produto foi arquivado e não está mais à venda.`;
     case "short":
-      return `${problem.label}: a venda tinha ${problem.requested} un. e o saldo é ${problem.available}.`;
+      return `${problem.label}: a venda tinha ${units(problem.requested)} e o saldo é ${formatQuantity(problem.available)}.`;
     default:
       return `${problem.label}: não está mais no catálogo.`;
   }

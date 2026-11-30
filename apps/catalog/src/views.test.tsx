@@ -3,24 +3,15 @@ import type {
   PublicCatalogProduct,
   PublicCatalogProfile,
 } from "@polaris/db/public-catalog-reader";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { render } from "./render-test-support";
 import {
   HomeView,
   NotFoundView,
   ProductView,
   StoreView,
   UnavailableView,
-  useFooterHref,
 } from "./views";
 
 const SITE = "https://polaris.example/";
@@ -71,41 +62,6 @@ const page: PublicCatalogPage = {
     },
   ],
 };
-
-/** The element inside a router with the real paths and a root loader like the app's, so Link and the footer hook work. */
-async function render(
-  view: (footerHref: string | null) => ReactNode,
-  footerHref: string | null
-): Promise<string> {
-  const root = createRootRoute({
-    component: () => {
-      const href = useFooterHref();
-      return (
-        <>
-          {view(href)}
-          <Outlet />
-        </>
-      );
-    },
-    loader: () => ({ footerHref }),
-  });
-  const store = createRoute({
-    component: () => null,
-    getParentRoute: () => root,
-    path: "/$slug",
-  });
-  const detail = createRoute({
-    component: () => null,
-    getParentRoute: () => root,
-    path: "/$slug/p/$productId",
-  });
-  const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ["/loja-da-ana"] }),
-    routeTree: root.addChildren([store, detail]),
-  });
-  await router.load();
-  return renderToStaticMarkup(<RouterProvider router={router} />);
-}
 
 const FOOTER_TEXT = "Catálogo feito com";
 const anchors = (html: string) =>
@@ -163,8 +119,70 @@ describe("the Polaris footer (A3)", () => {
   }
 });
 
+const CONTACT_HREF = /href="https:\/\/(?:wa\.me|www\.instagram\.com)/;
+const contactLinkProblems = (html: string) =>
+  anchors(html)
+    .filter((tag) => CONTACT_HREF.test(tag))
+    .filter(
+      (tag) =>
+        !(
+          tag.includes('target="_blank"') &&
+          tag.includes('rel="noopener noreferrer"')
+        )
+    );
+
+describe("every contact link of the catalog", () => {
+  it("opens in a new tab with the safer rel, on the store and the product page", async () => {
+    const store = await render(
+      (href) => (
+        <StoreView
+          footerHref={href}
+          page={page}
+          profile={profile}
+          slug="loja-da-ana"
+        />
+      ),
+      SITE
+    );
+    const detail = await render(
+      (href) => (
+        <ProductView
+          footerHref={href}
+          origin={ORIGIN}
+          product={product}
+          profile={profile}
+          slug="loja-da-ana"
+        />
+      ),
+      SITE
+    );
+    expect(anchors(store).filter((tag) => CONTACT_HREF.test(tag))).toHaveLength(
+      2
+    );
+    expect(
+      anchors(detail).filter((tag) => CONTACT_HREF.test(tag))
+    ).toHaveLength(1);
+    expect(contactLinkProblems(store)).toEqual([]);
+    expect(contactLinkProblems(detail)).toEqual([]);
+  });
+
+  it("catches a contact link without the new tab (planted control)", () => {
+    const planted =
+      '<a class="btn" href="https://wa.me/5511912345678" rel="noopener noreferrer">Planted</a>';
+    expect(contactLinkProblems(planted)).toHaveLength(1);
+    expect(
+      contactLinkProblems(
+        '<a href="https://www.instagram.com/x/" target="_blank">x</a>'
+      )
+    ).toHaveLength(1);
+    expect(
+      contactLinkProblems('<a href="/loja-da-ana/p/1" class="card">x</a>')
+    ).toEqual([]);
+  });
+});
+
 describe("the contacts of the store", () => {
-  it("shows both, with the safer rel", async () => {
+  it("shows both, with the safer rel, and open in a new tab", async () => {
     const html = await render(
       (href) => (
         <StoreView
@@ -178,8 +196,11 @@ describe("the contacts of the store", () => {
     );
     expect(html).toContain('href="https://wa.me/5511912345678"');
     expect(html).toContain('href="https://www.instagram.com/loja.ana/"');
-    for (const tag of anchors(html).filter((a) => a.includes("btn-sm"))) {
-      expect(tag).toContain('rel="noopener noreferrer"');
+    const buttons = anchors(html).filter((a) => a.includes("btn-sm"));
+    expect(buttons).toHaveLength(2);
+    for (const tag of buttons) {
+      expect(tag, tag).toContain('rel="noopener noreferrer"');
+      expect(tag, tag).toContain('target="_blank"');
     }
   });
 
@@ -428,6 +449,52 @@ describe("the states of the pages (AC-6)", () => {
     expect(many).toContain('loading="lazy"');
   });
 
+  it("gives the photos of the product page a text, and leaves the grid cover empty", async () => {
+    const IMG_ALTS = /<img\b[^>]*?\balt="([^"]*)"/g;
+    const alts = (html: string) =>
+      [...html.matchAll(IMG_ALTS)].map((m) => m[1]);
+    const detail = (media: PublicCatalogProduct["media"], name?: string) =>
+      render(
+        (href) => (
+          <ProductView
+            footerHref={href}
+            origin={ORIGIN}
+            product={{ ...product, media, name: name ?? product.name }}
+            profile={profile}
+            slug="s"
+          />
+        ),
+        null
+      );
+    const photo = (assetId: string) => ({ assetId, height: 1, width: 1 });
+
+    expect(alts(await detail([photo("a1")]))).toEqual([
+      "Foto de Camiseta básica",
+    ]);
+    expect(alts(await detail([photo("a1"), photo("a2"), photo("a3")]))).toEqual(
+      [
+        "Camiseta básica, foto 1 de 3",
+        "Camiseta básica, foto 2 de 3",
+        "Camiseta básica, foto 3 de 3",
+      ]
+    );
+    expect(alts(await detail([photo("a1"), photo("a2")]))).toEqual([
+      "Camiseta básica, foto 1 de 2",
+      "Camiseta básica, foto 2 de 2",
+    ]);
+    expect(alts(await detail([photo("a1")], 'Bolsa "A" & <B>'))).toEqual([
+      "Foto de Bolsa &quot;A&quot; &amp; &lt;B&gt;",
+    ]);
+
+    const grid = await render(
+      (href) => (
+        <StoreView footerHref={href} page={page} profile={profile} slug="s" />
+      ),
+      null
+    );
+    expect(alts(grid)).toEqual([""]);
+  });
+
   it("has the error and not-found texts in Portuguese", async () => {
     expect(
       await render((href) => <UnavailableView footerHref={href} />, null)
@@ -464,6 +531,120 @@ describe("nothing private reaches the HTML (AC-2)", () => {
       expect(html).not.toContain("<use");
       expect(html).not.toContain("<image");
       expect(html).not.toMatch(PRIVATE_WORDS);
+    }
+  });
+});
+
+const NEW_TAB_TEXT = "(abre em outra aba)";
+const HIDDEN_CLASS = "visually-hidden";
+const fullAnchors = (html: string) =>
+  [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
+const TAG = /<[^>]*>/;
+const SPACES = /\s+/;
+const textOf = (markup: string) =>
+  markup
+    .split(TAG)
+    .join("")
+    .split("&amp;")
+    .join("&")
+    .split(SPACES)
+    .filter(Boolean)
+    .join(" ");
+const accessibleName = (anchor: string) => textOf(anchor);
+const visibleText = (anchor: string) => {
+  const [before = "", rest = ""] = anchor.split(
+    `<span class="${HIDDEN_CLASS}">`
+  );
+  return textOf(before + rest.split("</span>").slice(1).join("</span>"));
+};
+const occurrences = (html: string, needle: string) =>
+  html.split(needle).length - 1;
+
+describe("the contact links say they open another tab, to a screen reader only", () => {
+  const storeHtml = (p: PublicCatalogProfile, href: string | null = null) =>
+    render(
+      (footer) => (
+        <StoreView footerHref={footer} page={page} profile={p} slug="s" />
+      ),
+      href
+    );
+  const productHtml = (p: PublicCatalogProfile, item = product) =>
+    render(
+      (footer) => (
+        <ProductView
+          footerHref={footer}
+          origin={ORIGIN}
+          product={item}
+          profile={p}
+          slug="s"
+        />
+      ),
+      SITE
+    );
+
+  it("store: WhatsApp and Instagram end their name in the hint, exactly 2 hints, same visible text", async () => {
+    const html = await storeHtml(profile);
+    const contacts = fullAnchors(html).filter((a) => a.includes("btn-sm"));
+    expect(contacts.map(accessibleName)).toEqual([
+      `WhatsApp ${NEW_TAB_TEXT}`,
+      `Instagram ${NEW_TAB_TEXT}`,
+    ]);
+    expect(contacts.map(visibleText)).toEqual(["WhatsApp", "Instagram"]);
+    for (const anchor of contacts) {
+      expect(accessibleName(anchor).endsWith(NEW_TAB_TEXT), anchor).toBe(true);
+      expect(anchor, anchor).toContain(
+        `<span class="${HIDDEN_CLASS}"> ${NEW_TAB_TEXT}</span></a>`
+      );
+    }
+    expect(occurrences(html, NEW_TAB_TEXT)).toBe(2);
+    expect(occurrences(html, HIDDEN_CLASS)).toBe(2);
+  });
+
+  it("product: Perguntar no WhatsApp ends its name in the hint, exactly 1 hint, same visible text", async () => {
+    const html = await productHtml(profile);
+    const link = fullAnchors(html).filter((a) => a.includes("wa.me"));
+    expect(link.map(accessibleName)).toEqual([
+      `Perguntar no WhatsApp ${NEW_TAB_TEXT}`,
+    ]);
+    expect(link.map(visibleText)).toEqual(["Perguntar no WhatsApp"]);
+    expect(link[0]).toContain(
+      `<span class="${HIDDEN_CLASS}"> ${NEW_TAB_TEXT}</span></a>`
+    );
+    expect(occurrences(html, NEW_TAB_TEXT)).toBe(1);
+    expect(occurrences(html, HIDDEN_CLASS)).toBe(1);
+  });
+
+  it("only the contact with a value gets a hint", async () => {
+    const onlyInstagram = await storeHtml({ ...profile, whatsapp: null });
+    expect(occurrences(onlyInstagram, NEW_TAB_TEXT)).toBe(1);
+    expect(occurrences(onlyInstagram, HIDDEN_CLASS)).toBe(1);
+    const onlyWhatsapp = await storeHtml({ ...profile, instagram: null });
+    expect(occurrences(onlyWhatsapp, NEW_TAB_TEXT)).toBe(1);
+    expect(occurrences(onlyWhatsapp, HIDDEN_CLASS)).toBe(1);
+  });
+
+  it("no hint without a link that opens another tab: the Polaris footer, a store without contact, a product without WhatsApp", async () => {
+    const withFooter = await storeHtml(noContact, SITE);
+    expect(
+      fullAnchors(withFooter).some((a) => a.includes(`href="${SITE}"`))
+    ).toBe(true);
+    const withoutWhatsapp = await productHtml(noContact);
+    const withoutContact = await storeHtml(noContact);
+    for (const html of [withFooter, withoutContact, withoutWhatsapp]) {
+      expect(occurrences(html, NEW_TAB_TEXT)).toBe(0);
+      expect(occurrences(html, HIDDEN_CLASS)).toBe(0);
+    }
+  });
+
+  it("the hint is inside the link, never beside it", async () => {
+    const pages = await Promise.all([
+      storeHtml(profile, SITE),
+      productHtml(profile),
+    ]);
+    for (const html of pages) {
+      const outside = html.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, "");
+      expect(outside).not.toContain(NEW_TAB_TEXT);
+      expect(outside).not.toContain(HIDDEN_CLASS);
     }
   });
 });

@@ -17,6 +17,7 @@ import {
   InstagramIcon,
   WhatsAppIcon,
 } from "./icons";
+import { NewTabHint } from "./new-tab-hint";
 import { mediaPath, normalizeOrigin, productPath } from "./seo";
 
 /**
@@ -63,8 +64,14 @@ function StoreContacts({ profile }: { profile: PublicCatalogProfile }) {
   return (
     <p className="contacts">
       {whatsapp ? (
-        <a className="btn btn-sm" href={whatsapp} rel="noopener noreferrer">
+        <a
+          className="btn btn-sm"
+          href={whatsapp}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
           <WhatsAppIcon /> WhatsApp
+          <NewTabHint />
         </a>
       ) : null}
       {profile.instagram ? (
@@ -72,8 +79,10 @@ function StoreContacts({ profile }: { profile: PublicCatalogProfile }) {
           className="btn btn-sm"
           href={instagramLink(profile.instagram)}
           rel="noopener noreferrer"
+          target="_blank"
         >
           <InstagramIcon /> Instagram
+          <NewTabHint />
         </a>
       ) : null}
     </p>
@@ -172,6 +181,12 @@ function Price({ value }: { value: string }) {
   );
 }
 
+function photoAlt(name: string, index: number, total: number): string {
+  return total > 1
+    ? `${name}, foto ${index + 1} de ${total}`
+    : `Foto de ${name}`;
+}
+
 export function ProductView({
   footerHref,
   origin,
@@ -206,7 +221,7 @@ export function ProductView({
         <section aria-label="Fotos do produto" className="gallery" tabIndex={0}>
           {product.media.map((image, index) => (
             <img
-              alt=""
+              alt={photoAlt(product.name, index, product.media.length)}
               height={image.height}
               key={image.assetId}
               loading={index === 0 ? "eager" : "lazy"}
@@ -239,6 +254,7 @@ export function ProductView({
             target="_blank"
           >
             <WhatsAppIcon /> Perguntar no WhatsApp
+            <NewTabHint />
           </a>
         </p>
       ) : null}

@@ -1,5 +1,6 @@
 import ChartColumnIcon from "lucide-react/dist/esm/icons/chart-column";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import InfoIcon from "lucide-react/dist/esm/icons/info";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
@@ -18,6 +19,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { focusLater } from "@/lib/focus";
 import { cn } from "@/lib/utils";
 import { ActionStrip } from "@/ui/action-strip";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
@@ -117,6 +119,7 @@ import { Figure } from "@/ui/figure";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
 import { HelpTip } from "@/ui/help-tip";
 import { HideValuesButton, MoneyText } from "@/ui/hidden-values";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { Input } from "@/ui/input";
 import {
   InputGroup,
@@ -127,11 +130,15 @@ import {
 import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
+import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
 import { ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
-import { Logo } from "@/ui/logo";
+import { LoadingBlock } from "@/ui/loading-block";
+import { Brand } from "@/ui/logo";
 import { Money } from "@/ui/money";
+import { NewTabHint } from "@/ui/new-tab-hint";
+import { OptionalMark } from "@/ui/optional-mark";
 import { PaceLine, type PaceState } from "@/ui/pace-line";
 import { PlanCard } from "@/ui/plan-card";
 import {
@@ -145,8 +152,12 @@ import {
 import { Progress, ProgressLabel, ProgressValue } from "@/ui/progress";
 import { ProgressRing } from "@/ui/progress-ring";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
-import { RowTile } from "@/ui/row-tile";
+import { ResultAlert, ResultNotice } from "@/ui/result-notice";
+import { RetryButton } from "@/ui/retry-button";
+import { RowMenu } from "@/ui/row-menu";
+import { RowInitials, RowTile } from "@/ui/row-tile";
 import { ScrollArea } from "@/ui/scroll-area";
 import { SearchField } from "@/ui/search-field";
 import { SectionTabs } from "@/ui/section-tabs";
@@ -188,6 +199,7 @@ import { TextLink } from "@/ui/text-link";
 import { Textarea } from "@/ui/textarea";
 import { ThemeSwitch } from "@/ui/theme-switch";
 import { Thumbnail, type ThumbnailSize } from "@/ui/thumbnail";
+import { H1_CLASS } from "@/ui/title-class";
 import { ToastProvider, toastManager } from "@/ui/toast";
 import {
   Tooltip,
@@ -287,6 +299,47 @@ function GallerySegmentedFilter() {
   );
 }
 
+const noop = () => undefined;
+
+const askButton = () => document.getElementById("gallery-inline-confirm-ask");
+
+/** The confirmation of a row, opened by "Remover…": keeping and confirming both close it, and the focus goes back. */
+
+function GalleryInlineConfirm() {
+  const [asking, setAsking] = useState(false);
+  const ask = useCallback(() => setAsking(true), []);
+  const keep = useCallback(() => setAsking(false), []);
+  const confirm = useCallback(() => {
+    setAsking(false);
+    focusLater(() => askButton()?.focus());
+  }, []);
+  if (!asking) {
+    return (
+      <Button
+        id="gallery-inline-confirm-ask"
+        onClick={ask}
+        type="button"
+        variant="outline"
+      >
+        Remover…
+      </Button>
+    );
+  }
+  return (
+    <InlineConfirm
+      action="remoção"
+      confirmLabel="Remover cliente"
+      keepLabel="Manter cliente"
+      object="Ana Lima"
+      onConfirm={confirm}
+      onKeep={keep}
+      opener={askButton}
+    >
+      Remover tira a ficha da lista. Não dá para desfazer.
+    </InlineConfirm>
+  );
+}
+
 /** The search box of the lists, with text so that "Limpar busca" shows; it empties and gives the focus back. */
 function GallerySearch() {
   const [text, setText] = useState("Camiseta");
@@ -330,7 +383,9 @@ function GalleryCombobox() {
           />
         </InputGroup>
         <ComboboxContent anchor={anchor}>
-          <ComboboxEmpty>Nenhuma variante encontrada.</ComboboxEmpty>
+          <ComboboxEmpty>
+            Nenhuma variante com “azul”. Confira o nome, a variante ou o SKU.
+          </ComboboxEmpty>
           <ComboboxList aria-label="Variantes encontradas">
             {(item: GalleryVariant) => (
               <ComboboxItem key={item.id} value={item}>
@@ -858,6 +913,38 @@ function RoutedSectionTabsExample() {
   );
 }
 
+function ResultNoticeExamples() {
+  return (
+    <div className="grid gap-3">
+      <ResultNotice
+        notice="Produto “Camiseta de algodão” arquivado."
+        onUndo={noop}
+        regionRef={null}
+      />
+      <ResultNotice
+        error="Não foi possível abrir o produto."
+        onRetryError={noop}
+        regionRef={null}
+      />
+      <ResultNotice
+        regionRef={null}
+        uncertain="Não deu para confirmar se o perfil foi salvo."
+        uncertainAction={{ label: "Fechar e conferir", onClick: noop }}
+      />
+      <ResultAlert onUndo={noop} tone="success" undoDisabled>
+        Despesa “Panfletos de lançamento da loja nova no centro” anulada.
+      </ResultAlert>
+      <div className="max-w-80">
+        <ResultAlert onUndo={noop} tone="error">
+          A despesa
+          “aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa” não foi
+          reativada.
+        </ResultAlert>
+      </div>
+    </div>
+  );
+}
+
 function Section({
   children,
   title,
@@ -1034,6 +1121,12 @@ function DatePickerStates() {
 
       <Section title="Data">
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="galeria-apelido">
+              Apelido da loja <OptionalMark />
+            </FieldLabel>
+            <Input id="galeria-apelido" />
+          </Field>
           <Field>
             <FieldLabel htmlFor="galeria-data-vazia">
               Data da despesa
@@ -1309,7 +1402,7 @@ export function UiGallery() {
       <TooltipProvider>
         <main className="mx-auto grid min-h-dvh max-w-[76rem] gap-4 bg-background p-(--gutter) font-sans text-foreground text-sm antialiased">
           <header className="flex items-center justify-between gap-3">
-            <h1 className="text-title">Galeria da interface</h1>
+            <h1 className={H1_CLASS}>Galeria da interface</h1>
             <ThemeSwitch />
           </header>
 
@@ -1464,6 +1557,13 @@ export function UiGallery() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
+              <RowMenu label="Mais ações para Camiseta azul">
+                <DropdownMenuItem>Editar</DropdownMenuItem>
+                <DropdownMenuItem variant="destructive">
+                  Arquivar
+                </DropdownMenuItem>
+              </RowMenu>
+
               <Tooltip>
                 {/* An icon trigger is named by the text of its tooltip, so a screen reader hears it too. */}
                 <TooltipTrigger
@@ -1500,6 +1600,16 @@ export function UiGallery() {
                   </SelectGroup>
                 </SelectContent>
               </Select>
+            </div>
+          </Section>
+
+          <Section title="Título com (i)">
+            {/* The gallery cannot import a screen: this is the line `ScreenTitle help={<HelpTip …>}` draws, with the same title class. */}
+            <div className="flex items-center gap-1">
+              <p className={H1_CLASS}>Aparelhos</p>
+              <HelpTip about="Aparelhos">
+                Os aparelhos em que você usa o Polaris offline.
+              </HelpTip>
             </div>
           </Section>
 
@@ -1568,20 +1678,29 @@ export function UiGallery() {
 
             <Alert variant="warning">
               <CloudOffIcon aria-hidden="true" />
-              <AlertTitle>Sem internet.</AlertTitle>
+              <AlertTitle>Sem conexão.</AlertTitle>
               <AlertDescription>
                 Pode vender. 3 vendas aguardam envio.
               </AlertDescription>
             </Alert>
             <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
+              <CircleAlertIcon aria-hidden="true" />
               <AlertTitle>Não deu para carregar os perfis.</AlertTitle>
-              <AlertDescription>
+              <AlertDescription className="grid justify-items-start gap-2">
                 Confira a conexão e tente de novo.
+                <RetryButton />
               </AlertDescription>
             </Alert>
+            <ReadErrorNotice
+              message="Não foi possível carregar os clientes."
+              onRetry={noop}
+            />
+            <ReadErrorNotice
+              message="Não foi possível atualizar a lista. O que está na tela pode estar desatualizado."
+              onRetry={noop}
+              tone="warning"
+            />
             <Alert>
-              <InfoIcon aria-hidden="true" />
               <AlertDescription>
                 Esta venda ainda não foi enviada.
               </AlertDescription>
@@ -1797,9 +1916,17 @@ export function UiGallery() {
 
           <Section title="Shell">
             <div className="flex flex-wrap items-start gap-6">
-              <p className="m-0 flex items-center gap-2.5 font-semibold tracking-tight">
-                <Logo />
-                Polaris
+              <Brand variant="compact" />
+              <Brand variant="large" />
+              <p className="m-0 text-support">
+                <TextLink
+                  href="/termos"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  Termos de Uso
+                  <NewTabHint />
+                </TextLink>
               </p>
             </div>
             {/* the parts of the sidebar that are not fixed to the window (the column itself is in the shell) */}
@@ -1953,6 +2080,10 @@ export function UiGallery() {
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-4 w-1/3" />
             </div>
+          </Section>
+
+          <Section title="Bloco carregando">
+            <LoadingBlock label="Carregando aparelhos" />
           </Section>
 
           <Section title="Ritmo da meta">
@@ -2156,16 +2287,21 @@ export function UiGallery() {
             <p className="max-w-prose text-muted-foreground text-support">
               O aviso, o quadro do ícone e o total que o <code>ListBlock</code>{" "}
               compõe. As telas que ainda não migraram os usam soltos, e a trava
-              (R4) não deixa entrar tela nova com eles.
+              (R4) não deixa entrar tela nova com eles. O círculo de iniciais (
+              <code>RowInitials</code>) é a exceção: as listas de pessoas e de
+              produtos o usam direto.
             </p>
             <div className="grid items-start gap-4 md:grid-cols-2">
               <ListNotice>
                 <p>Nenhum cliente com essa busca.</p>
               </ListNotice>
               <div className="grid gap-4">
-                <RowTile>
-                  <UsersIcon />
-                </RowTile>
+                <div className="flex items-center gap-3">
+                  <RowTile>
+                    <UsersIcon />
+                  </RowTile>
+                  <RowInitials>AL</RowInitials>
+                </div>
                 <ListTotalFooter count="3 vendas" value="R$ 111,80" />
               </div>
             </div>
@@ -2178,9 +2314,10 @@ export function UiGallery() {
               cheio, sem borda, para o dado que se lê (com{" "}
               <code>tone="destructive"</code>, a confirmação do que não tem
               volta, na própria linha: o mesmo cinza com um anel de 1 px em
-              perigo); o grupo de campos (<code>FieldGroup</code>) é o{" "}
-              <code>fieldset</code> com borda de 1 px e sem fundo, para os
-              campos de um formulário.
+              perigo; a peça <code>InlineConfirm</code> o monta, com a frase, os
+              dois botões e o foco, e o exemplo abre com "Remover…"); o grupo de
+              campos (<code>FieldGroup</code>) é o <code>fieldset</code> com
+              borda de 1 px e sem fundo, para os campos de um formulário.
             </p>
             <div className="grid items-start gap-4 md:grid-cols-2">
               <InsetBlock data-gallery-panel="inset">
@@ -2198,6 +2335,12 @@ export function UiGallery() {
                   o mesmo cinza, com anel de perigo.
                 </p>
               </InsetBlock>
+              <div
+                className="md:col-span-2"
+                data-gallery-panel="inline-confirm"
+              >
+                <GalleryInlineConfirm />
+              </div>
               <FieldGroup data-gallery-panel="group">
                 <FieldLegend>Contato</FieldLegend>
                 <Field>
@@ -2241,6 +2384,19 @@ export function UiGallery() {
               </TextLink>
               {" · 2 sem saldo"}
             </ActionStrip>
+          </Section>
+
+          <Section title="Aviso de resultado">
+            <p className="max-w-prose text-muted-foreground text-support">
+              O aviso do que a última ação fez é o <code>ResultNotice</code> (a
+              região que recebe o foco, com erro, dúvida, atenção e sucesso) e o{" "}
+              <code>ResultAlert</code> (um aviso só, que a tela pode focar). O
+              texto digitado pelo lojista quebra em qualquer ponto, e o
+              “Desfazer” é um link ao lado da frase que desce quando não cabe;
+              desligado, continua focável e lê o motivo. Na última linha, 320 px
+              de nome sem espaço.
+            </p>
+            <ResultNoticeExamples />
           </Section>
 
           <Section title="Controles desligados">
@@ -2357,7 +2513,7 @@ export function UiGallery() {
               afterRead
               icon={[ShoppingBagIcon, WalletIcon, ChartColumnIcon]}
               support="Escolha outro período ou registre vendas e despesas."
-              title="Sem vendas nem despesas em 1 a 31 de outubro"
+              title="Sem vendas nem despesas em 1 a 31 de outubro."
             >
               <Button type="button">Nova venda</Button>
               <Button type="button" variant="outline">
@@ -2367,7 +2523,7 @@ export function UiGallery() {
             <EmptyState
               afterRead
               support="Escolha outro período ou registre vendas e despesas."
-              title="Sem vendas nem despesas em 1 a 31 de outubro"
+              title="Sem vendas nem despesas em 1 a 31 de outubro."
             >
               <Button type="button">Nova venda</Button>
             </EmptyState>
@@ -2427,6 +2583,17 @@ export function UiGallery() {
             </p>
           </Section>
 
+          <Section title="Rótulo sobre o valor">
+            <p className="max-w-prose text-muted-foreground text-support">
+              O rótulo de 13 px apagado em cima e o valor embaixo, dentro de um{" "}
+              <code>dl</code>: a peça <code>LabeledValue</code>.
+            </p>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <LabeledValue label="Recebimento">Pix</LabeledValue>
+              <LabeledValue label="Processamento">Sem taxa</LabeledValue>
+            </dl>
+          </Section>
+
           <Section title="Visor em Geist Mono">
             <p className="text-support">
               O número dos cartões de KPI (o dinheiro, acima) e os percentuais
@@ -2464,8 +2631,8 @@ export function UiGallery() {
             </div>
             <Progress value={53.4}>
               <ProgressLabel>Meta de vendas</ProgressLabel>
-              <ProgressValue className="font-medium font-mono text-foreground">
-                {() => "53,4%"}
+              <ProgressValue className="font-medium text-foreground">
+                {() => <Figure>53,4%</Figure>}
               </ProgressValue>
             </Progress>
             <div className="grid gap-3 sm:max-w-xs">

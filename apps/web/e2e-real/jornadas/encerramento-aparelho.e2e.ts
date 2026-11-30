@@ -7,12 +7,12 @@ import { cents, numericCents, saleTotals } from "../oracle";
 import { confirmSale, fillSale } from "../pages/venda";
 import { nextCommandId, seedProduct, seedStock } from "../seed";
 
-const REFUSED_SALE_TITLE = /^Venda de R\$ 70,00 · \d{2}\/\d{2} \d{2}:\d{2}$/;
+const REFUSED_SALE_TITLE = /^Venda de R\$ 70,00 · \d{2}\/\d{2}, \d{2}:\d{2}$/;
 const ZONE = "America/Sao_Paulo";
 const CLOSED_PANEL = /\/loja-encerrada\?loja=/;
 const REOPENED = /\/\?reaberta=1$/;
 const ATTENTION_URL = /\/attention$/;
-const DISCARD_SALE_DIALOG = /Descartar Venda de R\$ 70,00/;
+const DISCARD_SALE_DIALOG = /Confirmar descarte de Venda de R\$ 70,00/;
 const MUG = /Caneca/;
 const LIST_CLOSED = "/rpc/organization/listClosed";
 const LIST_MINE = "/rpc/organization/listMine";
@@ -106,7 +106,8 @@ async function books(sql: Sql, organizationId: string, variantId: string) {
   return row;
 }
 
-const syncChip = (page: Page) => page.getByRole("status");
+const syncChip = (page: Page) =>
+  page.locator('[data-slot="badge"][role="status"]');
 
 const deviceId = (page: Page) =>
   page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY);
@@ -242,7 +243,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
   await expect(undo).toContainText(
     "não é enviado sozinho: fica em Pendências e precisa ser refeito"
   );
-  await undo.getByRole("button", { name: "Sim, desfazer" }).click();
+  await undo.getByRole("button", { name: "Desfazer encerramento" }).click();
   await page.waitForURL(REOPENED);
 
   // AC-3: the grant the sale carries was revoked by the closure and does not come back: the server refuses it for good
@@ -301,7 +302,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
   const missing = refusedSale.getByRole("alert");
   await expect(missing).toContainText("Não preenchi a venda em Vender");
   await expect(missing).toContainText(
-    `Caneca: a venda tinha ${SOLD} un. e o saldo é 1.`
+    `Caneca: a venda tinha ${SOLD} unidades e o saldo é 1.`
   );
   await expect(page).toHaveURL(ATTENTION_URL);
   expect(
@@ -390,7 +391,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
     .getByRole("button", { name: "Descartar a venda recusada…" })
     .click();
   await expect(
-    page.getByRole("alertdialog", { name: DISCARD_SALE_DIALOG })
+    page.getByRole("group", { name: DISCARD_SALE_DIALOG })
   ).toContainText("A venda refeita já está registrada ou guardada e não muda");
   await page.getByRole("button", { name: "Confirmar descarte" }).click();
   await expect.poll(() => outbox(page), { timeout: 15_000 }).toEqual([]);

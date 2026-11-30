@@ -21,7 +21,7 @@ import { createOfflineSale, resubmitRejectedSale } from "./sale-confirm";
 import { countStockOffline, receiveStockOffline } from "./stock-commands";
 import { FakeWriter } from "./test-support";
 
-const SALE_TITLE = /^Venda de R\$ 20,00 · \d{2}\/\d{2} \d{2}:\d{2}$/;
+const SALE_TITLE = /^Venda de R\$ 20,00 · \d{2}\/\d{2}, \d{2}:\d{2}$/;
 const key = { id: "k1", secret: "s".repeat(40) };
 const userId = "user-1";
 const organizationId = "org-1";
@@ -288,6 +288,18 @@ describe("the attention summary", () => {
     await refuse(ana.commandId, "customer_id_conflict");
     expect((await itemOf(outbox)).title).toBe("Cliente Ana");
     expect((await itemOf(outbox)).cause).toBe("id_conflict");
+  });
+
+  it("writes the quantity of a refused stock movement with the thousands dot", async () => {
+    const { outbox, refuse, stockBase } = await setup();
+    const received = await receiveStockOffline({
+      ...stockBase,
+      newCommandId: () => crypto.randomUUID(),
+      quantity: 1234,
+      unitCost: "1",
+    });
+    await refuse(received.command.commandId, "variant_not_found");
+    expect((await itemOf(outbox)).title).toBe("Entrada de estoque: 1.234");
   });
 });
 

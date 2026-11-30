@@ -1,3 +1,4 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { useCallback, useState } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Block } from "@/ui/block";
@@ -65,7 +66,7 @@ export function LogoutDialog({
       aria-describedby="logout-description"
       className="font-sans"
       role="alertdialog"
-      title="Há trabalho que ainda não foi enviado"
+      title="Trabalho não enviado"
       variant="plain"
     >
       <p className="text-muted-foreground" id="logout-description">
@@ -84,12 +85,14 @@ export function LogoutDialog({
       </ul>
       {errorMessage ? (
         <Alert variant="destructive">
+          <CircleAlertIcon aria-hidden="true" />
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
       ) : null}
       {confirming ? (
         <div className="grid gap-3">
           <Alert variant="destructive">
+            <CircleAlertIcon aria-hidden="true" />
             <AlertDescription>
               Isto apaga {plural(total, "operação", "operações")} deste
               aparelho, sem registrá-las no servidor, e depois encerra a sessão.

@@ -2,6 +2,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ReactNode, type Ref, useMemo, useState } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { ResultAlert } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { LimitHelp } from "../../subscription/limit-help";
 import type { LimitHelpView } from "../../subscription/limit-help-model";
@@ -113,13 +114,14 @@ export function ImportPreviewStep({
       bodyRef={bodyRef}
       footer={
         <>
-          <Button onClick={onBack} type="button" variant="outline">
+          <Button onClick={onBack} size="xl" type="button" variant="outline">
             Voltar
           </Button>
           <Button
             aria-describedby={off ? offReason : undefined}
             aria-disabled={off || undefined}
             onClick={off ? undefined : onConfirm}
+            size="xl"
             type="button"
           >
             {importButtonLabel(count)}
@@ -149,10 +151,7 @@ export function ImportPreviewStep({
         </p>
       )}
       {splitAdvice ? (
-        <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{splitAdvice}</AlertDescription>
-        </Alert>
+        <ResultAlert tone="warning">{splitAdvice}</ResultAlert>
       ) : null}
       {limit ? (
         <Alert variant="warning">

@@ -1141,7 +1141,7 @@ export function stockView(
     costText,
     needsEntry: false,
     quantity,
-    text: `Saldo atual: ${quantity} ${quantity === 1 ? "unidade" : "unidades"}.`,
+    text: `Saldo atual: ${formatQuantity(quantity)} ${quantity === 1 ? "unidade" : "unidades"}.`,
     tone: "ok",
   };
 }
@@ -1202,7 +1202,7 @@ function describeSettlementDays(days: number | null): string {
   if (days === null) {
     return "prazo desconhecido — não é zero";
   }
-  return `prazo estimado de ${days} ${days === 1 ? "dia" : "dias"} — estimativa, não data de liquidação`;
+  return `${days} ${days === 1 ? "dia" : "dias"} (estimativa, não é a data de liquidação)`;
 }
 
 export interface FeePreview {
@@ -1334,7 +1334,7 @@ export const SALE_DATE_HINT =
 
 /** Said where the date would be, without a connection: the device records the sale at the moment it is kept. */
 export const OFFLINE_SALE_DATE_NOTE =
-  "Sem internet, a venda fica com a data e a hora de agora: uma data digitada não fica guardada.";
+  "Sem conexão. A venda fica com a data e a hora de agora; uma data digitada não fica guardada.";
 
 /**
  * The date of the sale is typed in two fields (the day on the DatePicker, the time as text) and kept in the form as
@@ -1360,7 +1360,7 @@ export function timeOfDay(now: Date): string {
 }
 
 /**
- * The closed line of the date and adjustments: "Agora · Sem ajuste", "02/11/2026 14:30 · 1 ajuste". Without a
+ * The closed line of the date and adjustments: "Agora · Sem ajuste", "02/11/2026, 14:30 · 1 ajuste". Without a
  * connection the date is always now (a typed one is not kept).
  */
 export function saleExtrasSummary(
@@ -1377,7 +1377,7 @@ export function saleExtrasSummary(
           saleTimeText(time),
         ]
           .filter((part) => part !== "")
-          .join(" ");
+          .join(", ");
   const count = form.adjustments.length;
   const adjustmentsText =
     count === 0
@@ -1960,7 +1960,7 @@ function stockWarnings(
       shortBy(total, balance.value.quantity) !== undefined
     ) {
       warnings[item.draftId] =
-        `Acima do saldo (${balance.value.quantity}): a venda é recusada se ele não bastar.`;
+        `Acima do saldo (${formatQuantity(balance.value.quantity)}): a venda é recusada se ele não bastar.`;
     }
   }
   return warnings;
@@ -2886,6 +2886,11 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   ],
 ]);
 
+// Existe só para o teste de paridade com a tabela de motivos.
+export const SALE_SUBMIT_REASON_CODES: readonly string[] = [
+  ...reasonOutcomes.keys(),
+];
+
 const lockHint =
   "A venda foi bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o servidor não duplica a venda se ela já tiver sido registrada.";
 
@@ -3037,10 +3042,15 @@ interface ConfirmedSaleDetail {
 }
 
 interface ConfirmedSaleItemView {
+  /** The price charged per unit, with the quantity: "2 × R$ 114,95". */
+  chargedText: string;
   costText: string;
-  detail: string;
   key: string;
   label: string;
+  /** The table price, only when it differs from the charged one: "tabela R$ 139,90". */
+  listedText: string | null;
+  /** The total of the line, the charged price times the quantity. */
+  totalText: string;
 }
 
 /** The figure beside the total at the top of the receipt, from what the sale already carries. */
@@ -3071,19 +3081,25 @@ function confirmedSummary(sale: ConfirmedSaleReadModel): ConfirmedSaleSummary {
 }
 
 function confirmedItems(sale: ConfirmedSaleReadModel): ConfirmedSaleItemView[] {
-  return sale.items.map((item) => ({
-    costText:
-      item.unitCost === null
-        ? "Custo desconhecido. Margem indeterminada."
-        : `Custo unitário registrado: ${formatBrlCents(item.unitCost)}.`,
-    detail: `${item.quantity} × ${formatBrlAmount(item.chargedUnitPrice)} (tabela ${formatBrlAmount(item.listedUnitPrice)}) = ${formatBrlAmount(
-      Money.from(item.chargedUnitPrice)
-        .multiplyByQuantity(item.quantity)
-        .toString()
-    )}`,
-    key: `${item.position}-${item.variantId}`,
-    label: item.productLabel,
-  }));
+  return sale.items.map((item) => {
+    const charged = formatBrlAmount(item.chargedUnitPrice);
+    const listed = formatBrlAmount(item.listedUnitPrice);
+    return {
+      chargedText: `${formatQuantity(item.quantity)} × ${charged}`,
+      costText:
+        item.unitCost === null
+          ? "Custo desconhecido. Margem indeterminada."
+          : `Custo unitário registrado: ${formatBrlCents(item.unitCost)}.`,
+      key: `${item.position}-${item.variantId}`,
+      label: item.productLabel,
+      listedText: listed === charged ? null : `tabela ${listed}`,
+      totalText: formatBrlAmount(
+        Money.from(item.chargedUnitPrice)
+          .multiplyByQuantity(item.quantity)
+          .toString()
+      ),
+    };
+  });
 }
 
 function confirmedTotals(sale: ConfirmedSaleReadModel): SummaryRow[] {
@@ -3328,7 +3344,10 @@ export interface QueuedSaleView {
  * SAME sale (same command ID, same payload), which the server then recognizes
  * instead of recording twice, only when the device command can carry exactly
  * what was sent: the offline command carries the payment profile (by id and
- * version) but not a typed date, and records one instant for both times.
+ * version) and each part of a split payment, in order, with its amount and
+ * profile, but not a typed date, and records one instant for both times. The
+ * caller queues the body only if it resolves to the locked attempt itself (its
+ * signature covers the parts), so nothing of the sent body is recomputed.
  */
 export function canKeepLockedSaleOnDevice(
   state: SubmissionState,
@@ -3339,7 +3358,6 @@ export function canKeepLockedSaleOnDevice(
     state.phase === "locked" &&
     attempt !== null &&
     evaluation.body !== null &&
-    evaluation.body.payments === undefined &&
     evaluation.occurredAtOverride === null &&
     attempt.occurredAt === attempt.recordedAt
   );
@@ -3482,7 +3500,7 @@ function stockRefusalNotice(
   const prefix = "A venda não foi registrada:";
   const detailed = shortages.map(
     (shortage) =>
-      `${shortage.label} (pediu ${shortage.requested}, saldo ${shortage.balance})`
+      `${shortage.label} (pediu ${formatQuantity(shortage.requested)}, saldo ${formatQuantity(shortage.balance)})`
   );
   const names = shortages.map((shortage) => shortage.label);
   const only = shortages.length === 1;

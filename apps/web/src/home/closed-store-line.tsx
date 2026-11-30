@@ -13,7 +13,7 @@ import {
   closedStoresBeside,
   readClosedStores,
 } from "../organization/closed-stores-memory";
-import { TEXT_LINK } from "../sign-in/entry-ui";
+import { TextLink } from "@/ui/text-link";
 
 /**
  * The owner has an active store and a closed one (L6): one discreet line per closed store, with "Ver". The list is
@@ -35,13 +35,10 @@ export function ClosedStoreLine({
       {stores.map((store) => (
         <li key={store.id}>
           {closedStoreLineText(store.name)}{" "}
-          <a
-            className={TEXT_LINK}
-            href={closedStorePath({ storeId: store.id })}
-          >
+          <TextLink href={closedStorePath({ storeId: store.id })}>
             {CLOSED_STORE_LINE_LINK}
             <span className="sr-only"> a loja encerrada {store.name}</span>
-          </a>
+          </TextLink>
         </li>
       ))}
     </ul>

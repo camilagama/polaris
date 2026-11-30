@@ -1,20 +1,15 @@
 import type { CustomerReadModel } from "@polaris/contracts";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import UsersIcon from "lucide-react/dist/esm/icons/users";
 import { type ReactNode, useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
-import { InsetBlock } from "@/ui/inset-block";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { ListBlock } from "@/ui/list-block";
+import { ListNoResult } from "@/ui/list-notice";
+import { RowMenu } from "@/ui/row-menu";
+import { RowInitials } from "@/ui/row-tile";
 import { Skeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
 import { productInitials } from "../catalog/product-search-model";
@@ -69,35 +64,25 @@ function CustomerMenu({
     [customer, onRestore]
   );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${customer.name}`}
-            disabled={pending}
-            size="icon"
-            variant="ghost"
-          />
-        }
-      >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        {customer.status === "active" ? (
-          <DropdownMenuItem disabled={lifecycleLocked} onClick={handleArchive}>
-            Arquivar
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem disabled={lifecycleLocked} onClick={handleRestore}>
-            Restaurar
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={lifecycleLocked} onClick={onAskAnonymize}>
-          Anonimizar
+    <RowMenu
+      disabled={pending}
+      label={`Mais ações para ${customer.name}`}
+      triggerProps={{ "data-customer-menu": "" }}
+    >
+      {customer.status === "active" ? (
+        <DropdownMenuItem disabled={lifecycleLocked} onClick={handleArchive}>
+          Arquivar
         </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      ) : (
+        <DropdownMenuItem disabled={lifecycleLocked} onClick={handleRestore}>
+          Restaurar
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem disabled={lifecycleLocked} onClick={onAskAnonymize}>
+        Anonimizar
+      </DropdownMenuItem>
+    </RowMenu>
   );
 }
 
@@ -108,44 +93,35 @@ interface AnonymizeConfirmProps {
   onConfirm: () => void;
 }
 
-/** Anonymizing cannot be undone: the row asks again, and says what stays. */
 function AnonymizeConfirm({
   customer,
   disabled,
   onCancel,
   onConfirm,
 }: AnonymizeConfirmProps) {
+  const opener = useCallback(
+    () =>
+      document.querySelector<HTMLElement>(
+        `[data-customer-id="${customer.id}"] [data-customer-menu]`
+      ),
+    [customer.id]
+  );
   return (
-    <InsetBlock
-      aria-label={`Confirmar a anonimização de ${customer.name}`}
-      className="mb-2.5 grid gap-3 p-3"
-      role="group"
-      tone="destructive"
+    <InlineConfirm
+      action="a anonimização"
+      busy={disabled}
+      className="mb-2.5"
+      confirmLabel="Anonimizar definitivamente"
+      keepLabel="Manter cliente"
+      object={customer.name}
+      onConfirm={onConfirm}
+      onKeep={onCancel}
+      opener={opener}
     >
-      <p className="text-support">
-        Anonimizar remove o nome, o telefone, o email e as observações deste
-        cliente. <strong>Não dá para desfazer.</strong> As vendas ligadas a ele
-        continuam com os mesmos valores.
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          disabled={disabled}
-          onClick={onCancel}
-          type="button"
-          variant="outline"
-        >
-          Cancelar
-        </Button>
-        <Button
-          disabled={disabled}
-          onClick={onConfirm}
-          type="button"
-          variant="destructive"
-        >
-          Anonimizar definitivamente
-        </Button>
-      </div>
-    </InsetBlock>
+      Anonimizar remove o nome, o telefone, o e-mail e as observações deste
+      cliente. Não dá para desfazer. As vendas ligadas a ele continuam com os
+      mesmos valores.
+    </InlineConfirm>
   );
 }
 
@@ -294,12 +270,9 @@ function CustomerMain({
   const hasContacts = Boolean(contacts.phone || contacts.email);
   const content = (
     <>
-      <span
-        aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center self-start rounded-full bg-muted font-medium text-muted-foreground text-xs"
-      >
+      <RowInitials className="self-start">
         {productInitials(customer.name)}
-      </span>
+      </RowInitials>
       <span className={ROW_BODY_CLASS}>
         <span className={ROW_TEXT_CLASS}>
           <span className="font-medium [overflow-wrap:anywhere]">
@@ -612,9 +585,7 @@ export function CustomerList({
       <ListBlock
         count={count}
         emptyNotice={
-          <p className="text-muted-foreground" role="status">
-            Nenhum cliente com “{query.trim()}”.
-          </p>
+          <ListNoResult>Nenhum cliente com “{query.trim()}”.</ListNoResult>
         }
         state="filtered-empty"
         title={LIST_TITLE}

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/ui/button";
 import { RefreshButton } from "@/ui/refresh-button";
 import { SlowReadNote, StaleCopyNotice } from "../app-shell/read-wait";
+import { ScreenTitle } from "../app-shell/screen-title";
 import type { Period, PeriodPreset } from "../dashboard/result-period";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserStorage } from "../lib/current-organization-model";
@@ -91,7 +92,7 @@ function HomeRefresh({
   busy: boolean;
   className?: string;
   offline: boolean;
-  /** The line that already says "Sem internet.": read as the reason while the button is off for lack of a connection. */
+  /** The line that already says "Sem conexão.": read as the reason while the button is off for lack of a connection. */
   offlineReasonId: string | undefined;
   onClick: () => void;
 }) {
@@ -677,12 +678,12 @@ function HomeHeader({
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 min-[47.5rem]:grid min-[47.5rem]:grid-cols-[minmax(0,1fr)_auto] min-[47.5rem]:items-center min-[47.5rem]:gap-x-3 min-[47.5rem]:gap-y-1">
       <div className="flex min-w-0 flex-1 items-start justify-between gap-3 min-[47.5rem]:contents">
         <div className="grid min-w-0 gap-1 min-[47.5rem]:contents">
-          <h1 className="text-title min-[47.5rem]:col-start-1 min-[47.5rem]:row-start-1">
+          <ScreenTitle className="min-[47.5rem]:col-start-1 min-[47.5rem]:row-start-1">
             Início
-          </h1>
-          {/* two lines kept on a phone: the long day and hour, or "Carregando…", take the same box */}
+          </ScreenTitle>
+          {/* two lines kept on a phone: the long day and hour, or "Carregando…", take the same box; the line a short phrase leaves empty is 16 px, and the actions row below (`-mt-2`, half of the header `gap-y-4`) sits 24 px under a one-line phrase and 8 px under a two-line one */}
           <p
-            className="min-h-10 text-muted-foreground text-support md:min-h-5 min-[47.5rem]:col-span-2 min-[47.5rem]:row-start-2"
+            className="min-h-8 text-muted-foreground text-support leading-4 md:min-h-5 md:leading-(--text-support--line-height) min-[47.5rem]:col-span-2 min-[47.5rem]:row-start-2"
             id="home-updated"
             role="status"
           >
@@ -700,7 +701,7 @@ function HomeHeader({
           ) : null}
         </div>
       </div>
-      <div className="flex w-full flex-wrap items-start gap-2 min-[47.5rem]:col-start-2 min-[47.5rem]:row-start-1 min-[47.5rem]:w-auto min-[47.5rem]:flex-nowrap">
+      <div className="-mt-2 flex w-full flex-wrap items-start gap-2 min-[47.5rem]:col-start-2 min-[47.5rem]:row-start-1 min-[47.5rem]:mt-0 min-[47.5rem]:w-auto min-[47.5rem]:flex-nowrap">
         {period?.picker}
         {refresh ? (
           <HomeRefresh
@@ -1138,7 +1139,7 @@ export function HomePage() {
 
   return (
     <HomeRoleProvider value={organization.role}>
-      <div className="grid gap-5 font-sans text-foreground text-sm antialiased">
+      <div className="grid gap-5">
         <HomeHeader
           explained={explained}
           offlineText={offlineText}

@@ -22,7 +22,9 @@ import {
   useRef,
 } from "react";
 import { Button } from "@/ui/button";
-import { Logo } from "@/ui/logo";
+import { Figure } from "@/ui/figure";
+import { Brand } from "@/ui/logo";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import {
   Sidebar,
   SidebarContent,
@@ -159,10 +161,10 @@ function NavLink({
         {count > 0 ? (
           <span
             aria-hidden="true"
-            className="ml-auto min-w-5 shrink-0 rounded-full bg-warning px-1.5 text-center font-semibold text-warning-foreground text-xs tabular-nums leading-5 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:size-2 group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-[0px]"
+            className="ml-auto min-w-5 shrink-0 rounded-full bg-warning px-1.5 text-center font-semibold text-warning-foreground text-xs leading-5 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:size-2 group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-[0px]"
             data-attention-count=""
           >
-            {countText(count)}
+            <Figure>{countText(count)}</Figure>
           </span>
         ) : null}
         {current && count === 0 ? (
@@ -177,7 +179,7 @@ function NavLink({
 }
 
 /** The two legal pages at the foot of "Mais", small: they open in another tab, so nothing open in the app is lost. */
-function SheetLegalLinks() {
+export function SheetLegalLinks() {
   return (
     <ul
       className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 px-2 py-1 text-muted-foreground text-xs"
@@ -190,6 +192,7 @@ function SheetLegalLinks() {
           target="_blank"
         >
           Termos de Uso
+          <NewTabHint />
         </TextLink>
       </li>
       <li>
@@ -199,6 +202,7 @@ function SheetLegalLinks() {
           target="_blank"
         >
           Política de Privacidade
+          <NewTabHint />
         </TextLink>
       </li>
     </ul>
@@ -247,13 +251,7 @@ function AppSidebar({
       {isMobile ? (
         <SidebarHeader className="px-4 pt-2 pb-2">
           <div className="flex min-h-10 items-center">
-            <a
-              className="touch-hit focus-ring flex w-fit items-center gap-2.5 rounded-sm font-semibold tracking-tight"
-              href="/"
-            >
-              <Logo />
-              <span>Polaris</span>
-            </a>
+            <Brand href="/" variant="compact" />
           </div>
           <SyncStatusMenuLine onlineOnly={onlineOnly} />
         </SidebarHeader>
@@ -413,10 +411,10 @@ function BottomBar({ navId }: { navId: NavId | null }) {
           {rejected > 0 ? (
             <span
               aria-hidden="true"
-              className="absolute -top-1.5 left-3 min-w-4 rounded-full bg-warning px-1 text-center font-semibold text-[0.625rem] text-warning-foreground tabular-nums leading-4"
+              className="absolute -top-1.5 left-3 min-w-4 rounded-full bg-warning px-1 text-center font-semibold text-[0.625rem] text-warning-foreground leading-4"
               data-attention-count=""
             >
-              {countText(rejected)}
+              <Figure>{countText(rejected)}</Figure>
             </span>
           ) : null}
         </span>

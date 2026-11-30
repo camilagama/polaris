@@ -31,6 +31,11 @@ import {
 
 const CACHE_KEY_PREFIX = "polaris.offline.periodSummary.";
 
+const RESULT_READ_FAILED =
+  /^Não foi possível carregar o resultado\.\s*Tentar novamente$/;
+const GOALS_READ_FAILED =
+  /^Não foi possível carregar as metas\.\s*Tentar novamente$/;
+
 /** An amount written on the screen: "R$ 130,00". */
 const AN_AMOUNT = /R\$ \d/;
 
@@ -416,10 +421,7 @@ test("uma falha do servidor mostra o erro e deixa tentar de novo", async ({
 
   const alert = page.getByRole("alert");
   // three tries (~1.5 s and ~4 s between them) before the screen says it failed
-  await expect(alert).toContainText(
-    "Não foi possível carregar o resultado. Tente novamente.",
-    { timeout: 15_000 }
-  );
+  await expect(alert).toHaveText(RESULT_READ_FAILED, { timeout: 15_000 });
   await expect(kpiCards(page)).toHaveCount(0);
 
   server.failure = null;
@@ -484,7 +486,7 @@ test("sem conexão, atualizar mostra o último resultado confirmado, dito como t
   await expect(refreshButton(page)).toHaveText("Atualizar");
   const status = page.locator("#dashboard-updated");
   await expect(status).toHaveText(
-    "Último resultado confirmado: 14/10/2026 09:00"
+    "Último resultado confirmado: 14/10/2026, 09:00"
   );
   const confirmedHeight = (await status.boundingBox())?.height ?? 0;
   expect(confirmedHeight).toBeGreaterThan(1);
@@ -543,7 +545,7 @@ test("sem conexão, um mês que nunca foi lido diz que não há números guardad
   server.networkDown = true;
   await choosePreset(page, "Mês passado");
   await expect(page.getByRole("alert")).toContainText(
-    "Sem internet e sem números guardados neste aparelho.",
+    "Sem conexão e sem números guardados neste aparelho.",
     { timeout: 15_000 }
   );
   await expect(kpiCards(page)).toHaveCount(0);
@@ -579,7 +581,7 @@ test("sem conexão, Este ano só abre com internet, como os Últimos 30 dias, e 
     { timeout: 15_000 }
   );
   await expect(page.getByRole("alert")).not.toContainText(
-    "Sem internet e sem números guardados"
+    "Sem conexão e sem números guardados"
   );
   await expect(kpiCards(page)).toHaveCount(0);
   await expect(copyNotice(page)).toHaveCount(0);
@@ -606,8 +608,8 @@ test("abrir o painel sem rede mostra a cópia do mês, e com a rede de volta mos
   await expect(card(page, CARD.netSales)).toContainText("R$ 130,00");
   // the goals are never copied: their tab shows its own load error
   await page.getByRole("tab", { name: "Metas" }).click();
-  await expect(goalsRegion(page)).toContainText(
-    "Não foi possível carregar as metas."
+  await expect(goalsRegion(page).getByRole("alert")).toHaveText(
+    GOALS_READ_FAILED
   );
 
   // back on the Resultado tab, the connection returns: the figures of the server replace the copy
@@ -662,9 +664,7 @@ test("uma recusa do servidor nunca cai na cópia, mas uma indisponibilidade cai"
   server.failure = { code: "UNAUTHORIZED", status: 401 };
   await signIn(page, user);
   // the lab has no shell (no notice): the red box says only what did not happen
-  await expect(page.getByRole("alert")).toContainText(
-    "Não foi possível carregar o resultado."
-  );
+  await expect(page.getByRole("alert")).toHaveText(RESULT_READ_FAILED);
   await expect(kpiCards(page)).toHaveCount(0);
   await expect(copyNotice(page)).toHaveCount(0);
 

@@ -1,63 +1,31 @@
 /// <reference lib="dom" />
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import {
+  CLOSED_COPY_ID,
+  CLOSED_NOW,
+  CLOSED_STORE_ID,
+  closingStore,
+  fixClosedStoreClock,
+  READY_COPY,
+} from "./closed-store-fixture";
 import { runClockFor } from "./run-clock-for";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
-const STORE_ID = "0199c2d0-0000-7000-8000-00000000a001";
 const OTHER_ID = "0199c2d0-0000-7000-8000-00000000a002";
-const EXPORT_ID = "0199c2d0-0000-7000-8000-0000000000aa";
 const SESSION_USER = { email: "dona@exemplo.test", id: "u", name: "Ana Dona" };
+const STORE_ID = CLOSED_STORE_ID;
 const PATH = `/loja-encerrada?loja=${STORE_ID}`;
-const NOW = new Date("2026-10-30T12:00:00-03:00");
+const EXPORT_ID = CLOSED_COPY_ID;
+const NOW = CLOSED_NOW;
+const READY = READY_COPY;
+const store = closingStore;
 const TECHNICAL =
   /closing|deletion_scheduled|deletable|purged|not_handled|fresh_session|closed_export|_required|_unavailable/;
 const CLAIMS_STATE = /nada foi alterado|desfeito|encerramento/i;
 const SIGN_IN = /\/entrar\?motivo=sessao&voltar=\/loja-encerrada/;
 
 type Store = Record<string, unknown>;
-
-const store = (overrides: Store = {}): Store => ({
-  canRecover: true,
-  deletableFrom: "2027-01-18T03:00:00.000Z",
-  deletionDate: "2027-01-18",
-  exportOpenUntil: "2027-01-18T03:00:00.000Z",
-  id: STORE_ID,
-  milestones: {
-    closure: "2026-10-20T12:00:00.000Z",
-    d7: "2027-01-11T03:00:00.000Z",
-    d30: "2026-12-19T03:00:00.000Z",
-    deletionDay: "2027-01-18T03:00:00.000Z",
-  },
-  name: "Loja do teste",
-  phase: "closing",
-  recoverUntil: "2026-11-19T12:00:00.000Z",
-  renewal: "not_handled",
-  requestedAt: "2026-10-20T12:00:00.000Z",
-  timezone: "America/Sao_Paulo",
-  ...overrides,
-});
-
-const copy = (overrides: Store = {}): Store => ({
-  errorCode: null,
-  expiresAt: null,
-  files: [],
-  formats: ["json", "csv"],
-  id: EXPORT_ID,
-  mode: "closed",
-  readyAt: null,
-  requestedAt: "2026-10-30T14:10:00.000Z",
-  status: "requested",
-  totalBytes: null,
-  ...overrides,
-});
-const READY = copy({
-  expiresAt: "2026-10-31T14:40:00.000Z",
-  files: [{ name: "dados.json", ordinal: 1, sizeBytes: 820_400 }],
-  readyAt: "2026-10-30T14:40:00.000Z",
-  status: "ready",
-  totalBytes: 820_400,
-});
 
 const rpc = (json: unknown, status = 200) => ({
   body: JSON.stringify({ json, meta: [] }),
@@ -179,14 +147,16 @@ const title = (page: Page, name = "Loja do teste está encerrada") =>
   page.getByRole("heading", { exact: true, level: 1, name });
 const dates = (page: Page) => page.locator("dl");
 const undoButton = (page: Page) =>
-  page.getByRole("button", { exact: true, name: "Desfazer encerramento" });
+  page
+    .getByRole("main")
+    .getByRole("button", { exact: true, name: "Desfazer encerramento" });
 const askButton = (page: Page) =>
   page.getByRole("button", { name: "Pedir cópia dos dados" });
 const copies = (page: Page) =>
   page.getByRole("region", { name: "Suas cópias" });
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
+  await fixClosedStoreClock(page);
 });
 
 test.describe("cada fase com a sua frase, as três datas e a renovação (AC-5, AC-6, AC-18)", () => {
@@ -341,7 +311,7 @@ test("carregando, sem botão de ação; a leitura que falha dá Tentar novamente
   await expect(undoButton(page)).toHaveCount(0);
   release();
   await expect(page.getByRole("alert")).toHaveText(
-    "Não foi possível carregar os dados da loja. Verifique a conexão e tente de novo."
+    "Não foi possível carregar os dados da loja. Verifique a conexão e tente de novo.Tentar novamente"
   );
   await expect(page.getByRole("main")).not.toContainText("está encerrada");
   await page.getByRole("button", { name: "Tentar novamente" }).click();
@@ -391,7 +361,7 @@ for (const [label, failure] of [
       page.getByRole("link", { name: "Baixar meus dados" })
     ).toBeVisible();
     await expect(undoButton(page)).toBeVisible();
-    const retry = notice.getByRole("button", { name: "Tentar de novo" });
+    const retry = notice.getByRole("button", { name: "Tentar novamente" });
     await expect(retry).toBeFocused();
     await retry.click();
     const reading = notice.getByRole("button", { name: "Atualizando…" });
@@ -420,7 +390,7 @@ test("Tentar de novo que falha de novo mantém o aviso e o foco no botão", asyn
     .first()
     .click();
   const notice = page.getByRole("alert");
-  const retry = notice.getByRole("button", { name: "Tentar de novo" });
+  const retry = notice.getByRole("button", { name: "Tentar novamente" });
   await expect(retry).toBeFocused();
   await retry.click();
   await expect.poll(() => calls.statuses).toBe(3);
@@ -454,7 +424,7 @@ test("Atualizar do cartão diz Atualizando… travado e com o foco nele, um pedi
   await refresh.click();
   const notice = page.getByRole("alert");
   await expect(notice).toBeVisible();
-  await notice.getByRole("button", { name: "Tentar de novo" }).click();
+  await notice.getByRole("button", { name: "Tentar novamente" }).click();
   await expect.poll(() => calls.statuses).toBe(3);
   const reading = page.getByRole("button", {
     exact: true,
@@ -512,11 +482,16 @@ test("a primeira leitura que falha continua mostrando só o erro, sem painel (AC
     statuses: [(route) => route.abort("internetdisconnected")],
   });
   await expect(page.getByRole("alert")).toHaveText(
-    "Não foi possível carregar os dados da loja. Verifique a conexão e tente de novo."
+    "Não foi possível carregar os dados da loja. Verifique a conexão e tente de novo.Tentar novamente"
   );
   await expect(
-    page.getByRole("button", { name: "Tentar de novo" })
+    page.getByText(
+      "Não deu para atualizar. O que está na tela é da última leitura."
+    )
   ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { exact: true, name: "Tentar novamente" })
+  ).toHaveCount(1);
 });
 
 test("sem loja no endereço, lista as encerradas do dono e abre a única ou deixa escolher (e-mail)", async ({
@@ -620,7 +595,7 @@ test("o botão de desfazer some quando a janela acaba, sem nova leitura (AC-8, A
 const undoDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Desfazer o encerramento?" });
 const confirmUndo = (page: Page) =>
-  undoDialog(page).getByRole("button", { name: "Sim, desfazer" });
+  undoDialog(page).getByRole("button", { name: "Desfazer encerramento" });
 const REOPENED = /reaberta/i;
 
 test.describe("desfazer o encerramento em duas etapas (AC-8, AC-9, AC-10)", () => {
@@ -634,7 +609,9 @@ test.describe("desfazer o encerramento em duas etapas (AC-8, AC-9, AC-10)", () =
       "A loja volta a funcionar agora. Os aparelhos vão pedir de novo a permissão para usar sem internet quando abrirem com conexão. O que estava guardado neles e não foi enviado não é enviado sozinho: fica em Pendências e precisa ser refeito."
     );
     await expect(confirmUndo(page)).toBeVisible();
-    await undoDialog(page).getByRole("button", { name: "Voltar" }).click();
+    await undoDialog(page)
+      .getByRole("button", { name: "Manter encerramento" })
+      .click();
     await expect(undoDialog(page)).toHaveCount(0);
     await undoButton(page).click();
     await page.keyboard.press("Escape");
@@ -671,7 +648,7 @@ test.describe("desfazer o encerramento em duas etapas (AC-8, AC-9, AC-10)", () =
     });
     await expect(sending).toHaveAttribute("aria-disabled", "true");
     await expect(
-      undoDialog(page).getByRole("button", { name: "Voltar" })
+      undoDialog(page).getByRole("button", { name: "Manter encerramento" })
     ).toHaveAttribute("aria-disabled", "true");
     await sending.click({ force: true });
     release();

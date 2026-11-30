@@ -294,7 +294,7 @@ describe("DateRangePanel", () => {
   it("com `only`, os atalhos de fora ficam no lugar, apagados e ligados ao motivo; os dois de dentro seguem ativos", () => {
     const markup = panel({
       only: {
-        reason: "Sem conexão: só este mês e o anterior.",
+        reason: "Sem conexão. Só dá para ver este mês e o anterior.",
         shortcuts: ["este-mes", "mes-passado"],
       },
       shortcuts: ["30-dias", "mes-passado", "este-mes", "este-ano"],
@@ -313,7 +313,9 @@ describe("DateRangePanel", () => {
     }
     const reasonId = attribute(off[0] ?? "", "aria-describedby") ?? "";
     expect(markup).toContain(`id="${reasonId}"`);
-    expect(markup).toContain("Sem conexão: só este mês e o anterior.");
+    expect(markup).toContain(
+      "Sem conexão. Só dá para ver este mês e o anterior."
+    );
   });
 
   it("com `only` não há rodapé nem Limpar (os dias desligados do calendário, que abre sob demanda, são provados no navegador)", () => {
@@ -634,7 +636,7 @@ describe("OnDemandCalendar, a falha onde o navegador não diz o chunk (Safari: s
     for (const unsent of [false, true]) {
       const markup = failure({ offline: true, unsent });
       expect(markup).toContain(
-        "Sem internet. Conecte-se e recarregue a página para abrir o calendário."
+        "Sem conexão. Conecte-se e recarregue a página para abrir o calendário."
       );
       expect(markup).not.toContain("conexão voltar");
       expect(markup).not.toContain("<button");
@@ -650,7 +652,7 @@ describe("OnDemandCalendar, a falha onde o navegador não diz o chunk (Safari: s
     );
     const offline = failure({ inPlace: true, offline: true });
     expect(offline).toContain(
-      "Sem internet. O calendário abre quando a conexão voltar."
+      "Sem conexão. O calendário abre quando a conexão voltar."
     );
     expect(offline).not.toContain("<button");
   });

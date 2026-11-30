@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { buttonVariants } from "@/ui/button";
-import { Figure } from "@/ui/figure";
+import { Figure, TightDecimal } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { PaceLine } from "@/ui/pace-line";
 import { Skeleton } from "@/ui/skeleton";
@@ -106,6 +106,9 @@ const MONO_ADVANCE = 0.6;
 /**
  * The size of the percent: `text-xl` at most, and less when the text written would not fit the hole (the hole minus
  * the room, over the advance of its characters); never under 0.875 rem. It follows the letter because the hole does.
+ * The comma counts with the whole advance although it is drawn pulled in: the size that would follow from the pulled-in
+ * width has an advance of a fraction of a pixel that some browsers round up per character, and the text would cross the
+ * room kept from the arc.
  */
 function percentFontSize(percent: string): string {
   const fit = `calc((${HOLE_REM}rem - ${HOLE_ROOM}px) / ${Number((MONO_ADVANCE * percent.length).toFixed(2))})`;
@@ -171,7 +174,9 @@ function GoalRing({
           className="font-semibold leading-6"
           style={{ fontSize: percentFontSize(percent) }}
         >
-          <Figure>{percent}</Figure>
+          <Figure>
+            <TightDecimal text={percent} />
+          </Figure>
         </span>
         <span className="text-muted-foreground text-xs">da meta</span>
       </span>
@@ -283,7 +288,7 @@ function ActiveGoal({
             width={goalProgressWidth(progress.percent)}
           />
           <div className="grid min-w-30 grow basis-30 gap-0.5">
-            <p className="font-semibold text-lg leading-7 tracking-tight">
+            <p className="font-semibold text-value-md leading-7 tracking-tight">
               <Figure>
                 <MoneyText text={formatGoalValue(goal.kind, progress.value)} />
               </Figure>

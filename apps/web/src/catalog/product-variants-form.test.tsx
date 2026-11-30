@@ -1,19 +1,33 @@
 // @vitest-environment happy-dom
 import type { ProductReadModel } from "@polaris/contracts";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
-import { ProductVariantConfigurationForm } from "./product-variants-form";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
+import { ProductVariantConfigurationForm } from "./product-variants-form";
 import {
+  ADD_AT_LIMIT,
+  ADD_NEEDS_VALUES,
+  addCombinationReason,
   emptyConfigurationDraft,
+  MAX_VARIANTS,
   type VariantConfigurationDraft,
 } from "./product-variants-model";
 
 const readPlan = vi.hoisted(() => vi.fn());
+const configureVariants = vi.hoisted(() => vi.fn());
 
-vi.mock("../lib/orpc", () => ({ orpcClient: { billing: { readPlan } } }));
+vi.mock("../lib/orpc", () => ({
+  orpcClient: { billing: { readPlan }, product: { configureVariants } },
+}));
 
 const noop = () => undefined;
 const configuration = (sku: string | null) => ({
@@ -37,6 +51,7 @@ const configuration = (sku: string | null) => ({
 afterEach(() => {
   cleanup();
   readPlan.mockReset();
+  configureVariants.mockReset();
 });
 
 const formOf = (
@@ -174,6 +189,7 @@ describe("Adicionar todas as combinações", () => {
 
 const ADD_ALL = /^Adicionar todas as combinações/;
 const ADD_ROW = { name: "Adicionar combinação" };
+const MARQUE_AO_MENOS = /Marque ao menos uma opção/;
 
 describe("Adicionar combinação, the last row of the list", () => {
   const withOptions = {
@@ -212,11 +228,164 @@ describe("Adicionar combinação, the last row of the list", () => {
     expect(list.nextElementSibling).toBe(row);
   });
 
-  it("is off, as before, while an option has no values", () => {
+  it("is off while an option has no values, and the sentence under it says why", () => {
     show(null);
-    expect(
-      (screen.getByRole("button", ADD_ROW) as HTMLButtonElement).disabled
-    ).toBe(true);
+    const row = screen.getByRole("button", ADD_ROW);
+    const reason = screen.getByText(ADD_NEEDS_VALUES);
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    expect((row as HTMLButtonElement).disabled).toBe(false);
+    expect(row.getAttribute("aria-describedby")).toBe(reason.id);
+    expect(reason.id).not.toBe("");
+    expect(row.nextElementSibling).toBe(reason);
+  });
+
+  it("does not add a combination on a tap while it is off", () => {
+    show(null);
+    fireEvent.click(screen.getByRole("button", ADD_ROW));
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByText("Nenhuma combinação adicionada.")).toBeTruthy();
+  });
+
+  it("is off at the limit, with the sentence of the limit and the number of MAX_VARIANTS", () => {
+    show(null, {
+      ...withOptions,
+      variants: Array.from({ length: MAX_VARIANTS }, () => ({
+        values: { color: "Azul" },
+      })),
+    });
+    const row = screen.getByRole("button", ADD_ROW);
+    const reason = screen.getByText(ADD_AT_LIMIT);
+    expect(ADD_AT_LIMIT).toContain(String(MAX_VARIANTS));
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    expect(row.getAttribute("aria-describedby")).toBe(reason.id);
+    expect(screen.queryByText(ADD_NEEDS_VALUES)).toBeNull();
+    fireEvent.click(row);
+    expect(screen.getAllByRole("listitem")).toHaveLength(MAX_VARIANTS);
+  });
+
+  it("is really disabled, with no sentence, while the save is in flight", async () => {
+    configureVariants.mockReturnValue(new Promise(noop));
+    const colors = Array.from({ length: MAX_VARIANTS }, (_, i) => `C${i}`);
+    show(null, {
+      ...withOptions,
+      valueLines: {
+        ...emptyConfigurationDraft.valueLines,
+        color: colors.join("\n"),
+      },
+      variants: colors.map((color) => ({ values: { color } })),
+    });
+    const row = screen.getByRole("button", ADD_ROW);
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar variantes" }));
+    await screen.findByRole("button", { name: "Salvando…" });
+    expect((row as HTMLButtonElement).disabled).toBe(true);
+    expect(row.hasAttribute("aria-disabled")).toBe(false);
+    expect(row.hasAttribute("aria-describedby")).toBe(false);
+    expect(screen.queryByText(ADD_AT_LIMIT)).toBeNull();
+  });
+
+  const heardBy = (button: HTMLElement) =>
+    (button.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .filter((id) => id !== "")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+  const NEEDS_OPTION = "Marque ao menos uma opção para começar.";
+  const reasons = [
+    {
+      draft: { ...emptyConfigurationDraft },
+      heard: NEEDS_OPTION,
+      name: "no_options",
+    },
+    {
+      draft: {
+        ...emptyConfigurationDraft,
+        selectedOptions: ["color" as const],
+      },
+      heard: ADD_NEEDS_VALUES,
+      name: "missing_values",
+    },
+    {
+      draft: {
+        ...withOptions,
+        valueLines: { ...withOptions.valueLines, color: "Azul\nazul" },
+      },
+      heard: "Corrija os valores das opções para adicionar combinações.",
+      name: "invalid_values",
+    },
+    {
+      draft: {
+        ...withOptions,
+        variants: Array.from({ length: MAX_VARIANTS }, () => ({
+          values: { color: "Azul" },
+        })),
+      },
+      heard: ADD_AT_LIMIT,
+      name: "limit",
+    },
+  ];
+
+  it.each(reasons)(
+    "$name: the reader hears the sentence of the cause through aria-describedby",
+    ({ draft, heard }) => {
+      show(null, draft);
+      const row = screen.getByRole("button", ADD_ROW);
+      expect(row.getAttribute("aria-disabled")).toBe("true");
+      expect(heardBy(row)).toBe(heard);
+    }
+  );
+
+  it("no_options: the sentence at the top is the only one, and the button points to it", () => {
+    show(null, emptyConfigurationDraft);
+    const row = screen.getByRole("button", ADD_ROW);
+    const sentences = screen.getAllByText(MARQUE_AO_MENOS);
+    expect(sentences).toHaveLength(1);
+    expect(row.getAttribute("aria-describedby")).toBe(sentences[0]?.id);
+    expect(sentences[0]?.id).not.toBe("");
+    expect(row.nextElementSibling).not.toBe(sentences[0]);
+    expect(addCombinationReason("no_options")).toBeNull();
+  });
+
+  it("no_options with combinations still in the list: the button still points to the top sentence", () => {
+    show(null, { ...emptyConfigurationDraft, variants: [{ values: {} }] });
+    const row = screen.getByRole("button", ADD_ROW);
+    expect(heardBy(row)).toBe(NEEDS_OPTION);
+    expect(screen.getAllByText(MARQUE_AO_MENOS)).toHaveLength(1);
+  });
+
+  it("the other causes keep the sentence right under the button", () => {
+    for (const { draft, heard, name } of reasons.slice(1)) {
+      show(null, draft);
+      const row = screen.getByRole("button", ADD_ROW);
+      expect(row.nextElementSibling?.textContent, name).toBe(heard);
+      cleanup();
+    }
+  });
+
+  it.each(reasons)(
+    "$name: Enter on the button that is off adds nothing and the focus stays on it",
+    async ({ draft }) => {
+      const user = userEvent.setup();
+      show(null, draft);
+      const row = screen.getByRole("button", ADD_ROW);
+      row.focus();
+      await user.keyboard("{Enter}");
+      await user.keyboard(" ");
+      expect(screen.queryAllByRole("listitem")).toHaveLength(
+        draft.variants.length
+      );
+      expect(document.activeElement).toBe(row);
+    }
+  );
+
+  it("changes nothing while a combination can be added: no sentence, no attribute", () => {
+    show(null, withOptions);
+    const row = screen.getByRole("button", ADD_ROW);
+    expect(row.hasAttribute("aria-disabled")).toBe(false);
+    expect(row.hasAttribute("aria-describedby")).toBe(false);
+    expect((row as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText(ADD_NEEDS_VALUES)).toBeNull();
+    expect(screen.queryByText(ADD_AT_LIMIT)).toBeNull();
   });
 });
 
@@ -237,6 +406,16 @@ describe("each combination of the list", () => {
       expect(group.getAttribute("data-slot")).toBe("field-group");
       expect(group.tagName).toBe("FIELDSET");
     }
+  });
+
+  it("asks Escolha um valor in the select of a combination that has no value yet", () => {
+    show(null, {
+      ...withRows,
+      variants: [{ values: {} }],
+    });
+    const group = screen.getByRole("group", { name: "Combinação 1" });
+    const select = within(group).getByRole("combobox", { name: "Cor" });
+    expect(within(select).getByText("Escolha um valor")).toBeTruthy();
   });
 });
 
@@ -390,6 +569,79 @@ describe("opacityOf", () => {
     known.className = KNOWN_OPACITY_CLASSES.join(" ");
     known.setAttribute("data-disabled", "");
     expect(() => opacityOf(known)).not.toThrow();
+  });
+
+  it("reads the value of each known class: 1 until its condition holds, then what the class says", () => {
+    const withClass = (name: string, tag = "div") => {
+      const element = document.createElement(tag);
+      element.className = name;
+      return element;
+    };
+    const disabledChild = () => {
+      const child = document.createElement("span");
+      child.setAttribute("data-disabled", "");
+      return child;
+    };
+    const asked: string[] = [];
+    const read = (
+      name: string,
+      off: Element,
+      on: Element,
+      expected: number
+    ) => {
+      asked.push(name);
+      expect(opacityOf(off), `${name} off`).toBe(1);
+      expect(opacityOf(on), `${name} on`).toBe(expected);
+    };
+
+    const holder = withClass(FADES_WHOLE);
+    const holderOn = withClass(FADES_WHOLE);
+    holderOn.append(disabledChild());
+    read(FADES_WHOLE, holder, holderOn, 0.5);
+
+    const alone = withClass(BOX_FADES_ALONE);
+    const aloneOn = withClass(BOX_FADES_ALONE);
+    aloneOn.setAttribute("data-disabled", "");
+    read(BOX_FADES_ALONE, alone, aloneOn, 0.5);
+
+    const stays = `${BOX_FADES_ALONE} ${BOX_STAYS_AT_1}`;
+    const stayOff = withClass(stays);
+    stayOff.setAttribute("data-disabled", "");
+    const stayOn = withClass(stays);
+    stayOn.setAttribute("data-disabled", "");
+    const label = document.createElement("label");
+    label.append(stayOn);
+    expect(opacityOf(stayOff), "the box alone fades").toBe(0.5);
+    expect(opacityOf(stayOn), "the box in a label with a disabled child").toBe(
+      1
+    );
+    asked.push(BOX_STAYS_AT_1);
+
+    const peer = document.createElement("input");
+    peer.className = "peer";
+    const afterPeer = withClass(AFTER_DISABLED_PEER, "label");
+    document.createElement("div").append(peer, afterPeer);
+    const peerOff = opacityOf(afterPeer);
+    peer.disabled = true;
+    expect(peerOff, `${AFTER_DISABLED_PEER} off`).toBe(1);
+    expect(opacityOf(afterPeer), `${AFTER_DISABLED_PEER} on`).toBe(0.5);
+    asked.push(AFTER_DISABLED_PEER);
+
+    for (const [name, group] of [
+      [IN_DISABLED_GROUP, "group"],
+      [IN_DISABLED_FIELD, "group/field"],
+    ] as const) {
+      const owner = withClass(group);
+      const inside = withClass(name, "span");
+      owner.append(inside);
+      owner.setAttribute("data-disabled", "false");
+      expect(opacityOf(inside), `${name} off`).toBe(1);
+      owner.setAttribute("data-disabled", "true");
+      expect(opacityOf(inside), `${name} on`).toBe(0.5);
+      asked.push(name);
+    }
+
+    expect(asked.sort()).toEqual([...KNOWN_OPACITY_CLASSES].sort());
   });
 });
 

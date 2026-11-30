@@ -10,6 +10,7 @@ const MUTED_BLOCK = /<div class="[^"]*bg-muted[^"]*" data-slot="inset-block"/g;
 const BORDERED_BLOCK = /<div class="[^"]*border[^"]*" data-slot="inset-block"/;
 const HOME_LINK = /<a [^>]*aria-label="Ver o Início"[^>]*>Início<\/a>/;
 const RESULT_LINK = /<a [^>]*aria-label="Ver o Resultado"[^>]*>Resultado<\/a>/;
+const SALE_LABEL = /<dt class="([^"]*)">Venda<\/dt>/;
 const SALE_ID = "77777777-7777-4777-8777-777777777777";
 
 const SALE: ConfirmedSaleView = {
@@ -71,6 +72,21 @@ describe("the panel of a confirmed sale", () => {
     expect(text).not.toContain("R$");
     expect(text).not.toContain("lucro");
     expect(html).not.toContain("animate");
+  });
+
+  it("writes the label of the dates at 13 px, muted, not at 12 px", () => {
+    const html = render(false);
+    const label = html.match(SALE_LABEL)?.[1]?.split(" ");
+    expect(label).toEqual(
+      expect.arrayContaining(["text-muted-foreground", "text-support"])
+    );
+    expect(label).not.toContain("text-xs");
+  });
+
+  it("offers the whole label of the button that opens the customer, with no (opcional)", () => {
+    const html = render(false);
+    expect(html).toContain(">Associar cliente a esta venda</button>");
+    expect(html).not.toContain("(opcional)");
   });
 
   it("gives the two links a 44 px area to touch", () => {

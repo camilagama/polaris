@@ -1,7 +1,8 @@
+import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import { type ChangeEvent, type ReactNode, useCallback } from "react";
+import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, buttonVariants } from "@/ui/button";
@@ -11,6 +12,8 @@ import { DateRangePicker } from "@/ui/date-range-picker";
 import type { DateRange, IsoDate } from "@/ui/date-values";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
+import { OptionalMark } from "@/ui/optional-mark";
+import { RetryButton } from "@/ui/retry-button";
 import {
   Select,
   SelectContent,
@@ -81,6 +84,8 @@ interface TextFieldProps {
   label: string;
   maxLength?: number | undefined;
   onChange: (value: string) => void;
+  /** The `OptionalMark` seal beside the label. */
+  optional?: boolean | undefined;
   placeholder?: string | undefined;
   value: string;
 }
@@ -97,6 +102,7 @@ export function TextField({
   label,
   maxLength,
   onChange,
+  optional,
   placeholder,
   value,
 }: TextFieldProps) {
@@ -106,7 +112,15 @@ export function TextField({
   );
   return (
     <Field className={cn("min-w-0", className)} data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        {label}
+        {optional ? (
+          <>
+            {" "}
+            <OptionalMark />
+          </>
+        ) : null}
+      </FieldLabel>
       <InputGroup>
         {addon ? <InputGroupAddon>{addon}</InputGroupAddon> : null}
         <InputGroupInput
@@ -178,9 +192,7 @@ export function DateField({
     <Field className={cn("min-w-0", className)} data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         {label}
-        {optional ? (
-          <span className="font-normal text-muted-foreground">Opcional</span>
-        ) : null}
+        {optional ? <OptionalMark /> : null}
       </FieldLabel>
       <div className="flex flex-wrap items-center gap-2">
         <DatePicker
@@ -329,7 +341,7 @@ export function QuantityStepper({
             aria-describedby={describedBy(id, error, hint)}
             aria-invalid={error ? true : undefined}
             autoComplete="off"
-            className="px-1 text-center tabular-nums"
+            className="px-1 text-center"
             id={id}
             inputMode="numeric"
             maxLength={10}
@@ -364,6 +376,8 @@ interface SelectFieldProps {
   id: string;
   label: string;
   onChange: (value: string) => void;
+  /** The `OptionalMark` seal beside the label. */
+  optional?: boolean | undefined;
   options: readonly ChoiceOption[];
   placeholder: string;
   /** "" is no choice yet. */
@@ -380,6 +394,7 @@ export function SelectField({
   id,
   label,
   onChange,
+  optional,
   options,
   placeholder,
   value,
@@ -395,7 +410,15 @@ export function SelectField({
   const labelId = `${id}-label`;
   return (
     <Field className={cn("min-w-0", className)} data-invalid={Boolean(error)}>
-      <FieldLabel id={labelId}>{label}</FieldLabel>
+      <FieldLabel id={labelId}>
+        {label}
+        {optional ? (
+          <>
+            {" "}
+            <OptionalMark />
+          </>
+        ) : null}
+      </FieldLabel>
       <Select
         disabled={disabled}
         items={items}
@@ -448,12 +471,10 @@ export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
   if (view.kind === "error") {
     return (
       <Alert variant="destructive">
-        <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {view.message}
-          <Button onClick={onRetry} size="sm" type="button" variant="link">
-            <RefreshCwIcon aria-hidden="true" data-icon="inline-start" />
-            Tentar novamente
-          </Button>
+        <CircleAlertIcon aria-hidden="true" />
+        <AlertDescription className="grid justify-items-start gap-2">
+          {withoutRetryAsk(view.message)}
+          <RetryButton onClick={onRetry} />
         </AlertDescription>
       </Alert>
     );

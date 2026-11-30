@@ -3,34 +3,33 @@ import type {
   PaymentProfileReadModel,
 } from "@polaris/contracts";
 import BanknoteIcon from "lucide-react/dist/esm/icons/banknote";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleEllipsisIcon from "lucide-react/dist/esm/icons/circle-ellipsis";
 import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
-import MoreHorizontalIcon from "lucide-react/dist/esm/icons/ellipsis";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
-import { type ReactNode, useCallback } from "react";
+import { useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldLabel } from "@/ui/field";
+import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
+import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
-import { describeFee, settlementText } from "./payment-fee-model";
+import {
+  describeFee,
+  FEE_PARTS_SEPARATOR,
+  settlementText,
+} from "./payment-fee-model";
 import { methods } from "./payment-profile-form";
 
 /* The list of the profiles on the `ListBlock` (ADR 0103): one row per profile, and in each row a block per rule. A fee
@@ -41,15 +40,6 @@ const LIST_TITLE = "Perfis cadastrados";
 const PROFILES_NOT_LOADED =
   "Os perfis não carregaram. Eles aparecem quando a conexão voltar.";
 
-function Figure({ children, label }: { children: ReactNode; label: string }) {
-  return (
-    <div className="grid min-w-0 content-start gap-0.5">
-      <dt className="text-muted-foreground text-support">{label}</dt>
-      <dd className="[overflow-wrap:anywhere]">{children}</dd>
-    </div>
-  );
-}
-
 function FeeFigure({
   fee,
   label,
@@ -57,19 +47,27 @@ function FeeFigure({
   fee: PaymentFeeConfigurationReadModel;
   label: string;
 }) {
-  const { text, unknown } = describeFee(fee);
+  const { fixed, percentage, text, unknown } = describeFee(fee);
+  const figured = fixed !== null || percentage !== null;
   return (
-    <Figure label={label}>
+    <LabeledValue label={label}>
       <span
         className={cn(
-          "tabular-nums",
           unknown &&
             "border-warning/50 border-b border-dashed text-warning italic"
         )}
       >
-        <MoneyText text={text} />
+        {figured ? (
+          <>
+            {fixed === null ? null : <MoneyText text={fixed} />}
+            {fixed !== null && percentage !== null ? FEE_PARTS_SEPARATOR : null}
+            {percentage === null ? null : <Figure>{percentage}</Figure>}
+          </>
+        ) : (
+          text
+        )}
       </span>
-    </Figure>
+    </LabeledValue>
   );
 }
 
@@ -129,40 +127,28 @@ function ProfileMenu({
     [onChangeLifecycle, profile]
   );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Mais ações para ${profile.name}`}
-            data-profile-edit=""
-            disabled={pending}
-            size="icon"
-            variant="ghost"
-          />
-        }
+    <RowMenu
+      disabled={pending}
+      label={`Mais ações para ${profile.name}`}
+      triggerProps={{ "data-profile-edit": "" }}
+    >
+      <DropdownMenuItem
+        aria-label={`Editar perfil ${profile.name}`}
+        onClick={handleEdit}
       >
-        <MoreHorizontalIcon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem
-          aria-label={`Editar perfil ${profile.name}`}
-          onClick={handleEdit}
-        >
-          Editar
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          {...connectionControlProps(online)}
-          aria-label={`Arquivar perfil ${profile.name}`}
-          className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-          closeOnClick={online}
-          onClick={handleLifecycle}
-          variant="destructive"
-        >
-          Arquivar
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        Editar
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        {...connectionControlProps(online)}
+        aria-label={`Arquivar perfil ${profile.name}`}
+        closeOnClick={online}
+        onClick={handleLifecycle}
+        variant="destructive"
+      >
+        Arquivar
+      </DropdownMenuItem>
+    </RowMenu>
   );
 }
 
@@ -227,9 +213,9 @@ function ProfileRow(props: ProfileRowProps) {
                   {ruleTitle(rule)}
                 </p>
                 <dl className="grid gap-x-3 gap-y-2 text-support min-[30rem]:grid-cols-3">
-                  <Figure label="Recebimento">
+                  <LabeledValue label="Recebimento">
                     {settlementText(rule.expectedSettlementDays)}
-                  </Figure>
+                  </LabeledValue>
                   <FeeFigure fee={rule.processingFee} label="Processamento" />
                   <FeeFigure fee={rule.anticipationFee} label="Antecipação" />
                 </dl>
@@ -296,17 +282,7 @@ function ListBody({
   }
   if (loadError) {
     // a list that could not be read is not an empty list: it says so, and offers to read again
-    return (
-      <Alert variant="destructive">
-        <CircleAlertIcon aria-hidden="true" />
-        <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {loadError}
-          <Button onClick={onRetry} size="sm" type="button" variant="link">
-            Tentar novamente
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+    return <ReadErrorNotice message={loadError} onRetry={onRetry} />;
   }
   if (profiles.length === 0 && !hasAnyProfile) {
     return (
@@ -314,7 +290,7 @@ function ListBody({
         afterRead
         icon={CreditCardIcon}
         support="Adicione um perfil para registrar métodos e taxas de pagamento."
-        title="Nenhum perfil cadastrado"
+        title="Nenhum perfil cadastrado."
       />
     );
   }
@@ -324,7 +300,9 @@ function ListBody({
         count=""
         emptyNotice={
           <>
-            <p className="font-medium">Nenhum perfil ativo</p>
+            <p className="text-muted-foreground" role="status">
+              Nenhum perfil ativo.
+            </p>
             <p className="text-muted-foreground text-support">
               Os perfis arquivados aparecem com “Incluir arquivados”.
             </p>
@@ -364,7 +342,7 @@ export function PaymentProfileList({
 }: PaymentProfileListProps) {
   return (
     <div className="grid gap-4">
-      <div className="flex justify-end">
+      <div className="flex">
         <Field className="min-h-ctl-md w-auto" orientation="horizontal">
           <Checkbox
             checked={includeArchived}

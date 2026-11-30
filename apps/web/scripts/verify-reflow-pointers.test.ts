@@ -47,8 +47,8 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
   "email-preference-reflow.e2e.ts": { bare: 0, coarse: 0, why: "" },
   "estoque-reflow.e2e.ts": {
     bare: 0,
-    coarse: 1,
-    why: "the window of 1280 px is not a phone",
+    coarse: 6,
+    why: "the window of 1280 px is not a phone, and the alignment and the three columns of a row (the three blocks side by side, in the same band), the value of the line of 42 rem, the line on both sides and the stacking of a row narrower than that are measured with the mouse of the desktop",
   },
   "expenses.e2e.ts": {
     bare: 0,
@@ -97,6 +97,12 @@ const SPECS: Readonly<Record<string, SpecRule>> = {
     coarse: 4,
     from: 'test.describe("Mais vendidos do mês a 320 px com a letra do navegador em 20 px"',
     why: "the heights test opens its own browser contexts, which a finger case would not share; the windows of 1024 to 1361 px, and the one of 1280 px that measures the columns of a nine-digit value, are not a phone; the case of the nine-digit figure at 24 px is a measured report (a best effort, not a promise) of one cut, and the case that asserts that value is the one at 20 px",
+  },
+  "inline-confirm.e2e.ts": {
+    bare: 0,
+    coarse: 0,
+    from: 'test.describe("a confirmação da linha a 320 px com a letra do navegador em 20 px"',
+    why: "no plain test and no coarse option: every case of the confirmation at 320 px runs with a mouse and with a finger",
   },
   "listas-quadro-selo.e2e.ts": {
     bare: 0,

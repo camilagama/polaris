@@ -21,7 +21,11 @@ const MONO_CELL = /<(?:dd|span|p)\b[^>]*class="[^"]*font-mono[^"]*"[^>]*>/g;
 const TOTALS_STRIP = /<dl\b[^>]*\bdata-receipt-totals\b/;
 const DD = /<dd class="([^"]*)"/g;
 const ITEM_PRICES =
-  /<span class="[^"]*text-right font-mono[^"]*">2 × <span[^>]*>R\$ /;
+  /<p class="[^"]*justify-between[^"]*font-mono[^"]*"><span[^>]*><span class="whitespace-nowrap">2 × <span[^>]*>R\$ /;
+const ITEM_AMOUNTS = /114,95|139,90|229,90/;
+const ITEM_LINE = /<p class="[^"]*justify-between[^"]*font-mono[^"]*">.*?<\/p>/;
+const ID_LABEL =
+  /<span class="[^"]*text-support[^"]*">Identificador da venda<\/span>/;
 const PIX_CELL = /text-right text-sm[^"]*">Pix</;
 const NOT_APPLICABLE_CELL =
   /text-right text-sm[^"]*"><span class="text-muted-foreground">não se aplica/;
@@ -30,7 +34,7 @@ const MONO_DATE = /font-mono[^>]*>15\/10\/2026/;
 const MASKED_TOTAL =
   /data-money-currency="">R\$ <\/span><span data-money-number="">••••</;
 const TOTAL_PARTS =
-  /data-money-currency="">R\$ <\/span><span data-money-number="">219<\/span><span[^>]*data-money-cents="">,90</;
+  /data-money-currency="">R\$ <\/span><span data-money-number="">219<\/span><span[^>]*data-money-cents=""><span[^>]*data-decimal-comma="">,<\/span>90</;
 const SALE_ID = "77777777-7777-4777-8777-777777777777";
 
 const sale: ConfirmedSaleView = {
@@ -38,9 +42,11 @@ const sale: ConfirmedSaleView = {
   items: [
     {
       costText: "Custo desconhecido. Margem indeterminada.",
-      detail: "2 × R$ 114,95 (tabela R$ 139,90) = R$ 229,90",
+      chargedText: "2 × R$ 114,95",
       key: "0-v1",
       label: "Calça jeans — 42",
+      listedText: "tabela R$ 139,90",
+      totalText: "R$ 229,90",
     },
   ],
   note: "O método de pagamento registrado não comprova liquidação.",
@@ -103,10 +109,55 @@ describe("the sale as a receipt", () => {
     expect(markup.lastIndexOf(SALE_ID)).toBeGreaterThan(
       markup.indexOf("Pagamento")
     );
-    expect(markup).toContain('class="pt-1 font-mono');
+    expect(markup).toMatch(ID_LABEL);
+    expect(markup).toContain('class="font-mono text-muted-foreground text-xs');
     expect(markup.indexOf("Data da venda")).toBeLessThan(
       markup.indexOf(SALE_ID)
     );
+  });
+
+  it("writes the label of the identifier as visible text, once, and keeps the code unchanged", () => {
+    const markup = render();
+    expect(markup.split("Identificador da venda")).toHaveLength(2);
+    expect(markup).not.toContain('sr-only">Identificador');
+    expect(markup).toContain(`[overflow-wrap:anywhere]">${SALE_ID}</span>`);
+  });
+
+  it("writes an item with two ends: quantity and charged price at the left, the total of the item at the right, with no equals sign", () => {
+    const line = render().match(ITEM_LINE)?.[0] ?? "";
+    const text = line
+      .split("<")
+      .map((piece) => piece.slice(piece.indexOf(">") + 1))
+      .join("");
+    expect(text).toBe(
+      "2 × R$ 114,95, tabela R$ 139,90Total do item: R$ 229,90"
+    );
+    expect(text).not.toContain("=");
+    expect(line.indexOf("2 ×")).toBeLessThan(line.indexOf("tabela"));
+    expect(line.indexOf("tabela")).toBeLessThan(line.indexOf("Total do item"));
+    expect(line).toContain("justify-between");
+    expect(line).toContain("ml-auto");
+  });
+
+  it("writes 'tabela' only when the table price differs from the charged one", () => {
+    const same = renderToStaticMarkup(
+      <SaleReceipt
+        sale={{
+          ...sale,
+          items: sale.items.map((line) => ({ ...line, listedText: null })),
+        }}
+        status={<span>Confirmada</span>}
+      />
+    );
+    expect(same).not.toContain("tabela");
+    expect(render()).toContain("tabela");
+  });
+
+  it("masks the charged price, the table price and the total of the item with the values hidden", () => {
+    state.hidden = true;
+    const line = render().match(ITEM_LINE)?.[0] ?? "";
+    expect(line).not.toMatch(ITEM_AMOUNTS);
+    expect(line.match(/data-masked-money/g)).toHaveLength(3);
   });
 
   it("shows the total right under the title and the perforation after it, above the items and the adjustments", () => {
@@ -145,7 +196,7 @@ describe("the sale as a receipt", () => {
     expect(blocks[0]).toContain("md:grid-cols-2");
     expect(blocks[1]).not.toContain("md:grid-cols-2");
     expect(markup).toContain(
-      'class="text-muted-foreground text-xs">Data da venda<'
+      'class="text-muted-foreground text-support">Data da venda<'
     );
   });
 
@@ -213,6 +264,49 @@ describe("the sale as a receipt", () => {
     expect(terms).toEqual(["Total devido", "Itens"]);
     expect(strip.match(/<dd/g)).toHaveLength(2);
     expect(markup).not.toContain("Recebido");
+  });
+
+  it("writes the names of the strip at 13 px: the total at weight 500 and Itens at 400, both muted", () => {
+    const markup = render();
+    const strip = markup.slice(
+      markup.search(TOTALS_STRIP),
+      markup.indexOf(PERFORATION)
+    );
+    const classesOf = (name: string) =>
+      strip
+        .match(new RegExp(`<dt class="([^"]*)">${name}</dt>`))?.[1]
+        ?.split(" ");
+    expect(classesOf("Total devido")).toEqual(
+      expect.arrayContaining([
+        "font-medium",
+        "text-muted-foreground",
+        "text-support",
+      ])
+    );
+    expect(classesOf("Itens")).toEqual(
+      expect.arrayContaining(["text-muted-foreground", "text-support"])
+    );
+    expect(classesOf("Itens")).not.toContain("font-medium");
+    for (const name of ["Total devido", "Itens"]) {
+      expect(classesOf(name)).not.toContain("text-sm");
+    }
+  });
+
+  it("writes the label of every line of the dates and of the payment at 13 px, muted, so a long label still wraps", () => {
+    const markup = render();
+    const labels = [...sale.saleDetails, ...sale.paymentDetails]
+      .map((detail) => detail.label)
+      .filter((label) => label !== "Venda");
+    expect(labels.length).toBeGreaterThan(4);
+    for (const label of labels) {
+      const names = markup
+        .match(new RegExp(`<dt class="([^"]*)">\\s*${label}</dt>`))?.[1]
+        ?.split(" ");
+      expect(names, label).toEqual(
+        expect.arrayContaining(["text-muted-foreground", "text-support"])
+      );
+      expect(names, label).not.toContain("text-xs");
+    }
   });
 
   it("writes Item in the singular for a sale of one line, as the history does", () => {
@@ -308,7 +402,7 @@ describe("the history list", () => {
     expect(markup).toContain('<span class="truncate">Ana Souza</span>');
     expect(markup).not.toContain("whitespace-pre");
     expect(markup).toContain(
-      '<span class="min-w-0 max-w-full basis-full"> Pix + Crédito · 2 itens</span>'
+      '<span class="min-w-0 max-w-full basis-full">Pix + Crédito ·\u00A02 itens</span>'
     );
   });
 
@@ -336,9 +430,9 @@ describe("the history list", () => {
       <SaleHistoryList offline={false} rows={[row()]} />
     );
     expect(markup).toContain('<span class="truncate">Ana Souza</span>');
-    expect(markup).toContain('<span class="shrink-0 whitespace-pre"> ·</span>');
+    expect(markup).not.toContain("whitespace-pre");
     expect(markup).toContain(
-      '<span class="min-w-0 max-w-full"> Pix · 2 itens</span>'
+      '<span class="min-w-0 max-w-full">·\u00A0Pix ·\u00A02 itens</span>'
     );
     expect(markup).toContain("min-w-0 flex-1");
     expect(markup).toContain("overflow-hidden");
@@ -357,7 +451,7 @@ describe("the history list", () => {
       />
     );
     expect(none).toContain('<span class="truncate">Sem cliente</span>');
-    expect(none).toContain(" Dinheiro · 1 item</span>");
+    expect(none).toContain("·\u00A0Dinheiro ·\u00A01 item</span>");
   });
 
   it("ends the row in a chevron with a connection and has none without one", () => {

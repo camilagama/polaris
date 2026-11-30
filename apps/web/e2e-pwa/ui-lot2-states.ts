@@ -289,7 +289,7 @@ export const catalogStates = {
     await openCatalog(page, SETUP);
     await page.getByLabel("Nome público").fill("Loja da Ana");
     await page.getByLabel("Endereço", { exact: true }).fill("Loja da Ana!");
-    await page.getByRole("button", { name: "Salvar perfil" }).click();
+    await page.getByRole("button", { name: "Criar perfil" }).click();
     await page.locator("#public-slug-error").waitFor();
     await showScreenAlone(page);
   },

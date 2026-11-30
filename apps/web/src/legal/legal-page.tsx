@@ -25,8 +25,7 @@ import {
  */
 const INLINE_LINK =
   "focus-ring rounded-sm underline decoration-input underline-offset-4 hover:decoration-foreground";
-const SECTION_TITLE =
-  "scroll-mt-4 font-semibold text-[1.0625rem]/6 tracking-tight";
+const SECTION_TITLE = "scroll-mt-4 text-heading";
 
 function renderInline(nodes: readonly Inline[]): ReactNode {
   return nodes.map((node, index) => {
@@ -236,7 +235,7 @@ export function LegalDocumentView({ document, text }: LegalDocumentViewProps) {
         {essential ? <SectionView section={essential} /> : null}
         <nav aria-labelledby="legal-summary-title" id={SUMMARY_ID}>
           <InsetBlock>
-            <h2 className="font-semibold text-section" id="legal-summary-title">
+            <h2 className="text-section" id="legal-summary-title">
               Sumário
             </h2>
             <ol className="m-0 mt-1 grid list-none p-0">

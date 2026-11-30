@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CHANGE_FAULT_UNKNOWN } from "../lib/rpc-error";
+import { ResultNotice } from "@/ui/result-notice";
 import {
   errorText,
   lifecycleNotConfirmedText,
@@ -63,5 +66,40 @@ describe("o 503 de Formas de receber", () => {
         "Não foi possível carregar os perfis. Tente novamente."
       )
     ).toBe("Não foi possível carregar os perfis. Tente novamente.");
+  });
+});
+
+describe("o aviso de resultado incerto", () => {
+  const draw = (action: { label: string; onClick: () => void } | undefined) =>
+    renderToStaticMarkup(
+      createElement(ResultNotice, {
+        error: null,
+        notice: null,
+        regionRef: null,
+        uncertain: "Não deu para confirmar.",
+        uncertainAction: action,
+      })
+    );
+
+  it("com a ação, o botão de contorno fica sob a frase, à esquerda", () => {
+    const markup = draw({
+      label: "Fechar e conferir",
+      onClick: () => undefined,
+    });
+    expect(markup).toContain("grid justify-items-start gap-2");
+    expect(markup).not.toContain("flex-wrap");
+    expect(markup.indexOf("Não deu para confirmar.")).toBeLessThan(
+      markup.indexOf("Fechar e conferir")
+    );
+    const button = markup.slice(markup.lastIndexOf("<button"));
+    expect(button).toContain("border");
+    expect(button).not.toContain("underline");
+  });
+
+  it("sem a ação, a descrição não ganha o grid", () => {
+    const markup = draw(undefined);
+    expect(markup).toContain("Não deu para confirmar.");
+    expect(markup).not.toContain("justify-items-start");
+    expect(markup).not.toContain("<button");
   });
 });

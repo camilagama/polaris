@@ -4,6 +4,7 @@ import { BILLING_NOTICE_KINDS } from "@polaris/domain/billing/notices";
 import type { PlanMethod } from "@polaris/domain/billing/plan-view";
 import { describe, expect, it } from "vitest";
 import { emailColors } from "../../email-colors.generated";
+import { accessEndedContent } from "./access-ended";
 import {
   BILLING_NOTICE_EMAIL_KINDS,
   type BillingNoticeEmail,
@@ -575,6 +576,23 @@ describe("the links", () => {
     expect(hrefs(over?.out.html ?? "")).toEqual([SUBSCRIPTION_URL]);
     expect(flat(over?.out.text ?? "")).toContain(
       `Se o botão não funcionar, abra este endereço: ${SUBSCRIPTION_URL}`
+    );
+  });
+});
+
+describe("the counts", () => {
+  it("writes the variant count and the limit with the thousands separator", () => {
+    const content = accessEndedContent({
+      endedAt: new Date("2026-10-29T15:00:00.000Z"),
+      overLimit: {
+        chooseUntil: new Date("2026-11-05T14:00:00.000Z"),
+        limit: 1000,
+        variants: 1234,
+      },
+      store: kindCase("access_ended").email.store,
+    });
+    expect(content.paragraphs.join(" ")).toContain(
+      "A loja tem 1.234 variantes e o plano Free permite 1.000."
     );
   });
 });

@@ -2,7 +2,6 @@ import type {
   ProductReadModel,
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import {
   type ReactNode,
   useCallback,
@@ -10,9 +9,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
-import { Button } from "@/ui/button";
+import { Figure } from "@/ui/figure";
 import { InsetBlock } from "@/ui/inset-block";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { ResultAlert } from "@/ui/result-notice";
+import { Skeleton } from "@/ui/skeleton";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
@@ -39,6 +40,27 @@ interface ProductVariantsPanelProps {
   product: ProductReadModel;
 }
 
+/** Heights follow `VariantSection` and the SKU and price rows, so the sections that arrive take the place of these. */
+function VariantSectionShape({ separated }: { separated: boolean }) {
+  return (
+    <div
+      className={
+        separated ? "grid gap-3 border-border border-t pt-4" : "grid gap-3"
+      }
+      data-variant-shape=""
+    >
+      <div className="grid gap-1.5">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-3.5 w-full" />
+      </div>
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-ctl-md min-w-0 flex-1 rounded-lg" />
+        <Skeleton className="h-ctl-md w-24 rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
 function ConfiguredVariants({
   configuration,
 }: {
@@ -62,9 +84,9 @@ function ConfiguredVariants({
         {configuration.variants.map((variant, index) => (
           <li key={variant.id}>
             <InsetBlock className="flex items-baseline gap-3 px-3 py-2">
-              <span className="text-muted-foreground text-support tabular-nums">
+              <Figure className="text-muted-foreground text-support">
                 {index + 1}
-              </span>
+              </Figure>
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 {variant.values
                   .map(
@@ -98,6 +120,7 @@ export function ProductVariantsPanel({
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const [reloadVersion, setReloadVersion] = useState(0);
 
   useEffect(() => {
@@ -152,6 +175,13 @@ export function ProductVariantsPanel({
     );
   }, [configuration, focusVariantId]);
 
+  // the form that held the focus leaves with the save: the notice, in the page once this commits, takes it
+  useEffect(() => {
+    if (notice) {
+      noticeRef.current?.focus();
+    }
+  }, [notice]);
+
   const handleReload = useCallback(() => {
     setReloadVersion((version) => version + 1);
   }, []);
@@ -188,21 +218,16 @@ export function ProductVariantsPanel({
   let content: ReactNode = null;
   if (isLoading) {
     content = (
-      <p className="text-muted-foreground text-support" role="status">
-        Carregando variantes…
-      </p>
+      <div aria-busy="true" role="status">
+        <span className="sr-only">Carregando variantes…</span>
+        <div aria-hidden="true" className="grid gap-4">
+          <VariantSectionShape separated={false} />
+          <VariantSectionShape separated />
+        </div>
+      </div>
     );
   } else if (loadError) {
-    content = (
-      <Alert variant="destructive">
-        <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {loadError}
-          <Button onClick={handleReload} size="sm" type="button" variant="link">
-            Tentar novamente
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+    content = <ReadErrorNotice message={loadError} onRetry={handleReload} />;
   } else if (configuration?.configured) {
     content = <ConfiguredVariants configuration={configuration} />;
   } else if (configuration) {
@@ -224,10 +249,9 @@ export function ProductVariantsPanel({
   return (
     <div className="grid gap-4 [--card-spacing:0px] [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
       {notice ? (
-        <Alert>
-          <CircleCheckIcon aria-hidden="true" />
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
+        <ResultAlert ref={noticeRef} tone="success">
+          {notice}
+        </ResultAlert>
       ) : null}
       {ready ? (
         <>

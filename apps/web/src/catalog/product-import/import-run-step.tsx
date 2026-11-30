@@ -1,8 +1,8 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { type ReactNode, type Ref, useCallback } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { Figure } from "@/ui/figure";
 import { Progress } from "@/ui/progress";
+import { ResultAlert } from "@/ui/result-notice";
 import type { ImportRun } from "../product-import-send";
 import { summarizeImport } from "../product-import-send";
 import { IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
@@ -76,6 +76,7 @@ function RunFooter({
       <Button
         aria-disabled={stopping || undefined}
         onClick={stopping ? undefined : onStop}
+        size="xl"
         type="button"
         variant="outline"
       >
@@ -88,6 +89,7 @@ function RunFooter({
       <Button
         aria-disabled={stopping || undefined}
         onClick={stopping ? undefined : onStop}
+        size="xl"
         type="button"
         variant="outline"
       >
@@ -98,7 +100,7 @@ function RunFooter({
   const reason = offline ? IMPORT_OFFLINE_ID : undefined;
   return (
     <>
-      <Button onClick={onFinish} type="button" variant="outline">
+      <Button onClick={onFinish} size="xl" type="button" variant="outline">
         Ver o resultado
       </Button>
       {skip ? (
@@ -106,6 +108,7 @@ function RunFooter({
           aria-describedby={reason ? `${reason} ${SKIP_HELP_ID}` : SKIP_HELP_ID}
           aria-disabled={offline || undefined}
           onClick={offline ? undefined : onSkip}
+          size="xl"
           type="button"
           variant="outline"
         >
@@ -116,6 +119,7 @@ function RunFooter({
         aria-describedby={reason}
         aria-disabled={offline || undefined}
         onClick={offline ? undefined : onContinue}
+        size="xl"
         type="button"
       >
         Continuar de onde parou
@@ -195,8 +199,8 @@ export function ImportRunStep({
         max={count}
         value={done}
       >
-        <span className="text-muted-foreground text-support tabular-nums">
-          {done} de {count}
+        <span className="text-muted-foreground text-support">
+          <Figure>{done}</Figure> de <Figure>{count}</Figure>
         </span>
       </Progress>
       {estimate ? (
@@ -215,12 +219,9 @@ export function ImportRunStep({
         </p>
       ) : null}
       {pause?.kind === "refused" ? (
-        <Alert role="alert" variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>
-            O que entrou fica. Confira antes de continuar.
-          </AlertDescription>
-        </Alert>
+        <ResultAlert tone="error">
+          O que entrou fica. Confira antes de continuar.
+        </ResultAlert>
       ) : null}
     </StepFrame>
   );

@@ -2,11 +2,12 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import { useCallback, useMemo } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
-import { ScreenTitle } from "../app-shell/screen-title";
+import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
 import { readErrorMessage } from "../lib/rpc-error";
+import { useIsMobile } from "../lib/use-mobile";
 import { CloseStoreSection } from "../organization/close-store-section";
 import {
   type EmailPreferenceCalls,
@@ -21,7 +22,12 @@ import {
 } from "./data-export-model";
 
 function Title() {
-  return <ScreenTitle>Seus dados</ScreenTitle>;
+  const phone = useIsMobile();
+  return (
+    <TitleLine tabNamesIt={!phone}>
+      <ScreenTitle>Seus dados</ScreenTitle>
+    </TitleLine>
+  );
 }
 
 /**
@@ -34,7 +40,7 @@ export function DataExportPage() {
   const { organization, organizationId } = useCurrentOrganization();
   if (!hasCapabilityForRole(organization.role, "organization:export")) {
     return (
-      <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+      <div className="grid gap-4">
         <Title />
         <Alert>
           <AlertDescription>{NO_EXPORT_PERMISSION_TEXT}</AlertDescription>
@@ -91,7 +97,7 @@ function DataExportScreen({
   );
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <Title />
       <EmailPreferenceCard calls={emailCalls} online={online} />
       <DataExportCards
