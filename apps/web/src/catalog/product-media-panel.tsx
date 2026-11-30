@@ -183,7 +183,8 @@ function variantLabel(variant: {
 type FocusRequest =
   | { assetId: string; fallbacks: readonly string[]; type: "item" }
   | { type: "file" }
-  | { type: "heading" };
+  | { type: "heading" }
+  | { type: "upload" };
 
 interface VariantOptionProps {
   checked: boolean;
@@ -260,6 +261,7 @@ export function ProductMediaPanel({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const fileButtonRef = useRef<HTMLButtonElement | null>(null);
+  const uploadButtonRef = useRef<HTMLButtonElement | null>(null);
   const listHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const imagesBusy = running !== null || isUploading;
 
@@ -322,6 +324,8 @@ export function ProductMediaPanel({
       fileButtonRef.current?.scrollIntoView?.({ block: "center" });
     } else if (request.type === "heading") {
       listHeadingRef.current?.focus();
+    } else if (request.type === "upload") {
+      uploadButtonRef.current?.focus();
     } else {
       for (const action of request.fallbacks) {
         const target = panelRef.current?.querySelector<HTMLButtonElement>(
@@ -346,6 +350,7 @@ export function ProductMediaPanel({
       if (failure.reloadList) {
         loadAssets(true);
       }
+      return failure;
     },
     [focusLimit, limitHelp.show, loadAssets]
   );
@@ -588,7 +593,10 @@ export function ProductMediaPanel({
         setReloadVersion((version) => version + 1);
         setUsageVersion((version) => version + 1);
       } catch (cause: unknown) {
-        failCommand("upload", cause);
+        // the plan's limit text takes the focus itself; any other refusal leaves the picked photo, so the way back is "Enviar imagem", off while sending
+        if (!failCommand("upload", cause).limit) {
+          focusRequest.current = { type: "upload" };
+        }
       } finally {
         setIsUploading(false);
       }
@@ -870,6 +878,7 @@ export function ProductMediaPanel({
           <Button
             className="max-[29.99rem]:w-full"
             disabled={!preparedFile || isPreparing || imagesBusy}
+            ref={uploadButtonRef}
             size="xl"
             type="submit"
           >
