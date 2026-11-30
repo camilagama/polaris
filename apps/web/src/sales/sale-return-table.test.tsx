@@ -51,7 +51,7 @@ function figureOf(html: string, label: string): string | undefined {
   }
   const open = html.indexOf(FIGURE_OPEN, cell);
   const close = html.indexOf("</span>", open);
-  if (open < 0 || close < 0) {
+  if (open < 0 || close < 0 || open > html.indexOf("</td>", cell)) {
     return undefined;
   }
   return html.slice(open + FIGURE_OPEN.length, close);
