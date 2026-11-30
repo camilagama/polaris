@@ -87,7 +87,7 @@ describe("o texto de 17 px é o token text-heading, não um tamanho escrito à m
     for (const file of [
       "src/sign-in/entry-ui.tsx",
       "src/legal/legal-page.tsx",
-      "src/organization/closed-store-page.tsx",
+      "src/ui/logo.tsx",
     ]) {
       expect(files).toContain(file);
       const entry = sources.find((source) => source.file === file);

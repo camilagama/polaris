@@ -19,7 +19,7 @@ import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
-import { Logo } from "@/ui/logo";
+import { Brand } from "@/ui/logo";
 import { SkeletonArt } from "@/ui/skeleton-art";
 import {
   INLINE_TEXT_LINK_CLASS,
@@ -198,12 +198,6 @@ export function EntryScreen({
 }) {
   const reading = width === "reading";
   const split = halves ?? width === "narrow";
-  const brand = (
-    <>
-      <Logo />
-      <span>Polaris</span>
-    </>
-  );
   return (
     <div
       className={cn(
@@ -223,18 +217,7 @@ export function EntryScreen({
         <div className={cn("mx-auto w-full min-w-0", ENTRY_WIDTH[width])}>
           <Block className="motion-full:animate-rise" variant="plain">
             <div className="flex flex-col gap-4 py-1">
-              {brandHref ? (
-                <a
-                  className="focus-ring touch-hit relative flex w-fit items-center gap-2 rounded-sm text-heading"
-                  href={brandHref}
-                >
-                  {brand}
-                </a>
-              ) : (
-                <p className="flex w-fit items-center gap-2 text-heading">
-                  {brand}
-                </p>
-              )}
+              <Brand href={brandHref} variant="large" />
               <div className="grid gap-1">
                 <h1
                   className={cn(
