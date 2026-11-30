@@ -429,6 +429,7 @@ export function PublicCatalogPage() {
             disabled={planBlocks}
             draft={draft}
             feedback={feedbackOf(feedback, "profile")}
+            hasProfile={setup.profile !== null}
             onChange={handleDraftChange}
             online={online}
             onSlugEdited={handleSlugEdited}

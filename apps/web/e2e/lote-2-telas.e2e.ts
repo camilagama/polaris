@@ -1193,7 +1193,7 @@ test("Catálogo público sem internet: a faixa diz que a tela precisa de conexã
   await expect(page.getByText(STRIP)).toHaveCount(0);
 });
 
-test("Catálogo público fora do plano: o aviso diz por quê e 'Salvar perfil' desligado o lê, focável", async ({
+test("Catálogo público fora do plano: o aviso diz por quê e 'Criar perfil' desligado o lê, focável", async ({
   page,
 }) => {
   await openScreen(page, "/public-catalog", "Catálogo público", {
@@ -1202,7 +1202,7 @@ test("Catálogo público fora do plano: o aviso diz por quê e 'Salvar perfil' d
   });
   await expect(page.getByText("faz parte do plano Pro")).toBeVisible();
   await page.getByLabel("Nome público").fill("Loja da Ana");
-  const save = page.getByRole("button", { name: "Salvar perfil" });
+  const save = page.getByRole("button", { name: "Criar perfil" });
   await expect(save).toHaveAttribute("aria-disabled", "true");
   // off by aria-disabled, not by `disabled`: it keeps the focus, and with it the reason it reads
   await expect(save).not.toHaveAttribute("disabled", "");
@@ -1223,7 +1223,7 @@ test("Catálogo público: sem nada para salvar o botão diz por quê, e Enter nu
     },
     "publicCatalog/setup": reply(SETUP),
   });
-  const save = page.getByRole("button", { name: "Salvar perfil" });
+  const save = page.getByRole("button", { name: "Criar perfil" });
   await expect(save).toHaveAccessibleDescription("Nada mudou para salvar.");
   await page.getByLabel("Instagram").press("Enter");
   expect(saves).toBe(0);
@@ -1331,7 +1331,7 @@ test("Catálogo público a 320 px: nada transborda com o endereço de teste long
   });
   await page.getByLabel("Nome público").fill("Loja da Ana");
   await page.getByLabel("Endereço", { exact: true }).fill("Loja da Ana!");
-  await page.getByRole("button", { name: "Salvar perfil" }).click();
+  await page.getByRole("button", { name: "Criar perfil" }).click();
   await expect(page.locator("#public-slug-error")).toBeVisible();
   await expectNoSidewaysScroll(page);
 });

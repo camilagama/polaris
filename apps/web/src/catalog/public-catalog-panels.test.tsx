@@ -13,11 +13,11 @@ const REFUSED_IN_ALERT = /<div role="alert"><p[^>]*>.*O perfil não foi salvo\./
 const noFeedback = { error: null, notice: null };
 // a button that is off for a reason on the screen: aria-disabled and the id of the reason, never `disabled`
 const OFF_TURN_ON = /<button[^>]*aria-disabled="true"[^>]*>Ligar catálogo/;
-const OFF_SAVE = /<button[^>]*aria-disabled="true"[^>]*>Salvar perfil/;
+const OFF_SAVE = /<button[^>]*aria-disabled="true"[^>]*>Criar perfil/;
 const DESCRIBED_BY_PLAN =
   /<button[^>]*aria-describedby="public-catalog-plan-notice"[^>]*>Ligar catálogo/;
 const DESCRIBED_BY_SAVE_REASON =
-  /<button[^>]*aria-describedby="public-profile-save-reason"[^>]*>Salvar perfil/;
+  /<button[^>]*aria-describedby="public-profile-save-reason"[^>]*>Criar perfil/;
 
 /** The tag of the input (or textarea) with this id, as drawn. */
 function controlTag(markup: string, id: string): string {
@@ -113,6 +113,7 @@ describe("the product list", () => {
     renderToStaticMarkup(
       <ProductsCard
         feedback={noFeedback}
+        hasProfile={false}
         onChange={none}
         online
         pending={false}
@@ -164,6 +165,7 @@ describe("the profile form", () => {
         disabled={false}
         draft={{ ...blankProfileDraft, slug: "loja-da-ana" }}
         feedback={noFeedback}
+        hasProfile={false}
         onChange={none}
         online
         onSlugEdited={none}
@@ -190,6 +192,7 @@ describe("the profile form", () => {
         disabled={false}
         draft={{ ...blankProfileDraft, publicName: "Loja", slug: "a" }}
         feedback={noFeedback}
+        hasProfile={false}
         onChange={none}
         online
         onSlugEdited={none}
@@ -215,6 +218,19 @@ describe("the profile form", () => {
     expect(controlTag(html, "public-name")).not.toContain("aria-invalid");
   });
 
+  it("says Criar perfil before the profile exists and Salvar alterações after it, and Salvando… while sending", () => {
+    const button = (markup: string) =>
+      /<button[^>]*type="submit"[^>]*>([^<]*)<\/button>/.exec(markup)?.[1];
+    expect(button(renderForm({ hasProfile: false }))).toBe("Criar perfil");
+    expect(button(renderForm({ hasProfile: true }))).toBe("Salvar alterações");
+    expect(button(renderForm({ hasProfile: false, pending: true }))).toBe(
+      "Salvando…"
+    );
+    expect(button(renderForm({ hasProfile: true, pending: true }))).toBe(
+      "Salvando…"
+    );
+  });
+
   it("shows the message of the save under the save button, in live regions that are always there (U-49)", () => {
     const quiet = renderForm();
     expect(quiet).toContain('<div role="status"></div>');
@@ -222,7 +238,7 @@ describe("the profile form", () => {
     const saved = renderForm({
       feedback: { error: null, notice: "Perfil salvo." },
     });
-    expect(saved.indexOf("Salvar perfil")).toBeLessThan(
+    expect(saved.indexOf("Criar perfil")).toBeLessThan(
       saved.indexOf("Perfil salvo.")
     );
     expect(saved).toMatch(SAVED_IN_STATUS);
@@ -270,6 +286,7 @@ describe("without a connection (the shell's notice)", () => {
         disabled
         draft={{ ...blankProfileDraft, publicName: "Loja", slug: "loja" }}
         feedback={noFeedback}
+        hasProfile={false}
         onChange={none}
         online={false}
         onSlugEdited={none}
@@ -280,8 +297,8 @@ describe("without a connection (the shell's notice)", () => {
         slugEdited
       />
     );
-    expect(html).toMatch(offButton("Salvar perfil"));
-    expect(html).toMatch(describedByConnection("Salvar perfil"));
+    expect(html).toMatch(offButton("Criar perfil"));
+    expect(html).toMatch(describedByConnection("Criar perfil"));
     expect(html).not.toContain("Nada mudou para salvar.");
   });
 
@@ -307,6 +324,7 @@ describe("without a connection (the shell's notice)", () => {
     const html = renderToStaticMarkup(
       <ProductsCard
         feedback={noFeedback}
+        hasProfile={false}
         onChange={none}
         online={false}
         pending={false}

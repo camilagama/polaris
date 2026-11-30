@@ -441,7 +441,7 @@ test("U-48: erro 400 do servidor ao salvar não apaga o Nome nem o Endereço e a
   ).toBeVisible();
 
   await fillProfile(page, "Loja da Ana", "loja-da-ana");
-  await page.getByRole("button", { name: "Salvar perfil" }).click();
+  await page.getByRole("button", { name: "Criar perfil" }).click();
   await expect.poll(() => server.saves).toBe(1);
 
   // what was typed stays, even after the screen read the server again
@@ -463,7 +463,7 @@ test("U-48: erro 400 do servidor ao salvar não apaga o Nome nem o Endereço e a
   );
   await expect(summary).toBeVisible();
   const saveBox = await page
-    .getByRole("button", { name: "Salvar perfil" })
+    .getByRole("button", { name: "Criar perfil" })
     .boundingBox();
   const summaryBox = await summary.boundingBox();
   expect(summaryBox?.y ?? 0).toBeGreaterThan(saveBox?.y ?? 0);
@@ -480,7 +480,7 @@ test("U-48: endereço inválido é recusado no cliente, sem chamar o servidor e 
   const server = await serveCatalog(page, () => rpc({}));
   await openLab(page, "public-catalog");
   await fillProfile(page, "Loja da Ana", "Loja da Ana!");
-  await page.getByRole("button", { name: "Salvar perfil" }).click();
+  await page.getByRole("button", { name: "Criar perfil" }).click();
   await expect(page.locator("#public-slug-error")).toBeVisible();
   await expect(page.getByLabel("Nome público")).toHaveValue("Loja da Ana");
   await expect(page.getByLabel("Endereço", { exact: true })).toHaveValue(
@@ -495,8 +495,7 @@ test("U-49: 'Perfil salvo.', 'Catálogo ligado.' e o erro aparecem junto do bot�
   await serveCatalog(page, () => rpc({ profile: SAVED_PROFILE }));
   await openLab(page, "public-catalog");
   await fillProfile(page, "Loja da Ana", "loja-da-ana");
-  const save = page.getByRole("button", { name: "Salvar perfil" });
-  await save.click();
+  await page.getByRole("button", { name: "Criar perfil" }).click();
 
   const form = page.locator("form");
   const saved = form.getByText("Perfil salvo.");
@@ -505,7 +504,9 @@ test("U-49: 'Perfil salvo.', 'Catálogo ligado.' e o erro aparecem junto do bot�
     form.locator('[role="status"]', { hasText: "Perfil salvo." })
   ).toHaveCount(1);
   // under the button that ran it
-  const saveBox = await save.boundingBox();
+  const saveBox = await page
+    .getByRole("button", { name: "Salvar alterações" })
+    .boundingBox();
   const savedBox = await saved.boundingBox();
   expect(savedBox?.y ?? 0).toBeGreaterThan(saveBox?.y ?? 0);
   expect((savedBox?.y ?? 0) - (saveBox?.y ?? 0)).toBeLessThan(120);
