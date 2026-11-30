@@ -138,3 +138,41 @@ describe("the dates the month journeys seed, at the edges of the month", () => {
     );
   });
 });
+
+describe("the days the chips of the last 30 days compare with, as the Resultado reads them", () => {
+  it.each([
+    [
+      "the last day of a month of 30 days: the first 30 days of the month before",
+      "2026-11-30",
+      "2026-10-01",
+      "2026-10-30",
+    ],
+    [
+      "the last day of a month of 31 days: the 30 days that end the day before",
+      "2026-12-31",
+      "2026-11-02",
+      "2026-12-01",
+    ],
+    [
+      "the last day of February: the 30 days that end the day before",
+      "2027-02-28",
+      "2026-12-31",
+      "2027-01-29",
+    ],
+    [
+      "the middle of a month: the 30 days that end the day before",
+      "2026-11-15",
+      "2026-09-17",
+      "2026-10-16",
+    ],
+    [
+      "the turn of the year: the 30 days that end the day before",
+      "2027-01-05",
+      "2026-11-07",
+      "2026-12-06",
+    ],
+    ["the first day of a year", "2027-01-01", "2026-11-03", "2026-12-02"],
+  ] as const)("%s", (_name, today, from, to) => {
+    expect(last30DaysComparison(today)).toEqual({ from, to });
+  });
+});

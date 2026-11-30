@@ -1,6 +1,8 @@
 /**
  * Dates of the journeys, computed from T0 and the organization's time zone, never written by hand (T-125a §4.1).
  */
+import { comparisonPeriod, priorDaysRead } from "../src/dashboard/result-kpis";
+import { dayCount } from "../src/dashboard/result-period";
 
 /** "AAAA-MM-DD" of an instant in a time zone. */
 export function localDate(instant: number, timeZone: string): string {
@@ -74,16 +76,15 @@ export interface DayRange {
 }
 
 /**
- * The days of the period before that the chips of "Últimos 30 dias" read at rest. When the 30 days are one whole
- * calendar month (the last day of a month of 30 days) the Resultado compares them with the same number of days of the
- * month before, from its 1st (`priorReader`, result-kpis.ts), so day 31 of that month is not read; otherwise with the
- * 30 days that end the day before the period.
+ * The days of the period before that the chips of "Últimos 30 dias" read at rest, taken from the Resultado's own rule
+ * (`comparisonPeriod` and the cut of `priorDaysRead`), so a change there changes this too.
  */
 export function last30DaysComparison(today: string): DayRange {
-  const from = addDays(today, -29);
-  if (from === monthStart(today) && isMonthEnd(today)) {
-    const before = monthStart(today, -1);
-    return { from: before, to: addDays(before, 29) };
+  const period = { from: addDays(today, -29), to: today };
+  const prior = comparisonPeriod(period, today);
+  if (prior === null) {
+    throw new Error(`no comparison period for the 30 days ending ${today}`);
   }
-  return { from: addDays(from, -30), to: addDays(from, -1) };
+  const read = priorDaysRead(prior, dayCount(period) - 1);
+  return { from: prior.from, to: addDays(prior.from, read - 1) };
 }
