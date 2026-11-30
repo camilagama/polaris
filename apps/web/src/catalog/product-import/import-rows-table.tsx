@@ -5,6 +5,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useState } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
+import { Figure } from "@/ui/figure";
 import {
   Table,
   TableBody,
@@ -107,11 +108,8 @@ export function ImportRowsTable({
         <TableBody>
           {visible.map((row) => (
             <TableRow key={row.rowNumber}>
-              <TableCell
-                className={`${CELL} tabular-nums first:pl-2`}
-                data-label="Linha"
-              >
-                {row.rowNumber}
+              <TableCell className={`${CELL} first:pl-2`} data-label="Linha">
+                <Figure>{row.rowNumber}</Figure>
               </TableCell>
               <TableCell className={CELL} data-label="Nome">
                 {row.name === "" ? (

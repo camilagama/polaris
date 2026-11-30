@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
+import { Figure } from "@/ui/figure";
 import { InsetBlock } from "@/ui/inset-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { Skeleton } from "@/ui/skeleton";
@@ -84,9 +85,9 @@ function ConfiguredVariants({
         {configuration.variants.map((variant, index) => (
           <li key={variant.id}>
             <InsetBlock className="flex items-baseline gap-3 px-3 py-2">
-              <span className="text-muted-foreground text-support tabular-nums">
+              <Figure className="text-muted-foreground text-support">
                 {index + 1}
-              </span>
+              </Figure>
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 {variant.values
                   .map(

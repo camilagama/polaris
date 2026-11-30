@@ -194,8 +194,6 @@ function useDialogExits(
   return { back, guarded };
 }
 
-const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
-
 interface CommandDialogProps {
   onOpenChange: (open: boolean) => void;
   onOutcome: (outcome: CommandOutcome) => void;
@@ -283,7 +281,6 @@ function CancelRenewalDialog({
         <DialogFooter className="gap-3">
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : back}
             type="button"
             variant="outline"
@@ -292,7 +289,6 @@ function CancelRenewalDialog({
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : confirm}
             type="button"
           >
@@ -357,7 +353,6 @@ function RefundDialog({
         <DialogFooter className="gap-3">
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : back}
             type="button"
             variant="outline"
@@ -366,7 +361,7 @@ function RefundDialog({
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={`${OFF} ${WRAPPING_LABEL_CLASS}`}
+            className={WRAPPING_LABEL_CLASS}
             onClick={pending ? undefined : confirm}
             type="button"
             variant="destructive"
@@ -433,7 +428,7 @@ function OverduePayment({
       <p className="m-0 text-muted-foreground">{overdueText(plan)}</p>
       <Button
         aria-disabled={pending || undefined}
-        className={cn(OFF, WRAPS, "max-md:w-full")}
+        className={cn(WRAPS, "max-md:w-full")}
         onClick={pending ? undefined : open}
         type="button"
       >
