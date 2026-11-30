@@ -89,6 +89,8 @@ describe("describeFee", () => {
 
   it("says the fixed amount in reais with the comma, as the rest of the app does", () => {
     expect(describeFee(fee("fixed", "0.50", null))).toEqual({
+      fixed: "R$ 0,50",
+      percentage: null,
       text: "R$ 0,50",
       unknown: false,
     });
@@ -101,12 +103,31 @@ describe("describeFee", () => {
     ).toBe("R$ 0,50 + 0,99%");
   });
 
+  it("gives the percentage apart from the amount, with the same text the line reads", () => {
+    expect(describeFee(fee("percentage", null, "2.990000"))).toEqual({
+      fixed: null,
+      percentage: "2,99%",
+      text: "2,99%",
+      unknown: false,
+    });
+    expect(describeFee(fee("fixed_and_percentage", "0.50", "2.99"))).toEqual({
+      fixed: "R$ 0,50",
+      percentage: "2,99%",
+      text: "R$ 0,50 + 2,99%",
+      unknown: false,
+    });
+  });
+
   it("marks the fee that was never told, and never reads it as zero", () => {
     expect(describeFee(fee("unknown", null, null))).toEqual({
+      fixed: null,
+      percentage: null,
       text: "desconhecida (não é zero)",
       unknown: true,
     });
     expect(describeFee(fee("none", null, null))).toEqual({
+      fixed: null,
+      percentage: null,
       text: "nenhuma",
       unknown: false,
     });
