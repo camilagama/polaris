@@ -253,11 +253,13 @@ test("catálogo público: loja Free não configura, a tela avisa, o servidor rec
   await expect(save).toHaveAttribute("aria-disabled", "true");
   await expect(save).toHaveAccessibleDescription(PLAN_NOTICE_TEXT);
   await save.click({ force: true });
-  await expect(
-    productRow(page, `Chapéu ${journey.name}`).getByRole("button", {
-      name: "Mostrar no catálogo",
-    })
-  ).toBeDisabled();
+  const choose = productRow(page, `Chapéu ${journey.name}`).getByRole(
+    "button",
+    { name: "Mostrar no catálogo" }
+  );
+  await expect(choose).toHaveAttribute("aria-disabled", "true");
+  await expect(choose).not.toHaveAttribute("disabled");
+  await expect(choose).toHaveAccessibleDescription(PLAN_NOTICE_TEXT);
 
   // the Worker does not trust the screen: the same save and the same choice by the command are refused
   const refused = { code: "CONFLICT", reason: "entitlement_denied" };
