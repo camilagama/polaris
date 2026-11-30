@@ -5,6 +5,7 @@ import { Badge } from "@/ui/badge";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { ListBlock } from "@/ui/list-block";
+import { ListNoResult } from "@/ui/list-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
 import { Skeleton } from "@/ui/skeleton";
@@ -369,9 +370,7 @@ export function ProductList({
       <ListBlock
         count={count}
         emptyNotice={
-          <p className="text-muted-foreground" role="status">
-            Nenhum produto com “{query.trim()}”.
-          </p>
+          <ListNoResult>Nenhum produto com “{query.trim()}”.</ListNoResult>
         }
         id={PRODUCT_LIST_TITLE_ID}
         state="filtered-empty"

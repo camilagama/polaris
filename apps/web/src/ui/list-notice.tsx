@@ -18,3 +18,12 @@ export function ListNotice({ children }: { children: ReactNode }) {
     </Card>
   );
 }
+
+/** The sentence a list says when the search found nothing: one paragraph, so the status role and the muted tone live in one place; the words are the screen's. */
+export function ListNoResult({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-muted-foreground" role="status">
+      {children}
+    </p>
+  );
+}
