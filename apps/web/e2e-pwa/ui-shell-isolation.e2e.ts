@@ -470,7 +470,7 @@ const LOT2_SCREENS = [
           await page
             .getByLabel("Endereço", { exact: true })
             .fill("Loja da Ana!");
-          await page.getByRole("button", { name: "Salvar perfil" }).click();
+          await page.getByRole("button", { name: "Salvar alterações" }).click();
           await expect(page.locator("#public-slug-error")).toBeVisible();
         },
         {

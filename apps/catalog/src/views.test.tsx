@@ -534,3 +534,117 @@ describe("nothing private reaches the HTML (AC-2)", () => {
     }
   });
 });
+
+const NEW_TAB_TEXT = "(abre em outra aba)";
+const HIDDEN_CLASS = "visually-hidden";
+const fullAnchors = (html: string) =>
+  [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
+const TAG = /<[^>]*>/;
+const SPACES = /\s+/;
+const textOf = (markup: string) =>
+  markup
+    .split(TAG)
+    .join("")
+    .split("&amp;")
+    .join("&")
+    .split(SPACES)
+    .filter(Boolean)
+    .join(" ");
+const accessibleName = (anchor: string) => textOf(anchor);
+const visibleText = (anchor: string) => {
+  const [before = "", rest = ""] = anchor.split(
+    `<span class="${HIDDEN_CLASS}">`
+  );
+  return textOf(before + rest.split("</span>").slice(1).join("</span>"));
+};
+const occurrences = (html: string, needle: string) =>
+  html.split(needle).length - 1;
+
+describe("the contact links say they open another tab, to a screen reader only", () => {
+  const storeHtml = (p: PublicCatalogProfile, href: string | null = null) =>
+    render(
+      (footer) => (
+        <StoreView footerHref={footer} page={page} profile={p} slug="s" />
+      ),
+      href
+    );
+  const productHtml = (p: PublicCatalogProfile, item = product) =>
+    render(
+      (footer) => (
+        <ProductView
+          footerHref={footer}
+          origin={ORIGIN}
+          product={item}
+          profile={p}
+          slug="s"
+        />
+      ),
+      SITE
+    );
+
+  it("store: WhatsApp and Instagram end their name in the hint, exactly 2 hints, same visible text", async () => {
+    const html = await storeHtml(profile);
+    const contacts = fullAnchors(html).filter((a) => a.includes("btn-sm"));
+    expect(contacts.map(accessibleName)).toEqual([
+      `WhatsApp ${NEW_TAB_TEXT}`,
+      `Instagram ${NEW_TAB_TEXT}`,
+    ]);
+    expect(contacts.map(visibleText)).toEqual(["WhatsApp", "Instagram"]);
+    for (const anchor of contacts) {
+      expect(accessibleName(anchor).endsWith(NEW_TAB_TEXT), anchor).toBe(true);
+      expect(anchor, anchor).toContain(
+        `<span class="${HIDDEN_CLASS}"> ${NEW_TAB_TEXT}</span></a>`
+      );
+    }
+    expect(occurrences(html, NEW_TAB_TEXT)).toBe(2);
+    expect(occurrences(html, HIDDEN_CLASS)).toBe(2);
+  });
+
+  it("product: Perguntar no WhatsApp ends its name in the hint, exactly 1 hint, same visible text", async () => {
+    const html = await productHtml(profile);
+    const link = fullAnchors(html).filter((a) => a.includes("wa.me"));
+    expect(link.map(accessibleName)).toEqual([
+      `Perguntar no WhatsApp ${NEW_TAB_TEXT}`,
+    ]);
+    expect(link.map(visibleText)).toEqual(["Perguntar no WhatsApp"]);
+    expect(link[0]).toContain(
+      `<span class="${HIDDEN_CLASS}"> ${NEW_TAB_TEXT}</span></a>`
+    );
+    expect(occurrences(html, NEW_TAB_TEXT)).toBe(1);
+    expect(occurrences(html, HIDDEN_CLASS)).toBe(1);
+  });
+
+  it("only the contact with a value gets a hint", async () => {
+    const onlyInstagram = await storeHtml({ ...profile, whatsapp: null });
+    expect(occurrences(onlyInstagram, NEW_TAB_TEXT)).toBe(1);
+    expect(occurrences(onlyInstagram, HIDDEN_CLASS)).toBe(1);
+    const onlyWhatsapp = await storeHtml({ ...profile, instagram: null });
+    expect(occurrences(onlyWhatsapp, NEW_TAB_TEXT)).toBe(1);
+    expect(occurrences(onlyWhatsapp, HIDDEN_CLASS)).toBe(1);
+  });
+
+  it("no hint without a link that opens another tab: the Polaris footer, a store without contact, a product without WhatsApp", async () => {
+    const withFooter = await storeHtml(noContact, SITE);
+    expect(
+      fullAnchors(withFooter).some((a) => a.includes(`href="${SITE}"`))
+    ).toBe(true);
+    const withoutWhatsapp = await productHtml(noContact);
+    const withoutContact = await storeHtml(noContact);
+    for (const html of [withFooter, withoutContact, withoutWhatsapp]) {
+      expect(occurrences(html, NEW_TAB_TEXT)).toBe(0);
+      expect(occurrences(html, HIDDEN_CLASS)).toBe(0);
+    }
+  });
+
+  it("the hint is inside the link, never beside it", async () => {
+    const pages = await Promise.all([
+      storeHtml(profile, SITE),
+      productHtml(profile),
+    ]);
+    for (const html of pages) {
+      const outside = html.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, "");
+      expect(outside).not.toContain(NEW_TAB_TEXT);
+      expect(outside).not.toContain(HIDDEN_CLASS);
+    }
+  });
+});
