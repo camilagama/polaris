@@ -48,6 +48,9 @@ const urlOriginals = {
 
 afterEach(() => {
   cleanup();
+  dropFocusObserver?.disconnect();
+  dropFocusObserver = null;
+  focusDrops = 0;
   vi.unstubAllGlobals();
   URL.createObjectURL = urlOriginals.createObjectURL;
   URL.revokeObjectURL = urlOriginals.revokeObjectURL;
@@ -213,6 +216,28 @@ describe("o botão Enviar imagem", () => {
   });
 });
 
+let dropFocusObserver: MutationObserver | null = null;
+let focusDrops = 0;
+
+// A browser moves the focus to the body when the focused button turns disabled; happy-dom ignores blur() on a disabled button, so the focus is parked on a throwaway element that is then removed.
+function dropFocusWhenDisabled(button: HTMLButtonElement) {
+  dropFocusObserver?.disconnect();
+  dropFocusObserver = new MutationObserver(() => {
+    if (button.disabled && document.activeElement === button) {
+      const sink = document.createElement("div");
+      sink.tabIndex = -1;
+      document.body.append(sink);
+      sink.focus();
+      sink.remove();
+      focusDrops += 1;
+    }
+  });
+  dropFocusObserver.observe(button, {
+    attributeFilter: ["disabled"],
+    attributes: true,
+  });
+}
+
 async function prepareImageToSend() {
   class DecodedImage {
     naturalHeight = 800;
@@ -240,6 +265,7 @@ async function prepareImageToSend() {
   const send = await screen.findByRole("button", { name: "Enviar imagem" });
   await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(false));
   send.focus();
+  dropFocusWhenDisabled(send as HTMLButtonElement);
   return send as HTMLButtonElement;
 }
 
@@ -254,13 +280,14 @@ describe("o foco depois de enviar uma imagem", () => {
     expect((pick as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("erro: o foco segue em Enviar imagem, que volta a ligar", async () => {
+  it("erro: o foco, perdido quando o botão desligou, volta a Enviar imagem já ligado", async () => {
     uploadProductMedia.mockRejectedValue(new Error("falhou"));
     const send = await prepareImageToSend();
     fireEvent.click(send);
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     await waitFor(() => expect(send.disabled).toBe(false));
-    expect(document.activeElement).toBe(send);
+    expect(focusDrops).toBe(1);
+    await waitFor(() => expect(document.activeElement).toBe(send));
     expect(screen.queryByText("Imagem adicionada ao produto.")).toBeNull();
   });
 
