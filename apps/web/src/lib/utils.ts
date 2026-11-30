@@ -11,6 +11,7 @@ const twMerge = extendTailwindMerge({
           text: [
             "support",
             "section",
+            "heading",
             "title",
             "value-sm",
             "value-md",

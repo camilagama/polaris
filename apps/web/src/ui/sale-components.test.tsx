@@ -175,6 +175,10 @@ describe("cn", () => {
     expect(cn("text-section", "text-destructive")).toBe(
       "text-section text-destructive"
     );
+    expect(cn("text-heading", "text-muted-foreground")).toBe(
+      "text-heading text-muted-foreground"
+    );
+    expect(cn("text-section", "text-heading")).toBe("text-heading");
     expect(cn("text-sm", "text-support")).toBe("text-support");
     expect(cn("text-value-lg", "text-foreground")).toBe(
       "text-value-lg text-foreground"
