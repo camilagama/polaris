@@ -21,6 +21,7 @@ import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
+import { ListNoResult } from "@/ui/list-notice";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
@@ -300,9 +301,7 @@ function ListBody({
         count=""
         emptyNotice={
           <>
-            <p className="text-muted-foreground" role="status">
-              Nenhum perfil ativo.
-            </p>
+            <ListNoResult>Nenhum perfil ativo.</ListNoResult>
             <p className="text-muted-foreground text-support">
               Os perfis arquivados aparecem com “Incluir arquivados”.
             </p>

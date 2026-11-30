@@ -59,7 +59,7 @@ export function planHeadline(plan: BillingPlanView, now: Date): PlanHeadline {
       return {
         badge: { text: "acima do limite", tone: "warning" },
         support:
-          "Sua loja tem mais variantes do que o Free permite. Seus dados estão guardados.",
+          "Sua loja passou de um limite do plano Free. Seus dados estão guardados.",
         title: "Plano Free",
       };
     case "trial_setup":
