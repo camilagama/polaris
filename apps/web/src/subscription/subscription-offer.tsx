@@ -26,10 +26,10 @@ import {
   FieldSet,
   FieldTitle,
 } from "@/ui/field";
+import { MoneyText } from "@/ui/hidden-values";
 import { Input } from "@/ui/input";
 import { InsetBlock } from "@/ui/inset-block";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
-import { MoneyText } from "@/ui/hidden-values";
 import { Money } from "@/ui/money";
 import { ResultAlert } from "@/ui/result-notice";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
