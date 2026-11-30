@@ -8,6 +8,7 @@ import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
+import { LabeledValue } from "@/ui/labeled-value";
 import { Money } from "@/ui/money";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { focusLater } from "../lib/focus";
@@ -128,12 +129,7 @@ export function useSettledText(text: string): string {
 const UNKNOWN_SETTLEMENT = "prazo desconhecido";
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="grid gap-0.5">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="[overflow-wrap:anywhere]">{value}</dd>
-    </div>
-  );
+  return <LabeledValue label={label}>{value}</LabeledValue>;
 }
 
 /**
