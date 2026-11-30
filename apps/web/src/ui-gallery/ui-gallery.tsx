@@ -2631,8 +2631,8 @@ export function UiGallery() {
             </div>
             <Progress value={53.4}>
               <ProgressLabel>Meta de vendas</ProgressLabel>
-              <ProgressValue className="font-medium font-mono text-foreground">
-                {() => "53,4%"}
+              <ProgressValue className="font-medium text-foreground">
+                {() => <Figure>53,4%</Figure>}
               </ProgressValue>
             </Progress>
             <div className="grid gap-3 sm:max-w-xs">
