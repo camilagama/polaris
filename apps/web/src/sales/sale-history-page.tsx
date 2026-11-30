@@ -66,9 +66,8 @@ import { useSaleHistory } from "./use-sale-history";
 function OfflineHistoryNotice() {
   return (
     <OfflineNotice>
-      Estas são as vendas mais recentes guardadas neste aparelho (as últimas 100
-      que o servidor confirmou); detalhes, busca por item e vendas mais antigas
-      só com conexão.
+      Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor
+      confirmou). Detalhes, busca e vendas antigas só com conexão.
     </OfflineNotice>
   );
 }
