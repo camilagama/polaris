@@ -331,7 +331,7 @@ export function SaleHistoryPage() {
       {more.refreshFailed ? (
         <Alert variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
+          <AlertDescription stacked>
             {LIST_REFRESH_FAILED_TEXT}
             <RetryButton
               onBlur={focus.onBlur}
@@ -351,7 +351,7 @@ export function SaleHistoryPage() {
       {view.kind === "error" ? (
         <Alert variant="destructive">
           <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
+          <AlertDescription stacked>
             {withoutRetryAsk(view.message)}
             <RetryButton
               onBlur={focus.onBlur}

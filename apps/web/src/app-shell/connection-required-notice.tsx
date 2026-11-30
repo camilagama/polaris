@@ -74,10 +74,7 @@ function ConnectionRequiredNotice({ form }: { form: boolean }) {
     <Alert className="mb-4 font-sans" variant="warning">
       <CloudOffIcon aria-hidden="true" />
       <AlertTitle>{CONNECTION_NOTICE_TITLE}</AlertTitle>
-      <AlertDescription
-        className="grid justify-items-start gap-2"
-        id={CONNECTION_NOTICE_TEXT_ID}
-      >
+      <AlertDescription id={CONNECTION_NOTICE_TEXT_ID} stacked>
         {form ? CONNECTION_NOTICE_WITH_FORM : CONNECTION_NOTICE_WITHOUT_FORM}
         <Button
           aria-busy={trying}
