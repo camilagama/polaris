@@ -22,6 +22,7 @@ import {
   useRef,
 } from "react";
 import { Button } from "@/ui/button";
+import { Figure } from "@/ui/figure";
 import { Brand } from "@/ui/logo";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import {
@@ -160,10 +161,10 @@ function NavLink({
         {count > 0 ? (
           <span
             aria-hidden="true"
-            className="ml-auto min-w-5 shrink-0 rounded-full bg-warning px-1.5 text-center font-semibold text-warning-foreground text-xs tabular-nums leading-5 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:size-2 group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-[0px]"
+            className="ml-auto min-w-5 shrink-0 rounded-full bg-warning px-1.5 text-center font-semibold text-warning-foreground text-xs leading-5 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:size-2 group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:text-[0px]"
             data-attention-count=""
           >
-            {countText(count)}
+            <Figure>{countText(count)}</Figure>
           </span>
         ) : null}
         {current && count === 0 ? (
@@ -410,10 +411,10 @@ function BottomBar({ navId }: { navId: NavId | null }) {
           {rejected > 0 ? (
             <span
               aria-hidden="true"
-              className="absolute -top-1.5 left-3 min-w-4 rounded-full bg-warning px-1 text-center font-semibold text-[0.625rem] text-warning-foreground tabular-nums leading-4"
+              className="absolute -top-1.5 left-3 min-w-4 rounded-full bg-warning px-1 text-center font-semibold text-[0.625rem] text-warning-foreground leading-4"
               data-attention-count=""
             >
-              {countText(rejected)}
+              <Figure>{countText(rejected)}</Figure>
             </span>
           ) : null}
         </span>

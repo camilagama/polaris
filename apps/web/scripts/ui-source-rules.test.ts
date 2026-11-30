@@ -371,7 +371,6 @@ const NUMBER_FONT_ELSEWHERE: readonly {
   tokens: number;
   why: string;
 }[] = [
-  { file: "src/app-shell/app-shell.tsx", tokens: 2, why: SLICE_REASON },
   {
     file: "src/app-shell/not-found-page.tsx",
     tokens: 1,
