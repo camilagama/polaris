@@ -10,7 +10,6 @@ import {
   UnsupportedMediaImageError,
 } from "@polaris/domain/catalog/media";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ChangeEvent,
@@ -28,6 +27,7 @@ import { Button } from "@/ui/button";
 import { CheckableOption } from "@/ui/checkable-option";
 import { Field, FieldDescription, FieldLegend, FieldSet } from "@/ui/field";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { ResultAlert } from "@/ui/result-notice";
 import { Skeleton } from "@/ui/skeleton";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
@@ -773,12 +773,7 @@ export function ProductMediaPanel({
           </AlertDescription>
         </Alert>
       ) : null}
-      {notice ? (
-        <Alert>
-          <CircleCheckIcon aria-hidden="true" />
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      ) : null}
+      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
 
       {replacementPending ? (
         <Alert variant="warning">
