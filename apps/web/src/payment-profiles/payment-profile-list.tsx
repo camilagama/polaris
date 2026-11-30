@@ -16,6 +16,7 @@ import { Checkbox } from "@/ui/checkbox";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldLabel } from "@/ui/field";
+import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { LabeledValue } from "@/ui/labeled-value";
@@ -24,7 +25,11 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
-import { describeFee, settlementText } from "./payment-fee-model";
+import {
+  describeFee,
+  FEE_PARTS_SEPARATOR,
+  settlementText,
+} from "./payment-fee-model";
 import { methods } from "./payment-profile-form";
 
 /* The list of the profiles on the `ListBlock` (ADR 0103): one row per profile, and in each row a block per rule. A fee
@@ -42,7 +47,8 @@ function FeeFigure({
   fee: PaymentFeeConfigurationReadModel;
   label: string;
 }) {
-  const { text, unknown } = describeFee(fee);
+  const { fixed, percentage, text, unknown } = describeFee(fee);
+  const figured = fixed !== null || percentage !== null;
   return (
     <LabeledValue label={label}>
       <span
@@ -51,7 +57,15 @@ function FeeFigure({
             "border-warning/50 border-b border-dashed text-warning italic"
         )}
       >
-        <MoneyText text={text} />
+        {figured ? (
+          <>
+            {fixed === null ? null : <MoneyText text={fixed} />}
+            {fixed !== null && percentage !== null ? FEE_PARTS_SEPARATOR : null}
+            {percentage === null ? null : <Figure>{percentage}</Figure>}
+          </>
+        ) : (
+          text
+        )}
       </span>
     </LabeledValue>
   );
