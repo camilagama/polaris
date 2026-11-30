@@ -583,20 +583,24 @@ const NEW_TAB_TEXT = "(abre em outra aba)";
 const HIDDEN_CLASS = "visually-hidden";
 const fullAnchors = (html: string) =>
   [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
-const accessibleName = (anchor: string) =>
-  anchor
-    .replace(/<svg\b[^>]*aria-hidden="true"[\s\S]*?<\/svg>/g, "")
-    .replace(/<[^>]+>/g, "")
-    .replaceAll("&amp;", "&")
-    .replace(/\s+/g, " ")
-    .trim();
-const visibleText = (anchor: string) =>
-  accessibleName(
-    anchor.replace(
-      new RegExp(`<span class="${HIDDEN_CLASS}">[\\s\\S]*?</span>`, "g"),
-      ""
-    )
+const TAG = /<[^>]*>/;
+const SPACES = /\s+/;
+const textOf = (markup: string) =>
+  markup
+    .split(TAG)
+    .join("")
+    .split("&amp;")
+    .join("&")
+    .split(SPACES)
+    .filter(Boolean)
+    .join(" ");
+const accessibleName = (anchor: string) => textOf(anchor);
+const visibleText = (anchor: string) => {
+  const [before = "", rest = ""] = anchor.split(
+    `<span class="${HIDDEN_CLASS}">`
   );
+  return textOf(before + rest.split("</span>").slice(1).join("</span>"));
+};
 const occurrences = (html: string, needle: string) =>
   html.split(needle).length - 1;
 
