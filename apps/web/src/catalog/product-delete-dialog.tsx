@@ -21,11 +21,11 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
+import { TextLink } from "@/ui/text-link";
 import { navigateInApp } from "../app-shell/address";
 import { formatQuantity } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { isPlainClick } from "../lib/plain-click";
-import { INLINE_LINK } from "../sign-in/entry-ui";
 import type { ProductDeleteRefusal } from "./product-errors";
 import { typedNameMatches } from "./product-search-model";
 
@@ -93,9 +93,14 @@ function RefusalAlert({ onGoToStock, refusal, stockHref }: RefusalProps) {
         {refusal.toStock && stockHref ? (
           <>
             {" "}
-            <a className={INLINE_LINK} href={stockHref} onClick={onGoToStock}>
+            <TextLink
+              className="whitespace-nowrap"
+              href={stockHref}
+              inline
+              onClick={onGoToStock}
+            >
               Ver estoque
-            </a>
+            </TextLink>
           </>
         ) : null}
       </AlertDescription>
