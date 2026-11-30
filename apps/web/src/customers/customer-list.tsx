@@ -7,6 +7,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { ListBlock } from "@/ui/list-block";
+import { ListNoResult } from "@/ui/list-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
 import { Skeleton } from "@/ui/skeleton";
@@ -584,9 +585,7 @@ export function CustomerList({
       <ListBlock
         count={count}
         emptyNotice={
-          <p className="text-muted-foreground" role="status">
-            Nenhum cliente com “{query.trim()}”.
-          </p>
+          <ListNoResult>Nenhum cliente com “{query.trim()}”.</ListNoResult>
         }
         state="filtered-empty"
         title={LIST_TITLE}
