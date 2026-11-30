@@ -390,7 +390,6 @@ const NUMBER_FONT_ELSEWHERE: readonly {
   },
   { file: "src/sales/confirmed-sale-parts.tsx", tokens: 4, why: SLICE_REASON },
   { file: "src/sales/offline-sale-panels.tsx", tokens: 2, why: SLICE_REASON },
-  { file: "src/sales/sale-fields.tsx", tokens: 1, why: SLICE_REASON },
   { file: "src/sales/sale-history-list.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/sales/sale-receipt.tsx", tokens: 3, why: SLICE_REASON },
   { file: "src/sales/sale-summary-panel.tsx", tokens: 2, why: SLICE_REASON },

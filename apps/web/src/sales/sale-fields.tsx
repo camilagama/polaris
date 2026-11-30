@@ -341,7 +341,7 @@ export function QuantityStepper({
             aria-describedby={describedBy(id, error, hint)}
             aria-invalid={error ? true : undefined}
             autoComplete="off"
-            className="px-1 text-center tabular-nums"
+            className="px-1 text-center"
             id={id}
             inputMode="numeric"
             maxLength={10}
