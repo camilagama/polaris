@@ -367,7 +367,7 @@ test("cada estado tem título e linha de apoio próprios (AS-9)", async ({
         usage: { goals: 1, images: 12, variants: 62 },
       }),
       "Plano Free",
-      "Sua loja tem mais variantes do que o Free permite. Seus dados estão guardados.",
+      "Sua loja passou de um limite do plano Free. Seus dados estão guardados.",
     ],
     [
       plan({ method: "card", state: "trial_setup" }),
