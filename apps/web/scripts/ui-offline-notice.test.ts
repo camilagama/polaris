@@ -36,7 +36,7 @@ const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
 const EXCLUDED_DIRS = ["ui-gallery", "offline-poc", "server"];
 const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
-const TITLE = /<AlertTitle>\s*Sem conexão\.\s*<\/AlertTitle>/g;
+const TITLE = /<AlertTitle\b[^>]*>\s*Sem conexão\.\s*<\/AlertTitle>/g;
 
 const blankComments = (text: string) =>
   text.replace(COMMENT, (part) => part.replace(/[^\n]/g, " "));
@@ -125,6 +125,13 @@ describe("controle plantado da regra do aviso", () => {
   it("reprova o título com quebra de linha e espaços entre as marcas", () => {
     const wrapped = "<AlertTitle>\n  Sem conexão.\n</AlertTitle>";
     expect(noticeProblems([], [{ file: fresh, text: wrapped }])).toHaveLength(
+      1
+    );
+  });
+
+  it("reprova o título numa marca com atributos", () => {
+    const withClass = '<AlertTitle className="x">Sem conexão.</AlertTitle>';
+    expect(noticeProblems([], [{ file: fresh, text: withClass }])).toHaveLength(
       1
     );
   });
