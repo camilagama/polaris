@@ -4,10 +4,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * The brand mark (an "i" whose dot is the mark color) is drawn in one place, `ui/logo.tsx`; every screen writes
- * `<Logo />`. The rule reads the `.tsx` of `src/` (tests, the gallery, the offline lab and `server/` excluded) and
- * fails on `var(--mark)` or `fill-(--mark)` in any file but the piece, which is how a second copy of the dot was
- * drawn. `bg-mark` and `text-mark` are the "where you are" marker, another use, and are not read.
+ * The brand mark (an "i" whose dot is the mark color) is drawn in one place, `ui/logo.tsx`, and every screen writes
+ * `<Brand variant="compact" | "large" />`, the mark beside the name. The rule reads the `.tsx` of `src/` (tests, the
+ * gallery, the offline lab and `server/` excluded) and fails on `var(--mark)`, `fill-(--mark)` or `stroke-(--mark)`
+ * in any file but the piece, which is how a second copy of the dot was drawn, and on a `<Logo` written outside the
+ * piece, which is how the size and the space beside the name drifted from one screen to another. `bg-mark` and
+ * `text-mark` are the "where you are" marker, another use, and are not read.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
@@ -19,7 +21,8 @@ const TEST_FILE = /\.test\.tsx$/;
 const EXCLUDED_DIRS = ["ui-gallery", "offline-poc", "server"];
 const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
 const DRAWS_DOT =
-  /var\(\s*--mark\s*[,)]|fill-\(--mark\)|(?:fill|stroke)-mark\b/;
+  /var\(\s*--mark\s*[,)]|(?:fill|stroke)-\(--mark\)|(?:fill|stroke)-mark\b/;
+const WRITES_LOGO = /<Logo(?![A-Za-z0-9_])/;
 
 const blankComments = (text: string) =>
   text.replace(COMMENT, (part) => part.replace(/[^\n]/g, " "));
@@ -27,6 +30,11 @@ const blankComments = (text: string) =>
 /** True when the source paints with the mark color through the variable, as the dot of the mark does. */
 export function drawsMarkDot(source: string): boolean {
   return DRAWS_DOT.test(blankComments(source));
+}
+
+/** True when the source writes the bare mark as `<Logo`, which only the piece does. */
+export function writesLogo(source: string): boolean {
+  return WRITES_LOGO.test(blankComments(source));
 }
 
 function sourceFiles(dir: string): string[] {
@@ -50,12 +58,23 @@ const sources = sourceFiles(SRC)
 export function brandMarkProblems(
   entries: readonly { file: string; text: string }[]
 ): string[] {
-  return entries
-    .filter((entry) => entry.file !== PIECE && drawsMarkDot(entry.text))
-    .map(
-      (entry) =>
-        `${entry.file}: o ponto da marca é desenhado só em \`ui/logo.tsx\`: use \`<Logo />\``
-    );
+  return entries.flatMap((entry) => {
+    if (entry.file === PIECE) {
+      return [];
+    }
+    const problems: string[] = [];
+    if (drawsMarkDot(entry.text)) {
+      problems.push(
+        `${entry.file}: o ponto da marca é desenhado só em \`ui/logo.tsx\`: use \`<Brand variant="compact" />\` ou \`<Brand variant="large" />\``
+      );
+    }
+    if (writesLogo(entry.text)) {
+      problems.push(
+        `${entry.file}: a marca se escreve com \`<Brand variant="compact" />\` ou \`<Brand variant="large" />\` (\`ui/logo.tsx\`), não com \`<Logo\``
+      );
+    }
+    return problems;
+  });
 }
 
 const OLD_BRAND_MARK = `function BrandMark() {
@@ -86,7 +105,7 @@ describe("the dot of the brand mark is drawn only in ui/logo.tsx", () => {
         { file: "src/sign-in/entry-ui.tsx", text: OLD_BRAND_MARK },
       ])
     ).toEqual([
-      "src/sign-in/entry-ui.tsx: o ponto da marca é desenhado só em `ui/logo.tsx`: use `<Logo />`",
+      'src/sign-in/entry-ui.tsx: o ponto da marca é desenhado só em `ui/logo.tsx`: use `<Brand variant="compact" />` ou `<Brand variant="large" />`',
     ]);
   });
 
@@ -107,6 +126,40 @@ describe("the dot of the brand mark is drawn only in ui/logo.tsx", () => {
     expect(fault(`<circle fill="var(--mark, red)" />`)).toHaveLength(1);
     expect(fault(`<circle fill="var( --mark )" />`)).toHaveLength(1);
     expect(fault(`<circle className="fill-mark" />`)).toHaveLength(1);
+  });
+
+  it("fails on the outline alone, in every form the fill has", () => {
+    const fault = (text: string) =>
+      brandMarkProblems([{ file: "src/home/other.tsx", text }]);
+    expect(fault(`<circle className="stroke-(--mark)" />`)).toHaveLength(1);
+    expect(fault(`<circle className="stroke-mark" />`)).toHaveLength(1);
+    expect(fault(`<circle stroke="var(--mark)" fill="none" />`)).toHaveLength(
+      1
+    );
+  });
+
+  it("fails on a <Logo written outside the piece, with or without props", () => {
+    const fault = (text: string) =>
+      brandMarkProblems([{ file: "src/home/other.tsx", text }]);
+    expect(fault("<Logo />")).toEqual([
+      'src/home/other.tsx: a marca se escreve com `<Brand variant="compact" />` ou `<Brand variant="large" />` (`ui/logo.tsx`), não com `<Logo`',
+    ]);
+    expect(fault(`<Logo className="size-5" />`)).toHaveLength(1);
+    expect(fault("<Logo\n  className={x}\n/>")).toHaveLength(1);
+  });
+
+  it("does not take another component that starts with Logo, or a comment, for the mark", () => {
+    const fault = (text: string) =>
+      brandMarkProblems([{ file: "src/home/other.tsx", text }]);
+    expect(fault("<LogoutButton />")).toEqual([]);
+    expect(fault("<LogoutDialog open />")).toEqual([]);
+    expect(fault("// <Logo />\n/* <Logo /> */\nexport const a = 1;")).toEqual(
+      []
+    );
+  });
+
+  it("lets the piece write <Logo", () => {
+    expect(brandMarkProblems([{ file: PIECE, text: "<Logo />" }])).toEqual([]);
   });
 
   it("lets the piece and the where-you-are marker pass", () => {

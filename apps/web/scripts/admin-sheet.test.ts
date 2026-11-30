@@ -262,6 +262,7 @@ describe("the classes the Admin borrows from the dash", () => {
 const SHELL_FILES = [
   "apps/web/src/app-shell/screen-title.tsx",
   "apps/web/src/ui/title-class.ts",
+  "apps/web/src/ui/logo.tsx",
   "apps/web/src/ui/sidebar.tsx",
   "apps/web/src/app-shell/app-shell.tsx",
   "apps/web/src/app-shell/shell-header.tsx",
@@ -280,7 +281,7 @@ const ADMIN_OWN: Readonly<Record<string, readonly string[]>> = {
   ACCOUNT_MENU: [],
   ACCOUNT_POPUP: ["top-full", "mt-1", "w-64", "max-w-[calc(100vw-1rem)]"],
   BADGE: [],
-  BRAND: [],
+  BRAND: ["gap-2.5"],
   BRAND_ROW: [],
   COMPACT_ENV: ["compact-env"],
   COMPACT_MENU: ["compact-menu"],

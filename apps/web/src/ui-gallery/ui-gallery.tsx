@@ -134,7 +134,7 @@ import { ListBlock } from "@/ui/list-block";
 import { ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
 import { LoadingBlock } from "@/ui/loading-block";
-import { Logo } from "@/ui/logo";
+import { Brand } from "@/ui/logo";
 import { Money } from "@/ui/money";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { OptionalMark } from "@/ui/optional-mark";
@@ -1915,10 +1915,8 @@ export function UiGallery() {
 
           <Section title="Shell">
             <div className="flex flex-wrap items-start gap-6">
-              <p className="m-0 flex items-center gap-2.5 font-semibold tracking-tight">
-                <Logo />
-                Polaris
-              </p>
+              <Brand variant="compact" />
+              <Brand variant="large" />
               <p className="m-0 text-support">
                 <TextLink
                   href="/termos"
