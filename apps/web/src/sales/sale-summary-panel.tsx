@@ -1,11 +1,6 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackagePlusIcon from "lucide-react/dist/esm/icons/package-plus";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import {
-  MASKED_MONEY,
-  MASKED_SPOKEN,
-  useHiddenValues,
-} from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
@@ -13,6 +8,7 @@ import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
+import { Money } from "@/ui/money";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { focusLater } from "../lib/focus";
 import {
@@ -91,46 +87,6 @@ export function Perforation({ className }: { className?: string }) {
       )}
       data-receipt-perforation=""
     />
-  );
-}
-
-const CURRENCY_PREFIX = /^R\$\s*/u;
-
-/** A value in reais: "R$" small and set back, the number in tabular figures. */
-export function Money({
-  className,
-  text,
-}: {
-  className?: string;
-  /** As formatBrlAmount writes it: "R$ 1.234,56". */
-  text: string;
-}) {
-  const [hidden] = useHiddenValues();
-  if (hidden) {
-    return (
-      <>
-        <span
-          aria-hidden="true"
-          className={cn("whitespace-nowrap tabular-nums", className)}
-          data-masked-money=""
-        >
-          {MASKED_MONEY}
-        </span>
-        <span className="sr-only">{MASKED_SPOKEN}</span>
-      </>
-    );
-  }
-  const number = text.replace(CURRENCY_PREFIX, "");
-  return (
-    <span
-      className={cn(
-        "inline-flex items-baseline gap-1 whitespace-nowrap tabular-nums",
-        className
-      )}
-    >
-      <span className="font-medium text-muted-foreground text-xs">R$</span>
-      <span>{number}</span>
-    </span>
   );
 }
 
@@ -594,7 +550,8 @@ export function SummaryPanel({
                 </dt>
                 <dd>
                   <Money
-                    className="font-semibold text-value-lg tracking-[-0.035em]"
+                    className="font-semibold"
+                    size="lg"
                     text={total.value}
                   />
                 </dd>
@@ -671,14 +628,15 @@ export function SubmitBar({
       className="sticky bottom-[var(--app-bottom-bar,0rem)] z-10 grid @[44rem]/sale:hidden gap-1 border-border border-t bg-background py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       data-submit-bar=""
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="grid min-w-0 shrink-0">
           <span className="font-medium text-muted-foreground text-support">
             Total devido
           </span>
           {summary ? (
             <Money
-              className="font-semibold text-value-md"
+              className="font-semibold"
+              size="md"
               text={
                 summary.rows.find((row) => row.tone === "total")?.value ?? ""
               }
@@ -689,7 +647,7 @@ export function SubmitBar({
         </div>
         <Button
           aria-busy={isSubmitting(submission) || undefined}
-          className="h-auto min-h-ctl-xl min-w-0 shrink whitespace-normal py-1.5"
+          className="ml-auto h-auto min-h-ctl-xl min-w-0 shrink whitespace-normal py-1.5"
           disabled={isSubmitting(submission)}
           size="xl"
           type="submit"

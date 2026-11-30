@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { InsetBlock } from "@/ui/inset-block";
+import { Money } from "@/ui/money";
 import { TextLink } from "@/ui/text-link";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { formatBrlAmount } from "../lib/format";
@@ -17,7 +18,6 @@ import {
 import { SaleCountLabel } from "./sale-count-label";
 import type { SaleCount } from "./sale-count-text";
 import { type QueuedSaleView, SALE_METHOD_CARDS } from "./sale-form-model";
-import { Money } from "./sale-summary-panel";
 
 /** Said at the top of the sale form while there is no connection. */
 export function OfflineSaleNotice() {
