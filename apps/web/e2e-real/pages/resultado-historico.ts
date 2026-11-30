@@ -1,7 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { addDays, localDate, monthStart } from "../calendar";
 import { expect, type Journey, runT0, type test } from "../fixtures";
-import { seedCashSale, seedProduct, seedStock } from "../seed";
+import { seedDatedSale } from "../dated-sales";
+import { seedProduct, seedStock } from "../seed";
 
 export const ZONE = "America/Sao_Paulo";
 
@@ -56,9 +57,8 @@ export async function seedSales(
     lastMonthDay
   );
   const sell = (occurredAt: string) =>
-    seedCashSale(
-      rpc,
-      organizationId,
+    seedDatedSale(
+      journey,
       [{ price: "45.00", quantity: 1, variantId: candle.variantId }],
       occurredAt
     );

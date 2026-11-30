@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { addDays, extremeTimeZone, localDate, monthStart } from "./calendar";
+import {
+  addDays,
+  daysBetween,
+  extremeTimeZone,
+  isBeyondConfirmReach,
+  isMonthEnd,
+  last30DaysComparison,
+  localDate,
+  monthEnd,
+  monthStart,
+} from "./calendar";
 
 describe("the calendar of the e2e journeys", () => {
   it("always picks a zone whose date differs from UTC", () => {
@@ -18,5 +28,113 @@ describe("the calendar of the e2e journeys", () => {
     expect(monthStart("2026-12-31", 1)).toBe("2027-01-01");
     expect(monthStart("2026-01-15", -1)).toBe("2025-12-01");
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+  });
+
+  it("finds the end of a month and the days between two dates", () => {
+    expect(monthEnd(ymd(2026, 11, 12))).toBe(ymd(2026, 11, 30));
+    expect(monthEnd(ymd(2026, 12, 1))).toBe(ymd(2026, 12, 31));
+    expect(monthEnd(ymd(2027, 2, 3))).toBe(ymd(2027, 2, 28));
+    expect(monthEnd(ymd(2028, 2, 3))).toBe(ymd(2028, 2, 29));
+    expect(isMonthEnd(ymd(2026, 11, 30))).toBe(true);
+    expect(isMonthEnd(ymd(2026, 11, 29))).toBe(false);
+    expect(daysBetween(ymd(2026, 10, 31), ymd(2026, 11, 30))).toBe(30);
+  });
+});
+
+/** A date written from its parts: these are inputs of a calculation, not fixtures that a screen compares with the clock. */
+function ymd(year: number, month: number, dayOfMonth: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(dayOfMonth).padStart(2, "0")}`;
+}
+
+/** The days of the month the journeys must hold on: the 1st, the end of February, the 29th, 30th, 31st and the 30th of a month of 30 days. */
+const EDGE_DAYS = [
+  ymd(2026, 12, 1),
+  ymd(2027, 2, 28),
+  ymd(2028, 2, 29),
+  ymd(2026, 12, 29),
+  ymd(2026, 12, 30),
+  ymd(2026, 12, 31),
+  ymd(2026, 11, 30),
+] as const;
+
+/** Every day from 1 January 2026 to 31 December 2028. */
+function everyDay(): string[] {
+  const days: string[] = [];
+  for (
+    let current = ymd(2026, 1, 1);
+    current <= ymd(2028, 12, 31);
+    current = addDays(current, 1)
+  ) {
+    days.push(current);
+  }
+  return days;
+}
+
+/** The server takes a sale up to 30 calendar days back, by its real clock (T0 at the start of the run). */
+const SERVER_WINDOW_DAYS = 30;
+
+describe("the dates the month journeys seed, at the edges of the month", () => {
+  const noonAt = (day: string) => Date.parse(`${day}T15:00:00.000Z`);
+
+  it.each(EDGE_DAYS)(
+    "%s: a sale confirmed with its own date is always inside the server window",
+    (today) => {
+      const t0 = noonAt(today);
+      const lastEnd = addDays(monthStart(today), -1);
+      const dates = [
+        lastEnd,
+        addDays(lastEnd, -1),
+        monthStart(today),
+        addDays(today, -10),
+        addDays(today, -31),
+      ];
+      for (const day of dates) {
+        if (!isBeyondConfirmReach(noonAt(day), t0)) {
+          expect(
+            daysBetween(day, today),
+            `${day} a partir de ${today}, com um dia de folga para a meia-noite`
+          ).toBeLessThan(SERVER_WINDOW_DAYS);
+        }
+      }
+    }
+  );
+
+  it("moves to SQL the last day of the month before from the 29th on, and only then", () => {
+    const beyond = (today: string) =>
+      isBeyondConfirmReach(
+        noonAt(addDays(monthStart(today), -1)),
+        noonAt(today)
+      );
+    expect(beyond(ymd(2026, 12, 1))).toBe(false);
+    expect(beyond(ymd(2027, 2, 28))).toBe(false);
+    expect(beyond(ymd(2026, 12, 28))).toBe(false);
+    expect(beyond(ymd(2026, 12, 29))).toBe(true);
+    expect(beyond(ymd(2026, 12, 30))).toBe(true);
+    expect(beyond(ymd(2026, 12, 31))).toBe(true);
+    expect(beyond(ymd(2026, 11, 30))).toBe(true);
+  });
+
+  it("the sale 31 days back is among the days the chips of the last 30 days read, on every day of three years", () => {
+    for (const today of everyDay()) {
+      const range = last30DaysComparison(today);
+      const sold = addDays(today, -31);
+      expect(
+        sold >= range.from && sold <= range.to,
+        `${today}: ${sold} em ${range.from} a ${range.to}`
+      ).toBe(true);
+    }
+  });
+
+  it("the sale 30 days back is not among the days the chips read on the last day of a month of 30 days, which is why it is not the one used", () => {
+    const outside = everyDay().filter((today) => {
+      const range = last30DaysComparison(today);
+      const sold = addDays(today, -30);
+      return sold < range.from || sold > range.to;
+    });
+    expect(outside).toContain(ymd(2026, 11, 30));
+    expect(outside.every((today) => isMonthEnd(today))).toBe(true);
+    expect(outside.every((today) => monthEnd(today).endsWith("-30"))).toBe(
+      true
+    );
   });
 });
