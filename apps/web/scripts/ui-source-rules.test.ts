@@ -379,21 +379,6 @@ const NUMBER_FONT_ELSEWHERE: readonly {
     why: IDENTIFIER_REASON,
   },
   {
-    file: "src/catalog/product-import/import-rows-table.tsx",
-    tokens: 1,
-    why: SLICE_REASON,
-  },
-  {
-    file: "src/catalog/product-import/import-run-step.tsx",
-    tokens: 1,
-    why: SLICE_REASON,
-  },
-  {
-    file: "src/catalog/product-variants-panel.tsx",
-    tokens: 1,
-    why: SLICE_REASON,
-  },
-  {
     file: "src/expenses/expense-by-category.tsx",
     tokens: 1,
     why: SLICE_REASON,

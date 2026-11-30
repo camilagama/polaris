@@ -1,5 +1,6 @@
 import { type ReactNode, type Ref, useCallback } from "react";
 import { Button } from "@/ui/button";
+import { Figure } from "@/ui/figure";
 import { Progress } from "@/ui/progress";
 import { ResultAlert } from "@/ui/result-notice";
 import type { ImportRun } from "../product-import-send";
@@ -198,8 +199,8 @@ export function ImportRunStep({
         max={count}
         value={done}
       >
-        <span className="text-muted-foreground text-support tabular-nums">
-          {done} de {count}
+        <span className="text-muted-foreground text-support">
+          <Figure>{done}</Figure> de <Figure>{count}</Figure>
         </span>
       </Progress>
       {estimate ? (
