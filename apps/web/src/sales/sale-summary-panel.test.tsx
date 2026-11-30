@@ -16,9 +16,10 @@ vi.mock("@/lib/hidden-values", async (importOriginal) => ({
 
 vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 
-const { FeePreviewDetails, Money, SummaryPanel, partsSentence } = await import(
+const { FeePreviewDetails, SummaryPanel, partsSentence } = await import(
   "./sale-summary-panel"
 );
+const { Money } = await import("@/ui/money");
 const { idleSubmission } = await import("./sale-form-model");
 
 const PREVIEW: FeePreview = {
@@ -64,15 +65,16 @@ describe("the amounts of the Resumo, with Esconder valores", () => {
   });
 
   it("writes the total as it is while the values show", () => {
-    const total = renderToStaticMarkup(<Money text="R$ 229,90" />);
-    expect(total).toContain("229,90");
+    const total = renderToStaticMarkup(<Money size="lg" text="R$ 229,90" />);
+    expect(total.replace(/<[^>]*>/g, "")).toBe("R$ 229,90");
   });
 
   it("masks the total of the receipt and says 'valor escondido' to a screen reader", () => {
     state.hidden = true;
-    const html = renderToStaticMarkup(<Money text="R$ 229,90" />);
+    const html = renderToStaticMarkup(<Money size="lg" text="R$ 229,90" />);
     expect(html).not.toContain("229");
-    expect(html).toContain("R$ ••••");
+    expect(html).toContain("data-masked-money");
+    expect(html).toContain("••••");
     expect(html).toContain("valor escondido");
   });
 

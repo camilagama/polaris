@@ -328,7 +328,9 @@ const MONEY_LIST_FILES = [
   "src/sales/confirmed-sale-parts.tsx",
   "src/sales/sale-confirmed-panel.tsx",
   "src/sales/sale-history-list.tsx",
+  "src/sales/offline-sale-panels.tsx",
   "src/sales/sale-receipt.tsx",
+  "src/sales/sale-summary-panel.tsx",
 ] as const;
 const HAND_TYPED_REAIS = /R\$/;
 
@@ -422,7 +424,7 @@ const NUMBER_FONT_ELSEWHERE: readonly {
   { file: "src/sales/sale-item-editor.tsx", tokens: 1, why: SLICE_REASON },
   { file: "src/sales/sale-receipt.tsx", tokens: 3, why: SLICE_REASON },
   { file: "src/sales/sale-return-table.tsx", tokens: 1, why: SLICE_REASON },
-  { file: "src/sales/sale-summary-panel.tsx", tokens: 4, why: SLICE_REASON },
+  { file: "src/sales/sale-summary-panel.tsx", tokens: 2, why: SLICE_REASON },
   { file: "src/sales/sale-timeline.tsx", tokens: 1, why: DATE_REASON },
   {
     file: "src/subscription/subscription-parts.tsx",
