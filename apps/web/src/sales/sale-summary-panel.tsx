@@ -628,7 +628,7 @@ export function SubmitBar({
       className="sticky bottom-[var(--app-bottom-bar,0rem)] z-10 grid @[44rem]/sale:hidden gap-1 border-border border-t bg-background py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       data-submit-bar=""
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="grid min-w-0 shrink-0">
           <span className="font-medium text-muted-foreground text-support">
             Total devido
@@ -647,7 +647,7 @@ export function SubmitBar({
         </div>
         <Button
           aria-busy={isSubmitting(submission) || undefined}
-          className="h-auto min-h-ctl-xl min-w-0 shrink whitespace-normal py-1.5"
+          className="ml-auto h-auto min-h-ctl-xl min-w-0 shrink whitespace-normal py-1.5"
           disabled={isSubmitting(submission)}
           size="xl"
           type="submit"
