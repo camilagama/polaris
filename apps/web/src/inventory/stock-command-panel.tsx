@@ -501,7 +501,7 @@ export function StockCommandPanel({
       {block ? (
         <Alert id={`${prefix}-block`} role="note" variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0">
+          <AlertDescription stacked>
             <p>
               <MoneyText text={block} />
             </p>
