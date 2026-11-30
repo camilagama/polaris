@@ -2,14 +2,16 @@
 
 import type { Page } from "@playwright/test";
 import { addDays, localDate, monthStart } from "../calendar";
+import { seedDatedSale } from "../dated-sales";
 import { expect, type Journey, openJourney, runT0, test } from "../fixtures";
-import { seedCashSale, seedProduct, seedStock } from "../seed";
+import { seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
 const SALES_OF_PERIOD = /^Vendas /;
 const SALES_OF_MONTH = /^Vendas em /;
 const PERIOD_BUTTON_NAME = /^Período: .+, editar$/;
 const ENTRANCE_MS = 200;
+const READ_DAYS_BACK = 10;
 const LOADING_NEW_PERIOD =
   /^Mostrando .+ até o novo período carregar\.$|^Atualizando…$/;
 
@@ -51,16 +53,18 @@ function recordEntrances() {
 }
 
 /**
- * A shop with a sale of 2 candles today (R$ 90,00) and one of a candle on the last day of the previous month (R$ 45,00).
- * With `comparable`, one more 30 days ago, the oldest day a sale can be dated: it is in the 30 days before "Últimos 30
- * dias", the period those chips compare with, and the month's own comparison range has no sale in it on most days.
+ * A shop with a sale of 2 candles today (R$ 90,00) and one of a candle on the last day of the previous month (R$ 45,00),
+ * or, with `readDay`, on that many days back (a day the 30-day sparkline reaches, whatever the day of the month is: the
+ * last day of the previous month is 30 or 31 days back at the end of a month).
  */
-async function seedStore(journey: Journey, comparable = false): Promise<void> {
+async function seedStore(journey: Journey, readDay?: number): Promise<void> {
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
   const today = localDate(runT0(), ZONE);
-  const lastMonthDay = addDays(monthStart(today), -1);
-  const oldest = addDays(today, -30);
+  const earlierDay =
+    readDay === undefined
+      ? addDays(monthStart(today), -1)
+      : addDays(today, -readDay);
   const candle = await seedProduct(
     rpc,
     organizationId,
@@ -73,25 +77,15 @@ async function seedStore(journey: Journey, comparable = false): Promise<void> {
     candle.variantId,
     10,
     "12.00",
-    comparable && oldest < lastMonthDay ? oldest : lastMonthDay
+    earlierDay
   );
-  if (comparable) {
-    await seedCashSale(
-      rpc,
-      organizationId,
-      [{ price: "45.00", quantity: 1, variantId: candle.variantId }],
-      `${oldest}T15:00:00.000Z`
-    );
-  }
-  await seedCashSale(
-    rpc,
-    organizationId,
+  await seedDatedSale(
+    journey,
     [{ price: "45.00", quantity: 1, variantId: candle.variantId }],
-    `${lastMonthDay}T15:00:00.000Z`
+    `${earlierDay}T15:00:00.000Z`
   );
-  await seedCashSale(
-    rpc,
-    organizationId,
+  await seedDatedSale(
+    journey,
     [{ price: "45.00", quantity: 2, variantId: candle.variantId }],
     new Date(runT0()).toISOString()
   );
@@ -282,7 +276,7 @@ test("leitura do minigráfico, no desktop: cada dia lido troca o valor na hora, 
   const journey = await openJourney(browser, testInfo, "valor-kpi-leitura", {
     organization: { timezone: ZONE },
   });
-  await seedStore(journey);
+  await seedStore(journey, READ_DAYS_BACK);
   const { page } = journey;
   await page.addInitScript(recordEntrances);
   await page.goto("/");
@@ -297,12 +291,8 @@ test("leitura do minigráfico, no desktop: cada dia lido troca o valor na hora, 
   await expect(value).not.toHaveText("R$ 90,00");
   await slider.press("End");
   await expect(value).toHaveText("R$ 90,00");
-  const lastMonthDay = addDays(monthStart(localDate(runT0(), ZONE)), -1);
-  const daysBack =
-    (Date.parse(localDate(runT0(), ZONE)) - Date.parse(lastMonthDay)) /
-    86_400_000;
   const max = Number(await slider.getAttribute("max"));
-  await slider.fill(String(max - daysBack));
+  await slider.fill(String(max - READ_DAYS_BACK));
   await expect(value).toHaveText("R$ 45,00");
   await expect(page.locator("[data-figure-changed]")).toHaveCount(0);
   await slider.blur();
