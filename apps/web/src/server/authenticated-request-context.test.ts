@@ -373,3 +373,55 @@ describe("the check of the legal acceptance at the gate", () => {
     expect(readAccepted).not.toHaveBeenCalled();
   });
 });
+
+describe("the 30-day absolute lifetime of the session at the gate", () => {
+  const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+  const request = () => new Request("https://polaris.example.invalid/rpc");
+  const sessionCreatedAt = (createdAt: Date | string) => ({
+    session: { createdAt, id: "session-1" },
+    user: { id: "test-user" },
+  });
+
+  it("refuses a session created exactly 30 days ago, running no operation and ending the authentication pool", async () => {
+    const { createDatabase, endPool, run } = contextWithDatabaseSpy(
+      sessionCreatedAt(new Date(NOW.getTime() - THIRTY_DAYS_MS))
+    );
+    const operation = vi.fn(async () => "ok");
+
+    await expect(
+      run({ bindings: baseBindings, operation, request: request() })
+    ).rejects.toMatchObject({ code: "session_required" });
+    expect(operation).not.toHaveBeenCalled();
+    // refused before the tenant pool is opened: only the authentication pool exists, and it ends
+    expect(createDatabase).not.toHaveBeenCalled();
+    expect(endPool).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts a session created 30 days minus 1 ms ago", async () => {
+    const { endPool, run } = contextWithDatabaseSpy(
+      sessionCreatedAt(new Date(NOW.getTime() - THIRTY_DAYS_MS + 1))
+    );
+    const operation = vi.fn(async () => "ok");
+
+    await expect(
+      run({ bindings: baseBindings, operation, request: request() })
+    ).resolves.toBe("ok");
+    expect(operation).toHaveBeenCalledOnce();
+    expect(endPool).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses a session whose creation time is unreadable, running no operation and ending the authentication pool", async () => {
+    const { createDatabase, endPool, run } = contextWithDatabaseSpy(
+      sessionCreatedAt("not-a-date")
+    );
+    const operation = vi.fn(async () => "ok");
+
+    await expect(
+      run({ bindings: baseBindings, operation, request: request() })
+    ).rejects.toMatchObject({ code: "session_required" });
+    expect(operation).not.toHaveBeenCalled();
+    // refused before the tenant pool is opened: only the authentication pool exists, and it ends
+    expect(createDatabase).not.toHaveBeenCalled();
+    expect(endPool).toHaveBeenCalledTimes(1);
+  });
+});
