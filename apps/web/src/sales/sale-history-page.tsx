@@ -67,7 +67,7 @@ function OfflineHistoryNotice() {
   return (
     <OfflineNotice>
       Vendas recentes guardadas neste aparelho (as últimas 100 que o servidor
-      confirmou). Detalhes, busca e vendas antigas só com conexão.
+      confirmou). Detalhes, busca por produto e vendas antigas só com conexão.
     </OfflineNotice>
   );
 }
