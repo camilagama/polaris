@@ -38,3 +38,52 @@ export function addDays(date: string, days: number): string {
   const instant = Date.parse(`${date}T12:00:00Z`) + days * 86_400_000;
   return new Date(instant).toISOString().slice(0, 10);
 }
+
+/** The last day of the month of a local date. */
+export function monthEnd(date: string): string {
+  return addDays(monthStart(date, 1), -1);
+}
+
+export function isMonthEnd(date: string): boolean {
+  return date === monthEnd(date);
+}
+
+/** Calendar days from `earlier` to `later`. */
+export function daysBetween(earlier: string, later: string): number {
+  return (
+    (Date.parse(`${later}T12:00:00Z`) - Date.parse(`${earlier}T12:00:00Z`)) /
+    86_400_000
+  );
+}
+
+/**
+ * How far back a seeded sale is sent to `sale.confirm` dated as it should be. The server accepts 30 calendar days of
+ * the store's zone, counted by its real clock (T0 is that clock when the run started), so two days of margin cover a
+ * run that crosses midnight and a zone a day ahead of UTC. A sale dated further back is confirmed at T0 and moved by
+ * SQL (`seedDatedSale`).
+ */
+export const CONFIRM_REACH_DAYS = 28;
+
+export function isBeyondConfirmReach(occurredAt: number, t0: number): boolean {
+  return t0 - occurredAt > CONFIRM_REACH_DAYS * 86_400_000;
+}
+
+export interface DayRange {
+  from: string;
+  to: string;
+}
+
+/**
+ * The days of the period before that the chips of "Últimos 30 dias" read at rest. When the 30 days are one whole
+ * calendar month (the last day of a month of 30 days) the Resultado compares them with the same number of days of the
+ * month before, from its 1st (`priorReader`, result-kpis.ts), so day 31 of that month is not read; otherwise with the
+ * 30 days that end the day before the period.
+ */
+export function last30DaysComparison(today: string): DayRange {
+  const from = addDays(today, -29);
+  if (from === monthStart(today) && isMonthEnd(today)) {
+    const before = monthStart(today, -1);
+    return { from: before, to: addDays(before, 29) };
+  }
+  return { from: addDays(from, -30), to: addDays(from, -1) };
+}
