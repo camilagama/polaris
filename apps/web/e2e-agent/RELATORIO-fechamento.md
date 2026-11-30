@@ -338,13 +338,13 @@ Mesma ferramenta, pilha e regras da R4a. Partiu da branch do PR 707 (já fechado
 - **8 sessões de explore** (Sonnet 5.5, `--agent explorador`, 1 passo cada; a Resultado usou o `cetico`), 6 áreas. **Total: 2.736.900 tokens**, 91,2% do teto de 3 milhões; os testes (só locators) custaram 0.
 - **Passos: 1 por área, 2 nas áreas 1 e 6**, e não 3 em cada uma: um passo custou de 250 a 449 mil tokens (média 342 mil), então 6 × 3 passos dariam cerca de 6,2 milhões. A área 1 gastou o 2º passo porque o 1º só montou e dividiu a venda; a área 6 gastou o 2º porque o 1º não abriu as telas de aviso.
 - **Achados dos exploradores: 3**, todos na área 6 (1 no 1º passo, 2 no 2º). Com teste: **3 desenhados, nenhum confirmado, nenhum que toque o servidor.** Mais 2 observações que o explorador fez sem marcar como achado, vistas como **falso positivo**.
-- **19 testes** em `tests/r4b/` (mais 1 de fumaça e as sessões do setup, uma por loja `bb-r4b-achados-N`): **16 passam, 3 falham de propósito** (os 3 desenhados; os controles passam). Não é para virar spec.
+- **13 testes** em `tests/r4b/` (7 arquivos, a fumaça inclusa, mais as sessões do setup, uma por loja): **10 passam, 3 falham de propósito** (os 3 desenhados; os controles passam). Não é para virar spec.
 
 ### Mudanças na pilha desde a R4a
 
-- **Lojas desta rodada:** `bb-r4b-venda`, `-catalogo`, `-clientes`, `-despesas`, `-inicio`, `-avisos` (uma por sessão de explore, semeadura padrão; a `-venda` serviu aos 2 passos da área 1 e a `-avisos` aos 2 da área 6) e `bb-r4b-achados-1` a `-8` (uma por teste que muda dados). Um teste que muda dados não roda duas vezes na mesma loja: a importação na `-2` deixou os produtos e o segundo `run` já via "0 vão entrar" (o teste ficou na `-7`).
+- **Lojas desta rodada:** `bb-r4b-venda`, `-catalogo`, `-clientes`, `-despesas`, `-inicio`, `-avisos` (uma por sessão de explore, semeadura padrão; a `-venda` serviu aos 2 passos da área 1 e a `-avisos` aos 2 da área 6) e `bb-r4b-achados-1` a `-8` (uma por teste que muda dados; a `-5` só lê, a `-4` só lê e a `-6` não teve uso). Um teste que muda dados não roda duas vezes na mesma loja: a importação na `-2` deixou os produtos e o segundo `run` já via "0 vão entrar" (o teste ficou na `-7`).
 - **Sem mudança de código da pilha:** `pilha/preparar.ts`, `com-pilha.sh` e a config seguem os da R4a. Entrou só `fixtures/produtos-r4b.csv` (3 linhas fictícias) e `tests/r4b/`.
-- **A máquina estava com carga de 60 a 97 em 2 núcleos** durante a prova final: 3 testes passaram no limite de 5 s do `expect` nas execuções leves e estouraram na pesada. Ganharam `timeout` de 20 s no sinal que esperam (não é espera cega). A importação leva 7 s por linha, então espera até 40 s o "Importamos 2 produtos".
+- **A máquina estava com carga de 60 a 120 em 2 núcleos** nas primeiras provas: 3 testes passaram no limite de 5 s do `expect` nas execuções leves e estouraram na pesada. Ganharam `timeout` de 20 s no sinal que esperam (não é espera cega). A importação leva 7 s por linha, então espera até 40 s o "Importamos 2 produtos".
 
 ### Por área
 
@@ -358,7 +358,7 @@ Mesma ferramenta, pilha e regras da R4a. Partiu da branch do PR 707 (já fechado
 | 6. Avisos e shell | `bb-r4b-avisos` | 2 (344,2 mil + 249,6 mil) | 13 + 9 ações, 16 + 12 chamadas | 593,8 mil (68% e 75%) | 1 min 58 s + 1 min 17 s | 3 |
 | **Total** | | 8 passos | | **2.736,9 mil** | 11 min | 3 |
 
-Cada execução da pilha (build, preview, setup e explore) levou de 1,5 a 2,5 minutos, e a prova final dos 19 testes, 4 min 47 s mais a repetição de 3 arquivos que estouraram com a carga.
+Cada execução da pilha (build, preview, setup e explore) levou de 1,5 a 2,5 minutos, e a prova final dos 13 testes, 2 min 14 s.
 
 ### O que cada sessão cobriu e o que ficou de fora
 
@@ -373,14 +373,14 @@ Cada execução da pilha (build, preview, setup e explore) levou de 1,5 a 2,5 mi
 
 ## Achados R4b
 
-Todos os testes estão em `apps/web/e2e-agent/tests/r4b/`, com a tag `r4b`, só com locators. Resultado: 19 testes, **16 passam e 3 falham de propósito**. A prova é a soma de 4 execuções sobre o mesmo banco novo, porque a carga da máquina estourou 3 testes na 1ª e uma loja só serve a um teste que muda dados: a suíte inteira (13 passam, 3 de propósito e 3 por tempo), depois os 3 arquivos que estouraram (passam), depois os 2 que mudei para passar no `biome` (passam, o de clientes numa loja nova). Nenhuma execução única reúne os 19.
+Todos os testes estão em `apps/web/e2e-agent/tests/r4b/`, com a tag `r4b`, só com locators. Resultado da última execução, **do zero (banco novo), numa passada só**: 13 testes e 7 sessões de setup, **17 passam e 3 falham de propósito** (2 min 14 s). Nas execuções anteriores, com a máquina em carga de 60 a 120, 3 testes estouraram o `expect` de 5 s e ganharam `timeout` de 20 s.
 
 | # | Área | Achado | Teste | Resultado | Veredito | Toca servidor? |
 |---|---|---|---|---|---|---|
 | 1 | 6 | "Vale depois que o servidor confirmar." sob Confirmar venda usa a palavra "servidor" | `avisos-textos.e2e.ts` (1º) | **Falha**: `getByText(/servidor/i)` visível | **Desenhado** | Não |
 | controle | 6 | A nota existe com o texto do DESIGN.md | mesmo arquivo | Passa | — | — |
 | 2 | 6 | `/loja-encerrada` numa loja ativa tem o título "Loja encerrada" e o texto "Não encontramos uma loja encerrada nesta conta." | `avisos-textos.e2e.ts` (3º) | **Falha**: `heading "Loja encerrada"` visível | **Desenhado** | Não |
-| 3 | 6 | `/attention` sem registro recusado diz só "O modo offline não está ativo neste aparelho." e traz o subtítulo "O que o servidor recusou…" | `avisos-textos.e2e.ts` (4º) | **Falha**: o subtítulo está visível e o aviso "Sem modo offline neste aparelho" não | **Conhecido / desenhado** (build sem o runtime) | Não |
+| 3 | 6 | `/attention` sem registro recusado diz só "O modo offline não está ativo neste aparelho." e traz o subtítulo "O que o servidor recusou…" | `avisos-textos.e2e.ts` (4º) | **Falha** só na última asserção: o subtítulo está visível (o texto do modo offline e o título "Pendências" existem; o aviso "Sem modo offline neste aparelho" do DESIGN.md é de outro ramo e o teste não o afirma) | **Conhecido / desenhado** (build sem o runtime) | Não |
 | controle | 6 | `/xyz` tem o link "Ir para o Início" | mesmo arquivo | Passa | — | — |
 | — | 1 | Venda dividida (Pix R$ 20,00 e Dinheiro R$ 29,90 de 1 camiseta) confirma e o estoque da Camiseta cai de 18 para 17 | `venda-dividida-estoque.e2e.ts` | Passa | sem achado | — |
 | — | 2 | Importação da planilha de 3 linhas | `catalogo-importacao.e2e.ts` | Passa | sem achado | — |

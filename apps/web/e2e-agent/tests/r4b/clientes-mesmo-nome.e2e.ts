@@ -27,7 +27,7 @@ test("dois clientes com o mesmo nome se distinguem na lista pelo telefone", {
   await expect(screen.getByText(SECOND_PHONE).first()).toBeVisible();
 });
 
-test("controle: a busca por ana acha o cliente e a busca por zzz diz que não achou", {
+test("controle: a busca por zzz diz que não achou nenhum cliente", {
   session: "bb-r4b-achados-3",
   tags: ["r4b"],
 }, async ({ app, screen }) => {

@@ -1,6 +1,8 @@
 import { test } from "@e2e-dev/web";
 import { expect } from "e2e";
 
+const FOUR = /\b4\b/;
+const THREE = /\b3\b/;
 const WILL_ENTER = "2 vão entrar";
 const ALREADY_THERE = "1 já existe (fica como está)";
 const IMPORT_BUTTON = /^Importar 2 produtos/;
@@ -28,8 +30,8 @@ test("a planilha de 3 linhas, uma com o nome de um produto da loja, importa as o
   const list = screen.getByRole("list", { name: "Saldos em estoque" });
   await expect(
     list.getByRole("listitem").filter({ hasText: "Boné de lã" }).first()
-  ).toContainText("4");
+  ).toContainText(FOUR);
   await expect(
     list.getByRole("listitem").filter({ hasText: "Laço de cetim" }).first()
-  ).toContainText("3");
+  ).toContainText(THREE);
 });

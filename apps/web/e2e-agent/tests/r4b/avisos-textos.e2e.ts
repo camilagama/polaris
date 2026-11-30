@@ -17,6 +17,9 @@ test("a nota sob Confirmar venda não usa a palavra servidor", {
     .getByRole("combobox", { name: "Produto ou variante" })
     .fill("Camiseta");
   await screen.getByRole("option", { name: SHIRT }).first().tap();
+  await expect(
+    screen.getByRole("button", { name: "Confirmar venda" }).first()
+  ).toBeVisible();
   await expect(screen.getByText(SERVER_NOTE).first()).toBeHidden();
 });
 
@@ -43,7 +46,7 @@ test("a loja ativa em /loja-encerrada não vê o título Loja encerrada", {
   ).toBeHidden();
 });
 
-test("em /attention sem runtime offline a tela tem o título Pendências e o aviso de motivo", {
+test("em /attention sem runtime offline a tela não mostra o subtítulo dos registros recusados", {
   session: "bb-r4b-achados-5",
   tags: ["r4b"],
 }, async ({ app, screen }) => {

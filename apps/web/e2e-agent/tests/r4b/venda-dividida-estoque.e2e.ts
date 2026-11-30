@@ -2,10 +2,10 @@ import { test } from "@e2e-dev/web";
 import { expect } from "e2e";
 
 const SHIRT = /Camiseta/;
-const STOCK_AFTER_SALE = /17/;
+const STOCK_AFTER_SALE = /\b17\b/;
 
 test("a venda dividida em 2 partes baixa o estoque da camiseta em 1 unidade", {
-  session: "bb-r4b-achados-4",
+  session: "bb-r4b-achados-1",
   tags: ["r4b"],
 }, async ({ app, screen }) => {
   await app.open("/sales");
