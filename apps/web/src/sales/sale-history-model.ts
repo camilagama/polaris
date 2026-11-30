@@ -7,7 +7,7 @@ import { type Period, rangeProblem } from "../dashboard/result-period";
 import {
   formatBrlAmount,
   formatCalendarDate,
-  formatInstant,
+  formatDottedInstant,
   formatQuantity,
 } from "../lib/format";
 import { rpcErrorReason } from "../lib/rpc-error";
@@ -604,7 +604,10 @@ function cancellationView(
   cancellation: NonNullable<SaleDetailReadModel["cancellation"]>
 ): CancellationView {
   const rows = [
-    { label: "Cancelada em", value: formatInstant(cancellation.cancelledAt) },
+    {
+      label: "Cancelada em",
+      value: formatDottedInstant(cancellation.cancelledAt),
+    },
     {
       label: "Motivo",
       value: cancellationReasonLabel(cancellation.reasonCode),
@@ -628,7 +631,7 @@ function returnsHistory(
   return [...detail.returns]
     .sort((left, right) => right.returnedAt.localeCompare(left.returnedAt))
     .map((entry) => ({
-      dateText: formatInstant(entry.returnedAt),
+      dateText: formatDottedInstant(entry.returnedAt),
       id: entry.id,
       lines: entry.items.map((line) => ({
         key: `${entry.id}-${line.position}`,
@@ -734,7 +737,7 @@ export function saleTimelineEvents(
       key: "sale",
       kind: "sale",
       label: "Venda feita",
-      timeText: formatInstant(occurredAt),
+      timeText: formatDottedInstant(occurredAt),
       tone: cancelled ? "muted" : "sale",
     },
   ];
@@ -744,7 +747,7 @@ export function saleTimelineEvents(
       key: "registered",
       kind: "registered",
       label: "Confirmada no servidor",
-      timeText: formatInstant(confirmedAt),
+      timeText: formatDottedInstant(confirmedAt),
       tone: "muted",
     });
   }
@@ -754,7 +757,7 @@ export function saleTimelineEvents(
       key: `return-${entry.id}`,
       kind: "return",
       label: "Devolução",
-      timeText: formatInstant(entry.returnedAt),
+      timeText: formatDottedInstant(entry.returnedAt),
       tone: "muted",
     });
   }
@@ -764,7 +767,7 @@ export function saleTimelineEvents(
       key: "cancelled",
       kind: "cancelled",
       label: "Cancelada",
-      timeText: formatInstant(detail.cancellation.cancelledAt),
+      timeText: formatDottedInstant(detail.cancellation.cancelledAt),
       tone: "cancelled",
     });
   }

@@ -33,6 +33,7 @@ import {
   formatBrlAmount,
   formatBrlCents,
   formatCalendarDate,
+  formatDottedInstant,
   formatInstant,
   formatQuantity,
 } from "../lib/format";
@@ -3047,8 +3048,8 @@ interface ConfirmedSaleItemView {
   costText: string;
   key: string;
   label: string;
-  /** The table price, only when it differs from the charged one: "tabela R$ 139,90". */
-  listedText: string | null;
+  /** The table price, only when it differs from the charged one: "R$ 139,90", written after the word "tabela". */
+  listedAmount: string | null;
   /** The total of the line, the charged price times the quantity. */
   totalText: string;
 }
@@ -3092,7 +3093,7 @@ function confirmedItems(sale: ConfirmedSaleReadModel): ConfirmedSaleItemView[] {
           : `Custo unitário registrado: ${formatBrlCents(item.unitCost)}.`,
       key: `${item.position}-${item.variantId}`,
       label: item.productLabel,
-      listedText: listed === charged ? null : `tabela ${listed}`,
+      listedAmount: listed === charged ? null : listed,
       totalText: formatBrlAmount(
         Money.from(item.chargedUnitPrice)
           .multiplyByQuantity(item.quantity)
@@ -3273,13 +3274,13 @@ export function saleDateDetails(sale: {
     rows.push({
       label: "Registrada no dispositivo",
       tone: "plain",
-      value: formatInstant(sale.recordedAt),
+      value: formatDottedInstant(sale.recordedAt),
     });
   }
   rows.push({
     label: "Confirmada no servidor",
     tone: "plain",
-    value: formatInstant(sale.confirmedAt),
+    value: formatDottedInstant(sale.confirmedAt),
   });
   const confirmedDay = localDay(sale.confirmedAt);
   if (confirmedDay !== "" && sale.occurredOn < confirmedDay) {
