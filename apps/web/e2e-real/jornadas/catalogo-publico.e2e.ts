@@ -23,7 +23,8 @@ const LIVE = "No ar: qualquer pessoa com o endereço vê os produtos escolhidos.
 const OFF = "Fora do ar: ninguém vê o catálogo.";
 const WAITING_PLAN =
   "Ligado, mas fora do ar: o plano atual não inclui o catálogo público. Tudo fica guardado e volta ao ar quando o plano incluir.";
-const SAVE_BUTTON = "Salvar perfil";
+const CREATE_BUTTON = "Criar perfil";
+const SAVE_CHANGES_BUTTON = "Salvar alterações";
 
 type Sql = Parameters<Parameters<typeof test>[2]>[0]["sql"];
 type Journey = Awaited<ReturnType<typeof openJourney>>;
@@ -169,7 +170,7 @@ async function profileCount(sql: Sql, organizationId: string): Promise<number> {
   );
 }
 
-async function openCatalog(page: Page) {
+async function openCatalog(page: Page, saveButton: string) {
   await page.goto("/public-catalog");
   await expect(
     page.getByRole("tab", { name: "Catálogo público", selected: true })
@@ -177,7 +178,7 @@ async function openCatalog(page: Page) {
   await expect(
     page
       .getByRole("tabpanel", { name: "Catálogo público" })
-      .getByRole("button", { name: SAVE_BUTTON })
+      .getByRole("button", { name: saveButton })
   ).toBeVisible({ timeout: 30_000 });
 }
 
@@ -241,14 +242,14 @@ test("catálogo público: loja Free não configura, a tela avisa, o servidor rec
     }
   });
 
-  await openCatalog(page);
+  await openCatalog(page, CREATE_BUTTON);
   await expect(page.getByText(PLAN_NOTICE)).toBeVisible();
   await expect(page.getByText(OFF, { exact: true })).toBeVisible();
   await fillProfile(page, {
     name: `Loja ${journey.name}`,
     slug: addressOf(journey),
   });
-  const save = page.getByRole("button", { name: SAVE_BUTTON });
+  const save = page.getByRole("button", { name: CREATE_BUTTON });
   await expect(save).toHaveAttribute("aria-disabled", "true");
   await expect(save).toHaveAccessibleDescription(PLAN_NOTICE_TEXT);
   await save.click({ force: true });
@@ -335,13 +336,13 @@ test("catálogo público: o perfil do Pro, o endereço único e reservado e a ed
     taken,
   ]);
 
-  await openCatalog(page);
+  await openCatalog(page, CREATE_BUTTON);
   await expect(page.getByText(PLAN_NOTICE)).toHaveCount(0);
   await expect(page.getByText(OFF, { exact: true })).toBeVisible();
 
   // AC-2.3: the address of another store, typed in another case, is refused under its field and nothing is written
   await fillProfile(page, { name, slug: mixedCase(taken) });
-  await page.getByRole("button", { name: SAVE_BUTTON }).click();
+  await page.getByRole("button", { name: CREATE_BUTTON }).click();
   await expect(page.getByText(TAKEN)).toBeVisible();
   expect(await profileCount(sql, organizationId)).toBe(0);
   await expect(page.getByLabel("Endereço", { exact: true })).toBeFocused();
@@ -355,10 +356,10 @@ test("catálogo público: o perfil do Pro, o endereço único e reservado e a ed
 
   // AC-2.3: a reserved name and one too short
   await page.getByLabel("Endereço", { exact: true }).fill("admin");
-  await page.getByRole("button", { name: SAVE_BUTTON }).click();
+  await page.getByRole("button", { name: CREATE_BUTTON }).click();
   await expect(page.getByText(RESERVED)).toBeVisible();
   await page.getByLabel("Endereço", { exact: true }).fill("ab");
-  await page.getByRole("button", { name: SAVE_BUTTON }).click();
+  await page.getByRole("button", { name: CREATE_BUTTON }).click();
   await expect(page.getByText(TOO_SHORT)).toBeVisible();
   expect(await profileCount(sql, organizationId)).toBe(0);
   // the Worker says the same for the command, whatever the screen checked before
@@ -399,7 +400,7 @@ test("catálogo público: o perfil do Pro, o endereço único e reservado e a ed
     slug: mixedCase(address),
     whatsapp: typedWhatsapp(whatsapp),
   });
-  await page.getByRole("button", { name: SAVE_BUTTON }).click();
+  await page.getByRole("button", { name: CREATE_BUTTON }).click();
   await expect(page.getByText("Perfil salvo.")).toBeVisible();
   await expect
     .poll(async () => storedProfiles(sql, organizationId))
@@ -434,7 +435,7 @@ test("catálogo público: o perfil do Pro, o endereço único e reservado e a ed
   expect(edited.version).toBe(2);
   const typed = `${name} (nome digitado)`;
   await page.getByLabel("Nome público", { exact: true }).fill(typed);
-  await page.getByRole("button", { name: SAVE_BUTTON }).click();
+  await page.getByRole("button", { name: SAVE_CHANGES_BUTTON }).click();
   await expect(page.getByText(STALE)).toBeVisible();
   await expect(page.getByLabel("Nome público", { exact: true })).toHaveValue(
     typed
@@ -486,7 +487,7 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
   });
 
   // AC-2.4: without a profile there is no switch to press; the command says why it refuses
-  await openCatalog(page);
+  await openCatalog(page, CREATE_BUTTON);
   await expect(
     page.getByText("Salve o perfil para poder ligar o catálogo.")
   ).toBeVisible();
@@ -508,7 +509,7 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
     name: `Loja ${journey.name}`,
     slug: addressOf(journey),
   });
-  await page.getByRole("button", { name: SAVE_BUTTON }).click();
+  await page.getByRole("button", { name: CREATE_BUTTON }).click();
   await expect(page.getByText("Perfil salvo.")).toBeVisible();
   await page.getByRole("button", { name: "Ligar catálogo" }).click();
   await expect(page.getByText("Catálogo ligado.")).toBeVisible();
@@ -581,7 +582,7 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
   expect(kept.profile).toHaveLength(1);
   expect(kept.choice).toHaveLength(2);
   await endAccess(sql, organizationId);
-  await openCatalog(page);
+  await openCatalog(page, SAVE_CHANGES_BUTTON);
   await expect(page.getByText(PLAN_NOTICE)).toBeVisible();
   await expect(page.getByText(WAITING_PLAN, { exact: true })).toBeVisible();
   await expect(productRow(page, names.shirt)).toContainText("No catálogo");
@@ -609,7 +610,7 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
 
   // back to the plan: the same profile, the same switch, the same two products, "no ar"
   await renewAccess(sql, organizationId);
-  await openCatalog(page);
+  await openCatalog(page, SAVE_CHANGES_BUTTON);
   await expect(page.getByText(LIVE, { exact: true })).toBeVisible();
   await expect(page.getByText(PLAN_NOTICE)).toHaveCount(0);
   await expect(productRow(page, names.shirt)).toContainText("No catálogo");
@@ -618,7 +619,7 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
 
   // turning off and taking a product out never need the plan
   await endAccess(sql, organizationId);
-  await openCatalog(page);
+  await openCatalog(page, SAVE_CHANGES_BUTTON);
   await productRow(page, names.mug)
     .getByRole("button", { name: "Tirar do catálogo" })
     .click();
@@ -777,6 +778,6 @@ test("catálogo público: cada nome reservado e os limites de 3 e 40 caracteres 
   expect(await slugAndVersion(sql, organizationId)).toEqual([
     { slug: forty, version: 3 },
   ]);
-  await openCatalog(page);
+  await openCatalog(page, SAVE_CHANGES_BUTTON);
   await expect(page.getByLabel("Endereço", { exact: true })).toHaveValue(forty);
 });

@@ -130,6 +130,7 @@ import {
 import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
+import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
 import { ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
@@ -2582,6 +2583,17 @@ export function UiGallery() {
               <Figure>30</Figure>
               <span>dias</span>
             </p>
+          </Section>
+
+          <Section title="Rótulo sobre o valor">
+            <p className="max-w-prose text-muted-foreground text-support">
+              O rótulo de 13 px apagado em cima e o valor embaixo, dentro de um{" "}
+              <code>dl</code>: a peça <code>LabeledValue</code>.
+            </p>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <LabeledValue label="Recebimento">Pix</LabeledValue>
+              <LabeledValue label="Processamento">Sem taxa</LabeledValue>
+            </dl>
           </Section>
 
           <Section title="Visor em Geist Mono">

@@ -17,6 +17,7 @@ import {
   InstagramIcon,
   WhatsAppIcon,
 } from "./icons";
+import { NewTabHint } from "./new-tab-hint";
 import { mediaPath, normalizeOrigin, productPath } from "./seo";
 
 /**
@@ -70,6 +71,7 @@ function StoreContacts({ profile }: { profile: PublicCatalogProfile }) {
           target="_blank"
         >
           <WhatsAppIcon /> WhatsApp
+          <NewTabHint />
         </a>
       ) : null}
       {profile.instagram ? (
@@ -80,6 +82,7 @@ function StoreContacts({ profile }: { profile: PublicCatalogProfile }) {
           target="_blank"
         >
           <InstagramIcon /> Instagram
+          <NewTabHint />
         </a>
       ) : null}
     </p>
@@ -251,6 +254,7 @@ export function ProductView({
             target="_blank"
           >
             <WhatsAppIcon /> Perguntar no WhatsApp
+            <NewTabHint />
           </a>
         </p>
       ) : null}

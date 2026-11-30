@@ -101,6 +101,8 @@ interface ProfileFormProps {
   disabled: boolean;
   draft: PublicProfileDraft;
   feedback: ActionFeedback;
+  /** The first save creates the profile; later ones edit it. */
+  hasProfile: boolean;
   onChange: (draft: PublicProfileDraft) => void;
   /** Offline the commands send nothing and say why (the connection notice). */
   online: boolean;
@@ -147,6 +149,7 @@ export function ProfileForm(props: ProfileFormProps) {
     (instagram: string) => onChange({ ...draft, instagram }),
     [draft, onChange]
   );
+  const saveLabel = props.hasProfile ? "Salvar alterações" : "Criar perfil";
   const example = draft.slug.trim() || "seu-endereco";
   const preview = publicUrl(props.publicOrigin, example) ?? `/${example}`;
 
@@ -246,7 +249,7 @@ export function ProfileForm(props: ProfileFormProps) {
                 size="xl"
                 type="submit"
               >
-                {props.pending ? "Salvando…" : "Salvar perfil"}
+                {props.pending ? "Salvando…" : saveLabel}
               </Button>
               {reasonId === SAVE_REASON_ID ? (
                 <p

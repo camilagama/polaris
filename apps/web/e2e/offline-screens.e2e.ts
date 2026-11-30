@@ -1436,7 +1436,7 @@ for (const mode of ["offline", "mentindo"] as const) {
         timeout: 15_000,
       });
       await expect(
-        page.getByRole("button", { name: "Salvar perfil" })
+        page.getByRole("button", { name: "Criar perfil" })
       ).toHaveCount(0);
       await expect(page.getByText("Perfil salvo.")).toHaveCount(0);
       await expect(
@@ -1449,7 +1449,7 @@ for (const mode of ["offline", "mentindo"] as const) {
       await expect(page.getByText(WITHOUT_FORM)).toHaveCount(0);
     });
 
-    test(`U-59: o catálogo carregado antes do corte guarda o texto, e "Salvar perfil" não envia (${mode})`, async ({
+    test(`U-59: o catálogo carregado antes do corte guarda o texto, e "Criar perfil" não envia (${mode})`, async ({
       page,
     }) => {
       const catalog = await serveCatalogSetup(page);
@@ -1461,7 +1461,7 @@ for (const mode of ["offline", "mentindo"] as const) {
         .getByRole("button", { exact: true, name: "Sincronizar" })
         .click();
       await expect(page.getByText(WITH_FORM)).toBeVisible({ timeout: 15_000 });
-      const save = page.getByRole("button", { name: "Salvar perfil" });
+      const save = page.getByRole("button", { name: "Criar perfil" });
       await expect(save).toHaveAttribute("aria-disabled", "true");
       // only the keyboard reaches it (a click falls to what is below), so focus and Enter
       await save.focus();

@@ -455,7 +455,7 @@ test("L4: fora do plano, o aviso do catálogo leva o dono ao Pro e os outros ao 
   const notice = page.getByRole("status").filter({ hasText: L4 });
   await expect(notice).toContainText("faz parte do plano Pro");
   await expect(
-    page.getByRole("button", { name: "Salvar perfil" })
+    page.getByRole("button", { name: "Criar perfil" })
   ).toHaveAttribute("aria-disabled", "true");
   await goToProAndBack(page, upgradeIn(notice), CATALOG_ADDRESS);
 

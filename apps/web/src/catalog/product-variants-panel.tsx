@@ -120,6 +120,7 @@ export function ProductVariantsPanel({
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const [reloadVersion, setReloadVersion] = useState(0);
 
   useEffect(() => {
@@ -173,6 +174,13 @@ export function ProductVariantsPanel({
       document.getElementById(`product-variant-sku-${focusVariantId}`)?.focus()
     );
   }, [configuration, focusVariantId]);
+
+  // the form that held the focus leaves with the save: the notice, in the page once this commits, takes it
+  useEffect(() => {
+    if (notice) {
+      noticeRef.current?.focus();
+    }
+  }, [notice]);
 
   const handleReload = useCallback(() => {
     setReloadVersion((version) => version + 1);
@@ -240,7 +248,11 @@ export function ProductVariantsPanel({
   // no card around it: the sections keep their rules between them, without the side spacing of a card
   return (
     <div className="grid gap-4 [--card-spacing:0px] [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
-      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
+      {notice ? (
+        <ResultAlert ref={noticeRef} tone="success">
+          {notice}
+        </ResultAlert>
+      ) : null}
       {ready ? (
         <>
           <ProductVariantSkuSection
