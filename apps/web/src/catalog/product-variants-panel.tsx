@@ -175,6 +175,13 @@ export function ProductVariantsPanel({
     );
   }, [configuration, focusVariantId]);
 
+  // the form that held the focus leaves with the save: the notice, in the page once this commits, takes it
+  useEffect(() => {
+    if (notice) {
+      noticeRef.current?.focus();
+    }
+  }, [notice]);
+
   const handleReload = useCallback(() => {
     setReloadVersion((version) => version + 1);
   }, []);
@@ -191,8 +198,6 @@ export function ProductVariantsPanel({
     ) => {
       setConfiguration(resultConfiguration);
       setNotice("Variantes configuradas e salvas.");
-      // the form that held the focus leaves with this save: the notice takes it
-      focusLater(() => noticeRef.current?.focus());
       onProductUpdated(updatedProduct);
     },
     [onProductUpdated]

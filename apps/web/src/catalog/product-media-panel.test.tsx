@@ -39,8 +39,16 @@ beforeEach(() => {
   getVariants.mockReturnValue(new Promise(noop));
 });
 
+const urlOriginals = {
+  createObjectURL: URL.createObjectURL,
+  revokeObjectURL: URL.revokeObjectURL,
+};
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
+  URL.createObjectURL = urlOriginals.createObjectURL;
+  URL.revokeObjectURL = urlOriginals.revokeObjectURL;
   listProductMedia.mockReset();
   removeProductMedia.mockReset();
   reorderProductMedia.mockReset();
@@ -172,10 +180,8 @@ describe("o botão Enviar imagem", () => {
       }
     }
     vi.stubGlobal("Image", DecodedImage);
-    Object.assign(URL, {
-      createObjectURL: () => "blob:foto",
-      revokeObjectURL: noop,
-    });
+    URL.createObjectURL = () => "blob:foto";
+    URL.revokeObjectURL = noop;
     prepareMediaUploadFile.mockImplementation((file: File) =>
       Promise.resolve(file)
     );
@@ -202,6 +208,5 @@ describe("o botão Enviar imagem", () => {
       expect((send as HTMLButtonElement).disabled).toBe(true)
     );
     expect(document.activeElement).not.toBe(notice.closest('[role="status"]'));
-    vi.unstubAllGlobals();
   });
 });
