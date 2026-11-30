@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import type { BillingPlanView } from "@polaris/contracts";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OfferCard } from "./subscription-offer";
 
@@ -91,5 +97,43 @@ describe("a recusa da oferta do Pro", () => {
     expect(description?.className).toContain("[overflow-wrap:anywhere]");
     expect(description?.className).not.toContain("justify-items-start");
     expect(alert.querySelector("button")).toBeNull();
+  });
+});
+
+describe("os grupos de escolha da oferta do Pro", () => {
+  it("cada grupo tem rótulo visível que é o seu nome acessível, e os dois marcados ficam um em cada grupo", () => {
+    renderOffer(null);
+    const cycle = screen.getByRole("radiogroup", { name: "Cobrança" });
+    const method = screen.getByRole("radiogroup", { name: "Como pagar" });
+    expect(screen.getByText("Cobrança").tagName).toBe("LEGEND");
+    expect(screen.getByText("Como pagar").tagName).toBe("LEGEND");
+    expect(within(cycle).getAllByRole("radio")).toHaveLength(2);
+    expect(within(method).getAllByRole("radio")).toHaveLength(2);
+    expect(within(cycle).getByRole("radio", { checked: true })).toBeTruthy();
+    expect(within(method).getByRole("radio", { checked: true })).toBeTruthy();
+  });
+
+  it("o espaço entre os grupos é maior que o de dentro de cada um", () => {
+    renderOffer(null);
+    const cycle = screen.getByRole("radiogroup", { name: "Cobrança" });
+    const method = screen.getByRole("radiogroup", { name: "Como pagar" });
+    const between = cycle.closest("fieldset")?.parentElement;
+    expect(between).toBe(method.closest("fieldset")?.parentElement);
+    expect(between?.className).toContain("gap-6");
+    expect(cycle.className).toContain("gap-3");
+  });
+
+  it("o preço de cada ciclo e o da primeira cobrança saem pelo componente de dinheiro, em mono", () => {
+    renderOffer(null);
+    const price = within(
+      screen.getByRole("radiogroup", { name: "Cobrança" })
+    ).getByText("R$ 24,90");
+    expect(price.className).toContain("font-mono");
+    const terms = screen.getByTestId("subscription-terms");
+    const charge = within(terms).getByText("R$ 24,90");
+    expect(charge.className).toContain("font-mono");
+    expect(terms.textContent).toContain(
+      "A primeira cobrança, de R$ 24,90, é em"
+    );
   });
 });

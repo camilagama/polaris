@@ -8,6 +8,7 @@ import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
 import { Figure } from "@/ui/figure";
+import { MoneyText } from "@/ui/hidden-values";
 import { Progress } from "@/ui/progress";
 import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
@@ -101,7 +102,7 @@ export function PlanCard({
             ) : null}
             {headline.support ? (
               <p className="m-0 text-muted-foreground text-support">
-                {headline.support}
+                <MoneyText text={headline.support} />
               </p>
             ) : null}
           </div>
@@ -132,7 +133,9 @@ export function PlanCard({
                   <dt className="text-muted-foreground text-support">
                     {line.label}
                   </dt>
-                  <dd className="m-0 font-medium tabular-nums">{line.value}</dd>
+                  <dd className="m-0 font-medium tabular-nums">
+                    <MoneyText text={line.value} />
+                  </dd>
                 </div>
               ))}
             </dl>

@@ -29,6 +29,8 @@ import {
 import { Input } from "@/ui/input";
 import { InsetBlock } from "@/ui/inset-block";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
+import { MoneyText } from "@/ui/hidden-values";
+import { Money } from "@/ui/money";
 import { ResultAlert } from "@/ui/result-notice";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useHoldSwap } from "../lib/unsent-work";
@@ -184,7 +186,10 @@ interface ChoiceProps<T extends number | string> {
   value: T | null;
 }
 
-/** Radio cards (the choice is the field): Base UI radios are spans, so `disabled` goes on each (no fieldset). */
+/**
+ * Radio cards (the choice is the field) under a visible legend that names the group: Base UI radios are spans, so
+ * `disabled` goes on each, not on the fieldset.
+ */
 function Choice<T extends number | string>({
   disabled,
   label,
@@ -193,39 +198,45 @@ function Choice<T extends number | string>({
   value,
 }: ChoiceProps<T>) {
   const id = useId();
+  const legendId = `${id}-legend`;
   const handleValue = useCallback(
     (next: unknown) => onChange(next as T),
     [onChange]
   );
   return (
-    <RadioGroup
-      aria-label={label}
-      className="grid-cols-1 sm:grid-cols-2"
-      disabled={disabled}
-      onValueChange={handleValue}
-      value={value}
-    >
-      {options.map((option) => (
-        <FieldLabel htmlFor={`${id}-${option.value}`} key={option.value}>
-          <Field orientation="horizontal">
-            <FieldContent className="min-w-0">
-              <FieldTitle className="flex-wrap">
-                {option.title}
-                {option.badge ? (
-                  <Badge variant="secondary">{option.badge}</Badge>
-                ) : null}
-              </FieldTitle>
-              <FieldDescription>{option.detail}</FieldDescription>
-            </FieldContent>
-            <RadioGroupItem
-              disabled={disabled}
-              id={`${id}-${option.value}`}
-              value={option.value}
-            />
-          </Field>
-        </FieldLabel>
-      ))}
-    </RadioGroup>
+    <FieldSet>
+      <FieldLegend id={legendId} variant="label">
+        {label}
+      </FieldLegend>
+      <RadioGroup
+        aria-labelledby={legendId}
+        className="grid-cols-1 sm:grid-cols-2"
+        disabled={disabled}
+        onValueChange={handleValue}
+        value={value}
+      >
+        {options.map((option) => (
+          <FieldLabel htmlFor={`${id}-${option.value}`} key={option.value}>
+            <Field orientation="horizontal">
+              <FieldContent className="min-w-0">
+                <FieldTitle className="flex-wrap">
+                  {option.title}
+                  {option.badge ? (
+                    <Badge variant="secondary">{option.badge}</Badge>
+                  ) : null}
+                </FieldTitle>
+                <FieldDescription>{option.detail}</FieldDescription>
+              </FieldContent>
+              <RadioGroupItem
+                disabled={disabled}
+                id={`${id}-${option.value}`}
+                value={option.value}
+              />
+            </Field>
+          </FieldLabel>
+        ))}
+      </RadioGroup>
+    </FieldSet>
   );
 }
 
@@ -396,36 +407,39 @@ export function OfferCard({
           noValidate
           onSubmit={handleSubmit}
         >
-          <Choice
-            disabled={pending}
-            label="Ciclo"
-            onChange={handleCycle}
-            options={cycles.map((item) => ({
-              badge: item.bonus,
-              detail: (
-                <>
-                  <span className="font-semibold text-foreground">
-                    {item.price}
-                  </span>{" "}
-                  {item.unit}
-                </>
-              ),
-              title: item.name,
-              value: item.cycleMonths,
-            }))}
-            value={cycle}
-          />
-          <Choice
-            disabled={pending}
-            label="Como pagar"
-            onChange={handleMethod}
-            options={methods.map((item) => ({
-              detail: METHOD_HINTS[item],
-              title: METHOD_NAMES[item],
-              value: item,
-            }))}
-            value={method}
-          />
+          <div className="grid gap-6">
+            <Choice
+              disabled={pending}
+              label="Cobrança"
+              onChange={handleCycle}
+              options={cycles.map((item) => ({
+                badge: item.bonus,
+                detail: (
+                  <>
+                    <Money
+                      className="font-semibold text-foreground"
+                      text={item.price}
+                    />{" "}
+                    <MoneyText text={item.unit} />
+                  </>
+                ),
+                title: item.name,
+                value: item.cycleMonths,
+              }))}
+              value={cycle}
+            />
+            <Choice
+              disabled={pending}
+              label="Como pagar"
+              onChange={handleMethod}
+              options={methods.map((item) => ({
+                detail: METHOD_HINTS[item],
+                title: METHOD_NAMES[item],
+                value: item,
+              }))}
+              value={method}
+            />
+          </div>
           {method === "pix_automatic" ? (
             <PayerFields
               disabled={pending}
@@ -440,7 +454,7 @@ export function OfferCard({
           >
             <p className="m-0">
               <strong className="font-semibold">{terms.lead}</strong>{" "}
-              {terms.charge}
+              <MoneyText text={terms.charge} />
             </p>
             {/* the Pix trial text has no number of days (AC-12): the rule of the refund stays in the footer */}
             {plan.trialAvailable && method !== "pix_automatic" ? (
