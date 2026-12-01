@@ -49,7 +49,10 @@ beforeEach(() => {
   setUserSpy.mockReset();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("useSignedInUser: só uma resposta 2xx vale", () => {
   it("começa em nulos e termina com o e-mail e o nome da sessão 200", async () => {
@@ -144,7 +147,6 @@ describe("useSignedInUser: só uma resposta 2xx vale", () => {
       expect(setUserSpy).toHaveBeenCalledWith(NONE);
       expect(result.current).toEqual(NONE);
       expect(consoleError).not.toHaveBeenCalled();
-      consoleError.mockRestore();
     }
   );
 
@@ -172,7 +174,6 @@ describe("useSignedInUser: só uma resposta 2xx vale", () => {
     expect(setUserSpy).not.toHaveBeenCalled();
     expect(result.current).toEqual(NONE);
     expect(consoleError).not.toHaveBeenCalled();
-    consoleError.mockRestore();
   });
 
   it("a leitura que rejeita deixa e-mail e nome nulos", async () => {
