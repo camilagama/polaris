@@ -111,6 +111,16 @@ describe("raised", () => {
     expect(raised(error, "42501", "legal_acceptance_required")).toBe(true);
   });
 
+  it("ignores a code that is an array of five items, which has the length of a SQLSTATE", () => {
+    const error = wrapped({
+      cause: wrapped({ code: "42501", message: "legal_acceptance_required" }),
+      code: ["4", "2", "5", "0", "1"],
+      message: "legal_acceptance_required",
+    });
+
+    expect(raised(error, "42501", "legal_acceptance_required")).toBe(true);
+  });
+
   it("is false, without hanging, when the causes loop back", () => {
     const error = cycle(
       { code: "ECONNRESET", message: "a" },
