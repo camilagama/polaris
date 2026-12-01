@@ -74,9 +74,9 @@ export function shortDate(date: string): string {
 }
 
 /**
- * A range of days as the Resultado and the Histórico write it, in the year of `from` (the ranges of the journeys never
- * cross a year): "dd/mm a dd/mm", and a range of one day (the 1st of the month, when "from the 1st to today" is that
- * day alone) as that day with its year, "dd/mm/aaaa".
+ * A range of days as the Resultado and the Histórico write it when it ends today and starts in the same year (the
+ * range of "from the 1st to today"; the app writes the years when it does not): "dd/mm a dd/mm", and a range of one
+ * day (the 1st of the month) as that day with its year, "dd/mm/aaaa".
  */
 export function rangeLabel(from: string, to: string): string {
   return from === to
