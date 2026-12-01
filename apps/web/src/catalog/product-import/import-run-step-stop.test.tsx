@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from "@testing-library/react";
 import { createRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImportReadyRow } from "../product-import-rows";
 import { createImportRun } from "../product-import-send";
 import { ImportRunStep } from "./import-run-step";
@@ -11,7 +11,16 @@ const noop = () => undefined;
  * The button that stops the import keeps one width through its labels, so the footer does not jump under the finger
  * that just tapped it ("Parar depois desta linha" turns into "Parando depois desta linha…").
  */
-afterEach(cleanup);
+const NOW = new Date("2026-10-14T15:00:00.000Z");
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const row = (n: number): ImportReadyRow => ({
   categoryId: null,
@@ -56,7 +65,7 @@ describe("the stop button of the import", () => {
     for (const [name, props] of [
       ["Parar depois desta linha", {}],
       ["Parando depois desta linha…", { stopping: true }],
-      ["Parar a importação", { resumeAt: Date.now() + 60_000 }],
+      ["Parar a importação", { resumeAt: NOW.getTime() + 60_000 }],
     ] as const) {
       draw(props);
       const button = screen.getByRole("button", { name });
