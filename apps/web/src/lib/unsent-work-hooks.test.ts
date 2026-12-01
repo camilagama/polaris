@@ -132,11 +132,24 @@ describe("o escopo diz se alguma forma dentro dele está suja", () => {
     expect(scope.result.current[1]).toBe(false);
   });
 
-  it("fora de qualquer escopo, a tela declara sem erro", () => {
-    const screen = renderHook(() => useHoldSwap(true));
+  it("uma tela fora do escopo suja a página, mas não o escopo", () => {
+    const scope = renderHook(() => useUnsentWorkScope());
+    const outside = renderHook(({ dirty }) => useHoldSwap(dirty), {
+      initialProps: { dirty: true },
+    });
     expect(hasUnsentWork()).toBe(true);
+    expect(scope.result.current[1]).toBe(false);
 
-    screen.unmount();
+    outside.rerender({ dirty: false });
     expect(hasUnsentWork()).toBe(false);
+    expect(scope.result.current[1]).toBe(false);
+
+    outside.rerender({ dirty: true });
+    expect(hasUnsentWork()).toBe(true);
+    expect(scope.result.current[1]).toBe(false);
+
+    outside.unmount();
+    expect(hasUnsentWork()).toBe(false);
+    expect(scope.result.current[1]).toBe(false);
   });
 });
