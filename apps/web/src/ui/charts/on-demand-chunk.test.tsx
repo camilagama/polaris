@@ -1,11 +1,7 @@
 // @vitest-environment happy-dom
-import {
-  cleanup,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import type { ReactElement } from "react";
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AreaChartProps } from "./area-chart";
 import { EXTRA_HEIGHT as DRAWN_EXTRA_HEIGHT } from "./chart-data";
@@ -73,12 +69,55 @@ async function load({
   return await import("./on-demand");
 }
 
+const unmounts: (() => void)[] = [];
+
+function render(ui: ReactElement) {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  flushSync(() => root.render(ui));
+  const unmount = () => {
+    flushSync(() => root.unmount());
+    container.remove();
+  };
+  unmounts.push(unmount);
+  return { container, unmount };
+}
+
+function renderHook<T>(use: () => T) {
+  const result = { current: undefined as T };
+  function Probe() {
+    result.current = use();
+    return null;
+  }
+  render(<Probe />);
+  return { result };
+}
+
+const waitFor = (check: () => void) => vi.waitFor(check);
+
+const screen = {
+  getAllByTestId: (id: string) =>
+    Array.from(document.body.querySelectorAll(`[data-testid="${id}"]`)),
+  getByTestId: (id: string) => {
+    const found = document.body.querySelector(`[data-testid="${id}"]`);
+    if (!found) {
+      throw new Error(`no element with data-testid="${id}"`);
+    }
+    return found;
+  },
+  queryByTestId: (id: string) =>
+    document.body.querySelector(`[data-testid="${id}"]`),
+};
+
 const box = (container: HTMLElement) =>
   container.querySelector<HTMLElement>("[data-chart-loading]");
 
 describe("o bloco dos gráficos carregado sob demanda", () => {
   afterEach(() => {
-    cleanup();
+    for (const unmount of unmounts.splice(0)) {
+      unmount();
+    }
     vi.doUnmock("./charts");
     vi.doUnmock("./heatmap");
     vi.restoreAllMocks();
