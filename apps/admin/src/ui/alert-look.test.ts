@@ -79,9 +79,15 @@ describe("the error, the warning and the audit note are the app's Alert", () => 
       sheet,
       ".alert::before, .warning::before, .audit::before"
     );
-    expect(icon).toContain('content: "!" / ""');
+    expect(icon).toContain('content: "!"');
     expect(icon).toContain("position: absolute");
-    expect(rule(sheet, ".audit::before")).toContain('content: "i" / ""');
+    expect(rule(sheet, ".alert::before, .warning::before")).toContain(
+      'content: "!" / ""'
+    );
+    expect(rule(sheet, ".audit::before")).toContain('content: "i"');
+    expect(sheet.replace(WHITESPACE_RUN, " ")).toContain(
+      '@supports (content: "i" / "") { .audit::before { content: "i" / ""; } }'
+    );
     expect(sheet).not.toMatch(LOADS_URL);
   });
 

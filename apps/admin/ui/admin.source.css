@@ -347,10 +347,16 @@
     line-height: 1;
     color: var(--background);
     content: "!";
-    /* the mark is no text: a reader that understands the second form says nothing for it */
-    content: "!" / "";
     border-radius: 9999px;
     place-items: center;
+  }
+
+  /* the mark is no text: a reader that understands the alternative text says nothing for it */
+  @supports (content: "!" / "") {
+    .alert::before,
+    .warning::before {
+      content: "!" / "";
+    }
   }
 
   .alert {
@@ -384,8 +390,13 @@
 
   .audit::before {
     content: "i";
-    content: "i" / "";
     background: var(--muted-foreground);
+  }
+
+  @supports (content: "i" / "") {
+    .audit::before {
+      content: "i" / "";
+    }
   }
 
   .search {
@@ -446,23 +457,6 @@
     height: 2.5rem;
     background: var(--muted);
     border-radius: var(--radius-md);
-  }
-
-  /* the sentence that says where the actions are, and the button that goes there, side by side; they stack when the card is narrow */
-  .hint-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
-    align-items: center;
-    margin: 0.75rem 0;
-  }
-
-  .hint-row .hint {
-    flex: 1 1 14rem;
-  }
-
-  .hint-row .action-link {
-    margin: 0;
   }
 
   .grid th,
@@ -756,6 +750,23 @@
 
   .action-link {
     margin: 0.75rem 0;
+  }
+
+  /* the sentence that says where the actions are, and the button that goes there, side by side; they stack when the card is narrow */
+  .hint-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    align-items: center;
+    margin: 0.75rem 0;
+  }
+
+  .hint-row .hint {
+    flex: 1 1 14rem;
+  }
+
+  .hint-row .action-link {
+    margin: 0;
   }
 
   .button-row {
