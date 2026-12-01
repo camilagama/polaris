@@ -4,8 +4,8 @@ import { planRoom } from "../subscription/limit-help-model";
 import {
   ALL_COMBINATIONS_PRESENT,
   addAllCombinations,
-  addCombinationReason,
   addAllCombinationsLabel,
+  addCombinationReason,
   clearDefaultSkuLabel,
   clearedDefaultSkuNotice,
   combinationCap,
@@ -111,6 +111,30 @@ describe("valores das opções, um por linha", () => {
     expect(result.canSubmit).toBe(false);
     expect(result.tooLongOptions).toEqual(["color"]);
     expect(productOptionValues(lines).color).toEqual(["Azul", "a".repeat(81)]);
+  });
+
+  it("diz uma causa só do salvar desligado, na ordem: opções, SKU padrão, valores, lista vazia, repetida, incompleta", () => {
+    const values = productOptionValues({ color: "Azul", model: "", size: "" });
+    const blocker = (
+      names: Parameters<typeof validateVariantDrafts>[0],
+      lines: Parameters<typeof validateVariantDrafts>[1],
+      rows: Parameters<typeof validateVariantDrafts>[2],
+      hasSku = false
+    ) => validateVariantDrafts(names, lines, rows, hasSku).saveBlocker;
+    const row = { values: { color: "Azul" } };
+    expect(blocker([], values, [row], true)).toBe("no_options");
+    expect(blocker(["color"], values, [row], true)).toBe("default_sku");
+    expect(
+      blocker(
+        ["color"],
+        productOptionValues({ color: "", model: "", size: "" }),
+        [row]
+      )
+    ).toBe("invalid_values");
+    expect(blocker(["color"], values, [])).toBe("no_combinations");
+    expect(blocker(["color"], values, [row, row])).toBe("not_unique");
+    expect(blocker(["color"], values, [{ values: {} }])).toBe("incomplete");
+    expect(blocker(["color"], values, [row])).toBeNull();
   });
 
   it("lê as três opções de uma vez", () => {
