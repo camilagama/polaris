@@ -3,6 +3,7 @@ import {
   addDays,
   localDate,
   monthStart,
+  periodLabel,
   SALES_LINK,
   shortDate,
 } from "../calendar";
@@ -75,13 +76,11 @@ test("o Resultado troca de período: este mês e o mês passado somam só o que 
   const thisStart = monthStart(today);
   const lastEnd = addDays(thisStart, -1);
   const lastStart = monthStart(today, -1);
-  const last: Period = {
-    link: `${shortDate(lastStart)} a ${shortDate(lastEnd)}`,
-    pill: `${shortDate(lastStart)} a ${shortDate(lastEnd)}`,
-  };
+  const lastLabel = periodLabel(lastStart, lastEnd, today);
+  const last: Period = { link: lastLabel, pill: lastLabel };
   const current: Period = {
     link: `${shortDate(thisStart)}(?: a \\d\\d/\\d\\d|/\\d{4})`,
-    pill: `${shortDate(thisStart)} a ${shortDate(addDays(monthStart(today, 1), -1))}`,
+    pill: periodLabel(thisStart, addDays(monthStart(today, 1), -1), today),
   };
 
   const candle = await seedProduct(

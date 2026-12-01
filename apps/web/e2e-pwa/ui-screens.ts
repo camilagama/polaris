@@ -231,6 +231,8 @@ const SALE_SOURCES = [
   "src/sales/confirmed-sale-parts.tsx",
   "src/sales/offline-sale-panels.tsx",
   "src/sales/sale-confirmed-panel.tsx",
+  "src/sales/sale-count-label.tsx",
+  "src/sales/sale-draft-bar.tsx",
   "src/sales/sale-fields.tsx",
   "src/sales/sale-item-editor.tsx",
   "src/sales/sale-page.tsx",
@@ -253,14 +255,18 @@ const saleScreen = (
 
 /** The files of the products screen on the new interface, with the images panel. */
 const PRODUCT_SOURCES = [
+  "src/catalog/catalog-products-screen.tsx",
+  "src/catalog/media-thumbnail-scope.tsx",
   "src/catalog/product-delete-dialog.tsx",
   "src/catalog/product-dialog.tsx",
   "src/catalog/product-fields.tsx",
   "src/catalog/product-form.tsx",
   "src/catalog/product-list.tsx",
   "src/catalog/product-media-crop.tsx",
+  "src/catalog/product-media-file-picker.tsx",
   "src/catalog/product-media-list.tsx",
   "src/catalog/product-media-panel.tsx",
+  "src/catalog/product-thumbnail.tsx",
   "src/catalog/product-variant-parts.tsx",
   "src/catalog/product-variant-price-section.tsx",
   "src/catalog/product-variant-sku-section.tsx",
@@ -383,6 +389,7 @@ async function exerciseSalePayment(page: Page) {
 
 /** The files of the expenses screen on the new interface (the month picker is Despesas' only). */
 const EXPENSE_SOURCES = [
+  "src/expenses/expense-by-category.tsx",
   "src/expenses/expense-categories-panel.tsx",
   "src/expenses/expense-category-form.tsx",
   "src/expenses/expense-fields.tsx",
@@ -428,6 +435,7 @@ async function exerciseExpenseFilters(page: Page) {
 /** The files of Resultado and Metas on the new interface (the month picker is Despesas'). */
 const RESULT_SOURCES = [
   "src/dashboard/dashboard-page.tsx",
+  "src/dashboard/empty-result.tsx",
   "src/dashboard/goal-card.tsx",
   "src/dashboard/goal-form.tsx",
   "src/dashboard/goal-history.tsx",
@@ -497,6 +505,8 @@ async function exerciseHomePanels(page: Page) {
 /** The files of the sales history on the new interface. */
 const HISTORY_SOURCES = [
   "src/sales/confirmed-sale-parts.tsx",
+  "src/sales/sale-history-empty.tsx",
+  "src/sales/sale-history-filters.tsx",
   "src/sales/sale-history-list.tsx",
   "src/sales/sale-history-page.tsx",
 ];
@@ -513,6 +523,7 @@ const historyScreen = (
 
 /** The files of the sale detail (with its menu of actions and its return, cancellation and customer dialogs). */
 const SALE_DETAIL_SOURCES = [
+  "src/sales/customer-summary.tsx",
   "src/sales/operation-failure-notice.tsx",
   "src/sales/sale-actions-menu.tsx",
   "src/sales/sale-cancel-panel.tsx",
@@ -525,6 +536,7 @@ const SALE_DETAIL_SOURCES = [
   "src/sales/sale-receipt.tsx",
   "src/sales/sale-return-panel.tsx",
   "src/sales/sale-return-table.tsx",
+  "src/sales/sale-timeline.tsx",
 ];
 
 /** One state of the sale detail or of the customer page (`ui-sale-detail-states.ts`). */

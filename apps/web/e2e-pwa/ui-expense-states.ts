@@ -95,6 +95,19 @@ const EXPENSES = [
   expense(3, "DAS do Simples", "389.12", TAXES, { competenceOn: "2026-10-10" }),
 ];
 
+const categoryTotal = (of: ReturnType<typeof category>, total: string) => ({
+  categoryId: of.id,
+  categoryName: of.name,
+  count: 1,
+  total,
+});
+
+const TOTALS_BY_CATEGORY = [
+  categoryTotal(RENT, "1500.50"),
+  categoryTotal(TAXES, "389.12"),
+  categoryTotal(MARKETING, "250.00"),
+];
+
 const rule = (
   n: number,
   description: string,
@@ -162,6 +175,7 @@ async function serveExpenses(page: Page) {
           expenses: rows,
           nextCursor: null,
           total: rows.length > 0 ? "2139.62" : "0.00",
+          totalsByCategory: rows.length > 0 ? TOTALS_BY_CATEGORY : [],
         })
       );
     }

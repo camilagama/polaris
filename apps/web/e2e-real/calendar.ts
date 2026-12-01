@@ -73,15 +73,30 @@ export function shortDate(date: string): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
+/** "dd/mm/aaaa" of a "AAAA-MM-DD". */
+function fullDate(date: string): string {
+  return `${shortDate(date)}/${date.slice(0, 4)}`;
+}
+
 /**
- * A range of days as the Resultado and the Histórico write it when it ends today and starts in the same year (the
- * range of "from the 1st to today"; the app writes the years when it does not): "dd/mm a dd/mm", and a range of one
- * day (the 1st of the month) as that day with its year, "dd/mm/aaaa".
+ * A range of days as the period button, the pill and the sales card link of the Resultado and the Histórico write it
+ * (`formatRange` in `src/ui/date-values.ts`): one day is that day with its year, "dd/mm/aaaa"; a range with both ends
+ * in the year of `today` is "dd/mm a dd/mm"; a range with an end in another year (last month read in January) has
+ * the year on both sides, "dd/mm/aaaa a dd/mm/aaaa".
  */
+export function periodLabel(from: string, to: string, today: string): string {
+  if (from === to) {
+    return fullDate(from);
+  }
+  const year = today.slice(0, 4);
+  return from.slice(0, 4) === year && to.slice(0, 4) === year
+    ? `${shortDate(from)} a ${shortDate(to)}`
+    : `${fullDate(from)} a ${fullDate(to)}`;
+}
+
+/** A range that ends today, such as "from the 1st to today": `periodLabel` read on its last day. */
 export function rangeLabel(from: string, to: string): string {
-  return from === to
-    ? `${shortDate(from)}/${from.slice(0, 4)}`
-    : `${shortDate(from)} a ${shortDate(to)}`;
+  return periodLabel(from, to, to);
 }
 
 const DAY_IN_LABEL = String.raw`\d\d/\d\d(?:/\d{4})?`;
