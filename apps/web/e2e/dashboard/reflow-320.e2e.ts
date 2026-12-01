@@ -14,8 +14,8 @@ import {
 import { expectAllMono } from "../mono-face";
 import {
   UPDATED_AT,
-  UPDATED_NAME,
   refreshButton,
+  updatedLine,
   type FixtureMonth,
   COMPLETE_MONTH,
   PARTIAL_MONTH,
@@ -141,7 +141,7 @@ const FIRST_CARD_TOP_BEFORE_ONE_LINE = 539;
 
 const ONE_LINE_RISE = 100;
 
-test.describe("uma linha de controle: o período e o horário que é o botão de atualizar (L2-4)", () => {
+test.describe("uma linha de controle: o período e o ícone de atualizar, com o horário ao lado do título (L2-4)", () => {
   test("a 360 px, o primeiro cartão sobe ao menos 100 px em relação à tela de duas linhas (AC-4.1)", async ({
     page,
   }) => {
@@ -165,7 +165,7 @@ test.describe("uma linha de controle: o período e o horário que é o botão de
         await openReflowViewport(page, size);
         await openDashboard(page, new FakeReportServer());
         const refresh = refreshButton(page);
-        await expect(refresh).toHaveText(UPDATED_AT);
+        await expect(updatedLine(page)).toHaveText(UPDATED_AT);
         await expectReflowFont(page, size.fontPixels);
         const period = await periodButton(page).boundingBox();
         const read = await refresh.boundingBox();
@@ -180,50 +180,50 @@ test.describe("uma linha de controle: o período e o horário que é o botão de
         if (size.width === 360) {
           expect(
             read?.y ?? Number.POSITIVE_INFINITY,
-            "a 360 px o horário fica na linha do período"
+            "a 360 px o botão de atualizar fica na linha do período"
           ).toBeLessThan((period?.y ?? 0) + (period?.height ?? 0));
         }
-        const clipped = await refresh.evaluate(
-          (element) => element.scrollWidth - element.clientWidth
-        );
-        expect(clipped).toBeLessThanOrEqual(0);
+        for (const text of [updatedLine(page), periodButton(page)]) {
+          const clipped = await text.evaluate(
+            (element) => element.scrollWidth - element.clientWidth
+          );
+          expect(clipped).toBeLessThanOrEqual(0);
+        }
         await assertNoPageScroll(page);
-        await expect(page.locator("#dashboard-updated")).toHaveText(
-          "Atualizado às 09:00"
-        );
+        await expect(page.locator("#dashboard-updated")).toHaveText("");
         const status = await page.locator("#dashboard-updated").boundingBox();
         expect(status?.height ?? 0).toBeLessThanOrEqual(1);
       }
     );
   }
 
-  test("o foco anda do período para o botão de atualizar, e o nome do botão diz o horário (AC-4.5)", async ({
+  test("o foco anda do período para o botão de atualizar, e o horário é o texto ao lado do título (AC-4.5)", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 740, width: 360 });
     await openDashboard(page, new FakeReportServer());
-    await expect(refreshButton(page)).toHaveAccessibleName(UPDATED_NAME);
+    await expect(refreshButton(page)).toHaveAccessibleName("Atualizar");
+    await expect(updatedLine(page)).toHaveText(UPDATED_AT);
     await periodButton(page).focus();
     await page.keyboard.press("Tab");
     await expect(refreshButton(page)).toBeFocused();
   });
 
-  test("lendo, o botão guarda o horário e o status diz Atualizando…", async ({
+  test("lendo, o horário fica ao lado do título e o status diz Atualizando…", async ({
     page,
   }) => {
     const server = new FakeReportServer();
     await openDashboard(page, server);
-    await expect(refreshButton(page)).toHaveText(UPDATED_AT);
+    await expect(updatedLine(page)).toHaveText(UPDATED_AT);
     const release = server.hold("2026-10");
     await refreshButton(page).click();
     await expect(refreshButton(page)).toHaveAttribute("aria-busy", "true");
-    await expect(refreshButton(page)).toHaveText(UPDATED_AT);
+    await expect(updatedLine(page)).toHaveText(UPDATED_AT);
     await expect(page.locator("#dashboard-updated")).toHaveText("Atualizando…");
     release();
     await expect(refreshButton(page)).not.toHaveAttribute("aria-busy", "true");
-    await expect(page.locator("#dashboard-updated")).toHaveText(
-      "Atualizado às 09:00"
-    );
+    await expect(page.locator("#dashboard-updated")).toHaveText("");
+    await expect(updatedLine(page)).toHaveText(UPDATED_AT);
   });
 
   test("Atualizar no mesmo período: o primeiro cartão não se move e o Atualizando… fica só na região aria-live", async ({
@@ -232,7 +232,7 @@ test.describe("uma linha de controle: o período e o horário que é o botão de
     await page.setViewportSize({ height: 740, width: 360 });
     const server = new FakeReportServer();
     await openDashboard(page, server);
-    await expect(refreshButton(page)).toHaveText(UPDATED_AT);
+    await expect(updatedLine(page)).toHaveText(UPDATED_AT);
     const status = page.locator("#dashboard-updated");
     const top = async () => (await card(page, CARD.result).boundingBox())?.y;
     const before = await top();
@@ -252,16 +252,14 @@ test.describe("uma linha de controle: o período e o horário que é o botão de
     page,
   }) => {
     await openDashboard(page, new FakeReportServer());
-    await expect(refreshButton(page)).toHaveText(UPDATED_AT);
+    await expect(updatedLine(page)).toHaveText(UPDATED_AT);
     await page.clock.setFixedTime(new Date("2026-10-15T15:00:00.000Z"));
     await page.getByRole("tab", { exact: true, name: "Metas" }).click();
     await page.getByRole("tab", { exact: true, name: "Resultado" }).click();
-    await expect(refreshButton(page)).toHaveText(
+    await expect(updatedLine(page)).toHaveText(
       "Atualizado em 14/10/2026 às 09:00"
     );
-    await expect(refreshButton(page)).toHaveAccessibleName(
-      "Atualizar, atualizado em 14/10/2026 às 09:00"
-    );
+    await expect(refreshButton(page)).toHaveAccessibleName("Atualizar");
   });
 });
 

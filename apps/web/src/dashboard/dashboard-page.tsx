@@ -68,10 +68,22 @@ import {
 
 const RESULT_TABS = ["resultado", "metas"] as const;
 
-function Heading({ action }: { action: ReactNode }) {
+function Heading({
+  action,
+  updated,
+}: {
+  action: ReactNode;
+  /** "às 09:00" of the server's read, or null: beside the title, so the line keeps its height either way. */
+  updated: string | null;
+}) {
   return (
     <header>
-      <TitleLine action={action}>
+      <TitleLine
+        action={action}
+        note={
+          <span role="status">{updated ? `Atualizado ${updated}` : null}</span>
+        }
+      >
         <ScreenTitle
           help={
             <HelpTip about="Resultado">
@@ -110,7 +122,7 @@ interface StatusLine {
 /**
  * What the line under the controls says, only when there is something to say: the device's copy ("Último resultado
  * confirmado"), or the read in progress. While another period loads, the figures of the one before stay on the
- * screen, dimmed, and this line says which they are. The server's time is not here: it is the text of "Atualizar".
+ * screen, dimmed, and this line says which they are. The server's time is not here: it is the text of support beside the title.
  * Reading the same period again over figures the server gave leaves the line empty on screen: the text would come and
  * go and push the cards down by a line, and the button already says `aria-busy` (its icon turns only under full motion).
  */
@@ -151,11 +163,19 @@ function updatedText(
     : null;
 }
 
+/** The time beside the title: the Resultado tab only, since the Metas have no read of the period to date. */
+function headingUpdated(
+  tab: string,
+  state: PeriodSummaryState,
+  timezone: string
+): string | null {
+  return tab === "resultado" ? updatedText(state, timezone) : null;
+}
+
 /**
- * The controls of the Resultado, on the line of its title: the period and, beside it, the time of the server's read,
- * which is the button that reads again. They are the title's action only on the Resultado tab: the Metas put their
- * own "Atualizar metas" and "Nova meta" on the same line, so it exists on both tabs and the tabs do not move. Under 760 px, when the two do not fit, the time goes down to the line below; from
- * there the group does not wrap (it would grow the title line), the button's own text wraps first.
+ * The controls of the Resultado, on the line of its title: the period and, beside it, "Atualizar" (the icon alone under
+ * 760 px, so the two fit in one row at every width). They are the title's action only on the Resultado tab: the Metas put
+ * their own "Atualizar metas" and "Nova meta" on the same line, so it exists on both tabs and the tabs do not move.
  */
 function ResultActions({
   onCustom,
@@ -164,10 +184,8 @@ function ResultActions({
   period,
   preset,
   state,
-  timezone,
   today,
-}: Omit<ToolbarProps, "thisYear">) {
-  const updated = updatedText(state, timezone);
+}: Omit<ToolbarProps, "thisYear" | "timezone">) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 min-[47.5rem]:flex-nowrap">
       <div className="min-w-0">
@@ -184,7 +202,6 @@ function ResultActions({
         className="min-[47.5rem]:shrink-0"
         disabled={state.isLoading}
         onClick={onRefresh}
-        updated={updated ?? undefined}
       />
     </div>
   );
@@ -193,8 +210,7 @@ function ResultActions({
 /**
  * What the line under the title says, only when there is something to say (no height kept for it), in the
  * `aria-live` region that is always in place; with nothing to say on screen it is `sr-only`: it tells the screen reader
- * that the same period is being read again and, once a read ends, the time, as the button name does not change under a
- * reader that is not looking at it.
+ * that the same period is being read again. The time of the read is the text of support beside the title.
  */
 function ResultStatus({
   period,
@@ -202,7 +218,6 @@ function ResultStatus({
   thisYear,
   timezone,
 }: Pick<ToolbarProps, "period" | "state" | "thisYear" | "timezone">) {
-  const updated = updatedText(state, timezone);
   const status = statusLine(state, timezone, period, thisYear);
   return (
     <p
@@ -212,7 +227,7 @@ function ResultStatus({
       }
       id="dashboard-updated"
     >
-      {status?.text ?? (updated ? `Atualizado ${updated}` : null)}
+      {status?.text ?? null}
     </p>
   );
 }
@@ -447,6 +462,7 @@ export function DashboardPage() {
   return (
     <div className="grid gap-4">
       <Heading
+        updated={headingUpdated(tab, state, organization.timezone)}
         action={
           tab === "resultado" ? (
             <ResultActions
@@ -456,7 +472,6 @@ export function DashboardPage() {
               period={period}
               preset={selection.preset}
               state={state}
-              timezone={organization.timezone}
               today={today}
             />
           ) : (
