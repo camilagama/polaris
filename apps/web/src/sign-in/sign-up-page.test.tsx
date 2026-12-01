@@ -156,12 +156,17 @@ describe("SignUpPage: a página abre", () => {
 });
 
 describe("SignUpPage: o botão nunca desliga por falta do aceite, o envio diz o que falta", () => {
-  it("e-mail incompleto: mostra o erro do e-mail e foca o e-mail", async () => {
+  it("e-mail estragado depois de completo: mostra o erro do e-mail e o aceite junto, e foca o e-mail", async () => {
     const user = userEvent.setup();
     render(<SignUpPage />);
-    await typeEmail(user, "ana@loja");
+    await typeEmail(user);
+    await user.type(
+      emailField(),
+      "{Backspace}{Backspace}{Backspace}{Backspace}"
+    );
     await user.click(submitButton());
     expect(screen.getByText(EMAIL_INVALID)).toBeTruthy();
+    expect(screen.getByText(ACCEPT_REQUIRED)).toBeTruthy();
     expect(document.activeElement).toBe(emailField());
     expect(mocks.challengeToken).not.toHaveBeenCalled();
     expect(mocks.postAuth).not.toHaveBeenCalled();
