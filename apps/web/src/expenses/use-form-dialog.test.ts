@@ -152,8 +152,15 @@ describe("useFormDialog", () => {
     expect(mounted.result.current.formKey).toBe("new:0");
   });
 
-  it("asking to open from outside never opens a closed dialog", () => {
-    const mounted = mountDialog();
+  it("asking to open from outside never opens a closed dialog, busy or not", () => {
+    const mounted = mountDialog(true);
+    act(() => {
+      mounted.result.current.dialog.onOpenChange(true);
+    });
+    expect(mounted.result.current.open).toBe(false);
+    expect(mounted.result.current.formKey).toBe("closed");
+
+    mounted.rerender({ busy: false });
     act(() => {
       mounted.result.current.dialog.onOpenChange(true);
     });
