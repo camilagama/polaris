@@ -11,7 +11,7 @@ import {
 import type { ReactNode, RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GOAL_LIMIT_REACHED } from "./goal-errors";
-import type { GoalCreateInput, GoalDraft } from "./goal-model";
+import type { GoalCreateInput, GoalDraft, GoalEditInput } from "./goal-model";
 import { GoalsPanel } from "./goals-panel";
 import type { GoalOutcome } from "./use-goal-commands";
 import type { GoalsState } from "./use-goals";
@@ -31,6 +31,7 @@ interface FakeCommands {
 }
 
 interface FakeFormProps {
+  finalFocus: () => HTMLElement | boolean;
   feedback: FakeFeedback | null;
   feedbackRef: RefObject<HTMLDivElement | null>;
   keptDraft: GoalDraft | undefined;
@@ -42,7 +43,18 @@ interface FakeFormProps {
   saving: boolean;
 }
 
+interface FakeCardProps {
+  goal: GoalReadModel;
+  onCancel: (goal: GoalReadModel) => Promise<GoalOutcome>;
+  onSave: (goal: GoalReadModel, input: GoalEditInput) => Promise<GoalOutcome>;
+  pausedHelp: unknown;
+}
+
+const LIMIT_HELP = { marca: "limite" };
+const PAUSED_HELP = { marca: "pausada" };
+
 const h = vi.hoisted(() => ({
+  cardProps: null as FakeCardProps | null,
   commands: {} as FakeCommands,
   formProps: null as FakeFormProps | null,
   keepForReturn: vi.fn(),
@@ -112,9 +124,17 @@ vi.mock("./goal-form", () => ({
   },
 }));
 vi.mock("./goal-card", () => ({
-  ActiveGoalCard: ({ goal }: { goal: GoalReadModel }) => (
-    <span data-testid="active-card">{goal.id}</span>
-  ),
+  ActiveGoalCard: (props: FakeCardProps) => {
+    h.cardProps = props;
+    return (
+      <span
+        data-paused-help={JSON.stringify(props.pausedHelp)}
+        data-testid="active-card"
+      >
+        {props.goal.id}
+      </span>
+    );
+  },
   SettledGoalCard: ({ goal }: { goal: GoalReadModel }) => (
     <span data-testid="settled-card">{goal.id}</span>
   ),
@@ -124,7 +144,10 @@ vi.mock("../subscription/limit-help", () => ({
   useLimitHelp: () => {
     const isFirst = h.limitCalls.count % 2 === 0;
     h.limitCalls.count += 1;
-    return { help: null, show: isFirst ? h.showLimit : h.showPaused };
+    return {
+      help: isFirst ? LIMIT_HELP : PAUSED_HELP,
+      show: isFirst ? h.showLimit : h.showPaused,
+    };
   },
 }));
 vi.mock("../lib/kept-for-return", () => ({
@@ -202,6 +225,7 @@ beforeEach(() => {
   };
   h.limitCalls.count = 0;
   h.formProps = null;
+  h.cardProps = null;
   h.saved = [];
   h.showLimit.mockReset();
   h.showPaused.mockReset();
@@ -451,6 +475,64 @@ describe("GoalsPanel: a meta pausada pelo plano", () => {
     mount(loaded([makeGoal("g1")]));
     expect(h.showPaused).not.toHaveBeenCalled();
     expect(h.showLimit).not.toHaveBeenCalled();
+  });
+});
+
+describe("GoalsPanel: o que o painel entrega ao formulário e aos cartões", () => {
+  const input = { name: "Novo nome", target: "6000.00" } as GoalEditInput;
+
+  it("o foco da dispensa volta ao botão Nova meta, e à região quando a linha do título não é desenhada", () => {
+    const view = mount();
+    expect(h.formProps?.finalFocus()).toBe(
+      screen.getByRole("button", { name: "Nova meta" })
+    );
+    view.unmount();
+
+    mount(loaded(), null);
+    expect(h.formProps?.finalFocus()).toBe(region());
+  });
+
+  it("o cartão da meta ativa salva pelo comando de atualizar e devolve o que ele devolve", async () => {
+    const goal = makeGoal("g1");
+    h.commands.update.mockResolvedValue("ok");
+    mount(loaded([goal]));
+    const outcome = await h.cardProps?.onSave(goal, input);
+    expect(h.commands.update).toHaveBeenCalledTimes(1);
+    expect(h.commands.update).toHaveBeenCalledWith(goal, input);
+    expect(outcome).toBe("ok");
+    expect(h.commands.cancel).not.toHaveBeenCalled();
+  });
+
+  it.each<GoalOutcome>(["ok", "failed"])(
+    "cancelar a meta (%s) devolve a resposta do comando e leva o foco à região",
+    async (answer) => {
+      const goal = makeGoal("g1");
+      h.commands.cancel.mockResolvedValue(answer);
+      mount(loaded([goal]));
+      const card = screen.getByTestId("active-card");
+      card.tabIndex = 0;
+      card.focus();
+      expect(document.activeElement).toBe(card);
+
+      let outcome: GoalOutcome | undefined;
+      await act(async () => {
+        outcome = await h.cardProps?.onCancel(goal);
+      });
+      expect(h.commands.cancel).toHaveBeenCalledWith(goal);
+      expect(outcome).toBe(answer);
+      expect(document.activeElement).toBe(card);
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(document.activeElement).toBe(region());
+    }
+  );
+
+  it("o cartão recebe a ajuda da meta pausada e não a do limite do plano", () => {
+    mount(loaded([makeGoal("g1")]));
+    expect(screen.getByTestId("active-card").dataset.pausedHelp).toBe(
+      JSON.stringify(PAUSED_HELP)
+    );
   });
 });
 
