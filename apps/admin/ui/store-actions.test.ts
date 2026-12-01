@@ -747,7 +747,7 @@ describe("Loja points to the actions that live in the case (AC-P3.1)", () => {
     expect(posts(mounted.calls)).toHaveLength(0);
     expect(buttons(mounted.root, "Suspender a loja")).toHaveLength(0);
     expect(visibleText(mounted.root)).toContain(
-      "Suspender, reativar e marcar a loja como interna são ações do atendimento aberto desta loja."
+      "Para suspender, reativar ou marcar a loja como interna, abra um atendimento."
     );
   });
 
