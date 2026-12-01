@@ -175,13 +175,20 @@ describe("GoalCreateForm: Esc, Cancelar e salvar", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("nada fecha enquanto o salvamento está a caminho", async () => {
+  it("com o salvamento a caminho o painel desliga o formulário: Esc e Cancelar não fecham nada", async () => {
     const user = userEvent.setup();
-    renderCreate({ saving: true });
-    expect(screen.getByRole("button", { name: "Criando…" })).toBeTruthy();
+    renderCreate({ disabled: true, saving: true });
+    const creating = screen.getByRole("button", {
+      name: "Criando…",
+    }) as HTMLButtonElement;
+    const cancel = screen.getByRole("button", {
+      name: "Cancelar",
+    }) as HTMLButtonElement;
+    expect(creating.disabled).toBe(true);
+    expect(cancel.disabled).toBe(true);
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    await user.click(cancel);
+    expect(onCancel).not.toHaveBeenCalled();
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
@@ -265,6 +272,26 @@ describe("GoalCreateForm: o envio inválido", () => {
     }).errors;
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText(mustHave(expected.startsOn))).toBeTruthy();
+    await waitFor(() => expect(focusedId()).toBe("goal-create-period"));
+  });
+});
+
+describe("GoalCreateForm: o erro do fim do período", () => {
+  it("só o fim do período com erro também foca o período, o mesmo controle do início", async () => {
+    const kept: GoalDraft = {
+      ...newGoalDraft(MONTH),
+      endsOn: "",
+      target: "5000,00",
+    };
+    const expected = validateGoalDraft(kept).errors;
+    expect(expected.startsOn).toBeUndefined();
+    expect(expected.endsOn).toBeDefined();
+    renderCreate({ keptDraft: kept });
+    (document.activeElement as HTMLElement | null)?.blur();
+    submitCreate();
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText(mustHave(expected.endsOn))).toBeTruthy();
     await waitFor(() => expect(focusedId()).toBe("goal-create-period"));
   });
 });

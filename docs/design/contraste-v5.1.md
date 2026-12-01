@@ -158,7 +158,7 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `card-ring sobre card` / `card` | anel de 1 px do cartão do catálogo público (decorativo) | card-ring | **1.19** | 1.0 | ✓ |
 | `border sobre background` / `background` | divisória sobre o fundo | border-border | **1.17** | 1.0 | ✓ |
 | `sidebar-border sobre sidebar` / `sidebar` | traço do trilho da lateral em hover (decorativo) | border-sidebar-border | **1.15** | 1.0 | ✓ |
-| `sidebar-accent` / `sidebar` | fundo do item atual contra a lateral (decorativo: o ponto da marca, o peso 500 e o aria-current dizem onde se está) | SidebarMenuButton | **1.14** | 1.0 | ✓ |
+| `sidebar-accent` / `sidebar` | fundo do item atual contra a lateral (decorativo: o peso 500 e o aria-current dizem onde se está) | SidebarMenuButton | **1.14** | 1.0 | ✓ |
 | `sidebar-hover` / `sidebar` | fundo do item em hover contra a lateral (decorativo) | SidebarMenuButton | **1.07** | 1.0 | ✓ |
 | `chart-1` / `card` | escala do gráfico (desde a v7 não marca mais o melhor dia) | Chart | **4.36** | 3 | ✓ |
 | `chart-sales` / `card` | série de vendas, anel do dia (v7) | Chart | **5.72** | 3 | ✓ |

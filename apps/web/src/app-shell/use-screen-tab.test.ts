@@ -13,6 +13,8 @@ const SETTINGS_TABS = [
 const ALL_LINKS =
   "meta=nova&novo=1&produto=p1&retorno=ok&ver=x&busca=ana" as const;
 
+const TAB_LINKS = "novo=1&produto=p1&retorno=ok&ver=x&busca=ana" as const;
+
 function openAt(address: string) {
   window.history.replaceState({}, "", address);
 }
@@ -130,14 +132,15 @@ describe("useScreenTab", () => {
   });
 
   it("drops the links that opened something in the tab that was open when changing tabs, in place", () => {
-    openAt(`/resultado?aba=resultado&${ALL_LINKS}`);
+    openAt(`/resultado?aba=resultado&${TAB_LINKS}`);
     const { length } = window.history;
     const history = spyOnHistory();
 
     const { result } = renderHook(() =>
       useScreenTab("dashboard", ["resultado", "metas"])
     );
-    expect(result.current[0]).toBe("metas");
+    expect(result.current[0]).toBe("resultado");
+    expect(window.location.search).toBe(`?aba=resultado&${TAB_LINKS}`);
 
     act(() => {
       result.current[1]("metas");
