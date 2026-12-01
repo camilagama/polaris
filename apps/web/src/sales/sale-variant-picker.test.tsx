@@ -1,7 +1,7 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { VariantOptionText } from "./sale-variant-picker";
+import { VariantOptionText, VariantSearch } from "./sale-variant-picker";
 import { pickerOptions } from "./sale-variant-picker-model";
 
 vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
@@ -57,5 +57,32 @@ describe("VariantOptionText", () => {
     expect(html).toContain("Saldo 3");
     expect(html).toContain("Sem saldo");
     expect(html).toContain("CAM-1");
+  });
+});
+
+const noop = () => undefined;
+
+describe("VariantSearch", () => {
+  const html = renderToStaticMarkup(
+    <VariantSearch
+      error={undefined}
+      id="linha"
+      onCancel={noop}
+      onPick={noop}
+      organizationId="org"
+      selectedVariantId={undefined}
+    />
+  );
+
+  it("shows the short example that fits in full at 320 px", () => {
+    expect(html).toContain('placeholder="Produto, variante ou SKU"');
+    expect(html).not.toContain("Buscar por nome");
+  });
+
+  it("keeps a search field named by its visible label", () => {
+    expect(html).toContain('for="linha-search"');
+    expect(html).toContain(">Produto ou variante</label>");
+    expect(html).toContain('id="linha-search"');
+    expect(html).toContain('type="search"');
   });
 });

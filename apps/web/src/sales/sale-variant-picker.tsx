@@ -273,7 +273,7 @@ export function VariantSearch({
             data-swap-ignore=""
             id={searchId}
             onKeyDown={handleKeyDown}
-            placeholder="Buscar por nome, variante ou SKU"
+            placeholder="Produto, variante ou SKU"
             type="search"
           />
         </InputGroup>
