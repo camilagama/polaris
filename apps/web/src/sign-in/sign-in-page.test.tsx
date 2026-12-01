@@ -15,6 +15,7 @@ import { SignInPage } from "./sign-in-page";
 import {
   errorText,
   GOOGLE_BUTTON,
+  GOOGLE_BUTTON_PENDING,
   GOOGLE_ERROR_HELP,
   GOOGLE_NOT_OFFERED,
   GOOGLE_RETRY,
@@ -262,6 +263,80 @@ describe("SignInPage: pronto, com e sem senha", () => {
     await mount();
     expect(isDisabled(googleButton())).toBe(false);
     expect(screen.queryByTestId("password-form")).toBeNull();
+  });
+});
+
+describe("SignInPage: a busca inicial falha", () => {
+  function expectReady() {
+    expect(screen.queryByText(SIGN_IN_CHECKING)).toBeNull();
+    expect(screen.queryByText(SIGN_IN_ENTERING)).toBeNull();
+    expect(isDisabled(googleButton())).toBe(false);
+    expect(screen.queryByTestId("password-form")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  }
+
+  it("hasSession rejeita: sai de Verificando…, mostra o Google ativo, sem formulário de e-mail (a chave do desafio não veio), e não vai a lugar nenhum", async () => {
+    mocks.hasSession.mockRejectedValue(new Error("rede"));
+    await mount();
+    expectReady();
+  });
+
+  it("hasSession rejeita depois de a busca ficar lenta: o Verificando… sai e o Google segue ativo", async () => {
+    let reject: (reason: Error) => void = () => undefined;
+    mocks.hasSession.mockReturnValue(
+      new Promise<boolean>((_, fail) => {
+        reject = fail;
+      })
+    );
+    await mount();
+    await settle(SLOW_CHECK_MS);
+    expect(screen.getByText(SIGN_IN_CHECKING)).toBeTruthy();
+
+    reject(new Error("rede"));
+    await settle();
+    expect(screen.queryByText(SIGN_IN_CHECKING)).toBeNull();
+    expect(isDisabled(googleButton())).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("loadAuthMethods rejeita com hasSession dizendo que não há sessão: mesmo resultado", async () => {
+    mocks.hasSession.mockResolvedValue(false);
+    mocks.loadAuthMethods.mockRejectedValue(new Error("rede"));
+    await mount();
+    expectReady();
+  });
+
+  it("a rejeição limpa o temporizador do Verificando…: nada pendente depois", async () => {
+    mocks.hasSession.mockRejectedValue(new Error("rede"));
+    await mount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("SignInPage: o botão do Google", () => {
+  it("um toque chama o início do Google uma vez", async () => {
+    await mount();
+    fireEvent.click(googleButton() as HTMLElement);
+    expect(mocks.google.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("com o início em curso o botão diz Abrindo o Google…, fica ocupado e desligado e um novo toque não chama de novo", async () => {
+    mocks.google.starting = true;
+    await mount();
+    expect(googleButton()).toBeNull();
+    const pendingButton = screen.getByRole("button", {
+      name: GOOGLE_BUTTON_PENDING,
+    });
+    expect(pendingButton.getAttribute("aria-busy")).toBe("true");
+    expect(isDisabled(pendingButton)).toBe(true);
+
+    fireEvent.click(pendingButton);
+    expect(mocks.google.start).not.toHaveBeenCalled();
+  });
+
+  it("antes do início o botão não está ocupado", async () => {
+    await mount();
+    expect(googleButton()?.getAttribute("aria-busy")).toBeNull();
   });
 });
 
