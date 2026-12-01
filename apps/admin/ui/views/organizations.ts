@@ -106,6 +106,8 @@ export function organizationsView(
   let next: string | null = null;
   let shown = 0;
   let loading = false;
+  /** Only the latest read may paint: an answer that comes back after a newer read started is dropped. */
+  let generation = 0;
 
   // `aria-disabled`, not `disabled`: the button keeps the keyboard focus while the server answers
   const busy = (on: boolean) => {
@@ -146,13 +148,16 @@ export function organizationsView(
     ]);
   };
 
-  const load = async (after: string | null) => {
+  const load = async (after: string | null, automatic = false) => {
+    generation += 1;
+    const mine = generation;
     const parameters = new URLSearchParams({ limit: PAGE_SIZE, query });
     if (after !== null) {
       parameters.set("after", after);
     }
     const fresh = after === null;
-    busy(true);
+    // the read the screen makes on opening does not lock the search: what the operator types replaces it
+    busy(!automatic);
     wrapper.setAttribute("aria-busy", "true");
     if (fresh) {
       if (shown === 0) {
@@ -168,6 +173,9 @@ export function organizationsView(
     const answer = await api.get<OrganizationPage>(
       `/api/organizations?${parameters.toString()}`
     );
+    if (mine !== generation) {
+      return;
+    }
     busy(false);
     wrapper.removeAttribute("aria-busy");
     wrapper.setAttribute("class", "results");
@@ -240,7 +248,7 @@ export function organizationsView(
   });
 
   if (options.loadOnOpen === true) {
-    load(null);
+    load(null, true);
   }
 
   return dom.el(

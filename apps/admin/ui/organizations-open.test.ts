@@ -139,6 +139,55 @@ describe("Lojas opens with the first page of the stores", () => {
   );
 });
 
+describe("a search typed while the first page is still coming", () => {
+  it("shows the result of the search, not the first page that answers after it", async () => {
+    const slow = held();
+    const { root, search } = await mount(
+      [
+        json({
+          next: null,
+          organizations: [summary({ id: "org-7", name: "Loja Sete" })],
+        }),
+      ],
+      json(OWNER),
+      undefined,
+      screenContext(),
+      slow.answer
+    );
+    await search("org-7");
+    expect(storesShown(root)).toBe(1);
+    expect(visibleText(root)).toContain("1 loja encontrada.");
+
+    slow.release(page(["Loja A", "Loja B", "Loja C"], "cursor-1"));
+    await flush();
+
+    expect(storesShown(root)).toBe(1);
+    expect(visibleText(root)).toContain("1 loja encontrada.");
+    expect(visibleText(root)).not.toContain("Há mais");
+    expect(buttons(root, "Carregar mais")[0]?.hasAttribute("hidden")).toBe(
+      true
+    );
+  });
+
+  it("keeps the search when the first page fails after it", async () => {
+    const slow = held();
+    const { root, search } = await mount(
+      [page(["Loja Sete"])],
+      json(OWNER),
+      undefined,
+      screenContext(),
+      slow.answer
+    );
+    await search("Loja Sete");
+    slow.release(json({ error: "unavailable" }, 503));
+    await flush();
+
+    expect(storesShown(root)).toBe(1);
+    expect(alertOf(root)).toBeUndefined();
+    expect(resultsOf(root).hasAttribute("aria-busy")).toBe(false);
+  });
+});
+
 describe("a new search keeps the table until the answer comes (CFG-52)", () => {
   it("dims the table of before and marks the area busy, with the skeleton out of the way", async () => {
     const wait = held();
