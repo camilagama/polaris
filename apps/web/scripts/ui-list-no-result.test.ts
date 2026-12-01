@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 /**
  * The sentence a list says when the search found nothing is the `ListNoResult` of `src/ui/list-notice.tsx`, which
  * calls the `StatusLine` of `src/ui/status-line.tsx`, where the status role and the muted tone are written once. A
- * `<p role="status">` written by hand inside an `emptyNotice={…}` is the copy it replaced. The rule reads the `.tsx` of `src/` (tests excluded) and a control case is planted for
- * each way to break it.
+ * `<p role="status">` written by hand inside an `emptyNotice={…}` is the copy it replaced. The rule reads the `.tsx`
+ * of `src/` (tests excluded) and a control case is planted for each way to break it.
  *
  * It sees only the paragraph written inside the literal braces of `emptyNotice={…}`: one built in a helper the prop
  * calls, or written outside the prop, is not read.

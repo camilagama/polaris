@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * The muted line that says what the screen is doing is the `StatusLine` of `src/ui/status-line.tsx`, which writes the
  * status role and the tone once. A `<p>` with `role="status"` and exactly the class `text-muted-foreground`, written
- * by hand, is the copy it replaced. A paragraph with another class (`text-support`, `text-sm`, spacing) is another
+ * by hand is a copy of the piece. A paragraph with another class (`text-support`, `text-sm`, spacing) is another
  * size on the screen and is not read. The rule reads the `.tsx` of `src/` (tests excluded) and a control case is
  * planted for each way to break it.
  *
