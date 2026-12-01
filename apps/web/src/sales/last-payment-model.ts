@@ -27,12 +27,21 @@ export function lastPaymentKey(organizationId: string): string {
   return `${KEY_PREFIX}${organizationId}`;
 }
 
+const REMEMBERED_KEYS = ["method", "profile"];
+const PROFILE_KEYS = ["id", "version"];
+
+function hasExactKeys(value: object, keys: readonly string[]): boolean {
+  const own = Object.keys(value);
+  return own.length === keys.length && keys.every((key) => own.includes(key));
+}
+
 function isProfile(value: unknown): value is { id: string; version: number } {
-  if (typeof value !== "object" || value === null) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
   const { id, version } = value as Record<string, unknown>;
   return (
+    hasExactKeys(value, PROFILE_KEYS) &&
     typeof id === "string" &&
     id !== "" &&
     id !== NO_PROFILE_CHOICE &&
@@ -42,31 +51,65 @@ function isProfile(value: unknown): value is { id: string; version: number } {
   );
 }
 
-/** Reads what was remembered; anything unreadable is simply not remembered. */
+function parseRemembered(text: string): RememberedPayment | null {
+  const parsed: unknown = JSON.parse(text);
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    Array.isArray(parsed) ||
+    !hasExactKeys(parsed, REMEMBERED_KEYS)
+  ) {
+    return null;
+  }
+  const { method, profile } = parsed as Record<string, unknown>;
+  if (typeof method !== "string" || !METHODS.has(method)) {
+    return null;
+  }
+  if (profile !== null && !isProfile(profile)) {
+    return null;
+  }
+  return { method: method as SaleMethod, profile };
+}
+
+function forgetLastPayment(
+  storage: PreferenceStorage | null,
+  organizationId: string
+): void {
+  try {
+    storage?.removeItem(lastPaymentKey(organizationId));
+  } catch {
+    // a blocked storage keeps it, and it is ignored again at the next read
+  }
+}
+
+/**
+ * Reads what was remembered. Anything that is not exactly the shape this build writes is not remembered and is
+ * dropped from the storage, so a value left by another build is read once and never again. It only ever picks the
+ * checked method: the method cards of the sale never depend on it.
+ */
 export function readLastPayment(
   storage: PreferenceStorage | null,
   organizationId: string
 ): RememberedPayment | null {
+  let text: string | null | undefined;
   try {
-    const text = storage?.getItem(lastPaymentKey(organizationId));
-    if (!text) {
-      return null;
-    }
-    const parsed: unknown = JSON.parse(text);
-    if (typeof parsed !== "object" || parsed === null) {
-      return null;
-    }
-    const { method, profile } = parsed as Record<string, unknown>;
-    if (typeof method !== "string" || !METHODS.has(method)) {
-      return null;
-    }
-    if (profile !== null && !isProfile(profile)) {
-      return null;
-    }
-    return { method: method as SaleMethod, profile };
+    text = storage?.getItem(lastPaymentKey(organizationId));
   } catch {
     return null;
   }
+  if (text === null || text === undefined) {
+    return null;
+  }
+  let remembered: RememberedPayment | null = null;
+  try {
+    remembered = text === "" ? null : parseRemembered(text);
+  } catch {
+    remembered = null;
+  }
+  if (remembered === null) {
+    forgetLastPayment(storage, organizationId);
+  }
+  return remembered;
 }
 
 export function writeLastPayment(
