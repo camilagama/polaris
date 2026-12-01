@@ -17,6 +17,7 @@ import { HelpTip } from "@/ui/help-tip";
 import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RetryButton } from "@/ui/retry-button";
+import { StatusLine } from "@/ui/status-line";
 import {
   ScreenTitle,
   type TitleBack,
@@ -348,9 +349,7 @@ function SaleDetailContent({
       <SaleNoticeRegion notice={notice} noticeRef={noticeRef} />
       <CustomerSaveError link={link} />
       {link.status.kind === "submitting" ? (
-        <p className="text-muted-foreground" role="status">
-          {link.status.message}
-        </p>
+        <StatusLine>{link.status.message}</StatusLine>
       ) : null}
       {load.status === "loading" ? (
         <LoadingBlock label="Carregando venda…" />
@@ -496,9 +495,7 @@ export function ReadyDetailTop({
         </Alert>
       ) : null}
       {offer === "waiting" ? (
-        <p className="text-muted-foreground" role="status">
-          Atualizando a venda…
-        </p>
+        <StatusLine>Atualizando a venda…</StatusLine>
       ) : null}
     </>
   );

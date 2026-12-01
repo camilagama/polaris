@@ -16,6 +16,7 @@ import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
 import { ResultAlert } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
+import { StatusLine } from "@/ui/status-line";
 import { TextLink } from "@/ui/text-link";
 import {
   Dialog,
@@ -271,11 +272,7 @@ interface PickerProps {
 
 function CustomerPicker({ disabled, onChange, selectedId, view }: PickerProps) {
   if (view.kind === "loading") {
-    return (
-      <p className="text-muted-foreground" role="status">
-        {view.message}
-      </p>
-    );
+    return <StatusLine>{view.message}</StatusLine>;
   }
   if (view.kind === "error") {
     return <ResultAlert tone="error">{view.message}</ResultAlert>;

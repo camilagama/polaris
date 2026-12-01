@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Card } from "./card";
+import { StatusLine } from "./status-line";
 
 /** The few words of a list that has nothing to show, and what to do next: the body both `ListNotice` and the `ListBlock` draw. */
 export function ListNoticeBody({ children }: { children: ReactNode }) {
@@ -19,11 +20,7 @@ export function ListNotice({ children }: { children: ReactNode }) {
   );
 }
 
-/** The sentence a list says when the search found nothing: one paragraph, so the status role and the muted tone live in one place; the words are the screen's. */
+/** The sentence a list says when the search found nothing: a `StatusLine`, which keeps the status role and the muted tone in one place; the words are the screen's. */
 export function ListNoResult({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-muted-foreground" role="status">
-      {children}
-    </p>
-  );
+  return <StatusLine>{children}</StatusLine>;
 }
