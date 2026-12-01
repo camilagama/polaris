@@ -240,10 +240,15 @@ describe("trocar a senha dentro do app: as respostas do servidor", () => {
     await sendAnswering(
       answer(429, "auth_login_locked", { retryAfterSeconds: 900 })
     );
-    const line = screen.getByText(changePausedText(15));
+    const alert = screen
+      .getByText(changePausedText(15))
+      .closest('[role="alert"]') as HTMLElement;
+    expect(alert.id).not.toBe("");
     expect(currentField().value).toBe("");
     expect(submitButton().getAttribute("aria-disabled")).toBe("true");
-    expect(submitButton().getAttribute("aria-describedby")).toContain(line.id);
+    expect(
+      (submitButton().getAttribute("aria-describedby") ?? "").split(" ")
+    ).toContain(alert.id);
     postAuth.mockClear();
     fill(CURRENT, NEXT);
     await send();
