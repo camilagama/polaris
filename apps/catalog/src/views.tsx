@@ -273,7 +273,10 @@ function Gallery({
   );
 }
 
-/** Where the visitor goes to ask: the WhatsApp of the store with the question already written, or, without one, the Instagram. */
+/**
+ * Where the visitor goes to ask: the WhatsApp of the store with the question already written, or, without one, the
+ * Instagram. One link, so a store gets one primary button and the page has one new-tab link of this kind to keep.
+ */
 function AskButton({
   profile,
   question,
@@ -281,37 +284,31 @@ function AskButton({
   profile: PublicCatalogProfile;
   question: string | null;
 }) {
-  if (question) {
-    return (
-      <div className="ask">
-        <a
-          className="btn btn-primary"
-          href={question}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          <WhatsAppIcon /> Perguntar no WhatsApp
-          <NewTabHint />
-        </a>
-      </div>
-    );
+  const channel = question
+    ? { href: question, icon: <WhatsAppIcon />, label: "Perguntar no WhatsApp" }
+    : profile.instagram
+      ? {
+          href: instagramLink(profile.instagram),
+          icon: <InstagramIcon />,
+          label: "Ver no Instagram",
+        }
+      : null;
+  if (!channel) {
+    return null;
   }
-  if (profile.instagram) {
-    return (
-      <div className="ask">
-        <a
-          className="btn btn-primary"
-          href={instagramLink(profile.instagram)}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          <InstagramIcon /> Ver no Instagram
-          <NewTabHint />
-        </a>
-      </div>
-    );
-  }
-  return null;
+  return (
+    <div className="ask">
+      <a
+        className="btn btn-primary"
+        href={channel.href}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        {channel.icon} {channel.label}
+        <NewTabHint />
+      </a>
+    </div>
+  );
 }
 
 export function ProductView({
