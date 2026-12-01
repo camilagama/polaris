@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   rearmRenewalCancellations: vi.fn(),
   reconcileRemovedMedia: vi.fn(),
   reconcileStagedMedia: vi.fn(),
+  runActivationReturnFreeze: vi.fn(),
   runActivationSweep: vi.fn(),
   runBillingMaintenance: vi.fn(),
   runDataExports: vi.fn(),
@@ -145,6 +146,9 @@ const quietHandover = {
   skipped: 0,
 };
 
+vi.mock("../src/server/billing/activation-return-freeze", () => ({
+  runActivationReturnFreeze: mocks.runActivationReturnFreeze,
+}));
 vi.mock("../src/server/billing/activation-sweep", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("../src/server/billing/activation-sweep")
@@ -514,6 +518,61 @@ describe("the scheduled maintenance", () => {
       expect.objectContaining({ ACTIVATION_EMAILS_ENABLED: "false" }),
       expect.objectContaining({ close: mocks.billingClose })
     );
+    expect(mocks.billingClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("freezes the weeks of the came-back measure on the billing connection after the activation sweep and before the handover (ADR 0106, D9)", async () => {
+    const order: string[] = [];
+    mocks.runActivationSweep.mockImplementation(() => {
+      order.push("activation");
+      return Promise.resolve({});
+    });
+    mocks.runActivationReturnFreeze.mockImplementation(() => {
+      order.push("freeze");
+      return Promise.resolve({ frozen: 0, suppressed: 0 });
+    });
+    mocks.handOverOwedBillingNotices.mockImplementation(() => {
+      order.push("handover");
+      return Promise.resolve(quietHandover);
+    });
+    mocks.createAuthLoginLockMaintenanceClient.mockReturnValue({
+      close: mocks.loginLockClose.mockResolvedValue(undefined),
+      expire: mocks.loginLockExpire.mockResolvedValue(0),
+    });
+    mocks.createAuthUnverifiedUserMaintenanceClient.mockReturnValue({
+      close: mocks.unverifiedUserClose.mockResolvedValue(undefined),
+      purge: mocks.unverifiedUserPurge.mockResolvedValue(0),
+    });
+
+    await expect(runScheduled(configured)).resolves.toBeUndefined();
+
+    expect(order).toEqual(["activation", "freeze", "handover"]);
+    expect(mocks.runActivationReturnFreeze).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ close: mocks.billingClose })
+    );
+    expect(mocks.billingClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failed freezing makes the run incomplete and never stops the handover or the other jobs, and is not read as zero (ADR 0106, D9)", async () => {
+    const order: string[] = [];
+    mocks.runActivationSweep.mockImplementation(() => {
+      order.push("activation");
+      return Promise.resolve({});
+    });
+    mocks.runActivationReturnFreeze.mockImplementation(() => {
+      order.push("freeze");
+      return Promise.reject(new Error("activation_return_freeze_failed"));
+    });
+    mocks.handOverOwedBillingNotices.mockImplementation(() => {
+      order.push("handover");
+      return Promise.resolve(quietHandover);
+    });
+
+    await expect(runScheduled(configured)).rejects.toThrow(
+      "activation_return_freeze_failed"
+    );
+
+    expect(order).toEqual(["activation", "freeze", "handover"]);
     expect(mocks.billingClose).toHaveBeenCalledTimes(1);
   });
 

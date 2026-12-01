@@ -590,6 +590,11 @@ export const errorEventsWithoutSignal = [
       "the partial form of billing_woovi_reconcile_failed, the same reason and the same destination",
   },
   {
+    event: "activation_return_freeze_failed",
+    reason:
+      "the failure also leaves the hourly billing job incomplete, which agendador-falhando reads; each cohort week has 10 days of hourly tries and a week without a row reads as unavailable, so one failed hour costs nothing",
+  },
+  {
     event: "organization_purge_step_failed",
     reason:
       "from the 3rd attempt the job emits organization_purge_stalled with it, which purge-parado reads; counting both would double the alert",

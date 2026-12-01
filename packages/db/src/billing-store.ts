@@ -126,6 +126,14 @@ export interface ActivationSweepReport {
   truncated: boolean;
 }
 
+/** What one freezing of the "came back" measure wrote (ADR 0106, D9): only counts, never a store, a person or a cell. */
+export interface ActivationReturnFreezeReport {
+  /** Cohort weeks written by this run; zero when none was due or all were already frozen. */
+  frozen: number;
+  /** Of those, the weeks frozen with both cells null (a cell under k = 5): unavailable, never 0. */
+  suppressed: number;
+}
+
 export interface ActivationSweepInput {
   /** The switch of the series (`ACTIVATION_EMAILS_ENABLED`) as the Worker reads it now. */
   enabled: boolean;
@@ -680,6 +688,12 @@ export interface BillingStore {
   sweepActivationSeries: (
     input: ActivationSweepInput
   ) => Promise<ActivationSweepReport>;
+  /**
+   * Freezes the cohort weeks of the "came back" measure that are due (ADR 0106, D9) by calling
+   * `activation_return_freeze()`, which only the billing role may execute and which decides by the database's clock.
+   * It answers the counts it wrote; a week it did not write has no row, which reads as unavailable.
+   */
+  freezeActivationReturns: () => Promise<ActivationReturnFreezeReport>;
   /**
    * Applies what time itself causes: records whose access has run out, grants
    * that ended, and trial setups abandoned (no checkout can still be finished).
@@ -3816,6 +3830,21 @@ export function createBillingStore(
         }
         return report;
       });
+    },
+    async freezeActivationReturns() {
+      const written = await pool.query<{
+        never_returned_stores: number | null;
+        returned_stores: number | null;
+      }>(
+        "SELECT returned_stores, never_returned_stores FROM public.activation_return_freeze()"
+      );
+      return {
+        frozen: written.rows.length,
+        suppressed: written.rows.filter(
+          (row) =>
+            row.returned_stores === null && row.never_returned_stores === null
+        ).length,
+      };
     },
     async sweepDue(now = new Date(), limit = 50) {
       // a trial still inside its slack (`trialAccessEndsAt`, the same day boundary at UTC-3) is not due yet and
