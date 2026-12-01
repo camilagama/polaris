@@ -33,7 +33,7 @@ export function OperationFailureNotice({
   return (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0">
+      <AlertDescription stacked>
         <p>{submission.failure.message}</p>
         {submission.confirmingDiscard ? (
           <>

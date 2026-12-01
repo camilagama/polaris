@@ -379,7 +379,7 @@ function GalleryCombobox() {
         <InputGroup ref={anchor}>
           <ComboboxInput
             id="galeria-variante"
-            placeholder="Buscar por nome, variante ou SKU"
+            placeholder="Produto, variante ou SKU"
           />
         </InputGroup>
         <ComboboxContent anchor={anchor}>
