@@ -347,7 +347,7 @@ test("se o cliente mudou em outro aparelho, a alteração é recusada à vista, 
 
   await page.getByLabel("Rede disponível").check();
   const refused = card(page, "Hugo Neri");
-  await expect(refused).toContainText("Alteração recusada pelo servidor", {
+  await expect(refused).toContainText("Alteração recusada no envio", {
     timeout: 20_000,
   });
   await expect(
