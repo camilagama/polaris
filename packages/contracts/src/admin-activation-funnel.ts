@@ -14,9 +14,10 @@ import { z } from "zod";
  *
  * The "up to 14 days" and Pro trial cells of a cohort are optional in both shapes: the Admin is deployed before the
  * function that writes them, and an answer without them keeps the shape it had. So are the two cells of the M3, the
- * stores that did and did not come back to the app (ADR 0106, D9): a week the function froze no row for is `null`
- * with the M3's own reason, `not_frozen`, never 0 and never the reason of the windows above (they would say the
- * deadline still runs for a number that will not come). Only those two cells accept it.
+ * stores that did and did not come back to the app (ADR 0106, D9): a week with no frozen row is `null`, never 0, with
+ * `activation_window_open` while the sweep can still freeze it (up to 31 days after the week starts) and with the
+ * M3's own reason, `not_frozen`, after that (the other reason would say the deadline still runs for a number that
+ * will not come). Only those two cells accept `not_frozen`.
  */
 
 // The pages run under a CSP without 'unsafe-eval' and the Worker never allows it: no code generation (as in ./index).

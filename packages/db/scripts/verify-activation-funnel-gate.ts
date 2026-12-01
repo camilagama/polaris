@@ -45,6 +45,10 @@ import {
  *      complement is the stores that existed and did not sell (a case built so that only the complement is small),
  *      and whose difference with the retention cells it contains (of the cohorts 1, 2 and 4 weeks older) is under
  *      5 in no answer;
+ *   5b. the M3 cells: a frozen week shows its two numbers (k exactly included), a week frozen with null cells is
+ *      suppressed, a week with no row is `unavailable`, never 0: `activation_window_open` up to 31 days after its start, `not_frozen` after that; nothing else of the answer
+ *      changes; the Admin owner reaches neither the frozen table nor `session`, and the funnel reads the table only
+ *      through the reader function of the measure;
  *   6. the cost with 1,000 stores and 50,000 sales (a rolled-back transaction): the first call, as the route makes
  *      it (the audited wrapper as the Admin runtime, under the route's statement_timeout, jit off, auto_explain
  *      logging nothing), which must not be cancelled and whose audit event rolls back; then the time of the call and
@@ -71,7 +75,9 @@ interface Cohort {
   activatedIn7Days: Cell;
   activatedWithin14Days: Cell;
   inProgress: boolean;
+  neverReturned: Cell;
   retention: { week2: Cell; week3: Cell; week5: Cell };
+  returned: Cell;
   soldInTrial: Cell;
   stores: Cell;
   timeToFirstSale: {
@@ -116,6 +122,9 @@ interface Funnel {
 }
 
 const EXECUTION_TIME = /duration: ([\d.]+) ms/;
+/** What the funnel function (owned by the Admin owner) must never name: the table is read through the reader of the measure. */
+const FUNNEL_FORBIDDEN_NAMES =
+  /public\.session|activation_return_freeze|activation_return_weeks(?!_read\()/;
 /** The band of the time to the first sale: up to 10 minutes, 1 hour, 1 day, 7 days, later. */
 const BAND_LIMITS = [600, 3600, 86_400, 604_800];
 const SEVEN_DAYS = 604_800;
@@ -131,6 +140,29 @@ const unavailable = (reason: string): Cell => ({
   reason,
   state: "unavailable",
 });
+
+/** A frozen week as the table holds it: the two cells of the M3, both null when a group was under k. */
+interface FrozenWeek {
+  never_returned: number | null;
+  returned: number | null;
+}
+
+/**
+ * The M3 cell of a week: a row with null cells is suppressed, never 0. No row is `activation_window_open` while the
+ * sweep can still freeze the week (up to 31 days after its start) and `not_frozen` after that, when the number will not
+ * come (ADR 0071).
+ */
+const frozenCell = (
+  row: FrozenWeek | undefined,
+  column: keyof FrozenWeek,
+  missing: Cell
+): Cell => {
+  if (!row) {
+    return missing;
+  }
+  const value = row[column];
+  return value === null ? SUPPRESSED : shown(value);
+};
 
 /** The cells of one cohort, counted apart from the function. */
 interface Tally {
@@ -180,10 +212,19 @@ function tierOf(t: Tally, windowClosed: boolean): number {
   return 7;
 }
 
+/** The cell of a week the table holds no row for, by the 31 days the sweep has to freeze it. */
+function missingFrozenCell(weekStart: string, localNow: number): Cell {
+  const start = Date.parse(`${weekStart}T00:00:00Z`);
+  return unavailable(
+    start + 31 * DAY <= localNow ? "not_frozen" : "activation_window_open"
+  );
+}
+
 function expectedCohort(
   week: { label: string; start: string },
   t: Tally,
-  clock: { currentWeek: string; localNow: number }
+  clock: { currentWeek: string; localNow: number },
+  frozen: Map<string, FrozenWeek>
 ): Cohort {
   const start = Date.parse(`${week.start}T00:00:00Z`);
   const current = Date.parse(`${clock.currentWeek}T00:00:00Z`);
@@ -227,11 +268,21 @@ function expectedCohort(
     activatedIn7Days: window([1, 2, 4].includes(tier) ? shown(a7) : SUPPRESSED),
     activatedWithin14Days: activatedWithin14Days(),
     inProgress: week.start === clock.currentWeek,
+    neverReturned: frozenCell(
+      frozen.get(week.start),
+      "never_returned",
+      missingFrozenCell(week.start, clock.localNow)
+    ),
     retention: {
       week2: retention(2, t.r2),
       week3: retention(3, t.r3),
       week5: retention(5, t.r5),
     },
+    returned: frozenCell(
+      frozen.get(week.start),
+      "returned",
+      missingFrozenCell(week.start, clock.localNow)
+    ),
     soldInTrial: soldInTrialShown ? shown(t.s) : SUPPRESSED,
     stores: t.n >= K ? shown(t.n) : SUPPRESSED,
     timeToFirstSale: {
@@ -1452,6 +1503,14 @@ async function run() {
       );
       return { active, cohort, signup };
     };
+    const frozenAtStart = await owner.pool.query(
+      "SELECT count(*)::int AS count FROM public.activation_return_weeks"
+    );
+    assert.equal(
+      frozenAtStart.rows[0]?.count,
+      0,
+      "no week is frozen when the gate reads the fixture: a gate before this one left a committed row"
+    );
     const fixture = await read();
     const A = byWeek(fixture.funnel, WEEKS.a, fixture.clock);
     const five = shown(5);
@@ -1461,7 +1520,9 @@ async function run() {
         activatedIn7Days: shown(20),
         activatedWithin14Days: SUPPRESSED,
         inProgress: false,
+        neverReturned: unavailable("not_frozen"),
         retention: { week2: shown(10), week3: shown(5), week5: SUPPRESSED },
+        returned: unavailable("not_frozen"),
         soldInTrial: shown(20),
         stores: shown(35),
         timeToFirstSale: {
@@ -2194,6 +2255,13 @@ async function run() {
       [1, 2, 3, 4, 5, 6, 7],
       "every cut of the suppression is exercised by the rows"
     );
+    const frozenWeeks = new Map(
+      (
+        await owner.pool.query<FrozenWeek & { cohort_week: string }>(
+          "SELECT cohort_week::text AS cohort_week, returned, never_returned FROM public.activation_return_weeks"
+        )
+      ).rows.map((row) => [row.cohort_week, row])
+    );
     const signupOf = new Map(directSignups.rows.map((row) => [row.week, row]));
     const activeByWeek = new Map(
       directActive.rows.map((row) => [row.start, row])
@@ -2246,7 +2314,12 @@ async function run() {
         };
       }),
       cohorts: windowLabels.map((week) =>
-        expectedCohort(week, tallies.get(week.start) as Tally, final.clock)
+        expectedCohort(
+          week,
+          tallies.get(week.start) as Tally,
+          final.clock,
+          frozenWeeks
+        )
       ),
       internalStoresExcluded: internalCount.rows[0]?.count,
       k: K,
@@ -2296,6 +2369,211 @@ async function run() {
     tests.push(
       `on cohorts drawn at random (seed ${seed}, 7 weeks of 0 to 9 stores per cell, a third of them with a trial and the last band split at 10 and 20 days) and on every other cohort: no value under 5 (the stores active in a week included: ${shownActive} weeks shown), no complement and no difference of two nested counts under 5 (the active stores minus a retention cell they contain included), bands all or none and adding up to the sales (${shownCells} shown cells checked)`
     );
+
+    // ------------------------------------------------- 5b. the M3 cells, read from the frozen counts
+    {
+      const weekBack = (weeksBack: number) =>
+        new Date(
+          Date.parse(`${final.clock.currentWeek}T00:00:00Z`) -
+            weeksBack * 7 * DAY
+        )
+          .toISOString()
+          .slice(0, 10);
+      const FROZEN_BACK = {
+        atK: 10,
+        hidden: 9,
+        none: 11,
+        insideShortWindow: 2,
+        outsideShortWindow: 6,
+        shown: 8,
+      } as const;
+      const stripReturn = (cohort: Cohort) => {
+        const { neverReturned: _never, returned: _back, ...rest } = cohort;
+        return rest;
+      };
+      const client = await owner.pool.connect();
+      try {
+        await client.query("BEGIN");
+        for (const [back, returned, neverReturned] of [
+          [FROZEN_BACK.shown, 7, 9],
+          [FROZEN_BACK.hidden, null, null],
+          [FROZEN_BACK.atK, 5, 5],
+          [FROZEN_BACK.outsideShortWindow, 12, 6],
+          [FROZEN_BACK.insideShortWindow, 6, 8],
+        ] as const) {
+          // biome-ignore lint/performance/noAwaitInLoops: Fixture rows, in order.
+          await client.query(
+            "INSERT INTO public.activation_return_weeks (cohort_week, returned, never_returned) VALUES ($1, $2, $3)",
+            [weekBack(back), returned, neverReturned]
+          );
+        }
+        const readAsAdmin = (weeks: number) =>
+          withGateRole(client, "polaris_admin_runtime", async () => {
+            const result = await client.query<{ funnel: Funnel }>(
+              "SELECT public.admin_read_activation_funnel($1, $2) AS funnel",
+              [operator, weeks]
+            );
+            return result.rows[0]?.funnel as Funnel;
+          });
+        const withFrozen = await readAsAdmin(ACTIVATION_FUNNEL_MAX_WEEKS);
+        const cell = (weeksBack: number) => {
+          const row = withFrozen.cohorts.find(
+            (cohort) => cohort.weekStart === weekBack(weeksBack)
+          );
+          assert.ok(row, `the week ${weekBack(weeksBack)} is in the answer`);
+          return { neverReturned: row.neverReturned, returned: row.returned };
+        };
+        assert.deepEqual(cell(FROZEN_BACK.shown), {
+          neverReturned: shown(9),
+          returned: shown(7),
+        });
+        assert.deepEqual(cell(FROZEN_BACK.hidden), {
+          neverReturned: SUPPRESSED,
+          returned: SUPPRESSED,
+        });
+        assert.deepEqual(
+          cell(FROZEN_BACK.atK),
+          { neverReturned: shown(K), returned: shown(K) },
+          "a frozen pair of exactly k shows"
+        );
+        const noRow = (startOfWeek: string) => {
+          const absent = missingFrozenCell(startOfWeek, final.clock.localNow);
+          return { neverReturned: absent, returned: absent };
+        };
+        assert.deepEqual(cell(FROZEN_BACK.outsideShortWindow), {
+          neverReturned: shown(6),
+          returned: shown(12),
+        });
+        assert.deepEqual(cell(FROZEN_BACK.insideShortWindow), {
+          neverReturned: shown(8),
+          returned: shown(6),
+        });
+        assert.deepEqual(
+          cell(FROZEN_BACK.none),
+          noRow(weekBack(FROZEN_BACK.none)),
+          "a week with no row is unavailable, never 0"
+        );
+        assert.deepEqual(
+          cell(FROZEN_BACK.none),
+          {
+            neverReturned: unavailable("not_frozen"),
+            returned: unavailable("not_frozen"),
+          },
+          "a week past the 31 days of the sweep will not be frozen"
+        );
+        for (const back of [0, 1, 3]) {
+          assert.deepEqual(
+            cell(back),
+            {
+              neverReturned: unavailable("activation_window_open"),
+              returned: unavailable("activation_window_open"),
+            },
+            `the week ${back} back is under 31 days: the sweep can still freeze it, so the deadline still runs`
+          );
+        }
+        const frozenStarts = new Set(
+          [
+            FROZEN_BACK.shown,
+            FROZEN_BACK.hidden,
+            FROZEN_BACK.atK,
+            FROZEN_BACK.outsideShortWindow,
+            FROZEN_BACK.insideShortWindow,
+          ].map(weekBack)
+        );
+        for (const cohort of withFrozen.cohorts) {
+          if (!frozenStarts.has(cohort.weekStart)) {
+            assert.deepEqual(
+              {
+                neverReturned: cohort.neverReturned,
+                returned: cohort.returned,
+              },
+              noRow(cohort.weekStart),
+              `${cohort.weekStart} has no row`
+            );
+          }
+        }
+        assert.equal(
+          withFrozen.cohorts.at(-1)?.weekStart,
+          final.clock.currentWeek
+        );
+        assert.deepEqual(
+          withFrozen.cohorts.map(stripReturn),
+          final.funnel.cohorts.map(stripReturn),
+          "the other cells of every cohort do not move with the frozen rows"
+        );
+        assert.deepEqual(
+          withFrozen.activeStores,
+          final.funnel.activeStores,
+          "the stores active in a week do not move with the frozen rows"
+        );
+        const shortWindow = await readAsAdmin(4);
+        assert.equal(shortWindow.cohorts.length, 4);
+        assert.ok(
+          shortWindow.cohorts.every(
+            (cohort) =>
+              cohort.weekStart > weekBack(FROZEN_BACK.outsideShortWindow)
+          ),
+          "the window of 4 weeks holds no week older than its first"
+        );
+        for (const cohort of shortWindow.cohorts) {
+          assert.deepEqual(
+            { neverReturned: cohort.neverReturned, returned: cohort.returned },
+            cohort.weekStart === weekBack(FROZEN_BACK.insideShortWindow)
+              ? { neverReturned: shown(8), returned: shown(6) }
+              : noRow(cohort.weekStart),
+            "inside a short window the same rows answer as in the long one, and no older row is in it"
+          );
+        }
+        const source = await client.query<{ source: string }>(
+          "SELECT prosrc AS source FROM pg_catalog.pg_proc WHERE oid = 'public.admin_activation_funnel(integer)'::regprocedure"
+        );
+        assert.doesNotMatch(
+          source.rows[0]?.source ?? "",
+          FUNNEL_FORBIDDEN_NAMES,
+          "the funnel function names neither session nor the frozen table: it reads the counts through the reader"
+        );
+        assert.ok(
+          source.rows[0]?.source.includes(
+            "public.activation_return_weeks_read("
+          ),
+          "the funnel reads the counts through the reader"
+        );
+      } finally {
+        await rollbackAndRelease(client);
+      }
+      const reach = await owner.pool.query<{
+        frozen_table: boolean;
+        reader_for_admin_owner: boolean;
+        reader_for_admin_runtime: boolean;
+        session: boolean;
+      }>(
+        `SELECT pg_catalog.has_any_column_privilege('polaris_admin_owner', 'public.activation_return_weeks', 'SELECT, INSERT, UPDATE, REFERENCES')
+                  OR pg_catalog.has_table_privilege('polaris_admin_owner', 'public.activation_return_weeks', 'DELETE, TRUNCATE, TRIGGER') AS frozen_table,
+                pg_catalog.has_any_column_privilege('polaris_admin_owner', 'public.session', 'SELECT, INSERT, UPDATE, REFERENCES') AS session,
+                pg_catalog.has_function_privilege('polaris_admin_owner', 'public.activation_return_weeks_read(date)', 'EXECUTE') AS reader_for_admin_owner,
+                pg_catalog.has_function_privilege('polaris_admin_runtime', 'public.activation_return_weeks_read(date)', 'EXECUTE') AS reader_for_admin_runtime`
+      );
+      assert.deepEqual(reach.rows, [
+        {
+          frozen_table: false,
+          reader_for_admin_owner: true,
+          reader_for_admin_runtime: false,
+          session: false,
+        },
+      ]);
+      assert.equal(
+        (
+          await owner.pool.query(
+            "SELECT count(*)::int AS count FROM public.activation_return_weeks"
+          )
+        ).rows[0]?.count,
+        0,
+        "the frozen rows of the case were rolled back with it"
+      );
+      tests.push(
+        "the M3 cells (frozen rows inserted in a rolled-back transaction, read through the audited wrapper as the Admin runtime): a week frozen with 7 and 9 shows them, one frozen with null cells is suppressed, one frozen with exactly k (5 and 5) shows, a week with no row is unavailable, never 0: with activation_window_open up to 31 days after its start (the week in progress included) and with not_frozen after that; inside a window of 4 weeks the same row answers and the older rows are not in it; no other cell of any cohort and no active-store week moves with the frozen rows; the Admin owner reaches neither the frozen table nor session, the funnel function names none of them and reads the counts only through the reader of the measure, which the Admin runtime does not execute"
+      );
+    }
 
     // ------------------------------------------------- 6. the cost with 1,000 stores and 50,000 sales
     const readEventsKept = async () =>
