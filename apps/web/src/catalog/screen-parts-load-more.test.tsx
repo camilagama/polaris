@@ -174,7 +174,7 @@ describe("LoadMoreButton", () => {
   });
 
   it("leaves the focus alone on the last page, when there is no new row", () => {
-    const list = mountList("aria-labelledby", "lista", [
+    mountList("aria-labelledby", "lista", [
       "<button>Linha 1</button>",
       "<button>Linha 2</button>",
     ]);
