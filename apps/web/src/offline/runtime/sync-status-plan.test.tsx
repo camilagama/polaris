@@ -48,15 +48,19 @@ describe("the chip when the plan does not include offline", () => {
     ).toBe("");
   });
 
-  it("keeps the amber chip and the line when the cause is the device, which a person can try to fix", () => {
+  it("is as neutral and as short when the cause is the device, and its line stays in Mais, with the cloud", () => {
     const device = snapshot({ reason: "queue_open_failed" });
-    expect(syncStatusLabel(device).tone).toBe("offline");
-    expect(renderToStaticMarkup(<SyncStatusView snapshot={device} />)).toMatch(
-      WARNING_CLASS
+    expect(syncStatusLabel(device).tone).toBe("device");
+    const chip = renderToStaticMarkup(<SyncStatusView snapshot={device} />);
+    expect(chip).toContain("Só com conexão");
+    expect(chip).toMatch(MUTED_TEXT);
+    expect(chip).not.toMatch(WARNING_CLASS);
+    expect(chip).not.toContain("<svg");
+    const line = renderToStaticMarkup(
+      <SyncStatusMenuLineView snapshot={device} />
     );
-    expect(
-      renderToStaticMarkup(<SyncStatusMenuLineView snapshot={device} />)
-    ).toContain("Este aparelho só funciona com conexão");
+    expect(line).toContain("Este aparelho só funciona com conexão");
+    expect(line).toContain("<svg");
   });
 
   it("does not look like the network fell: that chip keeps its tone and its cloud", () => {

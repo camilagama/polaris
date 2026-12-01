@@ -234,8 +234,10 @@ describe("the sync status in the header", () => {
       expect(html).toMatch(SHORT_TEXT);
       // the tooltip is stretched over the whole chip, the icon and the border included
       expect(html).toContain("after:absolute after:inset-0");
-      // never only color: an icon goes with the text
-      expect(html).toMatch(HIDDEN_ICON);
+      // never only color: an icon goes with the text, except in the chips that have no color ("Só com conexão")
+      if (label.tone !== "plan" && label.tone !== "device") {
+        expect(html).toMatch(HIDDEN_ICON);
+      }
     }
     expect(
       syncStatusLabel(
@@ -372,7 +374,7 @@ describe("the sync status when offline is not available", () => {
     const label = syncStatusLabel(snapshot({ phase: "unavailable", reason }));
     expect(label.text).toBe("Este aparelho só funciona com conexão");
     expect(label.short).toBe("Só com conexão");
-    expect(label.tone).toBe("offline");
+    expect(label.tone).toBe("device");
   });
 
   it("never shows the plan text on a store with offline on", () => {

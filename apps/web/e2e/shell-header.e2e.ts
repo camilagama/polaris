@@ -204,7 +204,7 @@ function expectSamePlaces(first: Measured, now: Measured, label: string) {
   expect(right(now.eye), label).toBeLessThanOrEqual(now.menu?.x ?? 0);
 }
 
-/** The one chip drawn without an icon (the plan does not include offline): the test takes the icon and its padding off. */
+/** The chip drawn without an icon, whether the plan or the device is the cause: the test takes the icon and its padding off. */
 const NO_ICON_TEXT = "Só com conexão";
 
 const setText = (page: Page, text: string) =>
