@@ -322,7 +322,7 @@ test.describe("celular (360 px)", () => {
     // Estoque marks its area (Produtos, with its Categorias, and Clientes); Mais does not
     await expect(bar.locator('[aria-current="page"]')).toHaveCount(0);
     await expect(bar.locator('[aria-current="true"]')).toHaveText("Estoque");
-    await expect(bar.locator("[data-bottom-mark]")).toHaveCount(1);
+    await expect(bar.locator("[data-bottom-current]")).toHaveText("Estoque");
     await more(page).click();
     const panel = page.getByRole("dialog", { name: "Mais" });
     await expect(panel).toBeVisible();
@@ -373,7 +373,7 @@ test.describe("celular (360 px)", () => {
       // biome-ignore lint/performance/noAwaitInLoops: one page at a time
       await page.goto(path);
       await expect(bar.locator("[aria-current]")).toHaveCount(0);
-      await expect(more(page).locator("[data-bottom-mark]")).toHaveCount(1);
+      await expect(more(page)).toHaveAttribute("data-bottom-current", "");
     }
   });
 
@@ -394,7 +394,7 @@ test.describe("celular (360 px)", () => {
       page.getByRole("heading", { level: 1, name: "Despesas" })
     ).toBeVisible();
     await expect(bottomBar(page).locator("[aria-current]")).toHaveCount(0);
-    await expect(more(page).locator("[data-bottom-mark]")).toHaveCount(1);
+    await expect(more(page)).toHaveAttribute("data-bottom-current", "");
     await more(page).click();
     await expect(panel.locator('[aria-current="page"]')).toHaveText("Despesas");
   });
@@ -1398,7 +1398,7 @@ test.describe("Ajuda e contato", () => {
     taps += 1;
     expect(taps).toBe(2);
     await expectHelpPage(page);
-    await expect(more(page).locator("[data-bottom-mark]")).toHaveCount(1);
+    await expect(more(page)).toHaveAttribute("data-bottom-current", "");
     await more(page).click();
     await expect(
       page

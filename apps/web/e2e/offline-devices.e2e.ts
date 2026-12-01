@@ -1332,7 +1332,7 @@ test("depois do 401 no envio, o início offline seguinte recusa: ninguém é lem
 
   // The next start has no network and nobody remembered, so it must refuse
   // (no_session_offline, the reason the unit test of the runtime names; the screen
-  // only says "Uso sem conexão indisponível"). The organizations cache is put back to
+  // only says "Este aparelho só funciona com conexão"). The organizations cache is put back to
   // show it is the runtime that refuses, not the missing cache.
   // really without a network for the organizations too, so the cached list is what the app has
   await page.route("**/rpc/organization/listMine", (route) =>
@@ -1346,7 +1346,7 @@ test("depois do 401 no envio, o início offline seguinte recusa: ninguém é lem
   }, organizationsCache);
   await page.goto("/customers");
   await expect(chip(page)).toContainText(
-    "Uso sem conexão indisponível neste aparelho",
+    "Este aparelho só funciona com conexão",
     {
       timeout: 20_000,
     }
@@ -1468,7 +1468,7 @@ test("com internet e o runtime indisponível: o texto de saída aparece logo, se
   await withoutRuntimeContext(page, "fails");
   await page.goto("/devices");
   await expect(deviceItems(page)).toHaveCount(2);
-  await expect(chip(page)).toContainText("Uso sem conexão indisponível", {
+  await expect(chip(page)).toContainText("Só com conexão", {
     timeout: 4000,
   });
   await expect(

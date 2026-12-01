@@ -10,7 +10,8 @@ import { Money } from "./money";
  * "Esconder valores" (revisão de UI v7, § 6): the toggle (`aria-pressed`) and the text whose amounts it hides. The
  * name of the button stays "Esconder valores" in both states, as a toggle's name does, and the pressed state says
  * whether they are hidden; the eye changes with it. It is an icon button at every width (36 px with a 44 px touch
- * area): the header, its one place, has no room for a label beside the sync chip.
+ * area), without a frame: the header, its one place, has no room for a label beside the sync chip, and a box
+ * between the chip and the round account button would be a third shape in 150 px.
  */
 export function HideValuesButton({ className }: { className?: string }) {
   const [hidden, setHidden] = useHiddenValues();
@@ -24,7 +25,7 @@ export function HideValuesButton({ className }: { className?: string }) {
       onClick={toggle}
       size="icon-lg"
       type="button"
-      variant="outline"
+      variant="ghost"
     >
       <Icon aria-hidden="true" />
     </Button>

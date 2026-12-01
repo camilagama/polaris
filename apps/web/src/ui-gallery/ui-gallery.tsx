@@ -1948,10 +1948,6 @@ export function UiGallery() {
                         isActive
                       >
                         <span>Produtos</span>
-                        <span
-                          aria-hidden="true"
-                          className="ml-auto size-1.5 shrink-0 rounded-full bg-mark"
-                        />
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   </SidebarMenu>
