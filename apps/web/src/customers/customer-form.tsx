@@ -50,6 +50,9 @@ import type { CustomerDraft } from "./customer-draft";
 import { NAME_REQUIRED_TEXT } from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
 
+const NOTES_LIMIT_TEXT =
+  "Limite de 2.000 caracteres; o que passar disso não entra.";
+
 interface ContactFieldProps {
   id: string;
   invalid: boolean;
@@ -321,6 +324,7 @@ export function CustomerForm({
   const nameMissing = draft.name.trim() === "";
   const nameError =
     showRequired && nameMissing ? NAME_REQUIRED_TEXT : undefined;
+  const notesAtLimit = draft.notes.length >= MAX_CUSTOMER_NOTES_LENGTH;
 
   // opening the form starts without the "required" mark
   useEffect(() => {
@@ -430,7 +434,12 @@ export function CustomerForm({
                 onUseExisting={onUseExisting}
               />
             ) : null}
+            {/* always in the tree, like the duplicates notice above, so the limit is read once when it appears */}
+            <p className="sr-only" role="status">
+              {notesAtLimit ? NOTES_LIMIT_TEXT : ""}
+            </p>
             <ProductTextAreaField
+              hint={notesAtLimit ? NOTES_LIMIT_TEXT : undefined}
               id="customer-notes"
               label="Observações"
               maxLength={MAX_CUSTOMER_NOTES_LENGTH}
