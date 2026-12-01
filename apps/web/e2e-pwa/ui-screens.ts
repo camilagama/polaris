@@ -231,6 +231,8 @@ const SALE_SOURCES = [
   "src/sales/confirmed-sale-parts.tsx",
   "src/sales/offline-sale-panels.tsx",
   "src/sales/sale-confirmed-panel.tsx",
+  "src/sales/sale-count-label.tsx",
+  "src/sales/sale-draft-bar.tsx",
   "src/sales/sale-fields.tsx",
   "src/sales/sale-item-editor.tsx",
   "src/sales/sale-page.tsx",
@@ -497,6 +499,8 @@ async function exerciseHomePanels(page: Page) {
 /** The files of the sales history on the new interface. */
 const HISTORY_SOURCES = [
   "src/sales/confirmed-sale-parts.tsx",
+  "src/sales/sale-history-empty.tsx",
+  "src/sales/sale-history-filters.tsx",
   "src/sales/sale-history-list.tsx",
   "src/sales/sale-history-page.tsx",
 ];
@@ -513,6 +517,7 @@ const historyScreen = (
 
 /** The files of the sale detail (with its menu of actions and its return, cancellation and customer dialogs). */
 const SALE_DETAIL_SOURCES = [
+  "src/sales/customer-summary.tsx",
   "src/sales/operation-failure-notice.tsx",
   "src/sales/sale-actions-menu.tsx",
   "src/sales/sale-cancel-panel.tsx",
@@ -525,6 +530,7 @@ const SALE_DETAIL_SOURCES = [
   "src/sales/sale-receipt.tsx",
   "src/sales/sale-return-panel.tsx",
   "src/sales/sale-return-table.tsx",
+  "src/sales/sale-timeline.tsx",
 ];
 
 /** One state of the sale detail or of the customer page (`ui-sale-detail-states.ts`). */
