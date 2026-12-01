@@ -33,6 +33,7 @@ function mount(initial: string) {
 afterEach(() => {
   cleanup();
   for (const input of mounted.splice(0)) {
+    input.blur();
     input.remove();
   }
 });
