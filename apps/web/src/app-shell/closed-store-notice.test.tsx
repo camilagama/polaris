@@ -313,6 +313,43 @@ describe("ClosedStoreNotice", () => {
       closedStorePath({ storeId: lojaB.id })
     );
   });
+
+  it("a confirmação tardia da loja anterior não troca o texto da cópia da loja atual", async () => {
+    mocks.state.runtime = mocks.runtime;
+    const firstDrop = deferred<void>();
+    const secondDrop = deferred<void>();
+    mocks.runtime.dropClosedCopy
+      .mockReturnValueOnce(firstDrop.promise)
+      .mockReturnValueOnce(secondDrop.promise);
+    mocks.runtime.getSnapshot
+      .mockReturnValueOnce({
+        organizationClosed: true,
+        reason: "x",
+      } satisfies FakeSnapshot)
+      .mockReturnValueOnce({
+        organizationClosed: false,
+        reason: "x",
+      } satisfies FakeSnapshot);
+
+    const { rerender } = render(<ClosedStoreNotice organizationId="org-1" />);
+    rerender(<ClosedStoreNotice organizationId="org-2" />);
+
+    await act(async () => {
+      secondDrop.resolve();
+      await secondDrop.promise;
+    });
+    await waitFor(() =>
+      expect(paragraph()).toBe(deviceClosedText(null, true, null))
+    );
+
+    await act(async () => {
+      firstDrop.resolve();
+      await firstDrop.promise;
+    });
+
+    expect(mocks.runtime.getSnapshot).toHaveBeenCalledTimes(2);
+    expect(paragraph()).toBe(deviceClosedText(null, true, null));
+  });
 });
 
 describe("useClosedStoreHere", () => {
