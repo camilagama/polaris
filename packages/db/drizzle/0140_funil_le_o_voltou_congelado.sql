@@ -10,8 +10,9 @@
 --   table from that week on (a row per week, already suppressed: no store, person or ID) and nothing else. Only
 --   `polaris_admin_owner` executes it: the Admin runtime still reaches the funnel through the audited read alone, and
 --   no table, column or policy is granted to anyone new.
--- * A week with no row (never frozen: the sweep failed or the week is not due yet) is `unavailable` with the reason
---   `not_frozen`, never 0; a week frozen with both cells null (a group under k) is `suppressed`; otherwise `shown`.
+-- * A week with no row is `unavailable`, never 0: with `activation_window_open` while the sweep can still freeze it (up
+--   to 31 days after the week starts: it freezes from 21 days on) and with `not_frozen` after that, when the number
+--   will not come (ADR 0071). A week frozen with both cells null (a group under k) is `suppressed`; otherwise `shown`.
 --   The frozen row is append-only, so a week that shows a number shows it for good.
 GRANT CREATE ON SCHEMA public TO polaris_activation_owner;--> statement-breakpoint
 GRANT polaris_activation_owner TO CURRENT_USER WITH SET TRUE, INHERIT FALSE, ADMIN FALSE;--> statement-breakpoint
@@ -260,12 +261,16 @@ BEGIN
                ),
                'returned', CASE
                  WHEN frozen_week.cohort_week IS NULL
-                   THEN '{"state": "unavailable", "reason": "not_frozen"}'::jsonb
+                   THEN CASE WHEN tally_row.start + interval '31 days' <= local_now
+                     THEN '{"state": "unavailable", "reason": "not_frozen"}'::jsonb
+                     ELSE '{"state": "unavailable", "reason": "activation_window_open"}'::jsonb END
                  WHEN frozen_week.returned IS NULL THEN suppressed
                  ELSE pg_catalog.jsonb_build_object('state', 'shown', 'value', frozen_week.returned) END,
                'neverReturned', CASE
                  WHEN frozen_week.cohort_week IS NULL
-                   THEN '{"state": "unavailable", "reason": "not_frozen"}'::jsonb
+                   THEN CASE WHEN tally_row.start + interval '31 days' <= local_now
+                     THEN '{"state": "unavailable", "reason": "not_frozen"}'::jsonb
+                     ELSE '{"state": "unavailable", "reason": "activation_window_open"}'::jsonb END
                  WHEN frozen_week.never_returned IS NULL THEN suppressed
                  ELSE pg_catalog.jsonb_build_object('state', 'shown', 'value', frozen_week.never_returned) END
              ) AS cohort

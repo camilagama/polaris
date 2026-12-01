@@ -218,6 +218,14 @@ describe("the funnel that reads the frozen counts of the M3, in its migration", 
     expect(funnelMigrationSql).toContain(
       '\'{"state": "unavailable", "reason": "not_frozen"}\'::jsonb'
     );
+    expect(funnelMigrationSql).toContain(
+      '\'{"state": "unavailable", "reason": "activation_window_open"}\'::jsonb END'
+    );
+    expect(
+      funnelMigrationSql.split(
+        "tally_row.start + interval '31 days' <= local_now"
+      ).length - 1
+    ).toBe(2);
     expect(funnelMigrationSql).toContain("'returned', CASE");
     expect(funnelMigrationSql).toContain("'neverReturned', CASE");
     expect(funnel).not.toMatch(COALESCED_FROZEN_CELL);

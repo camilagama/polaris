@@ -46,7 +46,7 @@ import {
  *      and whose difference with the retention cells it contains (of the cohorts 1, 2 and 4 weeks older) is under
  *      5 in no answer;
  *   5b. the M3 cells: a frozen week shows its two numbers (k exactly included), a week frozen with null cells is
- *      suppressed, a week with no row is `unavailable` with the reason `not_frozen`, never 0; nothing else of the answer
+ *      suppressed, a week with no row is `unavailable`, never 0: `activation_window_open` up to 31 days after its start, `not_frozen` after that; nothing else of the answer
  *      changes; the Admin owner reaches neither the frozen table nor `session`, and the funnel reads the table only
  *      through the reader function of the measure;
  *   6. the cost with 1,000 stores and 50,000 sales (a rolled-back transaction): the first call, as the route makes
@@ -147,13 +147,18 @@ interface FrozenWeek {
   returned: number | null;
 }
 
-/** The M3 cell of a week: no row is "not_frozen", a row with null cells is suppressed, never 0. */
+/**
+ * The M3 cell of a week: a row with null cells is suppressed, never 0. No row is `activation_window_open` while the
+ * sweep can still freeze the week (up to 31 days after its start) and `not_frozen` after that, when the number will not
+ * come (ADR 0071).
+ */
 const frozenCell = (
   row: FrozenWeek | undefined,
-  column: keyof FrozenWeek
+  column: keyof FrozenWeek,
+  missing: Cell
 ): Cell => {
   if (!row) {
-    return unavailable("not_frozen");
+    return missing;
   }
   const value = row[column];
   return value === null ? SUPPRESSED : shown(value);
@@ -207,6 +212,14 @@ function tierOf(t: Tally, windowClosed: boolean): number {
   return 7;
 }
 
+/** The cell of a week the table holds no row for, by the 31 days the sweep has to freeze it. */
+function missingFrozenCell(weekStart: string, localNow: number): Cell {
+  const start = Date.parse(`${weekStart}T00:00:00Z`);
+  return unavailable(
+    start + 31 * DAY <= localNow ? "not_frozen" : "activation_window_open"
+  );
+}
+
 function expectedCohort(
   week: { label: string; start: string },
   t: Tally,
@@ -255,13 +268,21 @@ function expectedCohort(
     activatedIn7Days: window([1, 2, 4].includes(tier) ? shown(a7) : SUPPRESSED),
     activatedWithin14Days: activatedWithin14Days(),
     inProgress: week.start === clock.currentWeek,
-    neverReturned: frozenCell(frozen.get(week.start), "never_returned"),
+    neverReturned: frozenCell(
+      frozen.get(week.start),
+      "never_returned",
+      missingFrozenCell(week.start, clock.localNow)
+    ),
     retention: {
       week2: retention(2, t.r2),
       week3: retention(3, t.r3),
       week5: retention(5, t.r5),
     },
-    returned: frozenCell(frozen.get(week.start), "returned"),
+    returned: frozenCell(
+      frozen.get(week.start),
+      "returned",
+      missingFrozenCell(week.start, clock.localNow)
+    ),
     soldInTrial: soldInTrialShown ? shown(t.s) : SUPPRESSED,
     stores: t.n >= K ? shown(t.n) : SUPPRESSED,
     timeToFirstSale: {
@@ -2415,9 +2436,9 @@ async function run() {
           { neverReturned: shown(K), returned: shown(K) },
           "a frozen pair of exactly k shows"
         );
-        const notFrozen = {
-          neverReturned: unavailable("not_frozen"),
-          returned: unavailable("not_frozen"),
+        const noRow = (startOfWeek: string) => {
+          const absent = missingFrozenCell(startOfWeek, final.clock.localNow);
+          return { neverReturned: absent, returned: absent };
         };
         assert.deepEqual(cell(FROZEN_BACK.outsideShortWindow), {
           neverReturned: shown(6),
@@ -2429,9 +2450,27 @@ async function run() {
         });
         assert.deepEqual(
           cell(FROZEN_BACK.none),
-          notFrozen,
+          noRow(weekBack(FROZEN_BACK.none)),
           "a week with no row is unavailable, never 0"
         );
+        assert.deepEqual(
+          cell(FROZEN_BACK.none),
+          {
+            neverReturned: unavailable("not_frozen"),
+            returned: unavailable("not_frozen"),
+          },
+          "a week past the 31 days of the sweep will not be frozen"
+        );
+        for (const back of [0, 1, 3]) {
+          assert.deepEqual(
+            cell(back),
+            {
+              neverReturned: unavailable("activation_window_open"),
+              returned: unavailable("activation_window_open"),
+            },
+            `the week ${back} back is under 31 days: the sweep can still freeze it, so the deadline still runs`
+          );
+        }
         const frozenStarts = new Set(
           [
             FROZEN_BACK.shown,
@@ -2448,7 +2487,7 @@ async function run() {
                 neverReturned: cohort.neverReturned,
                 returned: cohort.returned,
               },
-              notFrozen,
+              noRow(cohort.weekStart),
               `${cohort.weekStart} has no row`
             );
           }
@@ -2481,7 +2520,7 @@ async function run() {
             { neverReturned: cohort.neverReturned, returned: cohort.returned },
             cohort.weekStart === weekBack(FROZEN_BACK.insideShortWindow)
               ? { neverReturned: shown(8), returned: shown(6) }
-              : notFrozen,
+              : noRow(cohort.weekStart),
             "inside a short window the same rows answer as in the long one, and no older row is in it"
           );
         }
@@ -2532,7 +2571,7 @@ async function run() {
         "the frozen rows of the case were rolled back with it"
       );
       tests.push(
-        "the M3 cells (frozen rows inserted in a rolled-back transaction, read through the audited wrapper as the Admin runtime): a week frozen with 7 and 9 shows them, one frozen with null cells is suppressed, one frozen with exactly k (5 and 5) shows, a week with no row (and the week in progress) is unavailable with the reason not_frozen, never 0; inside a window of 4 weeks the same row answers and the older rows are not in it; no other cell of any cohort and no active-store week moves with the frozen rows; the Admin owner reaches neither the frozen table nor session, the funnel function names none of them and reads the counts only through the reader of the measure, which the Admin runtime does not execute"
+        "the M3 cells (frozen rows inserted in a rolled-back transaction, read through the audited wrapper as the Admin runtime): a week frozen with 7 and 9 shows them, one frozen with null cells is suppressed, one frozen with exactly k (5 and 5) shows, a week with no row is unavailable, never 0: with activation_window_open up to 31 days after its start (the week in progress included) and with not_frozen after that; inside a window of 4 weeks the same row answers and the older rows are not in it; no other cell of any cohort and no active-store week moves with the frozen rows; the Admin owner reaches neither the frozen table nor session, the funnel function names none of them and reads the counts only through the reader of the measure, which the Admin runtime does not execute"
       );
     }
 
