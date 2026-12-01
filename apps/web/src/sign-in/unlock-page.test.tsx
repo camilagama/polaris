@@ -5,7 +5,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
 } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -107,6 +106,7 @@ describe("a página do link de desbloqueio", () => {
     const view = render(<UnlockPage />);
 
     expect(window.location.hash).toBe("");
+    expect(window.location.pathname).toBe("/desbloquear");
     expect(mocks.postAuth).toHaveBeenCalledTimes(1);
     expect(mocks.postAuth).toHaveBeenCalledWith("/api/login-unlock", {
       token: "tok-link",
@@ -141,8 +141,17 @@ describe("a página do link de desbloqueio", () => {
     mocks.postAuth.mockResolvedValue(answer(200));
 
     render(<UnlockPage />);
+    expect(await screen.findByText(UNLOCK_DONE)).toBeTruthy();
+    cleanup();
+
+    window.history.replaceState({}, "", LINK_URL);
+    render(<UnlockPage />);
 
     expect(await screen.findByText(UNLOCK_DONE)).toBeTruthy();
+    expect(mocks.postAuth).toHaveBeenCalledTimes(2);
+    expect(mocks.postAuth).toHaveBeenLastCalledWith("/api/login-unlock", {
+      token: "tok-link",
+    });
     expect(linkNamed(GO_TO_SIGN_IN).getAttribute("href")).toBe("/entrar");
     expect(screen.queryByText(UNLOCK_CHECKING)).toBeNull();
   });
@@ -157,6 +166,7 @@ describe("a página do link de desbloqueio", () => {
       const alert = await findAlertOf(UNLOCK_INVALID);
       expect(alert.querySelector(ALERT_ICON)).not.toBeNull();
       expect(screen.queryByText(UNLOCK_DONE)).toBeNull();
+      expect(screen.queryByRole("button", { name: TRY_AGAIN })).toBeNull();
       expect(linkNamed(GO_TO_SIGN_IN).getAttribute("href")).toBe("/entrar");
       expect(linkNamed(FORGOT_PASSWORD_LINK).getAttribute("href")).toBe(
         "/esqueci-a-senha"
@@ -164,15 +174,34 @@ describe("a página do link de desbloqueio", () => {
     }
   );
 
+  it("a falha de limite e a de conexão dizem coisas diferentes", () => {
+    expect(failureText("limit", "other")).not.toBe(
+      failureText("unavailable", "other")
+    );
+  });
+
   it.each([
-    ["limit", 429, failureText("limit", "other")],
-    ["unavailable", 0, failureText("unavailable", "other")],
+    [
+      "limit",
+      () => Promise.resolve(answer(429)),
+      failureText("limit", "other"),
+    ],
+    [
+      "unavailable",
+      () => Promise.resolve(answer(0)),
+      failureText("unavailable", "other"),
+    ],
+    [
+      "unavailable com a requisição rejeitada",
+      () => Promise.reject(new Error("rede")),
+      failureText("unavailable", "other"),
+    ],
   ])(
     "a falha %s mostra o alerta e Tentar novamente pede de novo pela segunda vez",
-    async (_name, status, text) => {
+    async (_name, first, text) => {
       const retry = pending();
       mocks.postAuth
-        .mockResolvedValueOnce(answer(status))
+        .mockImplementationOnce(first)
         .mockReturnValueOnce(retry.promise);
 
       render(<UnlockPage />);
@@ -198,7 +227,7 @@ describe("a página do link de desbloqueio", () => {
     }
   );
 
-  it("sem o link é uma instrução, não uma falha: aviso neutro com os dois caminhos e sem requisição", async () => {
+  it("sem o link é uma instrução, não uma falha: aviso neutro com os dois caminhos e sem requisição", () => {
     window.history.replaceState({}, "", "/desbloquear");
 
     render(<UnlockPage />);
@@ -211,15 +240,15 @@ describe("a página do link de desbloqueio", () => {
     expect(linkNamed(FORGOT_PASSWORD_LINK).getAttribute("href")).toBe(
       "/esqueci-a-senha"
     );
-    await waitFor(() => expect(mocks.postAuth).not.toHaveBeenCalled());
+    expect(mocks.postAuth).not.toHaveBeenCalled();
   });
 
-  it("com a senha desligada a página não desenha nada e não pede o desbloqueio", async () => {
+  it("com a senha desligada a página não desenha nada e não pede o desbloqueio", () => {
     setMethods({ state: "off" });
 
     const view = render(<UnlockPage />);
 
     expect(view.container.innerHTML).toBe("");
-    await waitFor(() => expect(mocks.postAuth).not.toHaveBeenCalled());
+    expect(mocks.postAuth).not.toHaveBeenCalled();
   });
 });
