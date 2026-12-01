@@ -168,6 +168,21 @@ export function optionValuesError(lines: string): string | null {
     : null;
 }
 
+/**
+ * What the field of an option says. A field that was only just opened is empty by the look of it, not by a mistake of
+ * the person: the "empty" error waits until the field was left or a save was tried (`revealed`). The errors of what
+ * was typed (over the limit, repeated) always show, because the person already typed.
+ */
+export function visibleOptionValuesError(
+  lines: string,
+  revealed: boolean
+): string | null {
+  if (!revealed && parseOptionValues(lines).length === 0) {
+    return null;
+  }
+  return optionValuesError(lines);
+}
+
 export function selectedOptionNames(
   selectedOptions: ProductVariantOptionName[]
 ): ProductVariantOptionName[] {

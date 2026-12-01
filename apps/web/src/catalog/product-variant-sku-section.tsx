@@ -2,20 +2,24 @@ import type {
   ProductReadModel,
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
-import {
-  type FormEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
 import { ProductTextField } from "./product-fields";
 import {
+  changedIds,
+  draftText,
+  type FieldDrafts,
+  saveOneAfterAnother,
+  savedSectionText,
+  withDraft,
+  withoutDraft,
+} from "./product-variant-drafts";
+import {
   VariantFieldRow,
+  VariantSaveForm,
   VariantSaveNotice,
   type VariantSaveOutcome,
   VariantSection,
@@ -35,16 +39,16 @@ interface SkuFieldError {
   variantId: string;
 }
 
+const skuFieldId = (variantId: string) => `product-variant-sku-${variantId}`;
+
 interface SkuRowProps {
   disabled: boolean;
   /** Set when this row is the one whose SKU was refused as a duplicate. */
   error: string | undefined;
   label: string;
-  onDraftChange: () => void;
-  onSave: (
-    variantId: string,
-    sku: string
-  ) => Promise<string | null | undefined>;
+  onChange: (variantId: string, saved: string, text: string) => void;
+  saved: string;
+  text: string;
   variant: ProductVariantReadModel;
 }
 
@@ -52,76 +56,39 @@ function SkuRow({
   disabled,
   error,
   label,
-  onDraftChange,
-  onSave,
+  onChange,
+  saved,
+  text,
   variant,
 }: SkuRowProps) {
-  const [sku, setSku] = useState(variant.sku ?? "");
-  // a SKU saved from elsewhere (the warning's "Limpar SKU … da variante padrão") shows in the field: that button clears
-  // it; a reload of the variants draws the rows again, so nothing typed is kept across one anyway
-  const [savedSku, setSavedSku] = useState(variant.sku);
-  if (savedSku !== variant.sku) {
-    setSavedSku(variant.sku);
-    setSku(variant.sku ?? "");
-  }
-  const inputRef = useRef<HTMLInputElement>(null);
-  useHoldSwap(sku !== (variant.sku ?? ""));
+  const id = skuFieldId(variant.id);
   // no native maxLength: it would cut a pasted code in silence; the whole text stays and the field says the count
-  const lengthError = skuLengthError(sku);
+  const lengthError = skuLengthError(text);
   const shownError = error ?? lengthError ?? undefined;
-  // the refused SKU is said at this field, and the focus goes to it (the row is disabled while the save is in flight)
-  useEffect(() => {
-    if (error) {
-      focusLater(() => inputRef.current?.focus());
-    }
-  }, [error]);
-
-  const handleSubmit = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      if (lengthError) {
-        return;
-      }
-      const answered = await onSave(variant.id, sku);
-      if (answered !== undefined) {
-        setSku(answered ?? "");
-      }
-    },
-    [lengthError, onSave, sku, variant.id]
-  );
   const handleChange = useCallback(
-    (value: string) => {
-      setSku(value);
-      onDraftChange();
-    },
-    [onDraftChange]
+    (value: string) => onChange(variant.id, saved, value),
+    [onChange, saved, variant.id]
   );
-
   return (
     <VariantFieldRow
-      blocked={lengthError !== null}
-      buttonLabel="Salvar SKU"
-      disabled={disabled}
       error={
         shownError
           ? {
-              id: `product-variant-sku-${variant.id}-error`,
+              id: `${id}-error`,
               live: error ? "assertive" : "polite",
               text: shownError,
             }
           : undefined
       }
-      onSubmit={handleSubmit}
     >
       <ProductTextField
         disabled={disabled}
         error={shownError}
         errorOutside
-        id={`product-variant-sku-${variant.id}`}
-        inputRef={inputRef}
+        id={id}
         label={`SKU · ${label}`}
         onChange={handleChange}
-        value={sku}
+        value={text}
       />
     </VariantFieldRow>
   );
@@ -138,6 +105,10 @@ interface SkuSectionProps {
   productId: string;
 }
 
+/**
+ * The SKU of each variant. One button saves the codes that changed, one after the other: each answer brings the
+ * version the next one is sent with. A SKU another variant already has stops the run at that field.
+ */
 export function ProductVariantSkuSection({
   configuration,
   onConflict,
@@ -148,50 +119,98 @@ export function ProductVariantSkuSection({
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
   const [fieldError, setFieldError] = useState<SkuFieldError | null>(null);
-
-  const handleSave = useCallback(
-    async (variantId: string, sku: string) => {
-      setIsPending(true);
-      setOutcome(null);
-      setFieldError(null);
-      try {
-        const result = await orpcClient.product.setVariantSku({
-          expectedVersion: configuration.productVersion,
-          organizationId,
-          productId,
-          sku,
-          variantId,
-        });
-        onUpdated(result.configuration, result.product);
-        setOutcome({
-          kind: "saved",
-          text: result.changed ? "SKU salvo." : "Nada mudou.",
-        });
-        return (
-          result.configuration.variants.find(
-            (variant) => variant.id === variantId
-          )?.sku ?? null
-        );
-      } catch (error: unknown) {
-        if (isDuplicateSkuError(error)) {
-          setFieldError({ text: duplicateSkuMessage(sku), variantId });
-          return;
-        }
-        setOutcome({
-          kind: rpcErrorCode(error) === "CONFLICT" ? "conflict" : "error",
-          text: variantSkuErrorMessage(error),
-        });
-      } finally {
-        setIsPending(false);
-      }
-    },
-    [configuration.productVersion, onUpdated, organizationId, productId]
+  const [drafts, setDrafts] = useState<FieldDrafts>({});
+  const rows = configuration.variants.map((variant) => ({
+    id: variant.id,
+    saved: variant.sku ?? "",
+  }));
+  // a SKU saved from elsewhere (the warning's clear button of the default variant) shows in the field: a draft that
+  // started from another saved text is stale, so the field shows what is saved
+  const texts = rows.map((row) => draftText(drafts, row.id, row.saved));
+  useHoldSwap(changedIds(drafts, rows).length > 0);
+  const tooLongRow = rows.find((_, index) =>
+    skuLengthError(texts[index] ?? "")
   );
 
-  const handleDraftChange = useCallback(() => {
-    setOutcome(null);
-    setFieldError(null);
-  }, []);
+  // the refused SKU is said at its field, and the focus goes to it (the rows are disabled while the save is in flight)
+  useEffect(() => {
+    if (fieldError) {
+      const { variantId } = fieldError;
+      focusLater(() => document.getElementById(skuFieldId(variantId))?.focus());
+    }
+  }, [fieldError]);
+
+  const handleChange = useCallback(
+    (variantId: string, saved: string, text: string) => {
+      setDrafts((current) => withDraft(current, variantId, saved, text));
+      setOutcome(null);
+      setFieldError(null);
+    },
+    []
+  );
+
+  const handleSubmit = useCallback(
+    async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (isPending || tooLongRow !== undefined) {
+        return;
+      }
+      const toSave = configuration.variants.flatMap((variant) => {
+        const saved = variant.sku ?? "";
+        const text = draftText(drafts, variant.id, saved);
+        return text === saved ? [] : [{ id: variant.id, text }];
+      });
+      setOutcome(null);
+      setFieldError(null);
+      setIsPending(true);
+      const run = await saveOneAfterAnother(
+        toSave,
+        configuration.productVersion,
+        (row, expectedVersion) =>
+          orpcClient.product.setVariantSku({
+            expectedVersion,
+            organizationId,
+            productId,
+            sku: row.text,
+            variantId: row.id,
+          }),
+        (row, result) => {
+          onUpdated(result.configuration, result.product);
+          setDrafts((current) => withoutDraft(current, row.id));
+        }
+      );
+      setIsPending(false);
+      if (run.failed === null) {
+        setOutcome({
+          kind: "saved",
+          text: savedSectionText(run.changed, "SKU salvo.", "SKUs salvos."),
+        });
+      } else if (isDuplicateSkuError(run.failed.error)) {
+        setFieldError({
+          text: duplicateSkuMessage(run.failed.row.text),
+          variantId: run.failed.row.id,
+        });
+      } else {
+        setOutcome({
+          kind:
+            rpcErrorCode(run.failed.error) === "CONFLICT"
+              ? "conflict"
+              : "error",
+          text: variantSkuErrorMessage(run.failed.error),
+        });
+      }
+    },
+    [
+      configuration.productVersion,
+      configuration.variants,
+      drafts,
+      isPending,
+      onUpdated,
+      organizationId,
+      productId,
+      tooLongRow,
+    ]
+  );
 
   return (
     <VariantSection
@@ -199,24 +218,38 @@ export function ProductVariantSkuSection({
       id="product-variant-sku"
       title="SKU das variantes"
     >
-      <ul aria-label="SKU das variantes" className="grid gap-3">
-        {configuration.variants.map((variant, index) => (
-          <li key={variant.id}>
-            <SkuRow
-              disabled={isPending}
-              error={
-                fieldError?.variantId === variant.id
-                  ? fieldError.text
-                  : undefined
-              }
-              label={variantLabel(variant, index)}
-              onDraftChange={handleDraftChange}
-              onSave={handleSave}
-              variant={variant}
-            />
-          </li>
-        ))}
-      </ul>
+      <VariantSaveForm
+        blockedBy={
+          tooLongRow === undefined
+            ? undefined
+            : `${skuFieldId(tooLongRow.id)}-error`
+        }
+        buttonLabel={
+          configuration.variants.length === 1 ? "Salvar SKU" : "Salvar SKUs"
+        }
+        disabled={isPending}
+        onSubmit={handleSubmit}
+      >
+        <ul aria-label="SKU das variantes" className="grid gap-3">
+          {configuration.variants.map((variant, index) => (
+            <li key={variant.id}>
+              <SkuRow
+                disabled={isPending}
+                error={
+                  fieldError?.variantId === variant.id
+                    ? fieldError.text
+                    : undefined
+                }
+                label={variantLabel(variant, index)}
+                onChange={handleChange}
+                saved={variant.sku ?? ""}
+                text={texts[index] ?? ""}
+                variant={variant}
+              />
+            </li>
+          ))}
+        </ul>
+      </VariantSaveForm>
       <VariantSaveNotice onReload={onConflict} outcome={outcome} />
     </VariantSection>
   );
