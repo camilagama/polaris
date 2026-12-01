@@ -241,7 +241,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
     .click();
   const undo = page.getByRole("dialog", { name: "Desfazer o encerramento?" });
   await expect(undo).toContainText(
-    "não é enviado sozinho: fica em Pendências e precisa ser refeito"
+    "não foi enviado fica em Pendências e precisa ser refeito"
   );
   await undo.getByRole("button", { name: "Desfazer encerramento" }).click();
   await page.waitForURL(REOPENED);

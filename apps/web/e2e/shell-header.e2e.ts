@@ -495,7 +495,7 @@ test.describe("AC-1.1, AC-1.4 e AC-2.2: a altura do cabeçalho nos estados da ca
         await page.keyboard.press("Escape");
       }
       await page.context().setOffline(true);
-      await expect(chip(page)).toContainText("Offline");
+      await expect(chip(page)).toContainText("Uso sem conexão indisponível");
       await read("sem conexão");
       await page.context().setOffline(false);
 
