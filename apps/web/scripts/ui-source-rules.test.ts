@@ -3061,6 +3061,47 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
   });
 });
 
+describe("o limite do reconhecimento de stacked no aviso com botão", () => {
+  it("o atributo stacked simples é reconhecido, escrito antes ou depois da className", () => {
+    expect(hasStackedAttr('stacked className="min-w-0"')).toBe(true);
+    expect(hasStackedAttr('className="min-w-0" stacked')).toBe(true);
+    expect(
+      noticeButtonGapFaults(
+        "src/x.tsx",
+        '<AlertDescription stacked className="gap-4"><p>x</p><Button>Ok</Button></AlertDescription>'
+      )
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    'stacked={true} className="min-w-0"',
+    "stacked={busy}",
+    'className="stacked"',
+    'className="min-w-0 stacked"',
+    "className={cn('stacked', extra)}",
+  ])("%s não é lido como stacked", (attrs) => {
+    expect(hasStackedAttr(attrs)).toBe(false);
+  });
+
+  it.each([
+    '<AlertDescription stacked={true} className="gap-4"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription stacked={busy} className="gap-4"><p>x</p><RetryButton /></AlertDescription>',
+    '<AlertDescription className="stacked gap-4"><p>x</p><Button>Ok</Button></AlertDescription>',
+  ])("%s fica fora da regra (limite conhecido)", (text) => {
+    expect(noticeButtonGapFaults("src/x.tsx", text)).toEqual([]);
+  });
+
+  it('className="grid stacked" cai na regra do grid escrito à mão, não na do stacked', () => {
+    const faults = noticeButtonGapFaults(
+      "src/x.tsx",
+      '<AlertDescription className="grid stacked"><p>x</p><Button>Ok</Button></AlertDescription>'
+    );
+    expect(faults).toHaveLength(1);
+    expect(faults[0]).toContain('sem "grid justify-items-start gap-2"');
+    expect(faults[0]).not.toContain("AlertDescription stacked com");
+  });
+});
+
 /**
  * O aviso em linha (DESIGN.md "Tentar novamente é o `RetryButton`"): a `AlertDescription` em `flex` (ou `inline-flex`)
  * só traz botão `variant="link"`, a ação que fecha a frase (Desfazer, Cadastrar outro). Botão de contorno, o
