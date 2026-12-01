@@ -166,7 +166,7 @@ function RefusalAlert({
       variant="destructive"
     >
       <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription className="grid justify-items-start gap-2">
+      <AlertDescription stacked>
         {refusal.text}
         {refusal.reread ? (
           <Button onClick={onReread} size="sm" type="button" variant="outline">

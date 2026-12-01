@@ -727,7 +727,7 @@ function CustomerPanelBody({
       {currentView.kind === "error" ? (
         <Alert variant="destructive">
           <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
+          <AlertDescription stacked>
             {withoutRetryAsk(currentView.label)}
             <RetryButton onClick={link.handleRetry} />
           </AlertDescription>
