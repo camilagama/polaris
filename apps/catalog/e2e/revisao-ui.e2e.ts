@@ -19,6 +19,10 @@ const FIXTURE = "http://127.0.0.1:5176";
 const STORE = `${FIXTURE}/loja-horizonte`;
 const PRODUCT = `${STORE}/p/${PRODUCT_WITH_PHOTOS}`;
 const SECOND_PAGE = /\?after=/;
+const RE_WHATSAPP = /WhatsApp/;
+const RE_VER_NO_INSTAGRAM = /Ver no Instagram/;
+const RE_PERGUNTAR_NO_WHATSAPP = /Perguntar no WhatsApp/;
+const RE_PX = /px$/;
 const SCALED = /^matrix\(1\.02, 0, 0, 1\.02, 0, 0\)$/;
 const SIZES = {
   desktop: { height: 800, width: 1280 },
@@ -98,7 +102,7 @@ test.describe("a 1280 px", () => {
     await open(page, STORE);
     const description = page.locator(".store-header p").first();
     await expect(description).toHaveCSS("font-size", "15px");
-    await expect(description).toHaveCSS("max-width", /px$/);
+    await expect(description).toHaveCSS("max-width", RE_PX);
   });
 
   test("com o mouse, a foto do cartão cresce 2% em 140 ms dentro da própria caixa (CFG-50)", async ({
@@ -200,7 +204,7 @@ test.describe("a 360 px", () => {
     await open(page, PRODUCT);
     const ask = page.locator(".ask");
     const button = ask.locator(".btn-primary");
-    await expect(button).toHaveText(/Perguntar no WhatsApp/);
+    await expect(button).toHaveText(RE_PERGUNTAR_NO_WHATSAPP);
     await expect(ask).toHaveCSS("position", "sticky");
     await expect(button).toBeInViewport({ ratio: 1 });
     // full width of the phone, filled: not the outline of the other buttons
@@ -302,27 +306,31 @@ test.describe("a 360 px", () => {
   }) => {
     await open(page, `${FIXTURE}/so-instagram/p/${PRODUCT_WITH_PHOTOS}`);
     const button = page.locator(".ask .btn-primary");
-    await expect(button).toHaveText(/Ver no Instagram/);
+    await expect(button).toHaveText(RE_VER_NO_INSTAGRAM);
     await expect(button).toHaveAttribute(
       "href",
       "https://www.instagram.com/polaris_teste_so_instagram/"
     );
     await expect(button).toHaveAttribute("target", "_blank");
-    await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: RE_WHATSAPP })).toHaveCount(0);
   });
 
   test("Próxima página e Voltar ao início (CFG-44)", async ({ page }) => {
     await open(page, `${FIXTURE}/paginada`);
-    await expect(page.getByRole("link", { name: "Voltar ao início" })).toHaveCount(
-      0
-    );
+    await expect(
+      page.getByRole("link", { name: "Voltar ao início" })
+    ).toHaveCount(0);
     const firstNames = await page.locator(".card-name").allTextContents();
     expect(firstNames).toHaveLength(4);
     await page.getByRole("link", { name: "Próxima página" }).click();
     await expect(page).toHaveURL(SECOND_PAGE);
-    await expect(page.getByRole("link", { name: "Voltar ao início" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Voltar ao início" })
+    ).toBeVisible();
     // the last page: only the way back
-    await expect(page.getByRole("link", { name: "Próxima página" })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Próxima página" })
+    ).toHaveCount(0);
     const secondNames = await page.locator(".card-name").allTextContents();
     expect(secondNames.length).toBeGreaterThan(0);
     for (const name of secondNames) {
@@ -355,7 +363,9 @@ test.describe("a 360 px", () => {
       page.getByRole("heading", { name: "Catálogo indisponível" })
     ).toBeVisible();
     // the footer is still there
-    await expect(page.locator("footer.foot")).toContainText("Catálogo feito com");
+    await expect(page.locator("footer.foot")).toContainText(
+      "Catálogo feito com"
+    );
   });
 
   test("o rodapé é só texto, sem ponto de cor (CFG-61)", async ({ page }) => {
@@ -380,6 +390,7 @@ test.describe("a 360 px", () => {
       `${FIXTURE}/so-instagram/p/${PRODUCT_WITH_PHOTOS}`,
       PRODUCT,
     ]) {
+      // biome-ignore lint/performance/noAwaitInLoops: one page at a time, for a readable failure
       await open(page, url);
       expect(
         await page.evaluate(

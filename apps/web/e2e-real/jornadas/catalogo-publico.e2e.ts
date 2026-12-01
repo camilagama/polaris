@@ -536,30 +536,22 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
       .getByRole("listitem")
   ).toHaveCount(3);
   await expect(productRow(page, "Antiga")).toHaveCount(0);
-  await productSwitch(page, names.shirt)
-    .click();
+  await productSwitch(page, names.shirt).click();
   await expect(page.getByText("Produtos no catálogo.")).toBeVisible();
-  await expect(
-    page.getByText("1 de 3 produtos no catálogo.")
-  ).toBeVisible();
-  await productSwitch(page, names.mug)
-    .click();
+  await expect(page.getByText("1 de 3 produtos no catálogo.")).toBeVisible();
+  await productSwitch(page, names.mug).click();
   await expect(productSwitch(page, names.mug)).toBeChecked();
-  await expect(
-    page.getByText("2 de 3 produtos no catálogo.")
-  ).toBeVisible();
+  await expect(page.getByText("2 de 3 produtos no catálogo.")).toBeVisible();
   await expect
     .poll(async () => shownProducts(sql, organizationId))
     .toEqual([shirt.productId, mug.productId].sort());
   await expect(productSwitch(page, names.bag)).not.toBeChecked();
-  await productSwitch(page, names.mug)
-    .click();
+  await productSwitch(page, names.mug).click();
   await expect(page.getByText("Produtos fora do catálogo.")).toBeVisible();
   await expect
     .poll(async () => shownProducts(sql, organizationId))
     .toEqual([shirt.productId]);
-  await productSwitch(page, names.mug)
-    .click();
+  await productSwitch(page, names.mug).click();
   await expect
     .poll(async () => shownProducts(sql, organizationId))
     .toEqual([shirt.productId, mug.productId].sort());
@@ -621,8 +613,7 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
   // turning off and taking a product out never need the plan
   await endAccess(sql, organizationId);
   await openCatalog(page, SAVE_CHANGES_BUTTON);
-  await productSwitch(page, names.mug)
-    .click();
+  await productSwitch(page, names.mug).click();
   await expect(page.getByText("Produtos fora do catálogo.")).toBeVisible();
   await page.getByRole("button", { name: "Desligar catálogo" }).click();
   await expect(page.getByText("Catálogo desligado.")).toBeVisible();

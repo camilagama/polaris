@@ -278,7 +278,6 @@ interface SwitchCardProps {
   visibility: CatalogVisibility;
 }
 
-
 const SWITCH_REASON_ID = "public-catalog-switch-reason";
 
 /**
@@ -298,7 +297,7 @@ function LiveAddress({ address }: { address: string }) {
       .catch(() => setCopied("failed"));
   }, [address]);
   return (
-    <div className="mt-3 grid gap-2">
+    <div className="mt-3 grid gap-5">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <TextLink href={address} rel="noopener noreferrer" target="_blank">
           Abrir o catálogo
@@ -506,6 +505,7 @@ export function ProductsCard(props: ProductsCardProps) {
   return (
     <Block aria-labelledby="catalog-products" className="min-w-0">
       <BlockHeader
+        className="gap-y-5"
         help={PRODUCTS_HELP}
         action={
           <div className="flex flex-wrap gap-3">

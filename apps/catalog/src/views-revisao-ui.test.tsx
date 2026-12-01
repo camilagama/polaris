@@ -58,7 +58,11 @@ const page: PublicCatalogPage = {
 };
 
 const store = (
-  options: { after?: string; next?: string | null; p?: PublicCatalogProfile } = {}
+  options: {
+    after?: string;
+    next?: string | null;
+    p?: PublicCatalogProfile;
+  } = {}
 ) =>
   render(
     (href) => (
@@ -89,12 +93,37 @@ const detail = (item: PublicCatalogProduct, p = profile) =>
 
 const LINKS = /<a\b[^>]*>[\s\S]*?<\/a>/g;
 const MORE_NAV = /<nav class="more">([\s\S]*?)<\/nav>/;
+const STRIP = /<section\b[^>]*>([\s\S]*?)<\/section>/;
+const HREF = /\shref="([^"]*)"/;
+const PRIMARY_BUTTON = /btn-primary/g;
+const BLANKS = /\s+/g;
 const links = (html: string) => html.match(LINKS) ?? [];
-const text = (html: string) =>
-  html
-    .replace(/<[^>]*>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+
+const stripTags = (html: string) => {
+  let out = "";
+  let inTag = false;
+  for (const char of html) {
+    if (char === "<") {
+      inTag = true;
+    } else if (char === ">" && inTag) {
+      inTag = false;
+    } else if (!inTag) {
+      out += char;
+    }
+  }
+  return out;
+};
+const text = (html: string) => stripTags(html).replace(BLANKS, " ").trim();
+
+const hostOf = (tag: string) => {
+  try {
+    return new URL(HREF.exec(tag)?.[1] ?? "").hostname;
+  } catch {
+    return "";
+  }
+};
+const linksTo = (html: string, host: string) =>
+  links(html).filter((tag) => hostOf(tag) === host);
 
 describe("Próxima página e Voltar ao início (CFG-44)", () => {
   it("the first page has only the way forward, and no way back", async () => {
@@ -137,18 +166,19 @@ describe("Tentar novamente na página de erro (CFG-43)", () => {
   });
 
   it("the pages that have no way out do not get one", async () => {
-    for (const view of [
-      (href: string | null) => <NotFoundView footerHref={href} />,
-      (href: string | null) => <HomeView footerHref={href} />,
-    ]) {
-      expect(await render(view, null)).not.toContain("Tentar novamente");
+    const views = await Promise.all([
+      render((href) => <NotFoundView footerHref={href} />, null),
+      render((href) => <HomeView footerHref={href} />, null),
+    ]);
+    for (const html of views) {
+      expect(html).not.toContain("Tentar novamente");
     }
   });
 });
 
 describe("o rodapé é só texto (CFG-61)", () => {
   it("has no dot before 'Catálogo feito com Polaris'", async () => {
-    for (const html of [await store(), await detail(product)]) {
+    for (const html of await Promise.all([store(), detail(product)])) {
       expect(html).toContain("Catálogo feito com Polaris");
       expect(html).not.toContain('class="dot"');
     }
@@ -158,17 +188,21 @@ describe("o rodapé é só texto (CFG-61)", () => {
 describe("the question on the product page (CFG-42, CFG-60)", () => {
   it("'Perguntar no WhatsApp' is the primary button, the only one", async () => {
     const html = await detail(product);
-    const ask = links(html).filter((tag) => tag.includes("wa.me"));
+    const ask = linksTo(html, "wa.me");
     expect(ask).toHaveLength(1);
     expect(ask[0]).toContain('class="btn btn-primary"');
-    expect(html.match(/btn-primary/g)).toHaveLength(1);
+    expect(html.match(PRIMARY_BUTTON)).toHaveLength(1);
     expect(html).not.toContain("instagram.com");
   });
 
   it("without a valid WhatsApp the Instagram of the store is the primary button, with the hint of another tab", async () => {
-    for (const p of [onlyInstagram, { ...profile, whatsapp: "12345" }]) {
-      const html = await detail(product, p);
-      const ask = links(html).filter((tag) => tag.includes("instagram.com"));
+    const pages = await Promise.all(
+      [onlyInstagram, { ...profile, whatsapp: "12345" }].map((p) =>
+        detail(product, p)
+      )
+    );
+    for (const html of pages) {
+      const ask = linksTo(html, "www.instagram.com");
       expect(ask.map(text)).toEqual(["Ver no Instagram (abre em outra aba)"]);
       expect(ask[0]).toContain('class="btn btn-primary"');
       expect(ask[0]).toContain('target="_blank"');
@@ -220,8 +254,7 @@ describe("a product without variation (CFG-48)", () => {
         { id: "v2", label: "G", price: "59.90" },
       ],
     };
-    for (const item of [labelled, two]) {
-      const html = await detail(item);
+    for (const html of await Promise.all([detail(labelled), detail(two)])) {
       expect(html).toContain('<ul class="variants">');
       expect(html).not.toContain("single-price");
     }
@@ -232,9 +265,11 @@ describe("a product without variation (CFG-48)", () => {
 describe("the photos of the product page (CFG-46, CFG-60)", () => {
   it("count the photos under the strip: '1 de 4', for the eyes only", async () => {
     const html = await detail(product);
-    expect(html).toContain('<p aria-hidden="true" class="gallery-count">1 de 4</p>');
+    expect(html).toContain(
+      '<p aria-hidden="true" class="gallery-count">1 de 4</p>'
+    );
     // after the strip, never inside it: the strip holds the photos and nothing else
-    const strip = /<section\b[^>]*>([\s\S]*?)<\/section>/.exec(html)?.[1] ?? "";
+    const strip = STRIP.exec(html)?.[1] ?? "";
     expect(strip).not.toContain("gallery-count");
   });
 
@@ -264,7 +299,10 @@ describe("the photos of the product page (CFG-46, CFG-60)", () => {
 describe("the card of the store (CFG-47, CFG-50)", () => {
   it("puts the photo, or its placeholder, in a box that clips it, inside the link", async () => {
     const html = await store();
-    const media = html.match(/<span class="card-media">[\s\S]*?<\/span>(?=<span class="card-name">)/g) ?? [];
+    const media =
+      html.match(
+        /<span class="card-media">[\s\S]*?<\/span>(?=<span class="card-name">)/g
+      ) ?? [];
     expect(media).toHaveLength(2);
     expect(media[0]).toContain('class="card-image"');
     expect(media[1]).toContain('class="card-image-empty"');

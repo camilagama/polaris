@@ -245,11 +245,11 @@ function Gallery({
   };
   return (
     <>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the strip scrolls sideways on a phone; without focus a keyboard (Safari does not focus a scroller by itself) cannot reach the other photos */}
       <section
         aria-label="Fotos do produto"
         className="gallery"
         onScroll={total > 1 ? follow : undefined}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the strip scrolls sideways on a phone; without focus a keyboard (Safari does not focus a scroller by itself) cannot reach the other photos
         tabIndex={0}
       >
         {media.map((image, index) => (
@@ -273,6 +273,24 @@ function Gallery({
   );
 }
 
+function askChannel(profile: PublicCatalogProfile, question: string | null) {
+  if (question) {
+    return {
+      href: question,
+      icon: <WhatsAppIcon />,
+      label: "Perguntar no WhatsApp",
+    };
+  }
+  if (profile.instagram) {
+    return {
+      href: instagramLink(profile.instagram),
+      icon: <InstagramIcon />,
+      label: "Ver no Instagram",
+    };
+  }
+  return null;
+}
+
 /**
  * Where the visitor goes to ask: the WhatsApp of the store with the question already written, or, without one, the
  * Instagram. One link, so a store gets one primary button and the page has one new-tab link of this kind to keep.
@@ -284,15 +302,7 @@ function AskButton({
   profile: PublicCatalogProfile;
   question: string | null;
 }) {
-  const channel = question
-    ? { href: question, icon: <WhatsAppIcon />, label: "Perguntar no WhatsApp" }
-    : profile.instagram
-      ? {
-          href: instagramLink(profile.instagram),
-          icon: <InstagramIcon />,
-          label: "Ver no Instagram",
-        }
-      : null;
+  const channel = askChannel(profile, question);
   if (!channel) {
     return null;
   }

@@ -9,11 +9,25 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
 const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
+const ASK_STICKY = /\.ask\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/;
+const ASK_BACKGROUND = /\.ask\s*\{[^}]*background:\s*var\(--background\)/;
+const INFO_COLUMN = /\.product-info\s*\{[^}]*grid-column:\s*2/;
+const PRODUCT_COLUMNS =
+  /\.product\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/;
+const GALLERY_COLUMN = /\.gallery,\s*\.photo-empty\s*\{[^}]*grid-column:\s*1/;
+const ACROSS_COLUMNS =
+  /\.crumbs,\s*\.product > \.foot\s*\{[^}]*grid-column:\s*1 \/ -1/;
+const IMAGE_TRANSITION = /\.card-image\s*\{[^}]*transition:\s*transform 140ms/;
+const IMAGE_HOVER =
+  /\.card:hover \.card-image\s*\{[^}]*transform:\s*scale\(1\.02\)/;
+const IMAGE_SELECTOR = /\.card-image\s*[,{]/;
+const HOVER_STILL = /\.card:hover \.card-image\s*\{[^}]*transform:\s*none/;
+
 /** The body of the first rule whose selector is exactly `selector`, at the top level or inside `within` (a media query). */
 function rule(selector: string, within?: string): string {
   const scope = within ? block(withoutComments, within) : withoutComments;
   const start = scope.search(
-    new RegExp(`(?:^|\\})\\s*${escape(selector)}\\s*\\{`)
+    new RegExp(`(?:^|\\})\\s*${escapeRegExp(selector)}\\s*\\{`)
   );
   if (start < 0) {
     return "";
@@ -33,20 +47,24 @@ function block(source: string, header: string): string {
     }
     const open = source.indexOf("{", at);
     let depth = 0;
-    let i = open;
-    for (; i < source.length; i++) {
+    let end = open;
+    for (let i = open; i < source.length; i += 1) {
       if (source[i] === "{") {
-        depth++;
-      } else if (source[i] === "}" && --depth === 0) {
+        depth += 1;
+      } else if (source[i] === "}") {
+        depth -= 1;
+      }
+      if (depth === 0) {
+        end = i;
         break;
       }
     }
-    found += source.slice(open + 1, i);
-    from = i;
+    found += source.slice(open + 1, end);
+    from = end;
   }
 }
 
-function escape(text: string): string {
+function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
@@ -60,29 +78,23 @@ describe("the primary button of the catalog (CFG-42)", () => {
 
   it("stays at the foot of the screen on a phone and in the column from 760 px", () => {
     const phone = block(css, "@media (max-width: 759.98px)");
-    expect(phone).toMatch(/\.ask\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/);
-    expect(phone).toMatch(/\.ask\s*\{[^}]*background:\s*var\(--background\)/);
+    expect(phone).toMatch(ASK_STICKY);
+    expect(phone).toMatch(ASK_BACKGROUND);
     const desktop = block(css, "@media (min-width: 760px)");
-    expect(desktop).toMatch(/\.product-info\s*\{[^}]*grid-column:\s*2/);
+    expect(desktop).toMatch(INFO_COLUMN);
   });
 });
 
 describe("the product page in two columns from 760 px (CFG-45)", () => {
   it("has the photos on the left and the info on the right, and the crumbs and footer across", () => {
     const desktop = block(css, "@media (min-width: 760px)");
-    expect(desktop).toMatch(
-      /\.product\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/
-    );
-    expect(desktop).toMatch(/\.gallery,\s*\.photo-empty\s*\{[^}]*grid-column:\s*1/);
-    expect(desktop).toMatch(
-      /\.crumbs,\s*\.product > \.foot\s*\{[^}]*grid-column:\s*1 \/ -1/
-    );
+    expect(desktop).toMatch(PRODUCT_COLUMNS);
+    expect(desktop).toMatch(GALLERY_COLUMN);
+    expect(desktop).toMatch(ACROSS_COLUMNS);
   });
 
   it("lets one photo, or an odd count, fill its row of the grid", () => {
-    expect(css).toContain(
-      ".gallery > :first-child:nth-last-child(odd)"
-    );
+    expect(css).toContain(".gallery > :first-child:nth-last-child(odd)");
   });
 });
 
@@ -108,20 +120,16 @@ describe("the photo of the card under the pointer (CFG-50)", () => {
   it("grows by two percent in 140 ms, only where there is a pointer that hovers, clipped by its box", () => {
     expect(rule(".card-media")).toContain("overflow: hidden");
     const hover = block(css, "@media (hover: hover)");
-    expect(hover).toMatch(/\.card-image\s*\{[^}]*transition:\s*transform 140ms/);
-    expect(hover).toMatch(
-      /\.card:hover \.card-image\s*\{[^}]*transform:\s*scale\(1\.02\)/
-    );
+    expect(hover).toMatch(IMAGE_TRANSITION);
+    expect(hover).toMatch(IMAGE_HOVER);
     // not outside the media query: a finger has no hover
     expect(withoutComments.replace(hover, "")).not.toContain("scale(1.02)");
   });
 
   it("stands still with prefers-reduced-motion", () => {
     const reduced = block(css, "@media (prefers-reduced-motion: reduce)");
-    expect(reduced).toMatch(/\.card-image\s*[,{]/);
-    expect(reduced).toMatch(
-      /\.card:hover \.card-image\s*\{[^}]*transform:\s*none/
-    );
+    expect(reduced).toMatch(IMAGE_SELECTOR);
+    expect(reduced).toMatch(HOVER_STILL);
   });
 });
 

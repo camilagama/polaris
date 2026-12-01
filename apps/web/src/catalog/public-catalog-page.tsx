@@ -69,8 +69,10 @@ interface Feedback {
  */
 const LAYOUT_CLASS =
   "grid items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)] min-[80rem]:grid-rows-[auto_1fr]";
-const PROFILE_CELL_CLASS = "min-w-0 min-[80rem]:col-start-1 min-[80rem]:row-span-2 min-[80rem]:row-start-1";
-const SWITCH_CELL_CLASS = "min-w-0 min-[80rem]:col-start-2 min-[80rem]:row-start-1";
+const PROFILE_CELL_CLASS =
+  "min-w-0 min-[80rem]:col-start-1 min-[80rem]:row-span-2 min-[80rem]:row-start-1";
+const SWITCH_CELL_CLASS =
+  "min-w-0 min-[80rem]:col-start-2 min-[80rem]:row-start-1";
 const PRODUCTS_CELL_CLASS =
   "min-w-0 md:col-span-2 min-[80rem]:col-span-1 min-[80rem]:col-start-2 min-[80rem]:row-start-2";
 

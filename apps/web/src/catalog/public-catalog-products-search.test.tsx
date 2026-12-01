@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ProductsCard } from "./public-catalog-panels";
 
+const RE_SOBRE = /^Sobre /;
+
 const none = () => undefined;
 const CHOSEN_COUNT = /^1 de 2 produtos no catálogo.$/;
 const PRIVACY = "Custo, estoque e SKU nunca aparecem no catálogo.";
@@ -34,7 +36,9 @@ describe("o bloco Produtos do catálogo público", () => {
     expect(screen.getByText(CHOSEN_COUNT).tagName).toBe("P");
     // as duas frases cinza saíram da tela: não estão na página antes de abrir o (i)
     expect(screen.queryByText(PRIVACY, { exact: false })).toBeNull();
-    expect(screen.queryByText("sai do catálogo sozinho", { exact: false })).toBeNull();
+    expect(
+      screen.queryByText("sai do catálogo sozinho", { exact: false })
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Sobre Produtos" }));
     const tip = await screen.findByText(PRIVACY, { exact: false });
     expect(tip.textContent).toBe(
@@ -44,7 +48,7 @@ describe("o bloco Produtos do catálogo público", () => {
 
   it("o (i) é o único do bloco, junto do título", () => {
     renderCard();
-    expect(screen.getAllByRole("button", { name: /^Sobre / })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: RE_SOBRE })).toHaveLength(1);
   });
 
   it("sem resultado, a frase fica centrada como nas outras listas", () => {

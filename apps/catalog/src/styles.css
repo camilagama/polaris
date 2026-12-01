@@ -240,11 +240,6 @@ a {
   flex: 0 0 calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
   min-width: 0;
 }
-.grid .card {
-  flex: 1;
-  min-width: 0;
-}
-
 .card {
   display: flex;
   flex-direction: column;
@@ -267,6 +262,10 @@ a {
 }
 .card:active {
   transform: scale(0.98);
+}
+.grid .card {
+  flex: 1;
+  min-width: 0;
 }
 /* The box that clips the photo when it grows under the pointer */
 .card-media {

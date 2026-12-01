@@ -19,6 +19,10 @@ import {
 import { ProductsCard, ProfileForm, SwitchCard } from "./public-catalog-panels";
 import { LoadMoreButton } from "./screen-parts";
 
+const RE_CATALOGO = /catálogo$/;
+const RE_ABRIR_O_CATALOGO = /Abrir o catálogo/;
+const RE_WHATSAPP = /WhatsApp/;
+
 const none = () => undefined;
 const noFeedback = { error: null, notice: null };
 const ADDRESS = "https://catalogo.example/loja-da-ana";
@@ -81,7 +85,7 @@ describe("o WhatsApp salvo aparece como o exemplo do campo (GES-52)", () => {
         slugEdited
       />
     );
-    const field = screen.getByLabelText(/WhatsApp/) as HTMLInputElement;
+    const field = screen.getByLabelText(RE_WHATSAPP) as HTMLInputElement;
     expect(field.value).toBe("(11) 91234-5678");
     expect(field.placeholder).toBe("(11) 91234-5678");
   });
@@ -100,7 +104,9 @@ describe("o WhatsApp salvo aparece como o exemplo do campo (GES-52)", () => {
       hasProfileChanges({ ...draft, whatsapp: "(11) 91234-5679" }, profile)
     ).toBe(true);
     // letters are not marks: the save goes and the server says so under the field
-    expect(hasProfileChanges({ ...draft, whatsapp: "abc" }, profile)).toBe(true);
+    expect(hasProfileChanges({ ...draft, whatsapp: "abc" }, profile)).toBe(
+      true
+    );
     expect(hasProfileChanges({ ...draft, whatsapp: "" }, profile)).toBe(true);
   });
 });
@@ -125,7 +131,9 @@ describe("o endereço do catálogo no ar, escrito uma vez, com Copiar (GES-51)",
     renderSwitch();
     expect(screen.getAllByText(ADDRESS)).toHaveLength(1);
     expect(
-      screen.getByRole("link", { name: /Abrir o catálogo/ }).getAttribute("href")
+      screen
+        .getByRole("link", { name: RE_ABRIR_O_CATALOGO })
+        .getAttribute("href")
     ).toBe(ADDRESS);
     expect(screen.getByRole("button", { name: "Copiar" })).toBeTruthy();
   });
@@ -140,11 +148,9 @@ describe("o endereço do catálogo no ar, escrito uma vez, com Copiar (GES-51)",
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     renderSwitch();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copiar" }));
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Copiar" }));
+    const status = await screen.findByText("Endereço copiado.");
     expect(writeText).toHaveBeenCalledWith(ADDRESS);
-    const status = screen.getByText("Endereço copiado.");
     expect(status.getAttribute("role")).toBe("status");
   });
 
@@ -161,11 +167,11 @@ describe("o endereço do catálogo no ar, escrito uma vez, com Copiar (GES-51)",
       clipboard: { writeText: vi.fn().mockRejectedValue(new Error("negado")) },
     });
     renderSwitch();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copiar" }));
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Copiar" }));
     expect(
-      screen.getByText("Não foi possível copiar. Selecione o endereço e copie.")
+      await screen.findByText(
+        "Não foi possível copiar. Selecione o endereço e copie."
+      )
     ).toBeTruthy();
   });
 
@@ -190,7 +196,9 @@ describe("o endereço do catálogo no ar, escrito uma vez, com Copiar (GES-51)",
     const hint = document.getElementById(
       field.getAttribute("aria-describedby") ?? "sem-id"
     );
-    expect(hint?.textContent).toBe("3 a 40 letras minúsculas, números ou hífen.");
+    expect(hint?.textContent).toBe(
+      "3 a 40 letras minúsculas, números ou hífen."
+    );
     expect(document.body.textContent).not.toContain("https://");
   });
 });
@@ -252,7 +260,7 @@ describe("um interruptor por produto (GES-48, GES-49)", () => {
   it("não escreve mais o selo 'No catálogo' nem os dois rótulos de botão", () => {
     renderCard();
     expect(document.body.textContent).not.toContain("No catálogo");
-    expect(screen.queryByRole("button", { name: /catálogo$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: RE_CATALOGO })).toBeNull();
   });
 });
 
@@ -280,7 +288,9 @@ describe("Carregar mais leva o foco ao interruptor da primeira linha nova", () =
     act(() => {
       vi.runAllTimers();
     });
-    expect(document.activeElement).toBe(list.querySelector("li:nth-child(3) [role=switch]"));
+    expect(document.activeElement).toBe(
+      list.querySelector("li:nth-child(3) [role=switch]")
+    );
     vi.useRealTimers();
     list.remove();
   });

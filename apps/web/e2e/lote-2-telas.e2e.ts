@@ -30,6 +30,7 @@ const ORGANIZATION = {
 const id = (n: number) => `0199c2d0-0000-7000-8000-0000000000${n}`;
 const NOW = new Date("2026-10-14T12:00:00-03:00");
 const DAY = NOW.toISOString();
+const RE_MOSTRAR_NO_CATALOGO = /^Mostrar .* no catálogo$/;
 
 const rpc = (json: unknown, status = 200) => ({
   body: JSON.stringify({ json, meta: [] }),
@@ -1274,7 +1275,9 @@ test("Catálogo público: 50 produtos de cada vez com 'Carregar mais', a contage
     "product/list": reply({ products: many }),
     "publicCatalog/setup": reply(SETUP),
   });
-  const toggles = page.getByRole("switch", { name: /^Mostrar .* no catálogo$/ });
+  const toggles = page.getByRole("switch", {
+    name: RE_MOSTRAR_NO_CATALOGO,
+  });
   await expect(
     page.getByText("0 de 1.248 produtos no catálogo.")
   ).toBeVisible();
