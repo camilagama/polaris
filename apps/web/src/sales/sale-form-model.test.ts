@@ -10,6 +10,7 @@ import {
   formatBrlAmount,
   formatBrlCents,
   formatCalendarDate,
+  formatDottedInstant,
 } from "../lib/format";
 import {
   acknowledgeProfileReview,
@@ -198,6 +199,8 @@ function evaluate(
 ) {
   return evaluateSaleForm(form, ctx, { now, showRequired });
 }
+
+const DOTTED_DATE_TIME = /^\d{2}\/\d{2}\/\d{4} · \d{2}:\d{2}/;
 
 describe("decimal input parsing", () => {
   it("accepts comma or dot and always normalizes money to two decimals", () => {
@@ -2140,6 +2143,19 @@ describe("sale date and time", () => {
     expect(without.map((row) => row.label)).not.toContain(
       "Registrada no dispositivo"
     );
+  });
+
+  it("writes the date and time of the three dates in one form, apart by a middle dot, never by a comma", () => {
+    const values = saleDateDetails(dates)
+      .slice(0, 3)
+      .map((row) => row.value);
+    expect(values).toHaveLength(3);
+    for (const value of values) {
+      expect(value).toMatch(DOTTED_DATE_TIME);
+      expect(value).not.toContain(",");
+    }
+    expect(values[1]).toBe(formatDottedInstant(dates.recordedAt));
+    expect(values[2]).toBe(formatDottedInstant(dates.confirmedAt));
   });
 
   it("marks a retroactive sale only when its date is before the confirmation day", () => {

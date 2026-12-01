@@ -159,7 +159,7 @@ export function GraceNoticeSlot({
     <Alert className="mb-4 font-sans" data-grace-notice="" variant="warning">
       <TriangleAlertIcon aria-hidden="true" />
       <AlertTitle>{notice.title}</AlertTitle>
-      <AlertDescription className="grid justify-items-start gap-2">
+      <AlertDescription stacked>
         {notice.description}
         {onSubscription ? null : (
           <a

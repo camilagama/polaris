@@ -33,8 +33,8 @@ import {
 } from "./sale-history-model";
 
 const organizationId = "org_1";
-const NEXT_YEAR_TEXT = /^\d{2}\/06\/2027,? \d{2}:\d{2}$/;
-const SALE_YEAR_TEXT = /^\d{2}\/06\/2026,? \d{2}:\d{2}$/;
+const NEXT_YEAR_TEXT = /^\d{2}\/06\/2027 · \d{2}:\d{2}$/;
+const SALE_YEAR_TEXT = /^\d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const timePattern = /\d{2}:\d{2}/;
 const ana = "a0000000-0000-4000-8000-000000000001";
 const gone = "d0000000-0000-4000-8000-000000000004";
