@@ -596,6 +596,19 @@ describe("views", () => {
     expect(currentCustomerId(initialLinkPanelState())).toBeNull();
   });
 
+  it("writes the date of each version of the history as date, a middle dot and time, as the rest of the detail does", () => {
+    const history: SaleCustomerLinkReadModel["history"] = [
+      {
+        action: "assign",
+        createdAt: new Date(2026, 9, 14, 9, 5).toISOString(),
+        customerId: ana,
+        version: 1,
+      },
+    ];
+    const state = linkLoaded(initialLinkPanelState(), link(ana, 1, history));
+    expect(historyRows(state)[0]?.dateText).toBe("14/10/2026 · 09:05");
+  });
+
   it("says the history is loading the name of a customer who is not the current one, then names it once the list is read", () => {
     const history: SaleCustomerLinkReadModel["history"] = [
       {

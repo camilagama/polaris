@@ -26,15 +26,19 @@ const ITEM_AMOUNTS = /114,95|139,90|229,90/;
 const ITEM_LINE = /<p class="[^"]*justify-between[^"]*font-mono[^"]*">.*?<\/p>/;
 const ID_LABEL =
   /<span class="[^"]*text-support[^"]*">Identificador da venda<\/span>/;
-const PIX_CELL = /text-right text-sm[^"]*">Pix</;
+const PIX_CELL = /md:text-right[^"]*">Pix</;
 const NOT_APPLICABLE_CELL =
-  /text-right text-sm[^"]*"><span class="text-muted-foreground">não se aplica/;
+  /md:text-right[^"]*"><span class="text-muted-foreground">não se aplica/;
 const MONO_ITEM_NAME = /font-mono[^>]*>Calça jeans/;
 const MONO_DATE = /font-mono[^>]*>15\/10\/2026/;
 const MASKED_TOTAL =
   /data-money-currency="">R\$ <\/span><span data-money-number="">••••</;
 const TOTAL_PARTS =
   /data-money-currency="">R\$ <\/span><span data-money-number="">219<\/span><span[^>]*data-money-cents=""><span[^>]*data-decimal-comma="">,<\/span>90</;
+const TABELA_IN_MONO = /font-mono[^>]*>[^<]*tabela/;
+const TABELA_THEN_MONO_AMOUNT =
+  /font-sans">tabela<\/span> <span class="[^"]*font-mono[^"]*">R\$ 139,90<\/span>/;
+const UNPREFIXED_RIGHT = /(?<!md:)\b(ml-auto|text-right)\b/;
 const SALE_ID = "77777777-7777-4777-8777-777777777777";
 
 const sale: ConfirmedSaleView = {
@@ -45,7 +49,7 @@ const sale: ConfirmedSaleView = {
       chargedText: "2 × R$ 114,95",
       key: "0-v1",
       label: "Calça jeans — 42",
-      listedText: "tabela R$ 139,90",
+      listedAmount: "R$ 139,90",
       totalText: "R$ 229,90",
     },
   ],
@@ -71,12 +75,12 @@ const sale: ConfirmedSaleView = {
     {
       label: "Registrada no dispositivo",
       tone: "plain",
-      value: "15/10/2026, 09:01",
+      value: "15/10/2026 · 09:01",
     },
     {
       label: "Confirmada no servidor",
       tone: "plain",
-      value: "15/10/2026, 09:02",
+      value: "15/10/2026 · 09:02",
     },
   ],
   saleId: SALE_ID,
@@ -139,12 +143,38 @@ describe("the sale as a receipt", () => {
     expect(line).toContain("ml-auto");
   });
 
+  it("writes the word 'tabela' in Geist and only the amount in mono", () => {
+    const line = render().match(ITEM_LINE)?.[0] ?? "";
+    expect(line).toContain('<span class="font-sans">tabela</span>');
+    expect(line).not.toMatch(TABELA_IN_MONO);
+    expect(line).toMatch(TABELA_THEN_MONO_AMOUNT);
+  });
+
+  it("stacks every row of the payment, label above value at the left, and keeps the row at 768 px or more", () => {
+    const markup = render();
+    const start = markup.indexOf('data-receipt-block="payment"');
+    const block = markup.slice(start, markup.indexOf("</dl>", start));
+    const rows = block.match(/<div class="[^"]*"><dt/g) ?? [];
+    expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      expect(row).toContain('class="grid gap-0.5 md:flex');
+      expect(row).toContain("md:justify-between");
+    }
+    const values = [...block.matchAll(DD)].map((match) => match[1] ?? "");
+    expect(values).toHaveLength(4);
+    for (const value of values) {
+      expect(value).not.toMatch(UNPREFIXED_RIGHT);
+      expect(value).toContain("md:ml-auto");
+      expect(value).toContain("md:text-right");
+    }
+  });
+
   it("writes 'tabela' only when the table price differs from the charged one", () => {
     const same = renderToStaticMarkup(
       <SaleReceipt
         sale={{
           ...sale,
-          items: sale.items.map((line) => ({ ...line, listedText: null })),
+          items: sale.items.map((line) => ({ ...line, listedAmount: null })),
         }}
         status={<span>Confirmada</span>}
       />

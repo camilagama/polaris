@@ -12,6 +12,12 @@ const instantFormatter = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
   timeStyle: "short",
 });
+const dottedDateFormatter = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+});
+const dottedTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
+  timeStyle: "short",
+});
 
 /** Formats an exact decimal string as BRL without going through a float. */
 export function formatBrlAmount(value: string): string {
@@ -60,6 +66,15 @@ export function formatInstant(value: string, timeZone?: string | null): string {
   } catch {
     return instantFormatter.format(date);
   }
+}
+
+/** An instant the way the sale detail writes it, date and time apart by a middle dot, in the device zone, e.g. `14/10/2026 · 09:00`. */
+export function formatDottedInstant(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return `${dottedDateFormatter.format(date)} · ${dottedTimeFormatter.format(date)}`;
 }
 
 /** An instant without the year, in the device's locale and time zone, e.g. `13/10, 15:30`. */

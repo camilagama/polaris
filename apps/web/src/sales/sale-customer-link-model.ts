@@ -2,7 +2,7 @@ import type {
   CustomerReadModel,
   SaleCustomerLinkReadModel,
 } from "@polaris/contracts";
-import { formatInstant } from "../lib/format";
+import { formatDottedInstant } from "../lib/format";
 import {
   isServerFailureCode,
   legalAcceptanceMessage,
@@ -803,7 +803,7 @@ export function historyRows(state: LinkPanelState): HistoryRow[] {
       const actionLabel = historyActionLabels[entry.action];
       return {
         actionLabel,
-        dateText: formatInstant(entry.createdAt),
+        dateText: formatDottedInstant(entry.createdAt),
         key: `v${entry.version}`,
         text:
           subjectId === null

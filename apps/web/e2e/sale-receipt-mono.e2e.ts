@@ -14,11 +14,12 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
  * The receipt of the sale detail writes its amounts in Geist Mono, at the right: every amount of the lines in the face
- * of the mono, ending at the same edge; the names and the labels in Geist; the mask in the same cell; 320 px with the
+ * of the mono, ending at the same edge (the lines of the payment, below 768 px, start at the same left edge instead, under their label); the names and the labels in Geist; the mask in the same cell; 320 px with the
  * letter at 20 px with a nine-digit amount and a name of 60 characters; and the arrival of the mono face moving nothing.
  */
 skipOutsideChromium();
 
+const RECEIPT_ROW_BREAKPOINT = 768;
 const SALE_ID = "0199c2d0-0000-7000-8000-0000000000d1";
 const PRODUCT = "0199c2d0-0000-7000-8000-0000000000d2";
 const VARIANT = "0199c2d0-0000-7000-8000-0000000000d3";
@@ -209,6 +210,7 @@ async function openDetail(page: Page, options: OpenOptions) {
 
 interface Measured {
   edge: number;
+  start: number;
   family: string;
   group: "card" | "payment" | "strip";
   text: string;
@@ -239,6 +241,11 @@ const measureAmounts = (page: Page): Promise<Measured[]> =>
       }
       return nodes;
     };
+    const leftOf = (node: Text) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().left;
+    };
     const rightOf = (node: Text) => {
       const range = document.createRange();
       range.selectNodeContents(node);
@@ -260,6 +267,7 @@ const measureAmounts = (page: Page): Promise<Measured[]> =>
         edge: Math.max(...nodes.map(rightOf)),
         family: getComputedStyle(last).fontFamily,
         group: groupOf(cell),
+        start: Math.min(...nodes.map(leftOf)),
         text: (cell.textContent ?? "").trim(),
       };
     });
@@ -288,11 +296,20 @@ for (const size of [
     for (const item of amounts) {
       expect(item.family.startsWith(`"${MONO_FAMILY}"`), item.text).toBe(true);
     }
-    for (const group of [card, payment]) {
+    const stackedPayment = size.width < RECEIPT_ROW_BREAKPOINT;
+    const alignedRight = stackedPayment ? [card] : [card, payment];
+    for (const group of alignedRight) {
       const edges = group.map((item) => item.edge);
       expect(
         Math.max(...edges) - Math.min(...edges),
         group.map((item) => `${item.text}: ${item.edge}`).join(" | ")
+      ).toBeLessThanOrEqual(SLACK_PIXELS);
+    }
+    if (stackedPayment) {
+      const starts = payment.map((item) => item.start);
+      expect(
+        Math.max(...starts) - Math.min(...starts),
+        payment.map((item) => `${item.text}: ${item.start}`).join(" | ")
       ).toBeLessThanOrEqual(SLACK_PIXELS);
     }
     const receipt = receiptOf(page);
@@ -306,15 +323,19 @@ for (const size of [
     expect(labels.startsWith('"Geist Variable"')).toBe(true);
     const paymentBlock = await receipt
       .locator('[data-receipt-block="payment"]')
-      .evaluate((element) => {
+      .evaluate((element, stacked) => {
         const box = element.getBoundingClientRect();
-        const padding = Number.parseFloat(
-          getComputedStyle(element).paddingRight
-        );
-        return box.right - padding;
-      });
+        const style = getComputedStyle(element);
+        return stacked
+          ? box.left + Number.parseFloat(style.paddingLeft)
+          : box.right - Number.parseFloat(style.paddingRight);
+      }, stackedPayment);
     expect(
-      Math.abs(paymentBlock - (payment[0]?.edge ?? Number.NaN))
+      Math.abs(
+        paymentBlock -
+          ((stackedPayment ? payment[0]?.start : payment[0]?.edge) ??
+            Number.NaN)
+      )
     ).toBeLessThanOrEqual(SLACK_PIXELS);
   });
 

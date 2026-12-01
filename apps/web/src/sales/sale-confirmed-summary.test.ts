@@ -134,7 +134,7 @@ describe("the lines of the items of a confirmed sale", () => {
     const [line] = withPrices("114.95", "139.90").items;
     expect(line).toMatchObject({
       chargedText: "2 × R$ 114,95",
-      listedText: "tabela R$ 139,90",
+      listedAmount: "R$ 139,90",
       totalText: "R$ 229,90",
     });
     expect(line).not.toHaveProperty("detail");
@@ -155,13 +155,13 @@ describe("the lines of the items of a confirmed sale", () => {
 
   it("leaves the table price out when it is the charged price", () => {
     const [line] = withPrices("114.95", "114.95").items;
-    expect(line?.listedText).toBeNull();
+    expect(line?.listedAmount).toBeNull();
     expect(line?.chargedText).toBe("2 × R$ 114,95");
   });
 
   it("keeps the table price when the charge is above it", () => {
-    expect(withPrices("150.00", "139.90").items[0]?.listedText).toBe(
-      "tabela R$ 139,90"
+    expect(withPrices("150.00", "139.90").items[0]?.listedAmount).toBe(
+      "R$ 139,90"
     );
   });
 });
