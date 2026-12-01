@@ -308,4 +308,43 @@ describe("useProductsLink", () => {
     );
     expect(listProducts).not.toHaveBeenCalled();
   });
+
+  it("opens an archived product from the rows of this device, without asking the server", async () => {
+    open(`?produto=${PRODUCT_ID}`);
+    const archived: LocalProductReadModel = {
+      archivedAt: "2026-10-20T09:00:00.000Z",
+      categoryId: null,
+      deletedAt: null,
+      description: null,
+      id: PRODUCT_ID,
+      name: "Camiseta antiga",
+      updatedAt: "2026-10-20T09:00:00.000Z",
+      version: 2,
+    };
+    const active: LocalProductReadModel = {
+      ...archived,
+      archivedAt: null,
+      id: "0199c2d0-0000-7000-8000-000000000023",
+      name: "Camiseta",
+    };
+    const rows = vi.fn().mockResolvedValue([active, archived]);
+    const workspace = {
+      stores: { writer: { rows } },
+    } as unknown as Workspace;
+    const handlers = makeHandlers();
+    mount(handlers, workspace);
+    await waitFor(() => expect(handlers.onProduct).toHaveBeenCalledTimes(1));
+    expect(rows).toHaveBeenCalledWith("products");
+    expect(handlers.onProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: PRODUCT_ID,
+        name: "Camiseta antiga",
+        organizationId: ORG,
+        status: "archived",
+      }),
+      null
+    );
+    expect(handlers.onNotice).not.toHaveBeenCalled();
+    expect(listProducts).not.toHaveBeenCalled();
+  });
 });
