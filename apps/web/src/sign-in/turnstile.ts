@@ -214,8 +214,10 @@ export function useChallenge(
     }
     pendingRef.current?.reject(new ChallengeError("failed"));
     setState("checking");
+    let mine: NonNullable<typeof pendingRef.current>;
     const token = new Promise<string>((resolve, reject) => {
-      pendingRef.current = { reject, resolve };
+      mine = { reject, resolve };
+      pendingRef.current = mine;
     });
     // a token is good for one request: the widget starts over for every submit after the first
     if (usedRef.current) {
@@ -230,7 +232,10 @@ export function useChallenge(
     }, CHALLENGE_TIMEOUT_MS);
     return token.finally(() => {
       clearTimeout(timer);
-      setState("idle");
+      // a newer submit that took over the widget still owns the "checking" state
+      if (pendingRef.current === mine || pendingRef.current === null) {
+        setState("idle");
+      }
     });
   }, [siteKey]);
 
