@@ -19,6 +19,7 @@ import {
   addCombinationReason,
   emptyConfigurationDraft,
   MAX_VARIANTS,
+  SAVE_NEEDS_VALUES,
   type VariantConfigurationDraft,
 } from "./product-variants-model";
 
@@ -183,7 +184,8 @@ describe("Adicionar todas as combinações", () => {
     const addAll = screen.getByRole("button", {
       name: "Adicionar todas as combinações",
     });
-    expect((addAll as HTMLButtonElement).disabled).toBe(true);
+    expect(addAll.getAttribute("aria-disabled")).toBe("true");
+    expect((addAll as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
@@ -678,6 +680,184 @@ describe("the row of an option while the form is busy", () => {
       expect(opacityOf(label), "label").toBe(0.5);
       expect(opacityOf(box), "box").toBe(1);
       expect(rowOpacity(box)).toBe(0.5);
+    }
+  });
+});
+
+describe("the two actions of the form, off for a reason", () => {
+  const SAVE = { name: "Salvar variantes" };
+  const withColor = {
+    ...emptyConfigurationDraft,
+    selectedOptions: ["color" as const],
+    valueLines: { ...emptyConfigurationDraft.valueLines, color: "Azul" },
+  };
+  const heardBy = (button: HTMLElement) =>
+    (button.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .filter((id) => id !== "")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+  const NEEDS_OPTION = "Marque ao menos uma opção para começar.";
+  const FIX_VALUES =
+    "Corrija os valores das opções para adicionar combinações.";
+
+  const addAllReasons = [
+    { draft: emptyConfigurationDraft, heard: NEEDS_OPTION, name: "no_options" },
+    {
+      draft: {
+        ...emptyConfigurationDraft,
+        selectedOptions: ["color" as const],
+      },
+      heard: ADD_NEEDS_VALUES,
+      name: "missing_values",
+    },
+    {
+      draft: {
+        ...withColor,
+        valueLines: { ...withColor.valueLines, color: "Azul\nazul" },
+      },
+      heard: FIX_VALUES,
+      name: "invalid_values",
+    },
+  ];
+
+  it.each(addAllReasons)(
+    "Adicionar todas, $name: aria-disabled, never disabled, reads the sentence, and a tap adds nothing",
+    ({ draft, heard }) => {
+      show(null, draft);
+      const button = screen.getByRole("button", { name: ADD_ALL });
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+      expect(button.hasAttribute("disabled")).toBe(false);
+      expect(heardBy(button)).toBe(heard);
+      fireEvent.click(button);
+      expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+      expect(readPlan).not.toHaveBeenCalled();
+    }
+  );
+
+  const manyRows = Array.from({ length: MAX_VARIANTS + 1 }, (_, i) => ({
+    values: { color: `Azul${i}` },
+  }));
+  const saveReasons = [
+    {
+      draft: emptyConfigurationDraft,
+      heard: NEEDS_OPTION,
+      name: "no_options",
+      sku: null,
+    },
+    {
+      draft: { ...withColor, variants: [{ values: { color: "Azul" } }] },
+      heard:
+        "Limpe o SKU da variante padrão antes de configurar opções: a configuração a substitui.",
+      name: "default_sku",
+      sku: "ABC-1",
+    },
+    {
+      draft: {
+        ...emptyConfigurationDraft,
+        selectedOptions: ["color" as const],
+      },
+      heard: "Informe ao menos um valor, um por linha.",
+      name: "invalid_values (missing)",
+      sku: null,
+    },
+    {
+      draft: {
+        ...withColor,
+        valueLines: { ...withColor.valueLines, color: "Azul\nazul" },
+        variants: [{ values: { color: "Azul" } }],
+      },
+      heard: "Remova valores repetidos nesta opção.",
+      name: "invalid_values (repeated)",
+      sku: null,
+    },
+    {
+      draft: withColor,
+      heard: "Nenhuma combinação adicionada.",
+      name: "no_combinations",
+      sku: null,
+    },
+    {
+      draft: {
+        ...withColor,
+        variants: [
+          { values: { color: "Azul" } },
+          { values: { color: "Azul" } },
+        ],
+      },
+      heard: "Cada combinação precisa ser única.",
+      name: "not_unique",
+      sku: null,
+    },
+    {
+      draft: { ...withColor, variants: [{ values: {} }] },
+      heard: SAVE_NEEDS_VALUES,
+      name: "incomplete",
+      sku: null,
+    },
+    {
+      draft: {
+        ...withColor,
+        valueLines: {
+          ...withColor.valueLines,
+          color: manyRows.map((row) => row.values.color).join("\n"),
+        },
+        variants: manyRows,
+      },
+      heard: ADD_AT_LIMIT,
+      name: "too_many",
+      sku: null,
+    },
+  ];
+
+  it.each(saveReasons)(
+    "Salvar variantes, $name: aria-disabled, never disabled, reads the sentence, and a tap saves nothing",
+    ({ draft, heard, sku }) => {
+      show(sku, draft);
+      const button = screen.getByRole("button", SAVE);
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+      expect(button.hasAttribute("disabled")).toBe(false);
+      expect(heardBy(button)).toBe(heard);
+      fireEvent.click(button);
+      expect(configureVariants).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: "Salvando…" })).toBeNull();
+    }
+  );
+
+  it("the sentence under the buttons only exists for a row missing a value", () => {
+    show(null, { ...withColor, variants: [{ values: {} }] });
+    expect(screen.getAllByText(SAVE_NEEDS_VALUES)).toHaveLength(1);
+    cleanup();
+    show(null, withColor);
+    expect(screen.queryByText(SAVE_NEEDS_VALUES)).toBeNull();
+  });
+
+  it("the save that can go through has no aria-disabled and saves on the tap", async () => {
+    configureVariants.mockReturnValue(new Promise(noop));
+    show(null, { ...withColor, variants: [{ values: { color: "Azul" } }] });
+    const button = screen.getByRole("button", SAVE);
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.hasAttribute("aria-describedby")).toBe(false);
+    fireEvent.click(button);
+    await screen.findByRole("button", { name: "Salvando…" });
+    expect(configureVariants).toHaveBeenCalledTimes(1);
+  });
+
+  it("while the save is in flight both are really disabled, with no aria-disabled and no sentence", async () => {
+    configureVariants.mockReturnValue(new Promise(noop));
+    show(null, {
+      ...withColor,
+      variants: [{ values: { color: "Azul" } }],
+    });
+    fireEvent.click(screen.getByRole("button", SAVE));
+    const saving = await screen.findByRole("button", { name: "Salvando…" });
+    const addAll = screen.getByRole("button", { name: ADD_ALL });
+    for (const button of [saving, addAll]) {
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+      expect(button.hasAttribute("aria-disabled")).toBe(false);
+      expect(button.hasAttribute("aria-describedby")).toBe(false);
     }
   });
 });

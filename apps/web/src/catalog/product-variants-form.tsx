@@ -45,14 +45,14 @@ import {
 } from "../subscription/limit-help-model";
 import { ProductTextAreaField } from "./product-fields";
 import {
+  type AddCombinationBlocker,
   ALL_COMBINATIONS_PRESENT,
   addAllCombinations,
-  type AddCombinationBlocker,
-  addCombinationReason,
   addAllCombinationsLabel,
+  addCombinationReason,
   clearDefaultSkuLabel,
-  combinationCap,
   clearedDefaultSkuNotice,
+  combinationCap,
   emptyConfigurationDraft,
   isConfigurationDraftEmpty,
   MAX_VARIANTS,
@@ -63,11 +63,13 @@ import {
   optionValuesError,
   overCapMessage,
   productOptionValues,
+  SAVE_NEEDS_VALUES,
+  type SaveBlocker,
   selectedOptionNames,
+  VARIANT_LIMIT_REACHED,
   type VariantConfigurationDraft,
   type VariantDraft,
   validateVariantDrafts,
-  VARIANT_LIMIT_REACHED,
   variantErrorMessage,
   variantSkuErrorMessage,
 } from "./product-variants-model";
@@ -333,8 +335,6 @@ function useAllCombinations(input: {
   return {
     add,
     busy: busy || isReadingPlan,
-    // on during the read, so the focus stays on the button; a second tap is ignored by `add`
-    canAdd: canGenerate && !busy,
     clearNotice,
     missing,
     notice,
@@ -366,6 +366,59 @@ interface ConfigurationFormProps {
 
 const noOptionsSentenceId = (productId: string) =>
   `product-variant-no-options-${productId}`;
+const addReasonId = (productId: string) =>
+  `product-variant-add-reason-${productId}`;
+const defaultSkuSentenceId = (productId: string) =>
+  `product-variant-default-sku-${productId}`;
+const noCombinationsSentenceId = (productId: string) =>
+  `product-variant-no-combinations-${productId}`;
+const notUniqueSentenceId = (productId: string) =>
+  `product-variant-not-unique-${productId}`;
+const saveReasonId = (productId: string) =>
+  `product-variant-save-reason-${productId}`;
+
+/** The sentence already on screen that says why the save is off; the one under the buttons is only for a row missing a value. */
+function saveDescribedBy(
+  blocker: SaveBlocker,
+  productId: string,
+  invalidOptions: ProductVariantOptionName[]
+): string {
+  if (blocker === "invalid_values") {
+    return invalidOptions
+      .map((name) => `product-variant-values-${name}-error`)
+      .join(" ");
+  }
+  const sentences: Record<Exclude<SaveBlocker, "invalid_values">, string> = {
+    default_sku: defaultSkuSentenceId(productId),
+    incomplete: saveReasonId(productId),
+    no_combinations: noCombinationsSentenceId(productId),
+    no_options: noOptionsSentenceId(productId),
+    not_unique: notUniqueSentenceId(productId),
+    too_many: addReasonId(productId),
+  };
+  return sentences[blocker];
+}
+
+/** Off for a reason (aria-disabled, so it stays reachable and reads why); nothing at all when it can go through. */
+function offReason(describedBy: string | undefined) {
+  return describedBy === undefined
+    ? {}
+    : { "aria-describedby": describedBy, "aria-disabled": true as const };
+}
+
+/** The sentence the "Adicionar todas as combinações" button points to while it is off: the same ones the single add already shows. */
+function addAllDescribedBy(
+  blocker: AddCombinationBlocker | null,
+  canGenerate: boolean,
+  productId: string
+): string | undefined {
+  if (canGenerate || blocker === null) {
+    return undefined;
+  }
+  return blocker === "no_options"
+    ? noOptionsSentenceId(productId)
+    : addReasonId(productId);
+}
 
 interface AddCombinationRowProps {
   blocker: AddCombinationBlocker | null;
@@ -383,7 +436,7 @@ function AddCombinationRow({
   productId,
   reason,
 }: AddCombinationRowProps) {
-  const reasonId = `product-variant-add-reason-${productId}`;
+  const reasonId = addReasonId(productId);
   const blocked = blocker !== null && !busy;
   let describedBy: string | undefined;
   if (blocked) {
@@ -461,7 +514,18 @@ export function ProductVariantConfigurationForm({
   ]);
   const optionNames = selectedOptionNames(selectedOptions);
   const optionValues = productOptionValues(valueLines);
-  const validation = validateVariantDrafts(optionNames, optionValues, variants);
+  const defaultVariant = configuration.variants.find(
+    (variant) => variant.isDefault
+  );
+  const defaultVariantHasSku =
+    defaultVariant !== undefined && defaultVariant.sku !== null;
+  const defaultSku = defaultVariant?.sku ?? null;
+  const validation = validateVariantDrafts(
+    optionNames,
+    optionValues,
+    variants,
+    defaultVariantHasSku
+  );
   const handleAllCombinationsAdded = useCallback((next: VariantDraft[]) => {
     setVariants(next);
     setSaveError(null);
@@ -477,20 +541,20 @@ export function ProductVariantConfigurationForm({
   });
   const { busy, clearNotice: clearGenerateNotice } = allCombinations;
 
-  // a value over its limit keeps the save reachable and off, reading the message of each field that has one
-  const tooLongReason =
-    validation.tooLongOptions.length > 0
-      ? validation.tooLongOptions
-          .map((name) => `product-variant-values-${name}-error`)
-          .join(" ")
-      : undefined;
   const addReason = addCombinationReason(validation.addBlocker);
-  const defaultVariant = configuration.variants.find(
-    (variant) => variant.isDefault
+  const addAllReason = addAllDescribedBy(
+    validation.addBlocker,
+    validation.canGenerate || isPending,
+    product.id
   );
-  const defaultVariantHasSku =
-    defaultVariant !== undefined && defaultVariant.sku !== null;
-  const defaultSku = defaultVariant?.sku ?? null;
+  const saveReason =
+    validation.saveBlocker === null || busy
+      ? undefined
+      : saveDescribedBy(
+          validation.saveBlocker,
+          product.id,
+          validation.invalidOptions
+        );
 
   const handleToggleOption = useCallback(
     (name: ProductVariantOptionName, isSelected: boolean) => {
@@ -697,8 +761,10 @@ export function ProductVariantConfigurationForm({
         <Alert variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription stacked>
-            Limpe o SKU da variante padrão antes de configurar opções: a
-            configuração a substitui.
+            <span id={defaultSkuSentenceId(product.id)}>
+              Limpe o SKU da variante padrão antes de configurar opções: a
+              configuração a substitui.
+            </span>
             <Button
               className="h-auto min-h-ctl-sm whitespace-normal py-1.5 text-start [overflow-wrap:anywhere]"
               disabled={busy}
@@ -787,7 +853,10 @@ export function ProductVariantConfigurationForm({
             ))}
           </ol>
         ) : (
-          <p className="text-muted-foreground text-support">
+          <p
+            className="text-muted-foreground text-support"
+            id={noCombinationsSentenceId(product.id)}
+          >
             Nenhuma combinação adicionada.
           </p>
         )}
@@ -802,7 +871,9 @@ export function ProductVariantConfigurationForm({
 
       {!validation.combinationsAreUnique && variants.length > 1 ? (
         <ResultAlert tone="error">
-          Cada combinação precisa ser única.
+          <span id={notUniqueSentenceId(product.id)}>
+            Cada combinação precisa ser única.
+          </span>
         </ResultAlert>
       ) : null}
       <AllCombinationsNotice notice={allCombinations.notice} />
@@ -821,9 +892,10 @@ export function ProductVariantConfigurationForm({
 
       <div className="flex flex-col gap-3 min-[30rem]:flex-row min-[30rem]:justify-end">
         <Button
+          {...offReason(addAllReason)}
           className={WRAPPING_ACTION}
-          disabled={!allCombinations.canAdd}
-          onClick={allCombinations.add}
+          disabled={isPending}
+          onClick={validation.canGenerate ? allCombinations.add : undefined}
           size="xl"
           type="button"
           variant="outline"
@@ -832,19 +904,23 @@ export function ProductVariantConfigurationForm({
           {addAllCombinationsLabel(allCombinations.missing)}
         </Button>
         <Button
-          aria-describedby={tooLongReason}
-          aria-disabled={tooLongReason ? true : undefined}
+          {...offReason(saveReason)}
           className={WRAPPING_ACTION}
-          disabled={
-            !tooLongReason &&
-            (!validation.canSubmit || defaultVariantHasSku || busy)
-          }
+          disabled={busy}
           size="xl"
           type="submit"
         >
           {isPending ? "Salvando…" : "Salvar variantes"}
         </Button>
       </div>
+      {saveReason === saveReasonId(product.id) ? (
+        <p
+          className="text-muted-foreground text-support min-[30rem]:text-end"
+          id={saveReasonId(product.id)}
+        >
+          {SAVE_NEEDS_VALUES}
+        </p>
+      ) : null}
       <NearLimitNotice
         freeable={freeableLine}
         hidden={refusalIsShown(saveError, allCombinations.notice)}

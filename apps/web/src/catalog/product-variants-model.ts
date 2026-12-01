@@ -215,10 +215,20 @@ function addBlocker(
   return count < MAX_VARIANTS ? null : "limit";
 }
 
+export type SaveBlocker =
+  | "no_options"
+  | "default_sku"
+  | "invalid_values"
+  | "no_combinations"
+  | "not_unique"
+  | "too_many"
+  | "incomplete";
+
 export function validateVariantDrafts(
   optionNames: ProductVariantOptionName[],
   optionValues: Record<ProductVariantOptionName, string[]>,
-  variants: VariantDraft[]
+  variants: VariantDraft[],
+  defaultVariantHasSku = false
 ) {
   const invalidOptions = optionNames.filter(
     (name) =>
@@ -248,23 +258,42 @@ export function validateVariantDrafts(
   const combinationsAreUnique =
     new Set(combinationKeys).size === combinationKeys.length;
 
+  const canSubmit =
+    optionNames.length > 0 &&
+    invalidOptions.length === 0 &&
+    variants.length > 0 &&
+    variants.length <= MAX_VARIANTS &&
+    completeVariants &&
+    combinationsAreUnique;
+  let saveBlocker: SaveBlocker | null = null;
+  if (optionNames.length === 0) {
+    saveBlocker = "no_options";
+  } else if (defaultVariantHasSku) {
+    saveBlocker = "default_sku";
+  } else if (invalidOptions.length > 0) {
+    saveBlocker = "invalid_values";
+  } else if (variants.length === 0) {
+    saveBlocker = "no_combinations";
+  } else if (!combinationsAreUnique) {
+    saveBlocker = "not_unique";
+  } else if (variants.length > MAX_VARIANTS) {
+    saveBlocker = "too_many";
+  } else if (!completeVariants) {
+    saveBlocker = "incomplete";
+  }
+
   return {
+    addBlocker: blocker,
+    canAdd: blocker === null,
+    canGenerate: optionsAreReady,
+    canSubmit,
+    combinationsAreUnique,
+    invalidOptions,
+    saveBlocker,
     // the values over their limit: the save stays off and says why, at those fields
     tooLongOptions: optionNames.filter((name) =>
       hasTooLongOptionValue(optionValues[name])
     ),
-    addBlocker: blocker,
-    canAdd: blocker === null,
-    canGenerate: optionsAreReady,
-    canSubmit:
-      optionNames.length > 0 &&
-      invalidOptions.length === 0 &&
-      variants.length > 0 &&
-      variants.length <= MAX_VARIANTS &&
-      completeVariants &&
-      combinationsAreUnique,
-    combinationsAreUnique,
-    invalidOptions,
   };
 }
 
@@ -422,6 +451,8 @@ export function overCapMessage(total: number, cap: CombinationCap): string {
       : `seu plano deixa este produto com até ${formatQuantity(cap.max)}`;
   return `Seriam ${formatQuantity(total)} combinações e ${limit}. Nenhuma foi adicionada.`;
 }
+
+export const SAVE_NEEDS_VALUES = "Escolha um valor em cada combinação.";
 
 export function addAllCombinationsLabel(missing: number): string {
   return missing > 0
