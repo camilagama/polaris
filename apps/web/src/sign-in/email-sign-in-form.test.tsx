@@ -173,9 +173,9 @@ describe("a validação local não chama o servidor", () => {
     fill("ana@loja");
     await submit();
 
-    expect(
-      screen.getByText(emailText(emailProblem("ana@loja")) ?? "")
-    ).toBeTruthy();
+    const problem = emailText(emailProblem("ana@loja"));
+    expect(problem).not.toBeNull();
+    expect(screen.getByText(problem as string)).toBeTruthy();
     expect(document.activeElement).toBe(emailField());
     expect(mocks.challengeToken).not.toHaveBeenCalled();
     expect(mocks.postAuth).not.toHaveBeenCalled();
@@ -287,8 +287,15 @@ describe("a pausa vale só para aquele e-mail", () => {
     expect(screen.getByText(line)).toBeTruthy();
     expect(submitButton().disabled).toBe(true);
 
+    const lockMs = lockedMinutes(LOCKED) * 60 * 1000;
     act(() => {
-      vi.advanceTimersByTime(120 * 1000);
+      vi.advanceTimersByTime(lockMs - 1);
+    });
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(submitButton().disabled).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
     expect(screen.queryByText(line)).toBeNull();
     expect(submitButton().disabled).toBe(false);
