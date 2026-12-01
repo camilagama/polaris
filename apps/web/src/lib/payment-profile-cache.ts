@@ -29,27 +29,60 @@ export function writePaymentProfileCache(
   }
 }
 
-/** The cached active profiles, or none when missing, corrupt or not the contract's shape. */
+function forgetCache(
+  storage: PreferenceStorage | null,
+  organizationId: string
+): void {
+  try {
+    storage?.removeItem(keyOf(organizationId));
+  } catch {
+    // a blocked storage keeps it, and it is ignored again at the next read
+  }
+}
+
+/**
+ * The cached active profiles, or none when missing, corrupt or not the contract's shape. A copy that is not a list,
+ * or that holds anything but active profiles of the contract, is dropped from the storage (what is valid stays), so
+ * an old or foreign copy is not read again at every sale.
+ */
 export function readPaymentProfileCache(
   storage: PreferenceStorage | null,
   organizationId: string
 ): PaymentProfileReadModel[] {
+  let text: string | null | undefined;
   try {
-    const parsed: unknown = JSON.parse(
-      storage?.getItem(keyOf(organizationId)) ?? "[]"
-    );
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return parsed.flatMap((item) => {
-      const checked = paymentProfileReadModelSchema.safeParse(item);
-      return checked.success && checked.data.status === "active"
-        ? [checked.data]
-        : [];
-    });
+    text = storage?.getItem(keyOf(organizationId));
   } catch {
     return [];
   }
+  if (text === null || text === undefined) {
+    return [];
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    forgetCache(storage, organizationId);
+    return [];
+  }
+  if (!Array.isArray(parsed)) {
+    forgetCache(storage, organizationId);
+    return [];
+  }
+  const valid = parsed.flatMap((item) => {
+    const checked = paymentProfileReadModelSchema.safeParse(item);
+    return checked.success && checked.data.status === "active"
+      ? [checked.data]
+      : [];
+  });
+  if (valid.length !== parsed.length) {
+    if (valid.length === 0) {
+      forgetCache(storage, organizationId);
+    } else {
+      writePaymentProfileCache(storage, organizationId, valid);
+    }
+  }
+  return valid;
 }
 
 /** Forgets the profiles of every organization (the session ended). */
