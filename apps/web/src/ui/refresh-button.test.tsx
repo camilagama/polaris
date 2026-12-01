@@ -1,9 +1,29 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, type ReactElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RefreshButton } from "./refresh-button";
 
-afterEach(cleanup);
+const mounted: (() => void)[] = [];
+
+function mount(element: ReactElement): HTMLButtonElement {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  act(() => {
+    root.render(element);
+  });
+  mounted.push(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+  const button = host.querySelector("button");
+  if (!button) {
+    throw new Error("o botão Atualizar não foi desenhado");
+  }
+  return button;
+}
 
 function iconOf(button: HTMLElement): Element {
   const icon = button.querySelector("svg");
@@ -21,10 +41,21 @@ function wordOf(button: HTMLElement): Element {
   return word;
 }
 
+function click(button: HTMLElement) {
+  act(() => {
+    button.click();
+  });
+}
+
+afterEach(() => {
+  for (const unmount of mounted.splice(0)) {
+    unmount();
+  }
+});
+
 describe("RefreshButton", () => {
   it("sem enfeite é um botão com a palavra Atualizar, sem nome extra nem aria-busy", () => {
-    render(<RefreshButton />);
-    const button = screen.getByRole("button");
+    const button = mount(<RefreshButton />);
     expect(button.getAttribute("type")).toBe("button");
     expect(button.textContent).toBe("Atualizar");
     expect(button.hasAttribute("aria-label")).toBe(false);
@@ -33,67 +64,53 @@ describe("RefreshButton", () => {
   });
 
   it("abaixo de 760 px a palavra fica só para o leitor de tela, a menos que traga fill", () => {
-    const { unmount } = render(<RefreshButton />);
-    expect(
-      wordOf(screen.getByRole("button")).classList.contains("max-md:sr-only")
-    ).toBe(true);
-    unmount();
+    const plain = mount(<RefreshButton />);
+    expect(wordOf(plain).classList.contains("max-md:sr-only")).toBe(true);
 
-    render(<RefreshButton fill />);
-    expect(
-      wordOf(screen.getByRole("button")).classList.contains("max-md:sr-only")
-    ).toBe(false);
+    const filled = mount(<RefreshButton fill />);
+    expect(wordOf(filled).classList.contains("max-md:sr-only")).toBe(false);
   });
 
   it("o objeto termina o nome acessível: Atualizar metas", () => {
-    render(<RefreshButton object="metas" />);
-    expect(screen.getByRole("button").getAttribute("aria-label")).toBe(
-      "Atualizar metas"
-    );
+    const button = mount(<RefreshButton object="metas" />);
+    expect(button.getAttribute("aria-label")).toBe("Atualizar metas");
   });
 
   it("com a hora da leitura o botão vira a linha Atualizado às 09:00 e o nome diz a hora", () => {
-    const { unmount } = render(<RefreshButton updated="às 09:00" />);
-    const button = screen.getByRole("button");
-    expect(button.textContent).toBe("Atualizado às 09:00");
-    expect(button.getAttribute("aria-label")).toBe(
+    const timed = mount(<RefreshButton updated="às 09:00" />);
+    expect(timed.textContent).toBe("Atualizado às 09:00");
+    expect(timed.getAttribute("aria-label")).toBe(
       "Atualizar, atualizado às 09:00"
     );
-    expect(wordOf(button).classList.contains("max-md:sr-only")).toBe(false);
-    unmount();
+    expect(wordOf(timed).classList.contains("max-md:sr-only")).toBe(false);
 
-    render(<RefreshButton object="metas" updated="às 09:00" />);
-    expect(screen.getByRole("button").getAttribute("aria-label")).toBe(
+    const named = mount(<RefreshButton object="metas" updated="às 09:00" />);
+    expect(named.getAttribute("aria-label")).toBe(
       "Atualizar metas, atualizado às 09:00"
     );
   });
 
   it("o texto visível está dentro do nome acessível (WCAG 2.5.3)", () => {
-    for (const props of [
-      { updated: "às 09:00" },
-      { object: "metas", updated: "às 09:00" },
-      { object: "metas" },
+    for (const element of [
+      <RefreshButton key="hora" updated="às 09:00" />,
+      <RefreshButton key="objeto-hora" object="metas" updated="às 09:00" />,
+      <RefreshButton key="objeto" object="metas" />,
     ]) {
-      const { unmount } = render(<RefreshButton {...props} />);
-      const button = screen.getByRole("button");
+      const button = mount(element);
       const visible = (button.textContent ?? "").toLowerCase();
       const name = (button.getAttribute("aria-label") ?? "").toLowerCase();
       expect(name).toContain(visible);
-      unmount();
     }
   });
 
   it("ocupado põe aria-busy e gira o ícone só com movimento pleno; em repouso nenhum dos dois", () => {
-    const { unmount } = render(<RefreshButton busy />);
-    const busy = screen.getByRole("button");
+    const busy = mount(<RefreshButton busy />);
     expect(busy.getAttribute("aria-busy")).toBe("true");
     expect(iconOf(busy).classList.contains("motion-full:animate-spin")).toBe(
       true
     );
-    unmount();
 
-    render(<RefreshButton />);
-    const idle = screen.getByRole("button");
+    const idle = mount(<RefreshButton />);
     expect(idle.hasAttribute("aria-busy")).toBe(false);
     expect(iconOf(idle).classList.contains("motion-full:animate-spin")).toBe(
       false
@@ -102,14 +119,11 @@ describe("RefreshButton", () => {
 
   it("o clique chama onClick uma vez e desligado não chama", () => {
     const onClick = vi.fn();
-    const { unmount } = render(<RefreshButton onClick={onClick} />);
-    fireEvent.click(screen.getByRole("button"));
+    click(mount(<RefreshButton onClick={onClick} />));
     expect(onClick).toHaveBeenCalledTimes(1);
-    unmount();
 
     const blocked = vi.fn();
-    render(<RefreshButton disabled onClick={blocked} />);
-    fireEvent.click(screen.getByRole("button"));
+    click(mount(<RefreshButton disabled onClick={blocked} />));
     expect(blocked).not.toHaveBeenCalled();
   });
 });
