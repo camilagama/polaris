@@ -255,7 +255,9 @@ const TURN_LAST_MONTH_NET = 36_000;
 /**
  * Sales glued to the turn of the month in the store's time zone (São Paulo is 3 h behind UTC, so 21:00 to 23:59 of
  * the last day are already the next day in UTC: a cut by the UTC date moves those two sales into this month):
- * - this month, 2 sales, 7 candles: 00:00:10 and 00:01:00 of the 1st;
+ * - this month, 2 sales, 7 candles: 00:00:10 and 00:01:00 of the 1st, each held back to T0 when the run starts in
+ *   the first minute of the month, so no sale is ever ahead of the server's clock (it only tolerates a few minutes
+ *   of skew); T0 is on the 1st of the store, so the sale stays after its midnight;
  * - last month, 3 sales, 8 candles: 12:00, 21:00:00 (00:00 UTC of the 1st) and 23:59:50 of its last day.
  * The candle costs 45,00, so this month is 315,00 and last month 360,00.
  */
@@ -285,7 +287,7 @@ async function seedTurnOfTheMonth(
     seedDatedSale(
       journey,
       [{ price: "45.00", quantity, variantId: candle.variantId }],
-      new Date(zonedInstant(date, time, ZONE)).toISOString()
+      new Date(Math.min(zonedInstant(date, time, ZONE), runT0())).toISOString()
     );
   await sell(5, lastEnd, "12:00:00");
   await sell(1, lastEnd, "21:00:00");
