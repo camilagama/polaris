@@ -17,6 +17,10 @@ import {
  * no size the amount takes the size of the line it is in (running text, a card that sets its own size). Every amount,
  * of any size and with none, is set in Geist Mono, whose digits all advance the same, so the figure does not change
  * width when its digits change and a column of amounts reads down its decimals.
+ *
+ * `inline` is the amount inside a sentence ("Alvo de R$ 1.500,00 atingido com R$ 1.620,00"): Geist with `tabular-nums`,
+ * the face of the words around it, because the mono advance opens a hole before and after each amount in running text.
+ * It takes no size and never splits the "R$"; the weight is the caller's.
  */
 type MoneySize = "sm" | "md" | "lg" | "xl";
 
@@ -28,6 +32,7 @@ const SIZE_CLASS: Record<MoneySize, string> = {
 };
 
 const MONO_CLASS = "font-mono tabular-nums";
+const INLINE_CLASS = "tabular-nums";
 
 /** What Geist Mono advances per character, in em: the same for every glyph the figure writes (measured at 1000 px: 600). */
 const MONO_ADVANCE_EM = 0.6;
@@ -69,6 +74,8 @@ export function splitAmountWidthEm(text: string): number {
 
 interface MoneyProps {
   className?: string | undefined;
+  /** The amount inside a sentence: the face of the words, with `tabular-nums` (see above). */
+  inline?: boolean | undefined;
   size?: MoneySize | undefined;
   /** Writes the "R$" apart from the number: the default for `lg` and `xl`, where a "R$" at the size of the number is too big. */
   split?: boolean | undefined;
@@ -78,15 +85,20 @@ interface MoneyProps {
 
 export function Money({
   className,
-  size,
-  split = size === "lg" || size === "xl",
+  inline = false,
+  size: sizeAsked,
+  split: splitAsked,
   text,
 }: MoneyProps) {
   const [hidden] = useHiddenValues();
+  const size = inline ? undefined : sizeAsked;
+  const split = inline
+    ? false
+    : (splitAsked ?? (size === "lg" || size === "xl"));
   const displayed = size === "lg" || size === "xl";
   const sized = cn(
     "whitespace-nowrap",
-    MONO_CLASS,
+    inline ? INLINE_CLASS : MONO_CLASS,
     size && SIZE_CLASS[size],
     className,
     displayed && "tracking-normal"
@@ -142,7 +154,7 @@ export function Money({
         R${" "}
       </span>
       <span data-money-number="">{parts[2]}</span>
-      {/* the split form is the display form (lg, xl and the hero of a card): the list sizes never split, and keep the full advance of the comma */}
+      {/* the split form is the display form (lg, xl and the hero of a card): the list sizes do not split unless asked (`split`, the highlighted number of a block), and keep the full advance of the comma */}
       <span className={CENTS_CLASS} data-money-cents="">
         <TightDecimal opening text={parts[3] ?? ""} />
       </span>
