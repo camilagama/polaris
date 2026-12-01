@@ -178,7 +178,10 @@ function panel(state: GoalsState, actionsHost: HTMLElement | null = host) {
   );
 }
 
-function mount(state: GoalsState = loaded(), actionsHost = host) {
+function mount(
+  state: GoalsState = loaded(),
+  actionsHost: HTMLElement | null = host
+) {
   return render(panel(state, actionsHost));
 }
 
@@ -198,6 +201,7 @@ beforeEach(() => {
     update: vi.fn(),
   };
   h.limitCalls.count = 0;
+  h.formProps = null;
   h.saved = [];
   h.showLimit.mockReset();
   h.showPaused.mockReset();
@@ -270,8 +274,14 @@ describe("GoalsPanel: os botões da linha do título", () => {
     ).toBeTruthy();
   });
 
+  it("Atualizar metas lê as metas de novo", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: REFRESH_NAME }));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it("sem o espaço da linha do título não há botão", () => {
-    mount(loaded(), null as unknown as HTMLDivElement);
+    mount(loaded(), null);
     expect(screen.queryByRole("button", { name: "Nova meta" })).toBeNull();
     expect(screen.queryByRole("button", { name: REFRESH_NAME })).toBeNull();
   });
@@ -323,6 +333,8 @@ describe("GoalsPanel: o rascunho do formulário", () => {
     );
     mount();
     expect(h.takeKept).toHaveBeenCalledWith("goals:org-1");
+    press("Nova meta");
+    expect(form().getAttribute("data-open")).toBe("true");
     expect(form().getAttribute("data-kept")).toBe(JSON.stringify(draft));
   });
 
@@ -416,7 +428,7 @@ describe("GoalsPanel: o feedback dos comandos", () => {
     expect(form().getAttribute("data-feedback")).toBe(failure.text);
   });
 
-  it("o aviso do limite do plano sobe para o painel quando o formulário se fecha", () => {
+  it("com o formulário fechado o aviso do limite do plano aparece sob a nota", () => {
     h.commands.feedback = { kind: "error", text: GOAL_LIMIT_REACHED };
     mount();
     expect(screen.getByText(GOAL_LIMIT_REACHED)).toBeTruthy();
