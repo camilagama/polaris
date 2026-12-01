@@ -2882,7 +2882,9 @@ describe("a busca das listas tem a mesma largura, 384 px (DESIGN.md)", () => {
 });
 
 /**
- * O aviso com texto e botão (DESIGN.md "Tentar novamente é o `RetryButton`"): a `AlertDescription` em `grid` que traz um
+ * O aviso com texto e botão (DESIGN.md "Tentar novamente é o `RetryButton`"): a `AlertDescription` em `grid` (ou com o atributo
+ * `stacked`, que a peça traduz nessa mesma classe com o reset do `<p>`; nele só se confere que a `className` não acrescenta
+ * outro `gap-`, que o `twMerge` deixaria valer) que traz um
  * `Button` ou `RetryButton` escreve `grid justify-items-start gap-2`, o espaço do aviso. Outro `gap-` (12 px) ou
  * nenhum (botão colado à frase) faz o mesmo aviso ter medidas diferentes de uma tela para outra. Só olha quem tem
  * botão: o aviso de frase e lista (`grid gap-2`) não entra. Com `<p>` na descrição, a classe
@@ -2896,13 +2898,15 @@ const ALERT_DESCRIPTION =
   /<AlertDescription\b((?:[^>"{}]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*)>([\s\S]*?)<\/AlertDescription>/g;
 const ALERT_DESCRIPTION_OPEN = /<AlertDescription\b/g;
 const NOTICE_BUTTON = /<(?:Button|RetryButton)\b/;
-const STACKED_PROP = /(?:^|\s)stacked(?=\s|\/?$)/;
 const CLASS_NAME_ATTR = /\bclassName=([\s\S]*)/;
 const STRING_LITERAL = /"([^"]*)"|'([^']*)'|`([^`]*)`/g;
 const WHITESPACE = /\s+/;
 const NOTICE_PARAGRAPH = /<p(?:\s[^>]*)?>/g;
 const PARAGRAPH_OWN_RESET = /["'`\s]mb-0!/;
 const DESCRIPTION_PARAGRAPH_RESET = /^\[&_p(?::not\(:last-child\))?\]:mb-0!?$/;
+const ATTR_VALUES = /"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}/g;
+const STACKED_ATTR = /(?:^|\s)stacked(?=\s|$)/;
+const GAP_CLASS = /^(?:[a-z0-9-]+:)*-?gap(?:-[xy])?-/;
 
 function noticeClasses(attrs: string): string[] {
   const rest = CLASS_NAME_ATTR.exec(attrs)?.[1] ?? "";
@@ -2913,12 +2917,31 @@ function noticeClasses(attrs: string): string[] {
   );
 }
 
+function hasStackedAttr(attrs: string): boolean {
+  return STACKED_ATTR.test(attrs.replace(ATTR_VALUES, " "));
+}
+
+function isGridNotice(attrs: string): boolean {
+  return hasStackedAttr(attrs) || noticeClasses(attrs).includes("grid");
+}
+
 export function noticeButtonGapFaults(path: string, text: string): string[] {
   const faults: string[] = [];
   for (const notice of withoutComments(text).matchAll(ALERT_DESCRIPTION)) {
     const classes = noticeClasses(notice[1] ?? "");
     const body = notice[2] ?? "";
-    if (!(classes.includes("grid") && NOTICE_BUTTON.test(body))) {
+    if (!(isGridNotice(notice[1] ?? "") && NOTICE_BUTTON.test(body))) {
+      continue;
+    }
+    if (hasStackedAttr(notice[1] ?? "")) {
+      const ownGap = classes.filter(
+        (name) => GAP_CLASS.test(name) && name !== "gap-2"
+      );
+      if (ownGap.length > 0) {
+        faults.push(
+          `${path}: AlertDescription stacked com "${ownGap.join(" ")}" na className: a peça já dá grid justify-items-start gap-2 e um gap de fora muda o espaço do aviso`
+        );
+      }
       continue;
     }
     if (
@@ -2957,10 +2980,7 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
   it("a árvore foi lida e há aviso com botão para a regra olhar", () => {
     expect(files.length).toBeGreaterThan(300);
     const withButton = notices.filter(
-      ({ body, attrs }) =>
-        NOTICE_BUTTON.test(body) &&
-        (noticeClasses(attrs).includes("grid") ||
-          STACKED_PROP.test(attrs.replace(STRING_LITERAL, '""')))
+      ({ body, attrs }) => NOTICE_BUTTON.test(body) && isGridNotice(attrs)
     );
     expect(withButton.length).toBeGreaterThanOrEqual(20);
     expect(withButton.map(({ path }) => path)).toEqual(
@@ -3016,6 +3036,8 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
     '<AlertDescription className="grid justify-items-start gap-2 [&_p]:mb-0"><p>x</p><Button>Ok</Button></AlertDescription>',
     '<AlertDescription className="grid justify-items-start gap-2 [&_p:not(:last-child)]:mb-0.5"><p>x</p><Button>Ok</Button></AlertDescription>',
     '<AlertDescription className="grid justify-items-start gap-2 md:[&_p:not(:last-child)]:mb-0"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription stacked className="gap-4"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className={cn("md:gap-x-4", extra)} stacked><p>x</p><RetryButton /></AlertDescription>',
   ])("%s reprova (controle plantado)", (text) => {
     expect(noticeButtonGapFaults("src/x.tsx", text)).toHaveLength(1);
   });
@@ -3030,6 +3052,10 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
     '<AlertDescription className="grid gap-3"><p>texto legal</p></AlertDescription>',
     "<AlertDescription><p>x</p><Button>Ok</Button></AlertDescription>",
     '// <AlertDescription className="grid gap-3"><Button>Ok</Button></AlertDescription>',
+    "<AlertDescription stacked><p>x</p><Button>Ok</Button></AlertDescription>",
+    '<AlertDescription stacked className="min-w-0"><p>x</p><RetryButton /></AlertDescription>',
+    '<AlertDescription stacked className="gap-2"><p>x</p><Button>Ok</Button></AlertDescription>',
+    '<AlertDescription className="gap-4 stacked-not"><p>x</p><Button>Ok</Button></AlertDescription>',
   ])("%s passa (controle plantado)", (text) => {
     expect(noticeButtonGapFaults("src/x.tsx", text)).toEqual([]);
   });

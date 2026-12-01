@@ -24,23 +24,7 @@ interface Pending {
   reason: string;
 }
 
-export const PENDING: readonly Pending[] = [
-  {
-    count: 1,
-    file: "src/inventory/stock-command-panel.tsx",
-    reason: "falta migrar (próximo corte do mesmo tipo)",
-  },
-  {
-    count: 1,
-    file: "src/inventory/stock-panel-fields.tsx",
-    reason: "falta migrar (próximo corte do mesmo tipo)",
-  },
-  {
-    count: 1,
-    file: "src/sales/operation-failure-notice.tsx",
-    reason: "falta migrar (próximo corte do mesmo tipo)",
-  },
-];
+export const PENDING: readonly Pending[] = [];
 
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
