@@ -264,7 +264,10 @@ async function readPlanIfAllowed(
   }
 }
 
-/** The plan is read at the tap: its room may have changed since the dialog opened. */
+/**
+ * The plan is read at the tap: its room may have changed since the dialog opened.
+ * The "Adicionar todas as combinações" button stays on during that read (only a save in flight turns it off): a disabled button drops the focus, and `add` already ignores a second tap. `busy` is what turns the other buttons off meanwhile.
+ */
 function useAllCombinations(input: {
   busy: boolean;
   canGenerate: boolean;
