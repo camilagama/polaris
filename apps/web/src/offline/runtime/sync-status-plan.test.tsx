@@ -35,7 +35,8 @@ describe("the chip when the plan does not include offline", () => {
     const html = renderToStaticMarkup(<SyncStatusView snapshot={snapshot()} />);
     expect(html).toContain('data-tone="plan"');
     expect(html).toContain("Só com conexão");
-    expect(html).toContain("Vender sem conexão faz parte do plano Pro");
+    expect(html).toContain("Usar sem conexão faz parte do plano Pro.");
+    expect(html).not.toContain("Este aparelho só funciona com conexão");
     expect(html).not.toContain("<svg");
     expect(html).toContain('role="status"');
     expect(html).toMatch(MUTED_TEXT);
@@ -53,6 +54,8 @@ describe("the chip when the plan does not include offline", () => {
     expect(syncStatusLabel(device).tone).toBe("device");
     const chip = renderToStaticMarkup(<SyncStatusView snapshot={device} />);
     expect(chip).toContain("Só com conexão");
+    expect(chip).toContain("Este aparelho só funciona com conexão");
+    expect(chip).not.toContain("Usar sem conexão");
     expect(chip).toMatch(MUTED_TEXT);
     expect(chip).not.toMatch(WARNING_CLASS);
     expect(chip).not.toContain("<svg");
@@ -60,6 +63,7 @@ describe("the chip when the plan does not include offline", () => {
       <SyncStatusMenuLineView snapshot={device} />
     );
     expect(line).toContain("Este aparelho só funciona com conexão");
+    expect(line).not.toContain("Usar sem conexão");
     expect(line).toContain("<svg");
   });
 

@@ -1330,7 +1330,7 @@ test("depois do 401 no envio, o início offline seguinte recusa: ninguém é lem
 
   // The next start has no network and nobody remembered, so it must refuse
   // (no_session_offline, the reason the unit test of the runtime names; the screen
-  // only says "Só com conexão"). The organizations cache is put back to
+  // only says "Este aparelho só funciona com conexão"). The organizations cache is put back to
   // show it is the runtime that refuses, not the missing cache.
   // really without a network for the organizations too, so the cached list is what the app has
   await page.route("**/rpc/organization/listMine", (route) =>

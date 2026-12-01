@@ -963,7 +963,7 @@ describe("starting", () => {
       reason: PLAN_REFUSED_REASON,
     });
     expect(syncStatusLabel(runtime.getSnapshot()).text).toBe(
-      "Vender sem conexão faz parte do plano Pro"
+      "Usar sem conexão faz parte do plano Pro."
     );
     expect(refused.calls.issueLease).toBe(1);
 

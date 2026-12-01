@@ -79,7 +79,7 @@ function notReadyLabel(snapshot: RuntimeSnapshot): SyncStatusLabel {
       attention: false,
       short: "Só com conexão",
       text: byPlan
-        ? "Vender sem conexão faz parte do plano Pro"
+        ? "Usar sem conexão faz parte do plano Pro."
         : "Este aparelho só funciona com conexão",
       tone: byPlan ? "plan" : "device",
     };

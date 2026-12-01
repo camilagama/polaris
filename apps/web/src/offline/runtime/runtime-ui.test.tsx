@@ -357,7 +357,7 @@ describe("the sync status when offline is not available", () => {
     expect(label).toEqual({
       attention: false,
       short: "Só com conexão",
-      text: "Vender sem conexão faz parte do plano Pro",
+      text: "Usar sem conexão faz parte do plano Pro.",
       tone: "plan",
     });
   });
