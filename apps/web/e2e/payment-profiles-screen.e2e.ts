@@ -180,7 +180,7 @@ async function useEveryControl(page: Page) {
     page.getByRole("combobox", { name: "Quem parcela" }),
     "Emissor (banco)"
   );
-  const mode = page.getByRole("combobox", { name: "Taxa da maquininha" });
+  const mode = page.getByRole("combobox", { name: "Tipo de taxa" });
   await chooseOption(page, mode.nth(1), "Fixo e percentual");
   await page.getByLabel("Valor fixo por pagamento").fill("0,50");
   await expect(page.getByLabel("Valor fixo por pagamento")).toHaveValue("0,50");
@@ -280,7 +280,7 @@ test("a 320 px nada transborda: a lista, a edição com as duas taxas e os erros
   await expectNoSidewaysScroll(page);
 
   await chooseProfileAction(page, "Editar", "Maquininha da loja");
-  const mode = page.getByRole("combobox", { name: "Taxa da maquininha" });
+  const mode = page.getByRole("combobox", { name: "Tipo de taxa" });
   await chooseOption(page, mode.first(), "Fixo e percentual");
   await chooseOption(page, mode.nth(1), "Fixo e percentual");
   await page.getByLabel("Nome do perfil").fill("");
@@ -407,7 +407,7 @@ test("o crédito pede parcelas inteiras, o prazo só aceita dias inteiros e o va
   await page.getByLabel("Cai na conta em quantos dias").fill("1,5");
   await chooseOption(
     page,
-    page.getByRole("combobox", { name: "Taxa da maquininha" }).first(),
+    page.getByRole("combobox", { name: "Tipo de taxa" }).first(),
     "Valor fixo"
   );
   await page.getByRole("button", { name: "Criar perfil" }).click();

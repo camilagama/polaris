@@ -1545,7 +1545,7 @@ export function stockQueueFailed(
   const name = error instanceof Error ? error.name : "";
   let field: StockFieldName | undefined;
   let message =
-    "Não foi possível guardar neste aparelho. Confira a validade da autorização offline e o espaço do aparelho, e tente novamente. Nada foi guardado.";
+    "Não foi possível guardar neste aparelho. Confira se este aparelho ainda pode usar sem conexão e se há espaço nele, e tente novamente. Nada foi guardado.";
   if (name === "InsufficientLocalStockError") {
     message =
       "Estoque insuficiente neste aparelho: a baixa deixaria o saldo abaixo de zero. Reduza a quantidade.";

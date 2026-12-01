@@ -92,7 +92,7 @@ function FeeFields({ errors, id, label, onChange, value }: FeeFieldsProps) {
             : undefined
         }
         id={`${id}-mode`}
-        label="Taxa da maquininha"
+        label="Tipo de taxa"
         onChange={handleMode}
         options={feeModeOptions}
         placeholder="Escolha como informar"

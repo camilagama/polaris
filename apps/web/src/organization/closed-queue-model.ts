@@ -77,14 +77,14 @@ function operations(count: number): string {
 
 export function windowText(total: number): string {
   return total === 1
-    ? "1 alteração deste aparelho ainda não foi confirmada pelo servidor. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
-    : `${formatQuantity(total)} alterações deste aparelho ainda não foram confirmadas pelo servidor. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas.`;
+    ? "1 alteração deste aparelho ainda não foi confirmada pelo Polaris. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
+    : `${formatQuantity(total)} alterações deste aparelho ainda não foram confirmadas pelo Polaris. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas.`;
 }
 
 function afterText(total: number): string {
   return total === 1
-    ? "1 alteração deste aparelho ficou sem confirmação do servidor e não será mais enviada: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados."
-    : `${formatQuantity(total)} alterações deste aparelho ficaram sem confirmação do servidor e não serão mais enviadas: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.`;
+    ? "1 alteração deste aparelho ficou sem confirmação do Polaris e não será mais enviada: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados."
+    : `${formatQuantity(total)} alterações deste aparelho ficaram sem confirmação do Polaris e não serão mais enviadas: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.`;
 }
 
 export function discardTitle(total: number): string {

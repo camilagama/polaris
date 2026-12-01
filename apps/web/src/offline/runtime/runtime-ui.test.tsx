@@ -160,14 +160,14 @@ describe("the sync status in the header", () => {
     ).toEqual({
       attention: false,
       short: "Ocupado · 2",
-      text: "Servidor ocupado · 2 operações guardadas neste aparelho",
+      text: "Envio demorado · 2 alterações guardadas neste aparelho",
       tone: "offline",
     });
     expect(
       syncStatusLabel(snapshot({ reason: "server_busy", syncing: false }))
     ).toMatchObject({
       short: "Ocupado",
-      text: "Servidor ocupado · tentando novamente sozinho",
+      text: "Envio demorado · tentando novamente sozinho",
     });
     expect(
       syncStatusLabel(

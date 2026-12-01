@@ -44,7 +44,7 @@ const FIELD_MESSAGES: Record<ImportColumn, string> = {
 /** The reasons of the table of the result, the same in this file. */
 const STATUS_MESSAGES: Partial<Record<ProductImportRowStatus, string>> = {
   conflict:
-    "O servidor recusou esta linha. Corrija o arquivo e tente novamente.",
+    "O Polaris recusou esta linha. Corrija o arquivo e tente novamente.",
   exists_by_name: "Já existe um produto com este nome. Ficou como estava.",
   limit_reached: "O plano chegou ao limite. Nada foi criado nesta linha.",
 };

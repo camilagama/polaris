@@ -28,11 +28,11 @@ export interface LogoutDialogProps {
 
 const REASON_TEXT: Record<LogoutBlockReason, string> = {
   offline:
-    "Não foi possível enviar: sem conexão com o servidor. Conecte-se e tente novamente.",
+    "Não foi possível enviar: sem conexão com o Polaris. Conecte-se e tente novamente.",
   refused:
-    "O servidor recusou operações. Elas precisam de uma decisão sua antes de sair.",
+    "O Polaris recusou alterações. Elas precisam de uma decisão sua antes de sair.",
   still_pending:
-    "Ainda há operações esperando na fila. Tente enviar novamente.",
+    "Ainda há alterações esperando na fila. Tente enviar novamente.",
 };
 
 function plural(count: number, one: string, many: string): string {

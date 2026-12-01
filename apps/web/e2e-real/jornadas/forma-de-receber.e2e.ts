@@ -116,7 +116,7 @@ async function createProfile(page: Page) {
   await choose(
     page,
     form.getByRole("group", { name: "Taxa de processamento" }),
-    "Taxa da maquininha",
+    "Tipo de taxa",
     "Percentual"
   );
   await form

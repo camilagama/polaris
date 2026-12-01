@@ -197,7 +197,7 @@ function genericOperationFailure(code: string | undefined): OperationFailure {
       );
     case "BAD_REQUEST":
       return operationFailure(
-        "O servidor recusou o pedido. Revise os dados e tente novamente."
+        "O Polaris recusou o pedido. Revise os dados e tente novamente."
       );
     case "NOT_FOUND":
       return operationFailure(

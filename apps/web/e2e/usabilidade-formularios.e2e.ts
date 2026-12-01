@@ -145,10 +145,7 @@ test("U-29: percentual inválido é dito no campo, com o limite aceito, sem 'Ten
   const calls = await openProfiles(page, []);
   await page.getByRole("button", { name: "Novo perfil" }).click();
   await page.getByLabel("Nome do perfil").fill("Perfil novo");
-  await page
-    .getByRole("combobox", { name: "Taxa da maquininha" })
-    .first()
-    .click();
+  await page.getByRole("combobox", { name: "Tipo de taxa" }).first().click();
   await page.getByRole("option", { exact: true, name: "Percentual" }).click();
   const percentage = page.getByLabel("Porcentagem sobre a venda");
   await percentage.fill("250");

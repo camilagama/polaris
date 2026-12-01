@@ -69,7 +69,7 @@ describe("the logout dialog", () => {
     const html = render([blocked()]);
     expect(html).toContain("2 operações");
     expect(html).toContain("Loja Centro");
-    expect(html).toContain("sem conexão com o servidor");
+    expect(html).toContain("sem conexão com o Polaris");
     expect(html).toContain("elas se perdem");
   });
 
@@ -104,7 +104,7 @@ describe("the logout dialog", () => {
         reason: "refused",
       }),
     ]);
-    expect(html).toContain("O servidor recusou operações");
+    expect(html).toContain("O Polaris recusou alterações");
     expect(html).toContain("Ver Pendências");
   });
 

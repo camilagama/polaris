@@ -114,8 +114,8 @@ function failedSyncLabel(
       short: waiting > 0 ? `Ocupado · ${waiting}` : "Ocupado",
       text:
         waiting > 0
-          ? `Servidor ocupado · ${plural(waiting, "operação guardada", "operações guardadas")} neste aparelho`
-          : "Servidor ocupado · tentando novamente sozinho",
+          ? `Envio demorado · ${plural(waiting, "alteração guardada", "alterações guardadas")} neste aparelho`
+          : "Envio demorado · tentando novamente sozinho",
       tone: "offline",
     };
   }

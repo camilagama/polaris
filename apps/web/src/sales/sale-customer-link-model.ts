@@ -536,7 +536,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
     "invalid_sale_customer_link",
     {
       message:
-        "O servidor recusou os dados do pedido. Recarregue a página e tente novamente.",
+        "O Polaris recusou os dados do pedido. Recarregue a página e tente novamente.",
       reloadCustomers: false,
       reloadLink: false,
     },
@@ -564,7 +564,7 @@ function codeFailure(code: string | undefined): Omit<LinkFailure, "reason"> {
       return {
         ...plain,
         message:
-          "O servidor recusou os dados do pedido. Revise e tente novamente.",
+          "O Polaris recusou os dados do pedido. Revise e tente novamente.",
       };
     case "NOT_FOUND":
       return {

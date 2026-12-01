@@ -106,10 +106,10 @@ describe("o que o cartão diz da fila (AC-1, AC-4)", () => {
     });
     expect(view).toEqual({ kind: "window", text: windowText(2) });
     expect(windowText(2)).toBe(
-      "2 alterações deste aparelho ainda não foram confirmadas pelo servidor. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas."
+      "2 alterações deste aparelho ainda não foram confirmadas pelo Polaris. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas."
     );
     expect(windowText(1)).toBe(
-      "1 alteração deste aparelho ainda não foi confirmada pelo servidor. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
+      "1 alteração deste aparelho ainda não foi confirmada pelo Polaris. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
     );
   });
 
@@ -120,14 +120,14 @@ describe("o que o cartão diz da fila (AC-1, AC-4)", () => {
     );
     expect(view).toMatchObject({ kind: "after", total: 4 });
     expect(view).toMatchObject({
-      text: "4 alterações deste aparelho ficaram sem confirmação do servidor e não serão mais enviadas: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.",
+      text: "4 alterações deste aparelho ficaram sem confirmação do Polaris e não serão mais enviadas: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.",
     });
   });
 
   it("só recusadas também contam, e uma só vai no singular", () => {
     expect(queueView(counted({ rejected: 1 }), STORE)).toMatchObject({
       kind: "after",
-      text: "1 alteração deste aparelho ficou sem confirmação do servidor e não será mais enviada: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.",
+      text: "1 alteração deste aparelho ficou sem confirmação do Polaris e não será mais enviada: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.",
       total: 1,
     });
   });

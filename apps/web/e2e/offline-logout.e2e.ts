@@ -60,7 +60,7 @@ test("sem rede, sair é bloqueado, nada se perde e a pessoa pode ficar conectada
   await click(page, "Sair", "bloqueado");
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("2 operações");
-  await expect(dialog).toContainText("sem conexão com o servidor");
+  await expect(dialog).toContainText("sem conexão com o Polaris");
   await expect(page.getByTestId("logged-out")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(forcePattern);
 
@@ -97,7 +97,7 @@ test("uma recusa do servidor bloqueia a saída e oferece ver Pendências", async
   await click(page, "Sair", "bloqueado");
 
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("O servidor recusou operações");
+  await expect(dialog).toContainText("O Polaris recusou alterações");
   await page.getByRole("button", { name: "Ver Pendências" }).click();
   await expect(page.getByTestId("message")).toContainText("Atenção:");
   await click(page, "Conferir dados", "2 operações guardadas");

@@ -132,10 +132,7 @@ export const paymentStates = {
   async errors(page: Page) {
     await openProfilesLab(page);
     await page.getByRole("button", { name: "Novo perfil" }).click();
-    await page
-      .getByRole("combobox", { name: "Taxa da maquininha" })
-      .first()
-      .click();
+    await page.getByRole("combobox", { name: "Tipo de taxa" }).first().click();
     await page.getByRole("option", { exact: true, name: "Percentual" }).click();
     await page.getByRole("listbox").waitFor({ state: "detached" });
     await page.getByLabel("Porcentagem sobre a venda").fill("150");
