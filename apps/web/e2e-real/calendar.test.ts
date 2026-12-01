@@ -8,6 +8,7 @@ import {
   localDate,
   monthEnd,
   monthStart,
+  periodLabel,
   rangeLabel,
   SALES_LINK,
 } from "./calendar";
@@ -207,5 +208,54 @@ describe("the name of the sales card link, whichever day of the month it is", ()
       false
     );
     expect(SALES_LINK.test("Ver as 3 vendas de 01/12 a 15/12")).toBe(false);
+  });
+});
+
+describe("the label of last month as the period button writes it, whichever day of the year it is", () => {
+  const lastMonth = (today: string) => {
+    const from = monthStart(today, -1);
+    const to = addDays(monthStart(today), -1);
+    return { from, label: periodLabel(from, to, today), to };
+  };
+
+  it.each([
+    ["the 15th of March: February, no year", ymd(2026, 3, 15), "01/02 a 28/02"],
+    [
+      "the 1st of January: December of the year before, the year on both sides",
+      ymd(2027, 1, 1),
+      "01/12/2026 a 31/12/2026",
+    ],
+    [
+      "the 31st of January: the same",
+      ymd(2027, 1, 31),
+      "01/12/2026 a 31/12/2026",
+    ],
+    [
+      "the 1st of December: November, no year",
+      ymd(2026, 12, 1),
+      "01/11 a 30/11",
+    ],
+    ["a leap February", ymd(2028, 3, 1), "01/02 a 29/02"],
+  ] as const)("%s", (_name, today, label) => {
+    const read = lastMonth(today);
+    expect(read.label).toBe(label);
+    expect(
+      SALES_LINK.exec(`Ver as 3 vendas de ${read.label} no Histórico`)?.[1]
+    ).toBe("3");
+  });
+
+  it("writes the year of a range that ends in the year of today but starts in the one before", () => {
+    expect(
+      periodLabel(ymd(2026, 12, 20), ymd(2027, 1, 10), ymd(2027, 1, 10))
+    ).toBe("20/12/2026 a 10/01/2027");
+  });
+
+  it("writes a day alone with its year and a month of this year without it", () => {
+    expect(periodLabel(ymd(2027, 1, 1), ymd(2027, 1, 1), ymd(2027, 1, 1))).toBe(
+      "01/01/2027"
+    );
+    expect(
+      periodLabel(ymd(2027, 1, 1), ymd(2027, 1, 31), ymd(2027, 1, 15))
+    ).toBe("01/01 a 31/01");
   });
 });
