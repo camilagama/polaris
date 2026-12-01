@@ -130,8 +130,7 @@ export function customerErrorMessage(
       ? legalAcceptanceMessage(error)
       : commonFailureMessage(
           error,
-          action === "load" ? "os clientes" : undefined,
-          { directWrite: action !== "load" }
+          action === "load" ? "os clientes" : undefined
         );
   if (common !== undefined) {
     return common;
