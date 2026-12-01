@@ -50,7 +50,7 @@ const CHIP_TEXTS = [
   "Ocupado · 999",
   "Envio falhou",
   "Envio pausado",
-  "Sem offline",
+  "Só com conexão",
   "Sem acesso",
   "Conecte-se",
   "Preparando",
@@ -204,15 +204,30 @@ function expectSamePlaces(first: Measured, now: Measured, label: string) {
   expect(right(now.eye), label).toBeLessThanOrEqual(now.menu?.x ?? 0);
 }
 
+/** The one chip drawn without an icon (the plan does not include offline): the test takes the icon and its padding off. */
+const NO_ICON_TEXT = "Só com conexão";
+
 const setText = (page: Page, text: string) =>
-  page.evaluate((value) => {
-    const short = document.querySelector(
-      "[data-app-header] .sync-status-short"
-    );
-    if (short) {
-      short.textContent = value;
-    }
-  }, text);
+  page.evaluate(
+    ([value, noIcon]) => {
+      const short = document.querySelector(
+        "[data-app-header] .sync-status-short"
+      );
+      if (short) {
+        short.textContent = value;
+      }
+      const badge = document.querySelector<HTMLElement>(
+        "[data-app-header] .sync-status"
+      );
+      const icon = badge?.querySelector<SVGElement>(":scope > svg");
+      if (badge && icon) {
+        const bare = value === noIcon;
+        icon.style.display = bare ? "none" : "";
+        badge.style.paddingLeft = bare ? "0.5rem" : "";
+      }
+    },
+    [text, NO_ICON_TEXT] as const
+  );
 
 test.describe("AC-1.1 e AC-1.2: a mesma altura e o mesmo lugar em todos os estados do chip", () => {
   for (const width of [320, 360, 1280]) {
@@ -495,7 +510,7 @@ test.describe("AC-1.1, AC-1.4 e AC-2.2: a altura do cabeçalho nos estados da ca
         await page.keyboard.press("Escape");
       }
       await page.context().setOffline(true);
-      await expect(chip(page)).toContainText("Offline");
+      await expect(chip(page)).toContainText("Só com conexão");
       await read("sem conexão");
       await page.context().setOffline(false);
 

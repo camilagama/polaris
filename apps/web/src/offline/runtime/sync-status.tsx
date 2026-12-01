@@ -2,6 +2,7 @@ import CheckIcon from "lucide-react/dist/esm/icons/check";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { PLAN_REFUSED_REASON, type RuntimeSnapshot } from "./offline-runtime";
 import { useRuntimeSnapshot } from "./runtime-context";
@@ -24,7 +25,7 @@ export interface SyncStatusLabel {
   short: string;
   /** The whole sentence: the accessible name and the tooltip of the chip. */
   text: string;
-  tone: "attention" | "busy" | "offline" | "ok";
+  tone: "attention" | "busy" | "offline" | "ok" | "plan";
 }
 
 function plural(count: number, one: string, many: string): string {
@@ -71,14 +72,15 @@ function notReadyLabel(snapshot: RuntimeSnapshot): SyncStatusLabel {
     };
   }
   if (snapshot.phase === "unavailable") {
+    // a fact of the plan is not a problem to solve now: no color, unlike "Sem conexão" (the network fell)
+    const byPlan = snapshot.reason === PLAN_REFUSED_REASON;
     return {
       attention: false,
-      short: "Sem offline",
-      text:
-        snapshot.reason === PLAN_REFUSED_REASON
-          ? "O modo offline faz parte do plano Pro"
-          : "Offline indisponível neste aparelho",
-      tone: "offline",
+      short: "Só com conexão",
+      text: byPlan
+        ? "Vender sem conexão faz parte do plano Pro"
+        : "Este aparelho só funciona com conexão",
+      tone: byPlan ? "plan" : "offline",
     };
   }
   return {
@@ -201,13 +203,21 @@ const TONE_VARIANT = {
   busy: "outline",
   offline: "warning",
   ok: "outline",
+  plan: "outline",
 } as const;
 
+const TONE_CLASS: Partial<Record<SyncStatusLabel["tone"], string>> = {
+  plan: "text-muted-foreground",
+};
+
+/* The plan chip has no icon: the icon goes with a color so that the color is never the only signal, and this chip has
+   none; without it "Só com conexão" fits the header at 320 px, and it does not share the cloud of "Sem conexão". */
 const TONE_ICON = {
   attention: TriangleAlertIcon,
   busy: RefreshCwIcon,
   offline: CloudOffIcon,
   ok: CheckIcon,
+  plan: null,
 };
 
 /* The v5.1 chip is the Badge: synced and sending are neutral; only what asks for attention has color, and never only
@@ -226,7 +236,7 @@ export function SyncStatusView({
   const Icon = TONE_ICON[label.tone];
   const content = (
     <>
-      <Icon aria-hidden="true" data-icon="inline-start" />
+      {Icon ? <Icon aria-hidden="true" data-icon="inline-start" /> : null}
       {/* one line; the ellipsis is only the last resort, for a chip alone on a line that is still too narrow.
           The ::after stretches this span over the whole chip so the tooltip also shows over the icon, the padding and
           the border; the title cannot go on the chip, where it would become its description or name. */}
@@ -251,7 +261,7 @@ export function SyncStatusView({
     </Badge>
   ) : (
     <Badge
-      className={CHIP}
+      className={cn(CHIP, TONE_CLASS[label.tone])}
       data-tone={label.tone}
       render={<p role="status" />}
       variant={TONE_VARIANT[label.tone]}
@@ -266,12 +276,14 @@ const LINE_TONE_CLASS: Record<SyncStatusLabel["tone"], string> = {
   busy: "bg-muted text-foreground",
   offline: "bg-warning/10 text-warning",
   ok: "bg-muted text-foreground",
+  plan: "bg-muted text-muted-foreground",
 };
 
 /**
  * The whole sentence of the state as the first line of "Mais", on the phone (a `title` does not show on touch;
  * on the desktop the sentence is the `title` of the short text of the chip). Hidden from assistive technology: the chip already
- * says the same thing.
+ * says the same thing. A fact of the plan draws no line: it never lights the sheet, and the plan card at its foot
+ * already says what the Pro brings.
  */
 export function SyncStatusMenuLineView({
   screen,
@@ -282,6 +294,9 @@ export function SyncStatusMenuLineView({
 }) {
   const label = syncStatusLabel(snapshot, screen);
   const Icon = TONE_ICON[label.tone];
+  if (!Icon) {
+    return null;
+  }
   return (
     <p
       aria-hidden="true"

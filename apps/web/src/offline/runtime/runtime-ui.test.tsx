@@ -202,7 +202,7 @@ describe("the sync status in the header", () => {
       syncStatusLabel(
         snapshot({ phase: "unavailable", reason: "no_lease_offline" })
       ).text
-    ).toContain("indisponível");
+    ).toContain("só funciona com conexão");
   });
 
   it("has a short text for the header chip, with the whole sentence kept for the tooltip and the screen reader", () => {
@@ -225,8 +225,8 @@ describe("the sync status in the header", () => {
     ];
     for (const item of cases) {
       const label = syncStatusLabel(item);
-      // at 360 px the chip has room for about a dozen characters
-      expect(label.short.length).toBeLessThanOrEqual(13);
+      // the longest short text, "Só com conexão", is the widest the header takes at 320 px (e2e shell-header)
+      expect(label.short.length).toBeLessThanOrEqual(14);
       expect(label.short.length).toBeLessThan(label.text.length);
       const html = renderToStaticMarkup(<SyncStatusView snapshot={item} />);
       expect(html).toContain(`<span class="sr-only">${label.text}</span>`);
@@ -342,7 +342,7 @@ describe("the sync status line at the top of Mais", () => {
   it("uses words that do not read as something else", () => {
     expect(syncStatusLabel(snapshot()).short).toBe("Sincronizado");
     expect(syncStatusLabel(snapshot({ phase: "unavailable" })).short).toBe(
-      "Sem offline"
+      "Só com conexão"
     );
   });
 });
@@ -354,9 +354,9 @@ describe("the sync status when offline is not available", () => {
     );
     expect(label).toEqual({
       attention: false,
-      short: "Sem offline",
-      text: "O modo offline faz parte do plano Pro",
-      tone: "offline",
+      short: "Só com conexão",
+      text: "Vender sem conexão faz parte do plano Pro",
+      tone: "plan",
     });
   });
 
@@ -370,8 +370,9 @@ describe("the sync status when offline is not available", () => {
     ["no reason is known", null],
   ])("keeps the device text when %s", (_name, reason) => {
     const label = syncStatusLabel(snapshot({ phase: "unavailable", reason }));
-    expect(label.text).toBe("Offline indisponível neste aparelho");
-    expect(label.short).toBe("Sem offline");
+    expect(label.text).toBe("Este aparelho só funciona com conexão");
+    expect(label.short).toBe("Só com conexão");
+    expect(label.tone).toBe("offline");
   });
 
   it("never shows the plan text on a store with offline on", () => {
