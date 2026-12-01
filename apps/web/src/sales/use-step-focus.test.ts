@@ -85,14 +85,18 @@ describe("useStepFocus: a ida à confirmação", () => {
     expect(document.activeElement).not.toBe(step.notice);
   });
 
-  it("sem referência do aviso, ir à confirmação não lança erro", () => {
-    const step = mountStep();
+  it("sem referência do aviso, ir à confirmação não lança erro e o foco não muda", () => {
+    const step = mountStep('<input id="a">');
     step.noticeRef.current = null;
+    step.outside.focus();
     const view = renderStep(step, false);
+    const before = document.activeElement;
+    expect(before).toBe(step.outside);
     expect(() => {
       view.rerender({ confirming: true });
       settle();
     }).not.toThrow();
+    expect(document.activeElement).toBe(before);
   });
 });
 
