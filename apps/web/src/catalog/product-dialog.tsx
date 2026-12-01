@@ -116,7 +116,7 @@ function OfflineAlert({ isNew }: { isNew: boolean }) {
     <Alert variant="warning">
       <CloudOffIcon aria-hidden="true" />
       <AlertTitle>Sem conexão.</AlertTitle>
-      <AlertDescription className="grid justify-items-start gap-2">
+      <AlertDescription stacked>
         {isNew
           ? "Cadastrar funciona e é enviado depois."
           : "Esta tela precisa de conexão para salvar. O que você digitou fica aqui enquanto esta janela estiver aberta."}

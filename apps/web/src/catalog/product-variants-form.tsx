@@ -696,7 +696,7 @@ export function ProductVariantConfigurationForm({
       {defaultVariantHasSku && selectedOptions.length > 0 ? (
         <Alert variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="grid justify-items-start gap-2">
+          <AlertDescription stacked>
             Limpe o SKU da variante padrão antes de configurar opções: a
             configuração a substitui.
             <Button

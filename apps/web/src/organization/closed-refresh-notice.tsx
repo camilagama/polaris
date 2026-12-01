@@ -41,7 +41,7 @@ export function RefreshFailedNotice({
   return (
     <Alert role="alert" variant="warning">
       <TriangleAlertIcon aria-hidden="true" />
-      <AlertDescription className="grid justify-items-start gap-2">
+      <AlertDescription stacked>
         <span>{PANEL_REFRESH_FAILED_TEXT}</span>
         <Button
           className="w-fit max-md:w-full"

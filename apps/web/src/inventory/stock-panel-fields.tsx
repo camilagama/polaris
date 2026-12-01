@@ -5,6 +5,7 @@ import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InputGroup, InputGroupTextarea } from "@/ui/input-group";
+import { LabeledValue } from "@/ui/labeled-value";
 import { OptionalMark } from "@/ui/optional-mark";
 import { ResultAlert } from "@/ui/result-notice";
 import {
@@ -347,12 +348,11 @@ export function Confirmation({ state }: { state: StockCommandState }) {
     <>
       <dl className="grid gap-2 border-border border-t pt-3 text-support sm:grid-cols-2">
         {stockSummary(body, state.target).map((line) => (
-          <div className="grid gap-0.5" key={line.label}>
-            <dt className="text-muted-foreground">{line.label}</dt>
-            <dd className="font-medium [overflow-wrap:anywhere]">
+          <LabeledValue key={line.label} label={line.label}>
+            <span className="font-medium">
               <MoneyText text={line.value} />
-            </dd>
-          </div>
+            </span>
+          </LabeledValue>
         ))}
       </dl>
       <ResultAlert tone="warning">{stockConsequence(state.action)}</ResultAlert>

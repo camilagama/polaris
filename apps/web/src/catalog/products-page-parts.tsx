@@ -169,7 +169,7 @@ export function LoadErrorNotice({ message, onRetry }: LoadErrorProps) {
   return (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription className="grid justify-items-start gap-2">
+      <AlertDescription stacked>
         {withoutRetryAsk(message)}
         <RetryButton onClick={onRetry} />
       </AlertDescription>

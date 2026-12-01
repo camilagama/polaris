@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
+import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { OptionalMark } from "@/ui/optional-mark";
 import { Textarea } from "@/ui/textarea";
@@ -165,7 +166,7 @@ function RefusalAlert({
       variant="destructive"
     >
       <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription className="grid justify-items-start gap-2">
+      <AlertDescription stacked>
         {refusal.text}
         {refusal.reread ? (
           <Button onClick={onReread} size="sm" type="button" variant="outline">
@@ -344,7 +345,9 @@ function RefundDialog({
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{text.title}</DialogTitle>
-          <DialogDescription>{text.description}</DialogDescription>
+          <DialogDescription>
+            <MoneyText text={text.description} />
+          </DialogDescription>
         </DialogHeader>
         <WhatChanges plan={plan} />
         {refusal ? (
@@ -458,7 +461,9 @@ function ActionRow({ children, hint }: { children: ReactNode; hint: string }) {
   return (
     <div className="flex flex-col items-start gap-x-3 gap-y-1.5 sm:flex-row sm:items-center">
       {children}
-      <p className="m-0 text-muted-foreground">{hint}</p>
+      <p className="m-0 text-muted-foreground">
+        <MoneyText text={hint} />
+      </p>
     </div>
   );
 }
@@ -539,7 +544,9 @@ export function PlanActions({
     <div className="grid gap-3 border-t pt-(--card-spacing)">
       {outcomeText ? (
         <Alert className="focus-ring" ref={outcomeRef} tabIndex={-1}>
-          <AlertDescription>{outcomeText}</AlertDescription>
+          <AlertDescription>
+            <MoneyText text={outcomeText} />
+          </AlertDescription>
         </Alert>
       ) : null}
       {overdue ? (
@@ -579,7 +586,9 @@ export function PlanActions({
         </ActionRow>
       ) : null}
       {support ? (
-        <p className="m-0 text-muted-foreground">{supportRefundText(refund)}</p>
+        <p className="m-0 text-muted-foreground">
+          <MoneyText text={supportRefundText(refund)} />
+        </p>
       ) : null}
       <CancelRenewalDialog
         onOpenChange={close}

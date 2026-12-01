@@ -702,8 +702,8 @@ function ReviewNotice({
   return (
     <Alert role="alert" variant="warning">
       <TriangleAlertIcon aria-hidden="true" />
-      <AlertDescription className="grid justify-items-start gap-2">
-        <p className="mb-0!">{notice}</p>
+      <AlertDescription stacked>
+        <p>{notice}</p>
         {onAcknowledge === null ? null : (
           <Button
             className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"

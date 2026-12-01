@@ -45,6 +45,31 @@ export function yAxisMargin(text: string): number {
   return Math.ceil(text.length * 7.2) + 16;
 }
 
+/**
+ * The text of a label of the y axis: the unit goes once, on the highest line, and the lowest line can be left unwritten
+ * (its grid line stays) where it would touch the first date of the x axis at the corner of the two axes.
+ */
+export function yAxisLabel({
+  bottom,
+  format,
+  isBottom,
+  isTop,
+  unit,
+  value,
+}: {
+  bottom: boolean;
+  format: (value: number) => string;
+  isBottom: boolean;
+  isTop: boolean;
+  unit: string | undefined;
+  value: number;
+}): string {
+  if (isBottom && !isTop && !bottom) {
+    return "";
+  }
+  return unit && isTop ? `${unit} ${format(value)}` : format(value);
+}
+
 const DAY = 86_400_000;
 
 /** One point of the chart: the row the blocks of Bklit UI read (`date` for the x scale, `drawn*` for the lines). */

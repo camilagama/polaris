@@ -30,7 +30,7 @@ export function ReadErrorNotice({
   return (
     <Alert variant={tone}>
       <Icon aria-hidden="true" />
-      <AlertDescription className="grid justify-items-start gap-2">
+      <AlertDescription stacked>
         {withoutRetryAsk(message)}
         <RetryButton
           disabled={busy}

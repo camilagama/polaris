@@ -364,25 +364,35 @@ export function SwitchCard(props: SwitchCardProps) {
   );
 }
 
+/** Off for a reason that is on the screen: no connection (the shell's notice) or the plan (the notice at the top). */
+function offReasonId(online: boolean, planReason: boolean) {
+  const connection = connectionControlProps(online)["aria-describedby"];
+  if (connection !== undefined) {
+    return connection;
+  }
+  return planReason ? PLAN_NOTICE_ID : undefined;
+}
+
 interface ProductRowProps {
-  disabled: boolean;
-  online: boolean;
   onToggle: (productId: string, show: boolean) => void;
+  pending: boolean;
   product: ProductReadModel;
+  reasonId: string | undefined;
   shown: boolean;
 }
 
 function ProductRow({
-  disabled,
   onToggle,
-  online,
+  pending,
   product,
+  reasonId,
   shown,
 }: ProductRowProps) {
-  const handleClick = useCallback(
-    () => onToggle(product.id, !shown),
-    [onToggle, product.id, shown]
-  );
+  const handleClick = useCallback(() => {
+    if (reasonId === undefined) {
+      onToggle(product.id, !shown);
+    }
+  }, [onToggle, product.id, reasonId, shown]);
   return (
     <li className="grid justify-items-start gap-2 py-3 min-[30rem]:flex min-[30rem]:items-center min-[30rem]:justify-between min-[30rem]:gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -392,9 +402,10 @@ function ProductRow({
         {shown ? <Badge>No catálogo</Badge> : null}
       </div>
       <Button
-        {...connectionControlProps(online)}
+        aria-describedby={reasonId}
+        aria-disabled={reasonId !== undefined || undefined}
         aria-pressed={shown}
-        disabled={disabled}
+        disabled={pending}
         onClick={handleClick}
         size="sm"
         type="button"
@@ -426,26 +437,37 @@ export function ProductsCard(props: ProductsCardProps) {
     (productId: string, show: boolean) => onChange([productId], show),
     [onChange]
   );
-  const handleShowAll = useCallback(
-    () =>
-      onChange(
-        products
-          .filter((product) => !shown.has(product.id))
-          .map((product) => product.id),
-        true
-      ),
-    [onChange, products, shown]
+  const allShown = shownCount === products.length;
+  const showAllReason = offReasonId(
+    props.online,
+    props.planBlocks && !allShown
   );
-  const handleHideAll = useCallback(
-    () =>
-      onChange(
-        products
-          .filter((product) => shown.has(product.id))
-          .map((product) => product.id),
-        false
-      ),
-    [onChange, products, shown]
+  const hideAllReason = offReasonId(
+    props.online,
+    props.planBlocks && shownCount === 0
   );
+  const handleShowAll = useCallback(() => {
+    if (showAllReason !== undefined) {
+      return;
+    }
+    onChange(
+      products
+        .filter((product) => !shown.has(product.id))
+        .map((product) => product.id),
+      true
+    );
+  }, [onChange, products, shown, showAllReason]);
+  const handleHideAll = useCallback(() => {
+    if (hideAllReason !== undefined) {
+      return;
+    }
+    onChange(
+      products
+        .filter((product) => shown.has(product.id))
+        .map((product) => product.id),
+      false
+    );
+  }, [hideAllReason, onChange, products, shown]);
 
   return (
     <Block aria-labelledby="catalog-products" className="min-w-0">
@@ -453,11 +475,10 @@ export function ProductsCard(props: ProductsCardProps) {
         action={
           <div className="flex flex-wrap gap-3">
             <Button
-              {...connectionControlProps(props.online)}
+              aria-describedby={showAllReason}
+              aria-disabled={showAllReason !== undefined || undefined}
               disabled={
-                props.pending ||
-                props.planBlocks ||
-                shownCount === products.length
+                props.pending || (allShown && showAllReason === undefined)
               }
               onClick={handleShowAll}
               size="sm"
@@ -467,8 +488,12 @@ export function ProductsCard(props: ProductsCardProps) {
               Mostrar todos
             </Button>
             <Button
-              {...connectionControlProps(props.online)}
-              disabled={props.pending || shownCount === 0}
+              aria-describedby={hideAllReason}
+              aria-disabled={hideAllReason !== undefined || undefined}
+              disabled={
+                props.pending ||
+                (shownCount === 0 && hideAllReason === undefined)
+              }
               onClick={handleHideAll}
               size="sm"
               type="button"
@@ -526,11 +551,14 @@ export function ProductsCard(props: ProductsCardProps) {
               const isShown = shown.has(product.id);
               return (
                 <ProductRow
-                  disabled={props.pending || (props.planBlocks && !isShown)}
                   key={product.id}
-                  online={props.online}
                   onToggle={handleToggle}
+                  pending={props.pending}
                   product={product}
+                  reasonId={offReasonId(
+                    props.online,
+                    props.planBlocks && !isShown
+                  )}
                   shown={isShown}
                 />
               );

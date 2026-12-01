@@ -472,7 +472,7 @@ export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
     return (
       <Alert variant="destructive">
         <CircleAlertIcon aria-hidden="true" />
-        <AlertDescription className="grid justify-items-start gap-2">
+        <AlertDescription stacked>
           {withoutRetryAsk(view.message)}
           <RetryButton onClick={onRetry} />
         </AlertDescription>

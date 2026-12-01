@@ -197,7 +197,7 @@ export const subscriptionStates = {
   /** A Free store with the trial: the offer, with the payer of Pix Automático. */
   offer: (page: Page) =>
     openSubscription(page, [plan()], async (current) => {
-      await current.getByRole("radiogroup", { name: "Ciclo" }).waitFor();
+      await current.getByRole("radiogroup", { name: "Cobrança" }).waitFor();
       await choosePix(current);
     }),
   /** The code of Pix Automático waiting for the bank (no QR, R-4). */

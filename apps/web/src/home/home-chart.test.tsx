@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EMPTY_TITLE_MAX } from "@/ui/empty-state";
 import { helpTipTextProblem } from "@/ui/help-tip-text";
+import type { AreaChartProps } from "@/ui/charts/on-demand";
 import { ChartBlock, chartHelp, NumbersTable } from "./home-chart";
 import type { ComponentProps } from "react";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
@@ -11,6 +12,23 @@ import type { StoredPeriodSummary } from "../lib/period-summary-cache";
  * no line that repeats what the chart says, and the invisible table with every day. The drawing (peak with its date,
  * reading only while a day is read) is in the e2e.
  */
+
+vi.mock("@/ui/charts/on-demand", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/ui/charts/on-demand")>();
+  return {
+    ...original,
+    OnDemandAreaChart: (props: AreaChartProps) => (
+      <>
+        <original.OnDemandAreaChart {...props} />
+        <i
+          data-axis-bottom={String(props.axisBottom)}
+          data-drawing-label={props.label}
+        />
+      </>
+    ),
+  };
+});
 
 const TODAY = "2026-10-23";
 
@@ -217,5 +235,24 @@ describe("a ajuda do bloco", () => {
     const text = chartHelp(true);
     expect(text).toContain("cada mês");
     expect(helpTipTextProblem(text)).toBeNull();
+  });
+});
+
+const AXIS_BOTTOM = /data-axis-bottom="([^"]*)"/;
+const DRAWING_LABEL = /data-drawing-label="([^"]*)"/;
+
+describe("o canto dos dois eixos do gráfico", () => {
+  const markup = renderToStaticMarkup(
+    <ChartBlock summary={MONTH} today={TODAY} />
+  );
+
+  it("o rótulo de baixo do eixo vertical não é escrito, para não encostar na primeira data do eixo horizontal", () => {
+    expect(AXIS_BOTTOM.exec(markup)?.[1]).toBe("false");
+  });
+
+  it("o texto lido pelo leitor de tela do gráfico é o de sempre", () => {
+    expect(DRAWING_LABEL.exec(markup)?.[1]).toBe(
+      "Vendas líquidas por dia, de 1 a 23/10: R$ 3.260,10 no total. A tabela dia a dia está no fim deste bloco."
+    );
   });
 });

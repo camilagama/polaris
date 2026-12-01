@@ -32,6 +32,12 @@ const rpc = (body: unknown, status = 200) => ({
   status,
 });
 
+const SKUS: Record<number, string> = {
+  1: "CAM-AZ-01",
+  2: "CAL-42-02",
+  4: "CAN-BR-04",
+};
+
 const entry = (
   n: number,
   productName: string,
@@ -47,7 +53,7 @@ const entry = (
   productName,
   productStatus: "active",
   quantity,
-  sku: `SKU-${n}`,
+  sku: SKUS[n] ?? null,
   updatedAt: new Date(NOW.getTime() - DAY).toISOString(),
   values: value === null ? [] : [{ optionName: "cor", optionValueName: value }],
   variantId: `0199c2d0-0000-7000-8000-0000000000b${n}`,

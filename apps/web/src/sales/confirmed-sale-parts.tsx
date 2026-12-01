@@ -12,7 +12,11 @@ function isAmount(detail: ConfirmedDetail): boolean {
   return detail.tone === "known" || detail.tone === "zero";
 }
 
-/** The lines of a receipt: label at the left, value at the right edge, amounts in mono; shared by the block of one payment and by each part. */
+/**
+ * The lines of a receipt, shared by the block of one payment and by each part: from 768 px the label is at the left and the
+ * value at the right edge; below it, as in the summary of a new sale, the label sits above the value, both at the left, so
+ * every line reads in the same column whether or not label and value would fit together. Amounts in mono.
+ */
 function ReceiptRows({
   details,
 }: {
@@ -20,7 +24,7 @@ function ReceiptRows({
 }) {
   return details.map((detail) => (
     <div
-      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+      className="grid gap-0.5 md:flex md:flex-wrap md:items-baseline md:justify-between md:gap-x-3"
       key={detail.label}
     >
       <dt className="min-w-0 text-muted-foreground text-support [overflow-wrap:break-word]">
@@ -28,7 +32,7 @@ function ReceiptRows({
       </dt>
       <dd
         className={cn(
-          "ml-auto min-w-0 text-right text-sm [overflow-wrap:break-word]",
+          "min-w-0 text-sm [overflow-wrap:break-word] md:ml-auto md:text-right",
           isAmount(detail) && "font-mono tabular-nums"
         )}
       >
@@ -44,9 +48,10 @@ function ReceiptRows({
 
 /**
  * The dates or the payment of a confirmed sale: label above, value below, in an `InsetBlock`. Two columns from 760 px, one on touch.
- * `receipt` writes it as the lines of a receipt instead: label at the left, value at the right edge, amounts in mono.
- * A line wraps when label and value do not fit together: the value goes whole to the line below, still at the right
- * edge, instead of being squeezed into what the label leaves and cut inside a word.
+ * `receipt` writes it as the lines of a receipt instead, amounts in mono: from 768 px the label is at the left and the
+ * value at the right edge, and a line wraps when they do not fit together, the value going whole to the line below
+ * instead of being squeezed into what the label leaves and cut inside a word. On touch the label stays above the
+ * value, as in the summary of a new sale.
  */
 export function ConfirmedDetails({
   block,
@@ -130,11 +135,12 @@ export function ConfirmedItems({
                 <span className="whitespace-nowrap">
                   <MoneyText text={item.chargedText} />
                 </span>
-                {item.listedText ? (
+                {item.listedAmount ? (
                   <>
                     <span className="sr-only">,</span>{" "}
                     <span className="whitespace-nowrap text-muted-foreground">
-                      <MoneyText text={item.listedText} />
+                      <span className="font-sans">tabela</span>{" "}
+                      <MoneyText text={item.listedAmount} />
                     </span>
                   </>
                 ) : null}

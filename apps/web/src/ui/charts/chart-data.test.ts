@@ -7,6 +7,7 @@ import {
   hasUnknown,
   knownRuns,
   seriesMax,
+  yAxisLabel,
   yAxisMargin,
 } from "./chart-data";
 
@@ -146,5 +147,30 @@ describe("a second series with unknown values (AC-9 of the Resultado)", () => {
     expect(hasUnknown(days([1, 2]))).toBe(false);
     expect(hasUnknown(undefined)).toBe(false);
     expect(seriesMax(costs)).toBe(10);
+  });
+});
+
+describe("yAxisLabel", () => {
+  const format = (value: number) => String(value);
+  const at = (
+    value: number,
+    isTop: boolean,
+    isBottom: boolean,
+    bottom = true
+  ) => yAxisLabel({ bottom, format, isBottom, isTop, unit: "R$", value });
+
+  it("writes the unit once, on the highest line", () => {
+    expect(at(2000, true, false)).toBe("R$ 2000");
+    expect(at(1000, false, false)).toBe("1000");
+  });
+
+  it("writes the lowest line unless the chart leaves it out of the corner of the axes", () => {
+    expect(at(200, false, true)).toBe("200");
+    expect(at(200, false, true, false)).toBe("");
+    expect(at(1000, false, false, false)).toBe("1000");
+  });
+
+  it("keeps a lone line, which is the highest too", () => {
+    expect(at(500, true, true, false)).toBe("R$ 500");
   });
 });

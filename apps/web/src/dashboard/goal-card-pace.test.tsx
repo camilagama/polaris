@@ -110,3 +110,24 @@ describe("o ritmo na barra da aba Metas", () => {
     }
   });
 });
+
+const DOT_THEN_PLAIN_SPACE = /· (?!<)/;
+
+describe("o separador da linha do período da meta", () => {
+  const NBSP = String.fromCodePoint(0xa0);
+
+  it("prende cada ponto ao texto seguinte com espaço inseparável", () => {
+    const html = card(
+      {
+        ...base,
+        endsOn: "2026-12-31",
+        name: "Meta de fim de ano",
+        startsOn: "2026-12-24",
+      },
+      "2026-11-30"
+    );
+    expect(html).toContain(`·${NBSP}`);
+    expect(html).toContain(`·${NBSP}começa em 24/12/2026`);
+    expect(html).not.toMatch(DOT_THEN_PLAIN_SPACE);
+  });
+});

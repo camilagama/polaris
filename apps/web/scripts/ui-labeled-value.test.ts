@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The pair "13 px label over the value" is the `LabeledValue` piece (`ui/labeled-value.tsx`), never
- * `<dt className="text-muted-foreground text-support">` written by hand. The rule reads the `.tsx` of `src/` (tests,
- * `ui/`, the gallery, the offline lab and `server/` excluded) and fails on that exact markup, with a line break allowed
- * after `<dt`, in a file that is not in `PENDING`.
+ * `<dt className="text-muted-foreground text-support">` written by hand, nor `<dt className="text-muted-foreground">`
+ * (the same 13 px when the `dl` sets `text-support`). The rule does not read the `dl`, so a `dt` of a `dl` with another
+ * size goes in `PENDING` with the reason. The rule reads the `.tsx` of `src/` (tests, `ui/`, the
+ * gallery, the offline lab and `server/` excluded) and fails on either markup, with a line break allowed after `<dt`,
+ * in a file that is not in `PENDING`.
  *
  * `PENDING` is the closed list of the files that still write it by hand, with how many times and why the file is held;
  * it only shrinks. An entry whose file no longer writes it, writes it a different number of times, or is gone fails
@@ -29,6 +31,11 @@ export const PENDING: readonly Pending[] = [
     file: "src/dashboard/result-chart.tsx",
     count: 2,
     reason: "legenda do gráfico, sem `dd`",
+  },
+  {
+    file: "src/organization/closed-store-page.tsx",
+    count: 2,
+    reason: "grade de duas colunas com o `dd` ao lado, não o par em cima de",
   },
   {
     file: "src/sales/confirmed-sale-parts.tsx",
@@ -66,7 +73,7 @@ const EXCLUDED_PREFIXES = [
   "src/server/",
 ];
 const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
-const BY_HAND = /<dt\s+className="text-muted-foreground text-support"/g;
+const BY_HAND = /<dt\s+className="text-muted-foreground(?: text-support)?"/g;
 
 const blankComments = (text: string) =>
   text.replace(COMMENT, (part) => part.replace(/[^\n]/g, " "));
@@ -195,11 +202,23 @@ describe("controle plantado da regra do rótulo", () => {
     for (const text of [
       `<LabeledValue label="Saldo">{x}</LabeledValue>`,
       `<dt className="font-medium text-muted-foreground text-support">x</dt>`,
-      `<dt className="text-muted-foreground">x</dt>`,
+      `<dt className="text-chart-tooltip-muted">x</dt>`,
+      `<dt className="opacity-80">x</dt>`,
       `// ${byHand}`,
       `/** ${byHand} */`,
     ]) {
       expect(pendingProblems([], [{ file: fresh, text }])).toEqual([]);
+    }
+  });
+
+  it("reprova o <dt> só com text-muted-foreground, com e sem quebra de linha", () => {
+    for (const text of [
+      `<dt className="text-muted-foreground">x</dt>`,
+      `<dt\n  className="text-muted-foreground"\n>\n  x\n</dt>`,
+    ]) {
+      const problems = pendingProblems([], [{ file: fresh, text }]);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain(fresh);
     }
   });
 
