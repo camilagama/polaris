@@ -83,7 +83,7 @@ test("voltando a rede, tentar novamente envia a fila e conclui a saída", async 
   await click(page, "Sair", "bloqueado");
 
   await page.getByLabel("Rede disponível").check();
-  await page.getByRole("button", { name: "Tentar enviar de novo" }).click();
+  await page.getByRole("button", { name: "Tentar enviar novamente" }).click();
   await expect(page.getByTestId("logged-out")).toBeVisible({ timeout: 15_000 });
   await click(page, "Conferir dados", "0 operações guardadas");
 });

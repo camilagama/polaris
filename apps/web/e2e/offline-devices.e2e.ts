@@ -716,7 +716,9 @@ test("lista os aparelhos, pede confirmação clara e revoga um deles sem a opç�
 
   await activateByKeyboard(page, confirmButton(page));
   await expect(
-    page.getByText("Aparelho revogado. 1 permissão de uso offline cancelada.")
+    page.getByText(
+      "Aparelho revogado. 1 permissão de uso sem conexão cancelada."
+    )
   ).toBeVisible();
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await expect(list).not.toContainText("Celular da Ana");
@@ -757,7 +759,7 @@ test("com a opção marcada, a chamada leva endOtherSessions verdadeiro e o resu
 
   await expect(
     page.getByText(
-      "Aparelho revogado. 1 permissão de uso offline cancelada. 2 acessos encerrados."
+      "Aparelho revogado. 1 permissão de uso sem conexão cancelada. 2 acessos encerrados."
     )
   ).toBeVisible();
   expect(state.revokeBodies).toEqual([

@@ -106,10 +106,10 @@ describe("the result of a revocation", () => {
       "Aparelho revogado."
     );
     expect(revokedMessage({ grants: 1, sessions: 0 })).toBe(
-      "Aparelho revogado. 1 permissão de uso offline cancelada."
+      "Aparelho revogado. 1 permissão de uso sem conexão cancelada."
     );
     expect(revokedMessage({ grants: 3, sessions: 0 })).toBe(
-      "Aparelho revogado. 3 permissões de uso offline canceladas."
+      "Aparelho revogado. 3 permissões de uso sem conexão canceladas."
     );
     expect(revokedMessage({ grants: 0, sessions: 1 })).toBe(
       "Aparelho revogado. 1 acesso encerrado."
@@ -118,7 +118,7 @@ describe("the result of a revocation", () => {
       "Aparelho revogado. 2 acessos encerrados."
     );
     expect(revokedMessage({ grants: 1, sessions: 2 })).toBe(
-      "Aparelho revogado. 1 permissão de uso offline cancelada. 2 acessos encerrados."
+      "Aparelho revogado. 1 permissão de uso sem conexão cancelada. 2 acessos encerrados."
     );
   });
 

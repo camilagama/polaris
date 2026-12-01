@@ -226,7 +226,7 @@ export function revokedMessage(counts: {
   const parts = ["Aparelho revogado."];
   if (counts.grants > 0) {
     parts.push(
-      `${plural(counts.grants, "permissão de uso offline cancelada", "permissões de uso offline canceladas")}.`
+      `${plural(counts.grants, "permissão de uso sem conexão cancelada", "permissões de uso sem conexão canceladas")}.`
     );
   }
   if (counts.sessions > 0) {

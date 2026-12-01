@@ -31,7 +31,8 @@ const REASON_TEXT: Record<LogoutBlockReason, string> = {
     "Não foi possível enviar: sem conexão com o servidor. Conecte-se e tente novamente.",
   refused:
     "O servidor recusou operações. Elas precisam de uma decisão sua antes de sair.",
-  still_pending: "Ainda há operações esperando na fila. Tente enviar de novo.",
+  still_pending:
+    "Ainda há operações esperando na fila. Tente enviar novamente.",
 };
 
 function plural(count: number, one: string, many: string): string {
@@ -116,7 +117,7 @@ export function LogoutDialog({
       ) : (
         <div className="grid gap-3">
           <Button disabled={busy} onClick={onRetry} type="button">
-            Tentar enviar de novo
+            Tentar enviar novamente
           </Button>
           {needsAttention && onShowAttention ? (
             <Button

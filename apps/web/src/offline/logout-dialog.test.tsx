@@ -75,7 +75,7 @@ describe("the logout dialog", () => {
 
   it("offers retry, staying signed in and a discard that is not immediate", () => {
     const html = render([blocked()]);
-    expect(html).toContain("Tentar enviar de novo");
+    expect(html).toContain("Tentar enviar novamente");
     expect(html).toContain("Ficar conectado");
     expect(html).toContain("Descartar e sair…");
     expect(html).not.toContain("Confirmar");

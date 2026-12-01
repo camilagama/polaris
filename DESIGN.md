@@ -482,7 +482,7 @@ Tela no visual v5.1, sem CSS próprio, carregada sob demanda; o desenho são os 
   - **"Plano Free" acima do limite:** com o selo "acima do limite".
   - **"Falta autorizar o pagamento".**
   - **"Pro, em teste":** com o selo "7 dias grátis" no bloco e "teste grátis" no Pix.
-  - **"Plano Pro" com "Ativo" e com o bloco "Pagamento" (o caso normal):** sem linha de apoio. A data e o valor ficam só no bloco, na "Próxima cobrança", e o "Ciclo" diz só o ciclo.
+  - **"Plano Pro" com "Ativo" e com o bloco "Pagamento" (o caso normal):** sem linha de apoio. A data e o valor ficam só no bloco, na "Próxima cobrança", e a "Cobrança" diz só o ciclo.
   - **"Plano Pro" com "Ativo" e sem o bloco** (a loja não tem forma de pagamento registrada): a frase "Próxima cobrança em D, R$ X." fica sob o selo.
     - **Com valor:** a frase inteira, "Próxima cobrança em D, R$ X.".
     - **Sem valor:** a frase vem sem o valor, "Próxima cobrança em D.".
