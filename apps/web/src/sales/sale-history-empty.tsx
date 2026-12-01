@@ -1,6 +1,7 @@
 import ShoppingBagIcon from "lucide-react/dist/esm/icons/shopping-bag";
 import { Button, buttonVariants } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
+import { ListNoResult } from "@/ui/list-notice";
 import type { HistoryView } from "./sale-history-model";
 
 type EmptyView = Extract<HistoryView, { kind: "empty" }>;
@@ -18,9 +19,7 @@ export function HistoryEmptyCard({
 }) {
   return (
     <>
-      <p className="text-muted-foreground" role="status">
-        {view.message}
-      </p>
+      <ListNoResult>{view.message}</ListNoResult>
       {view.clearFilters ? (
         <Button onClick={onClearFilters} type="button" variant="outline">
           Limpar filtros

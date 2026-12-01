@@ -5,6 +5,7 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
+import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
@@ -265,18 +266,16 @@ function EmptyExpenses({
 }) {
   if (filters.categoryId === "") {
     return (
-      <p className="text-muted-foreground" role="status">
+      <ListNoResult>
         {filters.status === "voided"
           ? "Nenhuma despesa anulada neste período."
           : "Nenhuma despesa neste período."}
-      </p>
+      </ListNoResult>
     );
   }
   return (
     <>
-      <p className="text-muted-foreground" role="status">
-        Nenhuma despesa encontrada com estes filtros.
-      </p>
+      <ListNoResult>Nenhuma despesa encontrada com estes filtros.</ListNoResult>
       <Button onClick={onClearFilters} type="button" variant="outline">
         Limpar filtros
       </Button>
