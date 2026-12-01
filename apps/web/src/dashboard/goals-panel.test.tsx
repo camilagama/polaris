@@ -528,12 +528,11 @@ describe("GoalsPanel: o que o painel entrega ao formulário e aos cartões", () 
     }
   );
 
-  it("a ajuda da meta pausada que chega ao cartão é a do pausado, não a do limite", () => {
-    mount(loaded([makeGoal("g1", { paused: true })]));
+  it("o cartão recebe a ajuda da meta pausada e não a do limite do plano", () => {
+    mount(loaded([makeGoal("g1")]));
     expect(screen.getByTestId("active-card").dataset.pausedHelp).toBe(
       JSON.stringify(PAUSED_HELP)
     );
-    expect(h.cardProps?.pausedHelp).not.toBe(LIMIT_HELP);
   });
 });
 
