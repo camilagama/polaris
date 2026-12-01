@@ -53,10 +53,10 @@ const initialProps: Props = {
   version: 1,
 };
 
-async function settle(trigger: () => void) {
+async function settle(answer: Promise<unknown>, trigger: () => void) {
   await act(async () => {
     trigger();
-    await Promise.resolve();
+    await answer.catch(() => undefined);
   });
 }
 
@@ -90,7 +90,7 @@ describe("useGoalHistory", () => {
       { id: "goal-1", organizationId: "org-1" },
       { signal: expect.any(AbortSignal) }
     );
-    await settle(() => first.resolve({ changes: [c1] }));
+    await settle(first.promise, () => first.resolve({ changes: [c1] }));
     expect(result.current.state).toEqual({
       changes: [c1],
       error: null,
@@ -111,7 +111,7 @@ describe("useGoalHistory", () => {
       error: null,
       isLoading: true,
     });
-    await settle(() => second.resolve({ changes: [c2, c1] }));
+    await settle(second.promise, () => second.resolve({ changes: [c2, c1] }));
     expect(result.current.state).toEqual({
       changes: [c2, c1],
       error: null,
@@ -128,8 +128,8 @@ describe("useGoalHistory", () => {
     const { result, rerender } = mount();
     rerender({ ...initialProps, version: 2 });
     expect(targetChanges).toHaveBeenCalledTimes(2);
-    await settle(() => second.resolve({ changes: [c2] }));
-    await settle(() => first.resolve({ changes: [c1] }));
+    await settle(second.promise, () => second.resolve({ changes: [c2] }));
+    await settle(first.promise, () => first.resolve({ changes: [c1] }));
     expect(result.current.state).toEqual({
       changes: [c2],
       error: null,
@@ -145,8 +145,8 @@ describe("useGoalHistory", () => {
       .mockReturnValueOnce(second.promise);
     const { result, rerender } = mount();
     rerender({ ...initialProps, version: 2 });
-    await settle(() => second.resolve({ changes: [c2] }));
-    await settle(() => first.reject(new Error("rede caiu")));
+    await settle(second.promise, () => second.resolve({ changes: [c2] }));
+    await settle(first.promise, () => first.reject(new Error("rede caiu")));
     expect(result.current.state).toEqual({
       changes: [c2],
       error: null,
@@ -218,13 +218,13 @@ describe("useGoalHistory", () => {
     const { result, rerender } = mount();
     await waitFor(() => expect(result.current.state.isLoading).toBe(false));
     rerender({ ...initialProps, goalId: "goal-2" });
-    await waitFor(() => expect(targetChanges).toHaveBeenCalledTimes(2));
+    expect(targetChanges).toHaveBeenCalledTimes(2);
     expect(targetChanges).toHaveBeenLastCalledWith(
       { id: "goal-2", organizationId: "org-1" },
       { signal: expect.any(AbortSignal) }
     );
     rerender({ ...initialProps, goalId: "goal-2", organizationId: "org-2" });
-    await waitFor(() => expect(targetChanges).toHaveBeenCalledTimes(3));
+    expect(targetChanges).toHaveBeenCalledTimes(3);
     expect(targetChanges).toHaveBeenLastCalledWith(
       { id: "goal-2", organizationId: "org-2" },
       { signal: expect.any(AbortSignal) }
