@@ -8,6 +8,8 @@ import {
   localDate,
   monthEnd,
   monthStart,
+  rangeLabel,
+  SALES_LINK,
 } from "./calendar";
 import { last30DaysComparison } from "./last-30-days-comparison";
 
@@ -179,5 +181,31 @@ describe("the days the chips of the last 30 days compare with, as the Resultado 
     ],
   ] as const)("%s", (_name, today, from, to) => {
     expect(last30DaysComparison(today)).toEqual({ from, to });
+  });
+});
+
+describe("the name of the sales card link, whichever day of the month it is", () => {
+  const month = (today: string) => {
+    const label = rangeLabel(monthStart(today), today);
+    return { label, name: `Ver as 3 vendas de ${label} no Histórico` };
+  };
+
+  it.each([
+    ["the 1st: a single day, with its year", ymd(2026, 12, 1), "01/12/2026"],
+    ["the 2nd", ymd(2026, 12, 2), "01/12 a 02/12"],
+    ["the middle of the month", ymd(2026, 12, 15), "01/12 a 15/12"],
+    ["the last day of a month of 30 days", ymd(2026, 11, 30), "01/11 a 30/11"],
+    ["the last day of February", ymd(2028, 2, 29), "01/02 a 29/02"],
+  ] as const)("%s", (_name, today, label) => {
+    const read = month(today);
+    expect(read.label).toBe(label);
+    expect(SALES_LINK.exec(read.name)?.[1]).toBe("3");
+  });
+
+  it("does not take the link of one sale nor another text", () => {
+    expect(SALES_LINK.test("Ver a venda de 01/12/2026 no Histórico")).toBe(
+      false
+    );
+    expect(SALES_LINK.test("Ver as 3 vendas de 01/12 a 15/12")).toBe(false);
   });
 });

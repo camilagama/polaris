@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 
-import { addDays, isMonthEnd, localDate } from "../calendar";
+import { addDays, isMonthEnd, localDate, SALES_LINK } from "../calendar";
 import { seedDatedSale } from "../dated-sales";
 import { expect, openJourney, runT0, test } from "../fixtures";
 import {
@@ -21,8 +21,6 @@ const ANY_PERIOD_PILL = /^Período: /;
 const ONE_SALE_LINK = /^Ver a venda de /;
 const STATUS_PILL = "Situação: Confirmadas, editar";
 const RESULT_LINK = /^Ver o resultado/;
-const SALES_LINK =
-  /^Ver as \d+ vendas de \d\d\/\d\d a \d\d\/\d\d no Histórico$/;
 /**
  * The day, back from today, of the sale the chip of "Últimos 30 dias" compares with: 31 days back is in the 30 days
  * before the period and, on the last day of a month of 30 days (when the 30 days are the whole month and the chips
@@ -171,7 +169,8 @@ test("o cartão inteiro é o link, a linha de apoio é uma só e o minigráfico 
       fontSizes: { fixed: font, standard: font },
     });
     await page.setViewportSize({ height: 740, width });
-    await page.goto("/dashboard");
+    // the card draws the sparkline from 3 days of period, which "Este mês" has only from the 3rd: 30 days always has it
+    await page.goto("/dashboard?periodo=30-dias");
     expect(await geometry(), `${width} px, letra de ${font} px`).toEqual({
       covers: true,
       oneLine: true,

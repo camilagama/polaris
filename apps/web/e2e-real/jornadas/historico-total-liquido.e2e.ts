@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 
 import type { Page } from "@playwright/test";
-import { addDays, localDate, monthStart } from "../calendar";
+import { addDays, localDate, monthStart, SALES_LINK } from "../calendar";
 import { seedDatedSale } from "../dated-sales";
 import { expect, openJourney, runT0, test } from "../fixtures";
 import { cents } from "../oracle";
@@ -14,8 +14,6 @@ import {
   seedStock,
 } from "../seed";
 
-const SALES_LINK =
-  /^Ver as (\d+) vendas de \d\d\/\d\d a \d\d\/\d\d no Histórico$/;
 const SALES_COUNT = /^(\d+) vendas$/;
 const PERIOD_BUTTON = /^Período: .+, editar$/;
 const MONEY = /-?R\$\s?[\d.]+,\d{2}/;
@@ -63,7 +61,8 @@ async function compare(
       .click();
   }
   const link = salesCard(page).getByRole("button", { name: SALES_LINK });
-  await expect(link, period).toBeVisible();
+  // a device behind the server's day shows the old month with no link until the read of the server's month arrives
+  await expect(link, period).toBeVisible({ timeout: settled ? 20_000 : 5000 });
   if (settled) {
     await expect(
       link,
