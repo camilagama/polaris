@@ -9,6 +9,7 @@ Clientes (`/customers`) é a lista de clientes da loja (ativos e arquivados) e o
 - `clientes-vazio` "Nenhum cliente ainda." só a frase, sem botão (o "Novo cliente" único é o do título, sempre na aba Ativos).
 - `cliente-criar` Dialog "Novo cliente": "Nome", "Telefone", "E-mail", "Observações"; "Cadastrar cliente".
 - `cliente-duplicado` telefone ou e-mail já usado: "Encontramos possíveis clientes existentes. Revise antes de criar um novo.", com "Criar mesmo assim" e "Usar existente: <nome>".
+- `cliente-limite-notas` "Observações" com 2.000 caracteres mostra abaixo do campo "Limite de 2.000 caracteres; o que passar disso não entra." (texto de apoio, sem vermelho nem `aria-invalid`; "Cadastrar cliente" segue ligado); com 1.999 some. A mesma frase fica numa região `status` sempre presente.
 - `cliente-arquivar` arquivar, restaurar e anonimizar pelo item da lista.
 
 ## How to get to it (user POV)
