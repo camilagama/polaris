@@ -74,7 +74,7 @@ describe("VariantSearch", () => {
     />
   );
 
-  it("shows the short example that fits in full at 320 px", () => {
+  it("shows the short example of the Estoque search", () => {
     expect(html).toContain('placeholder="Produto, variante ou SKU"');
     expect(html).not.toContain("Buscar por nome");
   });
