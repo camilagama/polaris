@@ -73,6 +73,55 @@ describe("the payment profiles kept for selling without a connection", () => {
     expect(readPaymentProfileCache(null, ORG)).toEqual([]);
   });
 
+  it("drops a copy that is not a list, or holds nothing valid, and keeps only the valid profiles of a mixed one", () => {
+    const { storage, values } = memoryStorage();
+    const key = `polaris.offline.paymentProfiles.${ORG}`;
+    for (const text of [
+      "not json",
+      "{}",
+      JSON.stringify([{ id: "x" }]),
+      "[]x",
+    ]) {
+      values.set(key, text);
+      expect(readPaymentProfileCache(storage, ORG), text).toEqual([]);
+      expect(values.has(key), text).toBe(false);
+    }
+    values.set(
+      key,
+      JSON.stringify([
+        profile(1),
+        { id: "x" },
+        profile(2, { status: "archived" }),
+      ])
+    );
+    expect(readPaymentProfileCache(storage, ORG).map((p) => p.id)).toEqual([
+      profile(1).id,
+    ]);
+    expect(JSON.parse(values.get(key) ?? "null")).toEqual([profile(1)]);
+    values.set(key, "[]");
+    expect(readPaymentProfileCache(storage, ORG)).toEqual([]);
+    expect(values.get(key)).toBe("[]");
+  });
+
+  it("a storage that refuses to read or to forget does not break the read", () => {
+    const refusing: PreferenceStorage = {
+      getItem: () => {
+        throw new Error("SecurityError");
+      },
+      removeItem: () => undefined,
+      setItem: () => undefined,
+    };
+    expect(readPaymentProfileCache(refusing, ORG)).toEqual([]);
+    const stuck: PreferenceStorage = {
+      getItem: () => "not json",
+      removeItem: () => {
+        throw new Error("SecurityError");
+      },
+      setItem: () => undefined,
+    };
+    expect(readPaymentProfileCache(stuck, ORG)).toEqual([]);
+  });
+
   it("forgets every organization's profiles and nothing else when the session ends", () => {
     const { storage, values } = memoryStorage();
     writePaymentProfileCache(storage, ORG, [profile(1)]);
