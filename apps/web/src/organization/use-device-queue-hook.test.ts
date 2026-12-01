@@ -72,6 +72,8 @@ function runtimeReading(...reads: Promise<LogoutWorkspace[]>[]): FakeRuntime {
   return { logoutWorkspaces };
 }
 
+const drain = () => new Promise<void>((done) => setTimeout(done, 0));
+
 function snapshotOf(phase: string, counts: QueueCounts = ZEROS): FakeSnapshot {
   return { counts, phase };
 }
@@ -237,6 +239,7 @@ describe("useDeviceQueue", () => {
         workspace(STORE_A, { pending: 7, rejected: 0, sending: 0 }),
       ]);
       await readA.promise;
+      await drain();
     });
     expect(result.current).toEqual({
       counts: { pending: 2, rejected: 0, sending: 0 },
@@ -244,7 +247,7 @@ describe("useDeviceQueue", () => {
     });
   });
 
-  it("se o runtime fica pronto no meio da leitura, valem as contagens vivas e a resposta do disco que chega depois não as troca", async () => {
+  it("se o runtime fica pronto no meio da leitura, valem as contagens vivas do retrato, sem esperar o disco", async () => {
     const read = deferred<LogoutWorkspace[]>();
     const runtime = runtimeReading(read.promise);
     setDevice(runtime, snapshotOf("off"));
@@ -263,6 +266,7 @@ describe("useDeviceQueue", () => {
         workspace(STORE_A, { pending: 9, rejected: 0, sending: 0 }),
       ]);
       await read.promise;
+      await drain();
     });
     expect(result.current).toEqual({ counts: live, kind: "counted" });
   });
