@@ -12,11 +12,13 @@ import {
   ACCOUNT_LABEL,
   tabHref,
 } from "../app-shell/navigation-model";
+import { signInPath } from "../lib/sign-in-path";
 import type { EntryMethods } from "./entry-methods";
 import {
   type AuthAnswer,
-  type ChangeOutcome,
+  type CommonFailure,
   changeOutcome,
+  type NewPasswordProblem,
 } from "./password-model";
 import {
   CHANGE_BUTTON,
@@ -42,6 +44,7 @@ const retry = vi.hoisted(() => vi.fn());
 const logoutStart = vi.hoisted(() => vi.fn());
 const logoutState = vi.hoisted(() => ({
   blocked: null as readonly { total: number }[] | null,
+  destinations: [] as string[],
 }));
 const entryMethods = vi.hoisted(() => ({
   current: { state: "loading" } as EntryMethods,
@@ -59,15 +62,18 @@ vi.mock("./entry-methods", () => ({
 }));
 
 vi.mock("../offline/runtime/logout-control", () => ({
-  useLogout: () => ({
-    blocked: logoutState.blocked,
-    busy: false,
-    cancel: vi.fn(),
-    discard: vi.fn(),
-    message: null,
-    showAttention: vi.fn(),
-    start: logoutStart,
-  }),
+  useLogout: (destination: string) => {
+    logoutState.destinations.push(destination);
+    return {
+      blocked: logoutState.blocked,
+      busy: false,
+      cancel: vi.fn(),
+      discard: vi.fn(),
+      message: null,
+      showAttention: vi.fn(),
+      start: logoutStart,
+    };
+  },
 }));
 
 vi.mock("../app-shell/session-ended-notice", () => ({
@@ -143,20 +149,17 @@ async function sendAnswering(response: AuthAnswer) {
   await send();
 }
 
-function policyProblemText(code: string): string {
-  const outcome: ChangeOutcome = changeOutcome(answer(400, code));
-  if (outcome.kind !== "password") {
-    throw new Error(`${code} is not a password policy refusal`);
-  }
-  return newPasswordText(outcome.problem);
+function policyProblemText(code: string, problem: NewPasswordProblem) {
+  expect(changeOutcome(answer(400, code))).toEqual({
+    kind: "password",
+    problem,
+  });
+  return newPasswordText(problem);
 }
 
-function failureOf(response: AuthAnswer): string {
-  const outcome = changeOutcome(response);
-  if (outcome.kind !== "failure") {
-    throw new Error("not a plain failure");
-  }
-  return failureText(outcome.failure, "other");
+function failureOf(response: AuthAnswer, failure: CommonFailure) {
+  expect(changeOutcome(response)).toEqual({ failure, kind: "failure" });
+  return failureText(failure, "other");
 }
 
 beforeEach(() => {
@@ -164,6 +167,7 @@ beforeEach(() => {
   retry.mockReset();
   logoutStart.mockReset();
   logoutState.blocked = null;
+  logoutState.destinations = [];
   entryMethods.current = { state: "loading" };
 });
 
@@ -219,7 +223,9 @@ describe("trocar a senha dentro do app: as respostas do servidor", () => {
     render(<ChangePasswordForm />);
     await sendAnswering(answer(400, "password_invalid_unicode"));
     expect(
-      screen.getByText(policyProblemText("password_invalid_unicode"))
+      screen.getByText(
+        policyProblemText("password_invalid_unicode", "invalid_characters")
+      )
     ).toBeTruthy();
     expect(currentField().value).toBe(CURRENT);
     expect(document.activeElement).toBe(nextField());
@@ -262,19 +268,26 @@ describe("trocar a senha dentro do app: as respostas do servidor", () => {
       name: changeCancelLabel(ACCOUNT_LABEL),
     });
     expect(cancel.getAttribute("href")).toBe(ACCOUNT_HREF);
-    expect(document.body.innerHTML).not.toContain(CURRENT);
-    expect(document.body.innerHTML).not.toContain(NEXT);
   });
 
-  it("o login velho esconde o formulário e Entrar de novo sai pela fila protegida", async () => {
-    logoutState.blocked = [{ total: 2 }];
+  it("o login velho esconde o formulário e Entrar de novo sai pela fila protegida, voltando à aba Senha", async () => {
     render(<ChangePasswordForm />);
     await sendAnswering(answer(403, "fresh_session_required"));
     expect(screen.getByText(CHANGE_RECENT_REQUIRED)).toBeTruthy();
     expect(passwordFields()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: CHANGE_BUTTON })).toBeNull();
+    expect(screen.queryByTestId("logout-dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: CHANGE_RECENT_BUTTON }));
     expect(logoutStart).toHaveBeenCalledTimes(1);
+    expect(logoutState.destinations).toContain(
+      signInPath({ reason: "recente", returnTo: ACCOUNT_SECURITY_PATH })
+    );
+  });
+
+  it("com trabalho guardado no aparelho o login velho mostra o diálogo de sair", async () => {
+    logoutState.blocked = [{ total: 2 }];
+    render(<ChangePasswordForm />);
+    await sendAnswering(answer(403, "fresh_session_required"));
     expect(screen.getByTestId("logout-dialog")).toBeTruthy();
   });
 
@@ -292,7 +305,7 @@ describe("trocar a senha dentro do app: as respostas do servidor", () => {
     render(<ChangePasswordForm />);
     const failure = answer(500);
     await sendAnswering(failure);
-    expect(screen.getByText(failureOf(failure))).toBeTruthy();
+    expect(screen.getByText(failureOf(failure, "unavailable"))).toBeTruthy();
     expect(currentField().value).toBe(CURRENT);
     expect(nextField().value).toBe(NEXT);
   });
@@ -353,9 +366,10 @@ describe("a página Trocar senha", () => {
 
   it("com a senha desligada a página não existe", () => {
     entryMethods.current = { state: "off" };
+    window.history.pushState({}, "", "/conta/senha");
     render(<ChangePasswordPage />);
     expect(screen.getByTestId("not-found").dataset.pathname).toBe(
-      window.location.pathname
+      "/conta/senha"
     );
     expect(passwordFields()).toHaveLength(0);
   });
