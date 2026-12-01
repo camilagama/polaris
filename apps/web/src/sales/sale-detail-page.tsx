@@ -412,10 +412,10 @@ function ReturnsHistory({ view }: { view: SaleDetailView }) {
               className="grid gap-1 border-border border-t pt-3 first:border-t-0 first:pt-0"
               key={entry.id}
             >
-              <p className="[overflow-wrap:anywhere]">
-                <strong className="font-medium">{entry.dateText}</strong> ·{" "}
-                {entry.reasonText}
+              <p>
+                <strong className="font-medium">{entry.dateText}</strong>
               </p>
+              <p className="[overflow-wrap:anywhere]">{entry.reasonText}</p>
               {entry.noteText ? (
                 <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
                   Observação: {entry.noteText}
