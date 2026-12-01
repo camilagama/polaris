@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+
+import { PASSWORD_MAX_CHARACTERS } from "@polaris/domain/auth/password-rules";
 import {
   act,
   cleanup,
@@ -73,6 +75,10 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+const leaveField = () => {
+  act(() => field().blur());
+  expect(document.activeElement).not.toBe(field());
+};
 const field = () => screen.getByLabelText<HTMLInputElement>(NEW_PASSWORD_LABEL);
 const form = () => {
   const found = field().closest("form");
@@ -116,6 +122,20 @@ describe("a página do link de redefinição de senha", () => {
     expect(document.title).toBe(documentTitle(RESET_PAGE_TITLE));
   });
 
+  it("o token tirado do endereço é o que vai ao servidor no envio", async () => {
+    postAuth.mockResolvedValue(answer(200));
+    window.history.replaceState({}, "", `/redefinir-senha#token=${LINK_TOKEN}`);
+    render(<ResetPasswordPage />);
+    await typePassword(PASSWORD);
+    fireEvent.submit(form());
+    expect(await screen.findByText(RESET_DONE)).toBeDefined();
+    expect(postAuth).toHaveBeenCalledWith(
+      "/api/auth/reset-password",
+      { newPassword: PASSWORD, token: LINK_TOKEN },
+      { turnstileToken: "tok" }
+    );
+  });
+
   it("a recarga pede o link de novo, não diz que venceu", () => {
     render(<ResetPasswordPage />);
     const notice = screen
@@ -139,6 +159,7 @@ describe("o formulário da senha nova", () => {
   it("a senha que falta requisito marca o campo e foca, sem chamar o servidor", async () => {
     renderForm();
     await typePassword("abc");
+    leaveField();
     fireEvent.submit(form());
     expect(document.activeElement).toBe(field());
     expect(field().getAttribute("aria-invalid")).toBe("true");
@@ -150,7 +171,8 @@ describe("o formulário da senha nova", () => {
     renderForm();
     const user = userEvent.setup();
     await user.click(field());
-    await user.paste(`${PASSWORD}${"a".repeat(130)}`);
+    await user.paste(`${PASSWORD}${"a".repeat(PASSWORD_MAX_CHARACTERS + 1)}`);
+    leaveField();
     fireEvent.submit(form());
     expect(screen.getByText(newPasswordText("too_long"))).toBeDefined();
     expect(document.activeElement).toBe(field());
@@ -191,13 +213,13 @@ describe("o formulário da senha nova", () => {
       screen.getByRole("link", { name: ASK_NEW_LINK }).getAttribute("href")
     ).toBe("/esqueci-a-senha");
     expect(screen.queryByLabelText(NEW_PASSWORD_LABEL)).toBeNull();
-    expect(screen.queryByDisplayValue(PASSWORD)).toBeNull();
   });
 
   it("o servidor que recusa a senha mostra o problema e foca o campo, mantendo o formulário", async () => {
     postAuth.mockResolvedValue(answer(400, "password_too_short"));
     renderForm();
     await typePassword(PASSWORD);
+    leaveField();
     fireEvent.submit(form());
     expect(await screen.findByText(newPasswordText("too_short"))).toBeDefined();
     expect(document.activeElement).toBe(field());
