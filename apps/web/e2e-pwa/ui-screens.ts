@@ -229,9 +229,11 @@ async function exerciseGallery(page: Page) {
 /** The files of the sale screen on the new interface: the other screens of `src/sales` are still the old CSS. */
 const SALE_SOURCES = [
   "src/sales/confirmed-sale-parts.tsx",
+  "src/sales/customer-summary.tsx",
   "src/sales/offline-sale-panels.tsx",
   "src/sales/sale-confirmed-panel.tsx",
   "src/sales/sale-count-label.tsx",
+  "src/sales/sale-customer-panel.tsx",
   "src/sales/sale-draft-bar.tsx",
   "src/sales/sale-fields.tsx",
   "src/sales/sale-item-editor.tsx",
