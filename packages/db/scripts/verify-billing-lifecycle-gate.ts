@@ -143,6 +143,459 @@ async function sweepUnpaidTrial(
   );
 }
 
+interface UsageSweepDeps {
+  admin: ReturnType<typeof createDatabase>;
+  adminUrl: string;
+  billing: ReturnType<typeof createBillingStore>;
+  eventRows: (tenant: TenantFixture) => Promise<
+    {
+      fact_type: string;
+      state_after: string | null;
+      state_before: string | null;
+    }[]
+  >;
+  exceeds: (tenant: TenantFixture) => Promise<boolean | undefined>;
+  newTenant: (label: string, plan?: "free" | "pro") => Promise<TenantFixture>;
+  tests: string[];
+}
+
+/**
+ * A store that is back inside the Free limits leaves free_over_limit through the hourly sweep (`usage_changed`,
+ * ADR 0064): the edge of each limit, the other states, a grant that ended in the same run, a store that grows back
+ * before the lock, a store that fails, and the notice of the access that ended.
+ */
+async function verifyUsageSweep(deps: UsageSweepDeps): Promise<void> {
+  const { admin, adminUrl, billing, eventRows, exceeds, newTenant, tests } =
+    deps;
+  // ------------- 7b. a store back inside the Free limits leaves free_over_limit (usage_changed, ADR 0064)
+  const seedProducts = (tenant: TenantFixture, count: number, name = "P") =>
+    admin.pool.query(
+      `WITH created AS (
+           INSERT INTO public.products (organization_id, name)
+           SELECT $1, $3 || g FROM generate_series(1, $2::int) AS g
+           RETURNING id, organization_id
+         )
+         INSERT INTO public.product_variants (organization_id, product_id, is_default)
+         SELECT organization_id, id, true FROM created`,
+      [tenant.organizationId, count, name]
+    );
+  const productIdsOf = async (tenant: TenantFixture) =>
+    (
+      await admin.pool.query<{ id: string }>(
+        "SELECT id FROM public.products WHERE organization_id = $1 AND deleted_at IS NULL ORDER BY name",
+        [tenant.organizationId]
+      )
+    ).rows.map((row) => row.id);
+  const deleteOneProduct = async (tenant: TenantFixture) => {
+    const ids = await productIdsOf(tenant);
+    await admin.pool.query(
+      "UPDATE public.products SET deleted_at = now(), version = version + 1 WHERE id = $1",
+      [ids.at(-1)]
+    );
+  };
+  const addImage = async (
+    tenant: TenantFixture,
+    productId: string,
+    position: number
+  ) => {
+    const assetId = randomUUID();
+    const command = randomUUID();
+    const fingerprint = randomBytes(32).toString("hex");
+    await admin.pool.query(
+      `WITH asset AS (
+           INSERT INTO public.media_assets
+             (id, organization_id, byte_size, content_type, height, input_fingerprint, storage_key, upload_command_id, width)
+           VALUES ($1, $2, 2048, 'image/webp', 480, $3, $4, $5, 640)
+           RETURNING id, organization_id
+         )
+         INSERT INTO public.product_media (organization_id, product_id, media_asset_id, position)
+         SELECT organization_id, $6, id, $7 FROM asset`,
+      [
+        assetId,
+        tenant.organizationId,
+        fingerprint,
+        `media/v2/${tenant.organizationId}/${randomUUID()}/${command}/${fingerprint}/${randomUUID()}.webp`,
+        command,
+        productId,
+        position,
+      ]
+    );
+  };
+  const dropOneImage = (tenant: TenantFixture) =>
+    admin.pool.query(
+      `DELETE FROM public.product_media
+          WHERE ctid = (SELECT ctid FROM public.product_media WHERE organization_id = $1 ORDER BY position DESC LIMIT 1)`,
+      [tenant.organizationId]
+    );
+  const addGoal = (tenant: TenantFixture) =>
+    admin.pool.query(
+      "INSERT INTO public.goals (organization_id, kind, target, starts_on, ends_on) VALUES ($1, 'sale_count', 10, current_date, current_date + 30)",
+      [tenant.organizationId]
+    );
+  const billingOf = async (tenant: TenantFixture) =>
+    (
+      await admin.pool.query<{
+        over_limit_since: Date | null;
+        state: string;
+        version: number;
+      }>(
+        "SELECT state, over_limit_since, version FROM public.organization_billing WHERE organization_id = $1",
+        [tenant.organizationId]
+      )
+    ).rows[0];
+  const stuckOverLimit = (
+    tenant: TenantFixture,
+    since: string | null = "now() - interval '10 days'"
+  ) =>
+    admin.pool.query(
+      `INSERT INTO public.organization_billing (organization_id, state, over_limit_since)
+         VALUES ($1, 'free_over_limit', ${since})
+         ON CONFLICT (organization_id) DO UPDATE
+           SET state = 'free_over_limit', access_ends_at = NULL, over_limit_since = EXCLUDED.over_limit_since,
+               version = public.organization_billing.version + 1`,
+      [tenant.organizationId]
+    );
+  const usageChangedRows = async (tenant: TenantFixture) =>
+    (
+      await admin.pool.query<{
+        fact_type: string;
+        state_after: string;
+        state_before: string;
+        transition: string;
+      }>(
+        `SELECT fact_type, state_before, state_after, fact ->> 'transition' AS transition
+             FROM public.billing_events
+            WHERE organization_id = $1 AND fact ->> 'transition' = 'usage_changed'`,
+        [tenant.organizationId]
+      )
+    ).rows;
+  const leftFree = [
+    {
+      fact_type: "time_elapsed",
+      state_after: "free",
+      state_before: "free_over_limit",
+      transition: "usage_changed",
+    },
+  ];
+  const leaveProOver = async (tenant: TenantFixture) => {
+    await admin.pool.query(
+      "UPDATE public.organization_billing SET access_ends_at = now() - interval '1 day' WHERE organization_id = $1",
+      [tenant.organizationId]
+    );
+    await billing.sweepDue(at(0));
+    await admin.pool.query(
+      "UPDATE public.organization_billing SET access_ends_at = now() - interval '1 hour' WHERE organization_id = $1 AND state = 'grace'",
+      [tenant.organizationId]
+    );
+    await billing.sweepDue(at(0));
+  };
+
+  // exactly at the Free limit (50 variants) is inside it, 51 is not: the same function the writes use, reached by the
+  // real way into the state (leaving Pro) and the way back (deleting one product)
+  const edge = await newTenant("lifecycle usage edge", "pro");
+  await seedProducts(edge, 51);
+  await leaveProOver(edge);
+  const edgeStuck = await billingOf(edge);
+  assert.equal(edgeStuck?.state, "free_over_limit");
+  assert.ok(edgeStuck?.over_limit_since);
+  assert.equal(await exceeds(edge), true, "51 variants are over");
+  await billing.sweepDue(at(0));
+  assert.deepEqual(
+    await billingOf(edge),
+    edgeStuck,
+    "51 variants: the store stays on free_over_limit, untouched"
+  );
+  assert.deepEqual(await usageChangedRows(edge), []);
+  await deleteOneProduct(edge);
+  assert.equal(await exceeds(edge), false, "50 variants are inside");
+  await billing.sweepDue(at(0));
+  const edgeFree = await billingOf(edge);
+  assert.equal(edgeFree?.state, "free");
+  assert.equal(
+    edgeFree?.over_limit_since,
+    null,
+    "the episode ends with the state"
+  );
+  assert.equal(edgeFree?.version, (edgeStuck?.version as number) + 1);
+  assert.deepEqual(await usageChangedRows(edge), leftFree);
+  const edgeLedger = (await eventRows(edge)).length;
+  await billing.sweepDue(at(0));
+  assert.deepEqual(
+    await billingOf(edge),
+    edgeFree,
+    "running the sweep again changes nothing"
+  );
+  assert.deepEqual(await usageChangedRows(edge), leftFree);
+  assert.equal((await eventRows(edge)).length, edgeLedger);
+  tests.push(
+    "a store on free_over_limit that deleted its excess goes back to free on the next sweep with over_limit_since cleared and one time_elapsed usage_changed row in the ledger (free_over_limit to free), stays put at 51 variants, and a second sweep adds no row and no version"
+  );
+
+  // each Free limit holds the store back by itself, and each one lifts when it is met again
+  const heldBack = {
+    goals: await newTenant("lifecycle usage goals"),
+    perProduct: await newTenant("lifecycle usage per product"),
+    variants: await newTenant("lifecycle usage variants"),
+  };
+  await seedProducts(heldBack.variants, 51);
+  await seedProducts(heldBack.perProduct, 1);
+  const [onlyProduct] = await productIdsOf(heldBack.perProduct);
+  await addImage(heldBack.perProduct, onlyProduct as string, 0);
+  await addImage(heldBack.perProduct, onlyProduct as string, 1);
+  await seedProducts(heldBack.goals, 1);
+  await addGoal(heldBack.goals);
+  await addGoal(heldBack.goals);
+  const held = Object.entries(heldBack);
+  await Promise.all(held.map(([, tenant]) => stuckOverLimit(tenant)));
+  assert.deepEqual(
+    await Promise.all(held.map(([, tenant]) => exceeds(tenant))),
+    held.map(() => true),
+    "each store is over the one Free limit it was given"
+  );
+  const stuckStates = await Promise.all(
+    held.map(([, tenant]) => billingOf(tenant))
+  );
+  await billing.sweepDue(at(0));
+  assert.deepEqual(
+    await Promise.all(held.map(([, tenant]) => billingOf(tenant))),
+    stuckStates,
+    "still over: the stores are not touched"
+  );
+  assert.deepEqual(
+    await Promise.all(held.map(([, tenant]) => usageChangedRows(tenant))),
+    held.map(() => [])
+  );
+  await deleteOneProduct(heldBack.variants);
+  await dropOneImage(heldBack.perProduct);
+  await admin.pool.query(
+    "UPDATE public.goals SET status = 'cancelled' WHERE id = (SELECT id FROM public.goals WHERE organization_id = $1 LIMIT 1)",
+    [heldBack.goals.organizationId]
+  );
+  assert.deepEqual(
+    await Promise.all(held.map(([, tenant]) => exceeds(tenant))),
+    held.map(() => false),
+    "each limit is met again"
+  );
+  await billing.sweepDue(at(0));
+  assert.deepEqual(
+    await Promise.all(
+      held.map(async ([, tenant]) => (await billingOf(tenant))?.state)
+    ),
+    held.map(() => "free")
+  );
+  assert.deepEqual(
+    await Promise.all(held.map(([, tenant]) => usageChangedRows(tenant))),
+    held.map(() => leftFree)
+  );
+  tests.push(
+    "free_over_limit is held by any one Free limit (51 variants, 2 images on one product, 2 active goals) with no change and no ledger row, and each one lifts as soon as that limit is met again"
+  );
+
+  // a record without the start of its episode, inside the limit (50 variants), leaves too
+  const noStart = await newTenant("lifecycle usage without start");
+  await seedProducts(noStart, 50);
+  await stuckOverLimit(noStart, null);
+  assert.equal((await billingOf(noStart))?.over_limit_since, null);
+  await billing.sweepDue(at(0));
+  assert.equal((await billingOf(noStart))?.state, "free");
+  assert.deepEqual(await usageChangedRows(noStart), leftFree);
+  tests.push(
+    "a free_over_limit record without over_limit_since that is inside the Free limits goes back to free too"
+  );
+
+  // the other states follow no usage: inside the limits, none of them is touched by the sweep
+  const plainFree = await newTenant("lifecycle usage plain free");
+  await admin.pool.query(
+    "INSERT INTO public.organization_billing (organization_id) VALUES ($1)",
+    [plainFree.organizationId]
+  );
+  const paying = await newTenant("lifecycle usage active", "pro");
+  const inGrace = await newTenant("lifecycle usage grace", "pro");
+  await admin.pool.query(
+    "UPDATE public.organization_billing SET state = 'grace', access_ends_at = now() + interval '3 days' WHERE organization_id = $1",
+    [inGrace.organizationId]
+  );
+  const trialing = await newTenant("lifecycle usage trialing", "pro");
+  await admin.pool.query(
+    "UPDATE public.organization_billing SET state = 'trialing', trial_started_at = now() - interval '1 day', access_ends_at = now() + interval '5 days' WHERE organization_id = $1",
+    [trialing.organizationId]
+  );
+  const settingUp = await newTenant("lifecycle usage trial setup");
+  await billing.startTrial(settingUp.organizationId, settingUp.userId, at(0));
+  const quiet = [
+    [plainFree, "free"],
+    [paying, "active"],
+    [inGrace, "grace"],
+    [trialing, "trialing"],
+    [settingUp, "trial_setup"],
+  ] as const;
+  const readQuiet = () =>
+    Promise.all(
+      quiet.map(async ([tenant]) => ({
+        billing: await billingOf(tenant),
+        ledger: (await eventRows(tenant)).length,
+        usage: await usageChangedRows(tenant),
+      }))
+    );
+  const quietBefore = await readQuiet();
+  await billing.sweepDue(at(0));
+  const quietAfter = await readQuiet();
+  assert.deepEqual(
+    quietAfter.map((row) => row.billing?.state),
+    quiet.map(([, state]) => state)
+  );
+  assert.deepEqual(quietAfter, quietBefore);
+  assert.deepEqual(
+    quietAfter.map((row) => row.usage),
+    quiet.map(() => [])
+  );
+  tests.push(
+    "free, active, grace, trialing and trial_setup records, inside every Free limit, are not touched by the sweep: same state, same version, no ledger row"
+  );
+
+  // a grant that ends leaves the store over the plain Free limit: grant_expired stands, usage_changed does not apply
+  const grantEnded = await newTenant("lifecycle usage grant ended");
+  await seedProducts(grantEnded, 51);
+  await admin.pool.query(
+    `INSERT INTO public.entitlement_grants (organization_id, key, limit_value, reason, granted_by, starts_at, expires_at)
+       VALUES ($1, 'variants.active.max', 100, 'gate', 'gate', now() - interval '3 days', now() - interval '1 day')`,
+    [grantEnded.organizationId]
+  );
+  await billing.sweepDue(at(0));
+  assert.equal(
+    (await billingOf(grantEnded))?.state,
+    "free_over_limit",
+    "the end of the grant puts the 51 variants over the limit"
+  );
+  assert.deepEqual(await usageChangedRows(grantEnded), []);
+  assert.deepEqual(
+    (await eventRows(grantEnded)).map((row) => [
+      row.fact_type,
+      row.state_before,
+      row.state_after,
+    ]),
+    [["time_elapsed", "free", "free_over_limit"]]
+  );
+  tests.push(
+    "a limit grant that ended with the store over the Free limit puts it on free_over_limit with grant_expired only and no usage_changed (the count ignores grants, so the store is over the plain limit whichever step runs first)"
+  );
+
+  // a store that grew back above the limit between the list of candidates and the lock stays where it is
+  const racing = await newTenant("lifecycle usage race");
+  await seedProducts(racing, 50);
+  await stuckOverLimit(racing);
+  const racingBefore = await billingOf(racing);
+  await raceBehindLock({
+    adminUrl,
+    hold: [
+      lockRow("organization_billing", "organization_id", racing.organizationId),
+      {
+        params: [racing.organizationId],
+        sql: `WITH created AS (
+                  INSERT INTO public.products (organization_id, name)
+                  SELECT $1, 'Q' || g FROM generate_series(1, 2) AS g
+                  RETURNING id, organization_id
+                )
+                INSERT INTO public.product_variants (organization_id, product_id, is_default)
+                SELECT organization_id, id, true FROM created`,
+      },
+    ],
+    label: "the usage sweep and a store that grows back over the limit",
+    racers: [() => billing.sweepDue(at(0))],
+    release: "commit",
+  });
+  assert.equal(await exceeds(racing), true);
+  assert.deepEqual(
+    await billingOf(racing),
+    racingBefore,
+    "the count is read again under the lock: 52 variants, the store stays"
+  );
+  assert.deepEqual(await usageChangedRows(racing), []);
+  tests.push(
+    "a store listed as back inside the limit that gets two variants before the sweep takes its lock is counted again under the lock and stays on free_over_limit"
+  );
+
+  // a store that fails is counted and does not stop the next one
+  const failing = await newTenant("lifecycle usage failing");
+  const following = await newTenant("lifecycle usage following");
+  await seedProducts(failing, 1);
+  await seedProducts(following, 1);
+  await stuckOverLimit(failing);
+  await stuckOverLimit(following);
+  await admin.pool.query(
+    "UPDATE public.organization_billing SET updated_at = now() - interval '2 days' WHERE organization_id = $1",
+    [failing.organizationId]
+  );
+  await admin.pool.query(
+    `CREATE FUNCTION public.usage_sweep_gate_refuse() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN
+         RAISE EXCEPTION 'usage sweep gate: refused' USING ERRCODE = '23514';
+       END $$`
+  );
+  await admin.pool.query(
+    `CREATE TRIGGER usage_sweep_gate_refuse BEFORE UPDATE ON public.organization_billing
+         FOR EACH ROW WHEN (OLD.state = 'free_over_limit' AND NEW.state = 'free' AND OLD.organization_id = '${failing.organizationId}')
+         EXECUTE FUNCTION public.usage_sweep_gate_refuse()`
+  );
+  const failingBefore = await billingOf(failing);
+  let report: Awaited<ReturnType<typeof billing.sweepDue>>;
+  try {
+    report = await billing.sweepDue(at(0));
+  } finally {
+    await admin.pool.query(
+      "DROP TRIGGER usage_sweep_gate_refuse ON public.organization_billing"
+    );
+    await admin.pool.query("DROP FUNCTION public.usage_sweep_gate_refuse()");
+  }
+  assert.equal(report.failed, 1, "the store that failed is counted once");
+  assert.deepEqual(
+    await billingOf(failing),
+    failingBefore,
+    "the one that failed did not move"
+  );
+  assert.deepEqual(await usageChangedRows(failing), []);
+  assert.equal(
+    (await billingOf(following))?.state,
+    "free",
+    "the one after it still left"
+  );
+  assert.deepEqual(await usageChangedRows(following), leftFree);
+  tests.push(
+    "a store whose transition fails is counted in failed, keeps its state and writes no fact, and the next store in the same sweep still leaves free_over_limit"
+  );
+
+  // the notice of the access that ended, still unsent when the store goes back to Free, is read with the state of
+  // that moment, so it no longer carries the paragraph about the excess
+  const noticed = await newTenant("lifecycle usage notice", "pro");
+  await seedProducts(noticed, 51);
+  await leaveProOver(noticed);
+  assert.equal((await billingOf(noticed))?.state, "free_over_limit");
+  const pending = await admin.pool.query<{ id: string }>(
+    "SELECT id::text FROM public.billing_notices WHERE organization_id = $1 AND kind = 'access_ended' AND sent_at IS NULL",
+    [noticed.organizationId]
+  );
+  assert.equal(pending.rows.length, 1, "the notice of the end is waiting");
+  const pendingId = pending.rows[0]?.id as string;
+  const whileOver = await billing.claimNotice(
+    pendingId,
+    noticed.organizationId
+  );
+  assert.equal(whileOver?.record.state, "free_over_limit");
+  assert.ok(whileOver?.overLimitSince);
+  await deleteOneProduct(noticed);
+  await billing.sweepDue(at(0));
+  assert.equal((await billingOf(noticed))?.state, "free");
+  const afterwards = await billing.claimNotice(
+    pendingId,
+    noticed.organizationId
+  );
+  assert.equal(afterwards?.record.state, "free");
+  assert.equal(afterwards?.overLimitSince, null);
+  tests.push(
+    "an access-ended notice still unsent when the store goes back to Free is read with state free and no start of an excess, which is what the consumer needs to leave the excess paragraph out"
+  );
+}
+
 async function run() {
   const branch = requiredEnvironment("POLARIS_SALES_GATE_BRANCH");
   assert.match(branch, gateBranchPattern);
@@ -659,6 +1112,16 @@ async function run() {
     tests.push(
       "leaving Pro lands on free_over_limit for an organization holding more than the Free limits and on free for one within them, by the same counts the writes enforce"
     );
+
+    await verifyUsageSweep({
+      admin,
+      adminUrl,
+      billing,
+      eventRows,
+      exceeds,
+      newTenant,
+      tests,
+    });
 
     // ----------------------------------------------- 8. concurrency
     const transitionRounds = await eachRound(async (round) => {

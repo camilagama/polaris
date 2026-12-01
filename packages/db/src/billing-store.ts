@@ -2305,6 +2305,99 @@ async function sweepExpiredGrants(
 }
 
 /**
+ * Ends the Free Over Limit episode of one organization that is back inside every
+ * Free limit (ADR 0064): `usage_changed` takes it to Free and the record's start
+ * is cleared. The state and the count are read again under the lock, so a record
+ * that moved since it was listed, or a store that grew in between, is left alone.
+ * The ledger key carries the record's version: running it twice writes one fact.
+ */
+async function usageWithinOne(
+  pool: Pool,
+  organizationId: string,
+  now: Date
+): Promise<boolean> {
+  return await inTransaction(pool, async (client) => {
+    const row = await lockRecord(client, organizationId);
+    const before = toRecord(row);
+    if (before.state !== "free_over_limit") {
+      return false;
+    }
+    if (await exceedsFreeLimits(client, organizationId)) {
+      return false;
+    }
+    const versioned = await client.query<{ version: number }>(
+      "SELECT version FROM public.organization_billing WHERE organization_id = $1",
+      [organizationId]
+    );
+    const version = versioned.rows[0]?.version;
+    const next: BillingRecord = {
+      ...before,
+      ...applyBillingEvent(
+        before,
+        { type: "usage_changed" },
+        { now, overFreeLimits: false }
+      ),
+    };
+    await saveRecord(client, organizationId, before, next, now);
+    await writeLedger(
+      client,
+      {
+        fact: { transition: "usage_changed", type: "time_elapsed" },
+        factType: "time_elapsed",
+        organizationId,
+        providerEventId: `time:${organizationId}:usage_changed:${version}`,
+        stateAfter: next.state,
+        stateBefore: before.state,
+      },
+      now
+    );
+    return true;
+  });
+}
+
+/**
+ * The organizations in `free_over_limit` that are inside all the Free limits
+ * again: nothing else brings them back, because the tenant cannot write the
+ * billing record and no write emits `usage_changed`. The count runs in the
+ * database, so a store that is still over never leaves it and never takes a
+ * place in the limit.
+ */
+async function sweepUsageWithinLimits(
+  pool: Pool,
+  now: Date,
+  limit: number
+): Promise<BillingSweepReport> {
+  const candidates = await pool.query<{ organization_id: string }>(
+    `SELECT organization_id FROM public.organization_billing
+      WHERE state = 'free_over_limit' AND NOT public.organization_exceeds_free_limits(organization_id)
+      ORDER BY updated_at, organization_id
+      LIMIT $1`,
+    [limit]
+  );
+  const report: BillingSweepReport = {
+    failed: 0,
+    noticesRecorded: 0,
+    scanned: candidates.rows.length,
+    transitioned: 0,
+  };
+  for (const { organization_id: organizationId } of candidates.rows) {
+    try {
+      // biome-ignore lint/performance/noAwaitInLoops: One organization at a time keeps the load on the billing role bounded.
+      if (await usageWithinOne(pool, organizationId, now)) {
+        report.transitioned += 1;
+      }
+    } catch (error: unknown) {
+      report.failed += 1;
+      logger.error("billing_usage_sweep_failed", {
+        ...describeError(error),
+        organizationId: opaqueId(organizationId),
+      });
+    }
+  }
+  return report;
+}
+
+/**
  * Reserves the person's trial for the organization (ADR 0101), inside the
  * transaction that moves the organization to `trial_setup` (its record is
  * locked). The person's claim row is the lock: two organizations of the same
@@ -3888,6 +3981,16 @@ export function createBillingStore(
       } catch (error: unknown) {
         report.failed += 1;
         logger.error("billing_grant_sweep_failed", describeError(error));
+      }
+      // and the stores back inside the Free limits, which leave Free Over Limit (ADR 0064)
+      try {
+        const usage = await sweepUsageWithinLimits(pool, now, limit);
+        report.failed += usage.failed;
+        report.scanned += usage.scanned;
+        report.transitioned += usage.transitioned;
+      } catch (error: unknown) {
+        report.failed += 1;
+        logger.error("billing_usage_sweep_failed", describeError(error));
       }
       // and the trial setups whose checkout can no longer be finished (ADR 0101)
       try {
