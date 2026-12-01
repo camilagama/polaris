@@ -184,9 +184,9 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `muted-foreground` / `muted/60 sobre card` | texto de apoio em linha de tabela em hover | TableRow | **7.61** | 4.5 | ✓ |
 | `muted-foreground` / `accent` | texto de apoio em item de lista em hover/foco | Item, Select, menu | **6.33** | 4.5 | ✓ |
 | `foreground` / `secondary/60 sobre card` | rótulo do botão de contorno no escuro (dark:bg-secondary/60) | Button outline | **12.57** | 7 | ✓ |
-| `input` / `input/30 sobre card` | borda do campo contra o próprio fundo (dark:bg-input/30) | Input, Select | **2.67** | 1.5 | ✓ |
-| `foreground` / `input/30 sobre card` | texto digitado no campo (dark:bg-input/30) | Input, Select | **9.74** | 7 | ✓ |
-| `muted-foreground` / `input/30 sobre card` | texto de apoio (placeholder) no campo (dark:bg-input/30) | Input, Select | **5.92** | 4.5 | ✓ |
+| `input` / `input/15 sobre card` | borda do campo contra o próprio fundo (dark:bg-input/15) | Input, Select | **3.27** | 3 | ✓ |
+| `foreground` / `input/15 sobre card` | texto digitado no campo (dark:bg-input/15) | Input, Select | **11.92** | 7 | ✓ |
+| `muted-foreground` / `input/15 sobre card` | texto de apoio (placeholder) no campo (dark:bg-input/15) | Input, Select | **7.24** | 4.5 | ✓ |
 | `foreground/70 sobre card` / `card` | borda do cartão de escolha marcado (border-foreground/70) | FieldLabel + RadioGroup | **7.59** | 3 | ✓ |
 | `foreground` / `card` | rótulo do cartão de escolha marcado | FieldLabel + RadioGroup | **14.22** | 7 | ✓ |
 | `ring` / `muted/60 sobre card` | foco do teclado sobre linha de tabela em hover | focus-ring | **12.65** | 3 | ✓ |

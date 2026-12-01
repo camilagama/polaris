@@ -13,4 +13,20 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { Skeleton };
+/**
+ * The ghost of one list row, with the heights of the real one (name 16 px, support line 14 px, mark 36 px), so a list
+ * that loads does not jump when the data arrives. `mark` is the circle of the rows that have one.
+ */
+function RowSkeleton({ mark = true }: { mark?: boolean }) {
+  return (
+    <div className="flex items-center gap-3" data-slot="row-skeleton">
+      {mark ? <Skeleton className="size-9 shrink-0 rounded-full" /> : null}
+      <div className="grid min-w-0 flex-1 gap-1.5">
+        <Skeleton className="h-4 w-40 max-w-full" />
+        <Skeleton className="h-3.5 w-56 max-w-full" />
+      </div>
+    </div>
+  );
+}
+
+export { RowSkeleton, Skeleton };

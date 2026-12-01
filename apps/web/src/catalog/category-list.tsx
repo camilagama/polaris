@@ -17,7 +17,7 @@ import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { ListBlock } from "@/ui/list-block";
 import { RowMenu } from "@/ui/row-menu";
-import { Skeleton } from "@/ui/skeleton";
+import { RowSkeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { focusLater } from "../lib/focus";
 import {
@@ -354,16 +354,6 @@ function CategoryRow({
 
 const CATEGORY_LIST_TITLE = "Categorias cadastradas";
 
-/** The shape of a row while the list loads: the name and the status line under it. */
-function CategoryRowShape() {
-  return (
-    <div className="grid gap-1.5">
-      <Skeleton className="h-3.5 w-1/3" />
-      <Skeleton className="h-3 w-1/2" />
-    </div>
-  );
-}
-
 interface CategoryListProps extends RowActions {
   categories: CategoryReadModel[];
   isLoading: boolean;
@@ -390,7 +380,7 @@ export function CategoryList({
     return (
       <ListBlock
         count=""
-        skeleton={<CategoryRowShape />}
+        skeleton={<RowSkeleton mark={false} />}
         state="loading"
         title={CATEGORY_LIST_TITLE}
       />
