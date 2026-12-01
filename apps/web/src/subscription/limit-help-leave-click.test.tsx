@@ -214,6 +214,28 @@ describe("o clique de 'Conhecer o Pro' no aviso de limite", () => {
   });
 });
 
+describe("o clique de 'Conhecer o Pro' no aviso de limite perto", () => {
+  it("fecha o diálogo antes e só depois do passo para trás abre a Assinatura, guardando o rascunho na navegação", () => {
+    const { container } = render(
+      inDialog(<NearLimitNotice view={nearWithArchived} />)
+    );
+    expect(proLink(container).getAttribute("href")).toBe(SUBSCRIPTION_HREF);
+
+    const notCancelled = fireEvent.click(proLink(container));
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(notCancelled).toBe(false);
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(navigateInApp).not.toHaveBeenCalled();
+    finishSteps();
+
+    expect(callOrder).toEqual(["leaveForReturn", "navigateInApp"]);
+    expect(navigateInApp).toHaveBeenCalledWith(SUBSCRIPTION_HREF);
+  });
+});
+
 describe("o clique de 'Ver arquivados' no aviso de limite perto", () => {
   it("onde a lista de Produtos já é a tela, mostra Arquivados sem sair da página", () => {
     const { container } = render(
