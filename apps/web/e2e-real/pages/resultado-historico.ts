@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
-import { addDays, localDate, monthStart } from "../calendar";
-import { expect, type Journey, runT0, type test } from "../fixtures";
+import { addDays, localDate, monthStart, rangeLabel } from "../calendar";
 import { seedDatedSale } from "../dated-sales";
+import { expect, type Journey, runT0, type test } from "../fixtures";
 import { seedProduct, seedStock } from "../seed";
 
 export const ZONE = "America/Sao_Paulo";
@@ -17,16 +17,11 @@ export async function makePro(sql: Sql, organizationId: string): Promise<void> {
   );
 }
 
-/** "dd/mm" of a "AAAA-MM-DD". */
-function shortDate(date: string): string {
-  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
-}
-
 /** The days the sales card counts on the first screen of the Resultado: from the 1st of the month to today. */
 export function monthToToday(): { from: string; label: string; to: string } {
   const to = localDate(runT0(), ZONE);
   const from = monthStart(to);
-  return { from, label: `${shortDate(from)} a ${shortDate(to)}`, to };
+  return { from, label: rangeLabel(from, to), to };
 }
 
 /**
