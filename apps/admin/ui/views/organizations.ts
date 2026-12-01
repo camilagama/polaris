@@ -19,6 +19,7 @@ import type { OrganizationPage, OrganizationSummary } from "../types";
 /** The server's limits for the search (GET /api/organizations): what is typed beyond them is refused here first. */
 const MAX_QUERY_LENGTH = 100;
 const PAGE_SIZE = "25";
+const SKELETON_ROWS = 5;
 
 const HEADERS = [
   "Loja",
@@ -53,7 +54,9 @@ export function organizationsView(
   api: Api,
   onSelect: (organization: OrganizationSummary) => void,
   /** The verb of each row's button: the v1's "Ver loja", or what the screen does with the store chosen. */
-  action = "Ver loja"
+  action = "Ver loja",
+  /** The Lojas screen asks for the first page when it opens; the screens that only pick a store wait for the search. */
+  options: { loadOnOpen?: boolean } = {}
 ): HTMLElement {
   const notice = createNotice(dom);
   const input = dom.el("input", {
@@ -73,6 +76,14 @@ export function organizationsView(
   );
   const rows = dom.el("tbody");
   const nextStep = dom.el("p", { class: "hint", hidden: "" });
+  // five lines where the table will be, only while there is nothing yet to keep on screen
+  const skeleton = dom.el(
+    "div",
+    { "aria-hidden": "true", class: "skeleton", hidden: "" },
+    ...Array.from({ length: SKELETON_ROWS }, () =>
+      dom.el("span", { class: "skeleton-row" })
+    )
+  );
   const results = dom.el(
     "table",
     { class: "grid", hidden: "" },
@@ -89,6 +100,8 @@ export function organizationsView(
     rows
   );
 
+  const wrapper = dom.el("div", { class: "results" }, skeleton, results);
+
   let query = "";
   let next: string | null = null;
   let shown = 0;
@@ -102,7 +115,7 @@ export function organizationsView(
     }
   };
 
-  /** A new search starts from nothing: a failure must not leave the rows and the cursor of the one before. */
+  /** Nothing of the search before stays: a failure must not leave the rows and the cursor of the one before. */
   const reset = () => {
     rows.replaceChildren();
     shown = 0;
@@ -138,15 +151,30 @@ export function organizationsView(
     if (after !== null) {
       parameters.set("after", after);
     }
-    if (after === null) {
-      reset();
-    }
+    const fresh = after === null;
     busy(true);
+    wrapper.setAttribute("aria-busy", "true");
+    if (fresh) {
+      if (shown === 0) {
+        // nothing on screen to keep: the skeleton holds the place, so the table does not push the page when it comes
+        nextStep.setAttribute("hidden", "");
+        skeleton.removeAttribute("hidden");
+      } else {
+        // the table before stays, dimmer, until the answer replaces it
+        wrapper.setAttribute("class", "results refreshing");
+      }
+    }
     notice.status("Buscando lojas…");
     const answer = await api.get<OrganizationPage>(
       `/api/organizations?${parameters.toString()}`
     );
     busy(false);
+    wrapper.removeAttribute("aria-busy");
+    wrapper.setAttribute("class", "results");
+    skeleton.setAttribute("hidden", "");
+    if (fresh) {
+      reset();
+    }
     if (!answer.ok) {
       notice.alert(PROBLEM_TEXT[answer.problem]);
       return;
@@ -183,7 +211,9 @@ export function organizationsView(
     dom.el(
       "p",
       { class: "hint", id: "busca-dica" },
-      "ID exato da loja ou começo do nome. Vazio lista todas."
+      options.loadOnOpen === true
+        ? "ID exato da loja ou começo do nome."
+        : "ID exato da loja ou começo do nome. Vazio lista todas."
     )
   );
   form.addEventListener("submit", (event) => {
@@ -209,6 +239,10 @@ export function organizationsView(
     }
   });
 
+  if (options.loadOnOpen === true) {
+    load(null);
+  }
+
   return dom.el(
     "section",
     { "aria-labelledby": "lojas-titulo", class: "area" },
@@ -216,7 +250,7 @@ export function organizationsView(
     form,
     notice.element,
     nextStep,
-    dom.el("div", { class: "results" }, results),
+    wrapper,
     moreButton
   );
 }
