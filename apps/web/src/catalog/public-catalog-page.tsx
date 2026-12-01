@@ -61,6 +61,19 @@ interface Feedback {
   where: Action;
 }
 
+/**
+ * The three blocks in the order they are read and tabbed: the profile, the switch, the products. From 760 px two
+ * columns, the products full width below; from 1280 px (80 rem) the profile (tall) stands on the left and the switch and the
+ * products share the right column, so the short block does not leave a hole beside the tall one. The second row takes
+ * what is left (`1fr`), or the height of the profile would be shared between the rows and open a gap under the switch.
+ */
+const LAYOUT_CLASS =
+  "grid items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)] min-[80rem]:grid-rows-[auto_1fr]";
+const PROFILE_CELL_CLASS = "min-w-0 min-[80rem]:col-start-1 min-[80rem]:row-span-2 min-[80rem]:row-start-1";
+const SWITCH_CELL_CLASS = "min-w-0 min-[80rem]:col-start-2 min-[80rem]:row-start-1";
+const PRODUCTS_CELL_CLASS =
+  "min-w-0 md:col-span-2 min-[80rem]:col-span-1 min-[80rem]:col-start-2 min-[80rem]:row-start-2";
+
 const NO_FEEDBACK = { error: null, notice: null } as const;
 const FIELD_PROBLEM_SUMMARY =
   "O perfil não foi salvo. Corrija o campo indicado acima.";
@@ -93,12 +106,11 @@ function ProductRowShape() {
 /** The three blocks of the page in the layout they take once read, drawn while the first read runs; the screen reader hears only the status. */
 function CatalogSkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      className="grid items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]"
-      data-catalog-skeleton=""
-    >
-      <Block aria-labelledby="catalog-skeleton-profile" className="min-w-0">
+    <div aria-hidden="true" className={LAYOUT_CLASS} data-catalog-skeleton="">
+      <Block
+        aria-labelledby="catalog-skeleton-profile"
+        className={PROFILE_CELL_CLASS}
+      >
         <BlockHeader id="catalog-skeleton-profile" title="Perfil público" />
         <BlockPanel>
           <div className="grid gap-4">
@@ -115,7 +127,10 @@ function CatalogSkeleton() {
           </div>
         </BlockPanel>
       </Block>
-      <Block aria-labelledby="catalog-skeleton-switch" className="min-w-0">
+      <Block
+        aria-labelledby="catalog-skeleton-switch"
+        className={SWITCH_CELL_CLASS}
+      >
         <BlockHeader id="catalog-skeleton-switch" title="Catálogo" />
         <BlockPanel>
           <div className="grid gap-4">
@@ -126,7 +141,7 @@ function CatalogSkeleton() {
       </Block>
       <Block
         aria-labelledby="catalog-skeleton-products"
-        className="min-w-0 md:col-span-2"
+        className={PRODUCTS_CELL_CLASS}
       >
         <BlockHeader id="catalog-skeleton-products" title="Produtos" />
         <BlockPanel>
@@ -423,34 +438,37 @@ export function PublicCatalogPage() {
         </Alert>
       ) : null}
       {loaded && setup ? (
-        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
-          <ProfileForm
-            changed={changed}
-            disabled={planBlocks}
-            draft={draft}
-            feedback={feedbackOf(feedback, "profile")}
-            hasProfile={setup.profile !== null}
-            onChange={handleDraftChange}
-            online={online}
-            onSlugEdited={handleSlugEdited}
-            onSubmit={saveProfile}
-            pending={pending}
-            problem={problem}
-            publicOrigin={setup.publicOrigin}
-            slugEdited={slugEdited}
-          />
-          <SwitchCard
-            changed={changed}
-            feedback={feedbackOf(feedback, "switch")}
-            online={online}
-            onToggle={toggleCatalog}
-            pending={pending}
-            planBlocks={planBlocks}
-            profile={profile}
-            publicOrigin={setup.publicOrigin}
-            visibility={visibility}
-          />
-          <div className="md:col-span-2">
+        <div className={LAYOUT_CLASS}>
+          <div className={PROFILE_CELL_CLASS}>
+            <ProfileForm
+              changed={changed}
+              disabled={planBlocks}
+              draft={draft}
+              feedback={feedbackOf(feedback, "profile")}
+              hasProfile={setup.profile !== null}
+              onChange={handleDraftChange}
+              online={online}
+              onSlugEdited={handleSlugEdited}
+              onSubmit={saveProfile}
+              pending={pending}
+              problem={problem}
+              slugEdited={slugEdited}
+            />
+          </div>
+          <div className={SWITCH_CELL_CLASS}>
+            <SwitchCard
+              changed={changed}
+              feedback={feedbackOf(feedback, "switch")}
+              online={online}
+              onToggle={toggleCatalog}
+              pending={pending}
+              planBlocks={planBlocks}
+              profile={profile}
+              publicOrigin={setup.publicOrigin}
+              visibility={visibility}
+            />
+          </div>
+          <div className={PRODUCTS_CELL_CLASS}>
             <ProductsCard
               feedback={feedbackOf(feedback, "products")}
               onChange={changeProducts}

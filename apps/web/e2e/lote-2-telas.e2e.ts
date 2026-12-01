@@ -1274,9 +1274,9 @@ test("Catálogo público: 50 produtos de cada vez com 'Carregar mais', a contage
     "product/list": reply({ products: many }),
     "publicCatalog/setup": reply(SETUP),
   });
-  const toggles = page.getByRole("button", { name: "Mostrar no catálogo" });
+  const toggles = page.getByRole("switch", { name: /^Mostrar .* no catálogo$/ });
   await expect(
-    page.getByText("0 de 1.248 produtos ativos escolhidos")
+    page.getByText("0 de 1.248 produtos no catálogo.")
   ).toBeVisible();
   await expect(toggles).toHaveCount(50);
   await page.getByRole("button", { name: "Carregar mais" }).click();
@@ -1285,7 +1285,7 @@ test("Catálogo público: 50 produtos de cada vez com 'Carregar mais', a contage
     page
       .getByRole("listitem")
       .filter({ hasText: "Peça 0051" })
-      .getByRole("button", { name: "Mostrar no catálogo" })
+      .getByRole("switch", { name: "Mostrar Peça 0051 no catálogo" })
   ).toBeFocused();
 
   const search = page.getByLabel("Buscar produto");

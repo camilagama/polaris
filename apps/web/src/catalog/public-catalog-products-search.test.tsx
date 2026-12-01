@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ProductsCard } from "./public-catalog-panels";
 
 const none = () => undefined;
-const CHOSEN_COUNT = /1 de 2 produtos ativos escolhidos/;
+const CHOSEN_COUNT = /^1 de 2 produtos no catálogo.$/;
+const PRIVACY = "Custo, estoque e SKU nunca aparecem no catálogo.";
 
 function product(id: string, name: string): ProductReadModel {
   return { id, name } as ProductReadModel;
@@ -28,15 +29,22 @@ function renderCard() {
 describe("o bloco Produtos do catálogo público", () => {
   afterEach(cleanup);
 
-  it("diz à vista, em linha própria sob a contagem, o que nunca aparece", () => {
+  it("conta só o que está no catálogo, e o resto vai para o (i) do título", async () => {
     renderCard();
-    const privacy = screen.getByText(
-      "Custo, estoque e SKU nunca aparecem no catálogo."
+    expect(screen.getByText(CHOSEN_COUNT).tagName).toBe("P");
+    // as duas frases cinza saíram da tela: não estão na página antes de abrir o (i)
+    expect(screen.queryByText(PRIVACY, { exact: false })).toBeNull();
+    expect(screen.queryByText("sai do catálogo sozinho", { exact: false })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sobre Produtos" }));
+    const tip = await screen.findByText(PRIVACY, { exact: false });
+    expect(tip.textContent).toBe(
+      "Produto arquivado ou removido sai do catálogo sozinho. Custo, estoque e SKU nunca aparecem no catálogo."
     );
-    const count = screen.getByText(CHOSEN_COUNT);
-    expect(privacy).not.toBe(count);
-    expect(privacy.tagName).toBe("P");
-    expect(count.nextElementSibling).toBe(privacy);
+  });
+
+  it("o (i) é o único do bloco, junto do título", () => {
+    renderCard();
+    expect(screen.getAllByRole("button", { name: /^Sobre / })).toHaveLength(1);
   });
 
   it("sem resultado, a frase fica centrada como nas outras listas", () => {
