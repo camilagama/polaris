@@ -171,6 +171,30 @@ describe("controle plantado do parágrafo à mão", () => {
     ).toEqual([1]);
   });
 
+  it("reprova o role e a classe escritos com aspas simples", () => {
+    expect(
+      handwrittenStatusLines(
+        `<p role='status' className='text-muted-foreground'>a</p>`
+      )
+    ).toEqual([1]);
+  });
+
+  it("reprova o role e a classe escritos com crase entre chaves", () => {
+    expect(
+      handwrittenStatusLines(
+        "<p role={`status`} className={`text-muted-foreground`}>a</p>"
+      )
+    ).toEqual([1]);
+  });
+
+  it("reprova o role e a classe entre chaves com aspas simples", () => {
+    expect(
+      handwrittenStatusLines(
+        "<p role={'status'} className={'text-muted-foreground'}>a</p>"
+      )
+    ).toEqual([1]);
+  });
+
   it("não reprova a letra menor: text-support, text-sm ou outra classe junto", () => {
     expect(
       handwrittenStatusLines(
