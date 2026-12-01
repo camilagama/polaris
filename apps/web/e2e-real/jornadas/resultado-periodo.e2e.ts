@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
-import { addDays, localDate, monthStart } from "../calendar";
+import {
+  addDays,
+  localDate,
+  monthStart,
+  SALES_LINK,
+  shortDate,
+} from "../calendar";
 import { seedDatedSale } from "../dated-sales";
 import { expect, openJourney, runT0, test } from "../fixtures";
 import { cents } from "../oracle";
@@ -10,12 +16,8 @@ import { seedProduct, seedStock } from "../seed";
 const NET_SALES = "(=) Vendas líquidas";
 const EXPENSES_OF_PERIOD = "(−) Despesas do período (sem venda)";
 const PERIOD_BUTTON = /^Período: .+, editar$/;
-const SALES_LINK =
-  /^Ver as (\d+) vendas de (\d\d\/\d\d) a (\d\d\/\d\d) no Histórico$/;
 const HISTORY_URL = /\/sales\/history$/;
 const READ_TIMEOUT_MS = 15_000;
-
-const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
 async function pickPeriod(page: Page, period: "Este mês" | "Mês passado") {
   await page.getByRole("button", { name: PERIOD_BUTTON }).click();
@@ -78,7 +80,7 @@ test("o Resultado troca de período: este mês e o mês passado somam só o que 
     pill: `${shortDate(lastStart)} a ${shortDate(lastEnd)}`,
   };
   const current: Period = {
-    link: `${shortDate(thisStart)} a \\d\\d/\\d\\d`,
+    link: `${shortDate(thisStart)}(?: a \\d\\d/\\d\\d|/\\d{4})`,
     pill: `${shortDate(thisStart)} a ${shortDate(addDays(monthStart(today, 1), -1))}`,
   };
 
