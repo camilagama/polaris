@@ -61,6 +61,7 @@ const ZONE = "America/Sao_Paulo";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+const READER = "public.activation_return_weeks_read(date)";
 const DYNAMIC_SQL = /\bEXECUTE\b|\bformat\s*\(/i;
 
 interface Frozen {
@@ -375,13 +376,43 @@ async function run() {
       assert.ok(fn.source.includes(edge), `the window keeps ${edge}`);
     }
     const owned = await owner.pool.query<{ fn: string }>(
-      "SELECT p.oid::regprocedure::text AS fn FROM pg_catalog.pg_proc AS p WHERE p.proowner = $1::regrole",
+      'SELECT p.oid::regprocedure::text AS fn FROM pg_catalog.pg_proc AS p WHERE p.proowner = $1::regrole ORDER BY p.oid::regprocedure::text COLLATE "C"',
       [ACTIVATION_OWNER]
     );
     assert.deepEqual(
       owned.rows.map((row) => row.fn),
-      ["activation_return_freeze()"],
-      "it owns only the function of the measure"
+      ["activation_return_freeze()", "activation_return_weeks_read(date)"],
+      "it owns only the two functions of the measure: the freezing and the reader of the frozen counts"
+    );
+    const reader = await owner.pool.query<{
+      config: string[];
+      definer: boolean;
+      source: string;
+      stable: boolean;
+    }>(
+      `SELECT p.prosecdef AS definer, p.proconfig AS config, p.prosrc AS source, p.provolatile = 's' AS stable
+         FROM pg_catalog.pg_proc AS p WHERE p.oid = $1::regprocedure`,
+      [READER]
+    );
+    assert.deepEqual(
+      reader.rows.map((row) => [row.definer, row.config, row.stable]),
+      [[true, ["search_path=pg_catalog, public, pg_temp"], true]],
+      "the reader is a STABLE SECURITY DEFINER with the fixed search_path"
+    );
+    assert.doesNotMatch(
+      reader.rows[0]?.source ?? "",
+      DYNAMIC_SQL,
+      "no dynamic SQL in the reader"
+    );
+    assert.deepEqual(
+      (
+        await owner.pool.query(
+          `SELECT pg_catalog.has_any_column_privilege('polaris_admin_owner', 'public.session', 'SELECT, INSERT, UPDATE, REFERENCES') AS session,
+                  pg_catalog.has_any_column_privilege('polaris_admin_owner', 'public.activation_return_weeks', 'SELECT, INSERT, UPDATE, REFERENCES') AS frozen`
+        )
+      ).rows,
+      [{ frozen: false, session: false }],
+      "the Admin owner reads neither session nor the frozen table"
     );
     const reach = (privilege: string) =>
       owner.pool.query<{ role: string }>(
@@ -411,6 +442,15 @@ async function run() {
       [ACTIVATION_OWNER],
       "only the owner of the measure reaches the frozen counts"
     );
+    assert.deepEqual(
+      (
+        await reach(
+          `pg_catalog.has_function_privilege(r.role, '${READER}', 'EXECUTE')`
+        )
+      ).rows.map((row) => row.role),
+      ["polaris_activation_owner", "polaris_admin_owner"],
+      "only the Admin owner executes the reader (and its owner): the funnel runs as the Admin owner"
+    );
     const billingUrl = await login(BILLING_RUNTIME, "polaris_returns_billing");
     const tenantUrl = await login(runtimeRole, "polaris_returns_tenant");
     await as(tenantUrl, async (client) => {
@@ -436,6 +476,26 @@ async function run() {
           "the billing role does not read the frozen counts"
         );
       });
+    });
+    const adminUrl2 = await login(
+      "polaris_admin_runtime",
+      "polaris_returns_admin"
+    );
+    await as(adminUrl2, async (client) => {
+      await setLoginRole(client, "polaris_admin_runtime", "session");
+      await expectSqlState(
+        () =>
+          client.query(
+            "SELECT * FROM public.activation_return_weeks_read(CURRENT_DATE)"
+          ),
+        "42501",
+        "the Admin runtime does not execute the reader"
+      );
+      await expectSqlState(
+        () => client.query("SELECT * FROM public.activation_return_weeks"),
+        "42501",
+        "the Admin runtime does not read the frozen counts"
+      );
     });
     tests.push(
       "polaris_activation_owner is NOLOGIN NOINHERIT NOBYPASSRLS; of session it reads only user_id, created_at and updated_at (id, token, ip_address, user_agent and expires_at not readable, no table privilege, no write), it holds exactly its 23 column privileges and nothing of products, user, auth_access_log or devices, and no CREATE; its policy on session (SELECT, true) is its only one there and the tenant, billing, catalog, Admin and series roles have none; it has exactly its 8 policies and owns only activation_return_freeze, SECURITY DEFINER with search_path pg_catalog, public, pg_temp and no dynamic SQL; only the billing role executes it (a tenant login is refused, 42501), and only the owner reaches the frozen counts (the tenant and the billing role cannot read them, 42501)"
@@ -863,6 +923,44 @@ async function run() {
       { enabled: "A", name: "activation_return_weeks_no_change" },
       { enabled: "A", name: "activation_return_weeks_no_truncate" },
     ]);
+    await scenario(async (client, current) => {
+      const older = dayOf(at(current, -28 * DAY));
+      const due = dayOf(at(current, -21 * DAY));
+      await client.query(
+        "INSERT INTO public.activation_return_weeks (cohort_week, returned, never_returned) VALUES ($1, 8, 6), ($2, NULL, NULL)",
+        [older, due]
+      );
+      const rows = await withGateRole(client, "polaris_admin_owner", () =>
+        client.query<{
+          cohort_week: string;
+          never_returned: number | null;
+          returned: number | null;
+        }>(
+          "SELECT cohort_week::text AS cohort_week, returned, never_returned FROM public.activation_return_weeks_read($1::date)",
+          [due]
+        )
+      );
+      assert.deepEqual(
+        rows.rows,
+        [{ cohort_week: due, never_returned: null, returned: null }],
+        "the reader answers the rows from the week asked for on, as the table holds them (a suppressed week stays null)"
+      );
+      const all = await withGateRole(client, "polaris_admin_owner", () =>
+        client.query<{ cohort_week: string }>(
+          "SELECT cohort_week::text AS cohort_week FROM public.activation_return_weeks_read($1::date)",
+          [older]
+        )
+      );
+      assert.deepEqual(
+        all.rows.map((row) => row.cohort_week),
+        [older, due],
+        "from an earlier week, both rows, oldest first"
+      );
+    });
+    tests.push(
+      "the reader of the frozen counts (activation_return_weeks_read) is the second and last function of the measure's owner, a STABLE SECURITY DEFINER with search_path pg_catalog, public, pg_temp and no dynamic SQL; only the Admin owner executes it (and its owner), the Admin owner reads neither session nor the table itself, the Admin runtime executes nothing of it and reads no frozen count (42501); called as the Admin owner it answers the rows from the week asked for on, oldest first, with a suppressed week as nulls"
+    );
+
     await scenario(async (client, current) => {
       const due = dayOf(at(current, -21 * DAY));
       const tuesday = dayOf(at(current, -20 * DAY));
