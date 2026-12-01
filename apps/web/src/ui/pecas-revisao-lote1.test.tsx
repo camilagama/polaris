@@ -1,9 +1,12 @@
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import combobox from "./combobox.tsx?raw";
+import dropdownMenu from "./dropdown-menu.tsx?raw";
 import { EmptyState } from "./empty-state";
 import { InputGroup } from "./input-group";
+import listBlock from "./list-block.tsx?raw";
 import { ReadErrorNotice } from "./read-error-notice";
+import select from "./select.tsx?raw";
 import { RowSkeleton } from "./skeleton";
 import { Textarea } from "./textarea";
 
@@ -41,15 +44,9 @@ describe("peças de ui/ da revisão geral de UI, lote 1", () => {
   });
 
   it("item de menu, de select e de lista de sugestão e a linha de lista com botão ou link respondem ao toque por cor", () => {
-    const source = (name: string) =>
-      readFileSync(new URL(`./${name}`, import.meta.url), "utf8");
-    expect(source("dropdown-menu.tsx").match(/active:bg-accent/g)).toHaveLength(
-      4
-    );
-    expect(source("select.tsx")).toContain("active:bg-accent");
-    expect(source("combobox.tsx")).toContain("active:bg-accent");
-    expect(source("list-block.tsx")).toContain(
-      "has-[a:active,button:active]:bg-muted/60"
-    );
+    expect(dropdownMenu.match(/active:bg-accent/g)).toHaveLength(4);
+    expect(select).toContain("active:bg-accent");
+    expect(combobox).toContain("active:bg-accent");
+    expect(listBlock).toContain("has-[a:active,button:active]:bg-muted/60");
   });
 });
