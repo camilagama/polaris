@@ -3,7 +3,28 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSignedInEmail, useSignedInUser } from "./signed-in-email";
 
-const { read } = vi.hoisted(() => ({ read: vi.fn() }));
+const { read, setUserSpy } = vi.hoisted(() => ({
+  read: vi.fn(),
+  setUserSpy: vi.fn(),
+}));
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useState: (initial: unknown) => {
+      const [value, set] = actual.useState(initial);
+      const spied = actual.useCallback(
+        (next: unknown) => {
+          setUserSpy(next);
+          set(next);
+        },
+        [set]
+      );
+      return [value, spied];
+    },
+  };
+});
 
 vi.mock("../lib/browser-connection", () => ({
   browserSessionLookup: { read },
@@ -25,9 +46,13 @@ async function settle() {
 
 beforeEach(() => {
   read.mockReset();
+  setUserSpy.mockReset();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("useSignedInUser: só uma resposta 2xx vale", () => {
   it("começa em nulos e termina com o e-mail e o nome da sessão 200", async () => {
@@ -107,14 +132,48 @@ describe("useSignedInUser: só uma resposta 2xx vale", () => {
   it.each([
     ["corpo nulo", null],
     ["corpo sem user", {}],
-  ])("%s com status 200 fica em nulos", async (_label, body) => {
-    read.mockResolvedValue(answer(200, body));
+  ])(
+    "%s com status 200 grava nulos sem erro no console",
+    async (_label, body) => {
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      read.mockResolvedValue(answer(200, body));
 
-    const { result } = renderHook(() => useSignedInUser());
+      const { result } = renderHook(() => useSignedInUser());
 
+      await waitFor(() => expect(setUserSpy).toHaveBeenCalledTimes(1));
+      await settle();
+      expect(setUserSpy).toHaveBeenCalledWith(NONE);
+      expect(result.current).toEqual(NONE);
+      expect(consoleError).not.toHaveBeenCalled();
+    }
+  );
+
+  it("a resposta que chega depois da desmontagem não grava nada", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    let resolveRead: (value: ReturnType<typeof answer>) => void = () =>
+      undefined;
+    read.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRead = resolve;
+      })
+    );
+
+    const { result, unmount } = renderHook(() => useSignedInUser());
     await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
-    await settle();
+    unmount();
+    await act(async () => {
+      resolveRead(answer(200, sessionOf(ANA)));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(setUserSpy).not.toHaveBeenCalled();
     expect(result.current).toEqual(NONE);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it("a leitura que rejeita deixa e-mail e nome nulos", async () => {
