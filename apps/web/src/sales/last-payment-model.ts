@@ -27,21 +27,12 @@ export function lastPaymentKey(organizationId: string): string {
   return `${KEY_PREFIX}${organizationId}`;
 }
 
-const REMEMBERED_KEYS = ["method", "profile"];
-const PROFILE_KEYS = ["id", "version"];
-
-function hasExactKeys(value: object, keys: readonly string[]): boolean {
-  const own = Object.keys(value);
-  return own.length === keys.length && keys.every((key) => own.includes(key));
-}
-
 function isProfile(value: unknown): value is { id: string; version: number } {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
   const { id, version } = value as Record<string, unknown>;
   return (
-    hasExactKeys(value, PROFILE_KEYS) &&
     typeof id === "string" &&
     id !== "" &&
     id !== NO_PROFILE_CHOICE &&
@@ -53,12 +44,7 @@ function isProfile(value: unknown): value is { id: string; version: number } {
 
 function parseRemembered(text: string): RememberedPayment | null {
   const parsed: unknown = JSON.parse(text);
-  if (
-    typeof parsed !== "object" ||
-    parsed === null ||
-    Array.isArray(parsed) ||
-    !hasExactKeys(parsed, REMEMBERED_KEYS)
-  ) {
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     return null;
   }
   const { method, profile } = parsed as Record<string, unknown>;
@@ -83,9 +69,10 @@ function forgetLastPayment(
 }
 
 /**
- * Reads what was remembered. Anything that is not exactly the shape this build writes is not remembered and is
- * dropped from the storage, so a value left by another build is read once and never again. It only ever picks the
- * checked method: the method cards of the sale never depend on it.
+ * Reads what was remembered. A value without a known method, or with a profile that is not an id and a version, is
+ * not remembered and is dropped from the storage, so it is read once and never again; fields it has besides those
+ * are ignored, so a value written by another build is not lost. It only ever picks the checked method: the method
+ * cards of the sale never depend on it.
  */
 export function readLastPayment(
   storage: PreferenceStorage | null,

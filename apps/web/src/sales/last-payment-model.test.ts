@@ -88,11 +88,6 @@ describe("o método e o perfil da última venda, neste aparelho", () => {
       "{",
       "",
       JSON.stringify({ method: "pix" }),
-      JSON.stringify({ method: "pix", profile: null, extra: 1 }),
-      JSON.stringify({
-        method: "pix",
-        profile: { id: PROFILE, version: 1, extra: 1 },
-      }),
       JSON.stringify([{ method: "pix", profile: null }]),
       JSON.stringify({ method: "pix", profile: [] }),
     ]) {
@@ -100,6 +95,17 @@ describe("o método e o perfil da última venda, neste aparelho", () => {
       expect(readLastPayment(storage, ORG), text).toBeNull();
       expect(storage.data.has(lastPaymentKey(ORG)), text).toBe(false);
     }
+  });
+
+  it("campo a mais num valor válido é ignorado, e o valor fica guardado", () => {
+    const text = JSON.stringify({
+      method: "cash",
+      profile: { id: PROFILE, version: 2, seen: true },
+      since: 1,
+    });
+    const storage = memoryStorage({ [lastPaymentKey(ORG)]: text });
+    expect(readLastPayment(storage, ORG)?.method).toBe("cash");
+    expect(storage.data.get(lastPaymentKey(ORG))).toBe(text);
   });
 
   it("o valor bom fica guardado depois de lido", () => {

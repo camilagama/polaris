@@ -71,6 +71,7 @@ const ORGANIZATION = {
 const PROFILE_ID = "44444444-4444-4444-8444-444444444444";
 const PRODUCT_ID = "11111111-1111-4111-8111-111111111111";
 const VARIANT_ID = "22222222-2222-4222-8222-222222222222";
+const NOW = new Date("2026-11-03T15:00:00.000Z");
 const NO_FEE = { fixedAmount: null, mode: "none", percentage: null } as const;
 const NAMES = SALE_METHOD_CARDS.map(([, label]) => label);
 
@@ -169,8 +170,8 @@ function seedDraftWithItem(method?: "credit_card" | "pix") {
   }
   writeSaleDraft(window.sessionStorage, ORG, {
     form,
-    startedAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    startedAt: NOW.toISOString(),
+    updatedAt: NOW.toISOString(),
   });
 }
 
@@ -208,12 +209,14 @@ function pick(name: string) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   window.localStorage.clear();
   window.sessionStorage.clear();
   mocks.profiles.current = [profile()];
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -272,7 +275,7 @@ describe("a venda com estado restaurado do aparelho: os seis métodos existem se
     }
   );
 
-  it("o caminho do Diego: item, Crédito, voltar; limpar a venda e recarregar com o estado ruim", async () => {
+  it("item, Crédito, voltar; limpar a venda e recarregar com o estado ruim", async () => {
     writePaymentProfileCache(window.localStorage, ORG, [profile(1)]);
     window.localStorage.setItem(
       lastPaymentKey(ORG),
