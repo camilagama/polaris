@@ -17,16 +17,7 @@ const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
 const PIECE = "src/ui/status-line.tsx";
 
-export const EXCEPTIONS: readonly { file: string; reason: string }[] = [
-  {
-    file: "src/expenses/expense-list.tsx",
-    reason: "passa ao ListNoResult com a troca da frase de Despesas",
-  },
-  {
-    file: "src/sales/sale-history-empty.tsx",
-    reason: "passa ao ListNoResult com a troca da frase do histórico de vendas",
-  },
-];
+export const EXCEPTIONS: readonly { file: string; reason: string }[] = [];
 
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
