@@ -10,7 +10,7 @@ import { SCREENS, VIEWPORTS } from "./ui-screens";
  * content under the panel is proved on the real shell, in `e2e/shell-recuo-de-cima.e2e.ts`.
  */
 const RESULT_SCREEN = "resultado mês incompleto e gráfico de vendas";
-const SAME_LINE = 2;
+const SAME_ROW_CENTER = 8;
 const SAME_HEIGHT = 0.5;
 const TIME_IN_THE_BUTTON = /atualizado/i;
 const UPDATED_NOTE = /^Atualizado às \d{2}:\d{2}$/;
@@ -96,7 +96,7 @@ test.describe("Estoque · o ícone de atualizar na linha do título · 1280 com 
     const titleMiddle = (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2;
     const buttonMiddle = (buttonBox?.y ?? 0) + (buttonBox?.height ?? 0) / 2;
     expect(Math.abs(titleMiddle - buttonMiddle)).toBeLessThanOrEqual(
-      SAME_LINE * 4
+      SAME_ROW_CENTER
     );
   });
 });
@@ -203,3 +203,66 @@ for (const phone of PHONES) {
     });
   });
 }
+
+const BIG_LETTER = 20;
+
+test.describe("Estoque · ordem do foco e letra grande", () => {
+  test.describe("1280 com mouse", () => {
+    test.use({ hasTouch: false, viewport: VIEWPORTS["1280"] });
+
+    test("título, o (i) dele e o ícone de atualizar, nessa ordem", async ({
+      page,
+    }) => {
+      await openScreen(page, "estoque lista");
+      await page
+        .getByRole("heading", { exact: true, level: 1, name: "Estoque" })
+        .click();
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { exact: true, name: "Sobre Estoque" })
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.locator(":focus")).toHaveAccessibleName("Atualizar");
+    });
+  });
+
+  test.describe("320 com toque e a letra a 20 px", () => {
+    test.use({
+      hasTouch: true,
+      isMobile: true,
+      viewport: VIEWPORTS["320"],
+    });
+
+    test("o ícone e o título ficam dentro da janela, sem rolagem lateral", async ({
+      page,
+    }) => {
+      await openScreen(page, "estoque lista");
+      await page.evaluate((pixels) => {
+        document.documentElement.style.fontSize = `${pixels}px`;
+      }, BIG_LETTER);
+      const shape = await page.evaluate(() => {
+        const button = [
+          ...document.querySelectorAll<HTMLElement>("main button"),
+        ].find(
+          (candidate) =>
+            candidate.textContent?.trim() === "Atualizar" &&
+            candidate.getBoundingClientRect().height > 0
+        ) as HTMLElement;
+        const title = [...document.querySelectorAll("h1")].find(
+          (candidate) => candidate.textContent?.trim() === "Estoque"
+        ) as HTMLElement;
+        return {
+          buttonLeft: button.getBoundingClientRect().left,
+          buttonRight: button.getBoundingClientRect().right,
+          scrollWidth: document.documentElement.scrollWidth,
+          titleRight: title.getBoundingClientRect().right,
+          viewportWidth: innerWidth,
+        };
+      });
+      expect(shape.scrollWidth).toBeLessThanOrEqual(shape.viewportWidth);
+      expect(shape.buttonLeft).toBeGreaterThanOrEqual(0);
+      expect(shape.buttonRight).toBeLessThanOrEqual(shape.viewportWidth);
+      expect(shape.titleRight).toBeLessThanOrEqual(shape.buttonLeft);
+    });
+  });
+});

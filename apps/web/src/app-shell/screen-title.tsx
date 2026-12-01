@@ -159,9 +159,9 @@ export function TitleLine({
   canHaveAction?: boolean;
   children: ReactNode;
   /**
-   * The text of support beside the title ("Atualizado às 09:00"), at the end of the title's own row: the Resultado puts
-   * the time of its read here instead of inside "Atualizar". It takes no row of its own, so what is under the line does
-   * not move when the text comes and goes; it goes to the next line only when the title and it do not fit side by side.
+   * The text of support beside the title ("Atualizado às 09:00"), at the end of the title's own row: the time of the
+   * Resultado's read. It takes no row of its own, so what is under the line does not move when the text comes and goes;
+   * it goes to the next line only when the title and it do not fit side by side. Pass `null` for no text: nothing is drawn.
    */
   note?: ReactNode;
   /**

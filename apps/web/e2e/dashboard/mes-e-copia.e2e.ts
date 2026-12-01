@@ -484,7 +484,7 @@ test("sem conexão, atualizar mostra o último resultado confirmado, dito como t
   );
   // "Atualizado às" is for figures the server just gave; the copy says when it was confirmed, beside the period
   await expect(refreshButton(page)).toHaveText("Atualizar");
-  await expect(updatedLine(page)).toHaveText("");
+  await expect(updatedLine(page)).toHaveCount(0);
   const status = page.locator("#dashboard-updated");
   await expect(status).toHaveText(
     "Último resultado confirmado: 14/10/2026, 09:00"

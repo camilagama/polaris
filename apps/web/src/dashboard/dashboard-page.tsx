@@ -80,9 +80,7 @@ function Heading({
     <header>
       <TitleLine
         action={action}
-        note={
-          <span role="status">{updated ? `Atualizado ${updated}` : null}</span>
-        }
+        note={updated ? <span role="status">Atualizado {updated}</span> : null}
       >
         <ScreenTitle
           help={
