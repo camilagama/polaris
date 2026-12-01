@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EmptyState } from "./empty-state";
@@ -36,6 +37,19 @@ describe("peças de ui/ da revisão geral de UI, lote 1", () => {
     expect(renderToStaticMarkup(<Textarea />)).toContain("dark:bg-input/15");
     expect(renderToStaticMarkup(<InputGroup />)).not.toContain(
       "dark:bg-input/30"
+    );
+  });
+
+  it("item de menu, de select e de lista de sugestão e a linha de lista com botão ou link respondem ao toque por cor", () => {
+    const source = (name: string) =>
+      readFileSync(new URL(`./${name}`, import.meta.url), "utf8");
+    expect(source("dropdown-menu.tsx").match(/active:bg-accent/g)).toHaveLength(
+      4
+    );
+    expect(source("select.tsx")).toContain("active:bg-accent");
+    expect(source("combobox.tsx")).toContain("active:bg-accent");
+    expect(source("list-block.tsx")).toContain(
+      "has-[a:active,button:active]:bg-muted/60"
     );
   });
 });
