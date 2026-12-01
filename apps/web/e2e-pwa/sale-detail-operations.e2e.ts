@@ -489,6 +489,37 @@ test.describe("the Ações menu of the title", () => {
     await expect(page.getByRole("menu")).toHaveCount(0);
   });
 
+  test("a 320 px the reason of a return sits on its own line below the date, inside the card and with no sideways scroll", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 740, width: 320 });
+    await openInShell(
+      page,
+      `/sales/detail?saleId=${DETAIL_SALE_ID}`,
+      saleDetailAnswers({ withReturn: true })
+    );
+    const card = page.getByRole("region", { name: "Devoluções" });
+    const date = card.locator("strong");
+    const reason = card.getByText("Item com defeito", { exact: true });
+    await expect(date).toBeVisible();
+    await expect(reason).toBeVisible();
+    const dateBox = await date.boundingBox();
+    const reasonBox = await reason.boundingBox();
+    expect(dateBox).not.toBeNull();
+    expect(reasonBox).not.toBeNull();
+    expect(reasonBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (dateBox?.y ?? 0) + (dateBox?.height ?? 0) - 1
+    );
+    expect((reasonBox?.x ?? 0) + (reasonBox?.width ?? 0)).toBeLessThanOrEqual(
+      320
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+  });
+
   test("Cancelar venda and Remover cliente ask first: closing the dialog writes nothing, only the confirmation writes", async ({
     page,
   }) => {
