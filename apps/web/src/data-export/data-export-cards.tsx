@@ -5,6 +5,7 @@ import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Checkbox } from "@/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldSet } from "@/ui/field";
+import { StatusLine } from "@/ui/status-line";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { DataExportList } from "./data-export-list";
 import {
@@ -147,9 +148,7 @@ function RequestFeedback({
   return (
     <>
       {outcome?.kind === "done" ? (
-        <p className="text-muted-foreground" role="status">
-          {REQUEST_DONE_TEXT}
-        </p>
+        <StatusLine>{REQUEST_DONE_TEXT}</StatusLine>
       ) : null}
       {blockedText ? (
         <p className="text-muted-foreground" id={BLOCKED_REASON_ID}>

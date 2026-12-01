@@ -182,6 +182,7 @@ import {
 } from "@/ui/sidebar";
 import { Skeleton } from "@/ui/skeleton";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
+import { StatusLine } from "@/ui/status-line";
 import { StepTile } from "@/ui/step-tile";
 import { Switch } from "@/ui/switch";
 import {
@@ -2303,6 +2304,7 @@ export function UiGallery() {
                   <RowInitials>AL</RowInitials>
                 </div>
                 <ListTotalFooter count="3 vendas" value="R$ 111,80" />
+                <StatusLine>Salvando…</StatusLine>
               </div>
             </div>
           </Section>

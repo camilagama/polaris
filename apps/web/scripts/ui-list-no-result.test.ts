@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The sentence a list says when the search found nothing is the `ListNoResult` of `src/ui/list-notice.tsx`, which
- * writes the status role and the muted tone once. A `<p role="status">` written by hand inside an `emptyNotice={…}`
- * is the copy it replaced. The rule reads the `.tsx` of `src/` (tests excluded) and a control case is planted for
- * each way to break it.
+ * calls the `StatusLine` of `src/ui/status-line.tsx`, where the status role and the muted tone are written once. A
+ * `<p role="status">` written by hand inside an `emptyNotice={…}` is the copy it replaced. The rule reads the `.tsx`
+ * of `src/` (tests excluded) and a control case is planted for each way to break it.
  *
  * It sees only the paragraph written inside the literal braces of `emptyNotice={…}`: one built in a helper the prop
  * calls, or written outside the prop, is not read.
@@ -162,12 +162,12 @@ describe("a frase de busca sem resultado (ListNoResult)", () => {
     expect(noResultProblems(EXCEPTIONS, sources)).toEqual([]);
   });
 
-  it("a peça existe e escreve o papel de status", () => {
+  it("a peça existe e chama a StatusLine, que escreve o papel de status", () => {
     const piece = sources.find(
       (entry) => entry.file === "src/ui/list-notice.tsx"
     );
     expect(piece?.text).toContain("export function ListNoResult");
-    expect(piece?.text).toContain('role="status"');
+    expect(piece?.text).toContain("<StatusLine>");
   });
 
   it("o teste vê emptyNotice nas telas que o usam", () => {
