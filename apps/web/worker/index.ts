@@ -26,6 +26,7 @@ import {
   reconcileStagedMedia,
 } from "../src/server/media-reconciler";
 import { runActivationSweep } from "../src/server/billing/activation-sweep";
+import { runActivationReturnFreeze } from "../src/server/billing/activation-return-freeze";
 import {
   activationNoticeDependenciesOf,
   handleActivationNotice,
@@ -169,8 +170,9 @@ async function runMediaMaintenance(env: WorkerBindings): Promise<JobResult> {
  * a refund or a chargeback left alive (and flags the owner's refunds still
  * pending, ADR 0104), reads Woovi's
  * subscriptions again (the reconciliation), settles the trials no reservation paid for (ADR 0101), records the
- * tips of the activation series owed (ADR 0106; with its switch off, only clears the instant it was seen on), and
- * last hands over the billing notices the queue left owed (ADR 0104).
+ * tips of the activation series owed (ADR 0106; with its switch off, only clears the instant it was seen on),
+ * freezes the cohort weeks of the "came back" measure that are due (ADR 0106, D9), and last hands over the billing
+ * notices the queue left owed (ADR 0104).
  */
 async function runBillingJobs(env: WorkerBindings): Promise<JobResult> {
   const connectionString = env.BILLING_HYPERDRIVE?.connectionString;
@@ -235,6 +237,13 @@ async function runBillingJobs(env: WorkerBindings): Promise<JobResult> {
   try {
     // it only records (the consumer of activation.notice sends), so it goes before the handover, the costly job
     await runActivationSweep(env, store);
+  } catch (error: unknown) {
+    failures.push(error);
+  }
+  try {
+    // the "came back" measure (ADR 0106, D9) writes at most one row per cohort week, so it also goes before the
+    // handover; a failure leaves the week without a row (unavailable) and the next hour tries again
+    await runActivationReturnFreeze(store);
   } catch (error: unknown) {
     failures.push(error);
   }
