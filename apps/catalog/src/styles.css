@@ -106,11 +106,13 @@ a {
 .store-header {
   display: grid;
   gap: 0.5rem;
-  margin-bottom: 1.25rem;
+  justify-items: center;
+  margin-bottom: 1.5rem;
+  text-align: center;
 }
 .store-header h1,
 .page > h1,
-.product > h1 {
+.product-info > h1 {
   margin: 0;
   font-size: 1.375rem;
   font-weight: 600;
@@ -121,26 +123,28 @@ a {
 @media (min-width: 760px) {
   .store-header h1,
   .page > h1,
-  .product > h1 {
+  .product-info > h1 {
     font-size: 1.5rem;
     line-height: 2rem;
   }
 }
+/* The store's own introduction: body size, muted, a line a reader can follow */
 .store-header p {
   max-width: 60ch;
   margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   color: var(--muted-foreground);
 }
 .contacts {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  justify-content: center;
   margin-top: 0.25rem;
 }
 
-/* Botão de contorno (links de contato, "Ver mais", "Voltar") — o mesmo botão outline da v5.1 */
+/* Botão de contorno (links de contato, "Próxima página", "Voltar", "Tentar novamente") — o mesmo botão outline da v5.1 */
 .btn {
   position: relative;
   display: inline-flex;
@@ -187,26 +191,58 @@ a {
   padding: 0 0.625rem;
   font-size: 0.8125rem;
 }
+/* The one reason to open a product page, so it is the one filled button: ink on the page, 44 px with touch and 36 with a mouse */
+.btn-primary {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: transparent;
+}
+.btn-primary:hover {
+  background: color-mix(in oklab, var(--primary), transparent 12%);
+}
+@media (pointer: fine) and (min-width: 760px) {
+  .btn-primary {
+    min-height: 2.25rem;
+  }
+}
 
 /* Grade de produtos */
+/* Rows of 2 cards on a phone, 3 from 560 px and 4 from 760 px, each card one column wide. The rows are centered, so the
+   few products of a small store, and the short last row of a big one, sit in the middle of the page instead of against
+   its left edge. A grid would count its columns by the widest a card may be and leave the row half empty. */
 .grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  --columns: 2;
+  --gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  justify-content: center;
   padding: 0;
   margin: 0;
   list-style: none;
 }
 @media (min-width: 560px) {
   .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --columns: 3;
   }
 }
 @media (min-width: 760px) {
   .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
+    --columns: 4;
+    --gap: 1rem;
   }
+}
+/* A name that breaks in two lines in one card must not leave its neighbour shorter: the cards of a row share its height */
+.grid > li {
+  display: flex;
+  flex: 0 0 calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
+  min-width: 0;
+}
+.grid .card {
+  flex: 1;
+  min-width: 0;
 }
 
 .card {
@@ -232,14 +268,29 @@ a {
 .card:active {
   transform: scale(0.98);
 }
+/* The box that clips the photo when it grows under the pointer */
+.card-media {
+  display: block;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
 .card-image,
 .card-image-empty {
   width: 100%;
   aspect-ratio: 1;
-  margin-bottom: 0.5rem;
   object-fit: cover;
   background: var(--muted);
   border-radius: var(--radius-lg);
+}
+/* A mouse only: the photo grows by two percent in 140 ms. A finger gets the card sinking on touch (.card:active) and nothing else. */
+@media (hover: hover) {
+  .card-image {
+    transition: transform 140ms;
+  }
+  .card:hover .card-image {
+    transform: scale(1.02);
+  }
 }
 .card-image-empty {
   display: grid;
@@ -289,6 +340,8 @@ a {
 
 .more {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: center;
   margin-top: 1.25rem;
 }
@@ -311,6 +364,11 @@ a {
 .product {
   display: grid;
   gap: 0.75rem;
+}
+/* On a phone the name, the price and the button are items of the page itself, so the button can stay at its foot (see .ask);
+   from 760 px they are one column beside the photos. */
+.product-info {
+  display: contents;
 }
 /* Fotos: no celular, uma faixa que rola de lado (a primeira foto já mostra o nome e o preço logo abaixo); de 560 px em diante, grade. */
 .gallery {
@@ -335,6 +393,15 @@ a {
   background: var(--muted);
   border-radius: var(--radius-lg);
 }
+/* "1 de 4" under the strip: it says there are more photos and which one is in front; with a grid there is no strip */
+.gallery-count {
+  margin: -0.25rem 0 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.125rem;
+  color: var(--muted-foreground);
+  text-align: center;
+}
 @media (min-width: 560px) {
   .gallery {
     display: grid;
@@ -346,16 +413,87 @@ a {
   .gallery > * {
     flex: none;
   }
-}
-@media (min-width: 760px) {
-  .gallery {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* an odd number of photos starts with a wide one, so no cell of the grid is left empty (one photo fills its column) */
+  .gallery > :first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .gallery-count {
+    display: none;
   }
 }
-.product > p {
+/* A product with no photo: a neutral block with the first letter of the name, so the page does not start with a hole */
+.photo-empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border-radius: var(--radius-lg);
+}
+.photo-empty svg {
+  width: 2rem;
+  height: 2rem;
+}
+.product-info > p {
   max-width: 60ch;
   margin: 0;
   color: var(--muted-foreground);
+}
+.product-info > p.single-price {
+  margin: 0.25rem 0 0;
+  color: var(--foreground);
+}
+.single-price .price {
+  font-size: 1.25rem;
+}
+
+/* The question, at the foot of the screen on a phone so it never has to be looked for; in the column on a desktop */
+.ask {
+  margin: 0;
+}
+.ask .btn {
+  width: 100%;
+}
+@media (max-width: 759.98px) {
+  .ask {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 0.75rem var(--gutter);
+    margin: 0 calc(-1 * var(--gutter));
+    background: var(--background);
+    border-top: 1px solid var(--border);
+  }
+}
+@media (min-width: 760px) {
+  .ask .btn {
+    width: auto;
+  }
+  .product {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+    align-items: start;
+  }
+  .crumbs,
+  .product > .foot {
+    grid-column: 1 / -1;
+  }
+  .gallery,
+  .photo-empty {
+    grid-column: 1;
+  }
+  .photo-empty {
+    aspect-ratio: 1;
+  }
+  .product-info {
+    display: grid;
+    grid-column: 2;
+    gap: 0.75rem;
+    align-content: start;
+  }
 }
 
 .variants {
@@ -381,13 +519,13 @@ a {
 .variants li:first-child {
   border-top: 0;
 }
-.variants .unknown {
+.unknown {
   font-size: 0.8125rem;
   font-style: italic;
   color: var(--muted-foreground);
 }
 
-/* Rodapé discreto: quem faz o catálogo. O link para o site do Polaris existe só com POLARIS_SITE_URL válida. */
+/* Rodapé discreto, só texto: quem faz o catálogo. O link para o site do Polaris existe só com POLARIS_SITE_URL válida. */
 .foot {
   display: flex;
   gap: 0.375rem;
@@ -395,13 +533,6 @@ a {
   margin-top: 2.5rem;
   font-size: 0.75rem;
   color: var(--muted-foreground);
-}
-.foot .dot {
-  flex: none;
-  width: 0.375rem;
-  height: 0.375rem;
-  background: var(--mark);
-  border-radius: 999px;
 }
 .foot a {
   position: relative;
@@ -416,7 +547,9 @@ a {
   content: "";
   translate: -50% -50%;
 }
-.notice + .foot {
+/* The store page is a centered column, and so is its footer (the product page is left aligned, and so is its footer) */
+.notice + .foot,
+.store-header ~ .foot {
   justify-content: center;
 }
 
@@ -446,14 +579,19 @@ a {
   line-height: 1.125rem;
   color: var(--muted-foreground);
 }
+.notice .notice-actions {
+  margin-top: 0.5rem;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .btn,
-  .card {
+  .card,
+  .card-image {
     transition: none;
   }
   .btn:active,
-  .card:active {
+  .card:active,
+  .card:hover .card-image {
     transform: none;
   }
 }
@@ -461,9 +599,9 @@ a {
 /* Nomes, descrições e rótulos de qualquer tamanho nunca alargam a página (360 px sem rolagem lateral). */
 .store-header h1,
 .page > h1,
-.product > h1,
+.product-info > h1,
 .store-header p,
-.product > p,
+.product-info > p,
 .card-name,
 .variants li > span,
 .notice h1,

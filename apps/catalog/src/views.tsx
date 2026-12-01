@@ -3,7 +3,13 @@ import type {
   PublicCatalogProduct,
   PublicCatalogProfile,
 } from "@polaris/db/public-catalog-reader";
-import { Link, rootRouteId, useMatch } from "@tanstack/react-router";
+import {
+  Link,
+  rootRouteId,
+  useMatch,
+  useRouterState,
+} from "@tanstack/react-router";
+import { type ReactNode, type UIEvent, useState } from "react";
 import {
   instagramLink,
   noPriceLabel,
@@ -41,7 +47,6 @@ export function useFooterHref(): string | null {
 function Footer({ href }: { href: string | null }) {
   return (
     <footer className="foot">
-      <span aria-hidden="true" className="dot" />
       <span>
         Catálogo feito com{" "}
         {href ? (
@@ -90,11 +95,14 @@ function StoreContacts({ profile }: { profile: PublicCatalogProfile }) {
 }
 
 export function StoreView({
+  after,
   footerHref,
   page,
   profile,
   slug,
 }: {
+  /** The cursor of the page being shown: set from the second page on, when the first products are no longer on screen. */
+  after?: string;
   footerHref: string | null;
   page: PublicCatalogPage;
   profile: PublicCatalogProfile;
@@ -118,20 +126,27 @@ export function StoreView({
                 params={{ productId: product.id, slug }}
                 to="/$slug/p/$productId"
               >
-                {product.coverAssetId ? (
-                  <img
-                    alt=""
-                    className="card-image"
-                    height={320}
-                    loading="lazy"
-                    src={mediaPath(slug, product.id, product.coverAssetId, 320)}
-                    width={320}
-                  />
-                ) : (
-                  <span aria-hidden="true" className="card-image-empty">
-                    <ImageIcon />
-                  </span>
-                )}
+                <span className="card-media">
+                  {product.coverAssetId ? (
+                    <img
+                      alt=""
+                      className="card-image"
+                      height={320}
+                      loading="lazy"
+                      src={mediaPath(
+                        slug,
+                        product.id,
+                        product.coverAssetId,
+                        320
+                      )}
+                      width={320}
+                    />
+                  ) : (
+                    <span aria-hidden="true" className="card-image-empty">
+                      <ImageIcon />
+                    </span>
+                  )}
+                </span>
                 <span className="card-name">{product.name}</span>
                 <span className="card-price">
                   {product.priceFrom ? (
@@ -147,16 +162,23 @@ export function StoreView({
           ))}
         </ul>
       )}
-      {page.next ? (
+      {page.next || after ? (
         <nav className="more">
-          <Link
-            className="btn"
-            params={{ slug }}
-            search={{ after: page.next }}
-            to="/$slug"
-          >
-            Ver mais produtos
-          </Link>
+          {after ? (
+            <Link className="btn" params={{ slug }} to="/$slug">
+              Voltar ao início
+            </Link>
+          ) : null}
+          {page.next ? (
+            <Link
+              className="btn"
+              params={{ slug }}
+              search={{ after: page.next }}
+              to="/$slug"
+            >
+              Próxima página
+            </Link>
+          ) : null}
         </nav>
       ) : null}
       <Footer href={footerHref} />
@@ -187,6 +209,111 @@ function photoAlt(name: string, index: number, total: number): string {
     : `Foto de ${name}`;
 }
 
+/** The first letter of the name, for the neutral block of a product with no photo; empty when the name has none to show. */
+function initialOf(name: string): string {
+  return Array.from(name.trim())[0]?.toLocaleUpperCase("pt-BR") ?? "";
+}
+
+/**
+ * The photos of the product. On a phone they are a strip that scrolls sideways and only the edge of the next one
+ * shows, so the count under it ("1 de 4") says there are more and where the visitor is; from 560 px on they are a
+ * grid and the count is hidden by the stylesheet.
+ */
+function Gallery({
+  media,
+  name,
+  productId,
+  slug,
+}: {
+  media: PublicCatalogProduct["media"];
+  name: string;
+  productId: string;
+  slug: string;
+}) {
+  const [current, setCurrent] = useState(0);
+  const total = media.length;
+  const follow = (event: UIEvent<HTMLElement>) => {
+    const strip = event.currentTarget;
+    const [first, second] = [strip.children[0], strip.children[1]];
+    if (!(first instanceof HTMLElement && second instanceof HTMLElement)) {
+      return;
+    }
+    const step = second.offsetLeft - first.offsetLeft;
+    if (step > 0) {
+      setCurrent(Math.min(total - 1, Math.round(strip.scrollLeft / step)));
+    }
+  };
+  return (
+    <>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the strip scrolls sideways on a phone; without focus a keyboard (Safari does not focus a scroller by itself) cannot reach the other photos */}
+      <section
+        aria-label="Fotos do produto"
+        className="gallery"
+        onScroll={total > 1 ? follow : undefined}
+        tabIndex={0}
+      >
+        {media.map((image, index) => (
+          <img
+            alt={photoAlt(name, index, total)}
+            height={image.height}
+            key={image.assetId}
+            loading={index === 0 ? "eager" : "lazy"}
+            src={mediaPath(slug, productId, image.assetId, 640)}
+            width={image.width}
+          />
+        ))}
+      </section>
+      {total > 1 ? (
+        // the alt text of each photo already says "foto N de M"; the count is for the eyes
+        <p aria-hidden="true" className="gallery-count">
+          {current + 1} de {total}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** Where the visitor goes to ask: the WhatsApp of the store with the question already written, or, without one, the Instagram. */
+function AskButton({
+  profile,
+  question,
+}: {
+  profile: PublicCatalogProfile;
+  question: string | null;
+}) {
+  if (question) {
+    return (
+      <div className="ask">
+        <a
+          className="btn btn-primary"
+          href={question}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <WhatsAppIcon /> Perguntar no WhatsApp
+          <NewTabHint />
+        </a>
+      </div>
+    );
+  }
+  if (profile.instagram) {
+    return (
+      <div className="ask">
+        <a
+          className="btn btn-primary"
+          href={instagramLink(profile.instagram)}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <InstagramIcon /> Ver no Instagram
+          <NewTabHint />
+        </a>
+      </div>
+    );
+  }
+  return null;
+}
+
 export function ProductView({
   footerHref,
   origin,
@@ -209,6 +336,10 @@ export function ProductView({
         )
       )
     : null;
+  const [only] = product.variants;
+  // one variant with no label is a product with no variation: the price alone, no list with a single "Único"
+  const single = product.variants.length === 1 && only?.label === null;
+  const initial = initialOf(product.name);
   return (
     <main className="page product">
       <nav className="crumbs">
@@ -217,57 +348,56 @@ export function ProductView({
         </Link>
       </nav>
       {product.media.length > 0 ? (
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the strip scrolls sideways on a phone; without focus a keyboard (Safari does not focus a scroller by itself) cannot reach the other photos
-        <section aria-label="Fotos do produto" className="gallery" tabIndex={0}>
-          {product.media.map((image, index) => (
-            <img
-              alt={photoAlt(product.name, index, product.media.length)}
-              height={image.height}
-              key={image.assetId}
-              loading={index === 0 ? "eager" : "lazy"}
-              src={mediaPath(slug, product.id, image.assetId, 640)}
-              width={image.width}
-            />
-          ))}
-        </section>
-      ) : null}
-      <h1>{product.name}</h1>
-      {product.description ? <p>{product.description}</p> : null}
-      <ul className="variants">
-        {product.variants.map((variant) => (
-          <li key={variant.id}>
-            <span>{variant.label ?? "Único"}</span>
-            {variant.price ? (
-              <Price value={variant.price} />
+        <Gallery
+          media={product.media}
+          name={product.name}
+          productId={product.id}
+          slug={slug}
+        />
+      ) : (
+        <div aria-hidden="true" className="photo-empty">
+          {initial ? <span>{initial}</span> : <ImageIcon />}
+        </div>
+      )}
+      <div className="product-info">
+        <h1>{product.name}</h1>
+        {product.description ? <p>{product.description}</p> : null}
+        {single ? (
+          <p className="single-price">
+            {only?.price ? (
+              <Price value={only.price} />
             ) : (
               <span className="unknown">{noPriceLabel(profile)}</span>
             )}
-          </li>
-        ))}
-      </ul>
-      {ask ? (
-        <p className="contacts">
-          <a
-            className="btn"
-            href={ask}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <WhatsAppIcon /> Perguntar no WhatsApp
-            <NewTabHint />
-          </a>
-        </p>
-      ) : null}
+          </p>
+        ) : (
+          <ul className="variants">
+            {product.variants.map((variant) => (
+              <li key={variant.id}>
+                <span>{variant.label ?? "Único"}</span>
+                {variant.price ? (
+                  <Price value={variant.price} />
+                ) : (
+                  <span className="unknown">{noPriceLabel(profile)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <AskButton profile={profile} question={ask} />
+      </div>
       <Footer href={footerHref} />
     </main>
   );
 }
 
 function Notice({
+  action,
   children,
   footerHref,
   title,
 }: {
+  action?: ReactNode;
   children: string;
   footerHref: string | null;
   title: string;
@@ -277,6 +407,7 @@ function Notice({
       <div className="notice">
         <h1>{title}</h1>
         <p>{children}</p>
+        {action}
       </div>
       <Footer href={footerHref} />
     </main>
@@ -300,11 +431,25 @@ export function NotFoundView({ footerHref }: { footerHref: string | null }) {
   );
 }
 
-/** The visitor never sees the error itself: it may name our infrastructure. */
+/**
+ * The visitor never sees the error itself: it may name our infrastructure. The way out is to load the same address
+ * again: a plain link, so the browser asks the server anew instead of the router reusing what failed.
+ */
 export function UnavailableView({ footerHref }: { footerHref: string | null }) {
+  const here = useRouterState({ select: (state) => state.location.href });
   return (
-    <Notice footerHref={footerHref} title="Catálogo indisponível">
-      Não foi possível carregar esta página agora. Tente de novo em instantes.
+    <Notice
+      action={
+        <p className="notice-actions">
+          <a className="btn" href={here}>
+            Tentar novamente
+          </a>
+        </p>
+      }
+      footerHref={footerHref}
+      title="Catálogo indisponível"
+    >
+      Não foi possível carregar esta página agora.
     </Notice>
   );
 }
