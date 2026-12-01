@@ -429,7 +429,7 @@ describe("DataExportCards: sem conexão", () => {
     screen.update({ online: true });
     let defaultPrevented = true;
     const watch = (event: Event) => {
-      defaultPrevented = event.defaultPrevented;
+      ({ defaultPrevented } = event);
       event.preventDefault();
     };
     document.addEventListener("click", watch);
