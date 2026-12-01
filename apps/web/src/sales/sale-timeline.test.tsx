@@ -17,6 +17,9 @@ const REGISTERED_LINE =
   /^Confirmada no servidor, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const SALE_LINE = /^Venda feita, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const OL = /<ol[\s>]/g;
+const DATE_THEN_REASON =
+  /<p><strong class="font-medium">\d{2}\/06\/2026 · \d{2}:\d{2}<\/strong><\/p><p class="\[overflow-wrap:anywhere\]">Item com defeito<\/p>/g;
+const DOT_BEFORE_REASON = /·(\s|&nbsp;)*Item com defeito/;
 const CANCELLED_NOTE = /<p>(O registro original[^<]*)<\/p>/;
 const LI = /<li[\s>]/g;
 const ITEM_TEXT =
@@ -317,6 +320,16 @@ describe("the timeline inside the detail", () => {
     ]) {
       expect(own).not.toContain(text);
     }
+  });
+
+  it("puts the date and the reason of a return in separate paragraphs, with no separator between them", () => {
+    const html = top(twoReturns);
+    const card = html.slice(
+      html.indexOf('aria-labelledby="sale-returns-title"')
+    );
+    expect([...card.matchAll(DATE_THEN_REASON)]).toHaveLength(2);
+    expect(card).not.toContain("</strong> ·");
+    expect(card).not.toMatch(DOT_BEFORE_REASON);
   });
 
   it("names two different instants differently in the receipt and in the timeline", () => {
