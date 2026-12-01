@@ -68,6 +68,32 @@ export function isBeyondConfirmReach(occurredAt: number, t0: number): boolean {
   return t0 - occurredAt > CONFIRM_REACH_DAYS * 86_400_000;
 }
 
+/** "dd/mm" of a "AAAA-MM-DD". */
+export function shortDate(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}
+
+/**
+ * A range of days as the Resultado and the Histórico write it, in the year of `from` (the ranges of the journeys never
+ * cross a year): "dd/mm a dd/mm", and a range of one day (the 1st of the month, when "from the 1st to today" is that
+ * day alone) as that day with its year, "dd/mm/aaaa".
+ */
+export function rangeLabel(from: string, to: string): string {
+  return from === to
+    ? `${shortDate(from)}/${from.slice(0, 4)}`
+    : `${shortDate(from)} a ${shortDate(to)}`;
+}
+
+const DAY_IN_LABEL = String.raw`\d\d/\d\d(?:/\d{4})?`;
+
+/**
+ * The name of a sales card link that counts several sales, whichever form the range takes (`rangeLabel`); the first
+ * group is the count.
+ */
+export const SALES_LINK = new RegExp(
+  `^Ver as (\\d+) vendas de ${DAY_IN_LABEL}(?: a ${DAY_IN_LABEL})? no Histórico$`
+);
+
 export interface DayRange {
   from: string;
   to: string;
