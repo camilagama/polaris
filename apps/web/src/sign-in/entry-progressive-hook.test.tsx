@@ -4,9 +4,6 @@ import type { KeyboardEvent } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Progressive, useProgressive, useReveal } from "./entry-ui";
 
-// the client of the server reads `window` when it loads: nothing here talks to it
-vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
-
 const COMPLETE = "ana@loja.com";
 
 beforeEach(() => {
@@ -30,7 +27,6 @@ function keyEvent(key: string, value: string) {
 
 function hookWith(pending = false) {
   const passwordRef = { current: document.createElement("input") };
-  document.body.append(passwordRef.current);
   const focus = vi.fn();
   passwordRef.current.focus = focus;
   const view = renderHook(
@@ -204,11 +200,18 @@ describe("the content of the region is clipped until it settled", () => {
     );
     expect(outer(container).hasAttribute("data-open")).toBe(false);
     expect(inner(container).className).toContain("overflow-hidden");
+
+    rerender(
+      <Progressive open>
+        <input />
+      </Progressive>
+    );
+    expect(inner(container).className).toContain("overflow-hidden");
   });
 });
 
 describe("show and hide of the password", () => {
-  it("starts hidden, toggles, and hide puts it back to hidden after a toggle and stays hidden", () => {
+  it("starts hidden, toggles, and hide puts it back to hidden whether it was shown or not", () => {
     const { result } = renderHook(() => useReveal());
     expect(result.current[0]).toBe(false);
 
