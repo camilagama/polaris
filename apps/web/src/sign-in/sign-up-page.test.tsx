@@ -167,7 +167,7 @@ describe("SignUpPage: o botão nunca desliga por falta do aceite, o envio diz o 
     expect(mocks.postAuth).not.toHaveBeenCalled();
   });
 
-  it("senha curta com o e-mail certo: foca a senha e a marca como inválida", async () => {
+  it("senha curta com o e-mail certo e a caixa desmarcada: foca a senha, marca a senha e mostra ACCEPT_REQUIRED junto", async () => {
     const user = userEvent.setup();
     render(<SignUpPage />);
     await typeEmail(user);
@@ -175,6 +175,7 @@ describe("SignUpPage: o botão nunca desliga por falta do aceite, o envio diz o 
     await user.click(submitButton());
     expect(document.activeElement).toBe(passwordField());
     expect(passwordField().getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(ACCEPT_REQUIRED)).toBeTruthy();
     expect(mocks.challengeToken).not.toHaveBeenCalled();
     expect(mocks.postAuth).not.toHaveBeenCalled();
   });
