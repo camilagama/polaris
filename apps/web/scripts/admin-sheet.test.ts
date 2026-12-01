@@ -285,7 +285,7 @@ const ADMIN_OWN: Readonly<Record<string, readonly string[]>> = {
   BRAND_ROW: [],
   COMPACT_ENV: ["compact-env"],
   COMPACT_MENU: ["compact-menu"],
-  CURRENT_DOT: [],
+  CURRENT_DOT: ["size-1.5", "bg-mark"],
   HEADER: [],
   HEADER_BRAND: [],
   HEADER_BUTTON: [

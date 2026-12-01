@@ -2,6 +2,7 @@ import CheckIcon from "lucide-react/dist/esm/icons/check";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { PLAN_REFUSED_REASON, type RuntimeSnapshot } from "./offline-runtime";
 import { useRuntimeSnapshot } from "./runtime-context";
@@ -24,7 +25,7 @@ export interface SyncStatusLabel {
   short: string;
   /** The whole sentence: the accessible name and the tooltip of the chip. */
   text: string;
-  tone: "attention" | "busy" | "offline" | "ok";
+  tone: "attention" | "busy" | "device" | "offline" | "ok" | "plan";
 }
 
 function plural(count: number, one: string, many: string): string {
@@ -71,14 +72,16 @@ function notReadyLabel(snapshot: RuntimeSnapshot): SyncStatusLabel {
     };
   }
   if (snapshot.phase === "unavailable") {
+    // a fact of the plan or of the device is not a problem to solve now: no color, unlike "Sem conexão" (the network
+    // fell). Only the plan draws no line in "Mais": the device explains itself there
+    const byPlan = snapshot.reason === PLAN_REFUSED_REASON;
     return {
       attention: false,
-      short: "Sem offline",
-      text:
-        snapshot.reason === PLAN_REFUSED_REASON
-          ? "O modo offline faz parte do plano Pro"
-          : "Offline indisponível neste aparelho",
-      tone: "offline",
+      short: "Só com conexão",
+      text: byPlan
+        ? "Usar sem conexão faz parte do plano Pro."
+        : "Este aparelho só funciona com conexão",
+      tone: byPlan ? "plan" : "device",
     };
   }
   return {
@@ -199,16 +202,31 @@ function offlineText(waiting: number, onlineOnly: boolean): string {
 const TONE_VARIANT = {
   attention: "destructive",
   busy: "outline",
+  device: "outline",
   offline: "warning",
   ok: "outline",
+  plan: "outline",
 } as const;
 
+const TONE_CLASS: Partial<Record<SyncStatusLabel["tone"], string>> = {
+  device: "text-muted-foreground",
+  plan: "text-muted-foreground",
+};
+
+/* "Só com conexão" (either cause) has no color and no icon in the chip: an icon goes with a color so that the color is
+   never the only signal, this chip has none, it would not fit the header at 320 px with one, and it must not share
+   the cloud of "Sem conexão" (the network fell). */
 const TONE_ICON = {
   attention: TriangleAlertIcon,
   busy: RefreshCwIcon,
+  device: null,
   offline: CloudOffIcon,
   ok: CheckIcon,
+  plan: null,
 };
+
+/* The line at the top of "Mais" has room for the icon the chip lacks. */
+const LINE_ICON = { ...TONE_ICON, device: CloudOffIcon };
 
 /* The v5.1 chip is the Badge: synced and sending are neutral; only what asks for attention has color, and never only
    color: an icon and the text go with it. */
@@ -226,7 +244,7 @@ export function SyncStatusView({
   const Icon = TONE_ICON[label.tone];
   const content = (
     <>
-      <Icon aria-hidden="true" data-icon="inline-start" />
+      {Icon ? <Icon aria-hidden="true" data-icon="inline-start" /> : null}
       {/* one line; the ellipsis is only the last resort, for a chip alone on a line that is still too narrow.
           The ::after stretches this span over the whole chip so the tooltip also shows over the icon, the padding and
           the border; the title cannot go on the chip, where it would become its description or name. */}
@@ -251,7 +269,7 @@ export function SyncStatusView({
     </Badge>
   ) : (
     <Badge
-      className={CHIP}
+      className={cn(CHIP, TONE_CLASS[label.tone])}
       data-tone={label.tone}
       render={<p role="status" />}
       variant={TONE_VARIANT[label.tone]}
@@ -264,14 +282,17 @@ export function SyncStatusView({
 const LINE_TONE_CLASS: Record<SyncStatusLabel["tone"], string> = {
   attention: "bg-destructive/10 text-destructive",
   busy: "bg-muted text-foreground",
+  device: "bg-muted text-muted-foreground",
   offline: "bg-warning/10 text-warning",
   ok: "bg-muted text-foreground",
+  plan: "bg-muted text-muted-foreground",
 };
 
 /**
  * The whole sentence of the state as the first line of "Mais", on the phone (a `title` does not show on touch;
  * on the desktop the sentence is the `title` of the short text of the chip). Hidden from assistive technology: the chip already
- * says the same thing.
+ * says the same thing. A fact of the plan draws no line: it never lights the sheet, and the plan card at its foot
+ * already says what the Pro brings.
  */
 export function SyncStatusMenuLineView({
   screen,
@@ -281,7 +302,10 @@ export function SyncStatusMenuLineView({
   snapshot: RuntimeSnapshot;
 }) {
   const label = syncStatusLabel(snapshot, screen);
-  const Icon = TONE_ICON[label.tone];
+  const Icon = LINE_ICON[label.tone];
+  if (label.tone === "plan" || !Icon) {
+    return null;
+  }
   return (
     <p
       aria-hidden="true"
