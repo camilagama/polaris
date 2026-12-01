@@ -25,6 +25,7 @@ import { ListNoResult } from "@/ui/list-notice";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
+import { StatusLine } from "@/ui/status-line";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
   describeFee,
@@ -275,11 +276,7 @@ function ListBody({
     );
   }
   if (notLoaded) {
-    return (
-      <p className="text-muted-foreground" role="status">
-        {PROFILES_NOT_LOADED}
-      </p>
-    );
+    return <StatusLine>{PROFILES_NOT_LOADED}</StatusLine>;
   }
   if (loadError) {
     // a list that could not be read is not an empty list: it says so, and offers to read again

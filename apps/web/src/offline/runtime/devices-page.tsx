@@ -13,6 +13,7 @@ import { HelpTip } from "@/ui/help-tip";
 import { ListBlock } from "@/ui/list-block";
 import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { StatusLine } from "@/ui/status-line";
 import { orpcClient } from "../../lib/orpc";
 import { signInPath } from "../../lib/sign-in-path";
 import { loadAuthMethods } from "../../sign-in/sign-in-model";
@@ -210,11 +211,7 @@ function useRecognition(
 
 function RecognitionLine({ view }: { view: RecognitionView }) {
   if (view.state === "waiting") {
-    return (
-      <p className="text-muted-foreground" id={RECOGNITION_ID} role="status">
-        {view.text}
-      </p>
-    );
+    return <StatusLine id={RECOGNITION_ID}>{view.text}</StatusLine>;
   }
   return (
     <Alert id={RECOGNITION_ID} variant="warning">
@@ -303,9 +300,7 @@ export function ListSection({
         <RecognitionLine view={recognition} />
       ) : null}
       {devices && sessionGone ? (
-        <p className="text-muted-foreground" id={SESSION_GONE_ID} role="status">
-          {SESSION_GONE_LIST_TEXT}
-        </p>
+        <StatusLine id={SESSION_GONE_ID}>{SESSION_GONE_LIST_TEXT}</StatusLine>
       ) : null}
       {devices && rows.length > 0 ? (
         <ListBlock state="rows" title="Aparelhos desta conta">
