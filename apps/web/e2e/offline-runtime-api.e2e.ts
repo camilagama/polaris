@@ -762,7 +762,7 @@ test.describe("createRpcRuntimeApi no app real, com o servidor interceptado", ()
     server.sessionUser = second;
     server.deviceCheckAnswer = "error";
     await page.reload();
-    await expect(chip(page)).toContainText("Offline indisponível", {
+    await expect(chip(page)).toContainText("Só com conexão", {
       timeout: 20_000,
     });
     expect(server.checked).toBeGreaterThan(0);
