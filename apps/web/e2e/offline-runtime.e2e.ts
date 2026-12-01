@@ -66,5 +66,5 @@ test("sem nenhum acesso anterior e sem rede, o offline fica indisponível e diz 
   await click(page, "Esquecer aparelho", "Esquecer aparelho: ok");
   await page.getByLabel("Rede disponível").uncheck();
   await click(page, "Iniciar", "unavailable:no_session_offline");
-  await expect(chip(page)).toContainText("Offline indisponível");
+  await expect(chip(page)).toContainText("Só com conexão");
 });
