@@ -13,7 +13,6 @@ const organizationState = {
   role: "owner",
 };
 const namesExisting = vi.fn();
-const importBatch = vi.fn();
 const readPlan = vi.fn();
 const runImport = vi.fn();
 
@@ -31,7 +30,6 @@ vi.mock("../../lib/orpc", () => ({
   orpcClient: {
     billing: { readPlan: (input: unknown) => readPlan(input) },
     product: {
-      importBatch: (input: unknown) => importBatch(input),
       namesExisting: (input: unknown) => namesExisting(input),
     },
   },
@@ -75,6 +73,12 @@ type Mounted = ReturnType<typeof mount>;
 const stateOf = (view: Mounted) => view.result.current[0];
 const actionsOf = (view: Mounted) => view.result.current[1];
 
+async function settle() {
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 0));
+  });
+}
+
 async function startRead(view: Mounted) {
   await act(async () => {
     actionsOf(view).readFile();
@@ -106,7 +110,6 @@ beforeEach(() => {
   organizationState.role = "owner";
   namesExisting.mockReset();
   namesExisting.mockResolvedValue({ names: [] });
-  importBatch.mockReset();
   readPlan.mockReset();
   readPlan.mockResolvedValue(null);
   runImport.mockReset();
@@ -117,21 +120,38 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("useProductImport: o arquivo e a leitura", () => {
-  it("escolher um arquivo o guarda, zera o problema e o plano, e ler sem arquivo não chama o servidor", async () => {
+  it("ler sem arquivo não muda a leitura nem chama o servidor", async () => {
     const view = mount();
     await startRead(view);
     expect(stateOf(view).reading).toBe(false);
     expect(namesExisting).not.toHaveBeenCalled();
+  });
 
-    const file = csvFile();
-    act(() => actionsOf(view).chooseFile(file));
+  it("escolher outro arquivo o guarda e zera o plano e o problema da leitura anterior", async () => {
+    const view = mount();
+    const first = csvFile();
+    act(() => actionsOf(view).chooseFile(first));
     expect(stateOf(view)).toMatchObject({
-      file,
+      file: first,
+      step: { kind: "file" },
+    });
+    await startRead(view);
+    await waitFor(() => expect(stateOf(view).plan).not.toBeNull());
+
+    const other = csvFile("outro.csv");
+    act(() => actionsOf(view).chooseFile(other));
+    expect(stateOf(view)).toMatchObject({
+      file: other,
       fileProblem: null,
       plan: null,
       reading: false,
-      step: { kind: "file" },
     });
+
+    namesExisting.mockRejectedValue(new Error("sem rede"));
+    await startRead(view);
+    await waitFor(() => expect(stateOf(view).fileProblem).not.toBeNull());
+    act(() => actionsOf(view).chooseFile(csvFile("terceiro.csv")));
+    expect(stateOf(view).fileProblem).toBeNull();
   });
 
   it("o arquivo acima do limite diz que é grande demais sem ler nem chamar o servidor", async () => {
@@ -175,7 +195,7 @@ describe("useProductImport: o arquivo e a leitura", () => {
     expect(readPlan).toHaveBeenCalledWith({ organizationId: "org-a" });
   });
 
-  it("quem não gerencia a assinatura não lê o plano e fica sem ajuda de limite", async () => {
+  it("com a assinatura fora do ar, o plano não é lido e não há ajuda de limite", async () => {
     organizationState.billingSelfService = false;
     const view = mount();
     await readChosen(view);
@@ -186,19 +206,51 @@ describe("useProductImport: o arquivo e a leitura", () => {
     expect(stateOf(view).limitHelp).toBeNull();
   });
 
+  it("quem não gerencia a assinatura não lê o plano e é mandado ao dono", async () => {
+    organizationState.role = "seller";
+    const view = mount();
+    await readChosen(view);
+    await waitFor(() =>
+      expect(stateOf(view).step).toEqual({ kind: "preview" })
+    );
+    expect(readPlan).not.toHaveBeenCalled();
+    expect(stateOf(view).limitHelp).toEqual({
+      action: "ask_owner",
+      usage: null,
+    });
+  });
+
+  it("o dono de uma loja Free recebe a ajuda de limite com o uso lido do plano", async () => {
+    readPlan.mockResolvedValue({
+      accessEndsAt: null,
+      limits: { goals: 1, images: 50, variants: 50 },
+      nextCharge: null,
+      state: "free",
+      usage: { goals: 0, images: 0, variants: 47 },
+    });
+    const view = mount();
+    await readChosen(view);
+    await waitFor(() =>
+      expect(stateOf(view).step).toEqual({ kind: "preview" })
+    );
+    expect(stateOf(view).limitHelp).toEqual({
+      action: "upgrade",
+      usage: { max: 50, subject: "variants", used: 47 },
+    });
+  });
+
   it("a resposta de leitura velha não pousa sobre o arquivo novo", async () => {
     const slow = deferred<{ names: string[] }>();
     namesExisting.mockReturnValue(slow.promise);
     const view = mount();
     await readChosen(view);
+    await waitFor(() => expect(namesExisting).toHaveBeenCalledTimes(1));
     expect(stateOf(view).reading).toBe(true);
 
     const other = csvFile("outro.csv");
     act(() => actionsOf(view).chooseFile(other));
-    await act(async () => {
-      slow.resolve({ names: [] });
-      await slow.promise;
-    });
+    slow.resolve({ names: [] });
+    await settle();
     expect(stateOf(view)).toMatchObject({
       file: other,
       plan: null,
@@ -212,11 +264,10 @@ describe("useProductImport: o arquivo e a leitura", () => {
     namesExisting.mockReturnValue(slow.promise);
     const view = mount();
     await readChosen(view);
+    await waitFor(() => expect(namesExisting).toHaveBeenCalledTimes(1));
     act(() => actionsOf(view).reset());
-    await act(async () => {
-      slow.resolve({ names: [] });
-      await slow.promise;
-    });
+    slow.resolve({ names: [] });
+    await settle();
     expect(stateOf(view)).toMatchObject({
       file: null,
       plan: null,
