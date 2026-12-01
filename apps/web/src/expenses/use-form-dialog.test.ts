@@ -59,7 +59,10 @@ function type(mounted: Mounted, draft: Draft | null) {
   });
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  document.body.replaceChildren();
+});
 
 beforeEach(() => {
   onOpen.mockReset();
@@ -149,6 +152,15 @@ describe("useFormDialog", () => {
     expect(mounted.result.current.formKey).toBe("new:0");
   });
 
+  it("asking to open from outside never opens a closed dialog", () => {
+    const mounted = mountDialog();
+    act(() => {
+      mounted.result.current.dialog.onOpenChange(true);
+    });
+    expect(mounted.result.current.open).toBe(false);
+    expect(mounted.result.current.formKey).toBe("closed");
+  });
+
   it("Esc keeps the draft for the next opening and Cancelar throws it away", () => {
     const mounted = mountDialog();
     open(mounted, "new");
@@ -218,7 +230,6 @@ describe("useFormDialog", () => {
     open(mounted, itemA, button);
     expect(mounted.result.current.finalFocus()).toBe(button);
     expect(originOf).toHaveBeenCalledWith(itemA);
-    button.remove();
   });
 
   it("the focus goes to the fallback when the button left the page, and to the default when there is none", () => {
@@ -233,8 +244,22 @@ describe("useFormDialog", () => {
     originOf.mockReturnValue(() => null);
     open(mounted, itemA, gone);
     expect(mounted.result.current.finalFocus()).toBe(true);
+  });
+
+  it("each opening replaces the button the focus goes back to, and the fallback is asked when the form closes", () => {
+    const first = document.createElement("button");
+    document.body.append(first);
+    let fallback = document.createElement("button");
+    originOf.mockReturnValue(() => fallback);
+
+    const mounted = mountDialog();
+    open(mounted, itemA, first);
+    expect(mounted.result.current.finalFocus()).toBe(first);
 
     open(mounted, itemA);
-    expect(mounted.result.current.finalFocus()).toBe(true);
+    expect(mounted.result.current.finalFocus()).toBe(fallback);
+
+    fallback = document.createElement("button");
+    expect(mounted.result.current.finalFocus()).toBe(fallback);
   });
 });
