@@ -14,9 +14,9 @@ import {
 /**
  * The one component that writes an amount in reais: it decides the "R$", the cents and the mask, so that hiding the
  * values changes the words and nothing about the type. The size is one of the four `text-value-*` of the scale; with
- * no size the amount takes the size of the line it is in (running text, a card that sets its own size). Every amount,
- * of any size and with none, is set in Geist Mono, whose digits all advance the same, so the figure does not change
- * width when its digits change and a column of amounts reads down its decimals.
+ * no size the amount takes the size of the line it is in (running text, a card that sets its own size). Every amount
+ * but the `inline` one, of any size and with none, is set in Geist Mono, whose digits all advance the same, so the
+ * figure does not change width when its digits change and a column of amounts reads down its decimals.
  *
  * `inline` is the amount inside a sentence ("Alvo de R$ 1.500,00 atingido com R$ 1.620,00"): Geist with `tabular-nums`,
  * the face of the words around it, because the mono advance opens a hole before and after each amount in running text.
