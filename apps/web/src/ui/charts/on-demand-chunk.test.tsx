@@ -6,8 +6,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AreaChartProps } from "./area-chart";
+import { EXTRA_HEIGHT as DRAWN_EXTRA_HEIGHT } from "./chart-data";
 import type { SalesHeatmapProps } from "./sales-heatmap";
 
 type OnDemand = typeof import("./on-demand");
@@ -76,10 +77,6 @@ const box = (container: HTMLElement) =>
   container.querySelector<HTMLElement>("[data-chart-loading]");
 
 describe("o bloco dos gráficos carregado sob demanda", () => {
-  beforeEach(() => {
-    vi.spyOn(console, "error").mockImplementation(noop);
-  });
-
   afterEach(() => {
     cleanup();
     vi.doUnmock("./charts");
@@ -110,6 +107,7 @@ describe("o bloco dos gráficos carregado sob demanda", () => {
         charts: "loads",
         map: "loads",
       });
+      expect(EXTRA_HEIGHT).toBe(DRAWN_EXTRA_HEIGHT);
       expect(EXTRA_HEIGHT).toBe(40);
       const { container } = render(<OnDemandAreaChart {...area()} />);
       expect(box(container)?.style.height).toBe("246px");
@@ -250,12 +248,17 @@ describe("o bloco dos gráficos carregado sob demanda", () => {
 
   describe("os hooks de falha", () => {
     it("useChartsFailed é false enquanto carrega e quando baixa", async () => {
-      const { useChartsFailed } = await load({ charts: "loads", map: "loads" });
+      const { OnDemandSparkline, useChartsFailed } = await load({
+        charts: "loads",
+        map: "loads",
+      });
       const { result } = renderHook(() => useChartsFailed());
+      render(<OnDemandSparkline {...sparkline} />);
       expect(result.current).toBe(false);
       await waitFor(() => {
-        expect(result.current).toBe(false);
+        expect(screen.getByTestId("sparkline")).toBeTruthy();
       });
+      expect(result.current).toBe(false);
     });
 
     it("useChartsFailed é false enquanto carrega e vira true depois da falha", async () => {
