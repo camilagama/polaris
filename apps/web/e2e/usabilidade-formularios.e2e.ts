@@ -135,7 +135,7 @@ test("U-30: a taxa aparece como 3% e 2,5%, e o campo de edição vem sem os zero
 
   await chooseProfileAction(page, "Editar", "Maquininha da loja");
   await expect(
-    page.getByLabel("Percentual efetivo sobre o total devido").first()
+    page.getByLabel("Porcentagem sobre a venda").first()
   ).toHaveValue("3");
 });
 
@@ -146,11 +146,11 @@ test("U-29: percentual inválido é dito no campo, com o limite aceito, sem 'Ten
   await page.getByRole("button", { name: "Novo perfil" }).click();
   await page.getByLabel("Nome do perfil").fill("Perfil novo");
   await page
-    .getByRole("combobox", { name: "Como a taxa é informada" })
+    .getByRole("combobox", { name: "Taxa da maquininha" })
     .first()
     .click();
   await page.getByRole("option", { exact: true, name: "Percentual" }).click();
-  const percentage = page.getByLabel("Percentual efetivo sobre o total devido");
+  const percentage = page.getByLabel("Porcentagem sobre a venda");
   await percentage.fill("250");
   await page.getByRole("button", { name: "Criar perfil" }).click();
 

@@ -14,13 +14,13 @@ export const ACCEPTANCE_CHECKBOX_MISSING =
   "Marque a caixa para aceitar e continuar.";
 export const ACCEPTANCE_LOADING = "Carregando os termos…";
 export const ACCEPTANCE_LOAD_FAILED =
-  "Não foi possível carregar os termos. Tente de novo.";
+  "Não foi possível carregar os termos. Tente novamente.";
 export const ACCEPTANCE_SAVE_FAILED =
-  "Não foi possível registrar o aceite. Tente de novo.";
+  "Não foi possível registrar o aceite. Tente novamente.";
 export const ACCEPTANCE_VERSION_CHANGED =
   "Os termos mudaram enquanto esta tela estava aberta. Leia a versão nova e aceite de novo.";
 export const ACCEPTANCE_OFFLINE =
-  "Sem conexão. O aceite precisa de internet para ser registrado.";
+  "Sem conexão. O aceite precisa de conexão para ser registrado.";
 export const ACCEPTANCE_DONE =
   "Tudo certo: você já aceitou os termos em vigor.";
 export const ACCEPTANCE_GO_ON = "Abrir o Polaris";

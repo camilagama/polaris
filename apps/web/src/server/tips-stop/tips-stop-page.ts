@@ -19,7 +19,7 @@ export const TIPS_STOP_TEXTS = {
   doneTitle: "Pronto. Você não recebe mais as dicas.",
   invalidTitle: "Não foi possível abrir este link.",
   rateLimitedTitle: "Muitos pedidos. Espere alguns minutos.",
-  unavailableSupport: "Tente de novo em alguns minutos.",
+  unavailableSupport: "Tente novamente em alguns minutos.",
   unavailableTitle: "Não foi possível concluir agora.",
 } as const;
 

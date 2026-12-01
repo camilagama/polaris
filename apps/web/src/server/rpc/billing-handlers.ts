@@ -115,7 +115,7 @@ const unavailableReasons: ReadonlyMap<string, string> = new Map([
 /** What the person reads when a refusal needs more than its code (the client may show it as it is). */
 const refusalMessages: Readonly<Record<string, string>> = {
   checkout_in_progress:
-    "Outro checkout com esse documento está em andamento. Aguarde um instante e tente de novo.",
+    "Outro checkout com esse documento está em andamento. Aguarde um instante e tente novamente.",
   checkout_pending_confirmation:
     "Seu pagamento anterior ainda está sendo confirmado. Aguarde alguns minutos e atualize a página antes de abrir um novo checkout.",
   // the same text whatever the reason: it never tells whether the CPF or CNPJ is known

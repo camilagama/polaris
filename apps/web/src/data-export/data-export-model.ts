@@ -52,13 +52,13 @@ export const FAILED_TEXT = "Não foi possível preparar a cópia. Peça de novo.
 export const TOO_LARGE_TEXT =
   "Sua loja é grande demais para uma cópia com imagens. Peça só os dados (JSON ou planilha).";
 export const LIMIT_REACHED_TEXT =
-  "Você já pediu 3 cópias nas últimas 24 horas. Tente de novo mais tarde.";
+  "Você já pediu 3 cópias nas últimas 24 horas. Tente novamente mais tarde.";
 export const ALREADY_RUNNING_TEXT =
   "Já há uma cópia sendo preparada. Espere ela ficar pronta.";
 export const REQUEST_UNCONFIRMED_TEXT =
   "O pedido não foi confirmado. Pode ter sido feito: toque em Atualizar antes de repetir.";
 export const REQUEST_FAILED_TEXT =
-  "Não foi possível pedir a cópia. Tente de novo.";
+  "Não foi possível pedir a cópia. Tente novamente.";
 export const REQUEST_DONE_TEXT =
   "Cópia pedida. Preparando: pode levar até uma hora. Você pode sair e voltar.";
 export const NO_EXPORTS_TEXT = "Nenhuma cópia pedida ainda.";

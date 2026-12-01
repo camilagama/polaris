@@ -143,14 +143,9 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
       className="grid gap-2"
     >
       {preview ? (
-        <>
-          <h3 className="font-medium" id="sale-preview-title">
-            Prévia de taxas e prazo
-          </h3>
-          <p className="text-muted-foreground text-support">
-            O servidor recalcula ao confirmar.
-          </p>
-        </>
+        <h3 className="font-medium" id="sale-preview-title">
+          Prévia de taxas e prazo
+        </h3>
       ) : null}
       <div aria-atomic="true" aria-live="polite" className="grid">
         {preview ? (
@@ -284,9 +279,6 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
           />
         </dl>
       )}
-      <p className="text-muted-foreground text-support">
-        O servidor recalcula ao confirmar.
-      </p>
       <p aria-atomic="true" aria-live="polite" className="sr-only">
         {announced}
       </p>
@@ -439,7 +431,7 @@ function FailureNotice({
 /* -------------------------------------------------------------------------- */
 
 const offlineNote = "Fica guardada aqui e vai quando a conexão voltar.";
-const onlineNote = "Vale depois que o servidor confirmar.";
+const onlineNote = "Vale depois de confirmada.";
 
 interface SummaryPanelProps {
   errors: Record<string, string>;

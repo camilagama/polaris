@@ -74,7 +74,7 @@ test("sem rede, sair é bloqueado, nada se perde e a pessoa pode ficar conectada
   await click(page, "Conferir dados", "2 operações guardadas");
 });
 
-test("voltando a rede, tentar de novo envia a fila e conclui a saída", async ({
+test("voltando a rede, tentar novamente envia a fila e conclui a saída", async ({
   page,
 }) => {
   await openLab(page, `user-${crypto.randomUUID()}`);

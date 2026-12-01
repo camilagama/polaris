@@ -491,7 +491,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
     "sale_customer_link_version_conflict",
     {
       message:
-        "Outra pessoa alterou o cliente desta venda. Recarregamos o estado atual; nada foi alterado agora. Revise e tente de novo.",
+        "Outra pessoa alterou o cliente desta venda. Recarregamos o estado atual; nada foi alterado agora. Revise e tente novamente.",
       reloadCustomers: false,
       reloadLink: true,
     },
@@ -536,7 +536,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
     "invalid_sale_customer_link",
     {
       message:
-        "O servidor recusou os dados do pedido. Recarregue a página e tente de novo.",
+        "O servidor recusou os dados do pedido. Recarregue a página e tente novamente.",
       reloadCustomers: false,
       reloadLink: false,
     },
@@ -564,13 +564,13 @@ function codeFailure(code: string | undefined): Omit<LinkFailure, "reason"> {
       return {
         ...plain,
         message:
-          "O servidor recusou os dados do pedido. Revise e tente de novo.",
+          "O servidor recusou os dados do pedido. Revise e tente novamente.",
       };
     case "NOT_FOUND":
       return {
         ...plain,
         message:
-          "A venda ou o cliente não existe nesta loja. Atualize os dados e tente de novo.",
+          "A venda ou o cliente não existe nesta loja. Atualize os dados e tente novamente.",
         reloadCustomers: true,
         reloadLink: true,
       };
@@ -578,7 +578,7 @@ function codeFailure(code: string | undefined): Omit<LinkFailure, "reason"> {
       return {
         ...plain,
         message:
-          "O estado da venda ou do cliente mudou. Recarregamos os dados; revise e tente de novo.",
+          "O estado da venda ou do cliente mudou. Recarregamos os dados; revise e tente novamente.",
         reloadCustomers: true,
         reloadLink: true,
       };
@@ -586,7 +586,7 @@ function codeFailure(code: string | undefined): Omit<LinkFailure, "reason"> {
       return {
         ...plain,
         message:
-          "Não foi possível concluir agora. Recarregamos o estado da venda para você conferir antes de tentar de novo.",
+          "Não foi possível concluir agora. Recarregamos o estado da venda para você conferir antes de tentar novamente.",
         reloadLink: true,
       };
   }

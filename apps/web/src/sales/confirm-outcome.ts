@@ -30,7 +30,7 @@ const NOT_CARRIABLE =
   "Esta venda tem data própria, e o aparelho não a guarda: ela só pode ser confirmada com conexão.";
 
 const QUEUE_FAILURE =
-  "Não foi possível guardar a venda neste aparelho. Confira a validade da autorização offline e o espaço do aparelho, e tente de novo. Nada foi guardado.";
+  "Não foi possível guardar a venda neste aparelho. Confira a validade da autorização offline e o espaço do aparelho, e tente novamente. Nada foi guardado.";
 
 /**
  * Keeps the sale on this device (no connection). A failure here is definite:

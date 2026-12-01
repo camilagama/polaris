@@ -96,7 +96,7 @@ describe("the card and the notice share the read state", () => {
       />
     );
 
-  it("shows Tentar de novo, enabled, while idle", () => {
+  it("shows Tentar novamente, enabled, while idle", () => {
     const html = body(false);
     expect(refreshButton(html, "Tentar novamente")).not.toBe("");
     expect(html).not.toContain("Atualizando…");

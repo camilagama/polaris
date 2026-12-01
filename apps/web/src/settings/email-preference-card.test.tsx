@@ -119,7 +119,7 @@ describe("the card of the e-mails the person receives", () => {
     const { toggle } = await opened({ sent: 0, tips: true }, { setTips });
     await user.click(toggle);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("Não deu para salvar. Tente de novo.");
+    expect(alert.textContent).toBe("Não deu para salvar. Tente novamente.");
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText("Salvo.")).toBeNull();
   });

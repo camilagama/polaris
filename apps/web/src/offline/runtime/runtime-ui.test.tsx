@@ -102,9 +102,9 @@ describe("the sync status in the header", () => {
     expect(text(3)).toBe(
       "Sem conexão · 3 operações guardadas, enviam quando voltar"
     );
-    expect(text(0, true)).toBe("Sem conexão · esta tela precisa de internet");
+    expect(text(0, true)).toBe("Sem conexão · esta tela precisa de conexão");
     expect(text(1, true)).toBe(
-      "Sem conexão · 1 operação guardada, envia quando voltar · esta tela precisa de internet"
+      "Sem conexão · 1 operação guardada, envia quando voltar · esta tela precisa de conexão"
     );
   });
 
@@ -114,7 +114,7 @@ describe("the sync status in the header", () => {
       syncStatusLabel(snapshot({ online: false }), onlineOnly)
     ).toMatchObject({
       short: "Offline",
-      text: "Sem conexão · esta tela precisa de internet",
+      text: "Sem conexão · esta tela precisa de conexão",
       tone: "offline",
     });
     expect(
@@ -123,7 +123,7 @@ describe("the sync status in the header", () => {
         onlineOnly
       ).text
     ).toBe(
-      "Sem conexão · 2 operações guardadas, enviam quando voltar · esta tela precisa de internet"
+      "Sem conexão · 2 operações guardadas, enviam quando voltar · esta tela precisa de conexão"
     );
     // online, nothing changes
     expect(syncStatusLabel(snapshot(), onlineOnly).text).toBe(
@@ -135,7 +135,7 @@ describe("the sync status in the header", () => {
         snapshot={snapshot({ online: false })}
       />
     );
-    expect(html).toContain("esta tela precisa de internet");
+    expect(html).toContain("esta tela precisa de conexão");
     expect(html).not.toContain("tudo guardado neste aparelho");
   });
 
@@ -167,7 +167,7 @@ describe("the sync status in the header", () => {
       syncStatusLabel(snapshot({ reason: "server_busy", syncing: false }))
     ).toMatchObject({
       short: "Ocupado",
-      text: "Servidor ocupado · tentando de novo sozinho",
+      text: "Servidor ocupado · tentando novamente sozinho",
     });
     expect(
       syncStatusLabel(
@@ -342,7 +342,7 @@ describe("the sync status line at the top of Mais", () => {
   it("uses words that do not read as something else", () => {
     expect(syncStatusLabel(snapshot()).short).toBe("Sincronizado");
     expect(syncStatusLabel(snapshot({ phase: "unavailable" })).short).toBe(
-      "Sem offline"
+      "Exige conexão"
     );
   });
 });
@@ -354,8 +354,8 @@ describe("the sync status when offline is not available", () => {
     );
     expect(label).toEqual({
       attention: false,
-      short: "Sem offline",
-      text: "O modo offline faz parte do plano Pro",
+      short: "Exige conexão",
+      text: "O uso sem conexão faz parte do plano Pro",
       tone: "offline",
     });
   });
@@ -370,8 +370,8 @@ describe("the sync status when offline is not available", () => {
     ["no reason is known", null],
   ])("keeps the device text when %s", (_name, reason) => {
     const label = syncStatusLabel(snapshot({ phase: "unavailable", reason }));
-    expect(label.text).toBe("Offline indisponível neste aparelho");
-    expect(label.short).toBe("Sem offline");
+    expect(label.text).toBe("Uso sem conexão indisponível neste aparelho");
+    expect(label.short).toBe("Exige conexão");
   });
 
   it("never shows the plan text on a store with offline on", () => {

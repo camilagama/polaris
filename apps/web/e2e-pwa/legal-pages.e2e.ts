@@ -165,7 +165,7 @@ for (const { path, title } of pages) {
       await expect(
         page.getByRole("link", { exact: true, name: "Polaris" })
       ).toBeVisible();
-      await expect(page.getByRole("alert")).toContainText("Tente de novo");
+      await expect(page.getByRole("alert")).toContainText("Tente novamente");
       await expect(
         page.getByRole("button", { name: "Tentar novamente" })
       ).toBeVisible();

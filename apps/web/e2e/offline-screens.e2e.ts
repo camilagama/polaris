@@ -424,7 +424,7 @@ test.describe("produtos", () => {
     const bag = productRow(page, "Bolsa Couro");
     await expect(bag).toContainText("Aguardando envio");
     await expect(bag).toContainText(
-      "Disponível depois que o servidor confirmar"
+      "Disponível depois que o cadastro for enviado"
     );
     await expectRowOpens(page, "Bolsa Couro", "disabled");
     await openMenu(page, "Bolsa Couro");

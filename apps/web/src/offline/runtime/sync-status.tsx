@@ -66,25 +66,25 @@ function notReadyLabel(snapshot: RuntimeSnapshot): SyncStatusLabel {
       attention: false,
       // with internet "Conecte-se" would ask for what the person already has
       short: snapshot.online ? "Sem acesso" : "Conecte-se",
-      text: "O acesso sem internet venceu",
+      text: "O acesso sem conexão venceu",
       tone: "offline",
     };
   }
   if (snapshot.phase === "unavailable") {
     return {
       attention: false,
-      short: "Sem offline",
+      short: "Exige conexão",
       text:
         snapshot.reason === PLAN_REFUSED_REASON
-          ? "O modo offline faz parte do plano Pro"
-          : "Offline indisponível neste aparelho",
+          ? "O uso sem conexão faz parte do plano Pro"
+          : "Uso sem conexão indisponível neste aparelho",
       tone: "offline",
     };
   }
   return {
     attention: false,
     short: "Preparando",
-    text: "Preparando o modo offline…",
+    text: "Preparando o uso sem conexão…",
     tone: "busy",
   };
 }
@@ -95,7 +95,7 @@ export interface SyncStatusScreen {
   onlineOnly?: boolean;
 }
 
-const NEEDS_INTERNET = "esta tela precisa de internet";
+const NEEDS_INTERNET = "esta tela precisa de conexão";
 
 /**
  * The last sync failed: `server_busy` when the server died on it (the regime of the Free plan: nothing was refused,
@@ -112,7 +112,7 @@ function failedSyncLabel(
       text:
         waiting > 0
           ? `Servidor ocupado · ${plural(waiting, "operação guardada", "operações guardadas")} neste aparelho`
-          : "Servidor ocupado · tentando de novo sozinho",
+          : "Servidor ocupado · tentando novamente sozinho",
       tone: "offline",
     };
   }

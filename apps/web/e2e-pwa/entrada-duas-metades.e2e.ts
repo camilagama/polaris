@@ -13,7 +13,7 @@ const CARD_TOP = 96;
 const TOLERANCE = 1;
 const ART = '[data-entry-art=""]';
 const PHRASE =
-  "Vendas, estoque e resultado da sua loja, no celular e sem internet.";
+  "Vendas, estoque e resultado da sua loja, no celular e sem conexão.";
 
 test.beforeEach(({ browserName }, testInfo) => {
   test.skip(

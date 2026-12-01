@@ -180,7 +180,7 @@ async function useEveryControl(page: Page) {
     page.getByRole("combobox", { name: "Quem parcela" }),
     "Emissor (banco)"
   );
-  const mode = page.getByRole("combobox", { name: "Como a taxa é informada" });
+  const mode = page.getByRole("combobox", { name: "Taxa da maquininha" });
   await chooseOption(page, mode.nth(1), "Fixo e percentual");
   await page.getByLabel("Valor fixo por pagamento").fill("0,50");
   await expect(page.getByLabel("Valor fixo por pagamento")).toHaveValue("0,50");
@@ -280,14 +280,11 @@ test("a 320 px nada transborda: a lista, a edição com as duas taxas e os erros
   await expectNoSidewaysScroll(page);
 
   await chooseProfileAction(page, "Editar", "Maquininha da loja");
-  const mode = page.getByRole("combobox", { name: "Como a taxa é informada" });
+  const mode = page.getByRole("combobox", { name: "Taxa da maquininha" });
   await chooseOption(page, mode.first(), "Fixo e percentual");
   await chooseOption(page, mode.nth(1), "Fixo e percentual");
   await page.getByLabel("Nome do perfil").fill("");
-  await page
-    .getByLabel("Percentual efetivo sobre o total devido")
-    .first()
-    .fill("150");
+  await page.getByLabel("Porcentagem sobre a venda").first().fill("150");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Informe o nome do perfil.")).toBeVisible();
   await expect(
@@ -407,10 +404,10 @@ test("o crédito pede parcelas inteiras, o prazo só aceita dias inteiros e o va
     "Cartão de crédito"
   );
   await page.getByLabel("Número de parcelas").fill("0");
-  await page.getByLabel("Prazo esperado de recebimento (dias)").fill("1,5");
+  await page.getByLabel("Cai na conta em quantos dias").fill("1,5");
   await chooseOption(
     page,
-    page.getByRole("combobox", { name: "Como a taxa é informada" }).first(),
+    page.getByRole("combobox", { name: "Taxa da maquininha" }).first(),
     "Valor fixo"
   );
   await page.getByRole("button", { name: "Criar perfil" }).click();
@@ -449,7 +446,7 @@ test("o prazo acima do teto é recusado no campo da regra e não vai ao servidor
   });
   await page.getByRole("button", { name: "Novo perfil" }).click();
   await page.getByLabel("Nome do perfil").fill("Maquininha");
-  const days = page.getByLabel("Prazo esperado de recebimento (dias)");
+  const days = page.getByLabel("Cai na conta em quantos dias");
   await days.fill(String(MAX_EXPECTED_SETTLEMENT_DAYS + 1));
   await page.getByRole("button", { name: "Criar perfil" }).click();
 

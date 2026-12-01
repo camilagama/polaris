@@ -759,7 +759,7 @@ test("Clientes: salvar uma edição em que o servidor não achou mudança diz Na
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("Clientes: cadastrar com o 503 server_busy diz que pode ter sido salvo, não repete sozinho e não oferece tentar de novo", async ({
+test("Clientes: cadastrar com o 503 server_busy diz que pode ter sido salvo, não repete sozinho e não oferece tentar novamente", async ({
   page,
 }) => {
   await page.clock.install();
@@ -792,7 +792,7 @@ test("Clientes: cadastrar com o 503 server_busy diz que pode ter sido salvo, nã
   );
 });
 
-test("Clientes: cadastrar com um 503 de outro motivo também diz que pode ter sido salvo e não oferece tentar de novo", async ({
+test("Clientes: cadastrar com um 503 de outro motivo também diz que pode ter sido salvo e não oferece tentar novamente", async ({
   page,
 }) => {
   let created = 0;

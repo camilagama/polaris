@@ -72,17 +72,17 @@ describe("the attention panel", () => {
     }
   });
 
-  it("says under the title what the page holds, with or without items, and never promises what changed", () => {
+  it("says what the page holds in the (i) beside the title, with or without items, and has no subtitle line", () => {
     for (const summary of [
       { items: [], waitingBehind: 0 },
       { items: [item()], waitingBehind: 0 },
     ]) {
       const html = render(summary);
-      expect(html).toContain(
-        '<p class="text-muted-foreground" id="attention-subtitle">O que o servidor recusou e precisa da sua decisão.</p>'
-      );
+      expect(html).toContain('aria-label="Sobre Pendências"');
+      expect(html).not.toContain("attention-subtitle");
+      expect(html).not.toContain("servidor recusou");
       expect(html.indexOf("Pendências</h1>")).toBeLessThan(
-        html.indexOf("attention-subtitle")
+        html.indexOf('aria-label="Sobre Pendências"')
       );
       expect(html.toLowerCase()).not.toContain("o que mudou");
     }
@@ -105,7 +105,8 @@ describe("the attention panel", () => {
   it("says so when nothing needs attention", () => {
     const html = render({ items: [], waitingBehind: 0 });
     expect(html).toContain("Nenhuma pendência de envio");
-    expect(html).not.toContain("<button");
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toContain('data-slot="help-tip"');
   });
 
   it("says the count in the strip, in the singular and without the queue", () => {

@@ -138,7 +138,7 @@ test("onboarding: o Sair que falha, sem runtime, não diz que apagou dados", asy
   );
   await page.getByRole("button", { exact: true, name: "Sair" }).click();
   await expect(page.getByRole("alert")).toHaveText(
-    "Não foi possível sair. Confira a internet e tente de novo."
+    "Não foi possível sair. Confira a internet e tente novamente."
   );
   await expect(page.getByText("apagados")).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/");

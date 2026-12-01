@@ -28,7 +28,7 @@ export interface LogoutDialogProps {
 
 const REASON_TEXT: Record<LogoutBlockReason, string> = {
   offline:
-    "Não foi possível enviar: sem conexão com o servidor. Conecte-se e tente de novo.",
+    "Não foi possível enviar: sem conexão com o servidor. Conecte-se e tente novamente.",
   refused:
     "O servidor recusou operações. Elas precisam de uma decisão sua antes de sair.",
   still_pending: "Ainda há operações esperando na fila. Tente enviar de novo.",

@@ -27,7 +27,7 @@ export const NAME_MISSING_TEXT =
 export const QUEUE_CHECKING_TEXT =
   "Conferindo as operações guardadas neste aparelho…";
 export const QUEUE_UNREADABLE_TEXT =
-  "Não foi possível conferir as operações guardadas neste aparelho. Recarregue a página e tente de novo.";
+  "Não foi possível conferir as operações guardadas neste aparelho. Recarregue a página e tente novamente.";
 export const BILLING_ON_TEXT =
   "A renovação do plano é cancelada; o painel mostra quando foi confirmada.";
 export const BILLING_OFF_TEXT =
@@ -46,9 +46,9 @@ export const CLOSE_FRESH_SESSION_TEXT =
 export const CLOSE_SESSION_TEXT =
   "Sua sessão terminou. Entre de novo para encerrar a loja. Nada foi encerrado.";
 export const CLOSE_UNCONFIRMED_TEXT =
-  "O encerramento não foi confirmado. A loja pode ter sido encerrada: veja a loja encerrada antes de tentar de novo.";
+  "O encerramento não foi confirmado. A loja pode ter sido encerrada: veja a loja encerrada antes de tentar novamente.";
 export const CLOSE_FAILED_TEXT =
-  "Não foi possível encerrar a loja. Nada foi encerrado. Tente de novo.";
+  "Não foi possível encerrar a loja. Nada foi encerrado. Tente novamente.";
 
 export function closeDialogTitle(storeName: string): string {
   return `Encerrar a loja ${storeName}`;
@@ -67,7 +67,7 @@ export function confirmationLabel(storeName: string): string {
  */
 export function closureWarnings(billingSelfService: boolean): string[] {
   return [
-    "Vender, mexer no estoque e cadastrar param na hora. Os aparelhos perdem o acesso sem internet.",
+    "Vender, mexer no estoque e cadastrar param na hora. Os aparelhos perdem o acesso sem conexão.",
     `Por ${CLOSURE_RECOVERY_WINDOW_DAYS} dias você pode desfazer o encerramento.`,
     `Por ${CLOSURE_DELETABLE_AFTER_DAYS} dias você ainda entra só para baixar seus dados: vendas, estoque, clientes, despesas, produtos e imagens.`,
     `Depois de ${CLOSURE_DELETABLE_AFTER_DAYS} dias, os dados da loja podem ser apagados e não dá para recuperar.`,

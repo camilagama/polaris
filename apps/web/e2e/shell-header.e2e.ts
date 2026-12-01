@@ -50,7 +50,7 @@ const CHIP_TEXTS = [
   "Ocupado · 999",
   "Envio falhou",
   "Envio pausado",
-  "Sem offline",
+  "Exige conexão",
   "Sem acesso",
   "Conecte-se",
   "Preparando",

@@ -261,7 +261,7 @@ export const legalStates = {
     await page.route("**/assets/legal-page*.js", (route) => route.abort());
     await page.goto("/privacidade");
     await page
-      .getByText("Não foi possível abrir esta página. Tente de novo.")
+      .getByText("Não foi possível abrir esta página. Tente novamente.")
       .waitFor();
     await settle(page);
   },

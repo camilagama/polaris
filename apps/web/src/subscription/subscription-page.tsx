@@ -270,7 +270,7 @@ function WaitingPart({
     <div className="grid gap-2 border-t pt-(--card-spacing)">
       <WaitingLine
         onReread={onReread}
-        text="Conferindo a aprovação a cada 5 segundos…"
+        text="Esta tela atualiza sozinha quando o banco aprovar."
         waitedOut={waitedOut}
       />
       <div>

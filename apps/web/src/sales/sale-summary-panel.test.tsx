@@ -105,9 +105,9 @@ describe("a frase falada das partes", () => {
 
   it("diz 'prazo' antes do valor conhecido, que na tela vem sem o rótulo", () => {
     expect(
-      partsSentence(split("30 dias (estimativa, não é a data de liquidação)"))
+      partsSentence(split("30 dias (estimativa, não é a data do recebimento)"))
     ).toBe(
-      "Parte 1: taxa 2,5% (R$ 2,50), prazo 30 dias (estimativa, não é a data de liquidação)."
+      "Parte 1: taxa 2,5% (R$ 2,50), prazo 30 dias (estimativa, não é a data do recebimento)."
     );
   });
 

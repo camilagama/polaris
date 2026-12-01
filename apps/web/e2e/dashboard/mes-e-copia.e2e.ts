@@ -412,7 +412,7 @@ test("uma resposta atrasada nunca troca a de um mês mais novo", async ({
   await expect(quality(page)).toContainText("Estimativa incompleta");
 });
 
-test("uma falha do servidor mostra o erro e deixa tentar de novo", async ({
+test("uma falha do servidor mostra o erro e deixa tentar novamente", async ({
   page,
 }) => {
   const server = new FakeReportServer();
@@ -517,7 +517,7 @@ test("sem conexão, a cópia vale só para o mês já lido, com a estimativa com
   // a range never read has no copy at all: it opens only with a connection (AC-16)
   await chooseRange(page, "2026-08-01", "2026-08-31");
   await expect(page.getByRole("alert")).toContainText(
-    "Este período só abre com internet.",
+    "Este período só abre com conexão.",
     { timeout: 15_000 }
   );
   await expect(kpiCards(page)).toHaveCount(0);
@@ -553,7 +553,7 @@ test("sem conexão, um mês que nunca foi lido diz que não há números guardad
   // the last 30 days is a window that moves: no copy, and the screen says why
   await choosePreset(page, "Últimos 30 dias");
   await expect(page.getByRole("alert")).toContainText(
-    "Este período só abre com internet.",
+    "Este período só abre com conexão.",
     { timeout: 15_000 }
   );
   await expect(kpiCards(page)).toHaveCount(0);
@@ -577,7 +577,7 @@ test("sem conexão, Este ano só abre com internet, como os Últimos 30 dias, e 
   await choosePreset(page, "Este ano");
   await expectPreset(page, "Este ano");
   await expect(page.getByRole("alert")).toContainText(
-    "Este período só abre com internet.",
+    "Este período só abre com conexão.",
     { timeout: 15_000 }
   );
   await expect(page.getByRole("alert")).not.toContainText(

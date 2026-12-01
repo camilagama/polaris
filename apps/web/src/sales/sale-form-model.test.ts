@@ -807,7 +807,7 @@ describe("payment profile choice and fee preview", () => {
     expect(result.feePreview?.processing.tone).toBe("known");
     expect(result.feePreview?.processing.text).toContain("R$ 3,48");
     expect(result.feePreview?.settlementText).toBe(
-      "30 dias (estimativa, não é a data de liquidação)"
+      "30 dias (estimativa, não é a data do recebimento)"
     );
   });
 
@@ -1861,7 +1861,7 @@ describe("submission state", () => {
       tone: "unknown",
       value: "desconhecida — não é zero",
     });
-    expect(state.sale.note).toContain("não comprova liquidação");
+    expect(state.sale.note).toContain("não comprova o recebimento");
   });
 
   it("puts the three dates in the confirmed sale view", () => {

@@ -206,7 +206,7 @@ describe("the failures", () => {
 
   it("a list that fails to load says to check the connection", () => {
     expect(devicesLoadError(new TypeError("Failed to fetch"))).toBe(
-      "Não foi possível carregar os aparelhos. Verifique a conexão e tente de novo."
+      "Não foi possível carregar os aparelhos. Verifique a conexão e tente novamente."
     );
   });
 });
@@ -216,7 +216,7 @@ describe("what the screen says while it does not know this device", () => {
     expect(recognitionState(false, "starting")).toBe("waiting");
     expect(recognitionState(true, "starting")).toBe("slow");
     expect(RECOGNIZING_SLOW_TEXT).toBe(
-      "Não foi possível reconhecer este aparelho agora. Recarregue a página. Se continuar, tente de novo com uma internet melhor."
+      "Não foi possível reconhecer este aparelho agora. Recarregue a página. Se continuar, tente novamente com uma conexão melhor."
     );
   });
 
@@ -226,7 +226,7 @@ describe("what the screen says while it does not know this device", () => {
       expect(recognitionState(slow, null)).toBe("unavailable");
     }
     expect(RECOGNIZING_UNAVAILABLE_TEXT).toBe(
-      "Este navegador não conseguiu preparar o acesso offline, e sem isso não dá para revogar por aqui. Recarregue a página. Se continuar, tente em outro celular ou computador em que o Polaris funcione."
+      "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página. Se continuar, tente em outro celular ou computador em que o Polaris funcione."
     );
     expect(RECOGNIZING_UNAVAILABLE_TEXT).not.toBe(RECOGNIZING_SLOW_TEXT);
   });
@@ -267,6 +267,7 @@ describe("what the screen says while it does not know this device", () => {
 
 const ERROR_OR_CODE = /erro|c[oó]digo|\d{3}/i;
 const CONNECTION_WORD = /internet|conex|rede/i;
+const FEATURE_NAME = "uso sem conexão";
 const SENTENCE_END = /[.!?]/g;
 
 describe("the sentence for each cause while this device is not known", () => {
@@ -364,7 +365,7 @@ describe("the sentence for each cause while this device is not known", () => {
       RECOGNIZING_LEGAL_TEXT,
       RECOGNIZING_ACCOUNT_TEXT,
     ]) {
-      expect(text).not.toMatch(CONNECTION_WORD);
+      expect(text.replaceAll(FEATURE_NAME, "")).not.toMatch(CONNECTION_WORD);
     }
     expect(RECOGNIZING_SLOW_TEXT).toMatch(CONNECTION_WORD);
   });

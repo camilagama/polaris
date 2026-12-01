@@ -37,7 +37,7 @@ const PLAN: BillingPlanView = {
 
 const REREAD_TEXT = "Sua loja já tem o Pro. Atualize para ver o plano.";
 const PLAIN_TEXT =
-  "A conexão falhou antes da resposta. Nada foi cobrado. Confira a conexão e tente de novo.";
+  "A conexão falhou antes da resposta. Nada foi cobrado. Confira a conexão e tente novamente.";
 const noop = () => undefined;
 
 function renderOffer(
