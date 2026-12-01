@@ -183,12 +183,14 @@ test.describe("uma linha de controle: o período e o ícone de atualizar, com o 
             "a 360 px o botão de atualizar fica na linha do período"
           ).toBeLessThan((period?.y ?? 0) + (period?.height ?? 0));
         }
-        for (const text of [updatedLine(page), periodButton(page)]) {
-          const clipped = await text.evaluate(
-            (element) => element.scrollWidth - element.clientWidth
-          );
-          expect(clipped).toBeLessThanOrEqual(0);
-        }
+        const clipped = await Promise.all(
+          [updatedLine(page), periodButton(page)].map((text) =>
+            text.evaluate(
+              (element) => element.scrollWidth - element.clientWidth
+            )
+          )
+        );
+        expect(Math.max(...clipped)).toBeLessThanOrEqual(0);
         await assertNoPageScroll(page);
         await expect(page.locator("#dashboard-updated")).toHaveText("");
         const status = await page.locator("#dashboard-updated").boundingBox();
