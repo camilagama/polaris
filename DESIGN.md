@@ -442,6 +442,8 @@ Com a chave das miniaturas ligada (`MEDIA_THUMBS_ENABLED`, ADR 0018), a opção 
 
 Trocar a variante de um item leva os preços da variante nova (última venda dela, senão o preço de tabela; sem nenhum dos dois, os campos ficam vazios) quando os preços são os que o app escreveu para a variante anterior (a regra da dica de sugestão); se a pessoa digitou um preço nessa linha, o preço cobrado fica e o de tabela passa a ser o da variante nova (vazio, para preencher, se ela não tem), e o apoio sob os campos diz "Preço cobrado mantido da variante anterior." (nota ligada ao campo Preço cobrado, sem cor de alerta), até ela editar um preço de novo. A regra vale também para a linha que voltou com a venda em andamento: o preço de tabela da variante anterior é o da última leitura do catálogo, não o de uma escolha feita nesta sessão. Cancelar a troca não muda a linha.
 
+O campo do seletor de variantes ("Produto ou variante") tem o exemplo curto "Produto, variante ou SKU", o mesmo da busca do Estoque, que cabe inteiro a 320 e 360 px com a letra padrão (a galeria mostra o mesmo). O campo é um `Combobox`, não o `SearchField`: não tem o recuo do exemplo para uma linha sob o campo.
+
 Loja sem produto: o seletor de variantes diz "Cadastre um produto para vender." e traz o botão "Cadastrar produto", que leva a `/products?novo=1`; uma busca sem resultado numa loja que tem produtos não traz o botão.
 
 ### Histórico (`/sales/history`) e detalhe (`/sales/detail?saleId=…`)
