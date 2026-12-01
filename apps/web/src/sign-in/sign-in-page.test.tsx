@@ -310,7 +310,7 @@ describe("SignInPage: busca lenta e rápida", () => {
   it("uma busca lenta só diz Verificando… e mostra o botão ativo aos 400 ms", async () => {
     mocks.hasSession.mockReturnValue(new Promise(() => undefined));
     await mount();
-    await settle(SLOW_CHECK_MS - 1 - 0);
+    await settle(SLOW_CHECK_MS - 1);
     expect(screen.queryByText(SIGN_IN_CHECKING)).toBeNull();
     expect(googleButton()).toBeNull();
 
@@ -325,8 +325,6 @@ describe("SignInPage: busca lenta e rápida", () => {
     await mount();
     await settle(SLOW_CHECK_MS - 100);
     expect(googleButton()).toBeNull();
-    mocks.hasSession.mockReset();
-
     pending.resolve(true);
     await settle(SLOW_CHECK_MS * 2);
     expect(screen.queryByText(SIGN_IN_CHECKING)).toBeNull();
@@ -363,6 +361,7 @@ describe("SignInPage: sem conexão", () => {
     expect(isDisabled(googleButton())).toBe(true);
     expect(screen.getByText(SIGN_IN_OFFLINE)).toBeTruthy();
     expect(screen.queryByText(SIGN_IN_BACK_ONLINE)).toBeNull();
+    expect(screen.getByTestId("password-form").dataset.disabled).toBe("true");
   });
 });
 
@@ -379,6 +378,7 @@ describe("SignInPage: erros do endereço e do Google", () => {
     await mount("?erro=google");
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain(SIGN_IN_LIMIT);
+    expect(alert.textContent).not.toContain(errorText("google"));
     expect(alert.textContent).not.toContain(GOOGLE_ERROR_HELP);
   });
 
@@ -398,6 +398,14 @@ describe("SignInPage: do formulário de e-mail", () => {
     expect(replace).toHaveBeenCalledTimes(1);
     expect(replace).toHaveBeenCalledWith("/vendas");
     expect(screen.getByText(SIGN_IN_ENTERING)).toBeTruthy();
+  });
+
+  it("entrou sem ?voltar=: vai a /", async () => {
+    await mount();
+    fireEvent.click(screen.getByRole("button", { name: "fake-signed-in" }));
+    await settle();
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith("/");
   });
 
   it("e-mail não confirmado: troca a tela pelo painel Confirme seu e-mail, com o e-mail e a chave das buscas", async () => {
