@@ -261,8 +261,46 @@ describe("useChallenge com chave do site", () => {
     });
 
     await expect(first).resolves.toEqual({ failure: "challenge" });
+    await flush();
+    expect(challenge.state).toBe("checking");
     fire(() => options.callback("tok-segundo"));
     await expect(second).resolves.toEqual({ token: "tok-segundo" });
+    await flush();
+    expect(challenge.state).toBe("idle");
+  });
+
+  it("o segundo envio pendente é recusado aos 60 s contados do início dele, não do primeiro", async () => {
+    await mount();
+    vi.useFakeTimers();
+
+    let first!: ReturnType<typeof challengeToken>;
+    let second!: ReturnType<typeof challengeToken>;
+    fire(() => {
+      first = challengeToken(challenge);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    fire(() => {
+      second = challengeToken(challenge);
+    });
+    await expect(first).resolves.toEqual({ failure: "challenge" });
+    let outcome: "pending" | "settled" = "pending";
+    second.then(() => {
+      outcome = "settled";
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(59_999);
+    });
+    expect(outcome).toBe("pending");
+    expect(challenge.state).toBe("checking");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    await expect(second).resolves.toEqual({ failure: "challenge" });
+    expect(challenge.state).toBe("idle");
   });
 
   it("desafio interativo: before-interactive mostra interactive e after-interactive só volta a checking com envio pendente", async () => {
