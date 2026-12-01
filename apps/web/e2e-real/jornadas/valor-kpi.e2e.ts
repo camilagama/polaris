@@ -315,16 +315,19 @@ test("leitura do minigráfico no Resultado, no desktop: o valor do dia troca sem
       organization: { timezone: ZONE },
     }
   );
-  await seedStore(journey);
+  await seedStore(journey, READ_DAYS_BACK);
   const { page } = journey;
-  await openResultado(page);
-  const sales = page.getByRole("region", { name: SALES_OF_MONTH });
+  await page.addInitScript(recordEntrances);
+  // the card draws the sparkline from 3 days of period, which "Este mês" has only from the 3rd: 30 days always has it
+  await page.goto("/dashboard?periodo=30-dias");
+  const sales = page.getByRole("region", { name: SALES_OF_PERIOD }).first();
+  await expect(sales).toContainText("R$ 135,00");
   const slider = sales.getByRole("slider");
   await slider.focus();
   await slider.press("Home");
-  await expect(sales.locator("[data-kpi-value]")).not.toHaveText("R$ 90,00");
+  await expect(sales.locator("[data-kpi-value]")).not.toHaveText("R$ 135,00");
   await slider.press("End");
-  await expect(sales.locator("[data-kpi-value]")).toHaveText("R$ 90,00");
+  await expect(sales.locator("[data-kpi-value]")).toHaveText("R$ 135,00");
   await expect(page.locator("[data-figure-changed]")).toHaveCount(0);
   expect(await startedOnFigures(page)).toEqual([]);
 });
