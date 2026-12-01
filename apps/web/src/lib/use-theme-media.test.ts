@@ -190,4 +190,29 @@ describe("useIsMobile", () => {
     fire(PHONE_QUERY, true);
     expect(seen.at(-1)).toBe(true);
   });
+
+  it("a largura que muda entre o primeiro render e o efeito vale logo, sem esperar o evento", () => {
+    initial.set(PHONE_QUERY, true);
+    let calls = 0;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (media: string) => {
+        calls += 1;
+        if (calls === 2) {
+          queryOf(media).matches = false;
+        }
+        return queryOf(media);
+      },
+      writable: true,
+    });
+    const seen: boolean[] = [];
+    renderHook(() => {
+      const value = useIsMobile();
+      seen.push(value);
+      return value;
+    });
+
+    expect(seen[0]).toBe(true);
+    expect(seen.at(-1)).toBe(false);
+  });
 });
