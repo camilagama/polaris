@@ -2362,6 +2362,7 @@ async function run() {
         atK: 10,
         hidden: 9,
         none: 11,
+        insideShortWindow: 2,
         outsideShortWindow: 6,
         shown: 8,
       } as const;
@@ -2377,6 +2378,7 @@ async function run() {
           [FROZEN_BACK.hidden, null, null],
           [FROZEN_BACK.atK, 5, 5],
           [FROZEN_BACK.outsideShortWindow, 12, 6],
+          [FROZEN_BACK.insideShortWindow, 6, 8],
         ] as const) {
           // biome-ignore lint/performance/noAwaitInLoops: Fixture rows, in order.
           await client.query(
@@ -2417,6 +2419,14 @@ async function run() {
           neverReturned: unavailable("not_frozen"),
           returned: unavailable("not_frozen"),
         };
+        assert.deepEqual(cell(FROZEN_BACK.outsideShortWindow), {
+          neverReturned: shown(6),
+          returned: shown(12),
+        });
+        assert.deepEqual(cell(FROZEN_BACK.insideShortWindow), {
+          neverReturned: shown(8),
+          returned: shown(6),
+        });
         assert.deepEqual(
           cell(FROZEN_BACK.none),
           notFrozen,
@@ -2428,6 +2438,7 @@ async function run() {
             FROZEN_BACK.hidden,
             FROZEN_BACK.atK,
             FROZEN_BACK.outsideShortWindow,
+            FROZEN_BACK.insideShortWindow,
           ].map(weekBack)
         );
         for (const cohort of withFrozen.cohorts) {
@@ -2468,7 +2479,10 @@ async function run() {
         for (const cohort of shortWindow.cohorts) {
           assert.deepEqual(
             { neverReturned: cohort.neverReturned, returned: cohort.returned },
-            notFrozen
+            cohort.weekStart === weekBack(FROZEN_BACK.insideShortWindow)
+              ? { neverReturned: shown(8), returned: shown(6) }
+              : notFrozen,
+            "inside a short window the same rows answer as in the long one, and no older row is in it"
           );
         }
         const source = await client.query<{ source: string }>(
@@ -2518,7 +2532,7 @@ async function run() {
         "the frozen rows of the case were rolled back with it"
       );
       tests.push(
-        "the M3 cells (frozen rows inserted in a rolled-back transaction, read through the audited wrapper as the Admin runtime): a week frozen with 7 and 9 shows them, one frozen with null cells is suppressed, one frozen with exactly k (5 and 5) shows, a week with no row (and the week in progress) is unavailable with the reason not_frozen, never 0; the rows older than a short window are not in it; no other cell of any cohort and no active-store week moves with the frozen rows; the Admin owner reaches neither the frozen table nor session, the funnel function names none of them and reads the counts only through the reader of the measure, which the Admin runtime does not execute"
+        "the M3 cells (frozen rows inserted in a rolled-back transaction, read through the audited wrapper as the Admin runtime): a week frozen with 7 and 9 shows them, one frozen with null cells is suppressed, one frozen with exactly k (5 and 5) shows, a week with no row (and the week in progress) is unavailable with the reason not_frozen, never 0; inside a window of 4 weeks the same row answers and the older rows are not in it; no other cell of any cohort and no active-store week moves with the frozen rows; the Admin owner reaches neither the frozen table nor session, the funnel function names none of them and reads the counts only through the reader of the measure, which the Admin runtime does not execute"
       );
     }
 

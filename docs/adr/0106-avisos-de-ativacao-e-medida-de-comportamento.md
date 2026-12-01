@@ -158,6 +158,7 @@ As tabelas novas **não entram na exportação do tenant** (como `billing_notice
 - **O funil devolve `returned` e `neverReturned` em cada coorte**, lidas de `activation_return_weeks`: semana com linha mostra os dois números, semana congelada com as duas células nulas é `suppressed` e semana sem linha (a manutenção não a congelou, ou ainda não venceu) é `unavailable` com o motivo `not_frozen`, nunca 0. As demais células da resposta não mudam.
 - **O Admin continua sem ler `session` nem a tabela.** A tabela é alcançável só por `polaris_activation_owner` e `admin_activation_funnel` é de `polaris_admin_owner`; a leitura passa por `activation_return_weeks_read(p_first_week)`, função do dono da medida executada só pelo dono do Admin, que devolve as linhas já suprimidas e nada mais. Sem grant, política ou coluna nova; o dono da medida passa a possuir duas funções (emenda do [ADR 0093](0093-funcoes-security-definer-e-privilegios-padrao.md)).
 - **Expand (ADR 0096):** uma função nova e o `CREATE OR REPLACE` da função do funil com a mesma assinatura, dono e `search_path`; a resposta ganha duas chaves por coorte e o Admin do PR 1590 já as aceita como opcionais.
+- **Supressão:** as linhas congeladas já levam a verificação da diferença com as lojas que o funil mostra (a 0127 só grava o par quando as lojas sem venda em 14 dias fora da medida também têm k); a 0140 só as expõe.
 - **Custo:** uma leitura a mais por abertura do funil, de uma tabela de no máximo uma linha por semana (12 meses de retenção, D11). A CPU do funil no staging é lida pelo Filipe antes do merge.
 
 **Como a migration 0128 cumpriu D2, o destinatário** (o consumidor que a chama, o envio e a flag vêm em PRs seguintes; nada liga):
@@ -207,7 +208,7 @@ As tabelas novas **não entram na exportação do tenant** (como `billing_notice
 
 ### D12. Migrations e ordem
 
-Tudo é **expand**: só `CREATE` e `GRANT`; nada apaga dado nem função existente neste corte (ADR 0096). Migrations: 0124 (tabelas e papel da série), 0125 (funil até 14 dias e M4, como saiu), 0126 (candidatos), 0127 (M3 da sessão, como saiu; a 0123 ficou sem uso), 0140 (o funil lê o M3 congelado; número provisório até o merge), 0134 (a preferência pela sessão) e 0135 (a parada, a caixa de entrada e a supressão por função). O contrato do funil é **estrito**, e a migration roda antes do Worker: o Admin que aceita as células novas como opcionais **entra e é implantado antes** da migration que as devolve.
+Tudo é **expand**: só `CREATE`, `GRANT` e o `CREATE OR REPLACE` da função do funil (0140), com a mesma assinatura; nada apaga dado nem função existente neste corte (ADR 0096). Migrations: 0124 (tabelas e papel da série), 0125 (funil até 14 dias e M4, como saiu), 0126 (candidatos), 0127 (M3 da sessão, como saiu; a 0123 ficou sem uso), 0134 (a preferência pela sessão), 0135 (a parada, a caixa de entrada e a supressão por função) e 0140 (o funil lê o M3 congelado; número provisório até o merge). O contrato do funil é **estrito**, e a migration roda antes do Worker: o Admin que aceita as células novas como opcionais **entra e é implantado antes** da migration que as devolve.
 
 ## Consequências
 

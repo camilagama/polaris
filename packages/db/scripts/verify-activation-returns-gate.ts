@@ -477,11 +477,11 @@ async function run() {
         );
       });
     });
-    const adminUrl2 = await login(
+    const adminRuntimeUrl = await login(
       "polaris_admin_runtime",
       "polaris_returns_admin"
     );
-    await as(adminUrl2, async (client) => {
+    await as(adminRuntimeUrl, async (client) => {
       await setLoginRole(client, "polaris_admin_runtime", "session");
       await expectSqlState(
         () =>
@@ -498,7 +498,7 @@ async function run() {
       );
     });
     tests.push(
-      "polaris_activation_owner is NOLOGIN NOINHERIT NOBYPASSRLS; of session it reads only user_id, created_at and updated_at (id, token, ip_address, user_agent and expires_at not readable, no table privilege, no write), it holds exactly its 23 column privileges and nothing of products, user, auth_access_log or devices, and no CREATE; its policy on session (SELECT, true) is its only one there and the tenant, billing, catalog, Admin and series roles have none; it has exactly its 8 policies and owns only activation_return_freeze, SECURITY DEFINER with search_path pg_catalog, public, pg_temp and no dynamic SQL; only the billing role executes it (a tenant login is refused, 42501), and only the owner reaches the frozen counts (the tenant and the billing role cannot read them, 42501)"
+      "polaris_activation_owner is NOLOGIN NOINHERIT NOBYPASSRLS; of session it reads only user_id, created_at and updated_at (id, token, ip_address, user_agent and expires_at not readable, no table privilege, no write), it holds exactly its 23 column privileges and nothing of products, user, auth_access_log or devices, and no CREATE; its policy on session (SELECT, true) is its only one there and the tenant, billing, catalog, Admin and series roles have none; it has exactly its 8 policies and owns exactly two functions, activation_return_freeze and the reader of the frozen counts, both SECURITY DEFINER with search_path pg_catalog, public, pg_temp and no dynamic SQL; only the billing role executes the freezing (a tenant login is refused, 42501), and only the owner reaches the frozen counts (the tenant, the billing role and the Admin owner cannot read them; the Admin runtime neither, 42501)"
     );
 
     const scenario = async <T>(

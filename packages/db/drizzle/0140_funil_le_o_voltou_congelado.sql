@@ -406,7 +406,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_proc AS p
      WHERE p.oid = 'public.activation_return_weeks_read(date)'::regprocedure
-       AND p.proowner = 'polaris_activation_owner'::regrole AND p.prosecdef
+       AND p.proowner = 'polaris_activation_owner'::regrole AND p.prosecdef AND p.provolatile = 's'
        AND p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
   ) THEN
     RAISE EXCEPTION 'the reader of the frozen counts does not have its owner or its search_path';
