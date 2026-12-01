@@ -24,17 +24,15 @@ const IMAGES_LABEL = "Imagens dos produtos";
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;
-  let reject: (reason: unknown) => void = () => undefined;
-  const promise = new Promise<T>((done, fail) => {
+  const promise = new Promise<T>((done) => {
     resolve = done;
-    reject = fail;
   });
-  return { promise, reject, resolve };
+  return { promise, resolve };
 }
 
 function item(
   id: string,
-  status: DataExportItem["status"] = "requested",
+  status: DataExportItem["status"],
   overrides: Partial<DataExportItem> = {}
 ): DataExportItem {
   return {
@@ -75,7 +73,7 @@ function mount(overrides: Partial<DataExportCardsProps> = {}) {
   return {
     ...view,
     update: (next: Partial<DataExportCardsProps>) =>
-      view.rerender(<DataExportCards {...props(next)} />),
+      view.rerender(<DataExportCards {...props({ ...overrides, ...next })} />),
   };
 }
 
@@ -317,6 +315,7 @@ describe("DataExportCards: pedir a cópia", () => {
 
     expect(entries()).toHaveLength(1);
     expect(entries()[0]?.getAttribute("data-export-state")).toBe("preparing");
+    expect(button(REFRESH_BUTTON).getAttribute("aria-busy")).toBe("false");
   });
 });
 
@@ -413,23 +412,32 @@ describe("DataExportCards: sem conexão", () => {
     expect(calls.list).toHaveBeenCalledTimes(1);
   });
 
-  it("o clique no arquivo de uma cópia pronta é cancelado", async () => {
+  it("o clique no arquivo de uma cópia pronta só é cancelado sem conexão", async () => {
     calls.list.mockResolvedValue([
       item("exp-9", "ready", {
         expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
         files: [{ name: "dados.json", ordinal: 1, sizeBytes: 2048 }],
       }),
     ]);
-    mount({ online: false });
+    const screen = mount({ online: false });
     await settle();
+    const link = () =>
+      document.querySelector<HTMLAnchorElement>('a[href="/files/exp-9/1"]');
+    expect(link()?.getAttribute("aria-disabled")).toBe("true");
+    const offlineNotCancelled = fireEvent.click(link() as HTMLAnchorElement);
 
-    const link = document.querySelector<HTMLAnchorElement>(
-      'a[href="/files/exp-9/1"]'
-    );
-    expect(link).not.toBeNull();
-    expect(link?.getAttribute("aria-disabled")).toBe("true");
-    const notCancelled = fireEvent.click(link as HTMLAnchorElement);
+    screen.update({ online: true });
+    let defaultPrevented = true;
+    const watch = (event: Event) => {
+      defaultPrevented = event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener("click", watch);
+    fireEvent.click(link() as HTMLAnchorElement);
+    document.removeEventListener("click", watch);
 
-    expect(notCancelled).toBe(false);
+    expect(offlineNotCancelled).toBe(false);
+    expect(link()?.getAttribute("aria-disabled")).toBeNull();
+    expect(defaultPrevented).toBe(false);
   });
 });
