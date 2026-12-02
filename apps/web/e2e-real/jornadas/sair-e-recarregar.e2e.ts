@@ -23,7 +23,7 @@ const RELOAD_MARKS = ["polaris:entry-reload", "polaris:chunk-reload-at"];
 const REPEATED_RELOAD =
   "rounds where the reload was asked again on the sign-in page";
 const SIGN_OUT = /\/api\/auth\/sign-out$/;
-const SIGN_IN_HEADING = "Entrar no Polaris";
+const SIGN_IN_HEADING = "Entrar";
 const STORE_MENU_NAME = /^Loja, conta e ajuda: /;
 const REFUSED_SESSION = /status of 401/;
 const SIGN_IN_ADDRESS = /\/entrar/;
@@ -117,7 +117,7 @@ async function expectSignInAfterReload(
   const seen = watchPage(page);
   const { attempts, documentsBefore } = await signOutAndReload(page, seen);
   await expect(
-    page.getByRole("heading", { level: 1, name: SIGN_IN_HEADING }),
+    page.getByRole("heading", { exact: true, level: 1, name: SIGN_IN_HEADING }),
     `round ${round}: the sign-in screen after the reload`
   ).toBeVisible({ timeout: MOUNT_MS });
   await page.waitForLoadState("load");

@@ -18,8 +18,8 @@ import {
 const NOW = new Date("2026-11-20T15:00:00.000Z");
 const REQUEST_BUTTON = "Pedir cópia dos dados";
 const REFRESH_BUTTON = "Atualizar";
-const JSON_LABEL = "Dados em JSON";
-const CSV_LABEL = "Dados em planilha (CSV)";
+const JSON_LABEL = "Arquivo completo (para outro sistema)";
+const CSV_LABEL = "Planilha (abre no Excel)";
 const IMAGES_LABEL = "Imagens dos produtos";
 
 function deferred<T>() {
@@ -189,6 +189,60 @@ describe("DataExportCards: a lista de cópias", () => {
     expect(isChecked(JSON_LABEL)).toBe(true);
     expect(isChecked(CSV_LABEL)).toBe(true);
     expect(isChecked(IMAGES_LABEL)).toBe(false);
+  });
+
+  it("com cópia pronta na primeira leitura, Suas cópias vem antes de Pedir cópia; a leitura seguinte não troca a ordem", async () => {
+    const titles = () =>
+      [...document.querySelectorAll("h3")].map(
+        (heading) => heading.textContent
+      );
+    calls.list.mockResolvedValue([
+      item("exp-0", "ready", {
+        expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
+        files: [{ name: "dados.json", ordinal: 1, sizeBytes: 2048 }],
+      }),
+    ]);
+    mount();
+    await settle();
+
+    expect(titles().indexOf("Suas cópias")).toBeLessThan(
+      titles().indexOf("Pedir cópia")
+    );
+
+    calls.list.mockResolvedValue([item("exp-1", "expired")]);
+    click(button(REFRESH_BUTTON));
+    await settle();
+
+    expect(titles().indexOf("Suas cópias")).toBeLessThan(
+      titles().indexOf("Pedir cópia")
+    );
+  });
+
+  it("sem cópia pronta na primeira leitura, Pedir cópia vem primeiro e uma cópia que fica pronta depois não troca a ordem", async () => {
+    const titles = () =>
+      [...document.querySelectorAll("h3")].map(
+        (heading) => heading.textContent
+      );
+    calls.list.mockResolvedValue([item("exp-0", "expired")]);
+    mount();
+    await settle();
+
+    expect(titles().indexOf("Pedir cópia")).toBeLessThan(
+      titles().indexOf("Suas cópias")
+    );
+
+    calls.list.mockResolvedValue([
+      item("exp-1", "ready", {
+        expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
+        files: [{ name: "dados.json", ordinal: 1, sizeBytes: 2048 }],
+      }),
+    ]);
+    click(button(REFRESH_BUTTON));
+    await settle();
+
+    expect(titles().indexOf("Pedir cópia")).toBeLessThan(
+      titles().indexOf("Suas cópias")
+    );
   });
 
   it("com requestClosedText não há pedido, mas a lista continua sendo lida", async () => {

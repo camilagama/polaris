@@ -16,7 +16,7 @@ Os endereços que o app abre fora dos 9 destinos da lateral: Pendências (no she
 ## How to get to it (user POV)
 
 - Pendências: pelo menu, quando existe; ou `/attention`.
-- Entrada: sem sessão, qualquer tela do shell manda para `/entrar?voltar=<endereço>` ("Entrar no Polaris"). Com a senha desligada (padrão), `/entrar` só tem "Continuar com o Google"; as outras páginas de entrada são da senha.
+- Entrada: sem sessão, qualquer tela do shell manda para `/entrar?voltar=<endereço>` ("Entrar"). Com a senha desligada (padrão), `/entrar` só tem "Continuar com o Google"; as outras páginas de entrada são da senha.
 - Legais: "Termos de Uso" e "Política de Privacidade" no menu "Loja, conta e ajuda" do cabeçalho (2 toques) e no rodapé da folha "Mais" do celular; nenhuma página do shell tem rodapé legal.
 - Aceite: depois de entrar, quando falta o aceite da versão vigente.
 - Loja encerrada: Configurações → Seus dados → "Encerrar a loja" (só o dono, com conexão e a fila do aparelho vazia); depois de encerrar, a tela vai sozinha para `/loja-encerrada?loja=<id>`. Também pelo botão "Abrir o painel" dos e-mails do encerramento.
@@ -30,7 +30,7 @@ Preconditions:
 - Doctor OK. Entrada e páginas legais não precisam de loja; para ver a entrada sem sessão, limpe os cookies no drive (`await context.clearCookies()`).
 
 - **Legais.** `$V snap /termos` e `$V snap /privacidade`: o `h1` é "Termos de Uso" e "Política de Privacidade" (provado; estados em `apps/web/e2e-pwa/legal-pages.e2e.ts`).
-- **Entrada.** `await context.clearCookies(); await page.goto("/")` termina em `/entrar?voltar=/` com `getByRole("heading", { level: 1, name: "Entrar no Polaris" })` (provado nesta skill). Os estados da tela estão em `apps/web/e2e/sign-in.e2e.ts`.
+- **Entrada.** `await context.clearCookies(); await page.goto("/")` termina em `/entrar?voltar=/` com `getByRole("heading", { level: 1, name: "Entrar" })` (provado nesta skill). Os estados da tela estão em `apps/web/e2e/sign-in.e2e.ts`.
 - **Aceite.** `apps/web/e2e/legal-acceptance.e2e.ts` cobre a tela (`getByRole("checkbox")`, "Aceitar e continuar", `alert`). As lojas desta skill abrem direto no shell, sem passar por `/aceite`.
 - **404.** `$V snap /sales/customer`: `h1` "Página não encontrada", com "Erro 404" e links para Início e Histórico (provado; `apps/web/e2e/app-shell.e2e.ts`).
 - **Endereço antigo.** `await page.goto("/categories")` termina em `/products?aba=categorias`; `/dashboard?aba=despesas&ver=categorias` em `/expenses?ver=categorias`; `/subscription` em `/configuracoes?aba=assinatura`; `/public-catalog` em `/configuracoes?aba=catalogo-publico`; `/devices` em `/conta?aba=aparelhos`; `/payment-profiles` em `/configuracoes`; `/conta/seguranca` e `/configuracoes?aba=senha` em `/conta` (com a senha desligada e sem o runtime, `/conta` volta ao Início). Provado nesta skill.

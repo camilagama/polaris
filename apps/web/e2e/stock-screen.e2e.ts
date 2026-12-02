@@ -1323,7 +1323,7 @@ test("a 320 px nada transborda: a lista, o painel aberto e a revisão", async ({
   await sideways();
 });
 
-test("sem resposta do servidor, o botão seguro vem primeiro e o descarte vem por último, de contorno (P-13)", async ({
+test("sem resposta do servidor, o botão seguro vem primeiro e o descarte vem por último, fantasma (P-13)", async ({
   page,
 }) => {
   await openStockLab(page, "claro");
@@ -1354,7 +1354,7 @@ test("sem resposta do servidor, o botão seguro vem primeiro e o descarte vem po
   expect(retryAt).toBeGreaterThanOrEqual(0);
   expect(buttons.indexOf("Descartar esta tentativa")).toBeGreaterThan(retryAt);
   expect(buttons.at(-1)).toBe("Descartar esta tentativa");
-  // an outline button, not the ink of the safe one
+  // a ghost button, not the ink of the safe one
   expect(
     await retry.evaluate((node) => getComputedStyle(node).backgroundColor)
   ).not.toBe(

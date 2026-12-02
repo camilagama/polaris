@@ -297,6 +297,8 @@ export function PublicCatalogPage() {
     [load, online]
   );
 
+  // until the page is read again the switches still show (and send the version of) the state before the command
+  const settling = pending || loading;
   const setup = loaded?.setup ?? null;
   const profile = setup?.profile ?? null;
   const planBlocks = setup !== null && !setup.enabled;
@@ -463,7 +465,7 @@ export function PublicCatalogPage() {
               feedback={feedbackOf(feedback, "switch")}
               online={online}
               onToggle={toggleCatalog}
-              pending={pending}
+              pending={settling}
               planBlocks={planBlocks}
               profile={profile}
               publicOrigin={setup.publicOrigin}
@@ -475,7 +477,7 @@ export function PublicCatalogPage() {
               feedback={feedbackOf(feedback, "products")}
               onChange={changeProducts}
               online={online}
-              pending={pending}
+              pending={settling}
               planBlocks={planBlocks}
               products={loaded.products}
               shown={shown}

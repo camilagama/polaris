@@ -20,7 +20,7 @@ import {
 } from "../../lib/legal-acceptance";
 import { orpcClient } from "../../lib/orpc";
 import { signInPath } from "../../lib/sign-in-path";
-import { LogoutControl } from "../../offline/runtime/logout-control";
+import { SignedInAs } from "../../offline/runtime/logout-control";
 import { IdleRuntimeProvider } from "../../offline/runtime/runtime-provider";
 import {
   EntryAlert,
@@ -51,6 +51,7 @@ import {
   ACCEPTANCE_LOADING,
   ACCEPTANCE_OFFLINE,
   ACCEPTANCE_OPENING,
+  ACCEPTANCE_READ,
   ACCEPTANCE_READ_PRIVACY,
   ACCEPTANCE_READ_TERMS,
   ACCEPTANCE_SAVE_FAILED,
@@ -95,11 +96,25 @@ function PendingList({
     <ul className="m-0 grid list-none gap-3 p-0">
       {pending.map((item) => (
         <li className="grid gap-1.5" key={item.document}>
-          <div className="grid">
-            <p className="font-medium">{LEGAL_PAGE_TITLES[item.document]}</p>
-            <p className="text-muted-foreground text-support">
-              {acceptanceVersionLine(item)}
-            </p>
+          <div className="flex items-center justify-between gap-3">
+            <div className="grid">
+              <p className="font-medium">{LEGAL_PAGE_TITLES[item.document]}</p>
+              <p className="text-muted-foreground text-support">
+                {acceptanceVersionLine(item)}
+              </p>
+            </div>
+            <TextLink
+              className="shrink-0 text-sm"
+              href={LEGAL_PATHS[item.document]}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {ACCEPTANCE_READ}
+              <span className="sr-only">
+                {READ_LINK_TEXT[item.document].slice(ACCEPTANCE_READ.length)} (
+                {NEW_TAB_HINT})
+              </span>
+            </TextLink>
           </div>
           {item.changes ? (
             <Alert className="bg-muted/60 text-foreground">
@@ -218,7 +233,7 @@ function AcceptanceForm({
         />
         <div className="grid gap-1">
           <FieldLabel
-            className="block font-normal leading-5"
+            className="block text-pretty font-normal leading-5"
             htmlFor="acceptance-checkbox"
           >
             {acceptanceCheckboxLabel(pending)}
@@ -285,9 +300,8 @@ function AcceptanceBody({
   }
   return (
     <>
+      {/* the reading comes before the box and the button ("Ler" in each line): "li" has to be true */}
       <PendingList pending={load.pending} />
-      {/* the reading comes before the box and the button: "li" has to be true */}
-      <ReadLinks />
       <AcceptanceForm
         // a new read (the versions changed) starts the form again, with the box unticked
         key={round}
@@ -303,8 +317,8 @@ function AcceptanceBody({
 
 /**
  * `/aceite` (ADR 0100): outside the shell, with no menu and no organization. It reads what is still to
- * accept, records the acceptance and goes back to `voltar`. "Sair" stays, so a person who does not
- * accept can leave. On the entry card of the interface v5.1.
+ * accept, records the acceptance and goes back to `voltar`. "Entrou como … Não é você? Sair" stays at the foot,
+ * so a person who does not accept can leave. On the entry card of the interface v5.1.
  */
 export function AcceptancePage() {
   const [returnTo] = useState(() =>
@@ -403,10 +417,10 @@ export function AcceptancePage() {
         />
       )}
       {leaving || load.status !== "pending" ? <ReadLinks /> : null}
-      {/* after the read: under a body whose height is not known yet, "Sair" would be pushed down when it comes */}
+      {/* after the read: under a body whose height is not known yet, the line would be pushed down when it comes */}
       {load.status === "loading" ? null : (
         <IdleRuntimeProvider>
-          <LogoutControl />
+          <SignedInAs />
         </IdleRuntimeProvider>
       )}
     </EntryScreen>

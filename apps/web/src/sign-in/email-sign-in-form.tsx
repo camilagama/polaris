@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { buttonVariants } from "@/ui/button";
+import { TextLink } from "@/ui/text-link";
 import { isCompleteEmail } from "./entry-progressive";
 import {
   ChallengeArea,
@@ -29,6 +31,7 @@ import {
   failureText,
   GOOGLE_ACCOUNT_HELP,
   INCORRECT_CREDENTIALS,
+  NO_ACCOUNT,
   PASSWORD_LABEL,
   PASSWORD_REQUIRED,
   pausedText,
@@ -36,7 +39,6 @@ import {
   SIGN_IN_BUTTON_PENDING,
 } from "./password-texts";
 import { challengeToken, useChallenge } from "./turnstile";
-import { TextLink } from "@/ui/text-link";
 
 interface Pause {
   email: string;
@@ -57,11 +59,14 @@ const sameEmail = (a: string, b: string) =>
  */
 export function EmailSignInForm({
   disabled,
+  onOpenChange,
   onSignedIn,
   onUnverified,
   siteKey,
 }: {
   disabled: boolean;
+  /** Told when the password region opens or closes: the Google button gives up its ink while "Entrar" is there. */
+  onOpenChange?: (open: boolean) => void;
   onSignedIn: () => void;
   onUnverified: (email: string) => void;
   siteKey: string | null;
@@ -83,7 +88,11 @@ export function EmailSignInForm({
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const progressive = useProgressive(passwordRef, pending);
-  const { followEmail, followPassword } = progressive;
+  const { followEmail, followPassword, open } = progressive;
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [onOpenChange, open]);
 
   // the pause ends by itself: "Entrar" comes back without a reload
   useEffect(() => {
@@ -260,6 +269,15 @@ export function EmailSignInForm({
           fieldRef={passwordRef}
           id={`${formId}-password`}
           label={PASSWORD_LABEL}
+          labelAction={
+            <a
+              className={buttonVariants({ size: "sm", variant: "ghost" })}
+              data-slot="button"
+              href="/esqueci-a-senha"
+            >
+              {FORGOT_PASSWORD_LINK}
+            </a>
+          }
           name="password"
           onChange={handlePassword}
           onToggle={toggleVisible}
@@ -277,12 +295,15 @@ export function EmailSignInForm({
           {SIGN_IN_BUTTON}
         </SubmitButton>
       </Progressive>
-      {/* below the button and apart from it: their touch areas never meet the button's nor the field's */}
-      <p className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-3 text-sm">
-        {progressive.open ? (
-          <TextLink href="/esqueci-a-senha">{FORGOT_PASSWORD_LINK}</TextLink>
-        ) : null}
-        <TextLink href="/criar-conta">{CREATE_ACCOUNT_LINK}</TextLink>
+      <p className="text-muted-foreground text-sm">
+        {NO_ACCOUNT}{" "}
+        <TextLink
+          className="whitespace-nowrap text-foreground"
+          href="/criar-conta"
+          inline
+        >
+          {CREATE_ACCOUNT_LINK}
+        </TextLink>
       </p>
     </form>
   );

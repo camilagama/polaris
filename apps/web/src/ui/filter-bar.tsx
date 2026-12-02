@@ -73,6 +73,8 @@ export interface FilterBarProps {
   /** The screen's `role="status"` line ("3 vendas com esse filtro"): it goes inside the `<search>`, under the bar. */
   children?: ReactNode;
   className?: string | undefined;
+  /** The list the bar filters is not on the screen (it failed to load): "Filtrar" is off until it is. */
+  disabled?: boolean;
   /** The fields that can be a filter, in the order the menu lists them. */
   fields: readonly FilterField[];
   /** The name of the `<search>`: "Filtrar vendas". */
@@ -838,6 +840,7 @@ export function FilterBar({
   addIconOnPhone = false,
   children,
   className,
+  disabled = false,
   fields,
   label,
   leading,
@@ -1005,6 +1008,7 @@ export function FilterBar({
         {leading}
         <DropdownMenu>
           <DropdownMenuTrigger
+            disabled={disabled}
             render={
               <Button
                 aria-label={iconOnly ? label : undefined}

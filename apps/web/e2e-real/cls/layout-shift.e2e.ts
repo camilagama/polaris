@@ -463,7 +463,7 @@ test("layout shift no celular: Início da loja vazia e a entrada", async ({
     async (entry) => {
       await entry.goto("/entrar");
       await settle(entry, [
-        entry.getByRole("heading", { level: 1, name: "Entrar no Polaris" }),
+        entry.getByRole("heading", { exact: true, level: 1, name: "Entrar" }),
       ]);
       return since(entry);
     }
