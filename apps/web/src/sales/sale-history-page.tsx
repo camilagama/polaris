@@ -2,7 +2,13 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -185,6 +191,13 @@ function HistoryWaitStatus({
   );
 }
 
+/** "Carregar mais" goes in the frame, before the total; a list with no rows to frame keeps it below. */
+function placeLoadMore(framed: boolean, button: ReactElement | null) {
+  return framed
+    ? { inFrame: button, outside: null }
+    : { inFrame: null, outside: button };
+}
+
 /** "Carregar mais", the retry of the refresh warning and the retry of the full-screen error never show together, and a re-read always passes through a loading render between them, so the hook sees one render with none. */
 function hasFocusableControl(
   more: LoadMoreView,
@@ -306,6 +319,21 @@ export function SaleHistoryPage() {
     hasFocusableControl(more, view.kind === "error")
   );
 
+  const loadMoreButton = more.visible ? (
+    <Button
+      className="justify-self-start"
+      disabled={more.busy}
+      onBlur={focus.onBlur}
+      onClick={loadMore}
+      onFocus={focus.onFocus}
+      type="button"
+      variant="ghost"
+    >
+      {more.label}
+    </Button>
+  ) : null;
+  const loadMoreSlots = placeLoadMore(view.kind === "ready", loadMoreButton);
+
   return (
     <div className="grid gap-4">
       <header className="grid gap-1">
@@ -376,6 +404,7 @@ export function SaleHistoryPage() {
             footer,
             offline ? undefined : TOTAL_UNDER_VALUES
           )}
+          loadMore={loadMoreSlots.inFrame}
           offline={offline}
           onOpen={handleOpenSale}
           rows={view.rows}
@@ -387,19 +416,7 @@ export function SaleHistoryPage() {
         view={view}
       />
       {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
-      {more.visible ? (
-        <Button
-          className="justify-self-start"
-          disabled={more.busy}
-          onBlur={focus.onBlur}
-          onClick={loadMore}
-          onFocus={focus.onFocus}
-          type="button"
-          variant="outline"
-        >
-          {more.label}
-        </Button>
-      ) : null}
+      {loadMoreSlots.outside}
     </div>
   );
 }

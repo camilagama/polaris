@@ -142,6 +142,7 @@ const REFRESH_LINE =
  */
 export function TitleLine({
   action,
+  actionBeside = false,
   back,
   canHaveAction = false,
   children,
@@ -150,6 +151,12 @@ export function TitleLine({
   tabNamesIt = false,
 }: {
   action?: ReactNode;
+  /**
+   * The action stays at the end of the title's row on a phone, at its natural width, instead of taking a row of its own
+   * under the title: for a menu button that is only a way into a few items (Ações of the sale detail), which does not
+   * need the width of the screen to be reached.
+   */
+  actionBeside?: boolean;
   back?: TitleBack | undefined;
   /**
    * The screen has an action in some state (Produtos has none on Arquivados): from 760 px the line keeps its box when the
@@ -178,7 +185,7 @@ export function TitleLine({
 }) {
   const titleHidden = useContext(InTabContext) && tabNamesIt;
   let lineClass = `grid gap-3 ${WIDE_LINE}`;
-  if (refresh) {
+  if (refresh || (actionBeside && action)) {
     lineClass = REFRESH_LINE;
   } else if (titleHidden && !action) {
     lineClass = canHaveAction ? `contents ${WIDE_LINE}` : "contents";

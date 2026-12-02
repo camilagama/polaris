@@ -663,8 +663,8 @@ function CustomerButtons({ link }: { link: SaleCustomerLink }) {
   );
 }
 
-/** The rows of the attribution history, newest last: the list alone, under a title the caller draws. */
-export function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
+/** The rows of the attribution history, newest last: the list alone, under the title `CustomerHistory` draws. */
+function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
   return (
     <ol className="grid gap-2">
       {link.history.map((row) => (
@@ -682,21 +682,43 @@ export function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
   );
 }
 
-/** The versions of the attribution of the sale, newest last, as the panel shows them. */
-function CustomerHistory({
-  level,
+const HISTORY_TITLE = (
+  <>
+    Histórico de atribuição
+    <span className="sr-only"> do cliente</span>
+  </>
+);
+
+/**
+ * The versions of the attribution of the sale, newest last: one title and one list wherever it is drawn. `framed` is
+ * the block of its own of the detail; without it the history is a sub-heading inside the block of the panel.
+ */
+export function CustomerHistory({
+  framed = false,
+  level = 3,
   link,
 }: {
-  level: 3 | 4;
+  framed?: boolean;
+  level?: 3 | 4;
   link: SaleCustomerLink;
 }) {
   const SubHeading = `h${level}` as const;
   if (link.history.length === 0) {
     return null;
   }
+  if (framed) {
+    return (
+      <Block aria-labelledby="sale-attribution-title">
+        <BlockHeader id="sale-attribution-title" title={HISTORY_TITLE} />
+        <BlockPanel>
+          <CustomerHistoryRows link={link} />
+        </BlockPanel>
+      </Block>
+    );
+  }
   return (
     <div className="grid gap-2">
-      <SubHeading className="font-medium">Histórico de atribuição</SubHeading>
+      <SubHeading className="font-medium">{HISTORY_TITLE}</SubHeading>
       <CustomerHistoryRows link={link} />
     </div>
   );
