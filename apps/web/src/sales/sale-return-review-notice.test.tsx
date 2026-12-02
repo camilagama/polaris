@@ -26,8 +26,9 @@ describe("ReturnReviewNotice", () => {
       />
     );
     expect(html).toContain("Confirme a devolução");
-    expect(html).toContain("O estoque volta apenas");
-    expect(html).toContain("A venda é preservada. Não dá para desfazer.");
+    expect(html).toContain("Não dá para desfazer.");
+    expect(html).not.toContain("pelo custo");
+    expect(html).not.toContain("A venda é preservada");
   });
 });
 
@@ -45,23 +46,28 @@ describe("the review notices, set back into the card", () => {
 
   it("draw the cancellation review as a muted block without a border, with the same words", () => {
     const html = renderToStaticMarkup(
-      <CancelReviewNotice noticeRef={null} reasonCode="" />
+      <CancelReviewNotice noticeRef={null} reasonCode="" reasonNote="" />
     );
     expect(html).toMatch(SET_BACK);
     expect(html).not.toMatch(RING);
     expect(html).toContain("Confirme o cancelamento");
     expect(html).toContain(
-      "A venda será marcada como cancelada sem motivo informado e o estoque voltará item a item, exceto item de produto removido. Não dá para desfazer."
+      "A venda fica marcada como cancelada e o estoque volta. Não dá para desfazer."
     );
+    expect(html).toContain("Motivo: Sem motivo informado");
+    expect(html.split("Não dá para desfazer")).toHaveLength(2);
   });
 
   it("names the reason in the cancellation review when one was chosen", () => {
     const html = renderToStaticMarkup(
-      <CancelReviewNotice noticeRef={null} reasonCode="customer_request" />
+      <CancelReviewNotice
+        noticeRef={null}
+        reasonCode="customer_request"
+        reasonNote="Mudou de ideia."
+      />
     );
-    expect(html).toContain(
-      "A venda será marcada como cancelada (motivo: Cliente desistiu) e o estoque voltará item a item, exceto item de produto removido. Não dá para desfazer."
-    );
-    expect(html).not.toContain("sem motivo informado");
+    expect(html).toContain("Motivo: Cliente desistiu");
+    expect(html).toContain("Mudou de ideia.");
+    expect(html).not.toContain("Sem motivo informado");
   });
 });

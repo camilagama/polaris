@@ -18,10 +18,10 @@ const BUSINESS_REFUSAL =
 const BRL_VALUE = /R\$/;
 const RETURN_REGISTERED =
   /^Devolução registrada: 1 unidade no total; 1 voltaram ao estoque/;
-const RETURNED_BOTTLE = /^Devolvido: Garrafa térmica/;
+const RETURNED_BOTTLE = /^Devolver agora: Garrafa térmica/;
 const RESTOCKED_BOTTLE = /^Volta ao estoque: Garrafa térmica/;
 const RESTOCKED_MUG = /^Volta ao estoque: Caneca/;
-const RETURNED_MUG = /^Devolvido: Caneca/;
+const RETURNED_MUG = /^Devolver agora: Caneca/;
 
 /**
  * Journey 6: a confirmed sale (made by the real command) is corrected by a partial return or by a cancellation, never
@@ -573,7 +573,7 @@ test('cancelamento com motivo "Outro": sem nota é recusado, com nota grava moti
   });
 
   await panel
-    .getByLabel("Observação (obrigatória para “Outro”)")
+    .getByLabel("Observação", { exact: true })
     .fill("  Cliente trocou de ideia no balcão  ");
   await panel.getByRole("button", { name: "Revisar cancelamento" }).click();
   await panel.getByRole("button", { name: "Confirmar cancelamento" }).click();
