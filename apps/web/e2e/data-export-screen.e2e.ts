@@ -368,7 +368,7 @@ test("cada estado da cópia tem o seu texto, sem código técnico (AC-3)", async
     "Não foi possível preparar a cópia. Peça de novo."
   );
   await expect(region).toContainText(
-    "Sua loja é grande demais para uma cópia com imagens. Peça só os dados (JSON ou planilha)."
+    "Sua loja é grande demais para uma cópia com imagens. Peça só os dados (arquivo completo ou planilha)."
   );
   await expect(region.getByRole("link")).toHaveCount(1);
   expect(await page.locator("main").innerText()).not.toMatch(TECHNICAL);

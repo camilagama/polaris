@@ -191,6 +191,60 @@ describe("DataExportCards: a lista de cópias", () => {
     expect(isChecked(IMAGES_LABEL)).toBe(false);
   });
 
+  it("com cópia pronta na primeira leitura, Suas cópias vem antes de Pedir cópia; a leitura seguinte não troca a ordem", async () => {
+    const titles = () =>
+      [...document.querySelectorAll("h3")].map(
+        (heading) => heading.textContent
+      );
+    calls.list.mockResolvedValue([
+      item("exp-0", "ready", {
+        expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
+        files: [{ name: "dados.json", ordinal: 1, sizeBytes: 2048 }],
+      }),
+    ]);
+    mount();
+    await settle();
+
+    expect(titles().indexOf("Suas cópias")).toBeLessThan(
+      titles().indexOf("Pedir cópia")
+    );
+
+    calls.list.mockResolvedValue([item("exp-1", "expired")]);
+    click(button(REFRESH_BUTTON));
+    await settle();
+
+    expect(titles().indexOf("Suas cópias")).toBeLessThan(
+      titles().indexOf("Pedir cópia")
+    );
+  });
+
+  it("sem cópia pronta na primeira leitura, Pedir cópia vem primeiro e uma cópia que fica pronta depois não troca a ordem", async () => {
+    const titles = () =>
+      [...document.querySelectorAll("h3")].map(
+        (heading) => heading.textContent
+      );
+    calls.list.mockResolvedValue([item("exp-0", "expired")]);
+    mount();
+    await settle();
+
+    expect(titles().indexOf("Pedir cópia")).toBeLessThan(
+      titles().indexOf("Suas cópias")
+    );
+
+    calls.list.mockResolvedValue([
+      item("exp-1", "ready", {
+        expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
+        files: [{ name: "dados.json", ordinal: 1, sizeBytes: 2048 }],
+      }),
+    ]);
+    click(button(REFRESH_BUTTON));
+    await settle();
+
+    expect(titles().indexOf("Pedir cópia")).toBeLessThan(
+      titles().indexOf("Suas cópias")
+    );
+  });
+
   it("com requestClosedText não há pedido, mas a lista continua sendo lida", async () => {
     mount({ requestClosedText: "Só o dono pede." });
     await settle();
