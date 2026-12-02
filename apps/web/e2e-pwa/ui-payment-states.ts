@@ -142,6 +142,16 @@ export const paymentStates = {
     await showScreenAlone(page);
   },
 
+  /** A new profile with a name typed and "Cancelar" pressed: the question of the discard above its two answers. */
+  async discarding(page: Page) {
+    await openProfilesLab(page);
+    await page.getByRole("button", { name: "Novo perfil" }).click();
+    await page.getByLabel("Nome do perfil").fill("Link de teste");
+    await page.getByRole("button", { exact: true, name: "Cancelar" }).click();
+    await page.getByText("Descartar o que você preencheu?").waitFor();
+    await showScreenAlone(page);
+  },
+
   /** The list with the archived profiles shown: every shape of a row. */
   async list(page: Page) {
     await openProfilesLab(page);

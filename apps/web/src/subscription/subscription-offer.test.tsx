@@ -125,10 +125,12 @@ describe("os grupos de escolha da oferta do Pro", () => {
 
   it("o preço de cada ciclo e o da primeira cobrança saem pelo componente de dinheiro, em mono", () => {
     renderOffer(null);
-    const price = within(
-      screen.getByRole("radiogroup", { name: "Cobrança" })
-    ).getByText("R$ 24,90");
-    expect(price.className).toContain("font-mono");
+    const price = Array.from(
+      screen
+        .getByRole("radiogroup", { name: "Cobrança" })
+        .querySelectorAll<HTMLElement>("[data-money]")
+    ).find((element) => element.textContent === "R$ 24,90");
+    expect(price?.className).toContain("font-mono");
     const terms = screen.getByTestId("subscription-terms");
     const charge = within(terms).getByText("R$ 24,90");
     expect(charge.className).toContain("font-mono");

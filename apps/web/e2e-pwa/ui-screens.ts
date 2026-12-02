@@ -1106,4 +1106,5 @@ export const SCREENS: UiScreen[] = [
     subscriptionStates.refundDialog
   ),
   closedStoreScreen("desfazer o encerramento", closedStoreStates.undoDialog),
+  paymentScreen("descartando o que foi preenchido", paymentStates.discarding),
 ];

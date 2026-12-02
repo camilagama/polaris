@@ -40,6 +40,7 @@ import {
   PlanCard,
   PlanLoadError,
   PlanLoading,
+  ProTeaser,
   SubscriptionFooter,
   WRAPS,
 } from "./subscription-parts";
@@ -497,6 +498,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
               outcome={outcome}
               plan={plan}
             />
+            {showOffer && !choosing ? <ProTeaser plan={plan} /> : null}
           </PlanCard>
         ) : null}
         {unconfirmed ? (

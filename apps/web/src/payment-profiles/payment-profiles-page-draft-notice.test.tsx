@@ -57,6 +57,7 @@ const NEW_PROFILE = { name: "Novo perfil" };
 const NAME_FIELD = "Nome do perfil";
 const CLOSE = { name: "Fechar" };
 const CANCEL = { name: "Cancelar" };
+const DISCARD = { name: "Descartar" };
 const CREATE = { name: "Criar perfil" };
 const lastDeclared = () => formDeclared.values.at(-1);
 
@@ -107,6 +108,7 @@ describe("a faixa sem conexão de Formas de receber e o rascunho guardado", () =
     expect(lastDeclared()).toBe(false);
 
     fireEvent.click(screen.getByRole("button", CANCEL));
+    fireEvent.click(screen.getByRole("button", DISCARD));
     await waitFor(() => expect(screen.queryByLabelText(NAME_FIELD)).toBeNull());
     expect(lastDeclared()).toBe(false);
   });
