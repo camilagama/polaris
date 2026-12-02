@@ -19,7 +19,7 @@ const noop = () => undefined;
 const COST_LINE = /<p class="[^"]*text-support[^"]*">(Custo médio:.*?)<\/p>/;
 const NEGOTIATION = /<span class="[^"]*text-warning[^"]*">(.*?)<\/span>/;
 const MONO = /\bfont-mono\b/;
-const TOTAL = /<span class="shrink-0 font-semibold">(.*?)<\/span><\/div>/;
+const TOTAL = /<span class="[^"]*font-semibold[^"]*">(.*?)<\/span><\/div>/;
 
 function render(): string {
   return renderToStaticMarkup(
