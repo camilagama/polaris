@@ -15,6 +15,7 @@ const ORGANIZATION = {
 };
 const SESSION_MARKER_KEY = "polaris.sessionMarker";
 const DARK = /\bdark\b/;
+const LAB_SHIRT_OPTION = /Camiseta do laboratório · Azul/;
 const RGBA_WITH_ALPHA = /^rgba\(.*,\s*0?\.\d+\)$/;
 // the main action is the one in ink (the `default` variant of the button); the outline one has no `bg-primary`
 const PRIMARY = /bg-primary/;
@@ -239,6 +240,12 @@ test("U-19: a barra presa da venda tem fundo opaco e a página guarda espaço pa
     route.fulfill(rpc({ profiles: [] }))
   );
   await openLab(page, "sale");
+  await expect(page.locator("[data-submit-bar]")).toHaveCount(0);
+  await page.getByLabel("Rede disponível").uncheck();
+  const item = page.getByRole("group", { exact: true, name: "Item 1" });
+  await item.getByLabel("Produto ou variante").fill("camiseta azul");
+  await page.getByRole("option", { name: LAB_SHIRT_OPTION }).click();
+  await page.getByLabel("Rede disponível").check();
   const bar = page.locator("[data-submit-bar]");
   await expect(bar).toBeVisible();
   const background = await bar.evaluate(

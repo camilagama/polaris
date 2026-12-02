@@ -110,18 +110,17 @@ function PartPercent({ percent }: { percent: number }) {
   );
 }
 
-/** The warning beside a part: no cost of the goods known at all, or an unknown input left out of it. */
-function partMark(part: CostPart): string | null {
-  if (part.value === null) {
-    return "sem custo conhecido";
-  }
-  return part.incomplete ? "incompleto" : null;
+const NO_COST_MARK = "sem custo conhecido";
+
+/** A part that left an unknown input out: only an asterisk beside it, tied by the line under the list to the warning of the screen. */
+function isIncompletePart(part: CostPart): boolean {
+  return part.value !== null && part.incomplete;
 }
 
 /**
  * "Para onde vão os custos" (AC-12): the cost of goods, the fees and the expenses of the period as a bar and, under it,
  * the name, the value and the percent of each part in text. The parts add up to the cost of the period; a part with an
- * unknown input says "incompleto" and the bar never pretends to be whole. With no cost of the goods known there is no
+ * unknown input carries an asterisk and the bar never pretends to be whole. With no cost of the goods known there is no
  * total to divide: neither the bar nor its track is drawn, the goods read "—" and "sem custo conhecido", no part has a
  * percent, and a line says why.
  */
@@ -157,7 +156,6 @@ export function PartsBar({
       )}
       <ul className="grid gap-y-1 text-sm sm:flex sm:flex-wrap sm:gap-x-4">
         {parts.map((part, index) => {
-          const mark = partMark(part);
           const percent = percents[index];
           return (
             <li
@@ -184,13 +182,24 @@ export function PartsBar({
                   <PartPercent percent={percent} />
                 </Figure>
               )}
-              {mark ? (
-                <span className="text-warning text-xs italic">{mark}</span>
+              {part.value === null ? (
+                <span className="text-warning text-xs">{NO_COST_MARK}</span>
+              ) : null}
+              {isIncompletePart(part) ? (
+                <span className="text-warning text-xs">
+                  <span aria-hidden="true">*</span>
+                  <span className="sr-only">incompleto</span>
+                </span>
               ) : null}
             </li>
           );
         })}
       </ul>
+      {parts.some(isIncompletePart) ? (
+        <p className="text-muted-foreground text-support">
+          * O que falta está no aviso de estimativa, acima.
+        </p>
+      ) : null}
       {total === null ? (
         <p className="text-muted-foreground text-support">
           Sem o custo das mercadorias, a divisão dos custos não aparece.

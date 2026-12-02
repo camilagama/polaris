@@ -24,9 +24,7 @@ import {
 } from "../lib/hidden-values";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { useIsMobile } from "../lib/use-mobile";
-import { isIncompleteEstimate } from "./dashboard-model";
 import { missingInformed, missingInputOf } from "./missing-input";
-import { IncompleteBadge } from "./result-cards";
 import { periodText } from "./result-period";
 import {
   axisMoney,
@@ -150,32 +148,6 @@ function costsNote(fromCopy: boolean): string {
 
 const NOTE_RESERVE = "min-h-5.5";
 
-interface HeaderProps {
-  range: string;
-  source: "cache" | "server";
-  support: { count: string | null; tail: string | null };
-  unit: string;
-}
-
-/**
- * What the first (i) of the title says: the dates (and "cópia guardada" when they are this device's copy) and how many
- * days have no cost. At most 160 characters, whatever the period and the state; the caveat that this is not net profit
- * is said by the (i) of the screen, the quality warning and the foot of the chain, not here.
- */
-export function periodHelp({
-  count,
-  range,
-  source,
-}: {
-  count: string | null;
-  range: string;
-  source: "cache" | "server";
-}): string {
-  return [`${range}${source === "cache" ? " · cópia guardada" : ""}.`, count]
-    .filter((part): part is string => part !== null)
-    .join(" ");
-}
-
 /**
  * What the legend of the header names: the sales line, the cost line when it is drawn, and the hatch of an unknown day.
  * `shown` false is a card with nothing to name (no cost line sent, or nothing to draw).
@@ -187,7 +159,7 @@ interface LegendModel {
   shown: boolean;
 }
 
-const LEGEND_COSTS = "Custos (CMV, taxas e despesas)";
+const LEGEND_COSTS = "Custos";
 const COST_DASH = "5,4";
 
 function legendOf(series: ResultSeries, drawn: boolean): LegendModel {
@@ -255,8 +227,8 @@ const HATCH_LONGEST = "mês com dia sem custo informado";
 
 /**
  * The names of the lines, each with its own trace (color is never the only sign), on the right of the header of the card
- * as the blocks of the Início put what they show at the side of the title; on a narrow window the list wraps under the
- * title, whole, with the three names laid out whatever is drawn.
+ * as the blocks of the Início put what they show at the side of the title; below 760 px the list sits under the title,
+ * aligned to the left and wrapping, with the three names laid out whatever is drawn.
  */
 function HeaderLegend({ legend }: { legend: LegendModel }) {
   const item = (present: boolean) =>
@@ -265,7 +237,7 @@ function HeaderLegend({ legend }: { legend: LegendModel }) {
   return (
     <ul
       aria-hidden={legend.shown ? undefined : "true"}
-      className="flex min-w-0 flex-wrap justify-end gap-x-4 gap-y-1 text-muted-foreground text-xs"
+      className="flex min-w-0 flex-wrap justify-start gap-x-4 gap-y-1 text-muted-foreground text-xs md:justify-end"
       {...(legend.shown ? { "data-chart-legend": "" } : {})}
     >
       <li className={item(legend.shown)}>
@@ -295,29 +267,22 @@ function HeaderLegend({ legend }: { legend: LegendModel }) {
   );
 }
 
-/** The title with its (i): the dates and the sentences that support the drawing are in the (i); a second (i) says the lines when there are any. */
+/** The title with its one (i): what the costs are and what the two lines are, when there are lines to say. */
 function ChartHeader({
+  help,
   legend,
-  range,
-  source,
-  support,
   unit,
-}: HeaderProps & { legend: LegendModel }) {
+}: {
+  help: string | null;
+  legend: LegendModel;
+  unit: string;
+}) {
   const title = `Vendas × custos por ${unit}`;
-  const tips = [
-    {
-      about: `${title}: o período`,
-      text: periodHelp({ count: support.count, range, source }),
-    },
-    ...(support.tail
-      ? [{ about: `${title}: as linhas`, text: support.tail }]
-      : []),
-  ];
   return (
     <BlockHeader
       aside={<HeaderLegend legend={legend} />}
       className="md:flex-wrap"
-      help={tips}
+      {...(help ? { help: { about: title, text: help } } : {})}
       id={TITLE_ID}
       title={title}
     />
@@ -541,6 +506,7 @@ export function ResultChart({ source, summary, timezone }: ResultChartProps) {
   const unknown = days.unknown > 0;
   const range = periodText(summary.period, today.slice(0, 4));
   const best = bestRowText(series);
+  const support = supportParts(series, summary.chain);
   const salesTotal = summary.cards.netSales;
   // the total of the costs only when every day is known: never the sum of the known days as the total (AC-9)
   const costsTotal = costsKnown(daily)
@@ -551,10 +517,8 @@ export function ResultChart({ source, summary, timezone }: ResultChartProps) {
   return (
     <Block aria-labelledby={TITLE_ID}>
       <ChartHeader
+        help={support.tail}
         legend={legendOf(series, hasAnyValue(rows, costsDrawn))}
-        range={range}
-        source={source}
-        support={supportParts(series, summary.chain)}
         unit={series.grouped ? "mês" : "dia"}
       />
       <BlockPanel className="grid grid-cols-[minmax(0,1fr)] gap-2">
@@ -565,8 +529,8 @@ export function ResultChart({ source, summary, timezone }: ResultChartProps) {
             NOTE_RESERVE
           )}
         >
-          {isIncompleteEstimate(summary.quality) || unknown ? (
-            <IncompleteBadge />
+          {support.count && series.days.month === null ? (
+            <span>{support.count}</span>
           ) : null}
           {sent ? null : <span>{costsNote(source === "cache")}</span>}
         </div>

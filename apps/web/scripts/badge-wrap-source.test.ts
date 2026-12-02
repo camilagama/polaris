@@ -18,7 +18,6 @@ const OWN_DESIGN = ["sales/sale-summary-panel.tsx"];
 
 const WRAPPING_SCREENS = {
   "catalog/product-import/import-rows-table.tsx": 4,
-  "dashboard/result-cards.tsx": 1,
   "subscription/subscription-waiting.tsx": 1,
 };
 
@@ -81,7 +80,7 @@ describe("the badges that break into lines", () => {
     }
   });
 
-  it("every badge of the three screens that wrap carries the wrap option", () => {
+  it("every badge of the screens that wrap carries the wrap option", () => {
     for (const [path, count] of Object.entries(WRAPPING_SCREENS)) {
       const found = sources.find((entry) => entry.path === path);
       const tags = badgeTags(found?.source ?? "");
