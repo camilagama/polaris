@@ -10,6 +10,8 @@ const CANCEL = { name: "Cancelar" };
 const DISCARD = { name: "Descartar" };
 const KEEP_EDITING = { name: "Continuar editando" };
 const QUESTION = "Descartar o que você preencheu?";
+const PHONE_ORDER = /max-md:order-(\d)/;
+const DESKTOP_ORDER = /(^|\s)(md:)?order-/;
 
 function drawForm(
   dirty: boolean,
@@ -92,5 +94,23 @@ describe("Cancelar no formulário de forma de receber", () => {
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.queryByText(QUESTION)).toBeNull();
     expect(screen.getByRole("button", { name: "Criar perfil" })).toBeTruthy();
+  });
+
+  it("no celular o rodapé invertido mostra a pergunta, Continuar editando e Descartar, de cima para baixo", () => {
+    drawForm(true, noop);
+    fireEvent.click(screen.getByRole("button", CANCEL));
+    const orderOf = (element: HTMLElement) =>
+      Number(PHONE_ORDER.exec(element.className)?.[1]);
+    const question = screen.getByText(QUESTION);
+    const keep = screen.getByRole("button", KEEP_EDITING);
+    const discard = screen.getByRole("button", DISCARD);
+    expect(question.parentElement?.className).toContain("flex-col-reverse");
+    expect(orderOf(question)).toBeGreaterThan(orderOf(keep));
+    expect(orderOf(keep)).toBeGreaterThan(orderOf(discard));
+    expect(
+      [question, keep, discard].map((element) =>
+        DESKTOP_ORDER.test(element.className)
+      )
+    ).toEqual([false, false, false]);
   });
 });

@@ -437,13 +437,14 @@ export function PaymentProfileForm({
             {discarding ? (
               <>
                 <p
-                  className="m-0 font-medium text-sm md:mr-auto"
+                  className="m-0 font-medium text-sm max-md:order-3 md:mr-auto"
                   id={DISCARD_ASK_ID}
                 >
                   Descartar o que você preencheu?
                 </p>
                 <Button
                   aria-describedby={DISCARD_ASK_ID}
+                  className="max-md:order-2"
                   disabled={pending}
                   onClick={handleKeepEditing}
                   ref={keepRef}
@@ -454,6 +455,7 @@ export function PaymentProfileForm({
                   Continuar editando
                 </Button>
                 <Button
+                  className="max-md:order-1"
                   disabled={pending}
                   onClick={onCancel}
                   size="xl"
