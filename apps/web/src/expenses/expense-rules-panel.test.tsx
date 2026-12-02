@@ -94,7 +94,6 @@ vi.mock("./expense-rule-form", () => ({
 
 import { ExpenseRulesPanel, emptyRulesText } from "./expense-rules-panel";
 
-const ENDS_ON_TEXT = /Termina em/;
 const NEXT_TEXT = /Próxima:/;
 const organizationId = "org_1";
 const onChanged = vi.fn();
@@ -218,7 +217,7 @@ afterEach(() => {
 });
 
 describe("the cards of the rules", () => {
-  it("each card says frequency, category, group, payee, start, end and one of the three next-occurrence lines", async () => {
+  it("each card says frequency, category and one of the three next-occurrence lines, and leaves out group, payee, start and end", async () => {
     await renderLoaded([
       ruleOf("ativa", { payee: "Imobiliária Sol" }),
       ruleOf("encerrada", { nextOccurrenceOn: null }),
@@ -232,31 +231,32 @@ describe("the cards of the rules", () => {
       .setup()
       .click(screen.getByRole("checkbox", { name: "Incluir pausadas" }));
 
+    const identity = `${ruleFrequencyLabel("monthly")} · Aluguel e contas`;
     const ativa = within(cardOf("ativa"));
-    const identity = `${ruleFrequencyLabel("monthly")} · Aluguel e contas · ${expenseGroupLabel("operational")}`;
-    expect(ativa.getByText(`${identity} · Imobiliária Sol`)).toBeTruthy();
     expect(
-      ativa.getByText(`Começa em ${formatCalendarDate("2026-01-05")}`)
-    ).toBeTruthy();
-    expect(
-      ativa.getByText(`Próxima: ${formatCalendarDate("2026-12-05")}`)
-    ).toBeTruthy();
-    expect(ativa.queryByText("Pausada")).toBeNull();
-    expect(ativa.queryByText(ENDS_ON_TEXT)).toBeNull();
-
-    const encerrada = within(cardOf("encerrada"));
-    expect(encerrada.getByText("Série encerrada")).toBeTruthy();
-    expect(encerrada.queryByText(NEXT_TEXT)).toBeNull();
-    expect(encerrada.getByText(identity)).toBeTruthy();
-
-    const pausada = within(cardOf("pausada"));
-    expect(pausada.getByText("Geração suspensa até retomar")).toBeTruthy();
-    expect(pausada.getByText("Pausada")).toBeTruthy();
-    expect(
-      pausada.getByText(
-        `Começa em ${formatCalendarDate("2026-01-05")} · Termina em ${formatCalendarDate("2027-06-01")}`
+      ativa.getByText(
+        `${identity} · Próxima: ${formatCalendarDate("2026-12-05")}`
       )
     ).toBeTruthy();
+    expect(ativa.queryByText("Pausada")).toBeNull();
+
+    const encerrada = within(cardOf("encerrada"));
+    expect(encerrada.getByText(`${identity} · Série encerrada`)).toBeTruthy();
+    expect(encerrada.queryByText(NEXT_TEXT)).toBeNull();
+
+    const pausada = within(cardOf("pausada"));
+    expect(
+      pausada.getByText(`${identity} · Geração suspensa até retomar`)
+    ).toBeTruthy();
+    expect(pausada.getByText("Pausada")).toBeTruthy();
+
+    for (const id of ["ativa", "encerrada", "pausada"]) {
+      const card = cardOf(id);
+      expect(card.textContent).not.toContain(expenseGroupLabel("operational"));
+      expect(card.textContent).not.toContain("Imobiliária Sol");
+      expect(card.textContent).not.toContain("Começa em");
+      expect(card.textContent).not.toContain("Termina em");
+    }
   });
 
   it("a paused rule whose series ended says the series ended, not that the generation is suspended", async () => {
@@ -268,8 +268,12 @@ describe("the cards of the rules", () => {
       .click(screen.getByRole("checkbox", { name: "Incluir pausadas" }));
 
     const card = within(cardOf("pausada"));
-    expect(card.getByText("Série encerrada")).toBeTruthy();
-    expect(card.queryByText("Geração suspensa até retomar")).toBeNull();
+    expect(
+      card.getByText(
+        `${ruleFrequencyLabel("monthly")} · Aluguel e contas · Série encerrada`
+      )
+    ).toBeTruthy();
+    expect(card.textContent).not.toContain("Geração suspensa");
   });
 });
 
