@@ -238,7 +238,7 @@ export function StatusCard({
           ))}
         </div>
         <PanelDates now={now} store={store} />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-4">
           {undo ? (
             <Button
               className="max-md:w-full"
@@ -752,7 +752,7 @@ export function ClosedStorePage() {
             onRefresh={handleRefresh}
             reading={reading}
           />
-          <footer className="mt-4 grid gap-3 border-border border-t pt-4">
+          <footer className="mt-4 grid gap-5 border-border border-t pt-4">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
               <a
                 className={buttonVariants({ variant: "ghost" })}

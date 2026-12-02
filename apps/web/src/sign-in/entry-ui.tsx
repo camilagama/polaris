@@ -120,7 +120,6 @@ function HelpLine() {
         aria-label={`Escrever para o suporte: ${SUPPORT_EMAIL}`}
         className="block select-text whitespace-nowrap"
         href={mailtoHref(SUPPORT_EMAIL)}
-        inline
       >
         {SUPPORT_EMAIL}
       </TextLink>
@@ -243,7 +242,7 @@ export function EntryScreen({
             </div>
           </Block>
           {(help || legalLinks) && !settling ? (
-            <div className="mt-auto flex flex-col gap-5 pt-5">
+            <div className="mt-auto flex flex-col gap-7 pt-5">
               {help ? <HelpLine /> : null}
               {legalLinks ? <LegalLinks /> : null}
             </div>
@@ -566,7 +565,12 @@ export function PasswordInput({
       className={labelAction ? "relative" : undefined}
       data-invalid={error !== null || undefined}
     >
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel
+        className={labelAction ? "min-h-8 items-center" : undefined}
+        htmlFor={id}
+      >
+        {label}
+      </FieldLabel>
       <InputGroup>
         <InputGroupInput
           aria-describedby={describedBy(
@@ -599,7 +603,7 @@ export function PasswordInput({
       </InputGroup>
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
       {labelAction ? (
-        <div className="absolute top-0 right-0 flex h-5 items-center justify-end">
+        <div className="absolute top-0 right-0 flex h-8 items-center justify-end">
           {labelAction}
         </div>
       ) : null}

@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/ui/button";
 import { TextLink } from "@/ui/text-link";
 import { isCompleteEmail } from "./entry-progressive";
@@ -272,10 +271,7 @@ export function EmailSignInForm({
           label={PASSWORD_LABEL}
           labelAction={
             <a
-              className={cn(
-                buttonVariants({ size: "sm", variant: "ghost" }),
-                "-my-1.5 -mr-2.5"
-              )}
+              className={buttonVariants({ size: "sm", variant: "ghost" })}
               data-slot="button"
               href="/esqueci-a-senha"
             >
