@@ -59,6 +59,22 @@ describe("logger", () => {
     });
   });
 
+  it("keeps the status and the operation of a provider refusal whole", () => {
+    logger.warn("billing_unavailable_refused", {
+      errorCode: "provider_rejected",
+      httpStatus: 401,
+      providerOperation: "customer.get",
+      reason: "billing_provider_unavailable",
+    });
+
+    expect(lastCall(warn)).toMatchObject({
+      errorCode: "provider_rejected",
+      httpStatus: 401,
+      providerOperation: "customer.get",
+      reason: "billing_provider_unavailable",
+    });
+  });
+
   it("emits an event without fields", () => {
     logger.warn("not_configured");
 

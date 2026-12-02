@@ -54,7 +54,9 @@ async function openAnonymizeConfirm() {
   await user.click(
     screen.getByRole("button", { name: "Mais ações para Ana Lima" })
   );
-  await user.click(await screen.findByRole("menuitem", { name: "Anonimizar" }));
+  await user.click(
+    await screen.findByRole("menuitem", { name: "Anonimizar…" })
+  );
   return screen.findByRole("group", {
     name: "Confirmar a anonimização de Ana Lima",
   });

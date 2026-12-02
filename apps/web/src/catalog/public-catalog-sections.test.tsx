@@ -25,7 +25,6 @@ describe("sections of the public profile form", () => {
         onSubmit={noop}
         pending={false}
         problem={null}
-        publicOrigin={null}
         slugEdited={false}
       />
     ));

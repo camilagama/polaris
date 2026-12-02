@@ -30,6 +30,16 @@ function controlTag(markup: string, id: string): string {
   }
   return tag[0];
 }
+/** The tag of the switch of one product, as drawn. */
+function switchTag(markup: string, name: string): string {
+  const tag = new RegExp(
+    `<[^>]*aria-label="Mostrar ${name} no catálogo"[^>]*>`
+  ).exec(markup);
+  if (!tag) {
+    throw new Error(`no switch for ${name}`);
+  }
+  return tag[0];
+}
 const profile: PublicCatalogProfileReadModel = {
   description: null,
   instagram: null,
@@ -124,11 +134,17 @@ describe("the product list", () => {
       />
     );
 
-  it("counts what is shown and offers each product the opposite action", () => {
+  it("counts what is shown and gives each product one switch, on for the one in the catalog", () => {
     const html = render();
-    expect(html).toContain("1 de 2 produtos ativos escolhidos");
-    expect(html).toContain("Tirar do catálogo");
-    expect(html).toContain("Mostrar no catálogo");
+    expect(html).toContain("1 de 2 produtos no catálogo.");
+    expect(html).not.toContain("escolhidos");
+    expect(html).toContain('aria-label="Mostrar Vestido no catálogo"');
+    expect(html).toContain('aria-label="Mostrar Blusa no catálogo"');
+    expect(switchTag(html, "Vestido")).toContain('aria-checked="true"');
+    expect(switchTag(html, "Blusa")).toContain('aria-checked="false"');
+    // the badge and the two button labels that said the same thing are gone
+    expect(html).not.toContain("No catálogo<");
+    expect(html).not.toContain("Tirar do catálogo");
   });
 
   it("draws 50 products at a time, with Carregar mais, and counts with a thousands separator", () => {
@@ -136,8 +152,8 @@ describe("the product list", () => {
       product(`p${i}`, `Peça ${i}`)
     );
     const html = render({ products: many, shown: new Set(["p0"]) });
-    expect(html).toContain("1 de 1.248 produtos ativos escolhidos");
-    expect(html.match(/Mostrar no catálogo|Tirar do catálogo/g)).toHaveLength(
+    expect(html).toContain("1 de 1.248 produtos no catálogo.");
+    expect(html.match(/aria-label="Mostrar [^"]* no catálogo"/g)).toHaveLength(
       50
     );
     expect(html).toContain("Peça 49<");
@@ -158,7 +174,7 @@ describe("the product list", () => {
 });
 
 describe("the profile form", () => {
-  it("previews the address under the origin and keeps saving off until something changes", () => {
+  it("says only the rule of the address under the field, and keeps saving off until something changes", () => {
     const html = renderToStaticMarkup(
       <ProfileForm
         changed={false}
@@ -172,11 +188,12 @@ describe("the profile form", () => {
         onSubmit={none}
         pending={false}
         problem={null}
-        publicOrigin="https://catalogo.example"
         slugEdited
       />
     );
-    expect(html).toContain("https://catalogo.example/loja-da-ana");
+    expect(html).toContain("3 a 40 letras minúsculas, números ou hífen.");
+    // the address of the store is written once, beside "Abrir o catálogo" (the switch block), not under the field
+    expect(html).not.toContain("https://");
     expect(html).toMatch(OFF_SAVE);
     expect(html).toMatch(DESCRIBED_BY_SAVE_REASON);
     expect(html).toContain("Nada mudou para salvar.");
@@ -199,7 +216,6 @@ describe("the profile form", () => {
         onSubmit={none}
         pending={false}
         problem={null}
-        publicOrigin="https://catalogo.example"
         slugEdited
         {...overrides}
       />
@@ -292,7 +308,6 @@ describe("without a connection (the shell's notice)", () => {
         onSubmit={none}
         pending={false}
         problem={null}
-        publicOrigin="https://catalogo.example"
         slugEdited
       />
     );
@@ -331,14 +346,14 @@ describe("without a connection (the shell's notice)", () => {
         shown={new Set(["a"])}
       />
     );
-    for (const label of [
-      "Mostrar todos",
-      "Tirar todos",
-      "Tirar do catálogo",
-      "Mostrar no catálogo",
-    ]) {
+    for (const label of ["Mostrar todos", "Tirar todos"]) {
       expect(html).toMatch(offButton(label));
       expect(html).toMatch(describedByConnection(label));
+    }
+    for (const name of ["Vestido", "Blusa"]) {
+      const tag = switchTag(html, name);
+      expect(tag).toContain('aria-disabled="true"');
+      expect(tag).toContain('aria-describedby="connection-required-text"');
     }
     expect(html).not.toContain('disabled=""');
   });

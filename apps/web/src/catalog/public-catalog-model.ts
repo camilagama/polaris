@@ -27,6 +27,10 @@ const DIACRITICS = /\p{Diacritic}/gu;
 const NOT_ALLOWED_IN_SLUG = /[^a-z0-9]+/g;
 const EDGE_HYPHENS = /^-+|-+$/g;
 const TRAILING_SLASHES = /\/+$/;
+// what the server also takes out of a WhatsApp number before it counts the digits (the domain's own list)
+const WHATSAPP_FORMATTING = /[\s()+.-]/g;
+const ONLY_DIGITS = /^\d+$/;
+const BRAZIL_CODE = "55";
 
 export const blankProfileDraft: PublicProfileDraft = {
   description: "",
@@ -35,6 +39,29 @@ export const blankProfileDraft: PublicProfileDraft = {
   slug: "",
   whatsapp: "",
 };
+
+/**
+ * A saved WhatsApp number as the field shows it, the way its own example is written: "(11) 91234-5678", with "+55 " in
+ * front when the country code was saved too. The server keeps only digits; what is not the shape of a Brazilian number
+ * (10 or 11 digits after the code) is shown as it was saved.
+ */
+export function formatWhatsapp(saved: string): string {
+  const digits = saved.replace(WHATSAPP_FORMATTING, "");
+  if (!ONLY_DIGITS.test(digits)) {
+    return saved;
+  }
+  const withCode =
+    digits.startsWith(BRAZIL_CODE) &&
+    (digits.length === 12 || digits.length === 13);
+  const national = withCode ? digits.slice(BRAZIL_CODE.length) : digits;
+  if (national.length !== 10 && national.length !== 11) {
+    return saved;
+  }
+  const rest = national.slice(2);
+  const cut = rest.length - 4;
+  const code = withCode ? `+${BRAZIL_CODE} ` : "";
+  return `${code}(${national.slice(0, 2)}) ${rest.slice(0, cut)}-${rest.slice(cut)}`;
+}
 
 export function draftFromProfile(
   profile: PublicCatalogProfileReadModel | null
@@ -45,7 +72,7 @@ export function draftFromProfile(
         instagram: profile.instagram ?? "",
         publicName: profile.publicName,
         slug: profile.slug,
-        whatsapp: profile.whatsapp ?? "",
+        whatsapp: formatWhatsapp(profile.whatsapp ?? ""),
       }
     : blankProfileDraft;
 }
@@ -98,7 +125,9 @@ export function hasProfileChanges(
     draft.instagram.trim() !== saved.instagram ||
     draft.publicName.trim() !== saved.publicName ||
     draft.slug.trim().toLowerCase() !== saved.slug ||
-    draft.whatsapp.trim() !== saved.whatsapp
+    // the same number with other marks (spaces, dashes) is not a change: the server drops them
+    draft.whatsapp.trim().replace(WHATSAPP_FORMATTING, "") !==
+      saved.whatsapp.replace(WHATSAPP_FORMATTING, "")
   );
 }
 

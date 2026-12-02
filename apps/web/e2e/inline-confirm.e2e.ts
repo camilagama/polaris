@@ -250,7 +250,9 @@ async function askCustomerConfirmation(page: Page) {
   await page
     .getByRole("button", { name: `Mais ações para ${LONG_CUSTOMER}` })
     .click();
-  await page.getByRole("menuitem", { exact: true, name: "Anonimizar" }).click();
+  await page
+    .getByRole("menuitem", { exact: true, name: "Anonimizar…" })
+    .click();
   return page.getByRole("group", {
     name: `Confirmar a anonimização de ${LONG_CUSTOMER}`,
   });

@@ -240,7 +240,7 @@ test("sem rede, arquivar, restaurar e anonimizar seguem bloqueados, mas editar n
   await page.getByLabel("Rede disponível").uncheck();
   await expectRowOpens(page, "Gil Alves", "enabled");
   await expectCustomerItem(page, "Gil Alves", "Arquivar", "disabled");
-  await expectCustomerItem(page, "Gil Alves", "Anonimizar", "disabled");
+  await expectCustomerItem(page, "Gil Alves", "Anonimizar…", "disabled");
   // said once, at the top, and not in every row
   await expect(
     page.getByText("arquivar, restaurar e anonimizar precisam de conexão")
