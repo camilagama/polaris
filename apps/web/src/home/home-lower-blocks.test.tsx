@@ -57,12 +57,14 @@ describe("os blocos sob os cartões do Início", () => {
     expect(html({})).toContain('class="@container/home min-w-0"');
   });
 
-  it("sem o Ritmo (sem conexão e sem cópia) a Meta ocupa a linha inteira", () => {
+  it("sem o Ritmo (sem conexão e sem cópia) a Meta não vira par e fica na coluna de 2/5, a outra vazia", () => {
     const markup = html({ rhythm: null });
     expect(order(markup)).toEqual(["chart", "ranking", "goal"]);
     const [, lower] = rows(markup);
     expect(lower).not.toContain("data-pair");
-    expect(lower).not.toContain("grid-cols-[");
+    expect(lower).toContain(
+      "@min-[60rem]/home:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+    );
   });
 
   it("sem o gráfico o ranking fica sozinho na linha (não é par)", () => {
