@@ -82,10 +82,10 @@ describe("the parts of the cost", () => {
     expect(markup).not.toContain("data-parts-bar");
     expect(markup).not.toContain("bg-muted");
     const text = words(markup);
-    expect(text).toContain("Mercadorias—sem valorsem custo conhecido");
+    expect(text).toContain("Mercadorias·—sem valorsem custo conhecido");
     expect(text).not.toContain("incompleto");
-    expect(text).toContain("TaxasR$ 108,20");
-    expect(text).toContain("DespesasR$ 1.796,95");
+    expect(text).toContain("Taxas·R$ 108,20");
+    expect(text).toContain("Despesas·R$ 1.796,95");
     expect(text).toContain(LINE);
   });
 
@@ -95,7 +95,7 @@ describe("the parts of the cost", () => {
     );
     expect(markup).toContain("data-parts-bar");
     const text = words(markup);
-    expect(text).toContain("MercadoriasR$ 1.712,4047%*incompleto");
+    expect(text).toContain("Mercadorias·R$ 1.712,40·47%*incompleto");
     expect(text).toContain("* O que falta está no aviso de estimativa, acima.");
     expect(text).not.toContain("sem custo conhecido");
     expect(text).not.toContain(LINE);
@@ -246,9 +246,9 @@ describe("the percent in the legend", () => {
         <PartsBar chain={{ ...chain, cogs: "1712.40" }} quality={quality(0)} />
       )
     );
-    expect(text).toContain("MercadoriasR$ 1.712,4047%");
-    expect(text).toContain("TaxasR$ 108,203%");
-    expect(text).toContain("DespesasR$ 1.796,9550%");
+    expect(text).toContain("Mercadorias·R$ 1.712,40·47%");
+    expect(text).toContain("Taxas·R$ 108,20·3%");
+    expect(text).toContain("Despesas·R$ 1.796,95·50%");
   });
 
   it("shows no percent with the goods unknown: the total is not known", () => {

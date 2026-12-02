@@ -32,10 +32,12 @@ const CHIP_NUMBER_MONO = /class="font-mono" data-kpi-delta-text/;
 const TEXT_IN_REM = /text-\[[\d.]+rem\]/;
 
 const TILE_CHIP_THEN_NOTE =
-  /data-kpi-note-row=""><span class="shrink-0" data-kpi-chip-row=""><span data-kpi-delta="down">[^<]*<\/span><\/span>2 vendas/;
+  /data-kpi-note-row=""><span class="shrink-0[^"]*" data-kpi-chip-row=""><span data-kpi-delta="down">[^<]*<\/span><\/span>2 vendas/;
 
 const PILL_THEN_AGAINST =
   /data-kpi-pill=""[^>]*>.*\+30,0%<\/span>.*<\/span><span[^>]*data-kpi-delta-against=""[^>]*>vs\. 07\/10 a 05\/11<\/span>/;
+
+const DOT_AFTER_CHIP = /after:content-\[(?:'|&#x27;)·(?:'|&#x27;)\]/;
 
 const tile = (props: Partial<Parameters<typeof KpiTile>[0]>) =>
   renderToStaticMarkup(
@@ -67,6 +69,14 @@ describe("KpiTile", () => {
     expect(markup.indexOf("data-kpi-value")).toBeLessThan(
       markup.indexOf("data-kpi-note-row")
     );
+  });
+
+  it("draws a dot after the sentence of a flat change, only when a count follows it, and never in the text", () => {
+    const flat = <span data-kpi-delta="flat">igual a setembro</span>;
+    const withNote = tile({ chip: flat, note: "3 vendas" });
+    expect(withNote).toMatch(DOT_AFTER_CHIP);
+    expect(textOf(withNote)).toContain("igual a setembro3 vendas");
+    expect(tile({ chip: flat })).not.toMatch(DOT_AFTER_CHIP);
   });
 
   it("puts the sparkline beside the number, and the date of a day read in the place of the chip", () => {

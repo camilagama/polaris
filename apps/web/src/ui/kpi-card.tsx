@@ -236,6 +236,17 @@ function chipText(delta: KpiDelta, named: boolean, hidden: boolean): ReactNode {
 const CHIP_UP =
   "bg-[color-mix(in_oklab,var(--chart-sales)_12%,var(--card))] text-chart-sales-foreground";
 
+const AGAINST_PREFIX = /^vs\.\s+/;
+
+const HAS_DIGIT = /\d/;
+
+/** "igual a setembro" for a whole month; a range with dates ("1 a 7/09") reads as "igual ao período anterior", never "igual a 1 a 7/09". */
+function flatAgainst(against: string): string {
+  const base = against.replace(AGAINST_PREFIX, "");
+  return HAS_DIGIT.test(base) ? "igual ao período anterior" : `igual a ${base}`;
+}
+
+/** A change of zero against something is a sentence ("igual a setembro"), not a gray pill with "0,0%". */
 export function DeltaChip({ delta }: { delta: KpiDelta }) {
   const [hidden] = useHiddenValues();
   let Icon: typeof ArrowUpIcon | null = null;
@@ -253,6 +264,17 @@ export function DeltaChip({ delta }: { delta: KpiDelta }) {
     }
   }
   const named = name ? ({ "aria-label": name, role: "img" } as const) : {};
+  if (delta.trend === "flat" && delta.against) {
+    return (
+      <span
+        {...named}
+        className="whitespace-nowrap text-muted-foreground text-xs"
+        data-kpi-delta="flat"
+      >
+        {flatAgainst(delta.against)}
+      </span>
+    );
+  }
   const up = delta.trend === "up";
   return (
     <span
@@ -395,6 +417,11 @@ const HERO_BODY =
 const TILE_SPARK =
   "z-10 -my-0.75 h-9 min-w-0 self-center touch:-my-1.75 touch:h-11 touch:py-1";
 const TILE_TITLE_ROW = "touch:min-h-11";
+/* the sentence of a flat change ("igual a setembro") and the count are two gray texts side by side: the dot between them
+   is drawn, not written, so it is not part of the text and a pill (which already stands apart) never gets one */
+const FLAT_THEN_NOTE =
+  "has-[[data-kpi-delta=flat]]:after:ml-2 has-[[data-kpi-delta=flat]]:after:content-['·']";
+
 const TILE_SUPPORT =
   "flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 text-muted-foreground text-xs leading-4";
 /* the warning row is one line: the sign comes first and never shrinks, and the detail (the days) is the last item, which
@@ -534,7 +561,10 @@ export function KpiTile({
           </span>
         ) : null}
         {chip && !date ? (
-          <span className="shrink-0" data-kpi-chip-row="">
+          <span
+            className={cn("shrink-0", note && FLAT_THEN_NOTE)}
+            data-kpi-chip-row=""
+          >
             {chip}
           </span>
         ) : null}

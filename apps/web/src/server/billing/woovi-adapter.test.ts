@@ -869,6 +869,33 @@ describe("what happens when the read back does not give the resource", () => {
     }
   );
 
+  it.each([
+    ["subscription.get", SUBSCRIPTION_PATH],
+    ["installment.get", INSTALLMENT_PATH],
+  ])(
+    "the alert of a refused AppID names the call that was refused (%s)",
+    async (operation, path) => {
+      const t = setup({
+        answers: {
+          [SUBSCRIPTION_PATH]: { status: 401 },
+          [INSTALLMENT_PATH]: { status: 401 },
+        },
+      });
+      const { answer, logged, response } = await t.send(
+        path === SUBSCRIPTION_PATH ? approvedBody() : paidBody()
+      );
+      expect(response.status).toBe(503);
+      expect(t.logs.error).toHaveBeenCalledWith(
+        "billing_provider_rejected",
+        expect.objectContaining({
+          httpStatus: 401,
+          providerOperation: operation,
+        })
+      );
+      expectNoLeak(answer, logged);
+    }
+  );
+
   it("another 4xx is a 503 without the key alert", async () => {
     const t = setup({ answers: { [SUBSCRIPTION_PATH]: { status: 400 } } });
     const { response } = await t.send(approvedBody());

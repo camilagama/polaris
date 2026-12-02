@@ -132,11 +132,10 @@ describe("o cartão da Meta sem meta para o mês (faixa fina só abaixo de 960 p
     expect(html).toContain('href="/dashboard?meta=nova"');
   });
 
-  it("a frase só aparece onde o cartão tem lugar (a partir de 960 px de conteúdo)", () => {
+  it("a frase aparece em toda largura, logo abaixo do título", () => {
     const sentence = view({ kind: "none" }).match(SENTENCE_CLASS);
-    expect(sentence?.[1]?.split(" ")).toEqual(
-      expect.arrayContaining(["hidden", "@min-[60rem]/home:block"])
-    );
+    expect(sentence?.[1]?.split(" ")).not.toContain("hidden");
+    expect(sentence?.[1]?.split(" ")).not.toContain("@min-[60rem]/home:block");
   });
 
   it("a 960 px de conteúdo ou mais o cartão é de par: sem as classes da linha única da faixa e sem order-*, com o corpo tomando a altura que o mapa deixa", () => {
@@ -153,7 +152,8 @@ describe("o cartão da Meta sem meta para o mês (faixa fina só abaixo de 960 p
       expect(html).not.toContain("@min-[60rem]/home:ml-auto");
       expect(html).not.toMatch(ORDER_UTILITY);
       expect(html).toContain("@min-[60rem]/home:grow");
-      expect(html).toContain("@min-[60rem]/home:content-center");
+      expect(html).not.toContain("content-center");
+      expect(html).toContain("content-start");
     }
   });
 
