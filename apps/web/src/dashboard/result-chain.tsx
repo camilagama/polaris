@@ -215,7 +215,7 @@ function ChainCard({
       />
       <BlockPanel className="@container gap-0">
         <div className={COLUMNS}>
-          <div className="max-w-[40rem]">
+          <div className="max-w-read">
             <Table className={STACKED_TABLE}>
               <caption className="sr-only">
                 Das vendas brutas ao resultado operacional estimado
