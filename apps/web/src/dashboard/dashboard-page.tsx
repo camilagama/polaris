@@ -80,7 +80,7 @@ function Heading({
     <header>
       <TitleLine
         action={action}
-        note={updated ? <span role="status">Atualizado {updated}</span> : null}
+        note={updated ? <span>Atualizado {updated}</span> : null}
       >
         <ScreenTitle
           help={
@@ -120,7 +120,8 @@ interface StatusLine {
 /**
  * What the line under the controls says, only when there is something to say: the device's copy ("Último resultado
  * confirmado"), or the read in progress. While another period loads, the figures of the one before stay on the
- * screen, dimmed, and this line says which they are. The server's time is not here: it is the text of support beside the title.
+ * screen, dimmed, and this line says which they are. The server's time is not on screen here: it is the text of support beside the title
+ * (the `sr-only` region says it to the screen reader).
  * Reading the same period again over figures the server gave leaves the line empty on screen: the text would come and
  * go and push the cards down by a line, and the button already says `aria-busy` (its icon turns only under full motion).
  */
@@ -208,7 +209,8 @@ function ResultActions({
 /**
  * What the line under the title says, only when there is something to say (no height kept for it), in the
  * `aria-live` region that is always in place; with nothing to say on screen it is `sr-only`: it tells the screen reader
- * that the same period is being read again. The time of the read is the text of support beside the title.
+ * that the same period is being read again and, once a read ends, the time: the text of support beside the title is not
+ * a live region (it would be read a second time), and a region that goes from "Atualizando…" to empty never says it ended.
  */
 function ResultStatus({
   period,
@@ -216,6 +218,7 @@ function ResultStatus({
   thisYear,
   timezone,
 }: Pick<ToolbarProps, "period" | "state" | "thisYear" | "timezone">) {
+  const updated = updatedText(state, timezone);
   const status = statusLine(state, timezone, period, thisYear);
   return (
     <p
@@ -225,7 +228,7 @@ function ResultStatus({
       }
       id="dashboard-updated"
     >
-      {status?.text ?? null}
+      {status?.text ?? (updated ? `Atualizado ${updated}` : null)}
     </p>
   );
 }
