@@ -120,7 +120,7 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
       name: "Duas vendas no mês",
     }),
   });
-  await expect(goal).toContainText("Em andamento");
+  await expect(goal.getByRole("button", { name: EDIT_BUTTON })).toBeVisible();
   await expect(goal).toContainText("0 de 2 vendas");
 
   // Free plan: one goal in progress is the limit
@@ -136,7 +136,7 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
   const firstSale = await sell();
   await refresh(page);
   await expect(goal).toContainText("1 de 2 vendas");
-  await expect(goal).toContainText("Em andamento");
+  await expect(goal.getByRole("button", { name: EDIT_BUTTON })).toBeVisible();
   await expect(goal.getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",
     "50"
@@ -343,7 +343,7 @@ test("metas depois do downgrade: a mais antiga continua, as 2 novas ficam pausad
     [cardC, 4],
   ] as const) {
     // biome-ignore lint/performance/noAwaitInLoops: three cards, each read once
-    await expect(card).toContainText("Em andamento");
+    await expect(card.getByRole("button", { name: EDIT_BUTTON })).toBeVisible();
     await expect(card).toContainText(progressOf(target));
     await expect(card.getByRole("progressbar")).toHaveCount(1);
   }
@@ -372,7 +372,7 @@ test("metas depois do downgrade: a mais antiga continua, as 2 novas ficam pausad
 
   // AC-1.2: the oldest goal goes on, the two newer ones are paused
   await refresh(page);
-  await expect(cardA).toContainText("Em andamento");
+  await expect(cardA.getByRole("button", { name: EDIT_BUTTON })).toBeVisible();
   await expect(cardA).toContainText(progressOf(2));
   await expect(cardA).not.toContainText(PAUSED);
   for (const card of [cardB, cardC]) {
@@ -430,7 +430,7 @@ test("metas depois do downgrade: a mais antiga continua, as 2 novas ficam pausad
     [cardC, 4],
   ] as const) {
     // biome-ignore lint/performance/noAwaitInLoops: three cards, each read once
-    await expect(card).toContainText("Em andamento");
+    await expect(card.getByRole("button", { name: EDIT_BUTTON })).toBeVisible();
     await expect(card).not.toContainText(PAUSED);
     await expect(card).toContainText(progressOf(target));
     await expect(card.getByRole("progressbar")).toHaveCount(1);
@@ -475,7 +475,9 @@ test("meta pausada pelo downgrade: pode ser cancelada pela tela, sai das pausada
   await expect(cardOf(page, titleB)).toContainText("Cancelada");
   await expect(cardOf(page, titleB)).not.toContainText(PAUSED);
   await expect(cardOf(page, titleC)).toContainText(PAUSED);
-  await expect(cardOf(page, titleA)).toContainText("Em andamento");
+  await expect(
+    cardOf(page, titleA).getByRole("button", { name: EDIT_BUTTON })
+  ).toBeVisible();
   await expect(page.getByText(PAUSED, { exact: true })).toHaveCount(1);
 
   await expect
@@ -535,7 +537,9 @@ test("meta de período terminado não aparece pausada acima do limite: é liquid
   await endAccess(sql, organizationId);
 
   await openGoals(page);
-  await expect(cardOf(page, titleA)).toContainText("Em andamento");
+  await expect(
+    cardOf(page, titleA).getByRole("button", { name: EDIT_BUTTON })
+  ).toBeVisible();
   await expect(cardOf(page, titleB)).toContainText(PAUSED);
   for (const title of endedTitles) {
     const ended = cardOf(page, title);

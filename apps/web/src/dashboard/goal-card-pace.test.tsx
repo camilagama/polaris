@@ -68,7 +68,9 @@ describe("o ritmo na barra da aba Metas", () => {
       "R$ 1.500,00 de R$ 5.000,00, 30,0%. Atrasada: o esperado até hoje era 60%."
     );
     expect(SLOT.exec(html)?.[1]).toBe("behind");
-    expect(html).toContain("Atrasada</p>");
+    expect(html).toContain("Atrasada");
+    expect(html).toContain("deveria estar em ");
+    expect(html).toContain("R$ 3.000,00");
   });
 
   it("escreve Adiantada e No ritmo", () => {
@@ -127,7 +129,8 @@ describe("o separador da linha do período da meta", () => {
       "2026-11-30"
     );
     expect(html).toContain(`·${NBSP}`);
-    expect(html).toContain(`·${NBSP}começa em 24/12/2026`);
+    expect(html).toContain(`·${NBSP}24 a 31/12`);
+    expect(html).toContain(`Ainda não começou ·${NBSP}começa em 24/12`);
     expect(html).not.toMatch(DOT_THEN_PLAIN_SPACE);
   });
 });

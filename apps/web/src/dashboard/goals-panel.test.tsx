@@ -46,6 +46,7 @@ interface FakeFormProps {
 interface FakeCardProps {
   goal: GoalReadModel;
   onCancel: (goal: GoalReadModel) => Promise<GoalOutcome>;
+  onDismissFailure: () => void;
   onSave: (goal: GoalReadModel, input: GoalEditInput) => Promise<GoalOutcome>;
   pausedHelp: unknown;
 }
@@ -501,6 +502,26 @@ describe("GoalsPanel: o que o painel entrega ao formulário e aos cartões", () 
     expect(h.commands.update).toHaveBeenCalledWith(goal, input);
     expect(outcome).toBe("ok");
     expect(h.commands.cancel).not.toHaveBeenCalled();
+  });
+
+  it("uma edição que falha diz o erro só dentro do diálogo, e ao fechá-lo o aviso sai", async () => {
+    const goal = makeGoal("g1");
+    const failure: FakeFeedback = {
+      kind: "error",
+      text: "Não foi possível salvar a meta.",
+    };
+    h.commands.feedback = failure;
+    h.commands.update.mockResolvedValue("failed");
+    mount(loaded([goal]));
+    expect(screen.getByText(failure.text)).toBeTruthy();
+
+    await act(async () => {
+      await h.cardProps?.onSave(goal, input);
+    });
+    expect(screen.queryByText(failure.text)).toBeNull();
+
+    act(() => h.cardProps?.onDismissFailure());
+    expect(h.commands.clearFeedback).toHaveBeenCalledTimes(1);
   });
 
   it.each<GoalOutcome>(["ok", "failed"])(
