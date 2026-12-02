@@ -1,10 +1,11 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 import { formatQuantity } from "@/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
+import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
 import { MoneyText } from "@/ui/hidden-values";
@@ -13,6 +14,8 @@ import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
 import {
   keptLine,
+  offerCycles,
+  offerMethods,
   type PlanHeadline,
   paymentLines,
   type Refusal,
@@ -24,18 +27,29 @@ import {
   usageRows,
 } from "./subscription-model";
 
+/** The id of the title of the offer block, which the sale line of the plan above brings into view. */
+export const OFFER_TITLE_ID = "subscription-offer-title";
+
 /* A label longer than the card at a large browser font breaks into lines instead of widening the card. */
 export const WRAPS = "h-auto min-h-ctl-md whitespace-normal py-1.5";
 
 /* The main action of the tab: the same wrapping, with the floor of the `xl` size (36 with a mouse, 44 with touch). */
 export const WRAPS_XL = "h-auto min-h-ctl-xl whitespace-normal py-1.5";
 
+function limitStatus(row: UsageRow): string | null {
+  if (row.over) {
+    return "acima do limite";
+  }
+  return row.limit !== null && row.used === row.limit ? "no limite" : null;
+}
+
 function UsageLine({ row }: { row: UsageRow }) {
   const used =
     row.limit === null
       ? formatQuantity(row.used)
       : `${formatQuantity(row.used)} de ${formatQuantity(row.limit)}`;
-  const summary = `${row.label}: ${used}${row.over ? ", acima do limite" : ""}`;
+  const status = limitStatus(row);
+  const summary = `${row.label}: ${used}${status ? `, ${status}` : ""}`;
   return (
     <div className="grid grid-cols-[minmax(min-content,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_7rem]">
       <p className="m-0 font-medium text-muted-foreground text-sm sm:col-start-1 sm:row-start-1">
@@ -48,7 +62,7 @@ function UsageLine({ row }: { row: UsageRow }) {
           </span>
           {row.limit === null ? null : ` de ${formatQuantity(row.limit)}`}
         </span>
-        {row.over ? <Badge variant="warning">acima do limite</Badge> : null}
+        {status ? <Badge variant="warning">{status}</Badge> : null}
       </p>
       {row.limit === null ? null : (
         <Progress
@@ -204,5 +218,40 @@ export function SubscriptionFooter({ plan }: { plan: BillingPlanView }) {
       {rule ? <p className="m-0">{rule}</p> : null}
       <p className="m-0">{SUPPLIER_LINE}</p>
     </footer>
+  );
+}
+
+/**
+ * The sale line under the use of a Free store: what the Pro costs by the month, and "Ver o Pro", which brings the offer
+ * below into view and puts the focus on its title, so the price is not found only after the whole plan is read.
+ */
+export function ProTeaser({ plan }: { plan: BillingPlanView }) {
+  const monthly = offerCycles(plan).find((cycle) => cycle.cycleMonths === 1);
+  const show = useCallback(() => {
+    const title = document.getElementById(OFFER_TITLE_ID);
+    // a heading is no stop of the keyboard: it takes the focus for this one move, and only for it
+    title?.setAttribute("tabindex", "-1");
+    title?.scrollIntoView({ block: "start" });
+    title?.focus();
+  }, []);
+  // the offer draws a notice and no block when the catalog has no price or the server no method: there is nothing to go to
+  if (!monthly || offerMethods(plan).length === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-(--card-spacing)">
+      <p className="m-0 text-support">
+        No plano mensal, o Pro custa <MoneyText text={monthly.price} /> por mês.
+      </p>
+      <Button
+        className={WRAPS}
+        onClick={show}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        Ver o Pro
+      </Button>
+    </div>
   );
 }
