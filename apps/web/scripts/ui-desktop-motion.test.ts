@@ -99,16 +99,16 @@ describe("movimento do computador: durações e curva do tema", () => {
     );
   });
 
-  it("o aviso entra pelo mesmo lado por onde sai", () => {
+  it("o aviso entra pelo lado por onde sai: da direita no computador, de cima abaixo de 760 px", () => {
     const source = read("src/ui/toast.tsx");
-    for (const state of ["starting", "ending"]) {
-      expect(source).toContain(
-        `data-[${state}-style]:data-[swipe-direction=right]:translate-x-6`
-      );
-      expect(source).toContain(
-        `data-[${state}-style]:data-[swipe-direction=up]:-translate-y-6`
-      );
-    }
+    expect(source).toContain("md:data-[starting-style]:translate-x-6");
+    expect(source).toContain("max-md:data-[starting-style]:-translate-y-6");
+    expect(source).toContain(
+      "data-[ending-style]:data-[swipe-direction=right]:translate-x-6"
+    );
+    expect(source).toContain(
+      "data-[ending-style]:data-[swipe-direction=up]:-translate-y-6"
+    );
   });
 
   it("a faixa de filtro desliza a pílula só no nível full; a aba de tela não", () => {

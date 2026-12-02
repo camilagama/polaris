@@ -377,6 +377,14 @@ Os arquivos de antes do padrão ficam numa lista de dívida por regra, que só e
 
 **O que não decide.** O ritmo da página segue em aberto com o usuário. Também não muda o `DESIGN.md`, e o estado de entrega e os PRs ficam em `doc/status-implementacao.md`.
 
+## Emenda: movimento do computador, tokens e fade reduzido (02/12/2026)
+
+**Decisão.** O movimento do computador (nível `full`) passa a ter três durações e uma curva, tokens de `theme.css`: `--duration-quick` 140 ms, `--duration-pop` 150 ms, `--duration-panel` 220 ms e `--ease-soft`. Os cinco popups (Select, menu, Popover, Tooltip e lista de sugestão) tiram o movimento de `POPUP_MOTION` (`ui/popup-motion.ts`), o diálogo pequeno entra com escala 0,97 e sai em 140 ms, a faixa de filtro desliza a pílula da aba aberta, o polegar do `Switch` desliza e o aviso entra pelo lado por onde sai. Com `prefers-reduced-motion: reduce` o diálogo e os cinco popups mantêm só um fade de opacidade de 140 ms (exceção da regra global, por lista fechada de `data-slot`); o resto segue a 0,01 ms.
+
+**Razão.** As durações soltas (100, 140, 150, 200, 220, 300 ms) e as curvas do pacote (`ease`, `ease-in-out`, `linear`) davam ritmo desigual; quem pede menos movimento perdia também o fade e via tudo aparecer de estalo. O celular não muda: tudo sob `motion-full:`.
+
+**Substitui** o que as emendas "o movimento volta ao padrão do shadcn" e "níveis de movimento" dizem de `duration-100` nos popups, dos 200 ms da lateral e do Collapsible e de "nada anima com reduce". `scripts/ui-desktop-motion.test.ts` trava os tokens, a constante dos popups e a lista de exceção do reduce.
+
 ## Consequências
 
 - Uma base única de componentes acessíveis (Base UI) com identidade nossa; o DESIGN.md passa a descrever tokens no vocabulário do shadcn e deixa de ter duas tabelas de cores (`--category-*` e `--payment-*`) quando a última tela migrar.
