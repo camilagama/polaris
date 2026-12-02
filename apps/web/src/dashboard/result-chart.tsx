@@ -9,7 +9,7 @@ import {
   OnDemandAreaChart,
   useChartsFailed,
 } from "@/ui/charts/on-demand";
-import { MoneyText } from "@/ui/hidden-values";
+import { Money } from "@/ui/money";
 import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "../app-shell/read-wait";
@@ -339,15 +339,15 @@ function Totals({
     <dl className="flex flex-wrap gap-x-6 gap-y-2">
       <div className="grid gap-0.5">
         <dt className="text-muted-foreground text-support">Vendas líquidas</dt>
-        <dd className="font-semibold text-value-md">
-          <MoneyText text={formatBrlAmount(salesTotal)} />
+        <dd className="flex h-6 items-center font-semibold text-value-md">
+          <Money size="md" split text={formatBrlAmount(salesTotal)} />
         </dd>
       </div>
       {costsTotal ? (
         <div className="grid gap-0.5">
           <dt className="text-muted-foreground text-support">Custos</dt>
-          <dd className="font-semibold text-value-md">
-            <MoneyText text={formatBrlAmount(costsTotal)} />
+          <dd className="flex h-6 items-center font-semibold text-value-md">
+            <Money size="md" split text={formatBrlAmount(costsTotal)} />
           </dd>
         </div>
       ) : null}

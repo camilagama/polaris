@@ -36,11 +36,30 @@ export function HideValuesButton({ className }: { className?: string }) {
  * A text that may carry amounts ("Melhor dia: 18/10, R$ 1.840,00"): as it is while the values show, and with each
  * amount masked while they are hidden (the rest of the words, the percents and the counts stay).
  */
-export function MoneyText({ text }: { text: string }) {
+export function MoneyText({
+  amountClassName,
+  inline = false,
+  text,
+}: {
+  /** The class of each amount: the weight of a value inside the sentence. */
+  amountClassName?: string;
+  /** The text is a sentence: its amounts take the face of the words (`Money inline`), not Geist Mono. */
+  inline?: boolean;
+  text: string;
+}) {
   return (
     <>
       {moneyParts(text).map((part, index) =>
-        part.money ? <Money key={index} text={part.text} /> : part.text
+        part.money ? (
+          <Money
+            className={amountClassName}
+            inline={inline}
+            key={index}
+            text={part.text}
+          />
+        ) : (
+          part.text
+        )
       )}
     </>
   );

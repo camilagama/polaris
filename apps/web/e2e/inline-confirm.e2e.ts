@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { activateByKeyboard, expectFocusRing } from "./focus-ring";
+import { expectFocusRing } from "./focus-ring";
+import { chooseImageAction, imageMenu } from "./image-actions";
 import { mediaListBody, solidPng } from "./media-fixtures";
 import {
   assertNoEllipsis,
@@ -126,10 +127,7 @@ test("a confirmação aberta pelo teclado leva o foco à caixa, com o contorno, 
   await openMediaPanel(page, () => {
     removed += 1;
   });
-  await activateByKeyboard(
-    page,
-    page.getByRole("button", { name: "Remover imagem 2" })
-  );
+  await chooseImageAction(page, 2, "Remover", "keyboard");
   const box = page.getByRole("group", { name: IMAGE_CONFIRMATION });
   await expect(box).toContainText("Remover a imagem 2?");
   await expectFocusRing(box);
@@ -143,10 +141,7 @@ test("Esc mantém a imagem, devolve o foco ao botão e deixa aberto o diálogo d
   await openMediaPanel(page, () => {
     removed += 1;
   });
-  await activateByKeyboard(
-    page,
-    page.getByRole("button", { name: "Remover imagem 2" })
-  );
+  await chooseImageAction(page, 2, "Remover", "keyboard");
   const box = page.getByRole("group", { name: IMAGE_CONFIRMATION });
   await expectFocusRing(box);
   await page.keyboard.press("Escape");
@@ -154,28 +149,21 @@ test("Esc mantém a imagem, devolve o foco ao botão e deixa aberto o diálogo d
   await expect(
     page.getByRole("dialog", { name: "Camiseta do teste" })
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Remover imagem 2" })
-  ).toBeFocused();
+  await expect(imageMenu(page, 2)).toBeFocused();
   expect(removed).toBe(0);
 
-  await activateByKeyboard(
-    page,
-    page.getByRole("button", { name: "Remover imagem 2" })
-  );
+  await chooseImageAction(page, 2, "Remover", "keyboard");
   await expectFocusRing(box);
   await box.getByRole("button", { name: "Manter imagem" }).click();
   await expect(box).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Remover imagem 2" })
-  ).toBeFocused();
+  await expect(imageMenu(page, 2)).toBeFocused();
 });
 
 test("a confirmação aberta com o clique também leva o foco à caixa", async ({
   page,
 }) => {
   await openMediaPanel(page, () => undefined);
-  await page.getByRole("button", { name: "Remover imagem 2" }).click();
+  await chooseImageAction(page, 2, "Remover");
   await expect(
     page.getByRole("group", { name: IMAGE_CONFIRMATION })
   ).toBeFocused();

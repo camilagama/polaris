@@ -3,6 +3,7 @@ import type {
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
 import { type FormEvent, useCallback, useState } from "react";
+import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import {
   CHANGE_FAULT_UNKNOWN,
@@ -12,7 +13,17 @@ import {
 import { useHoldSwap } from "../lib/unsent-work";
 import { ProductTextField } from "./product-fields";
 import {
+  changedIds,
+  draftText,
+  type FieldDrafts,
+  saveOneAfterAnother,
+  savedSectionText,
+  withDraft,
+  withoutDraft,
+} from "./product-variant-drafts";
+import {
   VariantFieldRow,
+  VariantSaveForm,
   VariantSaveNotice,
   type VariantSaveOutcome,
   VariantSection,
@@ -54,68 +65,38 @@ export function priceErrorMessage(error: unknown): string {
 
 interface PriceRowProps {
   disabled: boolean;
+  invalid: boolean;
   label: string;
-  onDraftChange: () => void;
-  onSave: (variantId: string, listPrice: string | null) => Promise<boolean>;
+  onChange: (variantId: string, saved: string, text: string) => void;
+  saved: string;
+  text: string;
   variant: ProductVariantReadModel;
 }
 
 function PriceRow({
   disabled,
+  invalid,
   label,
-  onDraftChange,
-  onSave,
+  onChange,
+  saved,
+  text,
   variant,
 }: PriceRowProps) {
-  const [text, setText] = useState(listPriceFieldText(variant.listPrice));
-  const [invalid, setInvalid] = useState(false);
-  // a typed text that differs from the saved price is unsent (a save puts the saved text back)
-  useHoldSwap(text !== listPriceFieldText(variant.listPrice));
-
-  const handleSubmit = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      const listPrice = listPriceFromField(text);
-      if (listPrice === undefined) {
-        setInvalid(true);
-        return;
-      }
-      setInvalid(false);
-      if (await onSave(variant.id, listPrice)) {
-        setText(listPriceFieldText(listPrice));
-      }
-    },
-    [onSave, text, variant.id]
-  );
+  const id = `product-variant-price-${variant.id}`;
   const handleChange = useCallback(
-    (value: string) => {
-      setText(value);
-      setInvalid(false);
-      onDraftChange();
-    },
-    [onDraftChange]
+    (value: string) => onChange(variant.id, saved, value),
+    [onChange, saved, variant.id]
   );
-
   return (
     <VariantFieldRow
-      buttonLabel="Salvar preço"
-      disabled={disabled}
-      error={
-        invalid
-          ? {
-              id: `product-variant-price-${variant.id}-error`,
-              text: INVALID_PRICE,
-            }
-          : undefined
-      }
-      onSubmit={handleSubmit}
+      error={invalid ? { id: `${id}-error`, text: INVALID_PRICE } : undefined}
     >
       <ProductTextField
         addon="R$"
         disabled={disabled}
         error={invalid ? INVALID_PRICE : undefined}
         errorOutside
-        id={`product-variant-price-${variant.id}`}
+        id={id}
         inputMode="decimal"
         label={`Preço de tabela · ${label}`}
         onChange={handleChange}
@@ -140,6 +121,8 @@ interface PriceSectionProps {
 /**
  * The optional list price of each variant. It only pre-fills the listed price
  * of a sale item; the price in the sale command stays the economic fact.
+ * One button saves the prices that changed, one after the other: each answer
+ * brings the version the next one is sent with.
  */
 export function ProductVariantPriceSection({
   configuration,
@@ -150,40 +133,93 @@ export function ProductVariantPriceSection({
 }: PriceSectionProps) {
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
+  const [drafts, setDrafts] = useState<FieldDrafts>({});
+  const [invalidIds, setInvalidIds] = useState<string[]>([]);
+  const rows = configuration.variants.map((variant) => ({
+    id: variant.id,
+    saved: listPriceFieldText(variant.listPrice),
+  }));
+  const changed = changedIds(drafts, rows);
+  // typed texts that differ from the saved prices are unsent (a save puts the saved text back)
+  useHoldSwap(changed.length > 0);
 
-  const handleSave = useCallback(
-    async (variantId: string, listPrice: string | null) => {
-      setIsPending(true);
+  const handleChange = useCallback(
+    (variantId: string, saved: string, text: string) => {
+      setDrafts((current) => withDraft(current, variantId, saved, text));
+      setInvalidIds((current) => current.filter((id) => id !== variantId));
       setOutcome(null);
-      try {
-        const result = await orpcClient.product.setVariantListPrice({
-          expectedVersion: configuration.productVersion,
-          listPrice,
-          organizationId,
-          productId,
-          variantId,
-        });
-        onUpdated(result.configuration, result.product);
+    },
+    []
+  );
+
+  const handleSubmit = useCallback(
+    async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (isPending) {
+        return;
+      }
+      const toSave = configuration.variants.flatMap((variant) => {
+        const saved = listPriceFieldText(variant.listPrice);
+        const text = draftText(drafts, variant.id, saved);
+        return text === saved
+          ? []
+          : [{ id: variant.id, listPrice: listPriceFromField(text) }];
+      });
+      const refused = toSave.filter((row) => row.listPrice === undefined);
+      if (refused.length > 0) {
+        setInvalidIds(refused.map((row) => row.id));
+        focusLater(() =>
+          document
+            .getElementById(`product-variant-price-${refused[0]?.id ?? ""}`)
+            ?.focus()
+        );
+        return;
+      }
+      setInvalidIds([]);
+      setOutcome(null);
+      setIsPending(true);
+      const run = await saveOneAfterAnother(
+        toSave,
+        configuration.productVersion,
+        (row, expectedVersion) =>
+          orpcClient.product.setVariantListPrice({
+            expectedVersion,
+            listPrice: row.listPrice ?? null,
+            organizationId,
+            productId,
+            variantId: row.id,
+          }),
+        (row, result) => {
+          onUpdated(result.configuration, result.product);
+          setDrafts((current) => withoutDraft(current, row.id));
+        }
+      );
+      setIsPending(false);
+      if (run.failed === null) {
         setOutcome({
           kind: "saved",
-          text: result.changed ? "Preço salvo." : "Nada mudou.",
+          text: savedSectionText(run.changed, "Preço salvo.", "Preços salvos."),
         });
-        return true;
-      } catch (error: unknown) {
+      } else {
         setOutcome({
-          kind: rpcErrorCode(error) === "CONFLICT" ? "conflict" : "error",
-          text: priceErrorMessage(error),
+          kind:
+            rpcErrorCode(run.failed.error) === "CONFLICT"
+              ? "conflict"
+              : "error",
+          text: priceErrorMessage(run.failed.error),
         });
-        return false;
-      } finally {
-        setIsPending(false);
       }
     },
-    [configuration.productVersion, onUpdated, organizationId, productId]
+    [
+      configuration.productVersion,
+      configuration.variants,
+      drafts,
+      isPending,
+      onUpdated,
+      organizationId,
+      productId,
+    ]
   );
-  const handleDraftChange = useCallback(() => {
-    setOutcome(null);
-  }, []);
 
   return (
     <VariantSection
@@ -191,19 +227,32 @@ export function ProductVariantPriceSection({
       id="product-variant-price"
       title="Preço de tabela das variantes"
     >
-      <ul aria-label="Preço de tabela das variantes" className="grid gap-3">
-        {configuration.variants.map((variant, index) => (
-          <li key={`${variant.id}:${variant.listPrice ?? ""}`}>
-            <PriceRow
-              disabled={isPending}
-              label={variantLabel(variant, index)}
-              onDraftChange={handleDraftChange}
-              onSave={handleSave}
-              variant={variant}
-            />
-          </li>
-        ))}
-      </ul>
+      <VariantSaveForm
+        buttonLabel={
+          configuration.variants.length === 1 ? "Salvar preço" : "Salvar preços"
+        }
+        disabled={isPending}
+        onSubmit={handleSubmit}
+      >
+        <ul aria-label="Preço de tabela das variantes" className="grid gap-3">
+          {configuration.variants.map((variant, index) => {
+            const saved = listPriceFieldText(variant.listPrice);
+            return (
+              <li key={variant.id}>
+                <PriceRow
+                  disabled={isPending}
+                  invalid={invalidIds.includes(variant.id)}
+                  label={variantLabel(variant, index)}
+                  onChange={handleChange}
+                  saved={saved}
+                  text={draftText(drafts, variant.id, saved)}
+                  variant={variant}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </VariantSaveForm>
       <VariantSaveNotice onReload={onConflict} outcome={outcome} />
     </VariantSection>
   );

@@ -3,6 +3,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import { mediaAsset, mediaListBody, solidPng } from "./media-fixtures";
+import { chooseImageAction, imageMenu } from "./image-actions";
 import { WORKER_MARK } from "./worker-mark";
 
 /**
@@ -216,7 +217,7 @@ test("remover pergunta antes, diz o que acontece e o que fica, e depois leva o f
       return route.fulfill(api({ removed: true, requestId: REQUEST_ID }));
     },
   });
-  await page.getByRole("button", { name: "Remover imagem 2" }).click();
+  await chooseImageAction(page, 2, "Remover");
   const dialog = page.getByRole("group", { name: IMAGE_CONFIRMATION });
   await expect(dialog).toContainText("Remover a imagem 2?");
   await expect(dialog).toContainText(
@@ -229,11 +230,9 @@ test("remover pergunta antes, diz o que acontece e o que fica, e depois leva o f
   await expect(
     page.getByRole("group", { name: IMAGE_CONFIRMATION })
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Remover imagem 2" })
-  ).toBeFocused();
+  await expect(imageMenu(page, 2)).toBeFocused();
 
-  await page.getByRole("button", { name: "Remover imagem 2" }).click();
+  await chooseImageAction(page, 2, "Remover");
   await expect(
     page.getByRole("group", { name: IMAGE_CONFIRMATION })
   ).toBeFocused();
@@ -267,7 +266,7 @@ test("remover com recusa definitiva diz que a lista foi recarregada e leva o foc
   page,
 }) => {
   await openMediaPanel(page, { lists: [list(2), list(1)], remove: REFUSED });
-  await page.getByRole("button", { name: "Remover imagem 2" }).click();
+  await chooseImageAction(page, 2, "Remover");
   await page
     .getByRole("group", { name: IMAGE_CONFIRMATION })
     .getByRole("button", { name: "Remover imagem" })
@@ -280,7 +279,7 @@ test("remover com recusa definitiva diz que a lista foi recarregada e leva o foc
 });
 
 async function confirmReplace(page: Page) {
-  await page.getByRole("button", { name: "Substituir imagem 2" }).click();
+  await chooseImageAction(page, 2, "Substituir");
   await page
     .getByRole("group", { name: IMAGE_CONFIRMATION })
     .getByRole("button", { name: "Remover e escolher outra" })
@@ -342,7 +341,7 @@ test("remover sem internet anuncia o resultado incerto como alerta, mantém a li
     lists: [list(2)],
     remove: (route) => route.abort("internetdisconnected"),
   });
-  await page.getByRole("button", { name: "Remover imagem 2" }).click();
+  await chooseImageAction(page, 2, "Remover");
   await page
     .getByRole("group", { name: IMAGE_CONFIRMATION })
     .getByRole("button", { name: "Remover imagem" })
@@ -351,9 +350,7 @@ test("remover sem internet anuncia o resultado incerto como alerta, mantém a li
     "Sem conexão. Tente novamente quando a conexão voltar; repetir é seguro."
   );
   await expect(page.getByText("Imagem 1 de 2")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Remover imagem 2" })
-  ).toBeFocused();
+  await expect(imageMenu(page, 2)).toBeFocused();
 });
 
 test("a lista de imagens que não carrega diz o motivo e oferece 'Tentar novamente', nunca o vazio", async ({
@@ -755,7 +752,7 @@ test("a 320 px nada transborda no painel aberto: a lista, a confirmação de rem
   await openMediaPanel(page, { lists: [list(2)] });
   await expectNoSidewaysScroll(page);
 
-  await page.getByRole("button", { name: "Remover imagem 2" }).click();
+  await chooseImageAction(page, 2, "Remover");
   await expect(
     page.getByRole("group", { name: IMAGE_CONFIRMATION })
   ).toBeVisible();

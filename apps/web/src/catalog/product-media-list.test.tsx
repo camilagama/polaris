@@ -39,6 +39,7 @@ const base: Props = {
 const render = (overrides: Partial<Props> = {}) =>
   renderToStaticMarkup(<ProductMediaList {...base} {...overrides} />);
 
+const IMG_TAG = /<img[^>]*>/;
 const CONFIRM_TAG = /<div[^>]*role="group"[^>]*>/;
 const OFF = ' disabled=""';
 /** The tag of the button of an action of an image, as drawn: to say whether it is off. */
@@ -90,16 +91,36 @@ describe("the list of images of a product", () => {
     expect(button(html, "Mover imagem 2 para antes")).not.toContain(OFF);
   });
 
-  it("draws Remover as text in ghost sm at the end of the item header, never as the filled red", () => {
+  it("draws the order as two icon buttons and everything else in the menu of the row, never as three outline buttons", () => {
     const html = render({ assets: [asset(0)] });
-    const tag = button(html, "Remover imagem 1");
-    expect(tag).toContain("hover:bg-accent");
-    expect(tag).toContain("h-ctl-sm");
-    expect(tag).not.toContain("bg-destructive");
-    expect(html.indexOf(tag)).toBeLessThan(html.indexOf("<fieldset"));
-    expect(html.slice(html.indexOf("<fieldset"))).not.toContain(
-      'data-media-action="remove"'
+    expect(html).toContain('aria-label="Mais ações para a imagem 1"');
+    for (const label of [
+      "Mover imagem 1 para antes",
+      "Mover imagem 1 para depois",
+    ]) {
+      const tag = button(html, label);
+      expect(tag).toContain("size-ctl-sm");
+      expect(tag).toContain("hover:bg-accent");
+      expect(tag).not.toContain("border-border");
+    }
+    // the menu is closed: Substituir and Remover are items of it, not buttons of the row
+    expect(html).not.toContain("Para antes");
+    expect(html).not.toContain("Para depois");
+    expect(html).not.toContain("<fieldset");
+    expect(html).not.toContain('aria-label="Remover imagem 1"');
+    expect(html).not.toContain('aria-label="Substituir imagem 1"');
+    // the actions are at the end of the header of the item, before the line of the size
+    expect(html.indexOf('aria-label="Mover imagem 1 para antes"')).toBeLessThan(
+      html.indexOf("1000 × 800")
     );
+  });
+
+  it("gives the thumbnail a thin contour of the ink token, so a white photo does not vanish into the card", () => {
+    const html = render({ assets: [asset(0)] });
+    const tag = IMG_TAG.exec(html)?.[0] ?? "";
+    expect(tag).toContain("outline-1");
+    expect(tag).toContain("-outline-offset-1");
+    expect(tag).toContain("outline-foreground/10");
   });
 
   it("turns off every action while a command runs", () => {
@@ -107,8 +128,7 @@ describe("the list of images of a product", () => {
     for (const label of [
       "Mover imagem 2 para antes",
       "Mover imagem 2 para depois",
-      "Substituir imagem 2",
-      "Remover imagem 2",
+      "Mais ações para a imagem 2",
     ]) {
       expect(button(html, label)).toContain(OFF);
     }
@@ -125,10 +145,12 @@ describe("the list of images of a product", () => {
     expect(html).toContain("As variantes que a usam deixam de mostrá-la.");
     expect(html).toContain("Manter imagem");
     expect(html).toContain("Remover imagem");
-    expect(html).not.toContain('aria-label="Remover imagem 2"');
+    // the row that asks has no actions of its own while it asks
+    expect(html).not.toContain('aria-label="Mais ações para a imagem 2"');
+    expect(html).not.toContain('aria-label="Mover imagem 2 para depois"');
     // the other rows keep their actions
     expect(html).toContain('aria-label="Mover imagem 1 para depois"');
-    expect(html).toContain('aria-label="Remover imagem 1"');
+    expect(html).toContain('aria-label="Mais ações para a imagem 1"');
   });
 
   it("names the replacement for what it does: the image goes now", () => {
