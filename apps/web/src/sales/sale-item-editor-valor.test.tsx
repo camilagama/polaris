@@ -16,7 +16,8 @@ const item: ItemDraft = {
   variantId,
 };
 const noop = () => undefined;
-const COST_LINE = /<p class="[^"]*text-support[^"]*">(Custo médio:.*?)<\/p>/;
+const COST_LINE =
+  /<p class="[^"]*text-support[^"]*">(?:<span[^>]*>Saldo 6<\/span> <span[^>]*>[^<]*<\/span>)?(Custo médio:.*?)<\/p>/;
 const NEGOTIATION = /<span class="[^"]*text-warning[^"]*">(.*?)<\/span>/;
 const MONO = /\bfont-mono\b/;
 const TOTAL = /<span class="[^"]*font-semibold[^"]*">(.*?)<\/span><\/div>/;
