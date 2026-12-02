@@ -85,7 +85,10 @@ describe("Seus dados for the owner", () => {
     expect(html).toContain("Seus dados");
     expect(html).toContain("Pedir cópia");
     expect(html).toContain(
-      "A cópia leva até uma hora para ficar pronta e fica disponível por 24 horas. Ela tem dados pessoais dos seus clientes: guarde com cuidado."
+      "A cópia leva até uma hora para ficar pronta e fica disponível por 24 horas."
+    );
+    expect(html).toContain(
+      "A cópia tem dados pessoais dos seus clientes. Guarde com cuidado."
     );
     // the checkbox's own input carries the id, and `checked` when it is marked
     const inputOf = (value: string) =>

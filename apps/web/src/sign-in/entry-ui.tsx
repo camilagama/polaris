@@ -88,7 +88,7 @@ function withoutBreakInEmail(title: string): ReactNode {
 /** The two legal pages open in another tab, so a half-done form is not lost (L1 of the legal pages). */
 function LegalLinks() {
   return (
-    <p className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-support">
+    <p className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-support">
       <a
         className={TEXT_LINK}
         href={LEGAL_PATHS.terms}
@@ -114,17 +114,15 @@ function LegalLinks() {
 /** "Precisa de ajuda? Escreva para {endereço}." under the card; no promise of when it is answered. */
 function HelpLine() {
   return (
-    <p className="mt-5 text-center text-muted-foreground text-support">
+    <p className="text-center text-muted-foreground text-support">
       Precisa de ajuda? Escreva para{" "}
       <TextLink
         aria-label={`Escrever para o suporte: ${SUPPORT_EMAIL}`}
-        className="select-text break-words"
+        className="block select-text whitespace-nowrap"
         href={mailtoHref(SUPPORT_EMAIL)}
-        inline
       >
         {SUPPORT_EMAIL}
       </TextLink>
-      .
     </p>
   );
 }
@@ -148,7 +146,7 @@ function EntryArt() {
   return (
     <div
       aria-hidden="true"
-      className="hidden bg-muted lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-center lg:justify-center lg:gap-6 lg:px-12"
+      className="hidden bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-center lg:justify-start lg:gap-6 lg:px-12 lg:pt-24"
       data-entry-art=""
     >
       <SkeletonArt className="max-w-md" kind="home" />
@@ -209,12 +207,17 @@ export function EntryScreen({
           session, the text of the terms) grows down only, and what is in it stays where it was */}
       <main
         className={cn(
-          "grid min-h-dvh place-items-start px-(--gutter) py-8",
+          "flex min-h-dvh flex-col px-(--gutter) py-8",
           !reading && "md:pt-24"
         )}
         id="conteudo"
       >
-        <div className={cn("mx-auto w-full min-w-0", ENTRY_WIDTH[width])}>
+        <div
+          className={cn(
+            "mx-auto flex w-full min-w-0 flex-1 flex-col",
+            ENTRY_WIDTH[width]
+          )}
+        >
           <Block className="motion-full:animate-rise" variant="plain">
             <div className="flex flex-col gap-4 py-1">
               <Brand href={brandHref} variant="large" />
@@ -238,8 +241,12 @@ export function EntryScreen({
               {children}
             </div>
           </Block>
-          {help && !settling ? <HelpLine /> : null}
-          {legalLinks && !settling ? <LegalLinks /> : null}
+          {(help || legalLinks) && !settling ? (
+            <div className="mt-auto flex flex-col gap-7 pt-5">
+              {help ? <HelpLine /> : null}
+              {legalLinks ? <LegalLinks /> : null}
+            </div>
+          ) : null}
         </div>
       </main>
       {split ? <EntryArt /> : null}
@@ -266,14 +273,14 @@ export function EntryAlert({
   }, [focus]);
   return (
     <Alert
-      className="focus-ring motion-full:animate-rise"
+      className="motion-full:animate-rise outline-none"
       id={id}
       ref={ref}
       tabIndex={-1}
       variant="destructive"
     >
       <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription>{children}</AlertDescription>
+      <AlertDescription className="text-pretty">{children}</AlertDescription>
     </Alert>
   );
 }
@@ -412,15 +419,18 @@ function GoogleMark() {
 
 /**
  * "Continuar com o Google": the only ink button of the first state of `/entrar` and `/criar-conta` (v5.2). While
- * the start runs it says "Abrindo o Google…" and takes no second click (AC-3).
+ * the start runs it says "Abrindo o Google…" and takes no second click (AC-3). `outline` once the password opens
+ * under it: "Entrar" is then the card's one ink button.
  */
 export function GoogleButton({
   disabled,
   onClick,
+  outline = false,
   pending,
 }: {
   disabled: boolean;
   onClick: () => void;
+  outline?: boolean;
   pending: boolean;
 }) {
   return (
@@ -431,6 +441,7 @@ export function GoogleButton({
       onClick={onClick}
       size="xl"
       type="button"
+      variant={outline ? "outline" : "default"}
     >
       <GoogleMark />
       {pending ? GOOGLE_BUTTON_PENDING : GOOGLE_BUTTON}
@@ -533,12 +544,15 @@ export function PasswordInput({
   fieldRef,
   id,
   label,
+  labelAction,
   name,
   onChange,
   onToggle,
   value,
   visible,
 }: FieldProps & {
+  /** Drawn at the end of the label's line but placed after the field in the DOM, so Tab goes e-mail, password, then it. */
+  labelAction?: ReactNode;
   onToggle: () => void;
   visible: boolean;
 }) {
@@ -547,8 +561,16 @@ export function PasswordInput({
     [onChange]
   );
   return (
-    <Field data-invalid={error !== null || undefined}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <Field
+      className={labelAction ? "relative" : undefined}
+      data-invalid={error !== null || undefined}
+    >
+      <FieldLabel
+        className={labelAction ? "min-h-8 items-center" : undefined}
+        htmlFor={id}
+      >
+        {label}
+      </FieldLabel>
       <InputGroup>
         <InputGroupInput
           aria-describedby={describedBy(
@@ -580,6 +602,11 @@ export function PasswordInput({
         </Button>
       </InputGroup>
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
+      {labelAction ? (
+        <div className="absolute top-0 right-0 flex h-8 items-center justify-end">
+          {labelAction}
+        </div>
+      ) : null}
     </Field>
   );
 }

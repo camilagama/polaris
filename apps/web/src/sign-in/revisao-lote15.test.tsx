@@ -1,0 +1,160 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { LegalLoadFailure } from "../legal/legal-frame";
+import {
+  EntryAlert,
+  EntryScreen,
+  GoogleButton,
+  PasswordInput,
+} from "./entry-ui";
+import { NewPasswordField } from "./new-password-field";
+import { PAGE_UNAVAILABLE } from "./password-texts";
+import { SIGN_IN_TITLE } from "./sign-in-texts";
+
+vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
+
+const noop = () => undefined;
+
+const field = (value: string, flagged: boolean) =>
+  renderToStaticMarkup(
+    <NewPasswordField
+      error={null}
+      flagged={flagged}
+      id="nova"
+      label="Nova senha"
+      name="password"
+      onChange={noop}
+      onToggle={noop}
+      value={value}
+      visible={false}
+    />
+  );
+
+const requirements = (html: string) =>
+  html.slice(html.indexOf("<ul"), html.indexOf("</ul>"));
+
+describe("a entrada com um só botão de tinta (ENT-01, ENT-03)", () => {
+  const google = (outline: boolean) =>
+    renderToStaticMarkup(
+      <GoogleButton
+        disabled={false}
+        onClick={noop}
+        outline={outline}
+        pending={false}
+      />
+    );
+
+  it("o botão do Google é de tinta até a senha abrir e de contorno depois", () => {
+    expect(google(false)).toContain("bg-primary");
+    expect(google(true)).toContain("bg-card");
+    expect(google(true)).not.toContain("bg-primary");
+  });
+
+  it("o título da entrada não repete a marca", () => {
+    expect(SIGN_IN_TITLE).toBe("Entrar");
+  });
+});
+
+describe("a moldura da entrada (ENT-02, ENT-04, ENT-05, ENT-08)", () => {
+  const screen = (props: Partial<Parameters<typeof EntryScreen>[0]> = {}) =>
+    renderToStaticMarkup(
+      <EntryScreen help title="Entrar" {...props}>
+        <p>corpo</p>
+      </EntryScreen>
+    );
+
+  it("o painel da arte é mais fundo que a página e começa na altura do cartão", () => {
+    const markup = screen();
+    const art = markup.slice(markup.indexOf("data-entry-art") - 400);
+    expect(art).toContain("bg-sidebar");
+    expect(art).toContain("lg:justify-start");
+    expect(art).toContain("lg:pt-24");
+    expect(art).not.toContain("lg:justify-center");
+  });
+
+  it("a ajuda e os links legais ficam no pé da coluna, e o e-mail não quebra", () => {
+    const markup = screen();
+    expect(markup).toContain("mt-auto");
+    expect(markup).toContain("block select-text whitespace-nowrap");
+    expect(markup).not.toContain("break-words");
+  });
+
+  it("o texto da ajuda continua com um espaço antes do e-mail, que está em linha própria", () => {
+    expect(screen()).toContain("Escreva para <a");
+  });
+});
+
+describe("o aviso de erro da entrada (ENT-06, ENT-20)", () => {
+  it("não leva o anel de foco e não deixa uma palavra sozinha na última linha", () => {
+    const markup = renderToStaticMarkup(<EntryAlert>Falhou.</EntryAlert>);
+    expect(markup).toContain("outline-none");
+    expect(markup).not.toContain("focus-ring");
+    expect(markup).toContain("text-pretty");
+  });
+
+  it("a falha de abrir a página diz uma frase só, no cartão estreito e sem a arte", () => {
+    expect(PAGE_UNAVAILABLE).toBe("Não foi possível abrir esta página.");
+    const markup = renderToStaticMarkup(
+      <LegalLoadFailure document="terms" offline={false} onRetry={noop} />
+    );
+    expect(markup).not.toContain("68ch");
+    expect(markup).not.toContain("data-entry-art");
+    expect(markup).toContain("max-w-[23.75rem]");
+  });
+});
+
+describe("os requisitos da senha nova (ENT-09, ENT-10, ENT-11)", () => {
+  it("antes de digitar é um ponto neutro, nunca um X", () => {
+    const list = requirements(field("", false));
+    expect(list).toContain("lucide-circle");
+    expect(list).not.toContain("lucide-x");
+  });
+
+  it("o X só vem depois de tentar enviar, e o item recomendado nunca o leva", () => {
+    const list = requirements(field("", true));
+    const x = list.match(/lucide-x/g) ?? [];
+    expect(x).toHaveLength(4);
+    expect(list.split("<li")[5]).not.toContain("lucide-x");
+  });
+
+  it("o requisito atendido leva o visto", () => {
+    expect(requirements(field("Senha-Forte-2026!", false))).not.toContain(
+      "lucide-circle"
+    );
+  });
+
+  it("as barras vazias usam o tom de borda visível e o texto só pesa quando há nível", () => {
+    const empty = field("", false);
+    expect(empty).toContain("bg-input");
+    expect(empty).not.toContain('class="h-1 flex-1 rounded-full bg-muted"');
+    const level0 = empty.slice(empty.indexOf("-strength"));
+    expect(level0.slice(0, 200)).not.toContain("font-medium");
+    const strong = field("Senha-Forte-2026!", false);
+    expect(strong.slice(strong.indexOf("-strength") - 200)).toContain(
+      "font-medium"
+    );
+  });
+});
+
+describe("a ação ao lado do rótulo da senha (ENT-07)", () => {
+  it("a ação fica na linha do rótulo, mas depois do campo na ordem do DOM (o Tab vai do e-mail à senha)", () => {
+    const markup = renderToStaticMarkup(
+      <PasswordInput
+        autoComplete="current-password"
+        error={null}
+        id="senha"
+        label="Senha"
+        labelAction={<a href="/esqueci-a-senha">Esqueci a senha</a>}
+        name="password"
+        onChange={noop}
+        onToggle={noop}
+        value=""
+        visible={false}
+      />
+    );
+    expect(markup.indexOf("Esqueci a senha")).toBeGreaterThan(
+      markup.indexOf("<input")
+    );
+    expect(markup).toContain("absolute top-0 right-0");
+  });
+});
