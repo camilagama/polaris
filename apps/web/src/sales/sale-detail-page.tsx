@@ -449,7 +449,7 @@ export function ReadyDetailTop({
   const view = saleDetailView(detail);
   const offer = cancelOffer(view, refreshing);
   return (
-    <>
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:items-start">
       <SaleReceipt
         customer={customer}
         before={
@@ -483,21 +483,23 @@ export function ReadyDetailTop({
           />
         }
       />
-      <SaleTimeline events={saleTimelineEvents(detail)} />
-      <ReturnsHistory view={view} />
-      {view.allReturnedMessage ? (
-        <StateCard>{view.allReturnedMessage}</StateCard>
-      ) : null}
-      {view.cancelBlockedReason ? (
-        <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{view.cancelBlockedReason}</AlertDescription>
-        </Alert>
-      ) : null}
-      {offer === "waiting" ? (
-        <StatusLine>Atualizando a venda…</StatusLine>
-      ) : null}
-    </>
+      <div className="grid min-w-0 gap-4">
+        <SaleTimeline events={saleTimelineEvents(detail)} />
+        <ReturnsHistory view={view} />
+        {view.allReturnedMessage ? (
+          <StateCard>{view.allReturnedMessage}</StateCard>
+        ) : null}
+        {view.cancelBlockedReason ? (
+          <Alert variant="warning">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertDescription>{view.cancelBlockedReason}</AlertDescription>
+          </Alert>
+        ) : null}
+        {offer === "waiting" ? (
+          <StatusLine>Atualizando a venda…</StatusLine>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
