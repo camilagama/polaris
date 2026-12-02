@@ -587,9 +587,10 @@ test.describe("venda", () => {
     ).toHaveCount(0, { timeout: 20_000 });
     // back online the form is the online one again
     await expect(page.getByLabel("Perfil de pagamento")).toBeVisible();
+    // the empty form has no bar of the total on a phone: the button of the summary is there, hidden
     await expect(
-      page.getByRole("button", { name: "Confirmar venda" })
-    ).toBeVisible();
+      page.getByRole("button", { includeHidden: true, name: "Confirmar venda" })
+    ).toBeAttached();
   });
 
   test("com duas vendas guardadas, a mais nova vem primeiro e destacada, e cada linha diz o valor", async ({
@@ -659,8 +660,8 @@ test.describe("venda", () => {
   }) => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
     await expect(
-      page.getByRole("button", { name: "Confirmar venda" })
-    ).toBeVisible();
+      page.getByRole("button", { includeHidden: true, name: "Confirmar venda" })
+    ).toBeAttached();
     await expect(keepSale(page)).toHaveCount(0);
   });
 });

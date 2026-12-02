@@ -80,9 +80,8 @@ function saleLayout(page: Page) {
   });
 }
 
-/** An empty sale has no bar: it comes with the first item (`pickShirt` below shows it). */
 const ONE_COLUMN = {
-  barShown: false,
+  barShown: true,
   columns: 1,
   confirmShown: false,
   display: "flex",
@@ -129,7 +128,10 @@ for (const pixels of [16, 20]) {
           const layout = await saleLayout(page);
           const name = `${width} px, lateral ${open ? "aberta" : "recolhida"}: ${layout.containerRem.toFixed(2)} rem`;
           const two = layout.containerRem >= TWO_COLUMNS_FROM_REM;
-          expect(layout, name).toMatchObject(two ? TWO_COLUMNS : ONE_COLUMN);
+          // an empty sale has no bar: it comes with the first item
+          expect(layout, name).toMatchObject(
+            two ? TWO_COLUMNS : { ...ONE_COLUMN, barShown: false }
+          );
           expect(layout.sideScroll, name).toBe(false);
           seen.add(layout.columns);
         }

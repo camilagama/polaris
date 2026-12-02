@@ -347,50 +347,48 @@ function ChosenItemFields({
           {stockWarning}
         </p>
       ) : null}
-      {/* 18.25 rem: a price of five digits with cents (99999,99) fits in half of the item from 17.94 rem; below that the fields stack. From 27 rem the three fields share one row and the total goes under them, to the right; from 34 rem the total fits beside them and the price fields stop growing at 10 rem */}
-      <div className="@container">
-        <div className="flex @[18.25rem]:grid @[18.25rem]:grid-cols-[minmax(min-content,1fr)_minmax(0,1fr)] @[27rem]:grid-cols-[min-content_minmax(0,1fr)_minmax(0,1fr)] @[34rem]:grid-cols-[min-content_minmax(0,10rem)_minmax(0,10rem)_auto] flex-col @[18.25rem]:items-start gap-x-3 gap-y-3 @max-[18.25rem]:[&>:first-child]:self-start">
-          <QuantityStepper
-            error={errors[itemFieldKey(item.draftId, "quantity")]}
-            id={`${prefix}-quantity`}
-            label="Quantidade"
-            less={stepQuantity(item.quantity, -1)}
-            more={stepQuantity(item.quantity, 1)}
-            onChange={onQuantity}
-            subject={item.label}
-            value={item.quantity}
-          />
-          <TextField
-            addon="R$"
-            className="@[27rem]:col-start-2 @[18.25rem]:row-start-2 @[27rem]:row-start-1"
-            describedById={keptNoteId}
-            error={errors[itemFieldKey(item.draftId, "chargedUnitPrice")]}
-            id={`${prefix}-charged`}
-            inputMode="decimal"
-            label="Preço cobrado (un.)"
-            maxLength={22}
-            onChange={onCharged}
-            placeholder="Ex.: 49,90"
-            value={item.chargedUnitPrice}
-          />
-          <TextField
-            addon="R$"
-            className="@[27rem]:col-start-3 @[18.25rem]:row-start-2 @[27rem]:row-start-1"
-            error={errors[itemFieldKey(item.draftId, "listedUnitPrice")]}
-            id={`${prefix}-listed`}
-            inputMode="decimal"
-            label="Preço de tabela (un.)"
-            maxLength={22}
-            onChange={onListed}
-            placeholder="Ex.: 59,90"
-            value={item.listedUnitPrice}
-          />
-          {summaryLine ? (
-            <span className="@[27rem]:col-span-2 @[34rem]:col-span-1 @[18.25rem]:col-start-2 @[27rem]:col-start-2 @[34rem]:col-start-4 @[18.25rem]:row-start-1 @[27rem]:row-start-2 @[34rem]:row-start-1 flex min-h-ctl-md items-center self-end justify-self-end font-semibold">
-              <MoneyText text={summaryLine.lineTotalText} />
-            </span>
-          ) : null}
-        </div>
+      {/* the two prices share a row from 18.15 rem of item (2 × 8.7 rem + the gap): 8.7 rem is what a price of five digits with cents (99999,99) needs, and the row stops growing at 20.75 rem (10 rem each); below it they stack. No container query: the fields reflow by their own width */}
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+        <QuantityStepper
+          error={errors[itemFieldKey(item.draftId, "quantity")]}
+          id={`${prefix}-quantity`}
+          label="Quantidade"
+          less={stepQuantity(item.quantity, -1)}
+          more={stepQuantity(item.quantity, 1)}
+          onChange={onQuantity}
+          subject={item.label}
+          value={item.quantity}
+        />
+        {summaryLine ? (
+          <span className="ml-auto flex min-h-ctl-md items-center font-semibold">
+            <MoneyText text={summaryLine.lineTotalText} />
+          </span>
+        ) : null}
+      </div>
+      <div className="grid max-w-[20.75rem] grid-cols-[repeat(auto-fit,minmax(min(100%,8.7rem),1fr))] items-start gap-3">
+        <TextField
+          addon="R$"
+          describedById={keptNoteId}
+          error={errors[itemFieldKey(item.draftId, "chargedUnitPrice")]}
+          id={`${prefix}-charged`}
+          inputMode="decimal"
+          label="Preço cobrado (un.)"
+          maxLength={22}
+          onChange={onCharged}
+          placeholder="Ex.: 49,90"
+          value={item.chargedUnitPrice}
+        />
+        <TextField
+          addon="R$"
+          error={errors[itemFieldKey(item.draftId, "listedUnitPrice")]}
+          id={`${prefix}-listed`}
+          inputMode="decimal"
+          label="Preço de tabela (un.)"
+          maxLength={22}
+          onChange={onListed}
+          placeholder="Ex.: 59,90"
+          value={item.listedUnitPrice}
+        />
       </div>
       {priceHint || summaryLine?.negotiationText ? (
         <FieldDescription

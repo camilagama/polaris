@@ -12,11 +12,11 @@ import {
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
- * The fields of an item of the sale (Quantidade, Preço cobrado, Preço de tabela) choose their disposition by the width
- * of the item, not by the window: three columns from 27 rem, the phone's two rows from 18.25 rem (Quantidade above, the two
- * prices side by side), and one column below that. The cuts were measured on the item at the widths the labels and the longest common value, `99.999,99`,
- * stop fitting (typed as `99.999,99`, the price of five digits fits beside Quantidade from 17.94 rem); the rem is the
- * real font size of the page (`Page.setFontSizes`), as in `breakpoints-rem.e2e.ts`.
+ * The fields of an item of the sale (Quantidade with the line total, then Preço cobrado and Preço de tabela) choose their
+ * disposition by the width of the item, not by the window: the two prices side by side from 18.25 rem (they are laid
+ * out by the width they need, 8.7 rem each, and stop growing at 10 rem) and one under the other below that. The cut was
+ * measured on the item at the width where the labels and the longest common value, `99.999,99`, stop fitting; the rem
+ * is the real font size of the page (`Page.setFontSizes`), as in `breakpoints-rem.e2e.ts`.
  */
 
 test.skip(
@@ -29,7 +29,6 @@ const LAST_PRICE_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo",
 }).format(new Date(NOW.getTime() - 13 * 86_400_000));
 const STACKED_FROM_REM = 18.25;
-const THREE_COLUMNS_FROM_REM = 27;
 const NARROWEST_REM = 9.5;
 const LONGEST_VALUE = "99.999,99";
 const SHIRT_OPTION = /Camiseta do laboratório · Azul/;
@@ -101,9 +100,6 @@ function setItemWidth(item: Locator, pixels: number) {
 const remOf = (geometry: ItemGeometry) => geometry.width / geometry.rem;
 
 function expectedLayout(rem: number) {
-  if (rem >= THREE_COLUMNS_FROM_REM) {
-    return "tres";
-  }
   return rem >= STACKED_FROM_REM ? "celular" : "empilhada";
 }
 
@@ -114,7 +110,7 @@ function problems(geometry: ItemGeometry) {
 for (const pixels of [16, 20]) {
   test.describe(`letra de ${pixels} px`, () => {
     reflowTest(
-      `a grade do item segue a largura do item: de ${NARROWEST_REM} a 40 rem, nada cortado nem sobreposto, e os cortes em ${STACKED_FROM_REM} e ${THREE_COLUMNS_FROM_REM} rem`,
+      `a grade do item segue a largura do item: de ${NARROWEST_REM} a 40 rem, nada cortado nem sobreposto, e o corte em ${STACKED_FROM_REM} rem`,
       async ({ page }) => {
         const item = await openItem(page, pixels);
         await fillValues(item);
@@ -128,7 +124,7 @@ for (const pixels of [16, 20]) {
           expect(layoutOf(geometry), `${rem} rem`).toBe(expectedLayout(rem));
           seen.add(layoutOf(geometry));
         }
-        expect([...seen].sort()).toEqual(["celular", "empilhada", "tres"]);
+        expect([...seen].sort()).toEqual(["celular", "empilhada"]);
       }
     );
 
