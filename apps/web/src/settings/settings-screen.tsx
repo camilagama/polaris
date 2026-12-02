@@ -85,8 +85,12 @@ function profilesText(count: number): string {
 }
 
 const READERS: Readonly<Record<string, Reader>> = {
+  // the list is read once when drawn, so a reading kept for up to 10 s would name the plan from before a change just made
   assinatura: async (organizationId) =>
-    planHeadline(await planRead.get(organizationId), new Date()).title,
+    planHeadline(
+      await planRead.get(organizationId, { fresh: true }),
+      new Date()
+    ).title,
   "catalogo-publico": async (organizationId) => {
     const setup = await orpcClient.publicCatalog.setup({ organizationId });
     return setup.enabled && setup.profile?.published ? "Ligado" : "Desligado";
