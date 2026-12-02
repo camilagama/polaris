@@ -24,7 +24,7 @@ describe("the panels of the 404 and of the failure of a screen", () => {
     const boundary = new ErrorBoundary({ children: null });
     boundary.state = { chunkFailed: false, failed: true };
     const html = renderToStaticMarkup(boundary.render() as ReactElement);
-    expect(html).toContain("Algo deu errado nesta tela");
+    expect(html).toContain("Esta tela não abriu");
     expect(html).toMatch(HOME_LINK);
     expect(html).not.toContain("Ir para Vender");
   });

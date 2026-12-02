@@ -79,7 +79,7 @@ export function OfflineAccessExpiredView({
     onRetry !== undefined &&
     snapshot.online &&
     !(snapshot.syncing || snapshot.renewalRefused);
-  const noticeRef = useRef<HTMLElement>(null);
+  const noticeRef = useRef<HTMLHeadingElement>(null);
   // it takes the place of the page, maybe under the person's finger: the focus moves to it and it is announced
   useEffect(() => {
     noticeRef.current?.focus({ preventScroll: true });
@@ -93,28 +93,33 @@ export function OfflineAccessExpiredView({
     <StatePanel
       actions={
         canRetry ? (
-          <Button onClick={retry} type="button" variant="outline">
+          <Button
+            className="max-md:w-full"
+            onClick={retry}
+            size="xl"
+            type="button"
+            variant="outline"
+          >
             {ACCESS_RETRY}
           </Button>
         ) : null
       }
       icon={
-        <CloudOffIcon
-          aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground"
-        />
+        <CloudOffIcon aria-hidden="true" className="text-muted-foreground" />
       }
-      panelRef={noticeRef}
       role="alert"
       tabIndex={-1}
       title={ACCESS_EXPIRED_TITLE}
       titleId="offline-access-expired-title"
+      titleRef={noticeRef}
     >
       <div className="grid gap-2 text-muted-foreground">
         <p>
           {snapshot.online ? ACCESS_EXPIRED_BODY_ONLINE : ACCESS_EXPIRED_BODY}
         </p>
-        {snapshot.expiredWhileOpen ? <p>{ACCESS_SALE_NOT_KEPT}</p> : null}
+        {snapshot.expiredWhileOpen ? (
+          <p className="text-foreground">{ACCESS_SALE_NOT_KEPT}</p>
+        ) : null}
         <p data-testid="offline-access-expired-queue">
           {storedOperationsText(storedOperations(snapshot))}
         </p>

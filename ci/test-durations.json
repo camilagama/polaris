@@ -1,1908 +1,2230 @@
 {
   "entries": [
     {
+      "file": "account-screen.e2e.ts",
+      "ms": 19863,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 15
+    },
+    {
+      "file": "account-screen.e2e.ts",
+      "ms": 17816,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 15
+    },
+    {
       "file": "app-shell.e2e.ts",
-      "ms": 130307,
+      "ms": 158546,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 48
     },
     {
       "file": "app-shell.e2e.ts",
-      "ms": 102155,
+      "ms": 143294,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 48
     },
     {
+      "file": "bloco-cabecalho-e-kpis.e2e.ts",
+      "ms": 19021,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 3
+    },
+    {
+      "file": "bloco-cabecalho-e-kpis.e2e.ts",
+      "ms": 19550,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 3
+    },
+    {
       "file": "breakpoints-rem.e2e.ts",
-      "ms": 15999,
+      "ms": 15226,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 14
     },
     {
       "file": "breakpoints-rem.e2e.ts",
-      "ms": 14,
+      "ms": 2,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 14
     },
     {
       "file": "carregando-so-leitor.e2e.ts",
-      "ms": 5599,
+      "ms": 4869,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 4
     },
     {
       "file": "carregando-so-leitor.e2e.ts",
-      "ms": 4433,
+      "ms": 3389,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 4
     },
     {
-      "file": "clientes-erros.e2e.ts",
-      "ms": 17188,
+      "file": "cliente-da-venda-reflow.e2e.ts",
+      "ms": 27102,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 5
+      "tests": 16
+    },
+    {
+      "file": "cliente-da-venda-reflow.e2e.ts",
+      "ms": 12517,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 16
     },
     {
       "file": "clientes-erros.e2e.ts",
-      "ms": 13016,
+      "ms": 15986,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 6
+    },
+    {
+      "file": "clientes-erros.e2e.ts",
+      "ms": 15694,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 5
+      "tests": 6
     },
     {
       "file": "clientes-reflow.e2e.ts",
-      "ms": 12475,
+      "ms": 36076,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 9
+      "tests": 20
     },
     {
       "file": "clientes-reflow.e2e.ts",
-      "ms": 5575,
+      "ms": 15596,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 9
+      "tests": 20
     },
     {
       "file": "close-store.e2e.ts",
-      "ms": 16315,
+      "ms": 25796,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 7
     },
     {
       "file": "close-store.e2e.ts",
-      "ms": 14737,
+      "ms": 12629,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 7
     },
     {
       "file": "closed-store-device.e2e.ts",
-      "ms": 154946,
+      "ms": 183639,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 14
     },
     {
       "file": "closed-store-device.e2e.ts",
-      "ms": 119564,
+      "ms": 162582,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 14
     },
     {
       "file": "closed-store-routing.e2e.ts",
-      "ms": 11446,
+      "ms": 13906,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "closed-store-routing.e2e.ts",
-      "ms": 9631,
+      "ms": 12491,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "closed-store-sale.e2e.ts",
-      "ms": 6967,
+      "ms": 8787,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 2
     },
     {
       "file": "closed-store-sale.e2e.ts",
-      "ms": 5705,
+      "ms": 6373,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 2
     },
     {
       "file": "closed-store.e2e.ts",
-      "ms": 43333,
+      "ms": 45239,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 31
     },
     {
       "file": "closed-store.e2e.ts",
-      "ms": 33066,
+      "ms": 36116,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 31
     },
     {
       "file": "dashboard/caixa-do-grafico.e2e.ts",
-      "ms": 163755,
+      "ms": 251509,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 26
     },
     {
       "file": "dashboard/caixa-do-grafico.e2e.ts",
-      "ms": 122111,
+      "ms": 206640,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 26
     },
     {
       "file": "dashboard/faixa-de-kpis.e2e.ts",
-      "ms": 156614,
+      "ms": 185444,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 13
     },
     {
       "file": "dashboard/faixa-de-kpis.e2e.ts",
-      "ms": 119703,
+      "ms": 178492,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 13
     },
     {
       "file": "dashboard/grafico-e-periodos.e2e.ts",
-      "ms": 163592,
+      "ms": 209852,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 36
+      "tests": 38
     },
     {
       "file": "dashboard/grafico-e-periodos.e2e.ts",
-      "ms": 112646,
+      "ms": 188331,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 36
+      "tests": 38
     },
     {
       "file": "dashboard/mes-e-copia.e2e.ts",
-      "ms": 147462,
+      "ms": 136842,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 19
     },
     {
       "file": "dashboard/mes-e-copia.e2e.ts",
-      "ms": 123891,
+      "ms": 130061,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 19
     },
     {
+      "file": "dashboard/numero-em-mono.e2e.ts",
+      "ms": 23848,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 4
+    },
+    {
+      "file": "dashboard/numero-em-mono.e2e.ts",
+      "ms": 21057,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 4
+    },
+    {
+      "file": "dashboard/padrao-do-inicio.e2e.ts",
+      "ms": 94807,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 14
+    },
+    {
+      "file": "dashboard/padrao-do-inicio.e2e.ts",
+      "ms": 84756,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 14
+    },
+    {
       "file": "dashboard/periodo-e-controle.e2e.ts",
-      "ms": 120240,
+      "ms": 172174,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 23
     },
     {
       "file": "dashboard/periodo-e-controle.e2e.ts",
-      "ms": 88567,
+      "ms": 153574,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 23
     },
     {
       "file": "dashboard/reflow-320.e2e.ts",
-      "ms": 151593,
+      "ms": 186562,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 39
+      "tests": 44
     },
     {
       "file": "dashboard/reflow-320.e2e.ts",
-      "ms": 60127,
+      "ms": 100983,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 39
+      "tests": 44
     },
     {
       "file": "data-export-screen.e2e.ts",
-      "ms": 16750,
+      "ms": 19986,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 10
+      "tests": 12
     },
     {
       "file": "data-export-screen.e2e.ts",
-      "ms": 14709,
+      "ms": 17588,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 10
+      "tests": 12
     },
     {
       "file": "despesas-primeira-tela.e2e.ts",
-      "ms": 15352,
+      "ms": 16125,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 13
+      "tests": 14
     },
     {
       "file": "despesas-primeira-tela.e2e.ts",
-      "ms": 12777,
+      "ms": 14509,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 13
+      "tests": 14
     },
     {
       "file": "despesas-reflow.e2e.ts",
-      "ms": 76206,
+      "ms": 116731,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 18
+      "tests": 22
     },
     {
       "file": "despesas-reflow.e2e.ts",
-      "ms": 31663,
+      "ms": 49061,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 18
+      "tests": 22
     },
     {
       "file": "email-preference-reflow.e2e.ts",
-      "ms": 8274,
+      "ms": 9849,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 8
     },
     {
       "file": "email-preference-reflow.e2e.ts",
-      "ms": 4540,
+      "ms": 5771,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 8
     },
     {
       "file": "email-preference.e2e.ts",
-      "ms": 8239,
+      "ms": 9119,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 7
     },
     {
       "file": "email-preference.e2e.ts",
-      "ms": 6444,
+      "ms": 8783,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 7
     },
     {
       "file": "estoque-reflow.e2e.ts",
-      "ms": 52807,
+      "ms": 85480,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 17
+      "tests": 25
     },
     {
       "file": "estoque-reflow.e2e.ts",
-      "ms": 22661,
+      "ms": 56610,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 17
+      "tests": 25
     },
     {
       "file": "expenses.e2e.ts",
-      "ms": 256627,
+      "ms": 413131,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 52
+      "tests": 64
     },
     {
       "file": "expenses.e2e.ts",
-      "ms": 150949,
+      "ms": 235539,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 52
+      "tests": 64
     },
     {
       "file": "formas-de-receber-sem-conexao.e2e.ts",
-      "ms": 5137,
+      "ms": 6833,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 4
     },
     {
       "file": "formas-de-receber-sem-conexao.e2e.ts",
-      "ms": 4086,
+      "ms": 5400,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 4
     },
     {
       "file": "goals.e2e.ts",
-      "ms": 126786,
+      "ms": 254312,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 33
+      "tests": 48
     },
     {
       "file": "goals.e2e.ts",
-      "ms": 99709,
+      "ms": 217729,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 33
+      "tests": 48
     },
     {
       "file": "historico-reflow.e2e.ts",
-      "ms": 41785,
+      "ms": 195118,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 11
+      "tests": 55
     },
     {
       "file": "historico-reflow.e2e.ts",
-      "ms": 19410,
+      "ms": 103902,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 11
+      "tests": 55
     },
     {
       "file": "history-period-total.e2e.ts",
-      "ms": 53800,
+      "ms": 83175,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 13
     },
     {
       "file": "history-period-total.e2e.ts",
-      "ms": 40797,
+      "ms": 72835,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 13
     },
     {
       "file": "history-period.e2e.ts",
-      "ms": 37397,
+      "ms": 51236,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "history-period.e2e.ts",
-      "ms": 26155,
+      "ms": 41459,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "history-total.e2e.ts",
-      "ms": 20531,
+      "ms": 95331,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 3
+      "tests": 13
     },
     {
       "file": "history-total.e2e.ts",
-      "ms": 14531,
+      "ms": 93271,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 3
+      "tests": 13
     },
     {
       "file": "home/cartoes-e-grafico.e2e.ts",
-      "ms": 141223,
-      "project": "chromium-desktop",
-      "suite": "offline-poc",
-      "tests": 40
-    },
-    {
-      "file": "home/cartoes-e-grafico.e2e.ts",
-      "ms": 117450,
-      "project": "chromium-mobile-emulated",
-      "suite": "offline-poc",
-      "tests": 40
-    },
-    {
-      "file": "home/inicio-visao.e2e.ts",
-      "ms": 181287,
+      "ms": 195493,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 53
     },
     {
-      "file": "home/inicio-visao.e2e.ts",
-      "ms": 152308,
+      "file": "home/cartoes-e-grafico.e2e.ts",
+      "ms": 179183,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 53
+    },
+    {
+      "file": "home/inicio-visao.e2e.ts",
+      "ms": 242932,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 80
+    },
+    {
+      "file": "home/inicio-visao.e2e.ts",
+      "ms": 219176,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 80
     },
     {
       "file": "home/janela-anterior.e2e.ts",
-      "ms": 123363,
+      "ms": 145602,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 16
     },
     {
       "file": "home/janela-anterior.e2e.ts",
-      "ms": 91219,
+      "ms": 115123,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 16
     },
     {
-      "file": "home/offline-e-leituras.e2e.ts",
-      "ms": 226922,
+      "file": "home/meta-anel-largura.e2e.ts",
+      "ms": 69964,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 28
+      "tests": 37
+    },
+    {
+      "file": "home/meta-anel-largura.e2e.ts",
+      "ms": 35497,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 37
+    },
+    {
+      "file": "home/meta-carrossel.e2e.ts",
+      "ms": 26871,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 14
+    },
+    {
+      "file": "home/meta-carrossel.e2e.ts",
+      "ms": 27375,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 14
+    },
+    {
+      "file": "home/meta-ritmo.e2e.ts",
+      "ms": 29341,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 9
+    },
+    {
+      "file": "home/meta-ritmo.e2e.ts",
+      "ms": 24984,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 9
+    },
+    {
+      "file": "home/numero-em-mono.e2e.ts",
+      "ms": 35932,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 19
+    },
+    {
+      "file": "home/numero-em-mono.e2e.ts",
+      "ms": 26679,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 19
     },
     {
       "file": "home/offline-e-leituras.e2e.ts",
-      "ms": 164993,
-      "project": "chromium-mobile-emulated",
-      "suite": "offline-poc",
-      "tests": 28
-    },
-    {
-      "file": "home/ritmo-e-plano.e2e.ts",
-      "ms": 126293,
+      "ms": 273961,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 30
     },
     {
-      "file": "home/ritmo-e-plano.e2e.ts",
-      "ms": 96391,
+      "file": "home/offline-e-leituras.e2e.ts",
+      "ms": 220307,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 30
     },
     {
-      "file": "home/valores-e-ranking.e2e.ts",
-      "ms": 104181,
+      "file": "home/ritmo-e-plano.e2e.ts",
+      "ms": 145004,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 39
+      "tests": 31
+    },
+    {
+      "file": "home/ritmo-e-plano.e2e.ts",
+      "ms": 135194,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 31
     },
     {
       "file": "home/valores-e-ranking.e2e.ts",
-      "ms": 63272,
+      "ms": 176688,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 62
+    },
+    {
+      "file": "home/valores-e-ranking.e2e.ts",
+      "ms": 119805,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 39
+      "tests": 62
+    },
+    {
+      "file": "inline-confirm.e2e.ts",
+      "ms": 14907,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 10
+    },
+    {
+      "file": "inline-confirm.e2e.ts",
+      "ms": 9814,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 10
     },
     {
       "file": "legal-acceptance.e2e.ts",
-      "ms": 12226,
+      "ms": 10992,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 10
     },
     {
       "file": "legal-acceptance.e2e.ts",
-      "ms": 8511,
+      "ms": 9220,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 10
     },
     {
       "file": "leitor-de-tela-shell.e2e.ts",
-      "ms": 3234,
+      "ms": 3468,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "leitor-de-tela-shell.e2e.ts",
-      "ms": 2207,
+      "ms": 3915,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 3
     },
     {
-      "file": "lote-2-telas.e2e.ts",
-      "ms": 68134,
+      "file": "listas-quadro-selo.e2e.ts",
+      "ms": 36821,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 34
+      "tests": 10
+    },
+    {
+      "file": "listas-quadro-selo.e2e.ts",
+      "ms": 23773,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 10
     },
     {
       "file": "lote-2-telas.e2e.ts",
-      "ms": 36871,
+      "ms": 93133,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 40
+    },
+    {
+      "file": "lote-2-telas.e2e.ts",
+      "ms": 53395,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 34
+      "tests": 40
     },
     {
       "file": "money-nowrap-reflow.e2e.ts",
-      "ms": 21626,
+      "ms": 33230,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "money-nowrap-reflow.e2e.ts",
-      "ms": 9219,
+      "ms": 11873,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "near-limit-notice.e2e.ts",
-      "ms": 96951,
+      "ms": 104908,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 41
+      "tests": 42
     },
     {
       "file": "near-limit-notice.e2e.ts",
-      "ms": 72972,
+      "ms": 81253,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 41
+      "tests": 42
+    },
+    {
+      "file": "numero-em-mono-fonte.e2e.ts",
+      "ms": 16412,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 4
+    },
+    {
+      "file": "numero-em-mono-fonte.e2e.ts",
+      "ms": 14963,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 4
     },
     {
       "file": "offline-attention.e2e.ts",
-      "ms": 6581,
+      "ms": 5512,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "offline-attention.e2e.ts",
-      "ms": 3544,
+      "ms": 5367,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "offline-csp.e2e.ts",
-      "ms": 6399,
+      "ms": 8049,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "offline-csp.e2e.ts",
-      "ms": 3075,
+      "ms": 7858,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "offline-devices.e2e.ts",
-      "ms": 119421,
+      "ms": 209823,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 36
+      "tests": 42
     },
     {
       "file": "offline-devices.e2e.ts",
-      "ms": 78234,
+      "ms": 173696,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 36
+      "tests": 42
     },
     {
       "file": "offline-entry.e2e.ts",
-      "ms": 12435,
+      "ms": 19077,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 11
     },
     {
       "file": "offline-entry.e2e.ts",
-      "ms": 11673,
+      "ms": 17744,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 11
     },
     {
       "file": "offline-kill-reopen.e2e.ts",
-      "ms": 23223,
+      "ms": 21623,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 4
     },
     {
       "file": "offline-local-collections.e2e.ts",
-      "ms": 35273,
+      "ms": 33417,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "offline-local-collections.e2e.ts",
-      "ms": 30074,
+      "ms": 28080,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "offline-local-store-open-lock.e2e.ts",
-      "ms": 5683,
+      "ms": 9899,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 1
     },
     {
       "file": "offline-local-store-open-lock.e2e.ts",
-      "ms": 5969,
+      "ms": 6782,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 1
     },
     {
       "file": "offline-logout.e2e.ts",
-      "ms": 6065,
+      "ms": 5034,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "offline-logout.e2e.ts",
-      "ms": 5073,
+      "ms": 5926,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "offline-outbox.e2e.ts",
-      "ms": 12471,
+      "ms": 18741,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 14
     },
     {
       "file": "offline-outbox.e2e.ts",
-      "ms": 11124,
+      "ms": 16400,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 14
     },
     {
       "file": "offline-poc.e2e.ts",
-      "ms": 14774,
+      "ms": 14255,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 8
     },
     {
       "file": "offline-poc.e2e.ts",
-      "ms": 13651,
+      "ms": 12794,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 8
     },
     {
       "file": "offline-runtime-api.e2e.ts",
-      "ms": 94432,
+      "ms": 79374,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 15
     },
     {
       "file": "offline-runtime-api.e2e.ts",
-      "ms": 89505,
+      "ms": 87909,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 15
     },
     {
       "file": "offline-runtime.e2e.ts",
-      "ms": 8894,
+      "ms": 12964,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "offline-runtime.e2e.ts",
-      "ms": 6142,
+      "ms": 9807,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "offline-sair.e2e.ts",
-      "ms": 62799,
+      "ms": 84685,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 14
     },
     {
       "file": "offline-sair.e2e.ts",
-      "ms": 57135,
+      "ms": 69890,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 14
     },
     {
       "file": "offline-screens-rede-em-voo.e2e.ts",
-      "ms": 2713,
+      "ms": 3163,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 1
     },
     {
       "file": "offline-screens-rede-em-voo.e2e.ts",
-      "ms": 3169,
+      "ms": 2372,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 1
     },
     {
       "file": "offline-screens.e2e.ts",
-      "ms": 178784,
+      "ms": 273266,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 50
     },
     {
       "file": "offline-screens.e2e.ts",
-      "ms": 160661,
+      "ms": 213403,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 50
     },
     {
       "file": "offline-sync-cadence.e2e.ts",
-      "ms": 85680,
+      "ms": 85727,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 2
     },
     {
       "file": "offline-sync-cadence.e2e.ts",
-      "ms": 83949,
+      "ms": 85655,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 2
     },
     {
       "file": "offline-thumbnails.e2e.ts",
-      "ms": 4791,
+      "ms": 9687,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 9
     },
     {
       "file": "offline-thumbnails.e2e.ts",
-      "ms": 4811,
+      "ms": 10053,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 9
     },
     {
       "file": "parar-dicas-reflow.e2e.ts",
-      "ms": 8481,
+      "ms": 21231,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 42
     },
     {
       "file": "parar-dicas-reflow.e2e.ts",
-      "ms": 4601,
+      "ms": 10009,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 42
     },
     {
       "file": "password-screens.e2e.ts",
-      "ms": 36421,
+      "ms": 47081,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 24
+      "tests": 28
     },
     {
       "file": "password-screens.e2e.ts",
-      "ms": 36004,
+      "ms": 38702,
       "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 28
+    },
+    {
+      "file": "payment-profiles-screen.e2e.ts",
+      "ms": 81577,
+      "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 24
     },
     {
       "file": "payment-profiles-screen.e2e.ts",
-      "ms": 41853,
-      "project": "chromium-desktop",
-      "suite": "offline-poc",
-      "tests": 20
-    },
-    {
-      "file": "payment-profiles-screen.e2e.ts",
-      "ms": 19965,
+      "ms": 31418,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 20
+      "tests": 24
     },
     {
       "file": "pendencias-reflow.e2e.ts",
-      "ms": 33464,
+      "ms": 52942,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 19
     },
     {
       "file": "pendencias-reflow.e2e.ts",
-      "ms": 17008,
+      "ms": 29630,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 19
     },
     {
+      "file": "plan-card.e2e.ts",
+      "ms": 76585,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 22
+    },
+    {
+      "file": "plan-card.e2e.ts",
+      "ms": 71774,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 22
+    },
+    {
       "file": "plan-limits.e2e.ts",
-      "ms": 25103,
+      "ms": 40044,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 9
     },
     {
       "file": "plan-limits.e2e.ts",
-      "ms": 18157,
+      "ms": 29680,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 9
     },
     {
       "file": "product-import.e2e.ts",
-      "ms": 171319,
+      "ms": 195190,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 14
+      "tests": 16
     },
     {
       "file": "product-import.e2e.ts",
-      "ms": 168499,
+      "ms": 181266,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 14
+      "tests": 16
     },
     {
       "file": "product-limit-plan.e2e.ts",
-      "ms": 16440,
+      "ms": 24362,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "product-limit-plan.e2e.ts",
-      "ms": 14672,
+      "ms": 21635,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "product-media-screen.e2e.ts",
-      "ms": 29217,
+      "ms": 40571,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 17
     },
     {
       "file": "product-media-screen.e2e.ts",
-      "ms": 23514,
+      "ms": 28297,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 17
     },
     {
       "file": "product-opening-stock.e2e.ts",
-      "ms": 36919,
+      "ms": 56914,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 23
     },
     {
       "file": "product-opening-stock.e2e.ts",
-      "ms": 24355,
+      "ms": 32409,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 23
     },
     {
       "file": "product-thumbnails-screens.e2e.ts",
-      "ms": 34221,
+      "ms": 39189,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 20
     },
     {
       "file": "product-thumbnails-screens.e2e.ts",
-      "ms": 33072,
+      "ms": 35427,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 20
     },
     {
       "file": "products-screen.e2e.ts",
-      "ms": 149011,
+      "ms": 171614,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 76
+      "tests": 86
     },
     {
       "file": "products-screen.e2e.ts",
-      "ms": 76897,
+      "ms": 87108,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 76
+      "tests": 86
     },
     {
-      "file": "reflow-helper.e2e.ts",
-      "ms": 6804,
+      "file": "recibo-pagamento-reflow.e2e.ts",
+      "ms": 24949,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 16
     },
     {
-      "file": "reflow-helper.e2e.ts",
-      "ms": 5976,
+      "file": "recibo-pagamento-reflow.e2e.ts",
+      "ms": 12224,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 16
+    },
+    {
+      "file": "reflow-helper.e2e.ts",
+      "ms": 7282,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 17
+    },
+    {
+      "file": "reflow-helper.e2e.ts",
+      "ms": 7069,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 17
     },
     {
       "file": "reflow-rotas.e2e.ts",
-      "ms": 193034,
+      "ms": 326819,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 103
     },
     {
       "file": "sale-columns.e2e.ts",
-      "ms": 102326,
+      "ms": 90059,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 16
     },
     {
       "file": "sale-columns.e2e.ts",
-      "ms": 715,
+      "ms": 1302,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 16
     },
     {
       "file": "sale-draft-midnight.e2e.ts",
-      "ms": 5060,
+      "ms": 6117,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 4
     },
     {
       "file": "sale-draft-midnight.e2e.ts",
-      "ms": 4333,
+      "ms": 6737,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 4
     },
     {
       "file": "sale-item-reflow.e2e.ts",
-      "ms": 51620,
+      "ms": 91453,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 17
     },
     {
       "file": "sale-item-reflow.e2e.ts",
-      "ms": 24822,
+      "ms": 54451,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 17
     },
     {
-      "file": "sale-screen.e2e.ts",
-      "ms": 38839,
+      "file": "sale-receipt-mono.e2e.ts",
+      "ms": 48548,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 9
+      "tests": 16
+    },
+    {
+      "file": "sale-receipt-mono.e2e.ts",
+      "ms": 38211,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 16
     },
     {
       "file": "sale-screen.e2e.ts",
-      "ms": 24377,
+      "ms": 124307,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 21
+    },
+    {
+      "file": "sale-screen.e2e.ts",
+      "ms": 79134,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 9
+      "tests": 21
+    },
+    {
+      "file": "sale-split-payment.e2e.ts",
+      "ms": 142875,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 22
+    },
+    {
+      "file": "sale-split-payment.e2e.ts",
+      "ms": 75494,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 22
     },
     {
       "file": "session-ended-screens.e2e.ts",
-      "ms": 8519,
+      "ms": 14061,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "session-ended-screens.e2e.ts",
-      "ms": 7438,
+      "ms": 10285,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 6
     },
     {
       "file": "session-ended.e2e.ts",
-      "ms": 2972,
+      "ms": 2735,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 2
     },
     {
       "file": "session-ended.e2e.ts",
-      "ms": 2191,
+      "ms": 2704,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 2
     },
     {
       "file": "settings-groups.e2e.ts",
-      "ms": 68080,
+      "ms": 70325,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 53
+      "tests": 59
     },
     {
       "file": "settings-groups.e2e.ts",
-      "ms": 57601,
+      "ms": 57299,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 53
+      "tests": 59
     },
     {
       "file": "settings-tabs-draft.e2e.ts",
-      "ms": 5787,
+      "ms": 7825,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 5
     },
     {
       "file": "settings-tabs-draft.e2e.ts",
-      "ms": 4533,
+      "ms": 6999,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 5
     },
     {
       "file": "shell-header.e2e.ts",
-      "ms": 143324,
+      "ms": 174296,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 37
+      "tests": 42
     },
     {
       "file": "shell-header.e2e.ts",
-      "ms": 116776,
+      "ms": 117503,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 37
+      "tests": 42
     },
     {
       "file": "shell-reflow.e2e.ts",
-      "ms": 70841,
+      "ms": 90961,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 60
     },
     {
       "file": "shell-reflow.e2e.ts",
-      "ms": 40206,
+      "ms": 50380,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 60
     },
     {
+      "file": "shell-sem-loja.e2e.ts",
+      "ms": 1446,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 2
+    },
+    {
+      "file": "shell-sem-loja.e2e.ts",
+      "ms": 1171,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 2
+    },
+    {
       "file": "sign-in.e2e.ts",
-      "ms": 47510,
+      "ms": 52776,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 38
     },
     {
       "file": "sign-in.e2e.ts",
-      "ms": 46539,
+      "ms": 42801,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 38
     },
     {
       "file": "stock-panel-mount.e2e.ts",
-      "ms": 4314,
+      "ms": 9959,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 1
+      "tests": 2
     },
     {
       "file": "stock-panel-mount.e2e.ts",
-      "ms": 4798,
+      "ms": 5651,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 1
+      "tests": 2
     },
     {
       "file": "stock-screen.e2e.ts",
-      "ms": 121198,
+      "ms": 223803,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 42
     },
     {
       "file": "stock-screen.e2e.ts",
-      "ms": 115591,
+      "ms": 101860,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 42
     },
     {
       "file": "subscription-commands.e2e.ts",
-      "ms": 33079,
+      "ms": 40261,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 17
     },
     {
       "file": "subscription-commands.e2e.ts",
-      "ms": 27878,
+      "ms": 33902,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 17
     },
     {
       "file": "subscription-screen.e2e.ts",
-      "ms": 65798,
+      "ms": 97596,
       "project": "chromium-desktop",
       "suite": "offline-poc",
-      "tests": 37
+      "tests": 38
     },
     {
       "file": "subscription-screen.e2e.ts",
-      "ms": 70268,
+      "ms": 75478,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
-      "tests": 37
+      "tests": 38
     },
     {
       "file": "subtitulos-no-i.e2e.ts",
-      "ms": 39484,
+      "ms": 61997,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 15
     },
     {
       "file": "subtitulos-no-i.e2e.ts",
-      "ms": 21795,
+      "ms": 24094,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 15
     },
     {
       "file": "turnstile-real.e2e.ts",
-      "ms": 22274,
+      "ms": 24724,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 8
     },
     {
       "file": "turnstile-real.e2e.ts",
-      "ms": 21069,
+      "ms": 21508,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 8
     },
     {
       "file": "usabilidade-formularios.e2e.ts",
-      "ms": 10954,
+      "ms": 15937,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "usabilidade-formularios.e2e.ts",
-      "ms": 9362,
+      "ms": 11860,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 3
     },
     {
       "file": "usabilidade-lote-1.e2e.ts",
-      "ms": 28580,
+      "ms": 62806,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 15
     },
     {
       "file": "usabilidade-lote-1.e2e.ts",
-      "ms": 24516,
+      "ms": 48994,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 15
     },
     {
+      "file": "venda-dividida-reflow.e2e.ts",
+      "ms": 61934,
+      "project": "chromium-desktop",
+      "suite": "offline-poc",
+      "tests": 10
+    },
+    {
+      "file": "venda-dividida-reflow.e2e.ts",
+      "ms": 27002,
+      "project": "chromium-mobile-emulated",
+      "suite": "offline-poc",
+      "tests": 10
+    },
+    {
       "file": "venda-trocar-preco.e2e.ts",
-      "ms": 53659,
+      "ms": 48413,
       "project": "chromium-desktop",
       "suite": "offline-poc",
       "tests": 12
     },
     {
       "file": "venda-trocar-preco.e2e.ts",
-      "ms": 26883,
+      "ms": 37533,
       "project": "chromium-mobile-emulated",
       "suite": "offline-poc",
       "tests": 12
     },
     {
       "file": "admin-waiting-alignment.e2e.ts",
-      "ms": 1096,
+      "ms": 1713,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "admin-waiting-alignment.e2e.ts",
-      "ms": 854,
+      "ms": 1330,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "app-shell.e2e.ts",
-      "ms": 27811,
+      "ms": 35405,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 7
     },
     {
       "file": "app-shell.e2e.ts",
-      "ms": 20460,
+      "ms": 29090,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 7
     },
     {
       "file": "boot-retry.e2e.ts",
-      "ms": 20455,
+      "ms": 28370,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 3
     },
     {
       "file": "boot-retry.e2e.ts",
-      "ms": 18563,
+      "ms": 30082,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 3
     },
     {
       "file": "dialog-voltar.e2e.ts",
-      "ms": 15873,
+      "ms": 24032,
       "project": "chromium-celular",
       "suite": "pwa",
       "tests": 7
     },
     {
+      "file": "entrada-duas-metades.e2e.ts",
+      "ms": 37417,
+      "project": "chromium-desktop",
+      "suite": "pwa",
+      "tests": 25
+    },
+    {
       "file": "home-offline.e2e.ts",
-      "ms": 26184,
+      "ms": 25585,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 2
     },
     {
       "file": "home-offline.e2e.ts",
-      "ms": 15046,
+      "ms": 21746,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 2
     },
     {
       "file": "lazy-retry.e2e.ts",
-      "ms": 10532,
+      "ms": 9040,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 2
     },
     {
       "file": "lazy-retry.e2e.ts",
-      "ms": 10041,
+      "ms": 8778,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 2
     },
     {
       "file": "legal-pages.e2e.ts",
-      "ms": 24594,
+      "ms": 53954,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 14
+      "tests": 26
     },
     {
       "file": "legal-pages.e2e.ts",
-      "ms": 18347,
+      "ms": 41144,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
-      "tests": 14
+      "tests": 26
     },
     {
       "file": "motion-level.e2e.ts",
-      "ms": 32175,
+      "ms": 27788,
       "project": "chromium-celular",
       "suite": "pwa",
       "tests": 8
     },
     {
       "file": "product-thumbnail.e2e.ts",
-      "ms": 8309,
+      "ms": 22753,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "product-thumbnail.e2e.ts",
-      "ms": 4724,
+      "ms": 18695,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "recarga-com-worker.e2e.ts",
-      "ms": 189614,
+      "ms": 228625,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 4
     },
     {
       "file": "run-clock-for.e2e.ts",
-      "ms": 1560,
+      "ms": 1390,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "run-clock-for.e2e.ts",
-      "ms": 1165,
+      "ms": 973,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "sair-e-recarregar.e2e.ts",
-      "ms": 141223,
+      "ms": 157668,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 7
     },
     {
       "file": "sair-e-recarregar.e2e.ts",
-      "ms": 132648,
+      "ms": 131749,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 7
     },
     {
       "file": "sale-detail-operations.e2e.ts",
-      "ms": 30599,
+      "ms": 76156,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 9
+      "tests": 19
     },
     {
       "file": "sale-detail-operations.e2e.ts",
-      "ms": 9417,
+      "ms": 43897,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
-      "tests": 9
+      "tests": 19
     },
     {
       "file": "sale-detail-ordem.e2e.ts",
-      "ms": 16618,
+      "ms": 16526,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 3
     },
     {
       "file": "sale-detail-ordem.e2e.ts",
-      "ms": 7719,
+      "ms": 14715,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 3
     },
     {
       "file": "sale-draft.e2e.ts",
-      "ms": 75525,
+      "ms": 79578,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 16
     },
     {
       "file": "sale-draft.e2e.ts",
-      "ms": 47660,
+      "ms": 53489,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 16
     },
     {
       "file": "show-screen-alone.e2e.ts",
-      "ms": 3881,
+      "ms": 3583,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "show-screen-alone.e2e.ts",
-      "ms": 3523,
+      "ms": 3907,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "sign-in.e2e.ts",
-      "ms": 7164,
+      "ms": 7626,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 2
     },
     {
       "file": "sign-in.e2e.ts",
-      "ms": 5201,
+      "ms": 6836,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 2
+    },
+    {
+      "file": "ui-abas-padrao.e2e.ts",
+      "ms": 283997,
+      "project": "chromium-desktop",
+      "suite": "pwa",
+      "tests": 41
     },
     {
       "file": "ui-acao-no-titulo.e2e.ts",
-      "ms": 62363,
+      "ms": 66186,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 11
     },
     {
+      "file": "ui-acoes-na-linha-do-titulo.e2e.ts",
+      "ms": 253188,
+      "project": "chromium-desktop",
+      "suite": "pwa",
+      "tests": 58
+    },
+    {
       "file": "ui-botao-atualizar.e2e.ts",
-      "ms": 185514,
+      "ms": 172772,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 33
+      "tests": 45
     },
     {
       "file": "ui-charts.e2e.ts",
-      "ms": 52767,
+      "ms": 61356,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 18
     },
     {
       "file": "ui-charts.e2e.ts",
-      "ms": 33691,
+      "ms": 49189,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 18
     },
     {
       "file": "ui-components.e2e.ts",
-      "ms": 23924,
+      "ms": 128263,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 10
+      "tests": 53
     },
     {
       "file": "ui-components.e2e.ts",
-      "ms": 18256,
+      "ms": 94417,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
-      "tests": 10
+      "tests": 53
     },
     {
       "file": "ui-csp.e2e.ts",
-      "ms": 44933,
+      "ms": 53014,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 7
     },
     {
       "file": "ui-csp.e2e.ts",
-      "ms": 26241,
+      "ms": 33398,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 7
     },
     {
       "file": "ui-date-pickers-leitor-de-tela.e2e.ts",
-      "ms": 40028,
+      "ms": 81764,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 17
     },
     {
       "file": "ui-date-pickers-leitor-de-tela.e2e.ts",
-      "ms": 26767,
+      "ms": 59145,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 17
     },
     {
       "file": "ui-date-pickers.e2e.ts",
-      "ms": 132110,
+      "ms": 193978,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 45
+      "tests": 51
     },
     {
       "file": "ui-date-pickers.e2e.ts",
-      "ms": 108451,
+      "ms": 129957,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
-      "tests": 45
+      "tests": 51
     },
     {
       "file": "ui-dialog-form.e2e.ts",
-      "ms": 16825,
+      "ms": 33916,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 6
     },
     {
       "file": "ui-dialog-form.e2e.ts",
-      "ms": 12861,
+      "ms": 14382,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 6
     },
     {
+      "file": "ui-entry-settle.e2e.ts",
+      "ms": 3048,
+      "project": "chromium-desktop",
+      "suite": "pwa",
+      "tests": 1
+    },
+    {
+      "file": "ui-entry-settle.e2e.ts",
+      "ms": 2014,
+      "project": "chromium-mobile-emulated",
+      "suite": "pwa",
+      "tests": 1
+    },
+    {
       "file": "ui-filter-bar-dialog.e2e.ts",
-      "ms": 58694,
+      "ms": 71728,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 15
     },
     {
       "file": "ui-filter-bar-dialog.e2e.ts",
-      "ms": 44088,
+      "ms": 55308,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 15
     },
     {
       "file": "ui-filter-bar.e2e.ts",
-      "ms": 112548,
+      "ms": 123076,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 34
     },
     {
       "file": "ui-filter-bar.e2e.ts",
-      "ms": 85098,
+      "ms": 83279,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 34
+    },
+    {
+      "file": "ui-filtro-segmentado.e2e.ts",
+      "ms": 46476,
+      "project": "chromium-desktop",
+      "suite": "pwa",
+      "tests": 7
+    },
+    {
+      "file": "ui-filtro-segmentado.e2e.ts",
+      "ms": 44688,
+      "project": "chromium-mobile-emulated",
+      "suite": "pwa",
+      "tests": 7
+    },
+    {
+      "file": "ui-guardrails/catalogo-areas-de-toque.e2e.ts",
+      "ms": 11934,
+      "project": "chromium-desktop",
+      "suite": "pwa",
+      "tests": 3
     },
     {
       "file": "ui-guardrails/controle-medidas.e2e.ts",
-      "ms": 71854,
+      "ms": 67888,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 11
     },
     {
       "file": "ui-guardrails/controle-movimento.e2e.ts",
-      "ms": 25389,
+      "ms": 37755,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 5
     },
     {
       "file": "ui-guardrails/telas-01.e2e.ts",
-      "ms": 257698,
+      "ms": 262358,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 78
     },
     {
       "file": "ui-guardrails/telas-02.e2e.ts",
-      "ms": 252429,
+      "ms": 331291,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 78
     },
     {
       "file": "ui-guardrails/telas-03.e2e.ts",
-      "ms": 235120,
+      "ms": 353440,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-04.e2e.ts",
-      "ms": 260810,
+      "ms": 328539,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-05.e2e.ts",
-      "ms": 199441,
+      "ms": 289743,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-06.e2e.ts",
-      "ms": 184356,
+      "ms": 293738,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-07.e2e.ts",
-      "ms": 213675,
+      "ms": 364005,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-08.e2e.ts",
-      "ms": 244627,
+      "ms": 325551,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-09.e2e.ts",
-      "ms": 199220,
+      "ms": 220252,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-10.e2e.ts",
-      "ms": 226777,
+      "ms": 350559,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-11.e2e.ts",
-      "ms": 191836,
+      "ms": 288382,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-12.e2e.ts",
-      "ms": 244834,
+      "ms": 381183,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 72
+      "tests": 78
     },
     {
       "file": "ui-guardrails/telas-13.e2e.ts",
-      "ms": 238371,
+      "ms": 347897,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 72
     },
     {
       "file": "ui-guardrails/telas-14.e2e.ts",
-      "ms": 216521,
+      "ms": 303468,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 72
     },
     {
       "file": "ui-help-tip.e2e.ts",
-      "ms": 19570,
+      "ms": 47764,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 11
     },
     {
       "file": "ui-help-tip.e2e.ts",
-      "ms": 22244,
+      "ms": 44225,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 11
     },
     {
       "file": "ui-history-line.e2e.ts",
-      "ms": 59820,
+      "ms": 66556,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 20
     },
     {
       "file": "ui-history-line.e2e.ts",
-      "ms": 76612,
+      "ms": 70543,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 20
     },
     {
       "file": "ui-icones.e2e.ts",
-      "ms": 417549,
+      "ms": 658297,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 120
+      "tests": 122
     },
     {
       "file": "ui-loading-skeleton.e2e.ts",
-      "ms": 10607,
+      "ms": 12813,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 3
     },
     {
       "file": "ui-loading-skeleton.e2e.ts",
-      "ms": 229,
+      "ms": 307,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 3
     },
     {
       "file": "ui-mesmo-botao.e2e.ts",
-      "ms": 8969,
+      "ms": 15470,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 2
     },
     {
       "file": "ui-money-mascara.e2e.ts",
-      "ms": 9546,
+      "ms": 14055,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 6
     },
     {
       "file": "ui-money-mascara.e2e.ts",
-      "ms": 10770,
+      "ms": 13712,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 6
     },
     {
       "file": "ui-sem-caixa-alta.e2e.ts",
-      "ms": 587251,
+      "ms": 641100,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 170
+      "tests": 172
     },
     {
       "file": "ui-shell-isolation.e2e.ts",
-      "ms": 65696,
+      "ms": 98451,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 49
     },
     {
       "file": "ui-shell-isolation.e2e.ts",
-      "ms": 58573,
+      "ms": 85409,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 49
     },
     {
       "file": "ui-sidebar-menu.e2e.ts",
-      "ms": 6589,
+      "ms": 10019,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 2
     },
     {
       "file": "ui-sidebar-menu.e2e.ts",
-      "ms": 5743,
+      "ms": 11187,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 2
     },
     {
       "file": "ui-stock-attention.e2e.ts",
-      "ms": 70057,
+      "ms": 92043,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 14
+      "tests": 22
     },
     {
       "file": "ui-stock-attention.e2e.ts",
-      "ms": 64619,
+      "ms": 81423,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
-      "tests": 14
+      "tests": 22
     },
     {
       "file": "ui-stock-cost.e2e.ts",
-      "ms": 40362,
+      "ms": 40236,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 10
     },
     {
       "file": "ui-stock-cost.e2e.ts",
-      "ms": 35995,
+      "ms": 38436,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 10
     },
     {
       "file": "ui-vao-contagem.e2e.ts",
-      "ms": 29285,
+      "ms": 77879,
       "project": "chromium-desktop",
       "suite": "pwa",
-      "tests": 3
+      "tests": 13
     },
     {
       "file": "ui-visual.e2e.ts",
-      "ms": 381351,
+      "ms": 484658,
       "project": "chromium-visual",
       "suite": "pwa",
-      "tests": 118
+      "tests": 165
     },
     {
       "file": "update-moments.e2e.ts",
-      "ms": 87712,
+      "ms": 92658,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 6
     },
     {
       "file": "update-moments.e2e.ts",
-      "ms": 78822,
+      "ms": 91240,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 6
     },
     {
       "file": "update.e2e.ts",
-      "ms": 174907,
+      "ms": 201813,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 13
     },
     {
       "file": "update.e2e.ts",
-      "ms": 174332,
+      "ms": 174970,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 13
     },
     {
       "file": "valores-escondidos-todas-as-telas.e2e.ts",
-      "ms": 151405,
+      "ms": 224830,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 64
     },
     {
       "file": "valores-escondidos-todas-as-telas.e2e.ts",
-      "ms": 203352,
+      "ms": 208233,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 64
     },
     {
       "file": "valores-escondidos.e2e.ts",
-      "ms": 128287,
+      "ms": 155203,
       "project": "chromium-desktop",
       "suite": "pwa",
       "tests": 52
     },
     {
       "file": "valores-escondidos.e2e.ts",
-      "ms": 179711,
+      "ms": 127908,
       "project": "chromium-mobile-emulated",
       "suite": "pwa",
       "tests": 52
+    },
+    {
+      "file": "voltar-e-links.e2e.ts",
+      "ms": 42974,
+      "project": "chromium-desktop",
+      "suite": "pwa",
+      "tests": 13
+    },
+    {
+      "file": "voltar-e-links.e2e.ts",
+      "ms": 16,
+      "project": "chromium-mobile-emulated",
+      "suite": "pwa",
+      "tests": 13
     }
   ],
   "unit": "ms",

@@ -999,6 +999,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/settings-tabs-draft.e2e.ts": ["settings"],
   "apps/web/e2e/shell-header.e2e.ts": "all",
   "apps/web/e2e/shell-reflow.e2e.ts": "all",
+  "apps/web/e2e/shell-sem-loja.e2e.ts": "all",
   "apps/web/e2e/sign-in.e2e.ts": ["home", "sale-history", "legal", "sign-in"],
   "apps/web/e2e/stock-panel-mount.e2e.ts": ["inventory"],
   "apps/web/e2e/stock-screen.e2e.ts": ["home", "inventory", "products"],
