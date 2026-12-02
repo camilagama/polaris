@@ -40,18 +40,23 @@ const goal: GoalReadModel = {
 const CANCEL_NAME = /Cancelar meta/;
 const CANCEL_TITLE = /Cancelar a meta/;
 const EDIT_NAME = /Editar meta/;
-const GHOST_TOKENS = buttonVariants({ variant: "ghost" }).split(" ");
-const OUTLINE_ONLY = buttonVariants({ variant: "outline" })
+const GHOST_TOKENS = buttonVariants({ size: "sm", variant: "ghost" }).split(
+  " "
+);
+const OUTLINE_ONLY = buttonVariants({ size: "sm", variant: "outline" })
   .split(" ")
   .filter((token) => !GHOST_TOKENS.includes(token));
 const done = () => Promise.resolve("ok" as const);
 
-function renderCard(overrides: Partial<GoalReadModel> = {}) {
+function renderCard(
+  overrides: Partial<GoalReadModel> = {},
+  onCancel: () => Promise<"ok"> = done
+) {
   return render(
     <ActiveGoalCard
       busyKey={null}
       goal={{ ...goal, ...overrides }}
-      onCancel={done}
+      onCancel={onCancel}
       onSave={done}
       organizationId="org"
       timezone="America/Sao_Paulo"
@@ -134,5 +139,33 @@ describe("as ações do cartão de uma meta em andamento", () => {
         name: "Cancelar edição",
       })
     ).toBeTruthy();
+  });
+
+  it("depois de confirmar o cancelamento o foco não volta ao menu do canto", async () => {
+    const user = userEvent.setup();
+    renderCard({}, done);
+    const menu = screen.getByRole("button", {
+      name: "Mais ações para Novembro",
+    });
+    await user.click(menu);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Cancelar meta Novembro" })
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Confirmar cancelamento" })
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).not.toBe(menu);
+  });
+
+  it("fechar a edição devolve o foco ao botão Editar", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    const edit = screen.getByRole("button", { name: "Editar meta Novembro" });
+    await user.click(edit);
+    await user.click(
+      await screen.findByRole("button", { name: "Cancelar edição" })
+    );
+    await waitFor(() => expect(document.activeElement).toBe(edit));
   });
 });
