@@ -476,17 +476,19 @@ function OrganizationGate({ children }: { children: ReactNode }) {
     return (
       <StatePanel
         actions={
-          <Button onClick={reload} type="button">
+          <Button
+            className="max-md:w-full"
+            onClick={reload}
+            size="xl"
+            type="button"
+          >
             Tentar novamente
           </Button>
         }
         icon={
-          <TriangleAlertIcon
-            aria-hidden="true"
-            className="size-4 shrink-0 text-destructive"
-          />
+          <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
         }
-        title="Não foi possível abrir o Polaris"
+        title="O Polaris não abriu"
         titleId="app-gate-error"
       >
         <p className="text-muted-foreground" role="alert">
@@ -687,6 +689,9 @@ export function AppShell({
   const logout = useLogout("/");
   const email = useSignedInEmail();
   const storeMenu = useRef<HTMLButtonElement>(null);
+  // the list of stores did not open: the page says so, and the chip ("Preparando") or a marked destination would say the opposite
+  const gateFailed = requiresOrganization && load.status === "error";
+  const shownNavId = gateFailed ? null : navId;
   // the first access (no organization yet) has no menu, no bar and no chip: nothing to go to, so a page of its own
   if (requiresOrganization && load.status === "empty" && !accessExpired) {
     return (
@@ -711,6 +716,7 @@ export function AppShell({
         logout={logout}
         onlineOnly={onlineOnly}
         organization={organization}
+        showChip={!gateFailed}
         trigger={storeMenu}
       />
       <div className="flex min-h-0 w-full flex-1">
@@ -724,7 +730,7 @@ export function AppShell({
             )
           }
           firstSteps={firstSteps}
-          navId={navId}
+          navId={shownNavId}
           onlineOnly={onlineOnly}
           planCard={planCard}
         />
@@ -768,7 +774,7 @@ export function AppShell({
               )}
             </main>
           </div>
-          <BottomBar navId={navId} />
+          <BottomBar navId={shownNavId} />
         </SidebarInset>
       </div>
     </SidebarProvider>

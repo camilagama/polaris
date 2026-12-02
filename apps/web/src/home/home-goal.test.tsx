@@ -40,7 +40,7 @@ const FONT_SIZE = /data-goal-ring[\s\S]*?style="font-size:([^"]*)"/;
 const RING_BOX = /class="[^"]*size-28[^"]*"[^>]*data-goal-ring/;
 
 const NO_BREAK_AMOUNT =
-  /<span class="whitespace-nowrap font-mono tabular-nums">([^<]*)<\/span>/g;
+  /<span class="whitespace-nowrap (?:font-mono )?tabular-nums">([^<]*)<\/span>/g;
 
 const text = (html: string) =>
   html

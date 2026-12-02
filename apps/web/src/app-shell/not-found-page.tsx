@@ -1,5 +1,4 @@
 import { buttonVariants } from "@/ui/button";
-import { SkeletonArt } from "@/ui/skeleton-art";
 import { StatePanel } from "./state-panel";
 
 interface NotFoundPageProps {
@@ -12,7 +11,14 @@ export function NotFoundPage({ pathname }: NotFoundPageProps) {
     <StatePanel
       actions={
         <>
-          <a className={buttonVariants()} data-slot="button" href="/">
+          <a
+            className={buttonVariants({
+              className: "max-md:w-full",
+              size: "xl",
+            })}
+            data-slot="button"
+            href="/"
+          >
             Ir para o Início
           </a>
           <a
@@ -28,14 +34,15 @@ export function NotFoundPage({ pathname }: NotFoundPageProps) {
       title="Página não encontrada"
       titleId="app-not-found-title"
     >
-      <SkeletonArt className="mb-3 hidden w-44 md:block" kind="home" />
-      <p className="text-muted-foreground">
-        O endereço{" "}
-        <code className="break-all rounded-sm bg-muted px-1 font-mono text-foreground text-support">
-          {pathname}
-        </code>{" "}
-        não existe no Polaris. Use o menu ou volte para uma das áreas abaixo.
-      </p>
+      <div className="grid gap-1">
+        <p className="text-muted-foreground">Esta página não existe.</p>
+        {/* one line of its own: a long address ends in an ellipsis instead of breaking inside a word and splitting the fill */}
+        <p className="truncate text-muted-foreground text-support">
+          <code className="rounded-sm bg-muted px-1 font-mono text-foreground">
+            {pathname}
+          </code>
+        </p>
+      </div>
     </StatePanel>
   );
 }

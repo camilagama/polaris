@@ -16,6 +16,7 @@ import { addSheet, rulesOutsideTailwindLayers } from "./ui-shell-isolation";
 import { serveStockRows } from "./ui-stock-states";
 import { WORKER_MARK } from "./worker-mark";
 import { chooseProfileAction } from "../e2e/payment-profile-actions";
+import { chooseImageAction } from "../e2e/image-actions";
 
 /**
  * The screens inside the real shell and the pages outside it (since batch 6): every style rule on the page
@@ -322,7 +323,7 @@ const MEDIA_SCREENS = [
     name: "Produtos no shell: painel de imagens, remoção pedindo confirmação",
     open: (page: Page) =>
       openMediaPanel(page, async () => {
-        await page.getByRole("button", { name: "Remover imagem 2" }).click();
+        await chooseImageAction(page, 2, "Remover");
         await expect(
           page.getByRole("group", { name: "Confirmar remoção de imagem 2" })
         ).toBeVisible();

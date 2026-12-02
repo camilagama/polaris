@@ -524,7 +524,7 @@ const SKELETON_ART_SAMPLES: readonly {
     caption: "Tela de venda: Primeiros passos e Venda sem produto.",
     kind: "sale",
   },
-  { caption: "Início com números: página não encontrada.", kind: "home" },
+  { caption: "Início com números.", kind: "home" },
 ];
 
 /** The block of the Início as `HomeBlock` composes it out of the frame pieces: the reference `Block` is measured against. */

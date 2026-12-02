@@ -2,6 +2,7 @@
 // Only types from Playwright: `ui-screens.ts` is read under Vitest by the source rules.
 import type { Page, Route } from "@playwright/test";
 import { mediaListBody, solidPng } from "../e2e/media-fixtures";
+import { chooseImageAction, imageMenu } from "../e2e/image-actions";
 import { showScreenAlone } from "./show-screen-alone";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -125,7 +126,7 @@ async function openMediaPanel(page: Page) {
   await page
     .getByRole("heading", { level: 3, name: "Imagens associadas" })
     .waitFor();
-  await page.getByRole("button", { name: "Remover imagem 2" }).waitFor();
+  await imageMenu(page, 2).waitFor();
 }
 
 /** A spreadsheet of the import (corte 2.5) as the file the person chooses: nothing of it goes to the server. */
@@ -243,10 +244,34 @@ export const productStates = {
   /** The images panel with two images, the second one asking whether to remove it (the open state, with its buttons). */
   async media(page: Page) {
     await openMediaPanel(page);
-    await page.getByRole("button", { name: "Remover imagem 2" }).click();
+    await chooseImageAction(page, 2, "Remover");
     await page
       .getByRole("group", { name: "Confirmar remoção de imagem 2" })
       .waitFor();
+    await showScreenAlone(page);
+  },
+
+  /** The images panel with the order arrows and the "…" menu on each image (the exercise opens and closes the menu). */
+  async mediaList(page: Page) {
+    await openMediaPanel(page);
+    await showScreenAlone(page);
+  },
+
+  /** The SKU and the list price of three variants, each section with the one button at the end of its list. */
+  async variantsSections(page: Page) {
+    await openProductsLab(page);
+    await serveVariants(page, CONFIGURED_VARIANTS);
+    await openVariants(page);
+    await page.getByRole("button", { name: "Salvar SKUs" }).waitFor();
+    await showScreenAlone(page);
+  },
+
+  /** The first step of the import: two lines of text, the choice of the file and the template, no file yet. */
+  async importFile(page: Page) {
+    await openProductsLab(page);
+    await page.getByRole("button", { name: "Importar planilha" }).click();
+    const dialog = page.getByRole("dialog", { name: "Importar planilha" });
+    await dialog.getByText("Escolha um arquivo primeiro.").waitFor();
     await showScreenAlone(page);
   },
 

@@ -3,7 +3,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IMPORT_MAX_ROWS } from "../product-import-csv";
-import { IMPORT_PICK_BUTTON_ID, ImportFileStep } from "./import-file-step";
+import {
+  IMPORT_PICK_BUTTON_ID,
+  IMPORT_PREVIEW_REASON_ID,
+  ImportFileStep,
+} from "./import-file-step";
 import { IMPORT_OFFLINE_ID } from "./import-frame";
 import { importTemplateCsv } from "./import-model";
 
@@ -82,14 +86,26 @@ function choose(input: HTMLInputElement, files: File[]) {
 }
 
 describe("ImportFileStep", () => {
-  it("sem arquivo o botão de ver a prévia se desliga, nomeia o arquivo como motivo e não lê", () => {
+  it("sem arquivo o botão de ver a prévia se desliga, diz embaixo que falta o arquivo e não lê", () => {
     draw();
     expect(screen.getByText("Nenhum arquivo escolhido")).toBeTruthy();
     const preview = screen.getByRole("button", { name: PREVIEW });
     expect(preview.getAttribute("aria-disabled")).toBe("true");
-    expect(preview.getAttribute("aria-describedby")).toBe(FILE_NAME_ID);
+    expect(preview.getAttribute("aria-describedby")).toBe(
+      IMPORT_PREVIEW_REASON_ID
+    );
+    const reason = screen.getByText("Escolha um arquivo primeiro.");
+    expect(reason.id).toBe(IMPORT_PREVIEW_REASON_ID);
+    expect(preview.parentElement?.contains(reason)).toBe(true);
     fireEvent.click(preview);
     expect(onRead).not.toHaveBeenCalled();
+  });
+
+  it("sem conexão e sem arquivo o motivo é o aviso de conexão, sem a frase do arquivo", () => {
+    draw({ online: false });
+    const preview = screen.getByRole("button", { name: PREVIEW });
+    expect(preview.getAttribute("aria-describedby")).toBe(IMPORT_OFFLINE_ID);
+    expect(screen.queryByText("Escolha um arquivo primeiro.")).toBeNull();
   });
 
   it("com arquivo o botão liga, sem motivo, e lê uma vez", () => {
@@ -100,6 +116,7 @@ describe("ImportFileStep", () => {
     const preview = screen.getByRole("button", { name: PREVIEW });
     expect(preview.hasAttribute("aria-disabled")).toBe(false);
     expect(preview.hasAttribute("aria-describedby")).toBe(false);
+    expect(screen.queryByText("Escolha um arquivo primeiro.")).toBeNull();
     fireEvent.click(preview);
     expect(onRead).toHaveBeenCalledTimes(1);
   });
@@ -189,9 +206,7 @@ describe("ImportFileStep", () => {
   it("Baixar o modelo gera o CSV na hora, sem servidor e sem escolher nem ler", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     draw();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Baixar o modelo (CSV)" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Baixar modelo" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
     const link = anchorClick.mock.contexts[0] as HTMLAnchorElement;

@@ -15,7 +15,6 @@ import {
 } from "react";
 import { AddRowButton } from "@/lib/add-row-button";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import { FieldLegend, FieldSet } from "@/ui/field";
@@ -60,7 +59,6 @@ import {
   optionChoices,
   optionLabel,
   optionValueLengthError,
-  optionValuesError,
   overCapMessage,
   productOptionValues,
   SAVE_NEEDS_VALUES,
@@ -72,6 +70,7 @@ import {
   validateVariantDrafts,
   variantErrorMessage,
   variantSkuErrorMessage,
+  visibleOptionValuesError,
 } from "./product-variants-model";
 
 interface OptionCheckboxProps {
@@ -109,27 +108,34 @@ interface OptionValuesFieldProps {
   disabled: boolean;
   lines: string;
   name: ProductVariantOptionName;
+  onBlur: (name: ProductVariantOptionName) => void;
   onChange: (name: ProductVariantOptionName, value: string) => void;
+  /** The field was left or a save was tried: only then does an empty field say a value is missing. */
+  revealed: boolean;
 }
 
 function OptionValuesField({
   disabled,
   lines,
   name,
+  onBlur,
   onChange,
+  revealed,
 }: OptionValuesFieldProps) {
   const handleChange = useCallback(
     (value: string) => onChange(name, value),
     [name, onChange]
   );
+  const handleBlur = useCallback(() => onBlur(name), [name, onBlur]);
   return (
     <ProductTextAreaField
       disabled={disabled}
-      error={optionValuesError(lines) ?? undefined}
+      error={visibleOptionValuesError(lines, revealed) ?? undefined}
       errorLive={optionValueLengthError(lines) ? "polite" : undefined}
       hint="Um valor por linha; a caixa digitada é preservada."
       id={`product-variant-values-${name}`}
       label={`Valores de ${optionLabel(name)}`}
+      onBlur={handleBlur}
       onChange={handleChange}
       value={lines}
     />
@@ -172,7 +178,12 @@ function CombinationRow({
     <li>
       <FieldGroup aria-labelledby={labelId}>
         <div className="flex items-center justify-between gap-2">
-          <Badge id={labelId}>Combinação {index + 1}</Badge>
+          <span
+            className="font-medium text-muted-foreground text-support"
+            id={labelId}
+          >
+            Combinação {index + 1}
+          </span>
           <Button
             aria-label={`Remover combinação ${index + 1}`}
             disabled={isPending}
@@ -380,16 +391,19 @@ const notUniqueSentenceId = (productId: string) =>
 const saveReasonId = (productId: string) =>
   `product-variant-save-reason-${productId}`;
 
-/** The sentence already on screen that says why the save is off; the one under the buttons is only for a row missing a value. */
+/** The sentence already on screen that says why the save is off; the one under the buttons is only for a row missing a value. `invalidOptions` are the fields whose error is on screen. */
 function saveDescribedBy(
   blocker: SaveBlocker,
   productId: string,
   invalidOptions: ProductVariantOptionName[]
 ): string {
   if (blocker === "invalid_values") {
-    return invalidOptions
-      .map((name) => `product-variant-values-${name}-error`)
-      .join(" ");
+    // an empty field that was not left yet says nothing: the sentence under "Adicionar combinação" is the one on screen
+    return invalidOptions.length === 0
+      ? addReasonId(productId)
+      : invalidOptions
+          .map((name) => `product-variant-values-${name}-error`)
+          .join(" ");
   }
   const sentences: Record<Exclude<SaveBlocker, "invalid_values">, string> = {
     default_sku: defaultSkuSentenceId(productId),
@@ -483,6 +497,10 @@ export function ProductVariantConfigurationForm({
   const [variants, setVariants] = useState<VariantDraft[]>(initial.variants);
   const [isPending, setIsPending] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // the options whose field was left, or that a tried save reached: only these say "a value is missing"
+  const [revealedOptions, setRevealedOptions] = useState<
+    ProductVariantOptionName[]
+  >([]);
   // the plan's limit refused the save (L1 of the corte 1.6): the way to the Pro goes with the text, which takes the focus
   const limitHelp = useLimitHelp();
   const saveErrorRef = useRef<HTMLDivElement>(null);
@@ -556,11 +574,29 @@ export function ProductVariantConfigurationForm({
       : saveDescribedBy(
           validation.saveBlocker,
           product.id,
-          validation.invalidOptions
+          validation.invalidOptions.filter(
+            (name) =>
+              visibleOptionValuesError(
+                valueLines[name],
+                revealedOptions.includes(name)
+              ) !== null
+          )
         );
+
+  const handleOptionValuesBlur = useCallback(
+    (name: ProductVariantOptionName) =>
+      setRevealedOptions((current) =>
+        current.includes(name) ? current : [...current, name]
+      ),
+    []
+  );
 
   const handleToggleOption = useCallback(
     (name: ProductVariantOptionName, isSelected: boolean) => {
+      // a field that opens (or opens again) is empty by the look of it, not by a mistake: it starts quiet
+      setRevealedOptions((current) =>
+        current.filter((option) => option !== name)
+      );
       setSelectedOptions((current) => {
         if (isSelected) {
           return current.includes(name) ? current : [...current, name];
@@ -653,6 +689,16 @@ export function ProductVariantConfigurationForm({
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (!validation.canSubmit || defaultVariantHasSku) {
+        // a tried save says what is missing, at the fields, and takes the focus to the first of them
+        setRevealedOptions(optionNames);
+        const [firstInvalid] = validation.invalidOptions;
+        if (!defaultVariantHasSku && firstInvalid !== undefined) {
+          focusLater(() =>
+            document
+              .getElementById(`product-variant-values-${firstInvalid}`)
+              ?.focus()
+          );
+        }
         return;
       }
 
@@ -698,6 +744,7 @@ export function ProductVariantConfigurationForm({
       organizationId,
       product.id,
       validation.canSubmit,
+      validation.invalidOptions,
       variants,
     ]
   );
@@ -812,7 +859,9 @@ export function ProductVariantConfigurationForm({
               key={name}
               lines={valueLines[name]}
               name={name}
+              onBlur={handleOptionValuesBlur}
               onChange={handleValueLinesChange}
+              revealed={revealedOptions.includes(name)}
             />
           ))}
         </div>
@@ -832,9 +881,12 @@ export function ProductVariantConfigurationForm({
             Cada combinação leva um valor para cada opção marcada.
           </p>
         </div>
-        <Badge aria-live="polite">
+        <p
+          aria-live="polite"
+          className="shrink-0 text-muted-foreground text-support"
+        >
           {variants.length}/{MAX_VARIANTS}
-        </Badge>
+        </p>
       </div>
 
       <div className="grid gap-3">
