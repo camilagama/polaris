@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RefreshButton } from "./refresh-button";
 
+const CLOCK_TIME = /\d{2}:\d{2}/;
+
 const mounted: (() => void)[] = [];
 
 function mount(element: ReactElement): HTMLButtonElement {
@@ -63,12 +65,10 @@ describe("RefreshButton", () => {
     expect(iconOf(button).getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("abaixo de 760 px a palavra fica só para o leitor de tela, a menos que traga fill", () => {
-    const plain = mount(<RefreshButton />);
-    expect(wordOf(plain).classList.contains("max-md:sr-only")).toBe(true);
-
-    const filled = mount(<RefreshButton fill />);
-    expect(wordOf(filled).classList.contains("max-md:sr-only")).toBe(false);
+  it("abaixo de 760 px a palavra fica só para o leitor de tela e o botão é a caixa quadrada do ícone", () => {
+    const button = mount(<RefreshButton />);
+    expect(wordOf(button).classList.contains("max-md:sr-only")).toBe(true);
+    expect(button.classList.contains("max-md:size-ctl-lg")).toBe(true);
   });
 
   it("o objeto termina o nome acessível: Atualizar metas", () => {
@@ -76,25 +76,16 @@ describe("RefreshButton", () => {
     expect(button.getAttribute("aria-label")).toBe("Atualizar metas");
   });
 
-  it("com a hora da leitura o botão vira a linha Atualizado às 09:00 e o nome diz a hora", () => {
-    const timed = mount(<RefreshButton updated="às 09:00" />);
-    expect(timed.textContent).toBe("Atualizado às 09:00");
-    expect(timed.getAttribute("aria-label")).toBe(
-      "Atualizar, atualizado às 09:00"
-    );
-    expect(wordOf(timed).classList.contains("max-md:sr-only")).toBe(false);
-
-    const named = mount(<RefreshButton object="metas" updated="às 09:00" />);
-    expect(named.getAttribute("aria-label")).toBe(
-      "Atualizar metas, atualizado às 09:00"
-    );
+  it("a hora da leitura não entra no botão: ele é sempre o verbo Atualizar", () => {
+    const button = mount(<RefreshButton object="metas" />);
+    expect(button.textContent).toBe("Atualizar");
+    expect(button.textContent).not.toMatch(CLOCK_TIME);
   });
 
   it("o texto visível está dentro do nome acessível (WCAG 2.5.3)", () => {
     for (const element of [
-      <RefreshButton key="hora" updated="às 09:00" />,
-      <RefreshButton key="objeto-hora" object="metas" updated="às 09:00" />,
       <RefreshButton key="objeto" object="metas" />,
+      <RefreshButton key="estoque" object="estoque e perfis" />,
     ]) {
       const button = mount(element);
       const visible = (button.textContent ?? "").toLowerCase();

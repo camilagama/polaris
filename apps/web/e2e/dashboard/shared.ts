@@ -16,18 +16,19 @@ const NOW = "2026-10-14T12:00:00.000Z";
 /** The server read the figures at NOW: 09:00 in the lab organization (America/Sao_Paulo). */
 export const UPDATED_AT = "Atualizado às 09:00";
 
-export const UPDATED_NAME = "Atualizar, atualizado às 09:00";
-
 export const COPY_NOTICE =
   "Mostrando o último resultado confirmado, de 14/10/2026 às 09:00. Vendas e despesas feitas depois, ou ainda não enviadas deste aparelho, não estão nestes números.";
 
 const rpcPrefix = /^\/rpc\//;
 
-const ATUALIZAR_NAME = /^Atualizar(, atualizado .+)?$/;
+const ATUALIZAR_NAME = /^Atualizar$/;
 
-/** The time of the read is the text of the button that reads again: its name starts with "Atualizar". */
+/** The button that reads again: always the verb, the icon alone on a phone. */
 export const refreshButton = (page: Page) =>
   page.getByRole("button", { name: ATUALIZAR_NAME });
+
+/** The time of the read is the text of support beside the title, not the text of the button. */
+export const updatedLine = (page: Page) => page.locator("[data-title-note]");
 
 /** Money in cents, so the fixture arithmetic is exact. */
 interface FixtureSale {

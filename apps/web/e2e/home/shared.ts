@@ -893,7 +893,7 @@ export async function reopenWithoutNetwork(
   ).toBeVisible({ timeout: 20_000 });
 }
 
-export const UPDATED_AT = /atualizado às \d{2}:\d{2}/;
+export const UPDATED_AT = /atualizado às\s\d{2}:\d{2}/;
 
 export const refreshButton = (page: Page) =>
   page.getByRole("button", { exact: true, name: "Atualizar" });
