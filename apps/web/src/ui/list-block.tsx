@@ -30,7 +30,7 @@ type ListBlockStateProps =
 
 type ListBlockProps = ListBlockStateProps & {
   action?: SingleNode;
-  /** The `ListBlock.Header`, the `ListBlock.Row`s and the `ListBlock.Total`, as direct children: one wrapped in a component or a fragment is taken for a row. */
+  /** The `ListBlock.Header`, the `ListBlock.Row`s, the `ListBlock.More` and the `ListBlock.Total`, as direct children: one wrapped in a component or a fragment is taken for a row. */
   children?: ReactNode;
   className?: string | undefined;
   /** "1.248 produtos": the support text beside the title, announced when it changes. Empty while it is unknown, and the block drops it by itself while loading (keeping its width on a phone, so the header wraps the same way once the text arrives). Left out (undefined) by a list that never has one: with no action either, and outside loading, the paragraph and its reserved width are not drawn. */
@@ -81,6 +81,18 @@ function ListBlockRow({
 /** The total of what is on the screen: always the last line of the panel, wherever it is among the children. */
 function ListBlockTotal(props: ComponentProps<typeof ListTotalFooter>) {
   return <ListTotalFooter {...props} />;
+}
+
+/** What loads the next page of the list: the last line before the total, centered in the frame, as wide as the frame on a phone. */
+function ListBlockMore({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className={cn("flex justify-center py-2 max-md:*:w-full", EDGE)}
+      data-list-block-more=""
+    >
+      {children}
+    </div>
+  );
 }
 
 /** Whether the content is wider than the box: only then the box is a stop of the keyboard, so it can be scrolled without a pointer. */
@@ -174,18 +186,21 @@ function useCountPlace(active: boolean, rowCount: number, count: string) {
 function sortParts(children: ReactNode) {
   const header: ReactNode[] = [];
   const rows: ReactNode[] = [];
+  const more: ReactNode[] = [];
   const total: ReactNode[] = [];
   for (const child of Children.toArray(children)) {
     const type = isValidElement(child) ? child.type : null;
     if (type === ListBlockHeader) {
       header.push(child);
+    } else if (type === ListBlockMore) {
+      more.push(child);
     } else if (type === ListBlockTotal) {
       total.push(child);
     } else {
       rows.push(child);
     }
   }
-  return { header, rows, total };
+  return { header, more, rows, total };
 }
 
 function Body({
@@ -241,7 +256,7 @@ function ListBlockRoot({
 }: ListBlockProps) {
   const generated = useId();
   const headingId = id ?? generated;
-  const { header, rows, total } = sortParts(children);
+  const { header, more, rows, total } = sortParts(children);
   const { overflows, ref } = useOverflowX();
   const loading = stateProps.state === "loading";
   const showCount = count !== undefined || action || loading;
@@ -307,6 +322,7 @@ function ListBlockRoot({
               props={{ ...stateProps, skeletonRows }}
               rows={rows}
             />
+            {more}
             {total}
           </div>
         </div>
@@ -317,6 +333,7 @@ function ListBlockRoot({
 
 const ListBlock = Object.assign(ListBlockRoot, {
   Header: ListBlockHeader,
+  More: ListBlockMore,
   Row: ListBlockRow,
   Total: ListBlockTotal,
 });

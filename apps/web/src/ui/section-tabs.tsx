@@ -16,7 +16,7 @@ interface HiddenEdges {
 /** The room kept between the open tab and the edge of the list, so it is not under the fade that warns of more tabs. */
 const EDGE_ROOM = 32;
 const EDGE_FADE =
-  "pointer-events-none absolute inset-y-1.5 z-10 w-6 to-transparent";
+  "pointer-events-none absolute inset-y-1.5 z-10 w-8 to-transparent";
 
 /** The fade has to start in the color of what the list sits on, or it reads as a darker band at the edge. */
 const EDGE_FADE_FROM = {

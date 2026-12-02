@@ -31,16 +31,22 @@ function AttentionLink({
 
 export function StockActionStrip({
   links,
+  listFailed = false,
   onApply,
   unavailable,
 }: {
   links: StockAttentionLink[];
+  /** The list failed to load: its alert is the one message, so the notice of the strip stays out. */
+  listFailed?: boolean;
   unavailable: boolean;
   onApply: (
     event: MouseEvent<HTMLAnchorElement>,
     link: StockAttentionLink
   ) => void;
 }) {
+  if (listFailed) {
+    return null;
+  }
   if (unavailable) {
     return (
       <p className="text-muted-foreground text-support">

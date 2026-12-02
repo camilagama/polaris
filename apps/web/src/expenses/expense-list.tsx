@@ -69,10 +69,14 @@ const TOTAL_UNDER_VALUES =
 
 /**
  * The total of the rows loaded, last in the panel: the sum the eye does down the column. The "Total do período"
- * above is the server's and covers every page; this one is what is on the screen, so with "Carregar mais" pending
- * they differ and the count says "há mais", as the sales history does.
+ * above is the server's and covers every page; this one is what is on the screen, so it is drawn only while
+ * "Carregar mais" is pending and the two differ (the count says "há mais", as the sales history does). With every
+ * page loaded it would say the same figure twice under two names.
  */
 function loadedTotal(state: ExpenseListState) {
+  if (state.nextCursor === null) {
+    return null;
+  }
   const unknown = state.isLoading && state.expenses.length === 0;
   const sum = sumBrlAmounts(state.expenses.map((expense) => expense.amount));
   let value = "—";
@@ -166,11 +170,7 @@ function ExpenseRow({
             {expense.description}
           </h3>
           {voided ? <Badge variant="warning">Anulada</Badge> : null}
-          {expense.recurringRuleId ? (
-            <Badge title="Lançada automaticamente por uma despesa recorrente">
-              Recorrente
-            </Badge>
-          ) : null}
+          {expense.recurringRuleId ? <Badge>Recorrente</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
           {expense.categoryName} · {formatCalendarDate(expense.competenceOn)}
@@ -334,6 +334,18 @@ export function ExpenseList({
           onVoid={onVoid}
         />
       ))}
+      {state.nextCursor === null ? null : (
+        <ListBlock.More>
+          <Button
+            disabled={state.isLoadingMore || busyKey !== null}
+            onClick={onLoadMore}
+            type="button"
+            variant="ghost"
+          >
+            {state.isLoadingMore ? "Carregando…" : "Carregar mais"}
+          </Button>
+        </ListBlock.More>
+      )}
       {total}
     </ListBlock>
   );
@@ -370,17 +382,6 @@ export function ExpenseList({
     <div aria-busy={isLoading} className="grid gap-2">
       {loadError}
       {block}
-      {state.nextCursor === null ? null : (
-        <Button
-          className="justify-self-start"
-          disabled={state.isLoadingMore || busyKey !== null}
-          onClick={onLoadMore}
-          type="button"
-          variant="outline"
-        >
-          {state.isLoadingMore ? "Carregando…" : "Carregar mais"}
-        </Button>
-      )}
     </div>
   );
 }

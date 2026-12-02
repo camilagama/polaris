@@ -184,7 +184,12 @@ export function ExpenseByCategory({
     return null;
   }
   return (
-    <Block headingId={TITLE_ID} title="Por categoria" variant="plain">
+    <Block
+      className="max-w-2xl"
+      headingId={TITLE_ID}
+      title="Por categoria"
+      variant="plain"
+    >
       {rows ? (
         <ul className="grid gap-1">
           {rows.map((row) => (

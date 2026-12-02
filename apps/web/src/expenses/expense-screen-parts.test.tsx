@@ -126,7 +126,7 @@ const expense = (overrides: Partial<ExpenseReadModel>): ExpenseReadModel => ({
   ...overrides,
 });
 
-const CENTERED_LOAD_MORE = /justify-center[^>]*><button[^>]*>Carregar mais/;
+const CENTERED_LOAD_MORE = /data-list-block-more=""><button[^>]*>Carregar mais/;
 const EMPTY_NOTICE = /<p class="text-muted-foreground" role="status">([^<]*)</;
 
 describe("ExpenseList", () => {
@@ -307,12 +307,15 @@ describe("Carregar mais", () => {
     return html.slice(html.lastIndexOf("<button", at), at);
   };
 
-  it("sits at the left under the frame, as in Estoque, never centered in a wrapper", () => {
+  it("sits inside the frame, centered before the total, as in Estoque", () => {
     const html = list(
       state({ expenses: [expense({ id: "e1" })], nextCursor: "c1" })
     );
-    expect(button(html)).toContain("justify-self-start");
-    expect(html).not.toMatch(CENTERED_LOAD_MORE);
+    expect(html).toMatch(CENTERED_LOAD_MORE);
+    expect(button(html)).not.toContain("justify-self-start");
+    expect(html.indexOf("data-list-block-more")).toBeLessThan(
+      html.indexOf("data-list-total")
+    );
   });
 
   it("is absent on the last page", () => {
@@ -328,6 +331,7 @@ describe("the total of the period", () => {
       state({
         count: 3,
         expenses: [expense({})],
+        nextCursor: "c1",
         total: "4562.00",
       })
     );
@@ -364,6 +368,7 @@ describe("the total of the rows on the screen", () => {
           expense({ amount: "0.20", id: "e2" }),
           expense({ amount: "1500.50", id: "e3" }),
         ],
+        nextCursor: "c1",
         total: "99999.00",
       })
     );
@@ -378,8 +383,7 @@ describe("the total of the rows on the screen", () => {
     const rows = [expense({ id: "e1" }), expense({ id: "e2" })];
     const pending = foot(list(state({ expenses: rows, nextCursor: "c1" })));
     expect(pending).toContain("2 despesas · há mais");
-    const last = foot(list(state({ expenses: rows, nextCursor: null })));
-    expect(last).toContain("2 despesas");
+    const last = list(state({ expenses: rows, nextCursor: null }));
     expect(last).not.toContain("há mais");
   });
 
@@ -393,15 +397,15 @@ describe("the total of the rows on the screen", () => {
     expect(html).not.toContain("1234 despesas");
   });
 
-  it("is in the DOM with no rows, with the same lines (zero and no count text lost)", () => {
-    const empty = list(state({}));
+  it("is in the DOM with no rows while a page is pending, with the same lines (zero and no count text lost)", () => {
+    const empty = list(state({ nextCursor: "c1" }));
     expect(foot(empty)).toContain("R$ 0,00");
     expect(foot(empty)).toContain("0 despesas");
     expect(foot(empty)).toContain("min-h-5");
   });
 
-  it("while the first page loads it is a skeleton, and after a failed read there is no total at all, never a zero", () => {
-    expect(list(state({ isLoading: true }))).toContain(
+  it("while the first page loads it is a skeleton once a page is pending, and after a failed read there is no total at all, never a zero", () => {
+    expect(list(state({ isLoading: true, nextCursor: "c1" }))).toContain(
       "data-list-total-skeleton"
     );
     const failed = list(state({ error: "Falhou." }));
