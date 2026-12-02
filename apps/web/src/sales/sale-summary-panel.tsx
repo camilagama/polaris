@@ -137,12 +137,13 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
  * hear it: its values sit in a live region that is in the tree before the content changes (P-4), like the total.
  */
 export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
+  const detailed = preview !== null && !preview.withoutProfile;
   return (
     <section
-      aria-labelledby={preview ? "sale-preview-title" : undefined}
+      aria-labelledby={detailed ? "sale-preview-title" : undefined}
       className="grid gap-2"
     >
-      {preview ? (
+      {detailed ? (
         <>
           <h3 className="font-medium" id="sale-preview-title">
             Prévia de taxas e prazo
@@ -153,7 +154,12 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
         </>
       ) : null}
       <div aria-atomic="true" aria-live="polite" className="grid">
-        {preview ? (
+        {preview?.withoutProfile ? (
+          <p className="text-muted-foreground text-support">
+            Sem perfil: taxas e prazo desconhecidos.
+          </p>
+        ) : null}
+        {preview && !preview.withoutProfile ? (
           <dl className="grid gap-2 text-support">
             <DetailRow
               label="Perfil de pagamento"
@@ -429,10 +435,21 @@ function FailureNotice({
 /* Summary                                                                    */
 /* -------------------------------------------------------------------------- */
 
+const EMPTY_SALE_NOTE_ID = "sale-empty-note";
+const emptySaleNote = "Escolha um item para poder confirmar a venda.";
 const offlineNote = "Fica guardada aqui e vai quando a conexão voltar.";
 const onlineNote = "Vale depois que o servidor confirmar.";
 
+function saleNote(empty: boolean, offline: boolean): string {
+  if (empty) {
+    return emptySaleNote;
+  }
+  return offline ? offlineNote : onlineNote;
+}
+
 interface SummaryPanelProps {
+  /** No line has a variant chosen yet: there is nothing to confirm. */
+  empty?: boolean;
   errors: Record<string, string>;
   evaluation: SaleEvaluation;
   offline: boolean;
@@ -447,6 +464,7 @@ interface SummaryPanelProps {
 }
 
 export function SummaryPanel({
+  empty = false,
   errors,
   evaluation,
   offline,
@@ -478,6 +496,7 @@ export function SummaryPanel({
       }
     });
   }, [failed]);
+  const note = saleNote(empty, offline);
   const rows = summary?.rows.filter((row) => row.tone !== "total") ?? [];
   const total = summary?.rows.find((row) => row.tone === "total");
   return (
@@ -573,6 +592,8 @@ export function SummaryPanel({
           {/* in one column the button lives in the bar fixed at the bottom (SubmitBar) */}
           <Button
             aria-busy={isSubmitting(submission) || undefined}
+            aria-describedby={empty ? EMPTY_SALE_NOTE_ID : undefined}
+            aria-disabled={empty || undefined}
             className="@[44rem]/sale:inline-flex hidden w-full"
             disabled={isSubmitting(submission)}
             size="xl"
@@ -580,8 +601,11 @@ export function SummaryPanel({
           >
             {submitButtonLabel(submission, offline)}
           </Button>
-          <p className="text-muted-foreground text-support">
-            {offline ? offlineNote : onlineNote}
+          <p
+            className="text-muted-foreground text-support"
+            id={empty ? EMPTY_SALE_NOTE_ID : undefined}
+          >
+            {note}
           </p>
         </div>
       </Block>
@@ -592,6 +616,8 @@ export function SummaryPanel({
 interface SubmitBarProps {
   /** The state of the parts of a split sale: "Falta R$ X" or "Passou R$ X" under the total while they do not close it. */
   balance: SplitBalance | null;
+  /** No line has a variant chosen yet: the bar comes with the first item, so there is none to draw. */
+  empty?: boolean;
   offline: boolean;
   submission: SubmissionState;
   summary: SaleSummary | null;
@@ -606,10 +632,14 @@ interface SubmitBarProps {
  */
 export function SubmitBar({
   balance,
+  empty = false,
   offline,
   submission,
   summary,
 }: SubmitBarProps) {
+  if (empty) {
+    return null;
+  }
   return (
     <div
       className="sticky bottom-[var(--app-bottom-bar,0rem)] z-10 grid @[44rem]/sale:hidden gap-1 border-border border-t bg-background py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
@@ -624,6 +654,7 @@ export function SubmitBar({
             <Money
               className="font-semibold"
               size="md"
+              split
               text={
                 summary.rows.find((row) => row.tone === "total")?.value ?? ""
               }

@@ -1136,7 +1136,7 @@ export function stockView(
   }
   const costText =
     movingAverageCost === null
-      ? "Custo desconhecido. Margem indeterminada."
+      ? "Sem custo cadastrado"
       : `Custo médio: ${formatBrlCents(movingAverageCost)}.`;
   return {
     costText,
@@ -1215,6 +1215,8 @@ export interface FeePreview {
   ruleMatched: boolean;
   ruleText: string;
   settlementText: string;
+  /** "Sem perfil de pagamento" chosen: every fee and the term are unknown by choice, not by a missing value. */
+  withoutProfile: boolean;
 }
 
 function toProfileForSale(
@@ -1302,6 +1304,7 @@ function buildFeePreview(
       ruleMatched,
       ruleText,
       settlementText: describeSettlementDays(snapshot.expectedSettlementDays),
+      withoutProfile: profile === null,
     };
   } catch {
     return null;

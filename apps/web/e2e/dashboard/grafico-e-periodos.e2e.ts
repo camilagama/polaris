@@ -27,6 +27,7 @@ import {
   resultTab,
   search,
   chartHelp,
+  chartOfPeriod,
   SIZES,
   placeOf,
   settled,
@@ -62,15 +63,12 @@ test.describe("o gráfico de vendas e custos (AC-4 a AC-12)", () => {
     await expect(region.locator("dt", { hasText: "Custos" })).toBeVisible();
     await expect(region).toContainText("R$ 96,50");
     await expect(region).toContainText("Melhor dia: 01/10, R$ 130,00");
-    // the description of the card is in the two (i) of the title, not under it (AC-7.4)
+    // the description of the card is in the one (i) of the title, not under it (AC-7.4)
     await expect(region).not.toContainText("1 a 31 de outubro");
-    expect(await chartHelp(page, region, "o período")).toContain(
-      "1 a 31 de outubro."
-    );
     // there is a surcharge in October: the sentence does not promise that the lines differ by the result (AC-11)
-    const lines = await chartHelp(page, region, "as linhas");
+    const lines = await chartHelp(page, region);
     expect(lines).toContain(
-      "Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia. Despesas do período entram no dia da competência."
+      "Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
     );
     expect(lines).not.toContain(
       "A diferença entre as duas linhas é o resultado estimado do dia."
@@ -80,9 +78,7 @@ test.describe("o gráfico de vendas e custos (AC-4 a AC-12)", () => {
 
     // the drawing is an image named by its summary, with a legend that names both lines
     await expect(region.getByRole("img", { name: CHART_IMAGE })).toBeVisible();
-    await expect(region.locator("[data-chart-legend]")).toContainText(
-      "Custos (CMV, taxas e despesas)"
-    );
+    await expect(region.locator("[data-chart-legend]")).toContainText("Custos");
 
     // no button and no visible list: the table is invisible, tied to the drawing, a row for each day up to today and
     // the line for what comes after (AC-7.5)
@@ -132,11 +128,9 @@ test.describe("o gráfico de vendas e custos (AC-4 a AC-12)", () => {
     await chooseRange(page, "2026-07-01", "2026-07-31");
 
     const region = chartRegion(page);
-    expect(await chartHelp(page, region, "o período")).toContain(
-      "1 a 31 de julho."
-    );
-    expect(await chartHelp(page, region, "as linhas")).toContain(
-      "A diferença entre as duas linhas é o resultado estimado do dia. Despesas do período entram no dia da competência."
+    await expect(chartOfPeriod(region, "1 a 31 de julho")).toBeVisible();
+    expect(await chartHelp(page, region)).toContain(
+      "Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia."
     );
     // the day in focus is the last: it has no sale, and the rent of the month fell on it (AC-11)
     await expect(await readLastDay(page)).toHaveText(
@@ -154,21 +148,18 @@ test.describe("o gráfico de vendas e custos (AC-4 a AC-12)", () => {
     await choosePreset(page, "Mês passado");
 
     const region = chartRegion(page);
-    await expect(region).toContainText("estimativa incompleta");
+    await expect(region).not.toContainText("estimativa incompleta");
     await expect(region).not.toContainText("lucro líquido");
-    // the caveat is not in the chart: the (i) of the screen, the warning and the foot of the chain say it (AC-7.2)
-    expect(await chartHelp(page, region, "o período")).toContain(
-      "1 de 30 dias sem custo informado."
-    );
+    // the days without cost are said in the note line of the card, in sight, and the seal is not repeated here
+    await expect(region).toContainText("1 de 30 dias sem custo informado.");
+    // the caveat is not in the chart: the (i) of the screen, the warning and the foot of the chain say it (AC-7.2).
     // September has no surcharge: the equality on the days without the hatch (AC-11)
-    expect(await chartHelp(page, region, "as linhas")).toBe(
-      `${(await region.getByRole("heading").first().innerText()).trim()}: as linhas A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura. Despesas do período entram no dia da competência.`
+    expect(await chartHelp(page, region)).toBe(
+      `${(await region.getByRole("heading").first().innerText()).trim()} Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura.`
     );
     await expect(region).not.toContainText("A linha de custos não aparece");
     // the legend names both lines and the hatch; no total of costs, never a partial sum
-    await expect(region.locator("[data-chart-legend]")).toContainText(
-      "Custos (CMV, taxas e despesas)"
-    );
+    await expect(region.locator("[data-chart-legend]")).toContainText("Custos");
     await expect(region.locator("[data-chart-legend]")).toContainText(
       "dia sem custo informado"
     );
@@ -290,7 +281,7 @@ test.describe("Vendas × custos por dia: só o gráfico, com a ressalva dita uma
     expect(complete.height).toBeLessThanOrEqual(580);
 
     await choosePreset(page, "Mês passado");
-    await expect(chartRegion(page)).toContainText("estimativa incompleta");
+    await expect(chartRegion(page)).toContainText("dias sem custo informado");
     await expect(chartRegion(page).getByRole("img")).toBeVisible();
     const incomplete = await placeOf(chartRegion(page));
     expect(incomplete.height).toBeLessThanOrEqual(580);
@@ -306,7 +297,7 @@ test.describe("Vendas × custos por dia: só o gráfico, com a ressalva dita uma
     await openDashboard(page, new FakeReportServer());
     await choosePreset(page, "Mês passado");
     const region = chartRegion(page);
-    await expect(region).toContainText("estimativa incompleta");
+    await expect(region).not.toContainText("estimativa incompleta");
     await expect(card(page, CARD.result)).toContainText("Incompleta");
     await expect(card(page, CARD.margin)).toContainText("Incompleta");
     await expect(card(page, CARD.result)).not.toContainText("lucro líquido");
@@ -321,7 +312,7 @@ test.describe("Vendas × custos por dia: só o gráfico, com a ressalva dita uma
           (main as HTMLElement).innerText.match(/lucro líquido/g)?.length ?? 0
       );
     expect(visible).toBeLessThanOrEqual(2);
-    // the (i) of the screen says it once; the two (i) of the chart say none and keep within 160 characters
+    // the (i) of the screen says it once; the (i) of the chart says none and keeps within 160 characters
     await page
       .getByRole("button", { exact: true, name: "Sobre Resultado" })
       .click();
@@ -331,14 +322,9 @@ test.describe("Vendas × custos por dia: só o gráfico, com a ressalva dita uma
       1
     );
     await page.keyboard.press("Escape");
-    for (const about of ["o período", "as linhas"] as const) {
-      // biome-ignore lint/performance/noAwaitInLoops: one (i) is opened and closed at a time
-      const text = await chartHelp(page, region, about);
-      expect(text).not.toContain("lucro líquido");
-      expect(
-        text.slice(text.indexOf(`${about} `) + about.length + 1).length
-      ).toBeLessThanOrEqual(160);
-    }
+    const text = await chartHelp(page, region);
+    expect(text).not.toContain("lucro líquido");
+    expect(text.slice(text.indexOf("Custos:")).length).toBeLessThanOrEqual(160);
   });
 
   test("a tabela invisível fica fora da ordem de foco e a árvore de acessibilidade a lê ligada ao gráfico (AC-7.5)", async ({
@@ -558,18 +544,18 @@ test.describe("os períodos (AC-1 a AC-3)", () => {
     await openDashboard(page, server);
 
     await choosePreset(page, "Últimos 30 dias");
-    await expect
-      .poll(() => chartHelp(page, chartRegion(page), "o período"))
-      .toContain("15 de setembro a 14 de outubro");
+    await expect(
+      chartOfPeriod(chartRegion(page), "15 de setembro a 14 de outubro")
+    ).toBeVisible();
     expect(server.periods.at(-1)).toEqual({
       from: "2026-09-15",
       to: "2026-10-14",
     });
 
     await choosePreset(page, "Mês passado");
-    await expect
-      .poll(() => chartHelp(page, chartRegion(page), "o período"))
-      .toContain("1 a 30 de setembro");
+    await expect(
+      chartOfPeriod(chartRegion(page), "1 a 30 de setembro")
+    ).toBeVisible();
     expect(server.periods.at(-1)).toEqual({
       from: "2026-09-01",
       to: "2026-09-30",
@@ -605,11 +591,11 @@ test.describe("os períodos (AC-1 a AC-3)", () => {
     const region = page.getByRole("region", {
       name: "Vendas × custos por mês",
     });
-    expect(await chartHelp(page, region, "o período")).toContain(
-      "1 de janeiro a 14 de outubro."
-    );
-    expect(await chartHelp(page, region, "as linhas")).toContain(
-      "Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do mês. Despesas do período entram no dia da competência."
+    await expect(
+      chartOfPeriod(region, "1 de janeiro a 14 de outubro")
+    ).toBeVisible();
+    expect(await chartHelp(page, region)).toContain(
+      "Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do mês."
     );
     await expect(
       region.getByRole("img", {
@@ -643,9 +629,9 @@ test.describe("os períodos (AC-1 a AC-3)", () => {
     const yearRegion = page.getByRole("region", {
       name: "Vendas × custos por mês",
     });
-    expect(await chartHelp(page, yearRegion, "o período")).toContain(
-      "15 de outubro de 2025"
-    );
+    await expect(
+      chartOfPeriod(yearRegion, "15 de outubro de 2025")
+    ).toBeVisible();
     await expect(yearRegion.locator("table tbody tr")).toHaveCount(13);
   });
 

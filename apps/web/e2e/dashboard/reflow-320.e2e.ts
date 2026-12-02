@@ -32,7 +32,7 @@ import {
   periodButton,
   choosePreset,
   chooseRange,
-  chartHelp,
+  chartOfPeriod,
   placeOf,
   MonthlyReportServer,
   NOVEMBER_5,
@@ -52,17 +52,17 @@ test.describe("a tela em um celular e o dia da loja (revisão do PR)", () => {
       0
     );
     await choosePreset(page, "Mês passado");
-    await expect
-      .poll(() => chartHelp(page, chartRegion(page), "o período"))
-      .toContain("1 a 30 de setembro");
+    await expect(
+      chartOfPeriod(chartRegion(page), "1 a 30 de setembro")
+    ).toBeVisible();
     expect(server.periods.at(-1)).toEqual({
       from: "2026-09-01",
       to: "2026-09-30",
     });
     await choosePreset(page, "Este mês");
-    await expect
-      .poll(() => chartHelp(page, chartRegion(page), "o período"))
-      .toContain("1 a 31 de outubro");
+    await expect(
+      chartOfPeriod(chartRegion(page), "1 a 31 de outubro")
+    ).toBeVisible();
 
     // the table has a row for each day and "Depois de hoje", and nothing of it is on the screen
     const first = chartRegion(page).locator("tbody tr").first();
@@ -112,9 +112,9 @@ test.describe("a tela em um celular e o dia da loja (revisão do PR)", () => {
     await signIn(page, `user-${crypto.randomUUID()}`);
 
     await expect(card(page, CARD.netSales)).toContainText("R$ 130,00");
-    await expect
-      .poll(() => chartHelp(page, chartRegion(page), "o período"))
-      .toContain("1 a 31 de outubro");
+    await expect(
+      chartOfPeriod(chartRegion(page), "1 a 31 de outubro")
+    ).toBeVisible();
     // the first read named November (the device's day), the second corrected it, and none came after
     expect(server.periods).toEqual([
       { from: "2026-11-01", to: "2026-11-30" },

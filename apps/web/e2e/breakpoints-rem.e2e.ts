@@ -2,7 +2,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { serve } from "./shell-server";
+import { json, serve } from "./shell-server";
 
 /**
  * The lines where the shell changes layout are in `rem` in the CSS and in the JavaScript (`src/lib/breakpoints.ts`).
@@ -166,14 +166,38 @@ function saleSideScroll(page: Page) {
   );
 }
 
+const SHIRT_OPTION = /Camiseta do laboratório · Azul/;
+const SHIRT_ENTRY = {
+  isDefaultVariant: false,
+  listPrice: "50.00",
+  movingAverageCost: null,
+  productId: "0199c2d0-0000-7000-8000-0000000000f1",
+  productName: "Camiseta do laboratório",
+  productStatus: "active",
+  quantity: 5,
+  sku: "CAM-AZ-M",
+  updatedAt: new Date(0).toISOString(),
+  values: [{ optionName: "color", optionValueName: "Azul" }],
+  variantId: "0199c2d0-0000-7000-8000-0000000000b1",
+  version: 1,
+};
+
+/** The bar of the total comes with the first item, so the sale is opened with one chosen. */
 async function openSale(page: Page, width: number, pixels: number) {
   await page.setViewportSize({ height: 800, width });
   await setBrowserFont(page, pixels);
   await serve(page);
+  await page.route("**/rpc/inventory/listBalances", (route) =>
+    route.fulfill(json({ entries: [SHIRT_ENTRY], nextCursor: null }))
+  );
   await page.goto("/sales");
   await expect(page.locator("[data-sale-form]")).toBeVisible({
     timeout: 20_000,
   });
+  const item = page.getByRole("group", { exact: true, name: "Item 1" });
+  await item.getByLabel("Produto ou variante").fill("camiseta azul");
+  await page.getByRole("option", { name: SHIRT_OPTION }).click();
+  await expect(page.locator("[data-submit-bar]")).toBeAttached();
 }
 
 for (const pixels of [REM, 20]) {

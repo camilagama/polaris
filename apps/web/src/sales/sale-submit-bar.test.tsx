@@ -59,7 +59,7 @@ describe("o nome do total da barra de envio", () => {
     const markup = bar();
     expect(markup.indexOf("Total devido")).toBeGreaterThan(-1);
     expect(markup.indexOf("Total devido")).toBeLessThan(
-      markup.indexOf("10,00")
+      markup.indexOf("data-money-number")
     );
   });
 });

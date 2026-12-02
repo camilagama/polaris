@@ -1139,9 +1139,7 @@ describe("loading and empty states", () => {
     expect(none?.costText).toBeNull();
     expect(stockView(balance(0, "12.340000"), true)?.costText).toBeNull();
     const unknownCost = stockView(balance(3, null), true);
-    expect(unknownCost?.costText).toBe(
-      "Custo desconhecido. Margem indeterminada."
-    );
+    expect(unknownCost?.costText).toBe("Sem custo cadastrado");
     const some = stockView(balance(5, "12.340000"), true);
     expect(some?.needsEntry).toBe(false);
     expect(some?.text).toBe("Saldo atual: 5 unidades.");
