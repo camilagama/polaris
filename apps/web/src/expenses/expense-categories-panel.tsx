@@ -65,7 +65,7 @@ function CategoryRow({
     >
       <span className="flex min-w-0 flex-[1_1_10rem] flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
         {category.name}
-        {archived ? <Badge variant="warning">Arquivada</Badge> : null}
+        {archived ? <Badge variant="secondary">Arquivada</Badge> : null}
       </span>
       <span className="flex flex-wrap gap-2">
         <Button

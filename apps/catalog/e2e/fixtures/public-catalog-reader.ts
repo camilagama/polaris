@@ -57,6 +57,36 @@ const NOME_60: PublicCatalogProfile = {
   whatsapp: "5511000000000",
 };
 
+/** One product, shown alone: no photo, and a single variant with no label, so the page shows its price and no list. */
+const POUCO: PublicCatalogProfile = {
+  description: "Catálogo de teste com um produto só.",
+  instagram: null,
+  name: "Loja Pequena",
+  slug: "pouco",
+  whatsapp: "5511000000000",
+};
+
+/** A store with an Instagram and no WhatsApp: the product page asks there. */
+const SO_INSTAGRAM: PublicCatalogProfile = {
+  description: null,
+  instagram: "polaris_teste_so_instagram",
+  name: "Loja só Instagram",
+  slug: "so-instagram",
+  whatsapp: null,
+};
+
+/** A store of two pages of products, to walk "Próxima página" and "Voltar ao início". */
+const PAGINADA: PublicCatalogProfile = {
+  description: "Duas páginas de produtos.",
+  instagram: null,
+  name: "Loja Paginada",
+  slug: "paginada",
+  whatsapp: "5511000000000",
+};
+
+/** A store whose read always fails: the visitor sees "Catálogo indisponível". */
+const QUEBRADA_SLUG = "quebrada";
+
 const id = (n: number) =>
   `0199a0a0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 
@@ -68,6 +98,11 @@ export const PRODUCT_WITH_ONE_PHOTO = id(2);
 export const PRODUCT_WITH_LONG_TEXT = id(4);
 /** No photo, every variant without a price. */
 export const PRODUCT_WITHOUT_PHOTO = id(3);
+
+/** The only product of the small store: a single variant with no label and a price. */
+export const PRODUCT_WITHOUT_VARIATION = id(5);
+/** The cursor between the two pages of the paginated store. */
+export const SECOND_PAGE_CURSOR = id(900);
 
 const photo = (assetId: string) => ({ assetId, height: 640, width: 640 });
 
@@ -111,6 +146,14 @@ const PRODUCTS: PublicCatalogProduct[] = [
   },
 ];
 
+const POUCO_PRODUCT: PublicCatalogProduct = {
+  description: null,
+  id: PRODUCT_WITHOUT_VARIATION,
+  media: [],
+  name: "Camiseta Teste Revisão UI",
+  variants: [{ id: id(209), label: null, price: "49.90" }],
+};
+
 /** The names of the grid beyond the three above, so the page has the weight of a real store. */
 const EXTRA = [
   ["Cinto de couro", "79.90"],
@@ -144,6 +187,9 @@ const horizonteProducts: PublicCatalogPage["products"] = [
   })),
 ];
 
+/** The pages of the paginated store: the first four products and then the rest. */
+const PAGE_SIZE_OF_PAGINADA = 4;
+
 const STORES: Record<
   string,
   { products: PublicCatalogPage["products"]; profile: PublicCatalogProfile }
@@ -151,7 +197,10 @@ const STORES: Record<
   "loja-horizonte": { products: horizonteProducts, profile: HORIZONTE },
   "nome-longo": { products: horizonteProducts, profile: NOME_LONGO },
   "nome-60": { products: horizonteProducts, profile: NOME_60 },
+  paginada: { products: horizonteProducts, profile: PAGINADA },
+  pouco: { products: [summaryOf(POUCO_PRODUCT)], profile: POUCO },
   "sem-contato": { products: horizonteProducts, profile: SEM_CONTATO },
+  "so-instagram": { products: horizonteProducts, profile: SO_INSTAGRAM },
   vazia: { products: [], profile: VAZIA },
 };
 
@@ -160,16 +209,31 @@ const reader: PublicCatalogReader = {
   product: (slug, productId) =>
     Promise.resolve(
       STORES[slug]
-        ? (PRODUCTS.find((product) => product.id === productId) ?? null)
+        ? ([...PRODUCTS, POUCO_PRODUCT].find(
+            (product) => product.id === productId
+          ) ?? null)
         : null
     ),
-  products: (slug) => {
+  products: (slug, options) => {
     const store = STORES[slug];
-    return Promise.resolve(
-      store ? { next: null, products: store.products } : null
-    );
+    if (!store) {
+      return Promise.resolve(null);
+    }
+    if (slug === "paginada") {
+      const second = options?.after === SECOND_PAGE_CURSOR;
+      return Promise.resolve({
+        next: second ? null : SECOND_PAGE_CURSOR,
+        products: second
+          ? store.products.slice(PAGE_SIZE_OF_PAGINADA)
+          : store.products.slice(0, PAGE_SIZE_OF_PAGINADA),
+      });
+    }
+    return Promise.resolve({ next: null, products: store.products });
   },
-  profile: (slug) => Promise.resolve(STORES[slug]?.profile ?? null),
+  profile: (slug) =>
+    slug === QUEBRADA_SLUG
+      ? Promise.reject(new Error("fixture_read_failed"))
+      : Promise.resolve(STORES[slug]?.profile ?? null),
 };
 
 export function withPublicCatalog<T>(

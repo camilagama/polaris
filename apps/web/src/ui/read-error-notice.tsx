@@ -28,7 +28,7 @@ export function ReadErrorNotice({
 }: ReadErrorNoticeProps) {
   const Icon = tone === "warning" ? TriangleAlertIcon : CircleAlertIcon;
   return (
-    <Alert variant={tone}>
+    <Alert className="max-w-xl" variant={tone}>
       <Icon aria-hidden="true" />
       <AlertDescription stacked>
         {withoutRetryAsk(message)}
