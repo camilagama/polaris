@@ -12,10 +12,10 @@ const SLUG = "loja-da-ana";
 const CURSOR = "0199a0a0-0000-7000-8000-000000000009";
 const FIRST_ID = "0199a0a0-0000-7000-8000-000000000001";
 const SECOND_ID = "0199a0a0-0000-7000-8000-000000000002";
-const MORE_LABEL = "Ver mais produtos";
+const MORE_LABEL = "Próxima página";
 const GALLERY = /<section\b([^>]*)>(.*?)<\/section>/;
 const MORE_NAV = /<nav class="more">(.*?)<\/nav>/;
-const MORE_MENTIONS = /Ver mais produtos/g;
+const MORE_MENTIONS = /Próxima página/g;
 const LINKS = /<a\b[^>]*>(.*?)<\/a>/g;
 const IMG_TAGS = /<img\b[^>]*>/g;
 
@@ -86,7 +86,7 @@ const productPage = (item: PublicCatalogProduct) =>
 const attr = (tag: string, name: string) =>
   new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 
-describe("Ver mais produtos", () => {
+describe("Próxima página", () => {
   it("is one link in nav.more, with the whole cursor in the href", async () => {
     const html = await storePage(CURSOR);
     expect(html.match(MORE_MENTIONS)).toHaveLength(1);

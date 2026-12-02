@@ -30,6 +30,7 @@ const ORGANIZATION = {
 const id = (n: number) => `0199c2d0-0000-7000-8000-0000000000${n}`;
 const NOW = new Date("2026-10-14T12:00:00-03:00");
 const DAY = NOW.toISOString();
+const RE_MOSTRAR_NO_CATALOGO = /^Mostrar .* no catálogo$/;
 
 const rpc = (json: unknown, status = 200) => ({
   body: JSON.stringify({ json, meta: [] }),
@@ -1088,7 +1089,7 @@ test("Clientes: anonimizar pede a confirmação na linha, 'Manter cliente' desis
   await page.getByRole("button", { name: "Mais ações para Ana Lima" }).click();
   await activateByKeyboard(
     page,
-    page.getByRole("menuitem", { exact: true, name: "Anonimizar" })
+    page.getByRole("menuitem", { exact: true, name: "Anonimizar…" })
   );
   const confirmation = page.getByRole("group", {
     name: "Confirmar a anonimização de Ana Lima",
@@ -1103,7 +1104,9 @@ test("Clientes: anonimizar pede a confirmação na linha, 'Manter cliente' desis
   expect(anonymized).toEqual([]);
 
   await page.getByRole("button", { name: "Mais ações para Ana Lima" }).click();
-  await page.getByRole("menuitem", { exact: true, name: "Anonimizar" }).click();
+  await page
+    .getByRole("menuitem", { exact: true, name: "Anonimizar…" })
+    .click();
   await page
     .getByRole("button", { name: "Anonimizar definitivamente" })
     .click();
@@ -1161,7 +1164,9 @@ test("Clientes a 320 px: nada transborda com nome e e-mail longos, o formulário
   await page.getByRole("button", { exact: true, name: "Cancelar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: BRUNO_MENU }).click();
-  await page.getByRole("menuitem", { exact: true, name: "Anonimizar" }).click();
+  await page
+    .getByRole("menuitem", { exact: true, name: "Anonimizar…" })
+    .click();
   await expect(
     page.getByRole("group", { name: "Confirmar a anonimização de" })
   ).toBeVisible();
@@ -1274,9 +1279,11 @@ test("Catálogo público: 50 produtos de cada vez com 'Carregar mais', a contage
     "product/list": reply({ products: many }),
     "publicCatalog/setup": reply(SETUP),
   });
-  const toggles = page.getByRole("button", { name: "Mostrar no catálogo" });
+  const toggles = page.getByRole("switch", {
+    name: RE_MOSTRAR_NO_CATALOGO,
+  });
   await expect(
-    page.getByText("0 de 1.248 produtos ativos escolhidos")
+    page.getByText("0 de 1.248 produtos no catálogo.")
   ).toBeVisible();
   await expect(toggles).toHaveCount(50);
   await page.getByRole("button", { name: "Carregar mais" }).click();
@@ -1285,7 +1292,7 @@ test("Catálogo público: 50 produtos de cada vez com 'Carregar mais', a contage
     page
       .getByRole("listitem")
       .filter({ hasText: "Peça 0051" })
-      .getByRole("button", { name: "Mostrar no catálogo" })
+      .getByRole("switch", { name: "Mostrar Peça 0051 no catálogo" })
   ).toBeFocused();
 
   const search = page.getByLabel("Buscar produto");

@@ -35,6 +35,8 @@ const CATALOG_TOKENS = [
   "input",
   "ring",
   "mark",
+  "primary",
+  "primary-foreground",
   "card-ring",
   "card-glow",
   "shadow-l",

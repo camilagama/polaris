@@ -1,5 +1,8 @@
 import { implement, ORPCError } from "@orpc/server";
-import type { BillingProviderPort } from "@polaris/billing/provider-port";
+import {
+  type BillingProviderPort,
+  ProviderRejectedError,
+} from "@polaris/billing/provider-port";
 import { type BillingPlanView, polarisContract } from "@polaris/contracts";
 import { listBillingPrices } from "@polaris/db/billing-repository";
 import {
@@ -123,6 +126,21 @@ const refusalMessages: Readonly<Record<string, string>> = {
     "Não foi possível iniciar o Pix Automático com esses dados. Confira o nome, o CPF ou CNPJ e o e-mail, ou escolha o cartão.",
 };
 
+/** The provider's refusal behind an error, itself or its cause (an owner command wraps it), with a status that is an HTTP one. */
+function providerRejectionOf(error: unknown): ProviderRejectedError | null {
+  const candidate =
+    error instanceof Error && !(error instanceof ProviderRejectedError)
+      ? error.cause
+      : error;
+  if (!(candidate instanceof ProviderRejectedError)) {
+    return null;
+  }
+  const { status } = candidate;
+  return Number.isInteger(status) && status >= 100 && status <= 599
+    ? candidate
+    : null;
+}
+
 /**
  * The 503 of a provider failure or an unverified earlier checkout, counted with its closed reason and the error's own code (never the provider's answer, a
  * provider id or anything of the store) so a spike of one reason shows apart from the other 503s.
@@ -132,7 +150,17 @@ function unavailableRefusal(
   code: string | undefined,
   cause: unknown
 ): ORPCError<"SERVICE_UNAVAILABLE", { reason: string }> {
-  logger.warn("billing_unavailable_refused", { errorCode: code, reason });
+  const rejection = providerRejectionOf(cause);
+  logger.warn("billing_unavailable_refused", {
+    errorCode: code,
+    reason,
+    ...(rejection === null
+      ? {}
+      : {
+          httpStatus: rejection.status,
+          providerOperation: rejection.operation,
+        }),
+  });
   return new ORPCError("SERVICE_UNAVAILABLE", { cause, data: { reason } });
 }
 
