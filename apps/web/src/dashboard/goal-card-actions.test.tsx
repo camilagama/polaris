@@ -1,0 +1,111 @@
+// @vitest-environment happy-dom
+import type { GoalReadModel } from "@polaris/contracts";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buttonVariants } from "@/ui/button";
+import { ActiveGoalCard } from "./goal-card";
+
+vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
+
+const goal: GoalReadModel = {
+  achievedValue: null,
+  createdAt: "2026-11-01T12:00:00.000Z",
+  endsOn: "2026-11-30",
+  id: "0199c2d0-0000-7000-8000-000000000001",
+  kind: "net_sales",
+  name: "Novembro",
+  organizationId: "org",
+  paused: false,
+  progress: {
+    percent: "30.0",
+    periodEnded: false,
+    reached: false,
+    value: "1500.00",
+  },
+  settledAt: null,
+  startsOn: "2026-11-01",
+  status: "active",
+  target: "5000.00",
+  updatedAt: "2026-11-01T12:00:00.000Z",
+  version: 1,
+};
+
+const CANCEL_NAME = /Cancelar meta/;
+const CANCEL_TITLE = /Cancelar a meta/;
+const EDIT_NAME = /Editar meta/;
+const GHOST_TOKENS = buttonVariants({ variant: "ghost" }).split(" ");
+const OUTLINE_ONLY = buttonVariants({ variant: "outline" })
+  .split(" ")
+  .filter((token) => !GHOST_TOKENS.includes(token));
+const done = () => Promise.resolve("ok" as const);
+
+function renderCard(overrides: Partial<GoalReadModel> = {}) {
+  return render(
+    <ActiveGoalCard
+      busyKey={null}
+      goal={{ ...goal, ...overrides }}
+      onCancel={done}
+      onSave={done}
+      organizationId="org"
+      timezone="America/Sao_Paulo"
+      today="2026-11-19"
+    />
+  );
+}
+
+describe("as ações do cartão de uma meta em andamento", () => {
+  afterEach(cleanup);
+
+  it("deixa Editar e Histórico do alvo como botões de contorno e Cancelar meta fora deles", () => {
+    renderCard();
+    for (const name of ["Editar meta Novembro", "Histórico do alvo"]) {
+      const classes = screen.getByRole("button", { name }).className.split(" ");
+      expect(OUTLINE_ONLY.length).toBeGreaterThan(0);
+      expect(OUTLINE_ONLY.filter((token) => !classes.includes(token))).toEqual(
+        []
+      );
+    }
+    expect(screen.queryByRole("button", { name: CANCEL_NAME })).toBeNull();
+  });
+
+  it("guarda Cancelar meta, destrutivo, no menu do canto, e ele pede a confirmação", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Novembro" })
+    );
+    const item = await screen.findByRole("menuitem", {
+      name: "Cancelar meta Novembro",
+    });
+    expect(item.getAttribute("data-variant")).toBe("destructive");
+    await user.click(item);
+    expect(
+      await screen.findByRole("heading", { name: CANCEL_TITLE })
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Manter meta" })).toBeTruthy();
+  });
+
+  it("numa meta pausada pelo plano não há Editar, e Cancelar meta continua no menu", async () => {
+    const user = userEvent.setup();
+    renderCard({ paused: true });
+    expect(screen.queryByRole("button", { name: EDIT_NAME })).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Novembro" })
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: "Cancelar meta Novembro" })
+    ).toBeTruthy();
+  });
+
+  it("com o formulário de edição aberto, o menu some", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    await user.click(
+      screen.getByRole("button", { name: "Editar meta Novembro" })
+    );
+    expect(
+      screen.queryByRole("button", { name: "Mais ações para Novembro" })
+    ).toBeNull();
+  });
+});

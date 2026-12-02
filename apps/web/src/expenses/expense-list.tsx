@@ -3,12 +3,13 @@ import { useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import { DropdownMenuItem } from "@/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
+import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import {
@@ -63,6 +64,7 @@ function PeriodTotal({ filters, state }: PeriodTotalProps) {
  * of the row and the edge of the panel, as padding on the right. The `md:` copy stays: the panel has its own `md:px-4`,
  * which would win over the `min-[30rem]` one from 48 rem.
  */
+const NARROW_ROW_QUERY = "(max-width: 29.99rem)";
 const ACTIONS_WIDTH = "min-[30rem]:w-48";
 const TOTAL_UNDER_VALUES =
   "min-[30rem]:pr-[calc(12rem+0.75rem+0.625rem)] md:pr-[calc(12rem+0.75rem+1rem)]";
@@ -96,21 +98,51 @@ function loadedTotal(state: ExpenseListState) {
 }
 
 interface VoidMenuProps {
+  /** Where the row does not draw "Editar" as a button. */
+  editInMenu: boolean;
   expense: ExpenseReadModel;
   isBusy: boolean;
+  onEdit: (expense: ExpenseReadModel) => void;
   onVoid: (expense: ExpenseReadModel) => void;
 }
 
-/** Anular is the one destructive action of a row: it lives in the "…" menu, and without a connection it stays in the menu, off, with its reason. */
-function VoidMenu({ expense, isBusy, onVoid }: VoidMenuProps) {
+/**
+ * The "…" menu of a row: "Anular", the one destructive action, and, below 30 rem, "Editar", which the row does not
+ * draw as a button there so the line keeps the description, the amount and one control (the item is not drawn at all
+ * from 30 rem: hidden by CSS it would still take the first highlight of the keyboard). Without a connection "Anular"
+ * stays in the menu, off, with its reason.
+ */
+function VoidMenu({
+  editInMenu,
+  expense,
+  isBusy,
+  onEdit,
+  onVoid,
+}: VoidMenuProps) {
   const online = useConnectionOnline();
   const handleVoid = useCallback(() => {
     if (online) {
       onVoid(expense);
     }
   }, [expense, online, onVoid]);
+  const handleEdit = useCallback(() => onEdit(expense), [expense, onEdit]);
   return (
-    <RowMenu disabled={isBusy} label={`Mais ações para ${expense.description}`}>
+    <RowMenu
+      disabled={isBusy}
+      label={`Mais ações para ${expense.description}`}
+      triggerProps={{ "data-expense-menu": "" }}
+    >
+      {editInMenu ? (
+        <>
+          <DropdownMenuItem
+            aria-label={`Editar despesa ${expense.description}`}
+            onClick={handleEdit}
+          >
+            Editar
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      ) : null}
       <DropdownMenuItem
         {...connectionControlProps(online)}
         aria-label={`Anular despesa ${expense.description}`}
@@ -140,6 +172,7 @@ function ExpenseRow({
   onVoid,
 }: ExpenseRowProps) {
   const voided = expense.status === "voided";
+  const narrow = useMediaQuery(NARROW_ROW_QUERY);
   const handleEdit = useCallback(() => onEdit(expense), [expense, onEdit]);
   const online = useConnectionOnline();
   const handleRestore = useCallback(
@@ -185,7 +218,7 @@ function ExpenseRow({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[30rem]:justify-end">
         <p
           className={cn(
-            "font-semibold",
+            "font-medium",
             voided && "text-muted-foreground line-through"
           )}
         >
@@ -211,18 +244,26 @@ function ExpenseRow({
             </Button>
           ) : (
             <>
-              <Button
-                aria-label={`Editar despesa ${expense.description}`}
-                data-expense-edit=""
-                disabled={isBusy}
-                onClick={handleEdit}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                Editar
-              </Button>
-              <VoidMenu expense={expense} isBusy={isBusy} onVoid={onVoid} />
+              {narrow ? null : (
+                <Button
+                  aria-label={`Editar despesa ${expense.description}`}
+                  data-expense-edit=""
+                  disabled={isBusy}
+                  onClick={handleEdit}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  Editar
+                </Button>
+              )}
+              <VoidMenu
+                editInMenu={narrow}
+                expense={expense}
+                isBusy={isBusy}
+                onEdit={onEdit}
+                onVoid={onVoid}
+              />
             </>
           )}
         </div>

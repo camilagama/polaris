@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { expenseEditOrigin, expenseRowIsNarrow } from "./expense-edit";
 import { applyEditor, onPhone } from "./filter-bar-editor";
 import { chooseSelectOption } from "./select-option";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
@@ -1631,9 +1632,19 @@ test.describe("P-2: Categorias e Despesas sem conexão", () => {
     await expect(voidIt).toHaveCount(0);
     // "Nova despesa" and "Editar" only open the form: they stay on
     await expect(newExpense).not.toHaveAttribute("aria-disabled", "true");
-    await expect(
-      page.getByRole("button", { name: "Editar despesa Aluguel de outubro" })
-    ).not.toHaveAttribute("aria-disabled", "true");
+    if (await expenseRowIsNarrow(page)) {
+      await (await expenseEditOrigin(page, "Aluguel de outubro")).click();
+      await expect(
+        page.getByRole("menuitem", {
+          name: "Editar despesa Aluguel de outubro",
+        })
+      ).not.toHaveAttribute("aria-disabled", "true");
+      await page.keyboard.press("Escape");
+    } else {
+      await expect(
+        await expenseEditOrigin(page, "Aluguel de outubro")
+      ).not.toHaveAttribute("aria-disabled", "true");
+    }
 
     // inside the dialog the reason is the dialog's own notice
     await newExpense.click();

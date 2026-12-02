@@ -3,10 +3,11 @@ import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useMemo, useState } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import { Checkbox } from "@/ui/checkbox";
 import { Dialog, DialogContent } from "@/ui/dialog";
-import { Field, FieldLabel } from "@/ui/field";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
+import { RowMenu } from "@/ui/row-menu";
+import { SegmentedFilter } from "@/ui/segmented-filter";
 import { Skeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
@@ -20,6 +21,13 @@ import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import type { ExpenseCategoriesState } from "./use-expense-categories";
 import { useFormDialog } from "./use-form-dialog";
 import { ResultAlert } from "@/ui/result-notice";
+
+type CategoryView = "active" | "archived";
+
+const VIEW_OPTIONS: ReadonlyArray<readonly [CategoryView, string]> = [
+  ["active", "Ativas"],
+  ["archived", "Arquivadas"],
+];
 
 export type CategoryChange = "create" | "update";
 
@@ -53,56 +61,51 @@ function CategoryRow({
     () => onRename(category),
     [category, onRename]
   );
-  const handleToggle = useCallback(
-    () => onToggle(category),
-    [category, onToggle]
-  );
+  const handleToggle = useCallback(() => {
+    if (online) {
+      onToggle(category);
+    }
+  }, [category, online, onToggle]);
 
   return (
-    <ListBlock.Row
-      className="w-0 min-w-full flex-wrap gap-y-2"
-      data-category-id={category.id}
-    >
+    <ListBlock.Row className="w-0 min-w-full" data-category-id={category.id}>
       <span className="flex min-w-0 flex-[1_1_10rem] flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
         {category.name}
         {archived ? <Badge variant="secondary">Arquivada</Badge> : null}
       </span>
-      <span className="flex flex-wrap gap-2">
-        <Button
+      <RowMenu
+        disabled={isBusy}
+        label={`Mais ações para ${category.name}`}
+        triggerProps={{ "data-category-menu": "" }}
+      >
+        <DropdownMenuItem
           aria-label={`Renomear categoria ${category.name}`}
           data-category-rename=""
-          disabled={isBusy}
           onClick={handleRename}
-          size="sm"
-          type="button"
-          variant="outline"
         >
           Renomear
-        </Button>
-        <Button
+        </DropdownMenuItem>
+        <DropdownMenuItem
           {...connectionControlProps(online)}
           aria-label={`${archived ? "Restaurar" : "Arquivar"} categoria ${category.name}`}
-          disabled={isBusy}
+          closeOnClick={online}
           onClick={handleToggle}
-          size="sm"
-          type="button"
-          variant="outline"
         >
           {archived ? "Restaurar" : "Arquivar"}
-        </Button>
-      </span>
+        </DropdownMenuItem>
+      </RowMenu>
     </ListBlock.Row>
   );
 }
 
 const LOADING_TITLE = "Categorias de despesa";
 
-/** The shape of a row while the categories load: the name, and the two actions at its end. */
+/** The shape of a row while the categories load: the name, and the "…" menu at its end. */
 function CategoryRowShape() {
   return (
     <div className="flex items-center justify-between gap-3">
       <Skeleton className="h-3.5 w-1/3" />
-      <Skeleton className="h-8 w-28" />
+      <Skeleton className="size-8" />
     </div>
   );
 }
@@ -185,13 +188,13 @@ function useCategoryCommands({
   return { busy, clearFeedback, create, feedback, rename, toggle };
 }
 
-/** What opened the form (or, when its row left the list, the button of a new one): "Nova categoria" or the "Renomear" of the category. */
+/** What opened the form (or, when its row left the list, the button of a new one): "Nova categoria" or the "…" menu of the category. */
 function categoryFormOrigin(next: ExpenseCategoryReadModel | "new") {
   return next === "new"
     ? () => document.querySelector<HTMLElement>("[data-category-new]")
     : () =>
         document.querySelector<HTMLElement>(
-          `[data-category-id="${next.id}"] [data-category-rename]`
+          `[data-category-id="${next.id}"] [data-category-menu]`
         ) ?? document.querySelector<HTMLElement>("[data-category-new]");
 }
 
@@ -202,7 +205,7 @@ export function ExpenseCategoriesPanel({
   organizationId,
   state,
 }: ExpenseCategoriesPanelProps) {
-  const [showArchived, setShowArchived] = useState(false);
+  const [view, setView] = useState<CategoryView>("active");
   const { busy, clearFeedback, create, feedback, rename, toggle } =
     useCategoryCommands({
       onReload,
@@ -237,11 +240,9 @@ export function ExpenseCategoriesPanel({
   const sections = useMemo(
     () =>
       groupCategories(
-        state.categories.filter(
-          (category) => showArchived || category.status === "active"
-        )
+        state.categories.filter((category) => category.status === view)
       ),
-    [showArchived, state.categories]
+    [state.categories, view]
   );
 
   return (
@@ -251,16 +252,13 @@ export function ExpenseCategoriesPanel({
         <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Field className="min-h-ctl-md w-auto" orientation="horizontal">
-          <Checkbox
-            checked={showArchived}
-            id="expense-categories-archived"
-            onCheckedChange={setShowArchived}
-          />
-          <FieldLabel htmlFor="expense-categories-archived">
-            Incluir arquivadas
-          </FieldLabel>
-        </Field>
+        <SegmentedFilter
+          disabled={busy !== null}
+          label="Estado das categorias"
+          onSelect={setView}
+          options={VIEW_OPTIONS}
+          value={view}
+        />
         <Button
           data-category-new=""
           disabled={busy !== null}

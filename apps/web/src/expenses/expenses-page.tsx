@@ -131,14 +131,23 @@ function Heading({
   );
 }
 
+/** The "Editar" button of the row, or its "…" menu where the row keeps "Editar" inside the menu (below 30 rem the button is not drawn). */
+function expenseEditOrigin(id: string): HTMLElement | null {
+  const row = document.querySelector(`[data-expense-id="${id}"]`);
+  return (
+    row?.querySelector<HTMLElement>("[data-expense-edit]") ??
+    row?.querySelector<HTMLElement>("[data-expense-menu]") ??
+    null
+  );
+}
+
 /** What opened the form (or, when its row left the list, the button of a new one): "Nova despesa" or the "Editar" of the expense. */
 function expenseFormOrigin(next: ExpenseReadModel | "new") {
   return next === "new"
     ? () => document.querySelector<HTMLElement>("[data-expense-new]")
     : () =>
-        document.querySelector<HTMLElement>(
-          `[data-expense-id="${next.id}"] [data-expense-edit]`
-        ) ?? document.querySelector<HTMLElement>("[data-expense-new]");
+        expenseEditOrigin(next.id) ??
+        document.querySelector<HTMLElement>("[data-expense-new]");
 }
 
 /** The focus fell to the page (what had it left the list): "Nova despesa" takes it. */

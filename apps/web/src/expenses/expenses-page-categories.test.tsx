@@ -174,11 +174,18 @@ async function openSecondPage(user: User) {
   await screen.findByText(THIRD_ROW);
 }
 
+async function chooseCategoryItem(user: User, name: string, item: string) {
+  await user.click(
+    screen.getByRole("button", { name: `Mais ações para ${name}` })
+  );
+  await user.click(
+    await screen.findByRole("menuitem", { name: `${item} categoria ${name}` })
+  );
+}
+
 async function renameFrete(user: User, name: string) {
   await openCategories(user);
-  await user.click(
-    screen.getByRole("button", { name: "Renomear categoria Frete" })
-  );
+  await chooseCategoryItem(user, "Frete", "Renomear");
   const field = await screen.findByLabelText("Nome da categoria");
   await user.clear(field);
   await user.type(field, name);
@@ -199,9 +206,7 @@ describe("the Categorias part is a list block per group", () => {
     renderPage();
     await screen.findByText(FIRST_ROW);
     await openCategories(user);
-    await user.click(
-      screen.getByRole("checkbox", { name: "Incluir arquivadas" })
-    );
+    await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
 
     const region = await screen.findByRole("region", {
       name: "Operacional/Administrativa",
@@ -209,15 +214,17 @@ describe("the Categorias part is a list block per group", () => {
     const rows = within(region).getAllByRole("listitem");
     expect(rows.map((row) => row.getAttribute("data-category-id"))).toEqual([
       FRETE,
-      ALUGUEL,
     ]);
     const frete = rows[0] as HTMLElement;
     expect(within(frete).getByText("Arquivada")).toBeTruthy();
+    await user.click(
+      within(frete).getByRole("button", { name: "Mais ações para Frete" })
+    );
     expect(
-      within(frete).getByRole("button", { name: "Renomear categoria Frete" })
+      await screen.findByRole("menuitem", { name: "Renomear categoria Frete" })
     ).toBeTruthy();
     expect(
-      within(frete).getByRole("button", { name: "Restaurar categoria Frete" })
+      screen.getByRole("menuitem", { name: "Restaurar categoria Frete" })
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", {
@@ -226,6 +233,14 @@ describe("the Categorias part is a list block per group", () => {
       })
     ).toBeTruthy();
     expect(region.querySelector("[data-list-count]")).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: "Ativas" }));
+    const active = within(
+      await screen.findByRole("region", { name: "Operacional/Administrativa" })
+    ).getAllByRole("listitem");
+    expect(active.map((row) => row.getAttribute("data-category-id"))).toEqual([
+      ALUGUEL,
+    ]);
   });
 });
 
@@ -275,7 +290,7 @@ describe("the Categorias part while the categories load", () => {
       screen.queryByRole("region", { name: "Operacional/Administrativa" })
     ).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Renomear categoria Frete" })
+      screen.queryByRole("button", { name: "Mais ações para Frete" })
     ).toBeNull();
   });
 });
@@ -389,9 +404,7 @@ describe("archiving a category on the Categorias part", () => {
     await openSecondPage(user);
 
     await openCategories(user);
-    await user.click(
-      screen.getByRole("button", { name: "Arquivar categoria Frete" })
-    );
+    await chooseCategoryItem(user, "Frete", "Arquivar");
 
     await waitFor(() =>
       expect(cursorsRead()).toEqual([null, PAGE_TWO, null, PAGE_TWO])
@@ -629,9 +642,7 @@ describe("a failed re-read after Carregar mais", () => {
     const before = list.mock.calls.length;
 
     await openCategories(user);
-    await user.click(
-      screen.getByRole("button", { name: "Renomear categoria Transporte" })
-    );
+    await chooseCategoryItem(user, "Transporte", "Renomear");
     const field = await screen.findByLabelText("Nome da categoria");
     await user.clear(field);
     await user.type(field, "Outro");
