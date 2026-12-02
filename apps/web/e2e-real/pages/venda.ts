@@ -71,6 +71,7 @@ export async function choose(
   await animationsEnded(page);
   await choice.click();
   await expect(trigger).toContainText(option);
+  await expect(choice).toHaveCount(0);
 }
 
 /** The value (`<dd>`) of a row (`<dt>`) of a definition list inside `scope`. */

@@ -707,9 +707,12 @@ for (const viewport of VIEWPORTS) {
           (element) => getComputedStyle(element).animationDuration
         );
         const seconds = Number.parseFloat(duration);
-        // on a phone (the Pixel 5 project at 360 px, `essential`) the popover has no animation at all
+        // on a phone (the Pixel 5 project at 360 px, `essential`) the popover has no animation at all; with
+        // prefers-reduced-motion it keeps only the fade of opacity, at any level
         const full = (await expectMotionLevel(page)) === "full";
-        if (reducedMotion === "reduce" || !full) {
+        if (reducedMotion === "reduce") {
+          expect(seconds).toBeCloseTo(0.14, 3);
+        } else if (!full) {
           expect(seconds).toBeLessThan(0.001);
         } else {
           expect(seconds).toBeCloseTo(0.15, 3);
