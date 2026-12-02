@@ -192,7 +192,7 @@ export function PartsBar({
                   <span aria-hidden="true" className="text-muted-foreground">
                     ·
                   </span>
-                  <span className="text-muted-foreground tabular-nums">
+                  <span className="text-muted-foreground">
                     <PartPercent percent={percent} />
                   </span>
                 </>
