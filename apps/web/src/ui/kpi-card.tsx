@@ -562,7 +562,7 @@ export function KpiTile({
         ) : null}
         {chip && !date ? (
           <span
-            className={cn("shrink-0 whitespace-nowrap", note && FLAT_THEN_NOTE)}
+            className={cn("shrink-0", note && FLAT_THEN_NOTE)}
             data-kpi-chip-row=""
           >
             {chip}

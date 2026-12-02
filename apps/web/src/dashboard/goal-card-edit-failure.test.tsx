@@ -37,6 +37,7 @@ const GOAL = {
 } as unknown as GoalReadModel;
 
 const EDIT_BUTTON = { name: /^Editar/ };
+const CANCEL_EDIT = { name: "Cancelar edição" };
 const NAME_FIELD = { name: /^Nome/ };
 const onCancel = () => Promise.resolve("ok" as const);
 const EDIT_DIALOG = { name: /^Editar a meta/ };
@@ -44,7 +45,7 @@ const FAILED_TEXT = "Não deu para salvar. Tente de novo.";
 
 afterEach(cleanup);
 
-async function saveEditing(outcome: GoalOutcome) {
+async function saveEditing(outcome: GoalOutcome, onDismissFailure = vi.fn()) {
   const onSave = vi.fn(() => Promise.resolve(outcome));
   const feedback = { kind: "error", text: FAILED_TEXT } as const;
   const view = (
@@ -53,6 +54,7 @@ async function saveEditing(outcome: GoalOutcome) {
       feedback={feedback}
       goal={GOAL}
       onCancel={onCancel}
+      onDismissFailure={onDismissFailure}
       onSave={onSave}
       organizationId="org"
       timezone="America/Sao_Paulo"
@@ -78,6 +80,16 @@ describe("editar a meta quando o salvamento não volta", () => {
     expect(
       (screen.getByRole("textbox", NAME_FIELD) as HTMLInputElement).value
     ).toBe("Outro nome");
+  });
+
+  it("fechar o diálogo depois da falha avisa o painel para tirar o aviso", async () => {
+    const onDismissFailure = vi.fn();
+    await saveEditing("failed", onDismissFailure);
+    fireEvent.click(await screen.findByRole("button", CANCEL_EDIT));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", EDIT_DIALOG)).toBeNull()
+    );
+    expect(onDismissFailure).toHaveBeenCalledTimes(1);
   });
 
   it("um conflito fecha o diálogo: a lista é lida de novo", async () => {

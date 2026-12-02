@@ -32,7 +32,7 @@ const CHIP_NUMBER_MONO = /class="font-mono" data-kpi-delta-text/;
 const TEXT_IN_REM = /text-\[[\d.]+rem\]/;
 
 const TILE_CHIP_THEN_NOTE =
-  /data-kpi-note-row=""><span class="shrink-0 whitespace-nowrap[^"]*" data-kpi-chip-row=""><span data-kpi-delta="down">[^<]*<\/span><\/span>2 vendas/;
+  /data-kpi-note-row=""><span class="shrink-0[^"]*" data-kpi-chip-row=""><span data-kpi-delta="down">[^<]*<\/span><\/span>2 vendas/;
 
 const PILL_THEN_AGAINST =
   /data-kpi-pill=""[^>]*>.*\+30,0%<\/span>.*<\/span><span[^>]*data-kpi-delta-against=""[^>]*>vs\. 07\/10 a 05\/11<\/span>/;

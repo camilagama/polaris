@@ -55,6 +55,8 @@ interface GoalCardProps {
   feedback?: Feedback | null;
   goal: GoalReadModel;
   onCancel: (goal: GoalReadModel) => Promise<GoalOutcome>;
+  /** The edit dialog was closed after a failed save: what the failure said is no longer news. */
+  onDismissFailure?: () => void;
   onSave: (goal: GoalReadModel, input: GoalEditInput) => Promise<GoalOutcome>;
   organizationId: string;
   /** What goes with a goal paused by the plan: the way to the Pro (corte 1.6). */
@@ -412,6 +414,7 @@ export function ActiveGoalCard({
   feedback = null,
   goal,
   onCancel,
+  onDismissFailure,
   onSave,
   organizationId,
   pausedHelp = null,
@@ -425,8 +428,8 @@ export function ActiveGoalCard({
   const handleSave = useCallback(
     async (input: GoalEditInput) => {
       const outcome = await onSave(goal, input);
-      // a failure (no answer from the server) leaves the dialog open with what was typed, and says it inside; a conflict
-      // closes it, since the list is read again and what the person was editing is no longer that goal
+      // any failure but a conflict or the plan's limit (the list is not read again) leaves the dialog open with what was
+      // typed, and says it inside; a conflict closes it, since the list is read again and the goal may have changed
       setSaveFailed(outcome === "failed");
       if (outcome !== "failed") {
         setMode("idle");
@@ -452,15 +455,21 @@ export function ActiveGoalCard({
     (open: boolean) => setMode(open ? "cancel" : "idle"),
     []
   );
-  const handleCloseEdit = useCallback(() => setMode("idle"), []);
+  const closeEdit = useCallback(() => {
+    setMode("idle");
+    if (saveFailed) {
+      setSaveFailed(false);
+      onDismissFailure?.();
+    }
+  }, [onDismissFailure, saveFailed]);
   // a save on its way keeps the dialog open: the answer decides what the screen shows
   const handleEditDialog = useCallback(
     (open: boolean) => {
       if (!(open || busyKey === `update:${goal.id}`)) {
-        setMode("idle");
+        closeEdit();
       }
     },
-    [busyKey, goal.id]
+    [busyKey, closeEdit, goal.id]
   );
   const editFinalFocus = useCallback(
     () => document.getElementById(editButtonId(goal)) ?? true,
@@ -493,7 +502,7 @@ export function ActiveGoalCard({
               </DialogHeader>
             }
             key={goal.version}
-            onCancel={handleCloseEdit}
+            onCancel={closeEdit}
             onSave={handleSave}
             saving={busyKey === `update:${goal.id}`}
           />
