@@ -59,7 +59,7 @@ const sorted = (counts: Record<string, number>) =>
 
 const SUPPORT_LITERAL = /text-muted-foreground text-support/g;
 const LOOSE_SKELETON = /<Skeleton\b/g;
-const HAND_RING = /(?<![\w:\]-])focus-visible:outline-3/g;
+const HAND_RING = /(?<![\w\]-])focus-visible:outline-3/g;
 const ERROR_PARAGRAPH = /<p\b[^>]*\brole="alert"/g;
 const FADE =
   /(?<![\w-])([\w:[\]()=/-]*disabled[\w:[\]()=/-]*):opacity-(\d+)(?!\d)/g;
@@ -223,8 +223,9 @@ describe("the focus ring", () => {
         `className="focus-visible:outline-3 focus-visible:outline-ring"`,
       ],
       ["b.tsx", `className="focus-ring-inset has-[:focus-visible]:outline-3"`],
+      ["c.tsx", `className="md:focus-visible:outline-3"`],
     ]);
-    expect(countBy(planted, HAND_RING)).toEqual({ "a.tsx": 1 });
+    expect(countBy(planted, HAND_RING)).toEqual({ "a.tsx": 1, "c.tsx": 1 });
   });
 });
 
