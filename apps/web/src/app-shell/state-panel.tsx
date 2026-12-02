@@ -59,7 +59,9 @@ export function StatePanel({
               ref={titleRef}
               tabIndex={tabIndex}
             >
-              {icon ? <span className="mt-1.5 shrink-0">{icon}</span> : null}
+              {icon ? (
+                <span className="mt-1.5 shrink-0 [&>svg]:size-4.5">{icon}</span>
+              ) : null}
               {title}
             </ScreenTitle>
           </div>

@@ -486,10 +486,7 @@ function OrganizationGate({ children }: { children: ReactNode }) {
           </Button>
         }
         icon={
-          <TriangleAlertIcon
-            aria-hidden="true"
-            className="size-4.5 text-destructive"
-          />
+          <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
         }
         title="O Polaris não abriu"
         titleId="app-gate-error"

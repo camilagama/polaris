@@ -105,10 +105,7 @@ export function OfflineAccessExpiredView({
         ) : null
       }
       icon={
-        <CloudOffIcon
-          aria-hidden="true"
-          className="size-4.5 text-muted-foreground"
-        />
+        <CloudOffIcon aria-hidden="true" className="text-muted-foreground" />
       }
       role="alert"
       tabIndex={-1}

@@ -95,10 +95,7 @@ export class ErrorBoundary extends Component<
         }
         fullPage={this.props.fullPage ?? false}
         icon={
-          <TriangleAlertIcon
-            aria-hidden="true"
-            className="size-4.5 text-destructive"
-          />
+          <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
         }
         title="Esta tela não abriu"
         titleId="app-error-title"

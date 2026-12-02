@@ -78,7 +78,9 @@ describe("the panel of state: the same finish in every screen of the system", ()
     );
     expect(html).toMatch(H1_ALIGN_START);
     expect(html).not.toMatch(H1_ALIGN_CENTER);
-    expect(html).toContain('<span class="mt-1.5 shrink-0"><svg>');
+    expect(html).toContain(
+      '<span class="mt-1.5 shrink-0 [&amp;&gt;svg]:size-4.5"><svg>'
+    );
   });
 
   it("draws the main action of the 404, of the failure and of the access that expired at 44 px and the whole width on the phone", () => {
