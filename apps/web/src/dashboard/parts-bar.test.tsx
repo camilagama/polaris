@@ -95,7 +95,8 @@ describe("the parts of the cost", () => {
     );
     expect(markup).toContain("data-parts-bar");
     const text = words(markup);
-    expect(text).toContain("MercadoriasR$ 1.712,4047%incompleto");
+    expect(text).toContain("MercadoriasR$ 1.712,4047%*incompleto");
+    expect(text).toContain("* O que falta está no aviso de estimativa, acima.");
     expect(text).not.toContain("sem custo conhecido");
     expect(text).not.toContain(LINE);
   });
@@ -106,6 +107,7 @@ describe("the parts of the cost", () => {
     );
     expect(markup).toContain("data-parts-bar");
     expect(words(markup)).not.toContain("incompleto");
+    expect(words(markup)).not.toContain("*");
     expect(words(markup)).not.toContain(LINE);
   });
 });

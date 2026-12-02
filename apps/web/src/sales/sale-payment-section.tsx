@@ -1347,28 +1347,28 @@ function SinglePayment({
           </div>
         </div>
       ) : null}
-      <Field orientation="horizontal">
-        <Checkbox
-          aria-describedby="sale-anticipation-hint"
-          checked={form.payment.anticipationRequested}
-          disabled={disabled || !card}
-          id="sale-anticipation"
-          onCheckedChange={onAnticipationChange}
-        />
-        <FieldContent>
-          <FieldLabel htmlFor="sale-anticipation">
-            Pretendo antecipar este recebimento
-          </FieldLabel>
-          <p
-            className="text-muted-foreground text-support"
-            id="sale-anticipation-hint"
-          >
-            {card
-              ? "Só registra a intenção. Não confirma a antecipação."
-              : "Só para cartão de crédito."}
-          </p>
-        </FieldContent>
-      </Field>
+      {card ? (
+        <Field orientation="horizontal">
+          <Checkbox
+            aria-describedby="sale-anticipation-hint"
+            checked={form.payment.anticipationRequested}
+            disabled={disabled}
+            id="sale-anticipation"
+            onCheckedChange={onAnticipationChange}
+          />
+          <FieldContent>
+            <FieldLabel htmlFor="sale-anticipation">
+              Pretendo antecipar este recebimento
+            </FieldLabel>
+            <p
+              className="text-muted-foreground text-support"
+              id="sale-anticipation-hint"
+            >
+              Só registra a intenção. Não confirma a antecipação.
+            </p>
+          </FieldContent>
+        </Field>
+      ) : null}
       <Separator />
       <SelectField
         disabled={disabled}

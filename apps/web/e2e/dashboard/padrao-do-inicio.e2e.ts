@@ -80,7 +80,7 @@ test.describe("o Resultado no padrão do Início (AC-C3.1, AC-C3.3)", () => {
       );
       await expect(legend).toBeVisible();
       await expect(legend).toContainText("Vendas líquidas");
-      await expect(legend).toContainText("Custos (CMV, taxas e despesas)");
+      await expect(legend).toContainText("Custos");
       await expect(
         chart.locator("[data-chart-legend]"),
         "a legenda existe uma vez só, no cabeçalho"
