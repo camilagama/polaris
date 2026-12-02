@@ -225,12 +225,13 @@ reflowTest(
       "Trocar cliente",
       "Remover cliente",
       "Registrar devolução",
+      "Cancelar vendaA venda já tem devoluções",
     ]);
     const overflow = await items.evaluateAll((nodes) =>
       nodes.map((node) => node.scrollWidth - node.clientWidth)
     );
     expect(overflow, "o texto de cada item cabe na própria caixa").toEqual([
-      0, 0, 0,
+      0, 0, 0, 0,
     ]);
     await assertNothingClipped(menu);
     await assertNoPageScroll(page);

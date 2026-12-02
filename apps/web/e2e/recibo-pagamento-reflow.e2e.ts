@@ -108,9 +108,9 @@ async function rowBox(block: Locator, label: string) {
     const term = (line.querySelector("dt") as Element).getBoundingClientRect();
     const value = (line.querySelector("dd") as Element).getBoundingClientRect();
     return {
-      rowLeft: line.getBoundingClientRect().left,
+      rowRight: line.getBoundingClientRect().right,
       termBottom: term.bottom,
-      valueLeft: value.left,
+      valueRight: value.right,
       valueTop: value.top,
     };
   });
@@ -170,7 +170,7 @@ for (const fontPixels of FONTS) {
   );
 
   reflowTest(
-    `a 320 px com letra de ${fontPixels} px o aviso da taxa e o do prazo ficam inteiros embaixo do nome, na borda esquerda da linha`,
+    `a 320 px com letra de ${fontPixels} px o aviso da taxa e o do prazo ficam inteiros embaixo do nome, na borda direita da linha`,
     async ({ page }) => {
       const block = await openPaymentBlock(page, fontPixels);
       const boxes = await Promise.all(
@@ -183,8 +183,8 @@ for (const fontPixels of FONTS) {
           `o aviso de "${label}" começa abaixo do nome, não ao lado`
         ).toBeGreaterThanOrEqual(box.termBottom);
         expect(
-          Math.abs(box.rowLeft - box.valueLeft),
-          `o aviso de "${label}" começa na borda esquerda da linha`
+          Math.abs(box.rowRight - box.valueRight),
+          `o aviso de "${label}" termina na borda direita da linha`
         ).toBeLessThanOrEqual(1);
       });
     }

@@ -436,7 +436,7 @@ test.describe("the Ações menu of the title", () => {
         page.getByRole("region", { name: "Cancelar venda" })
       ).toHaveCount(0);
       await expect(
-        page.getByRole("heading", { name: "Cliente da venda" })
+        page.getByRole("heading", { exact: true, name: "Cliente da venda" })
       ).toHaveCount(0);
       await expect(
         page.getByRole("button", { exact: true, name: "Cancelar venda" })
@@ -631,7 +631,9 @@ test.describe("the Ações menu of the title", () => {
 
     // cancelled, and the link of the customer unreadable: nothing is left to offer
     await openSituation(page, "cancelled", ["sale/getCustomerLink"]);
-    await expect(page.getByText("Venda cancelada")).toBeVisible();
+    await expect(
+      page.getByRole("note", { name: "Venda cancelada" })
+    ).toBeVisible();
     await expect(actionsButton(page)).toHaveCount(0);
 
     // a sale that exists only in this device's queue has no read on the server

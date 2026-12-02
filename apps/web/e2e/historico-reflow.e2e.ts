@@ -858,9 +858,10 @@ reflowTest(
     await chooseCancelled(page);
     const block = page.locator("[data-list-block]");
     await expect(block.locator("ul > li")).toHaveCount(3);
-    await expect(block.locator("[data-list-count]")).toHaveText("3 vendas");
-    await expect(footer).toContainText("0 vendas");
+    await expect(block.locator("[data-list-count]")).toHaveText(
+      "3 vendas, 3 canceladas"
+    );
     await expect(footer).toContainText("R$ 0,00");
-    await expect(footer).toContainText("3 canceladas ficam fora da soma.");
+    await expect(footer).not.toContainText("canceladas");
   }
 );

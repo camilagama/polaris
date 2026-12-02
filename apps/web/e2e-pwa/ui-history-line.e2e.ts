@@ -7,13 +7,15 @@ import { historyStates, WORST_CUSTOMER_NAME } from "./ui-history-states";
  * the sale beside it, and under it one line of support, "data · hora · forma de pagamento · itens". With a connection
  * the row is a link that ends in a chevron. On a phone the support line wraps instead of cutting, every piece keeping
  * the dot that follows it (a line never starts with the dot), and only the end of a name wider than the line is cut
- * with an ellipsis. Nothing reaches the total. The date and the time are one `nowrap` piece in `RowBody`
- * (`sale-history-list.tsx`), so they never split. Without a connection the row is plain text, with no link and no
+ * with an ellipsis. Nothing reaches the total. The date and the time are one piece in `RowBody`
+ * (`sale-history-list.tsx`) whose only break is the space after the date's dot, so a dot never starts a line and the
+ * date and the time never split at 320 to 360 px with the usual total. Without a connection the row is plain text, with no link and no
  * chevron. A row without a customer keeps the avatar place with a person icon.
  */
 const LONG_NAME =
   "Maria Aparecida da Conceição Albuquerque de Oliveira Santos Filho";
-const DATE_AND_TIME = /^\d\d\/\d\d\/\d{4} · \d\d:\d\d ·$/;
+const DATE_AND_TIME = /^\d\d\/\d\d\/\d{4}\s·\s\d\d:\d\d\s·$/;
+const DATE_WITH_NBSP = /^\d\d\/\d\d\/\d{4}\u00A0· \d\d:\d\d\u00A0·$/;
 const WIDTHS = [320, 359, 360];
 const ROW_NAMES = [
   /^Ângela Souza Confirmada 14\/10\/2026 · \d\d:\d\d · Pix · 2 itens/,
@@ -77,7 +79,10 @@ for (const width of WIDTHS) {
         page,
       }) => {
         await historyStates.worstCase(page);
-        const row = page.getByRole("link").filter({ hasText: customer });
+        const row = page
+          .getByRole("link")
+          .filter({ hasText: customer })
+          .filter({ hasText: "Transferência" });
         const name = row.getByText(customer, { exact: true });
         const method = row.getByText("Transferência ·", { exact: true });
         const items = row.getByText("12 itens", { exact: true });
@@ -132,12 +137,11 @@ for (const width of WIDTHS) {
         expect(measured.height).toBeGreaterThan(0);
         expect(measured.lines).toBeLessThan(1.05);
       }
-      const whiteSpaces = await Promise.all(
-        (await dates.all()).map((date) =>
-          date.evaluate((el) => getComputedStyle(el).whiteSpace)
-        )
-      );
-      expect(whiteSpaces).toEqual(new Array(4).fill("nowrap"));
+      const texts = await dates.allTextContents();
+      expect(texts).toHaveLength(4);
+      for (const text of texts) {
+        expect(text).toMatch(DATE_WITH_NBSP);
+      }
     });
   });
 }
@@ -169,7 +173,9 @@ test.describe("em 360 px", () => {
       page.getByRole("list", { exact: true, name: "Vendas" }).getByRole("link")
     ).toHaveCount(0);
     await expect(
-      page.getByRole("list", { exact: true, name: "Vendas" }).locator("svg")
+      page
+        .getByRole("list", { exact: true, name: "Vendas" })
+        .locator("svg.lucide-chevron-right")
     ).toHaveCount(0);
   });
 });

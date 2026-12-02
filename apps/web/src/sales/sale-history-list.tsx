@@ -67,7 +67,7 @@ function supportPieces(row: HistoryRow): { text: string; whole: boolean }[] {
   const pieces = [
     {
       text: row.timeText
-        ? `${row.dateText}\u00A0·\u00A0${row.timeText}`
+        ? `${row.dateText}\u00A0· ${row.timeText}`
         : row.dateText,
       whole: true,
     },
@@ -109,11 +109,7 @@ function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
           {supportPieces(row).map((piece) => (
             <Fragment key={piece.text}>
               <span
-                className={
-                  piece.whole
-                    ? "whitespace-nowrap tabular-nums"
-                    : "min-w-0 max-w-full tabular-nums"
-                }
+                className="min-w-0 max-w-full tabular-nums"
                 data-whole={piece.whole ? "" : undefined}
               >
                 {piece.text}
