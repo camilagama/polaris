@@ -23,12 +23,15 @@ export function ShellHeader({
   logout,
   onlineOnly,
   organization,
+  showChip = true,
   trigger,
 }: {
   email: string | null;
   logout: Logout;
   onlineOnly: boolean;
   organization: CurrentOrganization | null;
+  /** False while the page says the store did not open: a chip of "Preparando" would contradict it. */
+  showChip?: boolean;
   trigger: RefObject<HTMLButtonElement | null>;
 }) {
   return (
@@ -51,7 +54,7 @@ export function ShellHeader({
         {/* from 1024 px, beside the brand: only the options of the column fold, never the brand */}
         <SidebarTrigger />
         <div className="ml-auto flex min-w-0 items-center @max-[16.5rem]/header:gap-1 gap-2 md:@max-[30rem]/header:gap-1 md:gap-3">
-          <SyncStatus onlineOnly={onlineOnly} />
+          {showChip ? <SyncStatus onlineOnly={onlineOnly} /> : null}
           <HideValuesButton />
           <StoreMenu
             email={email}

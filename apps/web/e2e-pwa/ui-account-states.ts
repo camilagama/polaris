@@ -233,7 +233,7 @@ export const acceptanceStates = {
   },
 };
 
-/** The shell of someone signed in whose list of stores does not open: the panel "Não foi possível abrir o Polaris". */
+/** The shell of someone signed in whose list of stores does not open: the panel "O Polaris não abriu". */
 export const organizationGateStates = {
   failed: async (page: Page) => {
     await signedIn(page);
@@ -248,7 +248,7 @@ export const organizationGateStates = {
     await page
       .getByRole("heading", {
         level: 1,
-        name: "Não foi possível abrir o Polaris",
+        name: "O Polaris não abriu",
       })
       .waitFor();
     await settle(page);

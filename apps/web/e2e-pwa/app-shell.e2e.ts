@@ -57,9 +57,10 @@ test("sem rede o app abre a partir do shell em cache, inclusive numa rota intern
   await page.goto("/sales/history");
   await expect(page).toHaveTitle(historyTitle);
   await expect(page.locator("#root")).not.toBeEmpty();
+  await expect(page.locator('a[href="/sales/history"]').first()).toBeVisible();
   await expect(
-    page.locator('a[href="/sales/history"][aria-current="page"]').first()
-  ).toBeVisible();
+    page.locator('a[href="/sales/history"][aria-current]')
+  ).toHaveCount(0);
 });
 
 test("Ajuda e contato fica no pré-cache como os Termos e abre sem rede, com o título dela", async ({

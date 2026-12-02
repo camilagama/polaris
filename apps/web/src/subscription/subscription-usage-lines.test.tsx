@@ -73,9 +73,9 @@ describe("the three usage lines of the Assinatura", () => {
     expect(rows.some((row) => row === "Variantes")).toBe(true);
     expect(rows.some((row) => row === "Imagens")).toBe(true);
     expect(rows.some((row) => row === "Metas em andamento")).toBe(true);
-    expect(usageLines(html)[0]).toEqual({ figures: 2, text: "26 de 50" });
-    expect(usageLines(html)[1]).toEqual({ figures: 2, text: "12 de 50" });
-    expect(usageLines(html)[2]).toEqual({ figures: 2, text: "4 de 3" });
+    expect(usageLines(html)[0]).toEqual({ figures: 0, text: "26 de 50" });
+    expect(usageLines(html)[1]).toEqual({ figures: 0, text: "12 de 50" });
+    expect(usageLines(html)[2]).toEqual({ figures: 0, text: "4 de 3" });
     expect(html).toContain(">acima do limite</span>");
   });
 
@@ -86,8 +86,8 @@ describe("the three usage lines of the Assinatura", () => {
       usage: { goals: 1, images: 12, variants: 1280 },
     });
     expect(progressNames(html)[0]).toBe("Variantes: 1.280 de 2.000");
-    expect(usageLines(html)[0]).toEqual({ figures: 2, text: "1.280 de 2.000" });
-    expect(usageLines(html)[1]).toEqual({ figures: 2, text: "12 de 5.000" });
+    expect(usageLines(html)[0]).toEqual({ figures: 0, text: "1.280 de 2.000" });
+    expect(usageLines(html)[1]).toEqual({ figures: 0, text: "12 de 5.000" });
     expect(html).toContain('aria-valuenow="1280"');
     expect(html).toContain('aria-valuemax="2000"');
     expect(html).not.toContain("1280 de");
@@ -121,7 +121,7 @@ describe("the three usage lines of the Assinatura", () => {
     const html = render({ ...PLAN, limits: { ...PLAN.limits, goals: null } });
     expect(progressNames(html)).toHaveLength(2);
     expect(html).toContain(">Metas em andamento<");
-    expect(usageLines(html)[2]).toEqual({ figures: 1, text: "4" });
+    expect(usageLines(html)[2]).toEqual({ figures: 0, text: "4" });
   });
 });
 

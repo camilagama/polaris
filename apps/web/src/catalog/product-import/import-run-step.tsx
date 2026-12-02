@@ -43,6 +43,9 @@ interface ImportRunStepProps {
 
 const SKIP_HELP_ID = "product-import-skip-help";
 
+/** The stop button keeps its width through its three labels ("Parar a importação", "Parar depois desta linha", "Parando depois desta linha…"): the footer does not shift under the finger that just tapped it. */
+const STOP_BUTTON_WIDTH = "min-w-60";
+
 type RunFooterProps = { skip: { button: string } | null } & Pick<
   ImportRunStepProps,
   | "onContinue"
@@ -75,6 +78,7 @@ function RunFooter({
     return (
       <Button
         aria-disabled={stopping || undefined}
+        className={STOP_BUTTON_WIDTH}
         onClick={stopping ? undefined : onStop}
         size="xl"
         type="button"
@@ -88,6 +92,7 @@ function RunFooter({
     return (
       <Button
         aria-disabled={stopping || undefined}
+        className={STOP_BUTTON_WIDTH}
         onClick={stopping ? undefined : onStop}
         size="xl"
         type="button"
