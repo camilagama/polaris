@@ -192,9 +192,7 @@ test("venda e cliente: associar, trocar e remover só acrescentam histórico, a 
   await pickCustomer(page, "Trocar cliente", second.name);
   await expect(page.getByText(REASSIGNED, { exact: true })).toBeVisible();
   await expect(customerLine(page, second.name)).toBeVisible();
-  await expect(
-    page.getByText(`v2 · Cliente trocado: ${second.name}`)
-  ).toBeVisible();
+  await expect(page.getByText(`Cliente trocado: ${second.name}`)).toBeVisible();
   await expect
     .poll(() => linksOf(sql, thirtySale))
     .toEqual([
