@@ -6,7 +6,7 @@ import { cents, numericCents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { choose } from "../pages/venda";
 
-const EXPENSES_OF_PERIOD = "(−) Despesas do período (sem venda)";
+const EXPENSES_OF_PERIOD = "menos Despesas do período (sem venda)";
 const BRL_VALUE = /R\$/;
 const NOTHING_IN_PERIOD = /^Sem vendas nem despesas em /;
 const DESCRIPTION = "Aluguel do galpão";
@@ -70,7 +70,7 @@ async function expectResultExpenses(page: Page, expected: number) {
 
 /**
  * The Despesas screen against the real database: edit, void and restore change the amount in cents and the status
- * in the table, and the "(−) Despesas do período" of the Resultado follows them to the cent. The organization is in
+ * in the table, and the "menos Despesas do período" of the Resultado follows them to the cent. The organization is in
  * the extreme zone of the run, so the competence date is the organization's day, never a constant.
  */
 test("despesa editada e anulada: o banco, a lista e o Resultado concordam em centavos, e reativar devolve o valor", async ({

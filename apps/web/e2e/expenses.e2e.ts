@@ -1175,12 +1175,10 @@ test("uma despesa recorrente criada no passado lança a ocorrência do mês e mo
   // everything missed was generated at once: July to October
   expect(server.expenses).toHaveLength(4);
   expect(server.expenses.every((e) => e.recurringRuleId !== null)).toBe(true);
-  const rule = rulesPanel(page).locator("article").filter({
+  const rule = rulesPanel(page).locator("[data-rule-id]").filter({
     hasText: "Assinatura do sistema",
   });
-  await expect(rule).toContainText("Todo mês");
-  await expect(rule).toContainText("Começa em 14/07/2026");
-  await expect(rule).toContainText("Próxima: 14/11/2026");
+  await expect(rule).toContainText("Todo mês · Aluguel · Próxima: 14/11/2026");
 
   await openLaunches(page);
   const occurrence = listedExpense(page, "Assinatura do sistema");
@@ -1388,7 +1386,7 @@ test("pausar uma despesa recorrente a esconde, e retomar não lança os período
   await openRulesPanel(page);
   await createMonthlyRule(page, "Assinatura do sistema");
   const panel = rulesPanel(page);
-  const rule = panel.locator("article").filter({
+  const rule = panel.locator("[data-rule-id]").filter({
     hasText: "Assinatura do sistema",
   });
 
@@ -2057,7 +2055,7 @@ for (const viewport of FORM_VIEWPORTS) {
   });
 }
 
-test("a troca de carregando para vazio mantém a moldura da lista no mesmo lugar, com o título e o total dentro dela nos dois estados (até 1 px), no celular e no desktop", async ({
+test("a troca de carregando para vazio mantém a moldura da lista no mesmo lugar, com o título e o total do período dentro dela nos dois estados e sem rodapé (até 1 px), no celular e no desktop", async ({
   page,
 }) => {
   const server = new FakeExpenseServer();
@@ -2086,10 +2084,10 @@ test("a troca de carregando para vazio mantém a moldura da lista no mesmo lugar
     };
   };
   const reading = await measure();
-  await expect(card.locator("[data-list-total]")).toBeVisible();
+  await expect(card.locator("[data-list-total]")).toHaveCount(0);
   release?.();
   await expect(card.getByText("Nenhuma despesa neste período.")).toBeVisible();
-  await expect(card.locator("[data-list-total]")).toBeVisible();
+  await expect(card.locator("[data-list-total]")).toHaveCount(0);
   const empty = await measure();
   expect(Math.abs(empty.top - reading.top)).toBeLessThanOrEqual(1);
   expect(Math.abs(empty.heading - reading.heading)).toBeLessThanOrEqual(1);
@@ -2433,7 +2431,7 @@ function seedExpense(
 }
 
 for (const viewport of FORM_VIEWPORTS) {
-  test(`o rodapé Total na tela, a ${viewport.name} px: soma o que está carregado e tem a mesma altura com e sem despesas`, async ({
+  test(`o rodapé Total na tela, a ${viewport.name} px: sem página pendente não aparece e o Total do período fica sozinho`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -2444,26 +2442,14 @@ for (const viewport of FORM_VIEWPORTS) {
     seedExpense(server, 3, "1500.50");
     await openExpenses(page, server);
 
-    const footer = page.locator("[data-list-total]");
-    await expect(footer).toContainText("Total na tela");
-    await expect(footer).toContainText("R$ 1.500,80");
-    await expect(footer).toContainText("3 despesas");
-    const value = footer.locator(".tabular-nums").first();
-    await expect(value).toHaveCSS("text-align", "right");
-    await expect(value).toHaveCSS("font-variant-numeric", TABULAR_NUMS);
-    const filled = await footer.boundingBox();
+    await expect(page.getByText("Total do período")).toBeVisible();
+    await expect(page.getByText("R$ 1.500,80").first()).toBeVisible();
+    await expect(page.getByText("3 despesas").first()).toBeVisible();
+    await expect(page.locator("[data-list-total]")).toHaveCount(0);
 
-    // a category with nothing in it empties the list: the foot stays, at zero, as tall as before
     await filterCategory(page, "Marketing");
     await expect(page.getByText(EMPTY_WITH_FILTERS)).toBeVisible();
-    await expect(footer).toContainText("R$ 0,00");
-    await expect(footer).toContainText("0 despesas");
-    const empty = await footer.boundingBox();
-    expect(filled).not.toBeNull();
-    expect(empty).not.toBeNull();
-    expect(
-      Math.abs((empty?.height ?? 0) - (filled?.height ?? 0))
-    ).toBeLessThanOrEqual(1);
+    await expect(page.locator("[data-list-total]")).toHaveCount(0);
   });
 }
 
@@ -2483,6 +2469,9 @@ for (const viewport of [
     await openExpenses(page, server);
     const footer = page.locator("[data-list-total]");
     await expect(footer).toContainText("50 despesas · há mais");
+    const totalValue = footer.locator(".tabular-nums").first();
+    await expect(totalValue).toHaveCSS("text-align", "right");
+    await expect(totalValue).toHaveCSS("font-variant-numeric", TABULAR_NUMS);
     const count = footer.getByText("50 despesas · há mais");
     const countBox = await count.boundingBox();
     const valueBox = await footer
@@ -2512,18 +2501,20 @@ for (const viewport of [
   });
 }
 
-for (const width of [480, 1280]) {
+for (const width of [640, 1280]) {
   test(`o rodapé Total na tela, a ${width} px: o total termina onde terminam os valores das linhas, Ativas e Anuladas`, async ({
     page,
   }) => {
     await page.setViewportSize({ height: 800, width });
     await page.clock.setFixedTime(new Date(NOW));
     const server = new FakeExpenseServer();
-    seedExpense(server, 1, "0.10");
-    seedExpense(server, 2, "1500.50");
-    seedExpense(server, 3, "20.00");
-    seedExpense(server, 4, "7.00");
-    for (const voided of server.expenses.slice(2)) {
+    for (let n = 1; n <= 51; n += 1) {
+      seedExpense(server, n, "1500.50");
+    }
+    for (let n = 52; n <= 102; n += 1) {
+      seedExpense(server, n, "20.00");
+    }
+    for (const voided of server.expenses.slice(51)) {
       voided.status = "voided";
       voided.voidedAt = NOW;
     }
@@ -2537,11 +2528,11 @@ for (const width of [480, 1280]) {
     const footerValue = page.locator("[data-list-total] .tabular-nums").first();
     const rowValues = page.locator("[data-expense-id] [data-money]");
     const expectColumn = async () => {
-      await expect(rowValues).toHaveCount(2);
+      await expect(rowValues).toHaveCount(50);
       await expect(footerValue).not.toHaveText("…");
       const total = await rightEdge(footerValue);
       const first = await rightEdge(rowValues.nth(0));
-      const second = await rightEdge(rowValues.nth(1));
+      const second = await rightEdge(rowValues.nth(49));
       expect(Math.abs(total - first)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(total - second)).toBeLessThanOrEqual(0.5);
     };
@@ -2746,7 +2737,7 @@ test.describe("a 320 px com letra de 20 px", () => {
   skipOutsideChromium();
 
   reflowTest(
-    "o rodapé Total na tela empilha a contagem e o valor, com as duas casas, dentro da janela, e tem a mesma altura com e sem despesas",
+    "o rodapé Total na tela empilha a contagem e o valor, com as duas casas, dentro da janela, e some sem página pendente",
     async ({ page }) => {
       await openReflowViewport(page);
       await page.clock.setFixedTime(new Date(NOW));
@@ -2778,14 +2769,10 @@ test.describe("a 320 px com letra de 20 px", () => {
       await assertNothingClipped(footer);
       await assertNoEllipsis(footer);
       await assertNoPageScroll(page);
-      const filled = footerBox?.height ?? 0;
 
       await filterCategory(page, "Marketing");
       await expect(page.getByText(EMPTY_WITH_FILTERS)).toBeVisible();
-      await expect(footer).toContainText("0 despesas");
-      await expect(value).toHaveText("R$ 0,00");
-      const empty = await footer.boundingBox();
-      expect(Math.abs((empty?.height ?? 0) - filled)).toBeLessThanOrEqual(1);
+      await expect(footer).toHaveCount(0);
     }
   );
 

@@ -142,7 +142,10 @@ describe("a senha abre depois do e-mail, sem perguntar ao servidor", () => {
     const { container } = mount();
     expect(passwordField().type).toBe("password");
     expect(region(container)?.hasAttribute("data-open")).toBe(false);
-    expect(screen.queryByText(FORGOT_PASSWORD_LINK)).toBeNull();
+    // beside the password label, inside the closed region: out of the Tab order and of the screen reader with it
+    expect(
+      region(container)?.contains(screen.getByText(FORGOT_PASSWORD_LINK))
+    ).toBe(true);
     expect(
       screen
         .getByRole("link", { name: CREATE_ACCOUNT_LINK })

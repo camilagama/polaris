@@ -260,9 +260,7 @@ export const legalStates = {
   failed: async (page: Page) => {
     await page.route("**/assets/legal-page*.js", (route) => route.abort());
     await page.goto("/privacidade");
-    await page
-      .getByText("Não foi possível abrir esta página. Tente de novo.")
-      .waitFor();
+    await page.getByText("Não foi possível abrir esta página.").waitFor();
     await settle(page);
   },
   /** The text is still on its way. */

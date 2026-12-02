@@ -1842,7 +1842,7 @@ test.describe("Vendas hoje sem base de comparação", () => {
     await page.getByRole("button", { name: "Sobre Vendas hoje" }).click();
     await expect(
       page.getByText(
-        "Vendas líquidas de hoje. Sem média das 4 sextas-feiras anteriores para comparar. Sempre o dia de hoje; os outros cartões seguem o período escolhido.",
+        "Linha: os últimos 30 dias. Vendas líquidas de hoje. Sem média das 4 sextas-feiras anteriores para comparar. Sempre o dia de hoje; os outros cartões seguem o período escolhido.",
         { exact: true }
       )
     ).toBeVisible();
@@ -1916,7 +1916,7 @@ test.describe("meta (AC-10, AC-11)", () => {
     server.scenario = { ...SOLD, goals: [] };
     await page.reload();
     const empty = region(page, "Meta");
-    // no goal: the title and the button, no ring; from 960 px of content the card has room for the sentence
+    // no goal: the title, the sentence and the button, no ring
     await expect(empty.locator("[data-goal-ring]")).toHaveCount(0);
     await expect(
       empty.getByText("Defina quanto quer vender no mês e acompanhe aqui.")
@@ -1924,11 +1924,11 @@ test.describe("meta (AC-10, AC-11)", () => {
     await expect(
       empty.getByRole("link", { name: "Definir meta" })
     ).toHaveAttribute("href", "/dashboard?meta=nova");
-    // the card of a phone is the title and the button: the button says what the sentence did
+    // the card of a phone says the same: the sentence and the button, right under the title
     await page.setViewportSize({ height: 740, width: 360 });
     await expect(
       empty.getByText("Defina quanto quer vender no mês e acompanhe aqui.")
-    ).toBeHidden();
+    ).toBeVisible();
   });
 
   test("a frase da estimativa: abaixo do alvo diz onde chega (e Esconder valores a mascara); sem venda nos 7 dias diz que não há o que estimar", async ({

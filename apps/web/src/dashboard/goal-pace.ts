@@ -1,4 +1,5 @@
 import type { GoalReadModel } from "@polaris/contracts";
+import { Money } from "@polaris/domain/money/money";
 import type { PaceState } from "@/ui/pace-line";
 import { goalProgressWidth } from "./goal-model";
 
@@ -83,6 +84,25 @@ export function goalPace(
 /** The state in words for the name of the ring and the bar: "Atrasada: o esperado até hoje era 60%." */
 export function goalPaceSpoken(pace: GoalPace): string {
   return `${GOAL_PACE_LABEL[pace.state]}: o esperado até hoje era ${pace.expectedPercent}%.`;
+}
+
+/**
+ * What the goal should have measured by today if the sales were the same every day: the target times the expected
+ * percent, in the unit of the goal (money in exact cents, half up; a count rounded to a whole number).
+ */
+export function goalExpectedValue(
+  goal: Pick<GoalReadModel, "kind" | "target">,
+  pace: Pick<GoalPace, "expectedPercent">
+): string {
+  if (goal.kind === "sale_count") {
+    return String(
+      Math.round((Number(goal.target) * pace.expectedPercent) / 100)
+    );
+  }
+  const minor = Money.from(goal.target).minorUnits;
+  return Money.fromMinorUnits(
+    (minor * BigInt(pace.expectedPercent) + 50n) / 100n
+  ).toString();
 }
 
 /** What `PaceLine` takes: the word and the state, both null where there is no pace (the line stays, empty). */

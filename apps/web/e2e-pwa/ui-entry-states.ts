@@ -155,7 +155,7 @@ async function openSignIn(
   options?: Parameters<typeof serveEntry>[1]
 ) {
   await serveEntry(page, options);
-  await openPage(page, "/entrar", "Entrar no Polaris");
+  await openPage(page, "/entrar", "Entrar");
   await emailField(page).waitFor();
 }
 
@@ -189,7 +189,7 @@ export const entryStates = {
   /** `/entrar` with the password off: Google alone. */
   googleOnly: async (page: Page) => {
     await serveEntry(page, { password: false });
-    await openPage(page, "/entrar", "Entrar no Polaris");
+    await openPage(page, "/entrar", "Entrar");
     await settle(page);
   },
   /** `/entrar` ready: Google and the e-mail, the password still closed. */
@@ -267,11 +267,7 @@ export const entryStates = {
     context: { setOffline: (offline: boolean) => Promise<void> }
   ) => {
     await serveEntry(page);
-    await openPage(
-      page,
-      "/entrar?motivo=sessao&voltar=%2Fsales",
-      "Entrar no Polaris"
-    );
+    await openPage(page, "/entrar?motivo=sessao&voltar=%2Fsales", "Entrar");
     await emailField(page).waitFor();
     await context.setOffline(true);
     await page.getByText("Sem conexão. Conecte-se para entrar.").waitFor();

@@ -280,7 +280,7 @@ async function scrollToBottom(page: Page) {
 test.describe("a 320 px com letra de 20 px", () => {
   // the button sits under the title, outside the card, so scrolling does not carry it: the end of the list is what is checked
   reflowTest(
-    "o título lê inteiro e o botão Nova despesa, fora do cartão, não cobre nada, e o total da lista chega à vista ao rolar até o fim",
+    "o título lê inteiro e o botão Nova despesa, fora do cartão, não cobre nada, e o fim da lista chega à vista ao rolar até o fim",
     async ({ page }) => {
       await openReflowViewport(page);
       await openExpenses(page);
@@ -293,7 +293,8 @@ test.describe("a 320 px com letra de 20 px", () => {
         await scrollToBottom(page),
         "the page did not scroll"
       ).toBeGreaterThan(0);
-      await expect(page.locator("[data-list-total]")).toBeInViewport();
+      await expect(page.locator("[data-list-total]")).toHaveCount(0);
+      await expect(page.locator("[data-expense-id]").last()).toBeInViewport();
       await expectTitleAndButtonApart(page);
     }
   );

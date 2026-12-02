@@ -6,8 +6,7 @@ export const ACCEPTANCE_TITLE = "Termos de Uso e Política de Privacidade";
 export const ACCEPTANCE_FIRST_TIME = "Para usar o Polaris, leia e aceite.";
 export const ACCEPTANCE_NEW_VERSION =
   "Atualizamos os termos. Leia e aceite para continuar.";
-export const ACCEPTANCE_CHECKBOX =
-  "Li e aceito os Termos de Uso e a Política de Privacidade.";
+export const ACCEPTANCE_CHECKBOX = "Li e aceito os dois documentos.";
 export const ACCEPTANCE_CONTINUE = "Aceitar e continuar";
 export const ACCEPTANCE_SAVING = "Registrando o aceite…";
 export const ACCEPTANCE_CHECKBOX_MISSING =
@@ -26,6 +25,8 @@ export const ACCEPTANCE_DONE =
 export const ACCEPTANCE_GO_ON = "Abrir o Polaris";
 export const ACCEPTANCE_OPENING = "Abrindo o Polaris…";
 export const ACCEPTANCE_WHAT_CHANGED = "O que mudou";
+/** The visible link of each document's line; its accessible name is the long one ("Ler os Termos de Uso"). */
+export const ACCEPTANCE_READ = "Ler";
 export const ACCEPTANCE_READ_TERMS = "Ler os Termos de Uso";
 export const ACCEPTANCE_READ_PRIVACY = "Ler a Política de Privacidade";
 // biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of this file working while the hint lives in `ui/new-tab-hint`

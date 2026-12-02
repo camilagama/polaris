@@ -5,6 +5,7 @@ import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Checkbox } from "@/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldSet } from "@/ui/field";
+import { ResultAlert } from "@/ui/result-notice";
 import { StatusLine } from "@/ui/status-line";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { DataExportList } from "./data-export-list";
@@ -13,6 +14,7 @@ import {
   type DataExportItem,
   DEFAULT_EXPORT_FORMATS,
   EXPORT_FORMAT_OPTIONS,
+  EXPORT_PERSONAL_DATA_TEXT,
   EXPORT_SUPPORT_TEXT,
   type ExportFormat,
   exportView,
@@ -257,6 +259,7 @@ function RequestCard({
       <BlockHeader id={REQUEST_TITLE_ID} level={3} title="Pedir cópia" />
       <BlockPanel className="gap-4">
         <p className="text-muted-foreground">{EXPORT_SUPPORT_TEXT}</p>
+        <ResultAlert tone="warning">{EXPORT_PERSONAL_DATA_TEXT}</ResultAlert>
         <FieldSet
           aria-describedby={formatsError ? FORMATS_ERROR_ID : undefined}
           className="gap-3 touch:gap-6"
@@ -325,6 +328,18 @@ export function DataExportCards({
     (item) => exportView(item, now, timeZone).kind === "preparing"
   );
 
+  // a copy ready when the screen opens comes first: it is what the person came for. Decided in the render of the
+  // first read, so there is no frame with the old order, and by that read only, so "Atualizar" never moves the list
+  // from under the pointer
+  const [copiesFirst, setCopiesFirst] = useState<boolean | null>(null);
+  if (copiesFirst === null && list.exports !== null) {
+    setCopiesFirst(
+      list.exports.some(
+        (item) => exportView(item, now, timeZone).kind === "ready"
+      )
+    );
+  }
+
   const { load } = list;
   const refresh = useCallback(() => {
     load()
@@ -336,31 +351,41 @@ export function DataExportCards({
       .catch(() => undefined);
   }, [load]);
 
-  return (
-    <>
-      {requestClosedText === null ? (
-        <RequestCard
-          add={list.add}
-          online={online}
-          outcome={outcome}
-          preparing={preparing}
-          request={calls.request}
-          requestRefusal={calls.requestRefusal}
-          setOutcome={setOutcome}
-        />
-      ) : (
-        <RequestClosedCard text={requestClosedText} />
-      )}
-      <DataExportList
-        exports={list.exports}
-        fileHref={fileHref}
-        loadError={list.loadError}
-        now={now}
+  const request =
+    requestClosedText === null ? (
+      <RequestCard
+        add={list.add}
         online={online}
-        onRefresh={refresh}
-        refreshing={list.refreshing}
-        timeZone={timeZone}
+        outcome={outcome}
+        preparing={preparing}
+        request={calls.request}
+        requestRefusal={calls.requestRefusal}
+        setOutcome={setOutcome}
       />
+    ) : (
+      <RequestClosedCard text={requestClosedText} />
+    );
+  const copies = (
+    <DataExportList
+      exports={list.exports}
+      fileHref={fileHref}
+      loadError={list.loadError}
+      now={now}
+      online={online}
+      onRefresh={refresh}
+      refreshing={list.refreshing}
+      timeZone={timeZone}
+    />
+  );
+  return copiesFirst === true ? (
+    <>
+      {copies}
+      {request}
+    </>
+  ) : (
+    <>
+      {request}
+      {copies}
     </>
   );
 }

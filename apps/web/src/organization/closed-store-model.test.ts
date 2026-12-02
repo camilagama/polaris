@@ -75,10 +75,9 @@ const TECHNICAL =
   /closing|closed\b|deletion_scheduled|deletable|purged|not_handled|pending|cancelled|closure_|export_|_required|_unavailable/;
 
 describe("the sentences of each phase (AC-6)", () => {
-  it("closing: the request, the end of the undo with the days left, and D", () => {
+  it("closing: only that the undo has a time, the dates are in the list", () => {
     expect(phaseLines(at("closing"), DURING_WINDOW)).toEqual([
-      "Você encerrou esta loja em 20 de outubro de 2026. Até 19 de novembro de 2026, às 09:00 (faltam 20 dias) você pode desfazer o encerramento. Depois disso não dá mais.",
-      "Seus dados ficam guardados. A partir de 18 de janeiro de 2027 eles podem ser apagados. Baixe o que precisar antes dessa data.",
+      "Você pode desfazer o encerramento até a data abaixo. Depois disso não dá mais.",
     ]);
   });
 
@@ -168,7 +167,7 @@ describe("the three dates and the days left (AC-5)", () => {
       },
       {
         left: "faltam 80 dias",
-        term: "Dados podem ser apagados a partir de",
+        term: "Dados apagados a partir de",
         value: "18 de janeiro de 2027",
       },
     ]);

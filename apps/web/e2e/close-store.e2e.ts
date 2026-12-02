@@ -319,7 +319,7 @@ test("o dono encerra com o nome certo: um pedido para dois cliques, e a tela lev
     "Loja encerrada. Você pode desfazer até 29 de novembro de 2026, às 12:00. Seus dados ficam guardados e você pode baixá-los."
   );
   await expect(
-    page.getByRole("link", { exact: true, name: "Baixar meus dados" })
+    page.getByRole("link", { exact: true, name: "Ver cópia dos dados" })
   ).toBeVisible();
   await expect(
     page.getByRole("button", { exact: true, name: "Desfazer encerramento" })
