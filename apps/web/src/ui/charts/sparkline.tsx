@@ -62,7 +62,7 @@ export function Sparkline({
   if (values.length === 0) {
     return null;
   }
-  // a series of one value is a straight line: the fill under it would be a block that says nothing
+  // a series whose values are all equal (one point, or all zero) is a straight line: the fill under it would be a block that says nothing
   const flat = values.every((value) => value === values[0]);
   return (
     <span

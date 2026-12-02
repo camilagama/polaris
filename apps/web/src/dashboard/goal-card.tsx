@@ -410,9 +410,8 @@ export function ActiveGoalCard({
   const handleSave = useCallback(
     async (input: GoalEditInput) => {
       const outcome = await onSave(goal, input);
-      if (outcome !== "failed") {
-        setMode("idle");
-      }
+      // whatever the answer, the dialog closes: a refusal is said above the list, where the dialog would hide it
+      setMode("idle");
       return outcome === "ok";
     },
     [goal, onSave]

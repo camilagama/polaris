@@ -95,6 +95,14 @@ describe("o chip sem mudança (PAI-39)", () => {
     expect(markup).not.toContain("rounded-full");
   });
 
+  it("num período que não é mês inteiro não escreve 'igual a 1 a 7/09'", () => {
+    const markup = renderToStaticMarkup(
+      <DeltaChip delta={{ ...flat, against: "vs. 1 a 7/09" }} />
+    );
+    expect(markup).toContain("igual ao período anterior");
+    expect(markup).not.toContain("1 a 7/09");
+  });
+
   it("sem comparação nomeada o selo continua como era", () => {
     const { against: _against, ...bare } = flat;
     expect(renderToStaticMarkup(<DeltaChip delta={bare} />)).toContain("0,0%");

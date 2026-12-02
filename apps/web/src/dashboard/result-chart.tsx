@@ -374,6 +374,9 @@ function useDrawingData(series: ResultSeries, thisYear: string) {
       return null;
     }
     const costs = costSeries(rows);
+    if (costs.every((value) => value === 0)) {
+      return null;
+    }
     return {
       color: "var(--chart-context)" as const,
       data: rows.map((row, index) => ({

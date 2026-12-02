@@ -238,6 +238,14 @@ const CHIP_UP =
 
 const AGAINST_PREFIX = /^vs\.\s+/;
 
+const HAS_DIGIT = /\d/;
+
+/** "igual a setembro" for a whole month; a range with dates ("1 a 7/09") reads as "igual ao período anterior", never "igual a 1 a 7/09". */
+function flatAgainst(against: string): string {
+  const base = against.replace(AGAINST_PREFIX, "");
+  return HAS_DIGIT.test(base) ? "igual ao período anterior" : `igual a ${base}`;
+}
+
 /** A change of zero against something is a sentence ("igual a setembro"), not a gray pill with "0,0%". */
 export function DeltaChip({ delta }: { delta: KpiDelta }) {
   const [hidden] = useHiddenValues();
@@ -263,7 +271,7 @@ export function DeltaChip({ delta }: { delta: KpiDelta }) {
         className="whitespace-nowrap text-muted-foreground text-xs"
         data-kpi-delta="flat"
       >
-        igual a {delta.against.replace(AGAINST_PREFIX, "")}
+        {flatAgainst(delta.against)}
       </span>
     );
   }
