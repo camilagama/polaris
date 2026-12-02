@@ -147,7 +147,7 @@ function keyMove(key: string, index: number, last: number): number | null {
 }
 
 const SWATCHES = [
-  "bg-muted dark:bg-muted/60",
+  "bg-muted dark:bg-muted/60 dark:ring-1 dark:ring-border dark:ring-inset",
   "bg-(--heatmap-1)",
   "bg-(--heatmap-2)",
   "bg-(--heatmap-3)",

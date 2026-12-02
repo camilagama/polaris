@@ -7,6 +7,7 @@ import {
   type Ref,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { Button } from "@/ui/button";
@@ -378,6 +379,8 @@ function GoalCreateContent({
 interface GoalEditFormProps {
   disabled: boolean;
   goal: GoalReadModel;
+  /** What the failed save said: shown inside the dialog, over the fields, which keep what was typed. */
+  feedback?: Feedback | null | undefined;
   /** The heading of the dialog the form lives in (its title); the form alone has none. */
   header?: ReactNode;
   onCancel: () => void;
@@ -393,6 +396,7 @@ function editId(goal: GoalReadModel, field: "name" | "target"): string {
 /** Changes the name and the target of an active goal, in the dialog of "Nova meta"; what it measures and its period stay. */
 export function GoalEditForm({
   disabled,
+  feedback,
   goal,
   header,
   onCancel,
@@ -402,6 +406,13 @@ export function GoalEditForm({
   const [name, setName] = useState(goal.name ?? "");
   const [target, setTarget] = useState(goalTargetInputText(goal));
   const [errors, setErrors] = useState<GoalEditErrors>({});
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  // the save that failed leaves the fields as typed: the focus goes to what it said, since the button that sent it was off
+  useEffect(() => {
+    if (feedback) {
+      feedbackRef.current?.focus();
+    }
+  }, [feedback]);
   useHoldSwap(
     name !== (goal.name ?? "") || target !== goalTargetInputText(goal)
   );
@@ -437,6 +448,11 @@ export function GoalEditForm({
     >
       {header}
       <DialogBody>
+        {feedback ? (
+          <ResultAlert ref={feedbackRef} tone={feedback.kind}>
+            {feedback.text}
+          </ResultAlert>
+        ) : null}
         <ExpenseTextField
           disabled={disabled}
           error={errors.name}

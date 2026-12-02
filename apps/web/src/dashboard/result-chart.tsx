@@ -188,6 +188,11 @@ interface LegendModel {
 }
 
 const LEGEND_COSTS = "Custos (CMV, taxas e despesas)";
+
+/** The cost line is drawn unless every day is a known zero; an unknown day (null) is drawn, hatched, so the legend names it too. */
+function costLineDrawn(costs: readonly (number | null)[]): boolean {
+  return !costs.every((value) => value === 0);
+}
 const COST_DASH = "5,4";
 
 function legendOf(series: ResultSeries, drawn: boolean): LegendModel {
@@ -197,7 +202,7 @@ function legendOf(series: ResultSeries, drawn: boolean): LegendModel {
   }
   const costs = costSeries(series.rows);
   return {
-    costs: costs.some((value) => value !== null && value !== 0),
+    costs: costLineDrawn(costs),
     hatched: costs.some((value) => value === null),
     hatchedText,
     shown: true,
@@ -374,7 +379,7 @@ function useDrawingData(series: ResultSeries, thisYear: string) {
       return null;
     }
     const costs = costSeries(rows);
-    if (costs.every((value) => value === 0)) {
+    if (!costLineDrawn(costs)) {
       return null;
     }
     return {

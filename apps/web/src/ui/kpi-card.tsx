@@ -417,6 +417,11 @@ const HERO_BODY =
 const TILE_SPARK =
   "z-10 -my-0.75 h-9 min-w-0 self-center touch:-my-1.75 touch:h-11 touch:py-1";
 const TILE_TITLE_ROW = "touch:min-h-11";
+/* the sentence of a flat change ("igual a setembro") and the count are two gray texts side by side: the dot between them
+   is drawn, not written, so it is not part of the text and a pill (which already stands apart) never gets one */
+const FLAT_THEN_NOTE =
+  "has-[[data-kpi-delta=flat]]:after:ml-2 has-[[data-kpi-delta=flat]]:after:content-['·']";
+
 const TILE_SUPPORT =
   "flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 text-muted-foreground text-xs leading-4";
 /* the warning row is one line: the sign comes first and never shrinks, and the detail (the days) is the last item, which
@@ -556,7 +561,10 @@ export function KpiTile({
           </span>
         ) : null}
         {chip && !date ? (
-          <span className="shrink-0" data-kpi-chip-row="">
+          <span
+            className={cn("shrink-0 whitespace-nowrap", note && FLAT_THEN_NOTE)}
+            data-kpi-chip-row=""
+          >
             {chip}
           </span>
         ) : null}

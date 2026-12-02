@@ -45,11 +45,14 @@ import {
   goalPaceLine,
   goalPaceSpoken,
 } from "./goal-pace";
+import type { Feedback } from "../expenses/use-command-runner";
 import type { GoalOutcome } from "./use-goal-commands";
 
 interface GoalCardProps {
   /** The command being sent (its key), or null; any of them locks the buttons. */
   busyKey: string | null;
+  /** What the last command said when it failed: the edit dialog shows it, over the fields it keeps as typed. */
+  feedback?: Feedback | null;
   goal: GoalReadModel;
   onCancel: (goal: GoalReadModel) => Promise<GoalOutcome>;
   onSave: (goal: GoalReadModel, input: GoalEditInput) => Promise<GoalOutcome>;
@@ -406,6 +409,7 @@ function ActiveActions({
 /** A goal in progress: its figures and bar, and the way to change its name and target or to cancel it. */
 export function ActiveGoalCard({
   busyKey,
+  feedback = null,
   goal,
   onCancel,
   onSave,
@@ -416,12 +420,17 @@ export function ActiveGoalCard({
 }: GoalCardProps) {
   const [mode, setMode] = useState<Mode>("idle");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const handleSave = useCallback(
     async (input: GoalEditInput) => {
       const outcome = await onSave(goal, input);
-      // whatever the answer, the dialog closes: a refusal is said above the list, where the dialog would hide it
-      setMode("idle");
+      // a failure (no answer from the server) leaves the dialog open with what was typed, and says it inside; a conflict
+      // closes it, since the list is read again and what the person was editing is no longer that goal
+      setSaveFailed(outcome === "failed");
+      if (outcome !== "failed") {
+        setMode("idle");
+      }
       return outcome === "ok";
     },
     [goal, onSave]
@@ -432,6 +441,7 @@ export function ActiveGoalCard({
     setMode("idle");
   }, [goal, onCancel]);
   const handleEdit = useCallback(() => {
+    setSaveFailed(false);
     setMode("edit");
     focusLater(() =>
       document.getElementById(`goal-edit-${goal.id}-target`)?.focus()
@@ -470,6 +480,9 @@ export function ActiveGoalCard({
         <DialogContent finalFocus={editFinalFocus} layout="form">
           <GoalEditForm
             disabled={busyKey !== null}
+            feedback={
+              saveFailed && feedback?.kind === "error" ? feedback : null
+            }
             goal={goal}
             header={
               <DialogHeader>

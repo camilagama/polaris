@@ -15,6 +15,7 @@ import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ListNote, LoadError } from "../expenses/expense-fields";
+import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
 import { keepForReturn, takeKept } from "../lib/kept-for-return";
 import { LimitHelp, useLimitHelp } from "../subscription/limit-help";
@@ -51,6 +52,7 @@ const returnKey = (organizationId: string) => `goals:${organizationId}`;
 
 interface GoalListProps {
   busyKey: string | null;
+  feedback: Feedback | null;
   goals: readonly GoalReadModel[];
   onCancel: (goal: GoalReadModel) => Promise<GoalOutcome>;
   onRetry: () => void;
@@ -74,6 +76,7 @@ function GroupLabel({ children, id }: { children: string; id: string }) {
 
 function GoalList({
   busyKey,
+  feedback,
   goals,
   onCancel,
   onRetry,
@@ -118,6 +121,7 @@ function GoalList({
               <li key={goal.id}>
                 <ActiveGoalCard
                   busyKey={busyKey}
+                  feedback={feedback}
                   goal={goal}
                   onCancel={onCancel}
                   onSave={onSave}
@@ -343,6 +347,7 @@ export function GoalsPanel({
       />
       <GoalList
         busyKey={busy}
+        feedback={feedback}
         goals={state.goals}
         onCancel={handleCancel}
         onRetry={handleRetry}
