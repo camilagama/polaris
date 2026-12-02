@@ -1175,12 +1175,10 @@ test("uma despesa recorrente criada no passado lança a ocorrência do mês e mo
   // everything missed was generated at once: July to October
   expect(server.expenses).toHaveLength(4);
   expect(server.expenses.every((e) => e.recurringRuleId !== null)).toBe(true);
-  const rule = rulesPanel(page).locator("article").filter({
+  const rule = rulesPanel(page).locator("[data-rule-id]").filter({
     hasText: "Assinatura do sistema",
   });
-  await expect(rule).toContainText("Todo mês");
-  await expect(rule).toContainText("Começa em 14/07/2026");
-  await expect(rule).toContainText("Próxima: 14/11/2026");
+  await expect(rule).toContainText("Todo mês · Aluguel · Próxima: 14/11/2026");
 
   await openLaunches(page);
   const occurrence = listedExpense(page, "Assinatura do sistema");
@@ -1388,7 +1386,7 @@ test("pausar uma despesa recorrente a esconde, e retomar não lança os período
   await openRulesPanel(page);
   await createMonthlyRule(page, "Assinatura do sistema");
   const panel = rulesPanel(page);
-  const rule = panel.locator("article").filter({
+  const rule = panel.locator("[data-rule-id]").filter({
     hasText: "Assinatura do sistema",
   });
 

@@ -404,7 +404,8 @@ describe("the total of the rows on the screen", () => {
     expect(foot(empty)).toContain("min-h-5");
   });
 
-  it("while the first page loads it is a skeleton once a page is pending, and after a failed read there is no total at all, never a zero", () => {
+  it("while the first page loads there is no total, since nothing says yet whether a page is pending; once one is, it is a skeleton, and after a failed read there is no total at all, never a zero", () => {
+    expect(list(state({ isLoading: true }))).not.toContain("data-list-total");
     expect(list(state({ isLoading: true, nextCursor: "c1" }))).toContain(
       "data-list-total-skeleton"
     );
