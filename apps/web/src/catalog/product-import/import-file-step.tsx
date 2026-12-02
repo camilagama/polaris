@@ -21,6 +21,7 @@ import { importTemplateCsv } from "./import-model";
 
 const FILE_NAME_ID = "product-import-file-name";
 const FILE_HINT_ID = "product-import-file-hint";
+export const IMPORT_PREVIEW_REASON_ID = "product-import-preview-reason";
 export const IMPORT_PICK_BUTTON_ID = "product-import-pick";
 const TEMPLATE_NAME = "modelo-importacao-produtos.csv";
 
@@ -40,10 +41,19 @@ function handleTemplate() {
   downloadCsv(TEMPLATE_NAME, importTemplateCsv());
 }
 
+/** Why "Ver a prévia" is off, as the id of the sentence the button points to: the connection, the missing file, or the read in flight. */
+function previewReasonId(online: boolean, fileName: string | null): string {
+  if (!online) {
+    return IMPORT_OFFLINE_ID;
+  }
+  return fileName === null ? IMPORT_PREVIEW_REASON_ID : FILE_NAME_ID;
+}
+
 /**
- * Step 1: the file, the template and how to save a spreadsheet as CSV. The native file control says "Choose file" in
- * the browser's language: the control is a button and the name of the file in Portuguese, and the input stays out of
- * the way (not focusable, not read), as in the images of a product.
+ * Step 1: the file and the template, in two lines of text, and under "Como montar a planilha" what the person only
+ * needs when building the file (the columns, an example row, how to save a spreadsheet as CSV). The native file
+ * control says "Choose file" in the browser's language: the control is a button and the name of the file in
+ * Portuguese, and the input stays out of the way (not focusable, not read), as in the images of a product.
  */
 export function ImportFileStep({
   bodyRef,
@@ -67,7 +77,8 @@ export function ImportFileStep({
     [onChoose]
   );
   const off = fileName === null || !online || reading;
-  const offReason = online ? FILE_NAME_ID : IMPORT_OFFLINE_ID;
+  // no file yet is said in words under the button; no connection is said by the notice on top
+  const needsFile = online && fileName === null;
   return (
     <StepFrame
       bodyRef={bodyRef}
@@ -76,50 +87,61 @@ export function ImportFileStep({
           <Button onClick={onCancel} size="xl" type="button" variant="outline">
             Cancelar
           </Button>
-          <Button
-            aria-describedby={off ? offReason : undefined}
-            aria-disabled={off || undefined}
-            onClick={off ? undefined : onRead}
-            size="xl"
-            type="button"
-          >
-            {reading ? "Lendo o arquivo…" : "Ver a prévia"}
-          </Button>
+          <div className="grid gap-1.5 md:justify-items-end">
+            <Button
+              aria-describedby={
+                off ? previewReasonId(online, fileName) : undefined
+              }
+              aria-disabled={off || undefined}
+              onClick={off ? undefined : onRead}
+              size="xl"
+              type="button"
+            >
+              {reading ? "Lendo o arquivo…" : "Ver a prévia"}
+            </Button>
+            {needsFile ? (
+              <p
+                className="text-muted-foreground text-support md:text-right"
+                id={IMPORT_PREVIEW_REASON_ID}
+              >
+                Escolha um arquivo primeiro.
+              </p>
+            ) : null}
+          </div>
         </>
       }
       offline={offline}
     >
-      <p>
-        Cria produtos novos a partir de um arquivo CSV. Nada do que já existe
-        muda ou some.
-      </p>
-      <div className="grid gap-1.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <Button
-            aria-describedby={`${FILE_NAME_ID} ${FILE_HINT_ID}`}
-            id={IMPORT_PICK_BUTTON_ID}
-            onClick={handlePick}
-            size="xl"
-            type="button"
-            variant="outline"
-          >
-            Escolher arquivo
-          </Button>
-          <span
-            className="min-w-0 text-muted-foreground text-support [overflow-wrap:anywhere]"
-            id={FILE_NAME_ID}
-            role="status"
-          >
-            {fileName === null ? (
-              "Nenhum arquivo escolhido"
-            ) : (
-              <bdi>{fileName}</bdi>
-            )}
-          </span>
-        </div>
+      <div className="grid gap-1">
+        <p>
+          Cria produtos novos a partir de um arquivo CSV. Nada do que já existe
+          muda ou some.
+        </p>
         <p className="text-muted-foreground text-support" id={FILE_HINT_ID}>
           CSV, até {IMPORT_MAX_ROWS} linhas e 1 MB.
         </p>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        <Button
+          aria-describedby={`${FILE_NAME_ID} ${FILE_HINT_ID}`}
+          id={IMPORT_PICK_BUTTON_ID}
+          onClick={handlePick}
+          type="button"
+          variant="outline"
+        >
+          Escolher arquivo
+        </Button>
+        <span
+          className="min-w-0 text-muted-foreground text-support [overflow-wrap:anywhere]"
+          id={FILE_NAME_ID}
+          role="status"
+        >
+          {fileName === null ? (
+            "Nenhum arquivo escolhido"
+          ) : (
+            <bdi>{fileName}</bdi>
+          )}
+        </span>
         <input
           accept=".csv,text/csv"
           aria-hidden="true"
@@ -137,7 +159,7 @@ export function ImportFileStep({
           <AlertDescription>{problem}</AlertDescription>
         </Alert>
       ) : null}
-      <div className="grid justify-items-start gap-1">
+      <div className="grid justify-items-start gap-3">
         <Button
           onClick={handleTemplate}
           size="sm"
@@ -145,7 +167,7 @@ export function ImportFileStep({
           variant="ghost"
         >
           <DownloadIcon aria-hidden="true" data-icon="inline-start" />
-          Baixar o modelo (CSV)
+          Baixar modelo
         </Button>
         <Collapsible>
           <CollapsibleTrigger
@@ -157,25 +179,25 @@ export function ImportFileStep({
               className="group-data-[panel-open]/how:rotate-180"
               data-icon="inline-start"
             />
-            Como salvar a planilha como CSV
+            Como montar a planilha
           </CollapsibleTrigger>
-          <CollapsiblePanel className="grid gap-1 pt-1 pl-1 text-muted-foreground text-support">
-            <p>No Excel: Arquivo &gt; Salvar como &gt; CSV UTF-8.</p>
-            <p>No Google Planilhas: Arquivo &gt; Fazer download &gt; CSV.</p>
+          <CollapsiblePanel className="grid gap-2 pt-1 pl-1 text-muted-foreground text-support">
+            <p>
+              Colunas: Nome (obrigatória), Preço de tabela, Quantidade, Custo de
+              cada unidade, Categoria, Descrição. O modelo traz só os nomes das
+              colunas: cada linha que você escrever embaixo vira um produto.
+            </p>
+            <p>
+              Exemplo de linha: Nome “Camiseta básica”, Preço de tabela “49,90”,
+              Quantidade “10”, Custo de cada unidade “18,00”. Quantidade e custo
+              vazios criam só o produto.
+            </p>
+            <p>
+              Para salvar como CSV, no Excel: Arquivo &gt; Salvar como &gt; CSV
+              UTF-8. No Google Planilhas: Arquivo &gt; Fazer download &gt; CSV.
+            </p>
           </CollapsiblePanel>
         </Collapsible>
-      </div>
-      <div className="grid gap-1 text-muted-foreground text-support">
-        <p>
-          Colunas: Nome (obrigatória), Preço de tabela, Quantidade, Custo de
-          cada unidade, Categoria, Descrição. O modelo traz só os nomes das
-          colunas: cada linha que você escrever embaixo vira um produto.
-        </p>
-        <p>
-          Exemplo de linha: Nome “Camiseta básica”, Preço de tabela “49,90”,
-          Quantidade “10”, Custo de cada unidade “18,00”. Quantidade e custo
-          vazios criam só o produto.
-        </p>
       </div>
     </StepFrame>
   );

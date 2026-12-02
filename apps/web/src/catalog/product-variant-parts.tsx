@@ -4,8 +4,8 @@ import { FieldError } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
 
 /* The two sections of the variants panel that save one value per variant (the SKU and the list price) draw the
-   same three things: a block with a title and a sentence, a form of one field and its button, and the line that
-   says how the save went. */
+   same three things: a block with a title and a sentence, a form of one field per variant with the one button
+   that saves the section, and the line that says how the save went. */
 
 interface VariantSectionProps {
   children: ReactNode;
@@ -37,51 +37,64 @@ export function VariantSection({
   );
 }
 
-interface VariantFieldRowProps {
-  /** The value cannot be saved as it is: the button stays reachable, off, and reads the message of the field. */
-  blocked?: boolean | undefined;
+interface VariantSaveFormProps {
+  /** A value cannot be saved as it is: the button stays reachable, off, and reads the message of that field. */
+  blockedBy?: string | undefined;
   buttonLabel: string;
   children: ReactNode;
   disabled: boolean;
-  /** The message of the field and the id its `aria-describedby` points to; under the whole row, so the button keeps its line. */
-  error?:
-    | { id: string; live?: "assertive" | "polite" | undefined; text: string }
-    | undefined;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
-/** One variant: the field (with its label) and the button that saves it. */
-export function VariantFieldRow({
-  blocked,
+/**
+ * The variants of a section (the fields, one per variant) and the one button that saves what changed in them, at the
+ * end of the list: one "Salvar" per section, not one per row. Enter in a field sends the same.
+ */
+export function VariantSaveForm({
+  blockedBy,
   buttonLabel,
   children,
   disabled,
-  error,
   onSubmit,
-}: VariantFieldRowProps) {
-  const off = blocked === true && error !== undefined;
+}: VariantSaveFormProps) {
   return (
-    <form
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"
-      noValidate
-      onSubmit={onSubmit}
-    >
+    <form className="grid gap-3" noValidate onSubmit={onSubmit}>
       {children}
-      <Button
-        aria-describedby={off ? error.id : undefined}
-        aria-disabled={off || undefined}
-        disabled={disabled}
-        type="submit"
-        variant="outline"
-      >
-        {buttonLabel}
-      </Button>
+      <div className="flex justify-end">
+        <Button
+          aria-describedby={blockedBy}
+          aria-disabled={blockedBy === undefined ? undefined : true}
+          disabled={disabled}
+          size="sm"
+          type="submit"
+          variant="outline"
+        >
+          {buttonLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+interface VariantFieldRowProps {
+  children: ReactNode;
+  /** The message of the field and the id its `aria-describedby` points to, under the field. */
+  error?:
+    | { id: string; live?: "assertive" | "polite" | undefined; text: string }
+    | undefined;
+}
+
+/** One variant: the field (with its label) and, under it, what is wrong with it. */
+export function VariantFieldRow({ children, error }: VariantFieldRowProps) {
+  return (
+    <div className="grid gap-1">
+      {children}
       {error ? (
-        <FieldError className="col-span-2" id={error.id} live={error.live}>
+        <FieldError id={error.id} live={error.live}>
           {error.text}
         </FieldError>
       ) : null}
-    </form>
+    </div>
   );
 }
 
