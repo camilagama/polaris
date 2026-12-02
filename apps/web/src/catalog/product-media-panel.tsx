@@ -637,8 +637,8 @@ export function ProductMediaPanel({
         assetId,
         fallbacks:
           direction === "earlier"
-            ? ["moveEarlier", "moveLater"]
-            : ["moveLater", "moveEarlier"],
+            ? ["moveEarlier", "moveLater", "menu"]
+            : ["moveLater", "moveEarlier", "menu"],
         type: "item",
       };
       try {
@@ -714,7 +714,7 @@ export function ProductMediaPanel({
         failCommand("remove", cause);
         focusRequest.current = isMediaItemGone(cause)
           ? { type: "heading" }
-          : { assetId, fallbacks: [kind], type: "item" };
+          : { assetId, fallbacks: ["menu"], type: "item" };
       } finally {
         commandLock.current = false;
         setConfirm(null);

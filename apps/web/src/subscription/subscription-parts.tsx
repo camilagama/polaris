@@ -8,7 +8,6 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
-import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { Progress } from "@/ui/progress";
 import { RetryButton } from "@/ui/retry-button";
@@ -58,15 +57,10 @@ function UsageLine({ row }: { row: UsageRow }) {
       </p>
       <p className="m-0 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-muted-foreground text-sm sm:col-start-3 sm:row-start-1">
         <span>
-          <Figure className="font-semibold text-foreground">
+          <span className="font-semibold text-foreground">
             {formatQuantity(row.used)}
-          </Figure>
-          {row.limit === null ? null : (
-            <>
-              {" de "}
-              <Figure>{formatQuantity(row.limit)}</Figure>
-            </>
-          )}
+          </span>
+          {row.limit === null ? null : ` de ${formatQuantity(row.limit)}`}
         </span>
         {status ? <Badge variant="warning">{status}</Badge> : null}
       </p>

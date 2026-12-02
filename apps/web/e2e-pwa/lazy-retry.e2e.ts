@@ -12,7 +12,7 @@ import { serveHome } from "./ui-home-states";
 test.use({ serviceWorkers: "block" });
 
 const HOME_CHUNK = "**/assets/home-page-*.js";
-const FAILED_TITLE = "Algo deu errado nesta tela";
+const FAILED_TITLE = "Esta tela não abriu";
 const RELOAD_MARK = "polaris:chunk-reload-at";
 
 test("um pedaço da tela que não baixou: a tela de erro aparece e Tentar novamente recupera, sem recarregar à mão", async ({

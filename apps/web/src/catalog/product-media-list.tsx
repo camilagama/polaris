@@ -1,9 +1,13 @@
 import type { ProductMediaAssetReadModel } from "@polaris/contracts";
+import ArrowDownIcon from "lucide-react/dist/esm/icons/arrow-down";
+import ArrowUpIcon from "lucide-react/dist/esm/icons/arrow-up";
 import { useCallback } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { InsetBlock } from "@/ui/inset-block";
+import { RowMenu } from "@/ui/row-menu";
 import { formatFileSize } from "../lib/format";
 import { productMediaAssetUrl } from "../lib/media-upload";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
@@ -104,9 +108,9 @@ function ProductMediaItem({
   const opener = useCallback(
     () =>
       document.querySelector<HTMLElement>(
-        `[data-asset-id="${assetId}"] [data-media-action="${confirming}"]`
+        `[data-asset-id="${assetId}"] [data-media-action="menu"]`
       ),
-    [assetId, confirming]
+    [assetId]
   );
   const variantCount = asset.variantIds.length;
   const showCover = useMediaThumbsEnabled() && position === 1;
@@ -117,7 +121,7 @@ function ProductMediaItem({
       <InsetBlock className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 p-3">
         <img
           alt={`${productName}, imagem ${position}`}
-          className="size-18 rounded-md bg-muted object-cover"
+          className="size-18 rounded-md bg-muted object-cover outline outline-1 outline-foreground/10 -outline-offset-1"
           height={asset.height}
           loading="lazy"
           src={productMediaAssetUrl(asset, organizationId, undefined, 320)}
@@ -132,18 +136,51 @@ function ProductMediaItem({
               {showCover ? <Badge data-cover="">Capa</Badge> : null}
             </p>
             {confirming ? null : (
-              <Button
-                aria-label={imageActionLabel("remove", index)}
-                className="ml-auto"
-                data-media-action="remove"
-                disabled={!availability.remove}
-                onClick={handleAskRemove}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                Remover
-              </Button>
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                <Button
+                  aria-label={imageActionLabel("moveEarlier", index)}
+                  data-media-action="moveEarlier"
+                  disabled={!availability.moveEarlier}
+                  onClick={handleMoveEarlier}
+                  size="icon-sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  <ArrowUpIcon aria-hidden="true" />
+                </Button>
+                <Button
+                  aria-label={imageActionLabel("moveLater", index)}
+                  data-media-action="moveLater"
+                  disabled={!availability.moveLater}
+                  onClick={handleMoveLater}
+                  size="icon-sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  <ArrowDownIcon aria-hidden="true" />
+                </Button>
+                <RowMenu
+                  disabled={!(availability.remove || availability.replace)}
+                  label={`Mais ações para a imagem ${position}`}
+                  triggerProps={{ "data-media-action": "menu" }}
+                >
+                  <DropdownMenuItem
+                    aria-label={imageActionLabel("replace", index)}
+                    disabled={!availability.replace}
+                    onClick={handleAskReplace}
+                  >
+                    Substituir
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    aria-label={imageActionLabel("remove", index)}
+                    disabled={!availability.remove}
+                    onClick={handleAskRemove}
+                    variant="destructive"
+                  >
+                    Remover
+                  </DropdownMenuItem>
+                </RowMenu>
+              </div>
             )}
           </div>
           <span className="text-muted-foreground text-support">
@@ -172,41 +209,7 @@ function ProductMediaItem({
               ? removeConfirmationText({ position, variantCount })
               : replaceConfirmationText({ position, variantCount })}
           </InlineConfirm>
-        ) : (
-          <fieldset className="col-span-full flex min-w-0 flex-wrap gap-3">
-            <legend className="sr-only">Ações da imagem {position}</legend>
-            <Button
-              aria-label={imageActionLabel("moveEarlier", index)}
-              data-media-action="moveEarlier"
-              disabled={!availability.moveEarlier}
-              onClick={handleMoveEarlier}
-              type="button"
-              variant="outline"
-            >
-              Para antes
-            </Button>
-            <Button
-              aria-label={imageActionLabel("moveLater", index)}
-              data-media-action="moveLater"
-              disabled={!availability.moveLater}
-              onClick={handleMoveLater}
-              type="button"
-              variant="outline"
-            >
-              Para depois
-            </Button>
-            <Button
-              aria-label={imageActionLabel("replace", index)}
-              data-media-action="replace"
-              disabled={!availability.replace}
-              onClick={handleAskReplace}
-              type="button"
-              variant="outline"
-            >
-              Substituir
-            </Button>
-          </fieldset>
-        )}
+        ) : null}
       </InsetBlock>
     </li>
   );
