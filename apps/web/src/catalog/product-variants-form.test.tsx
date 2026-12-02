@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -764,6 +765,7 @@ describe("the two actions of the form, off for a reason", () => {
       },
       // the field that was not left yet is quiet: the sentence under "Adicionar combinação" is the one on screen
       heard: ADD_NEEDS_VALUES,
+      focusedAfterTap: "product-variant-values-color",
       name: "invalid_values (missing, field not left yet)",
       sku: null,
     },
@@ -774,6 +776,7 @@ describe("the two actions of the form, off for a reason", () => {
         variants: [{ values: { color: "Azul" } }],
       },
       heard: "Remova valores repetidos nesta opção.",
+      focusedAfterTap: "product-variant-values-color",
       name: "invalid_values (repeated)",
       sku: null,
     },
@@ -818,7 +821,7 @@ describe("the two actions of the form, off for a reason", () => {
 
   it.each(saveReasons)(
     "Salvar variantes, $name: aria-disabled, never disabled, reads the sentence, and a tap saves nothing",
-    ({ draft, heard, sku }) => {
+    async ({ draft, focusedAfterTap, heard, sku }) => {
       show(sku, draft);
       const button = screen.getByRole("button", SAVE);
       expect(button.getAttribute("aria-disabled")).toBe("true");
@@ -828,6 +831,13 @@ describe("the two actions of the form, off for a reason", () => {
       fireEvent.click(button);
       expect(configureVariants).not.toHaveBeenCalled();
       expect(screen.queryByRole("button", { name: "Salvando…" })).toBeNull();
+      if (focusedAfterTap !== undefined) {
+        await waitFor(() =>
+          expect(document.activeElement).toBe(
+            document.getElementById(focusedAfterTap)
+          )
+        );
+      }
     }
   );
 
