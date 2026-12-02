@@ -59,7 +59,8 @@ describe("the profile draft", () => {
       instagram: "loja.ana",
       publicName: "Loja da Ana",
       slug: "loja-da-ana",
-      whatsapp: "5511912345678",
+      // shown the way the field's own example is written, "(11) 91234-5678"
+      whatsapp: "+55 (11) 91234-5678",
     });
   });
 

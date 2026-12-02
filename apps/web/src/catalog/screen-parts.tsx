@@ -73,7 +73,9 @@ export function LoadMoreButton({
           ? `ul[aria-label="${listLabel}"]`
           : `ul[aria-labelledby="${listHeadingId}"]`;
       const rows = document.querySelectorAll(`${list} > li`);
-      rows[shown]?.querySelector<HTMLElement>("button, a[href]")?.focus();
+      rows[shown]
+        ?.querySelector<HTMLElement>('button, a[href], [role="switch"]')
+        ?.focus();
     });
   }, [listHeadingId, listLabel, onClick, shown]);
   return (

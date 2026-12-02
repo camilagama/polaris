@@ -38,7 +38,7 @@ const TECHNICAL = /closure_|organization_|_mismatch|FORBIDDEN|CONFLICT/;
 describe("the fixed warnings (AC-2)", () => {
   it("say what stops, the 30 and 90 days, the deletion, the fiscal records and the renewal, in that order", () => {
     expect(closureWarnings(false)).toEqual([
-      "Vender, mexer no estoque e cadastrar param na hora. Os aparelhos perdem o acesso sem internet.",
+      "Vender, mexer no estoque e cadastrar param na hora. Os aparelhos perdem o acesso sem conexão.",
       "Por 30 dias você pode desfazer o encerramento.",
       "Por 90 dias você ainda entra só para baixar seus dados: vendas, estoque, clientes, despesas, produtos e imagens.",
       "Depois de 90 dias, os dados da loja podem ser apagados e não dá para recuperar.",

@@ -658,6 +658,19 @@ export async function touchFaults(
   ];
 }
 
+/** In page: the touch area of the first element that matches each selector (null when none matches). */
+function touchAreasOfSelectors(selectors: string[]) {
+  return selectors.map((selector) => {
+    const element = document.querySelector(selector);
+    return element ? grownInGroup(element, touchAreaOf(element)) : null;
+  });
+}
+
+/** The touch areas (box grown by its `touch-hit`) of the controls the selectors name, in the order given. */
+export function touchAreas(page: Page, selectors: string[]) {
+  return inPage(page, touchAreasOfSelectors, selectors);
+}
+
 // ---- 6. focus -------------------------------------------------------------------------------------------
 
 /** In page: what the keyboard focus draws on the focused element, or on the group that holds it. */
