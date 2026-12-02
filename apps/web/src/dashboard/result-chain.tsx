@@ -278,8 +278,8 @@ function ChainCard({
           <div className={SIDE}>
             {parts}
             <p className="text-muted-foreground text-support">
-              Despesas do período são as que não vêm de uma venda, contadas no mês
-              a que pertencem. O resultado é uma estimativa. Não é lucro
+              Despesas do período são as que não vêm de uma venda, contadas no
+              mês a que pertencem. O resultado é uma estimativa. Não é lucro
               líquido nem caixa.
             </p>
           </div>
