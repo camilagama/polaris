@@ -1008,11 +1008,7 @@ export const SCREENS: UiScreen[] = [
   ),
   saleDetailScreen("trocar o cliente", saleDetailStates.customerChoose),
   shellPieceScreen("404", "nao-encontrada", headingOf("Página não encontrada")),
-  shellPieceScreen(
-    "falha da tela",
-    "erro",
-    headingOf("Algo deu errado nesta tela")
-  ),
+  shellPieceScreen("falha da tela", "erro", headingOf("Esta tela não abriu")),
   shellPieceScreen("carregando", "carregando", async (page) => {
     await page
       .getByRole("status")

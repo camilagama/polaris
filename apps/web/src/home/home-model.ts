@@ -183,7 +183,8 @@ const WEEKDAY_NAMES = [
 
 /**
  * The line under the title (v7 § 3 item 1): the store's today written out and the time of the server's read, "Sexta-
- * feira, 23 de outubro · atualizado às 12:00". The date is the store's day of the read, never the device's.
+ * feira, 23 de outubro · atualizado às 12:00". The date is the store's day of the read, never the device's. A no-break
+ * space ties "às" to the time, so the time never stands alone on the second line of a phone.
  */
 export function homeUpdatedLine(
   generatedAt: string,
@@ -196,7 +197,7 @@ export function homeUpdatedLine(
   const day = calendarDayInTimezone(instant, timezone);
   const weekday = WEEKDAY_NAMES[utcDate(day).getUTCDay()] ?? "";
   const { time } = clockPartsInTimezone(instant, timezone);
-  return `${weekday}, ${Number(day.slice(8, 10))} de ${monthName(day)} · atualizado às ${time}`;
+  return `${weekday}, ${Number(day.slice(8, 10))} de ${monthName(day)} · atualizado às\u00a0${time}`;
 }
 
 /** "1 venda", "3 vendas". */
