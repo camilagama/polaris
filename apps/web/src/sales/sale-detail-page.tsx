@@ -402,7 +402,7 @@ export function ReturnsHistory({ view }: { view: SaleDetailView }) {
                   {entry.reasonText}
                 </span>
                 <span className="sr-only">, </span>
-                <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+                <span className="shrink-0 text-muted-foreground text-xs">
                   {entry.dateText}
                 </span>
               </p>

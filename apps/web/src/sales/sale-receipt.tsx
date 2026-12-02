@@ -114,7 +114,7 @@ export function SaleReceipt({
         <p className="text-muted-foreground text-support">{sale.note}</p>
         <Collapsible>
           <CollapsibleTrigger
-            render={<Button size="sm" type="button" variant="link" />}
+            render={<Button size="sm" type="button" variant="ghost" />}
           >
             Mais detalhes
           </CollapsibleTrigger>
