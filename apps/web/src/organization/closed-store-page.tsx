@@ -12,7 +12,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { Block } from "@/ui/block";
+import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button, buttonVariants, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import {
   Dialog,
@@ -25,6 +25,7 @@ import {
 import { LoadingBlock } from "@/ui/loading-block";
 import { Brand } from "@/ui/logo";
 import { RetryButton } from "@/ui/retry-button";
+import { TextLink } from "@/ui/text-link";
 import { documentTitle } from "../app-shell/navigation-model";
 import {
   type DataExportCalls,
@@ -63,7 +64,6 @@ import {
   closedStoreExports,
   copyClosedText,
   copyRequestOpen,
-  DOWNLOAD_BUTTON,
   focusTitleAfterRetry,
   justClosedText,
   loadAfterFailure,
@@ -85,6 +85,9 @@ import {
   phaseLines,
   RENEWAL_TERM,
   renewalText,
+  REFRESH_STATUS_BUTTON,
+  SEE_COPY_LINK,
+  STATUS_TITLE,
   UNDO_BACK,
   UNDO_BUTTON,
   UNDO_CONFIRM,
@@ -105,6 +108,7 @@ const PAGE_TITLE = "Loja encerrada";
 const COPY_SECTION_ID = "copia-dos-dados";
 const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 const TITLE_ID = "titulo-do-painel";
+const STATUS_TITLE_ID = "situacao-da-loja";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `setTimeout` takes no longer delay: a later end of the window is caught by the next read. */
 const MAX_TIMER_MS = 2_147_483_647;
@@ -180,14 +184,17 @@ function useNowUntil(first: number, second: number): number {
 
 function PanelDates({ now, store }: { now: number; store: ClosedStore }) {
   return (
-    <dl className="m-0 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-x-6">
+    <dl className="m-0 grid gap-3 sm:grid-cols-[13rem_1fr] sm:gap-x-6">
       {panelDates(store, now).map((date) => (
         <div className="contents" key={date.term}>
           <dt className="text-muted-foreground">{date.term}</dt>
           <dd className="m-0 -mt-2 sm:mt-0">
             <span className="font-medium">{date.value}</span>
             {date.left ? (
-              <span className="text-muted-foreground"> · {date.left}</span>
+              <span className="whitespace-nowrap text-muted-foreground">
+                {" "}
+                · {date.left}
+              </span>
             ) : null}
           </dd>
         </div>
@@ -222,40 +229,38 @@ export function StatusCard({
     }
   }, [online, onUndo]);
   return (
-    <Block variant="plain">
-      <div className="grid gap-2">
-        {phaseLines(store, now).map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </div>
-      <PanelDates now={now} store={store} />
-      <div className="flex flex-wrap gap-3">
-        {store.phase === "purged" ? null : (
-          <a
-            className={cn(buttonVariants(), "max-md:w-full")}
-            href={`#${COPY_SECTION_ID}`}
-          >
-            {DOWNLOAD_BUTTON}
-          </a>
-        )}
-        {undo ? (
+    <Block aria-labelledby={STATUS_TITLE_ID}>
+      <BlockHeader id={STATUS_TITLE_ID} title={STATUS_TITLE} />
+      <BlockPanel className="gap-4">
+        <div className="grid gap-2">
+          {phaseLines(store, now).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+        <PanelDates now={now} store={store} />
+        <div className="flex flex-wrap items-center gap-3">
+          {undo ? (
+            <Button
+              className="max-md:w-full"
+              onClick={handleUndo}
+              variant="outline"
+              {...offlineOff(online)}
+            >
+              {UNDO_BUTTON}
+            </Button>
+          ) : null}
           <Button
             className="max-md:w-full"
-            onClick={handleUndo}
             variant="outline"
-            {...offlineOff(online)}
+            {...refreshButtonProps(online, reading, onRefresh)}
           >
-            {UNDO_BUTTON}
+            {reading ? PANEL_REFRESHING : REFRESH_STATUS_BUTTON}
           </Button>
-        ) : null}
-        <Button
-          className="max-md:w-full"
-          variant="outline"
-          {...refreshButtonProps(online, reading, onRefresh)}
-        >
-          {reading ? PANEL_REFRESHING : "Atualizar"}
-        </Button>
-      </div>
+          {store.phase === "purged" ? null : (
+            <TextLink href={`#${COPY_SECTION_ID}`}>{SEE_COPY_LINK}</TextLink>
+          )}
+        </div>
+      </BlockPanel>
     </Block>
   );
 }
@@ -542,7 +547,7 @@ function StorePanel({
   const dialogOpen = undo.dialog && (undo.pending || undoOpen(store, now));
   return (
     <>
-      <PanelTitle className="text-balance">{panelTitle(store)}</PanelTitle>
+      <PanelTitle className="text-pretty">{panelTitle(store)}</PanelTitle>
       {justClosed ? (
         <Alert role="status">
           <AlertDescription className="text-foreground">
@@ -747,12 +752,23 @@ export function ClosedStorePage() {
             onRefresh={handleRefresh}
             reading={reading}
           />
-          <footer className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4 border-border border-t pt-4">
-            <a className={TEXT_LINK} href={NEW_STORE_PATH}>
-              {NEW_STORE_LINK}
-            </a>
+          <footer className="mt-4 grid gap-3 border-border border-t pt-4">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+              <a
+                className={buttonVariants({ variant: "ghost" })}
+                data-slot="button"
+                href={NEW_STORE_PATH}
+              >
+                {NEW_STORE_LINK}
+              </a>
+              <LogoutControl
+                reason="saiu"
+                returnTo={`${window.location.pathname}${window.location.search}`}
+                variant="ghost"
+              />
+            </div>
             <a
-              className={TEXT_LINK}
+              className={`${TEXT_LINK} w-fit text-support`}
               href={LEGAL_PATHS.terms}
               rel="noopener noreferrer"
               target="_blank"
@@ -760,10 +776,6 @@ export function ClosedStorePage() {
               Termos de Uso
               <span className="sr-only"> ({NEW_TAB_HINT})</span>
             </a>
-            <LogoutControl
-              reason="saiu"
-              returnTo={`${window.location.pathname}${window.location.search}`}
-            />
           </footer>
         </IdleRuntimeProvider>
       </main>

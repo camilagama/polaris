@@ -192,8 +192,10 @@ test("o dono pede uma cópia (um pedido para dois cliques), atualiza e baixa pel
     ).toHaveAttribute("aria-selected", "true");
   }
   await expect(list(page)).toContainText("Nenhuma cópia pedida ainda.");
-  await expect(format(page, "Dados em JSON")).toBeChecked();
-  await expect(format(page, "Dados em planilha (CSV)")).toBeChecked();
+  await expect(
+    format(page, "Arquivo completo (para outro sistema)")
+  ).toBeChecked();
+  await expect(format(page, "Planilha (abre no Excel)")).toBeChecked();
   await expect(format(page, "Imagens dos produtos")).not.toBeChecked();
 
   await askButton(page).dblclick();
@@ -317,8 +319,8 @@ test("sem formato marcado o botão não envia e o campo diz o que falta (AC-2)",
   page,
 }) => {
   const calls = await openScreen(page);
-  await format(page, "Dados em JSON").click();
-  await format(page, "Dados em planilha (CSV)").click();
+  await format(page, "Arquivo completo (para outro sistema)").click();
+  await format(page, "Planilha (abre no Excel)").click();
   await askButton(page).click();
   await expect(page.getByRole("alert")).toHaveText(
     "Marque pelo menos um formato."

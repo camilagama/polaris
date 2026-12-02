@@ -138,7 +138,7 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
 
     await expect(page).toHaveTitle("Entrar · Polaris");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Entrar no Polaris" })
+      page.getByRole("heading", { exact: true, level: 1, name: "Entrar" })
     ).toBeVisible();
     await expect(googleButton(page)).toBeEnabled();
     await expect(page.getByRole("navigation")).toHaveCount(0);

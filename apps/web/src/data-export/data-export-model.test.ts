@@ -5,6 +5,7 @@ import {
   DEFAULT_EXPORT_FORMATS,
   EXPIRED_TEXT,
   EXPORT_FORMAT_OPTIONS,
+  EXPORT_PERSONAL_DATA_TEXT,
   EXPORT_SUPPORT_TEXT,
   exportFileHref,
   exportView,
@@ -66,8 +67,8 @@ const rpcError = (code: string, status: number, reason?: string) =>
 describe("the form of Pedir cópia", () => {
   it("offers the three formats with JSON and the spreadsheet marked by default", () => {
     expect(EXPORT_FORMAT_OPTIONS.map((option) => option.label)).toEqual([
-      "Dados em JSON",
-      "Dados em planilha (CSV)",
+      "Arquivo completo (para outro sistema)",
+      "Planilha (abre no Excel)",
       "Imagens dos produtos",
     ]);
     expect(DEFAULT_EXPORT_FORMATS).toEqual(["json", "csv"]);
@@ -89,7 +90,9 @@ describe("the form of Pedir cópia", () => {
   it("says the copy takes up to an hour, stays for 24 hours and holds the customers' personal data (AC-8)", () => {
     expect(EXPORT_SUPPORT_TEXT).toContain("até uma hora");
     expect(EXPORT_SUPPORT_TEXT).toContain("24 horas");
-    expect(EXPORT_SUPPORT_TEXT).toContain("dados pessoais dos seus clientes");
+    expect(EXPORT_PERSONAL_DATA_TEXT).toContain(
+      "dados pessoais dos seus clientes"
+    );
   });
 });
 
@@ -108,13 +111,13 @@ describe("each state of a copy (AC-3)", () => {
 
   it("names the formats of a copy in short, the long labels staying on the request", () => {
     const cases: [DataExportItem["formats"], string][] = [
-      [["json"], "JSON"],
+      [["json"], "arquivo completo"],
       [["csv"], "planilha"],
       [["images"], "imagens"],
-      [["json", "csv"], "JSON e planilha"],
-      [["images", "json"], "JSON e imagens"],
+      [["json", "csv"], "arquivo completo e planilha"],
+      [["images", "json"], "arquivo completo e imagens"],
       [["csv", "images"], "planilha e imagens"],
-      [["images", "csv", "json"], "JSON, planilha e imagens"],
+      [["images", "csv", "json"], "arquivo completo, planilha e imagens"],
     ];
     for (const [formats, expected] of cases) {
       expect(exportView(item({ formats }), NOW, ZONE).formats).toBe(expected);
@@ -147,7 +150,7 @@ describe("each state of a copy (AC-3)", () => {
       },
     ]);
     expect(view.requested).toBe("Pedida em 30/10/2026, 11:10");
-    expect(view.formats).toBe("JSON e planilha");
+    expect(view.formats).toBe("arquivo completo e planilha");
   });
 
   it("never says ready past the deadline or without files: the download would be refused", () => {
@@ -200,7 +203,9 @@ describe("each state of a copy (AC-3)", () => {
       kind: "too_large",
       text: TOO_LARGE_TEXT,
     });
-    expect(TOO_LARGE_TEXT).toContain("Peça só os dados (JSON ou planilha)");
+    expect(TOO_LARGE_TEXT).toContain(
+      "Peça só os dados (arquivo completo ou planilha)"
+    );
     const dataOnly = exportView(
       item({ errorCode: "export_too_large", status: "failed" }),
       NOW,

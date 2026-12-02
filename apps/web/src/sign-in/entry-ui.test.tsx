@@ -146,7 +146,7 @@ describe("EntryScreen with the line of help (AC-6)", () => {
     expect(markup).toContain(
       `aria-label="Escrever para o suporte: ${SUPPORT_EMAIL}"`
     );
-    expect(markup).toContain(`>${SUPPORT_EMAIL}</a>.`);
+    expect(markup).toContain(`>${SUPPORT_EMAIL}</a>`);
   });
 
   it("promises no time of answer", () => {
@@ -201,7 +201,7 @@ describe("EntryScreen in two halves from 1024 px (S-50)", () => {
 
   it("leaves the card where it was: at the top, never centered", () => {
     const markup = screen();
-    expect(markup).toContain("place-items-start");
+    expect(markup).toContain("flex min-h-dvh flex-col");
     expect(markup).toContain("md:pt-24");
     expect(markup).not.toContain("place-items-center");
   });

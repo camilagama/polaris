@@ -99,7 +99,7 @@ async function openInShell(
 
 /** The pages of the entry and of the password: outside the shell, with the same sheets on the page. */
 const ENTRY_PAGES = [
-  { heading: "Entrar no Polaris", path: "/entrar" },
+  { heading: "Entrar", path: "/entrar" },
   { heading: "Criar conta", path: "/criar-conta" },
   { heading: "Esqueci a senha", path: "/esqueci-a-senha" },
   { heading: "Nova senha", path: "/redefinir-senha#token=tok-de-teste" },

@@ -461,7 +461,7 @@ test.describe("entrar com e-mail e senha", () => {
     ).toBeHidden();
     await expect(
       page.getByRole("link", { name: "Esqueci a senha" })
-    ).toHaveCount(0);
+    ).toBeHidden();
     await expect(email).toHaveAttribute("autocomplete", "username");
     await expect(password).toHaveAttribute("autocomplete", "current-password");
     await shot(page, "entrar-pronta");

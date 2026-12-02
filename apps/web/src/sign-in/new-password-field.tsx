@@ -8,6 +8,7 @@ import {
   unmetPasswordRequirements,
 } from "@polaris/domain/auth/password-rules";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
+import CircleIcon from "lucide-react/dist/esm/icons/circle";
 import XIcon from "lucide-react/dist/esm/icons/x";
 import { type ChangeEvent, type Ref, useCallback } from "react";
 import { cn } from "@/lib/utils";
@@ -41,7 +42,7 @@ export function heldByRequirements(
 }
 
 const BAR_COLOR: Record<PasswordStrength, string> = {
-  0: "bg-muted",
+  0: "bg-input",
   1: "bg-destructive",
   2: "bg-destructive",
   3: "bg-warning",
@@ -63,7 +64,7 @@ function StrengthMeter({
           <span
             className={cn(
               "h-1 flex-1 rounded-full",
-              bar <= strength ? BAR_COLOR[strength] : "bg-muted"
+              bar <= strength ? BAR_COLOR[strength] : "bg-input"
             )}
             data-filled={bar <= strength || undefined}
             key={bar}
@@ -73,7 +74,10 @@ function StrengthMeter({
       {/* changes only when the level changes, so a reader hears the level and not every key */}
       <p
         aria-live="polite"
-        className="font-medium text-muted-foreground text-support"
+        className={cn(
+          "text-muted-foreground text-support",
+          strength > 0 && "font-medium"
+        )}
         id={`${id}-strength`}
       >
         {PASSWORD_STRENGTH_TEXTS[strength]}
@@ -91,7 +95,13 @@ function RequirementItem({
   met: boolean;
   text: string;
 }) {
-  const Icon = met ? CheckIcon : XIcon;
+  // a neutral dot until a submit flags the rule: the screen never opens saying "wrong"
+  let Icon = CircleIcon;
+  if (met) {
+    Icon = CheckIcon;
+  } else if (flagged) {
+    Icon = XIcon;
+  }
   return (
     <li
       className={cn(
