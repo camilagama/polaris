@@ -114,7 +114,7 @@ function ShareLine({ onPick, row }: ShareLineProps) {
       <button
         className={cn(
           LINE_CLASS,
-          "focus-ring min-h-11 motion-full:transition-colors hover:bg-accent"
+          "focus-ring min-h-11 motion-full:transition-colors hover:bg-accent active:bg-accent"
         )}
         data-share-line=""
         onClick={handleClick}

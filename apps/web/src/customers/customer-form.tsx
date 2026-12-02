@@ -178,7 +178,7 @@ function DuplicateCandidate({
           <strong className="font-medium [overflow-wrap:anywhere]">
             {customer.name}
           </strong>
-          <Badge variant={archived ? "warning" : "outline"}>
+          <Badge variant={archived ? "secondary" : "outline"}>
             {archived ? "Arquivado" : "Ativo"}
           </Badge>
         </div>

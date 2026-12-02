@@ -83,7 +83,7 @@ export function EmptyState({
       {content}
     </Empty>
   ) : (
-    <Card {...region} data-empty-state="">
+    <Card {...region} className="max-w-xl" data-empty-state="">
       <CardContent>
         <Empty>{content}</Empty>
       </CardContent>

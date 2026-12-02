@@ -169,7 +169,7 @@ function ExpenseRow({
           >
             {expense.description}
           </h3>
-          {voided ? <Badge variant="warning">Anulada</Badge> : null}
+          {voided ? <Badge variant="secondary">Anulada</Badge> : null}
           {expense.recurringRuleId ? <Badge>Recorrente</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">

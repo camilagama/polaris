@@ -1088,7 +1088,7 @@ test("Clientes: anonimizar pede a confirmação na linha, 'Manter cliente' desis
   await page.getByRole("button", { name: "Mais ações para Ana Lima" }).click();
   await activateByKeyboard(
     page,
-    page.getByRole("menuitem", { exact: true, name: "Anonimizar" })
+    page.getByRole("menuitem", { exact: true, name: "Anonimizar…" })
   );
   const confirmation = page.getByRole("group", {
     name: "Confirmar a anonimização de Ana Lima",
@@ -1103,7 +1103,9 @@ test("Clientes: anonimizar pede a confirmação na linha, 'Manter cliente' desis
   expect(anonymized).toEqual([]);
 
   await page.getByRole("button", { name: "Mais ações para Ana Lima" }).click();
-  await page.getByRole("menuitem", { exact: true, name: "Anonimizar" }).click();
+  await page
+    .getByRole("menuitem", { exact: true, name: "Anonimizar…" })
+    .click();
   await page
     .getByRole("button", { name: "Anonimizar definitivamente" })
     .click();
@@ -1161,7 +1163,9 @@ test("Clientes a 320 px: nada transborda com nome e e-mail longos, o formulário
   await page.getByRole("button", { exact: true, name: "Cancelar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: BRUNO_MENU }).click();
-  await page.getByRole("menuitem", { exact: true, name: "Anonimizar" }).click();
+  await page
+    .getByRole("menuitem", { exact: true, name: "Anonimizar…" })
+    .click();
   await expect(
     page.getByRole("group", { name: "Confirmar a anonimização de" })
   ).toBeVisible();

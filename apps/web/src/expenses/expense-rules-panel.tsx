@@ -91,7 +91,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
           <h3 className="font-medium [overflow-wrap:anywhere]">
             {rule.description}
           </h3>
-          {paused ? <Badge variant="warning">Pausada</Badge> : null}
+          {paused ? <Badge variant="secondary">Pausada</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
           {ruleFrequencyLabel(rule.frequency)} · {rule.categoryName} ·{" "}
