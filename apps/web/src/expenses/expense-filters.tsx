@@ -90,13 +90,15 @@ function StatusSegmented({
   status: ExpenseStatusFilter;
 }) {
   return (
-    <SegmentedFilter
-      compact
-      label="Situação"
-      onSelect={onChange}
-      options={STATUS_OPTIONS}
-      value={status}
-    />
+    <div className="min-w-0 max-[22.499rem]:flex-1">
+      <SegmentedFilter
+        compact
+        label="Situação"
+        onSelect={onChange}
+        options={STATUS_OPTIONS}
+        value={status}
+      />
+    </div>
   );
 }
 
