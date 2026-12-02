@@ -273,7 +273,7 @@ describe("the cards of the rules", () => {
         `${ruleFrequencyLabel("monthly")} · Aluguel e contas · Série encerrada`
       )
     ).toBeTruthy();
-    expect(card.textContent).not.toContain("Geração suspensa");
+    expect(cardOf("pausada").textContent).not.toContain("Geração suspensa");
   });
 });
 
