@@ -71,10 +71,10 @@ const STACKED_VALUE = "@max-[19rem]:pt-0 @max-[19rem]:pl-4";
  */
 const VALUE_FLOOR = "inline-block min-w-[5.775rem] @max-[19rem]:min-w-0";
 
-/* below md the link wraps under the title; the button's own 10 px of padding are pulled back so its text starts where the title does */
+/* below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container) */
 const EXPENSES_LINK = cn(
   buttonVariants({ size: "sm", variant: "ghost" }),
-  "max-md:-ml-2.5"
+  "max-md:pl-0"
 );
 
 const SKELETON_ROWS: readonly ChainRow[] = CHAIN_LINES.map((line) => ({

@@ -6,7 +6,13 @@ import {
   useHiddenValues,
 } from "../lib/hidden-values";
 import type { GoalReadModel } from "@polaris/contracts";
-import { type ReactNode, useCallback, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
@@ -286,10 +292,22 @@ function CancelDialog({
     },
     [onOpenChange, thisBusy]
   );
+  // after a confirmed cancel the screen moves the focus to the Metas region itself: the menu is only for backing out
+  const confirmedRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (open) {
+      confirmedRef.current = false;
+    }
+  }, [open]);
   const handleFinalFocus = useCallback(
-    () => document.getElementById(goalMenuId(goal)),
+    () =>
+      confirmedRef.current ? false : document.getElementById(goalMenuId(goal)),
     [goal]
   );
+  const handleConfirm = useCallback(() => {
+    confirmedRef.current = true;
+    onConfirm();
+  }, [onConfirm]);
   const handleBack = useCallback(() => {
     if (!busy) {
       onOpenChange(false);
@@ -316,7 +334,7 @@ function CancelDialog({
           </Button>
           <Button
             aria-disabled={busy || undefined}
-            onClick={busy ? undefined : onConfirm}
+            onClick={busy ? undefined : handleConfirm}
             type="button"
             variant="destructive"
           >
