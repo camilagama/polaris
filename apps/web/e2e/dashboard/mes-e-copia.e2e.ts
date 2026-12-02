@@ -7,9 +7,9 @@ import {
 } from "../../e2e-pwa/ui-guardrails/measures";
 import {
   UPDATED_AT,
-  UPDATED_NAME,
   COPY_NOTICE,
   refreshButton,
+  updatedLine,
   NO_COST_MONTH,
   FIXTURE,
   FakeReportServer,
@@ -130,8 +130,8 @@ test("mostra os quatro cartões (v7) e o passo a passo do mês atual", async ({
   );
 
   // the time of the last successful load is visible
-  await expect(refreshButton(page)).toHaveText(UPDATED_AT);
-  await expect(refreshButton(page)).toHaveAccessibleName(UPDATED_NAME);
+  await expect(updatedLine(page)).toHaveText(UPDATED_AT);
+  await expect(refreshButton(page)).toHaveAccessibleName("Atualizar");
 });
 
 test("o link das despesas é discreto, fica na linha das despesas do período e não é um botão de largura toda", async ({
@@ -429,8 +429,8 @@ test("uma falha do servidor mostra o erro e deixa tentar de novo", async ({
 
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(card(page, CARD.result)).toContainText("R$ 38,50");
-  await expect(refreshButton(page)).toHaveText(UPDATED_AT);
-  await expect(refreshButton(page)).toHaveAccessibleName(UPDATED_NAME);
+  await expect(updatedLine(page)).toHaveText(UPDATED_AT);
+  await expect(refreshButton(page)).toHaveAccessibleName("Atualizar");
 });
 
 /** The months of the device copy of the results kept in this browser. */
@@ -450,8 +450,8 @@ test("com o servidor, a tela diz até quando está atualizada e guarda o mês pa
   const server = new FakeReportServer();
   await openDashboard(page, server);
 
-  await expect(refreshButton(page)).toHaveText(UPDATED_AT);
-  await expect(refreshButton(page)).toHaveAccessibleName(UPDATED_NAME);
+  await expect(updatedLine(page)).toHaveText(UPDATED_AT);
+  await expect(refreshButton(page)).toHaveAccessibleName("Atualizar");
   await expect(copyNotice(page)).toHaveCount(0);
   expect(await cachedMonths(page)).toEqual(["2026-10"]);
 
@@ -484,6 +484,7 @@ test("sem conexão, atualizar mostra o último resultado confirmado, dito como t
   );
   // "Atualizado às" is for figures the server just gave; the copy says when it was confirmed, beside the period
   await expect(refreshButton(page)).toHaveText("Atualizar");
+  await expect(updatedLine(page)).toHaveCount(0);
   const status = page.locator("#dashboard-updated");
   await expect(status).toHaveText(
     "Último resultado confirmado: 14/10/2026, 09:00"
@@ -501,8 +502,8 @@ test("sem conexão, atualizar mostra o último resultado confirmado, dito como t
   expect(Math.abs(readingHeight - confirmedHeight)).toBeLessThanOrEqual(0.5);
   release();
   await expect(copyNotice(page)).toHaveCount(0);
-  await expect(refreshButton(page)).toHaveText(UPDATED_AT);
-  await expect(refreshButton(page)).toHaveAccessibleName(UPDATED_NAME);
+  await expect(updatedLine(page)).toHaveText(UPDATED_AT);
+  await expect(refreshButton(page)).toHaveAccessibleName("Atualizar");
 });
 
 test("sem conexão, a cópia vale só para o mês já lido, com a estimativa como estava", async ({
@@ -616,8 +617,8 @@ test("abrir o painel sem rede mostra a cópia do mês, e com a rede de volta mos
   await page.getByRole("tab", { exact: true, name: "Resultado" }).click();
   server.networkDown = false;
   await refreshButton(page).click();
-  await expect(refreshButton(page)).toHaveText(UPDATED_AT);
-  await expect(refreshButton(page)).toHaveAccessibleName(UPDATED_NAME);
+  await expect(updatedLine(page)).toHaveText(UPDATED_AT);
+  await expect(refreshButton(page)).toHaveAccessibleName("Atualizar");
   await expect(copyNotice(page)).toHaveCount(0);
 });
 
@@ -692,7 +693,7 @@ test("uma recusa do servidor nunca cai na cópia, mas uma indisponibilidade cai"
   await expect(card(page, CARD.netSales)).toContainText("R$ 130,00");
   server.failure = null;
   await stale.getByRole("button", { name: "Tentar novamente" }).click();
-  await expect(refreshButton(page)).toHaveText(UPDATED_AT);
-  await expect(refreshButton(page)).toHaveAccessibleName(UPDATED_NAME);
+  await expect(updatedLine(page)).toHaveText(UPDATED_AT);
+  await expect(refreshButton(page)).toHaveAccessibleName("Atualizar");
   await expect(stale).toHaveCount(0);
 });
