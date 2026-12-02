@@ -546,7 +546,7 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
     ).toBeVisible();
   });
 
-  test("sob o cartão, 'Precisa de ajuda? Escreva para {endereço}.' com o e-mail do suporte, sem prazo e sem rolar de lado a 320 e 360 px", async ({
+  test("sob o cartão, 'Precisa de ajuda? Escreva para {endereço}' (o endereço em linha própria) com o e-mail do suporte, sem prazo e sem rolar de lado a 320 e 360 px", async ({
     page,
   }) => {
     await serve(page, newServer());
@@ -557,7 +557,7 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
       const line = page.getByText("Precisa de ajuda? Escreva para");
       await expect(line).toBeVisible();
       await expect(line).toHaveText(
-        `Precisa de ajuda? Escreva para ${SUPPORT_ADDRESS}.`
+        `Precisa de ajuda? Escreva para ${SUPPORT_ADDRESS}`
       );
       await expect(
         page.getByRole("link", {

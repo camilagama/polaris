@@ -115,7 +115,7 @@ function LegalLinks() {
 function HelpLine() {
   return (
     <p className="text-center text-muted-foreground text-support">
-      Precisa de ajuda? Escreva para
+      Precisa de ajuda? Escreva para{" "}
       <TextLink
         aria-label={`Escrever para o suporte: ${SUPPORT_EMAIL}`}
         className="block select-text whitespace-nowrap"
@@ -552,7 +552,7 @@ export function PasswordInput({
   value,
   visible,
 }: FieldProps & {
-  /** Beside the label, at the end of its line ("Esqueci a senha"). */
+  /** Drawn at the end of the label's line but placed after the field in the DOM, so Tab goes e-mail, password, then it. */
   labelAction?: ReactNode;
   onToggle: () => void;
   visible: boolean;
@@ -562,15 +562,11 @@ export function PasswordInput({
     [onChange]
   );
   return (
-    <Field data-invalid={error !== null || undefined}>
-      {labelAction ? (
-        <div className="flex items-center justify-between gap-3">
-          <FieldLabel htmlFor={id}>{label}</FieldLabel>
-          {labelAction}
-        </div>
-      ) : (
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      )}
+    <Field
+      className={labelAction ? "relative" : undefined}
+      data-invalid={error !== null || undefined}
+    >
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <InputGroup>
         <InputGroupInput
           aria-describedby={describedBy(
@@ -602,6 +598,11 @@ export function PasswordInput({
         </Button>
       </InputGroup>
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
+      {labelAction ? (
+        <div className="absolute top-0 right-0 flex h-5 items-center justify-end">
+          {labelAction}
+        </div>
+      ) : null}
     </Field>
   );
 }

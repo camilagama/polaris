@@ -78,6 +78,10 @@ describe("a moldura da entrada (ENT-02, ENT-04, ENT-05, ENT-08)", () => {
     expect(markup).toContain("block select-text whitespace-nowrap");
     expect(markup).not.toContain("break-words");
   });
+
+  it("o texto da ajuda continua com um espaço antes do e-mail, que está em linha própria", () => {
+    expect(screen()).toContain("Escreva para <a");
+  });
 });
 
 describe("o aviso de erro da entrada (ENT-06, ENT-20)", () => {
@@ -133,7 +137,7 @@ describe("os requisitos da senha nova (ENT-09, ENT-10, ENT-11)", () => {
 });
 
 describe("a ação ao lado do rótulo da senha (ENT-07)", () => {
-  it("o rótulo e a ação dividem a linha", () => {
+  it("a ação fica na linha do rótulo, mas depois do campo na ordem do DOM (o Tab vai do e-mail à senha)", () => {
     const markup = renderToStaticMarkup(
       <PasswordInput
         autoComplete="current-password"
@@ -149,10 +153,8 @@ describe("a ação ao lado do rótulo da senha (ENT-07)", () => {
       />
     );
     expect(markup.indexOf("Esqueci a senha")).toBeGreaterThan(
-      markup.indexOf(">Senha</label>")
-    );
-    expect(markup.indexOf("Esqueci a senha")).toBeLessThan(
       markup.indexOf("<input")
     );
+    expect(markup).toContain("absolute top-0 right-0");
   });
 });
