@@ -528,11 +528,14 @@ function refundRuleEndedText(endedOn: string): string {
  * The line of the right of withdrawal in the footer (AS-14, Emenda 2), only where it is true, read from the plan and
  * never from the client's clock: none while the screen already speaks of the refund asked (`refundPending`) or of
  * the charge that failed (grace); the rule where the right still comes (the offer, the waiting for the method, the
- * trial) or still holds (`refund`, with the button or by support); the day it ended once the window is over
+ * trial with the renewal on: cancelled, no charge comes and the line goes) or still holds (`refund`, with the button or by support); the day it ended once the window is over
  * (`refundWindowEndedOn`, the server's). A Pro with neither (a link older than the recorded first charge) says nothing.
  */
 export function refundRuleLine(plan: BillingPlanView): string | null {
   if (plan.refundPending || plan.state === "grace") {
+    return null;
+  }
+  if (plan.state === "trialing" && plan.renewalCancelled) {
     return null;
   }
   if (plan.state !== "active") {

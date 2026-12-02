@@ -97,10 +97,11 @@ export class ErrorBoundary extends Component<
         icon={
           <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
         }
+        role="alert"
         title="Esta tela não abriu"
         titleId="app-error-title"
       >
-        <p className="text-muted-foreground" role="alert">
+        <p className="text-muted-foreground">
           {this.props.message ?? "Se continuar, recarregue a página."}
         </p>
       </StatePanel>

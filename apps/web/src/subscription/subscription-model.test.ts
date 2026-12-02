@@ -383,6 +383,11 @@ describe("refundRuleLine (AS-14, Emenda 2)", () => {
     ["Free over the limit", plan({ state: "free_over_limit" }), REFUND_RULE],
     ["waiting for the method", plan({ state: "trial_setup" }), REFUND_RULE],
     ["trial", plan({ state: "trialing" }), REFUND_RULE],
+    [
+      "trial, renewal cancelled",
+      plan({ state: "trialing", renewalCancelled: true }),
+      null,
+    ],
     ["Pro in the window, card", plan({ ...pro, refund }), REFUND_RULE],
     [
       "Pro in the window, Pix by support",
