@@ -508,7 +508,7 @@ describe("the count beside the title of the list", () => {
         status: "cancelled",
       }),
     ];
-    expect(countOf(sales)).toBe("8 vendas");
+    expect(countOf(sales)).toBe("8 vendas, 1 cancelada");
     expect(historyTotal(sales).countText).toBe("7 vendas");
   });
 
@@ -516,7 +516,7 @@ describe("the count beside the title of the list", () => {
     const cancelled = [1, 2].map((n) =>
       entry(n, { cancelledAt: "2026-05-02T12:00:00.000Z", status: "cancelled" })
     );
-    expect(countOf(cancelled)).toBe("2 vendas");
+    expect(countOf(cancelled)).toBe("2 vendas, 2 canceladas");
     expect(historyTotal(cancelled).countText).toBe("0 vendas");
   });
 

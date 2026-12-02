@@ -172,7 +172,7 @@ for (const name of [LONG_NAME, UNBROKEN_NAME]) {
     async ({ page }) => {
       await openSaleDetail(page, name);
       const card = page.getByRole("region", {
-        name: "Histórico de atribuição do cliente",
+        name: "Histórico do cliente da venda",
       });
       const row = card.getByRole("listitem").filter({ hasText: name });
       await expect(row).toHaveCount(1);
@@ -289,15 +289,15 @@ for (const name of [LONG_NAME, UNBROKEN_NAME]) {
     async ({ page }) => {
       await openSaleDetail(page, undefined, twoVersionsOfLink(name));
       const card = page.getByRole("region", {
-        name: "Histórico de atribuição do cliente",
+        name: "Histórico do cliente da venda",
       });
       const list = card.getByRole("list");
       const items = list.getByRole("listitem");
       await expect(items).toHaveCount(2);
       const newest = items.first();
       const oldest = items.last();
-      await expect(newest).toContainText("v2 · Cliente trocado");
-      await expect(oldest).toContainText(`v1 · Cliente associado: ${name}`);
+      await expect(newest).toContainText("Cliente trocado");
+      await expect(oldest).toContainText(`Cliente associado: ${name}`);
       const windowWidth = page.viewportSize()?.width ?? 0;
       expect(windowWidth, "a janela do teste tem 320 px").toBe(320);
       expect(

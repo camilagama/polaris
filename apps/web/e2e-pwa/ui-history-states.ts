@@ -140,7 +140,11 @@ async function addFilter(page: Page, field: string) {
 
 /** The picker of the period, the button of the title line: opened, with its calendar. */
 async function openPeriod(page: Page) {
-  await page.locator('header button[aria-label^="Período"]').click();
+  await page
+    .locator(
+      'search[aria-label="Filtrar vendas"] button[aria-label^="Período"]'
+    )
+    .click();
   const popup = page.getByRole("dialog", { name: "Período" });
   await popup.waitFor();
   return popup;
@@ -176,13 +180,13 @@ export const historyStates = {
     await showScreenAlone(page);
   },
 
-  /** The server's list with nothing more to load: the count and the footer lose "· há mais". */
+  /** The server's list with nothing more to load: the count loses "· há mais". */
   async listComplete(page: Page) {
     await openHistoryLab(page, true, false, SALES, false);
     await page.getByText("Ângela Souza").waitFor();
     await page
       .locator("[data-list-count]")
-      .getByText("4 vendas", { exact: true })
+      .getByText("4 vendas, 1 cancelada", { exact: true })
       .waitFor();
     await showScreenAlone(page);
   },

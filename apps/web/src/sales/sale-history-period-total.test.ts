@@ -168,11 +168,11 @@ describe("historyFooterView", () => {
         read: { status: "idle" },
       })
     ).toEqual({
-      count: "2 vendas · há mais",
+      count: "",
       hasHelp: false,
       label: SCREEN_TOTAL_LABEL,
       notice: "",
-      note: "1 cancelada fica fora da soma.",
+      note: "",
       value: "R$ 150,00",
       valueLoading: false,
     });
@@ -183,7 +183,7 @@ describe("historyFooterView", () => {
       hasHelp: false,
       label: SCREEN_TOTAL_LABEL,
       notice: PERIOD_TOTAL_FAILED_NOTICE,
-      note: "1 cancelada fica fora da soma.",
+      note: "",
       value: "R$ 150,00",
     });
   });

@@ -273,18 +273,22 @@ function historyEdges(page: Page) {
 
 const HISTORY_COUNT_STATES = [
   {
-    count: "4 vendas · há mais",
+    count: "4 vendas, 1 cancelada · há mais",
     name: "com há mais",
     open: historyStates.list,
   },
-  { count: "4 vendas", name: "sem há mais", open: historyStates.listComplete },
   {
-    count: "4 vendas · há mais",
+    count: "4 vendas, 1 cancelada",
+    name: "sem há mais",
+    open: historyStates.listComplete,
+  },
+  {
+    count: "4 vendas, 1 cancelada · há mais",
     name: "com há mais e o total do período",
     open: historyStates.periodTotal,
   },
   {
-    count: "4 vendas",
+    count: "4 vendas, 1 cancelada",
     name: "sem há mais e com o total do período",
     open: historyStates.periodTotalComplete,
   },

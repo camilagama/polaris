@@ -20,7 +20,7 @@ const OL = /<ol[\s>]/g;
 const DATE_THEN_REASON =
   /<p><strong class="font-medium">\d{2}\/06\/2026 · \d{2}:\d{2}<\/strong><\/p><p class="\[overflow-wrap:anywhere\]">Item com defeito<\/p>/g;
 const DOT_BEFORE_REASON = /·(\s|&nbsp;)*Item com defeito/;
-const CANCELLED_NOTE = /<p>(O registro original[^<]*)<\/p>/;
+const CANCELLED_NOTE = /<p[^>]*>(O registro original[^<]*)<\/p>/;
 const LI = /<li[\s>]/g;
 const ITEM_TEXT =
   /<li[^>]*><span aria-hidden="true"[^>]*><\/span><span[^>]*>([^<]*)<\/span><span class="sr-only">([^<]*)<\/span><time[^>]*>([^<]*)<\/time><\/li>/g;

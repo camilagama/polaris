@@ -29,6 +29,7 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const RPC_PREFIX = /^.*\/rpc\//;
+const CANCEL_ITEM = /^Cancelar venda/;
 const json = (body: unknown) => ({
   body: JSON.stringify(body),
   contentType: "application/json",
@@ -616,11 +617,16 @@ test.describe("the Ações menu of the title", () => {
     await expect(
       page.getByText("Todas as unidades já foram devolvidas.")
     ).toBeVisible();
+    await expect(page.getByText("já tem devoluções")).toHaveCount(0);
     await actionsButton(page).click();
     await expect(menuItems(page)).toHaveText([
       "Trocar cliente",
       "Remover cliente",
+      CANCEL_ITEM,
     ]);
+    const blocked = page.getByRole("menuitem", { name: CANCEL_ITEM });
+    await expect(blocked).toHaveAttribute("aria-disabled", "true");
+    await expect(blocked).toContainText("A venda já tem devoluções");
     await page.keyboard.press("Escape");
 
     // cancelled, and the link of the customer unreadable: nothing is left to offer

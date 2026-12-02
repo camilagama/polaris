@@ -247,7 +247,7 @@ function RemoveDialog({
           <DialogTitle>Remover o cliente desta venda?</DialogTitle>
           <DialogDescription>
             A venda fica sem cliente. Os valores da venda não mudam e a remoção
-            fica no histórico de atribuição.
+            fica no histórico do cliente da venda.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-3">
@@ -663,7 +663,10 @@ function CustomerButtons({ link }: { link: SaleCustomerLink }) {
   );
 }
 
-/** The rows of the attribution history, newest last: the list alone, under a title the caller draws. */
+/** The title of the list of versions of the customer of a sale, the same in the panel and in the detail. */
+export const CUSTOMER_HISTORY_TITLE = "Histórico do cliente da venda";
+
+/** The rows of the history of the customer of the sale, newest first: the list alone, under a title the caller draws. */
 export function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
   return (
     <ol className="grid gap-2">
@@ -673,16 +676,19 @@ export function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
           key={row.key}
         >
           <span>
-            v{row.version} · {row.text}
+            <span className="text-muted-foreground tabular-nums">
+              {row.dateText}
+            </span>
+            {" · "}
+            {row.text}
           </span>
-          <span className="text-muted-foreground">{row.dateText}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-/** The versions of the attribution of the sale, newest last, as the panel shows them. */
+/** The versions of the customer of the sale, as the panel shows them. */
 function CustomerHistory({
   level,
   link,
@@ -696,7 +702,7 @@ function CustomerHistory({
   }
   return (
     <div className="grid gap-2">
-      <SubHeading className="font-medium">Histórico de atribuição</SubHeading>
+      <SubHeading className="font-medium">{CUSTOMER_HISTORY_TITLE}</SubHeading>
       <CustomerHistoryRows link={link} />
     </div>
   );

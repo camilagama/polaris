@@ -43,7 +43,7 @@ import {
 import { SavedSalesCard } from "./offline-sale-panels";
 import { sessionStorageOrNull } from "./sale-attempt-storage";
 import { HistoryEmptyCard, HistoryNothingYet } from "./sale-history-empty";
-import { HistoryFiltersBar, HistoryPeriodPicker } from "./sale-history-filters";
+import { HistoryFiltersBar } from "./sale-history-filters";
 import { SaleHistoryList, SaleHistoryNoRows } from "./sale-history-list";
 import {
   emptyHistoryFilters,
@@ -52,6 +52,7 @@ import {
   type HistoryView,
   historyFooterView,
   historyListCount,
+  historyListTitle,
   historyView,
   type LoadMoreView,
   loadMoreView,
@@ -135,11 +136,13 @@ function HistoryNoSales({
   footer,
   onClearFilters,
   refreshing,
+  title,
   view,
 }: {
   footer: HistoryFooterView;
   onClearFilters: () => void;
   refreshing: boolean;
+  title: string;
   view: Extract<HistoryView, { kind: "empty" }>;
 }) {
   if (!view.clearFilters) {
@@ -150,6 +153,7 @@ function HistoryNoSales({
       count={shownCount(view, false, refreshing)}
       notice={<HistoryEmptyCard onClearFilters={onClearFilters} view={view} />}
       state="filtered-empty"
+      title={title}
       total={historyTotalLine(footer)}
     />
   );
@@ -286,6 +290,7 @@ export function SaleHistoryPage() {
     reloadVersion
   );
   const view = historyView(state, filters);
+  const listTitle = historyListTitle(filters);
   const footer = historyFooterView({
     filters,
     hasMore: view.kind === "ready" && state.hasMore,
@@ -309,11 +314,7 @@ export function SaleHistoryPage() {
   return (
     <div className="grid gap-4">
       <header className="grid gap-1">
-        <TitleLine
-          action={
-            <HistoryPeriodPicker filters={filters} onChange={setFilters} />
-          }
-        >
+        <TitleLine>
           <ScreenTitle ref={focus.title} tabIndex={-1}>
             Histórico de vendas
           </ScreenTitle>
@@ -345,6 +346,7 @@ export function SaleHistoryPage() {
         <SaleHistoryNoRows
           count={historyListCount(view, false)}
           state="loading"
+          title={listTitle}
           total={historyTotalLine(footer)}
         />
       ) : null}
@@ -366,6 +368,7 @@ export function SaleHistoryPage() {
           footer={footer}
           onClearFilters={handleClearFilters}
           refreshing={refreshingList}
+          title={listTitle}
           view={view}
         />
       ) : null}
@@ -379,6 +382,7 @@ export function SaleHistoryPage() {
           offline={offline}
           onOpen={handleOpenSale}
           rows={view.rows}
+          title={listTitle}
         />
       ) : null}
       <HistoryWaitStatus

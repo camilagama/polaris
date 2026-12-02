@@ -786,9 +786,7 @@ describe("payment profile choice and fee preview", () => {
       "Sem perfil de pagamento (taxas e prazo desconhecidos)"
     );
     expect(result.feePreview?.profileText).toBe("Sem perfil de pagamento");
-    expect(result.feePreview?.ruleText).toBe(
-      "Sem perfil — nenhuma regra aplicada"
-    );
+    expect(result.feePreview?.ruleText).toBe("Nenhuma regra aplicada");
     expect(result.feePreview?.processing).toEqual({
       text: "desconhecida — não é zero",
       tone: "unknown",
@@ -825,9 +823,7 @@ describe("payment profile choice and fee preview", () => {
     const form = updatePayment(creditCardForm(), { installments: "4" });
     const result = evaluate(form);
     expect(result.feePreview?.ruleMatched).toBe(false);
-    expect(result.feePreview?.ruleText).toBe(
-      "Nenhuma regra exata para este método/parcelas"
-    );
+    expect(result.feePreview?.ruleText).toBe("Nenhuma regra aplicada");
     expect(result.feePreview?.processing.tone).toBe("unknown");
     expect(result.feePreview?.settlementText).toContain("prazo desconhecido");
   });
@@ -1844,7 +1840,7 @@ describe("submission state", () => {
     if (state.phase !== "confirmed") {
       return;
     }
-    expect(state.sale.headline).toBe("Venda confirmada.");
+    expect(state.sale.headline).toBe("Venda registrada.");
     expect(state.sale.totals.map((row) => row.value)).toEqual([
       "R$ 99,80",
       "-R$ 10,98",
