@@ -27,8 +27,6 @@ const PREVIEW: FeePreview = {
   feeCents: 250n,
   processing: { text: "2,5% (R$ 2,50)", tone: "known" },
   profileText: "Maquininha",
-  ruleMatched: true,
-  ruleText: "Crédito à vista",
   settlementText: "30 dias",
   withoutProfile: false,
 };

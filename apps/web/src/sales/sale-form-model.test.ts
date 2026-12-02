@@ -786,9 +786,6 @@ describe("payment profile choice and fee preview", () => {
       "Sem perfil de pagamento (taxas e prazo desconhecidos)"
     );
     expect(result.feePreview?.profileText).toBe("Sem perfil de pagamento");
-    expect(result.feePreview?.ruleText).toBe(
-      "Sem perfil, nenhuma regra aplicada"
-    );
     expect(result.feePreview?.processing).toEqual({
       text: "desconhecida, não é zero",
       tone: "unknown",
@@ -802,10 +799,6 @@ describe("payment profile choice and fee preview", () => {
   it("applies the exact rule with half-up cents and a settlement estimate", () => {
     const result = evaluate(creditCardForm());
     // total 99,80: 0,50 + 2,99% = 0,50 + 2,98402 -> 3,48
-    expect(result.feePreview?.ruleMatched).toBe(true);
-    expect(result.feePreview?.ruleText).toBe(
-      "Regra exata: Cartão de crédito · 3x · Parcelado pelo lojista"
-    );
     expect(result.feePreview?.processing.tone).toBe("known");
     expect(result.feePreview?.processing.text).toContain("R$ 3,48");
     expect(result.feePreview?.settlementText).toBe(
@@ -826,10 +819,6 @@ describe("payment profile choice and fee preview", () => {
   it("reports no exact rule when installments do not match any rule", () => {
     const form = updatePayment(creditCardForm(), { installments: "4" });
     const result = evaluate(form);
-    expect(result.feePreview?.ruleMatched).toBe(false);
-    expect(result.feePreview?.ruleText).toBe(
-      "Nenhuma regra exata para este método/parcelas"
-    );
     expect(result.feePreview?.processing.tone).toBe("unknown");
     expect(result.feePreview?.settlementText).toContain(
       "desconhecido, não é zero"

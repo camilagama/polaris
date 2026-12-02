@@ -1219,8 +1219,6 @@ export interface FeePreview {
   feeCents: bigint | null;
   processing: FeeLine;
   profileText: string;
-  ruleMatched: boolean;
-  ruleText: string;
   settlementText: string;
   /** "Sem perfil de pagamento" chosen: every fee and the term are unknown by choice, not by a missing value. */
   withoutProfile: boolean;
@@ -1293,13 +1291,6 @@ function buildFeePreview(
     const profile =
       selection.kind === "profile" ? toProfileForSale(selection.profile) : null;
     const snapshot = snapshotPaymentProfileForSale(totalDue, payment, profile);
-    const ruleMatched = snapshot.paymentProfileRuleId !== null;
-    let ruleText = "Sem perfil, nenhuma regra aplicada";
-    if (profile) {
-      ruleText = ruleMatched
-        ? `Regra exata: ${describeRule(payment.method, payment.installments, payment.installmentPlan)}`
-        : "Nenhuma regra exata para este método/parcelas";
-    }
     return {
       anticipation: describeFee(snapshot.anticipationFee, base),
       feeCents: sumOfFees([
@@ -1308,8 +1299,6 @@ function buildFeePreview(
       ]),
       processing: describeFee(snapshot.processingFee, base),
       profileText: profile ? profile.name : "Sem perfil de pagamento",
-      ruleMatched,
-      ruleText,
       settlementText: describeSettlementDays(snapshot.expectedSettlementDays),
       withoutProfile: profile === null,
     };
