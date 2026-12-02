@@ -162,7 +162,7 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
   await openSaleAction(page, "Cancelar venda");
   const panel = page.getByRole("dialog", { name: "Cancelar venda" });
   await panel.getByRole("button", { name: "Revisar cancelamento" }).click();
-  await panel.getByRole("button", { name: "Cancelar meta" }).click();
+  await panel.getByRole("button", { name: "Confirmar cancelamento" }).click();
   await expect
     .poll(async () => {
       const { rows } = await sql.query<{ cancelled: number }>(
