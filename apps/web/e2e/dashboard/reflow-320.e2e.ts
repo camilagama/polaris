@@ -192,7 +192,7 @@ test.describe("uma linha de controle: o período e o ícone de atualizar, com o 
         );
         expect(Math.max(...clipped)).toBeLessThanOrEqual(0);
         await assertNoPageScroll(page);
-        await expect(page.locator("#dashboard-updated")).toHaveText("");
+        await expect(page.locator("#dashboard-updated")).toHaveText(UPDATED_AT);
         const status = await page.locator("#dashboard-updated").boundingBox();
         expect(status?.height ?? 0).toBeLessThanOrEqual(1);
       }
@@ -224,7 +224,8 @@ test.describe("uma linha de controle: o período e o ícone de atualizar, com o 
     await expect(page.locator("#dashboard-updated")).toHaveText("Atualizando…");
     release();
     await expect(refreshButton(page)).not.toHaveAttribute("aria-busy", "true");
-    await expect(page.locator("#dashboard-updated")).toHaveText("");
+    await expect(page.locator("#dashboard-updated")).toHaveText(UPDATED_AT);
+    await expect(updatedLine(page).getByRole("status")).toHaveCount(0);
     await expect(updatedLine(page)).toHaveText(UPDATED_AT);
   });
 
