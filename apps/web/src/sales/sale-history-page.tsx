@@ -321,7 +321,6 @@ export function SaleHistoryPage() {
 
   const loadMoreButton = more.visible ? (
     <Button
-      className="justify-self-start"
       disabled={more.busy}
       onBlur={focus.onBlur}
       onClick={loadMore}
