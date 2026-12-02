@@ -270,7 +270,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     }
 
     // the click on the trigger while the menu leaves (the hole of the backdrop lets it through) opens it again.
-    // The exit lasts 100 ms, so the observer holds the popup in the leaving state (`data-closed`) by pausing
+    // The exit lasts 150 ms, so the observer holds the popup in the leaving state (`data-closed`) by pausing
     // its animations the moment the attribute appears; the click then happens in the exit by construction, not by
     // the speed of the runner. On a desktop with full motion the exit animation must exist and hold the popup, or
     // the test no longer covers the click in the exit; elsewhere (phone, reduced motion) the popup may unmount

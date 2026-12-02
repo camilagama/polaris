@@ -727,7 +727,7 @@ test.describe("reaberto no meio da saída, a 1280 px", () => {
   /**
    * A choice that closes the popup, then a click on the button one turn of the page later (React has applied the
    * close by then). Resolves to whether the popup was still on screen, leaving, when the button was clicked: its exit
-   * lasts 100 ms at the full motion level and is instant below it, where the test would prove nothing.
+   * lasts 150 ms at the full motion level and is instant below it, where the test would prove nothing.
    */
   const chooseAndReopen = (page: Page, prefix: string, choice: string) =>
     page.evaluate(

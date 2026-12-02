@@ -649,7 +649,7 @@ export function Progressive({
   return (
     <div
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)] motion-full:duration-[220ms] ease-(--ease-soft) motion-reduce:transition-none",
+        "grid grid-cols-[minmax(0,1fr)] motion-full:duration-(--duration-panel) ease-(--ease-soft) motion-reduce:transition-none",
         // visible at once when it opens (so Enter can put the focus on the password in the same task); hidden
         // only at the end of the closing
         open
