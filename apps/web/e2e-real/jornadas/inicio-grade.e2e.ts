@@ -311,5 +311,5 @@ test("início a 800 (sem meta): abaixo de 960 px de conteúdo a Meta é o cartã
     page
       .getByRole("region", { name: "Meta" })
       .getByText("Defina quanto quer vender no mês e acompanhe aqui.")
-  ).toBeHidden();
+  ).toBeVisible();
 });
