@@ -758,8 +758,9 @@ describe("the two actions of the form, off for a reason", () => {
         ...emptyConfigurationDraft,
         selectedOptions: ["color" as const],
       },
-      heard: "Informe ao menos um valor, um por linha.",
-      name: "invalid_values (missing)",
+      // the field that was not left yet is quiet: the sentence under "Adicionar combinação" is the one on screen
+      heard: ADD_NEEDS_VALUES,
+      name: "invalid_values (missing, field not left yet)",
       sku: null,
     },
     {
