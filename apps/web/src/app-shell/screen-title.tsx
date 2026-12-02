@@ -130,6 +130,10 @@ function BackButton({ href, label, onClick, ref }: TitleBack) {
 const WIDE_LINE =
   "min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:items-center min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3";
 
+/** The line with the refresh icon: on every width it is at the end of the title's row, the action (if any) under it on a phone. */
+const REFRESH_LINE =
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3";
+
 /**
  * The line of a screen's title with its main action: under the title, as wide as the screen, on a phone, and at the
  * right of the title from 760 px. The action is never inside a card and the first control after the title in the tab order.
@@ -141,6 +145,8 @@ export function TitleLine({
   back,
   canHaveAction = false,
   children,
+  note,
+  refresh,
   tabNamesIt = false,
 }: {
   action?: ReactNode;
@@ -153,6 +159,17 @@ export function TitleLine({
   canHaveAction?: boolean;
   children: ReactNode;
   /**
+   * The text of support beside the title ("Atualizado às 09:00"), at the end of the title's own row: the time of the
+   * Resultado's read. It takes no row of its own, so what is under the line does not move when the text comes and goes;
+   * it goes to the next line only when the title and it do not fit side by side. Pass `null` for no text: nothing is drawn.
+   */
+  note?: ReactNode;
+  /**
+   * The "Atualizar" icon of a screen whose only control on the line it is (Estoque): it stays at the end of the title's
+   * row on a phone instead of taking a row of its own, and sits before the action from 760 px.
+   */
+  refresh?: ReactNode;
+  /**
    * The tab this screen is drawn in already carries its name: the `ScreenTitle` inside stays for a screen reader only,
    * and without an action, on a screen that never has one, the line draws no box, so it takes no room in the grid of
    * the page. Outside a tab it does nothing.
@@ -161,23 +178,42 @@ export function TitleLine({
 }) {
   const titleHidden = useContext(InTabContext) && tabNamesIt;
   let lineClass = `grid gap-3 ${WIDE_LINE}`;
-  if (titleHidden && !action) {
+  if (refresh) {
+    lineClass = REFRESH_LINE;
+  } else if (titleHidden && !action) {
     lineClass = canHaveAction ? `contents ${WIDE_LINE}` : "contents";
   }
+  const titleBox = back ? (
+    <div className="flex min-w-0 items-center gap-1">
+      <BackButton {...back} />
+      <div className="min-w-0">{children}</div>
+    </div>
+  ) : (
+    children
+  );
   return (
     <TabNamesTitleContext.Provider value={tabNamesIt}>
       <div className={lineClass} data-title-line="">
-        {back ? (
-          <div className="flex min-w-0 items-center gap-1">
-            <BackButton {...back} />
-            <div className="min-w-0">{children}</div>
+        {note ? (
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            {titleBox}
+            <p
+              className="text-muted-foreground text-support"
+              data-title-note=""
+            >
+              {note}
+            </p>
           </div>
         ) : (
-          children
+          titleBox
         )}
+        {refresh ? <div className="flex items-center">{refresh}</div> : null}
         {action ? (
           <div
-            className="grid gap-3 min-[47.5rem]:ml-auto min-[47.5rem]:flex min-[47.5rem]:min-w-0 min-[47.5rem]:items-start min-[47.5rem]:gap-2"
+            className={cn(
+              "grid gap-3 min-[47.5rem]:ml-auto min-[47.5rem]:flex min-[47.5rem]:min-w-0 min-[47.5rem]:items-start min-[47.5rem]:gap-2",
+              refresh && "col-span-2 min-[47.5rem]:col-span-1"
+            )}
             data-title-actions=""
           >
             {action}
