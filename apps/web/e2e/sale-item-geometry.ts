@@ -2,7 +2,11 @@
 
 import type { Locator, Page } from "@playwright/test";
 
-const LABELS = ["Quantidade", "Preço cobrado", "Preço de tabela"] as const;
+const LABELS = [
+  "Quantidade",
+  "Preço cobrado (un.)",
+  "Preço de tabela (un.)",
+] as const;
 type FieldLabel = (typeof LABELS)[number];
 
 interface ItemBox {
@@ -101,18 +105,13 @@ export async function measureItem(item: Locator): Promise<ItemGeometry> {
   return { ...read, boxes: read.boxes as ItemGeometry["boxes"], overlaps };
 }
 
-type Layout = "tres" | "celular" | "empilhada";
+type Layout = "celular" | "empilhada";
 
-/** The disposition of the three fields, read from where their boxes are. */
+/** The disposition of the fields, read from where their boxes are: the two prices in one row, or one under the other. */
 export function layoutOf({ boxes }: ItemGeometry): Layout {
-  const quantity = boxes.Quantidade;
-  const charged = boxes["Preço cobrado"];
-  const listed = boxes["Preço de tabela"];
-  const sameRow = (a: ItemBox, b: ItemBox) => Math.abs(a.top - b.top) < 1;
-  if (sameRow(quantity, charged) && sameRow(quantity, listed)) {
-    return "tres";
-  }
-  return sameRow(quantity, charged) ? "celular" : "empilhada";
+  const charged = boxes["Preço cobrado (un.)"];
+  const listed = boxes["Preço de tabela (un.)"];
+  return Math.abs(charged.top - listed.top) < 1 ? "celular" : "empilhada";
 }
 
 export async function setBrowserFont(page: Page, pixels: number) {
