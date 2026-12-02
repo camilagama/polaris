@@ -1,6 +1,5 @@
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import { useCallback, useMemo, useState } from "react";
-import { Badge } from "@/ui/badge";
 import { OnDemandSparkline } from "@/ui/charts/on-demand";
 import {
   DeltaChip,
@@ -37,15 +36,6 @@ import {
 import { type ResultKpis, resultKpis, untilText } from "./result-kpis";
 import { type Period, periodRangeLabel } from "./result-period";
 import type { ComparisonDays, ComparisonSales } from "./use-period-summary";
-
-export function IncompleteBadge() {
-  // two columns at 320 px leave less room than the words: the badge breaks its line inside its own box
-  return (
-    <Badge variant="warning" wrap>
-      estimativa incompleta
-    </Badge>
-  );
-}
 
 /** What the margin says when no cost of the period is known (never a margin made of zero costs). */
 const NO_COST_MARGIN = "Sem custo informado";
