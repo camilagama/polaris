@@ -90,6 +90,22 @@ describe("VEN-50: o aviso de venda sem resposta do servidor", () => {
     ).toEqual(["Descartar e começar outra venda"]);
   });
 
+  it("o motivo de não ter guardado no aparelho aparece acima da frase fixa", () => {
+    const base = locked();
+    if (base.phase !== "locked") {
+      throw new Error("a tentativa devia estar travada");
+    }
+    const alert = renderSummary({
+      ...base,
+      failure: { ...base.failure, keepReason: "Não deu para guardar." },
+    });
+    const lines = [...alert.querySelectorAll("p")].map((p) => p.textContent);
+    expect(lines).toEqual([
+      "Não deu para guardar.",
+      "Pode já ter sido registrada. Tentar de novo não duplica.",
+    ]);
+  });
+
   it("a pergunta de descartar mantém o título", () => {
     const alert = renderSummary(requestDiscard(locked()));
     expect(alert.textContent).toContain("Venda não confirmada");

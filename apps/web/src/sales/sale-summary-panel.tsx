@@ -404,6 +404,9 @@ function FailureNotice({
         ) : (
           <>
             {/* the main action is the submit button below (the bar in one column); the two here are the way out */}
+            {submission.failure.keepReason ? (
+              <p>{submission.failure.keepReason}</p>
+            ) : null}
             <p>Pode já ter sido registrada. Tentar de novo não duplica.</p>
             <div className="flex min-w-0 flex-wrap gap-2">
               {onKeepOnDevice ? (

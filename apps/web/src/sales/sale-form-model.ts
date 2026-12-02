@@ -2742,6 +2742,8 @@ export interface SaleSubmitFailure {
   discardAttempt: boolean;
   /** The line the refusal points at; `missing` is requested minus the balance the screen held, as the message says. */
   entry: { label: string; missing: number; variantId: string } | null;
+  /** Why keeping the locked sale on this device did not work, said above the fixed notice of the locked sale. */
+  keepReason?: string;
   kind: SaleFailureKind;
   message: string;
   /** The position of the payment part the server named (`error.data.part`, from 0), when it named one. */

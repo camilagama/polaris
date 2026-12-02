@@ -1041,6 +1041,7 @@ export function SalePage() {
           ...before,
           failure: {
             ...before.failure,
+            ...(reason === "" ? {} : { keepReason: reason.trim() }),
             message: `${reason}${before.failure.message}`,
           },
         });
