@@ -1628,14 +1628,15 @@ test("o diálogo de Excluir diz o que acontece, pede o nome e só habilita com o
   ).toBeVisible();
   const confirm = dialog.getByRole("button", { name: "Excluir produto" });
   await expect(confirm).toHaveAttribute("aria-disabled", "true");
+  // the reason is the label of the field, not a second sentence
   await expect(confirm).toHaveAccessibleDescription(
-    "Digite o nome do produto para habilitar."
+    "Digite o nome do produto para confirmar"
   );
   await field.fill("Jaqueta");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
   await field.press("Enter");
   await expect(dialog.getByRole("alert")).toHaveText(
-    "Digite o nome do produto para habilitar."
+    "O nome digitado não é igual ao do produto."
   );
   expect(sent).toHaveLength(0);
   await field.fill("  jaqueta   DE  inverno ");

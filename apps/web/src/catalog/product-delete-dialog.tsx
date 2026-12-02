@@ -30,10 +30,10 @@ import type { ProductDeleteRefusal } from "./product-errors";
 import { typedNameMatches } from "./product-search-model";
 
 const NAME_FIELD_ID = "product-delete-name";
-const NAME_REASON_ID = "product-delete-name-reason";
+const NAME_LABEL_ID = "product-delete-name-label";
 const OFFLINE_REASON_ID = "product-delete-offline";
 const OFFLINE_TEXT = "Disponível quando houver conexão.";
-const NAME_REASON_TEXT = "Digite o nome do produto para habilitar.";
+const NAME_MISMATCH_TEXT = "O nome digitado não é igual ao do produto.";
 function variantsSentence(count: number | null): string | null {
   if (count === null) {
     return "Este produto libera as variantes dele do seu plano.";
@@ -184,7 +184,7 @@ function DeleteBody({
   if (isOffline) {
     describedBy = OFFLINE_REASON_ID;
   } else if (blockedByName) {
-    describedBy = NAME_REASON_ID;
+    describedBy = NAME_LABEL_ID;
   }
   return (
     <form className="-m-4 grid gap-4 p-4" noValidate onSubmit={handleSubmit}>
@@ -201,7 +201,7 @@ function DeleteBody({
         </DialogDescription>
       </DialogHeader>
       <Field>
-        <FieldLabel htmlFor={NAME_FIELD_ID}>
+        <FieldLabel htmlFor={NAME_FIELD_ID} id={NAME_LABEL_ID}>
           Digite o nome do produto para confirmar
         </FieldLabel>
         <Input
@@ -224,7 +224,7 @@ function DeleteBody({
         </FieldDescription>
         {tried && !matches ? (
           <p className="text-destructive text-support" role="alert">
-            {NAME_REASON_TEXT}
+            {NAME_MISMATCH_TEXT}
           </p>
         ) : null}
       </Field>
@@ -242,11 +242,6 @@ function DeleteBody({
         >
           {OFFLINE_TEXT}
         </p>
-      ) : null}
-      {blockedByName && !isOffline ? (
-        <span className="sr-only" id={NAME_REASON_ID}>
-          {NAME_REASON_TEXT}
-        </span>
       ) : null}
       <DialogFooter>
         <Button

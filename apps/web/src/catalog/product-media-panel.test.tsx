@@ -10,6 +10,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { MediaUploadHttpError } from "../lib/media-upload";
@@ -156,12 +157,15 @@ describe("o foco depois de um comando das imagens", () => {
       .mockResolvedValue({ media: [second] });
     removeProductMedia.mockResolvedValue({ removed: true });
     drawPanel();
-    const remove = await waitFor(() => {
-      const button = actionOf(first, "remove");
+    const menu = await waitFor(() => {
+      const button = actionOf(first, "menu");
       expect(button).not.toBeNull();
       return button as HTMLButtonElement;
     });
-    fireEvent.click(remove);
+    await userEvent.click(menu);
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Remover imagem 1" })
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Remover imagem" })
     );
