@@ -1706,7 +1706,7 @@ const RECOGNIZING_BY_CAUSE = [
   {
     name: "o plano não inclui o modo offline",
     reason: "entitlement_denied",
-    sentence: "O modo offline faz parte do plano Pro.",
+    sentence: "Usar sem conexão faz parte do plano Pro.",
   },
   {
     name: "o aceite dos termos está pendente",
