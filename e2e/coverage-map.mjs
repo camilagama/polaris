@@ -863,7 +863,12 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/account-screen.e2e.ts": ["home", "settings"],
   "apps/web/e2e/app-shell.e2e.ts": "all",
   "apps/web/e2e/bloco-cabecalho-e-kpis.e2e.ts": ["home", "dashboard"],
-  "apps/web/e2e/breakpoints-rem.e2e.ts": ["home", "sale", "products"],
+  "apps/web/e2e/breakpoints-rem.e2e.ts": [
+    "home",
+    "sale",
+    "products",
+    "inventory",
+  ],
   "apps/web/e2e/carregando-so-leitor.e2e.ts": ["home", "customers", "expenses"],
   "apps/web/e2e/cliente-da-venda-reflow.e2e.ts": [
     "home",

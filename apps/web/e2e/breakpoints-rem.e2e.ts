@@ -176,7 +176,7 @@ const SHIRT_ENTRY = {
   productStatus: "active",
   quantity: 5,
   sku: "CAM-AZ-M",
-  updatedAt: "2026-10-14T12:00:00.000Z",
+  updatedAt: new Date(0).toISOString(),
   values: [{ optionName: "color", optionValueName: "Azul" }],
   variantId: "0199c2d0-0000-7000-8000-0000000000b1",
   version: 1,
