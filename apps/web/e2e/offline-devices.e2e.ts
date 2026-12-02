@@ -431,7 +431,9 @@ function measureDateLines(
           : [...rangeOf(separator, separator + 1).getClientRects()];
       const firstTop = (rects: DOMRect[]) =>
         Math.round(rects.find((rect) => rect.width > 0)?.top ?? -1);
-      const factStart = whole.indexOf("visto", separator < 0 ? 0 : separator);
+      const factStart = whole
+        .toLowerCase()
+        .indexOf("visto", separator < 0 ? 0 : separator);
       const separatorWithFact =
         separator >= 0 &&
         factStart > separator &&

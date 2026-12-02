@@ -290,6 +290,7 @@ function CancelRenewalDialog({
           </Button>
           <Button
             aria-disabled={pending || undefined}
+            className={WRAPPING_LABEL_CLASS}
             onClick={pending ? undefined : confirm}
             type="button"
           >
