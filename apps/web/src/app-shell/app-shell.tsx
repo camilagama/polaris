@@ -130,7 +130,7 @@ function attentionCountText(count: number): string {
   return count === 1 ? "1 registro recusado" : `${count} registros recusados`;
 }
 
-/** A destination of the menu: the current one has `aria-current="page"` and the brand dot, Pendências its count. */
+/** A destination of the menu: the current one has `aria-current="page"`, the fill and the weight of the row (no dot), Pendências its count. */
 function NavLink({
   count,
   current,
@@ -166,12 +166,6 @@ function NavLink({
           >
             <Figure>{countText(count)}</Figure>
           </span>
-        ) : null}
-        {current && count === 0 ? (
-          <span
-            aria-hidden="true"
-            className="ml-auto size-1.5 shrink-0 rounded-full bg-mark group-data-[collapsible=icon]:hidden"
-          />
         ) : null}
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -300,6 +294,11 @@ function AppSidebar({
 const BOTTOM_BAR_LABEL =
   "max-w-full text-center [font-size:clamp(0.6875rem,calc((100cqw-0.25rem)/4.4),0.75rem)] [overflow-wrap:anywhere] @max-[3.275rem]/tab:tracking-[-0.01em]";
 
+/* The current destination is told by the ink and the weight of its icon and label, never by the brand red, which is
+   also the red of an error; the pill of Vender is the action of the bar and stays on every screen. */
+const CURRENT_TAB = "font-medium text-foreground";
+const IDLE_TAB = "font-normal text-muted-foreground";
+
 const SYLLABLE_BREAKS: Readonly<Record<string, readonly [string, string]>> = {
   Estoque: ["Esto", "que"],
   Histórico: ["Histó", "rico"],
@@ -320,7 +319,7 @@ function BottomBarLabel({ text }: { text: string }) {
 
 /**
  * The bar of destinations of the phone: Início, Histórico, Vender (a pill of ink, in the middle), Estoque and "Mais",
- * which opens the rest (the sidebar in a sheet). A destination carries the mark on its own screen (`aria-current="page"`) and on the
+ * which opens the rest (the sidebar in a sheet). A destination is marked (ink and weight, `data-bottom-current`) on its own screen (`aria-current="page"`) and on the
  * screens of its area (`aria-current="true"`): Estoque on Produtos and Clientes. "Mais" carries it on the screens of
  * no destination of the bar (Pendências, Resultado, Despesas, Configurações with their tabs, and Ajuda e contato), and the number of operations of
  * this device that need attention on its icon (the chip says the same in words, so the number is only drawn).
@@ -332,14 +331,7 @@ function BottomBar({ navId }: { navId: NavId | null }) {
   const marked = navId === null ? null : bottomBarMark(navId);
   const moreCurrent = marked === "more";
   const tab =
-    "@container/tab focus-ring relative grid min-h-13 min-w-0 content-center justify-items-center gap-0.5 px-0.5 pt-1 font-medium text-xs [&_svg]:size-[18px]";
-  const mark = (
-    <span
-      aria-hidden="true"
-      className="absolute inset-x-4 top-0 h-0.5 rounded-b bg-mark"
-      data-bottom-mark=""
-    />
-  );
+    "@container/tab focus-ring relative grid min-h-13 active:bg-accent min-w-0 content-center justify-items-center gap-0.5 px-0.5 pt-1 text-xs [&_svg]:size-[18px]";
   return (
     <nav
       aria-label="Destinos"
@@ -364,11 +356,11 @@ function BottomBar({ navId }: { navId: NavId | null }) {
               aria-current={ariaCurrent}
               aria-label={item.label}
               className={`${tab} text-foreground`}
+              data-bottom-current={current ? "" : undefined}
               data-bottom-sell=""
               href={item.href}
               key={id}
             >
-              {current ? mark : null}
               <span className="grid h-8 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-xs">
                 <Icon aria-hidden />
               </span>
@@ -385,11 +377,11 @@ function BottomBar({ navId }: { navId: NavId | null }) {
           <a
             aria-current={ariaCurrent}
             aria-label={item.label}
-            className={`${tab} ${current ? "text-foreground" : "text-muted-foreground"}`}
+            className={`${tab} ${current ? CURRENT_TAB : IDLE_TAB}`}
+            data-bottom-current={current ? "" : undefined}
             href={item.href}
             key={id}
           >
-            {current ? mark : null}
             <Icon aria-hidden />
             <span aria-hidden="true" className={BOTTOM_BAR_LABEL}>
               <BottomBarLabel text={item.label} />
@@ -400,12 +392,12 @@ function BottomBar({ navId }: { navId: NavId | null }) {
       <button
         aria-expanded={openMobile}
         aria-haspopup="dialog"
-        className={`${tab} cursor-pointer border-0 bg-transparent ${moreCurrent ? "text-foreground" : "text-muted-foreground"}`}
+        className={`${tab} cursor-pointer border-0 bg-transparent ${moreCurrent ? CURRENT_TAB : IDLE_TAB}`}
+        data-bottom-current={moreCurrent ? "" : undefined}
         onClick={openMore}
         ref={mobileTrigger}
         type="button"
       >
-        {moreCurrent ? mark : null}
         <span className="relative">
           <EllipsisIcon aria-hidden />
           {rejected > 0 ? (

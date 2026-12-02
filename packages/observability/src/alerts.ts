@@ -219,6 +219,7 @@ export const alertSignals = [
         "billing_sweep_failed",
         "billing_event_retry_failed",
         "billing_grant_sweep_failed",
+        "billing_usage_sweep_failed",
         "billing_webhook_processing_failed",
         "billing_notice_handover_failed",
         "billing_notice_record_failed",

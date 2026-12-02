@@ -83,6 +83,60 @@ describe("o método e o perfil da última venda, neste aparelho", () => {
     expect(readLastPayment(null, ORG)).toBeNull();
   });
 
+  it("o valor que não é o formato atual sai do armazenamento: lido uma vez, nunca de novo", () => {
+    for (const text of [
+      "{",
+      "",
+      JSON.stringify({ method: "pix" }),
+      JSON.stringify([{ method: "pix", profile: null }]),
+      JSON.stringify({ method: "pix", profile: [] }),
+    ]) {
+      const storage = memoryStorage({ [lastPaymentKey(ORG)]: text });
+      expect(readLastPayment(storage, ORG), text).toBeNull();
+      expect(storage.data.has(lastPaymentKey(ORG)), text).toBe(false);
+    }
+  });
+
+  it("campo a mais num valor válido é ignorado, e o valor fica guardado", () => {
+    const text = JSON.stringify({
+      method: "cash",
+      profile: { id: PROFILE, version: 2, seen: true },
+      since: 1,
+    });
+    const storage = memoryStorage({ [lastPaymentKey(ORG)]: text });
+    expect(readLastPayment(storage, ORG)?.method).toBe("cash");
+    expect(storage.data.get(lastPaymentKey(ORG))).toBe(text);
+  });
+
+  it("o valor bom fica guardado depois de lido", () => {
+    const text = JSON.stringify({ method: "cash", profile: null });
+    const storage = memoryStorage({ [lastPaymentKey(ORG)]: text });
+    expect(readLastPayment(storage, ORG)).toEqual({
+      method: "cash",
+      profile: null,
+    });
+    expect(storage.data.get(lastPaymentKey(ORG))).toBe(text);
+  });
+
+  it("um armazenamento que recusa ler ou apagar não derruba a leitura", () => {
+    const refusing = {
+      getItem: () => {
+        throw new Error("SecurityError");
+      },
+      removeItem: () => undefined,
+      setItem: () => undefined,
+    };
+    expect(readLastPayment(refusing, ORG)).toBeNull();
+    const stuck = {
+      getItem: () => "{",
+      removeItem: () => {
+        throw new Error("SecurityError");
+      },
+      setItem: () => undefined,
+    };
+    expect(readLastPayment(stuck, ORG)).toBeNull();
+  });
+
   it("um armazenamento cheio só custa a conveniência", () => {
     const storage = {
       getItem: () => null,

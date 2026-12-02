@@ -301,6 +301,34 @@ describe("a pausa vale só para aquele e-mail", () => {
     expect(submitButton().disabled).toBe(false);
   });
 
+  it("o mesmo e-mail com o acento decomposto e em maiúsculas continua pausado; outro e-mail não", async () => {
+    const composed = "jo\u00e3o@loja.com";
+    const decomposed = "joa\u0303o@loja.com";
+    expect(decomposed).not.toBe(composed);
+    expect(decomposed.normalize("NFC")).toBe(composed);
+
+    mocks.postAuth.mockResolvedValue(LOCKED);
+    mount();
+    fill(composed);
+    await submit();
+
+    const line = pausedText(lockedMinutes(LOCKED));
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(submitButton().disabled).toBe(true);
+
+    typeEmail(decomposed);
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(submitButton().disabled).toBe(true);
+
+    typeEmail(decomposed.toUpperCase());
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(submitButton().disabled).toBe(true);
+
+    typeEmail("jose@loja.com");
+    expect(screen.queryByText(line)).toBeNull();
+    expect(submitButton().disabled).toBe(false);
+  });
+
   it("um envio com a pausa ligada não faz nada", async () => {
     mocks.postAuth.mockResolvedValue(LOCKED);
     mount();

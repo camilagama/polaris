@@ -34,8 +34,10 @@ function firstCover(page: {
 function Store() {
   const { page, profile } = Route.useLoaderData();
   const { slug } = Route.useParams();
+  const { after } = Route.useSearch();
   return (
     <StoreView
+      {...(after === undefined ? {} : { after })}
       footerHref={useFooterHref()}
       page={page}
       profile={profile}

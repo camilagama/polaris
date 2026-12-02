@@ -158,7 +158,7 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `card-ring sobre card` / `card` | anel de 1 px do cartão do catálogo público (decorativo) | card-ring | **1.19** | 1.0 | ✓ |
 | `border sobre background` / `background` | divisória sobre o fundo | border-border | **1.17** | 1.0 | ✓ |
 | `sidebar-border sobre sidebar` / `sidebar` | traço do trilho da lateral em hover (decorativo) | border-sidebar-border | **1.15** | 1.0 | ✓ |
-| `sidebar-accent` / `sidebar` | fundo do item atual contra a lateral (decorativo: o ponto da marca, o peso 500 e o aria-current dizem onde se está) | SidebarMenuButton | **1.14** | 1.0 | ✓ |
+| `sidebar-accent` / `sidebar` | fundo do item atual contra a lateral (decorativo: o peso 500 e o aria-current dizem onde se está) | SidebarMenuButton | **1.14** | 1.0 | ✓ |
 | `sidebar-hover` / `sidebar` | fundo do item em hover contra a lateral (decorativo) | SidebarMenuButton | **1.07** | 1.0 | ✓ |
 | `chart-1` / `card` | escala do gráfico (desde a v7 não marca mais o melhor dia) | Chart | **4.36** | 3 | ✓ |
 | `chart-sales` / `card` | série de vendas, anel do dia (v7) | Chart | **5.72** | 3 | ✓ |
@@ -184,9 +184,9 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `muted-foreground` / `muted/60 sobre card` | texto de apoio em linha de tabela em hover | TableRow | **7.61** | 4.5 | ✓ |
 | `muted-foreground` / `accent` | texto de apoio em item de lista em hover/foco | Item, Select, menu | **6.33** | 4.5 | ✓ |
 | `foreground` / `secondary/60 sobre card` | rótulo do botão de contorno no escuro (dark:bg-secondary/60) | Button outline | **12.57** | 7 | ✓ |
-| `input` / `input/30 sobre card` | borda do campo contra o próprio fundo (dark:bg-input/30) | Input, Select | **2.67** | 1.5 | ✓ |
-| `foreground` / `input/30 sobre card` | texto digitado no campo (dark:bg-input/30) | Input, Select | **9.74** | 7 | ✓ |
-| `muted-foreground` / `input/30 sobre card` | texto de apoio (placeholder) no campo (dark:bg-input/30) | Input, Select | **5.92** | 4.5 | ✓ |
+| `input` / `input/15 sobre card` | borda do campo contra o próprio fundo (dark:bg-input/15) | Input, Select | **3.27** | 3 | ✓ |
+| `foreground` / `input/15 sobre card` | texto digitado no campo (dark:bg-input/15) | Input, Select | **11.92** | 7 | ✓ |
+| `muted-foreground` / `input/15 sobre card` | texto de apoio (placeholder) no campo (dark:bg-input/15) | Input, Select | **7.24** | 4.5 | ✓ |
 | `foreground/70 sobre card` / `card` | borda do cartão de escolha marcado (border-foreground/70) | FieldLabel + RadioGroup | **7.59** | 3 | ✓ |
 | `foreground` / `card` | rótulo do cartão de escolha marcado | FieldLabel + RadioGroup | **14.22** | 7 | ✓ |
 | `ring` / `muted/60 sobre card` | foco do teclado sobre linha de tabela em hover | focus-ring | **12.65** | 3 | ✓ |
