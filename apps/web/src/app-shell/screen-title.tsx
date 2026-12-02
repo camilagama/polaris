@@ -134,6 +134,10 @@ const WIDE_LINE =
 const REFRESH_LINE =
   "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3";
 
+/** The line of a menu button at the end of the title's row: 12 px between the title's own controls (its help icon) and the button, or their 44 px touch areas overlap. */
+const ACTION_BESIDE_LINE =
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3";
+
 /**
  * The line of a screen's title with its main action: under the title, as wide as the screen, on a phone, and at the
  * right of the title from 760 px. The action is never inside a card and the first control after the title in the tab order.
@@ -185,8 +189,10 @@ export function TitleLine({
 }) {
   const titleHidden = useContext(InTabContext) && tabNamesIt;
   let lineClass = `grid gap-3 ${WIDE_LINE}`;
-  if (refresh || (actionBeside && action)) {
+  if (refresh) {
     lineClass = REFRESH_LINE;
+  } else if (actionBeside && action) {
+    lineClass = ACTION_BESIDE_LINE;
   } else if (titleHidden && !action) {
     lineClass = canHaveAction ? `contents ${WIDE_LINE}` : "contents";
   }
