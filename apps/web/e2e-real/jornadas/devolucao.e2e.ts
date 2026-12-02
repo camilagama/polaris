@@ -485,7 +485,7 @@ test("devolver e cancelar se excluem: venda com devolução não se cancela por 
 
   await page.goto(`/sales/detail?saleId=${cancelledId}`);
   await expect(
-    page.getByText("Venda cancelada", { exact: true })
+    page.getByRole("note", { name: "Venda cancelada" })
   ).toBeVisible();
   await page.getByRole("button", { exact: true, name: "Ações" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
