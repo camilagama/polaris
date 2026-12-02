@@ -152,7 +152,14 @@ export function ProductVariantSkuSection({
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (isPending || tooLongRow !== undefined) {
+      if (isPending) {
+        return;
+      }
+      if (tooLongRow !== undefined) {
+        // the count is said at the field, which can be above the part of the list in view
+        focusLater(() =>
+          document.getElementById(skuFieldId(tooLongRow.id))?.focus()
+        );
         return;
       }
       const toSave = configuration.variants.flatMap((variant) => {

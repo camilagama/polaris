@@ -201,6 +201,28 @@ describe("SKU: one button for the section", () => {
     fireEvent.click(button);
     expect(setVariantSku).not.toHaveBeenCalled();
   });
+
+  it("saving with a SKU over the limit takes the focus to the first such field, among many variants", async () => {
+    showSku(
+      configurationOf(
+        1,
+        Array.from({ length: 12 }, () => ({}))
+      )
+    );
+    for (const n of [4, 9]) {
+      fireEvent.change(screen.getByLabelText(`SKU · Cor: Azul${n}`), {
+        target: { value: "A".repeat(71) },
+      });
+    }
+    const last = screen.getByLabelText("SKU · Cor: Azul12") as HTMLInputElement;
+    last.focus();
+    expect(document.activeElement).toBe(last);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar SKUs" }));
+    const first = screen.getByLabelText("SKU · Cor: Azul4") as HTMLInputElement;
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    expect(first.getAttribute("aria-invalid")).toBe("true");
+    expect(setVariantSku).not.toHaveBeenCalled();
+  });
 });
 
 describe("list price: one button for the section", () => {
