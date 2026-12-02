@@ -12,12 +12,44 @@ import { refundWindowView } from "./refund-window";
 const CASES_PAGE = "50";
 const REASON_SHOWN = 80;
 
+const OPEN_TO_SUSPEND = "Para suspender ou reativar, abra um atendimento.";
+const OPEN_TO_CLASSIFY =
+  "Para marcar a loja como interna, abra um atendimento.";
+const OPEN_TO_SUSPEND_OR_CLASSIFY =
+  "Para suspender, reativar ou marcar a loja como interna, abra um atendimento.";
+
+/**
+ * The one line that says where the store's actions are, with the button that opens the case beside it; an operator who
+ * cannot suspend nor classify gets the button alone.
+ */
+function actionHint(tools: ScreenTools, organizationId: string): HTMLElement {
+  const { can, dom } = tools;
+  const suspend = can("organization:suspend");
+  const classify = can("organization:classify");
+  const button = newCaseLink(dom, organizationId);
+  if (!(suspend || classify)) {
+    return button;
+  }
+  let text = OPEN_TO_SUSPEND_OR_CLASSIFY;
+  if (!classify) {
+    text = OPEN_TO_SUSPEND;
+  } else if (!suspend) {
+    text = OPEN_TO_CLASSIFY;
+  }
+  return dom.el(
+    "div",
+    { class: "hint-row" },
+    dom.el("p", { class: "hint" }, text),
+    button
+  );
+}
+
 /**
  * "Casos desta loja" (design §2.3): the store's open support cases, read when the screen opens (the list is not
  * audited), each a link to the case, where the actions are; with none, the way to open one.
  */
 function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
-  const { api, can, dom } = tools;
+  const { api, dom } = tools;
   const notice = createNotice(dom);
   const list = dom.el("ul", { class: "case-list", hidden: "" });
   const load = async () => {
@@ -82,14 +114,7 @@ function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
     dom.el("h2", { id: "casos-loja-titulo" }, "Atendimentos desta loja"),
     notice.element,
     list,
-    can("organization:suspend") || can("organization:classify")
-      ? dom.el(
-          "p",
-          { class: "hint" },
-          "Suspender, reativar e marcar a loja como interna são ações do atendimento aberto desta loja. Sem atendimento aberto, abra um para agir."
-        )
-      : null,
-    newCaseLink(dom, organizationId),
+    actionHint(tools, organizationId),
     closedCasesLink(dom, organizationId)
   );
 }

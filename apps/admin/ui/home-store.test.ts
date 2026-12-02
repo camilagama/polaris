@@ -42,6 +42,8 @@ const HOSTILE = [
 ];
 const LEVEL = /^h([1-5])$/;
 const ACTION_IN_ATENDIMENTO = /(ação|ações) do atendimento aberto desta loja/;
+const OPEN_TO_ACT =
+  /Para suspender, reativar ou marcar a loja como interna, abra um atendimento\./;
 const NEVER_CREATED = ["script", "img", "svg", "iframe"];
 const MANAGE_ONLY = {
   ...OWNER,
@@ -530,11 +532,14 @@ describe("Loja", () => {
       const billing = section("cobranca-titulo");
       expect(stores).toBeDefined();
       expect(billing).toBeDefined();
-      for (const found of [stores, billing]) {
+      for (const [found, sentence] of [
+        [stores, OPEN_TO_ACT],
+        [billing, ACTION_IN_ATENDIMENTO],
+      ] as const) {
         if (found === undefined) {
           continue;
         }
-        expect(visibleText(found)).toMatch(ACTION_IN_ATENDIMENTO);
+        expect(visibleText(found)).toMatch(sentence);
         expect(byTag(found, "a").map((l) => l.getAttribute("href"))).toContain(
           found === billing ? `/casos/novo?loja=${STORE}` : destination
         );
