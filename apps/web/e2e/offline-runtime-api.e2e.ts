@@ -524,7 +524,7 @@ test.describe("createRpcRuntimeApi no app real, com o servidor interceptado", ()
     await page.getByRole("button", { name: "Entrar de novo" }).click();
     await page.waitForURL("**/entrar?motivo=sessao&voltar=/sales");
     await expect(
-      page.getByRole("heading", { name: "Entrar no Polaris" })
+      page.getByRole("heading", { exact: true, name: "Entrar" })
     ).toBeVisible();
     expect(signOutCalls).toBe(0);
     // the work nobody else can redo is exactly where it was

@@ -120,7 +120,7 @@ test("'Entrar de novo' com a sessão morta não chama o Sair, limpa as cópias e
     "**/entrar?motivo=sessao&voltar=/products%3Faba%3Dcategorias"
   );
   await expect(
-    page.getByRole("heading", { name: "Entrar no Polaris" })
+    page.getByRole("heading", { exact: true, name: "Entrar" })
   ).toBeVisible();
   // `/entrar` says it shorter (v5.2): the notice inside the app keeps the long sentence
   await expect(

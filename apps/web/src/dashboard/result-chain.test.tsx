@@ -95,9 +95,9 @@ function withCoverage(
 }
 
 const SUBTOTALS = [
-  "(=) Lucro bruto",
-  "(=) Margem de contribuição",
-  "(=) Resultado operacional estimado",
+  "Lucro bruto",
+  "Margem de contribuição",
+  "Resultado operacional estimado",
 ];
 
 describe("the chain with no cost known", () => {
@@ -124,13 +124,11 @@ describe("the chain with no cost known", () => {
         expect(text).not.toContain("R$");
       }
       expect(words(row(markup, "Vendas brutas"))).toContain("R$ 1.350,00");
-      expect(words(row(markup, "(−) Descontos"))).toContain("R$ 50,00");
-      expect(words(row(markup, "(−) Devoluções"))).toContain("R$ 50,00");
-      expect(words(row(markup, "(=) Vendas líquidas"))).toContain(
-        "R$ 1.250,00"
-      );
+      expect(words(row(markup, "Descontos"))).toContain("R$ 50,00");
+      expect(words(row(markup, "Devoluções"))).toContain("R$ 50,00");
+      expect(words(row(markup, "Vendas líquidas"))).toContain("R$ 1.250,00");
       expect(words(row(markup, "Vendas brutas"))).not.toContain("Sem custo");
-      const cogs = words(row(markup, "(−) Custo das mercadorias"));
+      const cogs = words(row(markup, "Custo das mercadorias"));
       expect(cogs).toContain("—");
       expect(cogs).toContain("sem valor");
       expect(cogs).toContain(
@@ -160,9 +158,7 @@ describe("the chain with no cost known", () => {
         expect(text).toContain("R$ 1.250,00");
         expect(text).not.toContain("Sem custo conhecido");
       }
-      expect(words(row(markup, "(−) Custo das mercadorias"))).toContain(
-        "R$ 0,00"
-      );
+      expect(words(row(markup, "Custo das mercadorias"))).toContain("R$ 0,00");
       expect(markup).toContain("data-parts-bar");
     });
   }
@@ -174,7 +170,7 @@ describe("the chain with no cost known", () => {
       expect(text).toContain("R$ 1.250,00");
       expect(text).not.toContain("Sem custo conhecido");
     }
-    expect(words(row(markup, "(−) Custo das mercadorias"))).toContain(
+    expect(words(row(markup, "Custo das mercadorias"))).toContain(
       "Não inclui 3 itens sem custo conhecido."
     );
     expect(markup).toContain("data-parts-bar");
@@ -185,7 +181,7 @@ describe("the chain with no cost known", () => {
 describe("the link to the expenses in the header of the block", () => {
   it("is the action of the header, only for who can register an expense, and is no part of the line of the expenses", () => {
     const markup = chain(summary([]), true);
-    const line = row(markup, "(−) Despesas do período (sem venda)");
+    const line = row(markup, "Despesas do período (sem venda)");
     expect(line).not.toContain("href=");
     expect(words(line)).not.toContain("Ver despesas");
     const header = markup.slice(
@@ -207,7 +203,22 @@ describe("the link to the expenses in the header of the block", () => {
 describe("the footer of the chain", () => {
   it("says what the expenses of the period are and that the result is an estimate", () => {
     expect(words(chain(summary([])))).toContain(
-      "Despesas do período: as que não vêm de venda, pelo mês de competência. O resultado é estimativa operacional, não lucro líquido nem caixa liquidado."
+      "Despesas do período são as que não vêm de uma venda, contadas no mês a que pertencem. O resultado é uma estimativa. Não é lucro líquido nem caixa."
     );
+  });
+});
+
+describe("the two columns of the chain", () => {
+  it("never share an element with the container they query: a container query reaches only its descendants", () => {
+    const classes = [...chain(summary([])).matchAll(/class="([^"]*)"/g)].map(
+      (match) => match[1] ?? ""
+    );
+    const container = classes.filter((value) => value.includes("@container"));
+    const columns = classes.filter((value) =>
+      value.includes("@min-[58rem]:grid-cols-")
+    );
+    expect(container).toHaveLength(1);
+    expect(columns).toHaveLength(1);
+    expect(container[0]).not.toContain("@min-[58rem]");
   });
 });

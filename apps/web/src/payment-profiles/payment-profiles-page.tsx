@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import { Button } from "@/ui/button";
-import { HelpTip } from "@/ui/help-tip";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
@@ -25,6 +24,7 @@ import {
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useIsMobile } from "../lib/use-mobile";
 import {
   blankDraft,
   blankRule,
@@ -132,6 +132,7 @@ export function errorText(
 
 export function PaymentProfilesPage() {
   const { organizationId } = useCurrentOrganization();
+  const phone = useIsMobile();
   const [profiles, setProfiles] = useState<PaymentProfileReadModel[]>([]);
   const [draft, setDraft] = useState<ProfileDraft>(blankDraft);
   const [editing, setEditing] = useState<PaymentProfileReadModel | null>(null);
@@ -525,17 +526,9 @@ export function PaymentProfilesPage() {
                 Novo perfil
               </Button>
             }
+            tabNamesIt={!phone}
           >
-            <ScreenTitle
-              help={
-                <HelpTip about="Formas de receber">
-                  Organize métodos, parcelamento, prazo de recebimento e taxas
-                  por perfil.
-                </HelpTip>
-              }
-            >
-              Formas de receber
-            </ScreenTitle>
+            <ScreenTitle>Formas de receber</ScreenTitle>
           </TitleLine>
         </header>
         {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}

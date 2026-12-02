@@ -376,9 +376,10 @@ test("metas", async ({ evidence, page }) => {
     await evidence.shot("meta-criada", "meta criada, em andamento");
   }
   await edit.first().click();
-  await goals.getByLabel("Alvo").fill(`${shown},00`);
+  const editing = page.getByRole("dialog");
+  await editing.getByLabel("Alvo").fill(`${shown},00`);
   await evidence.shot("meta-editando", "alvo da meta em edição");
-  await goals.getByRole("button", { name: "Salvar alterações" }).click();
+  await editing.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Meta atualizada.")).toBeVisible();
   await expect(goals).toContainText(`R$ ${shown},00`);
   await evidence.shot("meta-editada", `alvo da meta em R$ ${shown},00`);

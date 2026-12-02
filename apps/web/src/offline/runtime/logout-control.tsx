@@ -1,9 +1,11 @@
 import LogOutIcon from "lucide-react/dist/esm/icons/log-out";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/button";
+import { useSignedInEmail } from "../../app-shell/signed-in-email";
 import { browserConnection } from "../../lib/browser-connection";
 import { orpcClient } from "../../lib/orpc";
 import { logoutDestination, type SignInReason } from "../../lib/sign-in-path";
+import { INLINE_LINK } from "../../sign-in/entry-ui";
 import { LogoutDialog } from "../logout-dialog";
 import type { BlockedWorkspace } from "../logout-guard";
 import { type LeavePath, leaveAfterSignOut } from "./leave-browser";
@@ -219,21 +221,33 @@ interface LogoutControlProps {
   reason?: SignInReason | undefined;
   /** Where to come back to after signing in again. Not valid, or no reason: "Sair" goes to the start. */
   returnTo?: string | undefined;
+  /** "ghost" where "Sair" stands among other quiet buttons (the foot of the closed store). */
+  variant?: "ghost" | "outline";
 }
 
 /** "Sair" as a button with its notices under it, with a logout of its own: the acceptance and the closed store. */
-export function LogoutControl({ reason, returnTo }: LogoutControlProps = {}) {
+export function LogoutControl({
+  reason,
+  returnTo,
+  variant = "outline",
+}: LogoutControlProps = {}) {
   const logout = useLogout(
     reason ? logoutDestination({ reason, returnTo }) : "/"
   );
-  return <LogoutButton logout={logout} />;
+  return <LogoutButton logout={logout} variant={variant} />;
 }
 
 /**
  * "Sair" (ADR 0039) protects the queue, then ends the session. The button only exists while the offline runtime is on,
  * because that is when a device holds work no one else has; the first access offers its own (`endsWithoutRuntime`).
  */
-function LogoutButton({ logout }: { logout: Logout }) {
+function LogoutButton({
+  logout,
+  variant,
+}: {
+  logout: Logout;
+  variant: "ghost" | "outline";
+}) {
   const runtime = useOfflineRuntime();
   if (!runtime) {
     return null;
@@ -241,15 +255,62 @@ function LogoutButton({ logout }: { logout: Logout }) {
   return (
     <div className="grid gap-2">
       <Button
-        className="w-full"
+        className={variant === "outline" ? "w-full" : undefined}
         disabled={logout.busy}
         onClick={logout.start}
         type="button"
-        variant="outline"
+        variant={variant}
       >
         <LogOutIcon aria-hidden="true" />
         Sair
       </Button>
+      <LogoutNotices logout={logout} />
+    </div>
+  );
+}
+
+/**
+ * Whose account this is and the way out of it, as a line of text: "Entrou como … Não é você? Sair." The first
+ * access and the acceptance, which stand outside the shell, have it instead of a button the width of the card
+ * next to the main action. "Sair" and the notices are the protected logout; the line is out of the page with the
+ * offline runtime off, unless the screen must always offer the way out (`endsWithoutRuntime`).
+ */
+export function SignedInAs({
+  endsWithoutRuntime = false,
+}: {
+  endsWithoutRuntime?: boolean;
+}) {
+  const email = useSignedInEmail();
+  const runtime = useOfflineRuntime();
+  const logout = useLogout("/", { endsWithoutRuntime });
+  if (!(runtime || endsWithoutRuntime)) {
+    return null;
+  }
+  return (
+    <div className="grid gap-2">
+      <p className="m-0 text-muted-foreground text-support">
+        {email ? (
+          <>
+            Entrou como{" "}
+            <span className="text-foreground [overflow-wrap:anywhere]">
+              {email}
+            </span>
+            .{" "}
+          </>
+        ) : null}
+        <span className="whitespace-nowrap">
+          {email ? "Não é você?" : "Não é a sua conta?"}{" "}
+          <button
+            className={`${INLINE_LINK} touch-hit`}
+            disabled={logout.busy}
+            onClick={logout.start}
+            type="button"
+          >
+            Sair
+          </button>
+          .
+        </span>
+      </p>
       <LogoutNotices logout={logout} />
     </div>
   );

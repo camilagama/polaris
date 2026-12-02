@@ -53,11 +53,6 @@ export const EXCECOES: readonly {
       'rest é a frase inteira ("Restou 1 operação…" ou a que já passa remaining por formatQuantity), não um número',
   },
   {
-    expressao: "requested",
-    file: "src/organization/closed-store-model.ts",
-    motivo: "requested é a data do pedido de encerramento, não uma quantidade",
-  },
-  {
     expressao: "row.available",
     file: "src/sales/sale-return-model.ts",
     motivo: "chave interna de posição, não é texto para o lojista",

@@ -313,7 +313,7 @@ export function ChangePasswordForm() {
             />
             <BlockPanel>
               <form
-                className="flex flex-col gap-4"
+                className="flex max-w-sm flex-col gap-4"
                 noValidate
                 onSubmit={submit}
               >

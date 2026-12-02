@@ -219,7 +219,8 @@ describe("o pé de cada bloco do Início", () => {
         view={{ kind: "none" }}
       />
     );
-    expect(none).not.toContain("card-frame");
+    expect(none).toContain("card-frame");
+    expect(footerHref(none)).toBeNull();
     const offline = withRole(
       "owner",
       <OfflineGoalBlock goal={{ ended: false, goal, kind: "active" }} />
