@@ -69,6 +69,10 @@ const ALL_RETURNED_TEXT = "As vendas do período foram devolvidas.";
 /** From this many lines the list takes the height the card is given, a line each; fewer stay at the top. */
 const SPREAD_FROM = 3;
 
+/** What fills the room a short ranking leaves under its lines, beside a chart that is taller than it. */
+const fewProductsText = (count: number) =>
+  `Só ${count} ${count === 1 ? "produto vendido" : "produtos vendidos"} no período.`;
+
 /**
  * The width of the widest of the formatted texts, in em of the line: the value and the quantity are in Geist Mono, whose
  * every glyph (digit, point, comma, space) advances the same at every weight, the semibold of the value too, so the
@@ -210,6 +214,14 @@ export function TopProductsBlock({
           );
         })}
       </ol>
+      {spread ? null : (
+        <p
+          className="mt-auto pt-3 text-muted-foreground text-support"
+          data-top-few=""
+        >
+          {fewProductsText(products.length)}
+        </p>
+      )}
     </HomeBlock>
   );
 }
