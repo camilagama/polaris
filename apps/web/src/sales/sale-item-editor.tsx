@@ -398,7 +398,12 @@ function ChosenItemFields({
         >
           {priceHint}
           {summaryLine?.negotiationText ? (
-            <span className={cn("block text-warning", priceHint && "mt-0.5")}>
+            <span
+              className={cn(
+                "block text-muted-foreground text-support",
+                priceHint && "mt-0.5"
+              )}
+            >
               <MoneyText inline text={summaryLine.negotiationText} />
             </span>
           ) : null}

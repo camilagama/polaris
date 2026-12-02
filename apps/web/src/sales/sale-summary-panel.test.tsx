@@ -113,8 +113,8 @@ describe("a frase falada das partes", () => {
   });
 
   it("não repete 'prazo' quando o prazo é desconhecido", () => {
-    expect(partsSentence(split("prazo desconhecido — não é zero"))).toBe(
-      "Parte 1: taxa 2,5% (R$ 2,50), prazo desconhecido — não é zero."
+    expect(partsSentence(split("desconhecido, não é zero"))).toBe(
+      "Parte 1: taxa 2,5% (R$ 2,50), prazo desconhecido, não é zero."
     );
   });
 });

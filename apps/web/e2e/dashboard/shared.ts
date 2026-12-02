@@ -686,7 +686,7 @@ export const metasTab = (page: Page) =>
   page.getByRole("tab", { name: METAS_TAB });
 
 export const resultTab = (page: Page) =>
-  page.getByRole("tab", { exact: true, name: "Resultado" });
+  page.getByRole("tab", { exact: true, name: "Resumo" });
 
 export const search = (page: Page) => new URL(page.url()).searchParams;
 

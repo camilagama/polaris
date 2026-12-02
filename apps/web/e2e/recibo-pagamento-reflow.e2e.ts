@@ -31,8 +31,8 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const NOW = new Date("2026-10-14T12:00:00-03:00");
-const FEE_NOTICE = "desconhecida — não é zero";
-const SETTLEMENT_NOTICE = "prazo desconhecido — não é zero";
+const FEE_NOTICE = "desconhecida, não é zero";
+const SETTLEMENT_NOTICE = "desconhecido, não é zero";
 const UNKNOWN_NOTICES = [FEE_NOTICE, SETTLEMENT_NOTICE];
 const UNKNOWN_ROW_LABELS = ["Taxa de processamento", "Prazo"] as const;
 

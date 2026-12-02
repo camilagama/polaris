@@ -181,7 +181,7 @@ describe("the payment of a sale in two parts, in the view", () => {
     });
     expect(byLabel(credit?.details ?? [])).toMatchObject({
       "Perfil de pagamento": "Sem perfil de pagamento",
-      "Taxa de processamento": "desconhecida — não é zero",
+      "Taxa de processamento": "desconhecida, não é zero",
     });
   });
 
@@ -290,7 +290,7 @@ describe("the summary right after confirming a sale in two parts", () => {
     expect(html).toContain("R$ 199,99");
     expect(html).toContain("3x · Parcelado pelo lojista");
     expect(html).toContain("Maquininha");
-    expect(html).toContain("desconhecida — não é zero");
+    expect(html).toContain("desconhecida, não é zero");
   });
 
   it("keeps the block of today for a sale of one part", () => {

@@ -500,10 +500,6 @@ export interface ReturnReview {
   totalsText: string;
 }
 
-function units(count: number): string {
-  return `${formatQuantity(count)} ${count === 1 ? "unidade" : "unidades"}`;
-}
-
 /** What the confirmation step shows: per item, and the stock effect. */
 export function returnReview(state: ReturnState): ReturnReview | null {
   const { input } = validateReturnDraft(state.draft);
@@ -527,7 +523,7 @@ export function returnReview(state: ReturnState): ReturnReview | null {
       text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: devolvidas ${formatQuantity(item.returnedQuantity)}, voltam ao estoque ${formatQuantity(item.restockedQuantity)}`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${formatQuantity(returned)} devolvidas · ${formatQuantity(restocked)} voltam ao estoque · ${formatQuantity(returned - restocked)} não voltam (por exemplo, com defeito). Nenhum reembolso é processado pelo Polaris.`,
+    totalsText: `Total: ${formatQuantity(returned)} ${returned === 1 ? "devolvida" : "devolvidas"} · ${formatQuantity(restocked)} ${restocked === 1 ? "volta" : "voltam"} ao estoque · ${formatQuantity(returned - restocked)} ${returned - restocked === 1 ? "não volta" : "não voltam"}. Nenhum reembolso é processado pelo Polaris.`,
   };
 }
 
@@ -615,15 +611,7 @@ export function returnSuccessMessage(result: ReturnSaleResult): string {
   if (result.replayed) {
     return "Esta devolução já havia sido registrada com este mesmo pedido. Nada foi duplicado.";
   }
-  const returned = result.lines.reduce(
-    (total, line) => total + line.returnedQuantity,
-    0
-  );
-  const restocked = result.lines.reduce(
-    (total, line) => total + line.restockedQuantity,
-    0
-  );
-  return `Devolução registrada: ${units(returned)} no total; ${formatQuantity(restocked)} voltaram ao estoque. O Polaris não processou nenhum reembolso.`;
+  return "Devolução registrada. O reembolso é por sua conta.";
 }
 
 export function returnSucceeded(result: ReturnSaleResult): ReturnState {

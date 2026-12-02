@@ -330,8 +330,8 @@ describe("confirmation step", () => {
       "Camiseta — Azul: devolvidas 2, voltam ao estoque 1"
     );
     expect(review?.totalsText).toContain("Total: 2 devolvidas");
-    expect(review?.totalsText).toContain("1 voltam ao estoque");
-    expect(review?.totalsText).toContain("1 não voltam");
+    expect(review?.totalsText).toContain("1 volta ao estoque");
+    expect(review?.totalsText).toContain("1 não volta");
     expect(review?.totalsText).toContain("Nenhum reembolso");
     expect(review?.reasonText).toBe("Sem motivo informado");
     expect(returnReview(editing())).toBeNull();
@@ -378,13 +378,12 @@ describe("quantities of 1.234 or more", () => {
     );
   });
 
-  it("writes the success notice with a dot for thousands", () => {
+  it("writes the success notice with no quantity, even in the thousands", () => {
     const message = returnSuccessMessage({
       ...result(false),
       lines: [{ position: 0, restockedQuantity: 1200, returnedQuantity: 1234 }],
     });
-    expect(message).toContain("1.234 unidades no total");
-    expect(message).toContain("1.200 voltaram ao estoque");
+    expect(message).toBe("Devolução registrada. O reembolso é por sua conta.");
   });
 });
 
@@ -459,7 +458,7 @@ describe("submission and idempotency", () => {
       replayed: false,
     });
     expect(returnSuccessMessage(result(false))).toBe(
-      "Devolução registrada: 3 unidades no total; 2 voltaram ao estoque. O Polaris não processou nenhum reembolso."
+      "Devolução registrada. O reembolso é por sua conta."
     );
     expect(returnSuccessMessage(result(true))).toBe(
       "Esta devolução já havia sido registrada com este mesmo pedido. Nada foi duplicado."

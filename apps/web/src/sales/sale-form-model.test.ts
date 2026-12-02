@@ -438,7 +438,7 @@ describe("exact totals and command body", () => {
       "total-due",
     ]);
     expect(result.summary?.lines[0]?.negotiationText).toContain(
-      "R$ 5,10 abaixo do preço de tabela"
+      "R$ 5,10 abaixo da tabela, por unidade."
     );
   });
 
@@ -787,13 +787,15 @@ describe("payment profile choice and fee preview", () => {
     );
     expect(result.feePreview?.profileText).toBe("Sem perfil de pagamento");
     expect(result.feePreview?.ruleText).toBe(
-      "Sem perfil — nenhuma regra aplicada"
+      "Sem perfil, nenhuma regra aplicada"
     );
     expect(result.feePreview?.processing).toEqual({
-      text: "desconhecida — não é zero",
+      text: "desconhecida, não é zero",
       tone: "unknown",
     });
-    expect(result.feePreview?.settlementText).toContain("prazo desconhecido");
+    expect(result.feePreview?.settlementText).toContain(
+      "desconhecido, não é zero"
+    );
     expect(result.feePreview?.anticipation.tone).toBe("not_applicable");
   });
 
@@ -829,7 +831,9 @@ describe("payment profile choice and fee preview", () => {
       "Nenhuma regra exata para este método/parcelas"
     );
     expect(result.feePreview?.processing.tone).toBe("unknown");
-    expect(result.feePreview?.settlementText).toContain("prazo desconhecido");
+    expect(result.feePreview?.settlementText).toContain(
+      "desconhecido, não é zero"
+    );
   });
 
   it("keeps anticipation unknown when requested without a matching rule", () => {
@@ -1287,7 +1291,7 @@ describe("variant choice", () => {
       loaded,
       names
     );
-    expect(lineOf(next).label).toBe("Camiseta — Azul / M");
+    expect(lineOf(next).label).toBe("Camiseta · Azul / M");
   });
 });
 
@@ -1591,7 +1595,7 @@ describe("server errors", () => {
     for (const failure of [network, server, unknown]) {
       expect(failure.unknownOutcome).toBe(true);
       expect(failure.refreshData).toBe(false);
-      expect(failure.message).toContain("Tentar novamente (seguro)");
+      expect(failure.message).toContain("Tentar novamente");
       expect(failure.message).not.toContain("nova venda");
     }
   });
@@ -1614,7 +1618,7 @@ describe("submission state", () => {
         listedUnitPrice: "55.00",
         position: 0,
         productId,
-        productLabel: "Camiseta — Azul / M",
+        productLabel: "Camiseta · Azul / M",
         quantity: 2,
         unitCost: null,
         variantId,
@@ -1689,7 +1693,7 @@ describe("submission state", () => {
       const state = failSubmission(error, []);
       expect(state.phase).toBe("locked");
       expect(isFormLocked(state)).toBe(true);
-      expect(submitButtonLabel(state)).toBe("Tentar novamente (seguro)");
+      expect(submitButtonLabel(state)).toBe("Tentar novamente");
     }
   });
 
@@ -1857,7 +1861,7 @@ describe("submission state", () => {
     expect(processing).toEqual({
       label: "Taxa de processamento",
       tone: "unknown",
-      value: "desconhecida — não é zero",
+      value: "desconhecida, não é zero",
     });
     expect(state.sale.note).toContain("não comprova liquidação");
   });
@@ -2136,7 +2140,8 @@ describe("sale date and time", () => {
       "Confirmada no servidor",
     ]);
     expect(rows[0]?.value.startsWith("10/05/2026")).toBe(true);
-    expect(rows[0]?.value).toContain("(horário deste dispositivo)");
+    expect(rows[0]?.value).not.toContain("dispositivo");
+    expect(rows[0]?.value.split(" · ")).toHaveLength(2);
     const without = saleDateDetails({ ...dates, recordedAt: null });
     expect(without.map((row) => row.label)).not.toContain(
       "Registrada no dispositivo"

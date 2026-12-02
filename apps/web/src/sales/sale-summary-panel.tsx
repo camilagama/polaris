@@ -126,7 +126,7 @@ export function useSettledText(text: string): string {
   return settled;
 }
 
-const UNKNOWN_SETTLEMENT = "prazo desconhecido";
+const UNKNOWN_SETTLEMENT = "desconhecido";
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return <LabeledValue label={label}>{value}</LabeledValue>;
@@ -166,16 +166,6 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
               value={preview.profileText}
             />
             <DetailRow
-              label="Regra"
-              value={
-                preview.ruleMatched ? (
-                  preview.ruleText
-                ) : (
-                  <Unknown>{preview.ruleText}</Unknown>
-                )
-              }
-            />
-            <DetailRow
               label="Taxa de processamento"
               value={<FeeValue line={preview.processing} />}
             />
@@ -202,7 +192,7 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
 
 /** The visible value has no "prazo" (the row label carries it); the spoken sentence has no label, so it says it. */
 function spokenSettlement(text: string): string {
-  return text.startsWith(UNKNOWN_SETTLEMENT) ? text : `prazo ${text}`;
+  return `prazo ${text}`;
 }
 
 /** What the live region of the parts reads once the person leaves an amount: each part's fee and term, then the sum. */
@@ -421,8 +411,8 @@ function FailureNotice({
             ) : null}
             {/* the safe button is the submit button below (the bar in one column): it comes first, the discard last */}
             <p className="text-foreground">
-              Para repetir a mesma venda, toque em “Tentar novamente (seguro)”,
-              abaixo. Repetir é seguro.
+              Para repetir a mesma venda, toque em “Tentar novamente”, abaixo.
+              Repetir é seguro.
             </p>
             <Button
               className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
@@ -525,7 +515,7 @@ export function SummaryPanel({
             </dl>
           ) : (
             <p className="text-muted-foreground text-support">
-              Os totais aparecem quando itens e ajustes estiverem válidos.
+              O total aparece quando os campos estiverem certos.
             </p>
           )}
           <FieldError>{errors[formFieldKeys.totals]}</FieldError>
@@ -580,7 +570,7 @@ export function SummaryPanel({
               <CircleAlertIcon aria-hidden="true" />
               <AlertDescription>
                 Corrija {errorCount} {errorCount === 1 ? "campo" : "campos"}{" "}
-                antes de confirmar a venda.
+                para confirmar.
               </AlertDescription>
             </Alert>
           ) : null}

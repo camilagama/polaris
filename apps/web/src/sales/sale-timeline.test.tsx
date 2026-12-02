@@ -9,7 +9,7 @@ import { saleTimelineEvents } from "./sale-history-model";
 import { SaleTimeline } from "./sale-timeline";
 
 const ID = "00000000-0000-4000-8000-000000000070";
-const ITEM_LABEL = "Camiseta — Azul / M";
+const ITEM_LABEL = "Camiseta · Azul / M";
 const CANCEL_NOTE = "Cliente desistiu da compra";
 const RETURN_NOTE = "Veio rasgada";
 const CANCELLED_LINE = /^Cancelada, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
@@ -309,7 +309,7 @@ describe("the timeline inside the detail", () => {
   it("leaves the reason, the note and the items of the returns to their card", () => {
     const html = top(twoReturns);
     expect(html.split(RETURN_NOTE)).toHaveLength(2);
-    expect(html).toContain("devolvidas 1");
+    expect(html).toContain("1 devolvida");
     const own = section(html);
     expect(own.split("Devolução")).toHaveLength(3);
     for (const text of [
