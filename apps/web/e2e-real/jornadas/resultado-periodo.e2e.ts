@@ -14,8 +14,8 @@ import { chainValue } from "../pages/resultado";
 import { periodPill, salesCard, ZONE } from "../pages/resultado-historico";
 import { seedProduct, seedStock } from "../seed";
 
-const NET_SALES = "(=) Vendas líquidas";
-const EXPENSES_OF_PERIOD = "(−) Despesas do período (sem venda)";
+const NET_SALES = "igual a Vendas líquidas";
+const EXPENSES_OF_PERIOD = "menos Despesas do período (sem venda)";
 const PERIOD_BUTTON = /^Período: .+, editar$/;
 const HISTORY_URL = /\/sales\/history$/;
 const READ_TIMEOUT_MS = 15_000;

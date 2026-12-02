@@ -7,6 +7,7 @@ import {
   type Ref,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { Button } from "@/ui/button";
@@ -133,38 +134,6 @@ function GoalKindSelect({
       </Select>
       <FieldTexts error={error} hint={hint} id={id} />
     </Field>
-  );
-}
-
-interface FormActionsProps {
-  cancelLabel: string;
-  disabled: boolean;
-  label: string;
-  onCancel: () => void;
-}
-
-/** "Criar meta" first (ink), the way out in outline beside it. */
-function FormActions({
-  cancelLabel,
-  disabled,
-  label,
-  onCancel,
-}: FormActionsProps) {
-  return (
-    <div className="flex flex-wrap gap-2 sm:col-span-2">
-      <Button disabled={disabled} size="xl" type="submit">
-        {label}
-      </Button>
-      <Button
-        disabled={disabled}
-        onClick={onCancel}
-        size="xl"
-        type="button"
-        variant="outline"
-      >
-        {cancelLabel}
-      </Button>
-    </div>
   );
 }
 
@@ -410,6 +379,10 @@ function GoalCreateContent({
 interface GoalEditFormProps {
   disabled: boolean;
   goal: GoalReadModel;
+  /** What the failed save said: shown inside the dialog, over the fields, which keep what was typed. */
+  feedback?: Feedback | null | undefined;
+  /** The heading of the dialog the form lives in (its title); the form alone has none. */
+  header?: ReactNode;
   onCancel: () => void;
   /** Resolves true when the goal was saved. */
   onSave: (input: GoalEditInput) => Promise<boolean>;
@@ -420,10 +393,12 @@ function editId(goal: GoalReadModel, field: "name" | "target"): string {
   return `goal-edit-${goal.id}-${field}`;
 }
 
-/** Changes the name and the target of an active goal; what it measures and its period stay. */
+/** Changes the name and the target of an active goal, in the dialog of "Nova meta"; what it measures and its period stay. */
 export function GoalEditForm({
   disabled,
+  feedback,
   goal,
+  header,
   onCancel,
   onSave,
   saving,
@@ -431,6 +406,13 @@ export function GoalEditForm({
   const [name, setName] = useState(goal.name ?? "");
   const [target, setTarget] = useState(goalTargetInputText(goal));
   const [errors, setErrors] = useState<GoalEditErrors>({});
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  // the save that failed leaves the fields as typed: the focus goes to what it said, since the button that sent it was off
+  useEffect(() => {
+    if (feedback) {
+      feedbackRef.current?.focus();
+    }
+  }, [feedback]);
   useHoldSwap(
     name !== (goal.name ?? "") || target !== goalTargetInputText(goal)
   );
@@ -460,44 +442,57 @@ export function GoalEditForm({
   );
 
   return (
-    <form
+    <DialogForm
       aria-label={`Editar ${goalTitle(goal)}`}
-      className="grid gap-4 sm:grid-cols-2"
-      noValidate
       onSubmit={handleSubmit}
     >
-      <ExpenseTextField
-        className="sm:col-span-2"
-        disabled={disabled}
-        error={errors.name}
-        id={editId(goal, "name")}
-        label="Nome"
-        maxLength={MAX_GOAL_NAME_LENGTH}
-        name="name"
-        onChange={handleName}
-        optional
-        value={name}
-      />
-      <ExpenseTextField
-        addon={targetAddon(goal.kind)}
-        className="sm:col-span-2 sm:max-w-56"
-        disabled={disabled}
-        error={errors.target}
-        hint="Mudar o alvo é permitido e fica no histórico do alvo."
-        id={editId(goal, "target")}
-        inputMode={targetInputMode(goal.kind)}
-        label={targetLabel(goal.kind)}
-        name="target"
-        onChange={handleTarget}
-        placeholder={targetPlaceholder(goal.kind)}
-        value={target}
-      />
-      <FormActions
-        cancelLabel="Cancelar edição"
-        disabled={disabled}
-        label={saving ? "Salvando…" : "Salvar alterações"}
-        onCancel={onCancel}
-      />
-    </form>
+      {header}
+      <DialogBody>
+        {feedback ? (
+          <ResultAlert ref={feedbackRef} tone={feedback.kind}>
+            {feedback.text}
+          </ResultAlert>
+        ) : null}
+        <ExpenseTextField
+          disabled={disabled}
+          error={errors.name}
+          id={editId(goal, "name")}
+          label="Nome"
+          maxLength={MAX_GOAL_NAME_LENGTH}
+          name="name"
+          onChange={handleName}
+          optional
+          value={name}
+        />
+        <ExpenseTextField
+          addon={targetAddon(goal.kind)}
+          className="sm:max-w-56"
+          disabled={disabled}
+          error={errors.target}
+          hint="Mudar o alvo é permitido e fica no histórico do alvo."
+          id={editId(goal, "target")}
+          inputMode={targetInputMode(goal.kind)}
+          label={targetLabel(goal.kind)}
+          name="target"
+          onChange={handleTarget}
+          placeholder={targetPlaceholder(goal.kind)}
+          value={target}
+        />
+      </DialogBody>
+      <DialogFooter>
+        <Button
+          disabled={disabled}
+          onClick={onCancel}
+          size="xl"
+          type="button"
+          variant="outline"
+        >
+          Cancelar edição
+        </Button>
+        <Button disabled={disabled} size="xl" type="submit">
+          {saving ? "Salvando…" : "Salvar alterações"}
+        </Button>
+      </DialogFooter>
+    </DialogForm>
   );
 }
