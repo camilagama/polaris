@@ -166,7 +166,7 @@ test.describe("cada fase com a sua frase, as três datas e a renovação (AC-5, 
     await openPanel(page);
     await expect(title(page)).toBeVisible();
     await expect(page.getByRole("main")).toContainText(
-      "Você encerrou esta loja em 20 de outubro de 2026. Até 19 de novembro de 2026, às 09:00 (faltam 20 dias) você pode desfazer o encerramento. Depois disso não dá mais."
+      "Você pode desfazer o encerramento até a data abaixo. Depois disso não dá mais."
     );
     await expect(dates(page)).toContainText("Encerrada em");
     await expect(dates(page)).toContainText("20 de outubro de 2026");
@@ -174,9 +174,7 @@ test.describe("cada fase com a sua frase, as três datas e a renovação (AC-5, 
     await expect(dates(page)).toContainText(
       "19 de novembro de 2026, às 09:00 · faltam 20 dias"
     );
-    await expect(dates(page)).toContainText(
-      "Dados podem ser apagados a partir de"
-    );
+    await expect(dates(page)).toContainText("Dados apagados a partir de");
     await expect(dates(page)).toContainText(
       "18 de janeiro de 2027 · faltam 80 dias"
     );
@@ -186,7 +184,7 @@ test.describe("cada fase com a sua frase, as três datas e a renovação (AC-5, 
     await expect(dates(page).locator("dt")).toHaveCount(4);
     await expect(undoButton(page)).toBeVisible();
     await expect(
-      page.getByRole("link", { exact: true, name: "Baixar meus dados" })
+      page.getByRole("link", { exact: true, name: "Ver cópia dos dados" })
     ).toHaveAttribute("href", "#copia-dos-dados");
     await expect(page.getByRole("main")).not.toContainText(TECHNICAL);
   });
@@ -268,7 +266,7 @@ test.describe("cada fase com a sua frase, as três datas e a renovação (AC-5, 
     await expect(askButton(page)).toHaveCount(0);
     await expect(undoButton(page)).toHaveCount(0);
     await expect(
-      page.getByRole("link", { name: "Baixar meus dados" })
+      page.getByRole("link", { name: "Ver cópia dos dados" })
     ).toHaveCount(0);
     expect(calls.lists).toBe(0);
   });
@@ -282,7 +280,7 @@ test.describe("cada fase com a sua frase, as três datas e a renovação (AC-5, 
       "Não encontramos uma loja encerrada nesta conta."
     );
     await expect(
-      page.getByRole("link", { name: "Voltar ao início" })
+      page.getByRole("link", { name: "Ir para o Início" })
     ).toHaveAttribute("href", "/");
   });
 });
@@ -347,7 +345,7 @@ for (const [label, failure] of [
     });
     await expect(title(page)).toBeVisible();
     await page
-      .getByRole("button", { exact: true, name: "Atualizar" })
+      .getByRole("button", { exact: true, name: "Atualizar situação" })
       .first()
       .click();
     const notice = page.getByRole("alert");
@@ -358,7 +356,7 @@ for (const [label, failure] of [
     await expect(title(page)).toBeVisible();
     await expect(dates(page)).toContainText("20 de outubro de 2026");
     await expect(
-      page.getByRole("link", { name: "Baixar meus dados" })
+      page.getByRole("link", { name: "Ver cópia dos dados" })
     ).toBeVisible();
     await expect(undoButton(page)).toBeVisible();
     const retry = notice.getByRole("button", { name: "Tentar novamente" });
@@ -386,7 +384,7 @@ test("Tentar de novo que falha de novo mantém o aviso e o foco no botão", asyn
   const calls = await openPanel(page, { statuses: [store(), fail, fail] });
   await expect(title(page)).toBeVisible();
   await page
-    .getByRole("button", { exact: true, name: "Atualizar" })
+    .getByRole("button", { exact: true, name: "Atualizar situação" })
     .first()
     .click();
   const notice = page.getByRole("alert");
@@ -418,7 +416,7 @@ test("Atualizar do cartão diz Atualizando… travado e com o foco nele, um pedi
   });
   await expect(title(page)).toBeVisible();
   const refresh = page
-    .getByRole("button", { exact: true, name: "Atualizar" })
+    .getByRole("button", { exact: true, name: "Atualizar situação" })
     .first();
   await refresh.focus();
   await refresh.click();
@@ -458,7 +456,7 @@ test("Atualizar do cartão sozinho: Atualizando… com o foco nele até a respos
   });
   await expect(title(page)).toBeVisible();
   const refresh = page
-    .getByRole("button", { exact: true, name: "Atualizar" })
+    .getByRole("button", { exact: true, name: "Atualizar situação" })
     .first();
   await refresh.focus();
   await refresh.click();
@@ -819,7 +817,7 @@ test.describe("desfazer o encerramento em duas etapas (AC-8, AC-9, AC-10)", () =
       await expect(page.getByRole("main")).not.toContainText(REOPENED);
       expect(new URL(page.url()).pathname).toBe("/loja-encerrada");
       await page
-        .getByRole("button", { exact: true, name: "Atualizar" })
+        .getByRole("button", { exact: true, name: "Atualizar situação" })
         .first()
         .click();
       await expect(page.getByRole("alert")).toHaveCount(0);

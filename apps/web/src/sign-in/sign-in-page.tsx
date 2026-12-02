@@ -96,12 +96,14 @@ function passwordMethod(methods: AuthMethodsView | null): {
 
 /** "ou" and the e-mail form, under the Google button: only with the password on (AC-46). */
 function PasswordSection({
+  onOpenChange,
   onSignedIn,
   onUnverified,
   online,
   password,
   phase,
 }: {
+  onOpenChange: (open: boolean) => void;
   onSignedIn: () => void;
   onUnverified: Unverified;
   online: boolean;
@@ -122,6 +124,7 @@ function PasswordSection({
       <OrSeparator />
       <EmailSignInForm
         disabled={!online}
+        onOpenChange={onOpenChange}
         onSignedIn={onSignedIn}
         onUnverified={handleUnverified}
         siteKey={siteKey}
@@ -156,6 +159,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
   const [reconnected, setReconnected] = useState(false);
   // bumped by "Tentar novamente" (Google off): the lookups run again
   const [lookupRound, setLookupRound] = useState(0);
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   useEffect(() => {
     document.title = documentTitle(SIGN_IN_PAGE_TITLE);
@@ -272,6 +276,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
           <GoogleButton
             disabled={!online || googleOff}
             onClick={google.start}
+            outline={passwordOpen}
             pending={google.starting}
           />
           <p className="text-muted-foreground text-support">
@@ -295,6 +300,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
 
       <PasswordSection
         online={online}
+        onOpenChange={setPasswordOpen}
         onSignedIn={handleSignedIn}
         onUnverified={onUnverified}
         password={password}
