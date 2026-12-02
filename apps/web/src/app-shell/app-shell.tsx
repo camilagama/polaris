@@ -744,7 +744,7 @@ export function AppShell({
             {/* on the phone the content fills the window between the header and the bottom bar, so a short page does
               not scroll */}
             <main
-              className="mx-auto w-[min(100%_-_2rem,76rem)] pt-[clamp(2rem,5vw,4.25rem)] pb-14 max-md:min-h-[var(--shell-main-min,calc(100dvh_-_var(--app-header)_-_var(--app-bottom-bar,0rem)))]"
+              className="mx-auto w-[min(100%_-_2rem,76rem)] pt-8 pb-14 max-md:min-h-[var(--shell-main-min,calc(100dvh_-_var(--app-header)_-_var(--app-bottom-bar,0rem)))]"
               id="conteudo"
               // the target of "Ir para o conteúdo" and of a screen opened with no load ("Conhecer o Pro"): focusable by script
               tabIndex={-1}
