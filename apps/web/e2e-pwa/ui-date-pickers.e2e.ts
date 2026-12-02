@@ -712,10 +712,10 @@ for (const viewport of VIEWPORTS) {
         const full = (await expectMotionLevel(page)) === "full";
         if (reducedMotion === "reduce") {
           expect(seconds).toBeCloseTo(0.14, 3);
-        } else if (!full) {
-          expect(seconds).toBeLessThan(0.001);
-        } else {
+        } else if (full) {
           expect(seconds).toBeCloseTo(0.15, 3);
+        } else {
+          expect(seconds).toBeLessThan(0.001);
         }
         await page.keyboard.press("Escape");
         await expect(popup).toBeHidden();
