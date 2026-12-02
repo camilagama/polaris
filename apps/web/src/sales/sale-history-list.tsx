@@ -175,6 +175,9 @@ function HistoryItem({
 /** The title of the history's frame: the period is what the screen is about, the filters narrow it. */
 const HISTORY_LIST_TITLE = "Vendas do período";
 
+/** A line of the list is date, customer and value: past 48 rem the value drifts a screen away from the date. */
+const HISTORY_LIST_WIDTH = "max-w-3xl";
+
 /** The shape of a row while the list loads, as the row will be: the avatar circle (as the row draws it, from 360 px), the date and the line under it, and the value. */
 function HistoryRowShape() {
   return (
@@ -206,6 +209,7 @@ export function SaleHistoryNoRows({
   if (body.state === "loading") {
     return (
       <ListBlock
+        className={HISTORY_LIST_WIDTH}
         count={count}
         skeleton={<HistoryRowShape />}
         state="loading"
@@ -217,6 +221,7 @@ export function SaleHistoryNoRows({
   }
   return (
     <ListBlock
+      className={HISTORY_LIST_WIDTH}
       count={count}
       emptyNotice={body.notice}
       state="filtered-empty"
@@ -245,7 +250,12 @@ export function SaleHistoryList({
   rows: readonly HistoryRow[];
 }) {
   return (
-    <ListBlock count={count} state="rows" title={HISTORY_LIST_TITLE}>
+    <ListBlock
+      className={HISTORY_LIST_WIDTH}
+      count={count}
+      state="rows"
+      title={HISTORY_LIST_TITLE}
+    >
       {rows.map((row) => (
         <HistoryItem key={row.id} offline={offline} onOpen={onOpen} row={row} />
       ))}
