@@ -197,7 +197,7 @@ function legendOf(series: ResultSeries, drawn: boolean): LegendModel {
   }
   const costs = costSeries(series.rows);
   return {
-    costs: costs.some((value) => value !== null),
+    costs: costs.some((value) => value !== null && value !== 0),
     hatched: costs.some((value) => value === null),
     hatchedText,
     shown: true,
@@ -459,6 +459,7 @@ function Drawing({
       formatSpoken={hidden ? spokenMasked : moneyText}
       formatValue={hidden ? maskedValue : moneyText}
       {...(hidden ? {} : { axisUnit: "R$" })}
+      axisBottom={!still}
       height={height}
       label={hidden ? maskMoney(label, MASKED_SPOKEN) : label}
       legend="Vendas líquidas"
@@ -469,6 +470,7 @@ function Drawing({
       spokenNote={spoken}
       still={still}
       {...(secondary ? { secondary } : {})}
+      yLines={still ? 3 : 4}
     />
   );
 }
@@ -492,13 +494,15 @@ function Body({
   }
   // a period with returns only still has a drawing: "Sem vendas" is for a period with nothing in it
   return (
-    <Drawing
-      details={details}
-      empty={!hasAnyValue(series.rows, series.costsDrawn)}
-      label={label}
-      series={series}
-      thisYear={thisYear}
-    />
+    <div className="-mt-2 max-w-3xl">
+      <Drawing
+        details={details}
+        empty={!hasAnyValue(series.rows, series.costsDrawn)}
+        label={label}
+        series={series}
+        thisYear={thisYear}
+      />
+    </div>
   );
 }
 

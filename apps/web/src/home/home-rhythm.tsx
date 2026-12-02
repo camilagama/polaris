@@ -58,27 +58,25 @@ import type { Block, HomeFigures } from "./use-home";
  * in its place. With the values hidden every amount is "R$ ••••", in the tooltip too; the counts and the shape stay.
  */
 
-/** The width of the initials of the weekdays and the contours around the map, in pixels (`MARGIN` of the drawing). */
-const MAP_SIDES = 22;
+/** The width of the names of the weekdays and the rings around the map, in pixels (`MARGIN` of the drawing). */
+const MAP_SIDES = 30;
 const MAP_TOP = 18;
 
 /** The cell and its gap: 12 + 3 with the blocks one under the other, and as many weeks as fit (a phone shows about 15 to 20). */
 const CELL = 12;
 const GAP = 3;
-/** Beside the goal the cell grows with the card, by whole pixels up to this, and the gap with it (a quarter of the cell, rounded). */
+/** With room to spare the cell grows with the card, by whole pixels up to this, and the gap with it (a quarter of the cell, rounded). */
 const CELL_MAX = 20;
-/** The width of the content area from which the two lower blocks stand side by side (`@min-[60rem]/home` of `LowerBlocks`). */
-const PAIR_REM = 60;
 
 const gapOf = (cell: number) => Math.round(cell / 4);
 
 /**
- * The cell, the gap and the weeks for a box of `width` pixels. In the pair of the goal and the map the 26 weeks stay and
- * the cell is the largest whole size from 12 to 20 px that lets them fit the box; otherwise it is 12 + 3 and as many
- * weeks as fit.
+ * The cell, the gap and the weeks for a box of `width` pixels. With `grow` and room for the 26 weeks the cell is the
+ * largest whole size from 12 to 20 px that lets them fit the box, so the map fills a wide card instead of leaving it
+ * empty; otherwise it is 12 + 3 and as many weeks as fit.
  */
-export function mapLayout(width: number, pair = false) {
-  if (pair && width > 0) {
+export function mapLayout(width: number, grow = false) {
+  if (grow && width > 0) {
     for (let cell = CELL_MAX; cell > CELL; cell -= 1) {
       const gap = gapOf(cell);
       if (RHYTHM_WEEKS * (cell + gap) + MAP_SIDES <= width) {
@@ -107,47 +105,26 @@ export function mapHeight(layout: Pick<MapLayout, "cell" | "gap">) {
   return MAP_TOP + 7 * (layout.cell + layout.gap);
 }
 
-/**
- * The width of the box the map is drawn in and whether the block stands beside the goal, both followed as the window
- * and the side menu change them. The pair is the container of the lower blocks with 60 rem or more and a row of two.
- */
+/** The width of the box the map is drawn in, followed as the window and the side menu change it. */
 function useMapBox() {
   const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ pair: false, width: 0 });
+  const [width, setWidth] = useState(0);
   // before the first paint, so the map is never drawn once at 12 + 3 and then jumps to the cell the card allows
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) {
       return;
     }
-    const row = element.closest("[data-pair]");
-    const lower = element.closest("[data-home-lower]");
-    const measure = () => {
-      const rem =
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).fontSize
-        ) || 16;
-      const pair =
-        row !== null &&
-        lower !== null &&
-        lower.getBoundingClientRect().width >= PAIR_REM * rem;
-      const { width } = element.getBoundingClientRect();
-      setBox((now) =>
-        now.pair === pair && now.width === width ? now : { pair, width }
-      );
-    };
+    const measure = () => setWidth(element.getBoundingClientRect().width);
     measure();
     if (typeof ResizeObserver === "undefined") {
       return;
     }
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    if (lower) {
-      observer.observe(lower);
-    }
     return () => observer.disconnect();
   }, []);
-  return { ...box, ref };
+  return { ref, width };
 }
 
 /* transparent, with no track and no thumb (the map shows the day read) and deaf to the pointer (the map under it reads
@@ -170,7 +147,7 @@ function keyMove(key: string, index: number, last: number): number | null {
 }
 
 const SWATCHES = [
-  "border border-input",
+  "bg-muted dark:bg-muted/60",
   "bg-(--chart-heat-1)",
   "bg-(--chart-heat-2)",
   "bg-(--chart-heat-3)",
@@ -254,8 +231,8 @@ function RhythmNumbers({
 /** The map, its tooltip, its keyboard, its legend and its numbers, for the days read. */
 function RhythmMap({ days }: { days: RhythmDay[] }) {
   const phone = useIsMobile();
-  const { pair, ref, width } = useMapBox();
-  const { cell, gap, weeks } = mapLayout(width, pair);
+  const { ref, width } = useMapBox();
+  const { cell, gap, weeks } = mapLayout(width, true);
   const view = useMemo(() => rhythmView(days, weeks), [days, weeks]);
   const [hidden] = useHiddenValues();
   const [hovered, setHovered] = useState<number | null>(null);
@@ -436,14 +413,14 @@ export type RhythmSource =
  * box of the panel's width, the one the map is measured in, so the cell is the one the map will have.
  */
 function RhythmSkeleton() {
-  const { pair, ref, width } = useMapBox();
-  const layout = mapLayout(width, pair);
+  const { ref, width } = useMapBox();
+  const layout = mapLayout(width, true);
   return (
     <BlockSkeleton
       className="min-h-[12.4375rem] md:min-h-[12.6875rem]"
       label="Carregando o ritmo de vendas…"
       style={
-        pair
+        layout.cell > CELL
           ? {
               minHeight: `calc(12.6875rem - ${mapHeight(mapLayout(0))}px + ${mapHeight(layout)}px)`,
             }

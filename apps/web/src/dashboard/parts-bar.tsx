@@ -1,6 +1,6 @@
 import { Money } from "@polaris/domain/money/money";
 import { useHiddenValues } from "@/lib/hidden-values";
-import { Figure } from "@/ui/figure";
+import { cn } from "@/lib/utils";
 import { MoneyText } from "@/ui/hidden-values";
 import { Skeleton } from "@/ui/skeleton";
 import { formatBrlAmount } from "../lib/format";
@@ -141,12 +141,17 @@ export function PartsBar({
       {total === null ? null : (
         <div
           aria-hidden="true"
-          className="flex h-2 w-full overflow-hidden rounded-full bg-muted"
+          className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full"
           data-parts-bar=""
         >
           {parts.map((part) => (
             <div
-              className={PART_COLORS[part.id]}
+              // a refunded part draws nothing, and its gap goes with it
+              className={cn(
+                "min-w-0",
+                PART_COLORS[part.id],
+                share(part.value ?? "0", parts, total) === 0 && "hidden"
+              )}
               key={part.id}
               style={{
                 width: `${share(part.value ?? "0", parts, total)}%`,
@@ -169,6 +174,9 @@ export function PartsBar({
                 className={`size-2 shrink-0 rounded-full ${PART_COLORS[part.id]}`}
               />
               <span>{part.label}</span>
+              <span aria-hidden="true" className="text-muted-foreground">
+                ·
+              </span>
               <span className="font-medium">
                 {part.value === null ? (
                   <>
@@ -180,9 +188,14 @@ export function PartsBar({
                 )}
               </span>
               {percent === null || percent === undefined ? null : (
-                <Figure className="text-muted-foreground">
-                  <PartPercent percent={percent} />
-                </Figure>
+                <>
+                  <span aria-hidden="true" className="text-muted-foreground">
+                    ·
+                  </span>
+                  <span className="text-muted-foreground tabular-nums">
+                    <PartPercent percent={percent} />
+                  </span>
+                </>
               )}
               {mark ? (
                 <span className="text-warning text-xs italic">{mark}</span>

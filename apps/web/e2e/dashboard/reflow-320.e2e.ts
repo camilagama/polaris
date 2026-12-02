@@ -333,7 +333,7 @@ test.describe("o passo a passo do Resultado a 320 px com a letra do navegador em
         server.fixture = { "2026-10": MILLIONS_MONTH };
         await openReflowViewport(page, { fontPixels });
         await openDashboard(page, server);
-        await expect(chainRow(page, "(=) Vendas líquidas")).toContainText(
+        await expect(chainRow(page, "=igual a Vendas líquidas")).toContainText(
           "R$ 1.706.600,00"
         );
         await expectReflowFont(page, fontPixels);
@@ -359,13 +359,13 @@ test.describe("o passo a passo do Resultado a 320 px com a letra do navegador em
         server.fixture = { "2026-10": MILLIONS_MONTH };
         await openReflowViewport(page, { fontPixels: 20, width });
         await openDashboard(page, server);
-        await expect(chainRow(page, "(=) Vendas líquidas")).toContainText(
+        await expect(chainRow(page, "=igual a Vendas líquidas")).toContainText(
           "R$ 1.706.600,00"
         );
         await expectReflowFont(page, 20);
         await assertNothingClipped(chain(page));
         await assertChainInView(chain(page));
-        const row = chainRow(page, "(=) Vendas líquidas");
+        const row = chainRow(page, "=igual a Vendas líquidas");
         const [name, value] = await Promise.all([
           row.locator("th").boundingBox(),
           row.locator("td").boundingBox(),
@@ -387,7 +387,7 @@ test.describe("o passo a passo do Resultado a 320 px com a letra do navegador em
         const server = new FakeReportServer();
         await openReflowViewport(page, { fontPixels });
         await openDashboard(page, server);
-        await expect(chainRow(page, "(=) Vendas líquidas")).toContainText(
+        await expect(chainRow(page, "=igual a Vendas líquidas")).toContainText(
           "R$ 130,00"
         );
         await expectReflowFont(page, fontPixels);

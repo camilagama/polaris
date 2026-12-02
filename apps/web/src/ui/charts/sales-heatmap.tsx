@@ -59,7 +59,7 @@ export interface SalesHeatmapProps {
   today: number;
 }
 
-/** The levels: 0 draws no fill (the day with no sale is an outline, drawn by `Marks`), 1 to 4 the green ramp. */
+/** The levels: 0 draws no fill (the day with no sale is a flat light cell, drawn by `Marks`), 1 to 4 the green ramp. */
 const LEVELS: HeatmapLevelStyles = [
   { color: "transparent", fillMode: "solid", pattern: "none" },
   { color: "var(--chart-heat-1)", fillMode: "solid", pattern: "none" },
@@ -68,8 +68,8 @@ const LEVELS: HeatmapLevelStyles = [
   { color: "var(--chart-heat-4)", fillMode: "solid", pattern: "none" },
 ];
 
-/** Room for the months above and the initials of the weekdays on the left; 2 px around for the contours. */
-const MARGIN = { bottom: 2, left: 20, right: 2, top: 16 };
+/** Room for the months above and the short names of the weekdays on the left ("seg" in 11 px takes about 20 px); 2 px around for the rings. */
+const MARGIN = { bottom: 2, left: 28, right: 2, top: 16 };
 
 const MONTHS = [
   "jan",
@@ -86,11 +86,11 @@ const MONTHS = [
   "dez",
 ] as const;
 
-/** Monday, Wednesday and Friday, as the calendar of pt-BR names them. */
+/** Monday, Wednesday and Friday, short as the calendar of pt-BR writes them: an initial would be "S" for two of the three. */
 const WEEKDAY_LABELS = [
-  [1, "S"],
-  [3, "Q"],
-  [5, "S"],
+  [1, "seg"],
+  [3, "qua"],
+  [5, "sex"],
 ] as const;
 
 const localDate = (day: string) =>
@@ -193,7 +193,7 @@ const RING_CLASS: Record<RingKind, string> = {
 };
 
 /**
- * The marks that are ours, over the cells: the outline of a known day with no sale (a shape, not only a color), today
+ * The marks that are ours, over the cells: the flat light cell of a known day with no sale, today
  * in ink and the day read. Inside the drawing, which is `aria-hidden`: the same is in words in the reading and in the
  * table.
  */
@@ -213,15 +213,14 @@ function Marks({
         const cell = box(index);
         return (
           <rect
-            className="fill-none stroke-input"
+            className="fill-muted dark:fill-muted/60"
             data-heatmap-empty=""
-            height={cell.height - 1}
+            height={cell.height}
             key={day.date}
             rx={2.5}
-            strokeWidth={1}
-            width={cell.width - 1}
-            x={cell.x + 0.5}
-            y={cell.y + 0.5}
+            width={cell.width}
+            x={cell.x}
+            y={cell.y}
           />
         );
       })}
@@ -241,7 +240,7 @@ function Marks({
   );
 }
 
-/** The months above their first week and the initials of Monday, Wednesday and Friday on the left. */
+/** The months above their first week and the short names of Monday, Wednesday and Friday on the left. */
 function Labels({ days }: { days: readonly HeatmapDay[] }) {
   const { binHeight, gap, margin, xScale, yScale } = useHeatmap();
   const months: { label: string; x: number }[] = [];

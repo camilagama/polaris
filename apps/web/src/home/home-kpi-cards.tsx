@@ -61,6 +61,11 @@ const SPARK_HEIGHT = 36;
 const TODAY_NOTE =
   "Sempre o dia de hoje; os outros cartões seguem o período escolhido.";
 
+/** The first sentence of the (i) of "Vendas hoje": the line is the last 30 days, not the hours of today. */
+const TODAY_LINE_WINDOW = "Linha: os últimos 30 dias.";
+
+const MONTH_LINE_WINDOW = "Linha: o acumulado dia a dia.";
+
 const TODAY_HELP = { about: "Vendas hoje", text: TODAY_NOTE };
 
 /**
@@ -151,7 +156,10 @@ function TodayTile({
       chip={chipOf(reading)}
       date={index === null ? undefined : reading.date || undefined}
       entity="sales"
-      help={{ about: "Vendas hoje", text: `${reading.help} ${TODAY_NOTE}` }}
+      help={{
+        about: "Vendas hoje",
+        text: `${TODAY_LINE_WINDOW} ${reading.help} ${TODAY_NOTE}`,
+      }}
       id="home-today"
       note={reading.count}
       strip
@@ -300,6 +308,20 @@ function periodModel(source: PeriodSource): MonthModel {
   };
 }
 
+/** The first sentence of the (i) of a tile with a sparkline says what the line is. */
+const withLine = (drawn: boolean, help: string) =>
+  drawn ? `${MONTH_LINE_WINDOW} ${help}` : help;
+
+/** The ticket has a sparkline only when it has a value at rest: with a "—" the drawing would say there is data. */
+const hasTicket = (drawn: boolean, kpis: MonthModel["kpis"]) =>
+  drawn && kpis.read(null).ticket.value !== null;
+
+const hasResultSpark = (
+  drawn: boolean,
+  noCost: boolean,
+  kpis: MonthModel["kpis"]
+) => drawn && !noCost && Boolean(kpis.series.result);
+
 function MonthTiles({
   clear,
   index,
@@ -349,6 +371,7 @@ function MonthTiles({
   // a month with no sale says so; a copy kept before the series existed has the totals only, nothing drawn
   const noSale = cards.salesCount === 0;
   const drawn = !noSale && kpis.days.length > 0;
+  const ticketDrawn = hasTicket(drawn, kpis);
   // the line is red when the result up to today is below zero: its color does not change while a day is read
   const resultNegative = (kpis.read(null).result.value ?? "")
     .trim()
@@ -356,6 +379,7 @@ function MonthTiles({
   const incomplete =
     noCost || isIncompleteEstimate(quality) || model.partialDays;
   const missing = kpis.result.kind === "incomplete" ? kpis.result : null;
+  const showsResultSpark = hasResultSpark(drawn, noCost, kpis);
   return (
     <>
       <KpiTile
@@ -365,7 +389,10 @@ function MonthTiles({
         chip={chipOf(read.sales)}
         date={date}
         entity="sales"
-        help={{ about: `Vendas ${model.of}`, text: read.sales.help }}
+        help={{
+          about: `Vendas ${model.of}`,
+          text: withLine(drawn, read.sales.help),
+        }}
         id="home-month"
         strip
         note={read.sales.count}
@@ -386,7 +413,7 @@ function MonthTiles({
         entity="result"
         help={{
           about: "Resultado estimado",
-          text: read.result.help,
+          text: withLine(showsResultSpark, read.result.help),
         }}
         id="home-result"
         strip
@@ -394,7 +421,7 @@ function MonthTiles({
         warningDetail={
           incomplete ? incompleteDetail({ missing, noCost }) : null
         }
-        {...(kpis.series.result && drawn && !noCost
+        {...(showsResultSpark && kpis.series.result
           ? {
               range: range(read.result, model.labels.result),
               spark: spark(
@@ -424,11 +451,14 @@ function MonthTiles({
         chip={chipOf(read.ticket)}
         date={date}
         entity="ticket"
-        help={{ about: "Ticket médio", text: read.ticket.help }}
+        help={{
+          about: "Ticket médio",
+          text: withLine(ticketDrawn, read.ticket.help),
+        }}
         id="home-ticket"
         strip
         note={read.ticket.count || null}
-        {...(drawn
+        {...(ticketDrawn
           ? {
               range: range(read.ticket, model.labels.ticket),
               spark: spark(kpis.series.ticket, "var(--chart-ticket)", "range"),

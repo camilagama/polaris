@@ -2,7 +2,6 @@ import type { GoalReadModel } from "@polaris/contracts";
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
-import { Block } from "@/ui/block";
 import { buttonVariants } from "@/ui/button";
 import { Figure, TightDecimal } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
@@ -39,7 +38,7 @@ import {
   pastGoalSummary,
 } from "./home-model";
 import { GoalSlides, GoalStepper, useGoalPosition } from "./goal-carousel";
-import { BlockError, HomeBlock } from "./home-parts";
+import { BlockError, BlockSkeleton, HomeBlock } from "./home-parts";
 import type { Block as ReadBlock } from "./use-home";
 
 /**
@@ -49,19 +48,19 @@ import type { Block as ReadBlock } from "./use-home";
 
 const BLOCK_ACTION = cn(
   buttonVariants({ size: "sm", variant: "ghost" }),
-  "w-fit self-end justify-self-end"
+  "w-fit self-end justify-self-end max-md:h-ctl-lg"
 );
 
 /**
- * With no goal the card is a thin strip under 960 px of content (the title and "Definir meta", the sentence hidden);
+ * With no goal the card has the frame of its neighbours, with the title, the sentence and "Definir meta" at every width;
  * from 960 px it is a card of the pair of the map, as tall as it (`data-goal-strip` marks it for the tests).
  */
 const STRIP_ATTRIBUTES = { "data-goal-strip": "" } as const;
 
-/** The body of the card with no goal: from 960 px it takes the room the map's height leaves and centers what it says in it. */
+/** The body of the card with no goal: from 960 px it takes the room the map's height leaves, with what it says right under the title. */
 function StripBody({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid @min-[60rem]/home:grow @min-[60rem]/home:content-center gap-(--card-spacing)">
+    <div className="grid @min-[60rem]/home:grow content-start gap-(--card-spacing)">
       {children}
     </div>
   );
@@ -313,11 +312,14 @@ function ActiveGoal({
 function NoGoal() {
   return (
     <StripBody>
-      <p className="@min-[60rem]/home:block hidden text-muted-foreground text-support">
+      <p className="text-muted-foreground text-support">
         Defina quanto quer vender no mês e acompanhe aqui.
       </p>
       <a
-        className={cn(buttonVariants({ variant: "outline" }), "w-fit")}
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "w-fit max-md:h-ctl-lg"
+        )}
         href="/dashboard?meta=nova"
       >
         Definir meta
@@ -362,7 +364,10 @@ function PastMonthGoal({
       </p>
       {online ? (
         <a
-          className={cn(buttonVariants({ variant: "outline" }), "w-fit")}
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "w-fit max-md:h-ctl-lg"
+          )}
           href="/dashboard?meta=nova"
         >
           Definir meta
@@ -436,13 +441,10 @@ function SettledGoal({
 /** The goal while it reads: the shape of the card of a store without a goal (the title and "Definir meta"), its least. */
 function GoalSkeleton() {
   return (
-    <Block aria-busy="true" role="status" variant="plain">
-      <span className="sr-only">Carregando a meta…</span>
-      <div aria-hidden="true" className="flex h-5 items-center">
-        <Skeleton className="h-4 w-12" />
-      </div>
+    <BlockSkeleton label="Carregando a meta…">
+      <Skeleton aria-hidden="true" className="h-4 w-full" />
       <Skeleton aria-hidden="true" className="h-ctl-md w-32" />
-    </Block>
+    </BlockSkeleton>
   );
 }
 
@@ -562,7 +564,7 @@ export function GoalBlock({
   return (
     <HomeBlock
       {...(strip
-        ? { attributes: STRIP_ATTRIBUTES, plain: true }
+        ? { attributes: STRIP_ATTRIBUTES }
         : { footer: goalFooter(0) })}
       id="home-goal"
       title={pastMonth ? monthGoalTitle(monthTitle(pastMonth)) : "Meta"}
@@ -614,7 +616,7 @@ export function OfflineGoalBlock({ goal }: { goal: OfflineGoal }) {
   return (
     <HomeBlock
       {...(strip
-        ? { attributes: STRIP_ATTRIBUTES, plain: true }
+        ? { attributes: STRIP_ATTRIBUTES }
         : { footer: { ...GOAL_FOOTER, link: false } })}
       id="home-goal"
       title={title}

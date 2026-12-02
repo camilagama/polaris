@@ -1,6 +1,7 @@
 import ArrowDownIcon from "lucide-react/dist/esm/icons/arrow-down";
 import ArrowUpIcon from "lucide-react/dist/esm/icons/arrow-up";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export type PaceState = "ahead" | "behind" | "on_pace";
@@ -13,15 +14,18 @@ const ICONS = {
 
 /**
  * The word of a pace ("Adiantada", "No ritmo", "Atrasada"), written, in the color of the text (it is not an error),
- * with a 12 px icon as decoration. The line is always there, empty when there is no word (`state` null), so the
- * block keeps its height with and without it.
+ * with a 12 px icon as decoration. The line is always there, empty when there is no word, so the block keeps its
+ * height with and without it; a `label` with no `state` is a plain sentence ("Ainda não começou").
  */
 function PaceLine({
   className,
+  detail,
   label,
   state,
 }: {
   className?: string;
+  /** What follows the word after a dot ("deveria estar em R$ 840,00 hoje"). */
+  detail?: ReactNode;
   label: string | null;
   state: PaceState | null;
 }) {
@@ -35,7 +39,9 @@ function PaceLine({
       data-pace={state ?? ""}
     >
       {Icon ? <Icon aria-hidden="true" className="size-3 shrink-0" /> : null}
-      {state ? label : null}
+      {label}
+      {label && detail ? <span aria-hidden="true"> · </span> : null}
+      {detail}
     </p>
   );
 }

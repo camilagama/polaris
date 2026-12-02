@@ -236,6 +236,9 @@ function chipText(delta: KpiDelta, named: boolean, hidden: boolean): ReactNode {
 const CHIP_UP =
   "bg-[color-mix(in_oklab,var(--chart-sales)_12%,var(--card))] text-chart-sales-foreground";
 
+const AGAINST_PREFIX = /^vs\.\s+/;
+
+/** A change of zero against something is a sentence ("igual a setembro"), not a gray pill with "0,0%". */
 export function DeltaChip({ delta }: { delta: KpiDelta }) {
   const [hidden] = useHiddenValues();
   let Icon: typeof ArrowUpIcon | null = null;
@@ -253,6 +256,17 @@ export function DeltaChip({ delta }: { delta: KpiDelta }) {
     }
   }
   const named = name ? ({ "aria-label": name, role: "img" } as const) : {};
+  if (delta.trend === "flat" && delta.against) {
+    return (
+      <span
+        {...named}
+        className="whitespace-nowrap text-muted-foreground text-xs"
+        data-kpi-delta="flat"
+      >
+        igual a {delta.against.replace(AGAINST_PREFIX, "")}
+      </span>
+    );
+  }
   const up = delta.trend === "up";
   return (
     <span
