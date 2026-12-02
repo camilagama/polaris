@@ -690,24 +690,23 @@ export const resultTab = (page: Page) =>
 
 export const search = (page: Page) => new URL(page.url()).searchParams;
 
-/** The text of an open (i) of the chart's title ("o período" or "as linhas"), closed again afterwards. */
-export async function chartHelp(
-  page: Page,
-  region: Locator,
-  which: "as linhas" | "o período"
-): Promise<string> {
+/** The text of the one (i) of the chart's title, closed again afterwards. */
+export async function chartHelp(page: Page, region: Locator): Promise<string> {
   const title = (await region.getByRole("heading").first().innerText()).trim();
-  const about = `${title}: ${which}`;
   await region
-    .getByRole("button", { exact: true, name: `Sobre ${about}` })
+    .getByRole("button", { exact: true, name: `Sobre ${title}` })
     .click();
-  const popup = page.getByRole("dialog", { name: about });
+  const popup = page.getByRole("dialog", { name: title });
   await expect(popup).toBeVisible();
   const said = (await popup.innerText()).replace(/\s+/g, " ");
   await page.keyboard.press("Escape");
   await expect(popup).toHaveCount(0);
   return said;
 }
+
+/** The drawing of the region, named by the period it shows ("1 a 30 de setembro"): the proof that the period was read. */
+export const chartOfPeriod = (region: Locator, range: string) =>
+  region.getByRole("img", { name: range });
 
 export const SIZES = [
   { height: 740, width: 360 },

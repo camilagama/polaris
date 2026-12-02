@@ -588,9 +588,10 @@ test.describe("venda", () => {
     ).toHaveCount(0, { timeout: 20_000 });
     // back online the form is the online one again
     await expect(page.getByLabel("Perfil de pagamento")).toBeVisible();
+    // the empty form has no bar of the total on a phone: the button of the summary is there, hidden
     await expect(
-      page.getByRole("button", { name: "Confirmar venda" })
-    ).toBeVisible();
+      page.getByRole("button", { includeHidden: true, name: "Confirmar venda" })
+    ).toBeAttached();
   });
 
   test("com duas vendas guardadas, a mais nova vem primeiro e destacada, e cada linha diz o valor", async ({
@@ -660,8 +661,8 @@ test.describe("venda", () => {
   }) => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
     await expect(
-      page.getByRole("button", { name: "Confirmar venda" })
-    ).toBeVisible();
+      page.getByRole("button", { includeHidden: true, name: "Confirmar venda" })
+    ).toBeAttached();
     await expect(keepSale(page)).toHaveCount(0);
   });
 });
@@ -823,9 +824,6 @@ test.describe("venda sem resposta do servidor", () => {
     // <fieldset disabled> alone would not turn off)
     for (const control of [
       page.getByRole("radio", { name: "Pix" }),
-      page.getByRole("checkbox", {
-        name: "Pretendo antecipar este recebimento",
-      }),
       page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" }),
       page.getByLabel("Quantidade"),
       page.getByRole("button", { name: "Adicionar item" }),
@@ -834,6 +832,11 @@ test.describe("venda sem resposta do servidor", () => {
       // biome-ignore lint/performance/noAwaitInLoops: one control after the other
       await expect(control).toBeDisabled();
     }
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Pretendo antecipar este recebimento",
+      })
+    ).toHaveCount(0);
     await page
       .getByRole("button", { name: "Guardar esta venda neste aparelho" })
       .click();
@@ -1722,8 +1725,11 @@ test.describe("conexão com prova", () => {
     await expect(
       dialog.getByRole("button", { name: "Criar mesmo assim" })
     ).toBeVisible();
-    // "Cancelar" throws the draft and the doubt away
+    // "Cancelar" asks, and "Descartar" throws the draft and the doubt away
     await dialog.getByRole("button", { exact: true, name: "Cancelar" }).click();
+    await dialog
+      .getByRole("button", { exact: true, name: "Descartar" })
+      .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       page.getByText("Este perfil pode já ter sido salvo.")

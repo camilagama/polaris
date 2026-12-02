@@ -202,8 +202,10 @@ async function useEveryControl(page: Page) {
   await page.getByRole("button", { name: "Remover regra 2" }).click();
   await expect(addRule).toBeFocused();
 
-  // cancelling the edit gives the focus back to the "…" button of the profile
+  // cancelling the edit, after the question about what was typed, gives the focus back to the "…" button of the profile
   await page.getByRole("button", { exact: true, name: "Cancelar" }).click();
+  await expect(page.getByText("Descartar o que você preencheu?")).toBeVisible();
+  await page.getByRole("button", { exact: true, name: "Descartar" }).click();
   await expect(
     page.getByRole("button", { name: "Mais ações para Maquininha da loja" })
   ).toBeFocused();
@@ -552,6 +554,9 @@ for (const width of FORM_WIDTHS) {
     );
 
     await dialog.getByRole("button", { exact: true, name: "Cancelar" }).click();
+    await dialog
+      .getByRole("button", { exact: true, name: "Descartar" })
+      .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(openForm).toBeFocused();
     expect(creates).toBe(0);

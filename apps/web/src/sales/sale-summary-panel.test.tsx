@@ -30,6 +30,7 @@ const PREVIEW: FeePreview = {
   ruleMatched: true,
   ruleText: "Crédito à vista",
   settlementText: "30 dias",
+  withoutProfile: false,
 };
 
 const LIVE_REGION = /<div aria-atomic="true" aria-live="polite"[^>]*>/;
