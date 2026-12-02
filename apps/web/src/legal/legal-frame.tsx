@@ -12,16 +12,20 @@ import { LEGAL_PAGE_TITLES } from "./legal-routes";
 export function LegalFrame({
   children,
   document,
+  width = "reading",
 }: {
   children: ReactNode;
   document: LegalDocumentId;
+  /** The reading column is for a text to read; a short message (the failure to load) takes the narrow card. */
+  width?: "narrow" | "reading";
 }) {
   return (
     <EntryScreen
       brandHref="/"
+      halves={false}
       legalLinks={false}
       title={LEGAL_PAGE_TITLES[document]}
-      width="reading"
+      width={width}
     >
       {children}
     </EntryScreen>
@@ -48,14 +52,14 @@ export function LegalLoadFailure({
   onRetry: () => void;
 }) {
   return (
-    <LegalFrame document={document}>
+    <LegalFrame document={document} width="narrow">
       <EntryAlert>
         {offline
           ? "Sem conexão. Abra de novo quando a internet voltar."
-          : "Não foi possível abrir esta página. Tente de novo."}
+          : "Não foi possível abrir esta página."}
       </EntryAlert>
       <Button
-        className="w-full md:w-fit"
+        className="w-full"
         onClick={onRetry}
         size="lg"
         type="button"

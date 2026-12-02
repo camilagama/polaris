@@ -1584,7 +1584,7 @@ test("o destino de 'Entrar de novo' é a tela de entrada, com a frase do motivo 
   await serve(page, scenario({ devices: twoDevices() }));
   await page.goto("/entrar?motivo=recente&voltar=/conta%3Faba%3Daparelhos");
   await expect(
-    page.getByRole("heading", { name: "Entrar no Polaris" })
+    page.getByRole("heading", { exact: true, name: "Entrar" })
   ).toBeVisible();
   await expect(
     page.getByText("Por segurança, entre de novo para confirmar que é você.")

@@ -52,6 +52,7 @@ import {
   readStockLinkFilters,
   readStockLinkSearch,
   type StockAttentionLink,
+  type StockFilters,
   type StockMoreView,
   type StockListView,
   type StockRow,
@@ -144,7 +145,7 @@ function StockItem({
       data-open={panelOpen ? "" : undefined}
     >
       {/* each row is its own grid: the actions column has the width of the widest group ("Dar entrada", "Informar custo", "Baixar": 18.4 rem), not the width of its own buttons, so Saldo and Custo médio start at the same x in every row; a row narrower than 42 rem (the side menu open on a tablet) stacks as on a phone, because the three columns would crush the name */}
-      <div className="grid gap-3 md:@2xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_18.5rem] md:@2xl:items-center md:@2xl:gap-6">
+      <div className="grid gap-2 md:@2xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_18.5rem] md:@2xl:items-center md:@2xl:gap-6">
         <div className={thumbs ? "flex min-w-0 items-center gap-3" : "min-w-0"}>
           {thumbs ? (
             // the two text lines are 38 px tall: the 40 px box would lift the stacked row by 2 px, so it
@@ -162,6 +163,7 @@ function StockItem({
               {canOpenProduct && !rowLocked ? (
                 <TextLink
                   aria-label={`${row.productName}, ${row.variantText}. Abrir o produto`}
+                  className="no-underline"
                   href={row.productHref}
                 >
                   {row.productName}
@@ -216,6 +218,59 @@ function StockItem({
       {children}
     </ListBlock.Row>
   );
+}
+
+interface StockSearchBarProps {
+  /** The list failed to load: the search and the filter wait for the retry. */
+  disabled: boolean;
+  filters: StockFilters;
+  /** With no variant at all there is nothing to search or filter: the screen is the title and the empty state. */
+  hidden: boolean;
+  offline: boolean;
+  onChange: (changes: Partial<StockFilters>) => void;
+  onQuery: (query: string) => void;
+}
+
+function StockSearchBar({
+  disabled,
+  filters,
+  hidden,
+  offline,
+  onChange,
+  onQuery,
+}: StockSearchBarProps) {
+  if (hidden) {
+    return null;
+  }
+  return (
+    <StockFiltersBar
+      disabled={disabled}
+      filters={filters}
+      leading={
+        <SearchField
+          className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-sm"
+          disabled={disabled}
+          hintClassName="order-last basis-full"
+          label="Buscar no estoque"
+          onValueChange={onQuery}
+          placeholder="Produto, variante ou SKU"
+          value={filters.query}
+        />
+      }
+      offline={offline}
+      onChange={onChange}
+    />
+  );
+}
+
+/** "Carregar mais" goes in the frame, before the total; a page with no frame (nothing listed yet) keeps it below. */
+function loadMoreSlots(visible: boolean, framed: boolean, button: ReactNode) {
+  if (!visible) {
+    return { inFrame: null, outside: null };
+  }
+  return framed
+    ? { inFrame: <ListBlock.More>{button}</ListBlock.More>, outside: null }
+    : { inFrame: null, outside: button };
 }
 
 const LIST_TITLE = "Saldos em estoque";
@@ -388,6 +443,25 @@ export function InventoryPage() {
   );
 
   const framedState = framedListState(view);
+  const loadMoreButton = (
+    <Button
+      disabled={more.busy}
+      onBlur={focus.onBlur}
+      onClick={loadMore}
+      onFocus={focus.onFocus}
+      type="button"
+      variant="ghost"
+    >
+      {more.label}
+    </Button>
+  );
+  const moreSlots = loadMoreSlots(
+    more.visible,
+    framedState !== null,
+    loadMoreButton
+  );
+  const listFailed = view.kind === "error";
+  const noVariantsAtAll = view.kind === "empty" && view.showCatalogLink;
 
   const panelMounted = isPanelMounted(
     open,
@@ -415,6 +489,7 @@ export function InventoryPage() {
 
       <StockActionStrip
         links={attention.links}
+        listFailed={listFailed}
         onApply={handleAttentionLink}
         unavailable={attention.unavailable}
       />
@@ -424,20 +499,13 @@ export function InventoryPage() {
         <EntryNotFoundNotice unavailable={entryLink.status === "unavailable"} />
       ) : null}
 
-      <StockFiltersBar
+      <StockSearchBar
+        disabled={listFailed}
         filters={filters}
-        leading={
-          <SearchField
-            className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-sm"
-            hintClassName="order-last basis-full"
-            label="Buscar no estoque"
-            onValueChange={handleQuery}
-            placeholder="Produto, variante ou SKU"
-            value={filters.query}
-          />
-        }
+        hidden={noVariantsAtAll}
         offline={offline}
         onChange={setFilters}
+        onQuery={handleQuery}
       />
 
       {open?.standalone ? (
@@ -476,7 +544,7 @@ export function InventoryPage() {
           onRetry={handleReload}
         />
       ) : null}
-      {view.kind === "empty" && view.showCatalogLink ? (
+      {noVariantsAtAll ? (
         <EmptyState
           afterRead
           icon={PackageIcon}
@@ -534,23 +602,12 @@ export function InventoryPage() {
                 </StockItem>
               ))
             : null}
+          {moreSlots.inFrame}
         </ListBlock>
       )}
+      {moreSlots.outside}
 
       {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
-      {more.visible ? (
-        <Button
-          className="justify-self-start"
-          disabled={more.busy}
-          onBlur={focus.onBlur}
-          onClick={loadMore}
-          onFocus={focus.onFocus}
-          type="button"
-          variant="outline"
-        >
-          {more.label}
-        </Button>
-      ) : null}
     </div>
   );
 }

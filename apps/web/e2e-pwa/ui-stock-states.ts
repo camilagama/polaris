@@ -314,9 +314,6 @@ export const stockStates = {
       answer: (_body, route) => route.fulfill(serverFailure()) as Promise<void>,
     });
     await page.getByRole("button", { name: "Tentar novamente" }).waitFor();
-    await page
-      .getByText("Avisos do estoque indisponíveis agora.")
-      .waitFor({ timeout: 20_000 });
     await showScreenAlone(page);
   },
 

@@ -76,7 +76,7 @@ describe("acceptanceCheckboxLabel", () => {
     );
     expect(
       acceptanceCheckboxLabel([pending("privacy"), pending("terms")])
-    ).toBe("Li e aceito os Termos de Uso e a Política de Privacidade.");
+    ).toBe("Li e aceito os dois documentos.");
   });
 });
 

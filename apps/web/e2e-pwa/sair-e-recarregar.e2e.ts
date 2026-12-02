@@ -33,7 +33,7 @@ import { WORKER_MARK } from "./worker-mark";
  */
 const ROUNDS = 20;
 const MOUNT_MS = 20_000;
-const SIGN_IN_HEADING = "Entrar no Polaris";
+const SIGN_IN_HEADING = "Entrar";
 const FIRST_ACCESS_HEADING = "Abra a sua loja";
 const RELOAD_MARKS = ["polaris:entry-reload", "polaris:chunk-reload-at"];
 /** The browser logs the 401 the signed-out server answers: expected, and not an error of the page. */
@@ -351,7 +351,11 @@ async function reloadAndExpectSignIn(
     `files that did not load: ${failedFiles(trace, from)}; ${since(trace, from, 60)}`;
   try {
     await expect(
-      page.getByRole("heading", { level: 1, name: SIGN_IN_HEADING })
+      page.getByRole("heading", {
+        exact: true,
+        level: 1,
+        name: SIGN_IN_HEADING,
+      })
     ).toBeVisible({ timeout: MOUNT_MS });
   } catch (error) {
     throw new Error(

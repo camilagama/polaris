@@ -84,7 +84,7 @@ export function goalBadgeVariant(
   if (status === "active") {
     return "secondary";
   }
-  return status === "completed" ? "ink" : "outline";
+  return status === "completed" ? "secondary" : "outline";
 }
 
 /** What the goal is called on screen: its own name, or what it measures. */

@@ -24,7 +24,7 @@ Procedimento dos segredos dos adaptadores de cobrança ([ADR 0101](../adr/0101-a
 3. Confira que um evento de teste do sandbox (ou o próximo real) responde 200.
 4. Revogue a chave antiga no painel.
 
-Chave recusada (rotacionada ou revogada antes da hora) aparece no log como `billing_provider_rejected` com `httpStatus` 401 ou 403, uma vez por entrega; é o alerta antes de a fila pausar.
+Chave recusada (rotacionada ou revogada antes da hora) aparece no log como `billing_provider_rejected` com `httpStatus` 401 ou 403 (e, no webhook da Woovi, `providerOperation`, a chamada recusada), uma vez por entrega; é o alerta antes de a fila pausar.
 
 ### Rotação do token do webhook
 

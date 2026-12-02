@@ -527,6 +527,11 @@ const FOCUS_ELSEWHERE: readonly {
     strings: 1,
     why: "o popup do popover não é o foco: o foco abre no primeiro controle de dentro, que tem o anel dele",
   },
+  {
+    file: "src/sign-in/entry-ui.tsx",
+    strings: 1,
+    why: "o aviso de erro recebe o foco por programa, para o leitor de tela, e já tem borda: um anel em volta do bloco inteiro seria moldura dupla",
+  },
 ];
 
 const SOURCE_STRING = /"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g;
@@ -896,6 +901,7 @@ describe("regras de fonte da interface (t180, itens 4 e 5)", () => {
       "src/ui/dropdown-menu.tsx",
       "src/ui/input-group.tsx",
       "src/ui/popover.tsx",
+      "src/sign-in/entry-ui.tsx",
     ]);
     for (const entry of FOCUS_ELSEWHERE) {
       expect(FOCUS_SCOPE, entry.file).toContain(entry.file);

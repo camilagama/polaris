@@ -9,7 +9,7 @@ import { choose } from "../pages/venda";
 const BRL_VALUE = /R\$/;
 const FILTER_BUTTON = /^Filtrar( despesas)?$/;
 const CATEGORY_ITEM = /^Categoria/;
-const EXPENSES_OF_PERIOD = "(−) Despesas do período (sem venda)";
+const EXPENSES_OF_PERIOD = "menos Despesas do período (sem venda)";
 
 /** The dialog "Nova categoria" of the Categorias tab, filled and not yet sent. */
 async function openNewCategory(
@@ -214,7 +214,7 @@ async function settled(count: () => number): Promise<void> {
 
 /**
  * Journey 7b: the Resultado is read once in front of the person, and an expense written in the Despesas screen is in its
- * "(−) Despesas do período" when the person comes back, to the cent, with no press on "Atualizar". With nothing
+ * "menos Despesas do período" when the person comes back, to the cent, with no press on "Atualizar". With nothing
  * written, going to another tab of the Resultado and back reads nothing again.
  */
 test("despesa registrada em Despesas aparece no Resultado ao voltar, sem Atualizar", async ({

@@ -13,7 +13,7 @@ import { seedProduct, seedStock } from "../seed";
 
 const SHIRT = /Camiseta lisa/;
 const MONEY = /-?R\$\s?[\d.]+,\d{2}/;
-const NET_SALES = "(=) Vendas líquidas";
+const NET_SALES = "igual a Vendas líquidas";
 const GROSS_SALES = "Vendas brutas";
 const PERIOD_LABEL = "Vendas líquidas do período";
 const SCREEN_LABEL = "Total na tela";

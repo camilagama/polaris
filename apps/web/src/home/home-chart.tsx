@@ -129,7 +129,7 @@ function DayChart({
   const { box, filled: height } = useFilledHeight(least);
   return (
     <div
-      className="relative flex-1"
+      className="relative -mt-5 flex-1"
       data-chart-box=""
       ref={box}
       style={{ minHeight: least + EXTRA_HEIGHT }}
