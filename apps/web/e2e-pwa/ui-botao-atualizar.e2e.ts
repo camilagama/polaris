@@ -13,8 +13,8 @@ import { SCREENS, VIEWPORTS } from "./ui-screens";
  */
 const RESULT_SCREEN = "resultado mês incompleto e gráfico de vendas";
 
-/** The Resultado's button is the line "Atualizado às 09:00": its name starts with "Atualizar" and says the time. */
-const RESULT_NAME = /^Atualizar, atualizado às \d{2}:\d{2}$/;
+/** The Resultado's button is the verb alone: the time of the read is the text of support beside the title. */
+const RESULT_NAME = "Atualizar";
 
 const REFRESHES = [
   { name: "Atualizar", screen: "início com vendas" },
@@ -105,12 +105,14 @@ for (const context of CONTEXTS) {
 }
 
 /**
- * Under 760 px the button with neither the time nor `fill` (Estoque takes the line with its word) is the icon alone: its
- * drawn center must be the center of the square.
+ * Under 760 px the button is the icon alone, on every screen that has one: its drawn center must be the center of the
+ * square.
  */
 const ICON_ONLY = [
   { name: "Atualizar", screen: "início com vendas" },
+  { name: RESULT_NAME, screen: RESULT_SCREEN },
   { name: "Atualizar metas", screen: "resultado metas" },
+  { name: "Atualizar", screen: "estoque lista" },
   { name: "Atualizar estoque e perfis", screen: "venda com itens" },
 ] as const;
 

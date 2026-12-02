@@ -4,7 +4,8 @@ import { expect, test } from "@playwright/test";
 import { SCREENS, VIEWPORTS } from "./ui-screens";
 
 /**
- * Estoque, Resultado and Histórico put their action on the line of the title (`TitleLine`): at the right of it from
+ * Resultado and Histórico put their action on the line of the title (`TitleLine`; the "Atualizar" of Estoque is the icon at the end of the
+ * title's own row, proved by `ui-cabecalho-de-tela.e2e.ts`): at the right of it from
  * 760 px, on the same line; under it and as wide as the screen on a phone, with no sideways scroll even with the
  * letter at 20 px. The title, the (i) of it and the action come in this order in the tab order, there is one `h1`, and
  * the first thing after the heading block is at the same distance from it as on the screens that already followed the
@@ -37,13 +38,6 @@ const ON_THE_LINE: readonly {
   thenAction?: RegExp;
 }[] = [
   {
-    action: /^Atualizar$/,
-    actionLabel: "Atualizar",
-    hasAbout: true,
-    heading: "Estoque",
-    screen: "estoque lista",
-  },
-  {
     action: /^Período/,
     actionLabel: "Período",
     hasAbout: true,
@@ -71,6 +65,7 @@ const REFERENCES = [
   { heading: "Produtos", screen: "produtos lista" },
   { heading: "Despesas", screen: "despesas lista" },
   { heading: "Clientes", screen: "clientes lista" },
+  { heading: "Estoque", screen: "estoque lista" },
 ] as const;
 
 const screenOf = (name: string) => {
