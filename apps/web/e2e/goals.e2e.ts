@@ -190,6 +190,8 @@ class FakeGoalServer {
   listCalls = 0;
   /** When set, `goal.cancel` answers this ORPC error and the goal is left as it was. */
   cancelFailure: { code: string; status: number } | null = null;
+  /** When set, `goal.update` answers this ORPC error and the goal is left as it was. */
+  updateFailure: { code: string; status: number } | null = null;
   /** The figures of the month; a test can change them. */
   readonly figures = { ...FIXTURE };
   private lastId = 0;
@@ -343,6 +345,9 @@ class FakeGoalServer {
   }
 
   private update(input: Record<string, unknown>) {
+    if (this.updateFailure) {
+      return this.fail(this.updateFailure.code, this.updateFailure.status);
+    }
     const { failure, goal } = this.editable(input);
     if (!goal) {
       return failure;
@@ -1108,6 +1113,39 @@ test("uma falha ao cancelar fecha o diálogo, diz o que houve sob o título e le
   await expect(
     goal.getByRole("button", { name: "Cancelar meta Meta de vendas" })
   ).toBeVisible();
+});
+
+test("uma falha ao salvar a edição mantém o diálogo aberto, com o digitado e o erro dentro dele", async ({
+  page,
+}) => {
+  const server = new FakeGoalServer();
+  const seeded = server.seed({
+    kind: "net_sales",
+    name: "Meta de vendas",
+    target: "1000.00",
+  });
+  server.updateFailure = { code: "BAD_REQUEST", status: 400 };
+  await openGoals(page, server);
+
+  await card(page, "Meta de vendas")
+    .getByRole("button", { name: "Editar meta Meta de vendas" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await page.locator(`#goal-edit-${seeded.id}-target`).fill("2000");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Confira o nome e o alvo."
+  );
+  await expect(page.locator(`#goal-edit-${seeded.id}-target`)).toHaveValue(
+    "2000"
+  );
+  expect(seeded.target).toBe("1000.00");
+
+  // closing the dialog takes the notice off the list too: it was about an edit the person gave up
+  await dialog.getByRole("button", { name: "Cancelar edição" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("as metas finais não têm editar nem cancelar", async ({ page }) => {
