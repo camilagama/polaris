@@ -529,7 +529,9 @@ export function ResultChart({ source, summary, timezone }: ResultChartProps) {
             NOTE_RESERVE
           )}
         >
-          {support.count ? <span>{support.count}</span> : null}
+          {support.count && series.days.month === null ? (
+            <span>{support.count}</span>
+          ) : null}
           {sent ? null : <span>{costsNote(source === "cache")}</span>}
         </div>
         {best ? (

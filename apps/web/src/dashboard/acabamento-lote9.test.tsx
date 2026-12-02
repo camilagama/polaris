@@ -133,3 +133,50 @@ describe("the notes of the chain and of the parts without italics (PAI-33, PAI-4
     expect(html).toContain("* O que falta está no aviso de estimativa, acima.");
   });
 });
+
+describe("the note line never wraps: a count that names a month stays out of it", () => {
+  const byMonth = (): StoredPeriodSummary => {
+    const base = summary([]);
+    return {
+      ...base,
+      daily: [
+        {
+          costs: null,
+          date: "2026-09-01",
+          days: 30,
+          netSales: "500.00",
+          operatingExpenses: "0.00",
+          operatingResult: null,
+          salesCount: 5,
+          to: "2026-09-30",
+          unknownDays: 2,
+        },
+        {
+          costs: "100.00",
+          date: "2026-10-01",
+          days: 25,
+          netSales: "750.00",
+          operatingExpenses: "0.00",
+          operatingResult: "650.00",
+          salesCount: 8,
+          to: "2026-10-25",
+          unknownDays: 0,
+        },
+      ],
+      granularity: "month",
+      period: { from: "2026-01-01", to: "2026-10-25" },
+      quality: {
+        ...base.quality,
+        itemLinesWithUnknownCost: 2,
+        level: "partial",
+        missing: ["unknown_cost"],
+      },
+    } as unknown as StoredPeriodSummary;
+  };
+
+  it("says no count in the note line when the unknown days are in one month, and the hatch of the legend still names the month", () => {
+    const markup = chart(byMonth());
+    expect(markup).not.toContain("dias sem custo informado.</span>");
+    expect(markup).toContain("mês com dia sem custo informado");
+  });
+});
