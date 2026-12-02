@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/ui/button";
 import { FieldDescription } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { ProductThumbnail } from "../catalog/product-thumbnail";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
@@ -84,6 +85,8 @@ export function ItemEditor({
   const prefix = `sale-item-${item.draftId}`;
   const changeId = `${prefix}-change`;
   const [changing, setChanging] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const removeId = `${prefix}-remove`;
   const chosen = item.variantId !== "";
   const searching = !chosen || changing;
   const name = chosen ? item.label : `item ${index + 1}`;
@@ -118,14 +121,26 @@ export function ItemEditor({
     (value: string) => onChange(item.draftId, { chargedUnitPrice: value }),
     [item.draftId, onChange]
   );
-  const handleRemove = useCallback(
+  const handleRemove = useCallback(() => {
+    if (chosen) {
+      setRemoving(true);
+      return;
+    }
+    onRemove(item.draftId);
+  }, [chosen, item.draftId, onRemove]);
+  const handleRemoveConfirm = useCallback(
     () => onRemove(item.draftId),
     [item.draftId, onRemove]
+  );
+  const handleRemoveKeep = useCallback(() => setRemoving(false), []);
+  const removeOpener = useCallback(
+    () => document.getElementById(removeId),
+    [removeId]
   );
   return (
     <fieldset className="grid min-w-0 gap-3 border-border border-t pt-4 first-of-type:border-t-0 first-of-type:pt-0">
       <legend className="sr-only">Item {index + 1}</legend>
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-3">
         <div className="grid min-w-0 flex-1 gap-1">
           {searching ? (
             <VariantSearch
@@ -167,6 +182,7 @@ export function ItemEditor({
           <Button
             aria-label={`Remover ${name}`}
             className="text-muted-foreground hover:text-destructive"
+            id={removeId}
             onClick={handleRemove}
             size="icon"
             type="button"
@@ -176,7 +192,20 @@ export function ItemEditor({
           </Button>
         ) : null}
       </div>
-      {chosen ? (
+      {removing && chosen ? (
+        <InlineConfirm
+          action="remoção"
+          confirmLabel="Remover item"
+          keepLabel="Manter item"
+          object={name}
+          onConfirm={handleRemoveConfirm}
+          onKeep={handleRemoveKeep}
+          opener={removeOpener}
+        >
+          Remover este item tira a quantidade e os preços digitados da venda.
+        </InlineConfirm>
+      ) : null}
+      {chosen && !removing ? (
         <ChosenItemFields
           errors={errors}
           item={item}
@@ -270,7 +299,7 @@ function ChosenVariant({
             thumbs ? "pl-16" : "pl-6"
           )}
         >
-          <MoneyText text={costText} />
+          <MoneyText inline text={costText} />
         </p>
       ) : null}
     </div>
@@ -314,9 +343,9 @@ function ChosenItemFields({
           {stockWarning}
         </p>
       ) : null}
-      {/* 18.25 rem: a price of five digits with cents (99999,99) only fits beside Quantidade from 17.94 rem of item; below that the fields stack */}
+      {/* 18.25 rem: a price of five digits with cents (99999,99) fits in half of the item from 17.94 rem; below that the fields stack. From 27 rem the three fields share one row and the total goes under them, to the right; from 34 rem the total fits beside them and the price fields stop growing at 10 rem */}
       <div className="@container">
-        <div className="grid @[18.25rem]:grid-cols-[min-content_minmax(0,1fr)] @[27rem]:grid-cols-[min-content_minmax(0,1fr)_minmax(0,1fr)] grid-cols-1 items-start gap-x-3 gap-y-4 @max-[18.25rem]:[&>:first-child]:justify-self-start">
+        <div className="flex @[18.25rem]:grid @[18.25rem]:grid-cols-2 @[27rem]:grid-cols-[min-content_minmax(0,1fr)_minmax(0,1fr)] @[34rem]:grid-cols-[min-content_minmax(0,10rem)_minmax(0,10rem)_auto] flex-col @[18.25rem]:items-start gap-x-3 gap-y-3 @max-[18.25rem]:[&>:first-child]:self-start">
           <QuantityStepper
             error={errors[itemFieldKey(item.draftId, "quantity")]}
             id={`${prefix}-quantity`}
@@ -329,11 +358,12 @@ function ChosenItemFields({
           />
           <TextField
             addon="R$"
+            className="@[27rem]:col-start-2 @[18.25rem]:row-start-2 @[27rem]:row-start-1"
             describedById={keptNoteId}
             error={errors[itemFieldKey(item.draftId, "chargedUnitPrice")]}
             id={`${prefix}-charged`}
             inputMode="decimal"
-            label="Preço cobrado"
+            label="Preço cobrado (un.)"
             maxLength={22}
             onChange={onCharged}
             placeholder="Ex.: 49,90"
@@ -341,37 +371,37 @@ function ChosenItemFields({
           />
           <TextField
             addon="R$"
-            className="@[18.25rem]:col-span-2 @[27rem]:col-span-1"
+            className="@[27rem]:col-start-3 @[18.25rem]:row-start-2 @[27rem]:row-start-1"
             error={errors[itemFieldKey(item.draftId, "listedUnitPrice")]}
             id={`${prefix}-listed`}
             inputMode="decimal"
-            label="Preço de tabela"
+            label="Preço de tabela (un.)"
             maxLength={22}
             onChange={onListed}
             placeholder="Ex.: 59,90"
             value={item.listedUnitPrice}
           />
+          {summaryLine ? (
+            <span className="@[27rem]:col-span-2 @[34rem]:col-span-1 @[18.25rem]:col-start-2 @[27rem]:col-start-2 @[34rem]:col-start-4 @[18.25rem]:row-start-1 @[27rem]:row-start-2 @[34rem]:row-start-1 flex min-h-ctl-md items-center self-end justify-self-end font-semibold">
+              <MoneyText text={summaryLine.lineTotalText} />
+            </span>
+          ) : null}
         </div>
       </div>
-      <div className="flex items-baseline justify-between gap-3">
+      {priceHint || summaryLine?.negotiationText ? (
         <FieldDescription
           className="min-w-0"
           id={keptNoteId}
           role={priceHint ? "note" : undefined}
         >
-          {priceHint ?? "Preços por unidade."}
+          {priceHint}
           {summaryLine?.negotiationText ? (
-            <span className="mt-0.5 block text-warning">
-              <MoneyText text={summaryLine.negotiationText} />
+            <span className={cn("block text-warning", priceHint && "mt-0.5")}>
+              <MoneyText inline text={summaryLine.negotiationText} />
             </span>
           ) : null}
         </FieldDescription>
-        {summaryLine ? (
-          <span className="shrink-0 font-semibold">
-            <MoneyText text={summaryLine.lineTotalText} />
-          </span>
-        ) : null}
-      </div>
+      ) : null}
     </>
   );
 }

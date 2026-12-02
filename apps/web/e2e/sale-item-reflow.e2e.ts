@@ -13,8 +13,8 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
  * The fields of an item of the sale (Quantidade, Preço cobrado, Preço de tabela) choose their disposition by the width
- * of the item, not by the window: three columns from 27 rem, the phone's two-and-one from 18.25 rem, and one column
- * below that. The cuts were measured on the item at the widths the labels and the longest common value, `99.999,99`,
+ * of the item, not by the window: three columns from 27 rem, the phone's two rows from 18.25 rem (Quantidade above, the two
+ * prices side by side), and one column below that. The cuts were measured on the item at the widths the labels and the longest common value, `99.999,99`,
  * stop fitting (typed as `99.999,99`, the price of five digits fits beside Quantidade from 17.94 rem); the rem is the
  * real font size of the page (`Page.setFontSizes`), as in `breakpoints-rem.e2e.ts`.
  */
@@ -150,13 +150,14 @@ for (const pixels of [16, 20]) {
             expect(layoutOf(geometry), `${width} px`).toBe("empilhada");
           }
           if (pixels === 16 && width >= 360 && width <= 390) {
-            const { Quantidade, "Preço cobrado": charged } = geometry.boxes;
-            const listed = geometry.boxes["Preço de tabela"];
+            const { Quantidade, "Preço cobrado (un.)": charged } =
+              geometry.boxes;
+            const listed = geometry.boxes["Preço de tabela (un.)"];
             expect(layoutOf(geometry), `${width} px`).toBe("celular");
-            expect(charged.left).toBeGreaterThan(Quantidade.right);
-            expect(listed.top).toBeGreaterThan(Quantidade.bottom);
-            expect(listed.left).toBeCloseTo(Quantidade.left, 0);
-            expect(listed.right).toBeCloseTo(charged.right, 0);
+            expect(charged.top).toBeGreaterThan(Quantidade.bottom);
+            expect(charged.left).toBeCloseTo(Quantidade.left, 0);
+            expect(listed.top).toBeCloseTo(charged.top, 0);
+            expect(listed.left).toBeGreaterThan(charged.right);
           }
         }
       }
@@ -177,7 +178,7 @@ for (const pixels of [16, 20]) {
               minimum
             );
             expect(states.problems, `${rem} rem`).toEqual([]);
-            expect(layoutOf(geometry)).toBe(expectedLayout(rem));
+            expect(layoutOf(geometry), `${rem} rem`).toBe(expectedLayout(rem));
           }
         };
         await expect(
@@ -248,6 +249,10 @@ test("a ordem do DOM segue Quantidade, Preço cobrado, Preço de tabela em qualq
         label.textContent?.trim()
       )
     );
-    expect(order).toEqual(["Quantidade", "Preço cobrado", "Preço de tabela"]);
+    expect(order).toEqual([
+      "Quantidade",
+      "Preço cobrado (un.)",
+      "Preço de tabela (un.)",
+    ]);
   }
 });

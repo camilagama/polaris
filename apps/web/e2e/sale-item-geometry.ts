@@ -2,7 +2,11 @@
 
 import type { Locator, Page } from "@playwright/test";
 
-const LABELS = ["Quantidade", "Preço cobrado", "Preço de tabela"] as const;
+const LABELS = [
+  "Quantidade",
+  "Preço cobrado (un.)",
+  "Preço de tabela (un.)",
+] as const;
 type FieldLabel = (typeof LABELS)[number];
 
 interface ItemBox {
@@ -106,13 +110,13 @@ type Layout = "tres" | "celular" | "empilhada";
 /** The disposition of the three fields, read from where their boxes are. */
 export function layoutOf({ boxes }: ItemGeometry): Layout {
   const quantity = boxes.Quantidade;
-  const charged = boxes["Preço cobrado"];
-  const listed = boxes["Preço de tabela"];
+  const charged = boxes["Preço cobrado (un.)"];
+  const listed = boxes["Preço de tabela (un.)"];
   const sameRow = (a: ItemBox, b: ItemBox) => Math.abs(a.top - b.top) < 1;
   if (sameRow(quantity, charged) && sameRow(quantity, listed)) {
     return "tres";
   }
-  return sameRow(quantity, charged) ? "celular" : "empilhada";
+  return sameRow(charged, listed) ? "celular" : "empilhada";
 }
 
 export async function setBrowserFont(page: Page, pixels: number) {

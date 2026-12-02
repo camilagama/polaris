@@ -822,9 +822,6 @@ test.describe("venda sem resposta do servidor", () => {
     // <fieldset disabled> alone would not turn off)
     for (const control of [
       page.getByRole("radio", { name: "Pix" }),
-      page.getByRole("checkbox", {
-        name: "Pretendo antecipar este recebimento",
-      }),
       page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" }),
       page.getByLabel("Quantidade"),
       page.getByRole("button", { name: "Adicionar item" }),
@@ -833,6 +830,11 @@ test.describe("venda sem resposta do servidor", () => {
       // biome-ignore lint/performance/noAwaitInLoops: one control after the other
       await expect(control).toBeDisabled();
     }
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Pretendo antecipar este recebimento",
+      })
+    ).toHaveCount(0);
     await page
       .getByRole("button", { name: "Guardar esta venda neste aparelho" })
       .click();

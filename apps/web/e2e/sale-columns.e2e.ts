@@ -80,8 +80,9 @@ function saleLayout(page: Page) {
   });
 }
 
+/** An empty sale has no bar: it comes with the first item (`pickShirt` below shows it). */
 const ONE_COLUMN = {
-  barShown: true,
+  barShown: false,
   columns: 1,
   confirmShown: false,
   display: "flex",
