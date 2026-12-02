@@ -98,7 +98,6 @@ describe("historyFooterView", () => {
   ) =>
     historyFooterView({
       filters: PERIOD,
-      hasMore: false,
       listLoading: false,
       offline: false,
       read: { status: "idle" },
@@ -109,7 +108,6 @@ describe("historyFooterView", () => {
   it("lido: o rótulo e o número do servidor, a contagem sem 'há mais' e sem nota das canceladas", () => {
     expect(
       view({
-        hasMore: true,
         read: { netSales: "123.40", salesCount: 3, status: "ready" },
       })
     ).toEqual({
@@ -164,7 +162,6 @@ describe("historyFooterView", () => {
     expect(
       view({
         filters: emptyHistoryFilters,
-        hasMore: true,
         read: { status: "idle" },
       })
     ).toEqual({

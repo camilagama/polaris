@@ -345,31 +345,24 @@ export function historyRows(state: HistoryState): HistoryRow[] {
 }
 
 export interface HistoryTotal {
-  countText: string;
-  noteText: string;
   /** "R$ 1.454,41", or null when an amount cannot be read. */
   totalText: string | null;
 }
 
 /**
  * The total of the sales on the screen: the confirmed ones only (a cancelled sale is not money), at the amount
- * each row shows (the total due, returns not taken off). The footer writes only `totalText`; the count of confirmed
- * sales and the note of the cancelled ones that stayed out are kept computed here, apart from the count beside the
- * title of the list, which is the one count the screen shows.
+ * each row shows (the total due, returns not taken off). The count of the screen is the one beside the title of the
+ * list, so the footer carries the amount only.
  */
 export function historyTotal(
-  sales: readonly SaleListEntryReadModel[],
-  hasMore = false
+  sales: readonly SaleListEntryReadModel[]
 ): HistoryTotal {
-  const counted = sales.filter((sale) => sale.status !== "cancelled");
-  const left = sales.length - counted.length;
-  const sum = sumBrlAmounts(counted.map((sale) => sale.totalDue));
+  const sum = sumBrlAmounts(
+    sales
+      .filter((sale) => sale.status !== "cancelled")
+      .map((sale) => sale.totalDue)
+  );
   return {
-    countText: `${formatQuantity(counted.length)} ${counted.length === 1 ? "venda" : "vendas"}${hasMore ? " · há mais" : ""}`,
-    noteText:
-      left === 0
-        ? ""
-        : `${formatQuantity(left)} ${left === 1 ? "cancelada fica fora" : "canceladas ficam fora"} da soma.`,
     totalText: sum === null ? null : formatBrlAmount(sum),
   };
 }
@@ -448,13 +441,12 @@ function footerNotice(
  */
 export function historyFooterView(input: {
   filters: HistoryFilters;
-  hasMore: boolean;
   listLoading: boolean;
   offline: boolean;
   read: PeriodTotalRead;
   sales: readonly SaleListEntryReadModel[];
 }): HistoryFooterView {
-  const { filters, hasMore, listLoading, offline, read, sales } = input;
+  const { filters, listLoading, offline, read, sales } = input;
   if (read.status === "loading" || read.status === "ready") {
     return {
       count:
@@ -469,7 +461,7 @@ export function historyFooterView(input: {
       valueLoading: read.status === "loading",
     };
   }
-  const total = historyTotal(sales, hasMore);
+  const total = historyTotal(sales);
   const notice = listLoading ? "" : footerNotice(filters, offline, read);
   return {
     count: "",

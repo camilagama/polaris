@@ -293,7 +293,6 @@ export function SaleHistoryPage() {
   const listTitle = historyListTitle(filters);
   const footer = historyFooterView({
     filters,
-    hasMore: view.kind === "ready" && state.hasMore,
     listLoading: view.kind === "loading",
     offline,
     read: periodRead,
