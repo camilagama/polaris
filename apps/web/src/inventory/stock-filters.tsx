@@ -83,6 +83,7 @@ export function stockFields(offline: boolean): FilterField[] {
 interface StockFiltersBarProps {
   /** The list failed to load: the search and the filter wait for the retry. */
   disabled?: boolean;
+  disabledReasonId?: string | undefined;
   filters: StockFilters;
   /** The search box of the list, on the line of "Filtrar". */
   leading: ReactNode;
@@ -94,6 +95,7 @@ interface StockFiltersBarProps {
 /** The criteria besides the search, on the bar of the project: the Histórico filters the same way. */
 export function StockFiltersBar({
   disabled = false,
+  disabledReasonId,
   filters,
   leading,
   offline,
@@ -112,6 +114,7 @@ export function StockFiltersBar({
   return (
     <FilterBar
       disabled={disabled}
+      disabledReasonId={disabledReasonId}
       fields={fields}
       label="Filtrar estoque"
       leading={leading}
