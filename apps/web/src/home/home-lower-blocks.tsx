@@ -32,7 +32,8 @@ const present = (cells: (readonly [string, React.ReactNode])[]) =>
  * menu opened or closed moves it by about 230 px). The DOM is the reading order on every width: Vendas por dia, Mais
  * vendidos, Meta, Ritmo de vendas. From 960 px a row is a pair of one height: the chart (3/5) and the ranking (2/5);
  * then the goal (2/5) and the map (3/5), the proportion of the row above mirrored, with the map's cell growing with its
- * card; a store with no goal has there a card with the way to set one, as tall as the map. Below 960 px every block takes a row (the goal with none is a thin strip).
+ * card; a store with no goal has there a card with the way to set one, as tall as the map. A goal left alone in its row
+ * (the map was not read) keeps its 2/5 column, the other one empty, so it is not drawn 1000 px wide. Below 960 px every block takes a row (the goal with none is a thin strip).
  */
 export function LowerBlocks({
   chart,
@@ -71,7 +72,7 @@ export function LowerBlocks({
         {lower.length > 0 ? (
           <LowerRow
             className={
-              lower.length === 2
+              lower.length === 2 || lower[0]?.[0] === "goal"
                 ? "@min-[60rem]/home:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
                 : ""
             }

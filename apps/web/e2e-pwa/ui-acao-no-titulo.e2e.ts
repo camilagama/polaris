@@ -12,6 +12,9 @@ import { SCREENS, VIEWPORTS } from "./ui-screens";
  */
 const LINE_GAP = 16;
 
+/** The tab already names the screen, so its (i) sits on the header of the list and not on the title line. */
+const ABOUT_ON_THE_LIST = new Set(["Formas de receber"]);
+
 const ACTIONS = [
   {
     action: "Novo cliente",
@@ -132,12 +135,14 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
           name: `Sobre ${heading}`,
         });
         if (hasAbout) {
-          await expect(aboutButton, "o (i) do título").toBeVisible();
-          await page.keyboard.press("Tab");
-          await expect(
-            aboutButton,
-            "o primeiro Tab depois do título vai ao (i) dele"
-          ).toBeFocused();
+          await expect(aboutButton, "o (i) da tela").toBeVisible();
+          if (!ABOUT_ON_THE_LIST.has(heading)) {
+            await page.keyboard.press("Tab");
+            await expect(
+              aboutButton,
+              "o primeiro Tab depois do título vai ao (i) dele"
+            ).toBeFocused();
+          }
         } else {
           await expect(aboutButton, "sem (i) no título").toHaveCount(0);
         }

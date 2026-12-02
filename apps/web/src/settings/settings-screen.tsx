@@ -36,9 +36,13 @@ import { useIsMobile } from "../lib/use-mobile";
 import { AppVersionLine } from "./app-version-line";
 import { settingsTabsShown } from "./settings-tabs";
 
+/** The measure of a tab of text or of a form, the one of the Ajuda: a field or a line past it is a strip of 900 px at 1280. */
+const READING_WIDTH = "max-w-[40rem]";
+
 /** Each tab is its own chunk, as each screen was. */
 const PANELS: Readonly<Record<string, TabPanel>> = {
   assinatura: {
+    className: READING_WIDTH,
     Screen: lazyScreen(() =>
       import("../subscription/subscription-page").then((module) => ({
         default: module.SubscriptionPage,
@@ -63,6 +67,7 @@ const PANELS: Readonly<Record<string, TabPanel>> = {
     value: "formas-de-receber",
   },
   "seus-dados": {
+    className: READING_WIDTH,
     Screen: lazyScreen(() =>
       import("../data-export/data-export-page").then((module) => ({
         default: module.DataExportPage,
