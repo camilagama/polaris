@@ -1623,7 +1623,7 @@ test.describe("Ajuda e contato", () => {
     await expect(page.getByRole("alert")).toHaveCount(0);
     await page.goto("/products");
     await expect(
-      page.getByRole("heading", { name: "Não foi possível abrir o Polaris" })
+      page.getByRole("heading", { name: "O Polaris não abriu" })
     ).toBeVisible();
   });
 

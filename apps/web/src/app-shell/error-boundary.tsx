@@ -76,7 +76,12 @@ export class ErrorBoundary extends Component<
       <StatePanel
         actions={
           <>
-            <Button onClick={this.handleRetry} type="button">
+            <Button
+              className="max-md:w-full"
+              onClick={this.handleRetry}
+              size="xl"
+              type="button"
+            >
               Tentar novamente
             </Button>
             <a
@@ -92,15 +97,14 @@ export class ErrorBoundary extends Component<
         icon={
           <TriangleAlertIcon
             aria-hidden="true"
-            className="size-4 shrink-0 text-destructive"
+            className="size-4.5 text-destructive"
           />
         }
-        title="Algo deu errado nesta tela"
+        title="Esta tela não abriu"
         titleId="app-error-title"
       >
         <p className="text-muted-foreground" role="alert">
-          {this.props.message ??
-            "Não foi possível exibir esta tela. Tente novamente; se continuar, recarregue a página."}
+          {this.props.message ?? "Se continuar, recarregue a página."}
         </p>
       </StatePanel>
     );
