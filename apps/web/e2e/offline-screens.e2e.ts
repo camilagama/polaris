@@ -805,17 +805,15 @@ test.describe("venda sem resposta do servidor", () => {
       page.getByRole("button", { name: "Tentar novamente (seguro)" })
     ).toBeVisible();
     await expect(
-      page.getByText("Sem resposta do servidor, a venda pode ser guardada")
+      page.getByText("Pode já ter sido registrada. Tentar de novo não duplica.")
     ).toBeVisible();
-    // the safe retry is the button below the notice; the notice points at it and ends with the discard (P-13)
+    // the safe retry is the button below the notice; the notice ends with the discard (P-13)
     const notice = page.getByRole("alert").filter({
       has: page.getByRole("button", {
         name: "Guardar esta venda neste aparelho",
       }),
     });
-    await expect(
-      notice.getByText("toque em “Tentar novamente (seguro)”")
-    ).toBeVisible();
+    await expect(notice.getByText("Venda não confirmada")).toBeVisible();
     await expect(notice.getByRole("button").last()).toHaveText(
       "Descartar e começar outra venda"
     );

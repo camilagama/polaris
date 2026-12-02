@@ -1,5 +1,6 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import SearchIcon from "lucide-react/dist/esm/icons/search";
+import ShoppingBagIcon from "lucide-react/dist/esm/icons/shopping-bag";
 import {
   type KeyboardEvent,
   useCallback,
@@ -20,10 +21,10 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/ui/combobox";
+import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon } from "@/ui/input-group";
 import { RetryButton } from "@/ui/retry-button";
-import { SkeletonArt } from "@/ui/skeleton-art";
 import { orpcClient } from "../lib/orpc";
 import { useDebouncedValue } from "../lib/use-debounced-value";
 import { NewProductLink } from "./sale-fields";
@@ -285,10 +286,12 @@ export function VariantSearch({
             {view.kind === "loading" ? view.message : null}
             {view.kind === "empty" ? view.message : null}
             {view.kind === "error" ? (
-              <span className="grid justify-items-start gap-2 text-destructive">
-                {withoutRetryAsk(view.message)}
+              <div className="grid justify-items-start gap-2">
+                <FieldError live="polite">
+                  {withoutRetryAsk(view.message)}
+                </FieldError>
                 <RetryButton onClick={retry} />
-              </span>
+              </div>
             ) : null}
           </ComboboxEmpty>
           <ComboboxList aria-label="Variantes encontradas">
@@ -308,11 +311,9 @@ export function VariantSearch({
       </p>
       <FieldError id={errorId}>{error}</FieldError>
       {nothingToSell ? (
-        <div className="grid justify-items-start gap-3">
-          <SkeletonArt className="hidden w-44 md:block" kind="sale" />
-          <p className="text-muted-foreground text-support">{view.message}</p>
+        <EmptyState art="sale" bare icon={ShoppingBagIcon} title={view.message}>
           <NewProductLink href={view.href} />
-        </div>
+        </EmptyState>
       ) : null}
     </Field>
   );

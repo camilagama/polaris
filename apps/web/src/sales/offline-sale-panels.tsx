@@ -18,6 +18,7 @@ import {
 import { SaleCountLabel } from "./sale-count-label";
 import type { SaleCount } from "./sale-count-text";
 import { type QueuedSaleView, SALE_METHOD_CARDS } from "./sale-form-model";
+import { Unknown } from "./sale-summary-panel";
 
 /** Said at the top of the sale form while there is no connection. */
 export function OfflineSaleNotice() {
@@ -169,9 +170,7 @@ export function SavedSaleRow({
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <SavedSaleWhen countStyle={countStyle} line={line} />
           {line.totalText === null ? (
-            <span className="text-muted-foreground text-support">
-              valor indisponível
-            </span>
+            <Unknown>Valor indisponível</Unknown>
           ) : (
             <Money className="font-medium" text={line.totalText} />
           )}
