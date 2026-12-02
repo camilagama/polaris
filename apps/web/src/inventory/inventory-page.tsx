@@ -397,7 +397,7 @@ export function InventoryPage() {
   return (
     <div className="grid gap-4">
       <header className="grid gap-1">
-        <TitleLine action={<RefreshButton fill onClick={handleReload} />}>
+        <TitleLine refresh={<RefreshButton onClick={handleReload} />}>
           <ScreenTitle
             help={
               <HelpTip about="Estoque">
