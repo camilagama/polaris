@@ -12,6 +12,7 @@ import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { HelpTip } from "@/ui/help-tip";
 import { InsetBlock } from "@/ui/inset-block";
+import { LabeledValue } from "@/ui/labeled-value";
 import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RetryButton } from "@/ui/retry-button";
@@ -461,12 +462,9 @@ export function ReadyDetailTop({
               </p>
               <dl className="grid gap-2 sm:grid-cols-2">
                 {view.cancellation.rows.map((row) => (
-                  <div className="grid gap-0.5" key={row.label}>
-                    <dt className="text-muted-foreground text-support">
-                      {row.label}
-                    </dt>
-                    <dd className="[overflow-wrap:anywhere]">{row.value}</dd>
-                  </div>
+                  <LabeledValue key={row.label} label={row.label}>
+                    {row.value}
+                  </LabeledValue>
                 ))}
               </dl>
             </InsetBlock>
