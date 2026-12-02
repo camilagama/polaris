@@ -78,10 +78,16 @@ function storesScreen(tools: ScreenTools): HTMLElement[] {
   const store = diagnosticsView(dom, api, now);
   const refund = refundWindowView(tools);
   return [
-    organizationsView(dom, api, (organization) => {
-      refund.show(organization);
-      store.show(organization);
-    }),
+    organizationsView(
+      dom,
+      api,
+      (organization) => {
+        refund.show(organization);
+        store.show(organization);
+      },
+      "Ver loja",
+      { loadOnOpen: true }
+    ),
     store.element,
     refund.element,
   ];
