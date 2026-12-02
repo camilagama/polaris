@@ -207,7 +207,7 @@ export function ScreenTabs({
   // one tab alone has nothing to choose between: the screen shows its content under the title
   const showStrip = !phone && tabs.length > 1;
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       {/* the tab's own screen draws its title under the arrow: the list's name stays for a screen reader, not twice */}
       {phoneBack ? (
         <TitleLine back={phoneBack}>

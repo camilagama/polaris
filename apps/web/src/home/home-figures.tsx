@@ -334,7 +334,7 @@ function StepRow({
     <li
       aria-current={isCurrent ? "step" : undefined}
       className={cn(
-        "flex gap-2.5 rounded-md px-2 py-1",
+        "flex gap-3 rounded-md px-2 py-1",
         tall ? "items-start" : "items-center",
         state === "done" && "bg-muted/50"
       )}

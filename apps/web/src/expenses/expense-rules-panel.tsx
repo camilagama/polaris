@@ -88,9 +88,9 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
     >
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="font-medium [overflow-wrap:anywhere]">
+          <p className="font-medium [overflow-wrap:anywhere]">
             {rule.description}
-          </h3>
+          </p>
           {paused ? <Badge variant="secondary">Pausada</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">

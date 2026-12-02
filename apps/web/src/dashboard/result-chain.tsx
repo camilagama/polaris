@@ -33,10 +33,7 @@ const CHAIN_TITLE_ID = "dashboard-chain-title";
 function rowClass(row: ChainRow): string {
   const base = cn("border-b-0 hover:bg-transparent", STACKED_ROW);
   if (row.kind === "result") {
-    return cn(
-      base,
-      "border-t-2 border-t-input border-dashed font-semibold text-base"
-    );
+    return cn(base, "border-t-2 border-t-input border-dashed text-section");
   }
   return row.kind === "subtotal" ? cn(base, "font-semibold") : base;
 }
