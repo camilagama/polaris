@@ -495,7 +495,7 @@ const POPUP_CLASS = {
 } as const;
 
 const PILL_BUTTON =
-  "touch-hit focus-ring flex min-w-0 max-w-[16rem] items-center gap-1.5 rounded-s-full ps-3 pe-2 text-start hover:bg-accent aria-expanded:bg-accent aria-disabled:cursor-default aria-disabled:opacity-70 aria-disabled:hover:bg-transparent";
+  "touch-hit focus-ring flex min-w-0 max-w-[16rem] items-center gap-1.5 rounded-s-full ps-3 pe-2 text-start hover:bg-accent aria-expanded:bg-accent aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent";
 
 interface PillEditorProps {
   commit: Commit;

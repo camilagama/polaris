@@ -12,6 +12,7 @@ import {
   CardFramePanel,
   CardHeader,
 } from "./card";
+import { SUPPORT_CLASS } from "./title-class";
 
 type HeadingProps = React.ComponentProps<typeof BlockHeading>;
 
@@ -90,9 +91,7 @@ function PlainBlock({
               {action}
             </div>
           )}
-          {description ? (
-            <p className="text-muted-foreground text-support">{description}</p>
-          ) : null}
+          {description ? <p className={SUPPORT_CLASS}>{description}</p> : null}
         </CardHeader>
       ) : null}
       {children === undefined || children === null ? null : (

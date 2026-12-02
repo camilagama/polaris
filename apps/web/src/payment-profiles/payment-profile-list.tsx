@@ -33,6 +33,7 @@ import {
   settlementText,
 } from "./payment-fee-model";
 import { methods } from "./payment-profile-form";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /* The list of the profiles on the `ListBlock` (ADR 0103): one row per profile, and in each row a block per rule. A fee
    that is not known is never shown as zero: italic, underlined with a dashed line and in the warning color. */
@@ -197,7 +198,7 @@ function ProfileRow(props: ProfileRowProps) {
               <p className="font-medium [overflow-wrap:anywhere]">
                 {profile.name}
               </p>
-              <p className="text-muted-foreground text-support">{count}</p>
+              <p className={SUPPORT_CLASS}>{count}</p>
             </div>
             <Badge variant={active ? "outline" : "warning"}>
               {active ? "Ativo" : "Arquivado"}
@@ -299,7 +300,7 @@ function ListBody({
         emptyNotice={
           <>
             <ListNoResult>Nenhum perfil ativo.</ListNoResult>
-            <p className="text-muted-foreground text-support">
+            <p className={SUPPORT_CLASS}>
               Os perfis arquivados aparecem com “Incluir arquivados”.
             </p>
           </>

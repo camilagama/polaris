@@ -15,6 +15,7 @@ import {
 } from "@/ui/date-values";
 import { FieldError } from "@/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
+import { SUPPORT_CLASS } from "./title-class";
 
 /** The error of a date that must be chosen (never "campo obrigatório"). */
 const DATE_REQUIRED_ERROR = "Escolha uma data";
@@ -204,10 +205,7 @@ export function TodayFooter({
       data-date-footer
     >
       {allowed || !reason ? null : (
-        <p
-          className="min-w-0 flex-1 text-muted-foreground text-support"
-          id={reasonId}
-        >
+        <p className={cn(SUPPORT_CLASS, "min-w-0 flex-1")} id={reasonId}>
           {reason}
         </p>
       )}

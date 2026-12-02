@@ -20,6 +20,7 @@ import { sumBrlAmounts } from "../lib/sum-brl";
 import { LoadError } from "./expense-fields";
 import { formatMonthLabel } from "./expense-model";
 import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 function countLabel(count: number): string {
   return count === 1 ? "1 despesa" : `${formatQuantity(count)} despesas`;
@@ -40,7 +41,7 @@ function PeriodTotal({ filters, state }: PeriodTotalProps) {
   return (
     <>
       <div className="grid gap-0.5">
-        <p className="font-medium text-muted-foreground text-support">
+        <p className={cn(SUPPORT_CLASS, "font-medium")}>
           Total do período
           {filters.status === "voided" ? " (anuladas)" : ""}
         </p>
@@ -172,12 +173,12 @@ function ExpenseRow({
           {voided ? <Badge variant="secondary">Anulada</Badge> : null}
           {expense.recurringRuleId ? <Badge>Recorrente</Badge> : null}
         </div>
-        <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
+        <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
           {expense.categoryName} · {formatCalendarDate(expense.competenceOn)}
           {expense.payee ? ` · ${expense.payee}` : ""}
         </p>
         {voiding && !voided ? (
-          <p className="text-muted-foreground text-support" role="status">
+          <p className={SUPPORT_CLASS} role="status">
             Anulando…
           </p>
         ) : null}

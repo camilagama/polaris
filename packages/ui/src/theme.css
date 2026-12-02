@@ -412,6 +412,15 @@
   }
 }
 
+/* The same ring drawn inward, for what is clipped or flush with its neighbours (a scrolling table, a row that fills
+   its card, a slider laid over a chart): an outline outside the box would be cut off there */
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: -3px;
+  }
+}
+
 /*
  * The page defaults of the v5.1 (Geist with cv11/ss01, tabular figures, 14 px, the background and ink) on <body>,
  * for every page of the app, with the width under which the page scrolls sideways instead of squeezing (320 px).
