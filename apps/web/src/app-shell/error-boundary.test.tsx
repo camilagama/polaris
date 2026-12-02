@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { reportClientError } from "../lib/client-errors";
 import { reportRenderError } from "../observability/sentry";
@@ -8,6 +9,8 @@ vi.mock("../observability/sentry", () => ({
   reportRenderError: vi.fn(),
   sentryActive: vi.fn(() => false),
 }));
+
+const ALERT_SECTION = /<section[^>]*role="alert"[^>]*>(.*)<\/section>/s;
 
 const CHUNK_ERROR = new TypeError(
   "Failed to fetch dynamically imported module: https://app.example/assets/expenses-page-DzKt9t-U.js"
@@ -128,5 +131,26 @@ describe("the report of a caught error", () => {
     const instance = new ErrorBoundary({ children: null });
     instance.componentDidCatch(new Error("x"), info);
     expect(reportRenderError).not.toHaveBeenCalled();
+  });
+});
+
+describe("the failure of a screen, said to the screen reader", () => {
+  const failedMarkup = () => {
+    const boundary = new ErrorBoundary({ children: null });
+    boundary.state = ErrorBoundary.getDerivedStateFromError(
+      new TypeError("x is not a function")
+    );
+    return renderToStaticMarkup(boundary.render());
+  };
+
+  it("the alert holds the title, so the sentence that says what happened is heard with the one that says what to do", () => {
+    const markup = failedMarkup();
+    const alert = ALERT_SECTION.exec(markup);
+    expect(alert?.[1]).toContain("Esta tela não abriu");
+    expect(alert?.[1]).toContain("Se continuar, recarregue a página.");
+  });
+
+  it("the paragraph is not a second alert", () => {
+    expect(failedMarkup().match(/role="alert"/g)).toHaveLength(1);
   });
 });
