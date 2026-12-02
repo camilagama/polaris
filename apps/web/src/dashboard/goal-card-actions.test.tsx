@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { GoalReadModel } from "@polaris/contracts";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buttonVariants } from "@/ui/button";
@@ -84,6 +84,22 @@ describe("as ações do cartão de uma meta em andamento", () => {
       await screen.findByRole("heading", { name: CANCEL_TITLE })
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Manter meta" })).toBeTruthy();
+  });
+
+  it("Manter meta devolve o foco ao menu do canto", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    const menu = screen.getByRole("button", {
+      name: "Mais ações para Novembro",
+    });
+    await user.click(menu);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Cancelar meta Novembro" })
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Manter meta" })
+    );
+    await waitFor(() => expect(document.activeElement).toBe(menu));
   });
 
   it("numa meta pausada pelo plano não há Editar, e Cancelar meta continua no menu", async () => {

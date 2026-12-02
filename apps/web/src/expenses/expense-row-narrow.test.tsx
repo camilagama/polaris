@@ -49,7 +49,7 @@ function mockWidth(narrow: boolean) {
     "matchMedia",
     vi.fn((media: string) => ({
       addEventListener: () => undefined,
-      matches: narrow && media.includes("max-width: 29.99rem"),
+      matches: narrow && media === "not all and (min-width: 30rem)",
       media,
       removeEventListener: () => undefined,
     }))

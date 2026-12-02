@@ -58,13 +58,15 @@ function PeriodTotal({ filters, state }: PeriodTotalProps) {
   );
 }
 
+/** The complement of Tailwind's `min-[30rem]`, so no fractional width falls between the two layouts. */
+const NARROW_ROW_QUERY = "not all and (min-width: 30rem)";
+
 /**
  * From 30 rem the buttons of a row have a fixed width (12 rem, enough for "Editar" and its menu and for
  * "Reativando…"), so the figures end in the same x on every row. The total ends there too: the buttons, the 12 px gap
  * of the row and the edge of the panel, as padding on the right. The `md:` copy stays: the panel has its own `md:px-4`,
  * which would win over the `min-[30rem]` one from 48 rem.
  */
-const NARROW_ROW_QUERY = "(max-width: 29.99rem)";
 const ACTIONS_WIDTH = "min-[30rem]:w-48";
 const TOTAL_UNDER_VALUES =
   "min-[30rem]:pr-[calc(12rem+0.75rem+0.625rem)] md:pr-[calc(12rem+0.75rem+1rem)]";
@@ -157,6 +159,8 @@ function VoidMenu({
 }
 
 interface ExpenseRowProps {
+  /** Below 30 rem: "Editar" is the first item of the "…" menu, not a button. */
+  narrow: boolean;
   busyKey: string | null;
   expense: ExpenseReadModel;
   onEdit: (expense: ExpenseReadModel) => void;
@@ -167,12 +171,12 @@ interface ExpenseRowProps {
 function ExpenseRow({
   busyKey,
   expense,
+  narrow,
   onEdit,
   onRestore,
   onVoid,
 }: ExpenseRowProps) {
   const voided = expense.status === "voided";
-  const narrow = useMediaQuery(NARROW_ROW_QUERY);
   const handleEdit = useCallback(() => onEdit(expense), [expense, onEdit]);
   const online = useConnectionOnline();
   const handleRestore = useCallback(
@@ -339,6 +343,7 @@ export function ExpenseList({
   state,
 }: ExpenseListProps) {
   const { expenses, isLoading } = state;
+  const narrow = useMediaQuery(NARROW_ROW_QUERY);
   const unknown = isLoading && expenses.length === 0;
   const loadError = state.error ? (
     <LoadError
@@ -370,6 +375,7 @@ export function ExpenseList({
           busyKey={busyKey}
           expense={expense}
           key={expense.id}
+          narrow={narrow}
           onEdit={onEdit}
           onRestore={onRestore}
           onVoid={onVoid}

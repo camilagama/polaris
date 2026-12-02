@@ -244,6 +244,23 @@ describe("the Categorias part is a list block per group", () => {
   });
 });
 
+describe("the state filter of the Categorias part", () => {
+  it("says so when no category is archived, and when every one is", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText(FIRST_ROW);
+    await openCategories(user);
+
+    await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
+    expect(
+      await screen.findByText("Nenhuma categoria arquivada.")
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Mais ações para Frete" })
+    ).toBeNull();
+  });
+});
+
 describe("the Categorias part has no card around the list blocks", () => {
   it("puts no plain block or card above a group's region, while loaded and while loading", async () => {
     const user = userEvent.setup();

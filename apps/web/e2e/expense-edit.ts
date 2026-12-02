@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 /** The query the row of Lançamentos asks: below 30 rem it keeps "Editar" inside its "…" menu, whatever the font size. */
-const NARROW_ROW_QUERY = "(max-width: 29.99rem)";
+const NARROW_ROW_QUERY = "not all and (min-width: 30rem)";
 
 export const expenseRowIsNarrow = (page: Page): Promise<boolean> =>
   page.evaluate((query) => matchMedia(query).matches, NARROW_ROW_QUERY);

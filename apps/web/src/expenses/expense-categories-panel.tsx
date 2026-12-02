@@ -16,6 +16,7 @@ import {
   type CategoryDraft,
   ExpenseCategoryForm,
 } from "./expense-category-form";
+import { ListNote } from "./expense-fields";
 import { type ExpenseGroupKey, groupCategories } from "./expense-model";
 import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import type { ExpenseCategoriesState } from "./use-expense-categories";
@@ -28,6 +29,12 @@ const VIEW_OPTIONS: ReadonlyArray<readonly [CategoryView, string]> = [
   ["active", "Ativas"],
   ["archived", "Arquivadas"],
 ];
+
+function emptyCategoriesText(view: CategoryView): string {
+  return view === "archived"
+    ? "Nenhuma categoria arquivada."
+    : "Todas as categorias estão arquivadas.";
+}
 
 export type CategoryChange = "create" | "update";
 
@@ -291,6 +298,11 @@ export function ExpenseCategoriesPanel({
             state="loading"
             title={LOADING_TITLE}
           />
+        ) : null}
+        {!state.isLoading &&
+        sections.length === 0 &&
+        state.categories.length > 0 ? (
+          <ListNote>{emptyCategoriesText(view)}</ListNote>
         ) : null}
         {sections.map((section) => (
           <ListBlock

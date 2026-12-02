@@ -2826,24 +2826,21 @@ test.describe("a 320 px com letra de 20 px", () => {
         const more = await boxOrFail(
           item.getByRole("button", { name: `Mais ações para ${name}` })
         );
-        return { content, more, name };
+        const overflow = await item.evaluate(
+          (element) => element.scrollWidth - element.clientWidth
+        );
+        return { content, more, name, overflow };
       };
       const rows: Awaited<ReturnType<typeof measureRow>>[] = [];
       for (const [index] of amounts.entries()) {
         // biome-ignore lint/performance/noAwaitInLoops: each row is scrolled to and read on its own, in order
         rows.push(await measureRow(`Despesa ${index + 1}`));
       }
-      for (const { name } of rows) {
-        const item = listedExpense(page, name);
-        const overflow = await item.evaluate(
-          (element) => element.scrollWidth - element.clientWidth
-        );
+      for (const { content, more, name, overflow } of rows) {
         expect(
           overflow,
           `${name}: o valor e o … cabem na linha, sem rolar`
         ).toBeLessThanOrEqual(0);
-      }
-      for (const { content, more, name } of rows) {
         expect(
           Math.abs(more.x + more.width - content),
           `${name}: o … não termina na borda direita da linha`

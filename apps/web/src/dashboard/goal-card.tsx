@@ -254,6 +254,9 @@ export function SettledGoalCard({
   );
 }
 
+/** The "…" menu of the card, which the dialog of "Cancelar meta" gives the focus back to when it closes without cancelling. */
+const goalMenuId = (goal: GoalReadModel) => `goal-menu-${goal.id}`;
+
 type Mode = "cancel" | "edit" | "idle";
 
 interface CancelDialogProps {
@@ -283,6 +286,10 @@ function CancelDialog({
     },
     [onOpenChange, thisBusy]
   );
+  const handleFinalFocus = useCallback(
+    () => document.getElementById(goalMenuId(goal)),
+    [goal]
+  );
   const handleBack = useCallback(() => {
     if (!busy) {
       onOpenChange(false);
@@ -290,7 +297,7 @@ function CancelDialog({
   }, [busy, onOpenChange]);
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent finalFocus={handleFinalFocus} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Cancelar a meta {goalTitle(goal)}?</DialogTitle>
           <DialogDescription>
@@ -372,7 +379,7 @@ function CancelMenu({ busyKey, goal, onAskCancel }: CancelMenuProps) {
     <RowMenu
       disabled={busyKey !== null}
       label={`Mais ações para ${goalTitle(goal)}`}
-      triggerProps={{ "data-goal-menu": "" }}
+      triggerProps={{ id: goalMenuId(goal) }}
     >
       <DropdownMenuItem
         aria-label={`Cancelar meta ${goalTitle(goal)}`}
