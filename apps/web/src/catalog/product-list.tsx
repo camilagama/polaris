@@ -8,7 +8,7 @@ import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
-import { Skeleton } from "@/ui/skeleton";
+import { RowSkeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import type { PendingProduct } from "../offline/product-create";
@@ -288,19 +288,6 @@ export const PRODUCT_LIST_TITLE_ID = "product-list-title";
 
 const PRODUCT_LIST_TITLE = "Produtos cadastrados";
 
-/** The shape of a row while the list loads: the mark, the name and the line under it. */
-function ProductRowShape() {
-  return (
-    <div className="flex items-center gap-3">
-      <Skeleton className="size-9 shrink-0 rounded-full" />
-      <div className="grid flex-1 gap-1.5">
-        <Skeleton className="h-3.5 w-1/2" />
-        <Skeleton className="h-3 w-1/3" />
-      </div>
-    </div>
-  );
-}
-
 interface ProductListProps extends RowActions {
   categories: CategoryReadModel[];
   /** "1.248 produtos": the count beside the title, empty while it is not known. */
@@ -343,7 +330,7 @@ export function ProductList({
       <ListBlock
         count={count}
         id={PRODUCT_LIST_TITLE_ID}
-        skeleton={<ProductRowShape />}
+        skeleton={<RowSkeleton />}
         state="loading"
         title={PRODUCT_LIST_TITLE}
       />

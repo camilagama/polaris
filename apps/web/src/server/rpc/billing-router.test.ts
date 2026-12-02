@@ -2,8 +2,10 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import {
   type BillingProviderPort,
+  ProviderRejectedError,
   ProviderUnavailableError,
 } from "@polaris/billing/provider-port";
+import { createWooviClient } from "@polaris/billing/woovi/client";
 import { TenantAuthorizationError } from "@polaris/db/tenant-transaction";
 import { logger } from "@polaris/observability/logger";
 import { RejectedBillingEventError } from "@polaris/domain/billing/subscription-state";
@@ -52,6 +54,18 @@ const prices = [
   { amount: "24.90", id: "pro-1", intervalMonths: 1, planId: "pro" },
   { amount: "249.00", id: "pro-12", intervalMonths: 12, planId: "pro" },
 ];
+
+/** The fields of every `billing_unavailable_refused` the logger got, whatever else it warns about. */
+const refusalsCounted = (warn: { mock: { calls: unknown[][] } }) =>
+  warn.mock.calls
+    .filter(([event]) => event === "billing_unavailable_refused")
+    .map(([, fields]) => fields);
+
+const unconfirmedLink = {
+  provider: "asaas",
+  providerRef: "chk-old",
+  providerSubscriptionId: null,
+};
 
 type Overrides = NonNullable<Parameters<typeof createRpcRouter>[0]>;
 
@@ -393,12 +407,6 @@ describe("billing.startCheckout", () => {
     expect(fixture.port.prepareSubscription).not.toHaveBeenCalled();
   });
 
-  const unconfirmedLink = {
-    provider: "asaas",
-    providerRef: "chk-old",
-    providerSubscriptionId: null,
-  };
-
   it("answers a conflict, with a message the person can read, when the old checkout already made a subscription", async () => {
     const fixture = setup({
       portOverrides: {
@@ -435,12 +443,6 @@ describe("billing.startCheckout", () => {
     expect(fixture.store.attachProvider).not.toHaveBeenCalled();
     expect(fixture.store.recordEvent).toHaveBeenCalledTimes(1);
   });
-
-  /** The fields of every `billing_unavailable_refused` the logger got, whatever else it warns about. */
-  const refusalsCounted = (warn: { mock: { calls: unknown[][] } }) =>
-    warn.mock.calls
-      .filter(([event]) => event === "billing_unavailable_refused")
-      .map(([, fields]) => fields);
 
   it("answers service unavailable when the provider cannot say whether the old checkout was paid", async () => {
     const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -845,5 +847,152 @@ describe("billing.startCheckout by Pix Automático", () => {
       message: expect.stringContaining("em andamento"),
     });
     expect(fixture.port.prepareSubscription).not.toHaveBeenCalled();
+  });
+});
+
+describe("the log of a provider that refused the Pix checkout", () => {
+  const SENT_KEY = "polaris-payer-0123456789abcdef0123456789abcdef";
+  const APP_ID = "app-id-that-must-not-be-logged";
+  const LOG_KEYS = ["errorCode", "httpStatus", "providerOperation", "reason"];
+
+  /** The real Woovi client over a fake network, asked for the customer the way the port does first. */
+  function refusedAt(status: number, body: string) {
+    const client = createWooviClient({
+      appId: APP_ID,
+      baseUrl: "https://api.woovi-sandbox.com",
+      fetch: () =>
+        Promise.resolve({ status, text: () => Promise.resolve(body) }),
+      timeoutMs: 5000,
+    });
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+    const fixture = wooviSetup({
+      portOverrides: {
+        prepareSubscription: vi.fn(async () => {
+          await client.getCustomer(SENT_KEY);
+          throw new Error("unreachable");
+        }),
+      } as Partial<BillingProviderPort>,
+    });
+    return { fixture, warn };
+  }
+
+  const answered503 = {
+    code: "SERVICE_UNAVAILABLE",
+    data: { reason: "billing_provider_unavailable" },
+  };
+
+  it("logs the status and the operation of a 401 on GET /customer, and keeps the client's answer", async () => {
+    const { fixture, warn } = refusedAt(401, '{"error":"appID inválido"}');
+
+    await expect(
+      fixture.client.billing.startCheckout(pix)
+    ).rejects.toMatchObject(answered503);
+
+    expect(refusalsCounted(warn)).toEqual([
+      {
+        errorCode: "provider_rejected",
+        httpStatus: 401,
+        providerOperation: "customer.get",
+        reason: "billing_provider_unavailable",
+      },
+    ]);
+    warn.mockRestore();
+  });
+
+  it("logs a 400 that is not `Cliente não encontrado` with the same operation", async () => {
+    const { fixture, warn } = refusedAt(400, '{"error":"outro texto"}');
+
+    await expect(
+      fixture.client.billing.startCheckout(pix)
+    ).rejects.toMatchObject(answered503);
+
+    expect(refusalsCounted(warn)).toEqual([
+      expect.objectContaining({
+        httpStatus: 400,
+        providerOperation: "customer.get",
+      }),
+    ]);
+    warn.mockRestore();
+  });
+
+  it("logs exactly these keys and nothing of the body, the URL, the AppID or the payer", async () => {
+    const { fixture, warn } = refusedAt(
+      403,
+      JSON.stringify({ error: `${PAYER.email} ${PAYER.name} ${PAYER.taxId}` })
+    );
+
+    await expect(
+      fixture.client.billing.startCheckout(pix)
+    ).rejects.toMatchObject(answered503);
+
+    const [fields] = refusalsCounted(warn) as Record<string, unknown>[];
+    expect(Object.keys(fields ?? {}).sort()).toEqual(LOG_KEYS);
+    const logged = JSON.stringify(warn.mock.calls);
+    for (const secret of [
+      APP_ID,
+      PAYER.email,
+      PAYER.name,
+      PAYER.taxId,
+      SENT_KEY,
+      "api.woovi",
+      "/customer",
+    ]) {
+      expect(logged).not.toContain(secret);
+    }
+    warn.mockRestore();
+  });
+
+  it("logs the status and the operation of a refusal an earlier-checkout check wraps", async () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+    const fixture = setup({
+      portOverrides: {
+        hasSubscription: vi.fn(() =>
+          Promise.reject(new ProviderRejectedError(403, "subscription.get"))
+        ),
+      },
+      storeOverrides: {
+        readProviderLink: vi.fn(() => Promise.resolve(unconfirmedLink)),
+      },
+    });
+
+    await expect(
+      fixture.client.billing.startCheckout(valid)
+    ).rejects.toMatchObject({
+      data: { reason: "previous_checkout_unverified" },
+    });
+
+    expect(refusalsCounted(warn)).toEqual([
+      {
+        errorCode: "previous_checkout_unverified",
+        httpStatus: 403,
+        providerOperation: "subscription.get",
+        reason: "previous_checkout_unverified",
+      },
+    ]);
+    warn.mockRestore();
+  });
+
+  it("a refusal without an operation (Asaas) logs the status alone", async () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+    const fixture = setup({
+      portOverrides: {
+        prepareSubscription: vi.fn(() =>
+          Promise.reject(new ProviderRejectedError(400))
+        ),
+      } as Partial<BillingProviderPort>,
+    });
+
+    await expect(
+      fixture.client.billing.startCheckout(valid)
+    ).rejects.toMatchObject(answered503);
+
+    expect(refusalsCounted(warn)).toEqual([
+      {
+        errorCode: "provider_rejected",
+        httpStatus: 400,
+        reason: "billing_provider_unavailable",
+      },
+    ]);
+    warn.mockRestore();
   });
 });

@@ -1381,7 +1381,7 @@
       input[type=text],
       input[type=date],
       select {
-        background-color: color-mix(in oklab, var(--input) 30%, transparent);
+        background-color: color-mix(in oklab, var(--input) 15%, transparent);
       }
     }
   }

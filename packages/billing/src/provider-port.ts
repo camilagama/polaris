@@ -273,17 +273,38 @@ export class ProviderUnavailableError extends Error {
 }
 
 /**
+ * The call a refusal came from, a closed set of constants of the client's own
+ * code (never a path, an id or anything of the answer), so a log can say which
+ * request the provider refused without carrying its URL or body. Asaas's client
+ * does not label its calls yet.
+ */
+export type ProviderOperation =
+  | "customer.create"
+  | "customer.get"
+  | "installment.get"
+  | "installments.list"
+  | "refund.create"
+  | "subscription.cancel"
+  | "subscription.create"
+  | "subscription.get";
+
+/**
  * The provider refused the request (4xx). Neither error carries the provider's
  * answer: its body can hold personal data and never reaches a log or a client.
+ * The status and the operation are all a log keeps of the refusal.
  */
 export class ProviderRejectedError extends Error {
   readonly code: string = "provider_rejected";
+  readonly operation?: ProviderOperation;
   readonly status: number;
 
-  constructor(status: number) {
+  constructor(status: number, operation?: ProviderOperation) {
     super("provider_rejected");
     this.name = "ProviderRejectedError";
     this.status = status;
+    if (operation !== undefined) {
+      this.operation = operation;
+    }
   }
 }
 
@@ -291,8 +312,8 @@ export class ProviderRejectedError extends Error {
 export class ProviderNotFoundError extends ProviderRejectedError {
   override readonly code = "provider_not_found";
 
-  constructor() {
-    super(404);
+  constructor(operation?: ProviderOperation) {
+    super(404, operation);
     this.name = "ProviderNotFoundError";
   }
 }
