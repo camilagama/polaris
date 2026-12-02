@@ -100,11 +100,15 @@ export function ItemEditor({
   const handlePick = useCallback(
     (entry: InventoryBalanceEntryReadModel) => {
       setChanging(false);
+      setRemoving(false);
       onPick(item.draftId, entry);
     },
     [item.draftId, onPick]
   );
-  const handleChange = useCallback(() => setChanging(true), []);
+  const handleChange = useCallback(() => {
+    setRemoving(false);
+    setChanging(true);
+  }, []);
   const handleCancel = useCallback(() => {
     setChanging(false);
     focusLater(() => document.getElementById(changeId)?.focus());
@@ -192,7 +196,7 @@ export function ItemEditor({
           </Button>
         ) : null}
       </div>
-      {removing && chosen ? (
+      {removing && chosen && canRemove ? (
         <InlineConfirm
           action="remoção"
           confirmLabel="Remover item"
@@ -205,7 +209,7 @@ export function ItemEditor({
           Remover este item tira a quantidade e os preços digitados da venda.
         </InlineConfirm>
       ) : null}
-      {chosen && !removing ? (
+      {chosen ? (
         <ChosenItemFields
           errors={errors}
           item={item}
@@ -345,7 +349,7 @@ function ChosenItemFields({
       ) : null}
       {/* 18.25 rem: a price of five digits with cents (99999,99) fits in half of the item from 17.94 rem; below that the fields stack. From 27 rem the three fields share one row and the total goes under them, to the right; from 34 rem the total fits beside them and the price fields stop growing at 10 rem */}
       <div className="@container">
-        <div className="flex @[18.25rem]:grid @[18.25rem]:grid-cols-2 @[27rem]:grid-cols-[min-content_minmax(0,1fr)_minmax(0,1fr)] @[34rem]:grid-cols-[min-content_minmax(0,10rem)_minmax(0,10rem)_auto] flex-col @[18.25rem]:items-start gap-x-3 gap-y-3 @max-[18.25rem]:[&>:first-child]:self-start">
+        <div className="flex @[18.25rem]:grid @[18.25rem]:grid-cols-[minmax(min-content,1fr)_minmax(0,1fr)] @[27rem]:grid-cols-[min-content_minmax(0,1fr)_minmax(0,1fr)] @[34rem]:grid-cols-[min-content_minmax(0,10rem)_minmax(0,10rem)_auto] flex-col @[18.25rem]:items-start gap-x-3 gap-y-3 @max-[18.25rem]:[&>:first-child]:self-start">
           <QuantityStepper
             error={errors[itemFieldKey(item.draftId, "quantity")]}
             id={`${prefix}-quantity`}

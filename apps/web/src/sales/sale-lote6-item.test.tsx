@@ -3,7 +3,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ItemDraft } from "./sale-form-model";
 
-vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
+vi.mock("../lib/orpc", () => ({
+  orpcClient: {
+    inventory: { listBalances: () => new Promise(() => undefined) },
+  },
+}));
 
 const { ItemEditor } = await import("./sale-item-editor");
 
@@ -20,6 +24,7 @@ const item: ItemDraft = {
 const noop = () => undefined;
 const REMOVE_BUTTON = /^Remover Camiseta/;
 const CONFIRM_GROUP = /Confirmar remoção/;
+const TROCAR_BUTTON = /^Trocar/;
 
 function editor(
   onRemove: (draftId: string) => void = noop,
@@ -104,5 +109,19 @@ describe("o item da venda mais curto", () => {
     expect(
       (screen.getByLabelText("Preço cobrado (un.)") as HTMLInputElement).value
     ).toBe("10,00");
+  });
+
+  it("trocar a variante com a confirmação aberta fecha a confirmação", () => {
+    render(editor());
+    fireEvent.click(screen.getByRole("button", { name: REMOVE_BUTTON }));
+    expect(screen.getByRole("group", { name: CONFIRM_GROUP })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: TROCAR_BUTTON }));
+    expect(screen.queryByRole("group", { name: CONFIRM_GROUP })).toBeNull();
+  });
+
+  it("com a confirmação aberta os campos da linha continuam na tela", () => {
+    render(editor());
+    fireEvent.click(screen.getByRole("button", { name: REMOVE_BUTTON }));
+    expect(screen.getByLabelText("Preço cobrado (un.)")).toBeTruthy();
   });
 });
