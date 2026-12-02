@@ -56,6 +56,10 @@ const VISUAL_STATES = [
   ["clientes lista", "clientes-lista"],
   ["catálogo público no ar", "catalogo-no-ar"],
   ["perfis de pagamento lista", "pagamento-lista"],
+  [
+    "perfis de pagamento descartando o que foi preenchido",
+    "pagamento-descartar",
+  ],
   ["aparelhos lista", "aparelhos-lista"],
   ["pendências vazio", "pendencias-vazio"],
   ["ajuda", "ajuda"],
@@ -139,8 +143,16 @@ const standardContextsOf = (file: string): readonly UiContext[] => [
   ...(EXPENSES_FILES.includes(file) ? EXPENSES_CONTEXTS : []),
 ];
 
-const contextsOf = (file: string): readonly UiContext[] =>
-  BLOCK_FILES.includes(file) ? BLOCK_CONTEXTS : standardContextsOf(file);
+/** The question of the discard in the form of a payment profile is drawn on the phone only: the order of its footer is what changes there. */
+const PHONE_ONLY_FILES: readonly string[] = ["pagamento-descartar"];
+const PHONE_CONTEXTS = CONTEXTS.filter(({ viewport }) => viewport === "360");
+
+const contextsOf = (file: string): readonly UiContext[] => {
+  if (PHONE_ONLY_FILES.includes(file)) {
+    return PHONE_CONTEXTS;
+  }
+  return BLOCK_FILES.includes(file) ? BLOCK_CONTEXTS : standardContextsOf(file);
+};
 
 const SCREENSHOT = {
   animations: "disabled",
