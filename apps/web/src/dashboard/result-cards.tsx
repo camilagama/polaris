@@ -139,7 +139,7 @@ function SalesCover({
   return (
     <button
       aria-label={`${label} de ${periodRangeLabel(period, today)} no Histórico`}
-      className="focus-ring -my-1 inline-flex size-6 touch:size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground after:absolute after:inset-0 after:rounded-xl hover:text-foreground focus-visible:-outline-offset-2"
+      className="focus-ring -my-3.25 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground after:absolute after:inset-0 after:rounded-xl hover:text-foreground focus-visible:-outline-offset-2"
       data-kpi-sales-link=""
       onClick={handleClick}
       type="button"

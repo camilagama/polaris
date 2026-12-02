@@ -8,7 +8,7 @@ import { seedProduct, seedStock } from "../seed";
 
 const PROFILE = "Maquininha da jornada";
 const SHIRT = /Camiseta lisa/;
-const PROCESSING_FEES = "(−) Taxas de processamento";
+const PROCESSING_FEES = "menos Taxas de processamento";
 const SALE_CENTS = 10_000;
 const FIRST_PERCENT = "3,5";
 const SECOND_PERCENT = "4,2";
