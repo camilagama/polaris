@@ -41,9 +41,11 @@ export const CANCELLATION_EXPLANATION =
 export const CANCELLATION_HELP =
   "A venda e os dados dela ficam preservados, sem edição. O estoque volta item a item, pelo custo registrado, exceto produto removido.";
 
-/** The page notice after an attempt of unknown outcome was dropped (cancellation and return share it). */
-export const DISCARDED_ATTEMPT_MESSAGE =
-  "Tentativa descartada. A venda está atualizada.";
+/**
+ * The page notice after an attempt of unknown outcome was dropped (cancellation and return share it). It is announced
+ * before the sale is read again and stays if that read fails, so it must not say the sale is current.
+ */
+export const DISCARDED_ATTEMPT_MESSAGE = "Tentativa descartada.";
 
 /** Label of a stored reason code; a missing code means none was informed. */
 export function cancellationReasonLabel(code: string | null): string {

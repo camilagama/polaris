@@ -71,9 +71,7 @@ describe("restockedSteps", () => {
 });
 
 describe("DISCARDED_ATTEMPT_MESSAGE", () => {
-  it("drops the attempt without claiming what the server did, and says the sale is current", () => {
-    expect(DISCARDED_ATTEMPT_MESSAGE).toBe(
-      "Tentativa descartada. A venda está atualizada."
-    );
+  it("drops the attempt without claiming what the server did or that the sale is current", () => {
+    expect(DISCARDED_ATTEMPT_MESSAGE).toBe("Tentativa descartada.");
   });
 });
