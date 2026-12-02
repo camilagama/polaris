@@ -58,7 +58,7 @@ const DIALOG_TEXT_ID = "connection-required-dialog-text";
 const SENTINEL = "sentinel/settled";
 const STRIP_TEXT_START = /^Esta tela precisa de conexão\./;
 const ANY_VALUE = /./;
-const NOT_LOADED = "Os perfis não carregaram.";
+const NOT_LOADED = "As formas de receber não carregaram.";
 
 const title = (page: Page) =>
   page.getByRole("heading", {
@@ -180,7 +180,7 @@ test("sem conexão: a faixa diz que a tela precisa de internet e 'Arquivar' fica
     .getByRole("button", { name: "Mais ações para Maquininha da loja" })
     .click();
   const archive = page.getByRole("menuitem", {
-    name: "Arquivar perfil Maquininha da loja",
+    name: "Arquivar forma de receber Maquininha da loja",
   });
   await expect(archive).toBeVisible();
   await expect(page.getByText(STRIP_TEXT)).toHaveCount(0);
@@ -207,15 +207,15 @@ test("sem conexão: a faixa diz que a tela precisa de internet e 'Arquivar' fica
   await expect(archive).toBeFocused();
   await settled(page);
   await expect(
-    page.getByText("Perfil “Maquininha da loja” arquivado.")
+    page.getByText("Forma de receber “Maquininha da loja” arquivada.")
   ).toHaveCount(0);
   expect(scene.writes).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(archive).toHaveCount(0);
 
-  // "Novo perfil" and "Editar" only open the form, which keeps the draft in memory: what writes is its button
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  const dialog = page.getByRole("dialog", { name: "Novo perfil" });
+  // "Nova forma de receber" and "Editar" only open the form, which keeps the draft in memory: what writes is its button
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nova forma de receber" });
   await expect(dialog).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Criar perfil" })
@@ -235,7 +235,9 @@ test("sem conexão ao abrir: a lista não carregou, não aparece como vazia e a 
   );
   await expect(strip(page)).not.toContainText("O que você digitou fica aqui");
   await expect(page.getByText(NOT_LOADED)).toBeVisible();
-  await expect(page.getByText("Nenhum perfil cadastrado")).toHaveCount(0);
+  await expect(
+    page.getByText("Nenhuma forma de receber cadastrada")
+  ).toHaveCount(0);
   await expect(page.getByText("Maquininha da loja")).toHaveCount(0);
   expect(scene.writes).toEqual([]);
 });
@@ -244,9 +246,9 @@ test("a rede cai com o formulário preenchido: o que foi digitado fica, 'Criar p
   page,
 }) => {
   const scene = await openScreen(page);
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  const dialog = page.getByRole("dialog", { name: "Novo perfil" });
-  const name = dialog.getByLabel("Nome do perfil");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nova forma de receber" });
+  const name = dialog.getByLabel("Nome da forma de receber");
   await name.fill("Link de pagamento");
   const create = dialog.getByRole("button", { name: "Criar perfil" });
   await expect(create).not.toHaveAttribute("aria-disabled", "true");
@@ -280,7 +282,7 @@ test("a rede cai com o formulário preenchido: o que foi digitado fica, 'Criar p
 
   await create.click();
   await expect(
-    page.getByText("Perfil “Link de pagamento” criado.")
+    page.getByText("Forma de receber “Link de pagamento” criada.")
   ).toBeVisible();
   expect(scene.writes).toEqual(["paymentProfile/create"]);
 });
@@ -311,7 +313,9 @@ test("a rede volta: a lista que não carregava é lida de novo, sem recarregar a
     .getByRole("button", { name: "Mais ações para Maquininha da loja" })
     .click();
   await expect(
-    page.getByRole("menuitem", { name: "Arquivar perfil Maquininha da loja" })
+    page.getByRole("menuitem", {
+      name: "Arquivar forma de receber Maquininha da loja",
+    })
   ).not.toHaveAttribute("aria-disabled", "true");
   expect(scene.writes).toEqual([]);
 });

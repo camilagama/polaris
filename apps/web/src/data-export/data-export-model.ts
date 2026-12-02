@@ -32,9 +32,9 @@ export const EXPORT_FORMAT_OPTIONS: readonly {
   label: string;
   value: ExportFormat;
 }[] = [
-  { label: "Arquivo completo (para outro sistema)", value: "json" },
+  { label: "Arquivo completo (para técnico ou outro sistema)", value: "json" },
   { label: "Planilha (abre no Excel)", value: "csv" },
-  { label: "Imagens dos produtos", value: "images" },
+  { label: "Fotos dos produtos", value: "images" },
 ];
 
 /** The images make a copy many times bigger, and with too many it fails: they are asked for, never assumed. */
@@ -53,13 +53,13 @@ export const PREPARING_TEXT =
 export const EXPIRED_TEXT = "Esta cópia expirou. Peça outra.";
 export const FAILED_TEXT = "Não foi possível preparar a cópia. Peça de novo.";
 export const TOO_LARGE_TEXT =
-  "Sua loja é grande demais para uma cópia com imagens. Peça só os dados (arquivo completo ou planilha).";
+  "Sua loja é grande demais para uma cópia com fotos. Peça só os dados (arquivo completo ou planilha).";
 export const LIMIT_REACHED_TEXT =
   "Você já pediu 3 cópias nas últimas 24 horas. Tente de novo mais tarde.";
 export const ALREADY_RUNNING_TEXT =
   "Já há uma cópia sendo preparada. Espere ela ficar pronta.";
 export const REQUEST_UNCONFIRMED_TEXT =
-  "O pedido não foi confirmado. Pode ter sido feito: toque em Atualizar antes de repetir.";
+  "O pedido não foi confirmado. Pode ter sido feito: toque em Atualizar lista antes de repetir.";
 export const REQUEST_FAILED_TEXT =
   "Não foi possível pedir a cópia. Tente de novo.";
 export const REQUEST_DONE_TEXT =
@@ -85,11 +85,11 @@ export function orderedFormats(
 
 const SHORT_FORMAT_NAMES: Record<ExportFormat, string> = {
   csv: "planilha",
-  images: "imagens",
+  images: "fotos",
   json: "arquivo completo",
 };
 
-/** The formats of a copy in the list: "arquivo completo, planilha e imagens"; the long labels stay on the request's boxes. */
+/** The formats of a copy in the list: "arquivo completo, planilha e fotos"; the long labels stay on the request's boxes. */
 function shortFormats(formats: readonly ExportFormat[]): string {
   const names = orderedFormats(formats).map(
     (value) => SHORT_FORMAT_NAMES[value]

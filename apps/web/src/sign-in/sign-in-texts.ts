@@ -26,7 +26,7 @@ export const GOOGLE_ERROR_HELP =
 export const SIGN_IN_LIMIT =
   "Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo.";
 export const SIGN_IN_UNAVAILABLE =
-  "Não conseguimos entrar agora. Tente de novo em instantes.";
+  "Não foi possível entrar agora. Tente de novo em instantes.";
 export const GOOGLE_NOT_OFFERED =
   "A entrada com o Google não está disponível agora. Tente de novo em instantes.";
 

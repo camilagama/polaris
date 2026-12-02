@@ -64,11 +64,7 @@ test.describe("Estoque, Informar custo", () => {
     await expect(
       page.getByText("Para as 5 unidades que você tem agora.")
     ).toBeVisible();
-    await expect(
-      page.getByText(
-        "Vale para as unidades de agora e para as próximas vendas. Depois não dá para editar."
-      )
-    ).toBeVisible();
+    await expect(page.getByText("Não dá para editar depois.")).toBeVisible();
     await expect(page.getByLabel("Quantidade contada")).toHaveCount(0);
     await page.getByRole("button", { exact: true, name: "Revisar" }).click();
     await expect(

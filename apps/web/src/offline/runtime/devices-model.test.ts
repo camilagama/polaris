@@ -216,7 +216,7 @@ describe("what the screen says while it does not know this device", () => {
     expect(recognitionState(false, "starting")).toBe("waiting");
     expect(recognitionState(true, "starting")).toBe("slow");
     expect(RECOGNIZING_SLOW_TEXT).toBe(
-      "Não foi possível reconhecer este aparelho agora. Recarregue a página. Se continuar, tente de novo com uma internet melhor."
+      "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente com uma conexão melhor."
     );
   });
 
@@ -226,7 +226,7 @@ describe("what the screen says while it does not know this device", () => {
       expect(recognitionState(slow, null)).toBe("unavailable");
     }
     expect(RECOGNIZING_UNAVAILABLE_TEXT).toBe(
-      "Este navegador não conseguiu preparar o acesso offline, e sem isso não dá para revogar por aqui. Recarregue a página. Se continuar, tente em outro celular ou computador em que o Polaris funcione."
+      "Este navegador não conseguiu preparar o acesso offline, e sem isso não dá para revogar por aqui. Recarregue a página ou tente em outro celular ou computador."
     );
     expect(RECOGNIZING_UNAVAILABLE_TEXT).not.toBe(RECOGNIZING_SLOW_TEXT);
   });

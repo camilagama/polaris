@@ -27,6 +27,10 @@ const UNTIL = "2026-10-31T02:59:59.999Z";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CANCEL_BUTTON = { exact: true, name: "Cancelar a renovação" };
+const CONFIRM_CANCEL_BUTTON = {
+  exact: true,
+  name: "Confirmar o cancelamento",
+};
 const REFUND_BUTTON = { exact: true, name: "Desistir e receber o reembolso" };
 const CANCEL_PRO_BUTTON = { exact: true, name: "Cancelar o Pro" };
 const KEEP_BUTTON = { exact: true, name: "Continuar no Pro" };
@@ -229,7 +233,7 @@ test("cancelar a renovação: 2 toques, a perda verdadeira, o que fica, o motivo
   // the button that cancels is the main one; "Continuar no Pro" is there too, never in its place
   await expect(dialog.getByRole("button", KEEP_BUTTON)).toBeVisible();
   // tap 2
-  await dialog.getByRole("button", CANCEL_BUTTON).click();
+  await dialog.getByRole("button", CONFIRM_CANCEL_BUTTON).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
     page.getByText(
@@ -272,7 +276,10 @@ test("cancelar: 'Continuar no Pro' fecha sem pedir nada, e o motivo vazio não v
   expect(calls.bodies.cancelRenewal).toHaveLength(0);
 
   await page.getByRole("button", CANCEL_BUTTON).click();
-  await page.getByRole("dialog").getByRole("button", CANCEL_BUTTON).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", CONFIRM_CANCEL_BUTTON)
+    .click();
   await expect(
     page.getByText(
       "A renovação já estava cancelada. Seu Pro continua até 23/11/2026 e nada mais é cobrado."
@@ -310,7 +317,9 @@ test("cancelar no teste: vai até o fim, nada é cobrado e não há outro teste 
   );
   // the title asks to cancel the Pro: the button says the same
   await expect(dialog.getByRole("button", CANCEL_PRO_BUTTON)).toBeVisible();
-  await expect(dialog.getByRole("button", CANCEL_BUTTON)).toHaveCount(0);
+  await expect(dialog.getByRole("button", CONFIRM_CANCEL_BUTTON)).toHaveCount(
+    0
+  );
 });
 
 test("cancelar com o provedor fora: não afirma que nada foi cancelado, sem tentar de novo, Atualizar lê o plano; clique duplo, um pedido só", async ({
@@ -335,7 +344,7 @@ test("cancelar com o provedor fora: não afirma que nada foi cancelado, sem tent
   });
   await page.getByRole("button", CANCEL_BUTTON).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", CANCEL_BUTTON).dblclick();
+  await dialog.getByRole("button", CONFIRM_CANCEL_BUTTON).dblclick();
   await expect(
     dialog.getByRole("button", { name: "Cancelando…" })
   ).toHaveAttribute("aria-disabled", "true");
@@ -378,19 +387,19 @@ test("cada recusa dos comandos tem texto próprio: trava, limite, confirmação 
   await page.getByRole("button", CANCEL_BUTTON).click();
   const dialog = page.getByRole("dialog");
   const alert = dialog.getByRole("alert");
-  await dialog.getByRole("button", CANCEL_BUTTON).click();
+  await dialog.getByRole("button", CONFIRM_CANCEL_BUTTON).click();
   await expect(alert).toHaveText(
     "Já tem um pedido em andamento. Espere alguns segundos e tente de novo."
   );
-  await dialog.getByRole("button", CANCEL_BUTTON).click();
+  await dialog.getByRole("button", CONFIRM_CANCEL_BUTTON).click();
   await expect(alert).toHaveText(
     "Muitas tentativas seguidas. Espere um pouco e tente de novo."
   );
-  await dialog.getByRole("button", CANCEL_BUTTON).click();
+  await dialog.getByRole("button", CONFIRM_CANCEL_BUTTON).click();
   await expect(alert).toHaveText(
     "Não conseguimos confirmar o pedido. Tente de novo: ele não é feito duas vezes."
   );
-  await dialog.getByRole("button", CANCEL_BUTTON).click();
+  await dialog.getByRole("button", CONFIRM_CANCEL_BUTTON).click();
   await expect(alert).toContainText(
     "Não há renovação para cancelar. Atualize para ver o plano."
   );

@@ -32,7 +32,7 @@ const ACTIONS = [
     screen: "despesas lista",
   },
   {
-    action: "Novo perfil",
+    action: "Nova forma de receber",
     hasAbout: true,
     heading: "Formas de receber",
     screen: "perfis de pagamento lista",

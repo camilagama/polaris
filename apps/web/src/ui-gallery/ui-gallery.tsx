@@ -929,7 +929,7 @@ function ResultNoticeExamples() {
       />
       <ResultNotice
         regionRef={null}
-        uncertain="Não deu para confirmar se o perfil foi salvo."
+        uncertain="Não deu para confirmar se a forma de receber foi salva."
         uncertainAction={{ label: "Fechar e conferir", onClick: noop }}
       />
       <ResultAlert onUndo={noop} tone="success" undoDisabled>
@@ -2504,7 +2504,7 @@ export function UiGallery() {
             <EmptyState
               afterRead
               icon={CheckIcon}
-              support="Tudo o que foi feito sem internet foi aceito."
+              support="Tudo o que foi feito sem conexão foi aceito."
               title="Nenhuma pendência de envio."
             />
             <EmptyState

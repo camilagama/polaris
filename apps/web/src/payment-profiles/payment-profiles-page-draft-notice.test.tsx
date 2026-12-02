@@ -53,8 +53,8 @@ vi.mock("../app-shell/screen-title", async (importOriginal) => ({
 const { PaymentProfilesPage } = await import("./payment-profiles-page");
 
 const NO_ANSWER = new TypeError("Failed to fetch");
-const NEW_PROFILE = { name: "Novo perfil" };
-const NAME_FIELD = "Nome do perfil";
+const NEW_PROFILE = { name: "Nova forma de receber" };
+const NAME_FIELD = "Nome da forma de receber";
 const CLOSE = { name: "Fechar" };
 const CANCEL = { name: "Cancelar" };
 const DISCARD = { name: "Descartar" };

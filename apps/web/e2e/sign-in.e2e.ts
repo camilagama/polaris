@@ -364,7 +364,7 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
     [
       "a indisponibilidade no retorno do Google",
       "?erro=indisponivel",
-      "Não conseguimos entrar agora. Tente de novo em instantes.",
+      "Não foi possível entrar agora. Tente de novo em instantes.",
     ],
   ];
   for (const [name, search, text] of failures) {
@@ -446,7 +446,7 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
       await page.goto("/entrar");
       await googleButton(page).click();
       await expect(alertBox(page)).toContainText(
-        "Não conseguimos entrar agora. Tente de novo em instantes."
+        "Não foi possível entrar agora. Tente de novo em instantes."
       );
       await expect(googleButton(page)).toBeEnabled();
       await runClockFor(page, 1000);

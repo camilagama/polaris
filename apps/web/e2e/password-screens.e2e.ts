@@ -599,7 +599,7 @@ test.describe("entrar com e-mail e senha", () => {
     await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { exact: true, name: "Entrar" }).click();
     await expect(page.getByRole("alert")).toHaveText(
-      "Muitas tentativas. Espere 14 minutos ou use Esqueci a senha. Se este e-mail tem conta com senha, enviamos um link para liberar agora."
+      "Muitas tentativas. Espere 14 minutos ou use Esqueci a senha."
     );
     const enter = page.getByRole("button", { exact: true, name: "Entrar" });
     await expect(enter).toBeDisabled();

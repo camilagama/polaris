@@ -398,7 +398,7 @@ export function PaymentProfileForm({
         <DialogForm onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Editar perfil" : "Novo perfil"}
+              {editing ? "Editar forma de receber" : "Nova forma de receber"}
             </DialogTitle>
           </DialogHeader>
           <DialogBody>
@@ -406,7 +406,7 @@ export function PaymentProfileForm({
             <TextField
               error={errors[NAME_ID]}
               id={NAME_ID}
-              label="Nome do perfil"
+              label="Nome da forma de receber"
               maxLength={100}
               onChange={onNameChange}
               value={draft.name}

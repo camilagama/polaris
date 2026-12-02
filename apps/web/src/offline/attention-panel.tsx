@@ -393,7 +393,7 @@ export function AttentionPanel({
         <EmptyState
           afterRead
           icon={CheckIcon}
-          support="Tudo o que foi feito sem internet foi aceito."
+          support="Tudo o que foi feito sem conexão foi aceito."
           title="Nenhuma pendência de envio."
         />
         {notices}

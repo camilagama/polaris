@@ -119,7 +119,7 @@ export const RECOGNIZING_TEXT =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 /** The runtime is still getting ready in the browser, but took longer than RECOGNIZING_PATIENCE_MS. */
 export const RECOGNIZING_SLOW_TEXT =
-  "Não foi possível reconhecer este aparelho agora. Recarregue a página. Se continuar, tente de novo com uma internet melhor.";
+  "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente com uma conexão melhor.";
 /** The plan of the store does not include the offline mode: the sentence the Pendências screen uses for the same cause. */
 export const RECOGNIZING_PLAN_TEXT = "O modo offline faz parte do plano Pro.";
 /** The legal acceptance is pending: accepting is the way out. */
@@ -130,7 +130,7 @@ export const RECOGNIZING_ACCOUNT_TEXT =
   "Entre de novo para reconhecer este aparelho.";
 /** The runtime is unavailable or absent: waiting will not help, and revoking needs it. */
 export const RECOGNIZING_UNAVAILABLE_TEXT =
-  "Este navegador não conseguiu preparar o acesso offline, e sem isso não dá para revogar por aqui. Recarregue a página. Se continuar, tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o acesso offline, e sem isso não dá para revogar por aqui. Recarregue a página ou tente em outro celular ou computador.";
 /** How long the screen waits for the runtime before it stops promising "em instantes". */
 export const RECOGNIZING_PATIENCE_MS = 5000;
 

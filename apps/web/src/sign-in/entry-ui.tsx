@@ -312,9 +312,10 @@ export function EntrySuccess({ children }: { children: ReactNode }) {
   }, []);
   return (
     <Alert
-      className="focus-ring motion-full:animate-rise border-foreground/15 bg-card text-foreground"
+      className="focus-ring motion-full:animate-rise"
       ref={ref}
       tabIndex={-1}
+      variant="success"
     >
       <CircleCheckIcon aria-hidden="true" />
       <AlertDescription className="text-foreground">

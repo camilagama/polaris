@@ -93,7 +93,8 @@ describe("the catalog switch", () => {
 
   it("explains a catalog that is on but outside the plan, and still lets it be turned off", () => {
     const html = render({ planBlocks: true, visibility: "waiting-plan" });
-    expect(html).toContain("o plano atual não inclui");
+    expect(html).toContain("Seu plano não inclui o catálogo.");
+    expect(html).toContain("Ver Assinatura");
     expect(html).toContain("Desligar catálogo");
   });
 

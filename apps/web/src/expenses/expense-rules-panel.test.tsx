@@ -352,9 +352,7 @@ describe("creating and updating", () => {
     );
     await user.click(screen.getByRole("button", { name: "salvar" }));
 
-    await screen.findByText(
-      "Despesa recorrente criada. As ocorrências que já venceram foram lançadas como despesas comuns."
-    );
+    await screen.findByText("Recorrente criada.");
     expect(createRule).toHaveBeenCalledTimes(1);
     expect(createRule).toHaveBeenCalledWith({ ...SAVED_ENTRY, organizationId });
     expect(updateRule).not.toHaveBeenCalled();
@@ -374,9 +372,7 @@ describe("creating and updating", () => {
     );
     await user.click(screen.getByRole("button", { name: "salvar" }));
 
-    await screen.findByText(
-      "Despesa recorrente atualizada. A mudança vale para as próximas ocorrências; as já lançadas não são alteradas."
-    );
+    await screen.findByText("Recorrente atualizada.");
     expect(updateRule).toHaveBeenCalledTimes(1);
     expect(updateRule).toHaveBeenCalledWith({
       amount: SAVED_ENTRY.amount,
@@ -434,9 +430,7 @@ describe("pausing and resuming", () => {
     held.resolve({
       rule: aluguel({ status: "archived", version: 4 }),
     });
-    await screen.findByText(
-      "Despesa recorrente pausada. Nenhuma ocorrência nova será lançada até retomar; marque “Incluir pausadas” para vê-la."
-    );
+    await screen.findByText("Recorrente pausada.");
     expect(document.querySelector('[data-rule-id="rule-a"]')).toBeNull();
     expect((newButton() as HTMLButtonElement).disabled).toBe(false);
   });
@@ -469,9 +463,7 @@ describe("pausing and resuming", () => {
     expect(archiveRule).not.toHaveBeenCalled();
 
     held.resolve({ rule: aluguel({ status: "active", version: 5 }) });
-    await screen.findByText(
-      "Despesa recorrente retomada. Os períodos que passaram durante a pausa não são lançados."
-    );
+    await screen.findByText("Recorrente retomada. Próxima em 05/12/2026.");
   });
 });
 

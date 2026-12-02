@@ -58,7 +58,7 @@ describe("o estado de cada linha da lista de Configurações", () => {
       expect(result.current).toEqual({
         assinatura: "Plano Free",
         "catalogo-publico": "Ligado",
-        "formas-de-receber": "2 perfis",
+        "formas-de-receber": "2 formas",
       })
     );
   });
@@ -75,7 +75,7 @@ describe("o estado de cada linha da lista de Configurações", () => {
     await waitFor(() =>
       expect(result.current).toEqual({
         "catalogo-publico": "Desligado",
-        "formas-de-receber": "1 perfil",
+        "formas-de-receber": "1 forma",
       })
     );
   });
@@ -88,7 +88,7 @@ describe("o estado de cada linha da lista de Configurações", () => {
     await waitFor(() =>
       expect(result.current).toEqual({
         "catalogo-publico": "Desligado",
-        "formas-de-receber": "Nenhum perfil",
+        "formas-de-receber": "Nenhuma forma de receber",
       })
     );
   });

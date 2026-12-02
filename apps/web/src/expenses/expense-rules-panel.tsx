@@ -241,12 +241,12 @@ function useRuleCommands({
                 payee: input.payee,
               });
               upsert(result.rule);
-              return "Despesa recorrente atualizada. A mudança vale para as próximas ocorrências; as já lançadas não são alteradas.";
+              return "Recorrente atualizada.";
             }
             upsert(
               await orpcClient.expense.createRule({ ...input, organizationId })
             );
-            return "Despesa recorrente criada. As ocorrências que já venceram foram lançadas como despesas comuns.";
+            return "Recorrente criada.";
           }
         )
       ),
@@ -270,9 +270,12 @@ function useRuleCommands({
               ? await orpcClient.expense.archiveRule(input)
               : await orpcClient.expense.restoreRule(input);
             upsert(result.rule);
-            return pausing
-              ? "Despesa recorrente pausada. Nenhuma ocorrência nova será lançada até retomar; marque “Incluir pausadas” para vê-la."
-              : "Despesa recorrente retomada. Os períodos que passaram durante a pausa não são lançados.";
+            if (pausing) {
+              return "Recorrente pausada.";
+            }
+            return result.rule.nextOccurrenceOn === null
+              ? "Recorrente retomada."
+              : `Recorrente retomada. Próxima em ${formatCalendarDate(result.rule.nextOccurrenceOn)}.`;
           }
         )
       );

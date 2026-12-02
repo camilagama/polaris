@@ -67,7 +67,7 @@ export const PASSWORD_MISSING_LOWERCASE =
   "Inclua pelo menos 1 letra minúscula.";
 export const PASSWORD_TOO_LONG = "A senha pode ter no máximo 128 caracteres.";
 export const PASSWORD_INVALID_CHARACTERS =
-  "A senha tem um caractere que não conseguimos usar. Troque esse caractere.";
+  "A senha tem um caractere que não pode ser usado. Troque esse caractere.";
 
 export const CHALLENGE_CHECKING = "Confirmando que você é uma pessoa…";
 /** Above the widget, when it asks the person for an action (text of the cut). */
@@ -81,9 +81,10 @@ export const CHALLENGE_BLOCKED =
 export const CHALLENGE_BLOCKED_LINK =
   "Não deu para carregar a confirmação. Libere este site no bloqueador de anúncios e abra o link de novo.";
 
-export const UNAVAILABLE = "Não conseguimos agora. Tente de novo em instantes.";
+export const UNAVAILABLE =
+  "Não foi possível agora. Tente de novo em instantes.";
 export const SIGN_IN_UNAVAILABLE =
-  "Não conseguimos entrar agora. Tente de novo em instantes.";
+  "Não foi possível entrar agora. Tente de novo em instantes.";
 export const TOO_MANY_TRIES =
   "Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo.";
 export const TOO_MANY_EMAILS = "Muitos pedidos. Espere alguns minutos.";
@@ -100,7 +101,7 @@ const minutesText = (minutes: number) =>
  * has an account or not. The button "Entrar" off already shows that it comes back with the end of the pause.
  */
 export function pausedText(minutes: number): string {
-  return `Muitas tentativas. Espere ${minutesText(minutes)} ou use Esqueci a senha. Se este e-mail tem conta com senha, enviamos um link para liberar agora.`;
+  return `Muitas tentativas. Espere ${minutesText(minutes)} ou use Esqueci a senha.`;
 }
 
 /** The same lock seen from "Trocar senha": the person is inside, there is no "Esqueci a senha" on this screen. */

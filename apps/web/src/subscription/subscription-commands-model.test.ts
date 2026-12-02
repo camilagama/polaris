@@ -73,7 +73,7 @@ describe("cancel the renewal (AC-21 to AC-28)", () => {
 
   it("the dialog says the last day paid for and that the store goes to the Free", () => {
     expect(cancelDialogText(plan())).toEqual({
-      confirm: "Cancelar a renovação",
+      confirm: "Confirmar o cancelamento",
       description:
         "Seu Pro continua até 23/11/2026, o fim do que você já pagou. Depois dessa data a loja volta ao plano Free.",
       title: "Cancelar a renovação do Pro?",

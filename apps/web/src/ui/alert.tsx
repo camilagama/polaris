@@ -2,7 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 
-/* Polaris v5.1: `warning` and `destructive` with a border and a background at 10%. Only the error interrupts
+/* Polaris v5.1: `warning` and `destructive` with a border and a background at 10%; `success` in the ink of the page, with its own border (the green stays for the exceptional). Only the error interrupts
    the screen reader (`role="alert"`); information and warning are a polite `status`. */
 const alertVariants = cva(
   "group/alert relative grid w-full gap-0.5 rounded-lg border px-3 py-2.5 text-left text-sm has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg:not([class*='size-'])]:size-4 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current",
@@ -15,6 +15,8 @@ const alertVariants = cva(
         default: "bg-card text-card-foreground",
         destructive:
           "border-destructive/30 bg-destructive/10 text-destructive *:data-[slot=alert-description]:text-destructive",
+        success:
+          "border-foreground/15 bg-card text-foreground *:data-[slot=alert-description]:text-foreground",
         warning:
           "border-warning/30 bg-warning/10 text-warning *:data-[slot=alert-description]:text-warning",
       },

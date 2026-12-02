@@ -123,7 +123,9 @@ export const paymentStates = {
   async edit(page: Page) {
     await openProfilesLab(page);
     await chooseProfileAction(page, "Editar", "Maquininha da loja");
-    await page.getByRole("heading", { name: "Editar perfil" }).waitFor();
+    await page
+      .getByRole("heading", { name: "Editar forma de receber" })
+      .waitFor();
     await page.getByLabel("Valor fixo por pagamento").waitFor();
     await showScreenAlone(page);
   },
@@ -131,7 +133,7 @@ export const paymentStates = {
   /** A new profile sent with no name and a percentage of 150: both problems are said at the field. */
   async errors(page: Page) {
     await openProfilesLab(page);
-    await page.getByRole("button", { name: "Novo perfil" }).click();
+    await page.getByRole("button", { name: "Nova forma de receber" }).click();
     await page
       .getByRole("combobox", { name: "Como a taxa é informada" })
       .first()
@@ -142,7 +144,7 @@ export const paymentStates = {
       .getByLabel("Percentual efetivo sobre o total devido")
       .fill("150");
     await page.getByRole("button", { name: "Criar perfil" }).click();
-    await page.getByText("Informe o nome do perfil.").waitFor();
+    await page.getByText("Informe o nome da forma de receber.").waitFor();
     await page.getByText("Informe um percentual de 0 a 100").waitFor();
     await showScreenAlone(page);
   },
@@ -150,8 +152,8 @@ export const paymentStates = {
   /** A new profile with a name typed and "Cancelar" pressed: the question of the discard above its two answers. */
   async discarding(page: Page) {
     await openProfilesLab(page);
-    await page.getByRole("button", { name: "Novo perfil" }).click();
-    await page.getByLabel("Nome do perfil").fill("Link de teste");
+    await page.getByRole("button", { name: "Nova forma de receber" }).click();
+    await page.getByLabel("Nome da forma de receber").fill("Link de teste");
     await page.getByRole("button", { exact: true, name: "Cancelar" }).click();
     await page.getByText("Descartar o que você preencheu?").waitFor();
     await showScreenAlone(page);

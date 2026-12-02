@@ -146,7 +146,7 @@ async function openNewCustomerForm(page: Page, name: string, email: string) {
   return form;
 }
 
-const POSSIBLE_DUPLICATES = "Encontramos possíveis clientes existentes";
+const POSSIBLE_DUPLICATES = "Já existe cliente parecido";
 
 /**
  * The suggestion of a possible duplicate (same e-mail without regard to case) is inside the store: "Criar mesmo
