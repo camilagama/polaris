@@ -126,6 +126,8 @@ interface ProductTextAreaFieldProps extends FieldBaseProps {
   /** `polite` for an error rewritten at each key, such as a count over a limit; the default announces at once. */
   errorLive?: "assertive" | "polite" | undefined;
   maxLength?: number | undefined;
+  /** The field was left: the screen that waits for this to say a missing value reads it here. */
+  onBlur?: (() => void) | undefined;
   onChange: (value: string) => void;
   rows?: number | undefined;
   value: string;
@@ -140,6 +142,7 @@ export function ProductTextAreaField({
   id,
   label,
   maxLength,
+  onBlur,
   onChange,
   optional,
   rows = 3,
@@ -160,6 +163,7 @@ export function ProductTextAreaField({
         disabled={disabled}
         id={id}
         maxLength={maxLength}
+        onBlur={onBlur}
         onChange={handleChange}
         rows={rows}
         value={value}

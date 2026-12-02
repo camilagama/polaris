@@ -316,6 +316,15 @@ async function exerciseProductMenu(page: Page) {
   );
 }
 
+/** Opens the menu of an image of the images panel and closes it with Escape. */
+async function exerciseImageMenu(page: Page) {
+  await openAndClose(
+    page,
+    { name: "Mais ações para a imagem 2", role: "button" },
+    { role: "menu" }
+  );
+}
+
 /** The files of Categorias on the new interface (the pieces it shares with Clientes and the catalog are listed in each). */
 const CATEGORY_SOURCES = [
   "src/catalog/categories-page.tsx",
@@ -999,11 +1008,7 @@ export const SCREENS: UiScreen[] = [
   ),
   saleDetailScreen("trocar o cliente", saleDetailStates.customerChoose),
   shellPieceScreen("404", "nao-encontrada", headingOf("Página não encontrada")),
-  shellPieceScreen(
-    "falha da tela",
-    "erro",
-    headingOf("Algo deu errado nesta tela")
-  ),
+  shellPieceScreen("falha da tela", "erro", headingOf("Esta tela não abriu")),
   shellPieceScreen("carregando", "carregando", async (page) => {
     await page
       .getByRole("status")
@@ -1035,11 +1040,21 @@ export const SCREENS: UiScreen[] = [
   productScreen("produto aberto sem internet", productStates.offline),
   productScreen("variantes, opções e combinação", productStates.variantsForm),
   productScreen("imagens, remoção pedindo confirmação", productStates.media),
+  productScreen(
+    "imagens, setas e menu da imagem",
+    productStates.mediaList,
+    exerciseImageMenu
+  ),
+  productScreen(
+    "variantes, SKU e preço por seção",
+    productStates.variantsSections
+  ),
   productScreen("excluir arquivado", productStates.deleteArchived),
   productScreen(
     "imagens, recorte da imagem escolhida",
     productStates.mediaCrop
   ),
+  importScreen("passo do arquivo, sem arquivo", productStates.importFile),
   importScreen(
     "prévia com erro, já existe e sem categoria",
     productStates.importPreview

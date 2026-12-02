@@ -270,7 +270,7 @@ function ChosenVariant({
             thumbs ? "pl-16" : "pl-6"
           )}
         >
-          <MoneyText text={costText} />
+          <MoneyText inline text={costText} />
         </p>
       ) : null}
     </div>
@@ -362,7 +362,7 @@ function ChosenItemFields({
           {priceHint ?? "Preços por unidade."}
           {summaryLine?.negotiationText ? (
             <span className="mt-0.5 block text-warning">
-              <MoneyText text={summaryLine.negotiationText} />
+              <MoneyText inline text={summaryLine.negotiationText} />
             </span>
           ) : null}
         </FieldDescription>
