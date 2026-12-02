@@ -58,7 +58,7 @@ export function StockActionStrip({
     return null;
   }
   return (
-    <ActionStrip>
+    <ActionStrip className="items-center [&_svg]:translate-y-0">
       {links.map((link, position) => (
         <AttentionLink
           first={position === 0}
