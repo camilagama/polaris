@@ -403,6 +403,19 @@ describe("GoalEditForm", () => {
     );
   });
 
+  it("mostra dentro do formulário o que a falha disse, com o foco nele e o digitado no lugar", async () => {
+    renderEdit({
+      feedback: { kind: "error", text: "Não deu para salvar. Tente de novo." },
+    });
+    typeInto(NAME_FIELD.name, "Outro nome");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Não deu para salvar. Tente de novo.");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+    expect(
+      (screen.getByRole("textbox", NAME_FIELD) as HTMLInputElement).value
+    ).toBe("Outro nome");
+  });
+
   it("diz Salvando… enquanto salva e desliga os campos e os botões", () => {
     renderEdit({ disabled: true, saving: true });
     expect(screen.getByRole("button", { name: "Salvando…" })).toBeTruthy();

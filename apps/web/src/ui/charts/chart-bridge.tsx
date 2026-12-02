@@ -10,6 +10,38 @@ import { XAxis } from "../bklit/charts/x-axis";
 /** The width of one character of a value label (11 px Geist Mono, 0.6 em), to keep the label inside the plot. */
 const LABEL_CHAR = 6.6;
 
+/** Air between a value label and the y axis, so the label never reads as the next words of the axis text. */
+const LABEL_EDGE = 12;
+
+/** A plot narrower than this (a phone) anchors the label by the right of its ring, as far from the axis as the ring allows. */
+const NARROW_PLOT = 320;
+
+/** The place of a value label above its ring: the anchor of the text and the x it is anchored at. */
+export function labelPlace(
+  ringX: number,
+  width: number,
+  innerWidth: number
+): { anchor: "end" | "middle" | "start"; x: number } {
+  if (innerWidth < NARROW_PLOT) {
+    if (ringX - width >= LABEL_EDGE) {
+      return { anchor: "end", x: ringX + 6 };
+    }
+    const startX = Math.max(ringX - 6, LABEL_EDGE);
+    if (startX + width <= innerWidth) {
+      return { anchor: "start", x: startX };
+    }
+    return { anchor: "end", x: Math.min(innerWidth, LABEL_EDGE + width) };
+  }
+  const half = width / 2;
+  if (ringX + half > innerWidth) {
+    return { anchor: "end", x: ringX };
+  }
+  if (ringX - half < LABEL_EDGE) {
+    return { anchor: "start", x: Math.max(ringX, LABEL_EDGE) };
+  }
+  return { anchor: "middle", x: ringX };
+}
+
 /** The width a date of the x axis ("17/10" in 12 px) needs with air around it, in pixels. */
 const DATE_SLOT = 55;
 
@@ -107,21 +139,22 @@ function DayMarks({
               const text = peakOnly
                 ? `${String(data[mark.index]?.label ?? "")} · ${label(mark.value)}`
                 : label(mark.value);
-              // the label of a ring near an edge is anchored inside the plot, so it is never cut or over the y axis
-              const half = (text.length * LABEL_CHAR) / 2;
-              let anchor: "end" | "middle" | "start" = "middle";
-              if (mark.x + half > innerWidth) {
-                anchor = "end";
-              } else if (mark.x - half < 0) {
-                anchor = "start";
-              }
+              const place = labelPlace(
+                mark.x,
+                text.length * LABEL_CHAR,
+                innerWidth
+              );
               return (
                 <text
                   className="fill-foreground font-medium font-mono text-[0.6875rem] tabular-nums"
                   data-chart-value-label=""
                   key={`label-${mark.index}`}
-                  textAnchor={anchor}
-                  x={mark.x}
+                  paintOrder="stroke"
+                  stroke="var(--card)"
+                  strokeLinejoin="round"
+                  strokeWidth={4}
+                  textAnchor={place.anchor}
+                  x={place.x}
                   y={Math.max(10, mark.y - 10)}
                 >
                   {text}

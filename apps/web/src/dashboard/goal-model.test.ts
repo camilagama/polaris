@@ -62,7 +62,7 @@ describe("labels", () => {
   it("picks the badge of a status: the text, not the variant, carries the meaning", () => {
     expect(goalBadgeVariant("active", false)).toBe("secondary");
     expect(goalBadgeVariant("active", true)).toBe("warning");
-    expect(goalBadgeVariant("completed", false)).toBe("ink");
+    expect(goalBadgeVariant("completed", false)).toBe("secondary");
     expect(goalBadgeVariant("missed", false)).toBe("outline");
     expect(goalBadgeVariant("cancelled", false)).toBe("outline");
   });

@@ -15,6 +15,7 @@ import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ListNote, LoadError } from "../expenses/expense-fields";
+import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
 import { keepForReturn, takeKept } from "../lib/kept-for-return";
 import { LimitHelp, useLimitHelp } from "../subscription/limit-help";
@@ -51,6 +52,8 @@ const returnKey = (organizationId: string) => `goals:${organizationId}`;
 
 interface GoalListProps {
   busyKey: string | null;
+  onDismissFailure: () => void;
+  feedback: Feedback | null;
   goals: readonly GoalReadModel[];
   onCancel: (goal: GoalReadModel) => Promise<GoalOutcome>;
   onRetry: () => void;
@@ -74,6 +77,8 @@ function GroupLabel({ children, id }: { children: string; id: string }) {
 
 function GoalList({
   busyKey,
+  onDismissFailure,
+  feedback,
   goals,
   onCancel,
   onRetry,
@@ -118,8 +123,10 @@ function GoalList({
               <li key={goal.id}>
                 <ActiveGoalCard
                   busyKey={busyKey}
+                  feedback={feedback}
                   goal={goal}
                   onCancel={onCancel}
+                  onDismissFailure={onDismissFailure}
                   onSave={onSave}
                   organizationId={organizationId}
                   pausedHelp={pausedHelp}
@@ -188,6 +195,7 @@ export function GoalsPanel({
   const [link] = useState(() => readGoalsLink(window.location.search));
   // the form is a dialog: opened by the button, or by the address the Início links to
   const [creating, setCreating] = useState(link === "new");
+  const [editFailed, setEditFailed] = useState(false);
   const newButtonRef = useRef<HTMLButtonElement>(null);
   const regionRef = useRef<HTMLElement>(null);
 
@@ -274,6 +282,18 @@ export function GoalsPanel({
     },
     [closeForm, create, showLimitHelp]
   );
+  const handleUpdate = useCallback(
+    async (goal: GoalReadModel, input: GoalEditInput) => {
+      const outcome = await update(goal, input);
+      setEditFailed(outcome === "failed");
+      return outcome;
+    },
+    [update]
+  );
+  const handleDismissFailure = useCallback(() => {
+    setEditFailed(false);
+    clearFeedback();
+  }, [clearFeedback]);
   // the dialog closes, and after a cancel that went through the card is gone: the focus goes to the region
   const handleCancel = useCallback(
     async (goal: GoalReadModel) => {
@@ -319,8 +339,8 @@ export function GoalsPanel({
       <p className="text-muted-foreground text-support">
         Também estimativas. Uma meta concluída continua concluída.
       </p>
-      {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
-      {creating || !feedback ? null : (
+      {/* while the form is open, or the edit dialog after a failed save, it covers this part of the screen: what the commands say is said inside it */}
+      {creating || editFailed || !feedback ? null : (
         <ResultAlert extra={limitExtra} tone={feedback.kind}>
           {feedback.text}
         </ResultAlert>
@@ -343,10 +363,12 @@ export function GoalsPanel({
       />
       <GoalList
         busyKey={busy}
+        feedback={feedback}
         goals={state.goals}
         onCancel={handleCancel}
+        onDismissFailure={handleDismissFailure}
         onRetry={handleRetry}
-        onSave={update}
+        onSave={handleUpdate}
         organizationId={organizationId}
         pausedHelp={pausedHelp}
         state={state}

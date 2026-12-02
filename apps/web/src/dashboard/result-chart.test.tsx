@@ -166,6 +166,10 @@ function support(summary: StoredPeriodSummary): string {
 }
 const DRAWING_LABEL = /data-drawing-label="([^"]*)"/;
 const drawingLabel = (markup: string) => markup.match(DRAWING_LABEL)?.[1] ?? "";
+const COSTS_LEGEND_ITEM =
+  /<li class="([^"]*)"><svg[^>]*>(?:(?!<\/li>).)*Custos<\/li>/s;
+const costsLegendItem = (markup: string) =>
+  markup.match(COSTS_LEGEND_ITEM)?.[1] ?? "legend item not found";
 const COSTS_TOTAL = /<dt[^>]*>Custos<\/dt>/;
 const THIRD_ROW = /<tr[^>]*>(?:(?!<\/tr>).)*03\/10\/2026.*?<\/tr>/s;
 const EQUALITY = "A diferença entre as duas linhas";
@@ -468,6 +472,23 @@ describe("the chart without the series of costs (costsSent false)", () => {
 });
 
 describe("the chart with unknown days (AC-9, emenda de 25/10)", () => {
+  it("names the cost line in the legend when the drawing keeps it over a mixed series of unknown days and zeros", () => {
+    const markup = chart(october(ALL_UNKNOWN));
+    expect(markup).toContain('data-label="Custos"');
+    expect(markup).toContain('data-chart-legend=""');
+    expect(markup).toContain('data-chart-legend-unknown=""');
+    expect(costsLegendItem(markup)).not.toContain("invisible");
+  });
+
+  it("keeps the cost name out of the legend when every day is a known zero: nothing is drawn", () => {
+    const zero = october([]);
+    const markup = chart({
+      ...zero,
+      daily: (zero.daily ?? []).map((day) => ({ ...day, costs: "0.00" })),
+    } as StoredPeriodSummary);
+    expect(costsLegendItem(markup)).toContain("invisible");
+  });
+
   it("says the count of the days in the note line, with no badge, and writes no total of the costs: never a partial sum", () => {
     const markup = chart(october([3, 12, 21]));
     expect(markup).not.toContain("estimativa incompleta");

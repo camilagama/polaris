@@ -91,7 +91,7 @@ export function GoalHistoryBody({
   timezone,
 }: GoalHistoryProps & { open: boolean }) {
   return (
-    <div id={historyBodyId(goal)}>
+    <div hidden={!open} id={historyBodyId(goal)}>
       {open ? (
         <HistoryList
           goal={goal}

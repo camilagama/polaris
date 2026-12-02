@@ -28,6 +28,8 @@ import { expectAllMono, expectGeist, expectMono } from "./mono-face";
 import { expectSamePlaces, placesOf } from "./same-place";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
+const EDIT_BUTTON = /^Editar meta/;
+
 /**
  * The goals panel of the result screen in a real browser, over a small
  * in-memory stand-in for the server's `goal.*` procedures (and a fixed
@@ -188,6 +190,8 @@ class FakeGoalServer {
   listCalls = 0;
   /** When set, `goal.cancel` answers this ORPC error and the goal is left as it was. */
   cancelFailure: { code: string; status: number } | null = null;
+  /** When set, `goal.update` answers this ORPC error and the goal is left as it was. */
+  updateFailure: { code: string; status: number } | null = null;
   /** The figures of the month; a test can change them. */
   readonly figures = { ...FIXTURE };
   private lastId = 0;
@@ -341,6 +345,9 @@ class FakeGoalServer {
   }
 
   private update(input: Record<string, unknown>) {
+    if (this.updateFailure) {
+      return this.fail(this.updateFailure.code, this.updateFailure.status);
+    }
     const { failure, goal } = this.editable(input);
     if (!goal) {
       return failure;
@@ -535,9 +542,11 @@ test("cria uma meta e mostra o progresso com a barra", async ({ page }) => {
   });
 
   const created = card(page, "Meta de outubro");
-  await expect(created).toContainText("Em andamento");
+  await expect(
+    created.getByRole("button", { name: EDIT_BUTTON })
+  ).toBeVisible();
   await expect(created).toContainText("Vendas líquidas");
-  await expect(created).toContainText("01/10/2026 a 31/10/2026");
+  await expect(created).toContainText("1 a 31/10");
   await expect(created).toContainText("R$ 450,00");
   await expect(created).toContainText("R$ 1.000,00");
   await expect(created).toContainText("45,0%");
@@ -885,7 +894,7 @@ test("edita o alvo e mostra o histórico de mudanças", async ({ page }) => {
   await openGoals(page, server);
 
   const goal = card(page, "Número de vendas");
-  await expect(goal).toContainText("Em andamento");
+  await expect(goal.getByRole("button", { name: EDIT_BUTTON })).toBeVisible();
   await expect(goal).toContainText("3 de 10 vendas");
   await expect(goal.getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",
@@ -896,7 +905,7 @@ test("edita o alvo e mostra o histórico de mudanças", async ({ page }) => {
     .getByRole("button", { name: "Editar meta Número de vendas" })
     .click();
   await page.locator(`#goal-edit-${seeded.id}-target`).fill("5");
-  await goal.getByRole("button", { name: "Salvar alterações" }).click();
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
 
   await expect(page.getByText("Meta atualizada.")).toBeVisible();
   await expect(goal).toContainText("3 de 5 vendas");
@@ -936,7 +945,7 @@ test("com Esconder valores ligado (v7 § 6), a aba Metas também esconde os reai
     "valor escondido de valor escondido, 45,0%. Adiantada: o esperado até hoje era 42%."
   );
   // the pace is not a value: the word and the mark stay with the values hidden
-  await expect(goal.locator("[data-pace]")).toHaveText("Adiantada");
+  await expect(goal.locator("[data-pace]")).toContainText("Adiantada");
   await expect(goal.locator("[data-slot=progress-marker]")).toBeAttached();
   await expectMono(
     goal.locator('[data-slot="progress-value"] [data-figure]'),
@@ -1109,6 +1118,39 @@ test("uma falha ao cancelar fecha o diálogo, diz o que houve sob o título e le
   ).toBeVisible();
 });
 
+test("uma falha ao salvar a edição mantém o diálogo aberto, com o digitado e o erro dentro dele", async ({
+  page,
+}) => {
+  const server = new FakeGoalServer();
+  const seeded = server.seed({
+    kind: "net_sales",
+    name: "Meta de vendas",
+    target: "1000.00",
+  });
+  server.updateFailure = { code: "BAD_REQUEST", status: 400 };
+  await openGoals(page, server);
+
+  await card(page, "Meta de vendas")
+    .getByRole("button", { name: "Editar meta Meta de vendas" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await page.locator(`#goal-edit-${seeded.id}-target`).fill("2000");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Confira o nome e o alvo."
+  );
+  await expect(page.locator(`#goal-edit-${seeded.id}-target`)).toHaveValue(
+    "2000"
+  );
+  expect(seeded.target).toBe("1000.00");
+
+  // closing the dialog takes the notice off the list too: it was about an edit the person gave up
+  await dialog.getByRole("button", { name: "Cancelar edição" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("as metas finais não têm editar nem cancelar", async ({ page }) => {
   const server = new FakeGoalServer();
   // active, but already at its target: reading settles it as completed
@@ -1164,8 +1206,8 @@ test("a meta que ainda não começou diz quando começa", async ({ page }) => {
   await openGoals(page, server);
 
   const goal = card(page, "Novembro");
-  await expect(goal).toContainText("Em andamento");
-  await expect(goal).toContainText("começa em 01/11/2026");
+  await expect(goal.getByRole("button", { name: EDIT_BUTTON })).toBeVisible();
+  await expect(goal).toContainText("Ainda não começou · começa em 01/11");
   await expect(goal.getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",
     "0"
@@ -1211,7 +1253,7 @@ test("uma versão antiga mostra o conflito e atualiza a lista", async ({
 
   // another device changes the goal first
   server.touch(seeded.id);
-  await goal.getByRole("button", { name: "Salvar alterações" }).click();
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
 
   await expect(page.getByRole("alert")).toContainText(
     "Esta meta mudou em outra solicitação"
@@ -1492,7 +1534,9 @@ test("uma falha ao carregar mostra o erro e deixa tentar de novo", async ({
   await alert.getByRole("button", { name: "Tentar novamente" }).click();
 
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(card(page, "Depois da falha")).toContainText("Em andamento");
+  await expect(
+    card(page, "Depois da falha").getByRole("button", { name: EDIT_BUTTON })
+  ).toBeVisible();
 });
 
 test("durante a leitura das metas a linha do título já traz Nova meta e não muda de altura quando a lista chega", async ({
@@ -1517,7 +1561,9 @@ test("durante a leitura das metas a linha do título já traz Nova meta e não m
   expect(whileReading).toBeGreaterThan(0);
 
   release?.();
-  await expect(card(page, "Lida devagar")).toContainText("Em andamento");
+  await expect(
+    card(page, "Lida devagar").getByRole("button", { name: EDIT_BUTTON })
+  ).toBeVisible();
   await expect(newButton).toHaveCount(1);
   expect(await heightOf()).toBe(whileReading);
 });
@@ -1559,7 +1605,9 @@ for (const viewport of FORM_VIEWPORTS) {
     const reading = await placesOf(parts);
 
     release?.();
-    await expect(card(page, "Lida devagar")).toContainText("Em andamento");
+    await expect(
+      card(page, "Lida devagar").getByRole("button", { name: EDIT_BUTTON })
+    ).toBeVisible();
     await expect(newButtons).toHaveCount(1);
     expectSamePlaces("com metas", reading, await placesOf(parts));
 
@@ -1602,7 +1650,9 @@ test("a primeira leitura das metas com 503 repete sozinha e abre sem o aviso", a
   await watchAlerts(page);
   await openGoals(page, server);
 
-  await expect(card(page, "Depois do 503")).toContainText("Em andamento");
+  await expect(
+    card(page, "Depois do 503").getByRole("button", { name: EDIT_BUTTON })
+  ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await alertSeen(page)).toBe(false);
   expect(server.listCalls).toBe(2);
@@ -1665,7 +1715,7 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
       server.seed({ kind: "net_sales", name: "Meta de outubro", target });
       await openGoals(page, server);
       const goal = card(page, "Meta de outubro");
-      await expect(goal.locator("[data-pace]")).toHaveText(word);
+      await expect(goal.locator("[data-pace]")).toContainText(word);
       await expect(goal.getByRole("progressbar")).toHaveAttribute(
         "aria-valuetext",
         new RegExp(`\\. ${word}: o esperado até hoje era 42%\\.$`)
@@ -1707,7 +1757,7 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
       SPOKEN_PACE
     );
     const withWord = card(page, "Com palavra");
-    await expect(withWord.locator("[data-pace]")).toHaveText("Adiantada");
+    await expect(withWord.locator("[data-pace]")).toContainText("Adiantada");
     const [a, b] = await Promise.all([
       withWord.boundingBox(),
       first.boundingBox(),
@@ -1799,7 +1849,7 @@ test.describe("Meta a 320 px com a letra do navegador em 20 px", () => {
       await openGoals(page, server);
       await expectReflowFont(page, 20);
       const goal = card(page, "Meta de outubro");
-      await expect(goal.locator("[data-pace]")).toHaveText("Atrasada");
+      await expect(goal.locator("[data-pace]")).toContainText("Atrasada");
       await expect(goal).toContainText("32,1%");
       await assertNothingClipped(goal);
       await assertNoPageScroll(page);

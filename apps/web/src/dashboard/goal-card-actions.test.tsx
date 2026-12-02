@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import type { GoalReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buttonVariants } from "@/ui/button";
@@ -114,14 +120,19 @@ describe("as ações do cartão de uma meta em andamento", () => {
     ).toBeTruthy();
   });
 
-  it("com o formulário de edição aberto, o menu some", async () => {
+  it("Editar abre o diálogo de formulário da meta, e o formulário traz Cancelar edição", async () => {
     const user = userEvent.setup();
     renderCard();
     await user.click(
       screen.getByRole("button", { name: "Editar meta Novembro" })
     );
     expect(
-      screen.queryByRole("button", { name: "Mais ações para Novembro" })
-    ).toBeNull();
+      await screen.findByRole("heading", { name: "Editar a meta Novembro" })
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Cancelar edição",
+      })
+    ).toBeTruthy();
   });
 });

@@ -45,11 +45,41 @@ function rowClass(row: ChainRow): string {
  * The dotted line from the end of the name to the value: it fills what is left of the cell and says nothing. Its 1 rem
  * floor holds the line apart from the name, but in a window of 22 rem or less (320 px with the font at 14.6 px or more)
  * the floor plus the longest word of a name is wider than the card, so there the line may shrink to nothing; below
- * 19 rem of card it is hidden, with the name above the value. The limit is in rem because a media query follows the
+ * 26 rem of card it is hidden in every row: a name that wraps would leave the line as a stub beside its first line,
+ * while the value on the right already joins the two ends. The limit is in rem because a media query follows the
  * browser font, what makes a window of 320 px with 17 px letters narrow in rem; in px it would not catch that case.
  */
 const LEADER =
-  "min-w-4 max-[22rem]:min-w-0 flex-1 translate-y-[-0.3em] border-input border-b border-dotted @max-[19rem]:hidden";
+  "min-w-4 max-[22rem]:min-w-0 flex-1 translate-y-[-0.3em] border-input border-b border-dotted @max-[26rem]:hidden";
+
+/** The sign that opens a name of the chain ("(−) Descontos"), and what a screen reader says in its place. */
+const SIGN_PREFIX = /^\(([−+=])\)\s+/;
+const SIGN_SPOKEN: Record<string, string> = {
+  "+": "mais",
+  "=": "igual a",
+  "−": "menos",
+};
+
+/** The name of a line apart from its sign: the signs align in a column of their own and the names start at the same place. */
+function ChainName({ label }: { label: string }) {
+  const sign = SIGN_PREFIX.exec(label)?.[1];
+  const name = sign ? label.replace(SIGN_PREFIX, "") : label;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="w-3 shrink-0 text-center text-muted-foreground"
+        data-chain-sign=""
+      >
+        {sign ?? ""}
+      </span>
+      <span>
+        {sign ? <span className="sr-only">{SIGN_SPOKEN[sign]} </span> : null}
+        {name}
+      </span>
+    </>
+  );
+}
 
 /**
  * The panel measures its own box (`@container`): narrower than 19 rem (320 px at the default font of 16 px, 360 px
@@ -205,7 +235,7 @@ function ChainCard({
                   scope="row"
                 >
                   <span className="flex items-baseline gap-2">
-                    <span>{row.label}</span>
+                    <ChainName label={row.label} />
                     <span aria-hidden="true" className={LEADER} />
                   </span>
 
@@ -234,9 +264,9 @@ function ChainCard({
         <div className="grid gap-4 border-t pt-(--card-spacing)">
           {parts}
           <p className="text-muted-foreground text-support">
-            Despesas do período: as que não vêm de venda, pelo mês de
-            competência. O resultado é estimativa operacional, não lucro líquido
-            nem caixa liquidado.
+            Despesas do período são as que não vêm de uma venda, contadas no mês
+            a que pertencem. O resultado é uma estimativa. Não é lucro líquido
+            nem caixa.
           </p>
         </div>
       </BlockPanel>

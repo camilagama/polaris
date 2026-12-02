@@ -147,6 +147,8 @@ export interface AreaChartProps {
   readingNote?: (index: number) => string | null;
   /** A second series, dashed, with a legend (Resultado: the costs against the sales). */
   secondary?: AreaChartSecondary;
+  /** How many lines the grid and the y axis aim at: 4 by default; a short plot on a phone asks for 3, so the labels keep their air. */
+  yLines?: number;
   /** What the keyboard control says of the note of a day; `readingNote` when absent (the amounts hidden: spoken apart). */
   spokenNote?: (index: number) => string | null;
 }
@@ -201,7 +203,7 @@ function readingPlace({
 }
 
 const READING_OVER_CLASS =
-  "pointer-events-none absolute top-1 left-1 z-[60] max-w-[calc(100%-0.5rem)] rounded-sm bg-card/90 px-1.5 py-0.5";
+  "pointer-events-none absolute top-1 left-1 z-[60] max-w-[calc(100%-0.5rem)] rounded-sm bg-card px-1.5 py-0.5";
 
 function ReadingAt({
   place,
@@ -371,6 +373,7 @@ interface PlotProps {
   points: ChartPoint[];
   readingNote: ((index: number) => string | null) | undefined;
   secondary: AreaChartSecondary | undefined;
+  yLines: number;
 }
 
 /** The blocks of Bklit UI, put together: the grid, the axes, one `Area` for each series and the tooltip. */
@@ -392,6 +395,7 @@ function Plot({
   points,
   readingNote,
   secondary,
+  yLines,
 }: PlotProps) {
   const motion = useMotion(still);
   const labels = useMemo(() => points.map((item) => item.label), [points]);
@@ -439,9 +443,9 @@ function Plot({
         style={style}
         yDomainTween={motion.yDomainTween}
       >
-        <Grid numTicksRows={Y_LINES} />
+        <Grid numTicksRows={yLines} />
         <DateAxis labels={labels} />
-        <YAxis formatValue={axisText} numTicks={Y_LINES} />
+        <YAxis formatValue={axisText} numTicks={yLines} />
         <Area
           animate={motion.animate}
           dataKey="drawn"
@@ -543,6 +547,7 @@ export function AreaChart({
   spokenNote,
   still = false,
   valueLabels = false,
+  yLines = Y_LINES,
 }: AreaChartProps) {
   const handle: MutableRefObject<ChartHandle | null> = useRef(null);
   const secondaryData = secondary?.data;
@@ -677,6 +682,7 @@ export function AreaChart({
               points={points}
               readingNote={readingNote}
               secondary={secondary}
+              yLines={yLines}
             />
           </div>
           {loading ? null : (

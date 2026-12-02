@@ -6,6 +6,7 @@ import {
   useHiddenValues,
 } from "../lib/hidden-values";
 import type { GoalReadModel } from "@polaris/contracts";
+import CheckIcon from "lucide-react/dist/esm/icons/check";
 import {
   type ReactNode,
   useCallback,
@@ -26,10 +27,10 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
+import { periodShort } from "../home/home-model";
 import { Progress, ProgressValue } from "@/ui/progress";
 import { RowMenu } from "@/ui/row-menu";
 import { focusLater } from "../lib/focus";
-import { formatCalendarDate } from "../lib/format";
 import { LimitHelp } from "../subscription/limit-help";
 import type { LimitHelpView } from "../subscription/limit-help-model";
 import { GoalEditForm } from "./goal-form";
@@ -42,19 +43,28 @@ import {
   goalFinalDate,
   goalKindLabel,
   goalNotStarted,
-  goalPeriodText,
   goalProgressWidth,
   goalStatusLabel,
   goalTitle,
 } from "./goal-model";
-import { goalPace, goalPaceLine, goalPaceSpoken } from "./goal-pace";
+import {
+  goalExpectedValue,
+  goalPace,
+  goalPaceLine,
+  goalPaceSpoken,
+} from "./goal-pace";
+import type { Feedback } from "../expenses/use-command-runner";
 import type { GoalOutcome } from "./use-goal-commands";
 
 interface GoalCardProps {
   /** The command being sent (its key), or null; any of them locks the buttons. */
   busyKey: string | null;
+  /** What the last command said when it failed: the edit dialog shows it, over the fields it keeps as typed. */
+  feedback?: Feedback | null;
   goal: GoalReadModel;
   onCancel: (goal: GoalReadModel) => Promise<GoalOutcome>;
+  /** The edit dialog was closed after a failed save: what the failure said is no longer news. */
+  onDismissFailure?: () => void;
   onSave: (goal: GoalReadModel, input: GoalEditInput) => Promise<GoalOutcome>;
   organizationId: string;
   /** What goes with a goal paused by the plan: the way to the Pro (corte 1.6). */
@@ -79,7 +89,8 @@ function GoalHeader({
   goal: GoalReadModel;
   today: string;
 }) {
-  const waiting = goal.status === "active" && goalNotStarted(goal, today);
+  // the group of the list already says "Em andamento": only a pause or an end is worth a badge
+  const badged = goal.paused || goal.status !== "active";
   return (
     <div className="grid gap-0.5">
       <div className="flex items-start justify-between gap-2">
@@ -87,21 +98,57 @@ function GoalHeader({
           <h3 className="text-section [overflow-wrap:anywhere]">
             {goalTitle(goal)}
           </h3>
-          <Badge variant={goalBadgeVariant(goal.status, goal.paused)}>
-            {goal.paused ? "Pausada pelo plano" : goalStatusLabel(goal.status)}
-          </Badge>
+          {badged ? (
+            <Badge variant={goalBadgeVariant(goal.status, goal.paused)}>
+              {goal.status === "completed" && !goal.paused ? (
+                <CheckIcon aria-hidden="true" data-icon="inline-start" />
+              ) : null}
+              {goal.paused
+                ? "Pausada pelo plano"
+                : goalStatusLabel(goal.status)}
+            </Badge>
+          ) : null}
         </div>
         {action}
       </div>
       <p className={MUTED}>
         {goal.name ? `${goalKindLabel(goal.kind)} ·\u00A0` : ""}
-        {goalPeriodText(goal)}
-        {waiting
-          ? ` ·\u00A0começa em ${formatCalendarDate(goal.startsOn)}`
-          : ""}
+        {periodShort(goal.startsOn, goal.endsOn, today.slice(0, 4))}
       </p>
     </div>
   );
+}
+
+/** What a count of sales is called after its number ("1 venda", "15 vendas"); nothing for money. */
+function countUnit(goal: GoalReadModel, written: string): string {
+  if (goal.kind !== "sale_count") {
+    return "";
+  }
+  return written === "1" ? " venda" : " vendas";
+}
+
+/** The line under the bar: the pace and where the goal should be today, or that the period has not begun. */
+function paceLineOf(
+  goal: GoalReadModel,
+  pace: ReturnType<typeof goalPace>,
+  today: string
+) {
+  if (!pace) {
+    const waiting = goal.status === "active" && goalNotStarted(goal, today);
+    return {
+      detail: null,
+      label: waiting
+        ? `Ainda não começou ·\u00A0começa em ${periodShort(goal.startsOn, goal.startsOn, today.slice(0, 4))}`
+        : null,
+      state: null,
+    };
+  }
+  const expected = formatGoalValue(goal.kind, goalExpectedValue(goal, pace));
+  const unit = countUnit(goal, expected);
+  return {
+    ...goalPaceLine(pace),
+    detail: <MoneyText text={`deveria estar em ${expected}${unit} hoje`} />,
+  };
 }
 
 /** The target as the progress reads it: a count says what it counts. */
@@ -175,7 +222,7 @@ function GoalProgress({
           {() => <Figure>{percentText}</Figure>}
         </ProgressValue>
       </Progress>
-      <PaceLine {...goalPaceLine(pace)} />
+      <PaceLine {...paceLineOf(goal, pace, today)} />
     </div>
   );
 }
@@ -240,7 +287,7 @@ export function SettledGoalCard({
   const [historyOpen, setHistoryOpen] = useState(false);
   const handleHistory = useCallback(() => setHistoryOpen((open) => !open), []);
   return (
-    <Block className="bg-muted/30 shadow-none" variant="plain">
+    <Block className="h-full bg-muted/30 shadow-none" variant="plain">
       <GoalHeader goal={goal} today={today} />
       <SettledResult goal={goal} timezone={timezone} />
       <div className={ACTIONS}>
@@ -346,32 +393,32 @@ function CancelDialog({
   );
 }
 
+const editButtonId = (goal: GoalReadModel) => `goal-edit-button-${goal.id}`;
+
 interface ActiveActionsProps {
   busyKey: string | null;
   goal: GoalReadModel;
   historyOpen: boolean;
-  mode: Mode;
   onEdit: () => void;
   onHistory: () => void;
 }
 
-/** Editar and Histórico do alvo, in outline: Cancelar meta is in the card's "…" menu. While the edit form is open, only the history stays. */
+/** Editar and Histórico do alvo, in outline: Cancelar meta is in the card's "…" menu. Editar opens the same dialog as "Nova meta". */
 function ActiveActions({
   busyKey,
   goal,
   historyOpen,
-  mode,
   onEdit,
   onHistory,
 }: ActiveActionsProps) {
   const title = goalTitle(goal);
-  const editing = mode === "edit";
   return (
     <div className={ACTIONS}>
-      {goal.paused || editing ? null : (
+      {goal.paused ? null : (
         <Button
           aria-label={`Editar meta ${title}`}
           disabled={busyKey !== null}
+          id={editButtonId(goal)}
           onClick={onEdit}
           size="sm"
           type="button"
@@ -413,8 +460,10 @@ function CancelMenu({ busyKey, goal, onAskCancel }: CancelMenuProps) {
 /** A goal in progress: its figures and bar, and the way to change its name and target or to cancel it. */
 export function ActiveGoalCard({
   busyKey,
+  feedback = null,
   goal,
   onCancel,
+  onDismissFailure,
   onSave,
   organizationId,
   pausedHelp = null,
@@ -423,10 +472,14 @@ export function ActiveGoalCard({
 }: GoalCardProps) {
   const [mode, setMode] = useState<Mode>("idle");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const handleSave = useCallback(
     async (input: GoalEditInput) => {
       const outcome = await onSave(goal, input);
+      // any failure but a conflict or the plan's limit (the list is not read again) leaves the dialog open with what was
+      // typed, and says it inside; a conflict closes it, since the list is read again and the goal may have changed
+      setSaveFailed(outcome === "failed");
       if (outcome !== "failed") {
         setMode("idle");
       }
@@ -440,6 +493,7 @@ export function ActiveGoalCard({
     setMode("idle");
   }, [goal, onCancel]);
   const handleEdit = useCallback(() => {
+    setSaveFailed(false);
     setMode("edit");
     focusLater(() =>
       document.getElementById(`goal-edit-${goal.id}-target`)?.focus()
@@ -450,40 +504,73 @@ export function ActiveGoalCard({
     (open: boolean) => setMode(open ? "cancel" : "idle"),
     []
   );
-  const handleCloseEdit = useCallback(() => setMode("idle"), []);
+  const closeEdit = useCallback(() => {
+    setMode("idle");
+    if (saveFailed) {
+      setSaveFailed(false);
+      onDismissFailure?.();
+    }
+  }, [onDismissFailure, saveFailed]);
+  // a save on its way keeps the dialog open: the answer decides what the screen shows
+  const handleEditDialog = useCallback(
+    (open: boolean) => {
+      if (!(open || busyKey === `update:${goal.id}`)) {
+        closeEdit();
+      }
+    },
+    [busyKey, closeEdit, goal.id]
+  );
+  const editFinalFocus = useCallback(
+    () => document.getElementById(editButtonId(goal)) ?? true,
+    [goal]
+  );
   const handleHistory = useCallback(() => setHistoryOpen((open) => !open), []);
 
   return (
     <Block variant="plain">
       <GoalHeader
         action={
-          mode === "edit" ? null : (
-            <CancelMenu
-              busyKey={busyKey}
-              goal={goal}
-              onAskCancel={handleAskCancel}
-            />
-          )
+          <CancelMenu
+            busyKey={busyKey}
+            goal={goal}
+            onAskCancel={handleAskCancel}
+          />
         }
         goal={goal}
         today={today}
       />
       <GoalProgress goal={goal} pausedHelp={pausedHelp} today={today} />
-      {mode === "edit" ? (
-        <GoalEditForm
-          disabled={busyKey !== null}
-          goal={goal}
-          key={goal.version}
-          onCancel={handleCloseEdit}
-          onSave={handleSave}
-          saving={busyKey === `update:${goal.id}`}
-        />
-      ) : null}
+      <Dialog
+        disablePointerDismissal
+        onOpenChange={handleEditDialog}
+        open={mode === "edit"}
+      >
+        <DialogContent finalFocus={editFinalFocus} layout="form">
+          <GoalEditForm
+            disabled={busyKey !== null}
+            feedback={
+              saveFailed && feedback?.kind === "error" ? feedback : null
+            }
+            goal={goal}
+            header={
+              <DialogHeader>
+                <DialogTitle>Editar a meta {goalTitle(goal)}</DialogTitle>
+                <DialogDescription>
+                  O que a meta mede e o período não mudam.
+                </DialogDescription>
+              </DialogHeader>
+            }
+            key={goal.version}
+            onCancel={closeEdit}
+            onSave={handleSave}
+            saving={busyKey === `update:${goal.id}`}
+          />
+        </DialogContent>
+      </Dialog>
       <ActiveActions
         busyKey={busyKey}
         goal={goal}
         historyOpen={historyOpen}
-        mode={mode}
         onEdit={handleEdit}
         onHistory={handleHistory}
       />
