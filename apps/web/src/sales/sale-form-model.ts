@@ -2031,11 +2031,18 @@ function methodSummary(payment: PaymentDraft): string {
   if (payment.method !== "credit_card") {
     return label;
   }
-  const installments = payment.installments.trim() || "?";
-  const plan =
-    payment.installmentPlan === ""
-      ? "quem parcela não escolhido"
-      : (planLabels[payment.installmentPlan] ?? payment.installmentPlan);
+  const installments = payment.installments.trim();
+  const planChosen = payment.installmentPlan !== "";
+  if (installments === "" && !planChosen) {
+    return `${label} · falta escolher as parcelas e quem parcela`;
+  }
+  if (installments === "") {
+    return `${label} · falta escolher as parcelas`;
+  }
+  if (!planChosen) {
+    return `${label} · ${installments}x · falta escolher quem parcela`;
+  }
+  const plan = planLabels[payment.installmentPlan] ?? payment.installmentPlan;
   return `${label} · ${installments}x · ${plan}`;
 }
 

@@ -165,7 +165,7 @@ function ExpenseRow({
           >
             {expense.description}
           </h3>
-          {voided ? <Badge variant="warning">Anulada</Badge> : null}
+          {voided ? <Badge variant="secondary">Anulada</Badge> : null}
           {expense.recurringRuleId ? (
             <Badge title="Lançada automaticamente por uma despesa recorrente">
               Recorrente
