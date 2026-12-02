@@ -4,7 +4,7 @@ import type { SignInError, SignInReason } from "../lib/sign-in-path";
  * Every line the sign-in screen says (corte da tela de entrada, "Textos para o lojista"). No code, no
  * status, no reason the server gave: the same words for every cause of the same state.
  */
-export const SIGN_IN_TITLE = "Entrar no Polaris";
+export const SIGN_IN_TITLE = "Entrar";
 export const SIGN_IN_PAGE_TITLE = "Entrar";
 /** The one line of help on `/entrar` (v5.2), under the Google button: what a first-timer needs before choosing. */
 export const SIGN_IN_FIRST_TIME = "Primeira vez? O botão também cria a conta.";

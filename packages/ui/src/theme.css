@@ -51,6 +51,10 @@
   --chart-heat-2: oklch(0.77 0.115 162);
   --chart-heat-3: oklch(0.65 0.125 162);
   --chart-heat-4: oklch(0.5 0.105 162);
+  --heatmap-1: oklch(0.88 0.075 162);
+  --heatmap-2: oklch(0.77 0.115 162);
+  --heatmap-3: oklch(0.65 0.125 162);
+  --heatmap-4: oklch(0.5 0.105 162);
   --sidebar: oklch(0.965 0.005 85);
   --sidebar-foreground: oklch(0.36 0.005 85);
   --sidebar-primary: oklch(0.2 0.005 85);
@@ -123,6 +127,10 @@
   --chart-heat-2: oklch(0.49 0.1 162);
   --chart-heat-3: oklch(0.62 0.13 162);
   --chart-heat-4: oklch(0.77 0.15 162);
+  --heatmap-1: oklch(0.52 0.09 162);
+  --heatmap-2: oklch(0.61 0.11 162);
+  --heatmap-3: oklch(0.7 0.13 162);
+  --heatmap-4: oklch(0.79 0.15 162);
   --sidebar: oklch(0.175 0.0035 85);
   --sidebar-foreground: oklch(0.78 0.004 85);
   --sidebar-primary: oklch(0.93 0.005 85);

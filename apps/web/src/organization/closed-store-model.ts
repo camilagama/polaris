@@ -47,9 +47,14 @@ export const PANEL_NOT_FOUND_TEXT =
 export const PANEL_OFFLINE_TEXT =
   "Sem conexão. Para baixar seus dados, encerrar ou desfazer o encerramento é preciso ter conexão. Nada fica guardado para depois.";
 export const PANEL_CHOOSE_TEXT = "Você tem mais de uma loja encerrada.";
-export const PANEL_BACK_HOME = "Voltar ao início";
-export const DOWNLOAD_BUTTON = "Baixar meus dados";
+export const PANEL_BACK_HOME = "Ir para o Início";
+export const SEE_COPY_LINK = "Ver cópia dos dados";
+export const STATUS_TITLE = "Situação";
+export const REFRESH_STATUS_BUTTON = "Atualizar situação";
 export const UNDO_BUTTON = "Desfazer encerramento";
+/** The dates are in the list under it: the line says only that there is a time, and that it ends. */
+export const UNDO_OPEN_LINE =
+  "Você pode desfazer o encerramento até a data abaixo. Depois disso não dá mais.";
 export const UNDO_TITLE = "Desfazer o encerramento?";
 export const UNDO_EFFECTS_TEXT =
   "A loja volta a funcionar agora. Os aparelhos pedem de novo a permissão para usar sem conexão ao abrir com conexão. O que estava guardado e não foi enviado fica em Pendências e precisa ser refeito.";
@@ -178,7 +183,7 @@ export function panelDates(store: ClosedStore, now: number): PanelDate[] {
     },
     {
       left: deletionLeft ?? "já podem ser apagados",
-      term: "Dados podem ser apagados a partir de",
+      term: "Dados apagados a partir de",
       value: formatCalendarDate(store.deletionDate),
     },
   ];
@@ -197,7 +202,6 @@ export function panelTitle(store: ClosedStore): string {
  */
 export function phaseLines(store: ClosedStore, now: number): string[] {
   const tz = store.timezone;
-  const requested = dateOf(store.requestedAt, tz);
   const deletion = formatCalendarDate(store.deletionDate);
   const deletionDays = daysLeftText(daysUntil(store.deletionDate, now, tz));
   const deletionWithDays = deletionDays
@@ -221,14 +225,7 @@ export function phaseLines(store: ClosedStore, now: number): string[] {
     ];
   }
   if (undoOpen(store, now)) {
-    const recover = `${dateOf(store.recoverUntil, tz)}, às ${formatTime(store.recoverUntil, tz)}`;
-    const recoverDays = daysLeftText(
-      daysUntil(localDate(new Date(store.recoverUntil), tz), now, tz)
-    );
-    return [
-      `Você encerrou esta loja em ${requested}. Até ${recover}${recoverDays ? ` (${recoverDays})` : ""} você pode desfazer o encerramento. Depois disso não dá mais.`,
-      `Seus dados ficam guardados. A partir de ${deletion} eles podem ser apagados. Baixe o que precisar antes dessa data.`,
-    ];
+    return [UNDO_OPEN_LINE];
   }
   const deletionLine = `A partir de ${deletionWithDays} os dados podem ser apagados. Baixe o que precisar antes dessa data.`;
   if (store.phase === "closing" && now < Date.parse(store.recoverUntil)) {

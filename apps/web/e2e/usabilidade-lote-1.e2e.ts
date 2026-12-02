@@ -98,7 +98,7 @@ test("U-01: na primeira visita, sem nenhuma sessão antes, a entrada não diz qu
   await page.goto("/");
   await page.waitForURL("**/entrar?voltar=/");
   await expect(
-    page.getByRole("heading", { name: "Entrar no Polaris" })
+    page.getByRole("heading", { exact: true, name: "Entrar" })
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Continuar com o Google" })

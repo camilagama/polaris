@@ -8,8 +8,8 @@ vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 const REGION =
   /role="region"[^>]*aria-labelledby="([^"]+)"|aria-labelledby="([^"]+)"[^>]*role="region"/u;
 
-const H2_TITLE = /<h2[^>]*>.*Nova senha<\/span><\/h2>/su;
-const H3_TITLE = /<h3[^>]*>.*Nova senha<\/span><\/h3>/su;
+const H2_TITLE = /<h2[^>]*>.*Senha<\/span><\/h2>/su;
+const H3_TITLE = /<h3[^>]*>.*Senha<\/span><\/h3>/su;
 
 describe("o bloco Nova senha da aba Senha", () => {
   it("é uma região nomeada pelo título, com os dois campos e os dois botões dentro", () => {

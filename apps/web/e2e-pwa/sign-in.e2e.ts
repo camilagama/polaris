@@ -14,7 +14,7 @@ test("a tela de entrada abre pelo shell em cache, sem rede, com o botão desabil
   await page.goto("/entrar?motivo=sessao&voltar=%2Fsales");
   await expect(page).toHaveTitle("Entrar · Polaris");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Entrar no Polaris" })
+    page.getByRole("heading", { exact: true, level: 1, name: "Entrar" })
   ).toBeVisible();
   await expect(page.getByText(OFFLINE_TEXT)).toBeVisible();
   await expect(

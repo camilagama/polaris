@@ -212,12 +212,12 @@ test("devolução parcial da 2ª linha pelo detalhe: o estoque dela volta, venda
   expect(cents(await chainValue(page, "Vendas brutas").innerText())).toBe(
     3 * 4590 + 2 * 1990
   );
-  expect(cents(await chainValue(page, "(−) Devoluções").innerText())).toBe(
+  expect(cents(await chainValue(page, "menos Devoluções").innerText())).toBe(
     1990
   );
-  expect(cents(await chainValue(page, "(=) Vendas líquidas").innerText())).toBe(
-    3 * 4590 + 1990
-  );
+  expect(
+    cents(await chainValue(page, "igual a Vendas líquidas").innerText())
+  ).toBe(3 * 4590 + 1990);
 });
 
 test("cancelamento: o estoque das duas linhas volta inteiro e a venda sai do Resultado do mês", async ({
@@ -270,7 +270,7 @@ async function expectChain(page: Page, label: string, expected: number) {
     .toBe(expected);
 }
 
-const CMV = "(−) Custo das mercadorias vendidas (CMV)";
+const CMV = "menos Custo das mercadorias vendidas (CMV)";
 // 3 bottles at 20,00 and 2 mugs at 8,00
 const CMV_OF_SALE = 3 * 2000 + 2 * 800;
 const BRUTAS = 3 * 4590 + 2 * 1990;
@@ -288,7 +288,7 @@ test("desconto rateado: devolver 1 garrafa e 1 caneca devolve o preço menos a p
 
   await page.goto("/dashboard");
   await expectChain(page, "Vendas brutas", BRUTAS);
-  await expectChain(page, "(−) Descontos", DESCONTO);
+  await expectChain(page, "menos Descontos", DESCONTO);
 
   // the discount of 10,00 is shared by the value of the lines: bottle 776 and mug 224 (the leftover cent goes to
   // the bigger remainder); 1 bottle gives back 4590 - 259 and 1 mug 1990 - 112
@@ -306,8 +306,8 @@ test("desconto rateado: devolver 1 garrafa e 1 caneca devolve o preço menos a p
     .toMatchObject({ bottle: 8, mug: 9, records: 1, returned: 2 });
 
   await page.goto("/dashboard");
-  await expectChain(page, "(−) Devoluções", 4331 + 1878);
-  await expectChain(page, "(=) Vendas líquidas", 10_541);
+  await expectChain(page, "menos Devoluções", 4331 + 1878);
+  await expectChain(page, "igual a Vendas líquidas", 10_541);
 
   // the rest in another return: the total is the whole share (776 + 224), not 3 times the first rounding
   await returnThroughDetail(
@@ -324,8 +324,8 @@ test("desconto rateado: devolver 1 garrafa e 1 caneca devolve o preço menos a p
     .toMatchObject({ bottle: 10, mug: 10, records: 2, returned: 5 });
 
   await page.goto("/dashboard");
-  await expectChain(page, "(−) Devoluções", BRUTAS - DESCONTO);
-  await expectChain(page, "(=) Vendas líquidas", 0);
+  await expectChain(page, "menos Devoluções", BRUTAS - DESCONTO);
+  await expectChain(page, "igual a Vendas líquidas", 0);
 });
 
 test("devolução sem reposição: o banco guarda a devolução sem movimento nem saldo e o CMV não cai", async ({
@@ -358,7 +358,7 @@ test("devolução sem reposição: o banco guarda a devolução sem movimento ne
   });
 
   await page.goto("/dashboard");
-  await expectChain(page, "(−) Devoluções", 1990);
+  await expectChain(page, "menos Devoluções", 1990);
   await expectChain(page, CMV, CMV_OF_SALE);
 });
 

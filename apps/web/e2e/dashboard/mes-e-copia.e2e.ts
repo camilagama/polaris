@@ -94,27 +94,29 @@ test("mostra os quatro cartões (v7) e o passo a passo do mês atual", async ({
   const labels = await chain(page).locator("tbody th").allTextContents();
   expect(labels).toEqual([
     "Vendas brutas",
-    "(−) Descontos",
-    "(−) Devoluções",
-    "(=) Vendas líquidas",
-    "(−) Custo das mercadorias vendidas (CMV)",
-    "(=) Lucro bruto",
-    "(+) Acréscimos e frete",
-    "(−) Taxas de processamento",
-    "(−) Taxas de antecipação",
-    "(−) Despesas ligadas à venda",
-    "(=) Margem de contribuição",
-    "(−) Despesas do período (sem venda)",
-    "(=) Resultado operacional estimado",
+    "−menos Descontos",
+    "−menos Devoluções",
+    "=igual a Vendas líquidas",
+    "−menos Custo das mercadorias vendidas (CMV)",
+    "=igual a Lucro bruto",
+    "+mais Acréscimos e frete",
+    "−menos Taxas de processamento",
+    "−menos Taxas de antecipação",
+    "−menos Despesas ligadas à venda",
+    "=igual a Margem de contribuição",
+    "−menos Despesas do período (sem venda)",
+    "=igual a Resultado operacional estimado",
   ]);
   await expect(chainRow(page, "Vendas brutas")).toContainText("R$ 150,00");
   await expect(chainRow(page, "Descontos")).toContainText("R$ 10,00");
   await expect(chainRow(page, "Devoluções")).toContainText("R$ 10,00");
-  await expect(chainRow(page, "(=) Vendas líquidas")).toContainText(
+  await expect(chainRow(page, "=igual a Vendas líquidas")).toContainText(
     "R$ 130,00"
   );
   await expect(chainRow(page, "(CMV)")).toContainText("R$ 60,00");
-  await expect(chainRow(page, "(=) Lucro bruto")).toContainText("R$ 70,00");
+  await expect(chainRow(page, "=igual a Lucro bruto")).toContainText(
+    "R$ 70,00"
+  );
   await expect(chainRow(page, "Acréscimos e frete")).toContainText("R$ 5,00");
   await expect(chainRow(page, "Taxas de processamento")).toContainText(
     "R$ 4,50"
@@ -141,7 +143,7 @@ test("o link das despesas é discreto, fica na linha das despesas do período e 
   await openDashboard(page, new FakeReportServer());
   const link = chain(page).getByRole("link", { name: "Ver despesas" });
   await expect(chainRow(page, "sem venda").getByRole("rowheader")).toHaveText(
-    "(−) Despesas do período (sem venda)"
+    "−menos Despesas do período (sem venda)"
   );
   await expect(link).toHaveAttribute("href", "/expenses");
   const box = await link.boundingBox();
@@ -309,8 +311,8 @@ test("nenhum custo de mercadoria conhecido: o CMV é “—” com a nota, a bar
   await expect(chain(page).locator("[data-parts-bar]")).toHaveCount(0);
   await expect(chain(page)).toContainText("sem custo conhecido");
   // the fees (3,00 + 1,50) and the expenses (2,00 + 30,00) keep their values
-  await expect(chain(page)).toContainText("TaxasR$ 4,50");
-  await expect(chain(page)).toContainText("DespesasR$ 32,00");
+  await expect(chain(page)).toContainText("Taxas·R$ 4,50");
+  await expect(chain(page)).toContainText("Despesas·R$ 32,00");
   await expect(chain(page)).toContainText(
     "Sem o custo das mercadorias, a divisão dos custos não aparece."
   );

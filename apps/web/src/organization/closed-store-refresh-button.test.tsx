@@ -41,7 +41,7 @@ const refreshButton = (html: string, name: string) =>
 
 describe("Atualizar of the status card", () => {
   it("is enabled while no read is on its way", () => {
-    const button = refreshButton(card(false), "Atualizar");
+    const button = refreshButton(card(false), "Atualizar situação");
     expect(button).not.toBe("");
     expect(button).not.toContain(" aria-disabled=");
     expect(card(false)).not.toContain("Atualizando…");
@@ -52,11 +52,11 @@ describe("Atualizar of the status card", () => {
     const button = refreshButton(html, "Atualizando…");
     expect(button).toContain('aria-disabled="true"');
     expect(button).not.toMatch(NATIVE_DISABLED);
-    expect(refreshButton(html, "Atualizar")).toBe("");
+    expect(refreshButton(html, "Atualizar situação")).toBe("");
   });
 
   it("keeps the offline lock and the same text offline", () => {
-    const button = refreshButton(card(false, false), "Atualizar");
+    const button = refreshButton(card(false, false), "Atualizar situação");
     expect(button).toContain('aria-disabled="true"');
     expect(button).toContain("closed-store-offline");
     expect(card(false, false)).not.toContain("Atualizando…");

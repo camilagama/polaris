@@ -27,6 +27,7 @@ export const SIGN_IN_BUTTON = "Entrar";
 export const SIGN_IN_BUTTON_PENDING = "Entrando…";
 export const FORGOT_PASSWORD_LINK = "Esqueci a senha";
 export const CREATE_ACCOUNT_LINK = "Criar conta";
+export const NO_ACCOUNT = "Não tem conta?";
 export const BACK_TO_SIGN_IN = "Voltar para a entrada";
 export const GO_TO_SIGN_IN = "Entrar";
 
@@ -88,8 +89,7 @@ export const TOO_MANY_TRIES =
   "Muitas tentativas em pouco tempo. Espere alguns minutos e tente novamente.";
 export const TOO_MANY_EMAILS = "Muitos pedidos. Espere alguns minutos.";
 export const PAGE_LOADING = "Carregando…";
-export const PAGE_UNAVAILABLE =
-  "Não conseguimos abrir esta página agora. Tente novamente em instantes.";
+export const PAGE_UNAVAILABLE = "Não foi possível abrir esta página.";
 export const TRY_AGAIN = "Tentar novamente";
 export const TRYING_AGAIN = "Tentando novamente…";
 
@@ -180,7 +180,7 @@ export const CHANGE_NO_PASSWORD = "Conta do Google: não há senha para trocar."
 export const CHANGE_CANCEL = "Cancelar";
 export const changeCancelLabel = (destination: string) =>
   `Cancelar e voltar para ${destination}`;
-export const CHANGE_CARD_TITLE = "Nova senha";
+export const CHANGE_CARD_TITLE = "Senha";
 export const CHANGE_RECENT_BUTTON = "Entrar de novo";
 
 /** The line of a refusal every form shares; the forms that send an e-mail say "e-mails demais" for the limit. */

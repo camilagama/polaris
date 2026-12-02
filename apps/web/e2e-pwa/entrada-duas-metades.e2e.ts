@@ -195,7 +195,7 @@ test("zoom de 200% a 1280 px (640 px úteis): cai numa coluna, sem rolagem horiz
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`a frase usa --foreground sobre --muted, tema ${scheme} (a razão está em contraste-v5.1.md)`, async ({
+  test(`a frase usa --foreground sobre --sidebar, tema ${scheme} (a razão está em contraste-v5.1.md)`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -215,7 +215,7 @@ for (const scheme of ["light", "dark"] as const) {
       const phrase = element.querySelector("p") as HTMLElement;
       return {
         background: getComputedStyle(element).backgroundColor,
-        expectedBackground: resolve("background-color", "--muted"),
+        expectedBackground: resolve("background-color", "--sidebar"),
         expectedText: resolve("color", "--foreground"),
         text: getComputedStyle(phrase).color,
       };

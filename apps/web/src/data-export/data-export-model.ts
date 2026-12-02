@@ -32,8 +32,8 @@ export const EXPORT_FORMAT_OPTIONS: readonly {
   label: string;
   value: ExportFormat;
 }[] = [
-  { label: "Dados em JSON", value: "json" },
-  { label: "Dados em planilha (CSV)", value: "csv" },
+  { label: "Arquivo completo (para outro sistema)", value: "json" },
+  { label: "Planilha (abre no Excel)", value: "csv" },
   { label: "Imagens dos produtos", value: "images" },
 ];
 
@@ -41,7 +41,10 @@ export const EXPORT_FORMAT_OPTIONS: readonly {
 export const DEFAULT_EXPORT_FORMATS: readonly ExportFormat[] = ["json", "csv"];
 
 export const EXPORT_SUPPORT_TEXT =
-  "A cópia leva até uma hora para ficar pronta e fica disponível por 24 horas. Ela tem dados pessoais dos seus clientes: guarde com cuidado.";
+  "A cópia leva até uma hora para ficar pronta e fica disponível por 24 horas.";
+/** Apart from the support line, in a warning: it is what the person must not read past. */
+export const EXPORT_PERSONAL_DATA_TEXT =
+  "A cópia tem dados pessoais dos seus clientes. Guarde com cuidado.";
 export const NO_EXPORT_PERMISSION_TEXT =
   "Só o dono da loja pode pedir e baixar a cópia dos dados.";
 export const NO_FORMAT_TEXT = "Marque pelo menos um formato.";
@@ -50,7 +53,7 @@ export const PREPARING_TEXT =
 export const EXPIRED_TEXT = "Esta cópia expirou. Peça outra.";
 export const FAILED_TEXT = "Não foi possível preparar a cópia. Peça de novo.";
 export const TOO_LARGE_TEXT =
-  "Sua loja é grande demais para uma cópia com imagens. Peça só os dados (JSON ou planilha).";
+  "Sua loja é grande demais para uma cópia com imagens. Peça só os dados (arquivo completo ou planilha).";
 export const LIMIT_REACHED_TEXT =
   "Você já pediu 3 cópias nas últimas 24 horas. Tente novamente mais tarde.";
 export const ALREADY_RUNNING_TEXT =
@@ -83,10 +86,10 @@ export function orderedFormats(
 const SHORT_FORMAT_NAMES: Record<ExportFormat, string> = {
   csv: "planilha",
   images: "imagens",
-  json: "JSON",
+  json: "arquivo completo",
 };
 
-/** The formats of a copy in the list: "JSON, planilha e imagens"; the long labels stay on the request's boxes. */
+/** The formats of a copy in the list: "arquivo completo, planilha e imagens"; the long labels stay on the request's boxes. */
 function shortFormats(formats: readonly ExportFormat[]): string {
   const names = orderedFormats(formats).map(
     (value) => SHORT_FORMAT_NAMES[value]
@@ -111,7 +114,7 @@ interface ExportFileView {
 
 export interface ExportView {
   files: readonly ExportFileView[];
-  /** What was asked for, in short: "JSON e planilha". */
+  /** What was asked for, in short: "arquivo completo e planilha". */
   formats: string;
   id: string;
   kind: ExportViewKind;

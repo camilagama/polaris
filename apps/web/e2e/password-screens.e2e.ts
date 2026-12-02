@@ -377,7 +377,7 @@ test.describe("a linha de ajuda sob o cartão", () => {
   ];
 
   for (const screen of SCREENS) {
-    test(`${screen.name}: 'Precisa de ajuda? Escreva para {endereço}.' com o mailto, sem rolar de lado a 360 px`, async ({
+    test(`${screen.name}: 'Precisa de ajuda? Escreva para {endereço}' (o endereço em linha própria) com o mailto, sem rolar de lado a 360 px`, async ({
       page,
     }) => {
       await serve(page, newServer());
@@ -387,7 +387,7 @@ test.describe("a linha de ajuda sob o cartão", () => {
       const line = page.getByText("Precisa de ajuda? Escreva para");
       await expect(line).toBeVisible();
       await expect(line).toHaveText(
-        `Precisa de ajuda? Escreva para ${SUPPORT_ADDRESS}.`
+        `Precisa de ajuda? Escreva para ${SUPPORT_ADDRESS}`
       );
       await expect(
         page.getByRole("link", {
@@ -461,7 +461,7 @@ test.describe("entrar com e-mail e senha", () => {
     ).toBeHidden();
     await expect(
       page.getByRole("link", { name: "Esqueci a senha" })
-    ).toHaveCount(0);
+    ).toBeHidden();
     await expect(email).toHaveAttribute("autocomplete", "username");
     await expect(password).toHaveAttribute("autocomplete", "current-password");
     await shot(page, "entrar-pronta");

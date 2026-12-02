@@ -152,7 +152,7 @@ test("quando a sessão acabou, a cópia das lojas é apagada e não é oferecida
   await page.reload();
   await page.waitForURL("**/entrar?motivo=sessao&voltar=/");
   await expect(
-    page.getByRole("heading", { name: "Entrar no Polaris" })
+    page.getByRole("heading", { exact: true, name: "Entrar" })
   ).toBeVisible();
   await expect(
     page.getByText("Sua sessão acabou. Entre de novo.", { exact: true })

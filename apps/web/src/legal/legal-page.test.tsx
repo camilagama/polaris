@@ -257,7 +257,7 @@ describe("the states of a page that is not there yet (V3)", () => {
   );
 
   it.each([
-    [false, "Não foi possível abrir esta página. Tente novamente."],
+    [false, "Não foi possível abrir esta página."],
     [true, "Sem conexão. Abra de novo quando a conexão voltar."],
   ])(
     "failure (offline: %s) shows the brand, the title, the message and a retry",

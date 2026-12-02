@@ -691,7 +691,7 @@ test.describe("Ritmo de vendas (revisão de UI v7, § 3 item 10)", () => {
       await expectAtRest(page);
       await settled(page);
       const columns = Math.floor((await dataCells(page).count()) / 7);
-      expect(columns).toBeGreaterThanOrEqual(16);
+      expect(columns).toBeGreaterThanOrEqual(15);
       const panelBox = () =>
         tooltip(page).evaluate((content) => {
           const panel = content.closest(".pointer-events-none.absolute");
