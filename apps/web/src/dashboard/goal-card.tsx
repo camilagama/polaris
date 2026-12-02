@@ -150,10 +150,10 @@ function GoalProgress({
   if (goal.paused) {
     return (
       <p className={MUTED}>
-        Alvo: <MoneyText text={targetText} />. Seu plano permite menos metas em
-        andamento do que você tem, então esta meta está pausada: ela não é
-        medida nem pode ser editada, mas continua aqui. Você pode cancelá-la, ou
-        ela volta quando o plano permitir.
+        Alvo: <MoneyText inline text={targetText} />. Seu plano permite menos
+        metas em andamento do que você tem, então esta meta está pausada: ela
+        não é medida nem pode ser editada, mas continua aqui. Você pode
+        cancelá-la, ou ela volta quando o plano permitir.
         <LimitHelp help={pausedHelp} />
       </p>
     );
@@ -161,8 +161,8 @@ function GoalProgress({
   if (progress === null) {
     return (
       <p className={MUTED}>
-        Alvo: <MoneyText text={targetText} />. O progresso não está disponível
-        agora; atualize as metas.
+        Alvo: <MoneyText inline text={targetText} />. O progresso não está
+        disponível agora; atualize as metas.
       </p>
     );
   }
@@ -218,8 +218,11 @@ function SettledResult({
   if (goal.status === "completed") {
     return (
       <p className="text-muted-foreground text-support">
-        Alvo de <MoneyText text={targetText} />
+        Alvo de{" "}
+        <MoneyText amountClassName="font-medium" inline text={targetText} />
         <MoneyText
+          amountClassName="font-medium"
+          inline
           text={achieved ? ` atingido com ${achieved}` : " atingido"}
         />{" "}
         (conferido em {date}).
@@ -229,15 +232,22 @@ function SettledResult({
   if (goal.status === "missed") {
     return (
       <p className="text-muted-foreground text-support">
-        O período terminou sem atingir o alvo de <MoneyText text={targetText} />
-        <MoneyText text={achieved ? `: o resultado foi ${achieved}` : ""} />.
-        Encerrada em {date}.
+        O período terminou sem atingir o alvo de{" "}
+        <MoneyText amountClassName="font-medium" inline text={targetText} />
+        <MoneyText
+          amountClassName="font-medium"
+          inline
+          text={achieved ? `: o resultado foi ${achieved}` : ""}
+        />
+        . Encerrada em {date}.
       </p>
     );
   }
   return (
     <p className="text-muted-foreground text-support">
-      Alvo de <MoneyText text={targetText} />. Cancelada em {date}.
+      Alvo de{" "}
+      <MoneyText amountClassName="font-medium" inline text={targetText} />.
+      Cancelada em {date}.
     </p>
   );
 }

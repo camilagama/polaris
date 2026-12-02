@@ -5,6 +5,7 @@ import { Badge } from "@/ui/badge";
 import { buttonVariants } from "@/ui/button";
 import { Figure, TightDecimal } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
+import { Money } from "@/ui/money";
 import { PaceLine } from "@/ui/pace-line";
 import { Skeleton } from "@/ui/skeleton";
 import { OnDemandRingChart } from "@/ui/charts/on-demand";
@@ -238,10 +239,19 @@ function ProjectionLine({ projection }: { projection: GoalProjection }) {
     <p className="mt-1.5 text-support" data-goal-projection="">
       No ritmo atual, deve chegar a{" "}
       <span className="font-medium">
-        <MoneyText text={projection.value} />
+        <MoneyText inline text={projection.value} />
       </span>{" "}
       em {projection.on}.
     </p>
+  );
+}
+
+/** The figure of the block: an amount takes the cut of every highlighted number (the small "R$" and cents), a count is a `Figure`. */
+function GoalFigure({ goal, text }: { goal: GoalReadModel; text: string }) {
+  return goal.kind === "sale_count" ? (
+    <Figure>{text}</Figure>
+  ) : (
+    <Money size="md" split text={text} />
   );
 }
 
@@ -288,15 +298,16 @@ function ActiveGoal({
           />
           <div className="grid min-w-30 grow basis-30 gap-0.5">
             <p className="font-semibold text-value-md leading-7 tracking-tight">
-              <Figure>
-                <MoneyText text={formatGoalValue(goal.kind, progress.value)} />
-              </Figure>
+              <GoalFigure
+                text={formatGoalValue(goal.kind, progress.value)}
+                goal={goal}
+              />
             </p>
             <p className="text-muted-foreground text-support">
-              de{" "}
-              <Figure>
-                <MoneyText text={formatGoalValue(goal.kind, goal.target)} />
-              </Figure>
+              <MoneyText
+                inline
+                text={`de ${formatGoalValue(goal.kind, goal.target)}`}
+              />
             </p>
             {measured ? <PaceLine {...goalPaceLine(pace)} /> : null}
             {projection ? <ProjectionLine projection={projection} /> : null}
@@ -360,7 +371,7 @@ function PastMonthGoal({
     <StripBody>
       <p className="font-medium">Sem meta ainda</p>
       <p className="text-muted-foreground text-support">
-        <MoneyText text={pastGoalSummary(goal)} />
+        <MoneyText inline text={pastGoalSummary(goal)} />
       </p>
       {online ? (
         <a
@@ -424,6 +435,7 @@ function SettledGoal({
       {goal.achievedValue === null ? null : (
         <p className="text-support">
           <MoneyText
+            inline
             text={`Chegou a ${formatGoalValue(goal.kind, goal.achievedValue)} de ${formatGoalValue(goal.kind, goal.target)}.`}
           />
         </p>

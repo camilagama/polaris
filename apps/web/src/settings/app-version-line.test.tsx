@@ -74,7 +74,9 @@ describe("a linha da versão em Configurações", () => {
     expect(html).not.toContain("Entra sozinha");
   });
 
-  it("sem service worker e sem build esperando, nada", () => {
-    expect(render(snapshot({ current: null }))).toBe("");
+  it("sem service worker e sem build esperando, a linha diz que a versão não foi identificada", () => {
+    expect(render(snapshot({ current: null }))).toContain(
+      "Versão não identificada"
+    );
   });
 });

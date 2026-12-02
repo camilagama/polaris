@@ -172,6 +172,7 @@ test("produto com duas variantes: criar na tela, estoque de cada uma, vender uma
 });
 
 const SKU_SECTION = "SKU das variantes";
+const SAVE_SKU_BUTTON = /^Salvar SKUs?$/;
 const REPEATED_VALUES = "Remova valores repetidos nesta opção.";
 
 interface VariantRow {
@@ -301,11 +302,7 @@ async function saveSku(
   const section = dialog.getByRole("region", { name: SKU_SECTION });
   const label = `SKU · ${variant}`;
   await section.getByLabel(label, { exact: true }).fill(sku);
-  await section
-    .getByRole("listitem")
-    .filter({ has: dialog.page().getByLabel(label, { exact: true }) })
-    .getByRole("button", { name: "Salvar SKU" })
-    .click();
+  await section.getByRole("button", { name: SAVE_SKU_BUTTON }).click();
 }
 
 async function fillSizes(dialog: Dialog, values: string): Promise<void> {

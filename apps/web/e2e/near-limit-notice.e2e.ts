@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { chooseImageAction } from "./image-actions";
 import { mediaAsset, mediaListBody, solidPng } from "./media-fixtures";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
@@ -937,7 +938,7 @@ test.describe("painel de imagens", () => {
     const store: Store = { use: { images: 48, variants: 0 } };
     await openImages(page, store, 2);
     await expect(dialogLine(page)).toContainText("Você usa 48 de 50 imagens");
-    await page.getByRole("button", { name: "Remover imagem 2" }).click();
+    await chooseImageAction(page, 2, "Remover");
     await page
       .getByRole("group", { name: "Confirmar remoção de imagem 2" })
       .getByRole("button", { name: "Remover imagem" })

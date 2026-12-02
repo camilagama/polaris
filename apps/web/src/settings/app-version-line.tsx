@@ -1,4 +1,10 @@
-import { useEffect, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { cn } from "@/lib/utils";
 import { calendarDayInTimezone, clockPartsInTimezone } from "../lib/dates";
 import { getUpdateStore } from "../pwa/runtime";
 import type { UpdateSnapshot, UpdateStore } from "../pwa/update-store";
@@ -36,18 +42,41 @@ export function versionText(current: UpdateSnapshot["current"]): string | null {
   return `Versão ${name}${updated}`;
 }
 
-export function AppVersionLineView({ snapshot }: { snapshot: UpdateSnapshot }) {
-  const version = versionText(snapshot.current);
-  const waiting = snapshot.pending !== null;
-  if (!(version || waiting)) {
-    return null;
-  }
+const VERSION_UNKNOWN_TEXT = "Versão não identificada";
+
+function VersionBox({ children }: { children: ReactNode }) {
   return (
     <div
       className="mt-10 grid gap-1 text-muted-foreground text-support"
       id="versao-do-app"
     >
-      {version ? <p className="m-0">{version}</p> : null}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The line always exists, because Ajuda links to it ("Ver a versão"): with no version to tell it says so. While the
+ * page still reads its build (`reading`) the words are there but not seen, so the line neither claims an unknown
+ * version that is about to appear nor moves when it does.
+ */
+export function AppVersionLineView({
+  reading = false,
+  snapshot,
+}: {
+  reading?: boolean;
+  snapshot: UpdateSnapshot;
+}) {
+  const version = versionText(snapshot.current);
+  const waiting = snapshot.pending !== null;
+  return (
+    <VersionBox>
+      <p
+        aria-hidden={reading && version === null ? true : undefined}
+        className={cn("m-0", reading && version === null && "invisible")}
+      >
+        {version ?? VERSION_UNKNOWN_TEXT}
+      </p>
       {waiting && snapshot.work.rejected > 0 ? (
         <p className="m-0">
           Nova versão pronta. Entra depois que as pendências forem resolvidas.{" "}
@@ -62,11 +91,22 @@ export function AppVersionLineView({ snapshot }: { snapshot: UpdateSnapshot }) {
           parado um tempo.
         </p>
       ) : null}
-    </div>
+    </VersionBox>
   );
 }
 
 const READ_QUEUE_EVERY_MS = 15_000;
+/** How long the page is given to read its build before the line says it could not. */
+const READ_BUILD_FOR_MS = 3000;
+
+function useElapsed(ms: number): boolean {
+  const [elapsed, setElapsed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setElapsed(true), ms);
+    return () => clearTimeout(timer);
+  }, [ms]);
+  return elapsed;
+}
 
 function ConnectedVersionLine({ store }: { store: UpdateStore }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
@@ -82,11 +122,18 @@ function ConnectedVersionLine({ store }: { store: UpdateStore }) {
     }, READ_QUEUE_EVERY_MS);
     return () => clearInterval(timer);
   }, [store, waiting]);
-  return <AppVersionLineView snapshot={snapshot} />;
+  const reading = !useElapsed(READ_BUILD_FOR_MS);
+  return <AppVersionLineView reading={reading} snapshot={snapshot} />;
 }
 
-/** The line of this page's update store; nothing where there is no service worker. */
+/** The line of this page's update store; where there is no service worker, the line that says the version is unknown. */
 export function AppVersionLine() {
   const store = getUpdateStore();
-  return store ? <ConnectedVersionLine store={store} /> : null;
+  return store ? (
+    <ConnectedVersionLine store={store} />
+  ) : (
+    <VersionBox>
+      <p className="m-0">{VERSION_UNKNOWN_TEXT}</p>
+    </VersionBox>
+  );
 }

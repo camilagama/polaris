@@ -35,6 +35,8 @@ const WIDTHS = [
   { fontPixels: 16, height: 800, width: 1280 },
 ] as const;
 
+const GOAL_TARGET = /^R\$ 5\.000,00$/;
+
 test.describe("o visor em Geist Mono no Início (AC-1)", () => {
   for (const { width, height } of [
     { height: 740, width: 360 },
@@ -107,10 +109,18 @@ test.describe("o visor em Geist Mono no Início (AC-1)", () => {
       "as unidades de cada linha"
     );
     await expectAllMono(
-      region(page, "Meta").locator("[data-figure]"),
-      "o percentual, o valor e o alvo da Meta"
+      region(page, "Meta").locator("[data-figure], [data-money]"),
+      "o percentual e o valor de destaque da Meta"
     );
-    await expect(region(page, "Meta").locator("[data-figure]")).toHaveCount(3);
+    await expect(
+      region(page, "Meta").locator("[data-figure], [data-money]")
+    ).toHaveCount(2);
+    await expectGeist(
+      region(page, "Meta")
+        .locator("p span.tabular-nums")
+        .filter({ hasText: GOAL_TARGET }),
+      "o valor do alvo da Meta, que é frase"
+    );
   });
 
   test("com os valores escondidos o número segue em Geist Mono", async ({

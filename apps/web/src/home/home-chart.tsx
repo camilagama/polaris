@@ -1,4 +1,4 @@
-import { Money } from "@polaris/domain/money/money";
+import { Money as DomainMoney } from "@polaris/domain/money/money";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
@@ -7,7 +7,7 @@ import {
   useChartsFailed,
 } from "@/ui/charts/on-demand";
 import { EmptyState } from "@/ui/empty-state";
-import { MoneyText } from "@/ui/hidden-values";
+import { Money } from "@/ui/money";
 import { RetryButton } from "@/ui/retry-button";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { formatBrlAmount } from "../lib/format";
@@ -195,8 +195,8 @@ export function NumbersTable({
 const sumRows = (rows: readonly Row[]): string =>
   rows
     .reduce(
-      (total, row) => total.add(Money.from(row.netSales)),
-      Money.fromMinorUnits(0n)
+      (total, row) => total.add(DomainMoney.from(row.netSales)),
+      DomainMoney.fromMinorUnits(0n)
     )
     .toString();
 
@@ -224,8 +224,8 @@ function Period({
   return (
     <div className="flex flex-1 flex-col gap-3">
       <p className="grid gap-0.5">
-        <span className="font-semibold text-value-md">
-          <MoneyText text={formatBrlAmount(total)} />
+        <span className="font-semibold">
+          <Money size="md" split text={formatBrlAmount(total)} />
         </span>
         <span className="text-muted-foreground text-support">{where}</span>
       </p>
