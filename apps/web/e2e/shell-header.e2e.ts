@@ -422,7 +422,7 @@ test.describe("AC-1.1, AC-1.4 e AC-2.2: a altura do cabeçalho nos estados da ca
       );
       await page.goto("/products");
       await expect(
-        page.getByRole("heading", { name: "Não foi possível abrir o Polaris" })
+        page.getByRole("heading", { name: "O Polaris não abriu" })
       ).toBeVisible();
       await read("erro de carregamento");
 
