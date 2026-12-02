@@ -220,8 +220,12 @@ test.describe("desktop (1280 px)", () => {
       })
     );
     await page.goto("/products");
-    await expect(storeMenu(page)).toContainText(EMAIL);
+    await expect(storeMenu(page)).toHaveAccessibleName(
+      `Loja, conta e ajuda: ${EMAIL}`
+    );
+    await expect(storeMenu(page)).not.toContainText(EMAIL);
     await storeMenu(page).click();
+    await expect(page.locator("[data-store-identity]")).toContainText(EMAIL);
     await expect(
       page.getByRole("menuitem", { exact: true, name: "Sair" })
     ).toBeVisible();

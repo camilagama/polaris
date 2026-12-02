@@ -53,7 +53,7 @@ const RETRY_ACTION =
   /<button[^>]*h-ctl-xl[^>]*max-md:w-full[^>]*>Tentar novamente/;
 const RENEW_ACTION = /<button[^>]*h-ctl-xl[^>]*max-md:w-full[^>]*>Tentar agora/;
 const ADDRESS_LINE =
-  /<p[^>]*truncate[^>]*title="\/categoria-com-um-nome-muito-comprido\/ab"[^>]*><code[^>]*>\/categoria/;
+  /<p[^>]*truncate[^>]*><code[^>]*>\/categoria-com-um-nome-muito-comprido\/ab<\/code><\/p>/;
 const SALE_WARNING =
   /<p class="text-foreground">A venda que você estava montando não foi guardada\./;
 
@@ -102,6 +102,7 @@ describe("the panel of state: the same finish in every screen of the system", ()
     expect(html).toContain("Esta página não existe.");
     expect(html).not.toContain("não existe no Polaris");
     expect(html).toMatch(ADDRESS_LINE);
+    expect(html).not.toContain("title=");
     expect(html).not.toContain("break-all");
     expect(html).not.toContain("<svg");
   });
