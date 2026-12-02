@@ -211,3 +211,18 @@ describe("the footer of the chain", () => {
     );
   });
 });
+
+describe("the two columns of the chain", () => {
+  it("never share an element with the container they query: a container query reaches only its descendants", () => {
+    const classes = [...chain(summary([])).matchAll(/class="([^"]*)"/g)].map(
+      (match) => match[1] ?? ""
+    );
+    const container = classes.filter((value) => value.includes("@container"));
+    const columns = classes.filter((value) =>
+      value.includes("@min-[58rem]:grid-cols-")
+    );
+    expect(container).toHaveLength(1);
+    expect(columns).toHaveLength(1);
+    expect(container[0]).not.toContain("@min-[58rem]");
+  });
+});

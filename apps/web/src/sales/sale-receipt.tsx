@@ -42,7 +42,7 @@ export function SaleReceipt({
       aside={
         <span className="flex flex-wrap items-center gap-1.5">{status}</span>
       }
-      className="max-w-2xl"
+      className="min-w-0 max-w-2xl"
       title="Venda"
       variant="plain"
     >

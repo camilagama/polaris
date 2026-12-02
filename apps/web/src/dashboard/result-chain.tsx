@@ -74,10 +74,11 @@ const VALUE_FLOOR = "inline-block min-w-[5.775rem] @max-[19rem]:min-w-0";
 /**
  * The receipt keeps the measure of a receipt, 40 rem: past it the name of a line and its value are a screen apart, and
  * the eye has to cross it to join "Descontos" with its figure. From 58 rem of panel (40 of them the table, a gap of 2 and
- * 16 for the side) "Para onde vão os custos" and the note stand at its right instead of under it.
+ * 16 for the side) "Para onde vão os custos" and the note stand at its right instead of under it. The columns are a
+ * child of the panel because a container query reaches only the descendants of its container.
  */
-const PANEL =
-  "@container gap-0 @min-[58rem]:grid @min-[58rem]:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] @min-[58rem]:gap-x-8";
+const COLUMNS =
+  "@min-[58rem]:grid @min-[58rem]:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] @min-[58rem]:gap-x-8";
 const SIDE =
   "grid gap-4 border-t pt-(--card-spacing) @min-[58rem]:content-start @min-[58rem]:border-t-0 @min-[58rem]:pt-0";
 
@@ -185,67 +186,73 @@ function ChainCard({
         id={CHAIN_TITLE_ID}
         title="Como chegamos a este resultado"
       />
-      <BlockPanel className={PANEL}>
-        <div className="max-w-[40rem]">
-          <Table className={STACKED_TABLE}>
-            <caption className="sr-only">
-              Das vendas brutas ao resultado operacional estimado
-            </caption>
-            {/* the names of the columns are for the screen reader: the receipt shows only names and values */}
-            <TableHeader className="sr-only">
-              <TableRow>
-                <TableHead scope="col">Etapa</TableHead>
-                <TableHead className="text-right" scope="col">
-                  Valor
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow className={rowClass(row)} key={row.id}>
-                  <TableHead
-                    className={cn(
-                      "h-auto w-full whitespace-normal pr-0 align-top font-[weight:inherit] text-[length:inherit] text-foreground first:pl-0",
-                      row.kind === "result" ? "pt-4 pb-2.5" : "py-3",
-                      "@max-[19rem]:pr-4 @max-[19rem]:pb-0"
-                    )}
-                    scope="row"
-                  >
-                    <span className="flex items-baseline gap-2">
-                      <span>{row.label}</span>
-                      <span aria-hidden="true" className={LEADER} />
-                    </span>
-
-                    {row.note ? (
-                      <span className="mt-0.5 block font-normal text-warning text-xs italic">
-                        <MoneyText text={row.note} />
-                      </span>
-                    ) : null}
+      <BlockPanel className="@container gap-0">
+        <div className={COLUMNS}>
+          <div className="max-w-[40rem]">
+            <Table className={STACKED_TABLE}>
+              <caption className="sr-only">
+                Das vendas brutas ao resultado operacional estimado
+              </caption>
+              {/* the names of the columns are for the screen reader: the receipt shows only names and values */}
+              <TableHeader className="sr-only">
+                <TableRow>
+                  <TableHead scope="col">Etapa</TableHead>
+                  <TableHead className="text-right" scope="col">
+                    Valor
                   </TableHead>
-                  <TableCell
-                    className={cn(
-                      "pl-2 text-right align-top last:pr-0",
-                      STACKED_VALUE,
-                      row.kind === "result" ? "pt-4 pb-2.5" : "py-3",
-                      row.negative && row.kind !== "line" && "text-destructive"
-                    )}
-                  >
-                    <Figure className={cn(VALUE_FLOOR, loading && "align-top")}>
-                      <ChainValue loading={loading} value={row.value} />
-                    </Figure>
-                  </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <div className={SIDE}>
-          {parts}
-          <p className="text-muted-foreground text-support">
-            Despesas do período: as que não vêm de venda, pelo mês de
-            competência. O resultado é estimativa operacional, não lucro líquido
-            nem caixa liquidado.
-          </p>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow className={rowClass(row)} key={row.id}>
+                    <TableHead
+                      className={cn(
+                        "h-auto w-full whitespace-normal pr-0 align-top font-[weight:inherit] text-[length:inherit] text-foreground first:pl-0",
+                        row.kind === "result" ? "pt-4 pb-2.5" : "py-3",
+                        "@max-[19rem]:pr-4 @max-[19rem]:pb-0"
+                      )}
+                      scope="row"
+                    >
+                      <span className="flex items-baseline gap-2">
+                        <span>{row.label}</span>
+                        <span aria-hidden="true" className={LEADER} />
+                      </span>
+
+                      {row.note ? (
+                        <span className="mt-0.5 block font-normal text-warning text-xs italic">
+                          <MoneyText text={row.note} />
+                        </span>
+                      ) : null}
+                    </TableHead>
+                    <TableCell
+                      className={cn(
+                        "pl-2 text-right align-top last:pr-0",
+                        STACKED_VALUE,
+                        row.kind === "result" ? "pt-4 pb-2.5" : "py-3",
+                        row.negative &&
+                          row.kind !== "line" &&
+                          "text-destructive"
+                      )}
+                    >
+                      <Figure
+                        className={cn(VALUE_FLOOR, loading && "align-top")}
+                      >
+                        <ChainValue loading={loading} value={row.value} />
+                      </Figure>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className={SIDE}>
+            {parts}
+            <p className="text-muted-foreground text-support">
+              Despesas do período: as que não vêm de venda, pelo mês de
+              competência. O resultado é estimativa operacional, não lucro
+              líquido nem caixa liquidado.
+            </p>
+          </div>
         </div>
       </BlockPanel>
     </Block>

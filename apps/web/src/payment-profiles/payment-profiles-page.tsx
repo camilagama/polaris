@@ -24,6 +24,7 @@ import {
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useIsMobile } from "../lib/use-mobile";
 import {
   blankDraft,
   blankRule,
@@ -131,6 +132,7 @@ export function errorText(
 
 export function PaymentProfilesPage() {
   const { organizationId } = useCurrentOrganization();
+  const phone = useIsMobile();
   const [profiles, setProfiles] = useState<PaymentProfileReadModel[]>([]);
   const [draft, setDraft] = useState<ProfileDraft>(blankDraft);
   const [editing, setEditing] = useState<PaymentProfileReadModel | null>(null);
@@ -524,7 +526,7 @@ export function PaymentProfilesPage() {
                 Novo perfil
               </Button>
             }
-            tabNamesIt
+            tabNamesIt={!phone}
           >
             <ScreenTitle>Formas de receber</ScreenTitle>
           </TitleLine>
