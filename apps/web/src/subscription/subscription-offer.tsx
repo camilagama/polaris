@@ -145,7 +145,12 @@ function PayerFields({
       </Field>
       <Field data-invalid={problems.includes("taxId") || undefined}>
         <FieldLabel htmlFor={`${id}-taxId`}>CPF ou CNPJ</FieldLabel>
-        <Input autoComplete="off" inputMode="numeric" {...field("taxId")} />
+        <Input
+          autoComplete="off"
+          className="max-w-[14rem]"
+          inputMode="numeric"
+          {...field("taxId")}
+        />
         {error("taxId")}
         <FieldDescription id={`${id}-taxId-hint`}>
           O banco pede o documento de quem autoriza o Pix Automático. O Polaris

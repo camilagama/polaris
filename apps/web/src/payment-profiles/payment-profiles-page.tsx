@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import { Button } from "@/ui/button";
-import { HelpTip } from "@/ui/help-tip";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
@@ -525,17 +524,9 @@ export function PaymentProfilesPage() {
                 Novo perfil
               </Button>
             }
+            tabNamesIt
           >
-            <ScreenTitle
-              help={
-                <HelpTip about="Formas de receber">
-                  Organize métodos, parcelamento, prazo de recebimento e taxas
-                  por perfil.
-                </HelpTip>
-              }
-            >
-              Formas de receber
-            </ScreenTitle>
+            <ScreenTitle>Formas de receber</ScreenTitle>
           </TitleLine>
         </header>
         {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}
