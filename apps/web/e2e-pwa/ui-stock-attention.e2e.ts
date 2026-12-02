@@ -378,7 +378,7 @@ test.describe("Estoque, a lista na moldura", () => {
     }
   });
 
-  test("sem nenhuma variante: só o estado vazio, sem moldura, com a busca e o filtro como sempre", async ({
+  test("sem nenhuma variante: só o estado vazio, sem moldura, sem busca nem filtro", async ({
     page,
   }) => {
     await stockStates.empty(page);
@@ -392,8 +392,8 @@ test.describe("Estoque, a lista na moldura", () => {
     await expect(
       empty.getByRole("link", { name: "Ir para Produtos" })
     ).toBeVisible();
-    await expect(page.getByLabel("Buscar no estoque")).toBeVisible();
-    await expect(bar(page)).toBeVisible();
+    await expect(page.getByLabel("Buscar no estoque")).toBeHidden();
+    await expect(bar(page)).toBeHidden();
   });
 
   test("busca sem resultado: a moldura fica, com a contagem e a frase no painel", async ({

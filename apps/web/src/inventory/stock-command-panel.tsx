@@ -130,38 +130,42 @@ function Actions({
   submitting,
 }: ActionsProps) {
   return (
-    <div className="flex flex-wrap gap-3">
-      {confirming ? (
-        <>
-          <Button disabled={submitting} onClick={onConfirm} type="button">
-            {label}
-          </Button>
-          {locked ? null : (
-            <Button onClick={onBack} type="button" variant="outline">
-              Voltar
+    <div className="grid gap-2">
+      <div className="flex flex-wrap gap-3">
+        {confirming ? (
+          <>
+            <Button disabled={submitting} onClick={onConfirm} type="button">
+              {label}
             </Button>
-          )}
-        </>
-      ) : (
-        // aria-disabled, not disabled: the button stays reachable and reads why it is off (the notice above the form)
-        <Button
-          aria-describedby={blocked ? blockId : undefined}
-          aria-disabled={blocked || undefined}
-          onClick={blocked ? undefined : onReview}
-          type="button"
-        >
-          Revisar
-        </Button>
-      )}
-      {closable ? (
-        <Button onClick={onClose} type="button" variant="ghost">
-          {confirming ? "Cancelar" : "Fechar"}
-        </Button>
-      ) : null}
+            {locked ? null : (
+              <Button onClick={onBack} type="button" variant="outline">
+                Voltar
+              </Button>
+            )}
+          </>
+        ) : (
+          // aria-disabled, not disabled: the button stays reachable and reads why it is off (the notice above the form)
+          <Button
+            aria-describedby={blocked ? blockId : undefined}
+            aria-disabled={blocked || undefined}
+            onClick={blocked ? undefined : onReview}
+            type="button"
+          >
+            Revisar
+          </Button>
+        )}
+        {closable ? (
+          <Button onClick={onClose} type="button" variant="ghost">
+            Fechar
+          </Button>
+        ) : null}
+      </div>
       {onDiscardRequest ? (
-        <Button onClick={onDiscardRequest} type="button" variant="outline">
-          Descartar esta tentativa
-        </Button>
+        <div>
+          <Button onClick={onDiscardRequest} type="button" variant="ghost">
+            Descartar esta tentativa
+          </Button>
+        </div>
       ) : null}
     </div>
   );
