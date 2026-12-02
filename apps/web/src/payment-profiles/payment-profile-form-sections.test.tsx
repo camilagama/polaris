@@ -12,6 +12,7 @@ function drawForm(ruleCount: number, makeRule: () => RuleDraft = blankRule) {
   render(
     <PaymentProfileForm
       confirmDuplicate={false}
+      dirty={false}
       draft={{
         name: "Maquininha",
         rules: Array.from({ length: ruleCount }, makeRule),

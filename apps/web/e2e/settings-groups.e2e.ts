@@ -114,7 +114,7 @@ const voltar = (page: Page) =>
 const rows = (page: Page) => page.locator("[data-settings-row]");
 
 async function rowNames(page: Page) {
-  return await rows(page).allTextContents();
+  return await page.locator("[data-settings-label]").allTextContents();
 }
 
 async function tabNames(page: Page) {

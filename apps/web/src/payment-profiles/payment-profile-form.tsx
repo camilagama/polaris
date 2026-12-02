@@ -1,6 +1,15 @@
 import Trash2Icon from "lucide-react/dist/esm/icons/trash-2";
-import { type FormEvent, Fragment, type ReactNode, useCallback } from "react";
+import {
+  type FormEvent,
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { AddRowButton } from "@/lib/add-row-button";
+import { focusLater } from "@/lib/focus";
 import { Button } from "@/ui/button";
 import {
   Dialog,
@@ -258,6 +267,8 @@ function RuleEditor({
 
 interface PaymentProfileFormProps {
   draft: ProfileDraft;
+  /** Something was typed that is not saved: "Cancelar" asks before it throws that away. */
+  dirty: boolean;
   editingName: string | null;
   /** The problems of the fields, by the id of the field. */
   errors: Readonly<Record<string, string>>;
@@ -283,6 +294,8 @@ interface PaymentProfileFormProps {
   pending: boolean;
 }
 
+const DISCARD_ASK_ID = "payment-profile-discard-ask";
+
 function submitLabel(
   pending: boolean,
   editing: boolean,
@@ -300,11 +313,12 @@ function submitLabel(
 /**
  * The form of a new profile, or of the edit of one, in a dialog (the whole screen on a phone): the name and the
  * rules. Esc and "Fechar" close it and keep what was typed (in memory only: the next opening of the same form brings
- * it back); only "Cancelar" and a saved profile throw it away. Nothing closes while a save is on its way, and a tap
+ * it back); only "Cancelar" (after asking, when something was typed) and a saved profile throw it away. Nothing closes while a save is on its way, and a tap
  * on the veil does nothing.
  */
 export function PaymentProfileForm({
   confirmDuplicate,
+  dirty,
   draft,
   editingName,
   errors,
@@ -323,13 +337,47 @@ export function PaymentProfileForm({
   pending,
 }: PaymentProfileFormProps) {
   const editing = editingName !== null;
+  const [discarding, setDiscarding] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) {
+      setDiscarding(false);
+    }
+  }, [open]);
+  useEffect(() => {
+    if (discarding) {
+      keepRef.current?.focus();
+    }
+  }, [discarding]);
+  useEffect(() => {
+    if (!dirty) {
+      setDiscarding(false);
+    }
+  }, [dirty]);
+  const handleCancel = useCallback(() => {
+    if (dirty) {
+      setDiscarding(true);
+    } else {
+      onCancel();
+    }
+  }, [dirty, onCancel]);
+  const handleKeepEditing = useCallback(() => {
+    setDiscarding(false);
+    focusLater(() => cancelRef.current?.focus());
+  }, []);
   const handleOpenChange = useCallback(
     (next: boolean) => {
-      if (!(next || pending)) {
-        onDismiss();
+      if (next || pending) {
+        return;
       }
+      if (discarding) {
+        handleKeepEditing();
+        return;
+      }
+      onDismiss();
     },
-    [onDismiss, pending]
+    [discarding, handleKeepEditing, onDismiss, pending]
   );
   const handleOpenChangeComplete = useCallback(
     (next: boolean) => {
@@ -386,24 +434,58 @@ export function PaymentProfileForm({
           </DialogBody>
           <ConnectionRequiredDialogNotice online={online} />
           <DialogFooter>
-            <Button
-              disabled={pending}
-              onClick={onCancel}
-              size="xl"
-              type="button"
-              variant="outline"
-            >
-              Cancelar
-            </Button>
-            <Button
-              {...connectionControlProps(online, connectionDialogReasonId)}
-              aria-busy={pending || undefined}
-              disabled={pending}
-              size="xl"
-              type="submit"
-            >
-              {submitLabel(pending, editing, confirmDuplicate)}
-            </Button>
+            {discarding ? (
+              <>
+                <p
+                  className="m-0 font-medium text-sm md:mr-auto"
+                  id={DISCARD_ASK_ID}
+                >
+                  Descartar o que você preencheu?
+                </p>
+                <Button
+                  aria-describedby={DISCARD_ASK_ID}
+                  disabled={pending}
+                  onClick={handleKeepEditing}
+                  ref={keepRef}
+                  size="xl"
+                  type="button"
+                  variant="outline"
+                >
+                  Continuar editando
+                </Button>
+                <Button
+                  disabled={pending}
+                  onClick={onCancel}
+                  size="xl"
+                  type="button"
+                  variant="destructive"
+                >
+                  Descartar
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  disabled={pending}
+                  onClick={handleCancel}
+                  ref={cancelRef}
+                  size="xl"
+                  type="button"
+                  variant="outline"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  {...connectionControlProps(online, connectionDialogReasonId)}
+                  aria-busy={pending || undefined}
+                  disabled={pending}
+                  size="xl"
+                  type="submit"
+                >
+                  {submitLabel(pending, editing, confirmDuplicate)}
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogForm>
       </DialogContent>
