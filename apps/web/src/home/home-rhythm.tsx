@@ -148,10 +148,10 @@ function keyMove(key: string, index: number, last: number): number | null {
 
 const SWATCHES = [
   "bg-muted dark:bg-muted/60",
-  "bg-(--chart-heat-1)",
-  "bg-(--chart-heat-2)",
-  "bg-(--chart-heat-3)",
-  "bg-(--chart-heat-4)",
+  "bg-(--heatmap-1)",
+  "bg-(--heatmap-2)",
+  "bg-(--heatmap-3)",
+  "bg-(--heatmap-4)",
 ] as const;
 
 function Legend({ view }: { view: RhythmView }) {

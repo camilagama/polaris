@@ -62,10 +62,10 @@ export interface SalesHeatmapProps {
 /** The levels: 0 draws no fill (the day with no sale is a flat light cell, drawn by `Marks`), 1 to 4 the green ramp. */
 const LEVELS: HeatmapLevelStyles = [
   { color: "transparent", fillMode: "solid", pattern: "none" },
-  { color: "var(--chart-heat-1)", fillMode: "solid", pattern: "none" },
-  { color: "var(--chart-heat-2)", fillMode: "solid", pattern: "none" },
-  { color: "var(--chart-heat-3)", fillMode: "solid", pattern: "none" },
-  { color: "var(--chart-heat-4)", fillMode: "solid", pattern: "none" },
+  { color: "var(--heatmap-1)", fillMode: "solid", pattern: "none" },
+  { color: "var(--heatmap-2)", fillMode: "solid", pattern: "none" },
+  { color: "var(--heatmap-3)", fillMode: "solid", pattern: "none" },
+  { color: "var(--heatmap-4)", fillMode: "solid", pattern: "none" },
 ];
 
 /** Room for the months above and the short names of the weekdays on the left ("seg" in 11 px takes about 20 px); 2 px around for the rings. */
