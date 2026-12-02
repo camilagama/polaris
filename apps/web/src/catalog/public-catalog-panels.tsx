@@ -297,7 +297,7 @@ function LiveAddress({ address }: { address: string }) {
       .catch(() => setCopied("failed"));
   }, [address]);
   return (
-    <div className="mt-3 grid gap-4">
+    <div className="mt-3 grid gap-6">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <TextLink href={address} rel="noopener noreferrer" target="_blank">
           Abrir o catálogo

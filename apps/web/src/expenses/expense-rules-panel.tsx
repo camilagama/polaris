@@ -12,6 +12,7 @@ import { Dialog, DialogContent } from "@/ui/dialog";
 import { Field, FieldLabel } from "@/ui/field";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
+import { H2_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import {
@@ -88,9 +89,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
     >
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="font-medium [overflow-wrap:anywhere]">
-            {rule.description}
-          </p>
+          <h3 className={H2_CLASS}>{rule.description}</h3>
           {paused ? <Badge variant="secondary">Pausada</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">

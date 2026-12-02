@@ -331,7 +331,7 @@ function BottomBar({ navId }: { navId: NavId | null }) {
   const marked = navId === null ? null : bottomBarMark(navId);
   const moreCurrent = marked === "more";
   const tab =
-    "@container/tab focus-ring relative grid min-h-13 active:bg-accent min-w-0 content-center justify-items-center gap-0.5 px-0.5 pt-1 text-xs [&_svg]:size-4.5";
+    "@container/tab focus-ring relative grid min-h-13 active:bg-accent min-w-0 content-center justify-items-center gap-0.5 px-0.5 pt-1 text-xs [&_svg]:size-(--app-bottom-bar-icon)";
   return (
     <nav
       aria-label="Destinos"

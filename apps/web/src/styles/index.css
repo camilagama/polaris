@@ -148,6 +148,7 @@
 @layer base {
   @media not all and (min-width: 47.5rem) {
     :root:has([data-bottom-bar]) {
+      --app-bottom-bar-icon: 18px;
       --app-bottom-bar: calc(3.375rem + env(safe-area-inset-bottom));
       scroll-padding-bottom: calc(var(--app-bottom-bar) + 1rem);
     }
@@ -156,11 +157,12 @@
      padding) gives from 15.95 rem of window: below it the labels break in two. The reserve changes at the same point
      (16 rem, a little above it, in `rem` like the label, so it holds at any font size). The bar is the taller of the
      "Vender" tab (pill of 2 rem, 0.375 rem of padding and gap, a line of label: 3.375 rem) and a tab of icon
-     (1.125 rem, `size-4.5`) and two lines of label (2.375 rem plus the icon), which wins here. */
+     (`--app-bottom-bar-icon`, in px so the icon does not grow with the font) and two lines of label (2.375 rem plus
+     the icon), which wins only under 18 px of font. */
   @media (max-width: 16rem) {
     :root:has([data-bottom-bar]) {
       --app-bottom-bar: calc(
-        max(3.375rem, 2.375rem + 1.125rem) +
+        max(3.375rem, 2.375rem + var(--app-bottom-bar-icon)) +
         env(safe-area-inset-bottom)
       );
     }
