@@ -10,13 +10,17 @@ import { Block } from "@/ui/block";
 import { Checkbox } from "@/ui/checkbox";
 import { Dialog, DialogContent } from "@/ui/dialog";
 import { Field, FieldLabel } from "@/ui/field";
+import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
-import { formatBrlAmount, formatCalendarDate } from "../lib/format";
+import {
+  formatBrlAmount,
+  formatCalendarDate,
+  formatQuantity,
+} from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { ListNote, LoadError } from "./expense-fields";
-import { expenseGroupLabel } from "./expense-model";
 import { ExpenseRuleForm } from "./expense-rule-form";
 import {
   type RuleCreateInput,
@@ -54,11 +58,10 @@ function nextOccurrenceText(rule: ExpenseRuleReadModel): string {
   return `Próxima: ${formatCalendarDate(rule.nextOccurrenceOn)}`;
 }
 
-function scheduleText(rule: ExpenseRuleReadModel): string {
-  const start = `Começa em ${formatCalendarDate(rule.startsOn)}`;
-  return rule.endsOn
-    ? `${start} · Termina em ${formatCalendarDate(rule.endsOn)}`
-    : start;
+function ruleCountLabel(count: number): string {
+  return count === 1
+    ? "1 despesa recorrente"
+    : `${formatQuantity(count)} despesas recorrentes`;
 }
 
 interface RuleCardProps {
@@ -79,8 +82,8 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
   const toggleBusyLabel = paused ? "Retomando…" : "Pausando…";
 
   return (
-    <article
-      className="grid gap-x-4 gap-y-2 py-3 min-[30rem]:grid-cols-[minmax(0,1fr)_auto] min-[30rem]:items-center"
+    <ListBlock.Row
+      className="grid items-stretch gap-x-4 gap-y-2 min-[30rem]:grid-cols-[minmax(0,1fr)_auto] min-[30rem]:items-center"
       data-rule-id={rule.id}
     >
       <div className="grid min-w-0 gap-0.5">
@@ -92,13 +95,6 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
           {ruleFrequencyLabel(rule.frequency)} · {rule.categoryName} ·{" "}
-          {expenseGroupLabel(rule.categoryGroup)}
-          {rule.payee ? ` · ${rule.payee}` : ""}
-        </p>
-        <p className="text-muted-foreground text-support">
-          {scheduleText(rule)}
-        </p>
-        <p className="text-muted-foreground text-support">
           {nextOccurrenceText(rule)}
         </p>
       </div>
@@ -106,7 +102,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
         <p className="whitespace-nowrap font-semibold text-value-md">
           <Money text={formatBrlAmount(rule.amount)} />
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             aria-label={`Editar despesa recorrente ${rule.description}`}
             data-rule-edit=""
@@ -131,7 +127,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
           </Button>
         </div>
       </div>
-    </article>
+    </ListBlock.Row>
   );
 }
 
@@ -179,18 +175,21 @@ function RuleList({
         <ListNote>{emptyRulesText(rules.length)}</ListNote>
       ) : null}
       {visible.length > 0 ? (
-        <ul className="divide-y">
+        <ListBlock
+          count={ruleCountLabel(visible.length)}
+          state="rows"
+          title="Despesas recorrentes"
+        >
           {visible.map((rule) => (
-            <li key={rule.id}>
-              <RuleCard
-                busyKey={busyKey}
-                onEdit={onEdit}
-                onToggle={onToggle}
-                rule={rule}
-              />
-            </li>
+            <RuleCard
+              busyKey={busyKey}
+              key={rule.id}
+              onEdit={onEdit}
+              onToggle={onToggle}
+              rule={rule}
+            />
           ))}
-        </ul>
+        </ListBlock>
       ) : null}
     </div>
   );
