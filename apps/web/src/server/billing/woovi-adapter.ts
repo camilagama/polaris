@@ -111,6 +111,9 @@ async function readBack(client: WooviClient, envelope: WooviWebhookEnvelope) {
       logger.error("billing_provider_rejected", {
         ...ids,
         httpStatus: error.status,
+        ...(error.operation === undefined
+          ? {}
+          : { providerOperation: error.operation }),
       });
     }
     throw error;
