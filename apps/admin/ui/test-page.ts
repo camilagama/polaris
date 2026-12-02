@@ -90,22 +90,39 @@ export function screenContext(
   };
 }
 
-/** The page mounted on a fresh document; `answers` are given in the order the page asks. */
+/** The first page of the stores the Lojas screen asks for when it opens (no text typed). */
+const ENTRY_PATH = "/api/organizations?limit=25&query=";
+const NO_STORES = { next: null, organizations: [] };
+
+/**
+ * The page mounted on a fresh document; `answers` are given in the order the page asks. The Lojas screen reads its
+ * first page on its own when it opens: that read gets `entry` (no store by default) and is kept in `entryCalls`, out
+ * of `calls` and of the `answers`, so a test of what the operator does after it does not count it.
+ */
 export async function mount(
   answers: Answer[],
   who: Answer = json(OWNER),
   now: () => Date = () => new Date("2026-10-28T15:07:00.000Z"),
-  context: ScreenContext = screenContext()
+  context: ScreenContext = screenContext(),
+  entry: Answer = json(NO_STORES)
 ) {
   const document = new FakeDocument();
   const root = document.createElement("div");
   const operator = document.createElement("span");
   document.body.append(operator, root);
   const calls: Call[] = [];
+  const entryCalls: Call[] = [];
   const queue = [who, ...answers];
+  let entryPending = context.screen === "lojas";
   const fetchJson = (path: string, init: RequestInit) => {
-    calls.push({ init, path });
-    const answer = queue.shift();
+    const isEntry = entryPending && path === ENTRY_PATH;
+    if (isEntry) {
+      entryPending = false;
+      entryCalls.push({ init, path });
+    } else {
+      calls.push({ init, path });
+    }
+    const answer = isEntry ? entry : queue.shift();
     if (answer === undefined) {
       throw new Error(`unexpected request to ${path}`);
     }
@@ -134,7 +151,16 @@ export async function mount(
     buttons(root, "Buscar")[0]?.click();
     await flush();
   };
-  return { calls, document, navigations, operator, queue, root, search };
+  return {
+    calls,
+    document,
+    entryCalls,
+    navigations,
+    operator,
+    queue,
+    root,
+    search,
+  };
 }
 
 export const alertOf = (root: FakeElement) =>

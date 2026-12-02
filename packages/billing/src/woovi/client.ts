@@ -3,6 +3,7 @@ import { parseProviderJson } from "../json";
 import {
   ProviderNotConfiguredError,
   ProviderNotFoundError,
+  type ProviderOperation,
   ProviderRejectedError,
   ProviderResponseMalformedError,
   ProviderUnavailableError,
@@ -212,15 +213,18 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
   }
 
   /** The parsed answer of a 2xx; any other status is the error of its kind. */
-  function answerOf({ status, text }: { status: number; text: string }) {
+  function answerOf(
+    { status, text }: { status: number; text: string },
+    operation: ProviderOperation
+  ) {
     if (status === 404) {
-      throw new ProviderNotFoundError();
+      throw new ProviderNotFoundError(operation);
     }
     if (status === 429 || status >= 500) {
       throw new ProviderUnavailableError();
     }
     if (status < 200 || status >= 300) {
-      throw new ProviderRejectedError(status);
+      throw new ProviderRejectedError(status, operation);
     }
     try {
       return parseProviderJson(text);
@@ -232,15 +236,17 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
   }
 
   async function call(
+    operation: ProviderOperation,
     method: FetchInit["method"],
     path: string,
     body?: string
   ): Promise<unknown> {
-    return answerOf(await request(method, path, body));
+    return answerOf(await request(method, path, body), operation);
   }
 
   /** Reads a list page by page; a short page is the last one, whatever `pageInfo` says. */
   async function listAll(
+    operation: ProviderOperation,
     path: string,
     key: string,
     maxPages = MAX_PAGES
@@ -251,6 +257,7 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
       const answer = record(
         // biome-ignore lint/performance/noAwaitInLoops: Pages are read one after the other.
         await call(
+          operation,
           "GET",
           `${path}${separator}skip=${page * PAGE_SIZE}&limit=${PAGE_SIZE}`
         )
@@ -272,6 +279,7 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
   return {
     cancelSubscription: async (subscriptionId) =>
       call(
+        "subscription.cancel",
         "PUT",
         `/api/v1/subscriptions/${globalIdPath("subscription", subscriptionId)}/cancel`
       ),
@@ -282,6 +290,7 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
       }
       return unwrap(
         await call(
+          "customer.create",
           "POST",
           "/api/v1/customer",
           JSON.stringify({
@@ -297,7 +306,12 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
     },
     createSubscription: async (body) =>
       unwrap(
-        await call("POST", "/api/v1/subscriptions", body),
+        await call(
+          "subscription.create",
+          "POST",
+          "/api/v1/subscriptions",
+          body
+        ),
         "subscription",
         true
       ),
@@ -307,11 +321,12 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
       if (customerNotFound(answer)) {
         return null;
       }
-      return unwrap(answerOf(answer), "customer", true);
+      return unwrap(answerOf(answer, "customer.get"), "customer", true);
     },
     getInstallment: async (installmentId) =>
       unwrap(
         await call(
+          "installment.get",
           "GET",
           `/api/v1/installments/${globalIdPath("installment", installmentId)}`
         ),
@@ -321,6 +336,7 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
     getSubscription: async (subscriptionId) =>
       unwrap(
         await call(
+          "subscription.get",
           "GET",
           `/api/v1/subscriptions/${globalIdPath("subscription", subscriptionId)}`
         ),
@@ -329,11 +345,16 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
       ),
     listSubscriptionInstallments: async (subscriptionId, options) =>
       listAll(
+        "installments.list",
         `/api/v1/subscriptions/${globalIdPath("subscription", subscriptionId)}/installments`,
         "installments",
         Math.max(1, Math.min(options?.maxPages ?? MAX_PAGES, MAX_PAGES))
       ),
     refundPix: async (body) =>
-      unwrap(await call("POST", "/api/v1/refund", body), "refund", false),
+      unwrap(
+        await call("refund.create", "POST", "/api/v1/refund", body),
+        "refund",
+        false
+      ),
   };
 }

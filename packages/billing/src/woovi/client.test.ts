@@ -627,3 +627,112 @@ describe("refundPix", () => {
     expect(error.message).not.toContain(CPF);
   });
 });
+
+describe("the operation a refusal names", () => {
+  const PAYER_INPUT = {
+    correlationId: PAYER_KEY,
+    email: "maria@example.com",
+    name: "Maria",
+    taxId: CPF,
+  };
+  const labelled = [
+    [
+      "customer.get",
+      (client: ReturnType<typeof clientWith>) => client.getCustomer(PAYER_KEY),
+    ],
+    [
+      "customer.create",
+      (client: ReturnType<typeof clientWith>) =>
+        client.createCustomer(PAYER_INPUT),
+    ],
+    [
+      "subscription.create",
+      (client: ReturnType<typeof clientWith>) =>
+        client.createSubscription("{}"),
+    ],
+    [
+      "subscription.get",
+      (client: ReturnType<typeof clientWith>) =>
+        client.getSubscription(SUBSCRIPTION_ID),
+    ],
+    [
+      "subscription.cancel",
+      (client: ReturnType<typeof clientWith>) =>
+        client.cancelSubscription(SUBSCRIPTION_ID),
+    ],
+    [
+      "installment.get",
+      (client: ReturnType<typeof clientWith>) =>
+        client.getInstallment(INSTALLMENT_ID),
+    ],
+    [
+      "installments.list",
+      (client: ReturnType<typeof clientWith>) =>
+        client.listSubscriptionInstallments(SUBSCRIPTION_ID),
+    ],
+    [
+      "refund.create",
+      (client: ReturnType<typeof clientWith>) => client.refundPix("{}"),
+    ],
+  ] as const;
+
+  it.each(labelled)(
+    "%s labels the refusal of its own call",
+    async (operation, run) => {
+      const { fetch } = recorder(() => ({ status: 401, text: PERSONAL_BODY }));
+      const error = await failureOf(() => run(clientWith(fetch)));
+      expect(error).toBeInstanceOf(ProviderRejectedError);
+      expect((error as ProviderRejectedError).status).toBe(401);
+      expect((error as ProviderRejectedError).operation).toBe(operation);
+    }
+  );
+
+  it.each(labelled)("%s labels a 404 as well", async (operation, run) => {
+    const { fetch } = recorder(() => ({ status: 404, text: PERSONAL_BODY }));
+    const error = await failureOf(() => run(clientWith(fetch)));
+    expect(error).toBeInstanceOf(ProviderNotFoundError);
+    expect((error as ProviderNotFoundError).operation).toBe(operation);
+  });
+
+  it("a redirect, which is never followed, is a 3xx rejection with its label", async () => {
+    const { calls, fetch } = recorder(() => ({
+      status: 302,
+      text: "",
+    }));
+    const error = await failureOf(() =>
+      clientWith(fetch).getCustomer(PAYER_KEY)
+    );
+    expect(calls[0]?.init.redirect).toBe("manual");
+    expect(error).toBeInstanceOf(ProviderRejectedError);
+    expect((error as ProviderRejectedError).status).toBe(302);
+    expect((error as ProviderRejectedError).operation).toBe("customer.get");
+  });
+
+  it("a 400 that is not `Cliente não encontrado` keeps customer.get", async () => {
+    const { fetch } = recorder(() => ({
+      status: 400,
+      text: '{"error":"outro texto"}',
+    }));
+    const error = await failureOf(() =>
+      clientWith(fetch).getCustomer(PAYER_KEY)
+    );
+    expect((error as ProviderRejectedError).status).toBe(400);
+    expect((error as ProviderRejectedError).operation).toBe("customer.get");
+  });
+
+  it("the error carries the status and the label alone, nothing of the URL, the body or the AppID", async () => {
+    const { fetch } = recorder(() => ({ status: 403, text: PERSONAL_BODY }));
+    const error = await failureOf(() =>
+      clientWith(fetch).getCustomer(PAYER_KEY)
+    );
+    expect(Object.keys(error).sort()).toEqual([
+      "code",
+      "name",
+      "operation",
+      "status",
+    ]);
+    expect(JSON.stringify(error)).not.toContain(APP_ID);
+    expect(JSON.stringify(error)).not.toContain(PAYER_KEY);
+    expect(error.message).toBe("provider_rejected");
+  });
+});

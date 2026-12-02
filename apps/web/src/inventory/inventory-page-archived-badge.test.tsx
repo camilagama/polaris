@@ -85,11 +85,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("o selo Arquivado de uma linha do Estoque", () => {
-  it("usa o tom warning, o mesmo de Clientes, Perfis e Categorias", () => {
+  it("usa o tom neutro (secondary), não o âmbar de Sem saldo", () => {
     pageWith([entry({ productStatus: "archived" })]);
     const badge = screen.getByText("Arquivado");
     expect(badge.getAttribute("data-slot")).toBe("badge");
-    expect(badge.getAttribute("data-variant")).toBe("warning");
+    expect(badge.getAttribute("data-variant")).toBe("secondary");
   });
 
   it("não aparece numa variante de produto ativo", () => {
