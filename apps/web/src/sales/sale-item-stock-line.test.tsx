@@ -18,7 +18,7 @@ const item: ItemDraft = {
 const noop = () => undefined;
 const NAME_PARAGRAPH = /<p class="min-w-0 flex-1[^"]*">(.*?)<\/p>/;
 
-function render(cost: string | null): string {
+function render(cost: string | null, withStock = true): string {
   return renderToStaticMarkup(
     <ItemEditor
       canAdjustStock={false}
@@ -32,17 +32,21 @@ function render(cost: string | null): string {
       onRemove={noop}
       organizationId="org"
       priceHint={null}
-      stock={{
-        [variantId]: {
-          status: "ready",
-          value: {
-            movingAverageCost: cost,
-            quantity: 6,
-            variantId,
-            version: 1,
-          },
-        },
-      }}
+      stock={
+        withStock
+          ? {
+              [variantId]: {
+                status: "ready",
+                value: {
+                  movingAverageCost: cost,
+                  quantity: 6,
+                  variantId,
+                  version: 1,
+                },
+              },
+            }
+          : {}
+      }
       stockWarning={undefined}
       summaryLine={undefined}
     />
@@ -56,5 +60,11 @@ describe("o saldo da linha da variante escolhida", () => {
     expect(name).toContain("Camiseta · Preta");
     expect(name).not.toContain("Saldo");
     expect(html).toContain("Saldo 6");
+  });
+
+  it("sem leitura de saldo não há linha de apoio nem ponto sobrando", () => {
+    const html = render(null, false);
+    expect(html).not.toContain("Saldo");
+    expect(html).not.toContain("·\u00A0");
   });
 });
