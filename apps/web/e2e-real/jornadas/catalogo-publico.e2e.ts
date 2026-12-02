@@ -210,6 +210,12 @@ const productRow = (page: Page, name: string) =>
     .getByRole("listitem")
     .filter({ hasText: name });
 
+/** The one switch of a product: on when the product is in the catalog. */
+const productSwitch = (page: Page, name: string) =>
+  productRow(page, name).getByRole("switch", {
+    name: `Mostrar ${name} no catálogo`,
+  });
+
 /** The setup the Worker reads for the screen: the plan in force and what is kept, whatever the screen draws. */
 function setupOf(journey: Journey) {
   return journey.user.rpc.publicCatalog.setup({
@@ -253,10 +259,7 @@ test("catálogo público: loja Free não configura, a tela avisa, o servidor rec
   await expect(save).toHaveAttribute("aria-disabled", "true");
   await expect(save).toHaveAccessibleDescription(PLAN_NOTICE_TEXT);
   await save.click({ force: true });
-  const choose = productRow(page, `Chapéu ${journey.name}`).getByRole(
-    "button",
-    { name: "Mostrar no catálogo" }
-  );
+  const choose = productSwitch(page, `Chapéu ${journey.name}`);
   await expect(choose).toHaveAttribute("aria-disabled", "true");
   await expect(choose).not.toHaveAttribute("disabled");
   await expect(choose).toHaveAccessibleDescription(PLAN_NOTICE_TEXT);
@@ -533,34 +536,22 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
       .getByRole("listitem")
   ).toHaveCount(3);
   await expect(productRow(page, "Antiga")).toHaveCount(0);
-  await productRow(page, names.shirt)
-    .getByRole("button", { name: "Mostrar no catálogo" })
-    .click();
+  await productSwitch(page, names.shirt).click();
   await expect(page.getByText("Produtos no catálogo.")).toBeVisible();
-  await expect(
-    page.getByText("1 de 3 produtos ativos escolhidos.")
-  ).toBeVisible();
-  await productRow(page, names.mug)
-    .getByRole("button", { name: "Mostrar no catálogo" })
-    .click();
-  await expect(productRow(page, names.mug)).toContainText("No catálogo");
-  await expect(
-    page.getByText("2 de 3 produtos ativos escolhidos.")
-  ).toBeVisible();
+  await expect(page.getByText("1 de 3 produtos no catálogo.")).toBeVisible();
+  await productSwitch(page, names.mug).click();
+  await expect(productSwitch(page, names.mug)).toBeChecked();
+  await expect(page.getByText("2 de 3 produtos no catálogo.")).toBeVisible();
   await expect
     .poll(async () => shownProducts(sql, organizationId))
     .toEqual([shirt.productId, mug.productId].sort());
-  await expect(productRow(page, names.bag)).not.toContainText("No catálogo");
-  await productRow(page, names.mug)
-    .getByRole("button", { name: "Tirar do catálogo" })
-    .click();
+  await expect(productSwitch(page, names.bag)).not.toBeChecked();
+  await productSwitch(page, names.mug).click();
   await expect(page.getByText("Produtos fora do catálogo.")).toBeVisible();
   await expect
     .poll(async () => shownProducts(sql, organizationId))
     .toEqual([shirt.productId]);
-  await productRow(page, names.mug)
-    .getByRole("button", { name: "Mostrar no catálogo" })
-    .click();
+  await productSwitch(page, names.mug).click();
   await expect
     .poll(async () => shownProducts(sql, organizationId))
     .toEqual([shirt.productId, mug.productId].sort());
@@ -587,8 +578,8 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
   await openCatalog(page, SAVE_CHANGES_BUTTON);
   await expect(page.getByText(PLAN_NOTICE)).toBeVisible();
   await expect(page.getByText(WAITING_PLAN, { exact: true })).toBeVisible();
-  await expect(productRow(page, names.shirt)).toContainText("No catálogo");
-  await expect(productRow(page, names.mug)).toContainText("No catálogo");
+  await expect(productSwitch(page, names.shirt)).toBeChecked();
+  await expect(productSwitch(page, names.mug)).toBeChecked();
   expect(await setupOf(journey)).toMatchObject({
     enabled: false,
     profile: { published: true },
@@ -615,16 +606,14 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
   await openCatalog(page, SAVE_CHANGES_BUTTON);
   await expect(page.getByText(LIVE, { exact: true })).toBeVisible();
   await expect(page.getByText(PLAN_NOTICE)).toHaveCount(0);
-  await expect(productRow(page, names.shirt)).toContainText("No catálogo");
-  await expect(productRow(page, names.mug)).toContainText("No catálogo");
+  await expect(productSwitch(page, names.shirt)).toBeChecked();
+  await expect(productSwitch(page, names.mug)).toBeChecked();
   expect(await storedCatalog(sql, organizationId)).toEqual(kept);
 
   // turning off and taking a product out never need the plan
   await endAccess(sql, organizationId);
   await openCatalog(page, SAVE_CHANGES_BUTTON);
-  await productRow(page, names.mug)
-    .getByRole("button", { name: "Tirar do catálogo" })
-    .click();
+  await productSwitch(page, names.mug).click();
   await expect(page.getByText("Produtos fora do catálogo.")).toBeVisible();
   await page.getByRole("button", { name: "Desligar catálogo" }).click();
   await expect(page.getByText("Catálogo desligado.")).toBeVisible();

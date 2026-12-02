@@ -3,6 +3,7 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { BillingProviderPort } from "@polaris/billing/provider-port";
 import {
   ProviderNotConfiguredError,
+  ProviderRejectedError,
   ProviderUnavailableError,
 } from "@polaris/billing/provider-port";
 import {
@@ -711,6 +712,31 @@ describe("the audit of the request is written after the billing, with the type o
       expect(fixture.port.overduePaymentPage).not.toHaveBeenCalled();
     }
   );
+
+  it("logs the status and the operation when the provider refuses an owner command", async () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+    const fixture = setup({ record: {} });
+    fixture.port.cancelRenewal.mockRejectedValueOnce(
+      new ProviderRejectedError(403, "subscription.cancel")
+    );
+
+    await expect(call(fixture, "cancelRenewal")).rejects.toMatchObject({
+      code: "SERVICE_UNAVAILABLE",
+      data: { reason: "billing_provider_unavailable" },
+    });
+    const counted = warn.mock.calls
+      .filter(([event]) => event === "billing_unavailable_refused")
+      .map(([, fields]) => fields);
+    warn.mockRestore();
+    expect(counted).toEqual([
+      {
+        errorCode: "provider_unavailable",
+        httpStatus: 403,
+        providerOperation: "subscription.cancel",
+        reason: "billing_provider_unavailable",
+      },
+    ]);
+  });
 
   it.each(COMMANDS)(
     "answers SERVICE_UNAVAILABLE billing_provider_unavailable when the provider fails (%s), audited as accepted",

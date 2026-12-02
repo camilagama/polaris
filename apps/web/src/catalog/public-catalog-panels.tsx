@@ -8,17 +8,19 @@ import EyeOffIcon from "lucide-react/dist/esm/icons/eye-off";
 import GlobeIcon from "lucide-react/dist/esm/icons/globe";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type FormEvent, useCallback, useState } from "react";
-import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
+import { ListBlock } from "@/ui/list-block";
 import { NewTabHint } from "@/ui/new-tab-hint";
+import { RowInitials } from "@/ui/row-tile";
+import { Switch } from "@/ui/switch";
 import { TextLink } from "@/ui/text-link";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { formatQuantity } from "../lib/format";
 import { listCountText } from "./list-page-model";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
-import { filterByName } from "./product-search-model";
+import { filterByName, productInitials } from "./product-search-model";
 import { ProductSearch } from "./products-page-parts";
 import type { ProfileField, ProfileFieldError } from "./public-catalog-errors";
 import {
@@ -110,7 +112,6 @@ interface ProfileFormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   pending: boolean;
   problem: ProfileFieldError | null;
-  publicOrigin: string | null;
   slugEdited: boolean;
 }
 
@@ -150,8 +151,6 @@ export function ProfileForm(props: ProfileFormProps) {
     [draft, onChange]
   );
   const saveLabel = props.hasProfile ? "Salvar alterações" : "Criar perfil";
-  const example = draft.slug.trim() || "seu-endereco";
-  const preview = publicUrl(props.publicOrigin, example) ?? `/${example}`;
 
   // offline, nothing to save, or the plan does not allow it: the button says so by aria-disabled and the reason is read with it
   let reasonId = connectionControlProps(props.online)["aria-describedby"];
@@ -194,9 +193,8 @@ export function ProfileForm(props: ProfileFormProps) {
             />
             <ProductTextField
               autoCapitalize="none"
-              className="[&_[data-slot=field-description]]:[overflow-wrap:anywhere]"
               error={problemOf("slug", problem)}
-              hint={`${preview} · de 3 a 40 letras minúsculas, números e hífens, único entre todas as lojas.`}
+              hint="3 a 40 letras minúsculas, números ou hífen."
               id="public-slug"
               label="Endereço"
               maxLength={40}
@@ -225,7 +223,7 @@ export function ProfileForm(props: ProfileFormProps) {
               label="WhatsApp"
               onChange={handleWhatsapp}
               optional
-              placeholder="11 91234-5678"
+              placeholder="(11) 91234-5678"
               value={draft.whatsapp}
             />
             <ProductTextField
@@ -281,6 +279,48 @@ interface SwitchCardProps {
 }
 
 const SWITCH_REASON_ID = "public-catalog-switch-reason";
+
+/**
+ * The address of the live catalog, written once: the link that opens it, the address itself and "Copiar". Copying
+ * needs no connection. Without the clipboard (an http page, an old browser) the person selects the address.
+ */
+function LiveAddress({ address }: { address: string }) {
+  const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
+  const copy = useCallback(() => {
+    if (navigator.clipboard === undefined) {
+      setCopied("failed");
+      return;
+    }
+    navigator.clipboard
+      .writeText(address)
+      .then(() => setCopied("copied"))
+      .catch(() => setCopied("failed"));
+  }, [address]);
+  return (
+    <div className="mt-3 grid gap-5">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <TextLink href={address} rel="noopener noreferrer" target="_blank">
+          Abrir o catálogo
+          <NewTabHint />
+        </TextLink>
+        <span className="text-muted-foreground text-support [overflow-wrap:anywhere]">
+          {address}
+        </span>
+      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Button onClick={copy} size="sm" type="button" variant="outline">
+          Copiar
+        </Button>
+        <p className="m-0 text-support" role="status">
+          {copied === "copied" ? "Endereço copiado." : null}
+          {copied === "failed"
+            ? "Não foi possível copiar. Selecione o endereço e copie."
+            : null}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export function SwitchCard(props: SwitchCardProps) {
   const { profile } = props;
@@ -349,15 +389,7 @@ export function SwitchCard(props: SwitchCardProps) {
           </p>
         ) : null}
         {address && props.visibility === "live" ? (
-          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <TextLink href={address} rel="noopener noreferrer" target="_blank">
-              Abrir o catálogo
-              <NewTabHint />
-            </TextLink>
-            <span className="text-muted-foreground text-support [overflow-wrap:anywhere]">
-              {address}
-            </span>
-          </p>
+          <LiveAddress address={address} />
         ) : null}
       </BlockPanel>
     </Block>
@@ -388,34 +420,35 @@ function ProductRow({
   reasonId,
   shown,
 }: ProductRowProps) {
-  const handleClick = useCallback(() => {
+  // an off switch for a reason on the screen still answers the touch, and does nothing
+  const handleChange = useCallback(() => {
     if (reasonId === undefined) {
       onToggle(product.id, !shown);
     }
   }, [onToggle, product.id, reasonId, shown]);
   return (
-    <li className="grid justify-items-start gap-2 py-3 min-[30rem]:flex min-[30rem]:items-center min-[30rem]:justify-between min-[30rem]:gap-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-medium [overflow-wrap:anywhere]">
-          {product.name}
-        </span>
-        {shown ? <Badge>No catálogo</Badge> : null}
-      </div>
-      <Button
+    <ListBlock.Row className="px-0 md:px-0">
+      <RowInitials>{productInitials(product.name)}</RowInitials>
+      <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
+        {product.name}
+      </span>
+      <Switch
         aria-describedby={reasonId}
-        aria-disabled={reasonId !== undefined || undefined}
-        aria-pressed={shown}
+        aria-disabled={reasonId !== undefined || pending || undefined}
+        aria-label={`Mostrar ${product.name} no catálogo`}
+        checked={shown}
         disabled={pending}
-        onClick={handleClick}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        {shown ? "Tirar do catálogo" : "Mostrar no catálogo"}
-      </Button>
-    </li>
+        onCheckedChange={handleChange}
+      />
+    </ListBlock.Row>
   );
 }
+
+/** What used to sit as two grey lines under the title: said once, in the (i) of the block (DESIGN.md, "Texto curto"). */
+const PRODUCTS_HELP = {
+  about: "Produtos",
+  text: "Produto arquivado ou removido sai do catálogo sozinho. Custo, estoque e SKU nunca aparecem no catálogo.",
+} as const;
 
 interface ProductsCardProps {
   feedback: ActionFeedback;
@@ -472,6 +505,8 @@ export function ProductsCard(props: ProductsCardProps) {
   return (
     <Block aria-labelledby="catalog-products" className="min-w-0">
       <BlockHeader
+        className="gap-y-5"
+        help={PRODUCTS_HELP}
         action={
           <div className="flex flex-wrap gap-3">
             <Button
@@ -510,11 +545,7 @@ export function ProductsCard(props: ProductsCardProps) {
         <div>
           <p className="text-muted-foreground text-support">
             {formatQuantity(shownCount)} de {formatQuantity(products.length)}{" "}
-            produtos ativos escolhidos. Produto arquivado ou removido sai do
-            catálogo sozinho.
-          </p>
-          <p className="text-muted-foreground text-support">
-            Custo, estoque e SKU nunca aparecem no catálogo.
+            {products.length === 1 ? "produto" : "produtos"} no catálogo.
           </p>
           <ActionMessages {...props.feedback} />
         </div>

@@ -203,7 +203,7 @@
   input[type="date"],
   select {
     /* dash: apps/web/src/ui/input-group.tsx apps/web/src/ui/select.tsx */
-    @apply h-ctl-md touch:h-11 w-full min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm touch:text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30;
+    @apply h-ctl-md touch:h-11 w-full min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 text-sm touch:text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/15;
   }
 
   select {
@@ -317,13 +317,86 @@
     margin: 0.5rem 0;
   }
 
+  /*
+   * The error, the warning and the note of what an action leaves in the audit are the app's Alert: a 1 px border all
+   * round, a soft ground, an icon, and the text in the foreground colour (the colour of the kind is the border, the
+   * ground and the icon). The icon is drawn here, a disc with a mark: the page makes no image and no SVG.
+   */
+  .alert,
+  .warning,
+  .audit {
+    position: relative;
+    padding: 0.625rem 0.75rem 0.625rem 2.25rem;
+    overflow-wrap: anywhere;
+    color: var(--foreground);
+    /* dash: apps/web/src/ui/alert.tsx */
+    @apply rounded-lg border text-sm;
+  }
+
+  .alert::before,
+  .warning::before,
+  .audit::before {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    display: grid;
+    width: 1rem;
+    height: 1rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--background);
+    content: "!";
+    border-radius: 9999px;
+    place-items: center;
+  }
+
+  /* the mark is no text: a reader that understands the alternative text says nothing for it */
+  @supports (content: "!" / "") {
+    .alert::before,
+    .warning::before {
+      content: "!" / "";
+    }
+  }
+
   .alert {
-    padding: 0.5rem 0.75rem;
     margin: 0;
-    font-weight: 600;
-    color: var(--destructive);
-    border: 1px solid var(--destructive);
-    border-radius: var(--radius);
+    /* dash: apps/web/src/ui/alert.tsx */
+    @apply border-destructive/30 bg-destructive/10;
+  }
+
+  .alert::before {
+    background: var(--destructive);
+  }
+
+  .warning {
+    display: inline-block;
+    margin: 0 0 0.5rem;
+    /* dash: apps/web/src/ui/alert.tsx */
+    @apply border-warning/30 bg-warning/10;
+  }
+
+  .warning::before {
+    color: var(--warning-foreground);
+    background: var(--warning);
+  }
+
+  .audit {
+    margin: 0 0 0.5rem;
+    border-color: var(--border);
+    /* dash: apps/web/src/ui/alert.tsx */
+    @apply bg-card;
+  }
+
+  .audit::before {
+    content: "i";
+    background: var(--muted-foreground);
+  }
+
+  @supports (content: "i" / "") {
+    .audit::before {
+      content: "i" / "";
+    }
   }
 
   .search {
@@ -366,6 +439,24 @@
 
   .results {
     margin-top: 0.5rem;
+  }
+
+  /* a new search keeps the table it replaces, dimmer, until the answer comes: nothing jumps */
+  .results.refreshing {
+    opacity: 0.6;
+  }
+
+  /* the place of the table while the first answer comes: five lines of its height */
+  .skeleton {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .skeleton-row {
+    display: block;
+    height: 2.5rem;
+    background: var(--muted);
+    border-radius: var(--radius-md);
   }
 
   .grid th,
@@ -486,17 +577,6 @@
     height: 1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
-  }
-
-  /* what the refund area cannot do and what each read leaves behind: said in words, not only by colour */
-  .warning,
-  .audit {
-    padding: 0.5rem 0.75rem;
-    margin: 0 0 0.5rem;
-    font-weight: 600;
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--foreground);
-    border-radius: var(--radius);
   }
 
   .cases {
@@ -672,6 +752,23 @@
     margin: 0.75rem 0;
   }
 
+  /* the sentence that says where the actions are, and the button that goes there, side by side; they stack when the card is narrow */
+  .hint-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    align-items: center;
+    margin: 0.75rem 0;
+  }
+
+  .hint-row .hint {
+    flex: 1 1 14rem;
+  }
+
+  .hint-row .action-link {
+    margin: 0;
+  }
+
   .button-row {
     display: flex;
     flex-wrap: wrap;
@@ -679,9 +776,11 @@
     margin-top: 0.75rem;
   }
 
-  /* a long verb ("Confirmar o fechamento do caso") wraps at 320 px instead of running out of the card */
+  /* a long verb ("Confirmar o fechamento do caso") wraps at 320 px instead of running out of the card, in a row of buttons and in any button of an action panel or set straight in a card */
   .button-row button,
-  .button-link {
+  .button-link,
+  .action-panel button,
+  .area > button {
     max-width: 100%;
     height: auto;
     min-height: var(--h-md);

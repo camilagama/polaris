@@ -68,7 +68,11 @@ function ListBlockRow({
 }: Omit<ComponentProps<"li">, "role"> & { tile?: ReactNode }) {
   return (
     <li
-      className={cn("flex min-w-0 items-center gap-3 py-3", EDGE, className)}
+      className={cn(
+        "flex min-w-0 items-center gap-3 py-3 has-[a:active,button:active]:bg-muted/60",
+        EDGE,
+        className
+      )}
       data-list-block-row=""
       {...props}
     >

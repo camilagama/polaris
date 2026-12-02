@@ -28,7 +28,7 @@ export function lastPaymentKey(organizationId: string): string {
 }
 
 function isProfile(value: unknown): value is { id: string; version: number } {
-  if (typeof value !== "object" || value === null) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
   const { id, version } = value as Record<string, unknown>;
@@ -42,31 +42,61 @@ function isProfile(value: unknown): value is { id: string; version: number } {
   );
 }
 
-/** Reads what was remembered; anything unreadable is simply not remembered. */
+function parseRemembered(text: string): RememberedPayment | null {
+  const parsed: unknown = JSON.parse(text);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return null;
+  }
+  const { method, profile } = parsed as Record<string, unknown>;
+  if (typeof method !== "string" || !METHODS.has(method)) {
+    return null;
+  }
+  if (profile !== null && !isProfile(profile)) {
+    return null;
+  }
+  return { method: method as SaleMethod, profile };
+}
+
+function forgetLastPayment(
+  storage: PreferenceStorage | null,
+  organizationId: string
+): void {
+  try {
+    storage?.removeItem(lastPaymentKey(organizationId));
+  } catch {
+    // a blocked storage keeps it, and it is ignored again at the next read
+  }
+}
+
+/**
+ * Reads what was remembered. A value without a known method, or with a profile that is not an id and a version, is
+ * not remembered and is dropped from the storage, so it is read once and never again; fields it has besides those
+ * are ignored, so a value written by another build is not lost. It only ever picks the checked method: the method
+ * cards of the sale never depend on it.
+ */
 export function readLastPayment(
   storage: PreferenceStorage | null,
   organizationId: string
 ): RememberedPayment | null {
+  let text: string | null | undefined;
   try {
-    const text = storage?.getItem(lastPaymentKey(organizationId));
-    if (!text) {
-      return null;
-    }
-    const parsed: unknown = JSON.parse(text);
-    if (typeof parsed !== "object" || parsed === null) {
-      return null;
-    }
-    const { method, profile } = parsed as Record<string, unknown>;
-    if (typeof method !== "string" || !METHODS.has(method)) {
-      return null;
-    }
-    if (profile !== null && !isProfile(profile)) {
-      return null;
-    }
-    return { method: method as SaleMethod, profile };
+    text = storage?.getItem(lastPaymentKey(organizationId));
   } catch {
     return null;
   }
+  if (text === null || text === undefined) {
+    return null;
+  }
+  let remembered: RememberedPayment | null = null;
+  try {
+    remembered = text === "" ? null : parseRemembered(text);
+  } catch {
+    remembered = null;
+  }
+  if (remembered === null) {
+    forgetLastPayment(storage, organizationId);
+  }
+  return remembered;
 }
 
 export function writeLastPayment(
