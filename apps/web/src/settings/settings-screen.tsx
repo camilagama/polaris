@@ -5,7 +5,9 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useId,
   useRef,
+  useState,
 } from "react";
 import { Block } from "@/ui/block";
 import {
@@ -27,6 +29,9 @@ import { ScreenTabs, type TabPanel } from "../app-shell/screen-tabs";
 import type { TitleBack } from "../app-shell/screen-title";
 import { canManageBilling } from "../lib/billing-access";
 import { useCurrentOrganization } from "../lib/current-organization";
+import { orpcClient } from "../lib/orpc";
+import { planRead } from "../lib/plan-read";
+import { planHeadline } from "../subscription/subscription-model";
 import { useIsMobile } from "../lib/use-mobile";
 import { AppVersionLine } from "./app-version-line";
 import { settingsTabsShown } from "./settings-tabs";
@@ -71,6 +76,64 @@ const PANELS: Readonly<Record<string, TabPanel>> = {
     value: "seus-dados",
   },
 };
+
+/** What a row of the phone's list says under its name, by the value of its tab; a row whose read has not answered has none. */
+export type SettingsRowStates = Readonly<Record<string, string>>;
+
+type Reader = (organizationId: string) => Promise<string>;
+
+function profilesText(count: number): string {
+  if (count === 0) {
+    return "Nenhum perfil";
+  }
+  return count === 1 ? "1 perfil" : `${count.toLocaleString("pt-BR")} perfis`;
+}
+
+const READERS: Readonly<Record<string, Reader>> = {
+  assinatura: async (organizationId) =>
+    planHeadline(await planRead.get(organizationId), new Date()).title,
+  "catalogo-publico": async (organizationId) => {
+    const setup = await orpcClient.publicCatalog.setup({ organizationId });
+    return setup.enabled && setup.profile?.published ? "Ligado" : "Desligado";
+  },
+  "formas-de-receber": async (organizationId) => {
+    const { profiles } = await orpcClient.paymentProfile.list({
+      organizationId,
+      status: "active",
+    });
+    return profilesText(profiles.length);
+  },
+};
+
+/**
+ * The state each row of the list of Configurações says (Plano Free, Ligado, 2 perfis), read once when the list is
+ * drawn. A read that fails (offline, refused) leaves its row with the name alone: a state said wrong is worse than
+ * none, and the tab itself says what is the matter.
+ */
+export function useSettingsRowStates(
+  organizationId: string,
+  tabs: readonly string[]
+): SettingsRowStates {
+  const [states, setStates] = useState<SettingsRowStates>({});
+  const wanted = tabs.join(",");
+  useEffect(() => {
+    let current = true;
+    setStates({});
+    for (const tab of wanted.split(",")) {
+      READERS[tab]?.(organizationId)
+        .then((text) => {
+          if (current) {
+            setStates((previous) => ({ ...previous, [tab]: text }));
+          }
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      current = false;
+    };
+  }, [organizationId, wanted]);
+  return states;
+}
 
 const SETTINGS_ADDRESS = "/configuracoes";
 
@@ -137,12 +200,16 @@ function useSettingsBack(
 
 function SettingsRow({
   focus,
+  state,
   tab,
 }: {
   focus: RefObject<PhoneFocus>;
+  /** What the tab is now (Plano Free, Ligado, 2 perfis), once it is known. */
+  state: string | undefined;
   tab: ScreenTab;
 }) {
   const href = addressWithTab(SETTINGS_ADDRESS, "settings", tab.value, true);
+  const stateId = useId();
   const open = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {
       if (opensInPlace(event)) {
@@ -155,12 +222,24 @@ function SettingsRow({
   );
   return (
     <a
+      aria-describedby={state ? stateId : undefined}
       className={`${MENU_ROW} focus-ring hover:bg-muted/60 focus-visible:-outline-offset-3`}
       data-settings-row={tab.value}
       href={href}
       onClick={open}
     >
-      {tab.label}
+      <span className="grid min-w-0 gap-0.5">
+        <span data-settings-label="">{tab.label}</span>
+        {state ? (
+          <span
+            aria-hidden="true"
+            className="font-normal text-muted-foreground text-support"
+            id={stateId}
+          >
+            {state}
+          </span>
+        ) : null}
+      </span>
       <ChevronRightIcon
         aria-hidden="true"
         className="size-4 shrink-0 text-muted-foreground"
@@ -181,9 +260,14 @@ function SettingsMenu({
   panels: readonly TabPanel[];
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const { organizationId } = useCurrentOrganization();
   const tabs = listedTabs(
     "settings",
     panels.map((panel) => panel.value)
+  );
+  const states = useSettingsRowStates(
+    organizationId,
+    tabs.map((tab) => tab.value)
   );
   useEffect(() => {
     const from = focus.current.row;
@@ -205,7 +289,7 @@ function SettingsMenu({
         >
           {tabs.map((tab) => (
             <li key={tab.value}>
-              <SettingsRow focus={focus} tab={tab} />
+              <SettingsRow focus={focus} state={states[tab.value]} tab={tab} />
             </li>
           ))}
         </ul>

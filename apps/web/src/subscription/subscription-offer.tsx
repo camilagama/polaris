@@ -47,7 +47,7 @@ import {
   type Refusal,
   taxIdDigits,
 } from "./subscription-model";
-import { WRAPS_XL } from "./subscription-parts";
+import { OFFER_TITLE_ID, WRAPS_XL } from "./subscription-parts";
 
 /** What the offer asks the server to start: the payer only for Pix Automático (the card sends nothing of it). */
 export type CheckoutRequest =
@@ -404,7 +404,7 @@ export function OfferCard({
   });
   return (
     <Block aria-labelledby="subscription-offer-title">
-      <BlockHeader id="subscription-offer-title" title="Plano Pro" />
+      <BlockHeader id={OFFER_TITLE_ID} title="Plano Pro" />
       <BlockPanel>
         <p className="m-0 text-muted-foreground text-support">{PRO_PITCH}</p>
         <form
@@ -423,6 +423,7 @@ export function OfferCard({
                   <>
                     <Money
                       className="font-semibold text-foreground"
+                      size="lg"
                       text={item.price}
                     />{" "}
                     <MoneyText text={item.unit} />

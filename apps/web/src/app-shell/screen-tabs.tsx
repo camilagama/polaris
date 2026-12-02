@@ -210,9 +210,10 @@ export function ScreenTabs({
   const showStrip = !phone && tabs.length > 1;
   return (
     <div className="grid gap-5">
+      {/* the tab's own screen draws its title under the arrow: the list's name stays for a screen reader, not twice */}
       {phoneBack ? (
         <TitleLine back={phoneBack}>
-          <ScreenTitle>{title}</ScreenTitle>
+          <ScreenTitle className="sr-only">{title}</ScreenTitle>
         </TitleLine>
       ) : (
         <ScreenTitle>{title}</ScreenTitle>
