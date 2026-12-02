@@ -11,7 +11,8 @@ import { expect, test } from "../drive/fixture";
 const CONFIRMED = /Venda confirmada|já estava confirmada/;
 const RETURNED = /^Devolvido: /;
 const RESTOCKED = /^Volta ao estoque: /;
-const RETURN_REGISTERED = /^Devolução registrada: /;
+const RETURN_REGISTERED =
+  /^Devolução registrada\. O reembolso é por sua conta\./;
 const IMPORTED = /^Importamos 1 produto/;
 const IMPORT_ONE = /^Importar 1 produto/;
 const MUG = /Caneca esmaltada/;
