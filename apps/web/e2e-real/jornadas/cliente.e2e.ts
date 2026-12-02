@@ -373,7 +373,7 @@ test("cliente: arquivar, restaurar e anonimizar; a venda ligada não muda", asyn
 
   // anonymize: asked twice; "Manter cliente" writes nothing
   await menuOf(created.id, name).click();
-  await page.getByRole("menuitem", { name: "Anonimizar" }).click();
+  await page.getByRole("menuitem", { name: "Anonimizar…" }).click();
   const confirmation = page.getByRole("group", {
     name: `Confirmar a anonimização de ${name}`,
   });
@@ -385,7 +385,7 @@ test("cliente: arquivar, restaurar e anonimizar; a venda ligada não muda", asyn
   expect(await customerById(sql, created.id)).toEqual(restored);
 
   await menuOf(created.id, name).click();
-  await page.getByRole("menuitem", { name: "Anonimizar" }).click();
+  await page.getByRole("menuitem", { name: "Anonimizar…" }).click();
   await confirmation
     .getByRole("button", { name: "Anonimizar definitivamente" })
     .click();

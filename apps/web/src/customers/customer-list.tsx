@@ -10,7 +10,7 @@ import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
-import { Skeleton } from "@/ui/skeleton";
+import { RowSkeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
 import { productInitials } from "../catalog/product-search-model";
 import {
@@ -79,8 +79,12 @@ function CustomerMenu({
         </DropdownMenuItem>
       )}
       <DropdownMenuSeparator />
-      <DropdownMenuItem disabled={lifecycleLocked} onClick={onAskAnonymize}>
-        Anonimizar
+      <DropdownMenuItem
+        disabled={lifecycleLocked}
+        onClick={onAskAnonymize}
+        variant="destructive"
+      >
+        Anonimizar…
       </DropdownMenuItem>
     </RowMenu>
   );
@@ -296,7 +300,7 @@ function CustomerMain({
                   id={stateId}
                   variant={
                     customer.status === "archived" && !isAnonymized
-                      ? "warning"
+                      ? "secondary"
                       : "outline"
                   }
                 >
@@ -527,19 +531,6 @@ interface CustomerListProps extends RowActions {
   updateStates: ReadonlyMap<string, PendingCustomerUpdate>;
 }
 
-/** The shape of a row, drawn while the list loads: the circle and two lines. */
-function CustomerRowSkeleton() {
-  return (
-    <div className="flex items-center gap-3">
-      <Skeleton className="size-9 shrink-0 rounded-full" />
-      <div className="grid min-w-0 flex-1 gap-1.5">
-        <Skeleton className="h-4 w-40 max-w-full" />
-        <Skeleton className="h-3.5 w-56 max-w-full" />
-      </div>
-    </div>
-  );
-}
-
 const LIST_TITLE = "Clientes cadastrados";
 
 export function CustomerList({
@@ -560,7 +551,7 @@ export function CustomerList({
     return (
       <ListBlock
         count=""
-        skeleton={<CustomerRowSkeleton />}
+        skeleton={<RowSkeleton />}
         state="loading"
         title={LIST_TITLE}
       />
