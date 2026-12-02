@@ -449,7 +449,7 @@ export function ReadyDetailTop({
   const view = saleDetailView(detail);
   const offer = cancelOffer(view, refreshing);
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-start">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] xl:items-start">
       <SaleReceipt
         customer={customer}
         before={
