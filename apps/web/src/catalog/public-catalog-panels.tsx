@@ -269,6 +269,7 @@ export function ProfileForm(props: ProfileFormProps) {
 }
 
 interface SwitchCardProps {
+  canOpenSubscription: boolean;
   changed: boolean;
   feedback: ActionFeedback;
   online: boolean;
@@ -363,7 +364,7 @@ export function SwitchCard(props: SwitchCardProps) {
           <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>
             {VISIBILITY_TEXT[props.visibility]}
-            {props.visibility === "waiting-plan" ? (
+            {props.visibility === "waiting-plan" && props.canOpenSubscription ? (
               <>
                 {" "}
                 <TextLink href={SUBSCRIPTION_HREF}>Ver Assinatura</TextLink>

@@ -136,7 +136,9 @@ test("sem rede, cadastra e lista do aparelho, bloqueia a edição, e numa segund
 
   await register(page, { name: "Bia Souza", phone: "11900000002" });
   await expect(
-    page.getByText("Salvo neste aparelho.", { exact: true })
+    page.getByText("Salvo neste aparelho. Envia quando a conexão voltar.", {
+      exact: true,
+    })
   ).toBeVisible();
   await expect(card(page, "Bia Souza")).toContainText("Aguardando envio");
   await expectRowOpens(page, "Bia Souza", "disabled");
@@ -215,7 +217,9 @@ test("sem rede, edita um cliente já confirmado, vê a alteração à vista e o 
   await page.getByLabel("Rede disponível").uncheck();
   await editName(page, "Eva Costa", "Eva Costa Lima");
   await expect(
-    page.getByText("Salvo neste aparelho.", { exact: true })
+    page.getByText("Salvo neste aparelho. Envia quando a conexão voltar.", {
+      exact: true,
+    })
   ).toBeVisible();
   const edited = card(page, "Eva Costa Lima");
   await expect(edited).toContainText("Alteração aguardando envio");
