@@ -206,7 +206,7 @@ function ChainCard({
                   </span>
 
                   {row.note ? (
-                    <span className="mt-0.5 block font-normal text-warning text-xs italic">
+                    <span className="mt-0.5 block font-normal text-warning text-xs">
                       <MoneyText text={row.note} />
                     </span>
                   ) : null}

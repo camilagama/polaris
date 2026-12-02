@@ -24,9 +24,10 @@ export function QualityBanner({ quality }: { quality: PeriodQuality }) {
   return (
     <section aria-label="Qualidade dos dados">
       {view.tone === "partial" ? (
-        <Alert variant="warning">
+        <Alert className="gap-y-0" variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>
+          {/* the description puts 16 px under every `p` that is not the last child, and the closed panel (`keepMounted`) still follows the first one: without `mb-0` a strip is left under the line; the icon spans two rows, so the `gap-y-0` of the `Alert` keeps its 2 px row gap from adding one more */}
+          <AlertDescription className="[&_p:not(:last-child)]:mb-0">
             <Collapsible>
               <p>
                 {qualitySummary(quality) ?? view.title}{" "}
