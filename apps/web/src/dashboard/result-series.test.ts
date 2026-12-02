@@ -731,26 +731,26 @@ const withFreight = { ...chain, commercialSurcharges: "12.00" };
 describe("the sentence that supports the chart (AC-11, texto do Petković de 26/10 00:41)", () => {
   it("1. no unknown day, no surcharge: the difference between the lines is the result of the day", () => {
     expect(supportText(drawnAll, chain)).toBe(
-      "A diferença entre as duas linhas é o resultado estimado do dia. Despesas do período entram no dia da competência."
+      "Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia."
     );
   });
 
   it("2. no unknown day, a surcharge: says the lines are not the result, the equality would not hold", () => {
     expect(hasSurcharges(withFreight)).toBe(true);
     expect(supportText(drawnAll, withFreight)).toBe(
-      "Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia. Despesas do período entram no dia da competência."
+      "Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
     );
   });
 
   it("3. unknown days, no surcharge: the count first, the equality only on the days without the hatch", () => {
     expect(supportText(drawnSome, chain)).toBe(
-      "3 de 25 dias sem custo informado. A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura. Despesas do período entram no dia da competência."
+      "3 de 25 dias sem custo informado. Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura."
     );
   });
 
   it("4. unknown days, a surcharge: the count first, then the sentence that the lines are not the result", () => {
     expect(supportText(drawnSome, withFreight)).toBe(
-      "3 de 25 dias sem custo informado. Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia. Despesas do período entram no dia da competência."
+      "3 de 25 dias sem custo informado. Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
     );
   });
 
@@ -764,13 +764,13 @@ describe("the sentence that supports the chart (AC-11, texto do Petković de 26/
   it("by month, the equality and the table sentence say month and months, the count stays in days", () => {
     const byMonth = { ...drawnSome, grouped: true };
     expect(supportText({ ...drawnAll, grouped: true }, chain)).toBe(
-      "A diferença entre as duas linhas é o resultado estimado do mês. Despesas do período entram no dia da competência."
+      "Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do mês."
     );
     expect(supportText(byMonth, chain)).toBe(
-      "3 de 25 dias sem custo informado. A diferença entre as duas linhas é o resultado estimado do mês nos meses sem hachura. Despesas do período entram no dia da competência."
+      "3 de 25 dias sem custo informado. Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do mês nos meses sem hachura."
     );
     expect(supportText(byMonth, withFreight)).toBe(
-      "3 de 25 dias sem custo informado. Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do mês. Despesas do período entram no dia da competência."
+      "3 de 25 dias sem custo informado. Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do mês."
     );
   });
 

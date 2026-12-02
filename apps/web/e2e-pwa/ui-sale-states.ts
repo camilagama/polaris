@@ -400,9 +400,10 @@ export const saleStates = {
     await showSaleScreenAlone(page);
   },
 
-  /** The confirm button pressed on an empty form: every message of the fields. */
+  /** The confirm button pressed on a form with one item and nothing else: every message of the fields left (an empty form has no button to press). */
   async fieldErrors(page: Page) {
     await openSaleLab(page);
+    await pick(page, 1, "cam", SHIRT_OPTION);
     await submit(page).click();
     await page.getByText("Escolha o método de pagamento").first().waitFor();
     await showSaleScreenAlone(page);
