@@ -131,16 +131,21 @@ export function StoreMenu({
           className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground font-semibold text-background text-xs before:content-[attr(data-initials)]"
           data-initials={storeInitials(name)}
         />
-        <span
-          aria-hidden="true"
-          className="hidden min-w-0 truncate font-medium text-sidebar-accent-foreground text-sm md:block md:@max-[30rem]/header:hidden"
-        >
-          {name}
-        </span>
-        <ChevronDownIcon
-          aria-hidden="true"
-          className="hidden size-4 shrink-0 md:block md:@max-[30rem]/header:hidden"
-        />
+        {/* with no store read, the name would be the whole e-mail of the account: only the circle stays, and the e-mail is in the menu */}
+        {organization ? (
+          <>
+            <span
+              aria-hidden="true"
+              className="hidden min-w-0 truncate font-medium text-sidebar-accent-foreground text-sm md:block md:@max-[30rem]/header:hidden"
+            >
+              {name}
+            </span>
+            <ChevronDownIcon
+              aria-hidden="true"
+              className="hidden size-4 shrink-0 md:block md:@max-[30rem]/header:hidden"
+            />
+          </>
+        ) : null}
         {organization && email ? (
           <span className="sr-only" id={identityId}>
             {email}

@@ -502,6 +502,11 @@ const FOCUS_ELSEWHERE: readonly {
   why: string;
 }[] = [
   {
+    file: "src/app-shell/state-panel.tsx",
+    strings: 1,
+    why: "o título do painel só recebe o foco por script (tabIndex -1), para o leitor de tela anunciar o painel que tomou o lugar da página: não é controle e não entra na ordem do Tab, e um anel em volta do título (ou do bloco) seria, no escuro, a coisa mais clara da tela",
+  },
+  {
     file: "src/ui/dialog-layout.ts",
     strings: 2,
     why: "a folha do formulário e o popup do diálogo pequeno só recebem o foco se não houver nada focável; abrem no primeiro campo ou controle, que tem o anel dele (o × e os botões têm focus-ring)",
@@ -885,6 +890,7 @@ describe("regras de fonte da interface (t180, itens 4 e 5)", () => {
 
   it("a lista de foco em outro lugar ainda é verdade (uma lista velha deixaria passar outra coisa)", () => {
     expect(FOCUS_ELSEWHERE.map((entry) => entry.file)).toEqual([
+      "src/app-shell/state-panel.tsx",
       "src/ui/dialog-layout.ts",
       "src/ui/dropdown-menu.tsx",
       "src/ui/input-group.tsx",
