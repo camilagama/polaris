@@ -309,8 +309,8 @@ test("nenhum custo de mercadoria conhecido: o CMV é “—” com a nota, a bar
   await expect(chain(page).locator("[data-parts-bar]")).toHaveCount(0);
   await expect(chain(page)).toContainText("sem custo conhecido");
   // the fees (3,00 + 1,50) and the expenses (2,00 + 30,00) keep their values
-  await expect(chain(page)).toContainText("TaxasR$ 4,50");
-  await expect(chain(page)).toContainText("DespesasR$ 32,00");
+  await expect(chain(page)).toContainText("Taxas·R$ 4,50");
+  await expect(chain(page)).toContainText("Despesas·R$ 32,00");
   await expect(chain(page)).toContainText(
     "Sem o custo das mercadorias, a divisão dos custos não aparece."
   );

@@ -645,7 +645,7 @@ export function ResultChartSkeleton() {
         </div>
         <div
           aria-hidden="true"
-          className="relative w-full"
+          className="relative -mt-2 w-full"
           data-chart-loading=""
           style={{ height: height + EXTRA_HEIGHT }}
         >

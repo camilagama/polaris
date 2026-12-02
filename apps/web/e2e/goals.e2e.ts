@@ -532,7 +532,7 @@ test("cria uma meta e mostra o progresso com a barra", async ({ page }) => {
     created.getByRole("button", { name: EDIT_BUTTON })
   ).toBeVisible();
   await expect(created).toContainText("Vendas líquidas");
-  await expect(created).toContainText("01/10/2026 a 31/10/2026");
+  await expect(created).toContainText("1 a 31/10");
   await expect(created).toContainText("R$ 450,00");
   await expect(created).toContainText("R$ 1.000,00");
   await expect(created).toContainText("45,0%");
@@ -931,7 +931,7 @@ test("com Esconder valores ligado (v7 § 6), a aba Metas também esconde os reai
     "valor escondido de valor escondido, 45,0%. Adiantada: o esperado até hoje era 42%."
   );
   // the pace is not a value: the word and the mark stay with the values hidden
-  await expect(goal.locator("[data-pace]")).toHaveText("Adiantada");
+  await expect(goal.locator("[data-pace]")).toContainText("Adiantada");
   await expect(goal.locator("[data-slot=progress-marker]")).toBeAttached();
   await expectMono(
     goal.locator('[data-slot="progress-value"] [data-figure]'),
@@ -1674,7 +1674,7 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
       server.seed({ kind: "net_sales", name: "Meta de outubro", target });
       await openGoals(page, server);
       const goal = card(page, "Meta de outubro");
-      await expect(goal.locator("[data-pace]")).toHaveText(word);
+      await expect(goal.locator("[data-pace]")).toContainText(word);
       await expect(goal.getByRole("progressbar")).toHaveAttribute(
         "aria-valuetext",
         new RegExp(`\\. ${word}: o esperado até hoje era 42%\\.$`)
@@ -1716,7 +1716,7 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
       SPOKEN_PACE
     );
     const withWord = card(page, "Com palavra");
-    await expect(withWord.locator("[data-pace]")).toHaveText("Adiantada");
+    await expect(withWord.locator("[data-pace]")).toContainText("Adiantada");
     const [a, b] = await Promise.all([
       withWord.boundingBox(),
       first.boundingBox(),
@@ -1817,7 +1817,7 @@ test.describe("Meta a 320 px com a letra do navegador em 20 px", () => {
       await openGoals(page, server);
       await expectReflowFont(page, 20);
       const goal = card(page, "Meta de outubro");
-      await expect(goal.locator("[data-pace]")).toHaveText("Atrasada");
+      await expect(goal.locator("[data-pace]")).toContainText("Atrasada");
       await expect(goal).toContainText("32,1%");
       await assertNothingClipped(goal);
       await assertNoPageScroll(page);

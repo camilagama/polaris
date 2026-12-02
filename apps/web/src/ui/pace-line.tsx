@@ -39,9 +39,11 @@ function PaceLine({
       data-pace={state ?? ""}
     >
       {Icon ? <Icon aria-hidden="true" className="size-3 shrink-0" /> : null}
-      {label}
-      {label && detail ? <span aria-hidden="true"> · </span> : null}
-      {detail}
+      <span>
+        {label}
+        {label && detail ? <span aria-hidden="true"> · </span> : null}
+        {detail}
+      </span>
     </p>
   );
 }

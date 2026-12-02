@@ -23,9 +23,14 @@ export function labelPlace(
   innerWidth: number
 ): { anchor: "end" | "middle" | "start"; x: number } {
   if (innerWidth < NARROW_PLOT) {
-    return ringX - width >= LABEL_EDGE
-      ? { anchor: "end", x: ringX + 6 }
-      : { anchor: "start", x: Math.max(ringX - 6, LABEL_EDGE) };
+    if (ringX - width >= LABEL_EDGE) {
+      return { anchor: "end", x: ringX + 6 };
+    }
+    const startX = Math.max(ringX - 6, LABEL_EDGE);
+    if (startX + width <= innerWidth) {
+      return { anchor: "start", x: startX };
+    }
+    return { anchor: "end", x: Math.min(innerWidth, LABEL_EDGE + width) };
   }
   const half = width / 2;
   if (ringX + half > innerWidth) {

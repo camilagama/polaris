@@ -1,6 +1,7 @@
 import { Money } from "@polaris/domain/money/money";
 import { useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
+import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { Skeleton } from "@/ui/skeleton";
 import { formatBrlAmount } from "../lib/format";
@@ -192,9 +193,9 @@ export function PartsBar({
                   <span aria-hidden="true" className="text-muted-foreground">
                     ·
                   </span>
-                  <span className="text-muted-foreground">
+                  <Figure className="text-muted-foreground">
                     <PartPercent percent={percent} />
-                  </span>
+                  </Figure>
                 </>
               )}
               {mark ? (

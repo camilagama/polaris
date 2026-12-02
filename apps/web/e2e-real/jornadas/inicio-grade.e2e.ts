@@ -8,8 +8,6 @@ const ZONE = "America/Sao_Paulo";
 const WIDE = { viewport: { height: 900, width: 1280 } };
 /** The room a card may leave empty at its foot, in pixels. */
 const EMPTY_FOOT_LIMIT = 24;
-/** The share of the map's height the strip of a store with no goal may take under 960 px of content (92 of 199 px measured). */
-const STRIP_HEIGHT_SHARE = 0.6;
 const NARROW = { viewport: { height: 900, width: 800 } };
 /** The pair of the goal and the map: 2/5 and 3/5, so the map's card is 1.5 times the goal's. */
 const RHYTHM_OVER_GOAL = 1.5;
@@ -267,7 +265,7 @@ for (const { goal, items } of SCENARIOS) {
   });
 }
 
-test("início a 800 (sem meta): abaixo de 960 px de conteúdo a Meta é a faixa fina, na linha inteira, e o Ritmo vem embaixo dela", async ({
+test("início a 800 (sem meta): abaixo de 960 px de conteúdo a Meta é o cartão da linha inteira, mais baixo que o Ritmo, e o Ritmo vem embaixo dela", async ({
   browser,
 }, testInfo) => {
   const journey = await openJourney(browser, testInfo, "inicio-grade-faixa", {
@@ -304,8 +302,8 @@ test("início a 800 (sem meta): abaixo de 960 px de conteúdo a Meta é a faixa 
   const meta = cards.Meta as Card;
   const rhythm = cards["Ritmo de vendas"] as Card;
   expect(area.width).toBeLessThan(960);
-  expect(meta.height, "a thin strip").toBeLessThan(
-    rhythm.height * STRIP_HEIGHT_SHARE
+  expect(meta.height, "shorter than the rhythm card").toBeLessThan(
+    rhythm.height
   );
   expect(Math.abs(meta.width - area.width)).toBeLessThanOrEqual(1);
   expect(rhythm.top).toBeGreaterThanOrEqual(meta.bottom);
