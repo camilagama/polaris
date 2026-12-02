@@ -1714,8 +1714,11 @@ test.describe("conexão com prova", () => {
     await expect(
       dialog.getByRole("button", { name: "Criar mesmo assim" })
     ).toBeVisible();
-    // "Cancelar" throws the draft and the doubt away
+    // "Cancelar" asks, and "Descartar" throws the draft and the doubt away
     await dialog.getByRole("button", { exact: true, name: "Cancelar" }).click();
+    await dialog
+      .getByRole("button", { exact: true, name: "Descartar" })
+      .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       page.getByText("Este perfil pode já ter sido salvo.")

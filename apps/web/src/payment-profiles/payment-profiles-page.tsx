@@ -548,6 +548,7 @@ export function PaymentProfilesPage() {
           />
         )}
         <PaymentProfileForm
+          dirty={draftTyped}
           draft={draft}
           editingName={editing ? editing.name : null}
           errors={fieldErrors}

@@ -58,7 +58,7 @@ const FORM_BUTTONS: readonly Expected[] = [
   },
   {
     file: "src/payment-profiles/payment-profile-form.tsx",
-    other: 1,
+    other: 3,
     submit: 1,
   },
   {
