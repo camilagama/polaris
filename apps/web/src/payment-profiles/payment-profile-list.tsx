@@ -39,6 +39,11 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
    that is not known is never shown as zero: italic, underlined with a dashed line and in the warning color. */
 
 const LIST_TITLE = "Perfis cadastrados";
+/** The (i) of the tab sits on the only title left in view: the tab names the screen and its own title is for a screen reader. */
+const LIST_HELP = {
+  about: "Formas de receber",
+  text: "Organize métodos, parcelamento, prazo de recebimento e taxas por perfil.",
+};
 /** The list was not read (no connection): it is not an empty list (U-60). */
 const PROFILES_NOT_LOADED =
   "Os perfis não carregaram. Eles aparecem quando a conexão voltar.";
@@ -270,6 +275,7 @@ function ListBody({
     return (
       <ListBlock
         count=""
+        help={LIST_HELP}
         skeleton={<RowShape />}
         state="loading"
         title={LIST_TITLE}
@@ -305,13 +311,14 @@ function ListBody({
             </p>
           </>
         }
+        help={LIST_HELP}
         state="filtered-empty"
         title={LIST_TITLE}
       />
     );
   }
   return (
-    <ListBlock state="rows" title={LIST_TITLE}>
+    <ListBlock help={LIST_HELP} state="rows" title={LIST_TITLE}>
       {profiles.map((profile) => (
         <ProfileRow
           key={profile.id}
