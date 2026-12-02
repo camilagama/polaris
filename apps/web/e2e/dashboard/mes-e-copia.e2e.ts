@@ -234,7 +234,7 @@ test("Esconder valores (v7 § 6): a escolha do aparelho esconde os reais dos car
   await expect(card(page, CARD.netSales)).toContainText("R$ 130,00");
 });
 
-test("um mês parcial mostra o aviso do que faltou e a etiqueta de estimativa incompleta", async ({
+test("um mês parcial mostra o aviso do que faltou, e os desconhecidos marcados nas linhas da cadeia", async ({
   page,
 }) => {
   const server = new FakeReportServer();
@@ -271,10 +271,12 @@ test("um mês parcial mostra o aviso do que faltou e a etiqueta de estimativa in
   await expect(chainRow(page, "(CMV)")).toContainText(
     "Não inclui 2 itens sem custo conhecido."
   );
-  // a partial cost of the goods keeps its amount and the bar of the parts, marked "incompleto"
+  // a partial cost of the goods keeps its amount and the bar of the parts, marked with the asterisk the line under it ties to the warning
   await expect(chainRow(page, "(CMV)")).toContainText("R$ 8,00");
   await expect(chain(page).locator("[data-parts-bar]")).toHaveCount(1);
-  await expect(chain(page)).toContainText("incompleto");
+  await expect(chain(page)).toContainText(
+    "* O que falta está no aviso de estimativa, acima."
+  );
   await expect(chainRow(page, "Taxas de processamento")).toContainText(
     "Não inclui 1 venda sem taxa conhecida."
   );
