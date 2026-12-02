@@ -1239,6 +1239,7 @@ export function SalePage() {
           />
         </div>
         <SummaryPanel
+          empty={chosen.lines === 0}
           errors={evaluation.errors}
           evaluation={evaluation}
           offline={offline}
@@ -1253,6 +1254,7 @@ export function SalePage() {
         />
         <SubmitBar
           balance={evaluation.split?.balance ?? null}
+          empty={chosen.lines === 0}
           offline={offline}
           submission={submission}
           summary={summary}

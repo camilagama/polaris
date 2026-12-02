@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { knownRuns } from "../ui/charts/chart-data";
 import { GapSeries } from "../ui/charts/chart-gaps";
-import { NumbersTable, periodHelp, ResultChart } from "./result-chart";
+import { NumbersTable, ResultChart } from "./result-chart";
 import { addDays } from "./result-period";
 import { resultSeries, supportParts } from "./result-series";
 
@@ -167,7 +167,7 @@ function support(summary: StoredPeriodSummary): string {
 const DRAWING_LABEL = /data-drawing-label="([^"]*)"/;
 const drawingLabel = (markup: string) => markup.match(DRAWING_LABEL)?.[1] ?? "";
 const COSTS_LEGEND_ITEM =
-  /<li class="([^"]*)"><svg[^>]*>(?:(?!<\/li>).)*Custos \(CMV, taxas e despesas\)<\/li>/s;
+  /<li class="([^"]*)"><svg[^>]*>(?:(?!<\/li>).)*Custos<\/li>/s;
 const costsLegendItem = (markup: string) =>
   markup.match(COSTS_LEGEND_ITEM)?.[1] ?? "legend item not found";
 const COSTS_TOTAL = /<dt[^>]*>Custos<\/dt>/;
@@ -178,28 +178,28 @@ const ALL_UNKNOWN = Array.from({ length: 25 }, (_, index) => index + 1);
 describe("the sentence of support of the chart, in its five cases (AC-11)", () => {
   it("1. every day known, no surcharge: the equality", () => {
     expect(support(october([]))).toBe(
-      "A diferença entre as duas linhas é o resultado estimado do dia. Despesas do período entram no dia da competência."
+      "Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia."
     );
   });
 
   it("2. every day known, a surcharge: says the lines are not the result, no equality", () => {
     const said = support(october([], "12.00"));
     expect(said).toBe(
-      "Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia. Despesas do período entram no dia da competência."
+      "Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
     );
     expect(said).not.toContain(EQUALITY);
   });
 
   it("3. 3 of 25 days unknown, no surcharge: the count, then the equality on the days without the hatch", () => {
     expect(support(october([3, 12, 21]))).toBe(
-      "3 de 25 dias sem custo informado. A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura. Despesas do período entram no dia da competência."
+      "3 de 25 dias sem custo informado. Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura."
     );
   });
 
   it("4. 3 of 25 days unknown, a surcharge: the count, then the sentence that the lines are not the result", () => {
     const said = support(october([3, 12, 21], "12.00"));
     expect(said).toBe(
-      "3 de 25 dias sem custo informado. Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia. Despesas do período entram no dia da competência."
+      "3 de 25 dias sem custo informado. Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
     );
     expect(said).not.toContain(EQUALITY);
   });
@@ -489,9 +489,10 @@ describe("the chart with unknown days (AC-9, emenda de 25/10)", () => {
     expect(costsLegendItem(markup)).toContain("invisible");
   });
 
-  it("keeps the badge and writes no total of the costs: never a partial sum", () => {
+  it("says the count of the days in the note line, with no badge, and writes no total of the costs: never a partial sum", () => {
     const markup = chart(october([3, 12, 21]));
-    expect(markup).toContain("estimativa incompleta");
+    expect(markup).not.toContain("estimativa incompleta");
+    expect(text(markup)).toContain("3 de 25 dias sem custo informado.");
     expect(text(markup)).not.toContain("CustosR$");
     expect(markup).not.toMatch(COSTS_TOTAL);
   });
@@ -552,7 +553,8 @@ describe("the room the card keeps for its lines (lugar reservado)", () => {
       markup.indexOf('data-slot="card-frame-panel"')
     );
     expect(header).toContain("data-chart-legend");
-    expect(header).toContain("Custos (CMV, taxas e despesas)");
+    expect(header).toContain("Custos");
+    expect(header).not.toContain("CMV, taxas e despesas)</li>");
     expect(header).toContain("dia sem custo informado");
     expect(markup.match(/data-chart-legend=""/g)).toHaveLength(1);
   });
@@ -740,57 +742,31 @@ describe("the (i) of the title and the caveat said once (AC-7.2 to AC-7.4)", () 
     });
   }
 
-  it("the seal of the estimate stays on the note line of an incomplete chart", () => {
-    expect(text(chart(october([3])))).toContain("estimativa incompleta");
-    expect(text(chart(october([])))).not.toContain("estimativa incompleta");
+  it("the note line of an incomplete chart says the days, never the seal of the estimate (the warning of the screen is the one source)", () => {
+    expect(text(chart(october([3])))).toContain(
+      "1 de 25 dias sem custo informado."
+    );
+    expect(text(chart(october([3])))).not.toContain("estimativa incompleta");
+    expect(text(chart(october([])))).not.toContain("sem custo informado.");
   });
 
-  it("each (i) keeps within 160 characters, whatever the period, the copy and the days without cost", () => {
-    const ranges = [
-      "1 a 31 de outubro",
-      "28 de fevereiro de 2025 a 23 de setembro de 2026",
-    ];
-    for (const range of ranges) {
-      for (const source of ["cache", "server"] as const) {
-        for (const unknown of [0, 3, 366]) {
+  it("the (i) keeps within 160 characters and two sentences, whatever the days without cost, the surcharges and the period by month", () => {
+    for (const unknown of [0, 3, 31]) {
+      for (const surcharges of ["0.00", "12.00"]) {
+        for (const granularity of ["day", "month"] as const) {
           const summary = october(
             Array.from({ length: unknown }, (_, index) => index + 1),
-            "12.00"
+            surcharges
           );
           const { tail } = supportParts(
-            resultSeries(summary.daily ?? [], "2026-10-25"),
+            resultSeries(summary.daily ?? [], "2026-10-25", { granularity }),
             summary.chain
           );
-          const counts =
-            unknown > 0
-              ? [
-                  "366 de 366 dias sem custo informado.",
-                  "Setembro de 2025: 31 de 31 dias sem taxa informada.",
-                ]
-              : [null];
-          for (const count of counts) {
-            for (const help of [periodHelp({ count, range, source }), tail]) {
-              expect(help?.length ?? 0).toBeLessThanOrEqual(160);
-            }
-          }
+          expect(tail?.length ?? 0).toBeLessThanOrEqual(160);
+          expect(tail?.match(/\./g)?.length ?? 0).toBeLessThanOrEqual(2);
         }
       }
     }
-  });
-
-  it("the first (i) carries the dates, the copy and the days without cost, in this order, and no caveat", () => {
-    expect(
-      periodHelp({
-        count: "3 de 31 dias sem custo informado.",
-        range: "1 a 31 de outubro",
-        source: "cache",
-      })
-    ).toBe(
-      "1 a 31 de outubro · cópia guardada. 3 de 31 dias sem custo informado."
-    );
-    expect(
-      periodHelp({ count: null, range: "1 a 31 de outubro", source: "server" })
-    ).toBe("1 a 31 de outubro.");
   });
 });
 

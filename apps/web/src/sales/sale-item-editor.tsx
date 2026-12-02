@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/ui/button";
 import { FieldDescription } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
+import { InlineConfirm } from "@/ui/inline-confirm";
 import { ProductThumbnail } from "../catalog/product-thumbnail";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
@@ -84,6 +85,8 @@ export function ItemEditor({
   const prefix = `sale-item-${item.draftId}`;
   const changeId = `${prefix}-change`;
   const [changing, setChanging] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const removeId = `${prefix}-remove`;
   const chosen = item.variantId !== "";
   const searching = !chosen || changing;
   const name = chosen ? item.label : `item ${index + 1}`;
@@ -97,11 +100,15 @@ export function ItemEditor({
   const handlePick = useCallback(
     (entry: InventoryBalanceEntryReadModel) => {
       setChanging(false);
+      setRemoving(false);
       onPick(item.draftId, entry);
     },
     [item.draftId, onPick]
   );
-  const handleChange = useCallback(() => setChanging(true), []);
+  const handleChange = useCallback(() => {
+    setRemoving(false);
+    setChanging(true);
+  }, []);
   const handleCancel = useCallback(() => {
     setChanging(false);
     focusLater(() => document.getElementById(changeId)?.focus());
@@ -118,14 +125,26 @@ export function ItemEditor({
     (value: string) => onChange(item.draftId, { chargedUnitPrice: value }),
     [item.draftId, onChange]
   );
-  const handleRemove = useCallback(
+  const handleRemove = useCallback(() => {
+    if (chosen) {
+      setRemoving(true);
+      return;
+    }
+    onRemove(item.draftId);
+  }, [chosen, item.draftId, onRemove]);
+  const handleRemoveConfirm = useCallback(
     () => onRemove(item.draftId),
     [item.draftId, onRemove]
+  );
+  const handleRemoveKeep = useCallback(() => setRemoving(false), []);
+  const removeOpener = useCallback(
+    () => document.getElementById(removeId),
+    [removeId]
   );
   return (
     <fieldset className="grid min-w-0 gap-3 border-border border-t pt-4 first-of-type:border-t-0 first-of-type:pt-0">
       <legend className="sr-only">Item {index + 1}</legend>
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-3">
         <div className="grid min-w-0 flex-1 gap-1">
           {searching ? (
             <VariantSearch
@@ -167,6 +186,7 @@ export function ItemEditor({
           <Button
             aria-label={`Remover ${name}`}
             className="text-muted-foreground hover:text-destructive"
+            id={removeId}
             onClick={handleRemove}
             size="icon"
             type="button"
@@ -176,6 +196,19 @@ export function ItemEditor({
           </Button>
         ) : null}
       </div>
+      {removing && chosen && canRemove ? (
+        <InlineConfirm
+          action="remoção"
+          confirmLabel="Remover item"
+          keepLabel="Manter item"
+          object={name}
+          onConfirm={handleRemoveConfirm}
+          onKeep={handleRemoveKeep}
+          opener={removeOpener}
+        >
+          Remover este item tira a quantidade e os preços digitados da venda.
+        </InlineConfirm>
+      ) : null}
       {chosen ? (
         <ChosenItemFields
           errors={errors}
@@ -314,64 +347,63 @@ function ChosenItemFields({
           {stockWarning}
         </p>
       ) : null}
-      {/* 18.25 rem: a price of five digits with cents (99999,99) only fits beside Quantidade from 17.94 rem of item; below that the fields stack */}
-      <div className="@container">
-        <div className="grid @[18.25rem]:grid-cols-[min-content_minmax(0,1fr)] @[27rem]:grid-cols-[min-content_minmax(0,1fr)_minmax(0,1fr)] grid-cols-1 items-start gap-x-3 gap-y-4 @max-[18.25rem]:[&>:first-child]:justify-self-start">
-          <QuantityStepper
-            error={errors[itemFieldKey(item.draftId, "quantity")]}
-            id={`${prefix}-quantity`}
-            label="Quantidade"
-            less={stepQuantity(item.quantity, -1)}
-            more={stepQuantity(item.quantity, 1)}
-            onChange={onQuantity}
-            subject={item.label}
-            value={item.quantity}
-          />
-          <TextField
-            addon="R$"
-            describedById={keptNoteId}
-            error={errors[itemFieldKey(item.draftId, "chargedUnitPrice")]}
-            id={`${prefix}-charged`}
-            inputMode="decimal"
-            label="Preço cobrado"
-            maxLength={22}
-            onChange={onCharged}
-            placeholder="Ex.: 49,90"
-            value={item.chargedUnitPrice}
-          />
-          <TextField
-            addon="R$"
-            className="@[18.25rem]:col-span-2 @[27rem]:col-span-1"
-            error={errors[itemFieldKey(item.draftId, "listedUnitPrice")]}
-            id={`${prefix}-listed`}
-            inputMode="decimal"
-            label="Preço de tabela"
-            maxLength={22}
-            onChange={onListed}
-            placeholder="Ex.: 59,90"
-            value={item.listedUnitPrice}
-          />
-        </div>
+      {/* the two prices share a row from 18.15 rem of item (2 × 8.7 rem + the gap): 8.7 rem is what a price of five digits with cents (99999,99) needs, and the row stops growing at 20.75 rem (10 rem each); below it they stack. No container query: the fields reflow by their own width */}
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+        <QuantityStepper
+          error={errors[itemFieldKey(item.draftId, "quantity")]}
+          id={`${prefix}-quantity`}
+          label="Quantidade"
+          less={stepQuantity(item.quantity, -1)}
+          more={stepQuantity(item.quantity, 1)}
+          onChange={onQuantity}
+          subject={item.label}
+          value={item.quantity}
+        />
+        {summaryLine ? (
+          <span className="ml-auto flex min-h-ctl-md items-center font-semibold">
+            <MoneyText text={summaryLine.lineTotalText} />
+          </span>
+        ) : null}
       </div>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="grid max-w-[20.75rem] grid-cols-[repeat(auto-fit,minmax(min(100%,8.7rem),1fr))] items-start gap-3">
+        <TextField
+          addon="R$"
+          describedById={keptNoteId}
+          error={errors[itemFieldKey(item.draftId, "chargedUnitPrice")]}
+          id={`${prefix}-charged`}
+          inputMode="decimal"
+          label="Preço cobrado (un.)"
+          maxLength={22}
+          onChange={onCharged}
+          placeholder="Ex.: 49,90"
+          value={item.chargedUnitPrice}
+        />
+        <TextField
+          addon="R$"
+          error={errors[itemFieldKey(item.draftId, "listedUnitPrice")]}
+          id={`${prefix}-listed`}
+          inputMode="decimal"
+          label="Preço de tabela (un.)"
+          maxLength={22}
+          onChange={onListed}
+          placeholder="Ex.: 59,90"
+          value={item.listedUnitPrice}
+        />
+      </div>
+      {priceHint || summaryLine?.negotiationText ? (
         <FieldDescription
           className="min-w-0"
           id={keptNoteId}
           role={priceHint ? "note" : undefined}
         >
-          {priceHint ?? "Preços por unidade."}
+          {priceHint}
           {summaryLine?.negotiationText ? (
-            <span className="mt-0.5 block text-warning">
+            <span className={cn("block text-warning", priceHint && "mt-0.5")}>
               <MoneyText inline text={summaryLine.negotiationText} />
             </span>
           ) : null}
         </FieldDescription>
-        {summaryLine ? (
-          <span className="shrink-0 font-semibold">
-            <MoneyText text={summaryLine.lineTotalText} />
-          </span>
-        ) : null}
-      </div>
+      ) : null}
     </>
   );
 }
