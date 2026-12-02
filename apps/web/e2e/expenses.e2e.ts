@@ -2055,7 +2055,7 @@ for (const viewport of FORM_VIEWPORTS) {
   });
 }
 
-test("a troca de carregando para vazio mantém a moldura da lista no mesmo lugar, com o título e o total dentro dela nos dois estados (até 1 px), no celular e no desktop", async ({
+test("a troca de carregando para vazio mantém a moldura da lista no mesmo lugar, com o título e o total do período dentro dela nos dois estados e sem rodapé (até 1 px), no celular e no desktop", async ({
   page,
 }) => {
   const server = new FakeExpenseServer();
@@ -2084,10 +2084,10 @@ test("a troca de carregando para vazio mantém a moldura da lista no mesmo lugar
     };
   };
   const reading = await measure();
-  await expect(card.locator("[data-list-total]")).toBeVisible();
+  await expect(card.locator("[data-list-total]")).toHaveCount(0);
   release?.();
   await expect(card.getByText("Nenhuma despesa neste período.")).toBeVisible();
-  await expect(card.locator("[data-list-total]")).toBeVisible();
+  await expect(card.locator("[data-list-total]")).toHaveCount(0);
   const empty = await measure();
   expect(Math.abs(empty.top - reading.top)).toBeLessThanOrEqual(1);
   expect(Math.abs(empty.heading - reading.heading)).toBeLessThanOrEqual(1);
@@ -2501,7 +2501,7 @@ for (const viewport of [
   });
 }
 
-for (const width of [480, 1280]) {
+for (const width of [640, 1280]) {
   test(`o rodapé Total na tela, a ${width} px: o total termina onde terminam os valores das linhas, Ativas e Anuladas`, async ({
     page,
   }) => {

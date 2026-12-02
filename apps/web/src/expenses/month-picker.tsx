@@ -249,7 +249,7 @@ export function MonthPicker({
   );
 
   return (
-    <Field className={cn("w-full min-w-0 min-[40rem]:w-auto", className)}>
+    <Field className={cn("w-auto min-w-0 max-[22.499rem]:w-full", className)}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Popover onOpenChange={handleOpenChange} open={open}>
         {/* the accessible name holds the text the button shows (WCAG 2.5.3): "Mês de competência, Outubro de 2026" */}

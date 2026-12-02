@@ -102,7 +102,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
         <p className="whitespace-nowrap font-semibold text-value-md">
           <Money text={formatBrlAmount(rule.amount)} />
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             aria-label={`Editar despesa recorrente ${rule.description}`}
             data-rule-edit=""
