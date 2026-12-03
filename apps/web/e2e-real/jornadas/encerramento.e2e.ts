@@ -3,7 +3,7 @@ import {
   createJourneyUser,
   expect,
   openJourney,
-  runT0,
+  testNow,
   test,
 } from "../fixtures";
 import { journeyName } from "../journey-names";
@@ -152,7 +152,7 @@ test("encerramento: encerra pela tela com os prazos do domínio, recusa tudo no 
   const { rpc } = journey.user;
   const organizationId = journey.organizationId as string;
   const storeName = journey.name;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
 
   const product = await seedProduct(rpc, organizationId, "Caneca", "35.00");
   await seedStock(rpc, organizationId, product.variantId, 10, "12.00", today);
@@ -169,7 +169,7 @@ test("encerramento: encerra pela tela com os prazos do domínio, recusa tudo no 
         variantId: product.variantId,
       },
     ],
-    occurredAt: new Date(runT0()).toISOString(),
+    occurredAt: new Date(testNow()).toISOString(),
     organizationId,
     payment: {
       anticipationRequested: false,
@@ -186,7 +186,7 @@ test("encerramento: encerra pela tela com os prazos do domínio, recusa tudo no 
     organizationId,
   });
   // the server refuses a creation time too far behind its own clock (`invalid_creation_time`), and this journey starts
-  // minutes after T0: the command is dated by the server's `Date` header, not by a read of the wall clock
+  // a while after the attempt began: the command is dated by the server's `Date` header, not by a read of the wall clock
   const serverNow = (await page.request.get("/health")).headers().date;
   expect(serverNow, "the server answers with its date").toBeDefined();
   const offlineCustomer = (
