@@ -33,10 +33,7 @@ const CHAIN_TITLE_ID = "dashboard-chain-title";
 function rowClass(row: ChainRow): string {
   const base = cn("border-b-0 hover:bg-transparent", STACKED_ROW);
   if (row.kind === "result") {
-    return cn(
-      base,
-      "border-t-2 border-t-input border-dashed font-semibold text-base"
-    );
+    return cn(base, "border-t-2 border-t-input border-dashed text-section");
   }
   return row.kind === "subtotal" ? cn(base, "font-semibold") : base;
 }
@@ -112,7 +109,11 @@ const COLUMNS =
 const SIDE =
   "grid gap-4 border-t pt-(--card-spacing) @min-[58rem]:content-start @min-[58rem]:border-t-0 @min-[58rem]:pt-0";
 
-const EXPENSES_LINK = buttonVariants({ size: "sm", variant: "ghost" });
+/* below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container) */
+const EXPENSES_LINK = cn(
+  buttonVariants({ size: "sm", variant: "ghost" }),
+  "max-md:pl-0"
+);
 
 const SKELETON_ROWS: readonly ChainRow[] = CHAIN_LINES.map((line) => ({
   id: line.id,
@@ -218,7 +219,7 @@ function ChainCard({
       />
       <BlockPanel className="@container gap-0">
         <div className={COLUMNS}>
-          <div className="max-w-[40rem]">
+          <div className="max-w-read">
             <Table className={STACKED_TABLE}>
               <caption className="sr-only">
                 Das vendas brutas ao resultado operacional estimado

@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
+import { H2_CLASS } from "@/ui/title-class";
 import type { ConfirmedSaleView } from "./sale-form-model";
 import { FeeValue } from "./sale-summary-panel";
 
@@ -116,7 +117,7 @@ export function ConfirmedItems({
 }) {
   return (
     <section aria-labelledby={headingId} className="grid gap-2">
-      <h3 className="font-medium" id={headingId}>
+      <h3 className={H2_CLASS} id={headingId}>
         Itens
       </h3>
       <ul className="grid gap-2">

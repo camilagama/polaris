@@ -9,6 +9,7 @@ import {
 } from "@/ui/collapsible";
 import { MoneyText } from "@/ui/hidden-values";
 import { Money } from "@/ui/money";
+import { H2_CLASS } from "@/ui/title-class";
 import {
   ConfirmedDetails,
   ConfirmedItems,
@@ -102,7 +103,7 @@ export function SaleReceipt({
         )}
       />
       <div className="-mx-(--card-spacing) grid gap-2 border-border border-t px-(--card-spacing) pt-(--card-spacing)">
-        <h3 className="font-medium">Pagamento</h3>
+        <h3 className={H2_CLASS}>Pagamento</h3>
         {sale.paymentParts ? (
           <ConfirmedPaymentParts parts={sale.paymentParts} />
         ) : (

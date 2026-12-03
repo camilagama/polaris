@@ -162,7 +162,7 @@ export function AttentionStateCard({
 }
 
 export const OFFLINE_UNAVAILABLE_TITLE = "Sem modo offline neste aparelho";
-export const OFFLINE_PLAN_REASON = "O modo offline faz parte do plano Pro.";
+export const OFFLINE_PLAN_REASON = "Usar sem conexão faz parte do plano Pro.";
 /** The first sentence of the text of Aparelhos for the same cause. */
 export const OFFLINE_BROWSER_REASON =
   "Este navegador não conseguiu preparar o acesso offline.";

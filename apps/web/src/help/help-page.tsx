@@ -21,7 +21,7 @@ function AddressLink({ address, label }: { address: string; label: string }) {
   return (
     <TextLink
       aria-label={`${label}: ${address}`}
-      className="w-fit max-w-full select-text font-medium text-base [overflow-wrap:anywhere]"
+      className="w-fit max-w-full select-text text-section [overflow-wrap:anywhere]"
       href={mailtoHref(address)}
     >
       {address}
@@ -59,7 +59,7 @@ function ContactCard({
  */
 export function HelpPage() {
   return (
-    <div className="grid max-w-[40rem] gap-6">
+    <div className="grid max-w-read gap-6">
       <div className="grid gap-4">
         <header className="grid gap-1">
           <TitleLine>
