@@ -7,11 +7,14 @@ import { useCallback, useState } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Block } from "@/ui/block";
-import { Checkbox } from "@/ui/checkbox";
 import { Dialog, DialogContent } from "@/ui/dialog";
-import { Field, FieldLabel } from "@/ui/field";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
+import { H2_CLASS } from "@/ui/title-class";
+import { RowMenu } from "@/ui/row-menu";
+import { SegmentedFilter } from "@/ui/segmented-filter";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import {
@@ -75,11 +78,14 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
   const paused = rule.status === "archived";
   const handleEdit = useCallback(() => onEdit(rule), [onEdit, rule]);
   const online = useConnectionOnline();
-  const handleToggle = useCallback(() => onToggle(rule), [onToggle, rule]);
+  const handleToggle = useCallback(() => {
+    if (online) {
+      onToggle(rule);
+    }
+  }, [online, onToggle, rule]);
   const isBusy = busyKey !== null;
   const thisBusy = busyKey === `rule-toggle:${rule.id}`;
   const toggleLabel = paused ? "Retomar" : "Pausar";
-  const toggleBusyLabel = paused ? "Retomando…" : "Pausando…";
 
   return (
     <ListBlock.Row
@@ -88,21 +94,24 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
     >
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="font-medium [overflow-wrap:anywhere]">
-            {rule.description}
-          </h3>
+          <h3 className={H2_CLASS}>{rule.description}</h3>
           {paused ? <Badge variant="secondary">Pausada</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
           {ruleFrequencyLabel(rule.frequency)} · {rule.categoryName} ·{" "}
           {nextOccurrenceText(rule)}
         </p>
+        {thisBusy ? (
+          <p className={SUPPORT_CLASS} role="status">
+            {paused ? "Retomando…" : "Pausando…"}
+          </p>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[30rem]:justify-end">
         <p className="whitespace-nowrap font-semibold text-value-md">
           <Money text={formatBrlAmount(rule.amount)} />
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2 touch:gap-3">
           <Button
             aria-label={`Editar despesa recorrente ${rule.description}`}
             data-rule-edit=""
@@ -114,17 +123,19 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
           >
             Editar
           </Button>
-          <Button
-            {...connectionControlProps(online)}
-            aria-label={`${toggleLabel} despesa recorrente ${rule.description}`}
+          <RowMenu
             disabled={isBusy}
-            onClick={handleToggle}
-            size="sm"
-            type="button"
-            variant="outline"
+            label={`Mais ações para ${rule.description}`}
           >
-            {thisBusy ? toggleBusyLabel : toggleLabel}
-          </Button>
+            <DropdownMenuItem
+              {...connectionControlProps(online)}
+              aria-label={`${toggleLabel} despesa recorrente ${rule.description}`}
+              closeOnClick={online}
+              onClick={handleToggle}
+            >
+              {toggleLabel}
+            </DropdownMenuItem>
+          </RowMenu>
         </div>
       </div>
     </ListBlock.Row>
@@ -137,14 +148,27 @@ interface RuleListProps {
   onRetry: () => void;
   onToggle: (rule: ExpenseRuleReadModel) => void;
   rules: readonly ExpenseRuleReadModel[];
-  showPaused: boolean;
   state: ExpenseRulesState;
+  view: RuleView;
 }
 
-export function emptyRulesText(total: number): string {
-  return total === 0
-    ? "Nenhuma despesa recorrente."
-    : "Todas as despesas recorrentes estão pausadas. Marque “Incluir pausadas” para vê-las.";
+type RuleView = "active" | "archived";
+
+const VIEW_OPTIONS: ReadonlyArray<readonly [RuleView, string]> = [
+  ["active", "Ativas"],
+  ["archived", "Pausadas"],
+];
+
+export function emptyRulesText(
+  total: number,
+  view: RuleView = "active"
+): string {
+  if (total === 0) {
+    return "Nenhuma despesa recorrente.";
+  }
+  return view === "archived"
+    ? "Nenhuma despesa recorrente pausada."
+    : "Todas as despesas recorrentes estão pausadas.";
 }
 
 function RuleList({
@@ -153,12 +177,10 @@ function RuleList({
   onRetry,
   onToggle,
   rules,
-  showPaused,
   state,
+  view,
 }: RuleListProps) {
-  const visible = rules.filter(
-    (rule) => showPaused || rule.status === "active"
-  );
+  const visible = rules.filter((rule) => rule.status === view);
   return (
     <div aria-busy={state.isLoading} className="grid gap-2">
       {state.error ? (
@@ -172,7 +194,7 @@ function RuleList({
         <ListNote loading>Carregando despesas recorrentes…</ListNote>
       ) : null}
       {!state.isLoading && visible.length === 0 && state.error === null ? (
-        <ListNote>{emptyRulesText(rules.length)}</ListNote>
+        <ListNote>{emptyRulesText(rules.length, view)}</ListNote>
       ) : null}
       {visible.length > 0 ? (
         <ListBlock
@@ -241,12 +263,12 @@ function useRuleCommands({
                 payee: input.payee,
               });
               upsert(result.rule);
-              return "Despesa recorrente atualizada. A mudança vale para as próximas ocorrências; as já lançadas não são alteradas.";
+              return "Recorrente atualizada.";
             }
             upsert(
               await orpcClient.expense.createRule({ ...input, organizationId })
             );
-            return "Despesa recorrente criada. As ocorrências que já venceram foram lançadas como despesas comuns.";
+            return "Recorrente criada.";
           }
         )
       ),
@@ -270,9 +292,12 @@ function useRuleCommands({
               ? await orpcClient.expense.archiveRule(input)
               : await orpcClient.expense.restoreRule(input);
             upsert(result.rule);
-            return pausing
-              ? "Despesa recorrente pausada. Nenhuma ocorrência nova será lançada até retomar; marque “Incluir pausadas” para vê-la."
-              : "Despesa recorrente retomada. Os períodos que passaram durante a pausa não são lançados.";
+            if (pausing) {
+              return "Recorrente pausada.";
+            }
+            return result.rule.nextOccurrenceOn === null
+              ? "Recorrente retomada."
+              : `Recorrente retomada. Próxima em ${formatCalendarDate(result.rule.nextOccurrenceOn)}.`;
           }
         )
       );
@@ -317,7 +342,7 @@ export function ExpenseRulesPanel({
     reload,
     upsert,
   });
-  const [showPaused, setShowPaused] = useState(false);
+  const [view, setView] = useState<RuleView>("active");
   const form = useFormDialog<ExpenseRuleReadModel, RuleDraft>({
     busy: busy !== null,
     onOpen: clearFeedback,
@@ -359,16 +384,13 @@ export function ExpenseRulesPanel({
         <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Field className="min-h-ctl-md w-auto" orientation="horizontal">
-          <Checkbox
-            checked={showPaused}
-            id="expense-rules-paused"
-            onCheckedChange={setShowPaused}
-          />
-          <FieldLabel htmlFor="expense-rules-paused">
-            Incluir pausadas
-          </FieldLabel>
-        </Field>
+        <SegmentedFilter
+          disabled={busy !== null}
+          label="Estado das despesas recorrentes"
+          onSelect={setView}
+          options={VIEW_OPTIONS}
+          value={view}
+        />
         <Button
           className="h-auto min-h-ctl-md max-w-full whitespace-normal py-1 text-center"
           data-rule-new=""
@@ -404,8 +426,8 @@ export function ExpenseRulesPanel({
         onRetry={handleRetry}
         onToggle={handleToggle}
         rules={state.rules}
-        showPaused={showPaused}
         state={state}
+        view={view}
       />
     </Block>
   );

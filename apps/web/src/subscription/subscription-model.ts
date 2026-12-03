@@ -214,7 +214,7 @@ export function paymentLines(plan: BillingPlanView): ChargeLine[] | null {
     const chargeLineSaysIt =
       plan.state === "active" && !plan.renewalCancelled && charge !== null;
     lines.push({
-      label: "Ciclo",
+      label: "Cobrança",
       value:
         charge === null ||
         charge.amount === null ||
@@ -480,7 +480,7 @@ export function offerTerms(input: {
  * wireframe's "sem limite" is not said: the Pro has limits too.
  */
 export const PRO_PITCH =
-  "Catálogo público no ar, vendas sem internet e mais variantes, imagens e metas.";
+  "Catálogo público no ar, vendas sem conexão e mais variantes, imagens e metas.";
 
 /**
  * The hosts of the provider's pages the server hands out: Asaas's (and its subdomains, as `pickAsaasCheckout` takes
@@ -528,11 +528,14 @@ function refundRuleEndedText(endedOn: string): string {
  * The line of the right of withdrawal in the footer (AS-14, Emenda 2), only where it is true, read from the plan and
  * never from the client's clock: none while the screen already speaks of the refund asked (`refundPending`) or of
  * the charge that failed (grace); the rule where the right still comes (the offer, the waiting for the method, the
- * trial) or still holds (`refund`, with the button or by support); the day it ended once the window is over
+ * trial with the renewal on: cancelled, no charge comes and the line goes) or still holds (`refund`, with the button or by support); the day it ended once the window is over
  * (`refundWindowEndedOn`, the server's). A Pro with neither (a link older than the recorded first charge) says nothing.
  */
 export function refundRuleLine(plan: BillingPlanView): string | null {
   if (plan.refundPending || plan.state === "grace") {
+    return null;
+  }
+  if (plan.state === "trialing" && plan.renewalCancelled) {
     return null;
   }
   if (plan.state !== "active") {
@@ -629,7 +632,7 @@ export interface Refusal {
 }
 
 const CONNECTION_TEXT =
-  "A conexão falhou antes da resposta. Nada foi cobrado. Confira a conexão e tente de novo.";
+  "A conexão falhou antes da resposta. Nada foi cobrado. Confira a conexão e tente novamente.";
 
 /**
  * `billing_provider_unavailable`, the Worker's 503 with no reason and the cut of the platform may come after the
@@ -638,7 +641,7 @@ const CONNECTION_TEXT =
  * the page exists, and trying again discards the one left.
  */
 const CHECKOUT_UNCONFIRMED_TEXT =
-  "Não deu para confirmar se a página de pagamento foi aberta. Nada foi cobrado: toque em Atualizar e tente de novo.";
+  "Não deu para confirmar se a página de pagamento foi aberta. Nada foi cobrado: toque em Atualizar e tente novamente.";
 
 /**
  * `previous_checkout_unverified`: the provider did not answer whether the checkout the store had before was paid.
@@ -646,7 +649,7 @@ const CHECKOUT_UNCONFIRMED_TEXT =
  * nothing was charged; "Atualizar" reads the plan, where the subscription shows up if it was approved.
  */
 const PREVIOUS_CHECKOUT_UNVERIFIED_TEXT =
-  "Não deu para confirmar se o pagamento que você começou antes foi aprovado. Toque em Atualizar: se foi, a assinatura aparece aqui. Se não, tente de novo.";
+  "Não deu para confirmar se o pagamento que você começou antes foi aprovado. Toque em Atualizar: se foi, a assinatura aparece aqui. Se não, tente novamente.";
 
 /**
  * `previous_renewal_cancel_unverified`: the provider did not confirm the cancellation of the renewal of the old
@@ -655,7 +658,7 @@ const PREVIOUS_CHECKOUT_UNVERIFIED_TEXT =
  * start is safe; the old renewal may still be alive, so the text avoids "Nada foi cobrado" and a direct retry.
  */
 const PREVIOUS_RENEWAL_CANCEL_UNVERIFIED_TEXT =
-  "A assinatura nova não começou. Não deu para confirmar o encerramento da anterior: toque em Atualizar para ver o plano antes de tentar de novo.";
+  "A assinatura nova não começou. Não deu para confirmar o encerramento da anterior: toque em Atualizar para ver o plano antes de tentar novamente.";
 
 /** The text of each refusal of the checkout (AS-17) and of the read; the server's message where it has one. */
 export function checkoutRefusal(error: unknown): Refusal {
@@ -675,7 +678,7 @@ export function checkoutRefusal(error: unknown): Refusal {
       return {
         reread: false,
         retry: true,
-        text: "Outro pedido de assinatura com esse documento está em andamento. Aguarde um instante e tente de novo.",
+        text: "Outro pedido de assinatura com esse documento está em andamento. Aguarde um instante e tente novamente.",
       };
     case "checkout_pending_confirmation":
       return {
@@ -687,7 +690,7 @@ export function checkoutRefusal(error: unknown): Refusal {
       return {
         reread: true,
         retry: false,
-        text: "Esse ciclo não está mais disponível. Atualize e escolha de novo.",
+        text: "Essa cobrança não está mais disponível. Atualize e escolha de novo.",
       };
     case "payer_not_accepted":
       // the same text whatever the reason: it never tells whether the document is known
@@ -760,13 +763,13 @@ export function checkoutRefusal(error: unknown): Refusal {
       return {
         reread: false,
         retry: true,
-        text: "Já tem um pedido desta loja em andamento. Espere alguns segundos e tente de novo.",
+        text: "Já tem um pedido desta loja em andamento. Espere alguns segundos e tente novamente.",
       };
     case "billing_command_rate_limited":
       return {
         reread: false,
         retry: true,
-        text: "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
+        text: "Muitas tentativas seguidas. Espere um minuto e tente novamente.",
       };
     default:
       break;
@@ -777,7 +780,7 @@ export function checkoutRefusal(error: unknown): Refusal {
   return {
     reread: true,
     retry: false,
-    text: "Não foi possível começar a assinatura agora. Atualize e tente de novo.",
+    text: "Não foi possível começar a assinatura agora. Atualize e tente novamente.",
   };
 }
 

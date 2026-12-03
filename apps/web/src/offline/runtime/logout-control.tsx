@@ -1,6 +1,7 @@
 import LogOutIcon from "lucide-react/dist/esm/icons/log-out";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/button";
+import { ResultAlert } from "@/ui/result-notice";
 import { useSignedInEmail } from "../../app-shell/signed-in-email";
 import { browserConnection } from "../../lib/browser-connection";
 import { orpcClient } from "../../lib/orpc";
@@ -23,6 +24,8 @@ import {
   signOutFailedMessage,
 } from "./logout-dependencies";
 import { useOfflineRuntime } from "./runtime-context";
+import { SUPPORT_CLASS } from "@/ui/title-class";
+import { cn } from "@/lib/utils";
 
 /** Ends the session on the server: it is the sign-out that clears the cookie. */
 async function signOutOnServer(): Promise<void> {
@@ -104,7 +107,7 @@ export function useLogout(
       }
       if (!deps) {
         setMessage(
-          "Não foi possível verificar o trabalho guardado neste aparelho agora. Tente de novo com conexão, depois que o app terminar de abrir."
+          "Não foi possível verificar o trabalho guardado neste aparelho agora. Tente novamente com conexão, depois que o app terminar de abrir."
         );
         return;
       }
@@ -121,7 +124,7 @@ export function useLogout(
           );
         }
       } catch {
-        setMessage("Não foi possível sair agora. Tente de novo.");
+        setMessage("Não foi possível sair agora. Tente novamente.");
       } finally {
         setBusy(false);
       }
@@ -172,7 +175,7 @@ export function LogoutNotices({
 }: LogoutNoticesProps) {
   const { blocked, busy, message } = logout;
   const blockedRef = useRef<HTMLDivElement>(null);
-  const messageRef = useRef<HTMLParagraphElement>(null);
+  const messageRef = useRef<HTMLDivElement>(null);
   // the warning may open in a part of the page that scrolls: bring it to view, with focus
   useEffect(() => {
     const shown = blocked ? blockedRef.current : messageRef.current;
@@ -185,19 +188,14 @@ export function LogoutNotices({
     <>
       {/* the menu that held "Sair" is closed by now: the state is said here, not only by a disabled item */}
       {busy ? (
-        <p className="m-0 text-muted-foreground text-support" role="status">
+        <p className={cn(SUPPORT_CLASS, "m-0")} role="status">
           Saindo…
         </p>
       ) : null}
       {message ? (
-        <p
-          className="focus-ring m-0 text-destructive text-support"
-          ref={messageRef}
-          role="alert"
-          tabIndex={-1}
-        >
+        <ResultAlert ref={messageRef} tone="error">
           {message}
-        </p>
+        </ResultAlert>
       ) : null}
       {blocked ? (
         <div className="focus-ring" ref={blockedRef} tabIndex={-1}>
@@ -288,7 +286,7 @@ export function SignedInAs({
   }
   return (
     <div className="grid gap-2">
-      <p className="m-0 text-muted-foreground text-support">
+      <p className={cn(SUPPORT_CLASS, "m-0")}>
         {email ? (
           <>
             Entrou como{" "}

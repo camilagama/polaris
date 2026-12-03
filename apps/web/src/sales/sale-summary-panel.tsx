@@ -6,10 +6,16 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/ui/collapsible";
 import { FieldError } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
 import { Money } from "@/ui/money";
+import { H2_CLASS } from "@/ui/title-class";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { focusLater } from "../lib/focus";
 import {
@@ -24,6 +30,7 @@ import {
   submitButtonLabel,
 } from "./sale-form-model";
 import type { SplitBalance } from "./sale-split-model";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /* -------------------------------------------------------------------------- */
 /* Receipt pieces (DESIGN.md v5.1: the summary is a receipt)                  */
@@ -95,6 +102,18 @@ export function FeeValue({ line }: { line: FeeLine }) {
   if (line.tone === "unknown") {
     return <Unknown>{line.text}</Unknown>;
   }
+  if (line.breakdown) {
+    return (
+      <span className="grid">
+        <span>
+          <MoneyText text={line.breakdown.amount} />
+        </span>
+        <span className={cn(SUPPORT_CLASS, "font-normal")}>
+          <MoneyText inline text={line.breakdown.formula} />
+        </span>
+      </span>
+    );
+  }
   return (
     <span
       className={cn(line.tone === "not_applicable" && "text-muted-foreground")}
@@ -144,18 +163,13 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
       className="grid gap-2"
     >
       {detailed ? (
-        <>
-          <h3 className="font-medium" id="sale-preview-title">
-            Prévia de taxas e prazo
-          </h3>
-          <p className="text-muted-foreground text-support">
-            O servidor recalcula ao confirmar.
-          </p>
-        </>
+        <h3 className={H2_CLASS} id="sale-preview-title">
+          Prévia de taxas e prazo
+        </h3>
       ) : null}
       <div aria-atomic="true" aria-live="polite" className="grid">
         {preview?.withoutProfile ? (
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             Sem perfil: taxas e prazo desconhecidos.
           </p>
         ) : null}
@@ -220,27 +234,29 @@ export function partsSentence(split: SplitEvaluation): string {
 }
 
 /**
- * The summary of a sale paid in two parts: a group per part (method and amount, then its profile, fee and term) and
- * the fees of both parts added up, unknown when either is. Typing in an amount changes these values at every key; the
- * live region reads them once the focus leaves the field.
+ * The summary of a sale paid in two parts: one line per part (short name and amount, with who installs a card under
+ * it), the fees of both parts added up (unknown when either is), and the profile, fees and term of each part closed
+ * behind "Ver taxas e prazo". Typing in an amount changes these values at every key; the live region reads them once
+ * the focus leaves the field.
  */
 function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
   const announced = useSettledText(partsSentence(split));
+  const [feesOpen, setFeesOpen] = useState(false);
+  const detailed = split.partPreviews.some((preview) => preview !== null);
   return (
     <section aria-labelledby="sale-parts-title" className="grid gap-3">
-      <h3 className="font-medium" id="sale-parts-title">
+      <h3 className={H2_CLASS} id="sale-parts-title">
         Pagamento em 2 partes
       </h3>
       {split.parts.map((part, index) => {
-        const preview = split.partPreviews[index] ?? null;
         const ordinal = index + 1;
         return (
-          <div className="grid gap-1.5" key={ordinal}>
+          <div className="grid gap-0.5" key={ordinal}>
             {/* the name wraps inside its own column (basis + grow) so the amount stays on its first line; the basis is small because rem grows with the browser font: a 10 rem basis plus the amount does not fit 320 px at a 20 px font, so a short name would send the amount to the second line */}
             <dl className="grid">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <dt className="min-w-0 flex-1 basis-24 font-medium">
-                  Parte {ordinal} · {part.methodText}
+                  Parte {ordinal} · {part.title}
                 </dt>
                 <dd className="ms-auto text-right font-medium">
                   {part.amountText === null ? (
@@ -251,52 +267,91 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
                 </dd>
               </div>
             </dl>
-            {preview ? (
-              <dl className="grid gap-1 text-support">
-                <DetailRow
-                  label="Perfil de pagamento"
-                  value={preview.profileText}
-                />
-                <DetailRow
-                  label="Taxa de processamento"
-                  value={<FeeValue line={preview.processing} />}
-                />
-                {preview.anticipation.tone === "not_applicable" ? null : (
-                  <DetailRow
-                    label="Antecipação"
-                    value={<FeeValue line={preview.anticipation} />}
-                  />
-                )}
-                <DetailRow
-                  label="Prazo"
-                  value={
-                    preview.settlementText.startsWith(UNKNOWN_SETTLEMENT) ? (
-                      <Unknown>{preview.settlementText}</Unknown>
-                    ) : (
-                      preview.settlementText
-                    )
-                  }
-                />
-              </dl>
-            ) : null}
+            {part.support === null ? null : (
+              <p className={SUPPORT_CLASS}>{part.support}</p>
+            )}
           </div>
         );
       })}
-      {split.feesTotal === null ? null : (
-        <dl className="grid text-support">
-          <DetailRow
-            label="Taxas das duas partes"
-            value={<FeeValue line={split.feesTotal} />}
-          />
-        </dl>
-      )}
-      <p className="text-muted-foreground text-support">
-        O servidor recalcula ao confirmar.
-      </p>
+      <Collapsible onOpenChange={setFeesOpen} open={feesOpen}>
+        <div className="grid gap-1">
+          {split.feesTotal === null ? null : (
+            <dl className="grid text-support">
+              <DetailRow
+                label="Taxas das duas partes"
+                value={<FeeValue line={split.feesTotal} />}
+              />
+            </dl>
+          )}
+          {detailed ? (
+            <CollapsibleTrigger
+              render={
+                <Button
+                  className="justify-self-start"
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                />
+              }
+            >
+              {feesOpen ? "Fechar taxas e prazo" : "Ver taxas e prazo"}
+            </CollapsibleTrigger>
+          ) : null}
+        </div>
+        <CollapsiblePanel className="grid gap-3 pt-2">
+          {split.partPreviews.map((preview, index) =>
+            preview === null ? null : (
+              <PartFeeDetails
+                key={index + 1}
+                ordinal={index + 1}
+                preview={preview}
+              />
+            )
+          )}
+        </CollapsiblePanel>
+      </Collapsible>
       <p aria-atomic="true" aria-live="polite" className="sr-only">
         {announced}
       </p>
     </section>
+  );
+}
+
+/** The profile, fees and term of one part, shown only when the person opens "Ver taxas e prazo". */
+function PartFeeDetails({
+  ordinal,
+  preview,
+}: {
+  ordinal: number;
+  preview: FeePreview;
+}) {
+  return (
+    <div className="grid gap-1">
+      <h4 className="font-medium text-support">Parte {ordinal}</h4>
+      <dl className="grid gap-1 text-support">
+        <DetailRow label="Perfil de pagamento" value={preview.profileText} />
+        <DetailRow
+          label="Taxa de processamento"
+          value={<FeeValue line={preview.processing} />}
+        />
+        {preview.anticipation.tone === "not_applicable" ? null : (
+          <DetailRow
+            label="Antecipação"
+            value={<FeeValue line={preview.anticipation} />}
+          />
+        )}
+        <DetailRow
+          label="Prazo"
+          value={
+            preview.settlementText.startsWith(UNKNOWN_SETTLEMENT) ? (
+              <Unknown>{preview.settlementText}</Unknown>
+            ) : (
+              preview.settlementText
+            )
+          }
+        />
+      </dl>
+    </div>
   );
 }
 
@@ -447,7 +502,7 @@ function FailureNotice({
 const EMPTY_SALE_NOTE_ID = "sale-empty-note";
 const emptySaleNote = "Escolha um item para poder confirmar a venda.";
 const offlineNote = "Fica guardada aqui e vai quando a conexão voltar.";
-const onlineNote = "Vale depois que o servidor confirmar.";
+const onlineNote = "Vale depois de confirmada.";
 
 function saleNote(empty: boolean, offline: boolean): string {
   if (empty) {
@@ -524,7 +579,7 @@ export function SummaryPanel({
               ))}
             </dl>
           ) : (
-            <p className="text-muted-foreground text-support">
+            <p className={SUPPORT_CLASS}>
               Os totais aparecem quando itens e ajustes estiverem válidos.
             </p>
           )}
@@ -560,7 +615,7 @@ export function SummaryPanel({
             <Perforation className="-mx-(--card-spacing)" />
             <dl aria-atomic="true" aria-live="polite">
               <div className="flex items-baseline justify-between gap-3">
-                <dt className="font-medium text-muted-foreground text-support">
+                <dt className={cn(SUPPORT_CLASS, "font-medium")}>
                   {total.label}
                 </dt>
                 <dd>
@@ -611,7 +666,7 @@ export function SummaryPanel({
             {submitButtonLabel(submission, offline)}
           </Button>
           <p
-            className="text-muted-foreground text-support"
+            className={SUPPORT_CLASS}
             id={empty ? EMPTY_SALE_NOTE_ID : undefined}
           >
             {note}
@@ -656,9 +711,7 @@ export function SubmitBar({
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="grid min-w-0 shrink-0">
-          <span className="font-medium text-muted-foreground text-support">
-            Total devido
-          </span>
+          <span className={cn(SUPPORT_CLASS, "font-medium")}>Total devido</span>
           {summary ? (
             <Money
               className="font-semibold"
@@ -669,7 +722,7 @@ export function SubmitBar({
               }
             />
           ) : (
-            <span className="text-muted-foreground text-support">—</span>
+            <span className={SUPPORT_CLASS}>—</span>
           )}
         </div>
         <Button

@@ -1,6 +1,7 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button, buttonVariants } from "@/ui/button";
+import { ResultAlert } from "@/ui/result-notice";
 import { reportClientError } from "../lib/client-errors";
 import { isChunkLoadError, reloadOnceForChunkError } from "./chunk-load-error";
 import { StatePanel } from "./state-panel";
@@ -97,12 +98,13 @@ export class ErrorBoundary extends Component<
         icon={
           <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
         }
+        role="alert"
         title="Esta tela não abriu"
         titleId="app-error-title"
       >
-        <p className="text-muted-foreground" role="alert">
+        <ResultAlert announce={false} tone="error">
           {this.props.message ?? "Se continuar, recarregue a página."}
-        </p>
+        </ResultAlert>
       </StatePanel>
     );
   }

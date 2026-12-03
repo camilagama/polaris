@@ -36,7 +36,7 @@ describe("the words of the revocation confirmation", () => {
       "Ele perde o acesso e o que ainda não enviou (vendas, cadastros, movimentos) não será aceito. Não dá para desfazer."
     );
     expect(REVOKE_WARNING_NOTE).toBe(
-      "Use para aparelho perdido ou roubado. Se ele estiver sem internet, só perde o acesso quando conectar."
+      "Use para aparelho perdido ou roubado. Se ele estiver sem conexão, só perde o acesso quando conectar."
     );
   });
 
@@ -61,10 +61,10 @@ describe("the words of the list", () => {
     expect(LOADING_TEXT).toBe("Carregando seus aparelhos…");
     expect(EMPTY_TITLE).toBe("Nenhum aparelho registrado nesta conta.");
     expect(EMPTY_SUPPORT).toBe(
-      "Um aparelho aparece aqui depois que você abre o Polaris nele com internet."
+      "Um aparelho aparece aqui depois que você abre o Polaris nele com conexão."
     );
     expect(OFFLINE_TEXT).toBe(
-      "Sem conexão. Para revogar um aparelho ou encerrar sessões, conecte-se à internet. Nada fica guardado para depois."
+      "Sem conexão. Para revogar um aparelho ou encerrar sessões, conecte-se. Nada fica guardado para depois."
     );
   });
 
@@ -96,7 +96,7 @@ describe("the words while this device is not known", () => {
 
   it("the plan, the acceptance and the account each have their way out", () => {
     expect(RECOGNIZING_PLAN_TEXT).toBe(
-      "O modo offline faz parte do plano Pro."
+      "Usar sem conexão faz parte do plano Pro."
     );
     expect(RECOGNIZING_LEGAL_TEXT).toBe(
       "Aceite os Termos de Uso e a Política de Privacidade para reconhecer este aparelho."
@@ -105,7 +105,7 @@ describe("the words while this device is not known", () => {
       "Entre de novo para reconhecer este aparelho."
     );
     expect(recognitionText("slow", "unavailable", "entitlement_denied")).toBe(
-      "O modo offline faz parte do plano Pro."
+      "Usar sem conexão faz parte do plano Pro."
     );
     expect(
       recognitionText("slow", "unavailable", "legal_acceptance_required")
@@ -123,7 +123,7 @@ describe("the panels that ask to sign in again", () => {
     expect(SESSION_ENDED_PANEL).toEqual({
       body: "O aparelho que você revogou usava a mesma sessão deste navegador, então ela foi encerrada. A revogação foi feita. Para continuar, entre de novo.",
       keptWork:
-        "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com internet.",
+        "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
       title: "Este navegador saiu da sua conta",
     });
   });

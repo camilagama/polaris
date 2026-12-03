@@ -255,7 +255,7 @@ test("uma falha ao carregar diz o que houve e oferece 'Tentar novamente'", async
   await page.goto("/aceite");
 
   await expect(page.getByRole("alert")).toContainText(
-    "Não foi possível carregar os termos. Tente de novo."
+    "Não foi possível carregar os termos. Tente novamente."
   );
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(checkbox(page)).toBeVisible();

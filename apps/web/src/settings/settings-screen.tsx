@@ -36,9 +36,13 @@ import { useIsMobile } from "../lib/use-mobile";
 import { AppVersionLine } from "./app-version-line";
 import { settingsTabsShown } from "./settings-tabs";
 
+/** The measure of a tab of text or of a form, the one of the Ajuda: a field or a line past it is a strip of 900 px at 1280. */
+const READING_WIDTH = "max-w-read";
+
 /** Each tab is its own chunk, as each screen was. */
 const PANELS: Readonly<Record<string, TabPanel>> = {
   assinatura: {
+    className: READING_WIDTH,
     Screen: lazyScreen(() =>
       import("../subscription/subscription-page").then((module) => ({
         default: module.SubscriptionPage,
@@ -63,6 +67,7 @@ const PANELS: Readonly<Record<string, TabPanel>> = {
     value: "formas-de-receber",
   },
   "seus-dados": {
+    className: READING_WIDTH,
     Screen: lazyScreen(() =>
       import("../data-export/data-export-page").then((module) => ({
         default: module.DataExportPage,
@@ -79,14 +84,18 @@ type Reader = (organizationId: string) => Promise<string>;
 
 function profilesText(count: number): string {
   if (count === 0) {
-    return "Nenhum perfil";
+    return "Nenhuma forma de receber";
   }
-  return count === 1 ? "1 perfil" : `${count.toLocaleString("pt-BR")} perfis`;
+  return count === 1 ? "1 forma" : `${count.toLocaleString("pt-BR")} formas`;
 }
 
 const READERS: Readonly<Record<string, Reader>> = {
+  // the list is read once when drawn, so a reading kept for up to 10 s would name the plan from before a change just made
   assinatura: async (organizationId) =>
-    planHeadline(await planRead.get(organizationId), new Date()).title,
+    planHeadline(
+      await planRead.get(organizationId, { fresh: true }),
+      new Date()
+    ).title,
   "catalogo-publico": async (organizationId) => {
     const setup = await orpcClient.publicCatalog.setup({ organizationId });
     return setup.enabled && setup.profile?.published ? "Ligado" : "Desligado";

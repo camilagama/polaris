@@ -236,7 +236,7 @@ interface ChosenVariantProps {
   stockState: StockView | null;
 }
 
-/** "✓ Camiseta · Preta · Saldo 6   Trocar": the chosen variant in one line, the cost under it. */
+/** "✓ Camiseta · Preta   Trocar": the chosen variant in one line; under it, the stock and the cost on one line of support, never the stock beside the name, where its dot could start the wrapped line. */
 function ChosenVariant({
   changeId,
   cover,
@@ -264,26 +264,6 @@ function ChosenVariant({
         />
         <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <span className="font-medium">{item.label}</span>
-          {stockState ? (
-            <>
-              {" "}
-              <span aria-hidden="true" className="text-muted-foreground">
-                {"·\u00A0"}
-              </span>
-              <span
-                className={cn(
-                  "text-support",
-                  stockState.tone === "warning"
-                    ? "text-warning"
-                    : "text-muted-foreground"
-                )}
-                id={`sale-item-${item.draftId}-stock`}
-                role="status"
-              >
-                {stockLineText(stockState)}
-              </span>
-            </>
-          ) : null}
         </p>
         <Button
           className="shrink-0 text-support"
@@ -296,14 +276,29 @@ function ChosenVariant({
           Trocar<span className="sr-only"> variante de {item.label}</span>
         </Button>
       </div>
-      {costText ? (
+      {stockState || costText ? (
         <p
           className={cn(
-            "text-muted-foreground text-support",
+            "text-muted-foreground text-support [overflow-wrap:anywhere]",
             thumbs ? "pl-16" : "pl-6"
           )}
         >
-          <MoneyText inline text={costText} />
+          {stockState ? (
+            <span
+              className={cn(stockState.tone === "warning" && "text-warning")}
+              id={`sale-item-${item.draftId}-stock`}
+              role="status"
+            >
+              {stockLineText(stockState)}
+            </span>
+          ) : null}
+          {stockState && costText ? (
+            <>
+              {" "}
+              <span aria-hidden="true">{"·\u00A0"}</span>
+            </>
+          ) : null}
+          {costText ? <MoneyText inline text={costText} /> : null}
         </p>
       ) : null}
     </div>

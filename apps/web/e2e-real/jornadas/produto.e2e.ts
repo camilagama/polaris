@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, refusedWith, runT0, test } from "../fixtures";
+import { expect, openJourney, refusedWith, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 
 const ZONE = "America/Sao_Paulo";
@@ -102,7 +102,7 @@ test("produto: categoria, produto, preço e estoque de abertura num passo aparec
   });
   expect(receipt?.unit_cost).toMatch(UNIT_COST_12_50);
   expect(receipt?.average_cost).toMatch(UNIT_COST_12_50);
-  expect(receipt?.occurred_on).toBe(localDate(runT0(), ZONE));
+  expect(receipt?.occurred_on).toBe(localDate(testNow(), ZONE));
 
   // a quantity with no cost opens the stock with the cost unknown: a count from zero, and no average cost
   const withoutCost = "Caneca esmaltada";
@@ -699,7 +699,7 @@ test("produto: nome, preço, quantidade e custo criam tudo junto, e o mesmo nome
     version: 1,
   });
   expect(first?.movementCost).toMatch(UNIT_COST_12_50);
-  expect(first?.movementDay).toBe(localDate(runT0(), ZONE));
+  expect(first?.movementDay).toBe(localDate(testNow(), ZONE));
   const { rows: audits } = await sql.query<{
     entity_type: string;
     event_type: string;

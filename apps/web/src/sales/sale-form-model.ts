@@ -1164,6 +1164,8 @@ export function stockLineText(view: StockView): string {
 type FeeTone = "known" | "not_applicable" | "unknown" | "zero";
 
 export interface FeeLine {
+  /** The amount and its formula apart, only for a fee with a percentage in a part of a split sale (the one built with a base: with the fixed amount alone the amount is the formula): the screen sets the amount in mono and the formula in the face of the words. */
+  breakdown?: { amount: string; formula: string };
   text: string;
   tone: FeeTone;
 }
@@ -1171,7 +1173,7 @@ export interface FeeLine {
 /** Unknown is never zero: each state has its own text and tone. */
 export function describeFee(
   fee: SalePaymentFeeSnapshot,
-  base = "do total devido"
+  base?: string
 ): FeeLine {
   if (fee.mode === "not_applicable") {
     return {
@@ -1189,11 +1191,14 @@ export function describeFee(
     fee.fixedAmount === null ? null : formatBrlAmount(fee.fixedAmount),
     fee.percentage === null
       ? null
-      : `${formatPercentage(fee.percentage)} ${base}`,
+      : `${formatPercentage(fee.percentage)} ${base ?? "do total devido"}`,
   ].filter((part): part is string => part !== null);
   const amount = formatBrlAmount(fee.amount);
   const text = parts.length > 0 ? `${amount} (${parts.join(" + ")})` : amount;
   return {
+    ...(fee.percentage !== null && base !== undefined
+      ? { breakdown: { amount, formula: parts.join(" + ") } }
+      : {}),
     text,
     tone: Money.from(fee.amount).minorUnits === 0n ? "zero" : "known",
   };
@@ -1203,7 +1208,7 @@ function describeSettlementDays(days: number | null): string {
   if (days === null) {
     return "prazo desconhecido — não é zero";
   }
-  return `${days} ${days === 1 ? "dia" : "dias"} (estimativa, não é a data de liquidação)`;
+  return `${days} ${days === 1 ? "dia" : "dias"} (estimativa, não é a data do recebimento)`;
 }
 
 export interface FeePreview {
@@ -1978,6 +1983,10 @@ export interface EvaluationContext {
 interface SplitPartSummary {
   amountText: string | null;
   methodText: string;
+  /** What the summary adds under the title of the part: who installs the card, or what is still missing; null when there is nothing to add. */
+  support: string | null;
+  /** The short name of the part in the summary ("Pix", "Crédito 3x"): the method of the choice cards and, for a card, its installments. */
+  title: string;
 }
 
 export interface SplitEvaluation {
@@ -2351,6 +2360,38 @@ function partSummary(
   return {
     amountText: amount.kind === "ok" ? formatBrlAmount(amount.text) : null,
     methodText: methodSummary(payment),
+    ...partTitleAndSupport(payment),
+  };
+}
+
+const cardLabels = new Map<string, string>(SALE_METHOD_CARDS);
+
+function partTitleAndSupport(
+  payment: PaymentDraft
+): Pick<SplitPartSummary, "support" | "title"> {
+  if (payment.method === "") {
+    return { support: null, title: "Método de pagamento ainda não escolhido" };
+  }
+  const label = cardLabels.get(payment.method) ?? payment.method;
+  if (payment.method !== "credit_card") {
+    return { support: null, title: label };
+  }
+  const installments = payment.installments.trim();
+  const planChosen = payment.installmentPlan !== "";
+  const title = installments === "" ? label : `${label} ${installments}x`;
+  if (installments === "") {
+    return {
+      support: planChosen
+        ? "falta escolher as parcelas"
+        : "falta escolher as parcelas e quem parcela",
+      title,
+    };
+  }
+  return {
+    support: planChosen
+      ? (planLabels[payment.installmentPlan] ?? payment.installmentPlan)
+      : "falta escolher quem parcela",
+    title,
   };
 }
 
@@ -2410,7 +2451,7 @@ function partPreview(
     amount.text,
     part.payment,
     part.resolution,
-    "do valor da parte"
+    "da parte"
   );
 }
 
@@ -3312,7 +3353,7 @@ export function confirmedSaleView(
       ? "Esta venda já estava confirmada. Nada foi duplicado."
       : "Venda confirmada.",
     items: confirmedItems(sale),
-    note: "O método de pagamento registrado não comprova liquidação, e taxas e prazo são estimativas do perfil escolhido.",
+    note: "A forma de pagamento não comprova o recebimento. Taxas e prazo são estimativas.",
     paymentDetails: confirmedPaymentDetails(sale),
     ...paymentPartsField(sale),
     replayed: sale.replayed,

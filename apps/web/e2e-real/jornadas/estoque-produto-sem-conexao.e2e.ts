@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { waitForOfflineShell } from "../pages/casca-offline";
 import { openMugAndSeeItsStock, stockRows } from "../pages/estoque-e-produto";
 import { seedProduct, seedStock } from "../seed";
@@ -33,7 +33,7 @@ test("estoque e produto se ligam: ida e volta sem conexão", async ({
     mug.variantId,
     4,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   await sql.query(
     `INSERT INTO organization_billing (organization_id, state, access_ends_at, cycle_months)

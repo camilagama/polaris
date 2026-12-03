@@ -58,9 +58,20 @@ describe("o estado de cada linha da lista de Configurações", () => {
       expect(result.current).toEqual({
         assinatura: "Plano Free",
         "catalogo-publico": "Ligado",
-        "formas-de-receber": "2 perfis",
+        "formas-de-receber": "2 formas",
       })
     );
+  });
+
+  it("a linha Assinatura pede a leitura de agora, não a guardada até 10 s", async () => {
+    reads.plan.mockResolvedValue(FREE_PLAN);
+    const { result } = renderHook(() =>
+      useSettingsRowStates("org", ["assinatura"])
+    );
+    await waitFor(() =>
+      expect(result.current).toEqual({ assinatura: "Plano Free" })
+    );
+    expect(reads.plan).toHaveBeenCalledWith("org", { fresh: true });
   });
 
   it("catálogo sem publicação, ou fora do plano, é Desligado; um perfil é no singular", async () => {
@@ -75,7 +86,7 @@ describe("o estado de cada linha da lista de Configurações", () => {
     await waitFor(() =>
       expect(result.current).toEqual({
         "catalogo-publico": "Desligado",
-        "formas-de-receber": "1 perfil",
+        "formas-de-receber": "1 forma",
       })
     );
   });
@@ -88,7 +99,7 @@ describe("o estado de cada linha da lista de Configurações", () => {
     await waitFor(() =>
       expect(result.current).toEqual({
         "catalogo-publico": "Desligado",
-        "formas-de-receber": "Nenhum perfil",
+        "formas-de-receber": "Nenhuma forma de receber",
       })
     );
   });

@@ -100,7 +100,7 @@ function EntryNotFoundNotice({ unavailable }: { unavailable: boolean }) {
   return (
     <ResultAlert tone="warning">
       {unavailable
-        ? "Não conseguimos abrir essa variante agora. Procure o produto na lista e use Receber."
+        ? "Não foi possível abrir esta variante. Procure o produto na lista e use Receber."
         : "Não achamos essa variante no estoque. Procure o produto na lista e use Receber."}
     </ResultAlert>
   );
@@ -220,8 +220,10 @@ function StockItem({
   );
 }
 
+const LIST_ERROR_ID = "stock-list-error";
+
 interface StockSearchBarProps {
-  /** The list failed to load: the search and the filter wait for the retry. */
+  /** The list failed to load: the search and the filter wait for the retry, and name the alert as the reason. */
   disabled: boolean;
   filters: StockFilters;
   /** With no variant at all there is nothing to search or filter: the screen is the title and the empty state. */
@@ -245,15 +247,18 @@ function StockSearchBar({
   return (
     <StockFiltersBar
       disabled={disabled}
+      disabledReasonId={LIST_ERROR_ID}
       filters={filters}
       leading={
         <SearchField
+          aria-describedby={disabled ? LIST_ERROR_ID : undefined}
+          aria-disabled={disabled || undefined}
           className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-sm"
-          disabled={disabled}
           hintClassName="order-last basis-full"
           label="Buscar no estoque"
           onValueChange={onQuery}
           placeholder="Produto, variante ou SKU"
+          readOnly={disabled}
           value={filters.query}
         />
       }
@@ -539,6 +544,7 @@ export function InventoryPage() {
       {view.kind === "error" ? (
         <ReadErrorNotice
           message={view.message}
+          messageId={LIST_ERROR_ID}
           onBlur={focus.onBlur}
           onFocus={focus.onFocus}
           onRetry={handleReload}

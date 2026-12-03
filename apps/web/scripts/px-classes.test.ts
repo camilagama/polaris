@@ -45,19 +45,6 @@ const TOOLTIP_EDGE = "filete de 1 px do painel do tooltip (traço)";
 const PX_EXCEPTIONS: readonly PxException[] = [
   {
     count: 1,
-    path: "app-shell/app-shell.tsx",
-    reason:
-      "ícone de 18 px da aba da barra inferior: a reserva --app-bottom-bar de styles/index.css soma 18px à altura de duas linhas de rótulo",
-    segment: "size-[18px]",
-  },
-  {
-    count: 1,
-    path: "app-shell/page-loading.tsx",
-    reason: GLOW,
-    segment: "shadow-[inset_0_1px_0_var(--card-glow)]",
-  },
-  {
-    count: 1,
     path: "catalog/product-media-crop.tsx",
     reason: "contorno de 1 px do retângulo de recorte sobre a foto (traço)",
     segment: "shadow-[0_0_0_1px_var(--background)]",
@@ -72,13 +59,13 @@ const PX_EXCEPTIONS: readonly PxException[] = [
     count: 1,
     path: "ui/bklit/charts/tooltip/tooltip-box.tsx",
     reason: TOOLTIP_EDGE,
-    segment: "shadow-[0_-1px_rgb(255_255_255/0.06)]",
+    segment: "shadow-[0_-1px_var(--card-glow)]",
   },
   {
     count: 1,
     path: "ui/bklit/charts/tooltip/tooltip-box.tsx",
     reason: TOOLTIP_EDGE,
-    segment: "shadow-[0_1px_rgb(0_0_0/0.04)]",
+    segment: "shadow-[0_1px_oklch(var(--shadow-l)_var(--shadow-c)_85/0.04)]",
   },
   {
     count: 1,

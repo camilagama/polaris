@@ -97,11 +97,11 @@ function FeeFields({ errors, id, label, onChange, value }: FeeFieldsProps) {
       <SelectField
         hint={
           value.mode === "unknown"
-            ? "Desconhecida significa que o valor ainda não foi informado; não equivale a zero."
+            ? "Se você não sabe a taxa, deixe em Desconhecida. Não conta como zero."
             : undefined
         }
         id={`${id}-mode`}
-        label="Como a taxa é informada"
+        label="Tipo de taxa"
         onChange={handleMode}
         options={feeModeOptions}
         placeholder="Escolha como informar"
@@ -125,7 +125,7 @@ function FeeFields({ errors, id, label, onChange, value }: FeeFieldsProps) {
           error={errors[`${id}-percentage`]}
           id={`${id}-percentage`}
           inputMode="decimal"
-          label="Percentual efetivo sobre o total devido"
+          label="Porcentagem sobre a venda"
           onChange={handlePercentage}
           placeholder="Ex.: 2,99"
           value={value.percentage}
@@ -225,7 +225,7 @@ function RuleEditor({
           hint="Estimativa em dias. Não confirma o recebimento."
           id={ruleFieldId(rule, "settlement")}
           inputMode="numeric"
-          label="Prazo esperado de recebimento (dias)"
+          label="Cai na conta em quantos dias"
           maxLength={10}
           onChange={handleSettlement}
           placeholder="Não informado"
@@ -398,7 +398,7 @@ export function PaymentProfileForm({
         <DialogForm onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Editar perfil" : "Novo perfil"}
+              {editing ? "Editar forma de receber" : "Nova forma de receber"}
             </DialogTitle>
           </DialogHeader>
           <DialogBody>
@@ -406,7 +406,7 @@ export function PaymentProfileForm({
             <TextField
               error={errors[NAME_ID]}
               id={NAME_ID}
-              label="Nome do perfil"
+              label="Nome da forma de receber"
               maxLength={100}
               onChange={onNameChange}
               value={draft.name}

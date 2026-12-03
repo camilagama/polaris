@@ -2,7 +2,7 @@
 
 import type { BrowserContext, Page } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents, saleTotals } from "../oracle";
 import { confirmSale, fillSale } from "../pages/venda";
 import { nextCommandId, seedProduct, seedStock } from "../seed";
@@ -143,7 +143,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
     product.variantId,
     STOCK,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   await makePro(sql, organizationId);
   const calls = countCalls(page.context());
@@ -230,7 +230,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
   // AC-4: before touching "Desfazer", the panel says the kept sale is not sent by itself
   await expect(
     page.getByText(
-      "1 operação deste aparelho ainda não foi confirmada pelo servidor. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
+      "1 alteração deste aparelho ainda não foi confirmada pelo Polaris. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
     )
   ).toBeVisible({ timeout: 30_000 });
   const device = await deviceId(page);
@@ -241,7 +241,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
     .click();
   const undo = page.getByRole("dialog", { name: "Desfazer o encerramento?" });
   await expect(undo).toContainText(
-    "não é enviado sozinho: fica em Pendências e precisa ser refeito"
+    "não foi enviado fica em Pendências e precisa ser refeito"
   );
   await undo.getByRole("button", { name: "Desfazer encerramento" }).click();
   await page.waitForURL(REOPENED);
@@ -292,7 +292,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
   await rpc.inventory.writeOffStock({
     commandId: nextCommandId(),
     commandVersion: 1,
-    occurredOn: localDate(runT0(), ZONE),
+    occurredOn: localDate(testNow(), ZONE),
     organizationId,
     quantity: STOCK - 1,
     reasonCode: "damaged",
@@ -322,7 +322,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
     product.variantId,
     STOCK - 1,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
 
   // AC-2: "Refazer esta venda" opens Vender with the sale filled, and nothing is removed or sent by opening it

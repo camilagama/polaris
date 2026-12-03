@@ -71,6 +71,8 @@ export function useScreenTab(
 }
 
 export interface TabPanel {
+  /** The width of the panel's content (`max-w-[40rem]` for text and forms); the panel fills the tab without it. */
+  className?: string;
   /** What shows while the screen's chunk loads, with the screen's own shape; `PageLoading` without it. */
   fallback?: ReactNode;
   Screen: LazyScreen;
@@ -123,7 +125,7 @@ export function ScreenTabPanel({
 }: {
   /** Whether this is the open tab; false while it is kept drawn, hidden. */
   active?: boolean;
-  className?: string;
+  className?: string | undefined;
   keepMounted?: boolean;
   /** Called when the screen of the panel starts or stops holding unsent work. */
   onHold?: ((value: string, held: boolean) => void) | undefined;
@@ -207,7 +209,7 @@ export function ScreenTabs({
   // one tab alone has nothing to choose between: the screen shows its content under the title
   const showStrip = !phone && tabs.length > 1;
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       {/* the tab's own screen draws its title under the arrow: the list's name stays for a screen reader, not twice */}
       {phoneBack ? (
         <TitleLine back={phoneBack}>
@@ -227,6 +229,7 @@ export function ScreenTabs({
         {panels.map((panel) => (
           <ScreenTabPanel
             active={!phone?.showMenu && panel.value === value}
+            className={panel.className}
             keepMounted={kept.has(panel.value)}
             key={panel.value}
             onHold={hold}

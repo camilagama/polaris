@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { pickDate } from "../../e2e/date-pickers";
 import { addDays, extremeTimeZone, localDate, monthStart } from "../calendar";
-import { expect, openJourney, refusedWith, runT0, test } from "../fixtures";
+import { expect, openJourney, refusedWith, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { choose } from "../pages/venda";
@@ -12,6 +12,16 @@ const CATEGORY_ITEM = /^Categoria/;
 const EXPENSES_OF_PERIOD = "menos Despesas do período (sem venda)";
 
 /** The dialog "Nova categoria" of the Categorias tab, filled and not yet sent. */
+/** A category's action lives in its "…" menu: open it, then choose the item. */
+async function chooseCategoryItem(page: Page, name: string, item: string) {
+  await page
+    .getByRole("button", { exact: true, name: `Mais ações para ${name}` })
+    .click();
+  await page
+    .getByRole("menuitem", { exact: true, name: `${item} categoria ${name}` })
+    .click();
+}
+
 async function openNewCategory(
   page: Page,
   categoryName: string,
@@ -44,7 +54,7 @@ async function addCategory(
 }
 
 /**
- * Journey 7: a one-off expense in the month of T0 enters the list and the Resultado of the month, in cents; an
+ * Journey 7: a one-off expense in the month of `testNow()` enters the list and the Resultado of the month, in cents; an
  * expense of another month (computed, never a constant) does not. The organization is in the extreme zone of the
  * run, so "the month" is the organization's, not UTC's.
  */
@@ -52,13 +62,13 @@ test("despesa avulsa: entra na lista e no Resultado do mês; a de outro mês nã
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const otherMonth = addDays(monthStart(today), -1); // the last day of the previous month
   const categoryName = "Aluguel da loja";
 
@@ -130,13 +140,13 @@ test("despesa recorrente: a que começa hoje no fuso da loja é lançada, a que 
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa-recorrente", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const tomorrow = addDays(today, 1);
   const categoryName = "Assinaturas";
 
@@ -220,12 +230,12 @@ async function settled(count: () => number): Promise<void> {
 test("despesa registrada em Despesas aparece no Resultado ao voltar, sem Atualizar", async ({
   browser,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa-resultado", {
     organization: { timezone: zone },
   });
   const { page } = journey;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const categoryName = "Energia";
   let summaryReads = 0;
   page.on("request", (request) => {
@@ -301,14 +311,14 @@ test("despesa recorrente vencida: aparece em Lançamentos sem abrir Recorrentes"
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa-vencida", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const tomorrow = addDays(today, 1);
 
   const category = await rpc.expense.createCategory({
@@ -469,7 +479,7 @@ test("categoria de despesa: nome repetido na loja (outra caixa, outro grupo) e r
   sql,
 }, testInfo) => {
   const journey = await openJourney(browser, testInfo, "despesa-cat-nome", {
-    organization: { timezone: extremeTimeZone(runT0()) },
+    organization: { timezone: extremeTimeZone(testNow()) },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
@@ -508,9 +518,7 @@ test("categoria de despesa: nome repetido na loja (outra caixa, outro grupo) e r
       [second, "commercial"],
     ]);
 
-  await page
-    .getByRole("button", { exact: true, name: `Renomear categoria ${second}` })
-    .click();
+  await chooseCategoryItem(page, second, "Renomear");
   const rename = page.getByRole("dialog", { name: "Renomear categoria" });
   await rename.getByLabel("Nome da categoria").fill(first.toLowerCase());
   await rename.getByRole("button", { name: "Salvar alterações" }).click();
@@ -526,7 +534,7 @@ test("categoria de despesa: renomear muda o nome e o banco guarda o mesmo id e o
   sql,
 }, testInfo) => {
   const journey = await openJourney(browser, testInfo, "despesa-cat-renomear", {
-    organization: { timezone: extremeTimeZone(runT0()) },
+    organization: { timezone: extremeTimeZone(testNow()) },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
@@ -540,9 +548,7 @@ test("categoria de despesa: renomear muda o nome e o banco guarda o mesmo id e o
     name,
   });
 
-  await page
-    .getByRole("button", { exact: true, name: `Renomear categoria ${name}` })
-    .click();
+  await chooseCategoryItem(page, name, "Renomear");
   const form = page.getByRole("dialog", { name: "Renomear categoria" });
   await form.getByLabel("Nome da categoria").fill(renamed);
   await form.getByRole("button", { name: "Salvar alterações" }).click();
@@ -576,14 +582,14 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa-cat-arquivar", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const name = `Marketing ${journey.name}`;
 
   await page.goto("/expenses");
@@ -602,9 +608,7 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
   });
 
   const panel = page.getByRole("tabpanel", { name: "Categorias" });
-  await panel
-    .getByRole("button", { exact: true, name: `Arquivar categoria ${name}` })
-    .click();
+  await chooseCategoryItem(page, name, "Arquivar");
   await expect(
     page
       .getByRole("status")
@@ -612,7 +616,7 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
   ).toBeVisible();
   const row = panel.locator("[data-category-id]").filter({ hasText: name });
   await expect(row).toHaveCount(0);
-  await panel.getByRole("checkbox", { name: "Incluir arquivadas" }).check();
+  await panel.getByRole("tab", { name: "Arquivadas" }).click();
   await expect(row.getByText("Arquivada", { exact: true })).toBeVisible();
   await expect
     .poll(async () => categoriesOf(sql, organizationId))
@@ -718,10 +722,8 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
   // restoring brings the same row back with the mark off
   await page.goto("/expenses");
   await page.getByRole("tab", { name: "Categorias" }).click();
-  await panel.getByRole("checkbox", { name: "Incluir arquivadas" }).check();
-  await panel
-    .getByRole("button", { exact: true, name: `Restaurar categoria ${name}` })
-    .click();
+  await panel.getByRole("tab", { name: "Arquivadas" }).click();
+  await chooseCategoryItem(page, name, "Restaurar");
   await expect(
     page
       .getByRole("status")
@@ -736,12 +738,17 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
         id: categoryId,
       }),
     ]);
+  await panel.getByRole("tab", { name: "Ativas" }).click();
   await expect(row).toBeVisible();
+  await panel
+    .getByRole("button", { exact: true, name: `Mais ações para ${name}` })
+    .click();
   await expect(
-    panel.getByRole("button", {
+    page.getByRole("menuitem", {
       exact: true,
       name: `Arquivar categoria ${name}`,
     })
   ).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(row.getByText("Arquivada", { exact: true })).toHaveCount(0);
 });

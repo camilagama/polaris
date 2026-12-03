@@ -431,7 +431,9 @@ function measureDateLines(
           : [...rangeOf(separator, separator + 1).getClientRects()];
       const firstTop = (rects: DOMRect[]) =>
         Math.round(rects.find((rect) => rect.width > 0)?.top ?? -1);
-      const factStart = whole.indexOf("visto", separator < 0 ? 0 : separator);
+      const factStart = whole
+        .toLowerCase()
+        .indexOf("visto", separator < 0 ? 0 : separator);
       const separatorWithFact =
         separator >= 0 &&
         factStart > separator &&
@@ -716,7 +718,9 @@ test("lista os aparelhos, pede confirmação clara e revoga um deles sem a opç�
 
   await activateByKeyboard(page, confirmButton(page));
   await expect(
-    page.getByText("Aparelho revogado. 1 permissão de uso offline cancelada.")
+    page.getByText(
+      "Aparelho revogado. 1 permissão de uso sem conexão cancelada."
+    )
   ).toBeVisible();
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await expect(list).not.toContainText("Celular da Ana");
@@ -757,7 +761,7 @@ test("com a opção marcada, a chamada leva endOtherSessions verdadeiro e o resu
 
   await expect(
     page.getByText(
-      "Aparelho revogado. 1 permissão de uso offline cancelada. 2 acessos encerrados."
+      "Aparelho revogado. 1 permissão de uso sem conexão cancelada. 2 acessos encerrados."
     )
   ).toBeVisible();
   expect(state.revokeBodies).toEqual([
@@ -919,7 +923,7 @@ test("sem aparelhos mostra o vazio com o próximo passo, e nunca depois de um er
   ).toBeVisible();
   await expect(
     page.getByText(
-      "Um aparelho aparece aqui depois que você abre o Polaris nele com internet.",
+      "Um aparelho aparece aqui depois que você abre o Polaris nele com conexão.",
       { exact: true }
     )
   ).toBeVisible();
@@ -1027,7 +1031,7 @@ test("sem conexão: um único aviso, tudo desabilitado, a confirmação aberta e
   await expect(page.getByText(OFFLINE_NOTICE)).toHaveCount(1);
   // this device's card stops promising that Sair takes it off the list
   await expect(firstDevice).toContainText(
-    "Sair sem internet não tira este aparelho da lista."
+    "Sair sem conexão não tira este aparelho da lista."
   );
   await expect(
     page.getByText("Não foi possível carregar os aparelhos")
@@ -1070,7 +1074,7 @@ test("login antigo: o painel diz que nada foi revogado, não repete sozinho e um
   await expect(panel).toContainText("Nada foi revogado");
   await expect(panel).toContainText("15 minutos");
   await expect(panel).not.toContainText(TECHNICAL);
-  await expect(page.getByText("tente de novo")).toHaveCount(0);
+  await expect(page.getByText("tente novamente")).toHaveCount(0);
   await expect(deviceItems(page)).toHaveCount(2);
   // no automatic repetition
   await page.waitForTimeout(500);
@@ -1259,7 +1263,7 @@ for (const lookup of ["answers", "unreachable"] as const) {
     await expect(panel).toBeVisible();
     await expect(panel).toContainText("A revogação foi feita");
     await expect(panel).toContainText(
-      "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com internet."
+      "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
     );
     // the revoked device is not listed and nothing else needs a session
     await expect(page.getByRole("list", { name: "Aparelhos" })).toHaveCount(0);
@@ -1404,9 +1408,9 @@ test("depois de voltar à tela (a volta pelo login só será provada com a tela 
 const RECOGNIZING =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 const RECOGNIZING_UNAVAILABLE =
-  "Este navegador não conseguiu preparar o acesso offline, e sem isso não dá para revogar por aqui. Recarregue a página. Se continuar, tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 const RECOGNIZING_SLOW =
-  "Não foi possível reconhecer este aparelho agora. Recarregue a página. Se continuar, tente de novo com uma internet melhor.";
+  "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 
 /** The runtime has no context: the device registration does not answer, or fails. */
 async function withoutRuntimeContext(
@@ -1706,7 +1710,7 @@ const RECOGNIZING_BY_CAUSE = [
   {
     name: "o plano não inclui o modo offline",
     reason: "entitlement_denied",
-    sentence: "O modo offline faz parte do plano Pro.",
+    sentence: "Usar sem conexão faz parte do plano Pro.",
   },
   {
     name: "o aceite dos termos está pendente",
@@ -1727,14 +1731,13 @@ for (const cause of RECOGNIZING_BY_CAUSE) {
     );
     await page.goto("/devices");
     await expect(deviceItems(page)).toHaveCount(2);
-    await expect(page.getByText(cause.sentence)).toBeVisible({
+    const recognition = page.locator("#devices-recognizing");
+    await expect(recognition).toContainText(cause.sentence, {
       timeout: 5000,
     });
     await expect(page.getByText(RECOGNIZING_SLOW)).toHaveCount(0);
     await expect(page.getByText(RECOGNIZING_UNAVAILABLE)).toHaveCount(0);
-    await expect(page.getByText(cause.sentence)).not.toContainText(
-      INTERNET_WORD
-    );
+    await expect(recognition).not.toContainText(INTERNET_WORD);
     await expect(askRevoke(page, "Celular da Ana")).toBeDisabled();
   });
 }

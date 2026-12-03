@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { openSaleAction } from "../pages/detalhe-da-venda";
 import { seedCashSale, seedProduct, seedStock } from "../seed";
 
@@ -33,7 +33,7 @@ test("excluir produto arquivado: sai da lista, libera a vaga, a venda antiga seg
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
 
   const bottle = await seedProduct(
     rpc,
@@ -60,7 +60,7 @@ test("excluir produto arquivado: sai da lista, libera a vaga, a venda antiga seg
     rpc,
     organizationId,
     [{ price: "45.90", quantity: KEPT_QUANTITY, variantId: bottle.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
   const cancelledSaleId = await seedCashSale(
     rpc,
@@ -72,7 +72,7 @@ test("excluir produto arquivado: sai da lista, libera a vaga, a venda antiga seg
         variantId: bottle.variantId,
       },
     ],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
   const liveVariants = async () =>
     (
@@ -308,7 +308,7 @@ test("produto: arquivar e restaurar pela tela mantêm o id, sobem a versão, sae
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const archivedName = `Garrafa ${journey.name} arquivada`;
   const controlName = `Garrafa ${journey.name} ativa`;
 
@@ -320,7 +320,7 @@ test("produto: arquivar e restaurar pela tela mantêm o id, sobem a versão, sae
     rpc,
     organizationId,
     [{ price: "45.90", quantity: 1, variantId: subject.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
 
   const stateOf = async (): Promise<ProductState> => {

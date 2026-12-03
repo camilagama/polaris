@@ -17,6 +17,7 @@ import { RowInitials } from "@/ui/row-tile";
 import { Switch } from "@/ui/switch";
 import { TextLink } from "@/ui/text-link";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { tabHref } from "../app-shell/navigation-model";
 import { formatQuantity } from "../lib/format";
 import { listCountText } from "./list-page-model";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
@@ -32,6 +33,8 @@ import {
   slugFromName,
 } from "./public-catalog-model";
 import { LoadMoreButton, useListPage } from "./screen-parts";
+import { SUPPORT_CLASS } from "@/ui/title-class";
+import { cn } from "@/lib/utils";
 
 /** The id of the notice of the plan: the controls it turns off point at it, so they read why. */
 export const PLAN_NOTICE_ID = "public-catalog-plan-notice";
@@ -39,9 +42,10 @@ export const PLAN_NOTICE_ID = "public-catalog-plan-notice";
 const VISIBILITY_TEXT: Readonly<Record<CatalogVisibility, string>> = {
   live: "No ar: qualquer pessoa com o endereço vê os produtos escolhidos.",
   off: "Fora do ar: ninguém vê o catálogo.",
-  "waiting-plan":
-    "Ligado, mas fora do ar: o plano atual não inclui o catálogo público. Tudo fica guardado e volta ao ar quando o plano incluir.",
+  "waiting-plan": "Fora do ar. Seu plano não inclui o catálogo.",
 };
+
+const SUBSCRIPTION_HREF = tabHref("settings", "assinatura");
 
 const VISIBILITY_ICON = {
   live: GlobeIcon,
@@ -177,7 +181,7 @@ export function ProfileForm(props: ProfileFormProps) {
       <BlockHeader id={PROFILE_TITLE_ID} title="Perfil público" />
       <BlockPanel>
         <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             O que você digitar aqui é o que aparece. Nada é copiado do seu
             cadastro, do seu login ou do plano.
           </p>
@@ -250,10 +254,7 @@ export function ProfileForm(props: ProfileFormProps) {
                 {props.pending ? "Salvando…" : saveLabel}
               </Button>
               {reasonId === SAVE_REASON_ID ? (
-                <p
-                  className="text-muted-foreground text-support"
-                  id={SAVE_REASON_ID}
-                >
+                <p className={SUPPORT_CLASS} id={SAVE_REASON_ID}>
                   Nada mudou para salvar.
                 </p>
               ) : null}
@@ -267,6 +268,7 @@ export function ProfileForm(props: ProfileFormProps) {
 }
 
 interface SwitchCardProps {
+  canOpenSubscription: boolean;
   changed: boolean;
   feedback: ActionFeedback;
   online: boolean;
@@ -297,13 +299,13 @@ function LiveAddress({ address }: { address: string }) {
       .catch(() => setCopied("failed"));
   }, [address]);
   return (
-    <div className="mt-3 grid gap-5">
+    <div className="mt-3 grid gap-6">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <TextLink href={address} rel="noopener noreferrer" target="_blank">
           Abrir o catálogo
           <NewTabHint />
         </TextLink>
-        <span className="text-muted-foreground text-support [overflow-wrap:anywhere]">
+        <span className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
           {address}
         </span>
       </p>
@@ -359,7 +361,16 @@ export function SwitchCard(props: SwitchCardProps) {
           role="status"
         >
           <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {VISIBILITY_TEXT[props.visibility]}
+          <span>
+            {VISIBILITY_TEXT[props.visibility]}
+            {props.visibility === "waiting-plan" &&
+            props.canOpenSubscription ? (
+              <>
+                {" "}
+                <TextLink href={SUBSCRIPTION_HREF}>Ver Assinatura</TextLink>
+              </>
+            ) : null}
+          </span>
         </p>
         {profile ? (
           <div>
@@ -376,15 +387,12 @@ export function SwitchCard(props: SwitchCardProps) {
             <ActionMessages {...props.feedback} />
           </div>
         ) : (
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             Salve o perfil para poder ligar o catálogo.
           </p>
         )}
         {props.changed && profile ? (
-          <p
-            className="text-muted-foreground text-support"
-            id={SWITCH_REASON_ID}
-          >
+          <p className={SUPPORT_CLASS} id={SWITCH_REASON_ID}>
             Salve o perfil antes de ligar ou desligar o catálogo.
           </p>
         ) : null}
@@ -543,7 +551,7 @@ export function ProductsCard(props: ProductsCardProps) {
       />
       <BlockPanel>
         <div>
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             {formatQuantity(shownCount)} de {formatQuantity(products.length)}{" "}
             {products.length === 1 ? "produto" : "produtos"} no catálogo.
           </p>
@@ -556,10 +564,7 @@ export function ProductsCard(props: ProductsCardProps) {
             <ProductSearch onChange={setQuery} value={query} />
             {/* "Mostrar todos" and "Tirar todos" keep acting on every active product, not on the search */}
             {query.trim() !== "" && found.length > 0 ? (
-              <p
-                aria-live="polite"
-                className="text-muted-foreground text-support"
-              >
+              <p aria-live="polite" className={SUPPORT_CLASS}>
                 {listCountText(found.length, products.length, query, [
                   "produto",
                   "produtos",

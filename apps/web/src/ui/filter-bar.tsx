@@ -73,8 +73,10 @@ export interface FilterBarProps {
   /** The screen's `role="status"` line ("3 vendas com esse filtro"): it goes inside the `<search>`, under the bar. */
   children?: ReactNode;
   className?: string | undefined;
-  /** The list the bar filters is not on the screen (it failed to load): "Filtrar" is off until it is. */
+  /** The list the bar filters is not on the screen (it failed to load): "Filtrar" is `aria-disabled` until it is. It keeps its place in the Tab order and does not open. */
   disabled?: boolean;
+  /** The `id` of the line that says why "Filtrar" is off; read by the button (`aria-describedby`) while `disabled`. */
+  disabledReasonId?: string | undefined;
   /** The fields that can be a filter, in the order the menu lists them. */
   fields: readonly FilterField[];
   /** The name of the `<search>`: "Filtrar vendas". */
@@ -495,7 +497,7 @@ const POPUP_CLASS = {
 } as const;
 
 const PILL_BUTTON =
-  "touch-hit focus-ring flex min-w-0 max-w-[16rem] items-center gap-1.5 rounded-s-full ps-3 pe-2 text-start hover:bg-accent aria-expanded:bg-accent aria-disabled:cursor-default aria-disabled:opacity-70 aria-disabled:hover:bg-transparent";
+  "touch-hit focus-ring flex min-w-0 max-w-[16rem] items-center gap-1.5 rounded-s-full ps-3 pe-2 text-start hover:bg-accent aria-expanded:bg-accent aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent";
 
 interface PillEditorProps {
   commit: Commit;
@@ -841,6 +843,7 @@ export function FilterBar({
   children,
   className,
   disabled = false,
+  disabledReasonId,
   fields,
   label,
   leading,
@@ -850,6 +853,14 @@ export function FilterBar({
 }: FilterBarProps) {
   const level = useMotionLevel();
   const phone = usePhone();
+  const menuOpenChange = useCallback(
+    (open: boolean, details: { cancel: () => void }) => {
+      if (disabled && open) {
+        details.cancel();
+      }
+    },
+    [disabled]
+  );
   const iconOnly = addIconOnPhone && phone;
   const searchRef = useRef<HTMLElement>(null);
   /** The field chosen in the menu, whose pill waits for a value. */
@@ -1006,11 +1017,12 @@ export function FilterBar({
     >
       <div className="flex flex-wrap items-center gap-2 touch:gap-y-3">
         {leading}
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={menuOpenChange}>
           <DropdownMenuTrigger
-            disabled={disabled}
             render={
               <Button
+                aria-describedby={disabled ? disabledReasonId : undefined}
+                aria-disabled={disabled || undefined}
                 aria-label={iconOnly ? label : undefined}
                 className="shrink-0"
                 data-slot="filter-add"

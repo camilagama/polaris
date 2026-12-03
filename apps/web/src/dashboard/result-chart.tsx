@@ -65,7 +65,7 @@ export function ChartFailed() {
     </div>
   ) : (
     <p className="text-muted-foreground text-support">
-      O gráfico abre quando a internet voltar. Os totais estão acima e a tabela,
+      O gráfico abre quando a conexão voltar. Os totais estão acima e a tabela,
       abaixo.
     </p>
   );
@@ -211,7 +211,7 @@ function LegendHatch() {
         <line
           key={offset}
           stroke="var(--chart-unknown)"
-          strokeWidth={1.6}
+          strokeWidth={2}
           x1={offset - 10}
           x2={offset}
           y1={10}

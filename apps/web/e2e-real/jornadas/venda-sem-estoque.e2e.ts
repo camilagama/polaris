@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { movements, queuedCommands } from "../pages/fila-e-estoque";
 import { fillSale } from "../pages/venda";
 import { seedProduct, seedStock } from "../seed";
@@ -208,7 +208,7 @@ test("venda com saldo curto: o link da linha abre a entrada com a quantidade que
     product.variantId,
     1,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   const writes: string[] = [];
   page.on("request", (request) => {
@@ -277,7 +277,7 @@ test("venda com duas linhas da mesma variante: os dois links abrem a entrada com
     product.variantId,
     4,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
 
   await page.goto("/sales");

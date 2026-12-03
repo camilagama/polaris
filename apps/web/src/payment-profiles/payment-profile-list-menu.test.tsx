@@ -67,10 +67,14 @@ describe("PaymentProfileList, the actions of a profile row", () => {
       screen.getByRole("button", { name: "Mais ações para Maquininha" })
     ).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: "Editar perfil Maquininha" })
+      screen.queryByRole("button", {
+        name: "Editar forma de receber Maquininha",
+      })
     ).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Arquivar perfil Maquininha" })
+      screen.queryByRole("button", {
+        name: "Arquivar forma de receber Maquininha",
+      })
     ).toBeNull();
   });
 
@@ -80,7 +84,7 @@ describe("PaymentProfileList, the actions of a profile row", () => {
     screen.getByRole("button", { name: "Mais ações para Maquininha" }).focus();
     await user.keyboard("{Enter}");
     const edit = await screen.findByRole("menuitem", {
-      name: "Editar perfil Maquininha",
+      name: "Editar forma de receber Maquininha",
     });
     await user.click(edit);
     expect(onEdit).toHaveBeenCalledWith(PROFILE);
@@ -102,7 +106,7 @@ describe("PaymentProfileList, the actions of a profile row", () => {
     expect(archive?.getAttribute("data-variant")).toBe("destructive");
     expect(edit?.getAttribute("data-variant")).toBe("default");
     expect(archive?.getAttribute("aria-label")).toBe(
-      "Arquivar perfil Maquininha"
+      "Arquivar forma de receber Maquininha"
     );
     await user.click(archive as HTMLElement);
     expect(onChangeLifecycle).toHaveBeenCalledWith(PROFILE);
@@ -115,7 +119,7 @@ describe("PaymentProfileList, the actions of a profile row", () => {
       screen.getByRole("button", { name: "Mais ações para Maquininha" })
     );
     const archive = await screen.findByRole("menuitem", {
-      name: "Arquivar perfil Maquininha",
+      name: "Arquivar forma de receber Maquininha",
     });
     expect(archive.getAttribute("aria-disabled")).toBe("true");
     expect(archive.getAttribute("aria-describedby")).toBeTruthy();
@@ -127,7 +131,7 @@ describe("PaymentProfileList, the actions of a profile row", () => {
     });
     expect(screen.queryByRole("button", { name: MORE_ACTIONS })).toBeNull();
     const restore = screen.getByRole("button", {
-      name: "Restaurar perfil Maquininha",
+      name: "Restaurar forma de receber Maquininha",
     });
     restore.click();
     expect(onChangeLifecycle).toHaveBeenCalledTimes(1);
@@ -148,7 +152,9 @@ describe("PaymentProfileList, the actions of a profile row", () => {
 describe("PaymentProfileList, the states of the list", () => {
   it("frames the profiles with the title and no count, the filter above the frame", () => {
     setup();
-    const region = screen.getByRole("region", { name: "Perfis cadastrados" });
+    const region = screen.getByRole("region", {
+      name: "Formas de receber cadastradas",
+    });
     expect(region.hasAttribute("data-list-block")).toBe(true);
     const filter = screen.getByRole("checkbox", { name: "Incluir arquivados" });
     expect(region.contains(filter)).toBe(false);
@@ -157,24 +163,28 @@ describe("PaymentProfileList, the states of the list", () => {
 
   it("draws only the EmptyState, with no frame, when nothing was ever registered", () => {
     setup({ hasAnyProfile: false, profiles: [] });
-    expect(screen.getByText("Nenhum perfil cadastrado.")).toBeTruthy();
+    expect(
+      screen.getByText("Nenhuma forma de receber cadastrada.")
+    ).toBeTruthy();
     expect(document.querySelector("[data-list-block]")).toBeNull();
   });
 
   it("keeps the frame and says the archived ones are hidden when only the filter emptied it", () => {
     setup({ profiles: [] });
-    expect(screen.getByText("Nenhum perfil ativo.")).toBeTruthy();
+    expect(screen.getByText("Nenhuma forma de receber ativa.")).toBeTruthy();
     expect(document.querySelector("[data-list-block]")).not.toBeNull();
     expect(
       screen.getByText(
-        "Os perfis arquivados aparecem com “Incluir arquivados”."
+        "As formas de receber arquivadas aparecem com “Incluir arquivados”."
       )
     ).toBeTruthy();
   });
 
   it("keeps the frame and its title while loading, saying Carregando… only to a reader", () => {
     setup({ loading: true, profiles: [] });
-    const region = screen.getByRole("region", { name: "Perfis cadastrados" });
+    const region = screen.getByRole("region", {
+      name: "Formas de receber cadastradas",
+    });
     expect(region.querySelector('[role="status"]')?.textContent).toBe(
       "Carregando…"
     );

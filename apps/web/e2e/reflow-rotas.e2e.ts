@@ -87,14 +87,6 @@ const KNOWN_FINDINGS_24: readonly KnownFinding[] = [
     selector:
       'div[data-slot="tabs"] > div[data-slot="tabs-content"] > div[data-slot="card"]',
   },
-  {
-    clientWidth: 272,
-    reason:
-      'no diálogo "Cancelar a renovação do Pro?", o diálogo tem 272 px e o conteúdo mede 298 px: passa 26 px da borda direita, e quem mais passa é o rodapé com "Continuar no Pro" e "Cancelar a renovação"',
-    screens: ["assinatura cancelar a renovação"],
-    scrollWidth: 298,
-    selector: 'div[data-slot="dialog-content"]',
-  },
 ];
 
 const FONT_TEMPLATE = ["$", "{fontPixels}"].join("");
@@ -1013,9 +1005,12 @@ test.describe("o diálogo pequeno mais alto que a janela rola inteiro", () => {
     });
     await stateOf("resultado metas").open(page, context);
     const trigger = page.getByRole("button", {
-      name: "Cancelar meta Outubro forte",
+      name: "Mais ações para Outubro forte",
     });
     await trigger.click();
+    await page
+      .getByRole("menuitem", { name: "Cancelar meta Outubro forte" })
+      .click();
     await expectReflowFont(page, BEST_EFFORT_FONT_PIXELS);
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();

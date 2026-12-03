@@ -45,7 +45,7 @@ const HALF_RANGE_NOTE = /Início \d\d\/\d\d\. Escolha o último dia\./;
 /** An amount written on the screen: "R$ 450,00". */
 const AN_AMOUNT = /R\$ \d/;
 const rpcPrefix = /^\/rpc\//;
-const goalActionName = /^(Editar|Cancelar) meta/;
+const goalActionName = /^((Editar|Cancelar) meta|Mais ações para)/;
 const fortyFivePercent = /45,0%/;
 const LAB_ADDRESS = /\/offline-screens-lab\?/;
 const GOALS_READ_FAILED =
@@ -482,6 +482,15 @@ async function choose(page: Page, label: string, option: string) {
 
 const goalActions = (page: Page) =>
   page.getByRole("button", { name: goalActionName });
+
+/** "Cancelar meta" lives in the "…" menu at the corner of the card: open the menu, then choose the item. */
+async function chooseCancel(goal: Locator, title: string) {
+  await goal.getByRole("button", { name: `Mais ações para ${title}` }).click();
+  await goal
+    .page()
+    .getByRole("menuitem", { name: `Cancelar meta ${title}` })
+    .click();
+}
 
 test("cria uma meta e mostra o progresso com a barra", async ({ page }) => {
   const server = new FakeGoalServer();
@@ -1059,9 +1068,7 @@ test("cancela a meta só depois da confirmação", async ({ page }) => {
 
   const goal = card(page, "Meta de vendas");
   const dialog = page.getByRole("dialog");
-  await goal
-    .getByRole("button", { name: "Cancelar meta Meta de vendas" })
-    .click();
+  await chooseCancel(goal, "Meta de vendas");
   await expect(dialog).toContainText("Não dá para desfazer.");
   expect(server.goals[0]?.status).toBe("active");
 
@@ -1070,9 +1077,7 @@ test("cancela a meta só depois da confirmação", async ({ page }) => {
   await expect(dialog).toHaveCount(0);
   expect(server.goals[0]?.status).toBe("active");
 
-  await goal
-    .getByRole("button", { name: "Cancelar meta Meta de vendas" })
-    .click();
+  await chooseCancel(goal, "Meta de vendas");
   await dialog.getByRole("button", { name: "Confirmar cancelamento" }).click();
 
   await expect(page.getByText("Meta cancelada.")).toBeVisible();
@@ -1094,9 +1099,7 @@ test("uma falha ao cancelar fecha o diálogo, diz o que houve sob o título e le
 
   const goal = card(page, "Meta de vendas");
   const dialog = page.getByRole("dialog");
-  await goal
-    .getByRole("button", { name: "Cancelar meta Meta de vendas" })
-    .click();
+  await chooseCancel(goal, "Meta de vendas");
   await dialog.getByRole("button", { name: "Confirmar cancelamento" }).click();
 
   // the dialog closes with any answer; what happened is said right under the heading
@@ -1111,7 +1114,7 @@ test("uma falha ao cancelar fecha o diálogo, diz o que houve sob o título e le
   expect(server.goals[0]?.status).toBe("active");
   await expect(card(page, "Meta de vendas")).not.toContainText("Cancelada");
   await expect(
-    goal.getByRole("button", { name: "Cancelar meta Meta de vendas" })
+    goal.getByRole("button", { name: "Mais ações para Meta de vendas" })
   ).toBeVisible();
 });
 
@@ -1506,7 +1509,7 @@ test("o calendário do período da meta se usa só com o teclado: setas andam pe
   );
 });
 
-test("uma falha ao carregar mostra o erro e deixa tentar de novo", async ({
+test("uma falha ao carregar mostra o erro e deixa tentar novamente", async ({
   page,
 }) => {
   const server = new FakeGoalServer();
@@ -1762,7 +1765,7 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
     expect(Math.abs((a?.height ?? 0) - (b?.height ?? 0))).toBeLessThan(1);
   });
 
-  test("a 360 px as duas fileiras de ações ficam encostadas: o vão entre elas não passa o da barra à primeira, e as áreas de 44 px não se sobrepõem", async ({
+  test("a 360 px Editar e Histórico do alvo ficam numa fileira só, e o menu do canto fica dentro do cartão, na linha do título", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -1782,38 +1785,29 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
       name: "Editar meta Meta de outubro",
     });
     const history = goal.getByRole("button", { name: "Histórico do alvo" });
-    const cancel = goal.getByRole("button", {
-      name: "Cancelar meta Meta de outubro",
+    const menu = goal.getByRole("button", {
+      name: "Mais ações para Meta de outubro",
     });
-    const [track, first, second, last] = await Promise.all([
-      goal.locator("[data-slot=progress-track]").boundingBox(),
+    const [box, title, first, second, corner] = await Promise.all([
+      goal.boundingBox(),
+      goal.getByRole("heading", { name: "Meta de outubro" }).boundingBox(),
       edit.boundingBox(),
       history.boundingBox(),
-      cancel.boundingBox(),
+      menu.boundingBox(),
     ]);
-    if (!(track && first && second && last)) {
+    if (!(box && title && first && second && corner)) {
       throw new Error("o cartão da meta não mediu");
     }
-    expect(
-      last.y,
-      "o caso só vale com Cancelar meta numa segunda fileira"
-    ).toBeGreaterThan(first.y + first.height);
-    const rowGap = last.y - (first.y + first.height);
-    const barGap = first.y - (track.y + track.height);
-    expect(rowGap).toBeLessThanOrEqual(barGap);
-    expect(
-      rowGap,
-      "o vão é o mínimo que as áreas de 44 px pedem com toque"
-    ).toBeLessThanOrEqual(12);
-    const AREA = 44;
-    const overlap = AREA - first.height - rowGap;
-    expect(
-      overlap,
-      "as áreas de toque das duas fileiras não se encontram"
-    ).toBeLessThanOrEqual(0);
     expect(Math.abs(first.y - second.y)).toBeLessThanOrEqual(1);
     expect(first.x).toBeLessThan(second.x);
-    expect(last.x).toBeLessThanOrEqual(first.x + 1);
+    expect(
+      corner.x + corner.width,
+      "o menu do canto não passa da borda do cartão"
+    ).toBeLessThanOrEqual(box.x + box.width);
+    expect(
+      Math.abs(corner.y + corner.height / 2 - (title.y + title.height / 2)),
+      "o menu está na linha do título"
+    ).toBeLessThanOrEqual(title.height);
   });
 
   test("abrir a aba não pede nada além do que pedia", async ({ page }) => {

@@ -172,8 +172,24 @@ const cardOf = (id: string) => {
   return card;
 };
 
-const pauseButton = (name: string) =>
-  screen.getByRole("button", { name: `Pausar despesa recorrente ${name}` });
+const menuButton = (name: string, options: { hidden?: boolean } = {}) =>
+  screen.getByRole("button", { name: `Mais ações para ${name}`, ...options });
+const ruleItem = (verb: "Pausar" | "Retomar", name: string) =>
+  screen.findByRole("menuitem", {
+    hidden: true,
+    name: `${verb} despesa recorrente ${name}`,
+  });
+const choose = async (
+  user: ReturnType<typeof userEvent.setup>,
+  verb: "Pausar" | "Retomar",
+  name: string,
+  options: { hidden?: boolean } = {}
+) => {
+  await user.click(menuButton(name, options));
+  const item = await ruleItem(verb, name);
+  await user.click(item);
+  return item;
+};
 const newButton = () =>
   screen.getByRole("button", { name: "Nova despesa recorrente" });
 const formIsGone = () =>
@@ -227,9 +243,7 @@ describe("the cards of the rules", () => {
         status: "archived",
       }),
     ]);
-    await userEvent
-      .setup()
-      .click(screen.getByRole("checkbox", { name: "Incluir pausadas" }));
+    const user = userEvent.setup();
 
     const identity = `${ruleFrequencyLabel("monthly")} · Aluguel e contas`;
     const ativa = within(cardOf("ativa"));
@@ -244,18 +258,21 @@ describe("the cards of the rules", () => {
     expect(encerrada.getByText(`${identity} · Série encerrada`)).toBeTruthy();
     expect(encerrada.queryByText(NEXT_TEXT)).toBeNull();
 
+    await user.click(screen.getByRole("tab", { name: "Pausadas" }));
     const pausada = within(cardOf("pausada"));
     expect(
       pausada.getByText(`${identity} · Geração suspensa até retomar`)
     ).toBeTruthy();
     expect(pausada.getByText("Pausada")).toBeTruthy();
 
-    for (const id of ["ativa", "encerrada", "pausada"]) {
+    expect(cardOf("pausada").textContent).not.toContain("Começa em");
+    expect(cardOf("pausada").textContent).not.toContain("Termina em");
+    await user.click(screen.getByRole("tab", { name: "Ativas" }));
+    for (const id of ["ativa", "encerrada"]) {
       const card = cardOf(id);
       expect(card.textContent).not.toContain(expenseGroupLabel("operational"));
       expect(card.textContent).not.toContain("Imobiliária Sol");
       expect(card.textContent).not.toContain("Começa em");
-      expect(card.textContent).not.toContain("Termina em");
     }
   });
 
@@ -265,7 +282,7 @@ describe("the cards of the rules", () => {
     ]);
     await userEvent
       .setup()
-      .click(screen.getByRole("checkbox", { name: "Incluir pausadas" }));
+      .click(screen.getByRole("tab", { name: "Pausadas" }));
 
     const card = within(cardOf("pausada"));
     expect(
@@ -278,7 +295,7 @@ describe("the cards of the rules", () => {
 });
 
 describe("which rules the list shows", () => {
-  it("paused rules stay hidden until Incluir pausadas is checked", async () => {
+  it("paused rules stay hidden until the Pausadas filter is chosen, and then only they show", async () => {
     await renderLoaded([
       ruleOf("ativa"),
       ruleOf("encerrada", { nextOccurrenceOn: null }),
@@ -290,17 +307,37 @@ describe("which rules the list shows", () => {
 
     await userEvent
       .setup()
-      .click(screen.getByRole("checkbox", { name: "Incluir pausadas" }));
+      .click(screen.getByRole("tab", { name: "Pausadas" }));
     expect(document.querySelector('[data-rule-id="pausada"]')).not.toBeNull();
+    expect(document.querySelector('[data-rule-id="ativa"]')).toBeNull();
+    expect(document.querySelector('[data-rule-id="encerrada"]')).toBeNull();
   });
 
-  it("with every rule paused and the box unchecked the list says how to see them", async () => {
+  it("with every rule paused the Ativas filter says so and Pausadas lists them", async () => {
     await renderLoaded([
       ruleOf("a", { status: "archived" }),
       ruleOf("b", { status: "archived" }),
     ]);
     expect(screen.getByText(emptyRulesText(2))).toBeTruthy();
-    expect(emptyRulesText(2)).toContain("Incluir pausadas");
+    expect(emptyRulesText(2)).toBe(
+      "Todas as despesas recorrentes estão pausadas."
+    );
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Pausadas" }));
+    expect(document.querySelector('[data-rule-id="a"]')).not.toBeNull();
+    expect(document.querySelector('[data-rule-id="b"]')).not.toBeNull();
+  });
+
+  it("with the Pausadas filter on and no rule paused the list says none is paused", async () => {
+    await renderLoaded([ruleOf("ativa")]);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Pausadas" }));
+    expect(screen.getByText(emptyRulesText(1, "archived"))).toBeTruthy();
+    expect(emptyRulesText(1, "archived")).toBe(
+      "Nenhuma despesa recorrente pausada."
+    );
   });
 
   it("with no rule at all the list says there is none", async () => {
@@ -352,9 +389,7 @@ describe("creating and updating", () => {
     );
     await user.click(screen.getByRole("button", { name: "salvar" }));
 
-    await screen.findByText(
-      "Despesa recorrente criada. As ocorrências que já venceram foram lançadas como despesas comuns."
-    );
+    await screen.findByText("Recorrente criada.");
     expect(createRule).toHaveBeenCalledTimes(1);
     expect(createRule).toHaveBeenCalledWith({ ...SAVED_ENTRY, organizationId });
     expect(updateRule).not.toHaveBeenCalled();
@@ -374,9 +409,7 @@ describe("creating and updating", () => {
     );
     await user.click(screen.getByRole("button", { name: "salvar" }));
 
-    await screen.findByText(
-      "Despesa recorrente atualizada. A mudança vale para as próximas ocorrências; as já lançadas não são alteradas."
-    );
+    await screen.findByText("Recorrente atualizada.");
     expect(updateRule).toHaveBeenCalledTimes(1);
     expect(updateRule).toHaveBeenCalledWith({
       amount: SAVED_ENTRY.amount,
@@ -400,10 +433,12 @@ describe("pausing and resuming", () => {
     archiveRule.mockReturnValueOnce(held.promise);
     const user = userEvent.setup();
 
-    await user.click(pauseButton("Aluguel"));
+    await choose(user, "Pausar", "Aluguel");
 
     await waitFor(() => {
-      expect(pauseButton("Aluguel").textContent).toBe("Pausando…");
+      expect(within(cardOf("rule-a")).getByRole("status").textContent).toBe(
+        "Pausando…"
+      );
     });
     expect(archiveRule).toHaveBeenCalledWith({
       expectedVersion: 3,
@@ -417,8 +452,8 @@ describe("pausing and resuming", () => {
       screen.getByRole("button", {
         name: "Editar despesa recorrente Internet",
       }),
-      pauseButton("Aluguel"),
-      pauseButton("Internet"),
+      menuButton("Aluguel"),
+      menuButton("Internet"),
       newButton(),
     ] as HTMLButtonElement[];
     expect(buttons.map((button) => button.disabled)).toEqual([
@@ -428,38 +463,30 @@ describe("pausing and resuming", () => {
       true,
       true,
     ]);
-    expect(pauseButton("Internet").textContent).toBe("Pausar");
+    expect(within(cardOf("rule-b")).queryByRole("status")).toBeNull();
 
     serverHolds([aluguel({ status: "archived", version: 4 }), internet()]);
     held.resolve({
       rule: aluguel({ status: "archived", version: 4 }),
     });
-    await screen.findByText(
-      "Despesa recorrente pausada. Nenhuma ocorrência nova será lançada até retomar; marque “Incluir pausadas” para vê-la."
-    );
+    await screen.findByText("Recorrente pausada.");
     expect(document.querySelector('[data-rule-id="rule-a"]')).toBeNull();
     expect((newButton() as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("resuming sends the version and the button says Retomando… while it runs", async () => {
+  it("resuming sends the version and the card says Retomando… while it runs", async () => {
     await renderLoaded([aluguel({ status: "archived", version: 4 })]);
     const held = deferred<{ rule: ExpenseRuleReadModel }>();
     restoreRule.mockReturnValueOnce(held.promise);
     const user = userEvent.setup();
 
-    await user.click(
-      screen.getByRole("checkbox", { name: "Incluir pausadas" })
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Retomar despesa recorrente Aluguel" })
-    );
+    await user.click(screen.getByRole("tab", { name: "Pausadas" }));
+    await choose(user, "Retomar", "Aluguel");
 
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", {
-          name: "Retomar despesa recorrente Aluguel",
-        }).textContent
-      ).toBe("Retomando…");
+      expect(within(cardOf("rule-a")).getByRole("status").textContent).toBe(
+        "Retomando…"
+      );
     });
     expect(restoreRule).toHaveBeenCalledWith({
       expectedVersion: 4,
@@ -469,9 +496,7 @@ describe("pausing and resuming", () => {
     expect(archiveRule).not.toHaveBeenCalled();
 
     held.resolve({ rule: aluguel({ status: "active", version: 5 }) });
-    await screen.findByText(
-      "Despesa recorrente retomada. Os períodos que passaram durante a pausa não são lançados."
-    );
+    await screen.findByText("Recorrente retomada. Próxima em 05/12/2026.");
   });
 });
 
@@ -523,11 +548,7 @@ describe("pausing the rule that is open in the form", () => {
       screen.getByRole("button", { name: "Editar despesa recorrente Aluguel" })
     );
     await screen.findByTestId("rule-form");
-    const outside = screen.getByRole("button", {
-      hidden: true,
-      name: "Pausar despesa recorrente Aluguel",
-    });
-    await user.click(outside);
+    await choose(user, "Pausar", "Aluguel", { hidden: true });
 
     await waitFor(() => {
       expect(archiveRule).toHaveBeenCalledTimes(1);
@@ -546,12 +567,7 @@ describe("pausing the rule that is open in the form", () => {
       screen.getByRole("button", { name: "Editar despesa recorrente Aluguel" })
     );
     const form = await screen.findByTestId("rule-form");
-    await user.click(
-      screen.getByRole("button", {
-        hidden: true,
-        name: "Pausar despesa recorrente Internet",
-      })
-    );
+    await choose(user, "Pausar", "Internet", { hidden: true });
 
     await waitFor(() => {
       expect(archiveRule).toHaveBeenCalledTimes(1);
@@ -565,7 +581,7 @@ describe("pausing the rule that is open in the form", () => {
 });
 
 describe("without a connection", () => {
-  it("pausing and saving send nothing and the pause buttons say they are off", async () => {
+  it("pausing and saving send nothing and the pause item says it is off", async () => {
     connection.online = false;
     await renderLoaded([aluguel()]);
     const user = userEvent.setup();
@@ -578,8 +594,11 @@ describe("without a connection", () => {
     await user.click(screen.getByRole("button", { name: "cancelar" }));
     await formIsGone();
 
-    expect(pauseButton("Aluguel").getAttribute("aria-disabled")).toBe("true");
-    await user.click(pauseButton("Aluguel"));
+    await user.click(menuButton("Aluguel"));
+    const pause = await ruleItem("Pausar", "Aluguel");
+    expect(pause.getAttribute("aria-disabled")).toBe("true");
+    await user.click(pause);
+    await user.keyboard("{Escape}");
     await user.click(newButton());
     await user.click(await screen.findByRole("button", { name: "salvar" }));
 

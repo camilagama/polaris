@@ -207,16 +207,16 @@ function genericOperationFailure(code: string | undefined): OperationFailure {
       );
     case "BAD_REQUEST":
       return operationFailure(
-        "O servidor recusou o pedido. Revise os dados e tente de novo."
+        "O Polaris recusou o pedido. Revise os dados e tente novamente."
       );
     case "NOT_FOUND":
       return operationFailure(
-        "A venda não existe nesta loja. Atualize os dados e tente de novo.",
+        "A venda não existe nesta loja. Atualize os dados e tente novamente.",
         { reloadDetail: true }
       );
     default:
       return operationFailure(
-        "O estado da venda mudou. Recarregamos os dados; revise e tente de novo.",
+        "O estado da venda mudou. Recarregamos os dados; revise e tente novamente.",
         { reloadDetail: true }
       );
   }

@@ -158,7 +158,7 @@ test("cliente-criar", async ({ evidence, page }) => {
   await page.getByRole("button", { name: "Novo cliente" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Novo cliente" });
   await dialog.getByLabel("Nome").fill(name);
-  // a phone already in the store opens "Encontramos possíveis clientes existentes" instead of creating
+  // a phone already in the store opens "Já existe cliente parecido" instead of creating
   const digits = String(Date.now()).slice(-8);
   await dialog
     .getByLabel("Telefone")
