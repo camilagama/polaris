@@ -245,7 +245,7 @@ export function AttentionPage() {
         resolve(
           item,
           () => discardAttentionItem(item, context),
-          "Não foi possível descartar. Tente de novo."
+          "Não foi possível descartar. Tente novamente."
         ).catch(() => undefined);
       }
     },
@@ -258,7 +258,7 @@ export function AttentionPage() {
         resolve(
           item,
           () => resubmitAttentionItem(item, context),
-          "Não foi possível reenviar. Tente de novo."
+          "Não foi possível reenviar. Tente novamente."
         ).catch(() => undefined);
       }
     },
@@ -323,7 +323,7 @@ export function AttentionPage() {
     return (
       <AttentionFrame>
         <AttentionStateCard>
-          O modo offline não está ativo neste aparelho.
+          O uso sem conexão não está ativo neste aparelho.
         </AttentionStateCard>
       </AttentionFrame>
     );
@@ -332,7 +332,7 @@ export function AttentionPage() {
     return <AttentionUnavailable reason={snapshot.reason} />;
   }
   if (snapshot.phase !== "ready") {
-    return <PageLoading label="Preparando o modo offline…" />;
+    return <PageLoading label="Preparando o uso sem conexão…" />;
   }
   return (
     <AttentionPanel

@@ -57,7 +57,7 @@ const reasonRows = [
   {
     code: "CONFLICT",
     message:
-      "Outra pessoa alterou o cliente desta venda. Recarregamos o estado atual; nada foi alterado agora. Revise e tente de novo.",
+      "Outra pessoa alterou o cliente desta venda. Recarregamos o estado atual; nada foi alterado agora. Revise e tente novamente.",
     reason: "sale_customer_link_version_conflict",
     reloadCustomers: false,
     reloadLink: true,
@@ -97,7 +97,7 @@ const reasonRows = [
   {
     code: "BAD_REQUEST",
     message:
-      "O servidor recusou os dados do pedido. Recarregue a página e tente de novo.",
+      "O Polaris recusou os dados do pedido. Recarregue a página e tente novamente.",
     reason: "invalid_sale_customer_link",
     reloadCustomers: false,
     reloadLink: false,
@@ -142,21 +142,22 @@ describe("customer link refusals: code without a known reason", () => {
     },
     {
       code: "BAD_REQUEST",
-      message: "O servidor recusou os dados do pedido. Revise e tente de novo.",
+      message:
+        "O Polaris recusou os dados do pedido. Revise e tente novamente.",
       reloadCustomers: false,
       reloadLink: false,
     },
     {
       code: "NOT_FOUND",
       message:
-        "A venda ou o cliente não existe nesta loja. Atualize os dados e tente de novo.",
+        "A venda ou o cliente não existe nesta loja. Atualize os dados e tente novamente.",
       reloadCustomers: true,
       reloadLink: true,
     },
     {
       code: "CONFLICT",
       message:
-        "O estado da venda ou do cliente mudou. Recarregamos os dados; revise e tente de novo.",
+        "O estado da venda ou do cliente mudou. Recarregamos os dados; revise e tente novamente.",
       reloadCustomers: true,
       reloadLink: true,
     },
@@ -205,7 +206,7 @@ describe("customer link refusals: code without a known reason", () => {
 
 describe("customer link refusals: network, server and unknown failures", () => {
   const unknownMessage =
-    "Não foi possível concluir agora. Recarregamos o estado da venda para você conferir antes de tentar de novo.";
+    "Não foi possível concluir agora. Recarregamos o estado da venda para você conferir antes de tentar novamente.";
 
   it.each([
     ["network", new TypeError("Failed to fetch")],

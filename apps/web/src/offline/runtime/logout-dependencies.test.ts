@@ -162,7 +162,7 @@ describe("what a failed sign-out says", () => {
     const message = await failedMessage(null, true);
     expect(message).not.toContain("apagados");
     expect(message).toBe(
-      "Não foi possível sair. Confira a internet e tente de novo."
+      "Não foi possível sair. Confira a conexão e tente novamente."
     );
   });
 

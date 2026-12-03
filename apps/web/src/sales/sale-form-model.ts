@@ -1208,7 +1208,7 @@ function describeSettlementDays(days: number | null): string {
   if (days === null) {
     return "prazo desconhecido — não é zero";
   }
-  return `${days} ${days === 1 ? "dia" : "dias"} (estimativa, não é a data de liquidação)`;
+  return `${days} ${days === 1 ? "dia" : "dias"} (estimativa, não é a data do recebimento)`;
 }
 
 export interface FeePreview {
@@ -3353,7 +3353,7 @@ export function confirmedSaleView(
       ? "Esta venda já estava confirmada. Nada foi duplicado."
       : "Venda confirmada.",
     items: confirmedItems(sale),
-    note: "O método de pagamento registrado não comprova liquidação, e taxas e prazo são estimativas do perfil escolhido.",
+    note: "A forma de pagamento não comprova o recebimento. Taxas e prazo são estimativas.",
     paymentDetails: confirmedPaymentDetails(sale),
     ...paymentPartsField(sale),
     replayed: sale.replayed,

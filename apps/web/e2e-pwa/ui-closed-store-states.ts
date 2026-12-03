@@ -124,7 +124,7 @@ export const closedStoreStates = {
         );
       }
     ),
-  /** The undo window over and two commands left on the device: "Descartar 2 operações deste aparelho?" open. */
+  /** The undo window over and two commands left on the device: "Descartar 2 alterações deste aparelho?" open. */
   discardDialog: async (page: Page) => {
     await serve(page, {
       copies: [],
@@ -147,7 +147,7 @@ export const closedStoreStates = {
       })
       .click();
     await page
-      .getByRole("dialog", { name: "Descartar 2 operações deste aparelho?" })
+      .getByRole("dialog", { name: "Descartar 2 alterações deste aparelho?" })
       .waitFor();
     await page.evaluate(() => {
       window.scrollTo(0, 0);

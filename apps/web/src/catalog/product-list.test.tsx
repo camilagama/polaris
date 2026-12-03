@@ -317,9 +317,7 @@ describe("linha do produto", () => {
       total: 1,
     });
     expect(waiting).toContain("Aguardando envio");
-    expect(waiting).toContain(
-      "Disponível depois que o servidor confirmar o cadastro."
-    );
+    expect(waiting).toContain("Disponível depois que o cadastro for enviado.");
 
     const offline = html({ isOffline: true, products: [product(2)], total: 1 });
     expect(offline).not.toContain("Disponível quando houver conexão.");
@@ -332,7 +330,7 @@ describe("linha do produto", () => {
       syncStates: new Map([[refused.id, pending(refused.id, "rejected")]]),
       total: 1,
     });
-    expect(markup).toContain("Recusado pelo servidor");
+    expect(markup).toContain("Recusado no envio");
     expect(markup).toContain('href="/attention"');
     expect(markup).toContain("Resolver em Pendências");
   });
@@ -366,7 +364,7 @@ describe("linha do produto", () => {
 describe("o que trava as ações", () => {
   it("produto ainda não confirmado, sem conexão, ou livre", () => {
     expect(lockedReasonFor(pending("p", "pending"), false)).toBe(
-      "Disponível depois que o servidor confirmar o cadastro."
+      "Disponível depois que o cadastro for enviado."
     );
     expect(lockedReasonFor(undefined, true)).toBe(
       "Disponível quando houver conexão."
@@ -374,7 +372,7 @@ describe("o que trava as ações", () => {
     expect(lockedReasonFor(undefined, false)).toBeNull();
     // the unconfirmed product says its own reason even offline
     expect(lockedReasonFor(pending("p", "sending"), true)).toBe(
-      "Disponível depois que o servidor confirmar o cadastro."
+      "Disponível depois que o cadastro for enviado."
     );
   });
 });

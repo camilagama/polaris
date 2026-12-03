@@ -56,7 +56,7 @@ const sale: ConfirmedSaleView = {
       totalText: "R$ 229,90",
     },
   ],
-  note: "O método de pagamento registrado não comprova liquidação.",
+  note: "A forma de pagamento não comprova o recebimento.",
   paymentDetails: [
     { label: "Método", tone: "plain", value: "Pix" },
     { label: "Valor do pagamento", tone: "known", value: "R$ 219,90" },

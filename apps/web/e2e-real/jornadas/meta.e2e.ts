@@ -387,11 +387,14 @@ test("metas depois do downgrade: a mais antiga continua, as 2 novas ficam pausad
     await expect(card.getByRole("button", { name: EDIT_BUTTON })).toHaveCount(
       0
     );
-    await card.getByRole("button", { name: MORE_ACTIONS_BUTTON }).click();
-    await expect(
-      page.getByRole("menuitem", { name: CANCEL_ITEM })
-    ).toBeVisible();
+    const moreActions = card.getByRole("button", { name: MORE_ACTIONS_BUTTON });
+    const cancelItem = page.getByRole("menuitem", { name: CANCEL_ITEM });
+    await moreActions.click();
+    await expect(cancelItem).toBeVisible();
     await page.keyboard.press("Escape");
+    // the popup leaves the DOM only when its exit animation ends: the next card's menu must not open before that
+    await expect(cancelItem).toHaveCount(0);
+    await expect(moreActions).toHaveAttribute("aria-expanded", "false");
   }
   await expect(page.getByText(PAUSED, { exact: true })).toHaveCount(2);
 
