@@ -246,22 +246,22 @@ export const expenseStates = {
     });
   },
 
-  /** The Recorrentes part with the paused rules shown, and the form of a new rule in its dialog. */
+  /** The Recorrentes part on its "Pausadas" filter, and the form of a new rule in its dialog. */
   async rules(page: Page) {
     await openExpensesLab(page);
     await page.getByRole("tab", { name: "Recorrentes" }).click();
-    await page.getByRole("checkbox", { name: "Incluir pausadas" }).check();
+    await page.getByRole("tab", { name: "Pausadas" }).click();
     await page.getByText("Assinatura do sistema").waitFor();
     await page.getByRole("button", { name: "Nova despesa recorrente" }).click();
     await page.getByLabel("Valor de cada ocorrência").waitFor();
     await showScreenAlone(page);
   },
 
-  /** The Categorias part with the archived categories shown, and the form of a new category in its dialog. */
+  /** The Categorias part on its "Arquivadas" filter, and the form of a new category in its dialog. */
   async categories(page: Page) {
     await openExpensesLab(page);
     await page.getByRole("tab", { name: "Categorias" }).click();
-    await page.getByRole("checkbox", { name: "Incluir arquivadas" }).check();
+    await page.getByRole("tab", { name: "Arquivadas" }).click();
     await page.getByText("Material de escritório").waitFor();
     await page
       .getByRole("button", { exact: true, name: "Nova categoria" })
