@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import type { ConfirmedSaleView } from "./sale-form-model";
 import { FeeValue } from "./sale-summary-panel";
 
@@ -99,7 +99,7 @@ export function ConfirmedDetails({
       ) : null}
       {quiet.length > 0 ? (
         <dl
-          className="flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground text-support"
+          className={cn("flex flex-wrap gap-x-4 gap-y-0.5", SUPPORT_CLASS)}
           data-quiet-rows=""
         >
           {quiet.map((detail) => (

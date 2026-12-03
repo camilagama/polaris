@@ -17,6 +17,7 @@ import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RetryButton } from "@/ui/retry-button";
 import { StatusLine } from "@/ui/status-line";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ScreenTitle,
   type TitleBack,
@@ -456,7 +457,7 @@ export function ReadyDetailTop({
               className="grid gap-2"
               role="note"
             >
-              <p className="text-muted-foreground text-support">
+              <p className={SUPPORT_CLASS}>
                 O registro original abaixo foi preservado, sem edição. Não dá
                 para desfazer o cancelamento.
               </p>
