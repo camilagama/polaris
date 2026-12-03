@@ -320,7 +320,7 @@ function ListBlockRoot({
           {stateProps.state === "loading" ? "Carregando…" : ""}
         </p>
         <div
-          className="min-w-0 overflow-x-auto focus-visible:outline-3 focus-visible:outline-ring focus-visible:outline-solid focus-visible:-outline-offset-3"
+          className="focus-ring-inset min-w-0 overflow-x-auto"
           data-list-block-scroll=""
           ref={ref}
           {...(overflows

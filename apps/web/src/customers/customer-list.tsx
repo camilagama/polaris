@@ -31,6 +31,7 @@ import {
   syncStateLabel,
 } from "./customers-model";
 import { lastPurchaseRowText } from "./last-purchase";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 interface RowActions {
   onAnonymize: (customer: CustomerReadModel) => void;
@@ -209,7 +210,7 @@ function RowTrailing({
       {purchase ? (
         <span
           aria-hidden={hidden ? true : undefined}
-          className="text-muted-foreground text-support"
+          className={SUPPORT_CLASS}
           data-last-purchase=""
           id={purchaseId}
         >
@@ -224,7 +225,10 @@ function ContactsLine({ contacts, hidden, id }: ContactsLineProps) {
   return (
     <span
       aria-hidden={hidden ? true : undefined}
-      className="flex flex-col text-muted-foreground text-support min-[40rem]:flex-row min-[40rem]:flex-wrap min-[40rem]:gap-x-3"
+      className={cn(
+        SUPPORT_CLASS,
+        "flex flex-col min-[40rem]:flex-row min-[40rem]:flex-wrap min-[40rem]:gap-x-3"
+      )}
       id={id}
     >
       {contacts.phone ? (
@@ -391,22 +395,18 @@ function CustomerRowNotes({
         </div>
       ) : null}
       {lockedReason ? (
-        <p className="text-muted-foreground text-support" id={reasonId}>
+        <p className={SUPPORT_CLASS} id={reasonId}>
           {lockedReason}
         </p>
       ) : null}
       {isAnonymized ? (
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           Dados pessoais removidos: não dá para editar nem restaurar; as vendas
           dele não mudam.
         </p>
       ) : null}
       {pendingLabel ? (
-        <p
-          className="text-muted-foreground text-support"
-          id={pendingLabelId}
-          role="status"
-        >
+        <p className={SUPPORT_CLASS} id={pendingLabelId} role="status">
           {pendingLabel}
         </p>
       ) : null}

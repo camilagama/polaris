@@ -20,6 +20,8 @@ import {
   ResolveInAttentionLink,
   RowOpenButton,
 } from "./screen-parts";
+import { SUPPORT_CLASS } from "@/ui/title-class";
+import { cn } from "@/lib/utils";
 
 export type ProductListStatus = "active" | "archived";
 
@@ -232,7 +234,10 @@ function ProductRow({
             </span>
             <span
               aria-hidden="true"
-              className="line-clamp-1 text-muted-foreground text-support [overflow-wrap:anywhere]"
+              className={cn(
+                SUPPORT_CLASS,
+                "line-clamp-1 [overflow-wrap:anywhere]"
+              )}
               id={supportId}
             >
               {supportLine(categoryName, product.description)}
@@ -266,16 +271,12 @@ function ProductRow({
             </div>
           ) : null}
           {syncState && lockedReason ? (
-            <p className="text-muted-foreground text-support" id={reasonId}>
+            <p className={SUPPORT_CLASS} id={reasonId}>
               {lockedReason}
             </p>
           ) : null}
           {pendingLabel ? (
-            <p
-              className="text-muted-foreground text-support"
-              id={pendingId}
-              role="status"
-            >
+            <p className={SUPPORT_CLASS} id={pendingId} role="status">
               {pendingLabel}
             </p>
           ) : null}
