@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { PolarisRpcClient } from "@polaris/contracts";
 import { localDate } from "../calendar";
-import { createJourneyUser, expect, runT0, test } from "../fixtures";
+import { createJourneyUser, expect, testNow, test } from "../fixtures";
 import { journeyName } from "../journey-names";
 import { seedProduct, seedStock } from "../seed";
 
@@ -281,7 +281,7 @@ test("catálogo público lido pelo banco: só os produtos escolhidos, e nada de 
     "catalogo-publico-leitura-escolhido"
   );
   const { organizationId, rpc, slug } = store;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
 
   const bag = await seedProduct(rpc, organizationId, "Bolsa de couro", "89.00");
   const wallet = await seedProduct(rpc, organizationId, "Carteira", "35.00");

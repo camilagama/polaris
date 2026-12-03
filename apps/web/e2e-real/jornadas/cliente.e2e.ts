@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 import { choose, confirmSale, fillSale } from "../pages/venda";
 import { seedCashSale, seedProduct, seedStock } from "../seed";
@@ -61,7 +61,7 @@ test("cliente: cadastro, lista e escolha na venda", async ({
     product.variantId,
     3,
     "11.00",
-    localDate(runT0(), zone)
+    localDate(testNow(), zone)
   );
   await page.goto("/sales");
   await fillSale(
@@ -289,13 +289,13 @@ test("cliente: arquivar, restaurar e anonimizar; a venda ligada não muda", asyn
     product.variantId,
     3,
     "11.00",
-    localDate(runT0(), zone)
+    localDate(testNow(), zone)
   );
   const saleId = await seedCashSale(
     user.rpc,
     organizationId,
     [{ price: "30.00", quantity: 1, variantId: product.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
   await user.rpc.sale.assignCustomer({
     customerId: created.id,

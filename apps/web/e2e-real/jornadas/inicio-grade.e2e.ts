@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { addDays, localDate, monthStart } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { seedCashSale, seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
@@ -162,7 +162,7 @@ for (const { goal, items } of SCENARIOS) {
     const { page } = journey;
     const organizationId = journey.organizationId as string;
     const { rpc } = journey.user;
-    const today = localDate(runT0(), ZONE);
+    const today = localDate(testNow(), ZONE);
     for (const [index, product] of PRODUCTS.slice(0, items).entries()) {
       // biome-ignore lint/performance/noAwaitInLoops: one command after the other, as the screens send them
       const seeded = await seedProduct(
@@ -189,7 +189,7 @@ for (const { goal, items } of SCENARIOS) {
             variantId: seeded.variantId,
           },
         ],
-        new Date(runT0()).toISOString()
+        new Date(testNow()).toISOString()
       );
     }
     if (goal) {
@@ -274,7 +274,7 @@ test("início a 800 (sem meta): abaixo de 960 px de conteúdo a Meta é o cartã
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const [product] = PRODUCTS;
   const seeded = await seedProduct(
     journey.user.rpc,
@@ -294,7 +294,7 @@ test("início a 800 (sem meta): abaixo de 960 px de conteúdo a Meta é o cartã
     journey.user.rpc,
     organizationId,
     [{ price: product.price, quantity: 2, variantId: seeded.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
   await page.goto("/");
   await settled(page);
