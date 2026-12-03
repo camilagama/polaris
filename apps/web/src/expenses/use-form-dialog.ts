@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from "react";
 
 interface Versioned {
   id: string;
-  version: number;
+  /** Absent for an item that has no version: the form then starts over only when another item opens. */
+  version?: number | undefined;
 }
 
 /** The form is closed (null), creating one, or editing one. */
@@ -79,7 +80,7 @@ export function useFormDialog<T extends Versioned, D>({
     formKey = `new:${formCount}`;
     keptKey = "new";
   } else if (target !== null) {
-    formKey = `${target.id}:${target.version}`;
+    formKey = `${target.id}:${target.version ?? 0}`;
     keptKey = target.id;
   }
   draftKey.current = keptKey;
