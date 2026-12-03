@@ -49,6 +49,8 @@ export function CategoriesPage() {
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  // the list read again after a save in the dialog keeps its rows: the row that opened it holds the focus on return
+  const keepRowsOnRead = useRef(false);
   const online = useConnectionOnline();
 
   /**
@@ -69,7 +71,9 @@ export function CategoriesPage() {
 
   useEffect(() => {
     let current = true;
-    setIsLoading(true);
+    const keepRows = keepRowsOnRead.current;
+    keepRowsOnRead.current = false;
+    setIsLoading(!keepRows);
     setLoadError(null);
     orpcClient.category
       .list({ organizationId, status })
@@ -109,8 +113,9 @@ export function CategoriesPage() {
 
   const handleSave = useCallback(
     async (name: string) => {
-      // offline nothing leaves and nothing typed is touched: the button says why
-      if (!online) {
+      // offline nothing leaves and nothing typed is touched: the button says why; a form that is already closing
+      // sends nothing
+      if (!(online && form.open)) {
         return;
       }
       const action = editing ? "rename" : "create";
@@ -138,6 +143,7 @@ export function CategoriesPage() {
           setNotice(`Categoria “${category.name}” adicionada.`);
         }
         closeForm();
+        keepRowsOnRead.current = true;
         refresh();
       } catch (cause: unknown) {
         setFormError(categoryErrorMessage(cause, action));
@@ -145,7 +151,7 @@ export function CategoriesPage() {
         setPendingAction(null);
       }
     },
-    [closeForm, editing, online, organizationId, refresh]
+    [closeForm, editing, form.open, online, organizationId, refresh]
   );
 
   const runAction = useCallback(
@@ -188,6 +194,13 @@ export function CategoriesPage() {
     [runAction]
   );
 
+  const handleRenameStart = useCallback(
+    (category: CategoryReadModel) => {
+      setPendingDeleteId(null);
+      openForm(category);
+    },
+    [openForm]
+  );
   const handleDeleteStart = useCallback((category: CategoryReadModel) => {
     setPendingDeleteId(category.id);
   }, []);
@@ -269,7 +282,7 @@ export function CategoriesPage() {
           onDeleteCancel={handleDeleteCancel}
           onDeleteStart={handleDeleteStart}
           online={online}
-          onRenameStart={openForm}
+          onRenameStart={handleRenameStart}
           onRestore={handleRestore}
           pendingAction={pendingAction}
           pendingDeleteId={pendingDeleteId}

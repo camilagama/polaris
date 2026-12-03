@@ -214,7 +214,7 @@ async function openLongCategories(page: Page) {
   return screen;
 }
 
-test("aviso com um campo ativo não rola a página nem mexe no campo (V-3)", async ({
+test("aviso com um campo ativo não rola a página e o foco volta ao campo (V-3)", async ({
   page,
 }) => {
   await openLongCategories(page);
@@ -232,6 +232,7 @@ test("aviso com um campo ativo não rola a página nem mexe no campo (V-3)", asy
     "A categoria não foi alterada."
   );
   await expect(field).toHaveValue("Acessórios");
+  await expect(field).toBeFocused();
   // the notice appears under the dialog without moving the page
   await expect(field).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);

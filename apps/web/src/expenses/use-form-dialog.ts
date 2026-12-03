@@ -19,8 +19,8 @@ interface FormDialogOptions<T> {
 }
 
 /**
- * The form of a part of the Despesas screen as a dialog (the whole screen on a phone): which form it holds, which
- * key starts it over, where the focus goes back to, and the draft kept between openings.
+ * The form of a part of a screen (Despesas, Categorias) as a dialog (the whole screen on a phone): which form it holds,
+ * which key starts it over, where the focus goes back to, and the draft kept between openings.
  * `target` stays until the dialog has closed, so it does not turn into another form while it fades. What was typed
  * when the form was closed by Esc or "Fechar" comes back at the next opening of the same form (in memory only);
  * "Cancelar" and a saved form throw it away (`close`).

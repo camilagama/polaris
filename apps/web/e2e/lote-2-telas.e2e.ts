@@ -329,6 +329,7 @@ test("Categorias: renomear abre o diálogo com o nome atual, 'Cancelar' volta ao
     page.getByText("Categoria “Camisetas de algodão” renomeada.")
   ).toBeVisible();
   await expect(again).toHaveCount(0);
+  await expect(menuOf(page, "Camisetas")).toBeFocused();
   expect(renamed).toEqual([
     {
       id: id(41),

@@ -321,6 +321,68 @@ describe("renaming a category in the dialog", () => {
     ).toBeTruthy();
   });
 
+  it("gives the focus back to the menu of the row after a saved rename, once the list was read again", async () => {
+    const user = userEvent.setup();
+    rename.mockImplementation(({ name }: { name: string }) =>
+      Promise.resolve({ category: category(name), changed: true })
+    );
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, "Blusas");
+    await user.click(within(dialog).getByRole("button", { name: SAVE_BUTTON }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Mais ações para Camisetas" })
+      )
+    );
+  });
+
+  it("brings back what was typed when it is closed with Esc and opened again from the same row", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, "Blusas");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const again = await openRenameDialog(user, "Camisetas");
+    expect(
+      (
+        within(again).getByRole("textbox", {
+          name: NAME_FIELD,
+        }) as HTMLInputElement
+      ).value
+    ).toBe("Blusas");
+    expect(rename).not.toHaveBeenCalled();
+  });
+
+  it("puts the focus back in the field when the server refuses the name", async () => {
+    const user = userEvent.setup();
+    rename.mockImplementation(() =>
+      Promise.reject(Object.assign(new Error("conflict"), { code: "CONFLICT" }))
+    );
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, "Calçados");
+    await user.click(within(dialog).getByRole("button", { name: SAVE_BUTTON }));
+
+    await within(dialog).findByText(
+      "Já existe uma categoria com esse nome nesta loja."
+    );
+    await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
   it("gives the focus back to the menu of the row when it closes", async () => {
     const user = userEvent.setup();
     renderPage();

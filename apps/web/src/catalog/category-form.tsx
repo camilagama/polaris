@@ -84,6 +84,14 @@ export function CategoryForm({
     showRequired && draft.name.trim() === "" ? NAME_REQUIRED : undefined;
   const error = tooLong ? categoryNameCountLabel(draft.name) : requiredError;
 
+  // an error from the server comes back with the field enabled again: the focus returns to it, as it was disabled while
+  // the command ran
+  useEffect(() => {
+    if (feedback) {
+      focusLater(() => document.getElementById(NAME_FIELD_ID)?.focus());
+    }
+  }, [feedback]);
+
   const handleName = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const name = event.currentTarget.value;
     setDraft({ name });
