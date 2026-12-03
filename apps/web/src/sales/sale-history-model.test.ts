@@ -803,7 +803,7 @@ describe("sale detail", () => {
     expect(view.allReturnedMessage).toBeNull();
     expect(view.returnRows[0]).toMatchObject({
       available: 1,
-      label: "Camiseta · Azul / M",
+      label: "Camiseta — Azul / M",
       returned: 1,
       sold: 2,
     });
