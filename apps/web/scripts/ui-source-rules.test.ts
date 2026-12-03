@@ -353,7 +353,7 @@ export function typedHyphenReaisFaults(path: string, text: string): string[] {
   }
   return TYPED_HYPHEN_REAIS.test(withoutComments(text))
     ? [
-        'hífen antes do "R$" digitado à mão: use formatBrlAmount (ou formatBrlCents); negativo sai com "−" (U+2212), nunca com hífen',
+        'hífen antes do "R$" digitado à mão: use formatBrlAmount (ou formatBrlCents); negativo sai com "−" (U+2212), nunca com hífen (texto fixo de exemplo: escreva "−R$")',
       ]
     : [];
 }
@@ -1345,6 +1345,7 @@ describe("controle: as regras de fonte pegam o que existem para pegar", () => {
     expect(
       typedHyphenReaisFaults("src/x.ts", `const a = "${hyphen}";`)
     ).toEqual([]);
+    expect(MOTION_SCOPE.filter((path) => TEST_FILE.test(path))).toEqual([]);
   });
 
   it("a lista exata reprova o que saiu dela e o que entrou (controle plantado)", () => {

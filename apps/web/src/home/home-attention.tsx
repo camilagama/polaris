@@ -55,7 +55,7 @@ function LineIcon({ id }: { id: AttentionLine["id"] }) {
   );
 }
 
-/** The text of a line and, when it has one, its second line; the same in the strip of one line and in the list of the block. */
+/** The text of a line and, when it has one, its second line; the same in the row of one line and in the list of the block. */
 function LineText({ line }: { line: AttentionLine }) {
   return (
     <span className="grid min-w-0 flex-1 gap-0.5" data-attention-text="">
