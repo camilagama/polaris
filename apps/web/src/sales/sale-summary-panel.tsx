@@ -6,6 +6,11 @@ import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/ui/collapsible";
 import { FieldError } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
@@ -94,6 +99,18 @@ export function Perforation({ className }: { className?: string }) {
 export function FeeValue({ line }: { line: FeeLine }) {
   if (line.tone === "unknown") {
     return <Unknown>{line.text}</Unknown>;
+  }
+  if (line.breakdown) {
+    return (
+      <span className="grid">
+        <span>
+          <MoneyText text={line.breakdown.amount} />
+        </span>
+        <span className="font-normal text-muted-foreground text-support">
+          <MoneyText inline text={line.breakdown.formula} />
+        </span>
+      </span>
+    );
   }
   return (
     <span
@@ -211,27 +228,29 @@ export function partsSentence(split: SplitEvaluation): string {
 }
 
 /**
- * The summary of a sale paid in two parts: a group per part (method and amount, then its profile, fee and term) and
- * the fees of both parts added up, unknown when either is. Typing in an amount changes these values at every key; the
- * live region reads them once the focus leaves the field.
+ * The summary of a sale paid in two parts: one line per part (short name and amount, with who installs a card under
+ * it), the fees of both parts added up (unknown when either is), and the profile, fees and term of each part closed
+ * behind "Ver taxas e prazo". Typing in an amount changes these values at every key; the live region reads them once
+ * the focus leaves the field.
  */
 function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
   const announced = useSettledText(partsSentence(split));
+  const [feesOpen, setFeesOpen] = useState(false);
+  const detailed = split.partPreviews.some((preview) => preview !== null);
   return (
     <section aria-labelledby="sale-parts-title" className="grid gap-3">
       <h3 className="font-medium" id="sale-parts-title">
         Pagamento em 2 partes
       </h3>
       {split.parts.map((part, index) => {
-        const preview = split.partPreviews[index] ?? null;
         const ordinal = index + 1;
         return (
-          <div className="grid gap-1.5" key={ordinal}>
+          <div className="grid gap-0.5" key={ordinal}>
             {/* the name wraps inside its own column (basis + grow) so the amount stays on its first line; the basis is small because rem grows with the browser font: a 10 rem basis plus the amount does not fit 320 px at a 20 px font, so a short name would send the amount to the second line */}
             <dl className="grid">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <dt className="min-w-0 flex-1 basis-24 font-medium">
-                  Parte {ordinal} · {part.methodText}
+                  Parte {ordinal} · {part.title}
                 </dt>
                 <dd className="ms-auto text-right font-medium">
                   {part.amountText === null ? (
@@ -242,45 +261,51 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
                 </dd>
               </div>
             </dl>
-            {preview ? (
-              <dl className="grid gap-1 text-support">
-                <DetailRow
-                  label="Perfil de pagamento"
-                  value={preview.profileText}
-                />
-                <DetailRow
-                  label="Taxa de processamento"
-                  value={<FeeValue line={preview.processing} />}
-                />
-                {preview.anticipation.tone === "not_applicable" ? null : (
-                  <DetailRow
-                    label="Antecipação"
-                    value={<FeeValue line={preview.anticipation} />}
-                  />
-                )}
-                <DetailRow
-                  label="Prazo"
-                  value={
-                    preview.settlementText.startsWith(UNKNOWN_SETTLEMENT) ? (
-                      <Unknown>{preview.settlementText}</Unknown>
-                    ) : (
-                      preview.settlementText
-                    )
-                  }
-                />
-              </dl>
-            ) : null}
+            {part.support === null ? null : (
+              <p className="text-muted-foreground text-support">
+                {part.support}
+              </p>
+            )}
           </div>
         );
       })}
-      {split.feesTotal === null ? null : (
-        <dl className="grid text-support">
-          <DetailRow
-            label="Taxas das duas partes"
-            value={<FeeValue line={split.feesTotal} />}
-          />
-        </dl>
-      )}
+      <Collapsible onOpenChange={setFeesOpen} open={feesOpen}>
+        <div className="grid gap-1">
+          {split.feesTotal === null ? null : (
+            <dl className="grid text-support">
+              <DetailRow
+                label="Taxas das duas partes"
+                value={<FeeValue line={split.feesTotal} />}
+              />
+            </dl>
+          )}
+          {detailed ? (
+            <CollapsibleTrigger
+              render={
+                <Button
+                  className="justify-self-start"
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                />
+              }
+            >
+              {feesOpen ? "Fechar taxas e prazo" : "Ver taxas e prazo"}
+            </CollapsibleTrigger>
+          ) : null}
+        </div>
+        <CollapsiblePanel className="grid gap-3 pt-2">
+          {split.partPreviews.map((preview, index) =>
+            preview === null ? null : (
+              <PartFeeDetails
+                key={index + 1}
+                ordinal={index + 1}
+                preview={preview}
+              />
+            )
+          )}
+        </CollapsiblePanel>
+      </Collapsible>
       <p className="text-muted-foreground text-support">
         O servidor recalcula ao confirmar.
       </p>
@@ -288,6 +313,44 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
         {announced}
       </p>
     </section>
+  );
+}
+
+/** The profile, fees and term of one part, shown only when the person opens "Ver taxas e prazo". */
+function PartFeeDetails({
+  ordinal,
+  preview,
+}: {
+  ordinal: number;
+  preview: FeePreview;
+}) {
+  return (
+    <div className="grid gap-1">
+      <h4 className="font-medium text-support">Parte {ordinal}</h4>
+      <dl className="grid gap-1 text-support">
+        <DetailRow label="Perfil de pagamento" value={preview.profileText} />
+        <DetailRow
+          label="Taxa de processamento"
+          value={<FeeValue line={preview.processing} />}
+        />
+        {preview.anticipation.tone === "not_applicable" ? null : (
+          <DetailRow
+            label="Antecipação"
+            value={<FeeValue line={preview.anticipation} />}
+          />
+        )}
+        <DetailRow
+          label="Prazo"
+          value={
+            preview.settlementText.startsWith(UNKNOWN_SETTLEMENT) ? (
+              <Unknown>{preview.settlementText}</Unknown>
+            ) : (
+              preview.settlementText
+            )
+          }
+        />
+      </dl>
+    </div>
   );
 }
 

@@ -70,6 +70,37 @@ describe("a frase de venda sob o uso", () => {
     title.remove();
   });
 
+  it("o título só tem tabindex enquanto tem o foco: sai quando o foco sai", () => {
+    const title = document.createElement("h2");
+    title.id = OFFER_TITLE_ID;
+    const other = document.createElement("button");
+    document.body.append(title, other);
+    title.scrollIntoView = () => undefined;
+    render(<ProTeaser plan={PLAN} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver o Pro" }));
+    expect(document.activeElement).toBe(title);
+    expect(title.getAttribute("tabindex")).toBe("-1");
+    other.focus();
+    expect(title.hasAttribute("tabindex")).toBe(false);
+    title.remove();
+    other.remove();
+  });
+
+  it("um título que já tinha tabindex o mantém depois do foco", () => {
+    const title = document.createElement("h2");
+    title.id = OFFER_TITLE_ID;
+    title.setAttribute("tabindex", "0");
+    const other = document.createElement("button");
+    document.body.append(title, other);
+    title.scrollIntoView = () => undefined;
+    render(<ProTeaser plan={PLAN} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver o Pro" }));
+    other.focus();
+    expect(title.getAttribute("tabindex")).toBe("0");
+    title.remove();
+    other.remove();
+  });
+
   it("sem preço mensal no catálogo não afirma preço nenhum", () => {
     const { container } = render(
       <ProTeaser
