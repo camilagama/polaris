@@ -108,9 +108,9 @@ describe("the panel of state: the same finish in every screen of the system", ()
     ).toEqual(["Tentar novamente"]);
     const link = screen.getByRole("link", { name: "Ir para o Início" });
     expect(link.getAttribute("href")).toBe("/");
-    expect(screen.getByRole("alert").textContent).toBe(
-      "Se continuar, recarregue a página."
-    );
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Esta tela não abriu");
+    expect(alert.textContent).toContain("Se continuar, recarregue a página.");
   });
 
   it("gives the access that expired one button, only while it can try to renew", () => {
