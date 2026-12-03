@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { extremeTimeZone, localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents, percentOfCents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { choose, confirmSale, fillSale } from "../pages/venda";
@@ -171,7 +171,7 @@ test("forma de receber: cadastrada, vendida, editada e arquivada sem mexer na ve
   sql,
 }, testInfo) => {
   test.setTimeout(180_000);
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "forma-de-receber", {
     organization: { timezone: zone },
   });
@@ -189,7 +189,7 @@ test("forma de receber: cadastrada, vendida, editada e arquivada sem mexer na ve
     shirt.variantId,
     5,
     "40.00",
-    localDate(runT0(), zone)
+    localDate(testNow(), zone)
   );
   const firstFee = percentOfCents(SALE_CENTS, FIRST_PERCENT);
   expect(firstFee, "oracle").toBe(350);

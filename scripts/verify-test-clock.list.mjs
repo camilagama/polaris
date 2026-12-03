@@ -20,6 +20,11 @@ export const TEST_CLOCK_LIST = {
     count: 1,
     reason: BEFORE_THE_RULE,
   },
+  "apps/web/e2e-real/test-instant.ts": {
+    count: 1,
+    reason:
+      "o agora de uma jornada é o relógio real do começo da tentativa, o mesmo que o Worker e o banco leem; um instante do setup ficaria um dia atrás depois da meia-noite da loja",
+  },
   "apps/web/e2e/shell-server.ts": {
     count: 2,
     reason:

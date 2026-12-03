@@ -326,8 +326,8 @@ describe("contraste do contorno do campo sobre muted, tema escuro", () => {
 });
 
 /**
- * The framed card (Início blocks, from 760 px): the title and the foot sit on `--muted`, and the panel in `--card` stands
- * out of it. `--card` against `--muted` does not reach the 3:1 of a graphic edge in either theme, so the panel must carry
+ * The framed card (Início blocks, from 760 px): the title and the foot sit on `--frame`, and the panel in `--card` stands
+ * out of it. `--card` against `--frame` does not reach the 3:1 of a graphic edge in either theme, so the panel must carry
  * the 1 px `--border` line (AC-2.4); the test reads the class of the panel and fails if the line goes while the pair is
  * under 3:1, and holds the text on the frame to the 4.5:1 of text.
  */
@@ -344,8 +344,8 @@ describe.each([
     new Map([...tokens(block(":root")), ...tokens(block(".dark"))]),
   ],
 ])("contraste da moldura do cartão, %s", (_section, palette) => {
-  it("o painel tem o fio de --border enquanto --card sobre --muted fica abaixo de 3:1", () => {
-    const edge = ratio(color("`card`", palette), color("`muted`", palette));
+  it("o painel tem o fio de --border enquanto --card sobre --frame fica abaixo de 3:1", () => {
+    const edge = ratio(color("`card`", palette), color("`frame`", palette));
     const panel = PANEL_CLASS.exec(cardSource)?.[1] ?? "";
     expect(panel).not.toBe("");
     if (edge < 3) {
@@ -354,10 +354,10 @@ describe.each([
     }
   });
 
-  it("o título e o pé (foreground) e a ação de cabeçalho (muted-foreground) leem sobre --muted com 4,5:1", () => {
+  it("o título e o pé (foreground) e a ação de cabeçalho (muted-foreground) leem sobre --frame com 4,5:1", () => {
     for (const text of ["`foreground`", "`muted-foreground`"]) {
       expect(
-        ratio(color(text, palette), color("`muted`", palette))
+        ratio(color(text, palette), color("`frame`", palette))
       ).toBeGreaterThanOrEqual(4.5);
     }
   });

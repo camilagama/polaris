@@ -136,7 +136,7 @@ const BLOCK_FEET = [
   ["Mais vendidos do mês", "Ver os produtos", "/products"],
 ] as const;
 
-/** From 760 px the frame is `--muted` and the panel has its own fill and 16 px; under it the panel has no box at all. */
+/** From 760 px the frame is `--frame` and the panel has its own fill and 16 px; under it the panel has no box at all. */
 async function expectFrameLooks(block: Locator, name: string, framed: boolean) {
   await expect(block).toBeVisible();
   const looks = await block.evaluate((frame) => {
