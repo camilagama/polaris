@@ -429,8 +429,7 @@ const PAIR_BODY =
   "min-[22.5rem]:max-md:grid-cols-1 min-[22.5rem]:max-md:gap-y-0";
 /* the support line may take two lines in a column of 150 px (the chip and the count, or the day read and the count): it keeps the room of both, so reading a day or a sale arriving moves nothing */
 const PAIR_SUPPORT = "min-[22.5rem]:max-md:min-h-9";
-const PAIR_TITLE_ROW =
-  "min-[22.5rem]:max-md:min-h-9 min-[22.5rem]:max-md:items-start";
+const PAIR_TITLE_ROW = "min-[22.5rem]:max-md:min-h-9";
 const TILE_TITLE_ROW = "touch:min-h-11";
 /* the sentence of a flat change ("igual a setembro") and the count are two gray texts side by side: the dot between them
    is drawn, not written, so it is not part of the text and a pill (which already stands apart) never gets one */

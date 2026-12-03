@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   choosePeriod,
   FakeServer,
+  NOON,
   openHome,
   region,
   SOLD,
@@ -15,7 +16,9 @@ const CHART_NAME = /Vendas líquidas/;
 const NO_TODAY: typeof SOLD = {
   ...SOLD,
   days: Object.fromEntries(
-    Object.entries(SOLD.days).filter(([date]) => date !== "2026-10-23")
+    Object.entries(SOLD.days).filter(
+      ([date]) => date !== new Date(NOON).toISOString().slice(0, 10)
+    )
   ),
 };
 
@@ -135,10 +138,10 @@ test.describe("Início: os quatro cartões", () => {
     ).toBe(true);
   });
 
-  test("a 320 px ficam em uma coluna, como a letra grande exige", async ({
+  test("a 359 px, um abaixo da faixa de duas colunas, ficam em uma coluna", async ({
     page,
   }) => {
-    await page.setViewportSize({ height: 640, width: 320 });
+    await page.setViewportSize({ height: 740, width: 359 });
     await openHome(page, new FakeServer(SOLD));
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
     const lefts = await page
