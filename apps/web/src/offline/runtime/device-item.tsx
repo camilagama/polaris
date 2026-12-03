@@ -240,7 +240,7 @@ export function DeviceItem({
             </span>{" "}
             <span className="max-sm:block sm:inline-block">
               <span className="max-sm:hidden">{"· "}</span>
-              visto por último em{" "}
+              Visto por último em{" "}
               <span className="whitespace-nowrap">{row.lastSeenText}</span>
             </span>
           </p>
