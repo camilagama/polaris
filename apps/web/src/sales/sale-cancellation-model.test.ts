@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { helpTipTextProblem } from "@/ui/help-tip-text";
 import {
   backToCancelEditing,
   CANCELLATION_EXPLANATION,
+  CANCELLATION_HELP,
   type CancelSaleResult,
   type CancelState,
   cancelDiscardCancel,
@@ -154,11 +156,16 @@ describe("reason and note validation", () => {
     expect(cancellationReasonLabel(null)).toBe("Sem motivo informado");
   });
 
-  it("explains that the sale is kept, stock returns per item and it is final", () => {
-    expect(CANCELLATION_EXPLANATION).toContain("preservados");
-    expect(CANCELLATION_EXPLANATION).toContain(
-      "O estoque volta item a item, pelo custo registrado em cada item, exceto item de produto removido. Não dá para desfazer o cancelamento."
+  it("says in one line that the sale is marked, stock returns and it is final", () => {
+    expect(CANCELLATION_EXPLANATION).toBe(
+      "A venda fica marcada como cancelada e o estoque volta. Não dá para desfazer."
     );
+  });
+
+  it("keeps the detail in a help text that fits the limits of one", () => {
+    expect(CANCELLATION_HELP).toContain("preservados");
+    expect(CANCELLATION_HELP).toContain("exceto produto removido");
+    expect(helpTipTextProblem(CANCELLATION_HELP)).toBeNull();
   });
 });
 

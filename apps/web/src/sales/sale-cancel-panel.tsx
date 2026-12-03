@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { HelpTip } from "@/ui/help-tip";
 import { orpcClient } from "../lib/orpc";
 import { useHoldSwap } from "../lib/unsent-work";
 import { OperationFailureNotice } from "./operation-failure-notice";
@@ -29,6 +30,8 @@ import {
   cancellationReasonLabel,
   cancelSubmitLabel,
   cancelSuccessMessage,
+  CANCELLATION_HELP,
+  DISCARDED_ATTEMPT_MESSAGE,
   discardLockedCancel,
   editCancelNote,
   editCancelReason,
@@ -50,6 +53,9 @@ import { useStepFocus } from "./use-step-focus";
 
 const newId = () => crypto.randomUUID();
 
+/* the (i) of the title comes before the form: focus goes to the reason, not to the (i) */
+const focusReason = () => document.getElementById("sale-cancel-reason") ?? true;
+
 interface CancelPanelProps {
   finalFocus: ComponentProps<typeof DialogContent>["finalFocus"];
   /** Asks the screen to close the dialog (it never closes by itself, and not while an attempt is in flight). */
@@ -65,13 +71,19 @@ interface CancelPanelProps {
 interface CancelReviewNoticeProps {
   noticeRef: Ref<HTMLDivElement>;
   reasonCode: string;
+  reasonNote: string;
 }
 
-/** The effect of confirming, in a block set back into the card: muted fill, no border. */
+/**
+ * The second step: the effect once, and the chosen reason as a line of text. It takes the place of the form, in a
+ * block set back into the card (muted fill, no border).
+ */
 export function CancelReviewNotice({
   noticeRef,
   reasonCode,
+  reasonNote,
 }: CancelReviewNoticeProps) {
+  const note = reasonNote.trim();
   return (
     <Alert
       className="focus-ring border-0 bg-muted p-4"
@@ -79,13 +91,17 @@ export function CancelReviewNotice({
       tabIndex={-1}
     >
       <AlertTitle>Confirme o cancelamento</AlertTitle>
-      <AlertDescription>
-        A venda será marcada como cancelada
-        {reasonCode === ""
-          ? " sem motivo informado"
-          : ` (motivo: ${cancellationReasonLabel(reasonCode)})`}{" "}
-        e o estoque voltará item a item, exceto item de produto removido. Não dá
-        para desfazer.
+      <AlertDescription className="grid gap-2 [&_p:not(:last-child)]:mb-0">
+        <p>{CANCELLATION_EXPLANATION}</p>
+        <p>
+          Motivo:{" "}
+          {cancellationReasonLabel(reasonCode === "" ? null : reasonCode)}
+        </p>
+        {note === "" ? null : (
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+            Observação: {note}
+          </p>
+        )}
       </AlertDescription>
     </Alert>
   );
@@ -192,7 +208,7 @@ export function SaleCancelPanel({
     ended.current = true;
     onClose();
     onSaleChanged({
-      message: "Tentativa descartada. Conferimos o estado atual da venda.",
+      message: DISCARDED_ATTEMPT_MESSAGE,
       ok: false,
     });
   }, [onClose, onSaleChanged, state]);
@@ -247,34 +263,42 @@ export function SaleCancelPanel({
     >
       <DialogContent
         finalFocus={finalFocus}
+        // a floor, so the box and its buttons stay put from the form to the review (the class is written here for the Tailwind source scan)
+        className="md:min-h-[min(30rem,calc(100dvh-4rem))]"
+        initialFocus={focusReason}
         layout="form"
         showCloseButton={!locked}
       >
         <DialogForm onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Cancelar venda</DialogTitle>
-            <DialogDescription>{CANCELLATION_EXPLANATION}</DialogDescription>
+            <div className="flex items-center gap-1">
+              <DialogTitle>Cancelar venda</DialogTitle>
+              <HelpTip about="Cancelar venda">{CANCELLATION_HELP}</HelpTip>
+            </div>
+            {confirming ? null : (
+              <DialogDescription>{CANCELLATION_EXPLANATION}</DialogDescription>
+            )}
           </DialogHeader>
           <DialogBody ref={sectionRef}>
-            <ReasonFields
-              disabled={confirming}
-              errors={errors}
-              legend="Motivo do cancelamento"
-              noteCounter={noteCounterText(draft)}
-              onNoteChange={handleNoteChange}
-              onReasonChange={handleReasonChange}
-              prefix="sale-cancel"
-              reasonCode={draft.reasonCode}
-              reasonNote={draft.reasonNote}
-              reasons={CANCELLATION_REASONS}
-            />
             {confirming ? (
-              // the effect, in a neutral notice (auditoria v5.1, rule 2)
               <CancelReviewNotice
                 noticeRef={noticeRef}
                 reasonCode={draft.reasonCode}
+                reasonNote={draft.reasonNote}
               />
-            ) : null}
+            ) : (
+              <ReasonFields
+                errors={errors}
+                legend="Motivo do cancelamento"
+                noteCounter={noteCounterText(draft)}
+                onNoteChange={handleNoteChange}
+                onReasonChange={handleReasonChange}
+                prefix="sale-cancel"
+                reasonCode={draft.reasonCode}
+                reasonNote={draft.reasonNote}
+                reasons={CANCELLATION_REASONS}
+              />
+            )}
             <OperationFailureNotice
               onDiscardCancel={handleDiscardCancel}
               onDiscardConfirm={handleDiscardConfirm}
