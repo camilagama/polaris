@@ -17,6 +17,7 @@ import { RowInitials } from "@/ui/row-tile";
 import { Switch } from "@/ui/switch";
 import { TextLink } from "@/ui/text-link";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { tabHref } from "../app-shell/navigation-model";
 import { formatQuantity } from "../lib/format";
 import { listCountText } from "./list-page-model";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
@@ -41,9 +42,10 @@ export const PLAN_NOTICE_ID = "public-catalog-plan-notice";
 const VISIBILITY_TEXT: Readonly<Record<CatalogVisibility, string>> = {
   live: "No ar: qualquer pessoa com o endereço vê os produtos escolhidos.",
   off: "Fora do ar: ninguém vê o catálogo.",
-  "waiting-plan":
-    "Ligado, mas fora do ar: o plano atual não inclui o catálogo público. Tudo fica guardado e volta ao ar quando o plano incluir.",
+  "waiting-plan": "Fora do ar. Seu plano não inclui o catálogo.",
 };
+
+const SUBSCRIPTION_HREF = tabHref("settings", "assinatura");
 
 const VISIBILITY_ICON = {
   live: GlobeIcon,
@@ -266,6 +268,7 @@ export function ProfileForm(props: ProfileFormProps) {
 }
 
 interface SwitchCardProps {
+  canOpenSubscription: boolean;
   changed: boolean;
   feedback: ActionFeedback;
   online: boolean;
@@ -358,7 +361,16 @@ export function SwitchCard(props: SwitchCardProps) {
           role="status"
         >
           <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {VISIBILITY_TEXT[props.visibility]}
+          <span>
+            {VISIBILITY_TEXT[props.visibility]}
+            {props.visibility === "waiting-plan" &&
+            props.canOpenSubscription ? (
+              <>
+                {" "}
+                <TextLink href={SUBSCRIPTION_HREF}>Ver Assinatura</TextLink>
+              </>
+            ) : null}
+          </span>
         </p>
         {profile ? (
           <div>

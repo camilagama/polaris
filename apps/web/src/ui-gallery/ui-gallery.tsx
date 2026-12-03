@@ -927,7 +927,7 @@ function ResultNoticeExamples() {
       />
       <ResultNotice
         regionRef={null}
-        uncertain="Não deu para confirmar se o perfil foi salvo."
+        uncertain="Não deu para confirmar se a forma de receber foi salva."
         uncertainAction={{ label: "Fechar e conferir", onClick: noop }}
       />
       <ResultAlert onUndo={noop} tone="success" undoDisabled>

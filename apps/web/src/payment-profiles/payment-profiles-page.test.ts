@@ -24,9 +24,9 @@ describe("offersCheckAndClose", () => {
 
   it("sem dúvida, ou com o texto de outra tela, não mostra o botão", () => {
     expect(offersCheckAndClose(null)).toBe(false);
-    expect(offersCheckAndClose("Este perfil pode já ter sido salvo.")).toBe(
-      false
-    );
+    expect(
+      offersCheckAndClose("Esta forma de receber pode já ter sido salva.")
+    ).toBe(false);
   });
 });
 
@@ -62,10 +62,10 @@ describe("o 503 de Formas de receber", () => {
     expect(
       errorText(
         otherReason,
-        "os perfis de pagamento",
-        "Não foi possível carregar os perfis. Tente novamente."
+        "as formas de receber",
+        "Não foi possível carregar as formas de receber. Tente novamente."
       )
-    ).toBe("Não foi possível carregar os perfis. Tente novamente.");
+    ).toBe("Não foi possível carregar as formas de receber. Tente novamente.");
   });
 });
 

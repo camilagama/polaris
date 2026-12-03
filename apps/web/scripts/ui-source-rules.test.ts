@@ -2304,10 +2304,6 @@ export const RESULT_PENDING: readonly { file: string; why: string }[] = [
     file: "src/offline/runtime/devices-page.tsx",
     why: "o aviso de sucesso dos aparelhos, sem Desfazer nem foco: ainda escrito à mão",
   },
-  {
-    file: "src/sign-in/entry-ui.tsx",
-    why: "página de entrada, fora do shell, com a região de foco e a cor do texto próprias",
-  },
 ];
 
 const JSX_ATTRIBUTES = String.raw`(?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^>"'{])*`;
@@ -2420,13 +2416,19 @@ describe("o aviso de resultado é o ResultAlert, não um Alert escrito à mão",
       '<Alert>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>\n<Button variant="link">Desfazer</Button>';
     expect(handResultNoticeFaults([RESULT_COMPONENT], () => plant)).toEqual([]);
     expect(
-      handResultNoticeFaults(["src/sign-in/entry-ui.tsx"], () => plant)
+      handResultNoticeFaults(
+        ["src/offline/runtime/devices-page.tsx"],
+        () => plant
+      )
     ).toHaveLength(1);
     expect(
-      handResultNoticeFaults(["src/x/entry-ui.tsx"], () => plant)
+      handResultNoticeFaults(["src/x/devices-page.tsx"], () => plant)
     ).toHaveLength(2);
     expect(
-      handResultNoticeFaults(["src/sign-in/entry-ui.tsx.bak"], () => plant)
+      handResultNoticeFaults(
+        ["src/offline/runtime/devices-page.tsx.bak"],
+        () => plant
+      )
     ).toHaveLength(2);
   });
 
