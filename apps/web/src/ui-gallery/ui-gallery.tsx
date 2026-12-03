@@ -1688,7 +1688,7 @@ export function UiGallery() {
               <CircleAlertIcon aria-hidden="true" />
               <AlertTitle>Não deu para carregar os perfis.</AlertTitle>
               <AlertDescription className="grid justify-items-start gap-2">
-                Confira a conexão e tente de novo.
+                Confira a conexão e tente novamente.
                 <RetryButton />
               </AlertDescription>
             </Alert>
@@ -1971,7 +1971,7 @@ export function UiGallery() {
                       art={art}
                       buttonLabel="Conhecer o Pro"
                       href="#assinatura"
-                      pitch="Catálogo público no ar, vendas sem internet e mais variantes, imagens e metas."
+                      pitch="Catálogo público no ar, vendas sem conexão e mais variantes, imagens e metas."
                       usage={{
                         share: used / 50,
                         text: `Você usa ${used} de 50 variantes no plano Free.`,
@@ -2504,7 +2504,7 @@ export function UiGallery() {
             <EmptyState
               afterRead
               icon={CheckIcon}
-              support="Tudo o que foi feito sem internet foi aceito."
+              support="Tudo o que foi feito sem conexão foi aceito."
               title="Nenhuma pendência de envio."
             />
             <EmptyState

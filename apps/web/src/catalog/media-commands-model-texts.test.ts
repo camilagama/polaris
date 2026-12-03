@@ -60,7 +60,7 @@ const CODE_FAILURES = [
   {
     code: "media_transform_quota_exceeded",
     message:
-      "O envio de imagens está pausado: o limite mensal de processamento de imagens foi atingido. Nada foi perdido; tente de novo no próximo ciclo (início do mês).",
+      "O envio de imagens está pausado: o limite mensal de processamento de imagens foi atingido. Nada foi perdido; tente novamente no próximo ciclo (início do mês).",
     reloadList: false,
     status: 429,
   },
@@ -86,7 +86,7 @@ const CODE_FAILURES = [
   {
     code: "media_upload_command_conflict",
     message:
-      "A tentativa de envio mudou. Selecione a imagem novamente para tentar de novo.",
+      "A tentativa de envio mudou. Selecione a imagem novamente para tentar novamente.",
     reloadList: false,
     status: 409,
   },
@@ -116,7 +116,7 @@ const SESSION_ENDED_MESSAGES: Record<MediaFailureContext, string> = {
 };
 
 const NETWORK_MESSAGE =
-  "Sem conexão. Tente de novo quando a conexão voltar; repetir é seguro.";
+  "Sem conexão. Tente novamente quando a conexão voltar; repetir é seguro.";
 
 describe("describeMediaFailure: a frase de cada código do servidor", () => {
   it.each(

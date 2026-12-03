@@ -26,7 +26,7 @@ const STORE_MENU_NAME = /^Loja, conta e ajuda: /;
  */
 
 /** The hint of the connection chip on a screen that needs the network. */
-const NEEDS_INTERNET_TITLE = /esta tela precisa de internet/;
+const NEEDS_INTERNET_TITLE = /esta tela precisa de conexão/;
 const DARK = /\bdark\b/;
 /** A count of days, which the trial at the foot of the menu never says (AS-3, AC-12). */
 const DAYS = /\d+ dias?\b/;

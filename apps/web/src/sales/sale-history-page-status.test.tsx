@@ -98,7 +98,7 @@ describe("o aviso de espera do Histórico", () => {
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("a falha do Carregar mais é um aviso de erro com o círculo, e o botão segue à vista para tentar de novo", () => {
+  it("a falha do Carregar mais é um aviso de erro com o círculo, e o botão segue à vista para tentar novamente", () => {
     history.state = moreLoadFailed(ready(), new Error("rede"));
     renderPage();
     const alert = screen.getByRole("alert");
