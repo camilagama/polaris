@@ -8,6 +8,7 @@ import {
 } from "../offline/runtime/offline-access-expired";
 import type { RuntimeSnapshot } from "../offline/runtime/offline-runtime";
 import { EntryScreen } from "../sign-in/entry-ui";
+import { H1_CLASS } from "../ui/title-class";
 import { ErrorBoundary } from "./error-boundary";
 import { NotFoundPage } from "./not-found-page";
 import { StatePanel } from "./state-panel";
@@ -202,8 +203,15 @@ describe("the menu of the account with no store read", () => {
 });
 
 describe("the card of the entry, of the acceptance and of the first access", () => {
+  const SPLIT_ART = "[data-entry-art]";
+  const RENDERED = {
+    narrow: { art: true, readingTitle: false },
+    reading: { art: false, readingTitle: true },
+    wide: { art: false, readingTitle: false },
+  } as const;
+
   it.each(["narrow", "reading", "wide"] as const)(
-    "opens the %s card as the main landmark, with the title as the h1 and the content under it",
+    "the %s card is the main landmark with the h1 over its content, and only the width it was given brings its parts",
     (width) => {
       render(
         <EntryScreen title="Titulo" width={width}>
@@ -212,10 +220,32 @@ describe("the card of the entry, of the acceptance and of the first access", () 
       );
       const main = screen.getByRole("main");
       expect(main.id).toBe("conteudo");
-      expect(
-        within(main).getByRole("heading", { level: 1, name: "Titulo" })
-      ).toBeTruthy();
+      const title = within(main).getByRole("heading", {
+        level: 1,
+        name: "Titulo",
+      });
       expect(within(main).getByText("Texto.")).toBeTruthy();
+
+      const { art, readingTitle } = RENDERED[width];
+      expect(document.querySelector(SPLIT_ART) !== null).toBe(art);
+      expect(title.className.includes(H1_CLASS)).toBe(readingTitle);
     }
   );
+
+  it("brings the drawing back on a wide card that asks for the two halves, and takes it from the narrow one that does not", () => {
+    const { unmount } = render(
+      <EntryScreen halves title="Titulo" width="wide">
+        <p>Texto.</p>
+      </EntryScreen>
+    );
+    expect(document.querySelector(SPLIT_ART)).not.toBeNull();
+    unmount();
+
+    render(
+      <EntryScreen halves={false} title="Titulo" width="narrow">
+        <p>Texto.</p>
+      </EntryScreen>
+    );
+    expect(document.querySelector(SPLIT_ART)).toBeNull();
+  });
 });
