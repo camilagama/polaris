@@ -32,6 +32,7 @@ import {
   REVOKE_WARNING_NOTE,
   REVOKING_LABEL,
 } from "./devices-model";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /** Where the focus goes when the confirmation closes without a cancel: the heading of the screen. */
 export const DEVICES_HEADING_ID = "devices-title";
@@ -232,19 +233,19 @@ export function DeviceItem({
             {row.labelText}
           </p>
           {/* below 640 px each fact keeps its own line (a dot would end or start one); from there the dot walks with the fact it opens */}
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             <span className="max-sm:block sm:inline-block">
               Registrado em{" "}
               <span className="whitespace-nowrap">{row.registeredText}</span>
             </span>{" "}
             <span className="max-sm:block sm:inline-block">
               <span className="max-sm:hidden">{"· "}</span>
-              visto por último em{" "}
+              Visto por último em{" "}
               <span className="whitespace-nowrap">{row.lastSeenText}</span>
             </span>
           </p>
           {row.isCurrent && !sessionGone ? (
-            <p className="text-muted-foreground text-support">
+            <p className={SUPPORT_CLASS}>
               {online ? THIS_DEVICE_ONLINE_HELP : THIS_DEVICE_OFFLINE_HELP}
             </p>
           ) : null}

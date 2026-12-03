@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { TextLink } from "@/ui/text-link";
 import { navigateInApp } from "../app-shell/address";
@@ -28,6 +28,7 @@ import { orpcClient } from "../lib/orpc";
 import { isPlainClick } from "../lib/plain-click";
 import type { ProductDeleteRefusal } from "./product-errors";
 import { typedNameMatches } from "./product-search-model";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const NAME_FIELD_ID = "product-delete-name";
 const NAME_LABEL_ID = "product-delete-name-label";
@@ -223,9 +224,7 @@ function DeleteBody({
           ” exatamente como aparece aqui.
         </FieldDescription>
         {tried && !matches ? (
-          <p className="text-destructive text-support" role="alert">
-            {NAME_MISMATCH_TEXT}
-          </p>
+          <FieldError>{NAME_MISMATCH_TEXT}</FieldError>
         ) : null}
       </Field>
       {refusal ? (
@@ -236,10 +235,7 @@ function DeleteBody({
         />
       ) : null}
       {isOffline ? (
-        <p
-          className="text-muted-foreground text-support"
-          id={OFFLINE_REASON_ID}
-        >
+        <p className={SUPPORT_CLASS} id={OFFLINE_REASON_ID}>
           {OFFLINE_TEXT}
         </p>
       ) : null}

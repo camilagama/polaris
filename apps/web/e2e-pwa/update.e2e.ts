@@ -39,7 +39,7 @@ const SHIRT_OPTION = /Camiseta do teste/;
 const SETTINGS_ADDRESS = /\/configuracoes$/;
 const SETTINGS_PHONE_ADDRESS = /\/configuracoes\?aba=formas-de-receber$/;
 const VERSION_LINE =
-  /Versão \d{4}\.\d{2}\.\d{2} \d{2}:\d{2} \([0-9a-f]{6}\) · atualizado em \d{2}\/\d{2}/;
+  /Versão de \d{2}\/\d{2}, \d{2}:\d{2} · atualizado em \d{2}\/\d{2}/;
 const HOUR = 60 * 60 * 1000;
 const HOLD_MS = 2500;
 
@@ -140,7 +140,7 @@ test("com um Dialog aberto a aba oculta não troca; fechado o Dialog, a aba ocul
   page,
 }) => {
   await waitingOverVersion1(page, buildVersion, firstSettingsTabAddress(page));
-  await page.getByRole("button", { name: "Novo perfil" }).click();
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expectHeld(page);
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -214,7 +214,7 @@ test("duas abas, uma com rascunho: só a outra troca, duas vezes (A→B→C), e 
   await openControlled(other);
   await other.goto(firstSettingsTabAddress(other));
   // the draft: a new payment profile with a name typed (it stays after Esc, as every form dialog keeps its draft)
-  await other.getByRole("button", { name: "Novo perfil" }).click();
+  await other.getByRole("button", { name: "Nova forma de receber" }).click();
   await other.getByRole("dialog").getByLabel("Nome").first().fill("Maquininha");
   await markPage(other);
 

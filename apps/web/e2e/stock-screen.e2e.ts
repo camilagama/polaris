@@ -238,17 +238,13 @@ async function useEveryControl(page: Page) {
   await page
     .getByRole("option", { exact: true, name: "Outro (descreva)" })
     .click();
-  await expect(
-    page.getByLabel("Observação (obrigatória para “Outro”)")
-  ).toBeVisible();
+  await expect(page.getByLabel("Observação")).toBeVisible();
   const noteGroup = page
     .locator("[data-slot=input-group]")
-    .filter({ has: page.getByLabel("Observação (obrigatória para “Outro”)") });
+    .filter({ has: page.getByLabel("Observação") });
   await expect(noteGroup).toBeVisible();
   expect((await noteGroup.boundingBox())?.height ?? 0).toBeGreaterThan(60);
-  await page
-    .getByLabel("Observação (obrigatória para “Outro”)")
-    .fill("Caiu da prateleira");
+  await page.getByLabel("Observação").fill("Caiu da prateleira");
   await page.getByRole("button", { name: "Fechar" }).click();
 }
 
@@ -840,7 +836,7 @@ test("?entrada= com a leitura recusada não afirma que a variante não existe", 
   });
   await expect(
     page.getByText(
-      "Não conseguimos abrir essa variante agora. Procure o produto na lista e use Receber."
+      "Não foi possível abrir esta variante. Procure o produto na lista e use Receber."
     )
   ).toBeVisible();
   await expect(page.getByText("Não achamos essa variante")).toHaveCount(0);
