@@ -38,7 +38,7 @@ const ACTIONS = [
     screen: "despesas lista",
   },
   {
-    action: "Novo perfil",
+    action: "Nova forma de receber",
     hasAbout: true,
     heading: "Formas de receber",
     screen: "perfis de pagamento lista",
@@ -160,10 +160,10 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
           );
           await expect(
             page
-              .getByRole("heading", { level: 2, name: "Perfis cadastrados" })
+              .getByRole("heading", { level: 2, name: "Formas de receber cadastradas" })
               .locator("xpath=..")
               .getByRole("button", { exact: true, name: `Sobre ${heading}` }),
-            "o (i) no cabeçalho de Perfis cadastrados"
+            "o (i) no cabeçalho de Formas de receber cadastradas"
           ).toBeVisible();
         });
         return;

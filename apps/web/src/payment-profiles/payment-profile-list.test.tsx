@@ -112,7 +112,7 @@ describe("PaymentProfileList, the row of a profile", () => {
         html.indexOf(
           status === "active"
             ? "Mais ações para Maquininha"
-            : "Restaurar perfil Maquininha"
+            : "Restaurar forma de receber Maquininha"
         ),
       ];
       expect(order).not.toContain(-1);
@@ -138,7 +138,7 @@ describe("PaymentProfileList, the row of a profile", () => {
 
 describe("PaymentProfileList, the line of the filter and the (i) in every state", () => {
   const ABOUT = 'aria-label="Sobre Formas de receber"';
-  const NEW_BUTTON = <button type="button">Novo perfil</button>;
+  const NEW_BUTTON = <button type="button">Nova forma de receber</button>;
   const renderState = (
     props: Partial<Parameters<typeof PaymentProfileList>[0]>
   ) =>
@@ -172,28 +172,28 @@ describe("PaymentProfileList, the line of the filter and the (i) in every state"
   ];
 
   it.each(STATES)(
-    "%s: o (i) aparece uma vez, no cabeçalho de Perfis cadastrados",
+    "%s: o (i) aparece uma vez, no cabeçalho de Formas de receber cadastradas",
     (_name, props) => {
       const html = renderState(props);
       expect(html.split(ABOUT)).toHaveLength(2);
       expect(html.split("<h2")).toHaveLength(2);
-      expect(html.indexOf("Perfis cadastrados")).toBeGreaterThan(-1);
+      expect(html.indexOf("Formas de receber cadastradas")).toBeGreaterThan(-1);
       expect(html.indexOf(ABOUT)).toBeGreaterThan(
-        html.indexOf("Perfis cadastrados")
+        html.indexOf("Formas de receber cadastradas")
       );
     }
   );
 
   it.each(STATES)(
-    "%s: Novo perfil fica na mesma linha de Incluir arquivados, depois dele",
+    "%s: Nova forma de receber fica na mesma linha de Incluir arquivados, depois dele",
     (_name, props) => {
       const html = renderState(props);
       expect(html.indexOf("Incluir arquivados")).toBeLessThan(
-        html.indexOf("Novo perfil")
+        html.indexOf("Nova forma de receber")
       );
       const between = html.slice(
         html.indexOf("Incluir arquivados"),
-        html.indexOf("Novo perfil")
+        html.indexOf("Nova forma de receber")
       );
       expect(between.match(/<div/g) ?? []).toHaveLength(0);
     }
@@ -201,7 +201,7 @@ describe("PaymentProfileList, the line of the filter and the (i) in every state"
 
   it("sem action (o celular, onde o botão fica sob o título) a linha só tem o filtro", () => {
     const html = renderState({ action: undefined });
-    expect(html).not.toContain("Novo perfil");
+    expect(html).not.toContain("Nova forma de receber");
     expect(html).toContain("Incluir arquivados");
   });
 });

@@ -39,15 +39,15 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 /* The list of the profiles on the `ListBlock` (ADR 0103): one row per profile, and in each row a block per rule. A fee
    that is not known is never shown as zero: italic, underlined with a dashed line and in the warning color. */
 
-const LIST_TITLE = "Perfis cadastrados";
+const LIST_TITLE = "Formas de receber cadastradas";
 /** The (i) of the tab sits on the only title left in view: the tab names the screen and its own title is for a screen reader. */
 const LIST_HELP = {
   about: "Formas de receber",
-  text: "Organize métodos, parcelamento, prazo de recebimento e taxas por perfil.",
+  text: "Organize métodos, parcelamento, prazo de recebimento e taxas por forma de receber.",
 };
 /** The list was not read (no connection): it is not an empty list (U-60). */
 const PROFILES_NOT_LOADED =
-  "Os perfis não carregaram. Eles aparecem quando a conexão voltar.";
+  "As formas de receber não carregaram. Elas aparecem quando a conexão voltar.";
 
 function FeeFigure({
   fee,
@@ -142,7 +142,7 @@ function ProfileMenu({
       triggerProps={{ "data-profile-edit": "" }}
     >
       <DropdownMenuItem
-        aria-label={`Editar perfil ${profile.name}`}
+        aria-label={`Editar forma de receber ${profile.name}`}
         onClick={handleEdit}
       >
         Editar
@@ -150,7 +150,7 @@ function ProfileMenu({
       <DropdownMenuSeparator />
       <DropdownMenuItem
         {...connectionControlProps(online)}
-        aria-label={`Arquivar perfil ${profile.name}`}
+        aria-label={`Arquivar forma de receber ${profile.name}`}
         closeOnClick={online}
         onClick={handleLifecycle}
         variant="destructive"
@@ -175,7 +175,7 @@ function RestoreButton({
   return (
     <Button
       {...connectionControlProps(online)}
-      aria-label={`Restaurar perfil ${profile.name}`}
+      aria-label={`Restaurar forma de receber ${profile.name}`}
       disabled={pending}
       onClick={handleLifecycle}
       size="sm"
@@ -317,8 +317,8 @@ function ListBody({
         <EmptyState
           afterRead
           icon={CreditCardIcon}
-          support="Adicione um perfil para registrar métodos e taxas de pagamento."
-          title="Nenhum perfil cadastrado."
+          support="Adicione uma forma de receber para registrar métodos e taxas."
+          title="Nenhuma forma de receber cadastrada."
         />
       </UnframedState>
     );
@@ -329,9 +329,9 @@ function ListBody({
         count=""
         emptyNotice={
           <>
-            <ListNoResult>Nenhum perfil ativo.</ListNoResult>
+            <ListNoResult>Nenhuma forma de receber ativa.</ListNoResult>
             <p className={SUPPORT_CLASS}>
-              Os perfis arquivados aparecem com “Incluir arquivados”.
+              As formas de receber arquivadas aparecem com “Incluir arquivados”.
             </p>
           </>
         }
@@ -358,7 +358,7 @@ function ListBody({
 }
 
 interface PaymentProfileListProps extends ListBodyProps {
-  /** The "Novo perfil" button from 760 px, at the end of the line of the filter (the phone keeps it under the title). */
+  /** The "Nova forma de receber" button from 760 px, at the end of the line of the filter (the phone keeps it under the title). */
   action?: ReactNode;
   includeArchived: boolean;
   onIncludeArchivedChange: (checked: boolean) => void;

@@ -51,7 +51,7 @@ const REPEATED_RULES_TEXT =
 
 /** A save whose answer the connection cut: it may have been saved, so the text never says it was not. */
 export const SAVE_NOT_CONFIRMED_TEXT =
-  "Não deu para confirmar se o perfil foi salvo. Toque em Fechar e conferir: se ele não estiver na lista, abra de novo e salve.";
+  "Não deu para confirmar se a forma de receber foi salva. Toque em Fechar e conferir: se ela não estiver na lista, abra de novo e salve.";
 /** Any 503 of a write: it may have been saved, whatever its reason. Reads never come here. */
 function writeFaultUnknown(cause: unknown): string | undefined {
   return rpcErrorCode(cause) === "SERVICE_UNAVAILABLE"
@@ -81,7 +81,7 @@ export function lifecycleNotConfirmedText(cause: unknown): string | null {
   );
 }
 /** What the form and the page say once it was closed to check: the draft is kept, and so is the doubt. */
-const MAYBE_SAVED_TEXT = "Este perfil pode já ter sido salvo.";
+const MAYBE_SAVED_TEXT = "Esta forma de receber pode já ter sido salva.";
 const CHECK_AND_CLOSE_LABEL = "Fechar e conferir";
 
 /** Every doubt of a save that sends the person to "Fechar e conferir", with or without the prefix of the server's cut. */
@@ -95,7 +95,8 @@ export function offersCheckAndClose(uncertain: string | null): boolean {
 
 const GENERIC_ERROR_TEXT =
   "Não foi possível concluir a operação. Revise os dados e tente novamente.";
-const LOAD_ERROR_TEXT = "Não foi possível carregar os perfis. Tente novamente.";
+const LOAD_ERROR_TEXT =
+  "Não foi possível carregar as formas de receber. Tente novamente.";
 
 export function errorText(
   error: unknown,
@@ -113,7 +114,7 @@ export function errorText(
       ? String((error as { code?: unknown }).code)
       : "";
   if (code === "UNAUTHORIZED") {
-    return "Não foi possível concluir a operação com o perfil de pagamento.";
+    return "Não foi possível concluir a operação com a forma de receber.";
   }
   if (code === "FORBIDDEN") {
     return "Sua conta não tem acesso a esta loja ou a esta ação.";
@@ -122,10 +123,10 @@ export function errorText(
     return "Revise o método, as parcelas, o prazo e os valores das taxas.";
   }
   if (code === "CONFLICT") {
-    return "Este perfil foi alterado em outra solicitação. Atualize a lista e tente novamente.";
+    return "Esta forma de receber foi alterada em outra solicitação. Atualize a lista e tente novamente.";
   }
   if (code === "NOT_FOUND") {
-    return "Este perfil não existe mais nesta loja.";
+    return "Esta forma de receber não existe mais nesta loja.";
   }
   return fallback;
 }
@@ -212,9 +213,7 @@ export function PaymentProfilesPage() {
       if (isConnectionFailure(cause) && !(await workerAnswers())) {
         setNotLoaded(true);
       } else {
-        setLoadError(
-          errorText(cause, "os perfis de pagamento", LOAD_ERROR_TEXT)
-        );
+        setLoadError(errorText(cause, "as formas de receber", LOAD_ERROR_TEXT));
       }
     } finally {
       if (isLatest()) {
@@ -394,14 +393,14 @@ export function PaymentProfilesPage() {
             organizationId,
             rules,
           });
-          setNotice(`Perfil “${name}” atualizado.`);
+          setNotice(`Forma de receber “${name}” atualizada.`);
         } else {
           await orpcClient.paymentProfile.create({
             name,
             organizationId,
             rules,
           });
-          setNotice(`Perfil “${name}” criado.`);
+          setNotice(`Forma de receber “${name}” criada.`);
         }
         setKept(null);
         setMaybeSaved(false);
@@ -475,10 +474,10 @@ export function PaymentProfilesPage() {
         };
         if (profile.status === "active") {
           await orpcClient.paymentProfile.archive(input);
-          setNotice(`Perfil “${profile.name}” arquivado.`);
+          setNotice(`Forma de receber “${profile.name}” arquivada.`);
         } else {
           await orpcClient.paymentProfile.restore(input);
-          setNotice(`Perfil “${profile.name}” restaurado.`);
+          setNotice(`Forma de receber “${profile.name}” restaurada.`);
         }
         await loadProfiles();
       } catch (cause) {
@@ -515,7 +514,7 @@ export function PaymentProfilesPage() {
       type="button"
     >
       <PlusIcon aria-hidden="true" data-icon="inline-start" />
-      Novo perfil
+      Nova forma de receber
     </Button>
   );
   const visibleProfiles = profiles.filter(
@@ -557,7 +556,7 @@ export function PaymentProfilesPage() {
                 }
                 warning={
                   duplicateAsk
-                    ? `Já existe um perfil chamado “${draft.name.trim()}” na lista.`
+                    ? `Já existe uma forma de receber chamada “${draft.name.trim()}” na lista.`
                     : null
                 }
               />
