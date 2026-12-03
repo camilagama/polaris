@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { openNewCategory } from "./categories-dialog";
 import { expenseEditOrigin, expenseRowIsNarrow } from "./expense-edit";
 import { applyEditor, onPhone } from "./filter-bar-editor";
 import { chooseSelectOption } from "./select-option";
@@ -1537,22 +1538,33 @@ test.describe("P-2: Categorias e Despesas sem conexão", () => {
     await openLab(page, `user-${crypto.randomUUID()}`, "categories");
     await start(page, "Categorias");
     await expect(page.getByText("Camisetas")).toBeVisible();
-    await page.getByLabel("Nova categoria").fill("Calçados");
     await rede(page, "offline");
     await page
       .getByRole("button", { exact: true, name: "Sincronizar" })
       .click();
     await expect(page.getByText(WITH_FORM)).toBeVisible({ timeout: 15_000 });
 
-    const add = page.getByRole("button", { name: "Adicionar categoria" });
-    await expectOffWithReason(add);
+    // the strip of the shell is under the veil of the dialog: the reason is said in the dialog, over the buttons
+    const dialog = await openNewCategory(page);
+    await dialog.getByLabel("Nome da categoria").fill("Calçados");
+    const add = dialog.getByRole("button", { name: "Adicionar categoria" });
+    await expect(add).toHaveAttribute("aria-disabled", "true");
+    await expect(add).toHaveAttribute(
+      "aria-describedby",
+      "connection-required-dialog-text"
+    );
+    await expect(add).toHaveCSS("opacity", "0.5");
     // only the keyboard reaches it (a click falls to what is below), so focus and Enter
     await add.focus();
     await page.keyboard.press("Enter");
     // a request would leave a moment after the press: wait for it, so the proof does not pass by being early
     await page.waitForTimeout(500);
     expect(sent).toEqual([]);
-    await expect(page.getByLabel("Nova categoria")).toHaveValue("Calçados");
+    await expect(dialog.getByLabel("Nome da categoria")).toHaveValue(
+      "Calçados"
+    );
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
 
     // the menu of the row opens (it sends nothing); the items that send are off with the reason
     await page
