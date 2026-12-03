@@ -66,7 +66,11 @@ import {
   ProductsHeader,
 } from "./products-page-parts";
 import { shownListCount } from "./list-page-model";
-import { LoadMoreButton, useListPage } from "./screen-parts";
+import {
+  LoadMoreButton,
+  REGISTRY_LIST_WIDTH,
+  useListPage,
+} from "./screen-parts";
 import { useProductDelete } from "./use-product-delete";
 import { useProductsData } from "./use-products-data";
 import { useProductsLink } from "./use-products-link";
@@ -984,7 +988,9 @@ export function ProductsPage() {
               open={importOpen}
             />
 
-            <div className="grid gap-4 min-[47.5rem]:flex min-[47.5rem]:items-center min-[47.5rem]:justify-between">
+            <div
+              className={`grid gap-4 min-[47.5rem]:flex min-[47.5rem]:items-center min-[47.5rem]:justify-between ${REGISTRY_LIST_WIDTH}`}
+            >
               <div className="min-w-0 min-[47.5rem]:flex-1">
                 <ProductSearch onChange={setQuery} value={query} />
               </div>

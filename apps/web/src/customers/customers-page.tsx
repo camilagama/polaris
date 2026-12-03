@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { shownListCount } from "../catalog/list-page-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
@@ -649,7 +650,9 @@ export function CustomersPage() {
         onUseExisting={handleUseExisting}
         open={formOpen}
       />
-      <div className="grid gap-4 md:flex md:items-center md:justify-between">
+      <div
+        className={`grid gap-4 md:flex md:items-center md:justify-between ${REGISTRY_LIST_WIDTH}`}
+      >
         <CustomerSearch onChange={setQuery} value={query} />
         <SegmentedFilter
           disabled={pendingAction !== null}
