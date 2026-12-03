@@ -1,7 +1,7 @@
 import { expect, openJourney, testNow, test } from "../fixtures";
 
 /** The page clock starts at the instant of the attempt and RUNS: timers fire as in the product (no pauseAt). */
-test("o relógio parte de T0 e corre: um setTimeout de 100 ms dispara", async ({
+test("o relógio parte do instante da tentativa e corre: um setTimeout de 100 ms dispara", async ({
   browser,
 }, testInfo) => {
   const { page } = await openJourney(browser, testInfo, "relogio", {

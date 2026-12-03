@@ -55,6 +55,7 @@ const REASON_OPTIONS = WRITE_OFF_REASONS.map(([code, label]) => ({
 interface NoteFieldProps {
   disabled: boolean;
   error: string | undefined;
+  hint?: string | undefined;
   id: string;
   label: string;
   onChange: (value: string) => void;
@@ -66,6 +67,7 @@ interface NoteFieldProps {
 function NoteField({
   disabled,
   error,
+  hint,
   id,
   label,
   onChange,
@@ -89,7 +91,7 @@ function NoteField({
       </FieldLabel>
       <InputGroup className="h-auto touch:h-auto items-stretch">
         <InputGroupTextarea
-          aria-describedby={describedBy(id, error, undefined)}
+          aria-describedby={describedBy(id, error, hint)}
           aria-invalid={error ? true : undefined}
           disabled={disabled}
           id={id}
@@ -98,7 +100,7 @@ function NoteField({
           value={value}
         />
       </InputGroup>
-      <FieldTexts error={error} hint={undefined} id={id} />
+      <FieldTexts error={error} hint={hint} id={id} />
     </Field>
   );
 }
@@ -183,7 +185,7 @@ export function EditFields({
           <TextField
             addon="R$"
             error={errors.valuationUnitCost}
-            hint="Vale para as unidades de agora e para as próximas vendas. Depois não dá para editar."
+            hint="Não dá para editar depois."
             id={id("valuationUnitCost")}
             inputMode="decimal"
             label="Custo de cada unidade"
@@ -249,11 +251,8 @@ export function EditFields({
             disabled={disabled}
             error={errors.reasonNote}
             id={id("reasonNote")}
-            label={
-              draft.reasonCode === "other"
-                ? "Observação (obrigatória para “Outro”)"
-                : "Observação"
-            }
+            hint={draft.reasonCode === "other" ? "Diga o motivo." : undefined}
+            label="Observação"
             onChange={handleReasonNote}
             optional={draft.reasonCode !== "other"}
             value={draft.reasonNote}
@@ -340,7 +339,8 @@ export function Confirmation({ state }: { state: StockCommandState }) {
   if (body.action === "cost") {
     return (
       <ResultAlert tone="warning">
-        <MoneyText text={costSummaryText(body)} />
+        <MoneyText text={costSummaryText(body)} /> Vale também para as próximas
+        vendas.
       </ResultAlert>
     );
   }

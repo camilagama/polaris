@@ -32,7 +32,7 @@ const SALE_DETAIL_TEXT =
 const EXPENSES_TEXT =
   "Cada despesa conta no mês de competência, não no dia do pagamento. A despesa recorrente lança aluguel, assinaturas e outros custos fixos sozinha.";
 const PROFILES_TEXT =
-  "Organize métodos, parcelamento, prazo de recebimento e taxas por perfil.";
+  "Organize métodos, parcelamento, prazo de recebimento e taxas por forma de receber.";
 
 const VIEWPORTS = [
   { fontPixels: 16, height: 740, name: "360", width: 360 },

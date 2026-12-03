@@ -53,8 +53,8 @@ const render = () =>
       onChangeLifecycle={none}
       onEdit={none}
       onIncludeArchivedChange={none}
-      onRetry={none}
       online
+      onRetry={none}
       pending={false}
       profiles={[PROFILE]}
     />
@@ -112,7 +112,7 @@ describe("PaymentProfileList, the row of a profile", () => {
         html.indexOf(
           status === "active"
             ? "Mais ações para Maquininha"
-            : "Restaurar perfil Maquininha"
+            : "Restaurar forma de receber Maquininha"
         ),
       ];
       expect(order).not.toContain(-1);
@@ -133,5 +133,75 @@ describe("PaymentProfileList, the row of a profile", () => {
     });
     expect(several).toMatch(WALLET_TILE);
     expect(single).toContain('aria-hidden="true"');
+  });
+});
+
+describe("PaymentProfileList, the line of the filter and the (i) in every state", () => {
+  const ABOUT = 'aria-label="Sobre Formas de receber"';
+  const NEW_BUTTON = <button type="button">Nova forma de receber</button>;
+  const renderState = (
+    props: Partial<Parameters<typeof PaymentProfileList>[0]>
+  ) =>
+    renderToStaticMarkup(
+      <PaymentProfileList
+        action={NEW_BUTTON}
+        hasAnyProfile
+        includeArchived={false}
+        loadError={null}
+        loading={false}
+        notLoaded={false}
+        onChangeLifecycle={none}
+        onEdit={none}
+        onIncludeArchivedChange={none}
+        online
+        onRetry={none}
+        pending={false}
+        profiles={[PROFILE]}
+        {...props}
+      />
+    );
+  const STATES: ReadonlyArray<
+    readonly [string, Partial<Parameters<typeof PaymentProfileList>[0]>]
+  > = [
+    ["com perfis", {}],
+    ["carregando", { loading: true, profiles: [] }],
+    ["só arquivados escondidos", { profiles: [] }],
+    ["nenhum perfil cadastrado", { hasAnyProfile: false, profiles: [] }],
+    ["lista não carregada", { notLoaded: true, profiles: [] }],
+    ["erro de leitura", { loadError: "Falhou.", profiles: [] }],
+  ];
+
+  it.each(STATES)(
+    "%s: o (i) aparece uma vez, no cabeçalho de Formas de receber cadastradas",
+    (_name, props) => {
+      const html = renderState(props);
+      expect(html.split(ABOUT)).toHaveLength(2);
+      expect(html.split("<h2")).toHaveLength(2);
+      expect(html.indexOf("Formas de receber cadastradas")).toBeGreaterThan(-1);
+      expect(html.indexOf(ABOUT)).toBeGreaterThan(
+        html.indexOf("Formas de receber cadastradas")
+      );
+    }
+  );
+
+  it.each(STATES)(
+    "%s: Nova forma de receber fica na mesma linha de Incluir arquivados, depois dele",
+    (_name, props) => {
+      const html = renderState(props);
+      expect(html.indexOf("Incluir arquivados")).toBeLessThan(
+        html.indexOf("Nova forma de receber")
+      );
+      const between = html.slice(
+        html.indexOf("Incluir arquivados"),
+        html.indexOf("Nova forma de receber")
+      );
+      expect(between.match(/<div/g) ?? []).toHaveLength(0);
+    }
+  );
+
+  it("sem action (o celular, onde o botão fica sob o título) a linha só tem o filtro", () => {
+    const html = renderState({ action: undefined });
+    expect(html).not.toContain("Nova forma de receber");
+    expect(html).toContain("Incluir arquivados");
   });
 });
