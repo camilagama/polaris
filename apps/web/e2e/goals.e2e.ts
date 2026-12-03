@@ -24,7 +24,7 @@ import {
   openReflowViewport,
   reflowTest,
 } from "./reflow";
-import { expectAllMono, expectGeist, expectMono } from "./mono-face";
+import { expectGeist } from "./mono-face";
 import { expectSamePlaces, placesOf } from "./same-place";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -949,13 +949,13 @@ test("com Esconder valores ligado (v7 § 6), a aba Metas também esconde os reai
   // the pace is not a value: the word and the mark stay with the values hidden
   await expect(goal.locator("[data-pace]")).toContainText("Adiantada");
   await expect(goal.locator("[data-slot=progress-marker]")).toBeAttached();
-  await expectMono(
-    goal.locator('[data-slot="progress-value"] [data-figure]'),
+  await expectGeist(
+    goal.locator('[data-slot="progress-value"]'),
     "o percentual com os valores escondidos"
   );
 });
 
-test("o percentual e os valores do progresso da meta são Geist Mono, e o nome segue em Geist", async ({
+test("o percentual e os valores do progresso da meta são Geist, como o nome", async ({
   page,
 }) => {
   const server = new FakeGoalServer();
@@ -967,21 +967,21 @@ test("o percentual e os valores do progresso da meta são Geist Mono, e o nome s
   await openGoals(page, server);
   const goal = card(page, "Meta de outubro");
   await expect(goal).toContainText("45,0%");
-  await expectMono(
-    goal.locator('[data-slot="progress-value"] [data-figure]'),
+  await expectGeist(
+    goal.locator('[data-slot="progress-value"]'),
     "o percentual do progresso"
   );
   await expectGeist(
     goal.getByRole("heading", { name: "Meta de outubro" }),
     "o nome da meta"
   );
-  await expectAllMono(
-    goal.locator('[data-slot="progress"] > span [data-figure]'),
-    "o valor, o alvo e o percentual da meta"
+  await expectGeist(
+    goal.locator('[data-slot="progress"] > span'),
+    "o valor e o alvo da meta"
   );
   await expect(
-    goal.locator('[data-slot="progress"] > span [data-figure]')
-  ).toHaveCount(3);
+    goal.locator('[data-slot="progress"] [data-figure]')
+  ).toHaveCount(0);
 });
 
 test("o histórico de uma meta sem mudanças diz que o alvo nunca mudou", async ({
@@ -1230,7 +1230,7 @@ test("o operacional estimado negativo mostra a barra vazia", async ({
   await openGoals(page, server);
 
   const shown = card(page, "Resultado");
-  await expect(shown).toContainText("-R$ 80,00");
+  await expect(shown).toContainText("−R$ 80,00");
   await expect(shown).toContainText("0%");
   await expect(shown.getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",

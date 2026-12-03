@@ -78,7 +78,7 @@ describe("labels", () => {
 describe("formatGoalValue", () => {
   it("formats money goals as BRL and counts as whole numbers", () => {
     expect(formatGoalValue("net_sales", "1500.50")).toBe("R$ 1.500,50");
-    expect(formatGoalValue("operating_result", "-12.30")).toBe("-R$ 12,30");
+    expect(formatGoalValue("operating_result", "-12.30")).toBe("−R$ 12,30");
     expect(formatGoalValue("sale_count", "12345")).toBe("12.345");
     expect(formatGoalValue("sale_count", "3")).toBe("3");
   });

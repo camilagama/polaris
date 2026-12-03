@@ -62,7 +62,7 @@ async function measure(page: Page) {
       ),
     ];
     return roots.map((root) => ({
-      negative: root.textContent?.startsWith("-") ?? false,
+      negative: ["-", "\u2212"].includes((root.textContent ?? "").charAt(0)),
       currency: read(root.querySelector("[data-money-currency]") as Element),
       number: read(root.querySelector("[data-money-number]") as Element),
     }));

@@ -1,4 +1,3 @@
-import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import {
   MASKED_SPOKEN,
@@ -209,18 +208,13 @@ function GoalProgress({
         value={width}
       >
         <span className="font-medium text-sm">
-          <Figure className="font-semibold">
-            <MoneyText text={valueText} />
-          </Figure>{" "}
+          <MoneyText amountClassName="font-semibold" inline text={valueText} />{" "}
           <span className="font-normal text-muted-foreground">
-            de{" "}
-            <Figure>
-              <MoneyText text={targetText} />
-            </Figure>
+            de <MoneyText inline text={targetText} />
           </span>
         </span>
         <ProgressValue className="font-medium text-foreground">
-          {() => <Figure>{percentText}</Figure>}
+          {() => percentText}
         </ProgressValue>
       </Progress>
       <PaceLine {...paceLineOf(goal, pace, today)} />

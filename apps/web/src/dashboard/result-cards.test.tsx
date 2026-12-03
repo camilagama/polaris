@@ -392,7 +392,7 @@ describe("the strip of tiles and its (i)", () => {
       })),
     } as StoredPeriodSummary;
     const result = card(cards(negative), "result-kpi-result");
-    expect(words(result)).toContain("-R$");
+    expect(words(result)).toContain("−R$");
     expect(result).toContain("text-destructive");
   });
 });
