@@ -20,12 +20,12 @@ const item: ItemDraft = {
   variantId,
 };
 const noop = () => undefined;
-const SEPARATOR_BEFORE_STATUS = new RegExp(
-  `<span aria-hidden="true"[^>]*>·${NBSP}</span><span[^>]*id="sale-item-d1-stock"[^>]*role="status"[^>]*>Saldo 5</span>`
+const SEPARATOR_BEFORE_COST = new RegExp(
+  `<span[^>]*id="sale-item-d1-stock"[^>]*role="status"[^>]*>Saldo 5</span> <span aria-hidden="true"[^>]*>·${NBSP}</span>Custo médio:`
 );
 
 describe("o ponto separador não fica pendurado no fim da linha", () => {
-  it("na linha do item, o ponto vem colado ao saldo e o saldo mantém o id e o role", () => {
+  it("na linha do item, o saldo mantém o id e o role e o ponto vem colado ao custo que o segue", () => {
     const html = renderToStaticMarkup(
       <ItemEditor
         canAdjustStock={false}
@@ -43,7 +43,7 @@ describe("o ponto separador não fica pendurado no fim da linha", () => {
           [variantId]: {
             status: "ready",
             value: {
-              movingAverageCost: null,
+              movingAverageCost: "5.0000",
               quantity: 5,
               variantId,
               version: 1,
@@ -54,7 +54,7 @@ describe("o ponto separador não fica pendurado no fim da linha", () => {
         summaryLine={undefined}
       />
     );
-    expect(html).toMatch(SEPARATOR_BEFORE_STATUS);
+    expect(html).toMatch(SEPARATOR_BEFORE_COST);
   });
 
   it("no Histórico, o ponto abre a forma de pagamento e nenhum ponto fecha o nome do cliente", () => {
