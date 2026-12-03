@@ -130,7 +130,7 @@ export const RECOGNIZING_ACCOUNT_TEXT =
   "Entre de novo para reconhecer este aparelho.";
 /** The runtime is unavailable or absent: waiting will not help, and revoking needs it. */
 export const RECOGNIZING_UNAVAILABLE_TEXT =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para revogar aparelhos por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 /** How long the screen waits for the runtime before it stops promising "em instantes". */
 export const RECOGNIZING_PATIENCE_MS = 5000;
 
@@ -239,7 +239,7 @@ export function revokedMessage(counts: {
 export const SESSION_ENDED_PANEL = {
   body: "O aparelho que você revogou usava a mesma sessão deste navegador, então ela foi encerrada. A revogação foi feita. Para continuar, entre de novo.",
   keptWork:
-    "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
+    "As alterações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
   title: "Este navegador saiu da sua conta",
 } as const;
 
