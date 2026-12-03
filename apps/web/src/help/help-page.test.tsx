@@ -58,7 +58,7 @@ describe("the page Ajuda e contato", () => {
   it("tells what to do before writing, with the link to the version at the foot of Configurações", () => {
     const html = markup();
     expect(text()).toContain(
-      "Se o app não abre ou mostra erro, recarregue a página e tente de novo."
+      "Se o app não abre ou mostra erro, recarregue a página e tente novamente."
     );
     expect(text()).toContain(
       "Anote a versão do app: ela fica no fim de Configurações."

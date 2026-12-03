@@ -25,7 +25,7 @@ const TIPS_LABEL = "Dicas para começar";
 const TIPS_HELP =
   "Até 3 e-mails nos primeiros 14 dias de uma loja nova, para ajudar a fazer a primeira venda. Vale para todas as suas lojas.";
 const SAVED_TEXT = "Salvo.";
-const SAVE_FAILED_TEXT = "Não deu para salvar. Tente de novo.";
+const SAVE_FAILED_TEXT = "Não deu para salvar. Tente novamente.";
 
 export interface EmailPreference {
   sent: number;

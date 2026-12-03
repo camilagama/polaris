@@ -102,9 +102,9 @@ describe("the sync status in the header", () => {
     expect(text(3)).toBe(
       "Sem conexão · 3 operações guardadas, enviam quando voltar"
     );
-    expect(text(0, true)).toBe("Sem conexão · esta tela precisa de internet");
+    expect(text(0, true)).toBe("Sem conexão · esta tela precisa de conexão");
     expect(text(1, true)).toBe(
-      "Sem conexão · 1 operação guardada, envia quando voltar · esta tela precisa de internet"
+      "Sem conexão · 1 operação guardada, envia quando voltar · esta tela precisa de conexão"
     );
   });
 
@@ -114,7 +114,7 @@ describe("the sync status in the header", () => {
       syncStatusLabel(snapshot({ online: false }), onlineOnly)
     ).toMatchObject({
       short: "Offline",
-      text: "Sem conexão · esta tela precisa de internet",
+      text: "Sem conexão · esta tela precisa de conexão",
       tone: "offline",
     });
     expect(
@@ -123,7 +123,7 @@ describe("the sync status in the header", () => {
         onlineOnly
       ).text
     ).toBe(
-      "Sem conexão · 2 operações guardadas, enviam quando voltar · esta tela precisa de internet"
+      "Sem conexão · 2 operações guardadas, enviam quando voltar · esta tela precisa de conexão"
     );
     // online, nothing changes
     expect(syncStatusLabel(snapshot(), onlineOnly).text).toBe(
@@ -135,7 +135,7 @@ describe("the sync status in the header", () => {
         snapshot={snapshot({ online: false })}
       />
     );
-    expect(html).toContain("esta tela precisa de internet");
+    expect(html).toContain("esta tela precisa de conexão");
     expect(html).not.toContain("tudo guardado neste aparelho");
   });
 
@@ -160,14 +160,14 @@ describe("the sync status in the header", () => {
     ).toEqual({
       attention: false,
       short: "Ocupado · 2",
-      text: "Servidor ocupado · 2 operações guardadas neste aparelho",
+      text: "Envio demorado · 2 alterações guardadas neste aparelho",
       tone: "offline",
     });
     expect(
       syncStatusLabel(snapshot({ reason: "server_busy", syncing: false }))
     ).toMatchObject({
       short: "Ocupado",
-      text: "Servidor ocupado · tentando de novo sozinho",
+      text: "Envio demorado · tentando novamente sozinho",
     });
     expect(
       syncStatusLabel(

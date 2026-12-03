@@ -347,7 +347,7 @@ test("remover sem internet anuncia o resultado incerto como alerta, mantém a li
     .getByRole("button", { name: "Remover imagem" })
     .click();
   await expect(page.getByRole("alert")).toHaveText(
-    "Sem conexão. Tente de novo quando a conexão voltar; repetir é seguro."
+    "Sem conexão. Tente novamente quando a conexão voltar; repetir é seguro."
   );
   await expect(page.getByText("Imagem 1 de 2")).toBeVisible();
   await expect(imageMenu(page, 2)).toBeFocused();
@@ -401,7 +401,7 @@ test("enviar sem internet diz 'Sem internet' e que repetir é seguro, e a imagem
   ).toBeVisible();
   await page.getByRole("button", { name: "Enviar imagem" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "Sem conexão. Tente de novo quando a conexão voltar; repetir é seguro."
+    "Sem conexão. Tente novamente quando a conexão voltar; repetir é seguro."
   );
   // nothing was lost: the crop area and the button are still there for the next try
   const send = page.getByRole("button", { name: "Enviar imagem" });

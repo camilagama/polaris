@@ -162,14 +162,9 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
       className="grid gap-2"
     >
       {detailed ? (
-        <>
-          <h3 className={H2_CLASS} id="sale-preview-title">
-            Prévia de taxas e prazo
-          </h3>
-          <p className="text-muted-foreground text-support">
-            O servidor recalcula ao confirmar.
-          </p>
-        </>
+        <h3 className={H2_CLASS} id="sale-preview-title">
+          Prévia de taxas e prazo
+        </h3>
       ) : null}
       <div aria-atomic="true" aria-live="polite" className="grid">
         {preview?.withoutProfile ? (
@@ -316,9 +311,6 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
           )}
         </CollapsiblePanel>
       </Collapsible>
-      <p className="text-muted-foreground text-support">
-        O servidor recalcula ao confirmar.
-      </p>
       <p aria-atomic="true" aria-live="polite" className="sr-only">
         {announced}
       </p>
@@ -511,7 +503,7 @@ function FailureNotice({
 const EMPTY_SALE_NOTE_ID = "sale-empty-note";
 const emptySaleNote = "Escolha um item para poder confirmar a venda.";
 const offlineNote = "Fica guardada aqui e vai quando a conexão voltar.";
-const onlineNote = "Vale depois que o servidor confirmar.";
+const onlineNote = "Vale depois de confirmada.";
 
 function saleNote(empty: boolean, offline: boolean): string {
   if (empty) {

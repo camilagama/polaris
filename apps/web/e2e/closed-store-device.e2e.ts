@@ -577,13 +577,13 @@ const OTHER_STORE = "0199c2d0-0000-7000-8000-00000000a002";
 const PANEL = `/loja-encerrada?loja=${ORGANIZATION.id}`;
 const AFTER_WINDOW = { ...CLOSED, canRecover: false, phase: "closed" };
 const WINDOW_TEXT =
-  "2 operações deste aparelho ainda não foram confirmadas pelo servidor. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas.";
+  "2 alterações deste aparelho ainda não foram confirmadas pelo Polaris. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas.";
 const AFTER_TEXT =
-  "2 operações deste aparelho ficaram sem confirmação do servidor e não serão mais enviadas: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.";
+  "2 alterações deste aparelho ficaram sem confirmação do Polaris e não serão mais enviadas: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.";
 const DISCARD_BUTTON = "Descartar o que não foi enviado…";
 const DISCARD_ANY = /Descartar/;
 const CHECKING = "Conferindo as operações guardadas neste aparelho";
-const DISCARDED = "Operações descartadas neste aparelho.";
+const DISCARDED = "Alterações descartadas neste aparelho.";
 
 async function seedOtherStore(page: Page, userId: string) {
   const { commandIds, name } = await seedOutbox(page, {
@@ -630,7 +630,7 @@ const discardOpener = (page: Page) =>
   page.getByRole("button", { exact: true, name: DISCARD_BUTTON });
 const discardDialog = (page: Page) =>
   page.getByRole("dialog", {
-    name: "Descartar 2 operações deste aparelho?",
+    name: "Descartar 2 alterações deste aparelho?",
   });
 
 async function leaveTwoSalesAndOpenPanel(
@@ -707,7 +707,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     await expect(
       discardDialog(page).getByRole("button", {
         exact: true,
-        name: "Manter operações",
+        name: "Manter alterações",
       })
     ).toBeFocused();
     const text = await discardDialog(page).innerText();
@@ -720,7 +720,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     expect(text).toContain("Isso não tem volta.");
 
     await discardDialog(page)
-      .getByRole("button", { exact: true, name: "Manter operações" })
+      .getByRole("button", { exact: true, name: "Manter alterações" })
       .click();
     await expect(discardDialog(page)).toHaveCount(0);
     expect(await outboxCommands(page)).toEqual(expect.arrayContaining(queued));
@@ -742,7 +742,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     });
     await discardOpener(page).click();
     await discardDialog(page)
-      .getByRole("button", { exact: true, name: "Descartar operações" })
+      .getByRole("button", { exact: true, name: "Descartar alterações" })
       .dblclick();
 
     await expect(
@@ -754,7 +754,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     ).toBeFocused();
     await expect(discardOpener(page)).toHaveCount(0);
     await expect(queueSection(page)).not.toContainText(
-      "operações deste aparelho não"
+      "alterações deste aparelho não"
     );
 
     const left = await outboxCommands(page);
@@ -802,13 +802,13 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
 
     await discardOpener(page).click();
     await discardDialog(page)
-      .getByRole("button", { exact: true, name: "Descartar operações" })
+      .getByRole("button", { exact: true, name: "Descartar alterações" })
       .click();
 
     await expect(
       page.getByRole("alert").filter({
         hasText:
-          "Não foi possível descartar tudo. Restaram 2 operações neste aparelho. Nada mais foi apagado.",
+          "Não foi possível descartar tudo. Restaram 2 alterações neste aparelho. Nada mais foi apagado.",
       })
     ).toBeVisible();
     await expect(page.getByText(DISCARDED)).toHaveCount(0);
@@ -830,7 +830,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
 
     await discardOpener(page).click();
     await discardDialog(page)
-      .getByRole("button", { exact: true, name: "Descartar operações" })
+      .getByRole("button", { exact: true, name: "Descartar alterações" })
       .click();
 
     await expect(
@@ -857,7 +857,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     await page.reload();
 
     await expect(queueSection(page)).toContainText(
-      "Não foi possível conferir as operações guardadas neste aparelho. Recarregue a página e tente de novo."
+      "Não foi possível conferir as operações guardadas neste aparelho. Recarregue a página e tente novamente."
     );
     await expect(discardOpener(page)).toHaveCount(0);
     await expect(page.getByText(DISCARDED)).toHaveCount(0);

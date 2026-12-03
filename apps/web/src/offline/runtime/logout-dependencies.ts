@@ -74,6 +74,6 @@ export function endsOnlySession(
 /** What a sign-out that failed says: only a logout that went through the runtime has purged the device before it. */
 export function signOutFailedMessage(endedOnlySession: boolean): string {
   return endedOnlySession
-    ? "Não foi possível sair. Confira a internet e tente de novo."
+    ? "Não foi possível sair. Confira a conexão e tente novamente."
     : "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Recarregue a página.";
 }

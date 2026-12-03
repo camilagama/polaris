@@ -145,9 +145,9 @@ describe("what can still be returned", () => {
   });
 
   it("explains that no refund is processed and the sale is kept", () => {
-    expect(RETURN_EXPLANATION).toContain("não é alterada");
+    expect(RETURN_EXPLANATION).toContain("não muda");
     expect(RETURN_EXPLANATION).toContain("Volta ao estoque");
-    expect(RETURN_EXPLANATION).toContain("não processa reembolsos");
+    expect(RETURN_EXPLANATION).toContain("não faz reembolso");
     expect(returnReasonLabel("defective")).toBe("Item com defeito");
     expect(returnReasonLabel("wrong_item")).toBe("Item errado");
     expect(returnReasonLabel("customer_request")).toBe("Cliente desistiu");

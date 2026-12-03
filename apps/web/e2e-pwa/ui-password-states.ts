@@ -249,7 +249,7 @@ export const passwordStates = {
       route.fulfill(json(503, { code: "unavailable" }))
     );
     await page
-      .getByText("Não conseguimos agora. Tente de novo em instantes.")
+      .getByText("Não conseguimos agora. Tente novamente em instantes.")
       .waitFor();
     await settle(page);
   },
@@ -318,7 +318,7 @@ export const passwordStates = {
     await submit(page, "Trocar senha");
     await page
       .getByText(
-        "Não foi possível confirmar que você é uma pessoa. Tente de novo."
+        "Não foi possível confirmar que você é uma pessoa. Tente novamente."
       )
       .waitFor();
     await settle(page);
@@ -403,7 +403,7 @@ export const passwordStates = {
       route.fulfill(json(503, { code: "unavailable" }))
     );
     await page
-      .getByText("Não conseguimos agora. Tente de novo em instantes.")
+      .getByText("Não conseguimos agora. Tente novamente em instantes.")
       .waitFor();
     await settle(page);
   },
