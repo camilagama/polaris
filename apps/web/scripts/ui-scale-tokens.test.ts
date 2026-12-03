@@ -14,44 +14,147 @@ const SRC = join(fileURLToPath(new URL("..", import.meta.url)), "src");
 const SOURCE = /\.tsx?$/;
 const TEST_FILE = /\.(?:test|spec)\.tsx?$/;
 
-interface Rule {
-  fix: string;
-  name: string;
-  pattern: RegExp;
+interface Hit {
+  index: number;
+  text: string;
 }
 
-const FONT_MEDIUM = String.raw`(?<![\w-])font-medium(?![\w-])`;
-const H3_ATTRIBUTES = String.raw`(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^>"'{])*?`;
-const H3_FONT_MEDIUM = new RegExp(
-  String.raw`<h3\b${H3_ATTRIBUTES}\bclassName=(?:"[^"]*|\{(?:[^{}]|\{[^{}]*\})*?)${FONT_MEDIUM}`,
-  "g"
-);
+interface Rule {
+  find: (text: string) => Hit[];
+  fix: string;
+  name: string;
+}
+
+const FONT_MEDIUM = /(?<![\w-])font-medium(?![\w-])/;
+const WORD_CHAR = /[\w-]/;
+
+const byPattern =
+  (pattern: RegExp) =>
+  (text: string): Hit[] =>
+    [...text.matchAll(pattern)].map((hit) => ({
+      index: hit.index,
+      text: hit[0],
+    }));
+
+/** Index of the character after the string or template literal that opens at `start`; -1 when it never closes. */
+function skipQuoted(text: string, start: number): number {
+  const quote = text[start];
+  let i = start + 1;
+  while (i < text.length) {
+    const char = text[i];
+    if (char === "\\") {
+      i += 2;
+    } else if (char === quote) {
+      return i + 1;
+    } else if (quote === "`" && char === "$" && text[i + 1] === "{") {
+      i = skipBraced(text, i + 1);
+      if (i < 0) {
+        return -1;
+      }
+    } else {
+      i += 1;
+    }
+  }
+  return -1;
+}
+
+/** Index of the character after the `{…}` that opens at `start`, balancing nested braces and skipping strings. */
+function skipBraced(text: string, start: number): number {
+  let depth = 0;
+  let i = start;
+  while (i < text.length) {
+    const char = text[i];
+    if (char === '"' || char === "'" || char === "`") {
+      i = skipQuoted(text, i);
+      if (i < 0) {
+        return -1;
+      }
+      continue;
+    }
+    if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return i + 1;
+      }
+    }
+    i += 1;
+  }
+  return -1;
+}
+
+/** Walks the attributes of the `<h3` at `start` and returns the first `font-medium` in a `className` value. */
+function h3FontMedium(text: string, start: number): Hit | null {
+  let i = start + "<h3".length;
+  while (i < text.length && text[i] !== ">") {
+    const char = text[i];
+    if (char === "{") {
+      i = skipBraced(text, i);
+    } else if (char === '"' || char === "'") {
+      i = skipQuoted(text, i);
+    } else if (
+      text.startsWith("className=", i) &&
+      !WORD_CHAR.test(text[i - 1] ?? "")
+    ) {
+      const valueStart = i + "className=".length;
+      const first = text[valueStart];
+      const end =
+        first === "{"
+          ? skipBraced(text, valueStart)
+          : skipQuoted(text, valueStart);
+      if (end < 0) {
+        return null;
+      }
+      const hit = FONT_MEDIUM.exec(text.slice(valueStart, end));
+      if (hit) {
+        return {
+          index: start,
+          text: text.slice(start, valueStart + hit.index + hit[0].length),
+        };
+      }
+      i = end;
+    } else {
+      i += 1;
+    }
+    if (i < 0) {
+      return null;
+    }
+  }
+  return null;
+}
+
+const findH3FontMedium = (text: string): Hit[] =>
+  [...text.matchAll(/<h3\b/g)].flatMap((open) => {
+    const hit = h3FontMedium(text, open.index);
+    return hit ? [hit] : [];
+  });
 
 const RULES: readonly Rule[] = [
   {
     fix: "use text-micro, text-support, text-sm, text-section, text-reading or the title token",
     name: "tamanho de texto em rem ou px",
-    pattern: /(?<![\w-])text-\[(?!0px\])\d*\.?\d+(?:rem|px)\]/g,
+    find: byPattern(/(?<![\w-])text-\[(?!0px\])\d*\.?\d+(?:rem|px)\]/g),
   },
   {
     fix: "use rounded-xs, rounded-md, rounded-lg or rounded-xl",
     name: "raio em rem",
-    pattern: /(?<![\w-])rounded-\[\d*\.?\d+rem\]/g,
+    find: byPattern(/(?<![\w-])rounded-\[\d*\.?\d+rem\]/g),
   },
   {
     fix: "use gap-4 or gap-6 (gap-5) and gap-2 or gap-3 (gap-2.5)",
     name: "espaço fora do ritmo 4/8/12/16/24",
-    pattern: /(?<![\w-])gap-(?:5|2\.5)(?![\w.-])/g,
+    find: byPattern(/(?<![\w-])gap-(?:5|2\.5)(?![\w.-])/g),
   },
   {
     fix: 'use H2_CLASS (text-section) in the h3 that names a section, or a <p className="font-medium"> for a row label',
     name: "h3 em 14/500",
-    pattern: H3_FONT_MEDIUM,
+    find: findH3FontMedium,
   },
   {
     fix: "use max-w-form (26,25 rem) or max-w-read (40 rem)",
     name: "largura de coluna em rem solto",
-    pattern: /(?<![\w-])max-w-\[(?:26\.25|40)rem\]/g,
+    find: byPattern(/(?<![\w-])max-w-\[(?:26\.25|40)rem\]/g),
   },
 ];
 
@@ -64,9 +167,9 @@ const blankComments = (text: string) =>
 export function breaches(source: string): string[] {
   const text = blankComments(source);
   return RULES.flatMap((rule) =>
-    [...text.matchAll(rule.pattern)].map((hit) => {
+    rule.find(text).map((hit) => {
       const line = text.slice(0, hit.index).split("\n").length;
-      return `${rule.name}: ${hit[0]} (linha ${line}); ${rule.fix}`;
+      return `${rule.name}: ${hit.text} (linha ${line}); ${rule.fix}`;
     })
   );
 }
@@ -111,6 +214,12 @@ describe("ui scale tokens", () => {
       '<h3\n  id="x"\n  className={cn(\n    "m-0",\n    "md:font-medium"\n  )}\n>Pagamento</h3>',
       '<h3 onClick={() => go()} className={cn("font-medium")}>Pagamento</h3>',
       '<h3 title=\'a "b"\' onClick={() => go()} className="font-medium">Pagamento</h3>',
+      '<h3 className={cn("m-0", { "font-medium": x })}>Pagamento</h3>',
+      '<h3 className={cn("m-0", a && (b ? "font-medium" : ""))}>Pagamento</h3>',
+      '<h3 className={cn("m-0", { a: { b: [c ? "font-medium" : ""] } })}>Pagamento</h3>',
+      '<h3 className={cn("}", { "font-medium": x })}>Pagamento</h3>',
+      `<h3 className={cn("m-0", { x: \`${HOLE}a ? "{" : "font-medium"}\` })}>Pagamento</h3>`,
+      "<h3 className='font-medium'>Pagamento</h3>",
       'const d = "mx-auto max-w-[26.25rem] md:max-w-[40rem]";',
     ].join("\n");
     expect(breaches(planted).map((line) => line.split(":")[0])).toEqual([
@@ -119,6 +228,12 @@ describe("ui scale tokens", () => {
       "raio em rem",
       "espaço fora do ritmo 4/8/12/16/24",
       "espaço fora do ritmo 4/8/12/16/24",
+      "h3 em 14/500",
+      "h3 em 14/500",
+      "h3 em 14/500",
+      "h3 em 14/500",
+      "h3 em 14/500",
+      "h3 em 14/500",
       "h3 em 14/500",
       "h3 em 14/500",
       "h3 em 14/500",
@@ -145,9 +260,14 @@ describe("ui scale tokens", () => {
       '<h3 title="className=font-medium" className="text-section">Itens</h3>',
       '<h3 className="m-0">font-medium</h3>',
       '<div className={cn("font-medium")}>Linha</div>',
+      "<h3 className={cn(H2_CLASS)}>Itens</h3>",
+      '<p className={cn({ "font-medium": x })}>Linha</p>',
+      '<h3 className={cn("m-0", { "font-mediumx": x })} title={cn({ "font-medium": x })}>Itens</h3>',
+      '<h3 className={cn("}", H2_CLASS)}>Itens</h3><p className={cn("font-medium")}>Linha</p>',
       '<p className="font-medium">Regra</p>',
       '// "gap-5 text-[0.625rem]" in a comment',
       '/* <h3 className="font-medium"> */',
+      '<h3 className={cn("m-0)}>Aberto</h3>',
     ].join("\n");
     expect(breaches(clean)).toEqual([]);
   });

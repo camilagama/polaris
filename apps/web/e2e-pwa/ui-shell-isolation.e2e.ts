@@ -410,9 +410,7 @@ const LOT2_SCREENS = [
           await page
             .getByRole("menuitem", { exact: true, name: "Renomear" })
             .click();
-          await expect(
-            page.getByLabel("Novo nome para Camisetas")
-          ).toBeVisible();
+          await expect(page.getByLabel("Nome da categoria")).toBeVisible();
         },
         { "category/list": { categories: [category(1, "Camisetas")] } }
       ),

@@ -44,6 +44,7 @@ const VISUAL_STATES = [
   ["resultado sem dados", "resultado-vazio"],
   ["início com vendas", "inicio-com-vendas"],
   ["início com vendas e sem meta", "inicio-sem-meta"],
+  ["início com a meta batida", "inicio-meta-batida"],
   ["início erro nos números", "inicio-erro"],
   ["assinatura oferta com Pix", "assinatura-oferta"],
   ["histórico lista", "historico-lista"],

@@ -1,33 +1,19 @@
 import type { CategoryReadModel } from "@polaris/contracts";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
-import {
-  type ChangeEvent,
-  type FormEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback } from "react";
 import { Badge } from "@/ui/badge";
-import { Button } from "@/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
-import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { ListBlock } from "@/ui/list-block";
 import { RowMenu } from "@/ui/row-menu";
 import { RowSkeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
-import { focusLater } from "../lib/focus";
 import {
   type CategoryListStatus,
-  categoryNameCountLabel,
-  categoryNameIsTooLong,
   EMPTY_TEXT,
   STATUS_LABELS,
 } from "./categories-model";
-import { NAME_REQUIRED } from "./category-form";
 import { formatDate, REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
@@ -37,18 +23,15 @@ const BADGE_VARIANT = {
   deleted: "destructive",
 } as const;
 
-/** What a row is doing besides showing the category. */
-export type RowMode = "delete" | "rename" | null;
+/** What a row is doing besides showing the category: asking again before a removal. */
+export type RowMode = "delete" | null;
 
 interface RowActions {
   onArchive: (category: CategoryReadModel) => void;
   onDelete: (category: CategoryReadModel) => void;
   onDeleteCancel: () => void;
   onDeleteStart: (category: CategoryReadModel) => void;
-  onRenameCancel: () => void;
-  onRenameChange: (value: string) => void;
   onRenameStart: (category: CategoryReadModel) => void;
-  onRenameSubmit: (category: CategoryReadModel) => void;
   onRestore: (category: CategoryReadModel) => void;
 }
 
@@ -118,109 +101,6 @@ function CategoryMenu({
   );
 }
 
-interface RenameFormProps {
-  category: CategoryReadModel;
-  isPending: boolean;
-  onCancel: () => void;
-  onChange: (value: string) => void;
-  onSubmit: (category: CategoryReadModel) => void;
-  online: boolean;
-  value: string;
-}
-
-/** The name of a category edited in its own row. */
-function RenameForm({
-  category,
-  isPending,
-  onCancel,
-  onChange,
-  onSubmit,
-  online,
-  value,
-}: RenameFormProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [showRequired, setShowRequired] = useState(false);
-  const tooLong = categoryNameIsTooLong(value);
-  const id = `rename-category-${category.id}`;
-  const error = tooLong
-    ? categoryNameCountLabel(value)
-    : (showRequired && value.trim() === "" && NAME_REQUIRED) || undefined;
-  useEffect(() => {
-    focusLater(() => inputRef.current?.focus());
-  }, []);
-  const handleChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      setShowRequired(false);
-      onChange(event.target.value);
-    },
-    [onChange]
-  );
-  const handleSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      if (value.trim() === "") {
-        setShowRequired(true);
-        inputRef.current?.focus();
-        return;
-      }
-      // offline nothing leaves and nothing typed is touched: the button says why
-      if (online) {
-        onSubmit(category);
-      }
-    },
-    [category, online, onSubmit, value]
-  );
-  return (
-    <form
-      className="grid w-full gap-3 min-[30rem]:grid-cols-[1fr_auto]"
-      data-category-id={category.id}
-      noValidate
-      onSubmit={handleSubmit}
-    >
-      <Field className="min-w-0" data-invalid={Boolean(error)}>
-        <FieldLabel className="sr-only" htmlFor={id}>
-          Novo nome para {category.name}
-        </FieldLabel>
-        <InputGroup>
-          <InputGroupInput
-            aria-describedby={`${id}-count`}
-            aria-invalid={error ? true : undefined}
-            autoComplete="off"
-            id={id}
-            onChange={handleChange}
-            ref={inputRef}
-            value={value}
-          />
-        </InputGroup>
-        {error ? (
-          <FieldError id={`${id}-count`}>{error}</FieldError>
-        ) : (
-          <FieldDescription id={`${id}-count`}>
-            {categoryNameCountLabel(value)}
-          </FieldDescription>
-        )}
-      </Field>
-      <div className="flex gap-3 min-[30rem]:items-start">
-        <Button
-          {...connectionControlProps(online)}
-          disabled={isPending || tooLong}
-          type="submit"
-        >
-          Salvar
-        </Button>
-        <Button
-          disabled={isPending}
-          onClick={onCancel}
-          type="button"
-          variant="outline"
-        >
-          Cancelar
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 interface DeleteConfirmProps {
   category: CategoryReadModel;
   isPending: boolean;
@@ -277,7 +157,6 @@ interface CategoryRowProps extends RowActions {
   mode: RowMode;
   online: boolean;
   pendingAction: string | null;
-  renameValue: string;
 }
 
 function CategoryRow({
@@ -285,25 +164,9 @@ function CategoryRow({
   mode,
   online,
   pendingAction,
-  renameValue,
   ...actions
 }: CategoryRowProps) {
   const pending = pendingAction?.endsWith(category.id) ?? false;
-  if (mode === "rename") {
-    return (
-      <ListBlock.Row data-category-id={category.id}>
-        <RenameForm
-          category={category}
-          isPending={pending}
-          onCancel={actions.onRenameCancel}
-          onChange={actions.onRenameChange}
-          onSubmit={actions.onRenameSubmit}
-          online={online}
-          value={renameValue}
-        />
-      </ListBlock.Row>
-    );
-  }
   if (mode === "delete") {
     return (
       <ListBlock.Row data-category-id={category.id}>
@@ -363,8 +226,6 @@ interface CategoryListProps extends RowActions {
   online: boolean;
   pendingAction: string | null;
   pendingDeleteId: string | null;
-  renameValue: string;
-  renamingCategoryId: string | null;
   status: CategoryListStatus;
 }
 
@@ -374,8 +235,6 @@ export function CategoryList({
   online,
   pendingAction,
   pendingDeleteId,
-  renameValue,
-  renamingCategoryId,
   status,
   ...actions
 }: CategoryListProps) {
@@ -393,12 +252,8 @@ export function CategoryList({
   if (categories.length === 0) {
     return <EmptyState afterRead icon={TagIcon} {...EMPTY_TEXT[status]} />;
   }
-  const modeOf = (id: string): RowMode => {
-    if (renamingCategoryId === id) {
-      return "rename";
-    }
-    return pendingDeleteId === id ? "delete" : null;
-  };
+  const modeOf = (id: string): RowMode =>
+    pendingDeleteId === id ? "delete" : null;
   return (
     <ListBlock
       className={REGISTRY_LIST_WIDTH}
@@ -413,7 +268,6 @@ export function CategoryList({
           mode={modeOf(category.id)}
           online={online}
           pendingAction={pendingAction}
-          renameValue={renameValue}
         />
       ))}
     </ListBlock>

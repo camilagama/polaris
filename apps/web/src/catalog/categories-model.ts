@@ -26,8 +26,6 @@ export const STATUS_LABELS: Record<CategoryReadModel["status"], string> = {
 };
 
 const MAX_CATEGORY_NAME = 100;
-export const NAME_TOO_LONG =
-  "O nome da categoria deve ter no máximo 100 caracteres.";
 
 export const EMPTY_TEXT: Record<
   CategoryListStatus,

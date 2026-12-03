@@ -1,31 +1,36 @@
 import type { CategoryReadModel } from "@polaris/contracts";
-import {
-  type FormEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import PlusIcon from "lucide-react/dist/esm/icons/plus";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/ui/button";
+import { Dialog, DialogContent } from "@/ui/dialog";
+import { ResultNotice } from "@/ui/result-notice";
 import { HelpTip } from "@/ui/help-tip";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
+import { useFormDialog } from "../expenses/use-form-dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
-import { useHoldSwap } from "../lib/unsent-work";
 import {
   type CategoryAction,
   type CategoryListStatus,
   categoryActionNotice,
   categoryErrorMessage,
-  categoryNameIsTooLong,
-  NAME_TOO_LONG,
   STATUS_OPTIONS,
 } from "./categories-model";
-import { CategoryForm } from "./category-form";
+import { type CategoryDraft, CategoryForm } from "./category-form";
 import { CategoryList } from "./category-list";
 import { LoadErrorNotice } from "./products-page-parts";
-import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
-import { ResultNotice } from "@/ui/result-notice";
+
+/** What opened the dialog (or, when its row left the list, the button of a new one): "Nova categoria" or the "…" menu of the category. */
+function categoryFormOrigin(next: CategoryReadModel | "new") {
+  return next === "new"
+    ? () => document.querySelector<HTMLElement>("[data-category-new]")
+    : () =>
+        document.querySelector<HTMLElement>(
+          `[data-category-id="${next.id}"] [data-category-menu]`
+        ) ?? document.querySelector<HTMLElement>("[data-category-new]");
+}
 
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:
@@ -33,36 +38,25 @@ import { ResultNotice } from "@/ui/result-notice";
  */
 export function CategoriesPage() {
   const { organizationId } = useCurrentOrganization();
-  const [categoryName, setCategoryName] = useState("");
   const [status, setStatus] = useState<CategoryListStatus>("active");
   const [categories, setCategories] = useState<CategoryReadModel[]>([]);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [renamingCategoryId, setRenamingCategoryId] = useState<string | null>(
-    null
-  );
-  const [renameValue, setRenameValue] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
+  // the list read again after a save in the dialog keeps its rows: the row that opened it holds the focus on return
+  const keepRowsOnRead = useRef(false);
   const online = useConnectionOnline();
-
-  // typed and not sent: a new name, or a rename that differs from the current name
-  const renamedCategory = categories.find(
-    (item) => item.id === renamingCategoryId
-  );
-  useHoldSwap(
-    categoryName.trim() !== "" ||
-      (renamedCategory !== undefined && renameValue !== renamedCategory.name)
-  );
 
   /**
    * The result of an action on a row is said at the top of the screen, and a person far down the list is taken to it
-   * (the row is gone: the menu, the rename form, the confirmation). A new category is made beside the message, where
-   * the focus already is.
+   * (the row is gone: the menu, the confirmation). A category made or renamed in the dialog is said there too, but the
+   * focus goes back to what opened the dialog.
    */
   const [feedbackFocus, setFeedbackFocus] = useState(0);
   const focusFeedback = useCallback(
@@ -77,7 +71,9 @@ export function CategoriesPage() {
 
   useEffect(() => {
     let current = true;
-    setIsLoading(true);
+    const keepRows = keepRowsOnRead.current;
+    keepRowsOnRead.current = false;
+    setIsLoading(!keepRows);
     setLoadError(null);
     orpcClient.category
       .list({ organizationId, status })
@@ -106,36 +102,56 @@ export function CategoriesPage() {
     []
   );
 
-  const handleCreate = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      // offline nothing leaves and nothing typed is touched: the button says why
-      if (!online) {
+  const clearFormError = useCallback(() => setFormError(null), []);
+  const form = useFormDialog<CategoryReadModel, CategoryDraft>({
+    busy: pendingAction !== null,
+    onOpen: clearFormError,
+    originOf: categoryFormOrigin,
+  });
+  const { close: closeForm, editing, openForm } = form;
+  const handleNew = useCallback(() => openForm("new"), [openForm]);
+
+  const handleSave = useCallback(
+    async (name: string) => {
+      // offline nothing leaves and nothing typed is touched: the button says why; a form that is already closing
+      // sends nothing
+      if (!(online && form.open)) {
         return;
       }
-      if (categoryNameIsTooLong(categoryName)) {
-        setError(NAME_TOO_LONG);
-        return;
-      }
-      setPendingAction("create");
+      const action = editing ? "rename" : "create";
+      setPendingAction(editing ? `rename:${editing.id}` : "create");
+      setFormError(null);
       setError(null);
       setNotice(null);
       try {
-        const category = await orpcClient.category.create({
-          name: categoryName,
-          organizationId,
-        });
-        setCategoryName("");
-        setNotice(`Categoria “${category.name}” adicionada.`);
+        if (editing) {
+          const result = await orpcClient.category.rename({
+            id: editing.id,
+            name,
+            organizationId,
+          });
+          setNotice(
+            result.changed
+              ? `Categoria “${result.category.name}” renomeada.`
+              : "Nada mudou."
+          );
+        } else {
+          const category = await orpcClient.category.create({
+            name,
+            organizationId,
+          });
+          setNotice(`Categoria “${category.name}” adicionada.`);
+        }
+        closeForm();
+        keepRowsOnRead.current = true;
         refresh();
       } catch (cause: unknown) {
-        setError(categoryErrorMessage(cause, "create"));
+        setFormError(categoryErrorMessage(cause, action));
       } finally {
-        // the focus stays in the field, beside the message: a new name can be typed at once
         setPendingAction(null);
       }
     },
-    [categoryName, online, organizationId, refresh]
+    [closeForm, editing, form.open, online, organizationId, refresh]
   );
 
   const runAction = useCallback(
@@ -178,56 +194,15 @@ export function CategoriesPage() {
     [runAction]
   );
 
-  const handleRenameSubmit = useCallback(
-    async (category: CategoryReadModel) => {
-      if (!online) {
-        return;
-      }
-      if (categoryNameIsTooLong(renameValue)) {
-        setError(NAME_TOO_LONG);
-        focusFeedback();
-        return;
-      }
-      setPendingAction(`rename:${category.id}`);
-      setError(null);
-      setNotice(null);
-      try {
-        const result = await orpcClient.category.rename({
-          id: category.id,
-          name: renameValue,
-          organizationId,
-        });
-        setNotice(
-          result.changed
-            ? `Categoria “${result.category.name}” renomeada.`
-            : "Nada mudou."
-        );
-        setRenamingCategoryId(null);
-        setRenameValue("");
-        refresh();
-      } catch (cause: unknown) {
-        setError(categoryErrorMessage(cause, "rename"));
-      } finally {
-        setPendingAction(null);
-        focusFeedback();
-      }
+  const handleRenameStart = useCallback(
+    (category: CategoryReadModel) => {
+      setPendingDeleteId(null);
+      openForm(category);
     },
-    [focusFeedback, online, organizationId, refresh, renameValue]
+    [openForm]
   );
-
-  const handleRenameStart = useCallback((category: CategoryReadModel) => {
-    setRenamingCategoryId(category.id);
-    setRenameValue(category.name);
-    setPendingDeleteId(null);
-  }, []);
-  const handleRenameCancel = useCallback(() => {
-    setRenamingCategoryId(null);
-    setRenameValue("");
-  }, []);
   const handleDeleteStart = useCallback((category: CategoryReadModel) => {
     setPendingDeleteId(category.id);
-    setRenamingCategoryId(null);
-    setRenameValue("");
   }, []);
   const handleDeleteCancel = useCallback(() => setPendingDeleteId(null), []);
 
@@ -236,7 +211,6 @@ export function CategoriesPage() {
   const handleStatus = useCallback((next: CategoryListStatus) => {
     setStatus(next);
     setPendingDeleteId(null);
-    setRenamingCategoryId(null);
     setError(null);
     setNotice(null);
   }, []);
@@ -269,16 +243,34 @@ export function CategoriesPage() {
           value={status}
         />
         {inTab ? help : null}
+        {status === "active" ? (
+          <Button
+            className="ml-auto"
+            data-category-new=""
+            disabled={pendingAction !== null}
+            onClick={handleNew}
+            type="button"
+            variant="outline"
+          >
+            <PlusIcon aria-hidden="true" data-icon="inline-start" />
+            Nova categoria
+          </Button>
+        ) : null}
       </div>
-      {status === "active" ? (
-        <CategoryForm
-          isPending={pendingAction === "create"}
-          name={categoryName}
-          online={online}
-          onNameChange={setCategoryName}
-          onSubmit={handleCreate}
-        />
-      ) : null}
+      <Dialog disablePointerDismissal {...form.dialog}>
+        <DialogContent finalFocus={form.finalFocus} layout="form">
+          <CategoryForm
+            disabled={pendingAction !== null}
+            editing={editing}
+            feedback={formError}
+            keptDraft={form.keptDraft}
+            key={form.formKey}
+            onCancel={closeForm}
+            onDraftChange={form.onDraftChange}
+            onSave={handleSave}
+          />
+        </DialogContent>
+      </Dialog>
       {loadError ? (
         <LoadErrorNotice message={loadError} onRetry={refresh} />
       ) : (
@@ -289,16 +281,11 @@ export function CategoriesPage() {
           onDelete={handleDelete}
           onDeleteCancel={handleDeleteCancel}
           onDeleteStart={handleDeleteStart}
-          onRenameCancel={handleRenameCancel}
-          onRenameChange={setRenameValue}
-          onRenameStart={handleRenameStart}
-          onRenameSubmit={handleRenameSubmit}
-          onRestore={handleRestore}
           online={online}
+          onRenameStart={handleRenameStart}
+          onRestore={handleRestore}
           pendingAction={pendingAction}
           pendingDeleteId={pendingDeleteId}
-          renameValue={renameValue}
-          renamingCategoryId={renamingCategoryId}
           status={status}
         />
       )}

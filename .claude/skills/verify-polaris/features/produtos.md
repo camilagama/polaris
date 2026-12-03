@@ -13,7 +13,7 @@ Produtos (`/products`) é o catálogo: a lista de produtos (ativos e arquivados)
 - `produto-aviso-limite` plano Free a partir de 90% do limite (45 de 50): linha de texto de apoio `[data-near-limit]` no fim da lista de Produtos, abaixo dos botões do formulário de variantes e abaixo de "Enviar imagem" ("Você usa 47 de 50 variantes no plano Free." + "Conhecer o Pro"; no limite, "Você chegou ao limite de 50 variantes do plano Free."). Só o dono, só online; nunca junto da recusa. Com arquivados sem estoque (`usage.freeable.products > 0`), um segundo parágrafo `[data-near-limit-freeable]` no aviso de variantes: "Você tem N produtos arquivados sem estoque. Excluir libera vaga." com o link "Ver arquivados" (`/products?arquivados=1`: abre Produtos já em Arquivados, com o foco na aba, sem recarregar; dentro do diálogo de variantes ele fecha o diálogo antes); em Arquivados a linha vem sem o link.
 - `produto-importar` Dialog "Importar planilha", em 4 passos: Arquivo, Prévia, Importando, Resultado.
 - `produtos-busca` `searchbox "Buscar produto"`; sem resultado: "Nenhum produto com “…”".
-- `categorias` aba Categorias (a lista na moldura "Categorias cadastradas"): "Nova categoria", "Adicionar categoria", abas "Ativas", "Arquivadas" e "Excluídas".
+- `categorias` aba Categorias (a lista na moldura "Categorias cadastradas"): o botão "Nova categoria" (só na aba Ativas) abre o Dialog "Nova categoria", e "Renomear" no menu da linha abre o Dialog "Renomear categoria"; abas "Ativas", "Arquivadas" e "Excluídas".
 
 ## How to get to it (user POV)
 
@@ -39,7 +39,7 @@ Preconditions:
 - **Persistência.** `page.reload()` e o mesmo `[data-product-id]` continua lá; `$V sql "SELECT p.name, v.list_price::text, b.quantity FROM products p JOIN product_variants v ON v.product_id = p.id LEFT JOIN inventory_balances b ON b.variant_id = v.id WHERE p.name LIKE 'Camiseta%'"` mostra preço `59.90` e saldo 10.
 - **Limite do Free.** Na loja `limite`, o mesmo Dialog com nome "Produto 51" e "Cadastrar produto": `dialog.getByRole("alert")` diz "Seu plano chegou ao limite de variantes. Nada foi cadastrado." e o Dialog fica aberto.
 - **Importar.** `getByRole("button", { name: "Importar planilha" }).click()`; `dialog "Importar planilha"` mostra "Passo 1 de 4 · Arquivo" e o foco em "Escolher arquivo". Arquivo: `dialog.locator('input[type="file"]').setInputFiles({ buffer, mimeType: "text/csv", name: "produtos.csv" })` com o cabeçalho `Nome;Preço de tabela;Quantidade;Custo de cada unidade` e linhas como `Boné;39,90;4;10,00`. "Ver a prévia" → "Passo 2 de 4 · Prévia" (contagens "N vão entrar", "1 já existe (fica como está)", "1 com erro (não entra)" e a tabela "Linhas do arquivo: Com erro"). `getByRole("button", { name: /^Importar 1 produto/ })` → `status` "Importamos 1 produto…".
-- **Categorias.** `/products?aba=categorias`: `getByLabel("Nova categoria").fill("Camisetas")`, `getByRole("button", { name: "Adicionar categoria" })`, e o `status` "Categoria “Camisetas” adicionada." (`apps/web/e2e-real/jornadas/produto.e2e.ts`).
+- **Categorias.** `/products?aba=categorias`: `getByRole("button", { name: "Nova categoria" }).click()`, `dialog.getByLabel("Nome da categoria").fill("Camisetas")`, `dialog.getByRole("button", { name: "Adicionar categoria" })`, e o `status` "Categoria “Camisetas” adicionada." (`apps/web/e2e-real/jornadas/produto.e2e.ts`).
 - **Prova.** `evidence.shot` antes ("produtos-antes"), com o Dialog preenchido ("produtos-dialog"), depois ("produtos-depois") e depois de recarregar ("produtos-recarregado").
 
 ## Gotchas
