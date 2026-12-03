@@ -619,7 +619,7 @@ function boxOf(locator: ReturnType<Page["locator"]>) {
 }
 
 for (const theme of THEMES) {
-  test(`tema ${theme.name}: o bloco da regra e o da taxa, dentro do cartão, não têm borda e usam o fundo --muted`, async ({
+  test(`tema ${theme.name}: a regra é uma linha da lista, sem cartão aninhado, e o bloco da taxa não tem borda e usa o fundo --muted`, async ({
     page,
   }) => {
     await page.addInitScript((stored) => {
@@ -627,11 +627,10 @@ for (const theme of THEMES) {
     }, theme.stored);
     await openServerScreen(page, { lists: [answer([MACHINE])] });
 
-    const rule = await boxOf(
-      page.locator('ul ul > li > [data-slot="inset-block"]').first()
-    );
+    await expect(page.locator('[data-slot="inset-block"]')).toHaveCount(0);
+    const rule = await boxOf(page.locator("ul ul > li").first());
     expect(rule.borders).toEqual(["0px", "0px", "0px", "0px"]);
-    expect(rule.background).toBe(rule.muted);
+    expect(rule.background).toBe("rgba(0, 0, 0, 0)");
 
     await chooseProfileAction(page, "Editar", "Maquininha da loja");
     const feeBlock = await boxOf(
