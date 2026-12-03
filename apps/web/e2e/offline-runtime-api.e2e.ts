@@ -998,6 +998,17 @@ test.describe("acesso sem internet vencido (AC-37, AC-38, emenda do ADR 0047)", 
     expect(await stored(page, SESSION_USER_KEY)).toBe(user);
     expect(await collectionFiles(page)).toBe(1);
 
+    // on a phone the one action is 44 px tall and as wide as the panel
+    await page.setViewportSize({ height: 800, width: 360 });
+    const retryBox = await page
+      .getByRole("button", { name: "Tentar agora" })
+      .boundingBox();
+    const panelBox = await page
+      .locator("section[aria-labelledby=offline-access-expired-title]")
+      .boundingBox();
+    expect(retryBox?.height).toBeGreaterThanOrEqual(44);
+    expect(retryBox?.width).toBeGreaterThan((panelBox?.width ?? 0) - 40);
+
     // the connection comes back
     server.connection = "up";
     server.clockOffsetMs = PAST_EXP;
