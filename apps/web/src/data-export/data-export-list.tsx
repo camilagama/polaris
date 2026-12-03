@@ -109,7 +109,7 @@ export function DataExportList({
             variant="outline"
             {...connectionControlProps(online)}
           >
-            Atualizar
+            Atualizar lista
           </Button>
         }
         id={TITLE_ID}

@@ -134,7 +134,7 @@ function OptionValuesField({
       disabled={disabled}
       error={visibleOptionValuesError(lines, revealed) ?? undefined}
       errorLive={optionValueLengthError(lines) ? "polite" : undefined}
-      hint="Um valor por linha; a caixa digitada é preservada."
+      hint="Um valor por linha. Maiúsculas e minúsculas ficam como você digitar."
       id={`product-variant-values-${name}`}
       label={`Valores de ${optionLabel(name)}`}
       onBlur={handleBlur}
@@ -802,8 +802,8 @@ export function ProductVariantConfigurationForm({
       <div className="grid gap-0.5">
         <h3 className="text-section">Opções e combinações</h3>
         <p className={SUPPORT_CLASS}>
-          Escolha as opções e cadastre as combinações vendáveis, uma a uma ou
-          todas de uma vez; nada é salvo antes de "Salvar variantes".
+          Marque as opções e monte as combinações. Só salva ao tocar em Salvar
+          variantes.
         </p>
       </div>
       {defaultVariantHasSku && selectedOptions.length > 0 ? (

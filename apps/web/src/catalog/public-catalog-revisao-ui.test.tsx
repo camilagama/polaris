@@ -115,6 +115,7 @@ describe("o endereço do catálogo no ar, escrito uma vez, com Copiar (GES-51)",
   const renderSwitch = (visibility: "live" | "off" = "live") =>
     render(
       <SwitchCard
+        canOpenSubscription
         changed={false}
         feedback={noFeedback}
         online

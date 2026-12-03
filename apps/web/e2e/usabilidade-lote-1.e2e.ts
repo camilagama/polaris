@@ -352,10 +352,10 @@ test("U-25: cliente parecido — o aviso é anunciado e 'Usar existente' é a a�
   // a live region that was there before the panel, now with the sentence
   await expect(
     page.getByRole("dialog").locator('p.sr-only[role="status"]').first()
-  ).toContainText("Encontramos possíveis clientes existentes");
+  ).toContainText("Já existe cliente parecido");
   await expect(
     page.getByRole("group", {
-      name: "Encontramos possíveis clientes existentes",
+      name: "Já existe cliente parecido",
     })
   ).toBeVisible();
   const useExisting = page.getByRole("button", {
