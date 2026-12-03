@@ -75,6 +75,7 @@ test("360 px: o 404 de um endereço longo corta o endereço em uma linha e a aç
   const panel = await page
     .locator("section[aria-labelledby=app-not-found-title]")
     .boundingBox();
+  expect(panel).not.toBeNull();
   expect(box?.height).toBeGreaterThanOrEqual(44);
   expect(box?.width).toBeGreaterThan((panel?.width ?? 0) - 40);
 });

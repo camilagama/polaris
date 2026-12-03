@@ -1006,6 +1006,7 @@ test.describe("acesso sem internet vencido (AC-37, AC-38, emenda do ADR 0047)", 
     const panelBox = await page
       .locator("section[aria-labelledby=offline-access-expired-title]")
       .boundingBox();
+    expect(panelBox).not.toBeNull();
     expect(retryBox?.height).toBeGreaterThanOrEqual(44);
     expect(retryBox?.width).toBeGreaterThan((panelBox?.width ?? 0) - 40);
 
