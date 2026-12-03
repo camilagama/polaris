@@ -8,16 +8,16 @@ import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, useCallback, useId } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
+import { BlockHeader } from "@/ui/block-header";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldLabel } from "@/ui/field";
 import { Figure } from "@/ui/figure";
-import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { LabeledValue } from "@/ui/labeled-value";
@@ -27,6 +27,7 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { StatusLine } from "@/ui/status-line";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
   describeFee,
@@ -34,7 +35,6 @@ import {
   settlementText,
 } from "./payment-fee-model";
 import { methods } from "./payment-profile-form";
-import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /* The list of the profiles on the `ListBlock` (ADR 0103): one row per profile, and in each row a block per rule. A fee
    that is not known is never shown as zero: italic, underlined with a dashed line and in the warning color. */
@@ -260,14 +260,12 @@ function RowShape() {
   );
 }
 
-/** The states with no frame (not read, read error, no profile at all) have no header to hold the (i): this line is it, with the name of the list for a screen reader. */
+/** The states with no frame (not read, read error, no profile at all) have no panel to hold the (i): the heading row of the block draws the title and the (i) beside it, as the framed states do. */
 function UnframedState({ children }: { children: ReactNode }) {
+  const headingId = useId();
   return (
     <div className="grid gap-4">
-      <div className="flex items-center gap-1">
-        <h2 className="sr-only">{LIST_TITLE}</h2>
-        <HelpTip about={LIST_HELP.about}>{LIST_HELP.text}</HelpTip>
-      </div>
+      <BlockHeader help={LIST_HELP} id={headingId} title={LIST_TITLE} />
       {children}
     </div>
   );
