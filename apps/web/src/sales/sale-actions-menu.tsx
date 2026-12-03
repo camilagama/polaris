@@ -8,7 +8,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
-import { TITLE_ACTION_CLASS } from "../app-shell/screen-title";
 import {
   actionButtonLabels,
   type LinkAction,
@@ -96,14 +95,7 @@ export function SaleActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Button
-            className={TITLE_ACTION_CLASS}
-            ref={triggerRef}
-            type="button"
-            variant="outline"
-          />
-        }
+        render={<Button ref={triggerRef} type="button" variant="outline" />}
       >
         Ações
         <ChevronDownIcon aria-hidden="true" data-icon="inline-end" />

@@ -966,7 +966,7 @@ test.describe("histórico de vendas", () => {
     ).toHaveAttribute("aria-disabled", "true");
     await expect(
       menu.getByRole("menuitem", { name: "Produto vendido" })
-    ).toContainText("Só com conexão");
+    ).toContainText("Precisa de conexão");
     // touching it neither chooses it nor closes the menu
     await menu
       .getByRole("menuitem", { name: "Produto vendido" })
