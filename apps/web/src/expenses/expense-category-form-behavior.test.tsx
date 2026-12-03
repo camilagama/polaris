@@ -157,7 +157,7 @@ describe("ExpenseCategoryForm: grupo da categoria nova", () => {
     timeout: LONG_JOURNEY,
   }, async () => {
     const user = userEvent.setup();
-    const { onSave } = mount();
+    const { onDraftChange, onSave } = mount();
 
     await user.click(groupField());
     const options = await screen.findAllByRole("option", {}, SLOW_FIND);
@@ -166,6 +166,11 @@ describe("ExpenseCategoryForm: grupo da categoria nova", () => {
     await waitFor(() =>
       expect(groupField().textContent).toContain("Financeira")
     );
+
+    expect(onDraftChange).toHaveBeenLastCalledWith({
+      group: "financial",
+      name: "",
+    });
 
     await user.type(nameField(), "Tarifa bancária");
     await user.click(submitButton("Adicionar categoria"));
@@ -237,6 +242,9 @@ describe("ExpenseCategoryForm: retorno do comando e desabilitado", () => {
     expect((submitButton("Cancelar") as HTMLButtonElement).disabled).toBe(
       false
     );
+    expect(
+      (submitButton("Adicionar categoria") as HTMLButtonElement).disabled
+    ).toBe(false);
   });
 });
 
