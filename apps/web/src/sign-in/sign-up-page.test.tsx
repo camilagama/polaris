@@ -153,6 +153,16 @@ describe("SignUpPage: a página abre", () => {
     await typeEmail(user);
     expect(region()?.hasAttribute("data-open")).toBe(true);
   });
+
+  it("o Google é de tinta até a senha abrir e de contorno depois, para o cartão ter um só botão de tinta", async () => {
+    const user = userEvent.setup();
+    render(<SignUpPage />);
+    expect(googleButton().className).toContain("bg-primary");
+    await typeEmail(user);
+    expect(googleButton().className).toContain("bg-card");
+    expect(googleButton().className).not.toContain("bg-primary");
+    expect(submitButton().className).toContain("bg-primary");
+  });
 });
 
 describe("SignUpPage: o botão nunca desliga por falta do aceite, o envio diz o que falta", () => {
