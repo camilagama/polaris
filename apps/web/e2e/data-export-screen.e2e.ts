@@ -424,7 +424,7 @@ test("as recusas do pedido: limite de 3, já em preparo e o 503 que não se repe
   });
   await askButton(page).click();
   await expect(page.getByRole("alert")).toHaveText(
-    "Você já pediu 3 cópias nas últimas 24 horas. Tente de novo mais tarde."
+    "Você já pediu 3 cópias nas últimas 24 horas. Tente novamente mais tarde."
   );
   await expect(askButton(page)).toHaveAttribute("aria-disabled", "true");
   await askButton(page).click({ force: true });

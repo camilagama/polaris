@@ -201,7 +201,7 @@ test.describe("o período no endereço (L2-11 a, AC-3.1 a AC-3.7)", () => {
 
     await signIn(page, user, "&periodo=30-dias");
     await expect(page.getByRole("alert")).toContainText(
-      "Este período só abre com internet.",
+      "Este período só abre com conexão.",
       { timeout: 15_000 }
     );
     await expect(kpiCards(page)).toHaveCount(0);
@@ -210,7 +210,7 @@ test.describe("o período no endereço (L2-11 a, AC-3.1 a AC-3.7)", () => {
 
     await signIn(page, user, "&de=2026-08-01&ate=2026-08-31");
     await expect(page.getByRole("alert")).toContainText(
-      "Este período só abre com internet.",
+      "Este período só abre com conexão.",
       { timeout: 15_000 }
     );
     await expectPreset(page, "Período");

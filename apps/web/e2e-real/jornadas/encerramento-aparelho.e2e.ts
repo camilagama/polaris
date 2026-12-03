@@ -230,7 +230,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
   // AC-4: before touching "Desfazer", the panel says the kept sale is not sent by itself
   await expect(
     page.getByText(
-      "1 operação deste aparelho ainda não foi confirmada pelo servidor. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
+      "1 alteração deste aparelho ainda não foi confirmada pelo Polaris. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
     )
   ).toBeVisible({ timeout: 30_000 });
   const device = await deviceId(page);
@@ -241,7 +241,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
     .click();
   const undo = page.getByRole("dialog", { name: "Desfazer o encerramento?" });
   await expect(undo).toContainText(
-    "não é enviado sozinho: fica em Pendências e precisa ser refeito"
+    "não foi enviado fica em Pendências e precisa ser refeito"
   );
   await undo.getByRole("button", { name: "Desfazer encerramento" }).click();
   await page.waitForURL(REOPENED);

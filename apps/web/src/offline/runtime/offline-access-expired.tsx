@@ -20,10 +20,10 @@ import { useOfflineRuntime, useRuntimeSnapshot } from "./runtime-context";
  * session was not refused). When the network returns the runtime renews the
  * access by itself and the page comes back without a reload.
  */
-export const ACCESS_EXPIRED_TITLE = "O acesso sem internet venceu";
+export const ACCESS_EXPIRED_TITLE = "O acesso sem conexão venceu";
 // Not "72 horas": the lease is renewed only in its last 12 hours, so the device may have been offline for less.
 export const ACCESS_EXPIRED_BODY_ONLINE =
-  "Este aparelho ficou muito tempo sem se conectar à internet.";
+  "Este aparelho ficou muito tempo sem se conectar.";
 /** Offline the body also says what to do; with internet the person is already connected, so "Conecte-se" would mislead. */
 export const ACCESS_EXPIRED_BODY = `${ACCESS_EXPIRED_BODY_ONLINE} Conecte-se para continuar.`;
 export const ACCESS_RENEWING = "Conexão de volta. Renovando o acesso…";
@@ -31,11 +31,11 @@ export const ACCESS_RENEWING = "Conexão de volta. Renovando o acesso…";
 export const ACCESS_SALE_NOT_KEPT =
   "A venda que você estava montando não foi guardada. Quando o acesso voltar, monte de novo.";
 export const ACCESS_RETURNS_BY_ITSELF =
-  "Quando a internet voltar, o acesso volta sozinho.";
+  "Quando a conexão voltar, o acesso volta sozinho.";
 export const ACCESS_RENEW_FAILED =
-  "Há internet, mas não conseguimos renovar o acesso agora. Vamos tentar de novo em instantes.";
+  "Há conexão, mas não conseguimos renovar o acesso agora. Vamos tentar novamente em instantes.";
 export const ACCESS_RENEW_REFUSED =
-  "Não conseguimos renovar o acesso deste aparelho. Feche e abra o app com internet.";
+  "Não conseguimos renovar o acesso deste aparelho. Feche e abra o app com conexão.";
 export const ACCESS_RETRY = "Tentar agora";
 export const ACCESS_RENEWED = "Acesso renovado.";
 /** How long "Acesso renovado." stays on the page. */
