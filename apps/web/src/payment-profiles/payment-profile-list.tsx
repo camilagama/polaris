@@ -40,7 +40,7 @@ import { methods } from "./payment-profile-form";
    that is not known is never shown as zero: italic, underlined with a dashed line and in the warning color. */
 
 const LIST_TITLE = "Formas de receber cadastradas";
-/** The (i) of the tab sits on the only title left in view: the tab names the screen and its own title is for a screen reader. */
+/** The (i) sits beside the title of the list in every state, framed or not. */
 const LIST_HELP = {
   about: "Formas de receber",
   text: "Organize métodos, parcelamento, prazo de recebimento e taxas por forma de receber.",
