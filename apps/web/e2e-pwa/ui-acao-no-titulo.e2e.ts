@@ -15,6 +15,9 @@ const LINE_GAP = 16;
 /** The tab already names the screen, so its (i) sits on the header of the list and not on the title line. */
 const ABOUT_ON_THE_LIST = new Set(["Formas de receber"]);
 
+/** From 760 px the create button of these screens is on the line of the list's filter, not on the title line. */
+const ACTION_ON_THE_FILTER_LINE = new Set(["Formas de receber"]);
+
 const ACTIONS = [
   {
     action: "Novo cliente",
@@ -114,6 +117,60 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
         isMobile: context.touch,
         viewport: context.viewport,
       });
+
+      const onFilterLine =
+        ACTION_ON_THE_FILTER_LINE.has(heading) && !context.touch;
+      if (onFilterLine) {
+        test(`${action} fica na linha de "Incluir arquivados", à direita, e o (i) no cabeçalho da lista`, async ({
+          page,
+        }) => {
+          await screen?.open(page, page.context());
+          const row = await page.evaluate((name) => {
+            const box = (element: Element) => {
+              const { bottom, left, right, top } =
+                element.getBoundingClientRect();
+              return { bottom, left, right, top };
+            };
+            const button = [...document.querySelectorAll("button")].find(
+              (candidate) => candidate.textContent?.trim() === name
+            ) as HTMLElement;
+            const label = [...document.querySelectorAll("label")].find(
+              (candidate) =>
+                candidate.textContent?.trim() === "Incluir arquivados"
+            ) as HTMLElement;
+            return {
+              button: box(button),
+              inCard: button.closest('[data-slot="card"]') !== null,
+              label: box(label),
+              viewportWidth: innerWidth,
+            };
+          }, action);
+          expect(row.inCard, "dentro de um cartão").toBe(false);
+          const buttonMiddle = (row.button.top + row.button.bottom) / 2;
+          expect(
+            buttonMiddle,
+            "o botão no meio vertical de Incluir arquivados"
+          ).toBeGreaterThan(row.label.top);
+          expect(buttonMiddle).toBeLessThan(row.label.bottom);
+          expect(row.button.left, "à direita do filtro").toBeGreaterThan(
+            row.label.right
+          );
+          expect(row.button.right, "na borda direita").toBeGreaterThan(
+            row.viewportWidth / 2
+          );
+          await expect(
+            page
+              .getByRole("heading", {
+                level: 2,
+                name: "Formas de receber cadastradas",
+              })
+              .locator("xpath=..")
+              .getByRole("button", { exact: true, name: `Sobre ${heading}` }),
+            "o (i) no cabeçalho de Formas de receber cadastradas"
+          ).toBeVisible();
+        });
+        return;
+      }
 
       test(`${action} fica na linha do título, fora de cartão`, async ({
         page,
