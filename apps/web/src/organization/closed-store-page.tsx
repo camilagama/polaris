@@ -26,6 +26,7 @@ import { LoadingBlock } from "@/ui/loading-block";
 import { Brand } from "@/ui/logo";
 import { RetryButton } from "@/ui/retry-button";
 import { TextLink } from "@/ui/text-link";
+import { H1_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../app-shell/navigation-model";
 import {
   type DataExportCalls,
@@ -510,10 +511,7 @@ function PanelTitle({
 }) {
   return (
     <h1
-      className={cn(
-        "focus-ring font-semibold text-2xl/8 tracking-tight",
-        className
-      )}
+      className={cn("focus-ring", H1_CLASS, className)}
       id={TITLE_ID}
       tabIndex={-1}
     >
@@ -752,7 +750,7 @@ export function ClosedStorePage() {
             onRefresh={handleRefresh}
             reading={reading}
           />
-          <footer className="mt-4 grid gap-5 border-border border-t pt-4">
+          <footer className="mt-4 grid gap-4 border-border border-t pt-4">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
               <a
                 className={buttonVariants({ variant: "ghost" })}

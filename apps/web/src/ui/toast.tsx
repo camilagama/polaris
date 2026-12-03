@@ -104,7 +104,7 @@ function ToastList() {
                 <ToastPrimitive.Action
                   render={
                     <Button
-                      className="mt-1 h-auto w-fit justify-start px-0 text-[0.8125rem]"
+                      className="mt-1 h-auto w-fit justify-start px-0 text-support"
                       size="sm"
                       variant="link"
                     />

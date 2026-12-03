@@ -768,7 +768,7 @@ function DisabledControlExamples() {
           </FieldContent>
         </Field>
       </div>
-      <div className="grid gap-5" data-gallery-panel="off-choices">
+      <div className="grid gap-4" data-gallery-panel="off-choices">
         <RadioGroup
           aria-label="Forma desligada"
           defaultValue="pix"
@@ -819,7 +819,7 @@ function StepTileExamples() {
       {STEP_EXAMPLES.map(({ Icon, label, state }) => (
         <li
           aria-current={state === "current" ? "step" : undefined}
-          className="flex items-center gap-2.5"
+          className="flex items-center gap-3"
           key={state}
         >
           <StepTile state={state}>
