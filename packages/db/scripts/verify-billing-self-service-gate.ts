@@ -2535,11 +2535,14 @@ async function run() {
         "billing.operator_refund_requested",
         "billing.operator_renewal_cancel_recorded",
         "billing.operator_renewal_cancel_requested",
+        "entry_art.added",
+        "entry_art.reordered",
+        "entry_art.removed",
       ].sort(),
-      "exactly the list of 0091 plus billing.refund_window_read, the three of 0105 and the four of 0111: no value of 0091 is gone"
+      "exactly the list of 0091 plus billing.refund_window_read, the three of 0105, the four of 0111 and the three of 0141: no value of 0091 is gone"
     );
     tests.push(
-      "admin_read_refund_window answers, to an active operator under an open case of the same store, exactly firstChargeAt, firstChargeAmount, currentChargeAmount (0118: the charge in force, 29.90 for a store whose first charge was 24.90, null for a Free one), refundRequestedAt, state, method, now, accessEndsAt, cancelAtPeriodEnd, revokedThrough and revokedReason (no reference, provider, price ID or subscription; the four of the renewal come from the same row, for a store that renews, one whose renewal is cancelled, a Free one and a refunded one), audited in the same transaction with the operator, the store and the case; a case of another store, an inactive operator and a closed case get the same 42501 and leave no row; only the Admin runtime executes it; it is SECURITY DEFINER of polaris_admin_owner with a fixed search_path, and the platform audit check is exactly the list of 0091 plus billing.refund_window_read, the three of 0105 and the four of 0111"
+      "admin_read_refund_window answers, to an active operator under an open case of the same store, exactly firstChargeAt, firstChargeAmount, currentChargeAmount (0118: the charge in force, 29.90 for a store whose first charge was 24.90, null for a Free one), refundRequestedAt, state, method, now, accessEndsAt, cancelAtPeriodEnd, revokedThrough and revokedReason (no reference, provider, price ID or subscription; the four of the renewal come from the same row, for a store that renews, one whose renewal is cancelled, a Free one and a refunded one), audited in the same transaction with the operator, the store and the case; a case of another store, an inactive operator and a closed case get the same 42501 and leave no row; only the Admin runtime executes it; it is SECURITY DEFINER of polaris_admin_owner with a fixed search_path, and the platform audit check is exactly the list of 0091 plus billing.refund_window_read, the three of 0105, the four of 0111 and the three of 0141"
     );
 
     console.log(

@@ -198,6 +198,7 @@ export const SERIAL_GATES: Readonly<Record<string, SerialReason>> = {
   "definer-owners": "grant",
   "deletion-ledger": "grant",
   "device-sessions": "grant",
+  "entry-art": "grant",
   "environment-marker": "cluster",
   "gate2-runtime": "grant",
   inventory: "cluster",

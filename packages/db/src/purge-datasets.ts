@@ -117,6 +117,10 @@ export const PURGE_TABLES_WITHOUT_TENANT_DATA: Readonly<
     "Fim do contrato do usuário (ID opaco, instante e motivo), de onde contam os 5 anos do aceite (6 meses e 30 dias, para o motivo `unverified_user_deleted`), sem organização: só acrescenta (gatilho), sobrevive ao purge da organização e à exclusão do usuário, e sai junto com o aceite, pela mesma função de expurgo futura (classes `legal_acceptance` e `legal_acceptance_unverified_user`, ADR 0100).",
   device_sessions:
     "Vínculo entre sessão e aparelho de um usuário, sem organização: some com a sessão ou com o aparelho (chave estrangeira em cascata), e a retenção é a da classe `auth_sessions`. A classe de retenção dos aparelhos (`devices`) ainda não foi decidida.",
+  platform_entry_art:
+    "Imagens da tela de entrada (ADR 0108): conteúdo da plataforma escrito por um operador, sem organização nem dado pessoal (só chaves de objeto, tamanhos, resumos e o operador que enviou).",
+  platform_entry_art_state:
+    "Versão do conjunto das imagens da tela de entrada (ADR 0108): uma linha, sem organização nem dado pessoal.",
   operational_incidents:
     "Uma linha por causa (contagem, datas e uma referência opaca, o ID de um evento), sem organização (ADR 0085 e 0087).",
   scheduled_job_state:

@@ -3779,6 +3779,14 @@ Origem: achado B do Diego no Pixel 6 (28/10): a venda montada em Vender sumia ao
 | Provas | Concluído (PR 1427, 2fdc0e25) | Vitest do modelo da venda, do recibo, do Resumo, da linha do Histórico e da frase da devolução; e2e a 320 px (letra de 16 e de 20 px) do recibo (soma das partes = total devido, nome acessível, axe) e da linha do Histórico. |
 | Fora | Pendente | Valor da parcela ("3x de R$ …"), que pede uma regra de arredondamento que a venda não guarda; filtro por método (S6); offline do app (S5). |
 
+### Imagens da tela de entrada, T1: o banco (t2770; migration 0141; ADR 0108)
+
+| Parte | Estado | O que há |
+| --- | --- | --- |
+| Banco | Em revisão | `0141_entrada_imagens.sql` (só acrescenta, ADR 0096): `platform_entry_art` (dois objetos por imagem, grande 4:5 de 1200 a 1600 px e pequeno 800×1000, até 1 MiB cada, `focus`, `content_type`, posição 0 a 4 única entre as ativas e deferida, remoção lógica) e `platform_entry_art_state` (a versão do conjunto), as duas com RLS `ENABLE` e `FORCE` e acesso só do dono do Admin, por coluna; cinco funções `SECURITY DEFINER` (`admin_entry_art_list`, `_add`, `_reorder`, `_remove`, `_mark_object_deleted`), todas com `admin_require_principal` e `EXECUTE` só para `polaris_admin_runtime`; `platform_audit_events` aceita `entry_art.added`, `entry_art.reordered` e `entry_art.removed`. As duas tabelas entram em `PURGE_TABLES_WITHOUT_TENANT_DATA`. O número da migration e o do ADR são provisórios até o merge. |
+| Provas | Em revisão | Gate `entry-art` (33 casos, suítes `ci` e `gate9`): principal exigido nas cinco funções; add, réplica, conflito e chave repetida; sexta imagem recusada pela função, por SQL direto (posição única no commit e `CHECK`s) e por duas inserções ao mesmo tempo; reordenar com versão certa, velha e conjuntos inválidos; remover, compactar e remover duas vezes; marca da limpeza só em removida; `CHECK`s de dimensão, proporção, bytes, resumo, chave, `focus` e tipo; privilégios por tabela, por coluna e por função de todos os papéis `polaris_*`, e logins reais do ERP e do catálogo recusados; os três tipos de auditoria. Atualizadas as listas exatas dos gates `platform-principals`, `admin-diagnostics`, `admin-support`, `activation-funnel`, `billing-self-service` e `organization-purge`. |
+| Fora | Pendente | Capacidade `platform_content:manage`, higienizador de JPEG, rotas do Admin, bucket e manifesto (T2); rotas públicas e a tela de entrada (T3); tela "Imagens da entrada" e a CSP do Admin (T4); a prova da migration no Neon antes da liberação. |
+
 ### Padronização visual das telas (cortes de 23/11; ADR 0103; sem migration)
 
 O comportamento está no `DESIGN.md` ("Peças de padrão"); aqui fica o estado de entrega. Sem migration, contrato nem regra de negócio.

@@ -319,6 +319,12 @@ async function run() {
       organization_purge_cancellations: [] as string[],
       platform_audit_events: [] as string[],
       // the stores of Polaris itself, kept out of the funnel (0105): marked and unmarked, never changed
+      platform_entry_art: [
+        "object_deleted_at",
+        "position",
+        "removed_at",
+        "removed_by",
+      ],
       platform_internal_organizations: [] as string[],
       privacy_case_actions: [] as string[],
       privacy_cases: [
@@ -366,6 +372,10 @@ async function run() {
           ? [`${row.table_name}.${row.column_name}:UPDATE`]
           : []),
       ]),
+      // the version of the entry pictures: read, and only the version updated, never inserted (the one row is seeded)
+      "platform_entry_art_state.singleton:SELECT",
+      "platform_entry_art_state.version:SELECT",
+      "platform_entry_art_state.version:UPDATE",
     ].sort();
     const granted = await owner.pool.query<{ grant: string }>(
       `SELECT table_name || '.' || column_name || ':' || privilege_type AS grant
@@ -393,6 +403,9 @@ async function run() {
         "organization_purges:SELECT",
         "platform_audit_events:INSERT",
         "platform_audit_events:SELECT",
+        "platform_entry_art:INSERT",
+        "platform_entry_art:SELECT",
+        "platform_entry_art_state:SELECT",
         "platform_internal_organizations:DELETE",
         "platform_internal_organizations:INSERT",
         "platform_internal_organizations:SELECT",
@@ -443,6 +456,8 @@ async function run() {
       organization_purges: ["INSERT", "SELECT", "UPDATE"],
       organizations: ["SELECT", "UPDATE"],
       platform_audit_events: ["INSERT", "SELECT"],
+      platform_entry_art: ["INSERT", "SELECT", "UPDATE"],
+      platform_entry_art_state: ["SELECT", "UPDATE"],
       platform_internal_organizations: ["DELETE", "INSERT", "SELECT"],
       privacy_case_actions: ["INSERT", "SELECT"],
       privacy_cases: ["INSERT", "SELECT", "UPDATE"],
@@ -461,6 +476,11 @@ async function run() {
         "admin_classify_organization",
         "admin_close_support_case",
         "admin_dismiss_closure_notice",
+        "admin_entry_art_add",
+        "admin_entry_art_list",
+        "admin_entry_art_mark_object_deleted",
+        "admin_entry_art_remove",
+        "admin_entry_art_reorder",
         "admin_grant_tenant_access",
         "admin_list_operational_incidents",
         "admin_list_organization_legal_holds",
