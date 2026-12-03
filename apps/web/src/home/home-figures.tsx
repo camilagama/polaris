@@ -51,7 +51,7 @@ function barWidth(netSales: string, top: bigint): number {
   return Number((cents * 100n) / top);
 }
 
-const RANKING_FOOTER = {
+export const RANKING_FOOTER = {
   capability: "catalog:read",
   href: "/products",
   label: "Ver os produtos",

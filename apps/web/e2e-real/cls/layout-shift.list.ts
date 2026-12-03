@@ -42,16 +42,7 @@ export interface ClsException {
   reason: string;
 }
 
-const FIRST_SCREEN_REASON =
-  "Com os quatro cartões em duas colunas o Início deixa a Meta e o gráfico na primeira tela a 360 × 800; ao perder ou voltar a conexão os mais vendidos saem e entram e a Meta troca de lugar, o que antes acontecia abaixo da dobra e não contava. Corrige: reservar o lugar dos mais vendidos e a altura do gráfico entre os estados (home/home-lower-blocks.tsx e home/home-page.tsx).";
-
-export const CLS_EXCEPTIONS: Partial<Record<ClsScenario, ClsException>> = {
-  "/ com-vendas copia-volta-a-conexao": {
-    reason: `${FIRST_SCREEN_REASON} Na cópia o gráfico passa de 216 a 250 px quando a leitura responde (0,0123) e a linha de aviso de sem conexão sai (0,0379): fica 0,0502 a 0,0508.`,
-  },
-  "/ com-vendas sem-conexao": { reason: FIRST_SCREEN_REASON },
-  "/ com-vendas volta-a-conexao": { reason: FIRST_SCREEN_REASON },
-};
+export const CLS_EXCEPTIONS: Partial<Record<ClsScenario, ClsException>> = {};
 
 /**
  * What is wrong with one measurement, as a sentence that says what to do, or null. `exceptions` and `limit` are

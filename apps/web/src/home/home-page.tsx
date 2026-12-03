@@ -26,6 +26,7 @@ import { ChartBlock, ChartBlockSkeleton } from "./home-chart";
 import { type OfflineHome, offlineHome } from "./home-copy";
 import {
   ChecklistBlock,
+  RANKING_FOOTER,
   RankingSkeleton,
   TopProductsBlock,
 } from "./home-figures";
@@ -619,6 +620,16 @@ function pageBlocks({
             <p className="text-muted-foreground">{NO_CONNECTION_NOTE}</p>
           </HomeBlock>
         ),
+        // the ranking's place stays too, with its name, so the blocks under the chart do not climb
+        ranking: (
+          <HomeBlock
+            footer={{ ...RANKING_FOOTER, link: false }}
+            id="home-top"
+            title={chosen?.rankingTitle ?? "Mais vendidos do mês"}
+          >
+            <p className="text-muted-foreground">{NO_CONNECTION_NOTE}</p>
+          </HomeBlock>
+        ),
         main: <NoFiguresCards today={today} />,
       },
       oneLine: false,
@@ -1035,6 +1046,8 @@ function FigureArea({
             <LowerBlocks
               chart={blocks.chart}
               goal={goal}
+              keep={keep}
+              measure={measure}
               ranking={blocks.ranking}
               rhythm={blocks.rhythm}
             />
@@ -1059,6 +1072,22 @@ function useFirstGoalRead(
     read.current = organizationId;
   }
   return loading && read.current !== organizationId;
+}
+
+/**
+ * What the check of the stock says when it has no lines: a discreet line under the cards, only with the stock's read
+ * and not while the copy is still on the screen after the connection came back: the line would come with the copy and
+ * leave with it, pulling every block under the cards up.
+ */
+function stockNotes(
+  hidden: boolean,
+  stock: HomeState["stock"],
+  copyOnScreen: boolean
+): React.ReactNode {
+  if (hidden || (copyOnScreen && stock.status === "loading")) {
+    return null;
+  }
+  return <AttentionNotes stock={stock} />;
 }
 
 /**
@@ -1171,11 +1200,11 @@ export function HomePage() {
         stock={stock}
       />
     );
-  // what the check of the stock says when it has no lines: a discreet line under the cards, only with the stock's read
-  const attentionNotes =
-    state.sessionRefused || !reads.inventory ? null : (
-      <AttentionNotes stock={stock} />
-    );
+  const attentionNotes = stockNotes(
+    state.sessionRefused || !reads.inventory,
+    stock,
+    view !== null
+  );
   const { explained, offlineText } = offlineLines(
     offline,
     reads.report,
