@@ -270,7 +270,7 @@ describe("a device row, its tile and its badge", () => {
     const html = render();
     const block = "max-sm:block sm:inline-block";
     const registered = `<span class="${block}">Registrado em <span class="whitespace-nowrap" title="01/10/2026, 09:00">01/10/2026</span></span>`;
-    const seen = `<span class="${block}"><span class="max-sm:hidden">· </span>visto por último <span class="whitespace-nowrap" title="13/10/2026, 07:00">hoje, 07:00</span></span>`;
+    const seen = `<span class="${block}"><span class="max-sm:hidden">· </span>Visto por último <span class="whitespace-nowrap" title="13/10/2026, 07:00">hoje, 07:00</span></span>`;
     expect(html).toContain(`${registered} ${seen}`);
   });
 

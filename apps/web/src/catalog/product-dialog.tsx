@@ -119,7 +119,7 @@ function OfflineAlert({ isNew }: { isNew: boolean }) {
       <AlertDescription stacked>
         {isNew
           ? "Cadastrar funciona e é enviado depois."
-          : "Esta tela precisa de conexão para salvar. O que você digitou fica aqui enquanto esta janela estiver aberta."}
+          : "O que você digitou fica aqui até a janela fechar."}
         {isNew ? null : (
           <Button
             aria-busy={trying}
@@ -187,7 +187,7 @@ export function dialogTexts(
   }
   const description = product
     ? `Produto · atualizado em ${formatDate(product.updatedAt)}`
-    : "Um passo só: o produto pode nascer com o estoque.";
+    : "Já pode cadastrar com estoque.";
   return { description, submitLabel };
 }
 
@@ -430,7 +430,7 @@ function ProductDialogBody({
             className={`${FORM_NOTICE_CLASS} text-muted-foreground text-support`}
             id={OFFLINE_REASON_ID}
           >
-            Sem conexão. Não dá para salvar agora.
+            Não dá para salvar agora.
           </p>
         ) : null}
         <DialogFooter>

@@ -143,8 +143,8 @@ test("U-29: percentual inválido é dito no campo, com o limite aceito, sem 'Ten
   page,
 }) => {
   const calls = await openProfiles(page, []);
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Perfil novo");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Perfil novo");
   await page.getByRole("combobox", { name: "Tipo de taxa" }).first().click();
   await page.getByRole("option", { exact: true, name: "Percentual" }).click();
   const percentage = page.getByLabel("Porcentagem sobre a venda");
@@ -176,7 +176,9 @@ test("U-29: percentual inválido é dito no campo, com o limite aceito, sem 'Ten
     page.getByRole("button", { name: "Tentar novamente" })
   ).toHaveCount(0);
   // what was typed stays
-  await expect(page.getByLabel("Nome do perfil")).toHaveValue("Perfil novo");
+  await expect(page.getByLabel("Nome da forma de receber")).toHaveValue(
+    "Perfil novo"
+  );
   await expect(percentage).toHaveValue("250");
   expect(calls.creates).toBe(0);
 
@@ -203,8 +205,8 @@ test("U-29: só a leitura que falhou oferece 'Tentar novamente'; o erro de salva
   await expect(
     page.getByRole("button", { name: "Tentar novamente" })
   ).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Perfil novo");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Perfil novo");
   await page.getByRole("button", { name: "Criar perfil" }).click();
   await expect.poll(() => calls.creates).toBe(1);
   const refused = page.getByRole("alert").filter({
@@ -214,5 +216,7 @@ test("U-29: só a leitura que falhou oferece 'Tentar novamente'; o erro de salva
   await expect(refused.locator("xpath=..")).toBeFocused();
   await expect(refused.getByRole("button")).toHaveCount(0);
   // the list still could not be read, and it still offers to read it again; it never shows as an empty list
-  await expect(page.getByText("Nenhum perfil cadastrado")).toHaveCount(0);
+  await expect(
+    page.getByText("Nenhuma forma de receber cadastrada")
+  ).toHaveCount(0);
 });

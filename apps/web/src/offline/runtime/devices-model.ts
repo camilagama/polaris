@@ -29,7 +29,7 @@ export interface DeviceRow {
   labelText: string;
   /** Date and time in full, for the `title` of the short forms. */
   lastSeenText: string;
-  /** What follows "visto por último": "hoje, 14:05", "ontem, 14:05", "há 3 dias" or "em 01/10/2026". */
+  /** What follows "Visto por último": "hoje, 14:05", "ontem, 14:05", "há 3 dias" or "em 01/10/2026". */
   lastSeenRecent: string;
   /** The day, with no time: "01/10/2026". */
   registeredDay: string;
@@ -170,7 +170,7 @@ export const RECOGNIZING_TEXT =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 /** The runtime is still getting ready in the browser, but took longer than RECOGNIZING_PATIENCE_MS. */
 export const RECOGNIZING_SLOW_TEXT =
-  "Não foi possível reconhecer este aparelho agora. Recarregue a página. Se continuar, tente novamente com uma conexão melhor.";
+  "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 /** The plan of the store does not include the offline mode: the sentence the Pendências screen uses for the same cause. */
 export const RECOGNIZING_PLAN_TEXT = "Usar sem conexão faz parte do plano Pro.";
 /** The legal acceptance is pending: accepting is the way out. */
@@ -181,7 +181,7 @@ export const RECOGNIZING_ACCOUNT_TEXT =
   "Entre de novo para reconhecer este aparelho.";
 /** The runtime is unavailable or absent: waiting will not help, and revoking needs it. */
 export const RECOGNIZING_UNAVAILABLE_TEXT =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página. Se continuar, tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 /** How long the screen waits for the runtime before it stops promising "em instantes". */
 export const RECOGNIZING_PATIENCE_MS = 5000;
 

@@ -158,15 +158,15 @@ async function useEveryControl(page: Page) {
   await page.getByRole("checkbox", { name: "Incluir arquivados" }).check();
   await expect(page.getByText("Link antigo")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Restaurar perfil Link antigo" })
+    page.getByRole("button", { name: "Restaurar forma de receber Link antigo" })
   ).toBeVisible();
 
   // the edit of a profile: the form comes filled, with the cursor in the name
   await chooseProfileAction(page, "Editar", "Maquininha da loja");
-  await expect(page.getByLabel("Nome do perfil")).toHaveValue(
+  await expect(page.getByLabel("Nome da forma de receber")).toHaveValue(
     "Maquininha da loja"
   );
-  await expect(page.getByLabel("Nome do perfil")).toBeFocused();
+  await expect(page.getByLabel("Nome da forma de receber")).toBeFocused();
   await expect(page.getByLabel("Número de parcelas")).toHaveValue("3");
 
   // the choices: method, the person responsible for the installments and both fees
@@ -285,10 +285,12 @@ test("a 320 px nada transborda: a lista, a edição com as duas taxas e os erros
   const mode = page.getByRole("combobox", { name: "Tipo de taxa" });
   await chooseOption(page, mode.first(), "Fixo e percentual");
   await chooseOption(page, mode.nth(1), "Fixo e percentual");
-  await page.getByLabel("Nome do perfil").fill("");
+  await page.getByLabel("Nome da forma de receber").fill("");
   await page.getByLabel("Porcentagem sobre a venda").first().fill("150");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
-  await expect(page.getByText("Informe o nome do perfil.")).toBeVisible();
+  await expect(
+    page.getByText("Informe o nome da forma de receber.")
+  ).toBeVisible();
   await expect(
     page.getByText("Informe o valor fixo, por exemplo 0,50.").first()
   ).toBeVisible();
@@ -352,7 +354,9 @@ test("a lista que não carrega diz o motivo, oferece 'Tentar novamente' e nunca 
   const alert = page.getByRole("alert");
   await expect(alert).toBeVisible({ timeout: 15_000 });
   // an error is not an empty list
-  await expect(page.getByText("Nenhum perfil cadastrado")).toHaveCount(0);
+  await expect(
+    page.getByText("Nenhuma forma de receber cadastrada")
+  ).toHaveCount(0);
   await alert.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(page.getByText("Maquininha da loja")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -362,12 +366,14 @@ test("sem perfil a tela diz que nenhum foi cadastrado; só com arquivados diz qu
   page,
 }) => {
   await openServerScreen(page, { lists: [answer([])] });
-  await expect(page.getByText("Nenhum perfil cadastrado")).toBeVisible();
+  await expect(
+    page.getByText("Nenhuma forma de receber cadastrada")
+  ).toBeVisible();
   expect(await emptyIconFaults(page, 1)).toEqual([]);
 
   await page.unroute("**/rpc/**");
   await openServerScreen(page, { lists: [answer([OLD_LINK])] });
-  await expect(page.getByText("Nenhum perfil ativo")).toBeVisible();
+  await expect(page.getByText("Nenhuma forma de receber ativa")).toBeVisible();
   await page.getByRole("checkbox", { name: "Incluir arquivados" }).check();
   await expect(page.getByText("Link antigo")).toBeVisible();
 });
@@ -385,10 +391,12 @@ test("nome vazio é dito no campo, com o cursor nele, e nada vai ao servidor", a
       },
     },
   });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
   await page.getByRole("button", { name: "Criar perfil" }).click();
-  const name = page.getByLabel("Nome do perfil");
-  await expect(page.getByText("Informe o nome do perfil.")).toBeVisible();
+  const name = page.getByLabel("Nome da forma de receber");
+  await expect(
+    page.getByText("Informe o nome da forma de receber.")
+  ).toBeVisible();
   await expect(name).toBeFocused();
   await expect(name).toHaveAttribute("aria-invalid", "true");
   expect(creates).toBe(0);
@@ -398,8 +406,8 @@ test("o crédito pede parcelas inteiras, o prazo só aceita dias inteiros e o va
   page,
 }) => {
   await openServerScreen(page, { lists: [answer([])] });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha");
   await chooseOption(
     page,
     page.getByRole("combobox", { exact: true, name: "Método" }),
@@ -446,8 +454,8 @@ test("o prazo acima do teto é recusado no campo da regra e não vai ao servidor
       },
     },
   });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha");
   const days = page.getByLabel("Cai na conta em quantos dias");
   await days.fill(String(MAX_EXPECTED_SETTLEMENT_DAYS + 1));
   await page.getByRole("button", { name: "Criar perfil" }).click();
@@ -492,21 +500,23 @@ test("um perfil criado fecha o formulário, é dito no alto, com o foco, e a lis
       },
     },
   });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha da loja");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha da loja");
   await activateByKeyboard(
     page,
     page.getByRole("button", { name: "Criar perfil" })
   );
-  const notice = page.getByText("Perfil “Maquininha da loja” criado.");
+  const notice = page.getByText(
+    "Forma de receber “Maquininha da loja” criada."
+  );
   await expect(notice).toBeVisible();
   // the region of the notice takes the focus, and the keyboard sees it
   await expectFocusRing(notice.locator("xpath=ancestor::div[@tabindex='-1']"));
   await expect(page.getByText("Maquininha da loja").last()).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // the next one starts empty
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await expect(page.getByLabel("Nome do perfil")).toHaveValue("");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await expect(page.getByLabel("Nome da forma de receber")).toHaveValue("");
 });
 
 for (const width of FORM_WIDTHS) {
@@ -525,14 +535,18 @@ for (const width of FORM_WIDTHS) {
         },
       },
     });
-    const openForm = page.getByRole("button", { name: "Novo perfil" });
+    const openForm = page.getByRole("button", {
+      name: "Nova forma de receber",
+    });
     await openForm.click();
-    const dialog = page.getByRole("dialog", { name: "Novo perfil" });
+    const dialog = page.getByRole("dialog", { name: "Nova forma de receber" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel("Nome do perfil")).toBeFocused();
+    await expect(dialog.getByLabel("Nome da forma de receber")).toBeFocused();
     await expectFormDialogLayout(dialog, width);
 
-    await dialog.getByLabel("Nome do perfil").fill("Maquininha da loja");
+    await dialog
+      .getByLabel("Nome da forma de receber")
+      .fill("Maquininha da loja");
     if (width < 760) {
       await expectKeyboardKeepsMainButton(
         page,
@@ -546,7 +560,7 @@ for (const width of FORM_WIDTHS) {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(openForm).toBeFocused();
     await openForm.click();
-    await expect(dialog.getByLabel("Nome do perfil")).toHaveValue(
+    await expect(dialog.getByLabel("Nome da forma de receber")).toHaveValue(
       "Maquininha da loja"
     );
 
@@ -559,11 +573,13 @@ for (const width of FORM_WIDTHS) {
     expect(creates).toBe(0);
 
     await openForm.click();
-    await expect(dialog.getByLabel("Nome do perfil")).toHaveValue("");
-    await dialog.getByLabel("Nome do perfil").fill("Maquininha da loja");
+    await expect(dialog.getByLabel("Nome da forma de receber")).toHaveValue("");
+    await dialog
+      .getByLabel("Nome da forma de receber")
+      .fill("Maquininha da loja");
     await dialog.getByRole("button", { name: "Criar perfil" }).click();
     await expect(
-      page.getByText("Perfil “Maquininha da loja” criado.")
+      page.getByText("Forma de receber “Maquininha da loja” criada.")
     ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(creates).toBe(1);
@@ -663,12 +679,14 @@ test("arquivar e restaurar dizem o resultado e a lista acompanha", async ({
   });
   await chooseProfileAction(page, "Arquivar", "Maquininha da loja");
   await expect(
-    page.getByText("Perfil “Maquininha da loja” arquivado.")
+    page.getByText("Forma de receber “Maquininha da loja” arquivada.")
   ).toBeVisible();
-  await expect(page.getByText("Nenhum perfil ativo")).toBeVisible();
+  await expect(page.getByText("Nenhuma forma de receber ativa")).toBeVisible();
   await page.getByRole("checkbox", { name: "Incluir arquivados" }).check();
   await expect(
-    page.getByRole("button", { name: "Restaurar perfil Maquininha da loja" })
+    page.getByRole("button", {
+      name: "Restaurar forma de receber Maquininha da loja",
+    })
   ).toBeVisible();
 });
 
@@ -686,8 +704,8 @@ test("salvar com o 503 server_busy diz que pode ter sido salvo, oferece só 'Fec
       },
     },
   });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha");
   await page.getByRole("button", { name: "Criar perfil" }).click();
   await expect(
     page.getByText(
@@ -719,8 +737,8 @@ test("salvar que o servidor cortou, com o prefixo 'O servidor está ocupado.', t
         }),
     },
   });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha");
   await page.getByRole("button", { name: "Criar perfil" }).click();
   await expect(page.getByText(CUT_SAVE_DOUBT)).toBeVisible();
   await expect(
@@ -760,7 +778,7 @@ test("arquivar com o 503 server_busy diz que pode ter sido salvo, lê a lista de
   ).toHaveCount(0);
   await runClockFor(page, 6000);
   expect(archives).toBe(1);
-  await page.getByRole("button", { name: "Novo perfil" }).click();
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
   await expect(
     page.getByRole("button", { name: "Fechar e conferir" })
   ).toHaveCount(0);
@@ -790,7 +808,9 @@ test("restaurar com o 503 sem motivo diz que pode ter sido salvo, lê a lista de
   });
   await page.getByRole("checkbox", { name: "Incluir arquivados" }).check();
   await page
-    .getByRole("button", { name: "Restaurar perfil Maquininha da loja" })
+    .getByRole("button", {
+      name: "Restaurar forma de receber Maquininha da loja",
+    })
     .click();
   await expect(
     page.getByText(
@@ -812,14 +832,14 @@ test("a recusa do servidor sai da tela quando a pessoa mexe no formulário (U-56
     lists: [answer([])],
     others: { "paymentProfile/create": (route) => route.fulfill(badRequest) },
   });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha");
   await page.getByRole("button", { name: "Criar perfil" }).click();
   const refused = page.getByRole("alert").filter({
     hasText: "Revise o método, as parcelas, o prazo e os valores das taxas.",
   });
   await expect(refused).toBeVisible();
-  await page.getByLabel("Nome do perfil").fill("Maquininha 2");
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha 2");
   await expect(refused).toHaveCount(0);
 });
 
@@ -836,8 +856,8 @@ test("duas regras para o mesmo método são recusadas antes de enviar", async ({
       },
     },
   });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha");
   await page.getByRole("button", { name: "Adicionar regra" }).click();
   await page.getByRole("button", { name: "Criar perfil" }).click();
   await expect(
@@ -902,13 +922,15 @@ test("o valor fixo aparece com vírgula na lista e no campo, e vai ao servidor c
 
 test("Regra 1 pesa 500, o peso do rótulo do campo", async ({ page }) => {
   await openServerScreen(page, { lists: [answer([])] });
-  await page.getByRole("button", { name: "Novo perfil" }).click();
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
   const weightOf = (locator: ReturnType<Page["locator"]>) =>
     locator.evaluate((element) => getComputedStyle(element).fontWeight);
   const rule = page.getByRole("group", { name: "Regra 1" });
   await expect(rule).toBeVisible();
   expect(await weightOf(rule.locator("> legend"))).toBe("500");
   expect(
-    await weightOf(page.locator("label", { hasText: "Nome do perfil" }))
+    await weightOf(
+      page.locator("label", { hasText: "Nome da forma de receber" })
+    )
   ).toBe("500");
 });

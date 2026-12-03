@@ -112,7 +112,7 @@ describe("PaymentProfileList, the row of a profile", () => {
         html.indexOf(
           status === "active"
             ? "Mais ações para Maquininha"
-            : "Restaurar perfil Maquininha"
+            : "Restaurar forma de receber Maquininha"
         ),
       ];
       expect(order).not.toContain(-1);
