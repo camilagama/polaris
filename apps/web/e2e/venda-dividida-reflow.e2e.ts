@@ -131,18 +131,18 @@ reflowTest(
   }
 );
 
-const LONG_METHOD = "Transferência bancária";
+const LONGEST_METHOD = "Transferência";
 const FIRST_LINE_FRACTION = 1.2;
 
 for (const letter of [16, 20]) {
   reflowTest(
-    `a 320 px com letra de ${letter} px o Resumo mostra o valor inteiro de "Parte 1 · ${LONG_METHOD}", sem cortar nem passar por cima do nome`,
+    `a 320 px com letra de ${letter} px o Resumo mostra o valor inteiro de "Parte 1 · ${LONGEST_METHOD}", sem cortar nem passar por cima do nome`,
     async ({ page }) => {
       await openReflowViewport(page, { fontPixels: letter });
       await openSplitSale(page);
       await expectReflowFont(page, letter);
       const summary = page.getByRole("region", { exact: true, name: "Resumo" });
-      const name = summary.getByText(`Parte 1 · ${LONG_METHOD}`, {
+      const name = summary.getByText(`Parte 1 · ${LONGEST_METHOD}`, {
         exact: true,
       });
       const value = name.locator("xpath=following-sibling::dd[1]");
@@ -171,7 +171,7 @@ for (const letter of [16, 20]) {
       expect(valueBox.height).toBeLessThan(lineHeight * FIRST_LINE_FRACTION);
       expect(valueBox.x).toBeGreaterThanOrEqual(0);
       expect(valueBox.x + valueBox.width).toBeLessThanOrEqual(windowWidth);
-      // the long name wraps inside its own box instead of running under the amount: its text is not wider than the box
+      // the name wraps inside its own box if it has to, instead of running under the amount: its text is not wider than the box
       expect(nameFits).toBe(true);
       const apart =
         valueBox.x >= nameBox.x + nameBox.width ||

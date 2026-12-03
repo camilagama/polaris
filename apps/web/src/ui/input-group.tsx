@@ -28,7 +28,7 @@ function InputGroup({ className, onClick, ...props }: ComponentProps<"div">) {
     // biome-ignore lint/a11y/useKeyWithClickEvents: see above
     <div
       className={cn(
-        "group/input-group touch-hit-field relative flex h-ctl-md touch:h-11 w-full min-w-0 items-center rounded-md border border-input outline-none motion-full:transition-[border-color,box-shadow] has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot][aria-invalid=true]]:border-destructive has-disabled:bg-muted has-disabled:opacity-60 has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-ring/30 has-[[data-slot][aria-invalid=true]]:focus-within:ring-[3px] has-[[data-slot][aria-invalid=true]]:focus-within:ring-destructive/25 dark:bg-input/15 dark:has-disabled:bg-muted has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
+        "group/input-group touch-hit-field relative flex h-ctl-md touch:h-11 w-full min-w-0 items-center rounded-md border border-input outline-none motion-full:transition-[border-color,box-shadow] has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot=input-group-control][aria-disabled=true]]:bg-muted has-disabled:bg-muted has-[[data-slot=input-group-control][aria-disabled=true]]:opacity-60 has-disabled:opacity-60 has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-ring/30 has-[[data-slot][aria-invalid=true]]:focus-within:ring-[3px] has-[[data-slot][aria-invalid=true]]:focus-within:ring-destructive/25 dark:bg-input/15 dark:has-[[data-slot=input-group-control][aria-disabled=true]]:bg-muted dark:has-disabled:bg-muted has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
         className
       )}
       data-slot="input-group"
@@ -77,7 +77,7 @@ function InputGroupInput({ className, ...props }: ComponentProps<"input">) {
   return (
     <InputPrimitive
       className={cn(
-        "h-full w-full min-w-0 flex-1 bg-transparent px-3 text-sm touch:text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+        "h-full w-full min-w-0 flex-1 bg-transparent px-3 text-sm touch:text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
         className
       )}
       data-slot="input-group-control"

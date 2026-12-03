@@ -9,6 +9,8 @@ interface ReadErrorNoticeProps
   extends Pick<ComponentProps<typeof RetryButton>, "onBlur" | "onFocus"> {
   busy?: boolean;
   message: string;
+  /** An `id` for the sentence alone (not the retry button), so a control the failure turned off can name it in `aria-describedby`. */
+  messageId?: string;
   onRetry: () => void;
   tone?: "destructive" | "warning";
 }
@@ -21,6 +23,7 @@ interface ReadErrorNoticeProps
 export function ReadErrorNotice({
   busy,
   message,
+  messageId,
   onBlur,
   onFocus,
   onRetry,
@@ -31,7 +34,11 @@ export function ReadErrorNotice({
     <Alert className="max-w-xl" variant={tone}>
       <Icon aria-hidden="true" />
       <AlertDescription stacked>
-        {withoutRetryAsk(message)}
+        {messageId ? (
+          <span id={messageId}>{withoutRetryAsk(message)}</span>
+        ) : (
+          withoutRetryAsk(message)
+        )}
         <RetryButton
           disabled={busy}
           onBlur={onBlur}

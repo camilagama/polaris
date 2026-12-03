@@ -321,7 +321,7 @@ test('o nome do seletor é só o rótulo: o ícone do gatilho sai da leitura e n
   ).not.toContain("▼");
 });
 
-test("o grupo de rádios marcado como inválido mostra o anel no grupo e a borda nos rádios, sem pintar os cartões", async ({
+test("o grupo de rádios marcado como inválido mostra o anel no grupo e deixa a borda dos rádios como estava, sem pintar os cartões", async ({
   page,
 }) => {
   await openGallery(page, null);
@@ -374,7 +374,9 @@ test("o grupo de rádios marcado como inválido mostra o anel no grupo e a borda
   // the ring is the destructive token (at half strength): not transparent, not the border color
   expect(invalid.groupOutlineColor).not.toBe(valid.groupOutlineColor);
   expect(invalid.groupOutlineColor).toMatch(HALF_STRENGTH);
-  expect(invalid.radioBorder).toBe(invalid.destructive);
+  // only the group is red: the radios keep the field border
+  expect(invalid.radioBorder).toBe(valid.radioBorder);
+  expect(invalid.radioBorder).not.toBe(invalid.destructive);
   // the cards keep their own border: the message under the group says what is missing, not six red cards
   expect(invalid.cardBorder).toBe(valid.cardBorder);
 });

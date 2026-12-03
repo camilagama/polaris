@@ -112,7 +112,11 @@ const COLUMNS =
 const SIDE =
   "grid gap-4 border-t pt-(--card-spacing) @min-[58rem]:content-start @min-[58rem]:border-t-0 @min-[58rem]:pt-0";
 
-const EXPENSES_LINK = buttonVariants({ size: "sm", variant: "ghost" });
+/* below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container) */
+const EXPENSES_LINK = cn(
+  buttonVariants({ size: "sm", variant: "ghost" }),
+  "max-md:pl-0"
+);
 
 const SKELETON_ROWS: readonly ChainRow[] = CHAIN_LINES.map((line) => ({
   id: line.id,
