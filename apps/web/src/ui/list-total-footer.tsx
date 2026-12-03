@@ -80,7 +80,8 @@ function FooterLabel({
  * and the one without it, the same list with and without rows, stack at the same width; the wrapper also makes the
  * foot take the width the list gives it, not the one its contents ask for. Wider than that, the total drops under the
  * count, still on the right, only when the two do not fit side by side in what the padding leaves (up to 14 rem of
- * padding under the row buttons of Despesas), so the text never spills into the padding.
+ * padding under the row buttons of Despesas), so the text never spills into the padding; the box then has one more
+ * line, which is the one case where its height depends on the figures.
  */
 export function ListTotalFooter({
   className,

@@ -155,16 +155,24 @@ for (const screen of SCREENS) {
         const inner = [...node.querySelectorAll("*")]
           .filter((child) => child.getClientRects().length > 0)
           .map((child) => edges(child).right);
+        const count = node.querySelector("p:nth-of-type(2)");
+        const value = node.querySelector(".tabular-nums");
+        if (count === null || value === null) {
+          throw new Error("o rodapé não tem a contagem ou o total");
+        }
         return {
           contentRight:
             node.getBoundingClientRect().right -
             Number.parseFloat(getComputedStyle(node).paddingRight),
+          countTop: count.getBoundingClientRect().top,
           footer: edges(node),
           innerRight: Math.max(...inner),
           pageOverflow:
             document.documentElement.scrollWidth -
             document.documentElement.clientWidth,
           panel: edges(panel),
+          valueRight: edges(value).right,
+          valueTop: value.getBoundingClientRect().top,
           scrollerOverflow: scroller.scrollWidth - scroller.clientWidth,
         };
       });
@@ -177,6 +185,11 @@ for (const screen of SCREENS) {
       expect(measure.innerRight).toBeLessThanOrEqual(
         measure.contentRight + SLACK
       );
+      if (measure.valueTop > measure.countTop + SLACK) {
+        expect(
+          Math.abs(measure.valueRight - measure.contentRight)
+        ).toBeLessThanOrEqual(SLACK);
+      }
       expect(measure.scrollerOverflow).toBeLessThanOrEqual(SLACK);
       expect(measure.pageOverflow).toBeLessThanOrEqual(SLACK);
     });
