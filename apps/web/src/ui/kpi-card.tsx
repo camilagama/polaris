@@ -384,7 +384,7 @@ function CardTitle({
   title: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-1 touch:gap-2.5">
+    <div className="flex min-w-0 items-center gap-1 touch:gap-3">
       <h2
         aria-live={live ? "polite" : undefined}
         className="flex min-w-0 items-center font-medium text-foreground"

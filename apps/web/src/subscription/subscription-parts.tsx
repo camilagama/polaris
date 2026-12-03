@@ -3,6 +3,7 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ReactNode, useCallback } from "react";
 import { formatQuantity } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -12,6 +13,7 @@ import { MoneyText } from "@/ui/hidden-values";
 import { Progress } from "@/ui/progress";
 import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
+import { H2_CLASS } from "@/ui/title-class";
 import {
   keptLine,
   offerCycles,
@@ -134,7 +136,7 @@ export function PlanCard({
         ) : null}
         {payment ? (
           <div className="grid gap-2 border-t pt-(--card-spacing)">
-            <h3 className="m-0 font-medium">Pagamento</h3>
+            <h3 className={cn("m-0", H2_CLASS)}>Pagamento</h3>
             <dl className="m-0 grid gap-x-6 gap-y-2 sm:grid-cols-3">
               {payment.map((line) => (
                 <div className="grid gap-0.5" key={line.label}>

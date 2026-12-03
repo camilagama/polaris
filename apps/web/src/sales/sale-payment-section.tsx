@@ -169,7 +169,7 @@ function AdjustmentEditor({
   return (
     <FieldGroup>
       <legend className="sr-only">Ajuste {index + 1}</legend>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-x-3 gap-y-1">
         <span className="font-medium text-muted-foreground text-support">
           Ajuste {index + 1}
         </span>
@@ -491,7 +491,7 @@ function SaleExtras({
           <SplitStart {...split}>{trigger}</SplitStart>
         )}
       </div>
-      <CollapsiblePanel className="grid gap-5 pt-4">
+      <CollapsiblePanel className="grid gap-4 pt-4">
         <SaleDate {...date} />
         <Adjustments {...adjustments} />
       </CollapsiblePanel>
@@ -1131,7 +1131,7 @@ export function PaymentSection({
         title="Pagamento"
       />
       <BlockPanel>
-        <fieldset className="grid min-w-0 gap-5" disabled={disabled}>
+        <fieldset className="grid min-w-0 gap-4" disabled={disabled}>
           {splitOn ? (
             <SplitParts
               disabled={disabled}
