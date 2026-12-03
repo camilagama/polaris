@@ -1,8 +1,8 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { cn } from "@/lib/utils";
+import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
