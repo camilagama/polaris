@@ -3,7 +3,7 @@
 import type { Page } from "@playwright/test";
 import { addDays, localDate, monthStart } from "../calendar";
 import { seedDatedSale } from "../dated-sales";
-import { expect, type Journey, openJourney, runT0, test } from "../fixtures";
+import { expect, type Journey, openJourney, testNow, test } from "../fixtures";
 import { seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
@@ -60,7 +60,7 @@ function recordEntrances() {
 async function seedStore(journey: Journey, readDay?: number): Promise<void> {
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const earlierDay =
     readDay === undefined
       ? addDays(monthStart(today), -1)
@@ -87,7 +87,7 @@ async function seedStore(journey: Journey, readDay?: number): Promise<void> {
   await seedDatedSale(
     journey,
     [{ price: "45.00", quantity: 2, variantId: candle.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
 }
 

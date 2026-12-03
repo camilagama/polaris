@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { pickDate } from "../../e2e/date-pickers";
 import { addDays, extremeTimeZone, localDate, monthStart } from "../calendar";
-import { expect, openJourney, refusedWith, runT0, test } from "../fixtures";
+import { expect, openJourney, refusedWith, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { choose } from "../pages/venda";
@@ -54,7 +54,7 @@ async function addCategory(
 }
 
 /**
- * Journey 7: a one-off expense in the month of T0 enters the list and the Resultado of the month, in cents; an
+ * Journey 7: a one-off expense in the month of `testNow()` enters the list and the Resultado of the month, in cents; an
  * expense of another month (computed, never a constant) does not. The organization is in the extreme zone of the
  * run, so "the month" is the organization's, not UTC's.
  */
@@ -62,13 +62,13 @@ test("despesa avulsa: entra na lista e no Resultado do mês; a de outro mês nã
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const otherMonth = addDays(monthStart(today), -1); // the last day of the previous month
   const categoryName = "Aluguel da loja";
 
@@ -140,13 +140,13 @@ test("despesa recorrente: a que começa hoje no fuso da loja é lançada, a que 
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa-recorrente", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const tomorrow = addDays(today, 1);
   const categoryName = "Assinaturas";
 
@@ -230,12 +230,12 @@ async function settled(count: () => number): Promise<void> {
 test("despesa registrada em Despesas aparece no Resultado ao voltar, sem Atualizar", async ({
   browser,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa-resultado", {
     organization: { timezone: zone },
   });
   const { page } = journey;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const categoryName = "Energia";
   let summaryReads = 0;
   page.on("request", (request) => {
@@ -311,14 +311,14 @@ test("despesa recorrente vencida: aparece em Lançamentos sem abrir Recorrentes"
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa-vencida", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const tomorrow = addDays(today, 1);
 
   const category = await rpc.expense.createCategory({
@@ -479,7 +479,7 @@ test("categoria de despesa: nome repetido na loja (outra caixa, outro grupo) e r
   sql,
 }, testInfo) => {
   const journey = await openJourney(browser, testInfo, "despesa-cat-nome", {
-    organization: { timezone: extremeTimeZone(runT0()) },
+    organization: { timezone: extremeTimeZone(testNow()) },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
@@ -534,7 +534,7 @@ test("categoria de despesa: renomear muda o nome e o banco guarda o mesmo id e o
   sql,
 }, testInfo) => {
   const journey = await openJourney(browser, testInfo, "despesa-cat-renomear", {
-    organization: { timezone: extremeTimeZone(runT0()) },
+    organization: { timezone: extremeTimeZone(testNow()) },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
@@ -582,14 +582,14 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "despesa-cat-arquivar", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const name = `Marketing ${journey.name}`;
 
   await page.goto("/expenses");
