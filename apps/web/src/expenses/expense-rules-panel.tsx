@@ -11,6 +11,7 @@ import { Dialog, DialogContent } from "@/ui/dialog";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
+import { H2_CLASS } from "@/ui/title-class";
 import { RowMenu } from "@/ui/row-menu";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
@@ -92,9 +93,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
     >
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="font-medium [overflow-wrap:anywhere]">
-            {rule.description}
-          </h3>
+          <h3 className={H2_CLASS}>{rule.description}</h3>
           {paused ? <Badge variant="secondary">Pausada</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
