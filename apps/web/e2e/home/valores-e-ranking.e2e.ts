@@ -427,7 +427,7 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
       const text =
         cents === NINE_DIGITS
           ? "R$ 1.234.567,89"
-          : `${cents < 0 ? "-" : ""}R$ 99.640,35`;
+          : `${cents < 0 ? "\u2212" : ""}R$ 99.640,35`;
       test(`${text} em Vendas hoje não corta nem quebra a ${width} px com a letra em ${fontPixels} px`, async ({
         page,
       }, testInfo) => {
@@ -552,7 +552,7 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
         await page.getByRole("button", { name: "Esconder valores" }).click();
       };
       await hiddenKeepsTheBox(BIG_SALE, "R$ 99.640,35");
-      await hiddenKeepsTheBox(-BIG_SALE, "-R$ 99.640,35");
+      await hiddenKeepsTheBox(-BIG_SALE, "−R$ 99.640,35");
     });
   }
 });

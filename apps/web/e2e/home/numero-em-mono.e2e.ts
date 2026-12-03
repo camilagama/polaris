@@ -142,7 +142,7 @@ test.describe("o visor cabe em todas as larguras (AC-2, AC-5)", () => {
   for (const { fontPixels, height, width } of WIDTHS) {
     for (const [cents, text] of [
       [LONG, "R$ 1.234.567,89"],
-      [NEGATIVE, "-R$ 99.640,35"],
+      [NEGATIVE, "−R$ 99.640,35"],
     ] as const) {
       reflowTest(
         `${text} cabe no cartão a ${width} px com a letra em ${fontPixels} px, sem cortar, sem rolar e acima do piso`,

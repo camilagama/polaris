@@ -173,6 +173,17 @@ const GOAL = {
   version: 1,
 };
 
+/** The same goal with the target passed: the ring above 100 % and "Meta atingida". */
+const REACHED_GOAL = {
+  ...GOAL,
+  progress: {
+    percent: "108.4",
+    periodEnded: false,
+    reached: true,
+    value: "5420.00",
+  },
+};
+
 /** The opening's one list (every status, 100 variants): three with no stock and a known cost, so only S shows. */
 function isWideRead(input: Record<string, unknown>) {
   return (
@@ -213,7 +224,13 @@ export function answer(
     failing,
     fresh,
     noGoal = false,
-  }: { failing: boolean; fresh: boolean; noGoal?: boolean }
+    reached = false,
+  }: {
+    failing: boolean;
+    fresh: boolean;
+    noGoal?: boolean;
+    reached?: boolean;
+  }
 ) {
   if (asked === "report/periodSummary") {
     return failing
@@ -233,7 +250,9 @@ export function answer(
     );
   }
   if (asked === "goal/list") {
-    return rpc({ goals: fresh || noGoal ? [] : [GOAL] });
+    return rpc({
+      goals: fresh || noGoal ? [] : [reached ? REACHED_GOAL : GOAL],
+    });
   }
   if (asked === "inventory/listBalances") {
     return rpc(fresh ? { entries: [], nextCursor: null } : balances(input));
@@ -248,6 +267,8 @@ interface HomeServed {
   fresh?: boolean;
   /** A store with sales and no goal: the card of the Meta beside the map (a thin strip under 960 px of content). */
   noGoal?: boolean;
+  /** The goal's target is passed: the ring above 100 %, "Meta atingida" and the projection "batida". */
+  reached?: boolean;
   signedIn?: boolean;
 }
 
@@ -261,6 +282,7 @@ export async function serveHome(
     failing = false,
     fresh = false,
     noGoal = false,
+    reached = false,
     signedIn = false,
   }: HomeServed = {}
 ) {
@@ -295,7 +317,7 @@ export async function serveHome(
           new URL(route.request().url()).pathname.replace(RPC_PREFIX, ""),
           (route.request().postDataJSON() as { json?: Record<string, unknown> })
             .json ?? {},
-          { failing, fresh, noGoal }
+          { failing, fresh, noGoal, reached }
         )
       )
     );
@@ -485,6 +507,8 @@ export const homeStates = {
     ),
   /** A store with sales: every block, with the chart and the map drawn (not the boxes that hold their places). */
   sold: (page: Page) => openSold(page, {}),
+  /** The same store with the goal reached: the happiest state of the block. */
+  soldGoalReached: (page: Page) => openSold(page, { reached: true }),
   /** The same store with no goal: the card of the Meta beside the map. */
   soldNoGoal: (page: Page) => openSold(page, { noGoal: true }),
 };

@@ -156,7 +156,7 @@ export function percentDelta(
   };
 }
 
-/** "+R$ 436,86", "-R$ 12,00", "R$ 0,00": the difference in reais (the result's chip, § 3 item 4). */
+/** "+R$ 436,86", "−R$ 12,00", "R$ 0,00": the difference in reais (the result's chip, § 3 item 4). */
 export function moneyDelta(
   current: bigint,
   base: bigint,
