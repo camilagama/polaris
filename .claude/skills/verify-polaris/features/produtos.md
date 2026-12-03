@@ -13,7 +13,7 @@ Produtos (`/products`) é o catálogo: a lista de produtos (ativos e arquivados)
 - `produto-aviso-limite` plano Free a partir de 90% do limite (45 de 50): linha de texto de apoio `[data-near-limit]` no fim da lista de Produtos, abaixo dos botões do formulário de variantes e abaixo de "Enviar imagem" ("Você usa 47 de 50 variantes no plano Free." + "Conhecer o Pro"; no limite, "Você chegou ao limite de 50 variantes do plano Free."). Só o dono, só online; nunca junto da recusa. Com arquivados sem estoque (`usage.freeable.products > 0`), um segundo parágrafo `[data-near-limit-freeable]` no aviso de variantes: "Você tem N produtos arquivados sem estoque. Excluir libera vaga." com o link "Ver arquivados" (`/products?arquivados=1`: abre Produtos já em Arquivados, com o foco na aba, sem recarregar; dentro do diálogo de variantes ele fecha o diálogo antes); em Arquivados a linha vem sem o link.
 - `produto-importar` Dialog "Importar planilha", em 4 passos: Arquivo, Prévia, Importando, Resultado.
 - `produtos-busca` `searchbox "Buscar produto"`; sem resultado: "Nenhum produto com “…”".
-- `categorias` aba Categorias (a lista na moldura "Categorias cadastradas"): "Nova categoria", "Adicionar categoria", abas "Ativas", "Arquivadas" e "Removidas".
+- `categorias` aba Categorias (a lista na moldura "Categorias cadastradas"): "Nova categoria", "Adicionar categoria", abas "Ativas", "Arquivadas" e "Excluídas".
 
 ## How to get to it (user POV)
 

@@ -521,10 +521,10 @@ test("Categorias: remover pede confirmação na linha, 'Manter categoria' desist
   await menuOf(page, "Camisetas").click();
   await activateByKeyboard(
     page,
-    page.getByRole("menuitem", { exact: true, name: "Remover" })
+    page.getByRole("menuitem", { exact: true, name: "Excluir…" })
   );
   const confirmation = page.getByRole("group", {
-    name: "Confirmar remoção de Camisetas",
+    name: "Confirmar exclusão de Camisetas",
   });
   // the confirmation of the row takes the focus, and the keyboard sees it
   await expectFocusRing(confirmation);
@@ -536,13 +536,13 @@ test("Categorias: remover pede confirmação na linha, 'Manter categoria' desist
   expect(removed).toEqual([]);
 
   await menuOf(page, "Camisetas").click();
-  await page.getByRole("menuitem", { exact: true, name: "Remover" }).click();
-  await page.getByRole("button", { name: "Remover categoria" }).click();
-  await expect(page.getByText("Categoria “Camisetas” removida;")).toBeVisible();
+  await page.getByRole("menuitem", { exact: true, name: "Excluir…" }).click();
+  await page.getByRole("button", { name: "Excluir categoria" }).click();
+  await expect(page.getByText("Categoria “Camisetas” excluída;")).toBeVisible();
   expect(removed).toHaveLength(1);
 
   // a removed category is only read: no menu, and the reason in words
-  await page.getByRole("tab", { name: "Removidas" }).click();
+  await page.getByRole("tab", { name: "Excluídas" }).click();
   await expect(page.getByText("não pode ser restaurada")).toBeVisible();
   await expect(menuOf(page, "Camisetas")).toHaveCount(0);
 });
@@ -600,7 +600,7 @@ test("Categorias: as abas de estado têm setas, Tab sai do grupo e o leitor de t
     page
       .getByRole("tablist", { name: "Estado das categorias" })
       .getByRole("tab")
-  ).toHaveText(["Ativas", "Arquivadas", "Removidas"]);
+  ).toHaveText(["Ativas", "Arquivadas", "Excluídas"]);
 });
 
 test("Categorias a 320 px: nada transborda na lista, na confirmação de remover e no nome longo", async ({
@@ -620,7 +620,7 @@ test("Categorias a 320 px: nada transborda na lista, na confirmação de remover
   });
   await expectNoSidewaysScroll(page);
   await menuOf(page, "Acessórios").click();
-  await page.getByRole("menuitem", { exact: true, name: "Remover" }).click();
+  await page.getByRole("menuitem", { exact: true, name: "Excluir…" }).click();
   await expect(page.getByRole("group")).toBeVisible();
   await expectNoSidewaysScroll(page);
 });

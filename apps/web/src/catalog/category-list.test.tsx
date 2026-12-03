@@ -89,12 +89,12 @@ describe("the list of categories without a connection (P-2)", () => {
     expect(save).not.toContain(OFF);
   });
 
-  it("does the same for 'Remover categoria' in the confirmation", () => {
+  it("does the same for 'Excluir categoria' in the confirmation", () => {
     const html = render({
       online: false,
       pendingDeleteId: category(2, "Calçados").id,
     });
-    const confirm = buttonTag(html, "Remover categoria");
+    const confirm = buttonTag(html, "Excluir categoria");
     expect(confirm).toContain('aria-disabled="true"');
     expect(confirm).toContain(REASON);
     expect(confirm).not.toContain(OFF);
@@ -108,7 +108,7 @@ describe("the list of categories without a connection (P-2)", () => {
     const html = render({
       pendingDeleteId: category(2, "Calçados").id,
     });
-    expect(buttonTag(html, "Remover categoria")).not.toContain(
+    expect(buttonTag(html, "Excluir categoria")).not.toContain(
       'aria-disabled="true"'
     );
     expect(html).not.toContain("connection-required-text");
@@ -166,7 +166,7 @@ describe("the list of categories", () => {
     expect(archived).toContain("Nenhuma categoria arquivada.");
     const deleted = render({ categories: [], status: "deleted" });
     expect(deleted).toContain('role="status"');
-    expect(deleted).toContain("Nenhuma categoria removida.");
+    expect(deleted).toContain("Nenhuma categoria excluída.");
   });
 
   it.each(["active", "archived", "deleted"] as const)(
@@ -212,7 +212,7 @@ describe("the list of categories", () => {
       categories: [category(1, "Camisetas", "deleted")],
       status: "deleted",
     });
-    expect(html).toContain("Removida");
+    expect(html).toContain("Excluída");
     expect(html).toContain("Histórico preservado; não pode ser restaurada.");
     expect(html).not.toContain("Mais ações para");
   });
@@ -240,11 +240,11 @@ describe("the list of categories", () => {
 
   it("asks again before a removal, in the row, naming the category and what stays", () => {
     const html = render({ pendingDeleteId: category(2, "Calçados").id });
-    expect(html).toContain("Confirmar remoção de Calçados");
+    expect(html).toContain("Confirmar exclusão de Calçados");
     expect(html).toContain("Ela some da lista e não pode ser restaurada.");
     expect(html).toContain("O histórico de vendas continua igual.");
     expect(html).toContain("“Calçados”");
-    expect(html).toContain("Remover categoria</button>");
+    expect(html).toContain("Excluir categoria</button>");
   });
 
   it("draws the removal as the destructive inset block, refusing with what stays", () => {
@@ -253,7 +253,7 @@ describe("the list of categories", () => {
     expect(block?.[0]).toContain("ring-destructive/60");
     expect(block?.[0]).toContain("focus-ring");
     expect(block?.[0]).toContain('role="group"');
-    expect(block?.[0]).toContain('aria-label="Confirmar remoção de Calçados"');
+    expect(block?.[0]).toContain('aria-label="Confirmar exclusão de Calçados"');
     expect(block?.[0]).toContain('tabindex="-1"');
     expect(html).not.toContain("<fieldset");
     expect(buttonTag(html, "Manter categoria")).toBeTruthy();

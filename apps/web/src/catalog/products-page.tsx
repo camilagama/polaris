@@ -64,7 +64,6 @@ import {
   PRODUCT_STATUS_OPTIONS,
   ProductSearch,
   ProductsHeader,
-  ProductsImportFooter,
 } from "./products-page-parts";
 import { shownListCount } from "./list-page-model";
 import { LoadMoreButton, useListPage } from "./screen-parts";
@@ -1030,12 +1029,6 @@ export function ProductsPage() {
                 shown={page.items.length}
               />
             ) : null}
-            <ProductsImportFooter
-              importButtonRef={importButtonRef}
-              isOffline={isOffline}
-              onImport={handleImport}
-              showNew={status === "active"}
-            />
             <NearLimitNotice
               freeable={FREEABLE_LINE[status]}
               hidden={feedbackError.message === PRODUCT_LIMIT_REACHED}

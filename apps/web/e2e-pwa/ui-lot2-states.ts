@@ -99,7 +99,7 @@ export const categoryStates = {
       .click();
     await page.getByRole("menuitem", { exact: true, name: "Remover" }).click();
     await page
-      .getByRole("group", { name: "Confirmar remoção de Camisetas" })
+      .getByRole("group", { name: "Confirmar exclusão de Camisetas" })
       .waitFor();
     await showScreenAlone(page);
   },

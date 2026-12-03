@@ -31,6 +31,8 @@ const TONE_ICON = {
 
 /** What the person typed rides in the sentence: it breaks at any point, so a long name never widens the notice. */
 const WRAP_CLASS = "min-w-0 [overflow-wrap:anywhere]";
+/** The news of a success weighs more than the link beside it ("Cadastrar outro", "Desfazer"): full ink, not the muted support tone. */
+const NEWS_CLASS = "text-foreground";
 const BESIDE_CLASS = "flex flex-wrap items-center gap-x-3 gap-y-1";
 const STACKED_CLASS = "grid justify-items-start gap-2";
 
@@ -86,11 +88,11 @@ export function ResultAlert({
 }: ResultAlertProps) {
   const Icon = TONE_ICON[tone];
   const beside = Boolean(action || onUndo);
-  let layout = "";
+  let layout = tone === "success" ? ` ${NEWS_CLASS}` : "";
   if (stacked) {
-    layout = ` ${STACKED_CLASS}`;
+    layout += ` ${STACKED_CLASS}`;
   } else if (beside) {
-    layout = ` ${BESIDE_CLASS}`;
+    layout += ` ${BESIDE_CLASS}`;
   }
   return (
     <Alert

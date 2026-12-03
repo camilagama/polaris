@@ -586,7 +586,7 @@ describe("a sale refused for its payment profile", () => {
 
       expect(item.cause).toBe(cause);
       expect(item.actions).toEqual(["resubmit_without_profile", "discard"]);
-      expect(item.detail).toContain("sem perfil de pagamento");
+      expect(item.detail).toContain("Reenviar sem perfil");
 
       await resubmitAttentionItem(item, { lease, outbox });
       const after = await outbox.snapshot();

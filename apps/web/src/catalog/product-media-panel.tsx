@@ -17,6 +17,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useRef,
@@ -95,6 +96,9 @@ interface ImageDimensions {
   height: number;
   width: number;
 }
+
+/** Read with "Enviar imagem" while no file is chosen. */
+const UPLOAD_REASON_ID = "product-media-upload-reason";
 
 const fullImageCrop: NormalizedMediaCropRect = {
   height: 1,
@@ -192,6 +196,39 @@ interface VariantOptionProps {
   label: string;
   onToggle: (variantId: string) => void;
   variantId: string;
+}
+
+interface UploadActionProps {
+  /** A file is being prepared or an image command runs: the label says which, and the button is off. */
+  busy: boolean;
+  buttonRef: Ref<HTMLButtonElement>;
+  hasFile: boolean;
+  label: string;
+}
+
+/** "Enviar imagem": with no file chosen it is off but reachable, and the reason is written under it. */
+function UploadAction({ busy, buttonRef, hasFile, label }: UploadActionProps) {
+  const needsFile = !(hasFile || busy);
+  return (
+    <div className="grid gap-1 min-[30rem]:justify-items-end">
+      <Button
+        aria-describedby={needsFile ? UPLOAD_REASON_ID : undefined}
+        aria-disabled={needsFile || undefined}
+        className="max-[29.99rem]:w-full"
+        disabled={busy}
+        ref={buttonRef}
+        size="xl"
+        type="submit"
+      >
+        {label}
+      </Button>
+      {needsFile ? (
+        <p className="text-muted-foreground text-support" id={UPLOAD_REASON_ID}>
+          Escolha uma imagem para enviar.
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function VariantOption({
@@ -874,17 +911,12 @@ export function ProductMediaPanel({
           </p>
         ) : null}
 
-        <div className="flex min-[30rem]:justify-end">
-          <Button
-            className="max-[29.99rem]:w-full"
-            disabled={!preparedFile || isPreparing || imagesBusy}
-            ref={uploadButtonRef}
-            size="xl"
-            type="submit"
-          >
-            {uploadButtonLabel}
-          </Button>
-        </div>
+        <UploadAction
+          buttonRef={uploadButtonRef}
+          busy={isPreparing || imagesBusy}
+          hasFile={preparedFile !== null}
+          label={uploadButtonLabel}
+        />
         <NearLimitNotice
           hidden={error !== null && isImageLimitText(error)}
           holdSpace={!nearLimit.settled}

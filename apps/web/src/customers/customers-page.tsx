@@ -49,6 +49,7 @@ import {
   filterCustomers,
   hasCustomerContact,
   lockedReasonFor,
+  newCustomerSubject,
   STATUS_OPTIONS,
 } from "./customers-model";
 import {
@@ -437,12 +438,12 @@ export function CustomersPage() {
       });
       if (workspace.online) {
         workspace.runtime.syncNow().catch(() => undefined);
-        return `Cliente “${madeName}” cadastrado.`;
+        return `${newCustomerSubject(madeName)} cadastrado.`;
       }
-      return `Cliente “${madeName}” salvo neste aparelho. Ele será enviado quando a conexão voltar.`;
+      return `${newCustomerSubject(madeName)} salvo neste aparelho. Ele será enviado quando a conexão voltar.`;
     }
     await orpcClient.customer.create(profile);
-    return `Cliente “${madeName}” cadastrado.`;
+    return `${newCustomerSubject(madeName)} cadastrado.`;
   }, [draft, editingCustomer, organizationId, workspace]);
 
   /**

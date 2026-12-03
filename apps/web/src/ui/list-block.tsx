@@ -44,6 +44,13 @@ type ListBlockProps = ListBlockStateProps & {
 
 const EDGE = "px-2.5 md:px-4";
 
+/**
+ * The title row starts on the same vertical as the text of the rows: the same 10 px on a phone, and from 760 px the
+ * 12 px the frame's header already adds plus 4 px, the 16 px of the rows less the 4 px of the frame's own padding.
+ */
+const HEADER_EDGE =
+  "border-border border-b px-2.5 py-3 md:border-b-0 md:px-1 md:py-0";
+
 /** The column header: the first line of the panel, and it scrolls sideways with the rows. */
 function ListBlockHeader({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -302,7 +309,7 @@ function ListBlockRoot({
             </p>
           ) : undefined
         }
-        className="border-border border-b px-3 py-3 md:border-b-0 md:p-0"
+        className={HEADER_EDGE}
         help={help}
         id={headingId}
         title={title}
