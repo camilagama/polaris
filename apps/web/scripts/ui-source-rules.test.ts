@@ -345,6 +345,19 @@ export function handTypedReaisFaults(path: string, text: string): string[] {
     : [];
 }
 
+const TYPED_HYPHEN_REAIS = /-R\$/;
+
+export function typedHyphenReaisFaults(path: string, text: string): string[] {
+  if (!path.endsWith(".tsx")) {
+    return [];
+  }
+  return TYPED_HYPHEN_REAIS.test(withoutComments(text))
+    ? [
+        'hífen antes do "R$" digitado à mão: use formatBrlAmount (ou formatBrlCents); negativo sai com "−" (U+2212), nunca com hífen',
+      ]
+    : [];
+}
+
 /**
  * Number in mono (DESIGN.md "Tipografia"): `tabular-nums` and `font-mono` are what make a number mono and aligned, and
  * they live in three places only: `ui/money.tsx` (every amount in reais), `ui/figure.tsx` (every other number that is read
@@ -834,6 +847,13 @@ describe("regras de fonte da interface (t180, itens 4 e 5)", () => {
   );
 
   it.each(MOTION_SCOPE)(
+    "%s: nenhum valor negativo com hífen digitado antes do R$",
+    (path) => {
+      expect(typedHyphenReaisFaults(path, read(path))).toEqual([]);
+    }
+  );
+
+  it.each(MOTION_SCOPE)(
     "%s: o botão de ação da página não usa max-sm:w-full, sm:w-fit nem sm:w-auto",
     (path) => {
       expect(pageActionWidthFaults(path, read(path))).toEqual([]);
@@ -1298,6 +1318,32 @@ describe("controle: as regras de fonte pegam o que existem para pegar", () => {
     );
     expect(
       handTypedReaisFaults("src/home/home-page.tsx", "<span>R$ 1</span>")
+    ).toEqual([]);
+  });
+
+  it("hífen antes do R$ em tela reprova com a correção na mensagem; o menos tipográfico, o formatador, comentário, teste e .ts não (controle plantado)", () => {
+    const hyphen = "-R$ 12,00";
+    const minus = "\u2212R$ 12,00";
+    expect(
+      typedHyphenReaisFaults("src/x.tsx", `<span>${hyphen}</span>`).join()
+    ).toContain("use formatBrlAmount");
+    expect(
+      typedHyphenReaisFaults("src/x.tsx", `const a = "${hyphen}";`)
+    ).not.toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x.tsx", `<Money text={\`${hyphen}\`} />`)
+    ).not.toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x.tsx", `const a = "${minus}";`)
+    ).toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x.tsx", "<Money text={formatBrlAmount(v)} />")
+    ).toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x.tsx", `// "${hyphen}" in a comment`)
+    ).toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x.ts", `const a = "${hyphen}";`)
     ).toEqual([]);
   });
 
