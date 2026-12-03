@@ -282,11 +282,11 @@ const UNAVAILABLE_STATES = [
   {
     motivo: "plano",
     other: "Este navegador não conseguiu preparar o acesso offline.",
-    reason: "O modo offline faz parte do plano Pro.",
+    reason: "Usar sem conexão faz parte do plano Pro.",
   },
   {
     motivo: "navegador",
-    other: "O modo offline faz parte do plano Pro.",
+    other: "Usar sem conexão faz parte do plano Pro.",
     reason: "Este navegador não conseguiu preparar o acesso offline.",
   },
 ];

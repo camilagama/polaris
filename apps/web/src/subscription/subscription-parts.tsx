@@ -229,10 +229,19 @@ export function ProTeaser({ plan }: { plan: BillingPlanView }) {
   const monthly = offerCycles(plan).find((cycle) => cycle.cycleMonths === 1);
   const show = useCallback(() => {
     const title = document.getElementById(OFFER_TITLE_ID);
-    // a heading is no stop of the keyboard: it takes the focus for this one move, and only for it
-    title?.setAttribute("tabindex", "-1");
-    title?.scrollIntoView({ block: "start" });
-    title?.focus();
+    if (!title) {
+      return;
+    }
+    // a heading is no stop of the keyboard: it takes the focus for this one move, and gives the tabindex back when the focus leaves
+    const hadTabIndex = title.hasAttribute("tabindex");
+    if (!hadTabIndex) {
+      title.setAttribute("tabindex", "-1");
+      title.addEventListener("blur", () => title.removeAttribute("tabindex"), {
+        once: true,
+      });
+    }
+    title.scrollIntoView({ block: "start" });
+    title.focus();
   }, []);
   // the offer draws a notice and no block when the catalog has no price or the server no method: there is nothing to go to
   if (!monthly || offerMethods(plan).length === 0) {

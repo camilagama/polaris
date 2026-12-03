@@ -31,10 +31,16 @@ describe("emptyRulesText", () => {
     expect(emptyTextProblems(emptyRulesText(0))).toEqual([]);
   });
 
-  it("points at the paused toggle when every rule is paused", () => {
+  it("says every rule is paused, in the same short sentence, because the Pausadas filter is on the line above", () => {
     const text = emptyRulesText(2);
-    expect(text).toContain("pausadas");
-    expect(text).toContain("Incluir pausadas");
+    expect(text).toBe("Todas as despesas recorrentes estão pausadas.");
+    expect(emptyTextProblems(text)).toEqual([]);
+  });
+
+  it("says no rule is paused when the Pausadas filter is on and none is", () => {
+    const text = emptyRulesText(2, "archived");
+    expect(text).toBe("Nenhuma despesa recorrente pausada.");
+    expect(emptyTextProblems(text)).toEqual([]);
   });
 
   it("rejects the former text by size, by the second sentence and by the command", () => {

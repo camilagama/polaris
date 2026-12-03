@@ -472,13 +472,20 @@ const resultScreen = (
   sourceDirs: RESULT_SOURCES,
 });
 
-/** The select of the indicator and the dialog that asks before cancelling a goal. */
+/** The "…" menu of a goal, the dialog that asks before cancelling it, and the select of the indicator. */
 async function exerciseGoalOverlays(page: Page) {
-  await openAndClose(
-    page,
-    { name: "Cancelar meta Outubro forte", role: "button" },
-    { role: "dialog" }
-  );
+  const menu = {
+    name: "Mais ações para Outubro forte",
+    role: "button",
+  } as const;
+  await openAndClose(page, menu, { role: "menu" });
+  await page.getByRole("button", { name: menu.name, exact: true }).click();
+  await page
+    .getByRole("menuitem", { name: "Cancelar meta Outubro forte" })
+    .click();
+  const confirm = page.getByRole("dialog");
+  await confirm.first().waitFor();
+  await escapeUntilGone(page, confirm);
   await page.getByRole("button", { name: "Nova meta" }).click();
   await openAndClose(
     page,

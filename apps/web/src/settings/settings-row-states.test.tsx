@@ -63,6 +63,17 @@ describe("o estado de cada linha da lista de Configurações", () => {
     );
   });
 
+  it("a linha Assinatura pede a leitura de agora, não a guardada até 10 s", async () => {
+    reads.plan.mockResolvedValue(FREE_PLAN);
+    const { result } = renderHook(() =>
+      useSettingsRowStates("org", ["assinatura"])
+    );
+    await waitFor(() =>
+      expect(result.current).toEqual({ assinatura: "Plano Free" })
+    );
+    expect(reads.plan).toHaveBeenCalledWith("org", { fresh: true });
+  });
+
   it("catálogo sem publicação, ou fora do plano, é Desligado; um perfil é no singular", async () => {
     reads.setup.mockResolvedValue({
       enabled: false,
