@@ -100,7 +100,7 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "dashboard/dashboard-page.tsx": 1,
   "dashboard/goal-card.tsx": 4,
   "dashboard/goal-history.tsx": 1,
-  "dashboard/goals-panel.tsx": 2,
+  "dashboard/goals-panel.tsx": 1,
   "dashboard/parts-bar.tsx": 2,
   "dashboard/quality-banner.tsx": 1,
   "dashboard/result-chain.tsx": 1,
