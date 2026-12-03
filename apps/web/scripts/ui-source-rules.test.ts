@@ -2396,6 +2396,7 @@ describe("o aviso de resultado é o ResultAlert, não um Alert escrito à mão",
     '<Alert variant="success">\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>',
     '<Alert className="focus-ring" variant="success" tabIndex={-1}>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>',
     '<Alert variant={"success"}>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>',
+    "<Alert variant={`success`}>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>",
     "<Alert variant={'success'}>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>",
   ])(
     "o aviso de sucesso à mão reprova num arquivo qualquer (controle plantado)",

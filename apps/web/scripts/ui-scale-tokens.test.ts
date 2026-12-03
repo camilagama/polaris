@@ -21,8 +21,9 @@ interface Rule {
 }
 
 const FONT_MEDIUM = String.raw`(?<![\w-])font-medium(?![\w-])`;
+const H3_ATTRIBUTES = String.raw`(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^>"'{])*?`;
 const H3_FONT_MEDIUM = new RegExp(
-  String.raw`<h3\b[^>]*\bclassName=(?:"[^"]*|\{(?:[^{}]|\{[^{}]*\})*?)${FONT_MEDIUM}`,
+  String.raw`<h3\b${H3_ATTRIBUTES}\bclassName=(?:"[^"]*|\{(?:[^{}]|\{[^{}]*\})*?)${FONT_MEDIUM}`,
   "g"
 );
 
@@ -108,6 +109,8 @@ describe("ui scale tokens", () => {
       '<h3 className={clsx("m-0", open && "font-medium")}>Pagamento</h3>',
       `<h3 className={\`m-0 ${HOLE}gap} font-medium\`}>Pagamento</h3>`,
       '<h3\n  id="x"\n  className={cn(\n    "m-0",\n    "md:font-medium"\n  )}\n>Pagamento</h3>',
+      '<h3 onClick={() => go()} className={cn("font-medium")}>Pagamento</h3>',
+      '<h3 title=\'a "b"\' onClick={() => go()} className="font-medium">Pagamento</h3>',
       'const d = "mx-auto max-w-[26.25rem] md:max-w-[40rem]";',
     ].join("\n");
     expect(breaches(planted).map((line) => line.split(":")[0])).toEqual([
@@ -116,6 +119,8 @@ describe("ui scale tokens", () => {
       "raio em rem",
       "espaço fora do ritmo 4/8/12/16/24",
       "espaço fora do ritmo 4/8/12/16/24",
+      "h3 em 14/500",
+      "h3 em 14/500",
       "h3 em 14/500",
       "h3 em 14/500",
       "h3 em 14/500",
@@ -136,6 +141,8 @@ describe("ui scale tokens", () => {
       '<h3 className={clsx(H2_CLASS, open && "m-0")}>Itens</h3>',
       `<h3 className={\`m-0 ${HOLE}H2_CLASS}\`}>Itens</h3>`,
       '<h3 className={cn("m-0")} title="font-medium">Itens</h3>',
+      '<h3 onClick={() => go()} className={cn("m-0", H2_CLASS)}>Itens</h3>',
+      '<h3 title="className=font-medium" className="text-section">Itens</h3>',
       '<h3 className="m-0">font-medium</h3>',
       '<div className={cn("font-medium")}>Linha</div>',
       '<p className="font-medium">Regra</p>',
