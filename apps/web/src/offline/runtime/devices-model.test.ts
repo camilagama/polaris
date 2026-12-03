@@ -267,7 +267,7 @@ describe("what the screen says while it does not know this device", () => {
 
 const ERROR_OR_CODE = /erro|c[oó]digo|\d{3}/i;
 const CONNECTION_WORD = /internet|conex|rede/i;
-const FEATURE_NAME = "uso sem conexão";
+const NETWORK_BLAME_WORD = /internet|rede/i;
 const SENTENCE_END = /[.!?]/g;
 
 describe("the sentence for each cause while this device is not known", () => {
@@ -359,14 +359,11 @@ describe("the sentence for each cause while this device is not known", () => {
     );
   });
 
-  it("only the browser sentence about the connection mentions it", () => {
-    for (const text of [
-      RECOGNIZING_PLAN_TEXT,
-      RECOGNIZING_LEGAL_TEXT,
-      RECOGNIZING_ACCOUNT_TEXT,
-    ]) {
-      expect(text.replaceAll(FEATURE_NAME, "")).not.toMatch(CONNECTION_WORD);
+  it("only the browser sentence blames the connection", () => {
+    for (const text of [RECOGNIZING_LEGAL_TEXT, RECOGNIZING_ACCOUNT_TEXT]) {
+      expect(text).not.toMatch(CONNECTION_WORD);
     }
+    expect(RECOGNIZING_PLAN_TEXT).not.toMatch(NETWORK_BLAME_WORD);
     expect(RECOGNIZING_SLOW_TEXT).toMatch(CONNECTION_WORD);
   });
 

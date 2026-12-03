@@ -96,7 +96,7 @@ describe("the words while this device is not known", () => {
 
   it("the plan, the acceptance and the account each have their way out", () => {
     expect(RECOGNIZING_PLAN_TEXT).toBe(
-      "O uso sem conexão faz parte do plano Pro."
+      "Usar sem conexão faz parte do plano Pro."
     );
     expect(RECOGNIZING_LEGAL_TEXT).toBe(
       "Aceite os Termos de Uso e a Política de Privacidade para reconhecer este aparelho."
@@ -105,7 +105,7 @@ describe("the words while this device is not known", () => {
       "Entre de novo para reconhecer este aparelho."
     );
     expect(recognitionText("slow", "unavailable", "entitlement_denied")).toBe(
-      "O uso sem conexão faz parte do plano Pro."
+      "Usar sem conexão faz parte do plano Pro."
     );
     expect(
       recognitionText("slow", "unavailable", "legal_acceptance_required")

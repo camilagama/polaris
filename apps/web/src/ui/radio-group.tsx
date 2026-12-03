@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 
 /* `gap-3`: 12 px between choice cards (DESIGN.md), so the 44 px touch areas of two radios never overlap
    (the ui-guardrails check measures it). A group marked `aria-invalid` (the screen has no field to mark: the
-   choice is the field) draws a destructive ring around the whole group and the destructive border of each radio,
-   so the card is not painted: the message below the group says what is missing. The ring is an outline, which
-   takes no space and leaves the layout alone. */
+   choice is the field) draws a destructive ring around the whole group and nothing else: the radios keep the
+   field border, so the error is not painted twice, and the message below the group says what is missing. The
+   ring is an outline, which takes no space and leaves the layout alone. */
 function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
   return (
     <RadioGroupPrimitive
@@ -31,7 +31,7 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
   return (
     <RadioPrimitive.Root
       className={cn(
-        "group/radio-group-item peer relative flex aspect-square size-4 touch:size-4.5 shrink-0 rounded-full border border-input outline-none motion-full:transition-colors after:absolute after:-inset-2 touch:after:-inset-3.5 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 group-has-data-disabled/label:opacity-100! group-has-[:focus-visible]/field-label:ring-0! aria-invalid:border-destructive group-aria-invalid/radio-group:border-destructive data-disabled:cursor-not-allowed data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-disabled:opacity-50 dark:bg-transparent dark:data-checked:bg-primary",
+        "group/radio-group-item peer relative flex aspect-square size-4 touch:size-4.5 shrink-0 rounded-full border border-input outline-none motion-full:transition-colors after:absolute after:-inset-2 touch:after:-inset-3.5 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 group-has-data-disabled/label:opacity-100! group-has-[:focus-visible]/field-label:ring-0! aria-invalid:border-destructive data-disabled:cursor-not-allowed data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-disabled:opacity-50 dark:bg-transparent dark:data-checked:bg-primary",
         className
       )}
       data-slot="radio-group-item"

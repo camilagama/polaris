@@ -30,6 +30,13 @@ describe("ReadErrorNotice", () => {
     );
   });
 
+  it("gives the sentence alone an id, not the retry button, only when asked", () => {
+    expect(render({ messageId: "why" })).toContain(
+      `<span id="why">${SENTENCE}</span>`
+    );
+    expect(render()).not.toContain("<span");
+  });
+
   it("drops the closing ask, since the button is the way to try again, and keeps one inside the sentence", () => {
     const html = render({ message: "Sem rede. Tente novamente." });
     expect(html).toContain("Sem rede.<");

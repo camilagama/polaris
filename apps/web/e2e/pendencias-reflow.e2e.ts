@@ -282,11 +282,11 @@ const UNAVAILABLE_STATES = [
   {
     motivo: "plano",
     other: "Este navegador não conseguiu preparar o uso sem conexão.",
-    reason: "O uso sem conexão faz parte do plano Pro.",
+    reason: "Usar sem conexão faz parte do plano Pro.",
   },
   {
     motivo: "navegador",
-    other: "O uso sem conexão faz parte do plano Pro.",
+    other: "Usar sem conexão faz parte do plano Pro.",
     reason: "Este navegador não conseguiu preparar o uso sem conexão.",
   },
 ];
