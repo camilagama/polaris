@@ -187,7 +187,7 @@ describe("recusa de Excluir produto", () => {
     );
     expect(refused).toEqual({
       reread: false,
-      text: "Não dá para excluir “Jaqueta” porque ele ainda tem 3 em estoque. Zere o estoque na baixa ou na contagem e tente de novo.",
+      text: "Não dá para excluir “Jaqueta” porque ele ainda tem 3 em estoque. Zere o estoque na baixa ou na contagem e tente novamente.",
       toStock: true,
     });
   });
@@ -230,7 +230,7 @@ describe("recusa de Excluir produto", () => {
       minute: "2-digit",
     }).format(new Date("2026-11-12T15:26:00-03:00"));
     expect(refused.text).toBe(
-      `Você excluiu muitos produtos agora. Tente de novo às ${expected}.`
+      `Você excluiu muitos produtos agora. Tente novamente às ${expected}.`
     );
   });
 
@@ -242,7 +242,7 @@ describe("recusa de Excluir produto", () => {
       now
     );
     expect(refused.text).toBe(
-      "Você excluiu muitos produtos agora. Tente de novo daqui a pouco."
+      "Você excluiu muitos produtos agora. Tente novamente daqui a pouco."
     );
   });
 
@@ -270,7 +270,7 @@ describe("recusa de Excluir produto", () => {
         )
       ).toEqual({
         reread: true,
-        text: "“Jaqueta” mudou em outro aparelho. Atualize a lista e tente de novo.",
+        text: "“Jaqueta” mudou em outro aparelho. Atualize a lista e tente novamente.",
         toStock: false,
       });
     }

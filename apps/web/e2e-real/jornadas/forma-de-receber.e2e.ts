@@ -116,12 +116,12 @@ async function createProfile(page: Page) {
   await choose(
     page,
     form.getByRole("group", { name: "Taxa de processamento" }),
-    "Como a taxa é informada",
+    "Tipo de taxa",
     "Percentual"
   );
   await form
     .getByRole("group", { name: "Taxa de processamento" })
-    .getByLabel("Percentual efetivo sobre o total devido")
+    .getByLabel("Porcentagem sobre a venda")
     .fill(FIRST_PERCENT);
   await form.getByRole("button", { name: "Criar perfil" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -243,7 +243,7 @@ test("forma de receber: cadastrada, vendida, editada e arquivada sem mexer na ve
   const editForm = page.getByRole("dialog", { name: "Editar perfil" });
   await editForm
     .getByRole("group", { name: "Taxa de processamento" })
-    .getByLabel("Percentual efetivo sobre o total devido")
+    .getByLabel("Porcentagem sobre a venda")
     .fill(SECOND_PERCENT);
   await editForm.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

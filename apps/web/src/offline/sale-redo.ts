@@ -250,7 +250,7 @@ export function redoProblemText(problem: RedoLineProblem): string {
 }
 
 export const REDO_BLOCKED_MESSAGE =
-  "Não preenchi a venda em Vender porque estes itens não podem ser vendidos como estavam. Resolva (receba o estoque, restaure o produto) e tente de novo, ou registre a venda à mão em Vender. Nada foi apagado.";
+  "Não preenchi a venda em Vender porque estes itens não podem ser vendidos como estavam. Resolva (receba o estoque, restaure o produto) e tente novamente, ou registre a venda à mão em Vender. Nada foi apagado.";
 export const REDO_UNREADABLE_MESSAGE =
   "Não consegui ler os itens desta venda guardada. Nada foi apagado; registre a venda à mão em Vender antes de descartar esta.";
 export const REDO_BUSY_MESSAGE =
@@ -262,6 +262,6 @@ export const REDO_DONE_NOTICE =
 export const REDO_ALREADY_MESSAGE =
   "Esta venda já foi refeita (em outra aba ou antes). Nada foi apagado. Feche e abra Pendências para ver o estado atual.";
 export const REDO_OFFLINE_MESSAGE =
-  "Não consegui conferir agora o catálogo e o saldo dos itens (sem conexão ou o servidor não respondeu). Nada foi apagado. Tente de novo com conexão.";
+  "Não consegui conferir agora o catálogo e o saldo dos itens (sem conexão ou o servidor não respondeu). Nada foi apagado. Tente novamente com conexão.";
 export const REDO_FAILED_MESSAGE =
-  "Não foi possível abrir a venda em Vender. Nada foi apagado. Tente de novo.";
+  "Não foi possível abrir a venda em Vender. Nada foi apagado. Tente novamente.";

@@ -112,10 +112,10 @@ describe("the notice of the offline access that expired", () => {
 
   it("offline: the body asks to connect; with internet it only says what happened", () => {
     expect(ACCESS_EXPIRED_BODY).toBe(
-      "Este aparelho ficou muito tempo sem se conectar à internet. Conecte-se para continuar."
+      "Este aparelho ficou muito tempo sem se conectar. Conecte-se para continuar."
     );
     expect(ACCESS_EXPIRED_BODY_ONLINE).toBe(
-      "Este aparelho ficou muito tempo sem se conectar à internet."
+      "Este aparelho ficou muito tempo sem se conectar."
     );
     const offline = renderToStaticMarkup(
       <OfflineAccessExpiredView snapshot={snapshot({ online: false })} />
@@ -136,7 +136,7 @@ describe("the notice of the offline access that expired", () => {
 
   it("the final refusal does not send the person to a support channel the app does not have", () => {
     expect(ACCESS_RENEW_REFUSED).toBe(
-      "Não conseguimos renovar o acesso deste aparelho. Feche e abra o app com internet."
+      "Não conseguimos renovar o acesso deste aparelho. Feche e abra o app com conexão."
     );
     expect(ACCESS_RENEW_REFUSED.toLowerCase()).not.toContain("suporte");
   });
@@ -145,7 +145,7 @@ describe("the notice of the offline access that expired", () => {
     expect(syncStatusLabel(snapshot({ online: true }))).toEqual({
       attention: false,
       short: "Sem acesso",
-      text: "O acesso sem internet venceu",
+      text: "O acesso sem conexão venceu",
       tone: "offline",
     });
   });
@@ -154,7 +154,7 @@ describe("the notice of the offline access that expired", () => {
     expect(syncStatusLabel(snapshot())).toEqual({
       attention: false,
       short: "Conecte-se",
-      text: "O acesso sem internet venceu",
+      text: "O acesso sem conexão venceu",
       tone: "offline",
     });
   });

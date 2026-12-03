@@ -25,7 +25,7 @@ const PLAN_READ_CEILING_MS = PLAN_READ_WAIT_MS;
 const FREE_STATES = new Set(["free", "free_over_limit"]);
 const USE_TEXT = "Você usa 12 de 50 variantes no plano Free.";
 const PITCH =
-  "Catálogo público no ar, vendas sem internet e mais variantes, imagens e metas.";
+  "Catálogo público no ar, vendas sem conexão e mais variantes, imagens e metas.";
 const FOLDED_NAME = "Plano Free, 12 de 50 variantes, conhecer o Pro";
 const SUBSCRIPTION = "/configuracoes?aba=assinatura";
 

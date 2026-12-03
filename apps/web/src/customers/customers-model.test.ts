@@ -95,10 +95,10 @@ describe("what waits for the server", () => {
   it("locks a customer that was created or edited here and not confirmed", () => {
     expect(lockedReasonFor(undefined, undefined)).toBeNull();
     expect(lockedReasonFor(created("pending"), undefined)).toBe(
-      "Disponível depois que o servidor confirmar o cadastro."
+      "Disponível depois que o cadastro for enviado."
     );
     expect(lockedReasonFor(undefined, edited("pending"))).toBe(
-      "Disponível depois que o servidor confirmar a alteração."
+      "Disponível depois que a alteração for enviada."
     );
   });
 
@@ -112,14 +112,14 @@ describe("what waits for the server", () => {
     expect(syncStateLabel(created("pending"), false)).toBe("Aguardando envio");
     expect(syncStateLabel(created("sending"), false)).toBe("Enviando…");
     expect(syncStateLabel(created("rejected"), false)).toBe(
-      "Recusado pelo servidor"
+      "Recusado no envio"
     );
     expect(syncStateLabel(edited("pending"), true)).toBe(
       "Alteração aguardando envio"
     );
     expect(syncStateLabel(edited("sending"), true)).toBe("Enviando alteração…");
     expect(syncStateLabel(edited("rejected"), true)).toBe(
-      "Alteração recusada pelo servidor"
+      "Alteração recusada no envio"
     );
   });
 });

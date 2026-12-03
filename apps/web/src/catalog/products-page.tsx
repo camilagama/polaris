@@ -233,7 +233,7 @@ const IMPORT_NEEDS_CONNECTION = "Importar planilha precisa de conexão.";
 
 /** Said when the chunk of the import could not be downloaded (a deploy since the page loaded, or the network). */
 const IMPORT_LOAD_FAILED =
-  "Não foi possível abrir a importação. Recarregue a página e tente de novo.";
+  "Não foi possível abrir a importação. Recarregue a página e tente novamente.";
 
 /**
  * The import of a spreadsheet (corte 2.5): its code and the reading of the CSV are a chunk of their own, downloaded the

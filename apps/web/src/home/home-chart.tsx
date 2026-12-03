@@ -94,7 +94,7 @@ export function ChartFailed() {
     </div>
   ) : (
     <p className="text-muted-foreground text-support">
-      O gráfico abre quando a internet voltar. Os números estão abaixo.
+      O gráfico abre quando a conexão voltar. Os números estão abaixo.
     </p>
   );
 }

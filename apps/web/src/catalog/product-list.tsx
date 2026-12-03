@@ -29,14 +29,14 @@ export function lockedReasonFor(
   isOffline: boolean
 ): string | null {
   if (syncState) {
-    return "Disponível depois que o servidor confirmar o cadastro.";
+    return "Disponível depois que o cadastro for enviado.";
   }
   return isOffline ? "Disponível quando houver conexão." : null;
 }
 
 function syncStateLabel(syncState: PendingProduct): string {
   if (syncState.state === "rejected") {
-    return "Recusado pelo servidor";
+    return "Recusado no envio";
   }
   return syncState.state === "sending" ? "Enviando…" : "Aguardando envio";
 }

@@ -37,7 +37,7 @@ export interface ClosedStore {
 
 export const PANEL_LOADING_TEXT = "Carregando…";
 export const PANEL_LOAD_FAILED_TEXT =
-  "Não foi possível carregar os dados da loja. Verifique a conexão e tente de novo.";
+  "Não foi possível carregar os dados da loja. Verifique a conexão e tente novamente.";
 export const PANEL_REFRESH_FAILED_TEXT =
   "Não deu para atualizar. O que está na tela é da última leitura.";
 export const PANEL_REFRESH_RETRY = "Tentar novamente";
@@ -45,7 +45,7 @@ export const PANEL_REFRESHING = "Atualizando…";
 export const PANEL_NOT_FOUND_TEXT =
   "Não encontramos uma loja encerrada nesta conta.";
 export const PANEL_OFFLINE_TEXT =
-  "Sem conexão. Para baixar seus dados, encerrar ou desfazer o encerramento é preciso internet. Nada fica guardado para depois.";
+  "Sem conexão. Para baixar seus dados, encerrar ou desfazer o encerramento é preciso ter conexão. Nada fica guardado para depois.";
 export const PANEL_CHOOSE_TEXT = "Você tem mais de uma loja encerrada.";
 export const PANEL_BACK_HOME = "Ir para o Início";
 export const SEE_COPY_LINK = "Ver cópia dos dados";
@@ -57,7 +57,7 @@ export const UNDO_OPEN_LINE =
   "Você pode desfazer o encerramento até a data abaixo. Depois disso não dá mais.";
 export const UNDO_TITLE = "Desfazer o encerramento?";
 export const UNDO_EFFECTS_TEXT =
-  "A loja volta a funcionar agora. Os aparelhos vão pedir de novo a permissão para usar sem conexão quando abrirem com conexão. O que estava guardado neles e não foi enviado não é enviado sozinho: fica em Pendências e precisa ser refeito.";
+  "A loja volta a funcionar agora. Os aparelhos pedem de novo a permissão para usar sem conexão ao abrir com conexão. O que estava guardado e não foi enviado fica em Pendências e precisa ser refeito.";
 export const UNDO_CONFIRM = "Desfazer encerramento";
 export const UNDO_SENDING = "Desfazendo…";
 export const UNDO_BACK = "Manter encerramento";

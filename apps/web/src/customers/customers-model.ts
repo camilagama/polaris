@@ -195,12 +195,12 @@ export function lockedReasonFor(
   updateState: PendingCustomerUpdate | undefined
 ): string | null {
   if (syncState) {
-    return "Disponível depois que o servidor confirmar o cadastro.";
+    return "Disponível depois que o cadastro for enviado.";
   }
   if (updateState) {
     return updateState.state === "rejected"
       ? "A alteração foi recusada. Resolva em Pendências antes de alterar de novo."
-      : "Disponível depois que o servidor confirmar a alteração.";
+      : "Disponível depois que a alteração for enviada.";
   }
   return null;
 }
@@ -210,9 +210,7 @@ export function syncStateLabel(
   isUpdate: boolean
 ): string {
   if (syncState.state === "rejected") {
-    return isUpdate
-      ? "Alteração recusada pelo servidor"
-      : "Recusado pelo servidor";
+    return isUpdate ? "Alteração recusada no envio" : "Recusado no envio";
   }
   if (syncState.state === "sending") {
     return isUpdate ? "Enviando alteração…" : "Enviando…";
