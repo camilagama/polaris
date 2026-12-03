@@ -34,7 +34,7 @@ export const RETURN_REASONS: ReadonlyArray<
 const reasonLabels = new Map<string, string>(RETURN_REASONS);
 
 export const RETURN_EXPLANATION =
-  "Uma devolução é um registro à parte: a venda confirmada não é alterada. O estoque volta apenas nas quantidades de “Volta ao estoque”, pelo custo registrado em cada item. O Polaris não processa reembolsos nem registra valores devolvidos; o valor das devoluções é tratado depois.";
+  "A devolução é um registro à parte: a venda não muda. O estoque volta só nas quantidades de “Volta ao estoque”, pelo custo de cada item. O Polaris não faz reembolso nem registra o valor devolvido agora.";
 
 /** Added to the explanation when the sale was paid in more than one part: each part goes back by the way it came in. */
 const RETURN_PER_PART_HINT =
@@ -253,14 +253,14 @@ export function validateReturnDraft(draft: ReturnDraft): {
 /* -------------------------------------------------------------------------- */
 
 const returnProductGoneMessage =
-  "Um produto desta venda foi removido; as unidades devolvidas dele não podem voltar ao estoque. Registre 0 em “Volta ao estoque” para esse item e tente de novo.";
+  "Um produto desta venda foi removido; as unidades devolvidas dele não podem voltar ao estoque. Registre 0 em “Volta ao estoque” para esse item e tente novamente.";
 
 const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "sale_return_exceeds_available",
     {
       message:
-        "Uma das quantidades está acima do disponível para devolução. Recarregamos os dados; ajuste as quantidades e tente de novo.",
+        "Uma das quantidades está acima do disponível para devolução. Recarregamos os dados; ajuste as quantidades e tente novamente.",
       reloadDetail: true,
     },
   ],
@@ -292,7 +292,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "inventory_quantity_limit",
     {
       message:
-        "O estoque deste item chegaria acima do limite permitido. Registre uma volta ao estoque menor (ou 0) para esse item e tente de novo.",
+        "O estoque deste item chegaria acima do limite permitido. Registre uma volta ao estoque menor (ou 0) para esse item e tente novamente.",
     },
   ],
   ["sale_product_unavailable", { message: returnProductGoneMessage }],

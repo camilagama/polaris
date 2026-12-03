@@ -257,9 +257,7 @@ describe("the list of customers", () => {
     });
     expect(html).toContain('data-sync-state="pending"');
     expect(html).toContain("Aguardando envio");
-    expect(html).toContain(
-      "Disponível depois que o servidor confirmar o cadastro."
-    );
+    expect(html).toContain("Disponível depois que o cadastro for enviado.");
   });
 
   it("names an edit that was refused and sends it to Pendências", () => {
@@ -269,7 +267,7 @@ describe("the list of customers", () => {
         [ana.id, { state: "rejected" } as PendingCustomerUpdate],
       ]),
     });
-    expect(html).toContain("Alteração recusada pelo servidor");
+    expect(html).toContain("Alteração recusada no envio");
     expect(html).toContain('href="/attention"');
     expect(html).toContain("Resolver em Pendências");
   });

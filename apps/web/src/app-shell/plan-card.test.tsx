@@ -73,7 +73,7 @@ describe("o texto do cartão", () => {
     expect(text).toContain("Você usa 12 de 50 variantes no plano Free.");
     expect(text).toContain(PRO_PITCH);
     expect(text).toContain(
-      "Catálogo público no ar, vendas sem internet e mais variantes, imagens e metas."
+      "Catálogo público no ar, vendas sem conexão e mais variantes, imagens e metas."
     );
     expect(text).toContain("Conhecer o Pro");
     expect(text).toContain('href="/configuracoes?aba=assinatura"');

@@ -106,7 +106,7 @@ describe("ChallengeArea por estado", () => {
     expect(line.textContent).toBe(CHALLENGE_CHECKING);
   });
 
-  it("blocked: o alerta com o texto de bloqueio leva o id do formulário e há o botão de tentar de novo", () => {
+  it("blocked: o alerta com o texto de bloqueio leva o id do formulário e há o botão de tentar novamente", () => {
     render(area(challengeIn("blocked")));
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain(CHALLENGE_BLOCKED);
@@ -168,7 +168,7 @@ describe("EntryGate", () => {
     expect(children).not.toHaveBeenCalled();
   });
 
-  it("sem resposta mostra o aviso e o botão de tentar de novo chama o retry do hook", () => {
+  it("sem resposta mostra o aviso e o botão de tentar novamente chama o retry do hook", () => {
     gate.methods = { state: "unavailable" };
     render(gateOf());
     expect(screen.getByRole("alert").textContent).toContain(PAGE_UNAVAILABLE);

@@ -1039,7 +1039,7 @@ export const SCREENS: UiScreen[] = [
   shellPieceScreen(
     "acesso sem internet vencido",
     "acesso-vencido",
-    headingOf("O acesso sem internet venceu")
+    headingOf("O acesso sem conexão venceu")
   ),
   productScreen("lista", productStates.list, exerciseProductMenu),
   productScreen("novo produto num passo só", productStates.create),

@@ -211,7 +211,7 @@ test("cancelar a renovação: 2 toques, a perda verdadeira, o que fica, o motivo
   );
   for (const line of [
     "O catálogo público sai do ar.",
-    "A escrita sem internet desliga.",
+    "Gravar sem conexão deixa de funcionar.",
     "Metas acima do limite do Free ficam pausadas. As mais antigas continuam.",
     "Variantes acima do limite do Free só recebem vendas e entradas nas que você escolher.",
     "Imagens acima do limite ficam guardadas. Só não entram novas.",
@@ -313,7 +313,7 @@ test("cancelar no teste: vai até o fim, nada é cobrado e não há outro teste 
   await expect(dialog.getByRole("button", CANCEL_BUTTON)).toHaveCount(0);
 });
 
-test("cancelar com o provedor fora: não afirma que nada foi cancelado, sem tentar de novo, Atualizar lê o plano; clique duplo, um pedido só", async ({
+test("cancelar com o provedor fora: não afirma que nada foi cancelado, sem tentar novamente, Atualizar lê o plano; clique duplo, um pedido só", async ({
   page,
 }) => {
   let release: () => void = () => undefined;
@@ -342,7 +342,7 @@ test("cancelar com o provedor fora: não afirma que nada foi cancelado, sem tent
   release();
   const alert = dialog.getByRole("alert");
   await expect(alert).toContainText(
-    "Não deu para confirmar o cancelamento. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar de novo."
+    "Não deu para confirmar o cancelamento. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar novamente."
   );
   await expect(alert).not.toContainText("Nada foi cancelado");
   // the notice takes the focus, so it comes into view inside the dialog at 360 px
@@ -380,15 +380,15 @@ test("cada recusa dos comandos tem texto próprio: trava, limite, confirmação 
   const alert = dialog.getByRole("alert");
   await dialog.getByRole("button", CANCEL_BUTTON).click();
   await expect(alert).toHaveText(
-    "Já tem um pedido em andamento. Espere alguns segundos e tente de novo."
+    "Já tem um pedido em andamento. Espere alguns segundos e tente novamente."
   );
   await dialog.getByRole("button", CANCEL_BUTTON).click();
   await expect(alert).toHaveText(
-    "Muitas tentativas seguidas. Espere um pouco e tente de novo."
+    "Muitas tentativas seguidas. Espere um pouco e tente novamente."
   );
   await dialog.getByRole("button", CANCEL_BUTTON).click();
   await expect(alert).toHaveText(
-    "Não conseguimos confirmar o pedido. Tente de novo: ele não é feito duas vezes."
+    "Não conseguimos confirmar o pedido. Tente novamente: ele não é feito duas vezes."
   );
   await dialog.getByRole("button", CANCEL_BUTTON).click();
   await expect(alert).toContainText(
@@ -675,7 +675,7 @@ test("pagar a cobrança pendente: um endereço fora dos hosts exatos do Asaas n�
     page.evaluate(() => (window as unknown as { opened: unknown[] }).opened);
   await page.getByRole("button", PAY_BUTTON).click();
   await expect(page.getByRole("alert")).toHaveText(
-    "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente de novo em alguns minutos."
+    "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente novamente em alguns minutos."
   );
   await expect(
     page.getByRole("link", { name: "abra a página de pagamento" })
@@ -762,7 +762,7 @@ test("pagar a cobrança pendente: a recusa e o provedor fora têm texto próprio
   });
   await page.getByRole("button", PAY_BUTTON).click();
   await expect(page.getByRole("alert")).toHaveText(
-    "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente de novo em alguns minutos."
+    "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente novamente em alguns minutos."
   );
   await page.getByRole("button", PAY_BUTTON).click();
   await expect(page.getByRole("alert")).toContainText(
