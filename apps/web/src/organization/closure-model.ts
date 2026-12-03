@@ -108,7 +108,7 @@ export function queueNotice(queue: QueueState): QueueNotice {
   const lines: string[] = [];
   if (waiting > 0) {
     lines.push(
-      `Este aparelho guarda ${waiting} ${plural(waiting, "operação que ainda não foi enviada", "operações que ainda não foram enviadas")}. Envie antes de encerrar.`
+      `Este aparelho guarda ${waiting} ${plural(waiting, "alteração que o Polaris ainda não recebeu", "alterações que o Polaris ainda não recebeu")}. Envie antes de encerrar.`
     );
   }
   if (rejected > 0) {
