@@ -146,7 +146,7 @@ function DayMarks({
               );
               return (
                 <text
-                  className="fill-foreground font-medium font-mono text-[0.6875rem] tabular-nums"
+                  className="fill-foreground font-medium font-mono text-micro tabular-nums"
                   data-chart-value-label=""
                   key={`label-${mark.index}`}
                   paintOrder="stroke"

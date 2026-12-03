@@ -6,7 +6,6 @@ import {
   type KeyboardEvent,
   type ReactNode,
   useCallback,
-  useEffect,
   useId,
   useState,
 } from "react";
@@ -170,7 +169,7 @@ function AdjustmentEditor({
   return (
     <FieldGroup>
       <legend className="sr-only">Ajuste {index + 1}</legend>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-x-3 gap-y-1">
         <span className="font-medium text-muted-foreground text-support">
           Ajuste {index + 1}
         </span>
@@ -381,7 +380,7 @@ function SaleDate({
 }
 
 interface SplitStartProps {
-  /** Why it is off ("Adicione um item para dividir o pagamento."), or null; it shows when the person presses the button. */
+  /** Why it is off ("Adicione um item para dividir o pagamento."), or null; it is always in sight under the button. */
   blocker: string | null;
   onStart: () => void;
 }
@@ -396,18 +395,10 @@ function SplitStart({
   onStart,
 }: SplitStartProps & { children: ReactNode }) {
   const reasonId = useId();
-  const [reasonShown, setReasonShown] = useState(false);
-  useEffect(() => {
-    if (blocker === null) {
-      setReasonShown(false);
-    }
-  }, [blocker]);
   const handleClick = useCallback(() => {
     if (blocker === null) {
       onStart();
-      return;
     }
-    setReasonShown(true);
   }, [blocker, onStart]);
   return (
     <>
@@ -428,13 +419,8 @@ function SplitStart({
       </ExtrasActions>
       {blocker === null ? null : (
         <span
-          className={
-            reasonShown
-              ? "basis-full text-muted-foreground text-support"
-              : "sr-only"
-          }
+          className="basis-full text-muted-foreground text-support"
           id={reasonId}
-          role={reasonShown ? "note" : undefined}
         >
           {blocker}
         </span>
@@ -505,7 +491,7 @@ function SaleExtras({
           <SplitStart {...split}>{trigger}</SplitStart>
         )}
       </div>
-      <CollapsiblePanel className="grid gap-5 pt-4">
+      <CollapsiblePanel className="grid gap-4 pt-4">
         <SaleDate {...date} />
         <Adjustments {...adjustments} />
       </CollapsiblePanel>
@@ -592,10 +578,14 @@ function PartFields({
   const prefix = `sale-part-${ordinal}`;
   const card = payment.method === "credit_card";
   return (
-    <FieldGroup className="gap-4">
-      <FieldLegend className="mb-0 px-1" variant="label">
+    <InsetBlock
+      aria-labelledby={`${prefix}-title`}
+      className="grid gap-4"
+      role="group"
+    >
+      <p className="font-medium text-sm" id={`${prefix}-title`}>
         Parte {ordinal}
-      </FieldLegend>
+      </p>
       <div className="@container">
         <div className="grid @[24.5rem]:grid-cols-2 gap-4">
           <SelectField
@@ -686,7 +676,7 @@ function PartFields({
           onAcknowledge={profile.choice === "" ? null : onAcknowledgeReview}
         />
       ) : null}
-    </FieldGroup>
+    </InsetBlock>
   );
 }
 
@@ -1141,7 +1131,7 @@ export function PaymentSection({
         title="Pagamento"
       />
       <BlockPanel>
-        <fieldset className="grid min-w-0 gap-5" disabled={disabled}>
+        <fieldset className="grid min-w-0 gap-4" disabled={disabled}>
           {splitOn ? (
             <SplitParts
               disabled={disabled}

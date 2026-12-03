@@ -51,7 +51,7 @@ function render(): string {
 }
 
 describe("o separador da linha da variante escolhida", () => {
-  it("prende o ponto ao saldo com espaço inseparável depois dele", () => {
+  it("prende o ponto ao custo com espaço inseparável depois dele", () => {
     const html = render();
     expect(html).toContain("Saldo 6");
     const separators = [...html.matchAll(new RegExp(SEPARATOR, "g"))].map(

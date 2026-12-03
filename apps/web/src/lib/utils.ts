@@ -9,7 +9,9 @@ const twMerge = extendTailwindMerge({
       "font-size": [
         {
           text: [
+            "micro",
             "support",
+            "reading",
             "section",
             "heading",
             "title",
@@ -22,6 +24,7 @@ const twMerge = extendTailwindMerge({
       ],
     },
     theme: {
+      container: ["form", "read"],
       spacing: ["ctl-xs", "ctl-sm", "ctl-md", "ctl-lg", "ctl-xl"],
     },
   },

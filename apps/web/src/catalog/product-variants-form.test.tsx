@@ -50,7 +50,11 @@ const configuration = (sku: string | null) => ({
   ],
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // a focus the finished test scheduled (`focusLater`, a 0 ms timer) must fire on its own DOM, not on the next test's
+  await new Promise<void>((resolve) => {
+    window.setTimeout(resolve, 0);
+  });
   cleanup();
   readPlan.mockReset();
   configureVariants.mockReset();

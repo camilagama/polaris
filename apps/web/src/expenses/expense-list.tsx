@@ -3,12 +3,14 @@ import { useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import { DropdownMenuItem } from "@/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
+import { H2_CLASS } from "@/ui/title-class";
+import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import {
@@ -57,6 +59,9 @@ function PeriodTotal({ filters, state }: PeriodTotalProps) {
   );
 }
 
+/** The complement of Tailwind's `min-[30rem]`, so no fractional width falls between the two layouts. */
+const NARROW_ROW_QUERY = "not all and (min-width: 30rem)";
+
 /**
  * From 30 rem the buttons of a row have a fixed width (12 rem, enough for "Editar" and its menu and for
  * "Reativando…"), so the figures end in the same x on every row. The total ends there too: the buttons, the 12 px gap
@@ -100,21 +105,51 @@ function loadedTotal(state: ExpenseListState) {
 }
 
 interface VoidMenuProps {
+  /** Where the row does not draw "Editar" as a button. */
+  editInMenu: boolean;
   expense: ExpenseReadModel;
   isBusy: boolean;
+  onEdit: (expense: ExpenseReadModel) => void;
   onVoid: (expense: ExpenseReadModel) => void;
 }
 
-/** Anular is the one destructive action of a row: it lives in the "…" menu, and without a connection it stays in the menu, off, with its reason. */
-function VoidMenu({ expense, isBusy, onVoid }: VoidMenuProps) {
+/**
+ * The "…" menu of a row: "Anular", the one destructive action, and, below 30 rem, "Editar", which the row does not
+ * draw as a button there so the line keeps the description, the amount and one control (the item is not drawn at all
+ * from 30 rem: hidden by CSS it would still take the first highlight of the keyboard). Without a connection "Anular"
+ * stays in the menu, off, with its reason.
+ */
+function VoidMenu({
+  editInMenu,
+  expense,
+  isBusy,
+  onEdit,
+  onVoid,
+}: VoidMenuProps) {
   const online = useConnectionOnline();
   const handleVoid = useCallback(() => {
     if (online) {
       onVoid(expense);
     }
   }, [expense, online, onVoid]);
+  const handleEdit = useCallback(() => onEdit(expense), [expense, onEdit]);
   return (
-    <RowMenu disabled={isBusy} label={`Mais ações para ${expense.description}`}>
+    <RowMenu
+      disabled={isBusy}
+      label={`Mais ações para ${expense.description}`}
+      triggerProps={{ "data-expense-menu": "" }}
+    >
+      {editInMenu ? (
+        <>
+          <DropdownMenuItem
+            aria-label={`Editar despesa ${expense.description}`}
+            onClick={handleEdit}
+          >
+            Editar
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      ) : null}
       <DropdownMenuItem
         {...connectionControlProps(online)}
         aria-label={`Anular despesa ${expense.description}`}
@@ -129,6 +164,8 @@ function VoidMenu({ expense, isBusy, onVoid }: VoidMenuProps) {
 }
 
 interface ExpenseRowProps {
+  /** Below 30 rem: "Editar" is the first item of the "…" menu, not a button. */
+  narrow: boolean;
   busyKey: string | null;
   expense: ExpenseReadModel;
   onEdit: (expense: ExpenseReadModel) => void;
@@ -139,6 +176,7 @@ interface ExpenseRowProps {
 function ExpenseRow({
   busyKey,
   expense,
+  narrow,
   onEdit,
   onRestore,
   onVoid,
@@ -161,12 +199,7 @@ function ExpenseRow({
     >
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3
-            className={cn(
-              "font-medium [overflow-wrap:anywhere]",
-              voided && "text-muted-foreground"
-            )}
-          >
+          <h3 className={cn(H2_CLASS, voided && "text-muted-foreground")}>
             {expense.description}
           </h3>
           {voided ? <Badge variant="secondary">Anulada</Badge> : null}
@@ -185,7 +218,7 @@ function ExpenseRow({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-[30rem]:justify-end">
         <p
           className={cn(
-            "font-semibold",
+            "font-medium",
             voided && "text-muted-foreground line-through"
           )}
         >
@@ -211,18 +244,26 @@ function ExpenseRow({
             </Button>
           ) : (
             <>
-              <Button
-                aria-label={`Editar despesa ${expense.description}`}
-                data-expense-edit=""
-                disabled={isBusy}
-                onClick={handleEdit}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                Editar
-              </Button>
-              <VoidMenu expense={expense} isBusy={isBusy} onVoid={onVoid} />
+              {narrow ? null : (
+                <Button
+                  aria-label={`Editar despesa ${expense.description}`}
+                  data-expense-edit=""
+                  disabled={isBusy}
+                  onClick={handleEdit}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  Editar
+                </Button>
+              )}
+              <VoidMenu
+                editInMenu={narrow}
+                expense={expense}
+                isBusy={isBusy}
+                onEdit={onEdit}
+                onVoid={onVoid}
+              />
             </>
           )}
         </div>
@@ -298,6 +339,7 @@ export function ExpenseList({
   state,
 }: ExpenseListProps) {
   const { expenses, isLoading } = state;
+  const narrow = useMediaQuery(NARROW_ROW_QUERY);
   const unknown = isLoading && expenses.length === 0;
   const loadError = state.error ? (
     <LoadError
@@ -329,6 +371,7 @@ export function ExpenseList({
           busyKey={busyKey}
           expense={expense}
           key={expense.id}
+          narrow={narrow}
           onEdit={onEdit}
           onRestore={onRestore}
           onVoid={onVoid}

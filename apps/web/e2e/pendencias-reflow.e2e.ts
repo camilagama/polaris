@@ -281,13 +281,13 @@ for (const { maxRows, width } of ROWS_AT_16_PIXELS) {
 const UNAVAILABLE_STATES = [
   {
     motivo: "plano",
-    other: "Este navegador não conseguiu preparar o acesso offline.",
-    reason: "O modo offline faz parte do plano Pro.",
+    other: "Este navegador não conseguiu preparar o uso sem conexão.",
+    reason: "Usar sem conexão faz parte do plano Pro.",
   },
   {
     motivo: "navegador",
-    other: "O modo offline faz parte do plano Pro.",
-    reason: "Este navegador não conseguiu preparar o acesso offline.",
+    other: "Usar sem conexão faz parte do plano Pro.",
+    reason: "Este navegador não conseguiu preparar o uso sem conexão.",
   },
 ];
 

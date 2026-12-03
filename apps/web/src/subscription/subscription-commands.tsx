@@ -26,6 +26,7 @@ import { InsetBlock } from "@/ui/inset-block";
 import { OptionalMark } from "@/ui/optional-mark";
 import { Textarea } from "@/ui/textarea";
 import { TextLink } from "@/ui/text-link";
+import { H2_CLASS } from "@/ui/title-class";
 import { orpcClient } from "../lib/orpc";
 import {
   canCancelRenewal,
@@ -130,13 +131,13 @@ function useOwnerCommand<T>(
 function WhatChanges({ plan }: { plan: BillingPlanView }) {
   return (
     <InsetBlock className="grid gap-2 p-3">
-      <h3 className="m-0 font-medium">O que muda no Free</h3>
+      <h3 className={cn("m-0", H2_CLASS)}>O que muda no Free</h3>
       <ul className="m-0 grid list-disc gap-1 pl-5 text-muted-foreground">
         {FREE_CHANGES.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
-      <h3 className="m-0 font-medium">O que fica guardado</h3>
+      <h3 className={cn("m-0", H2_CLASS)}>O que fica guardado</h3>
       <p className="m-0 text-muted-foreground">{keptText(plan)}</p>
     </InsetBlock>
   );

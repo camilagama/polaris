@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { openSaleAction } from "../../e2e-pwa/sale-detail-fixture";
 import { pickDate } from "../date-pickers";
+import { openExpenseEdit } from "../expense-edit";
 import {
   copyKeys,
   DAY,
@@ -258,9 +259,7 @@ test.describe("janela anterior do Início: uma despesa neste aparelho", () => {
   };
   const editExpense = async (page: Page, competenceOn: string) => {
     await page.goto("/expenses");
-    await page
-      .getByRole("button", { name: "Editar despesa Conta de luz" })
-      .click();
+    await openExpenseEdit(page, "Conta de luz");
     await pickDate(page, "Data de competência", competenceOn);
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Despesa atualizada.")).toBeVisible();

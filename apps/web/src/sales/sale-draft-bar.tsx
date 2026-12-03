@@ -75,7 +75,7 @@ export function SaleDraftBar({
       <div
         className={
           shown
-            ? "flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1"
+            ? "flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 md:justify-start"
             : "absolute"
         }
       >
