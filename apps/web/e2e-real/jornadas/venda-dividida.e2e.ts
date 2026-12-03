@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import {
@@ -42,7 +42,7 @@ test("venda dividida: total 300, Parte 1 = 100, a Parte 2 vem com 200 e a venda 
   const journey = await openJourney(browser, testInfo, "venda-dividida");
   const { page, user } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), "America/Sao_Paulo");
+  const today = localDate(testNow(), "America/Sao_Paulo");
   const shirt = await seedProduct(
     user.rpc,
     organizationId,
@@ -136,7 +136,7 @@ test("venda dividida: o Resultado soma 300 uma vez, o Histórico lista uma venda
   });
   const { page, user } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const shirt = await seedProduct(
     user.rpc,
     organizationId,

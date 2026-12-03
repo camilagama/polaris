@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { extremeTimeZone, localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { numericCents, percentOfCents } from "../oracle";
 import { choose, confirmSale, fillSale, termValue } from "../pages/venda";
 import { seedProduct, seedStock } from "../seed";
@@ -103,7 +103,7 @@ test.describe("forma de receber mudada depois de escolhida na Venda", () => {
     testInfo: Parameters<Parameters<typeof test>[2]>[1],
     name: string
   ) {
-    const zone = extremeTimeZone(runT0());
+    const zone = extremeTimeZone(testNow());
     const journey = await openJourney(browser, testInfo, name, {
       organization: { timezone: zone },
     });
@@ -121,7 +121,7 @@ test.describe("forma de receber mudada depois de escolhida na Venda", () => {
       shirt.variantId,
       UNITS,
       "40.00",
-      localDate(runT0(), zone)
+      localDate(testNow(), zone)
     );
     const noFee = {
       fixedAmount: null,
