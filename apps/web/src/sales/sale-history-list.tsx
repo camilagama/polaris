@@ -177,12 +177,16 @@ function HistoryItem({
 /** A line of the list is date, customer and value: past 48 rem the value drifts a screen away from the date. */
 const HISTORY_LIST_WIDTH = "max-w-3xl";
 
-/** The shape of a row while the list loads: the date and the line under it. */
+/** The shape of a row while the list loads, as the row will be: the avatar circle (as the row draws it, from 360 px), the date and the line under it, and the value. */
 function HistoryRowShape() {
   return (
-    <div className="grid gap-1.5">
-      <Skeleton className="h-3.5 w-2/3" />
-      <Skeleton className="h-3 w-1/3" />
+    <div className="flex items-center gap-2 md:gap-3">
+      <Skeleton className="hidden size-8 shrink-0 rounded-full md:size-9 min-[22.5rem]:block" />
+      <div className="grid min-w-0 flex-1 gap-1.5">
+        <Skeleton className="h-3.5 w-2/3" />
+        <Skeleton className="h-3 w-1/3" />
+      </div>
+      <Skeleton className="h-3.5 w-16 shrink-0" />
     </div>
   );
 }
@@ -232,6 +236,7 @@ export function SaleHistoryNoRows({
 export function SaleHistoryList({
   count = "",
   footer,
+  loadMore,
   offline,
   onOpen,
   rows,
@@ -239,6 +244,8 @@ export function SaleHistoryList({
 }: {
   count?: string;
   footer?: ReactElement | undefined;
+  /** The "Carregar mais" button: it goes in the frame, after the last row and before the total. */
+  loadMore?: ReactElement | null | undefined;
   offline: boolean;
   onOpen?: ((saleId: string) => void) | undefined;
   rows: readonly HistoryRow[];
@@ -254,6 +261,7 @@ export function SaleHistoryList({
       {rows.map((row) => (
         <HistoryItem key={row.id} offline={offline} onOpen={onOpen} row={row} />
       ))}
+      {loadMore ? <ListBlock.More>{loadMore}</ListBlock.More> : null}
       {footer}
     </ListBlock>
   );

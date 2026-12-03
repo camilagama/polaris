@@ -671,17 +671,13 @@ for (const width of [360, WIDE_WINDOW]) {
             ((rowBox?.y ?? 0) + (rowBox?.height ?? 0) / 2)
         )
       ).toBeLessThanOrEqual(2);
-      const [value, count] = await Promise.all([
+      const [value, label] = await Promise.all([
         footer.locator(".tabular-nums").first().boundingBox(),
-        footer.locator("p.min-h-5").first().boundingBox(),
+        footer.locator("p").first().boundingBox(),
       ]);
-      expect(
-        Math.abs(
-          (value?.y ?? 0) +
-            (value?.height ?? 0) -
-            ((count?.y ?? 0) + (count?.height ?? 0))
-        )
-      ).toBeLessThanOrEqual(8);
+      expect(Math.abs((value?.y ?? 0) - (label?.y ?? 0))).toBeLessThanOrEqual(
+        2
+      );
     },
     { coarse: width !== WIDE_WINDOW }
   );

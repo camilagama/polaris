@@ -47,9 +47,8 @@ import {
   readSaleIdParam,
 } from "./sale-customer-link-model";
 import {
-  CUSTOMER_HISTORY_TITLE,
   CustomerDialogs,
-  CustomerHistoryRows,
+  CustomerHistory,
   CustomerSaveError,
   type SaleCustomerLink,
   useSaleCustomerLink,
@@ -344,6 +343,7 @@ function SaleDetailContent({
               triggerRef={triggerRef}
             />
           }
+          actionBeside
           back={back}
         >
           <DetailTitle />
@@ -367,17 +367,7 @@ function SaleDetailContent({
             detail={detail}
             refreshing={refreshing}
           />
-          {link.history.length > 0 ? (
-            <Block aria-labelledby="sale-attribution-title">
-              <BlockHeader
-                id="sale-attribution-title"
-                title={CUSTOMER_HISTORY_TITLE}
-              />
-              <BlockPanel>
-                <CustomerHistoryRows link={link} />
-              </BlockPanel>
-            </Block>
-          ) : null}
+          <CustomerHistory framed link={link} />
           <ReadyDetailDialogs
             detail={detail}
             open={open}
@@ -395,7 +385,7 @@ function SaleDetailContent({
 }
 
 /** Returns already made. */
-function ReturnsHistory({ view }: { view: SaleDetailView }) {
+export function ReturnsHistory({ view }: { view: SaleDetailView }) {
   if (view.returnsHistory.length === 0) {
     return null;
   }
@@ -409,10 +399,15 @@ function ReturnsHistory({ view }: { view: SaleDetailView }) {
               className="grid gap-1 border-border border-t pt-3 first:border-t-0 first:pt-0"
               key={entry.id}
             >
-              <p>
-                <strong className="font-medium">{entry.dateText}</strong>
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                  {entry.reasonText}
+                </span>
+                <span className="sr-only">, </span>
+                <span className="shrink-0 text-muted-foreground text-xs">
+                  {entry.dateText}
+                </span>
               </p>
-              <p className="[overflow-wrap:anywhere]">{entry.reasonText}</p>
               {entry.noteText ? (
                 <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
                   Observação: {entry.noteText}

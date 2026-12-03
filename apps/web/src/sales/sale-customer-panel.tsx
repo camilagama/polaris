@@ -668,7 +668,7 @@ function CustomerButtons({ link }: { link: SaleCustomerLink }) {
 export const CUSTOMER_HISTORY_TITLE = "Histórico do cliente da venda";
 
 /** The rows of the history of the customer of the sale, newest first: the list alone, under a title the caller draws. */
-export function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
+function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
   return (
     <ol className="grid gap-2">
       {link.history.map((row) => (
@@ -689,17 +689,35 @@ export function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
   );
 }
 
-/** The versions of the customer of the sale, as the panel shows them. */
-function CustomerHistory({
-  level,
+/**
+ * The versions of the customer of the sale, newest first: one title and one list wherever it is drawn. `framed` is
+ * the block of its own of the detail; without it the history is a sub-heading inside the block of the panel.
+ */
+export function CustomerHistory({
+  framed = false,
+  level = 3,
   link,
 }: {
-  level: 3 | 4;
+  framed?: boolean;
+  level?: 3 | 4;
   link: SaleCustomerLink;
 }) {
   const SubHeading = `h${level}` as const;
   if (link.history.length === 0) {
     return null;
+  }
+  if (framed) {
+    return (
+      <Block aria-labelledby="sale-attribution-title">
+        <BlockHeader
+          id="sale-attribution-title"
+          title={CUSTOMER_HISTORY_TITLE}
+        />
+        <BlockPanel>
+          <CustomerHistoryRows link={link} />
+        </BlockPanel>
+      </Block>
+    );
   }
   return (
     <div className="grid gap-2">

@@ -495,7 +495,7 @@ test.describe("aparelho com a loja encerrada (AC-11)", () => {
     await page.getByRole("button", { name: "Sair" }).click();
 
     await expect(
-      page.getByText("Este aparelho guarda 2 operações")
+      page.getByText("Este aparelho guarda 2 alterações")
     ).toBeVisible({
       timeout: 20_000,
     });

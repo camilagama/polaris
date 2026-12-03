@@ -10,7 +10,7 @@ vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 import { ConfirmedDetails } from "./confirmed-sale-parts";
 import {
   CUSTOMER_HISTORY_TITLE,
-  CustomerHistoryRows,
+  CustomerHistory,
   type SaleCustomerLink,
 } from "./sale-customer-panel";
 import { NO_RULE_TEXT, saleDateDetails } from "./sale-form-model";
@@ -269,7 +269,7 @@ describe("o histórico do cliente da venda", () => {
   } as unknown as SaleCustomerLink;
 
   it("a linha começa pela data, sem o número de versão", () => {
-    const html = renderToStaticMarkup(<CustomerHistoryRows link={link} />);
+    const html = renderToStaticMarkup(<CustomerHistory framed link={link} />);
     expect(html).not.toMatch(VERSION_MARK);
     expect(html.indexOf("14/10/2026 · 10:03")).toBeLessThan(
       html.indexOf("Cliente associado: Ângela Souza")
