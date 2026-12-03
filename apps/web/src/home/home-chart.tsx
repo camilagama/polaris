@@ -9,6 +9,7 @@ import {
 import { EmptyState } from "@/ui/empty-state";
 import { Money } from "@/ui/money";
 import { RetryButton } from "@/ui/retry-button";
+import { Skeleton } from "@/ui/skeleton";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { formatBrlAmount } from "../lib/format";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
@@ -27,7 +28,7 @@ import {
 import { useIsMobile } from "../lib/use-mobile";
 import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
 import { chartValue, periodShort } from "./home-model";
-import { HomeBlock } from "./home-parts";
+import { BlockSkeleton, HomeBlock } from "./home-parts";
 
 /**
  * The chart of net sales of the period the Início looks at (AC-17, AC-18, § 6): in the header the title with its (i);
@@ -282,5 +283,44 @@ export function ChartBlock({
     >
       <Period summary={summary} today={today} />
     </HomeBlock>
+  );
+}
+
+/**
+ * The block while the period is read: the shape of the one that comes. The total and the period are two bars, and the
+ * plot is the chart's own loading state (the grid that pulses and "Carregando"), in a box of the height the drawing will
+ * have, so the block does not change height when the chart arrives.
+ */
+export function ChartBlockSkeleton() {
+  const { height: least, still } = useChartHeight();
+  return (
+    <BlockSkeleton foot label="Carregando o gráfico…">
+      <div aria-hidden="true" className="flex flex-1 flex-col gap-3">
+        <div className="grid gap-1.5">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <div
+          className="relative -mt-5 flex-1"
+          data-chart-skeleton=""
+          style={{ minHeight: least + EXTRA_HEIGHT }}
+        >
+          <div className="absolute inset-0">
+            <OnDemandAreaChart
+              color="var(--chart-sales)"
+              data={[]}
+              failed={null}
+              formatValue={moneyText}
+              height={least}
+              label="Carregando o gráfico"
+              loading
+              loadingLabel="Carregando"
+              readingAtRest={false}
+              still={still}
+            />
+          </div>
+        </div>
+      </div>
+    </BlockSkeleton>
   );
 }

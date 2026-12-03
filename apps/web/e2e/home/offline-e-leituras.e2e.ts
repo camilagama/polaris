@@ -31,6 +31,10 @@ import {
   waitCopySynced,
 } from "./shared";
 
+/** The line under the title: written long from 640 px and short on a phone. */
+const UPDATED_DAY_AND_TIME =
+  /^(Sexta-feira, 23 de outubro|Sex\., 23\/10) · atualizado às\s12:00$/;
+
 /** The button of the menu of the store in the header: what the menu holds, then the store. */
 const STORE_MENU_NAME = /^Loja, conta e ajuda: /;
 
@@ -95,9 +99,7 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     const reads = periodCalls(server).length;
     await page.context().setOffline(false);
     await expect.poll(() => periodCalls(server).length).toBeGreaterThan(reads);
-    await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
-    ).toBeVisible();
+    await expect(page.getByText(UPDATED_DAY_AND_TIME)).toBeVisible();
     await expect(page.getByText(OFFLINE_SALE)).toHaveCount(0);
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
   });
@@ -509,9 +511,7 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     };
     server.scenario = { ...SOLD, days: {}, everSold: false };
     await page.reload();
-    await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
-    ).toBeVisible({
+    await expect(page.getByText(UPDATED_DAY_AND_TIME)).toBeVisible({
       timeout: 20_000,
     });
     await page.context().setOffline(true);
@@ -571,9 +571,7 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     await expect(page.getByText("Carregando os números…")).toHaveCount(0);
     await expect(page.getByText(CONFIRMED)).toBeVisible();
     server.broken.delete("report/periodSummary");
-    await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
-    ).toBeVisible({
+    await expect(page.getByText(UPDATED_DAY_AND_TIME)).toBeVisible({
       timeout: 20_000,
     });
   });
@@ -894,9 +892,7 @@ test.describe("paliativo dos 1102: leituras tentadas de novo, em fila e com frei
     server.broken.delete("report/periodSummary");
     await notice.getByRole("button", { name: "Tentar novamente" }).click();
     await expect(notice).toHaveCount(0);
-    await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
-    ).toBeVisible();
+    await expect(page.getByText(UPDATED_DAY_AND_TIME)).toBeVisible();
   });
 
   test("(c) na abertura, nunca mais de 4 leituras /rpc em voo, e o get-session antes das leituras da tela", async ({
