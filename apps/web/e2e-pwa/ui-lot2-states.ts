@@ -127,8 +127,7 @@ const NOTICE_FOCUS_TIMEOUT_MS = 10_000;
  * fails with what holds the focus instead of the bare timeout of the page, so a screen that stopped moving the focus
  * to the notice reads as that, not as a hang.
  */
-async function noticeHoldsFocus(page: Page, name: string) {
-  const notice = `Cliente “${name}”`;
+async function noticeHoldsFocus(page: Page, notice: string) {
   try {
     await page.waitForFunction(
       (text) => {
@@ -191,10 +190,7 @@ export const customerStates = {
     );
     await page.getByText("Bruno Carvalho").first().waitFor();
     await noPendingRow(page);
-    await noticeHoldsFocus(
-      page,
-      "Bruno Carvalho de Albuquerque Montenegro Filho"
-    );
+    await noticeHoldsFocus(page, "Cliente cadastrado.");
     await showScreenAlone(page);
   },
 
@@ -205,7 +201,7 @@ export const customerStates = {
     await page.getByText("Sem conexão.", { exact: true }).waitFor();
     await register(page, "Bia Souza", "11900000002");
     await page.getByText("Aguardando envio").waitFor();
-    await noticeHoldsFocus(page, "Bia Souza");
+    await noticeHoldsFocus(page, "Cliente “Bia Souza”");
     await showScreenAlone(page);
   },
 };
