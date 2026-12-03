@@ -543,7 +543,7 @@ test("U-54: numa tela que só funciona online, o chip sem conexão diz que a tel
   const chip = page.locator(".sync-status-short");
   await expect(chip).toHaveAttribute(
     "title",
-    "Sem conexão · esta tela precisa de internet"
+    "Sem conexão · esta tela precisa de conexão"
   );
   await expect(chip).not.toHaveAttribute("title", NOT_STORED_ON_DEVICE);
   // and the screen says what that means for what is typed: a strip of its own (an Alert), not only the chip

@@ -13,7 +13,7 @@ import {
 describe("the words of redoing a refused sale", () => {
   it("items that cannot be sold as they were", () => {
     expect(REDO_BLOCKED_MESSAGE).toBe(
-      "Não preenchi a venda em Vender porque estes itens não podem ser vendidos como estavam. Resolva (receba o estoque, restaure o produto) e tente de novo, ou registre a venda à mão em Vender. Nada foi apagado."
+      "Não preenchi a venda em Vender porque estes itens não podem ser vendidos como estavam. Resolva (receba o estoque, restaure o produto) e tente novamente, ou registre a venda à mão em Vender. Nada foi apagado."
     );
   });
 
@@ -49,13 +49,13 @@ describe("the words of redoing a refused sale", () => {
 
   it("the catalog and the balance could not be checked", () => {
     expect(REDO_OFFLINE_MESSAGE).toBe(
-      "Não consegui conferir agora o catálogo e o saldo dos itens (sem conexão ou o servidor não respondeu). Nada foi apagado. Tente de novo com conexão."
+      "Não consegui conferir agora o catálogo e o saldo dos itens (sem conexão ou o servidor não respondeu). Nada foi apagado. Tente novamente com conexão."
     );
   });
 
   it("Vender did not open", () => {
     expect(REDO_FAILED_MESSAGE).toBe(
-      "Não foi possível abrir a venda em Vender. Nada foi apagado. Tente de novo."
+      "Não foi possível abrir a venda em Vender. Nada foi apagado. Tente novamente."
     );
   });
 });

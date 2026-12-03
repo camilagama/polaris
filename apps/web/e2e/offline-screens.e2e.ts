@@ -350,7 +350,7 @@ test("se o cliente mudou em outro aparelho, a alteração é recusada à vista, 
 
   await page.getByLabel("Rede disponível").check();
   const refused = card(page, "Hugo Neri");
-  await expect(refused).toContainText("Alteração recusada pelo servidor", {
+  await expect(refused).toContainText("Alteração recusada no envio", {
     timeout: 20_000,
   });
   await expect(
@@ -427,7 +427,7 @@ test.describe("produtos", () => {
     const bag = productRow(page, "Bolsa Couro");
     await expect(bag).toContainText("Aguardando envio");
     await expect(bag).toContainText(
-      "Disponível depois que o servidor confirmar"
+      "Disponível depois que o cadastro for enviado"
     );
     await expectRowOpens(page, "Bolsa Couro", "disabled");
     await openMenu(page, "Bolsa Couro");

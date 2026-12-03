@@ -111,7 +111,7 @@ export const RECENT_LOGIN_MINUTES = 15;
 export const REVOKE_WARNING =
   "Ele perde o acesso e o que ainda não enviou (vendas, cadastros, movimentos) não será aceito. Não dá para desfazer.";
 export const REVOKE_WARNING_NOTE =
-  "Use para aparelho perdido ou roubado. Se ele estiver sem internet, só perde o acesso quando conectar.";
+  "Use para aparelho perdido ou roubado. Se ele estiver sem conexão, só perde o acesso quando conectar.";
 export const REVOKE_TITLE = "Revogar este aparelho?";
 
 /** The way out for someone who lost the phone and the runtime does not know this browser's device yet. */
@@ -119,7 +119,7 @@ export const RECOGNIZING_TEXT =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 /** The runtime is still getting ready in the browser, but took longer than RECOGNIZING_PATIENCE_MS. */
 export const RECOGNIZING_SLOW_TEXT =
-  "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente com uma conexão melhor.";
+  "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 /** The plan of the store does not include the offline mode: the sentence the Pendências screen uses for the same cause. */
 export const RECOGNIZING_PLAN_TEXT = "Usar sem conexão faz parte do plano Pro.";
 /** The legal acceptance is pending: accepting is the way out. */
@@ -130,7 +130,7 @@ export const RECOGNIZING_ACCOUNT_TEXT =
   "Entre de novo para reconhecer este aparelho.";
 /** The runtime is unavailable or absent: waiting will not help, and revoking needs it. */
 export const RECOGNIZING_UNAVAILABLE_TEXT =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 /** How long the screen waits for the runtime before it stops promising "em instantes". */
 export const RECOGNIZING_PATIENCE_MS = 5000;
 
@@ -206,9 +206,9 @@ export const KEEP_DEVICE_LABEL = "Manter aparelho";
 export const LOADING_TEXT = "Carregando seus aparelhos…";
 export const EMPTY_TITLE = "Nenhum aparelho registrado nesta conta.";
 export const EMPTY_SUPPORT =
-  "Um aparelho aparece aqui depois que você abre o Polaris nele com internet.";
+  "Um aparelho aparece aqui depois que você abre o Polaris nele com conexão.";
 export const OFFLINE_TEXT =
-  "Sem conexão. Para revogar um aparelho ou encerrar sessões, conecte-se à internet. Nada fica guardado para depois.";
+  "Sem conexão. Para revogar um aparelho ou encerrar sessões, conecte-se. Nada fica guardado para depois.";
 const UNCERTAIN_TEXT =
   "Não conseguimos confirmar se o aparelho foi revogado. Feche este aviso e olhe a lista. Se o aparelho ainda aparecer, revogue de novo. Repetir é seguro.";
 export const REVOKING_LABEL = "Revogando…";
@@ -225,7 +225,7 @@ export function revokedMessage(counts: {
   const parts = ["Aparelho revogado."];
   if (counts.grants > 0) {
     parts.push(
-      `${plural(counts.grants, "permissão de uso offline cancelada", "permissões de uso offline canceladas")}.`
+      `${plural(counts.grants, "permissão de uso sem conexão cancelada", "permissões de uso sem conexão canceladas")}.`
     );
   }
   if (counts.sessions > 0) {
@@ -239,7 +239,7 @@ export function revokedMessage(counts: {
 export const SESSION_ENDED_PANEL = {
   body: "O aparelho que você revogou usava a mesma sessão deste navegador, então ela foi encerrada. A revogação foi feita. Para continuar, entre de novo.",
   keptWork:
-    "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com internet.",
+    "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
   title: "Este navegador saiu da sua conta",
 } as const;
 
@@ -274,7 +274,7 @@ export const SESSION_GONE_LOAD_PANEL: SignInAgainPanel = {
 export function devicesLoadError(error: unknown): string {
   return rpcErrorCode(error) === "UNAUTHORIZED"
     ? SESSION_GONE_LOAD_PANEL.body
-    : "Não foi possível carregar os aparelhos. Verifique a conexão e tente de novo.";
+    : "Não foi possível carregar os aparelhos. Verifique a conexão e tente novamente.";
 }
 
 /** The panel a refusal of the session asks for, if it is one; nothing else is. */

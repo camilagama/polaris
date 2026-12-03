@@ -339,7 +339,7 @@ for (const { motivo, other, reason } of UNAVAILABLE_STATES) {
         page.getByRole("heading", { level: 1, name: "Pendências" })
       ).toBeVisible();
       const notice = page.getByRole("status").filter({
-        hasText: "Sem modo offline neste aparelho",
+        hasText: "Uso sem conexão indisponível neste aparelho",
       });
       await expect(notice).toContainText(reason);
       await expect(notice).not.toContainText(other);

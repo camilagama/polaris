@@ -1509,7 +1509,7 @@ test("o calendário do período da meta se usa só com o teclado: setas andam pe
   );
 });
 
-test("uma falha ao carregar mostra o erro e deixa tentar de novo", async ({
+test("uma falha ao carregar mostra o erro e deixa tentar novamente", async ({
   page,
 }) => {
   const server = new FakeGoalServer();

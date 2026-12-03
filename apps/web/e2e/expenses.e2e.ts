@@ -628,7 +628,7 @@ test("o total do período e o valor de cada despesa da lista são Geist Mono", a
   );
 });
 
-test("registrar com o 503 server_busy diz que pode ter sido salva, não repete sozinho e não oferece tentar de novo", async ({
+test("registrar com o 503 server_busy diz que pode ter sido salva, não repete sozinho e não oferece tentar novamente", async ({
   page,
 }) => {
   await page.clock.install();
@@ -1902,7 +1902,7 @@ test("o teclado abre a grade de meses, anda por ela e escolhe o mês", async ({
   await expect(trigger).toBeFocused();
 });
 
-test("a lista que não pôde ser lida diz o motivo e oferece tentar de novo, nunca a lista vazia", async ({
+test("a lista que não pôde ser lida diz o motivo e oferece tentar novamente, nunca a lista vazia", async ({
   page,
 }) => {
   const server = new FakeExpenseServer();

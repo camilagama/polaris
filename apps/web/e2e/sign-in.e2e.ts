@@ -354,17 +354,17 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
     [
       "cancelou, recusou, fora da lista, callback inválido: o servidor volta com erro=google",
       "?erro=google",
-      "Não foi possível entrar com o Google. Tente de novo.",
+      "Não foi possível entrar com o Google. Tente novamente.",
     ],
     [
       "o limite no retorno do Google",
       "?erro=limite",
-      "Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo.",
+      "Muitas tentativas em pouco tempo. Espere alguns minutos e tente novamente.",
     ],
     [
       "a indisponibilidade no retorno do Google",
       "?erro=indisponivel",
-      "Não foi possível entrar agora. Tente de novo em instantes.",
+      "Não foi possível entrar agora. Tente novamente em instantes.",
     ],
   ];
   for (const [name, search, text] of failures) {
@@ -427,7 +427,7 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
     await page.goto("/entrar");
     await googleButton(page).click();
     await expect(alertBox(page)).toContainText(
-      "Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo."
+      "Muitas tentativas em pouco tempo. Espere alguns minutos e tente novamente."
     );
     await expect(alertBox(page)).toBeFocused();
     await expect(googleButton(page)).toBeEnabled();
@@ -446,7 +446,7 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
       await page.goto("/entrar");
       await googleButton(page).click();
       await expect(alertBox(page)).toContainText(
-        "Não foi possível entrar agora. Tente de novo em instantes."
+        "Não foi possível entrar agora. Tente novamente em instantes."
       );
       await expect(googleButton(page)).toBeEnabled();
       await runClockFor(page, 1000);

@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
+import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { ResultAlert } from "@/ui/result-notice";
@@ -118,28 +119,34 @@ function buttonIdOf(
     : undefined;
 }
 
-const ATTENTION_SUBTITLE = "O que o servidor recusou e precisa da sua decisão.";
-
-/** The frame of the page of attention: the title, then what the page has to say. */
+/** The frame of the page of attention: the title, with the (i) that says what the page holds. */
 export function AttentionFrame({
   back,
   children,
-  withSubtitle = true,
+  withHelp = true,
 }: {
   back?: TitleBack;
   children: ReactNode;
-  withSubtitle?: boolean;
+  withHelp?: boolean;
 }) {
-  const title = <ScreenTitle id="attention-title">Pendências</ScreenTitle>;
+  const title = (
+    <ScreenTitle
+      help={
+        withHelp ? (
+          <HelpTip about="Pendências">
+            O que não foi aceito no envio e precisa de você.
+          </HelpTip>
+        ) : undefined
+      }
+      id="attention-title"
+    >
+      Pendências
+    </ScreenTitle>
+  );
   return (
     <div className="grid gap-4">
       <header className="grid gap-1">
         {back ? <TitleLine back={back}>{title}</TitleLine> : title}
-        {withSubtitle ? (
-          <p className="text-muted-foreground" id="attention-subtitle">
-            {ATTENTION_SUBTITLE}
-          </p>
-        ) : null}
       </header>
       {children}
     </div>
@@ -161,13 +168,14 @@ export function AttentionStateCard({
   );
 }
 
-export const OFFLINE_UNAVAILABLE_TITLE = "Sem modo offline neste aparelho";
+export const OFFLINE_UNAVAILABLE_TITLE =
+  "Uso sem conexão indisponível neste aparelho";
 export const OFFLINE_PLAN_REASON = "Usar sem conexão faz parte do plano Pro.";
 /** The first sentence of the text of Aparelhos for the same cause. */
 export const OFFLINE_BROWSER_REASON =
   "Este navegador não conseguiu preparar o uso sem conexão.";
 export const OFFLINE_NEUTRAL_REASON =
-  "O modo offline não está disponível neste aparelho agora.";
+  "O uso sem conexão não está disponível neste aparelho agora.";
 const HOME_HREF = "/";
 
 function unavailableSentence(reason: string | null): string {
@@ -187,7 +195,7 @@ export function AttentionUnavailable({ reason }: { reason: string | null }) {
   return (
     <AttentionFrame
       back={{ href: HOME_HREF, label: "Voltar para o Início" }}
-      withSubtitle={false}
+      withHelp={false}
     >
       <Alert variant="warning">
         <TriangleAlertIcon aria-hidden="true" />

@@ -232,11 +232,11 @@ describe("pay the charge that failed (AC-43)", () => {
 
 describe("commandRefusal: each reason its own text (AS-17)", () => {
   const CANCEL_TEXT =
-    "Não deu para confirmar o cancelamento. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar de novo.";
+    "Não deu para confirmar o cancelamento. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar novamente.";
   const REFUND_TEXT =
-    "Não deu para confirmar o pedido de reembolso. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar de novo.";
+    "Não deu para confirmar o pedido de reembolso. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar novamente.";
   const OVERDUE_TEXT =
-    "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente de novo em alguns minutos.";
+    "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente novamente em alguns minutos.";
 
   const unavailable = [
     [

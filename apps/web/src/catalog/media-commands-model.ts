@@ -131,7 +131,7 @@ export const replacementDoneText =
   "Imagem substituída. A nova imagem entrou no fim da lista; use Para antes e Para depois para ajustar a posição.";
 
 const networkMessage =
-  "Sem conexão. Tente de novo quando a conexão voltar; repetir é seguro.";
+  "Sem conexão. Tente novamente quando a conexão voltar; repetir é seguro.";
 
 export interface MediaFailure {
   /** The plan's limit that refused the image (corte 1.6, L2 and L3): the way to the Pro goes with the text. */
@@ -232,7 +232,7 @@ function codeMessage(code: string): MediaFailure | null {
     case "media_transform_quota_exceeded":
       return {
         message:
-          "O envio de imagens está pausado: o limite mensal de processamento de imagens foi atingido. Nada foi perdido; tente de novo no próximo ciclo (início do mês).",
+          "O envio de imagens está pausado: o limite mensal de processamento de imagens foi atingido. Nada foi perdido; tente novamente no próximo ciclo (início do mês).",
         reloadList: false,
       };
     case "media_image_too_large":
@@ -255,7 +255,7 @@ function codeMessage(code: string): MediaFailure | null {
     case "media_upload_command_conflict":
       return {
         message:
-          "A tentativa de envio mudou. Selecione a imagem novamente para tentar de novo.",
+          "A tentativa de envio mudou. Selecione a imagem novamente para tentar novamente.",
         reloadList: false,
       };
     case "media_processing_unavailable":
