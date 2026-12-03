@@ -703,7 +703,11 @@ for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
     const filter = page.locator('[aria-label="Estado dos produtos"]');
     const newProduct = page.getByRole("button", { name: "Novo produto" });
     const activeTop = (await filter.boundingBox())?.y ?? Number.NaN;
-    const buttonHeight = (await newProduct.boundingBox())?.height ?? Number.NaN;
+    const buttonHeight = (await line.boundingBox())?.height ?? Number.NaN;
+    expect(
+      buttonHeight,
+      "a linha do título guarda os botões de Novo produto e Importar planilha"
+    ).toBeGreaterThanOrEqual((await newProduct.boundingBox())?.height ?? 0);
     const pageGridGap = await page
       .locator(".products-page > div")
       .first()

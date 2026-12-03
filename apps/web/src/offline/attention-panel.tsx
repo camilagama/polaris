@@ -343,7 +343,6 @@ function ItemCard({
                 aria-label={`Detalhes de ${
                   hidden ? maskMoney(item.title, MASKED_SPOKEN) : item.title
                 }`}
-                size="sm"
                 variant="ghost"
               />
             }
