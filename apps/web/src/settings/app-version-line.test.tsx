@@ -68,6 +68,7 @@ describe("a linha da versão em Configurações", () => {
     expect(versionText(current)).toBeNull();
     const html = render(snapshot({ current }));
     expect(html).toContain("Versão não identificada");
+    expect(html).toContain('title="Código a1b2c3"');
     expect(html).not.toContain("a1b2c3d4e5f6");
   });
 
