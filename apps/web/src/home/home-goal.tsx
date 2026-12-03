@@ -3,6 +3,13 @@ import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { buttonVariants } from "@/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/ui/empty";
 import { Figure, TightDecimal } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { Money } from "@/ui/money";
@@ -41,6 +48,7 @@ import {
 import { GoalSlides, GoalStepper, useGoalPosition } from "./goal-carousel";
 import { BlockError, BlockSkeleton, HomeBlock } from "./home-parts";
 import type { Block as ReadBlock } from "./use-home";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /**
  * The goal of the Início (AC-10, AC-11, § 5.3): the active one nearest to being reached (or each of them, one at a time,
@@ -220,7 +228,7 @@ function ProjectionLine({ projection }: { projection: GoalProjection }) {
   if (projection.kind === "no_sales") {
     return (
       <p
-        className="mt-1.5 text-muted-foreground text-support"
+        className={cn(SUPPORT_CLASS, "mt-1.5")}
         data-goal-projection="sem-venda"
       >
         Sem vendas nos últimos 7 dias para estimar.
@@ -283,7 +291,7 @@ function ActiveGoal({
             <Badge variant="warning">Pausada pelo plano</Badge>
           ) : null}
         </p>
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           {daysLeft ? `${period} · ${daysLeft}` : period}
         </p>
       </div>
@@ -303,7 +311,7 @@ function ActiveGoal({
                 goal={goal}
               />
             </p>
-            <p className="text-muted-foreground text-support">
+            <p className={SUPPORT_CLASS}>
               <MoneyText
                 inline
                 text={`de ${formatGoalValue(goal.kind, goal.target)}`}
@@ -323,7 +331,7 @@ function ActiveGoal({
 function NoGoal() {
   return (
     <StripBody>
-      <p className="text-muted-foreground text-support">
+      <p className={SUPPORT_CLASS}>
         Defina quanto quer vender no mês e acompanhe aqui.
       </p>
       <a
@@ -345,9 +353,7 @@ function EndedGoal({ goal }: { goal: GoalReadModel }) {
     <>
       <div className="grid gap-0.5">
         <p className="font-medium">{goalTitle(goal)}</p>
-        <p className="text-muted-foreground text-support">
-          {goalPeriodShort(goal)}
-        </p>
+        <p className={SUPPORT_CLASS}>{goalPeriodShort(goal)}</p>
       </div>
       <p className="text-support">
         Esta meta terminou. O resultado sai com conexão.
@@ -369,21 +375,27 @@ function PastMonthGoal({
 }) {
   return (
     <StripBody>
-      <p className="font-medium">Sem meta ainda</p>
-      <p className="text-muted-foreground text-support">
-        <MoneyText inline text={pastGoalSummary(goal)} />
-      </p>
-      {online ? (
-        <a
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "w-fit max-md:h-ctl-lg"
-          )}
-          href="/dashboard?meta=nova"
-        >
-          Definir meta
-        </a>
-      ) : null}
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>Sem meta ainda</EmptyTitle>
+          <EmptyDescription>
+            <MoneyText inline text={pastGoalSummary(goal)} />
+          </EmptyDescription>
+        </EmptyHeader>
+        {online ? (
+          <EmptyContent>
+            <a
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "w-fit max-md:h-ctl-lg"
+              )}
+              href="/dashboard?meta=nova"
+            >
+              Definir meta
+            </a>
+          </EmptyContent>
+        ) : null}
+      </Empty>
     </StripBody>
   );
 }
@@ -428,9 +440,7 @@ function SettledGoal({
             {reached ? "Meta atingida" : "Não atingida"}
           </Badge>
         </p>
-        <p className="text-muted-foreground text-support">
-          {goalPeriodShort(goal)}
-        </p>
+        <p className={SUPPORT_CLASS}>{goalPeriodShort(goal)}</p>
       </div>
       {goal.achievedValue === null ? null : (
         <p className="text-support">

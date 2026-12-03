@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { InsetBlock } from "@/ui/inset-block";
 import { describeCrop } from "./media-crop-model";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 interface ProductMediaCropFieldProps {
   adjusting: boolean;
@@ -51,7 +52,7 @@ export function ProductMediaCropField({
       <div className="flex flex-col gap-3 min-[30rem]:flex-row min-[30rem]:items-start min-[30rem]:justify-between">
         <div className="grid gap-0.5">
           <p className="font-medium">Recorte</p>
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             Arraste sobre a imagem para escolher uma área. Com o teclado, as
             setas aumentam ou diminuem o recorte a partir do canto inferior
             direito; com Alt, a partir do canto superior esquerdo; com Shift,
@@ -110,16 +111,13 @@ export function ProductMediaCropField({
       </InsetBlock>
       <p
         aria-live="polite"
-        className="text-muted-foreground text-support"
+        className={SUPPORT_CLASS}
         id="product-media-crop-state"
         role="status"
       >
         {announcement || describeCrop(crop)}
       </p>
-      <p
-        className="text-muted-foreground text-support"
-        id="product-media-crop-help"
-      >
+      <p className={SUPPORT_CLASS} id="product-media-crop-help">
         A imagem é guardada com no máximo 1200 px, na mesma proporção, e nunca é
         ampliada.
       </p>
