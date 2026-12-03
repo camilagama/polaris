@@ -105,7 +105,7 @@ export function ShellLogoutNotices({
     <div
       className={
         shown
-          ? "fixed top-[calc(var(--app-header)+0.5rem)] right-2 left-2 z-30 grid max-h-[calc(100dvh-var(--app-header)-var(--app-bottom-bar,0rem)-1rem)] gap-2 overflow-y-auto p-1 md:left-auto md:w-[min(26rem,100%-2rem)] [&>p]:rounded-lg [&>p]:bg-popover [&>p]:p-3 [&>p]:shadow-md [&>p]:ring-1 [&>p]:ring-foreground/[0.06] [&_[data-slot=card]]:shadow-lg"
+          ? "fixed top-[calc(var(--app-header)+0.5rem)] right-2 left-2 z-30 grid max-h-[calc(100dvh-var(--app-header)-var(--app-bottom-bar,0rem)-1rem)] gap-2 overflow-y-auto p-1 md:left-auto md:w-[min(26rem,100%-2rem)] [&>[data-slot=alert]]:bg-popover [&>[data-slot=alert]]:shadow-md [&>p]:rounded-lg [&>p]:bg-popover [&>p]:p-3 [&>p]:shadow-md [&>p]:ring-1 [&>p]:ring-foreground/[0.06] [&_[data-slot=card]]:shadow-lg"
           : "contents"
       }
       data-logout-notices=""

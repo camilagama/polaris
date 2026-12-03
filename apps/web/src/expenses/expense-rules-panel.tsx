@@ -14,6 +14,7 @@ import { Money } from "@/ui/money";
 import { H2_CLASS } from "@/ui/title-class";
 import { RowMenu } from "@/ui/row-menu";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import {
@@ -101,7 +102,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
           {nextOccurrenceText(rule)}
         </p>
         {thisBusy ? (
-          <p className="text-muted-foreground text-support" role="status">
+          <p className={SUPPORT_CLASS} role="status">
             {paused ? "Retomando…" : "Pausando…"}
           </p>
         ) : null}

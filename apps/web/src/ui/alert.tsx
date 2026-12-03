@@ -27,15 +27,24 @@ const alertVariants = cva(
 );
 
 function Alert({
+  announce = true,
   className,
   variant,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
+}: React.ComponentProps<"div"> &
+  VariantProps<typeof alertVariants> & {
+    /** `false` drops the `role` when a region around the alert is already announced (`StatePanel role="alert"`). */
+    announce?: boolean | undefined;
+  }) {
+  let role: "alert" | "status" | undefined;
+  if (announce) {
+    role = variant === "destructive" ? "alert" : "status";
+  }
   return (
     <div
       className={cn(alertVariants({ variant }), className)}
       data-slot="alert"
-      role={variant === "destructive" ? "alert" : "status"}
+      role={role}
       {...props}
     />
   );
