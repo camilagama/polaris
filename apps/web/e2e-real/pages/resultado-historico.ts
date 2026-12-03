@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { addDays, localDate, monthStart, rangeLabel } from "../calendar";
 import { seedDatedSale } from "../dated-sales";
-import { expect, type Journey, runT0, type test } from "../fixtures";
+import { expect, type Journey, testNow, type test } from "../fixtures";
 import { seedProduct, seedStock } from "../seed";
 
 export const ZONE = "America/Sao_Paulo";
@@ -19,7 +19,7 @@ export async function makePro(sql: Sql, organizationId: string): Promise<void> {
 
 /** The days the sales card counts on the first screen of the Resultado: from the 1st of the month to today. */
 export function monthToToday(): { from: string; label: string; to: string } {
-  const to = localDate(runT0(), ZONE);
+  const to = localDate(testNow(), ZONE);
   const from = monthStart(to);
   return { from, label: rangeLabel(from, to), to };
 }
@@ -35,7 +35,7 @@ export async function seedSales(
 ): Promise<{ sell: (occurredAt: string) => Promise<string> }> {
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const day = localDate(runT0(), ZONE);
+  const day = localDate(testNow(), ZONE);
   const lastMonthDay = addDays(monthStart(day), -1);
   const candle = await seedProduct(
     rpc,
@@ -62,7 +62,7 @@ export async function seedSales(
   }
   for (let sale = 0; sale < today; sale += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: one sale at a time, each with its own command id
-    await sell(new Date(runT0()).toISOString());
+    await sell(new Date(testNow()).toISOString());
   }
   return { sell };
 }

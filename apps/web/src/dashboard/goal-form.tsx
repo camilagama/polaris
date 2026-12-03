@@ -107,7 +107,7 @@ function GoalKindSelect({
   const hint = goalKindHint(value);
   const labelId = `${id}-label`;
   return (
-    <Field className="min-w-0 md:col-span-2" data-invalid={Boolean(error)}>
+    <Field className="min-w-0" data-invalid={Boolean(error)}>
       <FieldLabel id={labelId}>Indicador</FieldLabel>
       <Select
         disabled={disabled}
@@ -299,17 +299,15 @@ function GoalCreateContent({
           Resultado.
         </DialogDescription>
       </DialogHeader>
-      <DialogBody className="md:grid-cols-2">
+      <DialogBody>
         {feedback ? (
-          <div className="md:col-span-2">
-            <ResultAlert
-              extra={feedbackExtra}
-              ref={feedbackRef}
-              tone={feedback.kind}
-            >
-              {feedback.text}
-            </ResultAlert>
-          </div>
+          <ResultAlert
+            extra={feedbackExtra}
+            ref={feedbackRef}
+            tone={feedback.kind}
+          >
+            {feedback.text}
+          </ResultAlert>
         ) : null}
         <GoalKindSelect
           disabled={disabled}
@@ -319,7 +317,6 @@ function GoalCreateContent({
           value={draft.kind}
         />
         <ExpenseTextField
-          className="md:col-span-2"
           disabled={disabled}
           error={errors.name}
           id={createId("name")}
@@ -331,7 +328,6 @@ function GoalCreateContent({
           value={draft.name}
         />
         <DateRangeField
-          className="md:col-span-2"
           disabled={disabled}
           error={errors.startsOn ?? errors.endsOn}
           from={draft.startsOn}
@@ -344,7 +340,6 @@ function GoalCreateContent({
         />
         <ExpenseTextField
           addon={targetAddon(draft.kind)}
-          className="md:col-span-2 md:max-w-56"
           disabled={disabled}
           error={errors.target}
           id={createId("target")}
@@ -466,7 +461,6 @@ export function GoalEditForm({
         />
         <ExpenseTextField
           addon={targetAddon(goal.kind)}
-          className="sm:max-w-56"
           disabled={disabled}
           error={errors.target}
           hint="Mudar o alvo é permitido e fica no histórico do alvo."

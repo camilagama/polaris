@@ -2144,7 +2144,7 @@ export function UiGallery() {
 
           <Section title="Cartão com moldura">
             <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
-              Só em bloco de painel, a partir de 760 px: moldura em muted com o
+              Só em bloco de painel, a partir de 760 px: moldura em frame com o
               título, painel em card e, quando há destino, um pé com uma ação.
               Abaixo de 760 px é o cartão simples, sem pé.
             </p>

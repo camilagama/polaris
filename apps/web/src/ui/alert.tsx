@@ -2,8 +2,10 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 
-/* Polaris v5.1: `warning` and `destructive` with a border and a background at 10%. Only the error interrupts
-   the screen reader (`role="alert"`); information and warning are a polite `status`. */
+/* Polaris v5.1: `warning` and `destructive` with a border and a background at 10%; the error in the light theme has
+   a background at 6% and a title in medium weight, because on a whole screen the pink panel weighed more than the
+   main action. Only the error interrupts the screen reader (`role="alert"`); information and warning are a polite
+   `status`. */
 const alertVariants = cva(
   "group/alert relative grid w-full gap-0.5 rounded-lg border px-3 py-2.5 text-left text-sm has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg:not([class*='size-'])]:size-4 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current",
   {
@@ -14,7 +16,7 @@ const alertVariants = cva(
       variant: {
         default: "bg-card text-card-foreground",
         destructive:
-          "border-destructive/30 bg-destructive/10 text-destructive *:data-[slot=alert-description]:text-destructive",
+          "border-destructive/30 bg-destructive/6 text-destructive *:data-[slot=alert-title]:font-medium *:data-[slot=alert-description]:text-destructive dark:bg-destructive/10",
         warning:
           "border-warning/30 bg-warning/10 text-warning *:data-[slot=alert-description]:text-warning",
       },
