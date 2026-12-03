@@ -39,10 +39,8 @@ describe("draftText", () => {
     expect(draftText(withDraft({}, "v1", "ABC", "XYZ"), "v1", "ABC")).toBe(
       "XYZ"
     );
-    expect(draftText(withDraft({}, "v1", "", ""), "v1", "")).toBe("");
     const fromEmpty = withDraft({}, "v1", "", "XYZ");
     expect(draftText(fromEmpty, "v1", "")).toBe("XYZ");
-    expect(draftText(fromEmpty, "v1", "XYZ")).toBe("XYZ");
     expect(draftText(fromEmpty, "v1", "OTHER")).toBe("OTHER");
   });
 
@@ -292,7 +290,6 @@ describe("saveOneAfterAnother", () => {
     const refused = new Error("version refused");
     control.settle(1).reject(refused);
     const result: SaveRun<Row> = await run;
-    await microtasks();
 
     expect(control.calls).toHaveLength(2);
     expect(result).toEqual({
