@@ -411,7 +411,7 @@ export function CustomersPage() {
         organizationId,
         outbox: stores.outbox,
       });
-      return "Alteração salva neste aparelho. Ela será enviada quando a conexão voltar.";
+      return "Salvo neste aparelho. Envia quando a conexão voltar.";
     }
     if (editingCustomer) {
       const updated = await orpcClient.customer.update({
@@ -441,7 +441,7 @@ export function CustomersPage() {
         workspace.runtime.syncNow().catch(() => undefined);
         return `${newCustomerSubject(madeName)} cadastrado.`;
       }
-      return `${newCustomerSubject(madeName)} salvo neste aparelho. Ele será enviado quando a conexão voltar.`;
+      return "Salvo neste aparelho. Envia quando a conexão voltar.";
     }
     await orpcClient.customer.create(profile);
     return `${newCustomerSubject(madeName)} cadastrado.`;
@@ -551,9 +551,7 @@ export function CustomersPage() {
           const anonymized =
             await orpcClient.customer.anonymizeForPrivacy(input);
           await keepLocalRow(workspace, anonymized.customer);
-          setNotice(
-            "Cliente anonimizado. Os dados pessoais foram removidos; as vendas ligadas a ele mantêm seus valores."
-          );
+          setNotice("Cliente anonimizado. As vendas dele continuam.");
         } else if (action === "archive") {
           const archived = await orpcClient.customer.archive(input);
           await keepLocalRow(workspace, archived.customer);

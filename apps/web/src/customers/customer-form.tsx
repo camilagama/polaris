@@ -225,11 +225,10 @@ function PossibleDuplicates({
   return (
     <FieldGroup aria-labelledby="customer-duplicate-heading" className="gap-1">
       <h3 className="text-section" id="customer-duplicate-heading">
-        Encontramos possíveis clientes existentes
+        Já existe cliente parecido
       </h3>
       <p className="text-muted-foreground text-support">
-        Revise os cadastros por e-mail ou telefone. Nenhum dado será mesclado
-        automaticamente.
+        Use o que já existe ou crie outro. Nada é juntado.
       </p>
       <ul className="divide-y divide-border">
         {matches.map(({ customer, matchedBy }) => (
@@ -421,7 +420,7 @@ export function CustomerForm({
             {/* always in the tree, so the panel that appears after the check is announced (U-25) */}
             <p className="sr-only" role="status">
               {duplicateMatches.length > 0
-                ? "Encontramos possíveis clientes existentes. Revise antes de criar um novo."
+                ? "Já existe cliente parecido. Use o que já existe ou crie outro."
                 : ""}
             </p>
             {duplicateMatches.length > 0 ? (

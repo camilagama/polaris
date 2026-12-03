@@ -87,14 +87,6 @@ const KNOWN_FINDINGS_24: readonly KnownFinding[] = [
     selector:
       'div[data-slot="tabs"] > div[data-slot="tabs-content"] > div[data-slot="card"]',
   },
-  {
-    clientWidth: 272,
-    reason:
-      'no diálogo "Cancelar a renovação do Pro?", o diálogo tem 272 px e o conteúdo mede 298 px: passa 26 px da borda direita, e quem mais passa é o rodapé com "Continuar no Pro" e "Cancelar a renovação"',
-    screens: ["assinatura cancelar a renovação"],
-    scrollWidth: 298,
-    selector: 'div[data-slot="dialog-content"]',
-  },
 ];
 
 const FONT_TEMPLATE = ["$", "{fontPixels}"].join("");

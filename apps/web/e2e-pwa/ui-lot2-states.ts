@@ -201,7 +201,7 @@ export const customerStates = {
     await page.getByText("Sem conexão.", { exact: true }).waitFor();
     await register(page, "Bia Souza", "11900000002");
     await page.getByText("Aguardando envio").waitFor();
-    await noticeHoldsFocus(page, "Cliente “Bia Souza”");
+    await noticeHoldsFocus(page, "Salvo neste aparelho.");
     await showScreenAlone(page);
   },
 };
