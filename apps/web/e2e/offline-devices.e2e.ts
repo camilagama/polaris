@@ -1113,7 +1113,7 @@ test("login antigo sem fila: Entrar de novo sai pela proteção do Sair e vai à
   expect(state.signOutCalls).toBe(1);
 });
 
-test("login antigo com 2 operações na fila: o diálogo do Sair protege o trabalho e a sessão não acaba antes", async ({
+test("login antigo com 2 alterações na fila: o diálogo do Sair protege o trabalho e a sessão não acaba antes", async ({
   page,
 }) => {
   const state = scenario({
@@ -1133,14 +1133,14 @@ test("login antigo com 2 operações na fila: o diálogo do Sair protege o traba
 
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Trabalho não enviado");
-  await expect(dialog).toContainText("2 operações");
+  await expect(dialog).toContainText("2 alterações");
   expect(state.signOutCalls).toBe(0);
   expect(await queuedOperations(page)).toBe(2);
   // there is no way out that throws the queue away without the two steps
   await expect(page.locator("body")).not.toContainText(FORCED_EXIT);
   // the only way to throw the queue away is the two steps, and the first one changes nothing
   await dialog.getByRole("button", { name: "Descartar e sair…" }).click();
-  await expect(dialog).toContainText("Isto apaga 2 operações deste aparelho");
+  await expect(dialog).toContainText("Isto apaga 2 alterações deste aparelho");
   expect(state.signOutCalls).toBe(0);
   expect(await queuedOperations(page)).toBe(2);
   await dialog.getByRole("button", { name: "Voltar" }).click();
