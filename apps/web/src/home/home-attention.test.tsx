@@ -39,7 +39,7 @@ describe("Precisa de ação", () => {
   });
 
   it("tem o triângulo de aviso no título e o nome 'Precisa de ação'", () => {
-    const markup = block({ refused: 1, stock: { status: "hidden" } });
+    const markup = block({ refused: 1, stock: ready(0, 2) });
     expect(markup).toContain("Precisa de ação");
     expect(markup).not.toContain("Precisa de atenção");
     expect(markup).toContain("text-warning");
