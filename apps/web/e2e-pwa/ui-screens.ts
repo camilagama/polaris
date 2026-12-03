@@ -333,6 +333,7 @@ const CATEGORY_SOURCES = [
   "src/catalog/products-page-parts.tsx",
   "src/catalog/screen-parts.tsx",
   "src/app-shell/connection-required-notice.tsx",
+  "src/expenses/expense-fields.tsx",
 ];
 
 /** The files of Clientes on the new interface. */
