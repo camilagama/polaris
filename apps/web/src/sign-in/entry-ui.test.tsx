@@ -111,11 +111,11 @@ describe("EntryScreen outside the entry pages (t239)", () => {
   });
 
   it("is wider for the acceptance and a reading column for a legal text", () => {
-    expect(screen({ width: "wide" })).toContain("max-w-[26.25rem]");
+    expect(screen({ width: "wide" })).toContain("max-w-form");
     const reading = screen({ width: "reading" });
     expect(reading).toContain("max-w-[calc(68ch+3rem)]");
-    // the title of a text is the 24/32 of the reading scale
-    expect(reading).toContain("text-2xl/8");
+    // the title of a text is the page title of the scale (24/32, 22/28 with touch), like every other screen
+    expect(reading).toContain("text-title");
   });
 
   it("drops the legal links where the page is one of them, and links the brand to the start", () => {
