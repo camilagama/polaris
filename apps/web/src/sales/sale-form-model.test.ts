@@ -249,7 +249,7 @@ describe("formatting", () => {
     expect(formatBrlCents("0.005")).toBe("R$ 0,01");
     expect(formatBrlCents("99.995")).toBe("R$ 100,00");
     expect(formatBrlCents("1234567.891")).toBe("R$ 1.234.567,89");
-    expect(formatBrlCents("-1.005")).toBe("-R$ 1,01");
+    expect(formatBrlCents("-1.005")).toBe("−R$ 1,01");
     expect(formatBrlCents("-0.001")).toBe("R$ 0,00");
     expect(formatBrlCents("abc")).toBe("abc");
   });
@@ -805,7 +805,7 @@ describe("payment profile choice and fee preview", () => {
     expect(result.feePreview?.processing.tone).toBe("known");
     expect(result.feePreview?.processing.text).toContain("R$ 3,48");
     expect(result.feePreview?.settlementText).toBe(
-      "30 dias (estimativa, não é a data de liquidação)"
+      "30 dias (estimativa, não é a data do recebimento)"
     );
   });
 
@@ -1855,7 +1855,7 @@ describe("submission state", () => {
       tone: "unknown",
       value: "desconhecida — não é zero",
     });
-    expect(state.sale.note).toContain("não comprova liquidação");
+    expect(state.sale.note).toContain("não comprova o recebimento");
   });
 
   it("puts the three dates in the confirmed sale view", () => {

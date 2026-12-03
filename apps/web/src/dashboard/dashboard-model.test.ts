@@ -301,7 +301,7 @@ describe("chainRows", () => {
     expect(result).toMatchObject({
       label: "(=) Resultado operacional estimado",
       negative: true,
-      value: "-R$ 12,30",
+      value: "−R$ 12,30",
     });
     expect(rows[0]).toMatchObject({
       label: "Vendas brutas",

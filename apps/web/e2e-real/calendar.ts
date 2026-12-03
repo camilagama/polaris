@@ -1,5 +1,5 @@
 /**
- * Dates of the journeys, computed from T0 and the organization's time zone, never written by hand (T-125a §4.1).
+ * Dates of the journeys, computed from `testNow()` and the organization's time zone, never written by hand (T-125a §4.1).
  */
 
 /** "AAAA-MM-DD" of an instant in a time zone. */
@@ -13,7 +13,7 @@ export function localDate(instant: number, timeZone: string): string {
 }
 
 /**
- * The extreme zone whose local date differs from the UTC date at T0: +14 h (Kiritimati) from 10:00 UTC on, −11 h
+ * The extreme zone whose local date differs from the UTC date at `testNow()`: +14 h (Kiritimati) from 10:00 UTC on, −11 h
  * (Pago Pago) before 11:00 UTC. One of them always differs, so the "local date ≠ UTC date" class of error is
  * covered at any hour of the run.
  */
@@ -58,8 +58,8 @@ export function daysBetween(earlier: string, later: string): number {
 
 /**
  * How far back a seeded sale is sent to `sale.confirm` dated as it should be. The server accepts 30 calendar days of
- * the store's zone, counted by its real clock (T0 is that clock when the run started), so two days of margin cover a
- * run that crosses midnight and a zone a day ahead of UTC. A sale dated further back is confirmed at T0 and moved by
+ * the store's zone, counted by its real clock (`testNow()` is that clock when the attempt began), so two days of margin cover a
+ * run that crosses midnight and a zone a day ahead of UTC. A sale dated further back is confirmed at `testNow()` and moved by
  * SQL (`seedDatedSale`).
  */
 export const CONFIRM_REACH_DAYS = 28;

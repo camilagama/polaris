@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 /* Polaris v5.1: heights from the --h-* tokens (`h-ctl-*`: 32/28/24 with a mouse, 36/32/28 with touch; lg 36/40; xl,
    the main action of a screen only, 36 with a mouse and 44 with touch), a 44 px touch area through `touch-hit`,
-   focus as a 3 px outline (`focus-ring`). */
+   focus as a 3 px outline (`focus-ring`). `field` is the `default` height that grows to the 44 px of a text field with touch,
+   for the button that shares a row with one. */
 const buttonVariants = cva(
   "group/button touch-hit focus-ring inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent font-medium text-sm motion-full:transition-[background-color,border-color,color,box-shadow,transform] active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
@@ -16,6 +17,8 @@ const buttonVariants = cva(
       size: {
         default:
           "h-ctl-md px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
+        field:
+          "h-ctl-md touch:h-11 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
         icon: "size-ctl-md",
         "icon-lg": "size-ctl-lg",
         "icon-sm": "size-ctl-sm [&_svg:not([class*='size-'])]:size-4",

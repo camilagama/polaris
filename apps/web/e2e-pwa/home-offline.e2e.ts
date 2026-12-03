@@ -48,7 +48,7 @@ test("o pedaço do gráfico está no precache: aberto sem rede, o gráfico da c�
   });
   await expect(chart.getByRole("img")).toBeVisible({ timeout: 20_000 });
   await expect(
-    page.getByText("O gráfico abre quando a internet voltar.")
+    page.getByText("O gráfico abre quando a conexão voltar.")
   ).toHaveCount(0);
   // the map of the copy, from its own chunk in the precache
   const map = page.getByRole("region", { name: "Ritmo de vendas" });
@@ -73,7 +73,7 @@ test("o pedaço do gráfico está no precache: aberto sem rede, o gráfico da c�
   );
 });
 
-test("sem o pedaço no Cache Storage e sem rede: os números ficam e o gráfico abre quando a internet voltar", async ({
+test("sem o pedaço no Cache Storage e sem rede: os números ficam e o gráfico abre quando a conexão voltar", async ({
   page,
 }) => {
   const user = await readHomeInLab(page);
@@ -85,7 +85,7 @@ test("sem o pedaço no Cache Storage e sem rede: os números ficam e o gráfico 
   await startHomeLab(page, user);
   const chart = page.getByRole("region", { name: "Vendas por dia" });
   await expect(chart).toContainText(
-    "O gráfico abre quando a internet voltar. Os números estão abaixo.",
+    "O gráfico abre quando a conexão voltar. Os números estão abaixo.",
     { timeout: 20_000 }
   );
   await expect(chart.getByRole("img")).toHaveCount(0);

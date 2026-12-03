@@ -12,6 +12,7 @@ import {
   CardFramePanel,
   CardHeader,
 } from "./card";
+import { SUPPORT_CLASS } from "./title-class";
 
 type HeadingProps = React.ComponentProps<typeof BlockHeading>;
 
@@ -36,7 +37,7 @@ type BlockProps = FramedBlockProps | PlainBlockProps;
 
 /**
  * The one frame of a screen's blocks: a named region (`aria-labelledby` points at the heading of `BlockHeader`). From
- * 760 px it is a `--muted` frame holding the title, a panel in `--card` and an optional foot; below it, the plain card.
+ * 760 px it is a `--frame` frame holding the title, a panel in `--card` and an optional foot; below it, the plain card.
  * `variant="plain"` is the same block without the outer frame (a receipt, a summary): the same heading row and rhythm,
  * and the title is the only thing that may be left out, since then there is no region to name.
  */
@@ -90,9 +91,7 @@ function PlainBlock({
               {action}
             </div>
           )}
-          {description ? (
-            <p className="text-muted-foreground text-support">{description}</p>
-          ) : null}
+          {description ? <p className={SUPPORT_CLASS}>{description}</p> : null}
         </CardHeader>
       ) : null}
       {children === undefined || children === null ? null : (

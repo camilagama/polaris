@@ -1,7 +1,7 @@
 import type { Browser, Page, TestInfo } from "@playwright/test";
 import { datePickerButton } from "../../e2e/date-pickers";
 import { addDays, extremeTimeZone, localDate, monthStart } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { openSaleAction } from "../pages/detalhe-da-venda";
 import { makePro } from "../pages/resultado-historico";
 import { choose } from "../pages/venda";
@@ -60,14 +60,14 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "meta", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const firstDay = monthStart(today);
   const lastDay = addDays(monthStart(today, 1), -1);
 
@@ -83,7 +83,7 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
       rpc,
       organizationId,
       [{ price: "45.90", quantity: 1, variantId: product.variantId }],
-      new Date(runT0()).toISOString()
+      new Date(testNow()).toISOString()
     );
 
   await openGoals(page);
@@ -268,13 +268,13 @@ async function proWithGoals(
   journeyName: string,
   count: number
 ) {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, journeyName, {
     organization: { timezone: zone },
   });
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   await makePro(sql, organizationId);
 
   const product = await seedProduct(
@@ -288,7 +288,7 @@ async function proWithGoals(
     rpc,
     organizationId,
     [{ price: "45.90", quantity: 1, variantId: product.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
 
   const titles: string[] = [];
@@ -387,11 +387,14 @@ test("metas depois do downgrade: a mais antiga continua, as 2 novas ficam pausad
     await expect(card.getByRole("button", { name: EDIT_BUTTON })).toHaveCount(
       0
     );
-    await card.getByRole("button", { name: MORE_ACTIONS_BUTTON }).click();
-    await expect(
-      page.getByRole("menuitem", { name: CANCEL_ITEM })
-    ).toBeVisible();
+    const moreActions = card.getByRole("button", { name: MORE_ACTIONS_BUTTON });
+    const cancelItem = page.getByRole("menuitem", { name: CANCEL_ITEM });
+    await moreActions.click();
+    await expect(cancelItem).toBeVisible();
     await page.keyboard.press("Escape");
+    // the popup leaves the DOM only when its exit animation ends: the next card's menu must not open before that
+    await expect(cancelItem).toHaveCount(0);
+    await expect(moreActions).toHaveAttribute("aria-expanded", "false");
   }
   await expect(page.getByText(PAUSED, { exact: true })).toHaveCount(2);
 

@@ -9,7 +9,7 @@ import { expect, test } from "../drive/fixture";
  */
 
 const CONFIRMED = /Venda registrada|já estava confirmada/;
-const RETURNED = /^Devolvido: /;
+const RETURNED = /^Devolver agora: /;
 const RESTOCKED = /^Volta ao estoque: /;
 const RETURN_REGISTERED = /^Devolução registrada: /;
 const IMPORTED = /^Importamos 1 produto/;
@@ -158,7 +158,7 @@ test("cliente-criar", async ({ evidence, page }) => {
   await page.getByRole("button", { name: "Novo cliente" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Novo cliente" });
   await dialog.getByLabel("Nome").fill(name);
-  // a phone already in the store opens "Encontramos possíveis clientes existentes" instead of creating
+  // a phone already in the store opens "Já existe cliente parecido" instead of creating
   const digits = String(Date.now()).slice(-8);
   await dialog
     .getByLabel("Telefone")

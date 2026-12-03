@@ -216,7 +216,7 @@ export function SectionTabs({
   );
   return (
     <Tabs
-      className={className ?? "min-w-0 gap-5"}
+      className={className ?? "min-w-0 gap-4"}
       onValueChange={change}
       value={open}
     >

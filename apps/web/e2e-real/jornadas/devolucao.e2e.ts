@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, refusedWith, runT0, test } from "../fixtures";
+import { expect, openJourney, refusedWith, testNow, test } from "../fixtures";
 import { cents } from "../oracle";
 import { openSaleAction } from "../pages/detalhe-da-venda";
 import { chainValue } from "../pages/resultado";
@@ -19,10 +19,10 @@ const BUSINESS_REFUSAL =
 const BRL_VALUE = /R\$/;
 const RETURN_REGISTERED =
   /^Devolução registrada: 1 unidade no total; 1 voltaram ao estoque/;
-const RETURNED_BOTTLE = /^Devolvido: Garrafa térmica/;
+const RETURNED_BOTTLE = /^Devolver agora: Garrafa térmica/;
 const RESTOCKED_BOTTLE = /^Volta ao estoque: Garrafa térmica/;
 const RESTOCKED_MUG = /^Volta ao estoque: Caneca/;
-const RETURNED_MUG = /^Devolvido: Caneca/;
+const RETURNED_MUG = /^Devolver agora: Caneca/;
 
 /**
  * Journey 6: a confirmed sale (made by the real command) is corrected by a partial return or by a cancellation, never
@@ -95,7 +95,7 @@ async function seeded(
 ) {
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const bottle = await seedProduct(
     rpc,
     organizationId,
@@ -113,7 +113,7 @@ async function seeded(
         { price: "45.90", quantity: 3, variantId: bottle.variantId },
         { price: "19.90", quantity: 2, variantId: mug.variantId },
       ],
-      new Date(runT0()).toISOString(),
+      new Date(testNow()).toISOString(),
       adjustments
     );
   const saleId = await sell();
@@ -247,12 +247,12 @@ test("cancelamento: o estoque das duas linhas volta inteiro e a venda sai do Res
   await expect.poll(read).toMatchObject({ bottle: 10, cancelled: 1, mug: 10 });
   expect((await read())?.items).toBe(before?.items);
 
-  // the month of the organization, written by the test from T0 in its zone: the screen says the dates of the
+  // the month of the organization, written by the test from `testNow()` in its zone: the screen says the dates of the
   // period it read ("1 a 31 de outubro"), the whole month this one is
   const month = new Intl.DateTimeFormat("pt-BR", {
     month: "long",
     timeZone: ZONE,
-  }).format(runT0());
+  }).format(testNow());
   await page.goto("/dashboard");
   await expect(
     page.getByText(
@@ -574,7 +574,7 @@ test('cancelamento com motivo "Outro": sem nota é recusado, com nota grava moti
   });
 
   await panel
-    .getByLabel("Observação (obrigatória para “Outro”)")
+    .getByLabel("Observação", { exact: true })
     .fill("  Cliente trocou de ideia no balcão  ");
   await panel.getByRole("button", { name: "Revisar cancelamento" }).click();
   await panel.getByRole("button", { name: "Confirmar cancelamento" }).click();

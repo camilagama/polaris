@@ -9,6 +9,7 @@ import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
+import { H2_CLASS } from "@/ui/title-class";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
@@ -21,6 +22,7 @@ import { sumBrlAmounts } from "../lib/sum-brl";
 import { LoadError } from "./expense-fields";
 import { formatMonthLabel } from "./expense-model";
 import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 function countLabel(count: number): string {
   return count === 1 ? "1 despesa" : `${formatQuantity(count)} despesas`;
@@ -41,7 +43,7 @@ function PeriodTotal({ filters, state }: PeriodTotalProps) {
   return (
     <>
       <div className="grid gap-0.5">
-        <p className="font-medium text-muted-foreground text-support">
+        <p className={cn(SUPPORT_CLASS, "font-medium")}>
           Total do período
           {filters.status === "voided" ? " (anuladas)" : ""}
         </p>
@@ -198,23 +200,18 @@ function ExpenseRow({
     >
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3
-            className={cn(
-              "font-medium [overflow-wrap:anywhere]",
-              voided && "text-muted-foreground"
-            )}
-          >
+          <h3 className={cn(H2_CLASS, voided && "text-muted-foreground")}>
             {expense.description}
           </h3>
           {voided ? <Badge variant="secondary">Anulada</Badge> : null}
           {expense.recurringRuleId ? <Badge>Recorrente</Badge> : null}
         </div>
-        <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
+        <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
           {expense.categoryName} · {formatCalendarDate(expense.competenceOn)}
           {expense.payee ? ` · ${expense.payee}` : ""}
         </p>
         {voiding && !voided ? (
-          <p className="text-muted-foreground text-support" role="status">
+          <p className={SUPPORT_CLASS} role="status">
             Anulando…
           </p>
         ) : null}

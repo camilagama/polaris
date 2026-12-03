@@ -193,10 +193,10 @@ test("o dono pede uma cópia (um pedido para dois cliques), atualiza e baixa pel
   }
   await expect(list(page)).toContainText("Nenhuma cópia pedida ainda.");
   await expect(
-    format(page, "Arquivo completo (para outro sistema)")
+    format(page, "Arquivo completo (para técnico ou outro sistema)")
   ).toBeChecked();
   await expect(format(page, "Planilha (abre no Excel)")).toBeChecked();
-  await expect(format(page, "Imagens dos produtos")).not.toBeChecked();
+  await expect(format(page, "Fotos dos produtos")).not.toBeChecked();
 
   await askButton(page).dblclick();
   await expect(askButton(page)).toBeDisabled();
@@ -319,14 +319,17 @@ test("sem formato marcado o botão não envia e o campo diz o que falta (AC-2)",
   page,
 }) => {
   const calls = await openScreen(page);
-  await format(page, "Arquivo completo (para outro sistema)").click();
+  await format(
+    page,
+    "Arquivo completo (para técnico ou outro sistema)"
+  ).click();
   await format(page, "Planilha (abre no Excel)").click();
   await askButton(page).click();
   await expect(page.getByRole("alert")).toHaveText(
     "Marque pelo menos um formato."
   );
   expect(calls.requests).toEqual([]);
-  await format(page, "Imagens dos produtos").click();
+  await format(page, "Fotos dos produtos").click();
   await expect(page.getByText("Marque pelo menos um formato.")).toHaveCount(0);
   await askButton(page).click();
   await expect
@@ -368,7 +371,7 @@ test("cada estado da cópia tem o seu texto, sem código técnico (AC-3)", async
     "Não foi possível preparar a cópia. Peça de novo."
   );
   await expect(region).toContainText(
-    "Sua loja é grande demais para uma cópia com imagens. Peça só os dados (arquivo completo ou planilha)."
+    "Sua loja é grande demais para uma cópia com fotos. Peça só os dados (arquivo completo ou planilha)."
   );
   await expect(region.getByRole("link")).toHaveCount(1);
   expect(await page.locator("main").innerText()).not.toMatch(TECHNICAL);
@@ -424,7 +427,7 @@ test("as recusas do pedido: limite de 3, já em preparo e o 503 que não se repe
   });
   await askButton(page).click();
   await expect(page.getByRole("alert")).toHaveText(
-    "Você já pediu 3 cópias nas últimas 24 horas. Tente de novo mais tarde."
+    "Você já pediu 3 cópias nas últimas 24 horas. Tente novamente mais tarde."
   );
   await expect(askButton(page)).toHaveAttribute("aria-disabled", "true");
   await askButton(page).click({ force: true });
@@ -459,7 +462,7 @@ test("as recusas do pedido: limite de 3, já em preparo e o 503 que não se repe
   });
   await askButton(page).click();
   await expect(page.getByRole("alert")).toHaveText(
-    "O pedido não foi confirmado. Pode ter sido feito: toque em Atualizar antes de repetir."
+    "O pedido não foi confirmado. Pode ter sido feito: toque em Atualizar lista antes de repetir."
   );
   await page.clock.runFor(10 * 60_000);
   expect(busy.requests).toHaveLength(1);

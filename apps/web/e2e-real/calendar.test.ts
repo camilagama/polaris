@@ -73,7 +73,7 @@ function everyDay(): string[] {
   return days;
 }
 
-/** The server takes a sale up to 30 calendar days back, by its real clock (T0 at the start of the run). */
+/** The server takes a sale up to 30 calendar days back, by its real clock (`testNow()`, the start of the attempt). */
 const SERVER_WINDOW_DAYS = 30;
 
 describe("the dates the month journeys seed, at the edges of the month", () => {

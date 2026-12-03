@@ -11,7 +11,7 @@ export const SIGN_IN_FIRST_TIME = "Primeira vez? O botão também cria a conta."
 
 /** The line under the drawing of the right half (from 1024 px); decoration, out of the accessibility tree. */
 export const ENTRY_ART_PHRASE =
-  "Vendas, estoque e resultado da sua loja, no celular e sem internet.";
+  "Vendas, estoque e resultado da sua loja, no celular e sem conexão.";
 
 export const GOOGLE_BUTTON = "Continuar com o Google";
 export const GOOGLE_BUTTON_PENDING = "Abrindo o Google…";
@@ -20,15 +20,15 @@ export const SIGN_IN_ENTERING = "Entrando…";
 export const SIGN_IN_CHECKING = "Verificando se você já entrou…";
 
 export const GOOGLE_ERROR =
-  "Não foi possível entrar com o Google. Tente de novo.";
+  "Não foi possível entrar com o Google. Tente novamente.";
 export const GOOGLE_ERROR_HELP =
   "Se você cancelou no Google, toque em Continuar com o Google para tentar outra vez.";
 export const SIGN_IN_LIMIT =
-  "Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo.";
+  "Muitas tentativas em pouco tempo. Espere alguns minutos e tente novamente.";
 export const SIGN_IN_UNAVAILABLE =
-  "Não conseguimos entrar agora. Tente de novo em instantes.";
+  "Não foi possível entrar agora. Tente novamente em instantes.";
 export const GOOGLE_NOT_OFFERED =
-  "A entrada com o Google não está disponível agora. Tente de novo em instantes.";
+  "A entrada com o Google não está disponível agora. Tente novamente em instantes.";
 
 export const SIGN_IN_OFFLINE = "Sem conexão. Conecte-se para entrar.";
 export const SIGN_IN_BACK_ONLINE = "Conexão de volta. Você já pode entrar.";

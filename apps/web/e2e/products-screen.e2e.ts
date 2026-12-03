@@ -613,7 +613,7 @@ for (const viewport of CATEGORIES_VIEWPORTS) {
   });
 }
 
-test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo, junto ao filtro, sem rolagem lateral", async ({
+test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo, junto a Nova categoria, sem rolagem lateral", async ({
   page,
 }) => {
   await page.setViewportSize({ height: 640, width: CATEGORIES_NARROW });
@@ -629,12 +629,21 @@ test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo,
   await expect(tip).toBeVisible();
   const filterBox = await filter.boundingBox();
   const tipBox = await tip.boundingBox();
+  const newBox = await page
+    .getByRole("button", { exact: true, name: "Nova categoria" })
+    .boundingBox();
   expect(filterBox).not.toBeNull();
   expect(tipBox).not.toBeNull();
+  expect(newBox).not.toBeNull();
+  const filterBottom = (filterBox?.y ?? 0) + (filterBox?.height ?? 0);
   expect(
-    (tipBox?.y ?? 0) - ((filterBox?.y ?? 0) + (filterBox?.height ?? 0)),
-    "o (i) fica numa linha própria, a 12 px do filtro"
+    (newBox?.y ?? 0) - filterBottom,
+    "a linha do (i) e de Nova categoria fica a 12 px do filtro"
   ).toBeCloseTo(12, 0);
+  expect(
+    (tipBox?.y ?? 0) + (tipBox?.height ?? 0) / 2,
+    "o (i) fica no centro da linha de Nova categoria"
+  ).toBeCloseTo((newBox?.y ?? 0) + (newBox?.height ?? 0) / 2, 0);
   expect(tipBox?.x ?? -1).toBeGreaterThanOrEqual(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -1280,7 +1289,7 @@ test("o cadastro que o servidor recusa deixa o pé do menu em 1 de 3", async ({
   ).toBeVisible();
 });
 
-test("cadastrar com o 503 server_busy: diz que pode ter sido salvo, não repete sozinho e não oferece tentar de novo", async ({
+test("cadastrar com o 503 server_busy: diz que pode ter sido salvo, não repete sozinho e não oferece tentar novamente", async ({
   page,
 }) => {
   await page.clock.install();
@@ -1522,7 +1531,7 @@ const JACKET = "Jaqueta de inverno";
 const DELETE_ITEM = /Excluir/;
 const STOCK_ADDRESS = /^\/inventory\?busca=Jaqueta.*arquivados=1/;
 const RATE_LIMITED_TEXT =
-  /^Você excluiu muitos produtos agora\. Tente de novo às \d{2}:\d{2}\.$/;
+  /^Você excluiu muitos produtos agora\. Tente novamente às \d{2}:\d{2}\.$/;
 const jacketArchived = () => product(1, JACKET, "archived");
 const REREAD_MARK = "Atualizada em outro aparelho";
 const refusalOf = (
@@ -1704,7 +1713,7 @@ test("saldo diferente de zero: a mensagem diz quanto há e leva ao Estoque, e o 
     .fill(JACKET);
   await dialog.getByRole("button", { name: "Excluir produto" }).click();
   await expect(dialog.getByRole("alert")).toContainText(
-    `Não dá para excluir “${JACKET}” porque ele ainda tem 3 em estoque. Zere o estoque na baixa ou na contagem e tente de novo.`
+    `Não dá para excluir “${JACKET}” porque ele ainda tem 3 em estoque. Zere o estoque na baixa ou na contagem e tente novamente.`
   );
   const toStock = dialog.getByRole("link", { name: "Ver estoque" });
   await expect(toStock).toHaveAttribute("href", STOCK_ADDRESS);
@@ -1717,7 +1726,7 @@ test("saldo diferente de zero: a mensagem diz quanto há e leva ao Estoque, e o 
   await expect(page.getByText("excluído.")).toHaveCount(0);
 });
 
-test("passou do teto por hora: a mensagem diz quando tentar de novo e o produto continua na lista (AC-2.8)", async ({
+test("passou do teto por hora: a mensagem diz quando tentar novamente e o produto continua na lista (AC-2.8)", async ({
   page,
 }) => {
   await openArchivedJacket(page, (route) =>
@@ -1754,7 +1763,7 @@ test("produto que mudou em outro aparelho: diz que mudou e relê a lista (AC-2.8
     .fill(JACKET);
   await dialog.getByRole("button", { name: "Excluir produto" }).click();
   await expect(dialog.getByRole("alert")).toHaveText(
-    `“${JACKET}” mudou em outro aparelho. Atualize a lista e tente de novo.`
+    `“${JACKET}” mudou em outro aparelho. Atualize a lista e tente novamente.`
   );
 });
 
@@ -2665,9 +2674,7 @@ test("sem internet no produto aberto: a faixa com 'Tentar agora', Salvar desliga
   ).toBeVisible();
   const save = dialog.getByRole("button", { name: "Salvar alterações" });
   await expect(save).toHaveAttribute("aria-disabled", "true");
-  await expect(save).toHaveAccessibleDescription(
-    "Sem conexão. Não dá para salvar agora."
-  );
+  await expect(save).toHaveAccessibleDescription("Não dá para salvar agora.");
   await save.click({ force: true });
   // the picked image and its crop are still there, on the device
   await expect(

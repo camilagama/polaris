@@ -110,7 +110,7 @@ test.describe("the focus when the step changes", () => {
   }) => {
     await openDetail(page);
     await openSaleAction(page, "Registrar devolução");
-    const first = page.getByLabel("Devolvido: Calça jeans — 42 (até 2)");
+    const first = page.getByLabel("Devolver agora: Calça jeans — 42 (até 2)");
     await first.fill("1");
     await tabTo(page, "Revisar devolução");
     await page.keyboard.press("Enter");
@@ -126,7 +126,7 @@ test.describe("the focus when the step changes", () => {
     await openDetail(page);
     await openSaleAction(page, "Registrar devolução");
     const dialog = page.getByRole("dialog", { name: "Registrar devolução" });
-    const first = page.getByLabel("Devolvido: Calça jeans — 42 (até 2)");
+    const first = page.getByLabel("Devolver agora: Calça jeans — 42 (até 2)");
     await first.fill("1");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -161,7 +161,7 @@ test.describe("the focus when the step changes", () => {
     await page.getByRole("combobox", { name: "Motivo Opcional" }).click();
     await page.getByRole("option", { exact: true, name: "Outro" }).click();
     const group = page.locator("[data-slot=input-group]").filter({
-      has: page.getByLabel("Observação (obrigatória para “Outro”)"),
+      has: page.getByLabel("Observação", { exact: true }),
     });
     await expect(group).toBeVisible();
     expect((await group.boundingBox())?.height ?? 0).toBeGreaterThan(60);

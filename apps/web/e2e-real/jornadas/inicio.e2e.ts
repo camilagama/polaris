@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { seedCashSale, seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
@@ -63,13 +63,13 @@ test("início: a venda de hoje aparece em Hoje e abrir a tela não grava nada no
     candle.variantId,
     5,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   await seedCashSale(
     rpc,
     organizationId,
     [{ price: "45.00", quantity: 2, variantId: candle.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
   // the seed's own writes have arrived in the statistics before the opening is measured
   await expect

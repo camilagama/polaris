@@ -51,7 +51,7 @@ export const FREE_CHANGES: readonly string[] = [
   // the public catalog is served only with `public_catalog` in the plan in force
   "O catálogo público sai do ar.",
   // offline writing is a feature of the plan: without it there is no lease
-  "A escrita sem internet desliga.",
+  "Gravar sem conexão deixa de funcionar.",
   // the oldest goals up to the limit go on, the newer are paused
   "Metas acima do limite do Free ficam pausadas. As mais antigas continuam.",
   // only the chosen variants (or the most recently sold) take sales and stock entries
@@ -78,7 +78,7 @@ export interface CancelDialogText extends DialogText {
   confirm: string;
 }
 
-const CANCEL_RENEWAL = "Cancelar a renovação";
+const CANCEL_RENEWAL_CONFIRM = "Confirmar o cancelamento";
 
 /**
  * The dialog of "Cancelar a renovação" (AC-22, AC-25, AC-28): until when the Pro goes (the trial says no date: its
@@ -102,12 +102,12 @@ export function cancelDialogText(plan: BillingPlanView): CancelDialogText {
         until === null
           ? "Não há nova tentativa de cobrança. A loja volta ao plano Free quando o prazo terminar."
           : `Não há nova tentativa de cobrança. Seu Pro continua até ${until}. Depois dessa data a loja volta ao plano Free.`,
-      confirm: CANCEL_RENEWAL,
+      confirm: CANCEL_RENEWAL_CONFIRM,
       title: "Cancelar a renovação do Pro?",
     };
   }
   return {
-    confirm: CANCEL_RENEWAL,
+    confirm: CANCEL_RENEWAL_CONFIRM,
     description:
       until === null
         ? "Seu Pro continua até o fim do que você já pagou. Depois a loja volta ao plano Free."
@@ -252,16 +252,16 @@ export function safeOverduePaymentUrl(value: string): string | null {
 // ---- the refusals ----------------------------------------------------------------------------------------------
 
 const CONNECTION_TEXT =
-  "A conexão falhou antes da resposta. Confira a conexão e tente de novo: o pedido não é feito duas vezes.";
+  "A conexão falhou antes da resposta. Confira a conexão e tente novamente: o pedido não é feito duas vezes.";
 
 const OVERDUE_TEXT =
-  "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente de novo em alguns minutos.";
+  "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente novamente em alguns minutos.";
 
 const UNCONFIRMED_TEXT = {
   cancel:
-    "Não deu para confirmar o cancelamento. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar de novo.",
+    "Não deu para confirmar o cancelamento. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar novamente.",
   refund:
-    "Não deu para confirmar o pedido de reembolso. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar de novo.",
+    "Não deu para confirmar o pedido de reembolso. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar novamente.",
 } as const;
 
 /**
@@ -278,7 +278,7 @@ function unavailableRefusal(command: OwnerCommand): Refusal {
 }
 
 /**
- * The text of each refusal of the owner's commands, by its reason (ADR 0104, decision 3): "Tentar de novo" when the
+ * The text of each refusal of the owner's commands, by its reason (ADR 0104, decision 3): "Tentar novamente" when the
  * same request may still work (repeating the same request ID is safe), "Atualizar" when the plan has changed.
  */
 export function commandRefusal(command: OwnerCommand, error: unknown): Refusal {
@@ -291,21 +291,21 @@ export function commandRefusal(command: OwnerCommand, error: unknown): Refusal {
         reread: false,
         retry: true,
         // the lock is the store's, and one per isolate: it may be another store's request
-        text: "Já tem um pedido em andamento. Espere alguns segundos e tente de novo.",
+        text: "Já tem um pedido em andamento. Espere alguns segundos e tente novamente.",
       };
     case "billing_command_rate_limited":
       return {
         reread: false,
         retry: true,
         // 1 every 30 s and 10 an hour (ADR 0104): no promise of how long
-        text: "Muitas tentativas seguidas. Espere um pouco e tente de novo.",
+        text: "Muitas tentativas seguidas. Espere um pouco e tente novamente.",
       };
     case "billing_audit_unavailable":
       // the act was done: the screen does not say it failed, and the same request ID confirms it
       return {
         reread: false,
         retry: true,
-        text: "Não conseguimos confirmar o pedido. Tente de novo: ele não é feito duas vezes.",
+        text: "Não conseguimos confirmar o pedido. Tente novamente: ele não é feito duas vezes.",
       };
     case "billing_provider_unavailable":
       return unavailableRefusal(command);
@@ -360,7 +360,7 @@ export function commandRefusal(command: OwnerCommand, error: unknown): Refusal {
     return {
       reread: false,
       retry: true,
-      text: "O motivo tem caracteres que não conseguimos guardar. Mude o texto ou apague-o e tente de novo.",
+      text: "O motivo tem caracteres que não conseguimos guardar. Mude o texto ou apague-o e tente novamente.",
     };
   }
   if (rpcErrorCode(error) === "SERVICE_UNAVAILABLE") {
@@ -369,7 +369,7 @@ export function commandRefusal(command: OwnerCommand, error: unknown): Refusal {
   return {
     reread: true,
     retry: false,
-    text: "Não foi possível concluir o pedido agora. Atualize e tente de novo.",
+    text: "Não foi possível concluir o pedido agora. Atualize e tente novamente.",
   };
 }
 

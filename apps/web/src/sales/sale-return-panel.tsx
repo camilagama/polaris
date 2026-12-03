@@ -20,7 +20,10 @@ import {
 import { orpcClient } from "../lib/orpc";
 import { useHoldSwap } from "../lib/unsent-work";
 import { OperationFailureNotice } from "./operation-failure-notice";
-import type { SaleNotice } from "./sale-cancellation-model";
+import {
+  DISCARDED_ATTEMPT_MESSAGE,
+  type SaleNotice,
+} from "./sale-cancellation-model";
 import { OperationActions } from "./sale-operation-actions";
 import { ReasonFields } from "./sale-reason-fields";
 import {
@@ -79,10 +82,7 @@ export function ReturnReviewNotice({
           ))}
         </ul>
         <p>{review.totalsText}</p>
-        <p>
-          O estoque volta apenas nas quantidades de “Volta ao estoque”, pelo
-          custo de cada item. A venda é preservada. Não dá para desfazer.
-        </p>
+        <p>Não dá para desfazer.</p>
       </AlertDescription>
     </Alert>
   );
@@ -216,7 +216,7 @@ export function SaleReturnPanel({
     ended.current = true;
     onClose();
     onSaleChanged({
-      message: "Tentativa descartada. Conferimos o estado atual da venda.",
+      message: DISCARDED_ATTEMPT_MESSAGE,
       ok: false,
     });
   }, [onClose, onSaleChanged, state]);
@@ -267,41 +267,45 @@ export function SaleReturnPanel({
     >
       <DialogContent
         finalFocus={finalFocus}
+        // a floor, so the box and its buttons stay put from the form to the review (the class is written here for the Tailwind source scan)
+        className="md:min-h-[min(30rem,calc(100dvh-4rem))]"
         layout="form"
         showCloseButton={!locked}
       >
         <DialogForm onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>Registrar devolução</DialogTitle>
-            <DialogDescription>
-              {returnExplanation(paymentParts)}
-            </DialogDescription>
+            {confirming ? null : (
+              <DialogDescription>
+                {returnExplanation(paymentParts)}
+              </DialogDescription>
+            )}
           </DialogHeader>
           <DialogBody ref={sectionRef}>
-            <ReturnTable
-              disabled={confirming}
-              draft={state.draft}
-              errors={errors}
-              onRestocked={handleRestocked}
-              onReturned={handleReturned}
-              rows={rows}
-            />
-            <ReasonFields
-              disabled={confirming}
-              errors={errors}
-              legend="Motivo da devolução"
-              noteCounter={returnNoteCounterText(state.draft)}
-              onNoteChange={handleNoteChange}
-              onReasonChange={handleReasonChange}
-              prefix="sale-return"
-              reasonCode={state.draft.reasonCode}
-              reasonNote={state.draft.reasonNote}
-              reasons={RETURN_REASONS}
-            />
             {review ? (
-              // the effect, in a neutral notice (auditoria v5.1, rule 2)
               <ReturnReviewNotice noticeRef={noticeRef} review={review} />
-            ) : null}
+            ) : (
+              <>
+                <ReturnTable
+                  draft={state.draft}
+                  errors={errors}
+                  onRestocked={handleRestocked}
+                  onReturned={handleReturned}
+                  rows={rows}
+                />
+                <ReasonFields
+                  errors={errors}
+                  legend="Motivo da devolução"
+                  noteCounter={returnNoteCounterText(state.draft)}
+                  onNoteChange={handleNoteChange}
+                  onReasonChange={handleReasonChange}
+                  prefix="sale-return"
+                  reasonCode={state.draft.reasonCode}
+                  reasonNote={state.draft.reasonNote}
+                  reasons={RETURN_REASONS}
+                />
+              </>
+            )}
             <OperationFailureNotice
               onDiscardCancel={handleDiscardCancel}
               onDiscardConfirm={handleDiscardConfirm}

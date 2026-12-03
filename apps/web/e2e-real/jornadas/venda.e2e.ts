@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { openDatePicker, touchDay } from "../../e2e/date-pickers";
 import { addDays, extremeTimeZone, localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import {
   adjustedTotals,
   cents,
@@ -64,13 +64,13 @@ test("venda: itens, desconto percentual e dinheiro; tela e banco iguais ao orác
   sql,
 }, testInfo) => {
   // the extreme zone of the run: the local date of the sale differs from its UTC date (calendar.ts)
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "venda", {
     organization: { timezone: zone },
   });
   const { page, user } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const shirt = await seedProduct(
     user.rpc,
     organizationId,
@@ -188,7 +188,7 @@ test("venda: arredondamento meia-alta uma vez por ajuste (casos a–e do orácul
   });
   const { page, user } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const pen = await seedProduct(user.rpc, organizationId, "Caneta azul", null);
   const pencil = await seedProduct(
     user.rpc,
@@ -340,7 +340,7 @@ async function seedAdjustedStore(
   zone: string
 ) {
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const shirt = await seedProduct(
     journey.user.rpc,
     organizationId,
@@ -577,7 +577,7 @@ async function seedRetroStore(
   journey: Awaited<ReturnType<typeof openJourney>>
 ) {
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), DEVICE_ZONE);
+  const today = localDate(testNow(), DEVICE_ZONE);
   const shirt = await seedProduct(
     journey.user.rpc,
     organizationId,
@@ -657,7 +657,7 @@ test("venda retroativa: 5 dias atrás na tela grava o dia escolhido e o custo m�
   });
   const { page } = journey;
   const { organizationId, shirt, today } = await seedRetroStore(journey);
-  // far from the 30-day edge on purpose: the server counts with its real clock and the journey with T0, so the edge
+  // far from the 30-day edge on purpose: the server counts with its real clock and the journey with `testNow()`, so the edge
   // would flake in a run that crosses midnight; the edge is proven in the database gate
   const day = addDays(today, -5);
 
@@ -775,7 +775,7 @@ test("venda retroativa: o calendário não deixa escolher dia à frente e o serv
         user.rpc,
         organizationId,
         item,
-        new Date(runT0() + 2 * DAY_MS).toISOString()
+        new Date(testNow() + 2 * DAY_MS).toISOString()
       )
     )
   ).toBe("sale_occurred_in_future");
@@ -785,7 +785,7 @@ test("venda retroativa: o calendário não deixa escolher dia à frente e o serv
         user.rpc,
         organizationId,
         item,
-        new Date(runT0() - 40 * DAY_MS).toISOString()
+        new Date(testNow() - 40 * DAY_MS).toISOString()
       )
     )
   ).toBe("sale_occurred_too_old");
@@ -805,10 +805,10 @@ test("venda retroativa: hora de hoje depois de agora é recusada no formulário,
   const { page } = journey;
   const { organizationId, shirt, today } = await seedRetroStore(journey);
 
-  // the page's clock goes to noon of the store's day of T0 before the screen loads: a time later today then exists
+  // the page's clock goes to noon of the store's day of `testNow()` before the screen loads: a time later today then exists
   // at any hour the run started, and noon is far from a daylight-saving gap
   await page.clock.setSystemTime(
-    runT0() + (NOON_MINUTE - minuteOfDay(runT0(), DEVICE_ZONE)) * 60_000
+    testNow() + (NOON_MINUTE - minuteOfDay(testNow(), DEVICE_ZONE)) * 60_000
   );
 
   const confirmRequests = trackConfirmRequests(page);

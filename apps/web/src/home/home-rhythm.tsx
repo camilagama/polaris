@@ -130,7 +130,7 @@ function useMapBox() {
 /* transparent, with no track and no thumb (the map shows the day read) and deaf to the pointer (the map under it reads
    the pointer); the 3 px outline of the keyboard focus goes around the map */
 const RANGE_CLASS =
-  "pointer-events-none absolute inset-0 m-0 size-full appearance-none rounded-md bg-transparent focus-visible:outline-3 focus-visible:outline-ring focus-visible:outline-offset-2 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-transparent [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:appearance-none";
+  "pointer-events-none absolute inset-0 m-0 size-full appearance-none rounded-md bg-transparent focus-ring [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-transparent [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:appearance-none";
 
 /** The keys of the map: up and down a day (a column is a week), left and right a week, Home and End the ends. */
 function keyMove(key: string, index: number, last: number): number | null {
@@ -166,10 +166,7 @@ function Legend({ view }: { view: RhythmView }) {
       <span>Menos</span>
       <span aria-hidden="true" className="inline-flex gap-0.75">
         {SWATCHES.map((swatch) => (
-          <span
-            className={cn("size-3 rounded-[0.1875rem]", swatch)}
-            key={swatch}
-          />
+          <span className={cn("size-3 rounded-xs", swatch)} key={swatch} />
         ))}
       </span>
       <span>Mais</span>
@@ -471,7 +468,7 @@ export function RhythmBlock({
   if (days === null) {
     return source.status === "copy" ? (
       <HomeBlock id="home-rhythm" title="Ritmo de vendas">
-        <p className="text-muted-foreground">O mapa abre com internet.</p>
+        <p className="text-muted-foreground">O mapa abre com conexão.</p>
       </HomeBlock>
     ) : (
       <RhythmSkeleton />

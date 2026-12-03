@@ -4,7 +4,7 @@ import {
   createJourneyUser,
   expect,
   refusedWith,
-  runT0,
+  testNow,
   test,
 } from "../fixtures";
 import { journeyName } from "../journey-names";
@@ -63,13 +63,13 @@ test("o usuário A não lê dados da organização B pela /rpc, com os ids reais
     product.variantId,
     5,
     "1.00",
-    localDate(runT0(), "America/Sao_Paulo")
+    localDate(testNow(), "America/Sao_Paulo")
   );
   const saleId = await seedCashSale(
     owner.rpc,
     b,
     [{ price: "10.00", quantity: 1, variantId: product.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
 
   // control: the owner of B sees them

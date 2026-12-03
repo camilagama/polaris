@@ -69,13 +69,13 @@ describe("the logout dialog", () => {
     const html = render([blocked()]);
     expect(html).toContain("2 operações");
     expect(html).toContain("Loja Centro");
-    expect(html).toContain("sem conexão com o servidor");
+    expect(html).toContain("sem conexão com o Polaris");
     expect(html).toContain("elas se perdem");
   });
 
   it("offers retry, staying signed in and a discard that is not immediate", () => {
     const html = render([blocked()]);
-    expect(html).toContain("Tentar enviar de novo");
+    expect(html).toContain("Tentar enviar novamente");
     expect(html).toContain("Ficar conectado");
     expect(html).toContain("Descartar e sair…");
     expect(html).not.toContain("Confirmar");
@@ -104,7 +104,7 @@ describe("the logout dialog", () => {
         reason: "refused",
       }),
     ]);
-    expect(html).toContain("O servidor recusou operações");
+    expect(html).toContain("O Polaris recusou alterações");
     expect(html).toContain("Ver Pendências");
   });
 

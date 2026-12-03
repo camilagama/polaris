@@ -16,6 +16,8 @@ import { ProductThumbnail, useThumbnailSequence } from "./product-thumbnail";
 import { productInitials } from "./product-search-model";
 import { OFFLINE_NOTICE_ID } from "./products-page-parts";
 import { OPENABLE_ROW_CLASS, RowOpenButton } from "./screen-parts";
+import { SUPPORT_CLASS } from "@/ui/title-class";
+import { cn } from "@/lib/utils";
 
 export type ProductListStatus = "active" | "archived";
 
@@ -25,14 +27,14 @@ export function lockedReasonFor(
   isOffline: boolean
 ): string | null {
   if (syncState) {
-    return "Disponível depois que o servidor confirmar o cadastro.";
+    return "Disponível depois que o cadastro for enviado.";
   }
   return isOffline ? "Disponível quando houver conexão." : null;
 }
 
 function syncStateLabel(syncState: PendingProduct): string {
   if (syncState.state === "rejected") {
-    return "Recusado pelo servidor";
+    return "Recusado no envio";
   }
   return syncState.state === "sending" ? "Enviando…" : "Aguardando envio";
 }
@@ -228,7 +230,10 @@ function ProductRow({
             </span>
             <span
               aria-hidden="true"
-              className="line-clamp-1 text-muted-foreground text-support [overflow-wrap:anywhere]"
+              className={cn(
+                SUPPORT_CLASS,
+                "line-clamp-1 [overflow-wrap:anywhere]"
+              )}
               id={supportId}
             >
               {supportLine(categoryName, product.description)}
@@ -264,16 +269,12 @@ function ProductRow({
             </div>
           ) : null}
           {syncState && lockedReason ? (
-            <p className="text-muted-foreground text-support" id={reasonId}>
+            <p className={SUPPORT_CLASS} id={reasonId}>
               {lockedReason}
             </p>
           ) : null}
           {pendingLabel ? (
-            <p
-              className="text-muted-foreground text-support"
-              id={pendingId}
-              role="status"
-            >
+            <p className={SUPPORT_CLASS} id={pendingId} role="status">
               {pendingLabel}
             </p>
           ) : null}

@@ -25,9 +25,9 @@ export const OTHER_DEVICES_TEXT =
 export const NAME_MISSING_TEXT =
   "Digite o nome da loja como aparece acima para habilitar o botão.";
 export const QUEUE_CHECKING_TEXT =
-  "Conferindo as operações guardadas neste aparelho…";
+  "Conferindo as alterações guardadas neste aparelho…";
 export const QUEUE_UNREADABLE_TEXT =
-  "Não foi possível conferir as operações guardadas neste aparelho. Recarregue a página e tente de novo.";
+  "Não foi possível conferir as alterações guardadas neste aparelho. Recarregue a página e tente novamente.";
 export const BILLING_ON_TEXT =
   "A renovação do plano é cancelada; o painel mostra quando foi confirmada.";
 export const BILLING_OFF_TEXT =
@@ -46,9 +46,9 @@ export const CLOSE_FRESH_SESSION_TEXT =
 export const CLOSE_SESSION_TEXT =
   "Sua sessão terminou. Entre de novo para encerrar a loja. Nada foi encerrado.";
 export const CLOSE_UNCONFIRMED_TEXT =
-  "O encerramento não foi confirmado. A loja pode ter sido encerrada: veja a loja encerrada antes de tentar de novo.";
+  "O encerramento não foi confirmado. A loja pode ter sido encerrada: veja a loja encerrada antes de tentar novamente.";
 export const CLOSE_FAILED_TEXT =
-  "Não foi possível encerrar a loja. Nada foi encerrado. Tente de novo.";
+  "Não foi possível encerrar a loja. Nada foi encerrado. Tente novamente.";
 
 export function closeDialogTitle(storeName: string): string {
   return `Encerrar a loja ${storeName}`;
@@ -108,7 +108,7 @@ export function queueNotice(queue: QueueState): QueueNotice {
   const lines: string[] = [];
   if (waiting > 0) {
     lines.push(
-      `Este aparelho guarda ${waiting} ${plural(waiting, "operação que ainda não foi enviada", "operações que ainda não foram enviadas")}. Envie antes de encerrar.`
+      `Este aparelho guarda ${waiting} ${plural(waiting, "alteração que o Polaris ainda não recebeu", "alterações que o Polaris ainda não recebeu")}. Envie antes de encerrar.`
     );
   }
   if (rejected > 0) {
