@@ -8,7 +8,7 @@ import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -17,6 +17,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldLabel } from "@/ui/field";
 import { Figure } from "@/ui/figure";
+import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { LabeledValue } from "@/ui/labeled-value";
@@ -258,6 +259,19 @@ function RowShape() {
   );
 }
 
+/** The states with no frame (not read, read error, no profile at all) have no header to hold the (i): this line is it, with the name of the list for a screen reader. */
+function UnframedState({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid gap-4">
+      <div className="flex items-center gap-1">
+        <h2 className="sr-only">{LIST_TITLE}</h2>
+        <HelpTip about={LIST_HELP.about}>{LIST_HELP.text}</HelpTip>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 function ListBody({
   loadError,
   loading,
@@ -282,20 +296,30 @@ function ListBody({
     );
   }
   if (notLoaded) {
-    return <StatusLine>{PROFILES_NOT_LOADED}</StatusLine>;
+    return (
+      <UnframedState>
+        <StatusLine>{PROFILES_NOT_LOADED}</StatusLine>
+      </UnframedState>
+    );
   }
   if (loadError) {
     // a list that could not be read is not an empty list: it says so, and offers to read again
-    return <ReadErrorNotice message={loadError} onRetry={onRetry} />;
+    return (
+      <UnframedState>
+        <ReadErrorNotice message={loadError} onRetry={onRetry} />
+      </UnframedState>
+    );
   }
   if (profiles.length === 0 && !hasAnyProfile) {
     return (
-      <EmptyState
-        afterRead
-        icon={CreditCardIcon}
-        support="Adicione um perfil para registrar métodos e taxas de pagamento."
-        title="Nenhum perfil cadastrado."
-      />
+      <UnframedState>
+        <EmptyState
+          afterRead
+          icon={CreditCardIcon}
+          support="Adicione um perfil para registrar métodos e taxas de pagamento."
+          title="Nenhum perfil cadastrado."
+        />
+      </UnframedState>
     );
   }
   if (profiles.length === 0) {
@@ -333,19 +357,22 @@ function ListBody({
 }
 
 interface PaymentProfileListProps extends ListBodyProps {
+  /** The "Novo perfil" button from 760 px, at the end of the line of the filter (the phone keeps it under the title). */
+  action?: ReactNode;
   includeArchived: boolean;
   onIncludeArchivedChange: (checked: boolean) => void;
 }
 
 /** The profiles of the organization, with the choice of showing the archived ones above the frame. */
 export function PaymentProfileList({
+  action,
   includeArchived,
   onIncludeArchivedChange,
   ...body
 }: PaymentProfileListProps) {
   return (
     <div className="grid gap-4">
-      <div className="flex">
+      <div className="flex items-center justify-between gap-3">
         <Field className="min-h-ctl-md w-auto" orientation="horizontal">
           <Checkbox
             checked={includeArchived}
@@ -354,6 +381,7 @@ export function PaymentProfileList({
           />
           <FieldLabel htmlFor="payment-archived">Incluir arquivados</FieldLabel>
         </Field>
+        {action}
       </div>
       <ListBody {...body} />
     </div>
