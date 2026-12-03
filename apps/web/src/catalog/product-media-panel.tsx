@@ -30,6 +30,7 @@ import { Field, FieldDescription, FieldLegend, FieldSet } from "@/ui/field";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { Skeleton } from "@/ui/skeleton";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
   listProductMedia,
@@ -223,7 +224,7 @@ function UploadAction({ busy, buttonRef, hasFile, label }: UploadActionProps) {
         {label}
       </Button>
       {needsFile ? (
-        <p className="text-muted-foreground text-support" id={UPLOAD_REASON_ID}>
+        <p className={SUPPORT_CLASS} id={UPLOAD_REASON_ID}>
           Escolha uma imagem para enviar.
         </p>
       ) : null}
