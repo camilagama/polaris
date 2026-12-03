@@ -14,8 +14,6 @@ const { PaymentProfileList } = await import("./payment-profile-list");
 const AT = "2026-10-30T12:00:00.000Z";
 const NO_FEE = { fixedAmount: null, mode: "none", percentage: null } as const;
 const AMOUNT = /R\$\s?\d/;
-const SETTLEMENT_CELL = /<dt[^>]*>Recebimento<\/dt><dd[^>]*>(.*?)<\/dd>/;
-const TAG = /<[^>]*>/g;
 const HEADING = /<h2[^>]*>Formas de receber cadastradas<\/h2>/;
 
 const PROFILE: PaymentProfileReadModel = {
@@ -255,11 +253,18 @@ describe("PaymentProfileList, o prazo de recebimento", () => {
   };
 
   it.each([
-    [1, "1 dia"],
-    [30, "30 dias"],
-    [null, "não informado"],
-  ] as const)("%s dia(s) aparece como um texto só: %s", (days, text) => {
-    const cell = withDays(days).match(SETTLEMENT_CELL);
-    expect(cell?.[1]?.replace(TAG, "")).toBe(text);
-  });
+    [1, "1", " dia"],
+    [30, "30", " dias"],
+    [null, "", "não informado"],
+  ] as const)(
+    "%s dia(s) aparece como um texto só: %s%s",
+    (days, digits, unit) => {
+      const figure = digits
+        ? `<span[^>]*data-figure[^>]*>${digits}</span>`
+        : "";
+      expect(withDays(days)).toMatch(
+        new RegExp(`<dt[^>]*>Recebimento</dt><dd[^>]*>${figure}${unit}</dd>`)
+      );
+    }
+  );
 });
