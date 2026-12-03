@@ -8,9 +8,10 @@ import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
-import { useCallback } from "react";
+import { type ReactNode, useCallback, useId } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
+import { BlockHeader } from "@/ui/block-header";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
@@ -26,6 +27,7 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { StatusLine } from "@/ui/status-line";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
   describeFee,
@@ -33,13 +35,12 @@ import {
   settlementText,
 } from "./payment-fee-model";
 import { methods } from "./payment-profile-form";
-import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /* The list of the profiles on the `ListBlock` (ADR 0103): one row per profile, and in each row a block per rule. A fee
    that is not known is never shown as zero: italic, underlined with a dashed line and in the warning color. */
 
 const LIST_TITLE = "Formas de receber cadastradas";
-/** The (i) of the tab sits on the only title left in view: the tab names the screen and its own title is for a screen reader. */
+/** The (i) sits beside the title of the list in every state, framed or not. */
 const LIST_HELP = {
   about: "Formas de receber",
   text: "Organize métodos, parcelamento, prazo de recebimento e taxas por forma de receber.",
@@ -259,6 +260,17 @@ function RowShape() {
   );
 }
 
+/** The states with no frame (not read, read error, no profile at all) have no panel to hold the (i): the heading row of the block draws the title and the (i) beside it, as the framed states do. */
+function UnframedState({ children }: { children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <div className="grid gap-4">
+      <BlockHeader help={LIST_HELP} id={headingId} title={LIST_TITLE} />
+      {children}
+    </div>
+  );
+}
+
 function ListBody({
   loadError,
   loading,
@@ -283,20 +295,30 @@ function ListBody({
     );
   }
   if (notLoaded) {
-    return <StatusLine>{PROFILES_NOT_LOADED}</StatusLine>;
+    return (
+      <UnframedState>
+        <StatusLine>{PROFILES_NOT_LOADED}</StatusLine>
+      </UnframedState>
+    );
   }
   if (loadError) {
     // a list that could not be read is not an empty list: it says so, and offers to read again
-    return <ReadErrorNotice message={loadError} onRetry={onRetry} />;
+    return (
+      <UnframedState>
+        <ReadErrorNotice message={loadError} onRetry={onRetry} />
+      </UnframedState>
+    );
   }
   if (profiles.length === 0 && !hasAnyProfile) {
     return (
-      <EmptyState
-        afterRead
-        icon={CreditCardIcon}
-        support="Adicione uma forma de receber para registrar métodos e taxas."
-        title="Nenhuma forma de receber cadastrada."
-      />
+      <UnframedState>
+        <EmptyState
+          afterRead
+          icon={CreditCardIcon}
+          support="Adicione uma forma de receber para registrar métodos e taxas."
+          title="Nenhuma forma de receber cadastrada."
+        />
+      </UnframedState>
     );
   }
   if (profiles.length === 0) {
@@ -334,19 +356,22 @@ function ListBody({
 }
 
 interface PaymentProfileListProps extends ListBodyProps {
+  /** The "Nova forma de receber" button from 760 px, at the end of the line of the filter (the phone keeps it under the title). */
+  action?: ReactNode;
   includeArchived: boolean;
   onIncludeArchivedChange: (checked: boolean) => void;
 }
 
 /** The profiles of the organization, with the choice of showing the archived ones above the frame. */
 export function PaymentProfileList({
+  action,
   includeArchived,
   onIncludeArchivedChange,
   ...body
 }: PaymentProfileListProps) {
   return (
     <div className="grid gap-4">
-      <div className="flex">
+      <div className="flex items-center justify-between gap-3">
         <Field className="min-h-ctl-md w-auto" orientation="horizontal">
           <Checkbox
             checked={includeArchived}
@@ -355,6 +380,7 @@ export function PaymentProfileList({
           />
           <FieldLabel htmlFor="payment-archived">Incluir arquivados</FieldLabel>
         </Field>
+        {action}
       </div>
       <ListBody {...body} />
     </div>

@@ -1,11 +1,12 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { PHONE_QUERY } from "../src/lib/breakpoints";
 import { SCREENS, VIEWPORTS } from "./ui-screens";
 
 /**
- * The main action of a screen sits on the line of its title: at the right of it with a mouse (760 px and more), right
- * under it and as wide as the screen on a phone, before any card and never inside one. It is the first control after
+ * The main action of a screen sits on the line of its title: at the right of it from 760 px, right
+ * under it and as wide as the screen below 760 px, before any card and never inside one. It is the first control after
  * the title (and after the "Sobre {título}" (i) of it, when there is one) in the tab order. "Importar planilha" is the
  * outline button beside "Novo produto" on the wide screen and, on a phone, comes after the list instead of stacking a
  * second 44 px button under the first.
@@ -14,6 +15,9 @@ const LINE_GAP = 16;
 
 /** The tab already names the screen, so its (i) sits on the header of the list and not on the title line. */
 const ABOUT_ON_THE_LIST = new Set(["Formas de receber"]);
+
+/** From 760 px the create button of these screens is on the line of the list's filter, not on the title line. */
+const ACTION_ON_THE_FILTER_LINE = new Set(["Formas de receber"]);
 
 const ACTIONS = [
   {
@@ -42,10 +46,27 @@ const ACTIONS = [
   },
 ] as const;
 
+/** The layout line is the width (`PHONE_QUERY` is its complement), never the pointer. */
+const MIN_WIDTH_REM = /min-width: ([\d.]+)rem/;
+const WIDE_FROM = (() => {
+  const rem = MIN_WIDTH_REM.exec(PHONE_QUERY)?.[1];
+  if (rem === undefined) {
+    throw new Error(`PHONE_QUERY sem min-width em rem: ${PHONE_QUERY}`);
+  }
+  return Number(rem) * 16;
+})();
+
 const CONTEXTS = [
   { name: "1280 com mouse", touch: false, viewport: VIEWPORTS["1280"] },
   { name: "360 com toque", touch: true, viewport: VIEWPORTS["360"] },
 ] as const;
+
+/** A tablet: touch with the width of a mouse screen, so the line of the filter holds by width and not by pointer. */
+const TABLET = {
+  name: "1024 com toque",
+  touch: true,
+  viewport: VIEWPORTS["1024"],
+} as const;
 
 interface Geometry {
   afterTitleInTabOrder: boolean;
@@ -107,13 +128,79 @@ test.beforeEach(({ browserName }, testInfo) => {
 
 for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
   const screen = SCREENS.find((candidate) => candidate.name === screenName);
-  for (const context of CONTEXTS) {
+  const contexts = ACTION_ON_THE_FILTER_LINE.has(heading)
+    ? [...CONTEXTS, TABLET]
+    : CONTEXTS;
+  for (const context of contexts) {
     test.describe(`${screenName} · ${context.name}`, () => {
       test.use({
         hasTouch: context.touch,
         isMobile: context.touch,
         viewport: context.viewport,
       });
+
+      const onFilterLine =
+        ACTION_ON_THE_FILTER_LINE.has(heading) &&
+        context.viewport.width >= WIDE_FROM;
+      if (onFilterLine) {
+        test(`${action} fica na linha de "Incluir arquivados", à direita, e o (i) no cabeçalho da lista`, async ({
+          page,
+        }) => {
+          await screen?.open(page, page.context());
+          const row = await page.evaluate((name) => {
+            const box = (element: Element) => {
+              const { bottom, left, right, top } =
+                element.getBoundingClientRect();
+              return { bottom, left, right, top };
+            };
+            const button = [...document.querySelectorAll("button")].find(
+              (candidate) => candidate.textContent?.trim() === name
+            ) as HTMLElement;
+            const label = [...document.querySelectorAll("label")].find(
+              (candidate) =>
+                candidate.textContent?.trim() === "Incluir arquivados"
+            ) as HTMLElement;
+            return {
+              button: box(button),
+              inCard: button.closest('[data-slot="card"]') !== null,
+              label: box(label),
+              viewportWidth: innerWidth,
+            };
+          }, action);
+          expect(row.inCard, "dentro de um cartão").toBe(false);
+          const buttonMiddle = (row.button.top + row.button.bottom) / 2;
+          expect(
+            buttonMiddle,
+            "o botão no meio vertical de Incluir arquivados"
+          ).toBeGreaterThan(row.label.top);
+          expect(buttonMiddle).toBeLessThan(row.label.bottom);
+          expect(row.button.left, "à direita do filtro").toBeGreaterThan(
+            row.label.right
+          );
+          expect(row.button.right, "na borda direita").toBeGreaterThan(
+            row.viewportWidth / 2
+          );
+          await expect(
+            page
+              .getByRole("heading", {
+                level: 2,
+                name: "Formas de receber cadastradas",
+              })
+              .locator("xpath=..")
+              .getByRole("button", { exact: true, name: `Sobre ${heading}` }),
+            "o (i) no cabeçalho de Formas de receber cadastradas"
+          ).toBeVisible();
+          await page
+            .getByRole("checkbox", { name: "Incluir arquivados" })
+            .focus();
+          await page.keyboard.press("Tab");
+          await expect(
+            page.getByRole("button", { exact: true, name: action }),
+            "o primeiro Tab depois de Incluir arquivados vai ao botão"
+          ).toBeFocused();
+        });
+        return;
+      }
 
       test(`${action} fica na linha do título, fora de cartão`, async ({
         page,
@@ -154,7 +241,7 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
         expect(shape.button.top).toBeLessThanOrEqual(
           shape.title.bottom + LINE_GAP
         );
-        if (context.touch) {
+        if (context.viewport.width < WIDE_FROM) {
           expect(shape.button.top, "abaixo do título").toBeGreaterThanOrEqual(
             shape.title.bottom - 1
           );
