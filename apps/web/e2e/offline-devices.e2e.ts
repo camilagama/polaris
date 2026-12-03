@@ -1706,7 +1706,7 @@ const RECOGNIZING_BY_CAUSE = [
   {
     name: "o plano não inclui o modo offline",
     reason: "entitlement_denied",
-    sentence: "O modo offline faz parte do plano Pro.",
+    sentence: "Usar sem conexão faz parte do plano Pro.",
   },
   {
     name: "o aceite dos termos está pendente",
@@ -1727,14 +1727,13 @@ for (const cause of RECOGNIZING_BY_CAUSE) {
     );
     await page.goto("/devices");
     await expect(deviceItems(page)).toHaveCount(2);
-    await expect(page.getByText(cause.sentence)).toBeVisible({
+    const recognition = page.locator("#devices-recognizing");
+    await expect(recognition).toContainText(cause.sentence, {
       timeout: 5000,
     });
     await expect(page.getByText(RECOGNIZING_SLOW)).toHaveCount(0);
     await expect(page.getByText(RECOGNIZING_UNAVAILABLE)).toHaveCount(0);
-    await expect(page.getByText(cause.sentence)).not.toContainText(
-      INTERNET_WORD
-    );
+    await expect(recognition).not.toContainText(INTERNET_WORD);
     await expect(askRevoke(page, "Celular da Ana")).toBeDisabled();
   });
 }
