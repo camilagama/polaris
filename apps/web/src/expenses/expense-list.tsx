@@ -9,6 +9,7 @@ import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
+import { H2_CLASS } from "@/ui/title-class";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
@@ -198,12 +199,7 @@ function ExpenseRow({
     >
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3
-            className={cn(
-              "font-medium [overflow-wrap:anywhere]",
-              voided && "text-muted-foreground"
-            )}
-          >
+          <h3 className={cn(H2_CLASS, voided && "text-muted-foreground")}>
             {expense.description}
           </h3>
           {voided ? <Badge variant="secondary">Anulada</Badge> : null}

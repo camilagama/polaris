@@ -37,7 +37,7 @@ import { AppVersionLine } from "./app-version-line";
 import { settingsTabsShown } from "./settings-tabs";
 
 /** The measure of a tab of text or of a form, the one of the Ajuda: a field or a line past it is a strip of 900 px at 1280. */
-const READING_WIDTH = "max-w-[40rem]";
+const READING_WIDTH = "max-w-read";
 
 /** Each tab is its own chunk, as each screen was. */
 const PANELS: Readonly<Record<string, TabPanel>> = {

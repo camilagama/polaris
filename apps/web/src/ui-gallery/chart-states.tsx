@@ -4,6 +4,7 @@ import {
   OnDemandAreaChart,
   OnDemandSparkline,
 } from "@/ui/charts/on-demand";
+import { H2_CLASS } from "@/ui/title-class";
 
 /**
  * The two charts of src/ui/charts/ in the states the browser checks measure: empty, one point, all zero,
@@ -154,7 +155,7 @@ export function ChartStates() {
         <div className="grid gap-6 lg:grid-cols-2">
           {STATES.map((state) => (
             <div className="grid min-w-0 content-start gap-2" key={state.name}>
-              <h3 className="font-medium text-sm">{state.name}</h3>
+              <h3 className={H2_CLASS}>{state.name}</h3>
               <OnDemandAreaChart
                 data={state.data}
                 failed={<p className="text-support">O gráfico não abriu.</p>}

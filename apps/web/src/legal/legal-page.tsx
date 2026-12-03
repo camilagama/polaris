@@ -59,7 +59,7 @@ function renderInline(nodes: readonly Inline[]): ReactNode {
 /** A table is one block that scrolls on its own if it must; on a phone each row is a card with the name of its columns. */
 function TableBlock({ block }: { block: Extract<Block, { kind: "table" }> }) {
   return (
-    <Table className="border-collapse text-left text-sm/5 touch:text-base/6 max-sm:block">
+    <Table className="border-collapse text-left text-reading max-sm:block">
       <thead className="max-sm:sr-only">
         <tr className="bg-muted/60">
           {block.header.map((cell) => (
@@ -123,7 +123,7 @@ function renderBlock(block: Block, index: number): ReactNode {
       return (
         <Alert key={`callout-${index}`} role="note" variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="text-sm/5 touch:text-base/6">
+          <AlertDescription className="text-reading">
             {renderInline(block.children)}
           </AlertDescription>
         </Alert>
@@ -182,7 +182,7 @@ function SectionView({ section }: { section: Section }) {
         <h2 className={SECTION_TITLE} id={heading.id}>
           {heading.text}
         </h2>
-        <AlertDescription className="grid gap-3 text-foreground text-sm/5 touch:text-base/6">
+        <AlertDescription className="grid gap-3 text-foreground text-reading">
           {blocks.map(renderBlock)}
         </AlertDescription>
       </Alert>
@@ -217,7 +217,7 @@ export function LegalDocumentView({ document, text }: LegalDocumentViewProps) {
   const numbered = sections.filter((section) => section !== essential);
   return (
     <LegalFrame document={document}>
-      <div className="flex flex-col gap-4 break-words text-sm/5 touch:text-base/6">
+      <div className="flex flex-col gap-4 break-words text-reading">
         <p className="text-muted-foreground">
           {renderInline(
             parseInline(legalVersionLine(document, LEGAL_DOCUMENTS_IN_FORCE))
@@ -226,7 +226,7 @@ export function LegalDocumentView({ document, text }: LegalDocumentViewProps) {
         {LEGAL_DRAFT_NOTICE ? (
           <Alert role="note" variant="warning">
             <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription className="font-medium text-sm/5 touch:text-base/6">
+            <AlertDescription className="font-medium text-reading">
               {LEGAL_DRAFT_NOTICE}
             </AlertDescription>
           </Alert>

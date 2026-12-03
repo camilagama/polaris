@@ -15,6 +15,7 @@ import { FieldError } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
 import { Money } from "@/ui/money";
+import { H2_CLASS } from "@/ui/title-class";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { focusLater } from "../lib/focus";
 import {
@@ -162,7 +163,7 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
     >
       {detailed ? (
         <>
-          <h3 className="font-medium" id="sale-preview-title">
+          <h3 className={H2_CLASS} id="sale-preview-title">
             Prévia de taxas e prazo
           </h3>
           <p className="text-muted-foreground text-support">
@@ -248,7 +249,7 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
   const detailed = split.partPreviews.some((preview) => preview !== null);
   return (
     <section aria-labelledby="sale-parts-title" className="grid gap-3">
-      <h3 className="font-medium" id="sale-parts-title">
+      <h3 className={H2_CLASS} id="sale-parts-title">
         Pagamento em 2 partes
       </h3>
       {split.parts.map((part, index) => {
