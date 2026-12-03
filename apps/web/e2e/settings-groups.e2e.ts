@@ -484,7 +484,9 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
       await openSettings(page, address, { size: PHONE });
       await expect(voltar(page)).toBeVisible();
       await expect(rows(page)).toHaveCount(0);
-      await expect(page.getByRole("heading", { name })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { exact: true, name })
+      ).toBeVisible();
       await voltar(page).click();
       await expect(rows(page)).toHaveCount(4);
     });
