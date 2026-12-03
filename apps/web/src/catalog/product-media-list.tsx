@@ -20,13 +20,15 @@ import {
   removeConfirmationText,
   replaceConfirmationText,
 } from "./media-commands-model";
+import { SUPPORT_CLASS } from "@/ui/title-class";
+import { cn } from "@/lib/utils";
 
 export function CoverNotice() {
   if (!useMediaThumbsEnabled()) {
     return null;
   }
   return (
-    <p className="text-muted-foreground text-support" data-cover-notice="">
+    <p className={SUPPORT_CLASS} data-cover-notice="">
       {COVER_NOTICE}
     </p>
   );
@@ -183,11 +185,11 @@ function ProductMediaItem({
               </div>
             )}
           </div>
-          <span className="text-muted-foreground text-support">
+          <span className={SUPPORT_CLASS}>
             {asset.width} × {asset.height} · {formatFileSize(asset.byteSize)}
           </span>
           {variantCount > 0 ? (
-            <span className="text-muted-foreground text-support">
+            <span className={SUPPORT_CLASS}>
               Associada a {variantCount}{" "}
               {variantCount === 1 ? "variante" : "variantes"}
             </span>
@@ -242,7 +244,7 @@ export function ProductMediaList({
 }: ProductMediaListProps) {
   if (assets.length === 0) {
     return (
-      <p className="py-4 text-center text-muted-foreground text-support">
+      <p className={cn(SUPPORT_CLASS, "py-4 text-center")}>
         Ainda não há imagens neste produto. Escolha uma acima para enviar.
       </p>
     );

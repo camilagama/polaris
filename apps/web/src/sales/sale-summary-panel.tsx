@@ -30,6 +30,7 @@ import {
   submitButtonLabel,
 } from "./sale-form-model";
 import type { SplitBalance } from "./sale-split-model";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /* -------------------------------------------------------------------------- */
 /* Receipt pieces (DESIGN.md v5.1: the summary is a receipt)                  */
@@ -107,7 +108,7 @@ export function FeeValue({ line }: { line: FeeLine }) {
         <span>
           <MoneyText text={line.breakdown.amount} />
         </span>
-        <span className="font-normal text-muted-foreground text-support">
+        <span className={cn(SUPPORT_CLASS, "font-normal")}>
           <MoneyText inline text={line.breakdown.formula} />
         </span>
       </span>
@@ -168,7 +169,7 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
       ) : null}
       <div aria-atomic="true" aria-live="polite" className="grid">
         {preview?.withoutProfile ? (
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             Sem perfil: taxas e prazo desconhecidos.
           </p>
         ) : null}
@@ -257,9 +258,7 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
               </div>
             </dl>
             {part.support === null ? null : (
-              <p className="text-muted-foreground text-support">
-                {part.support}
-              </p>
+              <p className={SUPPORT_CLASS}>{part.support}</p>
             )}
           </div>
         );
@@ -570,7 +569,7 @@ export function SummaryPanel({
               ))}
             </dl>
           ) : (
-            <p className="text-muted-foreground text-support">
+            <p className={SUPPORT_CLASS}>
               O total aparece quando os campos estiverem certos.
             </p>
           )}
@@ -606,7 +605,7 @@ export function SummaryPanel({
             <Perforation className="-mx-(--card-spacing)" />
             <dl aria-atomic="true" aria-live="polite">
               <div className="flex items-baseline justify-between gap-3">
-                <dt className="font-medium text-muted-foreground text-support">
+                <dt className={cn(SUPPORT_CLASS, "font-medium")}>
                   {total.label}
                 </dt>
                 <dd>
@@ -657,7 +656,7 @@ export function SummaryPanel({
             {submitButtonLabel(submission, offline)}
           </Button>
           <p
-            className="text-muted-foreground text-support"
+            className={SUPPORT_CLASS}
             id={empty ? EMPTY_SALE_NOTE_ID : undefined}
           >
             {note}
@@ -702,9 +701,7 @@ export function SubmitBar({
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="grid min-w-0 shrink-0">
-          <span className="font-medium text-muted-foreground text-support">
-            Total devido
-          </span>
+          <span className={cn(SUPPORT_CLASS, "font-medium")}>Total devido</span>
           {summary ? (
             <Money
               className="font-semibold"
@@ -715,7 +712,7 @@ export function SubmitBar({
               }
             />
           ) : (
-            <span className="text-muted-foreground text-support">—</span>
+            <span className={SUPPORT_CLASS}>—</span>
           )}
         </div>
         <Button
