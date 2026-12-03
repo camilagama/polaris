@@ -505,6 +505,18 @@ export function PaymentProfilesPage() {
     [changeLifecycle, online]
   );
 
+  const newButton = (
+    <Button
+      className={TITLE_ACTION_CLASS}
+      disabled={pending}
+      onClick={handleNew}
+      ref={newButtonRef}
+      type="button"
+    >
+      <PlusIcon aria-hidden="true" data-icon="inline-start" />
+      Nova forma de receber
+    </Button>
+  );
   const visibleProfiles = profiles.filter(
     (profile) => showArchived || profile.status === "active"
   );
@@ -512,21 +524,7 @@ export function PaymentProfilesPage() {
     <div ref={rootRef}>
       <div className="grid gap-4">
         <header className="grid gap-1">
-          <TitleLine
-            action={
-              <Button
-                className={TITLE_ACTION_CLASS}
-                disabled={pending}
-                onClick={handleNew}
-                ref={newButtonRef}
-                type="button"
-              >
-                <PlusIcon aria-hidden="true" data-icon="inline-start" />
-                Nova forma de receber
-              </Button>
-            }
-            tabNamesIt={!phone}
-          >
+          <TitleLine action={phone ? newButton : undefined} tabNamesIt={!phone}>
             <ScreenTitle>Formas de receber</ScreenTitle>
           </TitleLine>
         </header>
@@ -580,6 +578,7 @@ export function PaymentProfilesPage() {
         />
         <div className="grid items-start gap-4">
           <PaymentProfileList
+            action={phone ? undefined : newButton}
             hasAnyProfile={profiles.length > 0}
             includeArchived={showArchived}
             loadError={loadError}

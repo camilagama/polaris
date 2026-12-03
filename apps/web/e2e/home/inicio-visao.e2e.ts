@@ -1523,7 +1523,7 @@ test.describe("loja sem venda: o checklist (AC-22, AC-23)", () => {
     page,
   }) => {
     // short enough that the block starts below the fold
-    await page.setViewportSize({ height: 340, width: 360 });
+    await page.setViewportSize({ height: 280, width: 360 });
     const server = new FakeServer(
       empty({ all: 1, unknownCost: 1, withoutStock: 1, withStock: 0 })
     );
