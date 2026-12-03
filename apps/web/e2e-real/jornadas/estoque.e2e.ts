@@ -511,9 +511,7 @@ test("estoque: baixa por Outro exige a observação e grava a nota aparada", asy
     quantity: 10,
   });
 
-  await page
-    .getByLabel("Observação (obrigatória para “Outro”)")
-    .fill("   Caixa molhada no depósito   ");
+  await page.getByLabel("Observação").fill("   Caixa molhada no depósito   ");
   await reviewAndConfirm(page, "Confirmar baixa");
   await expect(
     successMessage(page, "Baixa registrada. Saldo atual: 8")

@@ -221,7 +221,7 @@ export function ProductVariantSkuSection({
 
   return (
     <VariantSection
-      help="O SKU é opcional; vazio limpa o código, e o mesmo valor não vale para dois."
+      help="Opcional. Não pode repetir. Deixe vazio para tirar."
       id="product-variant-sku"
       title="SKU das variantes"
     >

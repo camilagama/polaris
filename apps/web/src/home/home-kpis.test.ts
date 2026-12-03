@@ -148,7 +148,7 @@ describe("moneyDelta", () => {
     expect(moneyDelta(0n, 1200n)).toEqual({
       money: true,
       spoken: "caiu R$ 12,00",
-      text: "-R$ 12,00",
+      text: "−R$ 12,00",
       trend: "down",
     });
     expect(moneyDelta(700n, 700n)).toEqual({

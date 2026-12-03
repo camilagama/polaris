@@ -21,8 +21,7 @@ const STALE =
   "O perfil mudou em outra solicitação. O que você digitou foi mantido; confira e salve de novo.";
 const LIVE = "No ar: qualquer pessoa com o endereço vê os produtos escolhidos.";
 const OFF = "Fora do ar: ninguém vê o catálogo.";
-const WAITING_PLAN =
-  "Ligado, mas fora do ar: o plano atual não inclui o catálogo público. Tudo fica guardado e volta ao ar quando o plano incluir.";
+const WAITING_PLAN = "Fora do ar. Seu plano não inclui o catálogo.";
 const CREATE_BUTTON = "Criar perfil";
 const SAVE_CHANGES_BUTTON = "Salvar alterações";
 
@@ -577,7 +576,7 @@ test("catálogo público: o interruptor, a escolha dos produtos e o downgrade qu
   await endAccess(sql, organizationId);
   await openCatalog(page, SAVE_CHANGES_BUTTON);
   await expect(page.getByText(PLAN_NOTICE)).toBeVisible();
-  await expect(page.getByText(WAITING_PLAN, { exact: true })).toBeVisible();
+  await expect(page.getByText(WAITING_PLAN)).toBeVisible();
   await expect(productSwitch(page, names.shirt)).toBeChecked();
   await expect(productSwitch(page, names.mug)).toBeChecked();
   expect(await setupOf(journey)).toMatchObject({

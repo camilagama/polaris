@@ -124,7 +124,7 @@ export function RowOpenButton({
     <button
       aria-describedby={describedBy}
       aria-disabled={locked || undefined}
-      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md py-2.5 text-left focus-visible:outline-3 focus-visible:outline-ring focus-visible:outline-solid focus-visible:-outline-offset-3 aria-disabled:cursor-default"
+      className="focus-ring-inset flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md py-2.5 text-left aria-disabled:cursor-default"
       data-row-open=""
       onClick={handleClick}
       type="button"
