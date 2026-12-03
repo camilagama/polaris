@@ -166,10 +166,7 @@ function Legend({ view }: { view: RhythmView }) {
       <span>Menos</span>
       <span aria-hidden="true" className="inline-flex gap-0.75">
         {SWATCHES.map((swatch) => (
-          <span
-            className={cn("size-3 rounded-[0.1875rem]", swatch)}
-            key={swatch}
-          />
+          <span className={cn("size-3 rounded-xs", swatch)} key={swatch} />
         ))}
       </span>
       <span>Mais</span>

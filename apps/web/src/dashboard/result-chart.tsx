@@ -211,7 +211,7 @@ function LegendHatch() {
         <line
           key={offset}
           stroke="var(--chart-unknown)"
-          strokeWidth={1.6}
+          strokeWidth={2}
           x1={offset - 10}
           x2={offset}
           y1={10}

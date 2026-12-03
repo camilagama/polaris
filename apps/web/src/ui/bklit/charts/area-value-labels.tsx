@@ -205,7 +205,7 @@ export function AreaValueLabels({ series }: { series: AreaProps[] }) {
             }
           >
             <text
-              className="font-medium text-[0.625rem]"
+              className="font-medium text-micro"
               fill={
                 area.valueLabelColor ??
                 area.stroke ??
