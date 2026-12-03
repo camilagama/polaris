@@ -209,7 +209,8 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
 
 const PAUSED = "Pausada pelo plano";
 const EDIT_BUTTON = /^Editar meta/;
-const CANCEL_BUTTON = /^Cancelar meta/;
+const MORE_ACTIONS_BUTTON = /^Mais ações para/;
+const CANCEL_ITEM = /^Cancelar meta/;
 const PAUSED_EDIT_REFUSAL =
   "Seu plano permite menos metas em andamento do que você tem, então esta meta está pausada e não pode ser editada. Cancele-a ou aguarde o plano permitir.";
 
@@ -386,9 +387,11 @@ test("metas depois do downgrade: a mais antiga continua, as 2 novas ficam pausad
     await expect(card.getByRole("button", { name: EDIT_BUTTON })).toHaveCount(
       0
     );
+    await card.getByRole("button", { name: MORE_ACTIONS_BUTTON }).click();
     await expect(
-      card.getByRole("button", { name: CANCEL_BUTTON })
+      page.getByRole("menuitem", { name: CANCEL_ITEM })
     ).toBeVisible();
+    await page.keyboard.press("Escape");
   }
   await expect(page.getByText(PAUSED, { exact: true })).toHaveCount(2);
 
@@ -463,7 +466,8 @@ test("meta pausada pelo downgrade: pode ser cancelada pela tela, sai das pausada
   await expect(cardOf(page, titleB)).toContainText(PAUSED);
   await expect(cardOf(page, titleC)).toContainText(PAUSED);
 
-  await page.getByRole("button", { name: `Cancelar meta ${titleB}` }).click();
+  await page.getByRole("button", { name: `Mais ações para ${titleB}` }).click();
+  await page.getByRole("menuitem", { name: `Cancelar meta ${titleB}` }).click();
   await page
     .getByRole("dialog", { name: `Cancelar a meta ${titleB}?` })
     .getByRole("button", { name: "Cancelar meta" })

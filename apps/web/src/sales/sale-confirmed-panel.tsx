@@ -5,6 +5,7 @@ import { Button } from "@/ui/button";
 import { MoneyText } from "@/ui/hidden-values";
 import { Separator } from "@/ui/separator";
 import { TextLink } from "@/ui/text-link";
+import { H2_CLASS } from "@/ui/title-class";
 import {
   ConfirmedDetails,
   ConfirmedItems,
@@ -49,7 +50,7 @@ function ConfirmedReceipt({ sale }: { sale: ConfirmedSaleView }) {
         )}
       </dl>
       <div className="grid gap-2">
-        <h3 className="font-medium">Pagamento</h3>
+        <h3 className={H2_CLASS}>Pagamento</h3>
         {sale.paymentParts ? (
           <ConfirmedPaymentParts parts={sale.paymentParts} />
         ) : (

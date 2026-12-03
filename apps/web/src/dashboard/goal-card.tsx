@@ -7,7 +7,13 @@ import {
 } from "../lib/hidden-values";
 import type { GoalReadModel } from "@polaris/contracts";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
-import { useCallback, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
@@ -20,8 +26,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { periodShort } from "../home/home-model";
 import { Progress, ProgressValue } from "@/ui/progress";
+import { RowMenu } from "@/ui/row-menu";
 import { focusLater } from "../lib/focus";
 import { LimitHelp } from "../subscription/limit-help";
 import type { LimitHelpView } from "../subscription/limit-help-model";
@@ -69,28 +77,40 @@ interface GoalCardProps {
 
 const MUTED = "text-muted-foreground text-support";
 
-/**
- * The text actions of a card: bled out to the card's padding so the words align with the title. With touch they are
- * 32 px with a 44 px area, so two lines need 12 px between them for the areas not to meet; with a mouse there is no
- * such area and the gap stays 16 px.
- */
-const ACTIONS = "-mx-2 -mb-1 flex flex-wrap gap-x-1 gap-y-4 touch:gap-y-3";
+/** The buttons of a card: outline, so they read as buttons; with touch the 44 px areas of two lines need 12 px between them. */
+const ACTIONS = "flex flex-wrap gap-2 touch:gap-3";
 
-function GoalHeader({ goal, today }: { goal: GoalReadModel; today: string }) {
+function GoalHeader({
+  action = null,
+  goal,
+  today,
+}: {
+  /** The "…" menu at the card's corner. */
+  action?: ReactNode;
+  goal: GoalReadModel;
+  today: string;
+}) {
   // the group of the list already says "Em andamento": only a pause or an end is worth a badge
   const badged = goal.paused || goal.status !== "active";
   return (
     <div className="grid gap-0.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-section">{goalTitle(goal)}</h3>
-        {badged ? (
-          <Badge variant={goalBadgeVariant(goal.status, goal.paused)}>
-            {goal.status === "completed" && !goal.paused ? (
-              <CheckIcon aria-hidden="true" data-icon="inline-start" />
-            ) : null}
-            {goal.paused ? "Pausada pelo plano" : goalStatusLabel(goal.status)}
-          </Badge>
-        ) : null}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h3 className="text-section [overflow-wrap:anywhere]">
+            {goalTitle(goal)}
+          </h3>
+          {badged ? (
+            <Badge variant={goalBadgeVariant(goal.status, goal.paused)}>
+              {goal.status === "completed" && !goal.paused ? (
+                <CheckIcon aria-hidden="true" data-icon="inline-start" />
+              ) : null}
+              {goal.paused
+                ? "Pausada pelo plano"
+                : goalStatusLabel(goal.status)}
+            </Badge>
+          ) : null}
+        </div>
+        {action}
       </div>
       <p className={MUTED}>
         {goal.name ? `${goalKindLabel(goal.kind)} ·\u00A0` : ""}
@@ -299,6 +319,9 @@ export function SettledGoalCard({
   );
 }
 
+/** The "…" menu of the card, which the dialog of "Cancelar meta" gives the focus back to when it closes without cancelling. */
+const goalMenuId = (goal: GoalReadModel) => `goal-menu-${goal.id}`;
+
 type Mode = "cancel" | "edit" | "idle";
 
 interface CancelDialogProps {
@@ -328,6 +351,22 @@ function CancelDialog({
     },
     [onOpenChange, thisBusy]
   );
+  // after a confirmed cancel the screen moves the focus to the Metas region itself: the menu is only for backing out
+  const confirmedRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (open) {
+      confirmedRef.current = false;
+    }
+  }, [open]);
+  const handleFinalFocus = useCallback(
+    () =>
+      confirmedRef.current ? false : document.getElementById(goalMenuId(goal)),
+    [goal]
+  );
+  const handleConfirm = useCallback(() => {
+    confirmedRef.current = true;
+    onConfirm();
+  }, [onConfirm]);
   const handleBack = useCallback(() => {
     if (!busy) {
       onOpenChange(false);
@@ -335,7 +374,7 @@ function CancelDialog({
   }, [busy, onOpenChange]);
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent finalFocus={handleFinalFocus} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Cancelar a meta {goalTitle(goal)}?</DialogTitle>
           <DialogDescription>
@@ -354,7 +393,7 @@ function CancelDialog({
           </Button>
           <Button
             aria-disabled={busy || undefined}
-            onClick={busy ? undefined : onConfirm}
+            onClick={busy ? undefined : handleConfirm}
             type="button"
             variant="destructive"
           >
@@ -368,23 +407,19 @@ function CancelDialog({
 
 const editButtonId = (goal: GoalReadModel) => `goal-edit-button-${goal.id}`;
 
-const CANCEL_TEXT = "text-destructive hover:bg-destructive/10";
-
 interface ActiveActionsProps {
   busyKey: string | null;
   goal: GoalReadModel;
   historyOpen: boolean;
-  onAskCancel: () => void;
   onEdit: () => void;
   onHistory: () => void;
 }
 
-/** Editar, Mudanças da meta and Cancelar meta: text buttons. Editar opens the same dialog as "Nova meta". */
+/** Editar and Mudanças da meta, in outline: Cancelar meta is in the card's "…" menu. Editar opens the same dialog as "Nova meta". */
 function ActiveActions({
   busyKey,
   goal,
   historyOpen,
-  onAskCancel,
   onEdit,
   onHistory,
 }: ActiveActionsProps) {
@@ -399,24 +434,38 @@ function ActiveActions({
           onClick={onEdit}
           size="sm"
           type="button"
-          variant="ghost"
+          variant="outline"
         >
           Editar
         </Button>
       )}
       <GoalHistoryToggle goal={goal} onToggle={onHistory} open={historyOpen} />
-      <Button
-        aria-label={`Cancelar meta ${title}`}
-        className={CANCEL_TEXT}
-        disabled={busyKey !== null}
+    </div>
+  );
+}
+
+interface CancelMenuProps {
+  busyKey: string | null;
+  goal: GoalReadModel;
+  onAskCancel: () => void;
+}
+
+/** The action that cannot be undone, away from the ones that can: a "…" at the card's corner with "Cancelar meta", which asks again in a dialog. */
+function CancelMenu({ busyKey, goal, onAskCancel }: CancelMenuProps) {
+  return (
+    <RowMenu
+      disabled={busyKey !== null}
+      label={`Mais ações para ${goalTitle(goal)}`}
+      triggerProps={{ id: goalMenuId(goal) }}
+    >
+      <DropdownMenuItem
+        aria-label={`Cancelar meta ${goalTitle(goal)}`}
         onClick={onAskCancel}
-        size="sm"
-        type="button"
-        variant="ghost"
+        variant="destructive"
       >
         Cancelar meta
-      </Button>
-    </div>
+      </DropdownMenuItem>
+    </RowMenu>
   );
 }
 
@@ -491,7 +540,17 @@ export function ActiveGoalCard({
 
   return (
     <Block variant="plain">
-      <GoalHeader goal={goal} today={today} />
+      <GoalHeader
+        action={
+          <CancelMenu
+            busyKey={busyKey}
+            goal={goal}
+            onAskCancel={handleAskCancel}
+          />
+        }
+        goal={goal}
+        today={today}
+      />
       <GoalProgress goal={goal} pausedHelp={pausedHelp} today={today} />
       <Dialog
         disablePointerDismissal
@@ -524,7 +583,6 @@ export function ActiveGoalCard({
         busyKey={busyKey}
         goal={goal}
         historyOpen={historyOpen}
-        onAskCancel={handleAskCancel}
         onEdit={handleEdit}
         onHistory={handleHistory}
       />

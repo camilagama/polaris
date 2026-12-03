@@ -212,7 +212,7 @@ export function ProductImportDialog({
       open={open}
     >
       <DialogContent
-        className="md:max-w-[40rem]"
+        className="md:max-w-read"
         finalFocus={finalFocus}
         initialFocus={firstFocus}
         layout="form"

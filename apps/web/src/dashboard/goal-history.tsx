@@ -23,7 +23,7 @@ interface GoalHistoryToggleProps {
   open: boolean;
 }
 
-/** The "Mudanças da meta" button, one of the text actions of the card (its body comes after them). */
+/** The "Mudanças da meta" button, one of the buttons of the card (its body comes after them). */
 export function GoalHistoryToggle({
   goal,
   onToggle,
@@ -36,7 +36,7 @@ export function GoalHistoryToggle({
       onClick={onToggle}
       size="sm"
       type="button"
-      variant="ghost"
+      variant="outline"
     >
       {open ? "Ocultar mudanças da meta" : "Mudanças da meta"}
     </Button>

@@ -1013,9 +1013,12 @@ test.describe("o diálogo pequeno mais alto que a janela rola inteiro", () => {
     });
     await stateOf("resultado metas").open(page, context);
     const trigger = page.getByRole("button", {
-      name: "Cancelar meta Outubro forte",
+      name: "Mais ações para Outubro forte",
     });
     await trigger.click();
+    await page
+      .getByRole("menuitem", { name: "Cancelar meta Outubro forte" })
+      .click();
     await expectReflowFont(page, BEST_EFFORT_FONT_PIXELS);
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();

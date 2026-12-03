@@ -12,6 +12,16 @@ const CATEGORY_ITEM = /^Categoria/;
 const EXPENSES_OF_PERIOD = "menos Despesas do período (sem venda)";
 
 /** The dialog "Nova categoria" of the Categorias tab, filled and not yet sent. */
+/** A category's action lives in its "…" menu: open it, then choose the item. */
+async function chooseCategoryItem(page: Page, name: string, item: string) {
+  await page
+    .getByRole("button", { exact: true, name: `Mais ações para ${name}` })
+    .click();
+  await page
+    .getByRole("menuitem", { exact: true, name: `${item} categoria ${name}` })
+    .click();
+}
+
 async function openNewCategory(
   page: Page,
   categoryName: string,
@@ -508,9 +518,7 @@ test("categoria de despesa: nome repetido na loja (outra caixa, outro grupo) e r
       [second, "commercial"],
     ]);
 
-  await page
-    .getByRole("button", { exact: true, name: `Renomear categoria ${second}` })
-    .click();
+  await chooseCategoryItem(page, second, "Renomear");
   const rename = page.getByRole("dialog", { name: "Renomear categoria" });
   await rename.getByLabel("Nome da categoria").fill(first.toLowerCase());
   await rename.getByRole("button", { name: "Salvar alterações" }).click();
@@ -540,9 +548,7 @@ test("categoria de despesa: renomear muda o nome e o banco guarda o mesmo id e o
     name,
   });
 
-  await page
-    .getByRole("button", { exact: true, name: `Renomear categoria ${name}` })
-    .click();
+  await chooseCategoryItem(page, name, "Renomear");
   const form = page.getByRole("dialog", { name: "Renomear categoria" });
   await form.getByLabel("Nome da categoria").fill(renamed);
   await form.getByRole("button", { name: "Salvar alterações" }).click();
@@ -602,9 +608,7 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
   });
 
   const panel = page.getByRole("tabpanel", { name: "Categorias" });
-  await panel
-    .getByRole("button", { exact: true, name: `Arquivar categoria ${name}` })
-    .click();
+  await chooseCategoryItem(page, name, "Arquivar");
   await expect(
     page
       .getByRole("status")
@@ -612,7 +616,7 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
   ).toBeVisible();
   const row = panel.locator("[data-category-id]").filter({ hasText: name });
   await expect(row).toHaveCount(0);
-  await panel.getByRole("checkbox", { name: "Incluir arquivadas" }).check();
+  await panel.getByRole("tab", { name: "Arquivadas" }).click();
   await expect(row.getByText("Arquivada", { exact: true })).toBeVisible();
   await expect
     .poll(async () => categoriesOf(sql, organizationId))
@@ -718,10 +722,8 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
   // restoring brings the same row back with the mark off
   await page.goto("/expenses");
   await page.getByRole("tab", { name: "Categorias" }).click();
-  await panel.getByRole("checkbox", { name: "Incluir arquivadas" }).check();
-  await panel
-    .getByRole("button", { exact: true, name: `Restaurar categoria ${name}` })
-    .click();
+  await panel.getByRole("tab", { name: "Arquivadas" }).click();
+  await chooseCategoryItem(page, name, "Restaurar");
   await expect(
     page
       .getByRole("status")
@@ -736,12 +738,17 @@ test("categoria de despesa: arquivar não apaga, a despesa lançada fica e a nov
         id: categoryId,
       }),
     ]);
+  await panel.getByRole("tab", { name: "Ativas" }).click();
   await expect(row).toBeVisible();
+  await panel
+    .getByRole("button", { exact: true, name: `Mais ações para ${name}` })
+    .click();
   await expect(
-    panel.getByRole("button", {
+    page.getByRole("menuitem", {
       exact: true,
       name: `Arquivar categoria ${name}`,
     })
   ).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(row.getByText("Arquivada", { exact: true })).toHaveCount(0);
 });
