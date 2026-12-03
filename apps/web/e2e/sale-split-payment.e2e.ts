@@ -348,6 +348,8 @@ test("perfil por parte: cada parte tem o seu no Resumo; a recusa do servidor diz
   await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
   const summary = page.getByRole("region", { exact: true, name: "Resumo" });
   await expect(summary).toContainText("Parte 1 · Pix");
+  await expect(summary.getByText("Maquininha do laboratório")).toHaveCount(0);
+  await summary.getByRole("button", { name: "Ver taxas e prazo" }).click();
   await expect(summary.getByText("Maquininha do laboratório")).toHaveCount(2);
   await page.getByRole("button", { name: "Confirmar venda" }).click();
   await expect(page.getByText(PART_2_PROFILE)).toBeVisible();
@@ -359,7 +361,7 @@ for (const viewport of [
   { height: 740, width: 360 },
   { height: 800, width: 1280 },
 ]) {
-  test(`a ${viewport.width} px o valor de cada parte do Resumo fica na primeira linha do nome, à direita, como o Subtotal, com o método longo quebrando`, async ({
+  test(`a ${viewport.width} px o valor de cada parte do Resumo fica na primeira linha do nome, à direita, como o Subtotal, com o crédito em nome curto e quem parcela na linha de apoio`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -390,7 +392,14 @@ for (const viewport of [
       throw new Error("sem caixa para medir");
     }
     const right = (box: { x: number; width: number }) => box.x + box.width;
-    expect(name2.height).toBeGreaterThan(name1.height * 1.5);
+    expect(name2.height).toBeLessThan(name1.height * 1.5);
+    const support = await summary
+      .getByText("Parcelado pelo lojista", { exact: true })
+      .boundingBox();
+    if (!support) {
+      throw new Error("sem linha de apoio para medir");
+    }
+    expect(support.y).toBeGreaterThanOrEqual(name2.y + name2.height - 1);
     for (const [name, amount] of [
       [name1, amount1],
       [name2, amount2],
@@ -559,7 +568,8 @@ test("sem internet, cada parte usa os perfis da última leitura: o Resumo mostra
   ).toHaveCount(1);
   const summary = page.getByRole("region", { exact: true, name: "Resumo" });
   await expect(summary).toContainText("Parte 1 · Pix");
-  await expect(summary).toContainText("Parte 2 · Cartão de débito");
+  await expect(summary).toContainText("Parte 2 · Débito");
+  await summary.getByRole("button", { name: "Ver taxas e prazo" }).click();
   await expect(summary.getByText("Maquininha do laboratório")).toHaveCount(1);
   await expect(summary).toContainText("Taxas das duas partes");
   await page
@@ -780,13 +790,13 @@ test("sem item: Dividir pagamento fica desligado e diz por quê", async ({
   await expect(start).toHaveAccessibleDescription(
     "Adicione um item para dividir o pagamento."
   );
-  const reason = page
-    .getByRole("note")
-    .filter({ hasText: "Adicione um item para dividir o pagamento." });
-  await expect(reason).toHaveCount(0);
+  await expect(
+    page.getByText("Adicione um item para dividir o pagamento.", {
+      exact: true,
+    })
+  ).toBeVisible();
   await start.focus();
   await page.keyboard.press("Enter");
-  await expect(reason).toBeVisible();
   await expect(page.getByRole("group", { name: "Parte 1" })).toHaveCount(0);
 });
 
