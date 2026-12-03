@@ -69,6 +69,7 @@ import {
 } from "./sale-customer-link-model";
 import { CurrentCustomerSummary } from "./customer-summary";
 import { SelectField } from "./sale-fields";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 function sendCommand(command: LinkCommand): Promise<SaleCustomerLinkChange> {
   switch (command.action) {
@@ -171,7 +172,7 @@ function ChooseDialog({
             {error ? <ResultAlert tone="error">{error}</ResultAlert> : null}
             {picker}
             {!action.enabled && action.hint ? (
-              <p className="text-muted-foreground text-support" id={hintId}>
+              <p className={SUPPORT_CLASS} id={hintId}>
                 {action.hint}
               </p>
             ) : null}
@@ -810,7 +811,7 @@ function CustomerPanelBody({
       </div>
       <CustomerHistory level={headingLevel === 2 ? 3 : 4} link={link} />
       {link.ready && link.history.length === 0 ? (
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           Ainda não há histórico: esta venda nunca teve cliente associado.
         </p>
       ) : null}
@@ -829,11 +830,7 @@ export function SaleCustomerPanel({
   saleId,
 }: SaleCustomerPanelProps) {
   const link = useSaleCustomerLink({ organizationId, saleId });
-  const note = (
-    <p className="text-muted-foreground text-support">
-      {VALUES_UNCHANGED_NOTE}
-    </p>
-  );
+  const note = <p className={SUPPORT_CLASS}>{VALUES_UNCHANGED_NOTE}</p>;
   if (framed) {
     return (
       <Block aria-labelledby="sale-customer-title">

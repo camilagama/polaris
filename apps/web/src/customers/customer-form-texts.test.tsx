@@ -82,13 +82,11 @@ describe("os textos do formulário de cliente", () => {
     renderForm([{ customer: customer(1, "Ana"), matchedBy: ["email"] }]);
     expect(
       await screen.findByRole("heading", {
-        name: "Encontramos possíveis clientes existentes",
+        name: "Já existe cliente parecido",
       })
     ).toBeTruthy();
     expect(
-      screen.getByText(
-        "Revise os cadastros por e-mail ou telefone. Nenhum dado será mesclado automaticamente."
-      )
+      screen.getByText("Use o que já existe ou crie outro. Nada é juntado.")
     ).toBeTruthy();
   });
 

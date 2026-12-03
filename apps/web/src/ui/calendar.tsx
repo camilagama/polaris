@@ -207,12 +207,12 @@ export function Calendar({
         classNames={{
           button_next: cn(
             buttonVariants({ size: "icon", variant: "ghost" }),
-            "size-(--cell-size) p-0 aria-disabled:opacity-40",
+            "size-(--cell-size) p-0",
             defaults.button_next
           ),
           button_previous: cn(
             buttonVariants({ size: "icon", variant: "ghost" }),
-            "size-(--cell-size) p-0 aria-disabled:opacity-40",
+            "size-(--cell-size) p-0",
             defaults.button_previous
           ),
           caption_label: cn(

@@ -200,7 +200,7 @@ import { TextLink } from "@/ui/text-link";
 import { Textarea } from "@/ui/textarea";
 import { ThemeSwitch } from "@/ui/theme-switch";
 import { Thumbnail, type ThumbnailSize } from "@/ui/thumbnail";
-import { H1_CLASS } from "@/ui/title-class";
+import { H1_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { ToastProvider, toastManager } from "@/ui/toast";
 import {
   Tooltip,
@@ -391,9 +391,7 @@ function GalleryCombobox() {
             {(item: GalleryVariant) => (
               <ComboboxItem key={item.id} value={item}>
                 <span className="font-medium">{item.label}</span>
-                <span className="text-muted-foreground text-support">
-                  {item.detail}
-                </span>
+                <span className={SUPPORT_CLASS}>{item.detail}</span>
               </ComboboxItem>
             )}
           </ComboboxList>
@@ -638,7 +636,7 @@ function ListBlockExample({
         >
           <div className="grid min-w-0 flex-1 gap-0.5">
             <p className="font-medium">{row.name}</p>
-            <p className="text-muted-foreground text-support">{row.support}</p>
+            <p className={SUPPORT_CLASS}>{row.support}</p>
           </div>
           <p className="shrink-0 font-semibold">
             <MoneyText text={row.value} />
@@ -929,7 +927,7 @@ function ResultNoticeExamples() {
       />
       <ResultNotice
         regionRef={null}
-        uncertain="Não deu para confirmar se o perfil foi salvo."
+        uncertain="Não deu para confirmar se a forma de receber foi salva."
         uncertainAction={{ label: "Fechar e conferir", onClick: noop }}
       />
       <ResultAlert onUndo={noop} tone="success" undoDisabled>
@@ -1057,9 +1055,7 @@ function ThumbnailStates() {
               <ThumbnailCell picture={state.picture} size={40} />
               <ThumbnailCell picture={state.picture} size={32} />
             </span>
-            <span className="text-muted-foreground text-support">
-              {state.label}
-            </span>
+            <span className={SUPPORT_CLASS}>{state.label}</span>
           </li>
         ))}
       </ul>
@@ -1093,10 +1089,7 @@ function InlineCalendar() {
           today={TODAY_DATE}
         />
       </div>
-      <p
-        className="text-muted-foreground text-support"
-        data-testid="calendario-escolhido"
-      >
+      <p className={SUPPORT_CLASS} data-testid="calendario-escolhido">
         {day ? `Escolhido: ${toIsoDate(day)}` : "Nenhum dia escolhido"}
       </p>
     </div>
@@ -1294,11 +1287,7 @@ function GalleryFilterBar({
       onChange={setRules}
       value={rules}
     >
-      <p
-        className="text-muted-foreground text-support"
-        data-testid={testId}
-        role="status"
-      >
+      <p className={SUPPORT_CLASS} data-testid={testId} role="status">
         {rules.length === 1
           ? "1 filtro ativo"
           : `${rules.length} filtros ativos`}
@@ -1432,25 +1421,19 @@ export function UiGallery() {
           <Section title="Tamanho por papel">
             <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-4">
               <div className="grid content-start gap-2" data-papel="comum">
-                <p className="text-muted-foreground text-support">
-                  Controle comum
-                </p>
+                <p className={SUPPORT_CLASS}>Controle comum</p>
                 <Button className="w-fit" variant="outline">
                   Cancelar
                 </Button>
               </div>
               <div className="grid content-start gap-2" data-papel="principal">
-                <p className="text-muted-foreground text-support">
-                  Ação principal
-                </p>
+                <p className={SUPPORT_CLASS}>Ação principal</p>
                 <Button className="w-fit" size="xl">
                   Nova venda
                 </Button>
               </div>
               <div className="grid content-start gap-2" data-papel="grupo">
-                <p className="text-muted-foreground text-support">
-                  Controles em grupo
-                </p>
+                <p className={SUPPORT_CLASS}>Controles em grupo</p>
                 <div className="flex gap-2" data-target-group="">
                   {GROUP_ACTIONS.map(({ Icon, name }) => (
                     <Button
@@ -1466,9 +1449,7 @@ export function UiGallery() {
                 </div>
               </div>
               <div className="grid content-start gap-2" data-papel="campo">
-                <p className="text-muted-foreground text-support">
-                  Campo de texto
-                </p>
+                <p className={SUPPORT_CLASS}>Campo de texto</p>
                 <Input aria-label="Campo de texto" placeholder="Busca" />
               </div>
             </div>
@@ -1630,9 +1611,7 @@ export function UiGallery() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-muted-foreground text-support">
-                    1 a 23/10
-                  </p>
+                  <p className={SUPPORT_CLASS}>1 a 23/10</p>
                 </CardContent>
               </Card>
               <Card>
@@ -1650,9 +1629,7 @@ export function UiGallery() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-muted-foreground text-support">
-                    1 a 23/10
-                  </p>
+                  <p className={SUPPORT_CLASS}>1 a 23/10</p>
                 </CardContent>
               </Card>
             </div>
@@ -2132,7 +2109,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="SectionTabs: com e sem rota">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               Uma peça só, com rota (a aba aberta vai para o endereço) e sem
               rota (a aba é local, no diálogo ou no bloco).
             </p>
@@ -2166,8 +2143,8 @@ export function UiGallery() {
           </Section>
 
           <Section title="Cartão com moldura">
-            <p className="max-w-prose text-muted-foreground text-support">
-              Só em bloco de painel, a partir de 760 px: moldura em muted com o
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
+              Só em bloco de painel, a partir de 760 px: moldura em frame com o
               título, painel em card e, quando há destino, um pé com uma ação.
               Abaixo de 760 px é o cartão simples, sem pé.
             </p>
@@ -2185,11 +2162,7 @@ export function UiGallery() {
                 >
                   <CardFrameHeader>
                     <BlockHeader
-                      aside={
-                        <p className="text-muted-foreground text-support">
-                          Ação de cabeçalho
-                        </p>
-                      }
+                      aside={<p className={SUPPORT_CLASS}>Ação de cabeçalho</p>}
                       help={{
                         about: "Cartão com moldura",
                         text: "O (i) fica ao lado do título, na moldura.",
@@ -2232,7 +2205,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Block">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               O <code>Block</code> desenha como o bloco do Início: à esquerda a
               composição de hoje, à direita a peça, nas mesmas medidas.
             </p>
@@ -2243,7 +2216,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="ListBlock">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               Lista e tabela na moldura do Início: o título e a contagem na
               moldura, o painel sem respiro com as linhas de borda a borda, e o
               total sempre por último. Os três estados, com e sem total, e a
@@ -2281,7 +2254,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Peças soltas da lista">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               O aviso, o quadro do ícone e o total que o <code>ListBlock</code>{" "}
               compõe. As telas que ainda não migraram os usam soltos, e a trava
               (R4) não deixa entrar tela nova com eles. O círculo de iniciais (
@@ -2306,7 +2279,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Painéis internos">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               Os dois únicos painéis dentro de um bloco, de um cartão ou de um
               diálogo. O bloco rebaixado (<code>InsetBlock</code>) é o cinza
               cheio, sem borda, para o dado que se lê (com{" "}
@@ -2356,7 +2329,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Opção marcável e caixa do passo">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               A opção marcável (<code>CheckableOption</code>) é uma linha com
               borda e uma caixa de marcar, para escolher várias entre poucas. A
               caixa do passo (<code>StepTile</code>) é o quadro de 28 px do
@@ -2370,7 +2343,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Aviso de ação">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               O aviso <code>ActionStrip</code> ("Precisa de ação") fica sob o
               título da tela: o triângulo, o nome e uma linha com os números,
               cada um um link quando leva a uma lista, ou só o texto quando não
@@ -2385,7 +2358,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Aviso de resultado">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               O aviso do que a última ação fez é o <code>ResultNotice</code> (a
               região que recebe o foco, com erro, dúvida, atenção e sucesso) e o{" "}
               <code>ResultAlert</code> (um aviso só, que a tela pode focar). O
@@ -2398,7 +2371,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Controles desligados">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               Caixa de marcar, botão de rádio e chave desligados ficam a 50 % e
               mostram o cursor de bloqueio, soltos ou dentro de um campo ou
               cartão que já apaga o texto.
@@ -2407,7 +2380,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Block sem moldura">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               <code>Block variant="plain"</code>: o mesmo cabeçalho e o mesmo
               ritmo, sem a moldura de fora. O título é o único que se omite.
             </p>
@@ -2530,7 +2503,7 @@ export function UiGallery() {
                 <li key={sample.kind}>
                   <figure className="m-0 grid gap-2">
                     <SkeletonArt kind={sample.kind} />
-                    <figcaption className="text-muted-foreground text-support">
+                    <figcaption className={SUPPORT_CLASS}>
                       {sample.caption}
                     </figcaption>
                   </figure>
@@ -2558,9 +2531,7 @@ export function UiGallery() {
             <div className="grid gap-2" data-gallery-money="">
               {(["sm", "md", "lg", "xl"] as const).map((size) => (
                 <p className="flex flex-wrap items-baseline gap-x-3" key={size}>
-                  <span className="w-8 text-muted-foreground text-support">
-                    {size}
-                  </span>
+                  <span className={cn(SUPPORT_CLASS, "w-8")}>{size}</span>
                   <Money size={size} text="R$ 234,50" />
                   <span aria-hidden="true" className="basis-full sm:hidden" />
                   <Money size={size} text="-R$ 6,35" />
@@ -2582,7 +2553,7 @@ export function UiGallery() {
           </Section>
 
           <Section title="Rótulo sobre o valor">
-            <p className="max-w-prose text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
               O rótulo de 13 px apagado em cima e o valor embaixo, dentro de um{" "}
               <code>dl</code>: a peça <code>LabeledValue</code>.
             </p>

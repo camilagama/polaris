@@ -431,7 +431,9 @@ function measureDateLines(
           : [...rangeOf(separator, separator + 1).getClientRects()];
       const firstTop = (rects: DOMRect[]) =>
         Math.round(rects.find((rect) => rect.width > 0)?.top ?? -1);
-      const factStart = whole.indexOf("visto", separator < 0 ? 0 : separator);
+      const factStart = whole
+        .toLowerCase()
+        .indexOf("visto", separator < 0 ? 0 : separator);
       const separatorWithFact =
         separator >= 0 &&
         factStart > separator &&
@@ -1406,9 +1408,9 @@ test("depois de voltar à tela (a volta pelo login só será provada com a tela 
 const RECOGNIZING =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 const RECOGNIZING_UNAVAILABLE =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página. Se continuar, tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 const RECOGNIZING_SLOW =
-  "Não foi possível reconhecer este aparelho agora. Recarregue a página. Se continuar, tente novamente com uma conexão melhor.";
+  "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 
 /** The runtime has no context: the device registration does not answer, or fails. */
 async function withoutRuntimeContext(

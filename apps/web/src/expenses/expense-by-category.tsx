@@ -9,6 +9,7 @@ import { formatBrlAmount } from "../lib/format";
 import { useMotionLevel } from "../lib/motion-level";
 import { type CategoryShareRow, categoryShareRows } from "./expense-model";
 import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const TITLE_ID = "expense-by-category-title";
 
@@ -82,7 +83,7 @@ function ShareLineBody({
           {row.name}
         </span>
         <span className="ml-auto flex shrink-0 items-baseline gap-2">
-          <span className="text-muted-foreground text-support">
+          <span className={SUPPORT_CLASS}>
             <Figure>{row.percent}%</Figure>
           </span>
           <Money size="sm" text={formatBrlAmount(row.amount)} />

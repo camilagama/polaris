@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { extremeTimeZone, localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents, percentOfCents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { choose, confirmSale, fillSale } from "../pages/venda";
@@ -109,9 +109,12 @@ async function openProfiles(page: Page) {
 }
 
 async function createProfile(page: Page) {
-  await page.getByRole("button", { name: "Novo perfil" }).first().click();
-  const form = page.getByRole("dialog", { name: "Novo perfil" });
-  await form.getByLabel("Nome do perfil").fill(PROFILE);
+  await page
+    .getByRole("button", { name: "Nova forma de receber" })
+    .first()
+    .click();
+  const form = page.getByRole("dialog", { name: "Nova forma de receber" });
+  await form.getByLabel("Nome da forma de receber").fill(PROFILE);
   await choose(page, form, "Método", "Pix");
   await choose(
     page,
@@ -125,7 +128,9 @@ async function createProfile(page: Page) {
     .fill(FIRST_PERCENT);
   await form.getByRole("button", { name: "Criar perfil" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText(`Perfil “${PROFILE}” criado.`)).toBeVisible();
+  await expect(
+    page.getByText(`Forma de receber “${PROFILE}” criada.`)
+  ).toBeVisible();
 }
 
 async function sellWithProfile(page: Page) {
@@ -171,7 +176,7 @@ test("forma de receber: cadastrada, vendida, editada e arquivada sem mexer na ve
   sql,
 }, testInfo) => {
   test.setTimeout(180_000);
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "forma-de-receber", {
     organization: { timezone: zone },
   });
@@ -189,7 +194,7 @@ test("forma de receber: cadastrada, vendida, editada e arquivada sem mexer na ve
     shirt.variantId,
     5,
     "40.00",
-    localDate(runT0(), zone)
+    localDate(testNow(), zone)
   );
   const firstFee = percentOfCents(SALE_CENTS, FIRST_PERCENT);
   expect(firstFee, "oracle").toBe(350);
@@ -238,9 +243,11 @@ test("forma de receber: cadastrada, vendida, editada e arquivada sem mexer na ve
     .getByRole("button", { name: `Mais ações para ${PROFILE}` })
     .click();
   await page
-    .getByRole("menuitem", { name: `Editar perfil ${PROFILE}` })
+    .getByRole("menuitem", { name: `Editar forma de receber ${PROFILE}` })
     .click();
-  const editForm = page.getByRole("dialog", { name: "Editar perfil" });
+  const editForm = page.getByRole("dialog", {
+    name: "Editar forma de receber",
+  });
   await editForm
     .getByRole("group", { name: "Taxa de processamento" })
     .getByLabel("Porcentagem sobre a venda")
@@ -283,9 +290,11 @@ test("forma de receber: cadastrada, vendida, editada e arquivada sem mexer na ve
     .getByRole("button", { name: `Mais ações para ${PROFILE}` })
     .click();
   await page
-    .getByRole("menuitem", { name: `Arquivar perfil ${PROFILE}` })
+    .getByRole("menuitem", { name: `Arquivar forma de receber ${PROFILE}` })
     .click();
-  await expect(page.getByText(`Perfil “${PROFILE}” arquivado.`)).toBeVisible();
+  await expect(
+    page.getByText(`Forma de receber “${PROFILE}” arquivada.`)
+  ).toBeVisible();
   await expect(profileRow(page)).toHaveCount(0);
   await page.getByRole("checkbox", { name: "Incluir arquivados" }).check();
   await expect(profileRow(page)).toContainText("Arquivado");
