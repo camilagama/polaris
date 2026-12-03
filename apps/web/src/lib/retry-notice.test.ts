@@ -21,7 +21,7 @@ describe("withoutRetryAsk", () => {
 
   it.each([
     "Os dados mudaram. Atualize a lista e tente novamente.",
-    "Verifique a conexão e tente de novo.",
+    "Verifique a conexão e tente novamente.",
     "Não foi possível carregar o estoque.",
     "Tente novamente antes de salvar.",
     "",

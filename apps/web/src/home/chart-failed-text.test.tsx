@@ -18,9 +18,9 @@ const { ChartFailed: ResultChartFailed } = await import(
  * chart when it does not open; in the Resultado the totals are above the chart and the table is below it.
  */
 const HOME_WITHOUT_INTERNET =
-  "O gráfico abre quando a internet voltar. Os números estão abaixo.";
+  "O gráfico abre quando a conexão voltar. Os números estão abaixo.";
 const RESULT_WITHOUT_INTERNET =
-  "O gráfico abre quando a internet voltar. Os totais estão acima e a tabela, abaixo.";
+  "O gráfico abre quando a conexão voltar. Os totais estão acima e a tabela, abaixo.";
 
 describe("o gráfico que não abre, sem internet", () => {
   for (const [screen, ChartFailed, sentence] of [

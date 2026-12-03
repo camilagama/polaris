@@ -868,8 +868,8 @@ test.describe("paliativo dos 1102: a fila e o sync com o Worker morto por CPU", 
   });
 });
 
-test.describe("acesso sem internet vencido (AC-37, AC-38, emenda do ADR 0047)", () => {
-  const EXPIRED_TITLE = "O acesso sem internet venceu";
+test.describe("acesso sem conexão vencido (AC-37, AC-38, emenda do ADR 0047)", () => {
+  const EXPIRED_TITLE = "O acesso sem conexão venceu";
   // a moment past the exp of the lease issued at the start (72 h)
   const PAST_EXP = 72 * HOUR + 1000;
 
@@ -915,7 +915,7 @@ test.describe("acesso sem internet vencido (AC-37, AC-38, emenda do ADR 0047)", 
       )
     ).toBeVisible();
     await expect(
-      page.getByText("Quando a internet voltar, o acesso volta sozinho.")
+      page.getByText("Quando a conexão voltar, o acesso volta sozinho.")
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Tentar agora" })
@@ -980,15 +980,14 @@ test.describe("acesso sem internet vencido (AC-37, AC-38, emenda do ADR 0047)", 
     // online but the server does not answer: the chip and the body do not ask for a connection that is already there
     await expect(chip(page)).toContainText("Sem acesso");
     await expect(
-      page.getByText(
-        "Este aparelho ficou muito tempo sem se conectar à internet.",
-        { exact: true }
-      )
+      page.getByText("Este aparelho ficou muito tempo sem se conectar.", {
+        exact: true,
+      })
     ).toBeVisible();
     // it says so and offers another try
     await expect(
       page.getByText(
-        "Há internet, mas não conseguimos renovar o acesso agora. Vamos tentar de novo em instantes."
+        "Há conexão, mas não conseguimos renovar o acesso agora. Vamos tentar novamente em instantes."
       )
     ).toBeVisible();
     expect(new URL(page.url()).pathname).toBe("/sales");

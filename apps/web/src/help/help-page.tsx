@@ -15,7 +15,7 @@ export const SUPPORT_LINE = "Dúvidas sobre o app, a assinatura ou um erro.";
 export const DPO_LINE =
   "Pedidos e dúvidas sobre os seus dados pessoais ou sobre a Política de Privacidade vão ao encarregado (DPO).";
 export const BEFORE_WRITING = [
-  "Se o app não abre ou mostra erro, recarregue a página e tente de novo.",
+  "Se o app não abre ou mostra erro, recarregue a página e tente novamente.",
   "Anote a versão do app: ela fica no fim de Configurações.",
 ] as const;
 

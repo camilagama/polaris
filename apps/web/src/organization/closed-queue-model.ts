@@ -8,10 +8,10 @@ import {
 
 export const QUEUE_SECTION_TITLE = "Neste aparelho";
 export const DISCARD_BUTTON = "Descartar o que não foi enviado…";
-export const DISCARD_BACK = "Manter operações";
-export const DISCARD_CONFIRM = "Descartar operações";
+export const DISCARD_BACK = "Manter alterações";
+export const DISCARD_CONFIRM = "Descartar alterações";
 export const DISCARD_SENDING = "Descartando…";
-export const DISCARD_DONE_TEXT = "Operações descartadas neste aparelho.";
+export const DISCARD_DONE_TEXT = "Alterações descartadas neste aparelho.";
 export const DISCARD_UNREAD_TEXT =
   "Não foi possível conferir o que ficou neste aparelho. Recarregue a página para ver.";
 
@@ -28,7 +28,7 @@ export type ClosedQueue =
   | { kind: "unreadable" };
 
 export const DISCARD_NO_SESSION_TEXT =
-  "Não foi possível descartar agora: não deu para confirmar a sua conta. Nada foi apagado. Confira a conexão e tente de novo.";
+  "Não foi possível descartar agora: não deu para confirmar a sua conta. Nada foi apagado. Confira a conexão e tente novamente.";
 
 export type DiscardOutcome =
   | { kind: "done" }
@@ -72,19 +72,19 @@ export function discardOpen(store: ClosedStore): boolean {
 }
 
 function operations(count: number): string {
-  return count === 1 ? "1 operação" : `${formatQuantity(count)} operações`;
+  return count === 1 ? "1 alteração" : `${formatQuantity(count)} alterações`;
 }
 
 export function windowText(total: number): string {
   return total === 1
-    ? "1 operação deste aparelho ainda não foi confirmada pelo servidor. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
-    : `${formatQuantity(total)} operações deste aparelho ainda não foram confirmadas pelo servidor. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas.`;
+    ? "1 alteração deste aparelho ainda não foi confirmada pelo Polaris. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
+    : `${formatQuantity(total)} alterações deste aparelho ainda não foram confirmadas pelo Polaris. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas.`;
 }
 
 function afterText(total: number): string {
   return total === 1
-    ? "1 operação deste aparelho ficou sem confirmação do servidor e não será mais enviada: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados."
-    : `${formatQuantity(total)} operações deste aparelho ficaram sem confirmação do servidor e não serão mais enviadas: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.`;
+    ? "1 alteração deste aparelho ficou sem confirmação do Polaris e não será mais enviada: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados."
+    : `${formatQuantity(total)} alterações deste aparelho ficaram sem confirmação do Polaris e não serão mais enviadas: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.`;
 }
 
 export function discardTitle(total: number): string {
@@ -100,11 +100,11 @@ function kindsList(kinds: QueueKinds): string {
     parts.push("cadastros");
   }
   if (kinds.others > 0) {
-    parts.push(parts.length > 0 ? "outras operações" : "operações");
+    parts.push(parts.length > 0 ? "outras alterações" : "alterações");
   }
   return parts.length > 1
     ? `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}`
-    : (parts[0] ?? "operações");
+    : (parts[0] ?? "alterações");
 }
 
 /** Says "vendas" whenever one of the operations is a sale, and what is lost: the server never confirmed it. */
@@ -119,8 +119,8 @@ export function discardBody(kinds: QueueKinds): string {
 export function leftText(remaining: number): string {
   const rest =
     remaining === 1
-      ? "Restou 1 operação neste aparelho"
-      : `Restaram ${formatQuantity(remaining)} operações neste aparelho`;
+      ? "Restou 1 alteração neste aparelho"
+      : `Restaram ${formatQuantity(remaining)} alterações neste aparelho`;
   return `Não foi possível descartar tudo. ${rest}. Nada mais foi apagado.`;
 }
 

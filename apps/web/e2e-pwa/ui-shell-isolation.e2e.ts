@@ -644,9 +644,7 @@ const PAYMENT_SCREENS = [
     open: (page: Page) =>
       openPaymentProfiles(page, async () => {
         await chooseProfileAction(page, "Editar", "Maquininha da loja");
-        await page
-          .getByLabel("Percentual efetivo sobre o total devido")
-          .fill("150");
+        await page.getByLabel("Porcentagem sobre a venda").fill("150");
         await page.getByRole("button", { name: "Salvar alterações" }).click();
         await expect(
           page.getByText("Informe um percentual de 0 a 100", { exact: false })
@@ -924,7 +922,11 @@ const SCREENS = [
     name: "Pendências no shell",
     open: (page: Page) =>
       openInShell(page, "/attention", () =>
-        expect(page.getByText("Sem modo offline neste aparelho")).toBeVisible()
+        expect(
+          page
+            .getByRole("main")
+            .getByText("Uso sem conexão indisponível neste aparelho")
+        ).toBeVisible()
       ),
   },
   // the first access, the acceptance and a legal text stand outside the shell, on the entry card
