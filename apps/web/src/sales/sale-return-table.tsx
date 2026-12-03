@@ -2,6 +2,7 @@ import { Fragment, useCallback } from "react";
 import { formatQuantity } from "@/lib/format";
 import { FieldError } from "@/ui/field";
 import { Figure } from "@/ui/figure";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { QuantityStepper } from "./sale-fields";
 import {
   type ReturnDraft,
@@ -24,7 +25,7 @@ interface ReturnRowProps {
 function ReturnReadings({ row }: { row: ReturnTableRow }) {
   const readings = returnReadings(row);
   return (
-    <p className="text-muted-foreground text-support">
+    <p className={SUPPORT_CLASS}>
       {readings.map((reading, index) => (
         <Fragment key={reading.label}>
           {index === 0 ? null : " · "}
