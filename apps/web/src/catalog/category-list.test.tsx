@@ -36,16 +36,11 @@ const base: Props = {
   onDelete: noop,
   onDeleteCancel: noop,
   onDeleteStart: noop,
-  onRenameCancel: noop,
-  onRenameChange: noop,
   onRenameStart: noop,
-  onRenameSubmit: noop,
   onRestore: noop,
   online: true,
   pendingAction: null,
   pendingDeleteId: null,
-  renameValue: "",
-  renamingCategoryId: null,
   status: "active",
 };
 const render = (overrides: Partial<Props> = {}) =>
@@ -77,18 +72,6 @@ function buttonTag(markup: string, text: string): string {
 }
 
 describe("the list of categories without a connection (P-2)", () => {
-  it("keeps 'Salvar' of a rename on and reachable, with the reason, and not disabled", () => {
-    const html = render({
-      online: false,
-      renameValue: "Camisetas",
-      renamingCategoryId: category(1, "Camisetas").id,
-    });
-    const save = buttonTag(html, "Salvar");
-    expect(save).toContain('aria-disabled="true"');
-    expect(save).toContain(REASON);
-    expect(save).not.toContain(OFF);
-  });
-
   it("does the same for 'Remover categoria' in the confirmation", () => {
     const html = render({
       online: false,
@@ -217,25 +200,11 @@ describe("the list of categories", () => {
     expect(html).not.toContain("Mais ações para");
   });
 
-  it("turns the row that is being renamed into a form with the current name and its count", () => {
-    const html = render({
-      renameValue: "Camisetas",
-      renamingCategoryId: category(1, "Camisetas").id,
-    });
-    expect(html).toContain("Novo nome para Camisetas");
-    expect(html).toContain('value="Camisetas"');
-    expect(html).toContain("9/100 caracteres");
-    // the other row is untouched
-    expect(menuTrigger(html, "Calçados")).toBeTruthy();
-  });
-
-  it("marks a name over the limit in the rename form", () => {
-    const html = render({
-      renameValue: "a".repeat(101),
-      renamingCategoryId: category(1, "Camisetas").id,
-    });
-    expect(html).toContain("Limite de 100 caracteres excedido (101).");
-    expect(html).toContain('aria-invalid="true"');
+  it("renames in a dialog, not in the row: the menu carries 'Renomear' and no row draws a field", () => {
+    const html = render();
+    expect(html).not.toContain("Novo nome para");
+    expect(html).not.toContain("<input");
+    expect(menuTrigger(html, "Camisetas")).toBeTruthy();
   });
 
   it("asks again before a removal, in the row, naming the category and what stays", () => {
