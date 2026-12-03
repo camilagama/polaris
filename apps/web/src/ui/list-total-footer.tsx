@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { HelpTip } from "./help-tip";
 import { MoneyText } from "./hidden-values";
 import { Skeleton } from "./skeleton";
+import { SUPPORT_CLASS } from "./title-class";
 
 interface ListTotalFooterProps {
   className?: string | undefined;
@@ -26,10 +27,7 @@ function FooterNotes({
 }) {
   if (notice === undefined) {
     return note === undefined ? null : (
-      <p
-        className="min-h-5 text-muted-foreground text-support"
-        data-list-total-note=""
-      >
+      <p className={cn(SUPPORT_CLASS, "min-h-5")} data-list-total-note="">
         {note}
       </p>
     );
@@ -40,10 +38,7 @@ function FooterNotes({
   // line while that line is empty and fits on one line; with a note it is
   // one extra line above it.
   return (
-    <div
-      className="grid min-h-5 text-muted-foreground text-support"
-      data-list-total-note=""
-    >
+    <div className={cn(SUPPORT_CLASS, "grid min-h-5")} data-list-total-note="">
       <p role="status">{notice}</p>
       {note === undefined ? null : <p>{note}</p>}
     </div>
@@ -106,10 +101,15 @@ export function ListTotalFooter({
       >
         <div className="flex @max-[18.999rem]:grid @max-[18.999rem]:grid-cols-[minmax(0,1fr)] items-end justify-between gap-x-4 @max-[18.999rem]:gap-y-1">
           <div className="grid min-w-0 gap-0.5">
-            <p className="font-medium text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "font-medium")}>
               <FooterLabel help={help} label={label} />
             </p>
-            <p className="min-h-5 @max-[18.999rem]:whitespace-normal whitespace-nowrap text-muted-foreground text-support">
+            <p
+              className={cn(
+                SUPPORT_CLASS,
+                "min-h-5 @max-[18.999rem]:whitespace-normal whitespace-nowrap"
+              )}
+            >
               {count}
             </p>
           </div>

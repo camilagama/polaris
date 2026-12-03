@@ -20,6 +20,7 @@ import { monoWidthEm } from "@/ui/money";
 import { ProgressRing } from "@/ui/progress-ring";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
 import { StepTile } from "@/ui/step-tile";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   currentFirstStep,
   FIRST_STEPS_ANCHOR,
@@ -254,10 +255,7 @@ export function TopProductsBlock({
         })}
       </ol>
       {spread ? null : (
-        <p
-          className="mt-auto pt-3 text-muted-foreground text-support"
-          data-top-few=""
-        >
+        <p className={cn("mt-auto pt-3", SUPPORT_CLASS)} data-top-few="">
           {fewProductsText(products.length)}
         </p>
       )}
