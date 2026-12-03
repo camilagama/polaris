@@ -102,8 +102,9 @@ function AttentionStrip({ line }: { line: AttentionLine }) {
  * "Precisa de ação" (AC-12 to AC-15), just under "Nova venda" and only when there is something to do: at most three
  * lines by priority, each a link to where it is resolved, with its icon in a square and what needs doing, with its
  * number; the cost line alone keeps its second line ("Informe para as próximas vendas."), the screen of the others says
- * what to do. One line alone is a strip (`AttentionStrip`), two or more are the block. The device line comes from the local summary and shows without the stock's reads. With nothing to do the
- * block is not there; what the check of the stock says (reading, failed) is `AttentionNotes`, under
+ * what to do. One line alone is a strip (`AttentionStrip`), two or more are the block. The device line comes from the
+ * local summary and shows without the stock's reads. With nothing to do the block is not there; what the check of the
+ * stock says (reading, failed) is `AttentionNotes`, under
  * the KPI cards.
  */
 export function AttentionBlock({

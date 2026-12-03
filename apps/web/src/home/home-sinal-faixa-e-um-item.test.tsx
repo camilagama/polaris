@@ -110,10 +110,11 @@ describe("Início: Precisa de ação com uma linha só", () => {
     expect(html).toContain('aria-label="Precisa de ação"');
     expect(html).toContain('role="region"');
     expect(html).not.toContain("<h2");
-    expect(html).not.toContain("data-frame");
+    expect(html).not.toContain("card-frame");
+    expect(html).toContain('data-block="plain"');
     expect(text(html)).toBe("3 variantes sem saldo");
     expect(html.match(/<a /g)).toHaveLength(1);
-    expect(html).toContain("data-attention-tone=\"warning\"");
+    expect(html).toContain('data-attention-tone="warning"');
   });
 
   it("duas ou mais linhas continuam sendo o bloco com título", () => {
