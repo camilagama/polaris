@@ -2,9 +2,11 @@ import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
+import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { HELP_LABEL } from "../app-shell/navigation-model";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { DPO_EMAIL, mailtoHref, SUPPORT_EMAIL } from "../lib/support-contact";
@@ -67,10 +69,7 @@ function CopyAddress({ address }: { address: string }) {
         {state === "copied" ? "E-mail copiado." : null}
       </p>
       {state === "failed" ? (
-        <p
-          className="m-0 basis-full text-muted-foreground text-support"
-          role="alert"
-        >
+        <p className={cn(SUPPORT_CLASS, "m-0 basis-full")} role="status">
           Não foi possível copiar. Selecione o e-mail e copie.
         </p>
       ) : null}
