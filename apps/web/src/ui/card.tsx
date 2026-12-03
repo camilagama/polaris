@@ -68,16 +68,16 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /*
- * The framed card (Início blocks, from 760 px): a `--muted` frame with the title on it, the panel in `--card` inside
+ * The framed card (Início blocks, from 760 px): a `--frame` frame with the title on it, the panel in `--card` inside
  * with a radius concentric to the frame's, and an optional foot on the frame. Under 760 px the frame is the plain card
  * above and the panel has no box of its own (no padding, fill or ring), so the screen keeps the box it had before.
- * `--card` against `--muted` does not reach 3:1 in either theme, so the panel carries a 1 px `--border` line.
+ * `--card` against `--frame` does not reach 3:1 in either theme, so the panel carries a 1 px `--border` line.
  */
 function CardFrame({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "group/card group/frame flex flex-col gap-(--card-spacing) bg-card px-(--card-spacing) py-(--card-spacing) [--card-spacing:--spacing(3)] [--frame-gap:--spacing(1)] md:gap-(--frame-gap) md:bg-muted md:p-(--frame-gap) md:[--card-spacing:--spacing(4)]",
+        "group/card group/frame flex flex-col gap-(--card-spacing) bg-card px-(--card-spacing) py-(--card-spacing) [--card-spacing:--spacing(3)] [--frame-gap:--spacing(1)] md:gap-(--frame-gap) md:bg-frame md:p-(--frame-gap) md:[--card-spacing:--spacing(4)]",
         CARD_SURFACE,
         className
       )}

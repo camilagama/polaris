@@ -86,7 +86,7 @@ describe("a moldura dos blocos do Início", () => {
     const classes = (slot: string) =>
       new RegExp(`class="([^"]*)"[^>]*data-slot="${slot}"`).exec(html)?.[1] ??
       "";
-    expect(classes("card-frame")).toContain("md:bg-muted");
+    expect(classes("card-frame")).toContain("md:bg-frame");
     expect(classes("card-frame")).toContain("bg-card");
     const panel = classes("card-frame-panel");
     expect(panel).toContain("md:bg-card");

@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import {
   confirmSale,
   fillSale,
@@ -50,7 +50,7 @@ test("primeira venda: a linha com os dois links aparece na 1ª venda confirmada 
     candle.variantId,
     5,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
 
   // the Início reads the steps of a store that never sold and keeps them in this tab
