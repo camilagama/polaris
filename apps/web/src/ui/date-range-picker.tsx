@@ -31,6 +31,7 @@ import {
 import { DEFAULT_SHORTCUTS, shortcutsOf } from "@/ui/date-range-shortcuts";
 import { FieldError } from "@/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
+import { SUPPORT_CLASS } from "./title-class";
 
 /** A screen that can read only some of the shortcuts (without a connection): the rest stay in place, off, with the reason. */
 export interface RangeOnly {
@@ -135,7 +136,7 @@ export function DateRangeFooter({
       data-range-footer
     >
       <div className="flex min-h-ctl-sm items-center justify-between gap-2">
-        <div className="grid min-w-0 text-muted-foreground text-support">
+        <div className={cn(SUPPORT_CLASS, "grid min-w-0")}>
           <p
             aria-live="polite"
             className={cn("col-start-1 row-start-1", !status && "sr-only")}
@@ -331,7 +332,7 @@ export function DateRangePanel({
               aria-pressed={preset.value === pressed}
               className={cn(
                 SHORTCUT_CLASS,
-                off && "cursor-not-allowed text-muted-foreground opacity-60"
+                off && "cursor-not-allowed text-muted-foreground opacity-50"
               )}
               data-preset={preset.value}
               key={preset.value}

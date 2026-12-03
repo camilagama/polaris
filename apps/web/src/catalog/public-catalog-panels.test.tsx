@@ -67,6 +67,7 @@ describe("the catalog switch", () => {
   const render = (overrides: Partial<Parameters<typeof SwitchCard>[0]> = {}) =>
     renderToStaticMarkup(
       <SwitchCard
+        canOpenSubscription
         changed={false}
         feedback={noFeedback}
         online
@@ -93,8 +94,19 @@ describe("the catalog switch", () => {
 
   it("explains a catalog that is on but outside the plan, and still lets it be turned off", () => {
     const html = render({ planBlocks: true, visibility: "waiting-plan" });
-    expect(html).toContain("o plano atual não inclui");
+    expect(html).toContain("Seu plano não inclui o catálogo.");
+    expect(html).toContain("Ver Assinatura");
     expect(html).toContain("Desligar catálogo");
+  });
+
+  it("does not offer the Subscription link to someone who cannot open it", () => {
+    const html = render({
+      canOpenSubscription: false,
+      planBlocks: true,
+      visibility: "waiting-plan",
+    });
+    expect(html).toContain("Seu plano não inclui o catálogo.");
+    expect(html).not.toContain("Ver Assinatura");
   });
 
   it("asks for the profile first, and for it to be saved before switching", () => {
@@ -268,6 +280,7 @@ describe("the messages of the switch and of the products", () => {
   it("sit next to their own button, not at the top of the page (U-49)", () => {
     const html = renderToStaticMarkup(
       <SwitchCard
+        canOpenSubscription
         changed={false}
         feedback={{ error: null, notice: "Catálogo ligado." }}
         online
@@ -319,6 +332,7 @@ describe("without a connection (the shell's notice)", () => {
   it("keeps the switch off and reads the notice", () => {
     const html = renderToStaticMarkup(
       <SwitchCard
+        canOpenSubscription
         changed={false}
         feedback={noFeedback}
         online={false}

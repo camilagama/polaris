@@ -275,6 +275,8 @@ export function DateRangeField({
 }
 
 interface QuantityStepperProps {
+  /** The name of the field for the screen reader when the label alone does not say which row it belongs to; it starts with the label. */
+  accessibleName?: string | undefined;
   error: string | undefined;
   hint?: string | undefined;
   id: string;
@@ -295,6 +297,7 @@ interface QuantityStepperProps {
  * The buttons are named without the word "quantidade", so the label of the field names the field only.
  */
 export function QuantityStepper({
+  accessibleName,
   error,
   hint,
   id,
@@ -340,6 +343,7 @@ export function QuantityStepper({
           <InputGroupInput
             aria-describedby={describedBy(id, error, hint)}
             aria-invalid={error ? true : undefined}
+            aria-label={accessibleName}
             autoComplete="off"
             className="px-1 text-center"
             id={id}

@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { waitForOfflineShell } from "../pages/casca-offline";
 import { movements, queuedCommands } from "../pages/fila-e-estoque";
 import { fillSale } from "../pages/venda";
@@ -35,7 +35,7 @@ test("venda com saldo curto sem conexão: o link abre a entrada com a quantidade
     product.variantId,
     1,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   await sql.query(
     `INSERT INTO organization_billing (organization_id, state, access_ends_at, cycle_months)

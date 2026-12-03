@@ -10,6 +10,6 @@ export async function chooseProfileAction(
     .getByRole("button", { name: `Mais ações para ${profile}` })
     .click();
   await page
-    .getByRole("menuitem", { name: `${action} perfil ${profile}` })
+    .getByRole("menuitem", { name: `${action} forma de receber ${profile}` })
     .click();
 }

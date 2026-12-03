@@ -1,7 +1,7 @@
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 
-/** The page clock starts at T0 and RUNS: timers fire as in the product (no pauseAt). */
-test("o relógio parte de T0 e corre: um setTimeout de 100 ms dispara", async ({
+/** The page clock starts at the instant of the attempt and RUNS: timers fire as in the product (no pauseAt). */
+test("o relógio parte do instante da tentativa e corre: um setTimeout de 100 ms dispara", async ({
   browser,
 }, testInfo) => {
   const { page } = await openJourney(browser, testInfo, "relogio", {
@@ -21,7 +21,7 @@ test("o relógio parte de T0 e corre: um setTimeout de 100 ms dispara", async ({
     await new Promise((resolve) => setTimeout(resolve, 200));
     return [before, Date.now()];
   });
-  expect(first).toBeGreaterThanOrEqual(runT0());
-  expect(first).toBeLessThan(runT0() + 30 * 60_000);
+  expect(first).toBeGreaterThanOrEqual(testNow());
+  expect(first).toBeLessThan(testNow() + 30 * 60_000);
   expect((second as number) - (first as number)).toBeGreaterThanOrEqual(200);
 });

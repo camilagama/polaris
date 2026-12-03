@@ -34,7 +34,6 @@ const ROWS = [
 const renderTable = (errors: Parameters<typeof ReturnTable>[0]["errors"]) =>
   renderToStaticMarkup(
     <ReturnTable
-      disabled={false}
       draft={{
         lines: [
           {
@@ -56,31 +55,30 @@ const renderTable = (errors: Parameters<typeof ReturnTable>[0]["errors"]) =>
     />
   );
 
+const READINGS_OPEN_ITEM =
+  /Vendido <span[^>]*>2<\/span> · já devolvido <span[^>]*>1<\/span> · disponível <span[^>]*>1<\/span>/;
+const READINGS_CLOSED_ITEM =
+  /Vendido <span[^>]*>1<\/span> · já devolvido <span[^>]*>1<\/span> · já voltou ao estoque <span[^>]*>1<\/span> · disponível <span[^>]*>0<\/span>/;
+const NOTE_LABEL_PLAIN = />Observação <\/label>/;
+const NOTE_LABEL_WITH_SEAL = />Observação <span/;
+
 describe("ReturnTable", () => {
-  it("names every cell by its column, for the cards of a narrow card (container below 48rem)", () => {
+  it("writes the readings of each item in one line, with what is zero left out", () => {
     const html = renderTable({ lines: {} });
-    for (const label of [
-      "Item",
-      "Vendido",
-      "Já devolvido",
-      "Já voltou ao estoque",
-      "Disponível",
-      "Devolvido",
-      "Volta ao estoque",
-    ]) {
-      // one cell per row of the two rows
-      expect(html.split(`data-label="${label}"`)).toHaveLength(3);
-    }
-    expect(html).toContain("@max-3xl:before:content-[attr(data-label)]");
-    expect(html).toContain("@max-3xl:sr-only");
+    expect(html).toContain("Calça jeans — 42");
+    expect(html).toMatch(READINGS_OPEN_ITEM);
+    expect(html).toMatch(READINGS_CLOSED_ITEM);
+    expect(html).not.toContain("Já devolvido");
   });
 
-  it("gives each field the item and the most that can be returned, and shows a dash where nothing can", () => {
+  it("gives each field the item and the most that can be returned, and no field where nothing can", () => {
     const html = renderTable({ lines: {} });
-    expect(html).toContain('aria-label="Devolvido: Calça jeans — 42 (até 1)"');
+    expect(html).toContain(
+      'aria-label="Devolver agora: Calça jeans — 42 (até 1)"'
+    );
     expect(html).toContain('aria-label="Volta ao estoque: Calça jeans — 42"');
-    expect(html).not.toContain('aria-label="Devolvido: Cinto');
-    expect(html.match(/>—</g)).toHaveLength(2);
+    expect(html).not.toContain('aria-label="Devolver agora: Cinto');
+    expect(html.split("Devolver agora</label>")).toHaveLength(2);
   });
 
   it("ties a line's error to its field and says the error of the whole table as an alert", () => {
@@ -100,7 +98,6 @@ describe("ReturnTable", () => {
 const renderReason = (reasonCode: string, note?: string) =>
   renderToStaticMarkup(
     <ReasonFields
-      disabled={false}
       errors={note ? { note } : {}}
       legend="Motivo do cancelamento"
       noteCounter="0/500"
@@ -133,11 +130,21 @@ describe("ReasonFields", () => {
     expect(html).not.toContain("Observação (opcional)");
   });
 
+  it("keeps the label of the note and says in its help line that 'Outro' needs it", () => {
+    const other = renderReason("other", "Escreva a observação.");
+    const optional = renderReason("entry_error");
+    expect(other).toMatch(NOTE_LABEL_PLAIN);
+    expect(optional).toMatch(NOTE_LABEL_WITH_SEAL);
+    expect(other).not.toContain("(obrigatória");
+    expect(other).toContain("Obrigatória para Outro.");
+    expect(optional).not.toContain("Obrigatória para Outro.");
+    expect(other).not.toMatch(NOTE_SEAL);
+  });
+
   it("asks for the note of 'Outro' and reads its counter and its error", () => {
     const html = renderReason("other", "Escreva a observação.");
-    expect(html).toContain("Observação (obrigatória para “Outro”)");
     expect(html).toContain(
-      'aria-describedby="sale-cancel-note-error sale-cancel-note-hint"'
+      'aria-describedby="sale-cancel-note-error sale-cancel-note-required sale-cancel-note-hint"'
     );
     expect(html).toContain("0/500");
     expect(html).toContain("Escreva a observação.");

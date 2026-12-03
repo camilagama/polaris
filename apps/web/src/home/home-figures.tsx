@@ -20,6 +20,7 @@ import { monoWidthEm } from "@/ui/money";
 import { ProgressRing } from "@/ui/progress-ring";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
 import { StepTile } from "@/ui/step-tile";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   currentFirstStep,
   FIRST_STEPS_ANCHOR,
@@ -97,7 +98,9 @@ function widestEm(texts: readonly string[], extraEm = 0): number {
  * line is its own container: from 20.75 rem the five columns are one row and the name is cut with an ellipsis when
  * it does not fit; under that (a phone, a narrow column, the browser font enlarged) the name takes the width of the
  * name and units columns, up to two lines, the miniature sits beside both rows, and the net sales and the units
- * go to the row under the name.
+ * go to the row under the name. A single product has nothing to be compared with, so it gets no bar (a full bar reads
+ * as a progress bar): the row under the name is one line of Geist, "R$ 900,00 · 9 un.", with the amount in medium
+ * weight, at every width.
  */
 export function TopProductsBlock({
   products,
@@ -128,6 +131,7 @@ export function TopProductsBlock({
     );
   }
   const spread = products.length >= SPREAD_FROM;
+  const alone = products.length === 1;
   const columns = {
     "--top-units": `${widestEm(
       products.map((product) => formatQuantity(product.quantity)),
@@ -139,7 +143,42 @@ export function TopProductsBlock({
     <HomeBlock footer={RANKING_FOOTER} id="home-top" title={title}>
       <ol className="flex min-w-0 flex-1 flex-col" style={columns}>
         {products.map((product, index) => {
-          const content = (
+          const content = alone ? (
+            <>
+              <span
+                className="col-start-1 row-span-2 row-start-1 justify-self-end text-muted-foreground"
+                data-top-rank=""
+              >
+                <Figure>{index + 1}</Figure>
+              </span>
+              <span className="col-start-2 row-span-2 row-start-1 grid self-center">
+                <ProductThumbnail
+                  assetId={product.coverAssetId}
+                  name={product.name}
+                  size={32}
+                />
+              </span>
+              <span
+                className="col-start-3 row-start-1 line-clamp-2 min-w-0 break-words"
+                data-top-name=""
+              >
+                {product.name}
+              </span>
+              <span
+                className="col-start-3 row-start-2 text-muted-foreground"
+                data-top-meta=""
+              >
+                <span className="font-medium text-foreground" data-top-value="">
+                  <MoneyText inline text={formatBrlAmount(product.netSales)} />
+                </span>
+                {" · "}
+                <span data-top-units="">
+                  {formatQuantity(product.quantity)}
+                  {UNIT_WORD}
+                </span>
+              </span>
+            </>
+          ) : (
             <>
               <span
                 className="col-start-1 @min-[20.75rem]:row-span-1 row-span-2 row-start-1 justify-self-end text-muted-foreground"
@@ -188,8 +227,9 @@ export function TopProductsBlock({
               </span>
             </>
           );
-          const row =
-            "grid min-h-12 grid-cols-[1.25rem_auto_minmax(0,1fr)_auto] @min-[20.75rem]:grid-cols-[1.25rem_auto_minmax(0,1fr)_var(--top-value)_var(--top-units)] content-center items-center gap-x-1.5 @min-[20.75rem]:gap-x-2 gap-y-1 py-2";
+          const row = alone
+            ? "grid min-h-12 grid-cols-[1.25rem_auto_minmax(0,1fr)] content-center items-center gap-x-1.5 gap-y-0.5 py-2"
+            : "grid min-h-12 grid-cols-[1.25rem_auto_minmax(0,1fr)_auto] @min-[20.75rem]:grid-cols-[1.25rem_auto_minmax(0,1fr)_var(--top-value)_var(--top-units)] content-center items-center gap-x-1.5 @min-[20.75rem]:gap-x-2 gap-y-1 py-2";
           return (
             <li
               className={cn(
@@ -215,10 +255,7 @@ export function TopProductsBlock({
         })}
       </ol>
       {spread ? null : (
-        <p
-          className="mt-auto pt-3 text-muted-foreground text-support"
-          data-top-few=""
-        >
+        <p className={cn("mt-auto pt-3", SUPPORT_CLASS)} data-top-few="">
           {fewProductsText(products.length)}
         </p>
       )}

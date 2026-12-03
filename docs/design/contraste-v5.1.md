@@ -25,17 +25,18 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `foreground` / `muted` | texto em linha com hover e em faixa neutra | Table, Button ghost | **16.19** | 7 | ✓ |
 | `foreground` / `muted` | valor no bloco rebaixado do cartão (14 px) | ConfirmedDetails | **16.19** | 7 | ✓ |
 | `muted-foreground` / `muted` | rótulo no bloco rebaixado do cartão (12 px) | ConfirmedDetails | **7.22** | 4.5 | ✓ |
-| `foreground` / `muted` | título e link do pé do bloco com moldura (Início, `Card` `framed`) | CardFrame | **16.19** | 4.5 | ✓ |
-| `muted-foreground` / `muted` | ação de cabeçalho e contagem na moldura ("Últimas 12 semanas", "1 de 5") | CardFrame | **7.22** | 4.5 | ✓ |
+| `foreground` / `frame` | título e link do pé do bloco com moldura (Início, `Card` `framed`) | CardFrame | **16.19** | 4.5 | ✓ |
+| `muted-foreground` / `frame` | ação de cabeçalho e contagem na moldura ("Últimas 12 semanas", "1 de 5") | CardFrame | **7.22** | 4.5 | ✓ |
 | `foreground` / `sidebar` | frase sob o desenho da metade direita da entrada (15 px, peso 600, a partir de 1024 px) | EntryArt | **16.36** | 4.5 | ✓ |
-| `card` / `muted` | painel sobre a moldura: não chega a 3:1, então o painel leva o fio de `--border` | CardFramePanel | **1.12** | 1.0 | ✓ |
-| `border` / `muted` | fio do painel sobre a moldura (decorativo; o título e o conteúdo identificam o bloco) | CardFramePanel | **1.15** | 1.0 | ✓ |
+| `card` / `frame` | painel sobre a moldura: não chega a 3:1, então o painel leva o fio de `--border` | CardFramePanel | **1.12** | 1.0 | ✓ |
+| `border` / `frame` | fio do painel sobre a moldura (decorativo; o título e o conteúdo identificam o bloco) | CardFramePanel | **1.15** | 1.0 | ✓ |
 | `warning` / `muted` | valor desconhecido no bloco rebaixado do cartão | ConfirmedDetails | **6.78** | 4.5 | ✓ |
 | `sidebar-foreground` / `sidebar` | item do menu lateral | Sidebar | **9.81** | 7 | ✓ |
 | `sidebar-accent-foreground` / `sidebar-accent` | item atual do menu lateral | SidebarMenuButton | **14.78** | 7 | ✓ |
 | `sidebar-accent-foreground` / `sidebar-hover` | item em hover do menu lateral | SidebarMenuButton | **15.41** | 7 | ✓ |
 | `destructive` / `card` | texto de erro (FieldError, Alert destructive) | Field, Alert | **7.46** | 7 | ✓ |
 | `destructive` / `destructive/10 sobre card` | texto de erro em Badge e Button destructive (claro: /10) | Badge, Button destructive | **6.3** | 4.5 | ✓ |
+| `destructive` / `destructive/6 sobre card` | título (14 px, peso 500) e texto do aviso de erro (claro: /6) | Alert destructive | **6.74** | 4.5 | ✓ |
 | `primary-foreground` / `destructive` | texto sobre vermelho sólido (se usado) | extensão | **7.46** | 4.5 | ✓ |
 | `warning` / `card` | texto e ícone de aviso, offline, valor desconhecido | extensão | **7.6** | 7 | ✓ |
 | `warning` / `warning/10 sobre card` | aviso sobre fundo de aviso (bg-warning/10) | extensão | **6.51** | 4.5 | ✓ |
@@ -109,14 +110,14 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 
 | Par (texto sobre fundo) | Onde é usado | Componente | Razão | Meta | |
 |---|---|---|---|---|---|
-| `foreground` / `background` | texto, preço, total | body | **15.44** | 7 | ✓ |
-| `foreground` / `background` | traço de 2 px sob a aba de tela aberta (elemento gráfico, 3:1; a forma distingue a aba, não só a cor) | Tabs `line` | **15.44** | 3 | ✓ |
+| `foreground` / `background` | texto, preço, total | body | **15.41** | 7 | ✓ |
+| `foreground` / `background` | traço de 2 px sob a aba de tela aberta (elemento gráfico, 3:1; a forma distingue a aba, não só a cor) | Tabs `line` | **15.41** | 3 | ✓ |
 | `card-foreground` / `card` | texto em cartão, diálogo, tabela | Card | **14.22** | 7 | ✓ |
 | `popover-foreground` / `popover` | texto em menu, select, tooltip invertido | Popover, Select | **13.24** | 7 | ✓ |
 | `primary-foreground` / `primary` | rótulo do botão principal | Button default | **14.75** | 7 | ✓ |
 | `secondary-foreground` / `secondary` | rótulo do botão secundário | Button secondary | **11.58** | 7 | ✓ |
-| `muted-foreground` / `background` | texto de apoio sobre o fundo | descrições, placeholder | **9.35** | 7 | ✓ |
-| `muted-foreground` / `background` | texto da aba de tela fechada (14 px, peso 500) | Tabs `line` | **9.35** | 4.5 | ✓ |
+| `muted-foreground` / `background` | texto de apoio sobre o fundo | descrições, placeholder | **9.36** | 7 | ✓ |
+| `muted-foreground` / `background` | texto da aba de tela fechada (14 px, peso 500) | Tabs `line` | **9.36** | 4.5 | ✓ |
 | `muted-foreground` / `card` | texto de apoio em cartão (CardDescription, FieldDescription) | Card, Field | **8.61** | 7 | ✓ |
 | `muted-foreground` / `muted` | texto de apoio sobre faixa neutra (Kbd, Avatar, cabeçalho) | Kbd, Avatar | **7.01** | 4.5 | ✓ |
 | `muted-foreground` / `accent` | texto de apoio sobre item em foco de menu | menu | **6.33** | 4.5 | ✓ |
@@ -124,10 +125,10 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `foreground` / `muted` | texto em linha com hover e em faixa neutra | Table, Button ghost | **11.58** | 7 | ✓ |
 | `foreground` / `muted` | valor no bloco rebaixado do cartão (14 px) | ConfirmedDetails | **11.58** | 7 | ✓ |
 | `muted-foreground` / `muted` | rótulo no bloco rebaixado do cartão (12 px) | ConfirmedDetails | **7.01** | 4.5 | ✓ |
-| `foreground` / `muted` | título e link do pé do bloco com moldura (Início, `Card` `framed`) | CardFrame | **11.61** | 4.5 | ✓ |
-| `muted-foreground` / `muted` | ação de cabeçalho e contagem na moldura ("Últimas 12 semanas", "1 de 5") | CardFrame | **7.01** | 4.5 | ✓ |
-| `card` / `muted` | painel sobre a moldura: não chega a 3:1, então o painel leva o fio de `--border` | CardFramePanel | **1.22** | 1.0 | ✓ |
-| `border sobre muted` / `muted` | fio do painel sobre a moldura (decorativo; o título e o conteúdo identificam o bloco); `border` é `branco a 6%` | CardFramePanel | **1.2** | 1.0 | ✓ |
+| `foreground` / `frame` | título e link do pé do bloco com moldura (Início, `Card` `framed`) | CardFrame | **15.41** | 4.5 | ✓ |
+| `muted-foreground` / `frame` | ação de cabeçalho e contagem na moldura ("Últimas 12 semanas", "1 de 5") | CardFrame | **9.36** | 4.5 | ✓ |
+| `card` / `frame` | painel sobre a moldura: não chega a 3:1, então o painel leva o fio de `--border` | CardFramePanel | **1.09** | 1.0 | ✓ |
+| `border sobre frame` / `frame` | fio do painel sobre a moldura (decorativo; o título e o conteúdo identificam o bloco); `border` é `branco a 6%` | CardFramePanel | **1.17** | 1.0 | ✓ |
 | `warning` / `muted` | valor desconhecido no bloco rebaixado do cartão | ConfirmedDetails | **7.48** | 4.5 | ✓ |
 | `sidebar-foreground` / `sidebar` | item do menu lateral | Sidebar | **9.48** | 7 | ✓ |
 | `sidebar-accent-foreground` / `sidebar-accent` | item atual do menu lateral | SidebarMenuButton | **14.19** | 7 | ✓ |

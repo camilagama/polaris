@@ -34,7 +34,7 @@ export const RETURN_REASONS: ReadonlyArray<
 const reasonLabels = new Map<string, string>(RETURN_REASONS);
 
 export const RETURN_EXPLANATION =
-  "Uma devolução é um registro à parte: a venda confirmada não é alterada. O estoque volta apenas nas quantidades de “Volta ao estoque”, pelo custo registrado em cada item. O Polaris não processa reembolsos nem registra valores devolvidos; o valor das devoluções é tratado depois.";
+  "A devolução é um registro à parte: a venda não muda. O estoque volta só nas quantidades de “Volta ao estoque”, pelo custo de cada item. O Polaris não faz reembolso nem registra o valor devolvido agora.";
 
 /** Added to the explanation when the sale was paid in more than one part: each part goes back by the way it came in. */
 const RETURN_PER_PART_HINT =
@@ -80,6 +80,67 @@ export function returnTableRows(
       returned: line.returnedQuantity,
       sold: line.sold,
     }));
+}
+
+/** One reading of an item in the support line: "Vendido 2", "já devolvido 1". */
+export interface ReturnReading {
+  label: string;
+  value: number;
+}
+
+/**
+ * The four readings of an item in one line ("Vendido 2 · já devolvido 1 · disponível 1"): what was already returned
+ * and what already went back to stock appear only when they are not zero.
+ */
+export function returnReadings(row: ReturnTableRow): ReturnReading[] {
+  return [
+    { label: "Vendido", value: row.sold },
+    ...(row.returned > 0
+      ? [{ label: "já devolvido", value: row.returned }]
+      : []),
+    ...(row.restocked > 0
+      ? [{ label: "já voltou ao estoque", value: row.restocked }]
+      : []),
+    { label: "disponível", value: row.available },
+  ];
+}
+
+/** The text a tap on − or + puts in a quantity field, or null when that tap is not possible. */
+export interface QuantitySteps {
+  less: string | null;
+  more: string | null;
+}
+
+/** "Devolver agora" runs from none (blank: the item is not part of the return) to what is still available. */
+export function returnedSteps(text: string, available: number): QuantitySteps {
+  const count = parseCount(text);
+  if (count === null) {
+    return {
+      less: null,
+      more: text.trim() === "" && available > 0 ? "1" : null,
+    };
+  }
+  return {
+    less: count <= 1 ? "" : String(count - 1),
+    more: count < available ? String(count + 1) : null,
+  };
+}
+
+/** "Volta ao estoque" runs from 0 to the quantity being returned now. */
+export function restockedSteps(
+  restockedText: string,
+  returnedText: string
+): QuantitySteps {
+  const returned = parseCount(returnedText);
+  const restocked = restockedText.trim() === "" ? 0 : parseCount(restockedText);
+  if (restocked === null) {
+    return { less: null, more: null };
+  }
+  return {
+    less: restocked > 0 ? String(restocked - 1) : null,
+    more:
+      returned !== null && restocked < returned ? String(restocked + 1) : null,
+  };
 }
 
 export function totalAvailable(rows: readonly ReturnTableRow[]): number {
@@ -253,14 +314,14 @@ export function validateReturnDraft(draft: ReturnDraft): {
 /* -------------------------------------------------------------------------- */
 
 const returnProductGoneMessage =
-  "Um produto desta venda foi removido; as unidades devolvidas dele não podem voltar ao estoque. Registre 0 em “Volta ao estoque” para esse item e tente de novo.";
+  "Um produto desta venda foi removido; as unidades devolvidas dele não podem voltar ao estoque. Registre 0 em “Volta ao estoque” para esse item e tente novamente.";
 
 const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "sale_return_exceeds_available",
     {
       message:
-        "Uma das quantidades está acima do disponível para devolução. Recarregamos os dados; ajuste as quantidades e tente de novo.",
+        "Uma das quantidades está acima do disponível para devolução. Recarregamos os dados; ajuste as quantidades e tente novamente.",
       reloadDetail: true,
     },
   ],
@@ -292,7 +353,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "inventory_quantity_limit",
     {
       message:
-        "O estoque deste item chegaria acima do limite permitido. Registre uma volta ao estoque menor (ou 0) para esse item e tente de novo.",
+        "O estoque deste item chegaria acima do limite permitido. Registre uma volta ao estoque menor (ou 0) para esse item e tente novamente.",
     },
   ],
   ["sale_product_unavailable", { message: returnProductGoneMessage }],

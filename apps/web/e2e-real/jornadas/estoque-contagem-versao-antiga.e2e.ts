@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, type Sql, test } from "../fixtures";
+import { expect, openJourney, testNow, type Sql, test } from "../fixtures";
 import { nextCommandId, seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
@@ -85,7 +85,7 @@ test("estoque: contagem aberta sobre saldo que mudou é recusada e só a segunda
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const product = await seedProduct(
     rpc,
     organizationId,
@@ -155,7 +155,7 @@ test("estoque: custo informado sobre saldo que mudou é recusado e só o segundo
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const product = await seedProduct(
     rpc,
     organizationId,

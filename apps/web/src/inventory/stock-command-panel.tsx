@@ -67,6 +67,7 @@ import {
   targetBalanceText,
   unitsText,
 } from "./stock-target";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const newId = () => crypto.randomUUID();
 
@@ -191,7 +192,7 @@ function useFocusRefusedField(
 /** Why the buttons of the list are off while this panel is open: they point at it with `aria-describedby`. */
 function PanelOpenReason() {
   return (
-    <p className="text-muted-foreground text-support" id={PANEL_OPEN_REASON_ID}>
+    <p className={SUPPORT_CLASS} id={PANEL_OPEN_REASON_ID}>
       {PANEL_OPEN_REASON}
     </p>
   );
@@ -454,7 +455,7 @@ export function StockCommandPanel({
             <MoneyText text={submission.message} />
           </p>
           {submission.queued ? null : (
-            <p className="text-muted-foreground text-support">
+            <p className={SUPPORT_CLASS}>
               Saldo: {unitsText(submission.balance.quantity)} · custo médio:{" "}
               <MoneyText
                 text={costText(submission.balance.movingAverageCost)}
@@ -485,7 +486,7 @@ export function StockCommandPanel({
           {labels.title}
         </h3>
         {standalone ? (
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             <MoneyText
               text={`${state.target.productName} · ${state.target.variantText}. ${balanceText}`}
             />

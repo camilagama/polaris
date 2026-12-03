@@ -8,7 +8,7 @@ import {
   shortDate,
 } from "../calendar";
 import { seedDatedSale } from "../dated-sales";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { periodPill, salesCard, ZONE } from "../pages/resultado-historico";
@@ -59,7 +59,7 @@ async function readResultado(page: Page, period: Period): Promise<Reading> {
 
 /**
  * The Resultado changes period against the real database: with two sales and one expense in each of two months (dates
- * computed from T0 in the organization's zone), "Este mês" adds up only this month's, "Mês passado" only last
+ * computed from `testNow()` in the organization's zone), "Este mês" adds up only this month's, "Mês passado" only last
  * month's, and coming back reads the first figures again with nothing left over from the other period. The Histórico
  * period itself is proven by `historico-total-liquido.e2e.ts`; the link of the card by `resultado-historico.e2e.ts`.
  */
@@ -72,7 +72,7 @@ test("o Resultado troca de período: este mês e o mês passado somam só o que 
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const thisStart = monthStart(today);
   const lastEnd = addDays(thisStart, -1);
   const lastStart = monthStart(today, -1);
@@ -103,7 +103,7 @@ test("o Resultado troca de período: este mês e o mês passado somam só o que 
       [{ price: "45.00", quantity, variantId: candle.variantId }],
       occurredAt
     );
-  const now = new Date(runT0()).toISOString();
+  const now = new Date(testNow()).toISOString();
   await sell(1, `${lastEnd}T14:00:00.000Z`);
   await sell(1, `${lastEnd}T14:30:00.000Z`);
   await sell(2, `${lastEnd}T15:00:00.000Z`);

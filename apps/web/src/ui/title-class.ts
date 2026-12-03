@@ -5,3 +5,6 @@ export const H1_CLASS =
 /** The h2 of a screen drawn as a tab: same wrap rule as the title. */
 export const H2_CLASS =
   "min-w-0 text-section [overflow-wrap:anywhere] hyphens-auto";
+
+/** The supporting text under a title or a field: muted ink at the support size. One constant, so a change of color or size is one edit and not one per screen. */
+export const SUPPORT_CLASS = "text-muted-foreground text-support";

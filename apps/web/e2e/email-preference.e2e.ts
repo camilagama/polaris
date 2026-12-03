@@ -92,7 +92,7 @@ test("se não gravou, o cartão mantém o estado e diz inline, sem aviso flutuan
   });
   await tips(page).click();
   await expect(card(page).getByRole("alert")).toHaveText(
-    "Não deu para salvar. Tente de novo."
+    "Não deu para salvar. Tente novamente."
   );
   await expect(tips(page)).toBeChecked();
   await expect(card(page).getByRole("status")).toHaveText("");

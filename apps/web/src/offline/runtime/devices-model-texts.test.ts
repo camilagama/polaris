@@ -36,7 +36,7 @@ describe("the words of the revocation confirmation", () => {
       "Ele perde o acesso e o que ainda não enviou (vendas, cadastros, movimentos) não será aceito. Não dá para desfazer."
     );
     expect(REVOKE_WARNING_NOTE).toBe(
-      "Use para aparelho perdido ou roubado. Se ele estiver sem internet, só perde o acesso quando conectar."
+      "Use para aparelho perdido ou roubado. Se ele estiver sem conexão, só perde o acesso quando conectar."
     );
   });
 
@@ -61,10 +61,10 @@ describe("the words of the list", () => {
     expect(LOADING_TEXT).toBe("Carregando seus aparelhos…");
     expect(EMPTY_TITLE).toBe("Nenhum aparelho registrado nesta conta.");
     expect(EMPTY_SUPPORT).toBe(
-      "Um aparelho aparece aqui depois que você abre o Polaris nele com internet."
+      "Um aparelho aparece aqui depois que você abre o Polaris nele com conexão."
     );
     expect(OFFLINE_TEXT).toBe(
-      "Sem conexão. Para revogar um aparelho ou encerrar sessões, conecte-se à internet. Nada fica guardado para depois."
+      "Sem conexão. Para revogar um aparelho ou encerrar sessões, conecte-se. Nada fica guardado para depois."
     );
   });
 
@@ -123,7 +123,7 @@ describe("the panels that ask to sign in again", () => {
     expect(SESSION_ENDED_PANEL).toEqual({
       body: "O aparelho que você revogou usava a mesma sessão deste navegador, então ela foi encerrada. A revogação foi feita. Para continuar, entre de novo.",
       keptWork:
-        "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com internet.",
+        "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
       title: "Este navegador saiu da sua conta",
     });
   });

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { extremeTimeZone, localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 
 type Sql = Parameters<Parameters<typeof test>[2]>[0]["sql"];
@@ -131,13 +131,13 @@ test("importação de planilha: a prévia não grava, a confirmação cria 2 pro
   sql,
 }, testInfo) => {
   test.setTimeout(120_000);
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(browser, testInfo, "importacao", {
     organization: { timezone: zone },
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
 
   await page.goto("/products");
   await page.getByRole("button", { name: IMPORT_DIALOG }).click();

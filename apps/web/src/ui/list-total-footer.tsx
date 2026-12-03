@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { HelpTip } from "./help-tip";
 import { MoneyText } from "./hidden-values";
 import { Skeleton } from "./skeleton";
+import { SUPPORT_CLASS } from "./title-class";
 
 interface ListTotalFooterProps {
   className?: string | undefined;
@@ -26,10 +27,7 @@ function FooterNotes({
 }) {
   if (notice === undefined) {
     return note === undefined ? null : (
-      <p
-        className="min-h-5 text-muted-foreground text-support"
-        data-list-total-note=""
-      >
+      <p className={cn(SUPPORT_CLASS, "min-h-5")} data-list-total-note="">
         {note}
       </p>
     );
@@ -40,10 +38,7 @@ function FooterNotes({
   // line while that line is empty and fits on one line; with a note it is
   // one extra line above it.
   return (
-    <div
-      className="grid min-h-5 text-muted-foreground text-support"
-      data-list-total-note=""
-    >
+    <div className={cn(SUPPORT_CLASS, "grid min-h-5")} data-list-total-note="">
       <p role="status">{notice}</p>
       {note === undefined ? null : <p>{note}</p>}
     </div>
@@ -83,7 +78,10 @@ function FooterLabel({
  * and the total stack, the total under the count and as wide as the box, instead of one cutting the other. The width
  * is measured on a wrapper with no padding, so the foot with a padding on the right (under the figures of the rows)
  * and the one without it, the same list with and without rows, stack at the same width; the wrapper also makes the
- * foot take the width the list gives it, not the one its contents ask for.
+ * foot take the width the list gives it, not the one its contents ask for. Wider than that, the total drops under the
+ * count, still on the right, only when the two do not fit side by side in what the padding leaves (up to 14 rem of
+ * padding under the row buttons of Despesas), so the text never spills into the padding; the box then has one more
+ * line, which is the one case where its height depends on the figures.
  */
 export function ListTotalFooter({
   className,
@@ -104,16 +102,21 @@ export function ListTotalFooter({
         )}
         data-list-total=""
       >
-        <div className="flex @max-[18.999rem]:grid @max-[18.999rem]:grid-cols-[minmax(0,1fr)] items-end justify-between gap-x-4 @max-[18.999rem]:gap-y-1">
+        <div className="flex @max-[18.999rem]:grid @max-[18.999rem]:grid-cols-[minmax(0,1fr)] flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <div className="grid min-w-0 gap-0.5">
-            <p className="font-medium text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "font-medium")}>
               <FooterLabel help={help} label={label} />
             </p>
-            <p className="min-h-5 @max-[18.999rem]:whitespace-normal whitespace-nowrap text-muted-foreground text-support">
+            <p
+              className={cn(
+                SUPPORT_CLASS,
+                "min-h-5 @max-[18.999rem]:whitespace-normal whitespace-nowrap"
+              )}
+            >
               {count}
             </p>
           </div>
-          <div className="@max-[18.999rem]:whitespace-normal whitespace-nowrap text-right font-semibold text-value-md tabular-nums @max-[18.999rem]:[overflow-wrap:anywhere]">
+          <div className="@max-[18.999rem]:ml-0 ml-auto @max-[18.999rem]:whitespace-normal whitespace-nowrap text-right font-semibold text-value-md tabular-nums @max-[18.999rem]:[overflow-wrap:anywhere]">
             {valueLoading ? <span className="sr-only">Lendo…</span> : null}
             {valueLoading ? (
               <Skeleton

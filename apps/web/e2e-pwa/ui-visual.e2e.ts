@@ -44,6 +44,7 @@ const VISUAL_STATES = [
   ["resultado sem dados", "resultado-vazio"],
   ["início com vendas", "inicio-com-vendas"],
   ["início com vendas e sem meta", "inicio-sem-meta"],
+  ["início com a meta batida", "inicio-meta-batida"],
   ["início erro nos números", "inicio-erro"],
   ["assinatura oferta com Pix", "assinatura-oferta"],
   ["histórico lista", "historico-lista"],
@@ -136,9 +137,32 @@ const BLOCK_CONTEXTS = [
   { theme: "claro", touch: true, viewport: "360" },
 ] as const;
 
+/** The Início with sales is the densest screen of the app: it is also drawn at 320 px, where its blocks and tiles are tightest. */
+const HOME_320_FILES: readonly string[] = ["inicio-com-vendas"];
+const HOME_320_CONTEXTS = [
+  { theme: "claro", touch: true, viewport: "320" },
+  { theme: "escuro", touch: true, viewport: "320" },
+] as const;
+
+/** The chart of the Resultado at the widths where the side menu squeezes the content (760 and 1024 px), and its goals at 760 px. */
+const RESULT_CHART_FILES: readonly string[] = ["resultado-grafico"];
+const RESULT_GOALS_FILES: readonly string[] = ["resultado-metas"];
+const RESULT_GOALS_CONTEXTS = [
+  { theme: "claro", touch: false, viewport: "760" },
+  { theme: "escuro", touch: false, viewport: "760" },
+] as const;
+const RESULT_CHART_CONTEXTS = [
+  ...RESULT_GOALS_CONTEXTS,
+  { theme: "claro", touch: false, viewport: "1024" },
+  { theme: "escuro", touch: false, viewport: "1024" },
+] as const;
+
 const standardContextsOf = (file: string): readonly UiContext[] => [
   ...CONTEXTS,
   ...(HOME_FILES.includes(file) ? HOME_CONTEXTS : []),
+  ...(HOME_320_FILES.includes(file) ? HOME_320_CONTEXTS : []),
+  ...(RESULT_CHART_FILES.includes(file) ? RESULT_CHART_CONTEXTS : []),
+  ...(RESULT_GOALS_FILES.includes(file) ? RESULT_GOALS_CONTEXTS : []),
   ...(TABS_FILES.includes(file) ? TABS_CONTEXTS : []),
   ...(EXPENSES_FILES.includes(file) ? EXPENSES_CONTEXTS : []),
 ];
@@ -184,7 +208,17 @@ const SCRIPTED_MOTION_MS = 5000;
 /** The network idle, the app's fonts, the scripted motion run to its end, and one more frame painted after all. */
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => document.fonts.ready);
+  // a family nobody has drawn yet is fetched only on demand, so `fonts.ready` can resolve before the Geist Mono of the
+  // figures arrives: ask for the digits of both families first, or the capture shows the fallback face
+  await page.evaluate(async () => {
+    const digits = "0123456789,.R$%";
+    await Promise.all(
+      ["Geist Variable", "Geist Mono Variable"].map((family) =>
+        document.fonts.load(`16px "${family}"`, digits)
+      )
+    );
+    await document.fonts.ready;
+  });
   // the line charts morph with `motion` on requestAnimationFrame and ignore `reduce`: the page clock (faked by
   // `clock.install`) runs their frames to the end, so the capture never lands in the middle of one
   await page.clock.runFor(SCRIPTED_MOTION_MS);

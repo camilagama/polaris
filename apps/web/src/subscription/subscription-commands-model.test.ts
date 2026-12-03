@@ -73,7 +73,7 @@ describe("cancel the renewal (AC-21 to AC-28)", () => {
 
   it("the dialog says the last day paid for and that the store goes to the Free", () => {
     expect(cancelDialogText(plan())).toEqual({
-      confirm: "Cancelar a renovação",
+      confirm: "Confirmar o cancelamento",
       description:
         "Seu Pro continua até 23/11/2026, o fim do que você já pagou. Depois dessa data a loja volta ao plano Free.",
       title: "Cancelar a renovação do Pro?",
@@ -232,11 +232,11 @@ describe("pay the charge that failed (AC-43)", () => {
 
 describe("commandRefusal: each reason its own text (AS-17)", () => {
   const CANCEL_TEXT =
-    "Não deu para confirmar o cancelamento. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar de novo.";
+    "Não deu para confirmar o cancelamento. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar novamente.";
   const REFUND_TEXT =
-    "Não deu para confirmar o pedido de reembolso. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar de novo.";
+    "Não deu para confirmar o pedido de reembolso. Ele pode ter sido feito: toque em Atualizar para ver o plano antes de tentar novamente.";
   const OVERDUE_TEXT =
-    "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente de novo em alguns minutos.";
+    "Não conseguimos abrir a página de pagamento agora. Nada foi cobrado. Tente novamente em alguns minutos.";
 
   const unavailable = [
     [
