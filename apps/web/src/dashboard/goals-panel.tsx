@@ -10,10 +10,12 @@ import {
   useRef,
   useState,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { RefreshButton } from "@/ui/refresh-button";
+import { H2_CLASS } from "@/ui/title-class";
 import { ListNote, LoadError } from "../expenses/expense-fields";
 import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
@@ -69,7 +71,7 @@ interface GoalListProps {
 /** The label over a group of cards: the panel has no title of its own (the tab names it), so these are its `h2`. */
 function GroupLabel({ children, id }: { children: string; id: string }) {
   return (
-    <h2 className="mt-1 font-medium text-muted-foreground text-support" id={id}>
+    <h2 className={cn("mt-1", H2_CLASS)} id={id}>
       {children}
     </h2>
   );

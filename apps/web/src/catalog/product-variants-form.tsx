@@ -874,7 +874,7 @@ export function ProductVariantConfigurationForm({
         </p>
       )}
 
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-x-3 gap-y-1">
         <div className="grid gap-0.5">
           <h3 className="text-section">Combinações vendáveis</h3>
           <p className="text-muted-foreground text-support">

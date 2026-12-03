@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { NewTabHint } from "@/ui/new-tab-hint";
+import { H2_CLASS } from "@/ui/title-class";
 import { WRAPS } from "./subscription-parts";
 
 /** The Pix authorization just made: the "copia e cola" and Woovi's page, when it gave one (no QR, R-4). */
@@ -87,7 +88,7 @@ export function PixWaiting({
   return (
     <div className="grid grid-cols-1 gap-3 border-t pt-(--card-spacing)">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="m-0 font-medium">Pix Automático</h3>
+        <h3 className={cn("m-0", H2_CLASS)}>Pix Automático</h3>
         <Badge variant="warning" wrap>
           Aguardando a aprovação no app do banco
         </Badge>

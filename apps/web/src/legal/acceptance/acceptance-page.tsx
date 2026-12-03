@@ -213,7 +213,7 @@ function AcceptanceForm({
   return (
     <form
       aria-label={ACCEPTANCE_TITLE}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       noValidate
       onSubmit={handleSubmit}
     >
