@@ -20,7 +20,6 @@ import {
   useState,
 } from "react";
 import { focusLater } from "@/lib/focus";
-import { formatBrlAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ActionStrip } from "@/ui/action-strip";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
@@ -1252,7 +1251,7 @@ const FILTER_FIELDS: FilterField[] = [
     type: "text",
   },
   {
-    disabledReason: "Precisa de conexão",
+    disabledReason: "Só com conexão",
     id: "produto",
     label: "Produto vendido",
     placeholder: "Nome do produto",
@@ -2446,7 +2445,7 @@ export function UiGallery() {
                       basis: "em relação a 1 a 25/09",
                       money: true,
                       spoken: "caiu R$ 12,00",
-                      text: formatBrlAmount("-12.00"),
+                      text: "-R$ 12,00",
                       trend: "down",
                     }}
                   />
@@ -2535,7 +2534,7 @@ export function UiGallery() {
                   <span className={cn(SUPPORT_CLASS, "w-8")}>{size}</span>
                   <Money size={size} text="R$ 234,50" />
                   <span aria-hidden="true" className="basis-full sm:hidden" />
-                  <Money size={size} text={formatBrlAmount("-6.35")} />
+                  <Money size={size} text="-R$ 6,35" />
                 </p>
               ))}
             </div>

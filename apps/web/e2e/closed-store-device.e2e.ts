@@ -582,7 +582,7 @@ const AFTER_TEXT =
   "2 alterações deste aparelho ficaram sem confirmação do Polaris e não serão mais enviadas: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.";
 const DISCARD_BUTTON = "Descartar o que não foi enviado…";
 const DISCARD_ANY = /Descartar/;
-const CHECKING = "Conferindo as operações guardadas neste aparelho";
+const CHECKING = "Conferindo as alterações guardadas neste aparelho";
 const DISCARDED = "Alterações descartadas neste aparelho.";
 
 async function seedOtherStore(page: Page, userId: string) {
@@ -857,7 +857,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     await page.reload();
 
     await expect(queueSection(page)).toContainText(
-      "Não foi possível conferir as operações guardadas neste aparelho. Recarregue a página e tente novamente."
+      "Não foi possível conferir as alterações guardadas neste aparelho. Recarregue a página e tente novamente."
     );
     await expect(discardOpener(page)).toHaveCount(0);
     await expect(page.getByText(DISCARDED)).toHaveCount(0);

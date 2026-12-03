@@ -91,9 +91,15 @@ describe("the queue of this device (AC-3)", () => {
     });
   });
 
-  it("never calls what the device keeps an operation", () => {
-    for (const n of [1, 2]) {
-      expect(queueNotice(queueOf(n)).lines.join(" ")).not.toMatch(OPERATION_WORD);
+  it("never calls what the device keeps an operation, counted or being read", () => {
+    const states: QueueState[] = [
+      queueOf(1),
+      queueOf(2),
+      { kind: "unknown" },
+      { kind: "unreadable" },
+    ];
+    for (const state of states) {
+      expect(queueNotice(state).lines.join(" ")).not.toMatch(OPERATION_WORD);
     }
   });
 
