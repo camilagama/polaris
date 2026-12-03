@@ -18,7 +18,9 @@ const row = (
   isCurrent: false,
   kind: "unknown" as const,
   labelText: "Celular da Ana",
+  lastSeenRecent: "hoje, 07:00",
   lastSeenText: "13/10/2026, 07:00",
+  registeredDay: "01/10/2026",
   registeredText: "01/10/2026, 09:00",
   ...overrides,
 });
@@ -267,8 +269,8 @@ describe("a device row, its tile and its badge", () => {
   it("keeps each date fact whole: stacked below 640 px with no dot, one line with the dot from there", () => {
     const html = render();
     const block = "max-sm:block sm:inline-block";
-    const registered = `<span class="${block}">Registrado em <span class="whitespace-nowrap">01/10/2026, 09:00</span></span>`;
-    const seen = `<span class="${block}"><span class="max-sm:hidden">· </span>visto por último em <span class="whitespace-nowrap">13/10/2026, 07:00</span></span>`;
+    const registered = `<span class="${block}">Registrado em <span class="whitespace-nowrap" title="01/10/2026, 09:00">01/10/2026</span></span>`;
+    const seen = `<span class="${block}"><span class="max-sm:hidden">· </span>visto por último <span class="whitespace-nowrap" title="13/10/2026, 07:00">hoje, 07:00</span></span>`;
     expect(html).toContain(`${registered} ${seen}`);
   });
 

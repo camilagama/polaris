@@ -3,7 +3,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
-import { formatInstant } from "../src/lib/format";
 import { signOfflineLease } from "../src/lib/offline-lease-token";
 import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
@@ -485,14 +484,21 @@ async function openDevicesWithDates(
   ).toBe(`${fontPixels}px`);
 }
 
+const dayText = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
+const timeText = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  hourCycle: "h23",
+  minute: "2-digit",
+});
+const REGISTERED_DAY = dayText.format(new Date(hoursAgo(318)));
 const DATES_OF_THE_LIST = [
   {
-    lastSeen: formatInstant(hoursAgo(8)),
-    registered: formatInstant(hoursAgo(318)),
+    lastSeen: `hoje, ${timeText.format(new Date(hoursAgo(8)))}`,
+    registered: REGISTERED_DAY,
   },
   {
-    lastSeen: formatInstant(hoursAgo(32)),
-    registered: formatInstant(hoursAgo(318)),
+    lastSeen: `ontem, ${timeText.format(new Date(hoursAgo(32)))}`,
+    registered: REGISTERED_DAY,
   },
 ];
 

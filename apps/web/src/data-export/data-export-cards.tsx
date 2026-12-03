@@ -153,7 +153,10 @@ function RequestFeedback({
         <StatusLine>{REQUEST_DONE_TEXT}</StatusLine>
       ) : null}
       {blockedText ? (
-        <p className="text-muted-foreground" id={BLOCKED_REASON_ID}>
+        <p
+          className="text-muted-foreground text-support"
+          id={BLOCKED_REASON_ID}
+        >
           {blockedText}
         </p>
       ) : null}
@@ -258,7 +261,9 @@ function RequestCard({
     <Block aria-labelledby={REQUEST_TITLE_ID}>
       <BlockHeader id={REQUEST_TITLE_ID} level={3} title="Pedir cópia" />
       <BlockPanel className="gap-4">
-        <p className="text-muted-foreground">{EXPORT_SUPPORT_TEXT}</p>
+        <p className="text-muted-foreground text-support">
+          {EXPORT_SUPPORT_TEXT}
+        </p>
         <ResultAlert tone="warning">{EXPORT_PERSONAL_DATA_TEXT}</ResultAlert>
         <FieldSet
           aria-describedby={formatsError ? FORMATS_ERROR_ID : undefined}

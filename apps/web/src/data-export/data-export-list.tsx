@@ -125,7 +125,9 @@ export function DataExportList({
           </div>
         ) : null}
         {exports !== null && exports.length === 0 ? (
-          <p className="text-muted-foreground">{NO_EXPORTS_TEXT}</p>
+          <p className="text-muted-foreground text-support">
+            {NO_EXPORTS_TEXT}
+          </p>
         ) : null}
         {exports !== null && exports.length > 0 ? (
           <ul className="grid min-w-0">

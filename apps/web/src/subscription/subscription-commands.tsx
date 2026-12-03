@@ -462,7 +462,7 @@ function ActionRow({ children, hint }: { children: ReactNode; hint: string }) {
   return (
     <div className="flex flex-col items-start gap-x-3 gap-y-1.5 sm:flex-row sm:items-center">
       {children}
-      <p className="m-0 text-muted-foreground">
+      <p className="m-0 text-muted-foreground text-support">
         <MoneyText text={hint} />
       </p>
     </div>
@@ -580,7 +580,7 @@ export function PlanActions({
             className={WRAPS}
             onClick={askRefund}
             type="button"
-            variant="destructive"
+            variant="outline"
           >
             Desistir e receber o reembolso
           </Button>
