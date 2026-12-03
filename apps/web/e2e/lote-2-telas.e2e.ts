@@ -980,7 +980,9 @@ test("Clientes: a linha não traz observações nem a data, e o editor traz a da
     }),
   });
   const row = page.locator("[data-customer-id]");
-  await expect(row).toContainText("11 91234-5678 · ana@exemplo.com");
+  await expect(row).toContainText("11 91234-5678");
+  await expect(row).toContainText("ana@exemplo.com");
+  await expect(row).not.toContainText("·");
   await expect(row).not.toContainText("Prefere o WhatsApp.");
   await expect(row).not.toContainText("Atualizado em");
   // the row itself opens the edit
