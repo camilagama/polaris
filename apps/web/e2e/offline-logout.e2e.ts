@@ -59,7 +59,7 @@ test("sem rede, sair é bloqueado, nada se perde e a pessoa pode ficar conectada
 
   await click(page, "Sair", "bloqueado");
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("2 operações");
+  await expect(dialog).toContainText("2 alterações");
   await expect(dialog).toContainText("sem conexão com o Polaris");
   await expect(page.getByTestId("logged-out")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(forcePattern);
@@ -113,7 +113,7 @@ test("descartar para sair pede confirmação em duas etapas e só então apaga",
 
   await page.getByRole("button", { name: "Descartar e sair…" }).click();
   await expect(page.getByRole("alertdialog")).toContainText(
-    "Isto apaga 2 operações deste aparelho"
+    "Isto apaga 2 alterações deste aparelho"
   );
   await page.getByRole("button", { name: "Voltar" }).click();
   await expect(page.getByTestId("logged-out")).toHaveCount(0);
