@@ -165,7 +165,7 @@ for (const [passwordOn, settled] of [
   [false, "Aparelhos"],
   [true, "Senha"],
 ] as const) {
-  test(`sem aba, enquanto auth-methods não responde só há o título e a espera; com a senha ${passwordOn ? "ligada" : "desligada"} abre ${settled}`, async ({
+  test(`sem aba aberta, enquanto auth-methods não responde só há o título, as abas reservadas desligadas e a espera; com a senha ${passwordOn ? "ligada" : "desligada"} abre ${settled}`, async ({
     page,
   }) => {
     await page.setViewportSize(SMALL);
@@ -184,7 +184,9 @@ for (const [passwordOn, settled] of [
     await expect(
       page.getByRole("status").filter({ hasText: "Carregando…" })
     ).toBeVisible();
-    await expect(page.getByRole("tab")).toHaveCount(0);
+    await expect(
+      page.locator('[role="tab"]:not([aria-disabled="true"])')
+    ).toHaveCount(0);
     await expect(page.getByRole("tabpanel")).toHaveCount(0);
     await expect(page.getByText("Trocar senha")).toHaveCount(0);
     expect(await axeFaults(page)).toEqual([]);

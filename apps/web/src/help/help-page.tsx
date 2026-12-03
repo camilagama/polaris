@@ -80,7 +80,7 @@ function CopyAddress({ address }: { address: string }) {
 
 function AddressLink({ address, label }: { address: string; label: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
       <TextLink
         aria-label={`${label}: ${address}`}
         className="w-fit max-w-full select-text text-section [overflow-wrap:anywhere]"
