@@ -10,7 +10,7 @@ const render = (reading: boolean, online = true) =>
   );
 
 describe("the notice of a refresh that failed", () => {
-  it("offers Tentar de novo, enabled, while no read is on its way", () => {
+  it("offers Tentar novamente, enabled, while no read is on its way", () => {
     const html = render(false);
     expect(html).toContain(
       "Não deu para atualizar. O que está na tela é da última leitura."

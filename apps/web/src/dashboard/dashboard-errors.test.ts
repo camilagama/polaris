@@ -26,7 +26,7 @@ describe("periodSummaryErrorMessage", () => {
       "Sem conexão e sem números guardados neste aparelho."
     );
     expect(periodSummaryErrorMessage(offline, false)).toBe(
-      "Este período só abre com internet."
+      "Este período só abre com conexão."
     );
     // an answer of the server is never "sem internet", with or without a copy
     expect(

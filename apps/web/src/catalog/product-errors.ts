@@ -166,7 +166,7 @@ export function productDeleteRefusal(
   if (code === "CONFLICT" && reason === "product_stock_not_empty") {
     return {
       reread: false,
-      text: `Não dá para excluir “${name}” porque ele ainda tem ${stockText(balance)}. Zere o estoque na baixa ou na contagem e tente de novo.`,
+      text: `Não dá para excluir “${name}” porque ele ainda tem ${stockText(balance)}. Zere o estoque na baixa ou na contagem e tente novamente.`,
       toStock: true,
     };
   }
@@ -179,8 +179,8 @@ export function productDeleteRefusal(
       reread: false,
       text:
         when === TOO_SOON
-          ? "Você excluiu muitos produtos agora. Tente de novo daqui a pouco."
-          : `Você excluiu muitos produtos agora. Tente de novo às ${when}.`,
+          ? "Você excluiu muitos produtos agora. Tente novamente daqui a pouco."
+          : `Você excluiu muitos produtos agora. Tente novamente às ${when}.`,
       toStock: false,
     };
   }
@@ -191,7 +191,7 @@ export function productDeleteRefusal(
   ) {
     return {
       reread: true,
-      text: `“${name}” mudou em outro aparelho. Atualize a lista e tente de novo.`,
+      text: `“${name}” mudou em outro aparelho. Atualize a lista e tente novamente.`,
       toStock: false,
     };
   }

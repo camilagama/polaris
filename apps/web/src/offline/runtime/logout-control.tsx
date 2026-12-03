@@ -107,7 +107,7 @@ export function useLogout(
       }
       if (!deps) {
         setMessage(
-          "Não foi possível verificar o trabalho guardado neste aparelho agora. Tente de novo com conexão, depois que o app terminar de abrir."
+          "Não foi possível verificar o trabalho guardado neste aparelho agora. Tente novamente com conexão, depois que o app terminar de abrir."
         );
         return;
       }
@@ -124,7 +124,7 @@ export function useLogout(
           );
         }
       } catch {
-        setMessage("Não foi possível sair agora. Tente de novo.");
+        setMessage("Não foi possível sair agora. Tente novamente.");
       } finally {
         setBusy(false);
       }

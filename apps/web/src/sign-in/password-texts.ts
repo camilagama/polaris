@@ -73,7 +73,7 @@ export const CHALLENGE_CHECKING = "Confirmando que você é uma pessoa…";
 /** Above the widget, when it asks the person for an action (text of the cut). */
 export const CHALLENGE_INTERACTIVE = "Confirme que você é uma pessoa.";
 export const CHALLENGE_FAILED =
-  "Não foi possível confirmar que você é uma pessoa. Tente de novo.";
+  "Não foi possível confirmar que você é uma pessoa. Tente novamente.";
 /** One instruction with the two ways out (v5.2). */
 export const CHALLENGE_BLOCKED =
   "Não deu para carregar a confirmação. Recarregue a página ou libere este site no bloqueador de anúncios.";
@@ -81,11 +81,12 @@ export const CHALLENGE_BLOCKED =
 export const CHALLENGE_BLOCKED_LINK =
   "Não deu para carregar a confirmação. Libere este site no bloqueador de anúncios e abra o link de novo.";
 
-export const UNAVAILABLE = "Não conseguimos agora. Tente de novo em instantes.";
+export const UNAVAILABLE =
+  "Não conseguimos agora. Tente novamente em instantes.";
 export const SIGN_IN_UNAVAILABLE =
-  "Não conseguimos entrar agora. Tente de novo em instantes.";
+  "Não conseguimos entrar agora. Tente novamente em instantes.";
 export const TOO_MANY_TRIES =
-  "Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo.";
+  "Muitas tentativas em pouco tempo. Espere alguns minutos e tente novamente.";
 export const TOO_MANY_EMAILS = "Muitos pedidos. Espere alguns minutos.";
 export const PAGE_LOADING = "Carregando…";
 export const PAGE_UNAVAILABLE = "Não foi possível abrir esta página.";

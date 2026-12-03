@@ -468,7 +468,7 @@ export function RhythmBlock({
   if (days === null) {
     return source.status === "copy" ? (
       <HomeBlock id="home-rhythm" title="Ritmo de vendas">
-        <p className="text-muted-foreground">O mapa abre com internet.</p>
+        <p className="text-muted-foreground">O mapa abre com conexão.</p>
       </HomeBlock>
     ) : (
       <RhythmSkeleton />
