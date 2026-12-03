@@ -49,7 +49,7 @@ describe("Block", () => {
   it("a moldura só existe a partir de 760 px: abaixo disso é o cartão simples", () => {
     const html = draw();
     expect(html).toContain("md:p-(--frame-gap)");
-    expect(html).toContain("md:bg-muted");
+    expect(html).toContain("md:bg-frame");
     expect(html).toMatch(HIDDEN_FOOT);
   });
 });
@@ -82,7 +82,7 @@ describe("Block variant plain", () => {
     expect(html).toContain("corpo");
     expect(html).toContain('data-slot="card"');
     expect(html).not.toContain('data-slot="card-frame"');
-    expect(html).not.toContain("md:bg-muted");
+    expect(html).not.toContain("md:bg-frame");
   });
 
   it("sem título não há região nem h2, e o conteúdo e a ação continuam", () => {
