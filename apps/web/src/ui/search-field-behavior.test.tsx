@@ -286,10 +286,11 @@ describe("SearchField: ResizeObserver", () => {
     expect(observers[0]?.disconnect).toHaveBeenCalledTimes(1);
   });
 
-  it("SB-4: sem ResizeObserver no ambiente monta sem lançar e mede uma vez", () => {
+  it("SB-4: sem ResizeObserver no ambiente monta sem lançar, não cria observador e mede", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     groupWidth = 200;
     const { host } = mount();
+    expect(observers).toHaveLength(0);
     expect(inputOf(host).placeholder).toBe("Buscar");
     expect(hintOf(host)).not.toBeNull();
   });
