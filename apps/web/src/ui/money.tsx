@@ -42,7 +42,7 @@ const MONO_ADVANCE_EM = 0.6;
 const CURRENCY_EM = 0.56;
 const CENTS_EM = 0.72;
 
-/** "-R$ 1.234,56" into its sign, its whole part and its cents ("R$ 1.234,56" has the sign empty). */
+/** "−R$ 1.234,56" into its sign, its whole part and its cents ("R$ 1.234,56" has the sign empty). */
 const AMOUNT = /^([-+−]?)R\$\s?([\d.]+)(,\d{2})$/;
 
 /* the "R$" is a size smaller than the number and the cents one step under it, in the color of the number */

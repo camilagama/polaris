@@ -940,6 +940,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/leitor-de-tela-shell.e2e.ts": ["home", "products"],
   "apps/web/e2e/listas-quadro-selo.e2e.ts": ["inventory", "settings"],
   "apps/web/e2e/lote-2-telas.e2e.ts": ["products", "customers", "settings"],
+  "apps/web/e2e/menu-inerte.e2e.ts": ["dashboard"],
   "apps/web/e2e/money-nowrap-reflow.e2e.ts": [
     "sale",
     "sale-detail",
@@ -1013,6 +1014,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/subscription-commands.e2e.ts": ["settings"],
   "apps/web/e2e/subscription-screen.e2e.ts": ["home", "expenses", "settings"],
   "apps/web/e2e/subtitulos-no-i.e2e.ts": "all",
+  "apps/web/e2e/total-na-tela-largura.e2e.ts": ["sale-history", "expenses"],
   "apps/web/e2e/turnstile-real.e2e.ts": ["sign-in"],
   "apps/web/e2e/usabilidade-formularios.e2e.ts": ["settings"],
   "apps/web/e2e/usabilidade-lote-1.e2e.ts": ["home", "settings", "sign-in"],

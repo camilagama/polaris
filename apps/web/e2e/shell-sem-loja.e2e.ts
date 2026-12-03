@@ -1,5 +1,6 @@
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { expectFullPanelWidth } from "./panel-content-width";
 import { EMAIL, serve } from "./shell-server";
 import { WORKER_MARK } from "./worker-mark";
 
@@ -37,12 +38,13 @@ for (const width of [360, 1280]) {
 
     const action = page.getByRole("button", { name: "Tentar novamente" });
     const box = await action.boundingBox();
-    const panel = await page.locator("section[aria-labelledby]").boundingBox();
+    const panel = page.locator("section[aria-labelledby]");
     if (width < 760) {
       expect(box?.height).toBeGreaterThanOrEqual(44);
-      expect(box?.width).toBeGreaterThan((panel?.width ?? 0) - 40);
+      await expectFullPanelWidth(action, panel, "Tentar novamente");
     } else {
-      expect(box?.width).toBeLessThan((panel?.width ?? 0) / 2);
+      const panelBox = await panel.boundingBox();
+      expect(box?.width).toBeLessThan((panelBox?.width ?? 0) / 2);
     }
   });
 }
@@ -69,13 +71,15 @@ test("360 px: o 404 de um endereço longo corta o endereço em uma linha e a aç
     )
   ).toBe(true);
 
-  const box = await page
-    .getByRole("link", { exact: true, name: "Ir para o Início" })
-    .boundingBox();
-  const panel = await page
-    .locator("section[aria-labelledby=app-not-found-title]")
-    .boundingBox();
-  expect(panel).not.toBeNull();
+  const home = page.getByRole("link", {
+    exact: true,
+    name: "Ir para o Início",
+  });
+  const box = await home.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
-  expect(box?.width).toBeGreaterThan((panel?.width ?? 0) - 40);
+  await expectFullPanelWidth(
+    home,
+    page.locator("section[aria-labelledby=app-not-found-title]"),
+    "Ir para o Início"
+  );
 });
