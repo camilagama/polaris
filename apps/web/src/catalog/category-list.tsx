@@ -29,6 +29,7 @@ import {
 } from "./categories-model";
 import { NAME_REQUIRED } from "./category-form";
 import { formatDate } from "./screen-parts";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const BADGE_VARIANT = {
   active: "outline",
@@ -322,17 +323,17 @@ function CategoryRow({
           <Badge variant={BADGE_VARIANT[category.status]}>
             {STATUS_LABELS[category.status]}
           </Badge>
-          <span className="text-muted-foreground text-support">
+          <span className={SUPPORT_CLASS}>
             Atualizada em {formatDate(category.updatedAt)}
           </span>
         </div>
         {category.status === "deleted" ? (
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             Histórico preservado; não pode ser restaurada.
           </p>
         ) : null}
         {pending ? (
-          <p className="text-muted-foreground text-support" role="status">
+          <p className={SUPPORT_CLASS} role="status">
             Atualizando…
           </p>
         ) : null}
