@@ -189,12 +189,9 @@ describe("ExpenseCategorySelect: erro e desligado", () => {
     const user = userEvent.setup();
     renderSelect({ disabled: true });
     const trigger = combobox();
-    const off =
-      trigger.hasAttribute("disabled") ||
-      trigger.getAttribute("aria-disabled") === "true" ||
-      trigger.hasAttribute("data-disabled");
-    expect(off).toBe(true);
+    expect((trigger as HTMLButtonElement).disabled).toBe(true);
     await user.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryAllByRole("option")).toHaveLength(0);
   });
 });
@@ -298,7 +295,7 @@ describe("ExpenseTextField", () => {
 
 describe("LoadError", () => {
   const MESSAGE = "Não foi possível ler as despesas. Tente novamente.";
-  const MID_MESSAGE = "Tente novamente mais tarde, a conexão caiu.";
+  const MID_MESSAGE = "Falhou. Tente novamente. A conexão caiu.";
 
   it("tira só o Tente novamente. do fim da mensagem; um no meio da frase fica inteiro", () => {
     const closing = render(<LoadError message={MESSAGE} onRetry={vi.fn()} />);
