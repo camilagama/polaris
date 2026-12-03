@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render } from "@testing-library/react";
+import { act, type ReactElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Thumbnail } from "./thumbnail";
 
@@ -34,6 +35,33 @@ class FakeImage {
     return new Promise<void>((resolve, reject) => {
       this.settle = { reject, resolve };
     });
+  }
+}
+
+const mounted: { host: HTMLElement; root: Root }[] = [];
+
+function render(element: ReactElement) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  mounted.push({ host, root });
+  act(() => {
+    root.render(element);
+  });
+  return {
+    container: host,
+    rerender(next: ReactElement) {
+      act(() => {
+        root.render(next);
+      });
+    },
+  };
+}
+
+function cleanup() {
+  for (const { host, root } of mounted.splice(0)) {
+    act(() => root.unmount());
+    host.remove();
   }
 }
 
