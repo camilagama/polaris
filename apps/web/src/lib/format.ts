@@ -19,13 +19,20 @@ const dottedTimeFormatter = new Intl.DateTimeFormat("pt-BR", {
   timeStyle: "short",
 });
 
-/** Formats an exact decimal string as BRL without going through a float. */
+const MINUS_SIGN = "\u2212";
+
+/** The typographic minus (U+2212) in place of the hyphen of a decimal text: one sign for every negative amount on screen. */
+function signText(sign: string): string {
+  return sign ? MINUS_SIGN : "";
+}
+
+/** Formats an exact decimal string as BRL without going through a float; a negative amount starts with "−" (U+2212). */
 export function formatBrlAmount(value: string): string {
   const match = decimalTextPattern.exec(value.trim());
   if (!match) {
     return value;
   }
-  const sign = match[1] ?? "";
+  const sign = signText(match[1] ?? "");
   const whole = (match[2] ?? "0").replace(thousandsPattern, ".");
   const trimmed = (match[3] ?? "").replace(trailingZerosPattern, "");
   const fraction = trimmed.padEnd(2, "0");
@@ -38,7 +45,7 @@ export function formatBrlCents(value: string): string {
   if (!match) {
     return value;
   }
-  const sign = match[1] ?? "";
+  const sign = signText(match[1] ?? "");
   const fraction = match[3] ?? "";
   const cents = BigInt(`${match[2]}${fraction.slice(0, 2).padEnd(2, "0")}`);
   const rounded = fraction.charAt(2) >= "5" ? cents + 1n : cents;

@@ -8,7 +8,7 @@ const MINUS_SIGN = /[-−]/;
  * rounds half-up once to cents; percentages do not compose).
  */
 
-/** "R$ 1.234,56", "1234,56", "1234.56" or "-R$ 0,10" → integer cents. */
+/** "R$ 1.234,56", "1234,56", "1234.56" or "−R$ 0,10" → integer cents. */
 export function cents(text: string): number {
   const negative = MINUS_SIGN.test(text);
   const digits = text.replace(/[^\d,.]/g, "");
