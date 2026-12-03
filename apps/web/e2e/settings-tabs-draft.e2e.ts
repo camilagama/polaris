@@ -102,8 +102,8 @@ test("o perfil de pagamento digitado volta intacto depois de olhar outra aba", a
   page,
 }) => {
   await openSettings(page);
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha nova");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha nova");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -112,9 +112,9 @@ test("o perfil de pagamento digitado volta intacto depois de olhar outra aba", a
     tab(page, "Catálogo público").and(page.locator("[aria-selected=true]"))
   ).toBeVisible();
   await tab(page, "Formas de receber").click();
-  await page.getByRole("button", { name: "Novo perfil" }).click();
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
 
-  await expect(page.getByLabel("Nome do perfil")).toHaveValue(
+  await expect(page.getByLabel("Nome da forma de receber")).toHaveValue(
     "Maquininha nova"
   );
 });
@@ -123,11 +123,13 @@ test("sem nada digitado a aba que fechou não fica desenhada", async ({
   page,
 }) => {
   await openSettings(page);
-  await expect(page.getByRole("button", { name: "Novo perfil" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Nova forma de receber" })
+  ).toBeVisible();
   await tab(page, "Catálogo público").click();
-  await expect(page.getByRole("button", { name: "Novo perfil" })).toHaveCount(
-    0
-  );
+  await expect(
+    page.getByRole("button", { name: "Nova forma de receber" })
+  ).toHaveCount(0);
 });
 
 for (const [name, size] of [

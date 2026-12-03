@@ -17,9 +17,9 @@ import { TextLink } from "@/ui/text-link";
  */
 const PUBLISHED_ZONE = "America/Sao_Paulo";
 /**
- * "Versão 2026.10.28 14:30 (a1b2c3) · atualizado em 28/10": the day and the time of the publication in São Paulo, the
- * start of the id (to tell, in the triage of a fix, whether this device has it) and when it went in on this device;
- * the id alone when the build carries no time; null without a worker.
+ * "Versão de 28/10, 14:30 · atualizado em 29/10": the day and the time of the publication in São Paulo and when it
+ * went in on this device; the id alone when the build carries no time; null without a worker. The start of the id,
+ * to tell in the triage of a fix whether this device has it, is in `versionTitle`.
  */
 export function versionText(current: UpdateSnapshot["current"]): string | null {
   if (!current) {
@@ -28,18 +28,26 @@ export function versionText(current: UpdateSnapshot["current"]): string | null {
   const name =
     current.publishedAt === null
       ? current.id
-      : `${calendarDayInTimezone(
-          new Date(current.publishedAt),
-          PUBLISHED_ZONE
-        ).replaceAll(
-          "-",
-          "."
-        )} ${clockPartsInTimezone(new Date(current.publishedAt), PUBLISHED_ZONE).time} (${current.id.slice(0, 6)})`;
+      : publishedText(new Date(current.publishedAt));
   const updated =
     current.activatedAt === null
       ? ""
       : ` · atualizado em ${clockPartsInTimezone(new Date(current.activatedAt), null).date.slice(0, 5)}`;
   return `Versão ${name}${updated}`;
+}
+
+function publishedText(published: Date): string {
+  const [, month, day] = calendarDayInTimezone(published, PUBLISHED_ZONE).split(
+    "-"
+  );
+  return `de ${day}/${month}, ${clockPartsInTimezone(published, PUBLISHED_ZONE).time}`;
+}
+
+/** The start of the build id, for whoever copies or points at the line; the line itself carries no code. */
+function versionTitle(current: UpdateSnapshot["current"]): string | undefined {
+  return current && current.publishedAt !== null
+    ? `Código ${current.id.slice(0, 6)}`
+    : undefined;
 }
 
 const VERSION_UNKNOWN_TEXT = "Versão não identificada";
@@ -74,6 +82,7 @@ export function AppVersionLineView({
       <p
         aria-hidden={reading && version === null ? true : undefined}
         className={cn("m-0", reading && version === null && "invisible")}
+        title={versionTitle(snapshot.current)}
       >
         {version ?? VERSION_UNKNOWN_TEXT}
       </p>
