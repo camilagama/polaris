@@ -97,7 +97,7 @@ export const categoryStates = {
     await page
       .getByRole("button", { name: "Mais ações para Camisetas" })
       .click();
-    await page.getByRole("menuitem", { exact: true, name: "Remover" }).click();
+    await page.getByRole("menuitem", { exact: true, name: "Excluir…" }).click();
     await page
       .getByRole("group", { name: "Confirmar exclusão de Camisetas" })
       .waitFor();

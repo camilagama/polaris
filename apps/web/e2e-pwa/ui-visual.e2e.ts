@@ -196,9 +196,17 @@ async function settle(page: Page) {
   );
 }
 
+const POINTER_RELEASED: ReadonlySet<string> = new Set([
+  "clientes-lista",
+  "pendencias-vazio",
+  "produtos-lista",
+]);
+
 /** The pointer where the last click of the state left it would paint the row under it as hovered, as if it were selected. */
-async function releasePointer(page: Page) {
-  await page.mouse.move(-10, -10);
+async function releasePointer(page: Page, file: string) {
+  if (POINTER_RELEASED.has(file)) {
+    await page.mouse.move(-10, -10);
+  }
 }
 
 /**
@@ -339,7 +347,7 @@ for (const { file, screen } of STATES) {
         await page.clock.install({ time: CLOCK });
         await screen.open(page, page.context());
         await expectImagePlatform(page);
-        await releasePointer(page);
+        await releasePointer(page, file);
         await dropShellHeightFloor(page);
         await showWholePage(page, VIEWPORTS[viewport].width);
         await expect(page).toHaveScreenshot(

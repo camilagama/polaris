@@ -115,8 +115,12 @@ describe("Importar planilha", () => {
         showNew
       />
     );
-    expect(html.indexOf("Novo produto")).toBeGreaterThan(-1);
-    expect(html.indexOf("Importar planilha")).toBeGreaterThan(-1);
-    expect(html).toContain("data-title-actions");
+    const actions = html.indexOf("data-title-actions");
+    expect(actions).toBeGreaterThan(-1);
+    const inside = html.slice(actions);
+    expect(inside.indexOf("Novo produto")).toBeGreaterThan(-1);
+    expect(inside.indexOf("Importar planilha")).toBeGreaterThan(
+      inside.indexOf("Novo produto")
+    );
   });
 });

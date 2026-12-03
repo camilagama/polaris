@@ -329,7 +329,17 @@ function ItemCard({
         ) : null}
         <p className="[overflow-wrap:anywhere]">{item.detail}</p>
         <Collapsible>
-          <CollapsibleTrigger render={<Button size="sm" variant="ghost" />}>
+          <CollapsibleTrigger
+            render={
+              <Button
+                aria-label={`Detalhes de ${
+                  hidden ? maskMoney(item.title, MASKED_SPOKEN) : item.title
+                }`}
+                size="sm"
+                variant="ghost"
+              />
+            }
+          >
             Detalhes
           </CollapsibleTrigger>
           <CollapsiblePanel
