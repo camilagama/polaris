@@ -82,6 +82,67 @@ export function returnTableRows(
     }));
 }
 
+/** One reading of an item in the support line: "Vendido 2", "já devolvido 1". */
+export interface ReturnReading {
+  label: string;
+  value: number;
+}
+
+/**
+ * The four readings of an item in one line ("Vendido 2 · já devolvido 1 · disponível 1"): what was already returned
+ * and what already went back to stock appear only when they are not zero.
+ */
+export function returnReadings(row: ReturnTableRow): ReturnReading[] {
+  return [
+    { label: "Vendido", value: row.sold },
+    ...(row.returned > 0
+      ? [{ label: "já devolvido", value: row.returned }]
+      : []),
+    ...(row.restocked > 0
+      ? [{ label: "já voltou ao estoque", value: row.restocked }]
+      : []),
+    { label: "disponível", value: row.available },
+  ];
+}
+
+/** The text a tap on − or + puts in a quantity field, or null when that tap is not possible. */
+export interface QuantitySteps {
+  less: string | null;
+  more: string | null;
+}
+
+/** "Devolver agora" runs from none (blank: the item is not part of the return) to what is still available. */
+export function returnedSteps(text: string, available: number): QuantitySteps {
+  const count = parseCount(text);
+  if (count === null) {
+    return {
+      less: null,
+      more: text.trim() === "" && available > 0 ? "1" : null,
+    };
+  }
+  return {
+    less: count <= 1 ? "" : String(count - 1),
+    more: count < available ? String(count + 1) : null,
+  };
+}
+
+/** "Volta ao estoque" runs from 0 to the quantity being returned now. */
+export function restockedSteps(
+  restockedText: string,
+  returnedText: string
+): QuantitySteps {
+  const returned = parseCount(returnedText);
+  const restocked = restockedText.trim() === "" ? 0 : parseCount(restockedText);
+  if (restocked === null) {
+    return { less: null, more: null };
+  }
+  return {
+    less: restocked > 0 ? String(restocked - 1) : null,
+    more:
+      returned !== null && restocked < returned ? String(restocked + 1) : null,
+  };
+}
+
 export function totalAvailable(rows: readonly ReturnTableRow[]): number {
   return rows.reduce((total, row) => total + row.available, 0);
 }
@@ -500,6 +561,10 @@ export interface ReturnReview {
   totalsText: string;
 }
 
+function units(count: number): string {
+  return `${formatQuantity(count)} ${count === 1 ? "unidade" : "unidades"}`;
+}
+
 /** What the confirmation step shows: per item, and the stock effect. */
 export function returnReview(state: ReturnState): ReturnReview | null {
   const { input } = validateReturnDraft(state.draft);
@@ -523,7 +588,7 @@ export function returnReview(state: ReturnState): ReturnReview | null {
       text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: devolvidas ${formatQuantity(item.returnedQuantity)}, voltam ao estoque ${formatQuantity(item.restockedQuantity)}`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${formatQuantity(returned)} ${returned === 1 ? "devolvida" : "devolvidas"} · ${formatQuantity(restocked)} ${restocked === 1 ? "volta" : "voltam"} ao estoque · ${formatQuantity(returned - restocked)} ${returned - restocked === 1 ? "não volta" : "não voltam"}. Nenhum reembolso é processado pelo Polaris.`,
+    totalsText: `Total: ${formatQuantity(returned)} devolvidas · ${formatQuantity(restocked)} voltam ao estoque · ${formatQuantity(returned - restocked)} não voltam (por exemplo, com defeito). Nenhum reembolso é processado pelo Polaris.`,
   };
 }
 
@@ -611,7 +676,15 @@ export function returnSuccessMessage(result: ReturnSaleResult): string {
   if (result.replayed) {
     return "Esta devolução já havia sido registrada com este mesmo pedido. Nada foi duplicado.";
   }
-  return "Devolução registrada. O reembolso é por sua conta.";
+  const returned = result.lines.reduce(
+    (total, line) => total + line.returnedQuantity,
+    0
+  );
+  const restocked = result.lines.reduce(
+    (total, line) => total + line.restockedQuantity,
+    0
+  );
+  return `Devolução registrada: ${units(returned)} no total; ${formatQuantity(restocked)} voltaram ao estoque. O Polaris não processou nenhum reembolso.`;
 }
 
 export function returnSucceeded(result: ReturnSaleResult): ReturnState {

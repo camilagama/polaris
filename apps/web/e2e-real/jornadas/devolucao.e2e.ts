@@ -17,11 +17,11 @@ const BUSINESS_REFUSAL =
   /^(BAD_REQUEST|CONFLICT|UNPROCESSABLE_CONTENT|PRECONDITION_FAILED)$/;
 const BRL_VALUE = /R\$/;
 const RETURN_REGISTERED =
-  /^Devolução registrada\. O reembolso é por sua conta\./;
-const RETURNED_BOTTLE = /^Devolvido: Garrafa térmica/;
+  /^Devolução registrada: 1 unidade no total; 1 voltaram ao estoque/;
+const RETURNED_BOTTLE = /^Devolver agora: Garrafa térmica/;
 const RESTOCKED_BOTTLE = /^Volta ao estoque: Garrafa térmica/;
 const RESTOCKED_MUG = /^Volta ao estoque: Caneca/;
-const RETURNED_MUG = /^Devolvido: Caneca/;
+const RETURNED_MUG = /^Devolver agora: Caneca/;
 
 /**
  * Journey 6: a confirmed sale (made by the real command) is corrected by a partial return or by a cancellation, never
@@ -131,7 +131,8 @@ interface ReturnLine {
 async function returnThroughDetail(
   page: Page,
   saleId: string,
-  line: ReturnLine
+  line: ReturnLine,
+  restockedTotal: number
 ) {
   await page.goto(`/sales/detail?saleId=${saleId}`);
   await openSaleAction(page, "Registrar devolução");
@@ -146,7 +147,13 @@ async function returnThroughDetail(
   }
   await panel.getByRole("button", { name: "Revisar devolução" }).click();
   await panel.getByRole("button", { name: "Confirmar devolução" }).click();
-  await expect(page.getByText(RETURN_REGISTERED)).toBeVisible();
+  await expect(
+    page.getByText(
+      new RegExp(
+        `^Devolução registrada: .+ no total; ${restockedTotal} voltaram ao estoque`
+      )
+    )
+  ).toBeVisible();
 }
 
 test("devolução parcial da 2ª linha pelo detalhe: o estoque dela volta, venda original inalterada, devolver a mais é recusado", async ({
@@ -285,10 +292,15 @@ test("desconto rateado: devolver 1 garrafa e 1 caneca devolve o preço menos a p
 
   // the discount of 10,00 is shared by the value of the lines: bottle 776 and mug 224 (the leftover cent goes to
   // the bigger remainder); 1 bottle gives back 4590 - 259 and 1 mug 1990 - 112
-  await returnThroughDetail(page, saleId, {
-    bottle: { restocked: "1", returned: "1" },
-    mug: { restocked: "1", returned: "1" },
-  });
+  await returnThroughDetail(
+    page,
+    saleId,
+    {
+      bottle: { restocked: "1", returned: "1" },
+      mug: { restocked: "1", returned: "1" },
+    },
+    2
+  );
   await expect
     .poll(read)
     .toMatchObject({ bottle: 8, mug: 9, records: 1, returned: 2 });
@@ -298,10 +310,15 @@ test("desconto rateado: devolver 1 garrafa e 1 caneca devolve o preço menos a p
   await expectChain(page, "igual a Vendas líquidas", 10_541);
 
   // the rest in another return: the total is the whole share (776 + 224), not 3 times the first rounding
-  await returnThroughDetail(page, saleId, {
-    bottle: { restocked: "2", returned: "2" },
-    mug: { restocked: "1", returned: "1" },
-  });
+  await returnThroughDetail(
+    page,
+    saleId,
+    {
+      bottle: { restocked: "2", returned: "2" },
+      mug: { restocked: "1", returned: "1" },
+    },
+    3
+  );
   await expect
     .poll(read)
     .toMatchObject({ bottle: 10, mug: 10, records: 2, returned: 5 });
@@ -324,9 +341,12 @@ test("devolução sem reposição: o banco guarda a devolução sem movimento ne
   await page.goto("/dashboard");
   await expectChain(page, CMV, CMV_OF_SALE);
 
-  await returnThroughDetail(page, saleId, {
-    mug: { restocked: "0", returned: "1" },
-  });
+  await returnThroughDetail(
+    page,
+    saleId,
+    { mug: { restocked: "0", returned: "1" } },
+    0
+  );
   // the record of the return exists; no return movement, and the balances are the ones after the sale
   await expect.poll(read).toMatchObject({
     bottle: 7,
@@ -352,9 +372,12 @@ test("devolução com reposição: a unidade que volta ao estoque sai do CMV", a
   const { page } = journey;
   const { read, saleId } = await seeded(journey, sql);
 
-  await returnThroughDetail(page, saleId, {
-    mug: { restocked: "1", returned: "1" },
-  });
+  await returnThroughDetail(
+    page,
+    saleId,
+    { mug: { restocked: "1", returned: "1" } },
+    1
+  );
   await expect.poll(read).toMatchObject({
     bottle: 7,
     mug: 9,
@@ -550,7 +573,7 @@ test('cancelamento com motivo "Outro": sem nota é recusado, com nota grava moti
   });
 
   await panel
-    .getByLabel("Observação (obrigatória para “Outro”)")
+    .getByLabel("Observação", { exact: true })
     .fill("  Cliente trocou de ideia no balcão  ");
   await panel.getByRole("button", { name: "Revisar cancelamento" }).click();
   await panel.getByRole("button", { name: "Confirmar cancelamento" }).click();

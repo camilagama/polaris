@@ -141,7 +141,7 @@ export const saleDetailStates = {
   async returnError(page: Page) {
     await openDetail(page);
     await openSaleAction(page, "Registrar devolução");
-    await page.getByLabel("Devolvido: Calça jeans · 42 (até 1)").fill("5");
+    await page.getByLabel("Devolver agora: Calça jeans — 42 (até 1)").fill("5");
     await page.getByRole("button", { name: "Revisar devolução" }).click();
     await page.getByText("Só resta 1 para devolver.").waitFor();
     await showScreenAlone(page);

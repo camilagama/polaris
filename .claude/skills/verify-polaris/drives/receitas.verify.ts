@@ -9,7 +9,7 @@ import { expect, test } from "../drive/fixture";
  */
 
 const CONFIRMED = /Venda confirmada|já estava confirmada/;
-const RETURNED = /^Devolvido: /;
+const RETURNED = /^Devolver agora: /;
 const RESTOCKED = /^Volta ao estoque: /;
 const RETURN_REGISTERED =
   /^Devolução registrada\. O reembolso é por sua conta\./;
