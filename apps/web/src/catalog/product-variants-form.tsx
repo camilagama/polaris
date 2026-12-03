@@ -72,6 +72,8 @@ import {
   variantSkuErrorMessage,
   visibleOptionValuesError,
 } from "./product-variants-model";
+import { SUPPORT_CLASS } from "@/ui/title-class";
+import { cn } from "@/lib/utils";
 
 interface OptionCheckboxProps {
   checked: boolean;
@@ -178,10 +180,7 @@ function CombinationRow({
     <li>
       <FieldGroup aria-labelledby={labelId}>
         <div className="flex items-center justify-between gap-2">
-          <span
-            className="font-medium text-muted-foreground text-support"
-            id={labelId}
-          >
+          <span className={cn(SUPPORT_CLASS, "font-medium")} id={labelId}>
             Combinação {index + 1}
           </span>
           <Button
@@ -470,7 +469,7 @@ function AddCombinationRow({
         Adicionar combinação
       </AddRowButton>
       {blocked && reason !== null ? (
-        <p className="text-muted-foreground text-support" id={reasonId}>
+        <p className={SUPPORT_CLASS} id={reasonId}>
           {reason}
         </p>
       ) : null}
@@ -802,7 +801,7 @@ export function ProductVariantConfigurationForm({
     >
       <div className="grid gap-0.5">
         <h3 className="text-section">Opções e combinações</h3>
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           Escolha as opções e cadastre as combinações vendáveis, uma a uma ou
           todas de uma vez; nada é salvo antes de "Salvar variantes".
         </p>
@@ -866,10 +865,7 @@ export function ProductVariantConfigurationForm({
           ))}
         </div>
       ) : (
-        <p
-          className="text-muted-foreground text-support"
-          id={noOptionsSentenceId(product.id)}
-        >
+        <p className={SUPPORT_CLASS} id={noOptionsSentenceId(product.id)}>
           Marque ao menos uma opção para começar.
         </p>
       )}
@@ -877,14 +873,11 @@ export function ProductVariantConfigurationForm({
       <div className="flex items-start justify-between gap-x-3 gap-y-1">
         <div className="grid gap-0.5">
           <h3 className="text-section">Combinações vendáveis</h3>
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             Cada combinação leva um valor para cada opção marcada.
           </p>
         </div>
-        <p
-          aria-live="polite"
-          className="shrink-0 text-muted-foreground text-support"
-        >
+        <p aria-live="polite" className={cn(SUPPORT_CLASS, "shrink-0")}>
           {variants.length}/{MAX_VARIANTS}
         </p>
       </div>
@@ -909,7 +902,7 @@ export function ProductVariantConfigurationForm({
           </ol>
         ) : (
           <p
-            className="text-muted-foreground text-support"
+            className={SUPPORT_CLASS}
             id={noCombinationsSentenceId(product.id)}
           >
             Nenhuma combinação adicionada.
@@ -970,7 +963,7 @@ export function ProductVariantConfigurationForm({
       </div>
       {saveReason === saveReasonId(product.id) ? (
         <p
-          className="text-muted-foreground text-support min-[30rem]:text-end"
+          className={cn(SUPPORT_CLASS, "min-[30rem]:text-end")}
           id={saveReasonId(product.id)}
         >
           {SAVE_NEEDS_VALUES}

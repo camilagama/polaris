@@ -25,6 +25,7 @@ import { Button } from "@/ui/button";
 import { Figure } from "@/ui/figure";
 import { Brand } from "@/ui/logo";
 import { NewTabHint } from "@/ui/new-tab-hint";
+import { ResultAlert } from "@/ui/result-notice";
 import {
   Sidebar,
   SidebarContent,
@@ -491,9 +492,7 @@ function OrganizationGate({ children }: { children: ReactNode }) {
         title="O Polaris não abriu"
         titleId="app-gate-error"
       >
-        <p className="text-muted-foreground" role="alert">
-          {load.message}
-        </p>
+        <ResultAlert tone="error">{load.message}</ResultAlert>
       </StatePanel>
     );
   }
