@@ -3,6 +3,7 @@ import CheckIcon from "lucide-react/dist/esm/icons/check";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { POPUP_MOTION } from "@/ui/popup-motion";
+import { POPUP_ITEM_CLASS } from "@/ui/popup-item-class";
 import { InputGroupInput } from "@/ui/input-group";
 
 /*
@@ -75,7 +76,8 @@ function ComboboxItem({
   return (
     <ComboboxPrimitive.Item
       className={cn(
-        "relative grid min-h-9 touch:min-h-11 w-full cursor-default select-none grid-cols-[minmax(0,1fr)_1rem] items-center gap-2 rounded-sm px-2 py-1.5 text-sm active:bg-accent data-disabled:pointer-events-none data-highlighted:bg-accent data-selected:font-medium data-highlighted:text-accent-foreground data-disabled:opacity-50",
+        POPUP_ITEM_CLASS,
+        "grid w-full grid-cols-[minmax(0,1fr)_1rem] items-center gap-2 px-2 active:bg-accent data-disabled:pointer-events-none data-highlighted:bg-accent data-selected:font-medium data-highlighted:text-accent-foreground data-disabled:opacity-50",
         className
       )}
       data-slot="combobox-item"

@@ -223,7 +223,7 @@ export function ProductVariantPriceSection({
 
   return (
     <VariantSection
-      help="Opcional: só sugere o valor na venda, que cobra o que for informado nela. Vazio remove."
+      help="Opcional. Sugere o valor na venda. Deixe vazio para tirar."
       id="product-variant-price"
       title="Preço de tabela das variantes"
     >

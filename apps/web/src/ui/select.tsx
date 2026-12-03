@@ -7,6 +7,7 @@ import ChevronUpIcon from "lucide-react/dist/esm/icons/chevron-up";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { POPUP_MOTION } from "@/ui/popup-motion";
+import { POPUP_ITEM_CLASS } from "@/ui/popup-item-class";
 
 const Select = SelectPrimitive.Root;
 
@@ -62,7 +63,7 @@ function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "touch-hit flex w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-input bg-transparent pr-2 pl-3 text-sm outline-none motion-full:transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive data-[size=sm]:h-ctl-sm data-[size=default]:min-h-ctl-md data-[size=default]:touch:min-h-11 data-popup-open:border-ring data-[size=default]:py-1 data-placeholder:text-muted-foreground dark:bg-input/15 dark:hover:bg-input/50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "touch-hit flex w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-input bg-transparent pr-2 pl-3 text-sm outline-none motion-full:transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/25 data-[size=sm]:h-ctl-sm data-[size=default]:min-h-ctl-md data-[size=default]:touch:min-h-11 data-popup-open:border-ring data-[size=default]:py-1 data-placeholder:text-muted-foreground dark:bg-input/15 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       data-size={size}
@@ -153,7 +154,8 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex min-h-8 touch:min-h-11 w-full cursor-default select-none items-center gap-1.5 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground active:bg-accent data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        POPUP_ITEM_CLASS,
+        "flex w-full items-center gap-1.5 pr-8 pl-2 outline-hidden focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground active:bg-accent data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
       data-slot="select-item"

@@ -637,7 +637,7 @@ describe("paymentLines", () => {
       )
     ).toEqual([
       { label: "Como paga", value: "Cartão de crédito" },
-      { label: "Ciclo", value: "Mensal" },
+      { label: "Cobrança", value: "Mensal" },
       { label: "Próxima cobrança", value: "23/11/2026 · R$ 24,90" },
     ]);
   });
@@ -653,7 +653,7 @@ describe("paymentLines", () => {
     );
     expect(lines).toEqual([
       { label: "Como paga", value: "Cartão de crédito" },
-      { label: "Ciclo", value: "Anual" },
+      { label: "Cobrança", value: "Anual" },
       { label: "Próxima cobrança", value: "12/12/2026 · R$ 249,00" },
     ]);
   });
@@ -669,7 +669,7 @@ describe("paymentLines", () => {
     );
     expect(lines).toEqual([
       { label: "Como paga", value: "Cartão de crédito" },
-      { label: "Ciclo", value: "Mensal" },
+      { label: "Cobrança", value: "Mensal" },
       { label: "Próxima cobrança", value: "23/11/2026" },
     ]);
   });
@@ -682,7 +682,7 @@ describe("paymentLines", () => {
       const view = paid({ amount: "29.90", cycleMonths: 1, on: "2026-11-23" });
       expect(paymentLines(view)).toEqual([
         { label: "Como paga", value: "Cartão de crédito" },
-        { label: "Ciclo", value: "Mensal" },
+        { label: "Cobrança", value: "Mensal" },
         { label: "Próxima cobrança", value: "23/11/2026 · R$ 29,90" },
       ]);
       expect(planHeadline(view, NOW).support).toBeNull();
@@ -696,7 +696,7 @@ describe("paymentLines", () => {
       });
       expect(paymentLines(view)).toEqual([
         { label: "Como paga", value: "Cartão de crédito" },
-        { label: "Ciclo", value: "Mensal" },
+        { label: "Cobrança", value: "Mensal" },
         { label: "Próxima cobrança", value: "12/12/2026 · R$ 249,00 · Anual" },
       ]);
     });
@@ -705,7 +705,7 @@ describe("paymentLines", () => {
       const view = paid({ amount: null, cycleMonths: 12, on: "2026-12-12" });
       expect(paymentLines(view)).toEqual([
         { label: "Como paga", value: "Cartão de crédito" },
-        { label: "Ciclo", value: "Mensal" },
+        { label: "Cobrança", value: "Mensal" },
         {
           label: "Próxima cobrança",
           value: "12/12/2026 · Anual · valor na renovação",
@@ -734,7 +734,7 @@ describe("paymentLines", () => {
         on: "2026-11-23",
       } as BillingPlanView["nextCharge"]);
       expect(paymentLines(view)?.[1]).toEqual({
-        label: "Ciclo",
+        label: "Cobrança",
         value: "Mensal",
       });
       expect(paymentLines(view)?.[2]).toEqual({
@@ -769,7 +769,10 @@ describe("paymentLines", () => {
         state: "active",
       })
     );
-    expect(lines?.[1]).toEqual({ label: "Ciclo", value: "Mensal · R$ 24,90" });
+    expect(lines?.[1]).toEqual({
+      label: "Cobrança",
+      value: "Mensal · R$ 24,90",
+    });
     expect(lines?.[2]).toEqual({ label: "Próxima cobrança", value: "Nenhuma" });
   });
 
@@ -784,7 +787,7 @@ describe("paymentLines", () => {
     );
     expect(lines).toEqual([
       { label: "Como paga", value: "Pix Automático" },
-      { label: "Ciclo", value: "Mensal · R$ 24,90" },
+      { label: "Cobrança", value: "Mensal · R$ 24,90" },
     ]);
   });
 });
@@ -842,7 +845,7 @@ describe("waitsForProvider and abandonedCheckoutText", () => {
 
 describe("checkoutRefusal", () => {
   const CHECKOUT_UNCONFIRMED =
-    "Não deu para confirmar se a página de pagamento foi aberta. Nada foi cobrado: toque em Atualizar e tente de novo.";
+    "Não deu para confirmar se a página de pagamento foi aberta. Nada foi cobrado: toque em Atualizar e tente novamente.";
 
   const cases: [string, string, boolean, boolean, string][] = [
     [
@@ -857,7 +860,7 @@ describe("checkoutRefusal", () => {
       "checkout_in_progress",
       false,
       true,
-      "Outro pedido de assinatura com esse documento está em andamento. Aguarde um instante e tente de novo.",
+      "Outro pedido de assinatura com esse documento está em andamento. Aguarde um instante e tente novamente.",
     ],
     [
       "CONFLICT",
@@ -871,7 +874,7 @@ describe("checkoutRefusal", () => {
       "cycle_not_offered",
       true,
       false,
-      "Esse ciclo não está mais disponível. Atualize e escolha de novo.",
+      "Essa cobrança não está mais disponível. Atualize e escolha de novo.",
     ],
     [
       "CONFLICT",
@@ -899,14 +902,14 @@ describe("checkoutRefusal", () => {
       "previous_checkout_unverified",
       true,
       true,
-      "Não deu para confirmar se o pagamento que você começou antes foi aprovado. Toque em Atualizar: se foi, a assinatura aparece aqui. Se não, tente de novo.",
+      "Não deu para confirmar se o pagamento que você começou antes foi aprovado. Toque em Atualizar: se foi, a assinatura aparece aqui. Se não, tente novamente.",
     ],
     [
       "SERVICE_UNAVAILABLE",
       "previous_renewal_cancel_unverified",
       true,
       false,
-      "A assinatura nova não começou. Não deu para confirmar o encerramento da anterior: toque em Atualizar para ver o plano antes de tentar de novo.",
+      "A assinatura nova não começou. Não deu para confirmar o encerramento da anterior: toque em Atualizar para ver o plano antes de tentar novamente.",
     ],
     [
       "SERVICE_UNAVAILABLE",
@@ -920,14 +923,14 @@ describe("checkoutRefusal", () => {
       "command_in_progress",
       false,
       true,
-      "Já tem um pedido desta loja em andamento. Espere alguns segundos e tente de novo.",
+      "Já tem um pedido desta loja em andamento. Espere alguns segundos e tente novamente.",
     ],
     [
       "TOO_MANY_REQUESTS",
       "billing_command_rate_limited",
       false,
       true,
-      "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
+      "Muitas tentativas seguidas. Espere um minuto e tente novamente.",
     ],
   ];
 
@@ -1057,7 +1060,7 @@ describe("checkoutRefusal", () => {
     expect(refusal).toEqual({
       reread: true,
       retry: false,
-      text: "Não foi possível começar a assinatura agora. Atualize e tente de novo.",
+      text: "Não foi possível começar a assinatura agora. Atualize e tente novamente.",
     });
     expect(refusal.text).not.toContain("cobrado");
   });
@@ -1066,7 +1069,7 @@ describe("checkoutRefusal", () => {
     expect(checkoutRefusal(rpcError("CONFLICT", "something_new"))).toEqual({
       reread: true,
       retry: false,
-      text: "Não foi possível começar a assinatura agora. Atualize e tente de novo.",
+      text: "Não foi possível começar a assinatura agora. Atualize e tente novamente.",
     });
   });
 
@@ -1074,7 +1077,7 @@ describe("checkoutRefusal", () => {
     expect(checkoutRefusal(new TypeError("Failed to fetch"))).toEqual({
       reread: false,
       retry: true,
-      text: "A conexão falhou antes da resposta. Nada foi cobrado. Confira a conexão e tente de novo.",
+      text: "A conexão falhou antes da resposta. Nada foi cobrado. Confira a conexão e tente novamente.",
     });
   });
 });

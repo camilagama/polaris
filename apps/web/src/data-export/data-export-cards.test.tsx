@@ -17,10 +17,10 @@ import {
 
 const NOW = new Date("2026-11-20T15:00:00.000Z");
 const REQUEST_BUTTON = "Pedir cópia dos dados";
-const REFRESH_BUTTON = "Atualizar";
-const JSON_LABEL = "Arquivo completo (para outro sistema)";
+const REFRESH_BUTTON = "Atualizar lista";
+const JSON_LABEL = "Arquivo completo (para técnico ou outro sistema)";
 const CSV_LABEL = "Planilha (abre no Excel)";
-const IMAGES_LABEL = "Imagens dos produtos";
+const IMAGES_LABEL = "Fotos dos produtos";
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;

@@ -292,8 +292,8 @@ test("trocar de 1280 para 400 px e voltar mantém a aba aberta, o endereço e o 
   page,
 }) => {
   await openSettings(page, "/configuracoes?aba=formas-de-receber");
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await page.getByLabel("Nome do perfil").fill("Maquininha nova");
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await page.getByLabel("Nome da forma de receber").fill("Maquininha nova");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await tab(page, "Catálogo público").click();
@@ -310,8 +310,8 @@ test("trocar de 1280 para 400 px e voltar mantém a aba aberta, o endereço e o 
   expect(page.url()).toContain("aba=catalogo-publico");
 
   await tab(page, "Formas de receber").click();
-  await page.getByRole("button", { name: "Novo perfil" }).click();
-  await expect(page.getByLabel("Nome do perfil")).toHaveValue(
+  await page.getByRole("button", { name: "Nova forma de receber" }).click();
+  await expect(page.getByLabel("Nome da forma de receber")).toHaveValue(
     "Maquininha nova"
   );
 });
@@ -484,7 +484,9 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
       await openSettings(page, address, { size: PHONE });
       await expect(voltar(page)).toBeVisible();
       await expect(rows(page)).toHaveCount(0);
-      await expect(page.getByRole("heading", { name })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { exact: true, name })
+      ).toBeVisible();
       await voltar(page).click();
       await expect(rows(page)).toHaveCount(4);
     });
@@ -505,8 +507,8 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
     await page
       .getByRole("link", { exact: true, name: "Formas de receber" })
       .click();
-    await page.getByRole("button", { name: "Novo perfil" }).click();
-    await page.getByLabel("Nome do perfil").fill("Maquininha nova");
+    await page.getByRole("button", { name: "Nova forma de receber" }).click();
+    await page.getByLabel("Nome da forma de receber").fill("Maquininha nova");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await voltar(page).click();
@@ -517,8 +519,8 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
     await page
       .getByRole("link", { exact: true, name: "Formas de receber" })
       .click();
-    await page.getByRole("button", { name: "Novo perfil" }).click();
-    await expect(page.getByLabel("Nome do perfil")).toHaveValue(
+    await page.getByRole("button", { name: "Nova forma de receber" }).click();
+    await expect(page.getByLabel("Nome da forma de receber")).toHaveValue(
       "Maquininha nova"
     );
   });

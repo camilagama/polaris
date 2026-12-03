@@ -440,7 +440,10 @@ async function customersFlow(
     'Registrar um cliente sem rede: fica no aparelho como "Aguardando envio"',
     async () => {
       await registerCustomer(browser, "Bia Souza", "11900000002");
-      await waitForText(browser, "salvo neste aparelho. Ele será enviado");
+      await waitForText(
+        browser,
+        "Salvo neste aparelho. Envia quando a conexão voltar"
+      );
       await waitForCardState(browser, "Bia Souza", "Aguardando envio");
       await waitForText(browser, "Sem conexão · 1 operação guardada");
       // o servidor simulado só tem a Ana, confirmada antes: a Bia não saiu do aparelho

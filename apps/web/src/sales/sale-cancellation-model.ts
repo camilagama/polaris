@@ -35,7 +35,17 @@ export interface SaleNotice {
 }
 
 export const CANCELLATION_EXPLANATION =
-  "Cancelar registra um cancelamento: a venda confirmada e os dados dela são preservados, sem edição. O estoque volta item a item, pelo custo registrado em cada item, exceto item de produto removido. Não dá para desfazer o cancelamento.";
+  "A venda fica marcada como cancelada e o estoque volta. Não dá para desfazer.";
+
+/** What the explanation leaves out, in the (i) of the dialog title (a help text: two sentences, 160 characters). */
+export const CANCELLATION_HELP =
+  "A venda e os dados dela ficam preservados, sem edição. O estoque volta item a item, pelo custo registrado, exceto produto removido.";
+
+/**
+ * The page notice after an attempt of unknown outcome was dropped (cancellation and return share it). It is announced
+ * before the sale is read again and stays if that read fails, so it must not say the sale is current.
+ */
+export const DISCARDED_ATTEMPT_MESSAGE = "Tentativa descartada.";
 
 /** Label of a stored reason code; a missing code means none was informed. */
 export function cancellationReasonLabel(code: string | null): string {
@@ -197,16 +207,16 @@ function genericOperationFailure(code: string | undefined): OperationFailure {
       );
     case "BAD_REQUEST":
       return operationFailure(
-        "O servidor recusou o pedido. Revise os dados e tente de novo."
+        "O Polaris recusou o pedido. Revise os dados e tente novamente."
       );
     case "NOT_FOUND":
       return operationFailure(
-        "A venda não existe nesta loja. Atualize os dados e tente de novo.",
+        "A venda não existe nesta loja. Atualize os dados e tente novamente.",
         { reloadDetail: true }
       );
     default:
       return operationFailure(
-        "O estado da venda mudou. Recarregamos os dados; revise e tente de novo.",
+        "O estado da venda mudou. Recarregamos os dados; revise e tente novamente.",
         { reloadDetail: true }
       );
   }

@@ -28,6 +28,7 @@ import {
   SMALL_FOOTER_CLASS,
   SMALL_POPUP_CLASS,
 } from "@/ui/dialog-layout";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /**
  * The two layouts of the content: the small centred dialog (a question, a confirmation) and the form, which is the
@@ -294,7 +295,8 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       className={cn(
-        "text-muted-foreground text-sm *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        SUPPORT_CLASS,
+        "*:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       data-slot="dialog-description"

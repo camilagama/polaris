@@ -352,10 +352,10 @@ test("U-25: cliente parecido — o aviso é anunciado e 'Usar existente' é a a�
   // a live region that was there before the panel, now with the sentence
   await expect(
     page.getByRole("dialog").locator('p.sr-only[role="status"]').first()
-  ).toContainText("Encontramos possíveis clientes existentes");
+  ).toContainText("Já existe cliente parecido");
   await expect(
     page.getByRole("group", {
-      name: "Encontramos possíveis clientes existentes",
+      name: "Já existe cliente parecido",
     })
   ).toBeVisible();
   const useExisting = page.getByRole("button", {
@@ -543,7 +543,7 @@ test("U-54: numa tela que só funciona online, o chip sem conexão diz que a tel
   const chip = page.locator(".sync-status-short");
   await expect(chip).toHaveAttribute(
     "title",
-    "Sem conexão · esta tela precisa de internet"
+    "Sem conexão · esta tela precisa de conexão"
   );
   await expect(chip).not.toHaveAttribute("title", NOT_STORED_ON_DEVICE);
   // and the screen says what that means for what is typed: a strip of its own (an Alert), not only the chip

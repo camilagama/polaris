@@ -333,6 +333,7 @@ const CATEGORY_SOURCES = [
   "src/catalog/products-page-parts.tsx",
   "src/catalog/screen-parts.tsx",
   "src/app-shell/connection-required-notice.tsx",
+  "src/expenses/expense-fields.tsx",
 ];
 
 /** The files of Clientes on the new interface. */
@@ -984,6 +985,7 @@ export const SCREENS: UiScreen[] = [
   resultScreen("sem custo conhecido", resultStates.noCost),
   homeScreen("com vendas", homeStates.sold, exerciseHomePanels),
   homeScreen("com vendas e sem meta", homeStates.soldNoGoal),
+  homeScreen("com a meta batida", homeStates.soldGoalReached),
   homeScreen("loja nova", homeStates.fresh),
   homeScreen("erro nos números", homeStates.error),
   homeScreen("sem rede, com cópia", homeStates.offlineWithCopy),
@@ -1039,7 +1041,7 @@ export const SCREENS: UiScreen[] = [
   shellPieceScreen(
     "acesso sem internet vencido",
     "acesso-vencido",
-    headingOf("O acesso sem internet venceu")
+    headingOf("O acesso sem conexão venceu")
   ),
   productScreen("lista", productStates.list, exerciseProductMenu),
   productScreen("novo produto num passo só", productStates.create),

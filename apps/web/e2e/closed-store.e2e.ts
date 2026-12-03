@@ -309,7 +309,7 @@ test("carregando, sem botão de ação; a leitura que falha dá Tentar novamente
   await expect(undoButton(page)).toHaveCount(0);
   release();
   await expect(page.getByRole("alert")).toHaveText(
-    "Não foi possível carregar os dados da loja. Verifique a conexão e tente de novo.Tentar novamente"
+    "Não foi possível carregar os dados da loja. Verifique a conexão e tente novamente.Tentar novamente"
   );
   await expect(page.getByRole("main")).not.toContainText("está encerrada");
   await page.getByRole("button", { name: "Tentar novamente" }).click();
@@ -324,7 +324,7 @@ for (const [label, failure] of [
     (route: Route) => route.fulfill(refusal("INTERNAL_SERVER_ERROR", 500)),
   ],
 ] as const) {
-  test(`Atualizar que falha (${label}) mantém as datas e o botão da cópia, avisa sem afirmar o estado e Tentar de novo lê outra vez (AC-4, AC-5)`, async ({
+  test(`Atualizar que falha (${label}) mantém as datas e o botão da cópia, avisa sem afirmar o estado e Tentar novamente lê outra vez (AC-4, AC-5)`, async ({
     page,
   }) => {
     let release: () => void = () => undefined;
@@ -377,7 +377,7 @@ for (const [label, failure] of [
   });
 }
 
-test("Tentar de novo que falha de novo mantém o aviso e o foco no botão", async ({
+test("Tentar novamente que falha de novo mantém o aviso e o foco no botão", async ({
   page,
 }) => {
   const fail = (route: Route) => route.abort("internetdisconnected");
@@ -480,7 +480,7 @@ test("a primeira leitura que falha continua mostrando só o erro, sem painel (AC
     statuses: [(route) => route.abort("internetdisconnected")],
   });
   await expect(page.getByRole("alert")).toHaveText(
-    "Não foi possível carregar os dados da loja. Verifique a conexão e tente de novo.Tentar novamente"
+    "Não foi possível carregar os dados da loja. Verifique a conexão e tente novamente.Tentar novamente"
   );
   await expect(
     page.getByText(
@@ -604,7 +604,7 @@ test.describe("desfazer o encerramento em duas etapas (AC-8, AC-9, AC-10)", () =
     await undoButton(page).click();
     await expect(undoDialog(page)).toBeVisible();
     await expect(undoDialog(page)).toContainText(
-      "A loja volta a funcionar agora. Os aparelhos vão pedir de novo a permissão para usar sem conexão quando abrirem com conexão. O que estava guardado neles e não foi enviado não é enviado sozinho: fica em Pendências e precisa ser refeito."
+      "A loja volta a funcionar agora. Os aparelhos pedem de novo a permissão para usar sem conexão ao abrir com conexão. O que estava guardado e não foi enviado fica em Pendências e precisa ser refeito."
     );
     await expect(confirmUndo(page)).toBeVisible();
     await undoDialog(page)

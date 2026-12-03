@@ -21,6 +21,7 @@ import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { Brand } from "@/ui/logo";
 import { SkeletonArt } from "@/ui/skeleton-art";
+import { H1_CLASS } from "@/ui/title-class";
 import {
   INLINE_TEXT_LINK_CLASS,
   TEXT_LINK_CLASS,
@@ -134,7 +135,7 @@ const ENTRY_WIDTH: Record<EntryWidth, string> = {
   narrow: "max-w-[23.75rem]",
   // 68 characters of the body text (14 px) and the two paddings of the card
   reading: "max-w-[calc(68ch+3rem)]",
-  wide: "max-w-[26.25rem]",
+  wide: "max-w-form",
 };
 
 /**
@@ -225,9 +226,7 @@ export function EntryScreen({
                 <h1
                   className={cn(
                     "text-balance",
-                    reading
-                      ? "font-semibold text-2xl/8 tracking-tight"
-                      : "text-heading"
+                    reading ? H1_CLASS : "text-heading"
                   )}
                 >
                   {withoutBreakInEmail(title)}
@@ -312,9 +311,10 @@ export function EntrySuccess({ children }: { children: ReactNode }) {
   }, []);
   return (
     <Alert
-      className="focus-ring motion-full:animate-rise border-foreground/15 bg-card text-foreground"
+      className="focus-ring motion-full:animate-rise"
       ref={ref}
       tabIndex={-1}
+      variant="success"
     >
       <CircleCheckIcon aria-hidden="true" />
       <AlertDescription className="text-foreground">

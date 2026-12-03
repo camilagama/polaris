@@ -67,9 +67,9 @@ const rpcError = (code: string, status: number, reason?: string) =>
 describe("the form of Pedir cópia", () => {
   it("offers the three formats with JSON and the spreadsheet marked by default", () => {
     expect(EXPORT_FORMAT_OPTIONS.map((option) => option.label)).toEqual([
-      "Arquivo completo (para outro sistema)",
+      "Arquivo completo (para técnico ou outro sistema)",
       "Planilha (abre no Excel)",
-      "Imagens dos produtos",
+      "Fotos dos produtos",
     ]);
     expect(DEFAULT_EXPORT_FORMATS).toEqual(["json", "csv"]);
   });
@@ -113,11 +113,11 @@ describe("each state of a copy (AC-3)", () => {
     const cases: [DataExportItem["formats"], string][] = [
       [["json"], "arquivo completo"],
       [["csv"], "planilha"],
-      [["images"], "imagens"],
+      [["images"], "fotos"],
       [["json", "csv"], "arquivo completo e planilha"],
-      [["images", "json"], "arquivo completo e imagens"],
-      [["csv", "images"], "planilha e imagens"],
-      [["images", "csv", "json"], "arquivo completo, planilha e imagens"],
+      [["images", "json"], "arquivo completo e fotos"],
+      [["csv", "images"], "planilha e fotos"],
+      [["images", "csv", "json"], "arquivo completo, planilha e fotos"],
     ];
     for (const [formats, expected] of cases) {
       expect(exportView(item({ formats }), NOW, ZONE).formats).toBe(expected);
@@ -265,7 +265,7 @@ describe("a refused or unanswered request", () => {
       repeatsNow: false,
     });
     expect(REQUEST_UNCONFIRMED_TEXT).toBe(
-      "O pedido não foi confirmado. Pode ter sido feito: toque em Atualizar antes de repetir."
+      "O pedido não foi confirmado. Pode ter sido feito: toque em Atualizar lista antes de repetir."
     );
     expect(requestRefusal(rpcError("SERVICE_UNAVAILABLE", 503)).text).toBe(
       REQUEST_UNCONFIRMED_TEXT

@@ -106,10 +106,10 @@ describe("o que o cartão diz da fila (AC-1, AC-4)", () => {
     });
     expect(view).toEqual({ kind: "window", text: windowText(2) });
     expect(windowText(2)).toBe(
-      "2 operações deste aparelho ainda não foram confirmadas pelo servidor. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas."
+      "2 alterações deste aparelho ainda não foram confirmadas pelo Polaris. Se você desfizer o encerramento, elas não serão enviadas sozinhas: ficam em Pendências e precisam ser refeitas."
     );
     expect(windowText(1)).toBe(
-      "1 operação deste aparelho ainda não foi confirmada pelo servidor. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
+      "1 alteração deste aparelho ainda não foi confirmada pelo Polaris. Se você desfizer o encerramento, ela não será enviada sozinha: fica em Pendências e precisa ser refeita."
     );
   });
 
@@ -120,14 +120,14 @@ describe("o que o cartão diz da fila (AC-1, AC-4)", () => {
     );
     expect(view).toMatchObject({ kind: "after", total: 4 });
     expect(view).toMatchObject({
-      text: "4 operações deste aparelho ficaram sem confirmação do servidor e não serão mais enviadas: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.",
+      text: "4 alterações deste aparelho ficaram sem confirmação do Polaris e não serão mais enviadas: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.",
     });
   });
 
   it("só recusadas também contam, e uma só vai no singular", () => {
     expect(queueView(counted({ rejected: 1 }), STORE)).toMatchObject({
       kind: "after",
-      text: "1 operação deste aparelho ficou sem confirmação do servidor e não será mais enviada: esta loja não volta. O que o servidor não confirmou não entra na cópia dos seus dados.",
+      text: "1 alteração deste aparelho ficou sem confirmação do Polaris e não será mais enviada: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.",
       total: 1,
     });
   });
@@ -171,43 +171,43 @@ describe("o tipo da operação (AC-7)", () => {
     );
   });
 
-  it("sem tipo conhecido diz operações e a frase da cópia", () => {
+  it("sem tipo conhecido diz alterações e a frase da cópia", () => {
     const text = discardBody({ others: 4, registers: 0, sales: 0 });
-    expect(text).toContain("descartado: operações deste aparelho");
+    expect(text).toContain("descartado: alterações deste aparelho");
     expect(text).not.toContain("venda");
     expect(text).toContain("não estará na cópia dos seus dados");
   });
 
   it("de mil em diante, o número leva o ponto do milhar", () => {
     expect(windowText(1234)).toContain(
-      "1.234 operações deste aparelho ainda não foram confirmadas"
+      "1.234 alterações deste aparelho ainda não foram confirmadas"
     );
     expect(discardTitle(1234)).toBe(
-      "Descartar 1.234 operações deste aparelho?"
+      "Descartar 1.234 alterações deste aparelho?"
     );
     expect(leftText(1234)).toBe(
-      "Não foi possível descartar tudo. Restaram 1.234 operações neste aparelho. Nada mais foi apagado."
+      "Não foi possível descartar tudo. Restaram 1.234 alterações neste aparelho. Nada mais foi apagado."
     );
     expect(
       queueView(counted({ pending: 1000, rejected: 234 }), STORE)
     ).toMatchObject({
       kind: "after",
       text: expect.stringContaining(
-        "1.234 operações deste aparelho ficaram sem confirmação"
+        "1.234 alterações deste aparelho ficaram sem confirmação"
       ),
       total: 1234,
     });
   });
 
-  it("três tipos juntos: vendas, cadastros e outras operações", () => {
+  it("três tipos juntos: vendas, cadastros e outras alterações", () => {
     expect(discardBody({ others: 1, registers: 1, sales: 1 })).toContain(
-      "vendas, cadastros e outras operações"
+      "vendas, cadastros e outras alterações"
     );
   });
 
   it("o título diz quantas", () => {
-    expect(discardTitle(1)).toBe("Descartar 1 operação deste aparelho?");
-    expect(discardTitle(5)).toBe("Descartar 5 operações deste aparelho?");
+    expect(discardTitle(1)).toBe("Descartar 1 alteração deste aparelho?");
+    expect(discardTitle(5)).toBe("Descartar 5 alterações deste aparelho?");
   });
 });
 
@@ -222,10 +222,10 @@ describe("o resultado é o que o disco diz (AC-5)", () => {
       remaining: 3,
     });
     expect(leftText(3)).toBe(
-      "Não foi possível descartar tudo. Restaram 3 operações neste aparelho. Nada mais foi apagado."
+      "Não foi possível descartar tudo. Restaram 3 alterações neste aparelho. Nada mais foi apagado."
     );
     expect(leftText(1)).toBe(
-      "Não foi possível descartar tudo. Restou 1 operação neste aparelho. Nada mais foi apagado."
+      "Não foi possível descartar tudo. Restou 1 alteração neste aparelho. Nada mais foi apagado."
     );
   });
 

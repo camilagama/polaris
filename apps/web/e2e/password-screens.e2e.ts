@@ -599,7 +599,7 @@ test.describe("entrar com e-mail e senha", () => {
     await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { exact: true, name: "Entrar" }).click();
     await expect(page.getByRole("alert")).toHaveText(
-      "Muitas tentativas. Espere 14 minutos ou use Esqueci a senha. Se este e-mail tem conta com senha, enviamos um link para liberar agora."
+      "Muitas tentativas. Espere 14 minutos ou use Esqueci a senha."
     );
     const enter = page.getByRole("button", { exact: true, name: "Entrar" });
     await expect(enter).toBeDisabled();
@@ -666,7 +666,7 @@ test.describe("entrar com e-mail e senha", () => {
     await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { exact: true, name: "Entrar" }).click();
     await expect(page.getByRole("alert")).toContainText(
-      "Não foi possível confirmar que você é uma pessoa. Tente de novo."
+      "Não foi possível confirmar que você é uma pessoa. Tente novamente."
     );
     expect(callsTo(server, "/api/auth/sign-in/email")).toEqual([]);
     await shot(page, "entrar-desafio-falhou");
@@ -781,7 +781,7 @@ test.describe("desafio bloqueado (P2)", () => {
     }
   });
 
-  test("nova senha: manda abrir de novo o link do e-mail, nunca recarregar, e não oferece tentar de novo", async ({
+  test("nova senha: manda abrir de novo o link do e-mail, nunca recarregar, e não oferece tentar novamente", async ({
     page,
   }) => {
     const server = newServer({ turnstile: "blocked" });

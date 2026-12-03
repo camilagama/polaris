@@ -2,7 +2,7 @@
 
 import { addDays, isMonthEnd, localDate, SALES_LINK } from "../calendar";
 import { seedDatedSale } from "../dated-sales";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import {
   historyRows,
   monthToToday,
@@ -71,7 +71,7 @@ test("com uma venda cancelada no período, o link do cartão abre o Histórico c
     { organization: { timezone: ZONE } }
   );
   const { sell } = await seedSales(journey, 3);
-  const cancelledId = await sell(new Date(runT0()).toISOString());
+  const cancelledId = await sell(new Date(testNow()).toISOString());
   await journey.user.rpc.sale.cancel({
     commandId: nextCommandId(),
     commandVersion: 1,
@@ -190,7 +190,7 @@ test("com o chip de comparação o cartão não cresce: chip e contagem na mesma
   );
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const candle = await seedProduct(rpc, organizationId, "Vela", "45.00");
   await seedStock(
     rpc,
@@ -207,7 +207,7 @@ test("com o chip de comparação o cartão não cresce: chip e contagem na mesma
       occurredAt
     );
   await sell(`${addDays(today, -COMPARED_DAYS_BACK)}T15:00:00.000Z`);
-  await sell(new Date(runT0()).toISOString());
+  await sell(new Date(testNow()).toISOString());
   const { page } = journey;
   await page.setViewportSize({ height: 800, width: 1280 });
   await page.goto("/dashboard");

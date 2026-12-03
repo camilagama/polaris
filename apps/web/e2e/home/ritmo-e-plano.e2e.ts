@@ -944,7 +944,7 @@ test.describe("Ritmo de vendas (revisão de UI v7, § 3 item 10)", () => {
     await reopenWithoutNetwork(page, server);
     const map = rhythm(page);
     await expect(map).toContainText(
-      "O gráfico abre quando a internet voltar. Os números estão abaixo.",
+      "O gráfico abre quando a conexão voltar. Os números estão abaixo.",
       { timeout: 20_000 }
     );
     await expect(map.getByRole("table")).toBeVisible();
@@ -954,7 +954,7 @@ test.describe("Ritmo de vendas (revisão de UI v7, § 3 item 10)", () => {
     );
   });
 
-  test("sem conexão: com a cópia da série, o mapa da cópia; sem ela, 'O mapa abre com internet.'", async ({
+  test("sem conexão: com a cópia da série, o mapa da cópia; sem ela, 'O mapa abre com conexão.'", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
@@ -980,7 +980,7 @@ test.describe("Ritmo de vendas (revisão de UI v7, § 3 item 10)", () => {
       }
     });
     await reopenWithoutNetwork(page, server);
-    await expect(rhythm(page)).toContainText("O mapa abre com internet.", {
+    await expect(rhythm(page)).toContainText("O mapa abre com conexão.", {
       timeout: 20_000,
     });
     await expect(rhythm(page).locator("[data-heatmap]")).toHaveCount(0);

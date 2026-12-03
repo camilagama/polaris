@@ -146,7 +146,7 @@ export function isConnectionFailure(error: unknown): boolean {
  * screen reads again when the connection returns, and never sends the change again by itself.
  */
 export const CHANGE_OUTCOME_UNKNOWN =
-  "A conexão caiu antes da resposta. Não sabemos se a alteração foi salva. Quando a internet voltar, a tela é atualizada: confira antes de tentar de novo.";
+  "A conexão caiu antes da resposta. Não sabemos se a alteração foi salva. Quando a conexão voltar, a tela é atualizada: confira antes de tentar novamente.";
 
 /** Message for a failed read, by the oRPC code alone. */
 export function readErrorMessage(error: unknown, subject: string): string {

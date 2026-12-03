@@ -55,7 +55,7 @@ export function LegalLoadFailure({
     <LegalFrame document={document} width="narrow">
       <EntryAlert>
         {offline
-          ? "Sem conexão. Abra de novo quando a internet voltar."
+          ? "Sem conexão. Abra de novo quando a conexão voltar."
           : "Não foi possível abrir esta página."}
       </EntryAlert>
       <Button

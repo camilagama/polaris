@@ -628,7 +628,7 @@ test("o total do período e o valor de cada despesa da lista são Geist Mono", a
   );
 });
 
-test("registrar com o 503 server_busy diz que pode ter sido salva, não repete sozinho e não oferece tentar de novo", async ({
+test("registrar com o 503 server_busy diz que pode ter sido salva, não repete sozinho e não oferece tentar novamente", async ({
   page,
 }) => {
   await page.clock.install();
@@ -1170,7 +1170,7 @@ async function createMonthlyRule(page: Page, description: string) {
   await pickDate(form, "Começa em", "2026-07-14");
   await form.getByLabel("Descrição").fill(description);
   await form.getByRole("button", { name: "Criar despesa recorrente" }).click();
-  await expect(panel.getByText("Despesa recorrente criada.")).toBeVisible();
+  await expect(panel.getByText("Recorrente criada.")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
@@ -1340,7 +1340,7 @@ for (const width of FORM_WIDTHS) {
       .getByRole("button", { name: "Criar despesa recorrente" })
       .click();
     await expect(
-      rulesPanel(page).getByText("Despesa recorrente criada.")
+      rulesPanel(page).getByText("Recorrente criada.")
     ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(server.rules).toHaveLength(1);
@@ -1404,7 +1404,7 @@ test("pausar uma despesa recorrente a esconde, e retomar não lança os período
   });
 
   await chooseRuleItem(page, "Assinatura do sistema", "Pausar");
-  await expect(panel.getByText("Despesa recorrente pausada.")).toBeVisible();
+  await expect(panel.getByText("Recorrente pausada.")).toBeVisible();
   await expect(rule).toHaveCount(0);
 
   await panel.getByRole("tab", { name: "Pausadas" }).click();
@@ -1412,7 +1412,7 @@ test("pausar uma despesa recorrente a esconde, e retomar não lança os período
   await expect(rule).toContainText("Geração suspensa até retomar");
 
   await chooseRuleItem(page, "Assinatura do sistema", "Retomar");
-  await expect(panel.getByText("Despesa recorrente retomada.")).toBeVisible();
+  await expect(panel.getByText("Recorrente retomada.")).toBeVisible();
   await expect(rule).toHaveCount(0);
   await panel.getByRole("tab", { name: "Ativas" }).click();
   await expect(rule.getByText("Pausada", { exact: true })).toHaveCount(0);
@@ -1902,7 +1902,7 @@ test("o teclado abre a grade de meses, anda por ela e escolhe o mês", async ({
   await expect(trigger).toBeFocused();
 });
 
-test("a lista que não pôde ser lida diz o motivo e oferece tentar de novo, nunca a lista vazia", async ({
+test("a lista que não pôde ser lida diz o motivo e oferece tentar novamente, nunca a lista vazia", async ({
   page,
 }) => {
   const server = new FakeExpenseServer();

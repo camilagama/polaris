@@ -11,8 +11,10 @@ import { Dialog, DialogContent } from "@/ui/dialog";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
+import { H2_CLASS } from "@/ui/title-class";
 import { RowMenu } from "@/ui/row-menu";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import {
@@ -92,9 +94,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
     >
       <div className="grid min-w-0 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="font-medium [overflow-wrap:anywhere]">
-            {rule.description}
-          </h3>
+          <h3 className={H2_CLASS}>{rule.description}</h3>
           {paused ? <Badge variant="secondary">Pausada</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
@@ -102,7 +102,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
           {nextOccurrenceText(rule)}
         </p>
         {thisBusy ? (
-          <p className="text-muted-foreground text-support" role="status">
+          <p className={SUPPORT_CLASS} role="status">
             {paused ? "Retomando…" : "Pausando…"}
           </p>
         ) : null}
@@ -263,12 +263,12 @@ function useRuleCommands({
                 payee: input.payee,
               });
               upsert(result.rule);
-              return "Despesa recorrente atualizada. A mudança vale para as próximas ocorrências; as já lançadas não são alteradas.";
+              return "Recorrente atualizada.";
             }
             upsert(
               await orpcClient.expense.createRule({ ...input, organizationId })
             );
-            return "Despesa recorrente criada. As ocorrências que já venceram foram lançadas como despesas comuns.";
+            return "Recorrente criada.";
           }
         )
       ),
@@ -292,9 +292,12 @@ function useRuleCommands({
               ? await orpcClient.expense.archiveRule(input)
               : await orpcClient.expense.restoreRule(input);
             upsert(result.rule);
-            return pausing
-              ? "Despesa recorrente pausada. Nenhuma ocorrência nova será lançada até retomar; veja-a em “Pausadas”."
-              : "Despesa recorrente retomada. Os períodos que passaram durante a pausa não são lançados.";
+            if (pausing) {
+              return "Recorrente pausada.";
+            }
+            return result.rule.nextOccurrenceOn === null
+              ? "Recorrente retomada."
+              : `Recorrente retomada. Próxima em ${formatCalendarDate(result.rule.nextOccurrenceOn)}.`;
           }
         )
       );

@@ -33,7 +33,7 @@ export interface ProfileDraft {
 }
 
 export const NAME_ID = "payment-profile-name";
-export const NAME_REQUIRED = "Informe o nome do perfil.";
+export const NAME_REQUIRED = "Informe o nome da forma de receber.";
 export const FIXED_RULE_TEXT = "Informe o valor fixo, por exemplo 0,50.";
 export const INSTALLMENTS_RULE_TEXT =
   "Informe o número de parcelas: 1 ou mais, sem vírgula.";

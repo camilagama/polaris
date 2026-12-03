@@ -192,7 +192,7 @@ function SignInApp({ page }: { page: EntryPageId }) {
   return (
     <ErrorBoundary
       fullPage
-      message="O Polaris não conseguiu abrir. Recarregue a página para tentar de novo."
+      message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
       onRetry={EntryPage.reset}
     >
       {/* `fullPage`: the color of the page while the chunk loads, so there is no white flash in the dark theme */}
@@ -211,7 +211,7 @@ function AcceptanceApp() {
   return (
     <ErrorBoundary
       fullPage
-      message="O Polaris não conseguiu abrir. Recarregue a página para tentar de novo."
+      message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
       onRetry={AcceptancePage.reset}
     >
       <Suspense fallback={<PageLoading fullPage />}>
@@ -226,7 +226,7 @@ function ClosedStoreApp() {
   return (
     <ErrorBoundary
       fullPage
-      message="O Polaris não conseguiu abrir. Recarregue a página para tentar de novo."
+      message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
       onRetry={ClosedStorePage.reset}
     >
       <Suspense fallback={<PageLoading fullPage />}>
@@ -249,7 +249,7 @@ function StoreApp() {
   return (
     <ErrorBoundary
       fullPage
-      message="O Polaris não conseguiu abrir. Recarregue a página para tentar de novo."
+      message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
     >
       <OrganizationProvider>
         <OfflineRuntimeProvider>
@@ -270,7 +270,7 @@ export function App() {
     return (
       <ErrorBoundary
         fullPage
-        message="O Polaris não conseguiu abrir. Recarregue a página para tentar de novo."
+        message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
         onRetry={LegalApp.reset}
       >
         <Suspense fallback={<PageLoading fullPage />}>

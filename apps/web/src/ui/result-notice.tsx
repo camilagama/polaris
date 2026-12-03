@@ -50,6 +50,8 @@ function ResultLink({ disabled, label, onClick, reasonId }: ResultLinkAction) {
 }
 
 interface ResultAlertProps {
+  /** `false` inside a region that is already announced (`StatePanel role="alert"`): no second alert. */
+  announce?: boolean | undefined;
   /** A link beside the sentence ("Cadastrar outro"); it goes down a line when it does not fit. */
   action?: { label: string; onClick: () => void } | undefined;
   /** The sentence. */
@@ -75,6 +77,7 @@ interface ResultAlertProps {
  */
 export function ResultAlert({
   action,
+  announce,
   children,
   extra,
   onUndo,
@@ -94,6 +97,7 @@ export function ResultAlert({
   }
   return (
     <Alert
+      announce={announce}
       className={ref ? "focus-ring" : undefined}
       ref={ref}
       tabIndex={ref ? -1 : undefined}

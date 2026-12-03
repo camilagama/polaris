@@ -4,6 +4,7 @@ import SmartphoneIcon from "lucide-react/dist/esm/icons/smartphone";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { cn } from "@/lib/utils";
+import { Block as UiBlock } from "@/ui/block";
 import {
   type AttentionLine,
   attentionLines,
@@ -22,8 +23,13 @@ const LINE_ICON: Record<
   "without-stock": { icon: PackageIcon, tone: "neutral" },
 };
 
-function LineIcon({ id }: { id: AttentionLine["id"] }) {
-  const { icon: Icon, tone } = LINE_ICON[id];
+function IconSquare({
+  children,
+  tone,
+}: {
+  children: React.ReactNode;
+  tone: "neutral" | "warning";
+}) {
   return (
     <span
       aria-hidden="true"
@@ -35,8 +41,60 @@ function LineIcon({ id }: { id: AttentionLine["id"] }) {
       )}
       data-attention-tone={tone}
     >
-      <Icon className="size-4" />
+      {children}
     </span>
+  );
+}
+
+function LineIcon({ id }: { id: AttentionLine["id"] }) {
+  const { icon: Icon, tone } = LINE_ICON[id];
+  return (
+    <IconSquare tone={tone}>
+      <Icon className="size-4" />
+    </IconSquare>
+  );
+}
+
+/** The text of a line and, when it has one, its second line; the same in the strip of one line and in the list of the block. */
+function LineText({ line }: { line: AttentionLine }) {
+  return (
+    <span className="grid min-w-0 flex-1 gap-0.5" data-attention-text="">
+      <span className="font-medium">{line.text}</span>
+      {line.next ? (
+        <span className="text-muted-foreground text-xs">{line.next}</span>
+      ) : null}
+    </span>
+  );
+}
+
+const LINE_CLASS =
+  "focus-ring flex min-h-[3.25rem] items-center gap-3 rounded-sm py-2 hover:bg-muted/60";
+
+/**
+ * One line alone is one strip, not a block: no frame, no panel and no title, since the line already says what needs
+ * doing. The warning triangle leads it, and the region keeps the name "Precisa de ação" for a screen reader.
+ */
+function AttentionStrip({ line }: { line: AttentionLine }) {
+  return (
+    <UiBlock
+      aria-label="Precisa de ação"
+      className="gap-0 py-0"
+      data-attention-strip=""
+      id="home-attention"
+      role="region"
+      variant="plain"
+    >
+      <a className={LINE_CLASS} href={line.href}>
+        <IconSquare tone="warning">
+          <TriangleAlertIcon className="size-4" />
+        </IconSquare>
+        <LineText line={line} />
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+      </a>
+    </UiBlock>
   );
 }
 
@@ -44,8 +102,9 @@ function LineIcon({ id }: { id: AttentionLine["id"] }) {
  * "Precisa de ação" (AC-12 to AC-15), just under "Nova venda" and only when there is something to do: at most three
  * lines by priority, each a link to where it is resolved, with its icon in a square and what needs doing, with its
  * number; the cost line alone keeps its second line ("Informe para as próximas vendas."), the screen of the others says
- * what to do. The device line comes from the local summary and shows without the stock's reads. With nothing to do the
- * block is not there; what the check of the stock says (reading, failed) is `AttentionNotes`, under
+ * what to do. One line alone is a strip (`AttentionStrip`), two or more are the block. The device line comes from the
+ * local summary and shows without the stock's reads. With nothing to do the block is not there; what the check of the
+ * stock says (reading, failed) is `AttentionNotes`, under
  * the KPI cards.
  */
 export function AttentionBlock({
@@ -70,6 +129,10 @@ export function AttentionBlock({
   if (lines.length === 0) {
     return null;
   }
+  const [only] = lines;
+  if (only && lines.length === 1) {
+    return <AttentionStrip line={only} />;
+  }
   return (
     <HomeBlock
       id="home-attention"
@@ -86,22 +149,9 @@ export function AttentionBlock({
       <ul className="grid min-w-0">
         {lines.map((line) => (
           <li className="min-w-0 border-t first:border-t-0" key={line.id}>
-            <a
-              className="focus-ring flex min-h-[3.25rem] items-center gap-3 rounded-sm py-2 hover:bg-muted/60"
-              href={line.href}
-            >
+            <a className={LINE_CLASS} href={line.href}>
               <LineIcon id={line.id} />
-              <span
-                className="grid min-w-0 flex-1 gap-0.5"
-                data-attention-text=""
-              >
-                <span className="font-medium">{line.text}</span>
-                {line.next ? (
-                  <span className="text-muted-foreground text-xs">
-                    {line.next}
-                  </span>
-                ) : null}
-              </span>
+              <LineText line={line} />
               <ChevronRightIcon
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted-foreground"

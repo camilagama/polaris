@@ -18,6 +18,7 @@ import { Skeleton } from "@/ui/skeleton";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { ScreenTitle } from "../app-shell/screen-title";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
+import { canManageBilling } from "../lib/billing-access";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -168,7 +169,8 @@ function feedbackOf(feedback: Feedback | null, where: Action) {
 }
 
 export function PublicCatalogPage() {
-  const { organizationId } = useCurrentOrganization();
+  const { billingSelfService, organization, organizationId } =
+    useCurrentOrganization();
   const [loaded, setLoaded] = useState<LoadedState | null>(null);
   const [draft, setDraft] = useState<PublicProfileDraft>(() =>
     draftFromProfile(null)
@@ -461,6 +463,10 @@ export function PublicCatalogPage() {
           </div>
           <div className={SWITCH_CELL_CLASS}>
             <SwitchCard
+              canOpenSubscription={canManageBilling(
+                billingSelfService,
+                organization.role
+              )}
               changed={changed}
               feedback={feedbackOf(feedback, "switch")}
               online={online}

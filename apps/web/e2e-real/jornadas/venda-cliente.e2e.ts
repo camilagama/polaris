@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 import { openSaleAction } from "../pages/detalhe-da-venda";
 import { choose, termValue } from "../pages/venda";
@@ -83,14 +83,14 @@ async function seeded(journey: Journey) {
     product.variantId,
     10,
     "11.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   const sell = (price: string) =>
     seedCashSale(
       rpc,
       organizationId,
       [{ price, quantity: 1, variantId: product.variantId }],
-      new Date(runT0()).toISOString()
+      new Date(testNow()).toISOString()
     );
   const customer = async (label: string) =>
     rpc.customer.create({

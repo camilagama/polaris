@@ -8,6 +8,7 @@ import XIcon from "lucide-react/dist/esm/icons/x";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
+import { SUPPORT_CLASS } from "./title-class";
 
 /* The Polaris toast: the Base UI one, which renders no style element (ADR 0103). Rules of the v5.1 design:
    - it confirms an action that does NOT change the screen the person is on ("Produto arquivado", "Venda registrada")
@@ -96,14 +97,14 @@ function ToastList() {
                 />
               )}
               <ToastPrimitive.Description
-                className="text-muted-foreground text-support"
+                className={SUPPORT_CLASS}
                 data-slot="toast-description"
               />
               {toast.actionProps && (
                 <ToastPrimitive.Action
                   render={
                     <Button
-                      className="mt-1 h-auto w-fit justify-start px-0 text-[0.8125rem]"
+                      className="mt-1 h-auto w-fit justify-start px-0 text-support"
                       size="sm"
                       variant="link"
                     />

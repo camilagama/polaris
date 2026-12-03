@@ -6,7 +6,9 @@ import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { NewTabHint } from "@/ui/new-tab-hint";
+import { H2_CLASS } from "@/ui/title-class";
 import { WRAPS } from "./subscription-parts";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /** The Pix authorization just made: the "copia e cola" and Woovi's page, when it gave one (no QR, R-4). */
 export interface PixHandoff {
@@ -69,7 +71,7 @@ export function PixWaiting({
           readOnly
           value={handoff.emv}
         />
-        <Button onClick={copy} type="button" variant="outline">
+        <Button onClick={copy} size="field" type="button" variant="outline">
           Copiar
         </Button>
       </div>
@@ -87,12 +89,12 @@ export function PixWaiting({
   return (
     <div className="grid grid-cols-1 gap-3 border-t pt-(--card-spacing)">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="m-0 font-medium">Pix Automático</h3>
+        <h3 className={cn("m-0", H2_CLASS)}>Pix Automático</h3>
         <Badge variant="warning" wrap>
           Aguardando a aprovação no app do banco
         </Badge>
       </div>
-      <p className="m-0 text-muted-foreground text-support">
+      <p className={cn(SUPPORT_CLASS, "m-0")}>
         Autorize uma vez. O teste começa quando o banco confirmar; gerar o
         código não inicia o teste.
       </p>
@@ -116,7 +118,7 @@ export function PixWaiting({
               )}
               url={handoff.url}
             />
-            <p className="m-0 text-muted-foreground text-support">
+            <p className={cn(SUPPORT_CLASS, "m-0")}>
               A página mostra o QR para ler com o celular. No celular, use o
               código.
             </p>
@@ -125,7 +127,7 @@ export function PixWaiting({
       </div>
       <WaitingLine
         onReread={onReread}
-        text="Conferindo a aprovação a cada 5 segundos…"
+        text="Esta tela atualiza sozinha quando o banco aprovar."
         waitedOut={waitedOut}
       />
       <div>
@@ -157,7 +159,7 @@ export function WaitingLine({
 }) {
   return waitedOut ? (
     <div className="grid justify-items-start gap-2">
-      <p className="m-0 text-muted-foreground text-support">
+      <p className={cn(SUPPORT_CLASS, "m-0")}>
         Ainda não recebemos a confirmação. Ela pode demorar alguns minutos.
       </p>
       <Button onClick={onReread} size="sm" type="button" variant="outline">
@@ -165,7 +167,7 @@ export function WaitingLine({
       </Button>
     </div>
   ) : (
-    <p className="m-0 text-muted-foreground text-support">{text}</p>
+    <p className={cn(SUPPORT_CLASS, "m-0")}>{text}</p>
   );
 }
 
@@ -186,7 +188,7 @@ export function CardConfirming({
         <p className="m-0 font-medium" role="status">
           Confirmando o pagamento…
         </p>
-        <p className="m-0 text-muted-foreground text-support">
+        <p className={cn(SUPPORT_CLASS, "m-0")}>
           Se demorar, pode fechar: avisamos por e-mail quando confirmar.
         </p>
         {waitedOut ? (

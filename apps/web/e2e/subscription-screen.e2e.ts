@@ -578,7 +578,7 @@ test("a 320 px com letra de 20 px, o selo 'acima do limite' não aperta o rótul
   expect(barTop).toBeGreaterThanOrEqual(labelBox.y + labelBox.height - 1);
 });
 
-test("reembolso pedido e não concluído: dentro das 72 h, o texto do AS-42; depois, o suporte, sem tentar de novo (E-RP)", async ({
+test("reembolso pedido e não concluído: dentro das 72 h, o texto do AS-42; depois, o suporte, sem tentar novamente (E-RP)", async ({
   page,
 }) => {
   const pending = {
@@ -1022,7 +1022,7 @@ test("cada recusa do checkout tem texto próprio, e 'Atualizar' quando o plano p
       "BAD_REQUEST",
       400,
       { reason: "cycle_not_offered" },
-      "Esse ciclo não está mais disponível.",
+      "Essa cobrança não está mais disponível.",
     ],
     [
       "CONFLICT",
@@ -1052,19 +1052,19 @@ test("cada recusa do checkout tem texto próprio, e 'Atualizar' quando o plano p
       "SERVICE_UNAVAILABLE",
       503,
       { reason: "billing_provider_unavailable" },
-      "Não deu para confirmar se a página de pagamento foi aberta. Nada foi cobrado: toque em Atualizar e tente de novo.",
+      "Não deu para confirmar se a página de pagamento foi aberta. Nada foi cobrado: toque em Atualizar e tente novamente.",
     ],
     [
       "SERVICE_UNAVAILABLE",
       503,
       { reason: "previous_checkout_unverified" },
-      "Não deu para confirmar se o pagamento que você começou antes foi aprovado. Toque em Atualizar: se foi, a assinatura aparece aqui. Se não, tente de novo.",
+      "Não deu para confirmar se o pagamento que você começou antes foi aprovado. Toque em Atualizar: se foi, a assinatura aparece aqui. Se não, tente novamente.",
     ],
     [
       "SERVICE_UNAVAILABLE",
       503,
       { reason: "previous_renewal_cancel_unverified" },
-      "A assinatura nova não começou. Não deu para confirmar o encerramento da anterior: toque em Atualizar para ver o plano antes de tentar de novo.",
+      "A assinatura nova não começou. Não deu para confirmar o encerramento da anterior: toque em Atualizar para ver o plano antes de tentar novamente.",
     ],
     [
       "SERVICE_UNAVAILABLE",
@@ -1076,13 +1076,13 @@ test("cada recusa do checkout tem texto próprio, e 'Atualizar' quando o plano p
       "CONFLICT",
       409,
       { reason: "command_in_progress" },
-      "Já tem um pedido desta loja em andamento. Espere alguns segundos e tente de novo.",
+      "Já tem um pedido desta loja em andamento. Espere alguns segundos e tente novamente.",
     ],
     [
       "CONFLICT",
       409,
       { reason: "billing_command_rate_limited" },
-      "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
+      "Muitas tentativas seguidas. Espere um minuto e tente novamente.",
     ],
   ];
   let index = 0;

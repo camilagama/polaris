@@ -42,7 +42,7 @@ describe("line under the title of the product dialog", () => {
 
   it("keeps the invitation of a new product", () => {
     expect(dialogTexts(null, false).description).toBe(
-      "Um passo só: o produto pode nascer com o estoque."
+      "Já pode cadastrar com estoque."
     );
   });
 });

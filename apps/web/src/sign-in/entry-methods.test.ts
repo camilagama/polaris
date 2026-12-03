@@ -110,7 +110,7 @@ describe("useEntryMethods: senha desligada", () => {
   });
 });
 
-describe("useEntryMethods: tentar de novo", () => {
+describe("useEntryMethods: tentar novamente", () => {
   it("reads again through loading and ends ready with the second answer", async () => {
     const second = deferred<AuthMethodsView | null>();
     const load = vi
