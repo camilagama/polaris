@@ -160,7 +160,10 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
           );
           await expect(
             page
-              .getByRole("heading", { level: 2, name: "Formas de receber cadastradas" })
+              .getByRole("heading", {
+                level: 2,
+                name: "Formas de receber cadastradas",
+              })
               .locator("xpath=..")
               .getByRole("button", { exact: true, name: `Sobre ${heading}` }),
             "o (i) no cabeçalho de Formas de receber cadastradas"
