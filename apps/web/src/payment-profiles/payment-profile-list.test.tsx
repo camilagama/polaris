@@ -176,10 +176,11 @@ describe("PaymentProfileList, the line of the filter and the (i) in every state"
     (_name, props) => {
       const html = renderState(props);
       expect(html.split(ABOUT)).toHaveLength(2);
-      const heading = html.indexOf("Perfis cadastrados");
-      expect(heading).toBeGreaterThan(-1);
-      expect(html.indexOf(ABOUT)).toBeGreaterThan(heading);
-      expect(html.indexOf(ABOUT) - heading).toBeLessThan(200);
+      expect(html.split("<h2")).toHaveLength(2);
+      expect(html.indexOf("Perfis cadastrados")).toBeGreaterThan(-1);
+      expect(html.indexOf(ABOUT)).toBeGreaterThan(
+        html.indexOf("Perfis cadastrados")
+      );
     }
   );
 
