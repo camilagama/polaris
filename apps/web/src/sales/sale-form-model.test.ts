@@ -249,7 +249,7 @@ describe("formatting", () => {
     expect(formatBrlCents("0.005")).toBe("R$ 0,01");
     expect(formatBrlCents("99.995")).toBe("R$ 100,00");
     expect(formatBrlCents("1234567.891")).toBe("R$ 1.234.567,89");
-    expect(formatBrlCents("-1.005")).toBe("-R$ 1,01");
+    expect(formatBrlCents("-1.005")).toBe("−R$ 1,01");
     expect(formatBrlCents("-0.001")).toBe("R$ 0,00");
     expect(formatBrlCents("abc")).toBe("abc");
   });
