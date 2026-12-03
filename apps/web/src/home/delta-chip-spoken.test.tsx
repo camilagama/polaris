@@ -71,7 +71,7 @@ describe("the name of the chip says the direction in words", () => {
       "subiu R$ 436,86",
       "+R$ 436,86",
     ],
-    ["money down", moneyDelta(0n, 1200n, BASIS), "caiu R$ 12,00", "-R$ 12,00"],
+    ["money down", moneyDelta(0n, 1200n, BASIS), "caiu R$ 12,00", "−R$ 12,00"],
     ["money flat", moneyDelta(700n, 700n, BASIS), "ficou igual", "R$ 0,00"],
   ];
 

@@ -82,10 +82,10 @@ describe("Money, with the values showing", () => {
       const markup = renderToStaticMarkup(
         <Money size={size} text={formatBrlAmount("-6.35")} />
       );
-      expect(textOf(markup)).toBe("-R$ 6,35");
+      expect(textOf(markup)).toBe("−R$ 6,35");
     }
     const hero = renderToStaticMarkup(<HeroValue amount="-6.35" />);
-    expect(textOf(hero)).toBe("-R$ 6,35");
+    expect(textOf(hero)).toBe("−R$ 6,35");
     expect(hero).toContain("text-destructive");
   });
 
@@ -252,7 +252,7 @@ describe("Money, the display in Geist Mono", () => {
     const expected =
       (1 * 6 + 3 * (currency ?? 0) + 3 * (cents ?? 0)) * 0.6 - pulled;
     expect(splitAmountWidthEm("R$ 99.640,35")).toBeCloseTo(expected, 10);
-    expect(splitAmountWidthEm("-R$ 99.640,35")).toBeCloseTo(expected + 0.6, 10);
+    expect(splitAmountWidthEm("−R$ 99.640,35")).toBeCloseTo(expected + 0.6, 10);
     expect(splitAmountWidthEm("R$ 12")).toBeCloseTo(5 * 0.6, 10);
   });
 
