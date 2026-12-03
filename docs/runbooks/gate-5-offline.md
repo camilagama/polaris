@@ -96,7 +96,7 @@ O que ela confere:
 
 O que a guarda lê da suíte são os argumentos literais (ou constantes `const NOME = "…"`, em qualquer recuo) das chamadas dos ajudantes da própria suíte e de `browser.$`, `querySelector`, `querySelectorAll` e `getElementById`, mais as formas diretas `.includes("…")`, a comparação de `textContent?.trim()` e de `where.focus` com um literal, `.dataset.<nome>` e `history.state?.<nome>`. Um nome que não é constante nem parâmetro, usado onde se espera texto, faz o teste falhar, em vez de deixar de conferir. Um texto precisa ter ao menos um pedaço de 3 caracteres que não seja número, e os pedaços têm de estar no mesmo arquivo.
 
-Texto que a tela monta em pedaços (`Sem conexão · 1 operação guardada`, `Iniciar: ok (ready)`, `Camiseta do laboratório · Azul`) entra em `COMPOSED_TEXTS`, no teste, com os pedaços que têm de existir; o teste reprova a entrada que o produto passar a trazer inteira.
+Texto que a tela monta em pedaços (`Sem conexão · 1 alteração guardada`, `Iniciar: ok (ready)`, `Camiseta do laboratório · Azul`) entra em `COMPOSED_TEXTS`, no teste, com os pedaços que têm de existir; o teste reprova a entrada que o produto passar a trazer inteira.
 
 Quando a guarda reprovar, a mensagem diz o tipo, o valor e a linha de `suite.ts`:
 
