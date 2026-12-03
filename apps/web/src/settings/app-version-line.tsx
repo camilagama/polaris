@@ -81,11 +81,12 @@ export function AppVersionLineView({
 }) {
   const version = versionText(snapshot.current);
   const waiting = snapshot.pending !== null;
+  const unread = reading && snapshot.current === null;
   return (
     <VersionBox>
       <p
-        aria-hidden={reading && version === null ? true : undefined}
-        className={cn("m-0", reading && version === null && "invisible")}
+        aria-hidden={unread ? true : undefined}
+        className={cn("m-0", unread && "invisible")}
         title={versionTitle(snapshot.current)}
       >
         {version ?? VERSION_UNKNOWN_TEXT}

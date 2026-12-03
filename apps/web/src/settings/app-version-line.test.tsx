@@ -61,6 +61,16 @@ describe("a linha da versão em Configurações", () => {
     expect(html).not.toContain("a1b2c3d4e5f6");
   });
 
+  it("com publishedAt e activatedAt nulos, a linha já diz que a versão não foi identificada, sem esperar a leitura", () => {
+    const current = { ...CURRENT, activatedAt: null, publishedAt: null };
+    const html = renderToStaticMarkup(
+      <AppVersionLineView reading snapshot={snapshot({ current })} />
+    );
+    expect(html).toContain("Versão não identificada");
+    expect(html).not.toContain("invisible");
+    expect(html).not.toContain("aria-hidden");
+  });
+
   it("sem build nova, só a versão; sem botão nem link", () => {
     const html = render(snapshot());
     expect(html).toContain("Versão de 27/10, 22:30");
