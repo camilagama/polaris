@@ -227,6 +227,25 @@ describe("useFormDialog", () => {
     expect(mounted.result.current.keptDraft).toBe(draftOne);
   });
 
+  it("an item with no version keeps one key and its draft, and another item starts over", () => {
+    const mounted = renderHook(() =>
+      useFormDialog<{ id: string }, Draft>({ busy: false, onOpen, originOf })
+    );
+    act(() => mounted.result.current.openForm({ id: "a" }));
+    expect(mounted.result.current.formKey).toBe("a:0");
+    act(() => mounted.result.current.onDraftChange(draftOne));
+    act(() => mounted.result.current.dialog.onOpenChange(false));
+    act(() => mounted.result.current.dialog.onOpenChangeComplete(false));
+
+    act(() => mounted.result.current.openForm({ id: "a" }));
+    expect(mounted.result.current.keptDraft).toBe(draftOne);
+    act(() => mounted.result.current.dialog.onOpenChange(false));
+    act(() => mounted.result.current.dialog.onOpenChangeComplete(false));
+    act(() => mounted.result.current.openForm({ id: "b" }));
+    expect(mounted.result.current.formKey).toBe("b:0");
+    expect(mounted.result.current.keptDraft).toBeUndefined();
+  });
+
   it("the focus goes back to the button that opened the form while it is on the page", () => {
     const button = document.createElement("button");
     document.body.append(button);

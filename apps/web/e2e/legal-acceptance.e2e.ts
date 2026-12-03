@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { openNewCategory } from "./categories-dialog";
 import { WORKER_MARK } from "./worker-mark";
 
 /** The button of the menu of the store in the header: what the menu holds, then the store. */
@@ -392,22 +393,27 @@ test("uma recusa por aceite com a tela em uso não navega: mostra o aviso fixo c
     return route.abort("internetdisconnected");
   });
   await page.goto("/products?aba=categorias");
-  await page.getByLabel("Nova categoria").fill("Acessórios");
-  await page.getByRole("button", { name: "Adicionar categoria" }).click();
+  const dialog = await openNewCategory(page);
+  await dialog.getByLabel("Nome da categoria").fill("Acessórios");
+  await dialog.getByRole("button", { name: "Adicionar categoria" }).click();
 
   const notice = page.locator('[data-notice="legal-acceptance"]');
   await expect(notice).toContainText(
     "Para continuar usando o Polaris, leia e aceite os Termos de Uso e a Política de Privacidade."
   );
-  await expect(
-    notice.getByRole("link", { name: READ_AND_ACCEPT })
-  ).toHaveAttribute("href", "/aceite?voltar=/products%3Faba%3Dcategorias");
+  await expect(notice.locator("a")).toHaveAttribute(
+    "href",
+    "/aceite?voltar=/products%3Faba%3Dcategorias"
+  );
+  await expect(notice.locator("a")).toContainText(READ_AND_ACCEPT);
   // it is not a refused session
   await expect(page.locator('[data-notice="session-ended"]')).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/products");
-  await expect(page.getByLabel("Nova categoria")).toHaveValue("Acessórios");
-  // the error beside the button says what is missing, never "sua conta não tem acesso"
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(dialog.getByLabel("Nome da categoria")).toHaveValue(
+    "Acessórios"
+  );
+  // the error in the dialog says what is missing, never "sua conta não tem acesso"
+  await expect(dialog.getByRole("alert")).toContainText(
     "Não foi feito: falta aceitar os Termos de Uso e a Política de Privacidade."
   );
   await expect(page.getByText("Sua conta não tem acesso")).toHaveCount(0);
