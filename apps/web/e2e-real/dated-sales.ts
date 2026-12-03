@@ -1,12 +1,12 @@
 import { isBeyondConfirmReach } from "./calendar";
-import { type Journey, runT0 } from "./fixtures";
+import { type Journey, testNow } from "./fixtures";
 import { type SaleAdjustments, seedCashSale } from "./seed";
 
 type Item = Parameters<typeof seedCashSale>[2][number];
 
 /**
  * A confirmed cash sale of the journey's store dated `occurredAt`. The server only takes a sale up to 30 days back and
- * its clock is the real one, so a date past `CONFIRM_REACH_DAYS` is confirmed at T0 and the sale is then moved to its
+ * its clock is the real one, so a date past `CONFIRM_REACH_DAYS` is confirmed at `testNow()` and the sale is then moved to its
  * date by SQL (`occurred_at` and the store's local `occurred_on`, the two columns every period reads), the way a
  * state `rpc` cannot produce enters. Within reach the sale is confirmed with its own date.
  */
@@ -17,12 +17,12 @@ export async function seedDatedSale(
   adjustments: SaleAdjustments = []
 ): Promise<string> {
   const organizationId = journey.organizationId as string;
-  const beyond = isBeyondConfirmReach(Date.parse(occurredAt), runT0());
+  const beyond = isBeyondConfirmReach(Date.parse(occurredAt), testNow());
   const saleId = await seedCashSale(
     journey.user.rpc,
     organizationId,
     items,
-    beyond ? new Date(runT0()).toISOString() : occurredAt,
+    beyond ? new Date(testNow()).toISOString() : occurredAt,
     adjustments
   );
   if (beyond) {

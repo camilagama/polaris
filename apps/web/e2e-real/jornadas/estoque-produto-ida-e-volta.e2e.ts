@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { openMugAndSeeItsStock, stockRows } from "../pages/estoque-e-produto";
 import { seedProduct, seedStock } from "../seed";
 
@@ -30,7 +30,7 @@ test("estoque e produto se ligam: ida e volta com conexão", async ({
     mug.variantId,
     4,
     "12.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
 
   await page.goto("/inventory");

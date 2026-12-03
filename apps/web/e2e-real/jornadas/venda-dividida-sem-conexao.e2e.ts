@@ -2,7 +2,7 @@
 
 import type { Page } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { numericCents } from "../oracle";
 import { waitForOfflineShell } from "../pages/casca-offline";
 import { choose, confirmSale, fillSale } from "../pages/venda";
@@ -110,7 +110,7 @@ async function openStore(
     shirt.variantId,
     3,
     "120.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   await makePro(sql, organizationId);
   return { journey, organizationId };
@@ -118,7 +118,7 @@ async function openStore(
 
 /** Vender with the connection, until the device holds the store; then the connection drops. */
 async function sellerOffline(page: Page): Promise<void> {
-  // the device clock starts at T0, minutes before this journey on the CI, and the server refuses a command dated too far
+  // the device clock starts when the attempt begins, before this journey on the CI, and the server refuses a command dated too far
   // behind its own clock (`invalid_creation_time`): the device is set to the server's `Date` header first
   const serverNow = (await page.request.get("/health")).headers().date;
   expect(serverNow, "the server answers with its date").toBeDefined();
@@ -453,7 +453,7 @@ test("Refazer uma venda dividida recusada: mesmos itens e as duas partes, a nova
     pants.variantId,
     2,
     "60.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   const noFee = { fixedAmount: null, mode: "none" as const, percentage: null };
   const rule = {
