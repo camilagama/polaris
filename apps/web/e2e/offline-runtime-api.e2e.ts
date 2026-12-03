@@ -8,6 +8,7 @@ import {
   signOfflineLease,
 } from "../src/lib/offline-lease-token";
 import { SaleLabServer } from "../src/offline-poc/sale-lab-server";
+import { expectFullPanelWidth } from "./panel-content-width";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
@@ -998,16 +999,19 @@ test.describe("acesso sem conexão vencido (AC-37, AC-38, emenda do ADR 0047)", 
     expect(await collectionFiles(page)).toBe(1);
 
     // on a phone the one action is 44 px tall and as wide as the panel
+    const sizeBefore = page.viewportSize();
     await page.setViewportSize({ height: 800, width: 360 });
-    const retryBox = await page
-      .getByRole("button", { name: "Tentar agora" })
-      .boundingBox();
-    const panelBox = await page
-      .locator("section[aria-labelledby=offline-access-expired-title]")
-      .boundingBox();
-    expect(panelBox).not.toBeNull();
+    const retry = page.getByRole("button", { name: "Tentar agora" });
+    const retryBox = await retry.boundingBox();
     expect(retryBox?.height).toBeGreaterThanOrEqual(44);
-    expect(retryBox?.width).toBeGreaterThan((panelBox?.width ?? 0) - 40);
+    await expectFullPanelWidth(
+      retry,
+      page.locator("section[aria-labelledby=offline-access-expired-title]"),
+      "Tentar agora"
+    );
+    if (sizeBefore) {
+      await page.setViewportSize(sizeBefore);
+    }
 
     // the connection comes back
     server.connection = "up";
