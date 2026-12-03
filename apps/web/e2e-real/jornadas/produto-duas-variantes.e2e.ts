@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { stockRows } from "../pages/estoque-e-produto";
 import { confirmSale, fillSale, termValue } from "../pages/venda";
 
@@ -162,7 +162,7 @@ test("produto com duas variantes: criar na tela, estoque de cada uma, vender uma
   ]);
   for (const receipt of receipts) {
     expect(receipt.unit_cost).toMatch(UNIT_COST_12_50);
-    expect(receipt.occurred_on).toBe(localDate(runT0(), ZONE));
+    expect(receipt.occurred_on).toBe(localDate(testNow(), ZONE));
   }
 
   await page.goto("/inventory");

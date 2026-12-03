@@ -1,5 +1,5 @@
 import { localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 
 /**
  * Journey 1: a user with no organization opens one on screen; the database has one, owned by the user, in the zone
@@ -16,7 +16,7 @@ test("onboarding: abre a loja com nome e fuso, e repetir não duplica", async ({
   const { page } = journey;
   const zone = "America/Noronha";
   console.log(
-    `fuso da loja: ${zone} (data local ${localDate(runT0(), zone)}, UTC ${localDate(runT0(), "UTC")})`
+    `fuso da loja: ${zone} (data local ${localDate(testNow(), zone)}, UTC ${localDate(testNow(), "UTC")})`
   );
 
   await page.goto("/");
@@ -77,9 +77,9 @@ test("onboarding: abre a loja com nome e fuso, e repetir não duplica", async ({
   // the zone is accepted by the server's "today" too: a read that needs it answers
   await expect(
     journey.user.rpc.report.periodSummary({
-      from: localDate(runT0(), zone),
+      from: localDate(testNow(), zone),
       organizationId: organization?.id as string,
-      to: localDate(runT0(), zone),
+      to: localDate(testNow(), zone),
     })
   ).resolves.toBeTruthy();
 });

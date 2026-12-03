@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { pickDate } from "../../e2e/date-pickers";
 import { extremeTimeZone, localDate } from "../calendar";
-import { expect, openJourney, runT0, test } from "../fixtures";
+import { expect, openJourney, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
 import { chainValue } from "../pages/resultado";
 import { choose } from "../pages/venda";
@@ -77,7 +77,7 @@ test("despesa editada e anulada: o banco, a lista e o Resultado concordam em cen
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(
     browser,
     testInfo,
@@ -88,7 +88,7 @@ test("despesa editada e anulada: o banco, a lista e o Resultado concordam em cen
   );
   const { page } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   await journey.user.rpc.expense.createCategory({
     group: "operational",
     name: CATEGORY,
@@ -180,7 +180,7 @@ test("despesa editada sobre uma vers√£o antiga: a tela avisa e o banco guarda s√
   browser,
   sql,
 }, testInfo) => {
-  const zone = extremeTimeZone(runT0());
+  const zone = extremeTimeZone(testNow());
   const journey = await openJourney(
     browser,
     testInfo,
@@ -190,7 +190,7 @@ test("despesa editada sobre uma vers√£o antiga: a tela avisa e o banco guarda s√
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), zone);
+  const today = localDate(testNow(), zone);
   const category = await rpc.expense.createCategory({
     group: "operational",
     name: CATEGORY,

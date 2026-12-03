@@ -10,7 +10,7 @@ import {
   type Journey,
   type JourneyDevice,
   openJourney,
-  runT0,
+  testNow,
   test,
 } from "../fixtures";
 import { journeyClientIp } from "../journey-names";
@@ -316,7 +316,7 @@ async function phonePage(
   });
   await context.addInitScript(recordLayoutShifts);
   const page = await context.newPage();
-  await page.clock.install({ time: runT0() });
+  await page.clock.install({ time: testNow() });
   return page;
 }
 
@@ -412,7 +412,7 @@ async function warm(page: Page, path: Path) {
 async function seedSales(journey: Journey) {
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const products = [
     { name: "Camiseta básica", price: "59.90" },
     { name: "Caneca esmaltada", price: "35.00" },
@@ -429,7 +429,7 @@ async function seedSales(journey: Journey) {
     rpc,
     organizationId,
     variants.slice(0, 2),
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
 }
 
@@ -541,7 +541,7 @@ test("layout shift no celular: o Início aberto sem rede, na cópia, quando a re
   await seedSales(journey);
   await makePro(sql, journey.organizationId as string);
   const { page } = journey;
-  // the fixture's clock starts at T0, and this journey starts minutes after it: the copy takes a device clock more than
+  // the fixture clock starts when the attempt begins, and this journey starts a while after it: the copy takes a device clock more than
   // 5 minutes behind the server's read as wrong (`CLOCK_BEHIND_MS`) and shows no number for today, so the clock is
   // brought to the server's time (the `Date` header, not a read of the wall clock) before the page opens
   const serverNow = (await page.request.get("/health")).headers().date;

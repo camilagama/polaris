@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { pickDate } from "../../e2e/date-pickers";
 import { addDays, localDate } from "../calendar";
-import { expect, openJourney, refusedWith, runT0, test } from "../fixtures";
+import { expect, openJourney, refusedWith, testNow, test } from "../fixtures";
 import { fillSale } from "../pages/venda";
 import { nextCommandId, seedCashSale, seedProduct, seedStock } from "../seed";
 
@@ -171,7 +171,7 @@ test("estoque: entrada com custo, saída maior que o saldo recusada e saldo inta
     )
   ).rows;
   expect(receipt?.unit_cost).toMatch(UNIT_COST_12_50);
-  expect(receipt?.occurred_on).toBe(localDate(runT0(), ZONE));
+  expect(receipt?.occurred_on).toBe(localDate(testNow(), ZONE));
 
   // on screen: a write-off above the balance is refused before it leaves
   await expect(
@@ -197,7 +197,7 @@ test("estoque: entrada com custo, saída maior que o saldo recusada e saldo inta
       journey.user.rpc.inventory.writeOffStock({
         commandId: nextCommandId(),
         commandVersion: 1,
-        occurredOn: localDate(runT0(), ZONE),
+        occurredOn: localDate(testNow(), ZONE),
         organizationId,
         quantity: 11,
         reasonCode: "damaged",
@@ -223,7 +223,7 @@ test("estoque: informar custo do item com saldo muda a linha, a faixa e o Iníci
   const { page } = journey;
   const organizationId = journey.organizationId as string;
   const { rpc } = journey.user;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const withUnits = async (name: string, quantity: number) => {
     const seeded = await seedProduct(rpc, organizationId, name, "30.00");
     await rpc.inventory.inventoryCount({
@@ -244,7 +244,7 @@ test("estoque: informar custo do item com saldo muda a linha, a faixa e o Iníci
     rpc,
     organizationId,
     [{ price: "30.00", quantity: 1, variantId: candle.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
   const candleBalance = async () =>
     (
@@ -359,7 +359,7 @@ test("estoque: o custo médio aparece ao centavo na mensagem, na linha e na Vend
     product.variantId,
     18,
     "22.00",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
 
   await page.goto("/inventory");
@@ -436,7 +436,7 @@ test("estoque: baixa com motivo grava o movimento, mantém o custo médio e não
     product.variantId,
     10,
     "12.50",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
   expect(await expenseCount(sql, organizationId)).toBe(0);
 
@@ -461,7 +461,7 @@ test("estoque: baixa com motivo grava o movimento, mantém o custo médio e não
   expect(movements[1]).toMatchObject({
     delta: -4,
     note: null,
-    occurredOn: localDate(runT0(), ZONE),
+    occurredOn: localDate(testNow(), ZONE),
     reason: "damaged",
     type: "write_off",
   });
@@ -494,7 +494,7 @@ test("estoque: baixa por Outro exige a observação e grava a nota aparada", asy
     product.variantId,
     10,
     "12.50",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
 
   await page.goto("/inventory");
@@ -556,7 +556,7 @@ test("estoque: contagem substitui o saldo e a sem diferença fica no histórico"
     product.variantId,
     5,
     "12.50",
-    localDate(runT0(), ZONE)
+    localDate(testNow(), ZONE)
   );
 
   await page.goto("/inventory");
@@ -605,7 +605,7 @@ test("estoque: recebimento com data de ontem não reescreve o custo da venda ant
   });
   const { page } = journey;
   const organizationId = journey.organizationId as string;
-  const today = localDate(runT0(), ZONE);
+  const today = localDate(testNow(), ZONE);
   const yesterday = addDays(today, -1);
   const product = await seedProduct(
     journey.user.rpc,
@@ -625,7 +625,7 @@ test("estoque: recebimento com data de ontem não reescreve o custo da venda ant
     journey.user.rpc,
     organizationId,
     [{ price: "30.00", quantity: 1, variantId: product.variantId }],
-    new Date(runT0()).toISOString()
+    new Date(testNow()).toISOString()
   );
   const snapshot = async () =>
     (

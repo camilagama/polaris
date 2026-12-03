@@ -21,6 +21,7 @@ import {
   runDatabaseName,
 } from "./run-environment";
 import { commandSeed, startCommandIds } from "./seed";
+import { beginAttemptInstant, testNow as attemptInstant } from "./test-instant";
 
 /**
  * The fixture of the journeys (T-125a): one user, one organization and one browser context per test and attempt.
@@ -84,7 +85,12 @@ export interface JourneyOptions {
 
 const CLIENT_IP_HEADER = "cf-connecting-ip";
 
-/** The instant of the run, captured once by the global setup. */
+/** The instant a journey calls "now": the real clock when its attempt began (`test-instant.ts`). */
+export function testNow(): number {
+  return attemptInstant();
+}
+
+/** The instant the run began, captured once by the global setup: the same in a retry. Journeys read `testNow`. */
 export function runT0(): number {
   const value = Number(process.env.E2E_T0);
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -255,9 +261,10 @@ export async function openJourney(
     }
   });
   const page = await context.newPage();
-  // fixed at T0 and RUNNING: timers (outbox, the 4 s get-session, the lease `exp`, debounce) advance as usual
-  await page.clock.install({ time: runT0() });
-  console.log(`journey ${name} (T0 ${new Date(runT0()).toISOString()})`);
+  // fixed at the instant of the attempt and RUNNING: timers (outbox, the 4 s get-session, the lease `exp`, debounce)
+  // advance as usual
+  await page.clock.install({ time: testNow() });
+  console.log(`journey ${name} (now ${new Date(testNow()).toISOString()})`);
   return { name, organizationId, page, sql, user };
 }
 
@@ -265,6 +272,7 @@ export const test = base.extend<{ contexts: undefined }, { sql: Sql }>({
   contexts: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright fixtures need the object pattern as first argument
     async ({}, use, testInfo) => {
+      beginAttemptInstant();
       // the command ids of this attempt come from the seed: printed on failure, `E2E_SEED` reproduces them
       startCommandIds(
         `${testInfo.project.name}/${testInfo.titlePath.join("/")}/t${testInfo.retry}`
