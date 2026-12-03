@@ -185,12 +185,7 @@ reflowTest(
     await expectStackedButtons(page, [
       ["Detalhes", "Reenviar venda", "Descartar…"],
       ["Detalhes", "Descartar…"],
-      [
-        "Detalhes",
-        "Refazer esta venda",
-        "Sair e entrar de novo",
-        "Descartar…",
-      ],
+      ["Detalhes", "Refazer esta venda", "Sair e entrar de novo", "Descartar…"],
     ]);
   }
 );
@@ -213,12 +208,7 @@ reflowTest(
       ["Detalhes", "Reenviar venda", "Descartar…"],
       ["Detalhes", "Descartar…"],
       ["Detalhes", "Ver Assinatura", "Tentar novamente"],
-      [
-        "Detalhes",
-        "Refazer esta venda",
-        "Sair e entrar de novo",
-        "Descartar…",
-      ],
+      ["Detalhes", "Refazer esta venda", "Sair e entrar de novo", "Descartar…"],
     ]);
     const list = frame(page);
     await assertNothingClipped(list);
