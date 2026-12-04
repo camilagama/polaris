@@ -428,7 +428,7 @@ describe("the limit per address", () => {
     const { call } = setup({ limiter: null });
     expect((await call(ENTRY_ART_PATH)).status).toBe(200);
     expect((await call(`${ENTRY_ART_PATH}/${ID}/large`)).status).toBe(200);
-    const missing = warn.mock.calls.filter(([entry]) =>
+    const missing = warn.mock.calls.filter(([entry]: unknown[]) =>
       JSON.stringify(entry).includes("rate_limit_binding_missing")
     );
     expect(missing).toHaveLength(1);
