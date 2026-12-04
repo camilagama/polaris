@@ -180,7 +180,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/ui/sidebar";
-import { Skeleton } from "@/ui/skeleton";
+import { RowSkeleton, Skeleton } from "@/ui/skeleton";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
 import { StatusLine } from "@/ui/status-line";
 import { StepTile } from "@/ui/step-tile";
@@ -580,13 +580,8 @@ const WIDE_ROW = "min-w-[40rem]";
 
 function ListRowShape({ wide }: { wide: boolean }) {
   return (
-    <div className={cn("flex items-center gap-3", wide && WIDE_ROW)}>
-      <Skeleton className="size-9 shrink-0 rounded-md" />
-      <div className="grid flex-1 gap-1.5">
-        <Skeleton className="h-4 w-2/3" />
-        <Skeleton className="h-3.5 w-1/3" />
-      </div>
-      <Skeleton className="h-4 w-16 shrink-0" />
+    <div className={cn(wide && WIDE_ROW)}>
+      <RowSkeleton value />
     </div>
   );
 }
