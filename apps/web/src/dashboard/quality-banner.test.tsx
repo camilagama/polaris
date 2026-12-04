@@ -43,7 +43,7 @@ describe("QualityBanner", () => {
   it("the open button keeps no fill, because its negative margin would paint over the line above", () => {
     const html = renderToStaticMarkup(<QualityBanner quality={partial} />);
     const trigger = html.match(TRIGGER_TAG)?.[0] ?? "";
-    const classes = trigger.match(CLASS_ATTRIBUTE)?.[1].split(" ") ?? [];
+    const classes = (trigger.match(CLASS_ATTRIBUTE)?.[1] ?? "").split(" ");
     expect(classes).toContain("aria-expanded:bg-transparent");
     expect(classes).not.toContain("aria-expanded:bg-accent");
     expect(classes).toContain("-my-1");
