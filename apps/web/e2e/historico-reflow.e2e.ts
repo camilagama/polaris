@@ -29,7 +29,6 @@ const LONG_CUSTOMER =
 const SHORT_CUSTOMER = "Ana Paula";
 const TIME = /\d{2}:\d{2}/;
 const SITUATION_ITEM = /^Situação/;
-const COUNT_TEXT = /^\d+ vendas?/;
 const FOOT_VALUE = /^R\$ \d{1,3}(\.\d{3})*,\d{2}$/;
 
 const id = (n: number) =>
@@ -666,17 +665,13 @@ for (const width of [360, WIDE_WINDOW]) {
             ((rowBox?.y ?? 0) + (rowBox?.height ?? 0) / 2)
         )
       ).toBeLessThanOrEqual(2);
-      const [value, count] = await Promise.all([
+      const [value, label] = await Promise.all([
         footer.locator(".tabular-nums").first().boundingBox(),
-        footer.getByText(COUNT_TEXT).boundingBox(),
+        footer.locator("p").first().boundingBox(),
       ]);
-      expect(
-        Math.abs(
-          (value?.y ?? 0) +
-            (value?.height ?? 0) -
-            ((count?.y ?? 0) + (count?.height ?? 0))
-        )
-      ).toBeLessThanOrEqual(8);
+      expect(Math.abs((value?.y ?? 0) - (label?.y ?? 0))).toBeLessThanOrEqual(
+        2
+      );
     },
     { coarse: width !== WIDE_WINDOW }
   );

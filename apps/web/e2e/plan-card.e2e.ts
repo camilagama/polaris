@@ -766,7 +766,7 @@ test.describe("o cartão do plano Free", () => {
     await page.locator("#customer-phone").fill("11900000001");
     await page.getByRole("button", { name: "Cadastrar cliente" }).click();
     await expect(page.locator(".sync-status")).toContainText(
-      "1 operação guardada"
+      "1 alteração guardada"
     );
     await page.context().setOffline(false);
     await expect.poll(() => pushed).toEqual(["customer.create"]);

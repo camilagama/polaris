@@ -142,7 +142,7 @@ test("sem rede, cadastra e lista do aparelho, bloqueia a edição, e numa segund
   ).toBeVisible();
   await expect(card(page, "Bia Souza")).toContainText("Aguardando envio");
   await expectRowOpens(page, "Bia Souza", "disabled");
-  await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+  await expect(chip(page)).toContainText("Sem conexão · 1 alteração guardada");
   await expect(page.getByTestId("server-records")).toHaveText("0");
 
   // a second visit, still without a network
@@ -223,7 +223,7 @@ test("sem rede, edita um cliente já confirmado, vê a alteração à vista e o 
   await expect(edited).toContainText("Alteração aguardando envio");
   await expectRowOpens(page, "Eva Costa Lima", "disabled");
   await expectCustomerItem(page, "Eva Costa Lima", "Arquivar", "disabled");
-  await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+  await expect(chip(page)).toContainText("Sem conexão · 1 alteração guardada");
 
   await page.getByLabel("Rede disponível").check();
   await expect(chip(page)).toContainText("Tudo sincronizado", {
@@ -436,7 +436,9 @@ test.describe("produtos", () => {
       page.getByRole("menuitem", { exact: true, name: "Variantes" })
     ).toBeDisabled();
     await closeMenu(page);
-    await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+    await expect(chip(page)).toContainText(
+      "Sem conexão · 1 alteração guardada"
+    );
     await expect(page.getByTestId("server-records")).toHaveText("0");
 
     await page.reload();
@@ -573,7 +575,9 @@ test.describe("venda", () => {
     await expect(
       page.getByText("Venda guardada neste aparelho.")
     ).toBeVisible();
-    await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+    await expect(chip(page)).toContainText(
+      "Sem conexão · 1 alteração guardada"
+    );
     await expect(page.getByTestId("server-records")).toHaveText("0");
 
     // the next search already sees the stock the queued sale took (5 - 2)
@@ -631,7 +635,7 @@ test.describe("venda", () => {
       page.getByText("O formulário abaixo foi reiniciado")
     ).toHaveCount(1);
     await expect(chip(page)).toContainText(
-      "Sem conexão · 2 operações guardadas"
+      "Sem conexão · 2 alterações guardadas"
     );
   });
 
@@ -712,7 +716,9 @@ test.describe("estoque", () => {
     await expect(
       page.getByText("Recebimento guardado neste aparelho")
     ).toBeVisible();
-    await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+    await expect(chip(page)).toContainText(
+      "Sem conexão · 1 alteração guardada"
+    );
     await expect(page.getByTestId("server-records")).toHaveText("0");
     await page.getByRole("button", { name: "Fechar" }).click();
     await expect(rowBalance(shirtRow(page))).toContainText("15");
@@ -749,7 +755,7 @@ test.describe("estoque", () => {
     await expect(
       page.getByText("A baixa não pode ser maior que o saldo exibido (5)")
     ).toBeVisible();
-    await expect(chip(page)).not.toContainText("operação guardada");
+    await expect(chip(page)).not.toContainText("alteração guardada");
   });
 });
 
@@ -966,7 +972,7 @@ test.describe("histórico de vendas", () => {
     ).toHaveAttribute("aria-disabled", "true");
     await expect(
       menu.getByRole("menuitem", { name: "Produto vendido" })
-    ).toContainText("Só com conexão");
+    ).toContainText("Precisa de conexão");
     // touching it neither chooses it nor closes the menu
     await menu
       .getByRole("menuitem", { name: "Produto vendido" })
@@ -1127,13 +1133,15 @@ test.describe("sem o aceite dos termos (ADR 0100)", () => {
     await page.getByLabel("Rede disponível").uncheck();
     await fillShirtSale(page, 2);
     await keepSale(page).click();
-    await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+    await expect(chip(page)).toContainText(
+      "Sem conexão · 1 alteração guardada"
+    );
 
     // the server now refuses for lack of the acceptance, and the network is back
     await page.getByLabel("Falta aceitar os termos").check();
     await page.getByLabel("Rede disponível").check();
     await expect(chip(page)).toContainText(
-      "Envio pausado até o aceite dos termos · 1 operação guardada",
+      "Envio pausado até o aceite dos termos · 1 alteração guardada",
       { timeout: 20_000 }
     );
     // the queue is intact and not refused, and the local collections are still there
