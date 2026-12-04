@@ -75,6 +75,8 @@ const failure = (code: string, reason: string, status: number) =>
 const ARCHIVED_NOTICE = "Cliente “Ana Lima” arquivado.";
 const RESTORED_NOTICE = "Cliente “Ana Lima” restaurado.";
 const ANONYMIZED_NOTICE = "Cliente anonimizado. As vendas dele continuam.";
+const CONFLICT_TEXT =
+  "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente.";
 const UNDO_WARNING = /Não dá para desfazer/;
 const EDIT_ROW = /Editar Ana Lima/;
 const UPDATED_NOTICE = /atualizado\./;
@@ -126,6 +128,7 @@ describe("as ações da página de Clientes", () => {
     renderPage();
     await user.click(await screen.findByRole("tab", { name: "Arquivados" }));
     await openMenu(user);
+    const readsBefore = api.list.mock.calls.length;
     await user.click(
       await screen.findByRole("menuitem", { name: "Restaurar" })
     );
@@ -134,7 +137,7 @@ describe("as ações da página de Clientes", () => {
     expect(api.restore).toHaveBeenCalledTimes(1);
     expect(api.restore).toHaveBeenCalledWith(ENTRY);
     expect(api.archive).not.toHaveBeenCalled();
-    expect(screen.queryByText(ARCHIVED_NOTICE)).toBeNull();
+    expect(api.list).toHaveBeenCalledTimes(readsBefore + 1);
   });
 
   it("anonimizar pede confirmação sem chamar nada, Manter cliente não chama, e confirmar manda a versão lida", async () => {
@@ -190,6 +193,7 @@ describe("as ações da página de Clientes", () => {
     expect(alert.textContent).toContain(
       customerErrorMessage(conflict, "archive")
     );
+    expect(alert.textContent).toContain(CONFLICT_TEXT);
     expect(screen.queryByText(ARCHIVED_NOTICE)).toBeNull();
     expect(api.list).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Arquivando…")).toBeNull();
