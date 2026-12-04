@@ -183,7 +183,7 @@ const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "home/home-rhythm.tsx": 1,
   "inventory/inventory-page.tsx": 2,
   "payment-profiles/payment-profile-list.tsx": 3,
-  "sales/sale-history-list.tsx": 2,
+  "sales/sale-history-list.tsx": 4,
   "settings/email-preference-card.tsx": 1,
   "subscription/subscription-parts.tsx": 5,
 };

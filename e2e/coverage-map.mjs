@@ -118,6 +118,7 @@ export const DIRECTORY_SCREENS = {
     "dashboard",
     "expenses",
     "home",
+    "products",
     "sale",
     "sale-detail",
     "sale-history",
@@ -333,7 +334,7 @@ export const FILE_SCREENS = [
       "apps/web/src/expenses/expense-fields.tsx",
       "apps/web/src/expenses/use-command-runner.ts",
     ],
-    screens: ["dashboard", "expenses"],
+    screens: ["dashboard", "expenses", "products"],
   },
   {
     files: [
@@ -384,9 +385,12 @@ export const FILE_SCREENS = [
       "apps/web/src/expenses/use-expense-categories.ts",
       "apps/web/src/expenses/use-expense-list.ts",
       "apps/web/src/expenses/use-expense-rules.ts",
-      "apps/web/src/expenses/use-form-dialog.ts",
     ],
     screens: ["expenses"],
+  },
+  {
+    files: ["apps/web/src/expenses/use-form-dialog.ts"],
+    screens: ["expenses", "products"],
   },
   {
     files: [
@@ -941,6 +945,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/leitor-de-tela-shell.e2e.ts": ["home", "products"],
   "apps/web/e2e/listas-quadro-selo.e2e.ts": ["inventory", "settings"],
   "apps/web/e2e/lote-2-telas.e2e.ts": ["products", "customers", "settings"],
+  "apps/web/e2e/menu-inerte.e2e.ts": ["dashboard"],
   "apps/web/e2e/money-nowrap-reflow.e2e.ts": [
     "sale",
     "sale-detail",
@@ -967,7 +972,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/offline-runtime.e2e.ts": "lab",
   "apps/web/e2e/offline-sair.e2e.ts": ["customers", "settings", "sign-in"],
   "apps/web/e2e/offline-screens-rede-em-voo.e2e.ts": ["customers"],
-  "apps/web/e2e/offline-screens.e2e.ts": ["inventory"],
+  "apps/web/e2e/offline-screens.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/offline-sync-cadence.e2e.ts": ["customers", "settings"],
   "apps/web/e2e/offline-thumbnails.e2e.ts": "lab",
   "apps/web/e2e/parar-dicas-reflow.e2e.ts": ["inventory"],
