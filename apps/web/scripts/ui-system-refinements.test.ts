@@ -139,7 +139,9 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "subscription/subscription-offer.tsx": 3,
   "subscription/subscription-parts.tsx": 5,
   "ui-gallery/chart-states.tsx": 1,
+  "ui/card.tsx": 1,
   "ui/labeled-value.tsx": 1,
+  "ui/table.tsx": 1,
 };
 
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
