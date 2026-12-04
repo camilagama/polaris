@@ -387,7 +387,7 @@ async function queueSales(page: Page, count: number) {
     // biome-ignore lint/performance/noAwaitInLoops: each sale is kept after the form of the previous one cleared
     await keepOneSale(page);
     await expect(chip(page)).toContainText(
-      `Sem conexão · ${sale} ${sale === 1 ? "operação guardada" : "operações guardadas"}`
+      `Sem conexão · ${sale} ${sale === 1 ? "alteração guardada" : "alterações guardadas"}`
     );
   }
 }
@@ -801,7 +801,7 @@ test.describe("createRpcRuntimeApi no app real, com o servidor interceptado", ()
     ).toBeVisible({
       timeout: 20_000,
     });
-    await expect(chip(page)).toContainText("1 operação precisa de atenção");
+    await expect(chip(page)).toContainText("1 alteração precisa de atenção");
     expect(server.pushed.flat()).toEqual([{ commandId: queued?.commandId }]);
     // not lost, not renumbered: the same command, now refused and kept for a person
     expect(await outboxCommands(page)).toEqual([
@@ -897,7 +897,7 @@ test.describe("acesso sem conexão vencido (AC-37, AC-38, emenda do ADR 0047)", 
     await expect(notice(page)).toBeVisible();
     await expect(
       page.getByText(
-        "Há 2 operações guardadas neste aparelho. Elas não se perdem."
+        "Há 2 alterações guardadas neste aparelho. Elas não se perdem."
       )
     ).toBeVisible();
     // no screen draws the copy and nothing new can be kept: the sale screen is gone
@@ -968,7 +968,9 @@ test.describe("acesso sem conexão vencido (AC-37, AC-38, emenda do ADR 0047)", 
 
     await expect(notice(page)).toBeVisible({ timeout: 30_000 });
     await expect(
-      page.getByText("Há 1 operação guardada neste aparelho. Ela não se perde.")
+      page.getByText(
+        "Há 1 alteração guardada neste aparelho. Ela não se perde."
+      )
     ).toBeVisible();
     await expect(saleHeading(page)).toHaveCount(0);
     await expect(page.getByText(ORGANIZATION.name)).toHaveCount(0);

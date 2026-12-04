@@ -43,6 +43,7 @@ import {
   goalKindLabel,
   goalNotStarted,
   goalProgressWidth,
+  goalShortfallText,
   goalStatusLabel,
   goalTitle,
 } from "./goal-model";
@@ -174,9 +175,9 @@ function GoalProgress({
   if (goal.paused) {
     return (
       <p className={MUTED}>
-        Alvo: <MoneyText inline text={targetText} />. Seu plano permite menos
-        metas em andamento do que você tem, então esta meta está pausada: ela
-        não é medida nem pode ser editada, mas continua aqui. Você pode
+        Valor da meta: <MoneyText inline text={targetText} />. Seu plano permite
+        menos metas em andamento do que você tem, então esta meta está pausada:
+        ela não é medida nem pode ser editada, mas continua aqui. Você pode
         cancelá-la, ou ela volta quando o plano permitir.
         <LimitHelp help={pausedHelp} />
       </p>
@@ -185,8 +186,8 @@ function GoalProgress({
   if (progress === null) {
     return (
       <p className={MUTED}>
-        Alvo: <MoneyText inline text={targetText} />. O progresso não está
-        disponível agora; atualize as metas.
+        Valor da meta: <MoneyText inline text={targetText} />. O progresso não
+        está disponível agora; atualize as metas.
       </p>
     );
   }
@@ -237,34 +238,45 @@ function SettledResult({
   if (goal.status === "completed") {
     return (
       <p className="text-muted-foreground text-support">
-        Alvo de{" "}
-        <MoneyText amountClassName="font-medium" inline text={targetText} />
-        <MoneyText
-          amountClassName="font-medium"
-          inline
-          text={achieved ? ` atingido com ${achieved}` : " atingido"}
-        />{" "}
-        (conferido em {date}).
+        {achieved ? (
+          <>
+            Meta batida:{" "}
+            <MoneyText amountClassName="font-medium" inline text={achieved} />{" "}
+            de{" "}
+            <MoneyText amountClassName="font-medium" inline text={targetText} />
+            .
+          </>
+        ) : (
+          "Meta batida."
+        )}
       </p>
     );
   }
   if (goal.status === "missed") {
     return (
       <p className="text-muted-foreground text-support">
-        O período terminou sem atingir o alvo de{" "}
-        <MoneyText amountClassName="font-medium" inline text={targetText} />
-        <MoneyText
-          amountClassName="font-medium"
-          inline
-          text={achieved ? `: o resultado foi ${achieved}` : ""}
-        />
-        . Encerrada em {date}.
+        {achieved ? (
+          <>
+            Faltou:{" "}
+            <MoneyText
+              amountClassName="font-medium"
+              inline
+              text={goalShortfallText(goal)}
+            />{" "}
+            de{" "}
+            <MoneyText amountClassName="font-medium" inline text={targetText} />
+            .
+          </>
+        ) : (
+          "Meta não atingida."
+        )}{" "}
+        Acabou em {date}.
       </p>
     );
   }
   return (
     <p className="text-muted-foreground text-support">
-      Alvo de{" "}
+      Valor da meta:{" "}
       <MoneyText amountClassName="font-medium" inline text={targetText} />.
       Cancelada em {date}.
     </p>
@@ -360,7 +372,7 @@ function CancelDialog({
         <DialogHeader>
           <DialogTitle>Cancelar a meta {goalTitle(goal)}?</DialogTitle>
           <DialogDescription>
-            Cancelar a meta a encerra: ela fica na lista só para leitura. Não dá
+            A meta sai de andamento e fica na lista, sem poder mudar. Não dá
             para desfazer.
           </DialogDescription>
         </DialogHeader>
@@ -379,7 +391,7 @@ function CancelDialog({
             type="button"
             variant="destructive"
           >
-            {thisBusy ? "Cancelando…" : "Confirmar cancelamento"}
+            {thisBusy ? "Cancelando…" : "Cancelar meta"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -397,7 +409,7 @@ interface ActiveActionsProps {
   onHistory: () => void;
 }
 
-/** Editar and Histórico do alvo, in outline: Cancelar meta is in the card's "…" menu. Editar opens the same dialog as "Nova meta". */
+/** Editar and Mudanças da meta, in outline: Cancelar meta is in the card's "…" menu. Editar opens the same dialog as "Nova meta". */
 function ActiveActions({
   busyKey,
   goal,

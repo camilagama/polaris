@@ -348,9 +348,7 @@ describe("a row the server never answers (Léo, VC1)", () => {
     expect(pause).toBe("continue");
     expect(
       pauseText({ kind: "interrupted" }, summarizeImport(run).entered, 2)
-    ).toBe(
-      "O servidor não respondeu a esta linha. 1 produto entrou; 2 faltam."
-    );
+    ).toBe("O Polaris não respondeu a esta linha. 1 produto entrou; 2 faltam.");
 
     skipStuckRow(run);
     expect(await runImport(run, dependencies)).toEqual({ kind: "done" });
@@ -449,7 +447,7 @@ describe("Parar depois desta linha (Everton)", () => {
         { kind: "offline" },
         { kind: "interrupted" },
         { kind: "rate_limited" },
-        { kind: "refused", message: "O servidor recusou o envio." },
+        { kind: "refused", message: "O Polaris recusou o envio." },
       ] as const
     ).map((pause) => pauseText(pause, 2, 1));
     expect(texts[0]).toBe("Importação parada. 2 produtos entraram; 1 falta.");
@@ -562,7 +560,7 @@ describe("the file and the stops of the run", () => {
     // never the words of the form of one product ("O produto não foi alterado.")
     expect(refusal("UNAUTHORIZED")).toEqual({
       kind: "paused",
-      pause: { kind: "refused", message: "O servidor recusou o envio." },
+      pause: { kind: "refused", message: "O Polaris recusou o envio." },
     });
   });
 });
@@ -641,15 +639,15 @@ describe("the time before the start (the pace of the Free plan)", () => {
   it("says the hour the pause of the regime ends, in the store's time zone, and offers no try now", () => {
     expect(
       busyPauseText(Date.UTC(2026, 9, 28, 13, 47), "America/Sao_Paulo")
-    ).toBe("O servidor está ocupado. A importação continua sozinha às 10:47.");
+    ).toBe("O Polaris está ocupado. A importação continua sozinha às 10:47.");
     // the store's zone, never the device's
     expect(busyPauseText(Date.UTC(2026, 9, 28, 13, 47), "America/Manaus")).toBe(
-      "O servidor está ocupado. A importação continua sozinha às 09:47."
+      "O Polaris está ocupado. A importação continua sozinha às 09:47."
     );
     // near midnight in São Paulo
     expect(
       busyPauseText(Date.UTC(2026, 9, 29, 2, 59, 30), "America/Sao_Paulo")
-    ).toBe("O servidor está ocupado. A importação continua sozinha às 23:59.");
+    ).toBe("O Polaris está ocupado. A importação continua sozinha às 23:59.");
   });
 });
 
@@ -703,7 +701,7 @@ describe("Pular a linha N", () => {
 
     expect(skipRowTexts(run)).toEqual({
       button: "Pular a linha 3",
-      help: "A linha 3 (Caneca esmaltada) não teve resposta do servidor. Se pular, ela fica como não confirmada: confira na lista de produtos antes de cadastrar de novo.",
+      help: "A linha 3 (Caneca esmaltada) não teve resposta do Polaris. Se pular, ela fica como não confirmada: confira na lista de produtos antes de cadastrar de novo.",
     });
     run.nextIndex = 2;
     expect(skipRowTexts(run)).toBeNull();

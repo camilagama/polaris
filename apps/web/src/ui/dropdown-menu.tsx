@@ -1,6 +1,7 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import { cn } from "@/lib/utils";
+import { POPUP_MOTION } from "@/ui/popup-motion";
 import { POPUP_ITEM_CLASS } from "@/ui/popup-item-class";
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
@@ -34,7 +35,8 @@ function DropdownMenuContent({
       >
         <MenuPrimitive.Popup
           className={cn(
-            "data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:fade-in-0 data-open:zoom-in-95 data-closed:fade-out-0 data-closed:zoom-out-95 z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-y-auto overflow-x-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md outline-none ring-1 ring-foreground/[0.06] motion-full:duration-100 motion-full:data-closed:animate-out motion-full:data-open:animate-in data-closed:overflow-hidden",
+            POPUP_MOTION,
+            "z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-y-auto overflow-x-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md outline-none ring-1 ring-foreground/[0.06] data-closed:overflow-hidden",
             className
           )}
           data-slot="dropdown-menu-content"

@@ -38,10 +38,10 @@ describe("what the screen says when a call fails", () => {
 
   it("explains a removal that products block and a restore that cannot be", () => {
     expect(categoryErrorMessage(refusal("CONFLICT"), "delete")).toBe(
-      "Desvincule os produtos desta categoria antes de removê-la."
+      "Desvincule os produtos desta categoria antes de excluí-la."
     );
     expect(categoryErrorMessage(refusal("CONFLICT"), "restore")).toBe(
-      "Categorias removidas não podem ser restauradas."
+      "Categorias excluídas não podem ser restauradas."
     );
   });
 
@@ -98,7 +98,7 @@ describe("what the screen says when a call fails", () => {
 
   it("falls back to a sentence that asks to try again", () => {
     expect(categoryErrorMessage(new Error("boom"), "delete")).toBe(
-      "Não foi possível concluir a operação. Tente novamente."
+      "Não foi possível concluir a alteração. Tente novamente."
     );
     expect(categoryErrorMessage(refusal("SERVICE_UNAVAILABLE"))).toBe(
       "O catálogo está temporariamente indisponível. Tente novamente."

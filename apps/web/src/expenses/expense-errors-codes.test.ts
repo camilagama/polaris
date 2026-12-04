@@ -17,7 +17,7 @@ const ACTIONS: readonly ExpenseAction[] = [
 ];
 
 const GENERIC_FALLBACK =
-  "Não foi possível concluir a operação. Tente novamente.";
+  "Não foi possível concluir a alteração. Tente novamente.";
 const LOAD_FALLBACK = "Não foi possível carregar as despesas. Tente novamente.";
 const RULE_LOAD_FALLBACK =
   "Não foi possível carregar as despesas recorrentes. Tente novamente.";

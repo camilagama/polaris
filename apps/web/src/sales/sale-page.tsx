@@ -170,6 +170,25 @@ type LocalSearch = (query: string) => Promise<{
 /* Page                                                                       */
 /* -------------------------------------------------------------------------- */
 
+type LockedSubmission = Extract<SubmissionState, { phase: "locked" }>;
+
+/** The locked sale after a failed keep on this device: still locked, with the reason said first. */
+function lockedAfterKeepFailure(
+  before: LockedSubmission,
+  attempted: SubmissionState
+): LockedSubmission {
+  const reason =
+    attempted.phase === "failed" ? `${attempted.failure.message} ` : "";
+  return {
+    ...before,
+    failure: {
+      ...before.failure,
+      ...(reason === "" ? {} : { keepReason: reason.trim() }),
+      message: `${reason}${before.failure.message}`,
+    },
+  };
+}
+
 function optionsOf(view: CatalogView | null): readonly ChoiceOption[] {
   return view?.kind === "ready" ? view.options : [];
 }
@@ -1033,17 +1052,7 @@ export function SalePage() {
         applyOutcome(outcome, { runtime: workspace.runtime, stores });
       } else if (before.phase === "locked") {
         // still locked, never unlocked for editing; the reason it could not be kept is said
-        const reason =
-          outcome.submission.phase === "failed"
-            ? `${outcome.submission.failure.message} `
-            : "";
-        setSubmission({
-          ...before,
-          failure: {
-            ...before.failure,
-            message: `${reason}${before.failure.message}`,
-          },
-        });
+        setSubmission(lockedAfterKeepFailure(before, outcome.submission));
       } else {
         setSubmission(before);
       }

@@ -42,6 +42,7 @@ interface FooterExpected extends Expected {
 const FOOTER_OPERATION = "src/sales/sale-operation-actions.tsx";
 
 const FORM_BUTTONS: readonly Expected[] = [
+  { file: "src/catalog/category-form.tsx", other: 1, submit: 1 },
   { file: "src/catalog/product-dialog.tsx", other: 1, submit: 1 },
   { file: "src/catalog/product-media-panel.tsx", other: 0, submit: 1 },
   { file: "src/catalog/product-variants-form.tsx", other: 1, submit: 1 },
@@ -104,16 +105,6 @@ interface NotPrimary {
 }
 
 const NOT_PRIMARY: readonly NotPrimary[] = [
-  {
-    file: "src/catalog/category-form.tsx",
-    marks: 2,
-    why: "o botão fica na linha do campo, ao lado de Nova categoria, e não é a ação que conclui uma tela (DESIGN.md)",
-  },
-  {
-    file: "src/catalog/category-list.tsx",
-    marks: 2,
-    why: "formulário dentro de linha de lista (renomear a categoria): ação de linha, no tamanho padrão",
-  },
   {
     file: "src/catalog/product-delete-dialog.tsx",
     marks: 2,

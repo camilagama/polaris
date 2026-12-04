@@ -405,7 +405,7 @@ export function buildLinkCommand(
   }
   if (!allowed.enabled) {
     return {
-      message: allowed.hint ?? "Aguarde a operação em andamento.",
+      message: allowed.hint ?? "Aguarde a alteração em andamento.",
       ok: false,
     };
   }

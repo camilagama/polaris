@@ -261,30 +261,43 @@ function historyEdges(page: Page) {
       ),
       chevronRight: chevron.getBoundingClientRect().right,
       countRight: drawn.getBoundingClientRect().right,
+      countLeft: drawn.getBoundingClientRect().left,
       countLines: drawn.getClientRects().length,
       countText: count.textContent,
       countTop: drawn.getBoundingClientRect().top,
       countWidth: drawn.getBoundingClientRect().width,
       figureRight: drawnRight(figure),
       titleBottom: title.getBoundingClientRect().bottom,
+      titleLeft: title.getBoundingClientRect().left,
     };
   });
 }
 
-const HISTORY_COUNT_STATES = [
+/** `underTitle`: with the period the title is "Vendas do período" and the longest count no longer fits beside it at 360 px, so the count goes whole to its own line under the title, at its left edge. */
+const HISTORY_COUNT_STATES: readonly {
+  count: string;
+  name: string;
+  open: (page: Page) => Promise<void>;
+  underTitle?: true;
+}[] = [
   {
-    count: "4 vendas · há mais",
+    count: "4 vendas, 1 cancelada · há mais",
     name: "com há mais",
     open: historyStates.list,
   },
-  { count: "4 vendas", name: "sem há mais", open: historyStates.listComplete },
   {
-    count: "4 vendas · há mais",
-    name: "com há mais e o total do período",
-    open: historyStates.periodTotal,
+    count: "4 vendas, 1 cancelada",
+    name: "sem há mais",
+    open: historyStates.listComplete,
   },
   {
-    count: "4 vendas",
+    count: "4 vendas, 1 cancelada · há mais",
+    name: "com há mais e o total do período",
+    open: historyStates.periodTotal,
+    underTitle: true,
+  },
+  {
+    count: "4 vendas, 1 cancelada",
     name: "sem há mais e com o total do período",
     open: historyStates.periodTotalComplete,
   },
@@ -301,20 +314,31 @@ test.describe("a contagem do Histórico a 360 px: linhas com seta e sem menu", (
       expect(edges).not.toBeNull();
       expect(edges?.countText).toBe(state.count);
       expect(edges?.countLines).toBe(1);
-      expect(edges?.countTop).toBeLessThan(edges?.titleBottom ?? 0);
       expect(edges?.countWidth).toBeLessThanOrEqual(edges?.boxWidth ?? 0);
-      expect(
-        Math.abs((edges?.countRight ?? 0) - (edges?.boxRight ?? 99))
-      ).toBeLessThanOrEqual(TOLERANCE);
-      expect(
-        (edges?.chevronRight ?? 0) - (edges?.countRight ?? 0)
-      ).toBeGreaterThanOrEqual(0);
-      expect(
-        (edges?.chevronRight ?? 0) - (edges?.countRight ?? 0)
-      ).toBeLessThanOrEqual(2 + TOLERANCE);
-      expect(
-        Math.abs((edges?.countRight ?? 0) - (edges?.chevronDrawnRight ?? 0) - 4)
-      ).toBeLessThanOrEqual(TOLERANCE);
+      if (state.underTitle) {
+        expect(edges?.countTop).toBeGreaterThanOrEqual(
+          (edges?.titleBottom ?? 0) - 1
+        );
+        expect(
+          Math.abs((edges?.countLeft ?? 0) - (edges?.titleLeft ?? 99))
+        ).toBeLessThanOrEqual(TOLERANCE);
+      } else {
+        expect(edges?.countTop).toBeLessThan(edges?.titleBottom ?? 0);
+        expect(
+          Math.abs((edges?.countRight ?? 0) - (edges?.boxRight ?? 99))
+        ).toBeLessThanOrEqual(TOLERANCE);
+        expect(
+          (edges?.chevronRight ?? 0) - (edges?.countRight ?? 0)
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          (edges?.chevronRight ?? 0) - (edges?.countRight ?? 0)
+        ).toBeLessThanOrEqual(2 + TOLERANCE);
+        expect(
+          Math.abs(
+            (edges?.countRight ?? 0) - (edges?.chevronDrawnRight ?? 0) - 4
+          )
+        ).toBeLessThanOrEqual(TOLERANCE);
+      }
       expect(
         Math.abs(
           (edges?.chevronRight ?? 0) -

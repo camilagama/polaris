@@ -1,4 +1,8 @@
 import type { Page } from "@playwright/test";
+import {
+  openNewCategory,
+  openRenameCategory,
+} from "../../e2e/categories-dialog";
 import { localDate } from "../calendar";
 import { expect, openJourney, refusedWith, testNow, test } from "../fixtures";
 import { cents, numericCents } from "../oracle";
@@ -23,13 +27,7 @@ test("produto: categoria, produto, preço e estoque de abertura num passo aparec
   const price = "59,90";
 
   await page.goto("/categories");
-  await page.getByLabel("Nova categoria").fill(categoryName);
-  await page.getByRole("button", { name: "Adicionar categoria" }).click();
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: `Categoria “${categoryName}” adicionada.` })
-  ).toBeVisible();
+  await addCategoryAndWait(page, categoryName);
 
   await page.goto("/products");
   await page.getByRole("button", { name: "Novo produto" }).first().click();
@@ -159,7 +157,7 @@ test("produto: categoria, produto, preço e estoque de abertura num passo aparec
 
 const DUPLICATE_NAME = "Já existe uma categoria com esse nome nesta loja.";
 const PRODUCTS_LINKED =
-  "Desvincule os produtos desta categoria antes de removê-la.";
+  "Desvincule os produtos desta categoria antes de excluí-la.";
 
 interface CategoryRow {
   archived: boolean;
@@ -189,8 +187,17 @@ async function categoriesOf(
 }
 
 async function addCategory(page: Page, name: string) {
-  await page.getByLabel("Nova categoria").fill(name);
-  await page.getByRole("button", { name: "Adicionar categoria" }).click();
+  const dialog = await openNewCategory(page);
+  await dialog.getByLabel("Nome da categoria").fill(name);
+  await dialog.getByRole("button", { name: "Adicionar categoria" }).click();
+}
+
+async function closeCategoryDialog(page: Page) {
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Cancelar" })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
 async function addCategoryAndWait(page: Page, name: string) {
@@ -215,7 +222,7 @@ const refusal = (page: Page, text: string) =>
 
 async function showCategories(
   page: Page,
-  tab: "Arquivadas" | "Ativas" | "Removidas"
+  tab: "Arquivadas" | "Ativas" | "Excluídas"
 ) {
   const option = page
     .getByRole("tablist", { exact: true, name: "Estado das categorias" })
@@ -248,14 +255,15 @@ test("categoria: nome repetido e renomear em cima de outra são recusados e não
   expect(await categoriesOf(sql, organizationId)).toEqual([
     expect.objectContaining({ deleted: false, name: first }),
   ]);
+  await closeCategoryDialog(page);
 
   await addCategoryAndWait(page, second);
   const before = await categoriesOf(sql, organizationId);
   expect(before.map((row) => row.name)).toEqual([second, first]);
 
-  await chooseRowAction(page, second, "Renomear");
-  await page.getByLabel(`Novo nome para ${second}`).fill(first);
-  await page.getByRole("button", { exact: true, name: "Salvar" }).click();
+  const renaming = await openRenameCategory(page, second);
+  await renaming.getByLabel("Nome da categoria").fill(first);
+  await renaming.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(refusal(page, DUPLICATE_NAME)).toBeVisible();
   expect(await categoriesOf(sql, organizationId)).toEqual(before);
 });
@@ -341,8 +349,8 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
   await page.goto("/categories");
   await addCategoryAndWait(page, free);
 
-  await chooseRowAction(page, used, "Remover");
-  await page.getByRole("button", { name: "Remover categoria" }).click();
+  await chooseRowAction(page, used, "Excluir…");
+  await page.getByRole("button", { name: "Excluir categoria" }).click();
   await expect(refusal(page, PRODUCTS_LINKED)).toBeVisible();
   expect(await categoriesOf(sql, organizationId)).toEqual([
     expect.objectContaining({
@@ -359,10 +367,10 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
   expect(linked).toEqual([{ category_id: usedCategory.id }]);
 
   await page.getByRole("button", { name: "Manter categoria" }).click();
-  await chooseRowAction(page, free, "Remover");
-  await page.getByRole("button", { name: "Remover categoria" }).click();
+  await chooseRowAction(page, free, "Excluir…");
+  await page.getByRole("button", { name: "Excluir categoria" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: `Categoria “${free}” removida` })
+    page.getByRole("status").filter({ hasText: `Categoria “${free}” excluída` })
   ).toBeVisible();
   await expect(categoryRow(page, free)).toHaveCount(0);
   expect(await categoriesOf(sql, organizationId)).toEqual([
@@ -374,7 +382,7 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
     expect.objectContaining({ deleted: true, name: free }),
   ]);
 
-  await showCategories(page, "Removidas");
+  await showCategories(page, "Excluídas");
   await expect(categoryRow(page, free)).toContainText(
     "Histórico preservado; não pode ser restaurada."
   );
@@ -383,10 +391,12 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
   await addCategory(page, free);
   await expect(refusal(page, DUPLICATE_NAME)).toBeVisible();
   expect(await categoriesOf(sql, organizationId)).toHaveLength(2);
+  await closeCategoryDialog(page);
 
   await addCategory(page, free.toUpperCase());
   await expect(refusal(page, DUPLICATE_NAME)).toBeVisible();
   expect(await categoriesOf(sql, organizationId)).toHaveLength(2);
+  await closeCategoryDialog(page);
 
   await addCategory(page, `  ${free}  `);
   await expect(refusal(page, DUPLICATE_NAME)).toBeVisible();

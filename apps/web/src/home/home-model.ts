@@ -181,23 +181,44 @@ const WEEKDAY_NAMES = [
   "Sábado",
 ] as const;
 
+const WEEKDAY_SHORT = [
+  "Dom.",
+  "Seg.",
+  "Ter.",
+  "Qua.",
+  "Qui.",
+  "Sex.",
+  "Sáb.",
+] as const;
+
+/** "Sexta-feira, 23 de outubro": the store's day written out, which needs no read of the figures. */
+export function homeDayLine(day: string): string {
+  const weekday = WEEKDAY_NAMES[utcDate(day).getUTCDay()] ?? "";
+  return `${weekday}, ${Number(day.slice(8, 10))} de ${monthName(day)}`;
+}
+
 /**
- * The line under the title (v7 § 3 item 1): the store's today written out and the time of the server's read, "Sexta-
- * feira, 23 de outubro · atualizado às 12:00". The date is the store's day of the read, never the device's. A no-break
- * space ties "às" to the time, so the time never stands alone on the second line of a phone.
+ * The line under the title (v7 § 3 item 1): the store's today and the time of the server's read, in two writings of the
+ * same line: `long` (the weekday and the month written out) and `short` for a phone (the weekday abbreviated and the day as
+ * `dd/mm`), which fits on one line at 320 px even with the longest weekday and month. The date is the
+ * store's day of the read, never the device's. A no-break space ties "às" to the time, so the time never stands alone
+ * on the second line.
  */
-export function homeUpdatedLine(
+export function homeUpdatedLines(
   generatedAt: string,
   timezone: string | null
-): string {
+): { long: string; short: string } | null {
   const instant = new Date(generatedAt);
   if (Number.isNaN(instant.getTime())) {
-    return "";
+    return null;
   }
   const day = calendarDayInTimezone(instant, timezone);
-  const weekday = WEEKDAY_NAMES[utcDate(day).getUTCDay()] ?? "";
   const { time } = clockPartsInTimezone(instant, timezone);
-  return `${weekday}, ${Number(day.slice(8, 10))} de ${monthName(day)} · atualizado às\u00a0${time}`;
+  const tail = ` · atualizado às\u00a0${time}`;
+  return {
+    long: `${homeDayLine(day)}${tail}`,
+    short: `${WEEKDAY_SHORT[utcDate(day).getUTCDay()] ?? ""}, ${shortDate(day)}${tail}`,
+  };
 }
 
 /** "1 venda", "3 vendas". */

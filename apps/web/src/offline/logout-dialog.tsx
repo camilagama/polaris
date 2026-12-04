@@ -8,8 +8,8 @@ import type { BlockedWorkspace, LogoutBlockReason } from "./logout-guard";
 /**
  * What the person sees when logging out would lose work (plan PR59). It never
  * ends the session itself and has no "log out anyway": the ways out are to send
- * the queue (try again), to look at what the server refused, to stay signed in,
- * or to discard the queued operations on purpose, in two steps that say what
+ * the queue (try again), to look at what the Polaris refused, to stay signed in,
+ * or to discard the queued changes on purpose, in two steps that say what
  * will be lost.
  *
  * It is a panel in the page (`alertdialog`), not a modal: the Base UI Dialog would add about 6 KB to the precache,
@@ -37,6 +37,26 @@ const REASON_TEXT: Record<LogoutBlockReason, string> = {
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+function sentText(sending: number, total: number): string {
+  if (sending < total) {
+    return sending === 1
+      ? "1 delas já foi enviada e pode ter chegado ao Polaris: confira antes se ela apareceu lá."
+      : `${sending} delas já foram enviadas e podem ter chegado ao Polaris: confira antes se elas apareceram lá.`;
+  }
+  return total === 1
+    ? "Ela já foi enviada e pode ter chegado ao Polaris: confira antes se apareceu lá."
+    : "Elas já foram enviadas e podem ter chegado ao Polaris: confira antes se apareceram lá.";
+}
+
+function discardText(sending: number, total: number): string {
+  const apaga = `Isto apaga ${plural(total, "alteração", "alterações")} deste aparelho`;
+  const encerra = "e depois encerra a sessão.";
+  if (sending === 0) {
+    return `${apaga}, sem ${total === 1 ? "enviá-la" : "enviá-las"} ao Polaris, ${encerra}`;
+  }
+  return `${apaga} ${encerra} ${sentText(sending, total)}`;
 }
 
 export function LogoutDialog({
@@ -71,15 +91,15 @@ export function LogoutDialog({
       variant="plain"
     >
       <p className="text-muted-foreground" id="logout-description">
-        Este aparelho guarda {plural(total, "operação", "operações")} que o
-        servidor ainda não recebeu. Se você sair agora sem enviar, elas se
-        perdem.
+        Este aparelho guarda {plural(total, "alteração", "alterações")} que o
+        Polaris ainda não recebeu. Se você sair agora sem enviar,{" "}
+        {total === 1 ? "ela se perde" : "elas se perdem"}.
       </p>
       <ul className="m-0 grid list-none gap-1.5 p-0 text-support">
         {blocked.map((item) => (
           <li key={item.label}>
             <strong className="font-semibold">{item.label}</strong>:{" "}
-            {plural(item.total, "operação", "operações")}.{" "}
+            {plural(item.total, "alteração", "alterações")}.{" "}
             {REASON_TEXT[item.reason]}
           </li>
         ))}
@@ -94,13 +114,7 @@ export function LogoutDialog({
         <div className="grid gap-3">
           <Alert variant="destructive">
             <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription>
-              Isto apaga {plural(total, "operação", "operações")} deste
-              aparelho, sem registrá-las no servidor, e depois encerra a sessão.
-              {sending > 0
-                ? ` ${plural(sending, "delas já foi enviada", "delas já foram enviadas")} e o servidor pode ter recebido: confira antes se ${sending === 1 ? "ela" : "elas"} apareceu no sistema.`
-                : ""}
-            </AlertDescription>
+            <AlertDescription>{discardText(sending, total)}</AlertDescription>
           </Alert>
           <Button
             disabled={busy}

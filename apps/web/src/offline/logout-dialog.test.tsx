@@ -67,7 +67,7 @@ describe("the logout dialog", () => {
 
   it("says how much work would be lost and why it could not be sent", () => {
     const html = render([blocked()]);
-    expect(html).toContain("2 operações");
+    expect(html).toContain("2 alterações");
     expect(html).toContain("Loja Centro");
     expect(html).toContain("sem conexão com o Polaris");
     expect(html).toContain("elas se perdem");
@@ -113,7 +113,7 @@ describe("the logout dialog", () => {
       blocked(),
       blocked({ label: "Loja Norte", reason: "still_pending", total: 3 }),
     ]);
-    expect(html).toContain("5 operações");
+    expect(html).toContain("5 alterações");
     expect(html).toContain("Loja Norte");
     const lower = html.toLowerCase();
     expect(lower).not.toContain("sair assim mesmo");

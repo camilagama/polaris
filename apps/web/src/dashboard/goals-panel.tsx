@@ -110,7 +110,7 @@ function GoalList({
         <EmptyState
           afterRead
           icon={TargetIcon}
-          support="Acompanhe as vendas líquidas, o resultado estimado ou o número de vendas de um período."
+          support="Defina quanto quer vender num período e acompanhe aqui."
           title="Nenhuma meta ainda."
         />
       ) : null}
@@ -197,7 +197,13 @@ export function GoalsPanel({
   const [link] = useState(() => readGoalsLink(window.location.search));
   // the form is a dialog: opened by the button, or by the address the Início links to
   const [creating, setCreating] = useState(link === "new");
-  const [editFailed, setEditFailed] = useState(false);
+  // the goal whose edit dialog shows the failure; the panel's own notice stays hidden only while that dialog exists
+  const [failedEditId, setFailedEditId] = useState<string | null>(null);
+  const editFailed =
+    failedEditId !== null &&
+    state.goals.some(
+      (goal) => goal.id === failedEditId && goal.status === "active"
+    );
   const newButtonRef = useRef<HTMLButtonElement>(null);
   const regionRef = useRef<HTMLElement>(null);
 
@@ -287,13 +293,13 @@ export function GoalsPanel({
   const handleUpdate = useCallback(
     async (goal: GoalReadModel, input: GoalEditInput) => {
       const outcome = await update(goal, input);
-      setEditFailed(outcome === "failed");
+      setFailedEditId(outcome === "failed" ? goal.id : null);
       return outcome;
     },
     [update]
   );
   const handleDismissFailure = useCallback(() => {
-    setEditFailed(false);
+    setFailedEditId(null);
     clearFeedback();
   }, [clearFeedback]);
   // the dialog closes, and after a cancel that went through the card is gone: the focus goes to the region
@@ -339,7 +345,7 @@ export function GoalsPanel({
           )
         : null}
       <p className="text-muted-foreground text-support">
-        Também estimativas. Uma meta concluída continua concluída.
+        Os números das metas também são estimativas.
       </p>
       {/* while the form is open, or the edit dialog after a failed save, it covers this part of the screen: what the commands say is said inside it */}
       {creating || editFailed || !feedback ? null : (

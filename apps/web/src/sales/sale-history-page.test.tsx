@@ -380,15 +380,15 @@ describe("a contagem do cabeçalho da lista do Histórico", () => {
     server.sales = [CONFIRMED_IN, CANCELLED_IN];
     const html = openWith(null);
 
-    expect(countOfList(html)).toBe("2 vendas");
-    expect(totalOf(html)).toContain("1 venda");
-    expect(totalOf(html)).toContain("1 cancelada fica fora da soma.");
+    expect(countOfList(html)).toBe("2 vendas, 1 cancelada");
+    expect(totalOf(html)).not.toContain("cancelada");
+    expect(totalOf(html)).not.toContain("1 venda");
   });
 
   it("com o filtro só de canceladas conta as linhas, não o zero da soma", () => {
     server.sales = [CANCELLED_IN, CANCELLED_OUT];
     const html = openWith({ historyStatus: "cancelled" });
 
-    expect(countOfList(html)).toBe("2 vendas");
+    expect(countOfList(html)).toBe("2 vendas, 2 canceladas");
   });
 });

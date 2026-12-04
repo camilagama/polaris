@@ -52,7 +52,7 @@ function ShareBar({ width }: { width: number }) {
       data-share-track=""
     >
       <div
-        className="h-full origin-left rounded-full bg-(--chart-2) motion-full:transition-transform motion-full:duration-200 motion-full:ease-out"
+        className="h-full origin-left rounded-full bg-(--chart-2) motion-full:transition-transform motion-full:duration-(--duration-panel) motion-full:ease-(--ease-soft)"
         data-share-bar=""
         style={{ transform: `scaleX(${grown ? 1 : 0})`, width: `${width}%` }}
       />

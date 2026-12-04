@@ -109,7 +109,7 @@ describe("AreaChart", () => {
   it("writes the amounts of the reading in Geist Mono, as the amount component does", () => {
     const reading = markup.match(READING)?.[0] ?? "";
     expect(reading).toContain(
-      'class="whitespace-nowrap font-mono tabular-nums"'
+      'class="whitespace-nowrap font-mono tabular-nums tracking-tight [word-spacing:-0.35em]"'
     );
   });
 

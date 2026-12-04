@@ -2495,13 +2495,10 @@ for (const viewport of [
         (countBox?.y ?? 0) + (countBox?.height ?? 0) - 1
       );
     } else {
+      const labelBox = await footer.locator("p").first().boundingBox();
       expect(
-        Math.abs(
-          (valueBox?.y ?? 0) +
-            (valueBox?.height ?? 0) -
-            ((countBox?.y ?? 0) + (countBox?.height ?? 0))
-        )
-      ).toBeLessThanOrEqual(8);
+        Math.abs((valueBox?.y ?? 0) - (labelBox?.y ?? 0))
+      ).toBeLessThanOrEqual(2);
     }
     const overflow = await footer.evaluate(
       (node) => node.scrollWidth - node.clientWidth

@@ -9,18 +9,18 @@ import { saleTimelineEvents } from "./sale-history-model";
 import { SaleTimeline } from "./sale-timeline";
 
 const ID = "00000000-0000-4000-8000-000000000070";
-const ITEM_LABEL = "Camiseta — Azul / M";
+const ITEM_LABEL = "Camiseta · Azul / M";
 const CANCEL_NOTE = "Cliente desistiu da compra";
 const RETURN_NOTE = "Veio rasgada";
 const CANCELLED_LINE = /^Cancelada, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const REGISTERED_LINE =
-  /^Confirmada no servidor, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
+  /^Confirmada no Polaris, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const SALE_LINE = /^Venda feita, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const OL = /<ol[\s>]/g;
-const DATE_THEN_REASON =
-  /<p><strong class="font-medium">\d{2}\/06\/2026 · \d{2}:\d{2}<\/strong><\/p><p class="\[overflow-wrap:anywhere\]">Item com defeito<\/p>/g;
+const REASON_THEN_DATE =
+  /<p class="[^"]*justify-between[^"]*"><span class="[^"]*font-medium[^"]*">Item com defeito<\/span><span class="sr-only">, <\/span><span class="[^"]*text-muted-foreground[^"]*">\d{2}\/06\/2026 · \d{2}:\d{2}<\/span><\/p>/g;
 const DOT_BEFORE_REASON = /·(\s|&nbsp;)*Item com defeito/;
-const CANCELLED_NOTE = /<p>(O registro original[^<]*)<\/p>/;
+const CANCELLED_NOTE = /<p[^>]*>(O registro original[^<]*)<\/p>/;
 const LI = /<li[\s>]/g;
 const ITEM_TEXT =
   /<li[^>]*><span aria-hidden="true"[^>]*><\/span><span[^>]*>([^<]*)<\/span><span class="sr-only">([^<]*)<\/span><time[^>]*>([^<]*)<\/time><\/li>/g;
@@ -298,7 +298,7 @@ describe("the timeline inside the detail", () => {
     );
     const own = section(html);
     expect(own.endsWith("</ol>")).toBe(true);
-    expect(own).toContain("Confirmada no servidor");
+    expect(own).toContain("Confirmada no Polaris");
     expect(html).toContain("Atualizando a venda…");
     expect(html.indexOf("Atualizando a venda…")).toBeGreaterThan(
       html.indexOf(own) + own.length
@@ -309,7 +309,7 @@ describe("the timeline inside the detail", () => {
   it("leaves the reason, the note and the items of the returns to their card", () => {
     const html = top(twoReturns);
     expect(html.split(RETURN_NOTE)).toHaveLength(2);
-    expect(html).toContain("devolvidas 1");
+    expect(html).toContain("1 devolvida");
     const own = section(html);
     expect(own.split("Devolução")).toHaveLength(3);
     for (const text of [
@@ -322,13 +322,13 @@ describe("the timeline inside the detail", () => {
     }
   });
 
-  it("puts the date and the reason of a return in separate paragraphs, with no separator between them", () => {
+  it("puts the reason of a return as its title and the date at the right of the same line, with no separator between them", () => {
     const html = top(twoReturns);
     const card = html.slice(
       html.indexOf('aria-labelledby="sale-returns-title"')
     );
-    expect([...card.matchAll(DATE_THEN_REASON)]).toHaveLength(2);
-    expect(card).not.toContain("</strong> ·");
+    expect([...card.matchAll(REASON_THEN_DATE)]).toHaveLength(2);
+    expect(card).not.toContain("<strong");
     expect(card).not.toMatch(DOT_BEFORE_REASON);
   });
 
@@ -341,10 +341,10 @@ describe("the timeline inside the detail", () => {
       })
     );
     const own = section(html);
-    expect(own).toContain("Confirmada no servidor");
+    expect(own).toContain("Confirmada no Polaris");
     expect(own).not.toContain("Registrada");
     expect(html.split("Registrada no dispositivo")).toHaveLength(2);
-    expect(html.split("Confirmada no servidor")).toHaveLength(3);
+    expect(html.split("Confirmada no Polaris")).toHaveLength(3);
     expect(html.indexOf("Registrada no dispositivo")).toBeLessThan(
       html.indexOf('id="sale-timeline-title"')
     );

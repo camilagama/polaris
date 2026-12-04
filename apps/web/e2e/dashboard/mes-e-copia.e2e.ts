@@ -477,7 +477,7 @@ test("sem conexão, atualizar mostra o último resultado confirmado, dito como t
   const notice = copyNotice(page);
   await expect(notice).toContainText(COPY_NOTICE, { timeout: 15_000 });
   // nothing is waiting on the device, so no line about operations kept
-  await expect(notice).not.toContainText("operações guardadas");
+  await expect(notice).not.toContainText("alterações guardadas");
   await expect(page.getByRole("alert")).toHaveCount(0);
   // the same figures the server confirmed, not recomputed
   await expect(kpiCards(page)).toHaveCount(4);
@@ -618,7 +618,7 @@ test("abrir o painel sem rede mostra a cópia do mês, e com a rede de volta mos
   );
 
   // back on the Resultado tab, the connection returns: the figures of the server replace the copy
-  await page.getByRole("tab", { exact: true, name: "Resultado" }).click();
+  await page.getByRole("tab", { exact: true, name: "Resumo" }).click();
   server.networkDown = false;
   await refreshButton(page).click();
   await expect(updatedLine(page)).toHaveText(UPDATED_AT);

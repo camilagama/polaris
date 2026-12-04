@@ -146,7 +146,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Backdrop
       className={cn(
-        "data-open:fade-in-0 data-closed:fade-out-0 fixed inset-0 isolate z-50 bg-overlay motion-full:duration-[220ms] motion-full:data-closed:animate-out motion-full:data-open:animate-in supports-backdrop-filter:backdrop-blur-xs",
+        "data-open:fade-in-0 data-closed:fade-out-0 fixed inset-0 isolate z-50 bg-overlay motion-full:duration-(--duration-panel) motion-full:ease-(--ease-soft) motion-full:data-closed:animate-out motion-full:data-open:animate-in motion-full:data-closed:duration-(--duration-quick) supports-backdrop-filter:backdrop-blur-xs",
         className
       )}
       data-slot="dialog-overlay"
@@ -175,8 +175,9 @@ function DialogContent({
       <DialogPrimitive.Popup
         aria-modal="true"
         className={cn(
-          "data-open:fade-in-0 data-closed:fade-out-0 motion-full:duration-[220ms] motion-full:data-closed:animate-out motion-full:data-open:animate-in",
+          "data-open:fade-in-0 data-closed:fade-out-0 motion-full:duration-(--duration-panel) motion-full:ease-(--ease-soft) motion-full:data-closed:animate-out motion-full:data-open:animate-in motion-full:data-closed:duration-(--duration-quick)",
           isForm ? FORM_POPUP_CLASS : SMALL_POPUP_CLASS,
+          !isForm && "motion-full:data-open:zoom-in-[0.97]",
           className
         )}
         data-layout={layout}

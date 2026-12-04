@@ -17,7 +17,7 @@ interface ExitStart {
 /**
  * Records, inside the page and at the `animationstart` of the panel's own `exit` animation, what the panel was doing:
  * `data-closing` set, still open, and the duration of the animation. The event comes once the animation exists and
- * before it can end, so the reading depends on no round trip of the test (the exit lasts 200 ms and a loaded runner
+ * before it can end, so the reading depends on no round trip of the test (the exit lasts 220 ms and a loaded runner
  * outlasts that between two calls). With `reopenWith`, that button is clicked in the same task, while the exit runs.
  */
 async function watchExitStart(panel: Locator, reopenWith?: Locator) {
@@ -126,7 +126,7 @@ test.describe("controle: cada verificação pega a falha", () => {
     );
   }
 
-  test("5. sem reduce e no nível full (janela de 360 px com mouse), o popover e os outros animam (100 ms do shadcn) e o painel recolhível anima a altura (200 ms); a verificação com reduce não passa por não haver animação", async ({
+  test("5. sem reduce e no nível full (janela de 360 px com mouse), o popover e os outros animam (150 ms do POPUP_MOTION) e o painel recolhível anima a altura (220 ms); a verificação com reduce não passa por não haver animação", async ({
     browser,
   }) => {
     // with touch at 360 px the level is `essential` and these do not animate (motion-level.e2e.ts)
@@ -144,7 +144,7 @@ test.describe("controle: cada verificação pega a falha", () => {
           (record) => record.name === "collapsible-down"
         )
       ).toEqual([]);
-      // half way (100 ms of 200): paused there, the box is taller than 0 and shorter than the end
+      // half way (100 ms of 220): paused there, the box is taller than 0 and shorter than the end
       const halfway = await page.evaluate(async () => {
         const trigger = [...document.querySelectorAll("button")].find(
           (button) => button.textContent === "Despesas recorrentes"
@@ -187,11 +187,11 @@ test.describe("controle: cada verificação pega a falha", () => {
         .waitFor({ state: "detached" });
       await gallery.exercise?.(page);
       const running = runningMotion(await readMotion(page));
-      expect(running.some((record) => record.duration === 100)).toBe(true);
+      expect(running.some((record) => record.duration === 150)).toBe(true);
       expect(
         running.some(
           (record) =>
-            record.name === "collapsible-down" && record.duration === 200
+            record.name === "collapsible-down" && record.duration === 220
         )
       ).toBe(true);
     } finally {
@@ -199,7 +199,7 @@ test.describe("controle: cada verificação pega a falha", () => {
     }
   });
 
-  test("5. sem reduce e no nível full (janela de 360 px com mouse), o painel do celular sai animado (200 ms) por Esc, véu e Fechar, reabrir na saída fica aberto e a guarda o fecha se o animationend não vem", async ({
+  test("5. sem reduce e no nível full (janela de 360 px com mouse), o painel do celular sai animado (220 ms) por Esc, véu e Fechar, reabrir na saída fica aberto e a guarda o fecha se o animationend não vem", async ({
     browser,
   }) => {
     // with touch at 360 px the level is `essential` and the panel closes at once (motion-level.e2e.ts): the animated
@@ -234,10 +234,10 @@ test.describe("controle: cada verificação pega a falha", () => {
         await watchExitStart(panel);
         const stretchedBefore = await stretchedGuards(page);
         await ask();
-        // when the exit animation begins the panel is still there, closing, and the animation lasts 200 ms
+        // when the exit animation begins the panel is still there, closing, and the animation lasts 220 ms
         await expect
           .poll(() => exitStart(page), { message: "a saída animada começou" })
-          .toEqual({ closing: true, duration: 200, open: true });
+          .toEqual({ closing: true, duration: 220, open: true });
         // the stretch reached the guard of this exit (the counter is cumulative, so it is compared with its value before
         // the way out was asked for): without it nothing here would fail
         expect(await stretchedGuards(page)).toBeGreaterThan(stretchedBefore);
@@ -256,7 +256,7 @@ test.describe("controle: cada verificação pega a falha", () => {
       // the trigger was clicked at the start of the exit, which is what this case is about
       await expect
         .poll(() => exitStart(page), { message: "a saída animada começou" })
-        .toEqual({ closing: true, duration: 200, open: true });
+        .toEqual({ closing: true, duration: 220, open: true });
       // longer than the stretched guard (1.5 s): a close that was only postponed would have happened by now
       await page.waitForTimeout(1700);
       expect(
@@ -303,7 +303,7 @@ test.describe("controle: cada verificação pega a falha", () => {
         Promise.all(node.getAnimations().map((item) => item.finished))
       );
       // what the panel was doing when each Escape arrived: read in the page, in the same task as the key, because the
-      // exit lasts 200 ms and a round trip of the test can outlast it
+      // exit lasts 220 ms and a round trip of the test can outlast it
       await panel.evaluate((node: HTMLDialogElement) => {
         const seen: boolean[] = [];
         (window as unknown as { escapes: boolean[] }).escapes = seen;

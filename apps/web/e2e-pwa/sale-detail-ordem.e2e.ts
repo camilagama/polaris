@@ -20,7 +20,7 @@ const READING_ORDER = [
   'heading "Itens"',
   "Subtotal",
   "Data da venda",
-  "Confirmada no servidor",
+  "Confirmada no Polaris",
   'heading "Pagamento"',
 ];
 
@@ -72,13 +72,14 @@ test("as datas seguem num bloco só, com o mesmo texto, e vêm depois do subtota
 }) => {
   await openReceipt(page);
   const receipt = page.getByRole("region", { exact: true, name: "Venda" });
-  const block = receipt
-    .locator("dl")
-    .filter({ has: page.getByText("Data da venda", { exact: true }) });
+  const block = receipt.locator('[data-receipt-block="dates"]');
   await expect(block).toHaveCount(1);
   await expect(block.locator("dt")).toContainText([
     "Data da venda",
-    "Confirmada no servidor",
+    "Confirmada no Polaris",
+  ]);
+  await expect(block.locator("[data-quiet-rows] dt")).toContainText([
+    "Confirmada no Polaris",
   ]);
   await expect(block.getByText(DAY_OF_SALE).first()).toBeVisible();
   const subtotal = await receipt

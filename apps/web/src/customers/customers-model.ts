@@ -29,6 +29,18 @@ export const CONTACT_REQUIRED_TEXT =
   "Informe ao menos um telefone ou e-mail para o cliente.";
 export const NAME_REQUIRED_TEXT = "Informe o nome do cliente.";
 
+const NOTICE_NAME_LIMIT = 30;
+
+/**
+ * "Cliente “Ana Lima”" for the notice of a new customer, or just "Cliente" when the name is longer than 30 letters: a
+ * long name would break the notice into three lines and push the news below its own "Cadastrar outro".
+ */
+export function newCustomerSubject(name: string): string {
+  return Array.from(name).length > NOTICE_NAME_LIMIT
+    ? "Cliente"
+    : `Cliente “${name}”`;
+}
+
 /** What a saved edit says: the name the server answered with, or the one fixed phrase when it changed nothing. */
 export function editedCustomerNotice(changed: boolean, name: string): string {
   return changed ? `Cliente “${name}” atualizado.` : "Nada mudou.";

@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { openNewCategory } from "./categories-dialog";
 import { WORKER_MARK } from "./worker-mark";
 
 /**
@@ -75,7 +76,9 @@ async function openCategories(page: Page) {
     return route.abort("internetdisconnected");
   });
   await page.goto("/products?aba=categorias");
-  await expect(page.getByLabel("Nova categoria")).toBeVisible();
+  await expect(
+    page.getByRole("button", { exact: true, name: "Nova categoria" })
+  ).toBeVisible();
   return calls;
 }
 
@@ -83,25 +86,31 @@ test("401 numa ação da tela não navega sozinho: avisa, mantém o digitado e o
   page,
 }) => {
   await openCategories(page);
-  await page.getByLabel("Nova categoria").fill("Acessórios");
-  await page.getByRole("button", { name: "Adicionar categoria" }).click();
+  const dialog = await openNewCategory(page);
+  await dialog.getByLabel("Nome da categoria").fill("Acessórios");
+  await dialog.getByRole("button", { name: "Adicionar categoria" }).click();
 
   const notice = page.locator('[data-notice="session-ended"]');
   await expect(notice).toContainText(SENTENCE);
   await expect(notice).toContainText(WARNING);
+  // the red box says only what did not happen; the sentence about the session is the notice's alone
+  await expect(dialog.getByRole("alert")).toContainText(
+    "A categoria não foi alterada."
+  );
+  await expect(dialog.getByRole("alert")).not.toContainText(SENTENCE);
+  await expect(page.getByText(SENTENCE)).toHaveCount(1);
+  expect(new URL(page.url()).pathname).toBe("/products");
+  await expect(dialog.getByLabel("Nome da categoria")).toHaveValue(
+    "Acessórios"
+  );
+  // the dialog covers the notice: closing it with Esc keeps what was typed and leaves the notice to be reached
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await expect(
     notice.getByRole("button", { name: "Entrar de novo" })
   ).toBeVisible();
-  // the red box says only what did not happen; the sentence about the session is the notice's alone
-  await expect(page.getByRole("alert")).toContainText(
-    "A categoria não foi alterada."
-  );
-  await expect(page.getByRole("alert")).not.toContainText(SENTENCE);
-  await expect(page.getByText(SENTENCE)).toHaveCount(1);
-  // the notice is brought to the person: it has the focus
-  await expect(notice).toBeFocused();
-  expect(new URL(page.url()).pathname).toBe("/products");
-  await expect(page.getByLabel("Nova categoria")).toHaveValue("Acessórios");
+  const again = await openNewCategory(page);
+  await expect(again.getByLabel("Nome da categoria")).toHaveValue("Acessórios");
   await expect(page.locator("body")).not.toContainText("sessão não está ativa");
 });
 
@@ -109,8 +118,14 @@ test("'Entrar de novo' com a sessão morta não chama o Sair, limpa as cópias e
   page,
 }) => {
   const calls = await openCategories(page);
-  await page.getByLabel("Nova categoria").fill("Acessórios");
-  await page.getByRole("button", { name: "Adicionar categoria" }).click();
+  const dialog = await openNewCategory(page);
+  await dialog.getByLabel("Nome da categoria").fill("Acessórios");
+  await dialog.getByRole("button", { name: "Adicionar categoria" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "A categoria não foi alterada."
+  );
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await page
     .locator('[data-notice="session-ended"]')
     .getByRole("button", { name: "Entrar de novo" })

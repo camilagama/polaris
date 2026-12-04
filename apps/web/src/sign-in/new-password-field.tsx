@@ -8,7 +8,6 @@ import {
   unmetPasswordRequirements,
 } from "@polaris/domain/auth/password-rules";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
-import CircleIcon from "lucide-react/dist/esm/icons/circle";
 import XIcon from "lucide-react/dist/esm/icons/x";
 import { type ChangeEvent, type Ref, useCallback } from "react";
 import { cn } from "@/lib/utils";
@@ -86,6 +85,19 @@ function StrengthMeter({
   );
 }
 
+/** A filled 6 px dot in the 16 px box of the icons, so the text does not move when it becomes a check or a cross, and it does not read as a radio. */
+function NeutralDot() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-4 shrink-0 items-center justify-center"
+      data-requirement-dot
+    >
+      <span className="size-1.5 rounded-full bg-muted-foreground" />
+    </span>
+  );
+}
+
 function RequirementItem({
   flagged,
   met,
@@ -96,11 +108,11 @@ function RequirementItem({
   text: string;
 }) {
   // a neutral dot until a submit flags the rule: the screen never opens saying "wrong"
-  let Icon = CircleIcon;
+  let icon = <NeutralDot />;
   if (met) {
-    Icon = CheckIcon;
+    icon = <CheckIcon aria-hidden="true" className="size-4 shrink-0" />;
   } else if (flagged) {
-    Icon = XIcon;
+    icon = <XIcon aria-hidden="true" className="size-4 shrink-0" />;
   }
   return (
     <li
@@ -111,7 +123,7 @@ function RequirementItem({
       )}
       data-met={met}
     >
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      {icon}
       <span>
         {text}
         <span className="sr-only">

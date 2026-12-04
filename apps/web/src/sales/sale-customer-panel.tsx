@@ -248,7 +248,7 @@ function RemoveDialog({
           <DialogTitle>Remover o cliente desta venda?</DialogTitle>
           <DialogDescription>
             A venda fica sem cliente. Os valores da venda não mudam e a remoção
-            fica no histórico de atribuição.
+            fica no histórico do cliente da venda.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-3">
@@ -664,8 +664,11 @@ function CustomerButtons({ link }: { link: SaleCustomerLink }) {
   );
 }
 
-/** The rows of the attribution history, newest last: the list alone, under a title the caller draws. */
-export function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
+/** The title of the list of versions of the customer of a sale, the same in the panel and in the detail. */
+export const CUSTOMER_HISTORY_TITLE = "Histórico do cliente da venda";
+
+/** The rows of the history of the customer of the sale, newest first: the list alone, under a title the caller draws. */
+function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
   return (
     <ol className="grid gap-2">
       {link.history.map((row) => (
@@ -674,30 +677,51 @@ export function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
           key={row.key}
         >
           <span>
-            v{row.version} · {row.text}
+            <span className="text-muted-foreground tabular-nums">
+              {row.dateText}
+            </span>
+            {" · "}
+            {row.text}
           </span>
-          <span className="text-muted-foreground">{row.dateText}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-/** The versions of the attribution of the sale, newest last, as the panel shows them. */
-function CustomerHistory({
-  level,
+/**
+ * The versions of the customer of the sale, newest first: one title and one list wherever it is drawn. `framed` is
+ * the block of its own of the detail; without it the history is a sub-heading inside the block of the panel.
+ */
+export function CustomerHistory({
+  framed = false,
+  level = 3,
   link,
 }: {
-  level: 3 | 4;
+  framed?: boolean;
+  level?: 3 | 4;
   link: SaleCustomerLink;
 }) {
   const SubHeading = `h${level}` as const;
   if (link.history.length === 0) {
     return null;
   }
+  if (framed) {
+    return (
+      <Block aria-labelledby="sale-attribution-title">
+        <BlockHeader
+          id="sale-attribution-title"
+          title={CUSTOMER_HISTORY_TITLE}
+        />
+        <BlockPanel>
+          <CustomerHistoryRows link={link} />
+        </BlockPanel>
+      </Block>
+    );
+  }
   return (
     <div className="grid gap-2">
-      <SubHeading className="font-medium">Histórico de atribuição</SubHeading>
+      <SubHeading className="font-medium">{CUSTOMER_HISTORY_TITLE}</SubHeading>
       <CustomerHistoryRows link={link} />
     </div>
   );

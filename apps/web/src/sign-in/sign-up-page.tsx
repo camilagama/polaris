@@ -230,6 +230,7 @@ function SignUpForm({
       <GoogleButton
         disabled={!googleOn}
         onClick={google.start}
+        outline={progressive.open}
         pending={google.starting}
       />
       <OrSeparator />

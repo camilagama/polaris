@@ -11,6 +11,8 @@ const html = (props: Partial<Parameters<typeof LowerBlocks>[0]>) =>
     <LowerBlocks
       chart={block("chart")}
       goal={block("goal")}
+      keep={false}
+      measure={false}
       ranking={block("ranking")}
       rhythm={block("rhythm")}
       {...props}

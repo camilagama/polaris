@@ -311,9 +311,9 @@ describe("the customer panel of a sale", () => {
       saleId,
     });
     renderPanel();
-    await screen.findByText("v2 · Cliente removido: Ana", { exact: false });
+    await screen.findByText("Cliente removido: Ana", { exact: false });
     expect(
-      screen.getByText("v1 · Cliente associado: Ana", { exact: false })
+      screen.getByText("Cliente associado: Ana", { exact: false })
     ).toBeTruthy();
     expect(listCustomers).toHaveBeenCalledTimes(1);
     expect(getCustomer).not.toHaveBeenCalled();
@@ -341,11 +341,11 @@ describe("the customer panel of a sale", () => {
     getCustomer.mockResolvedValue(customer(bruno, "Bruno"));
     listCustomers.mockRejectedValue(refused());
     renderPanel();
-    await screen.findByText("v1 · Cliente associado: Cliente indisponível", {
+    await screen.findByText("Cliente associado: Cliente indisponível", {
       exact: false,
     });
     expect(
-      screen.getByText("v2 · Cliente trocado: Bruno", { exact: false })
+      screen.getByText("Cliente trocado: Bruno", { exact: false })
     ).toBeTruthy();
     expect(listCustomers).toHaveBeenCalledTimes(1);
   });

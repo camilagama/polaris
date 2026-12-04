@@ -178,9 +178,7 @@ function DuplicateCandidate({
           <strong className="font-medium [overflow-wrap:anywhere]">
             {customer.name}
           </strong>
-          <Badge variant={archived ? "secondary" : "outline"}>
-            {archived ? "Arquivado" : "Ativo"}
-          </Badge>
+          {archived ? <Badge variant="secondary">Arquivado</Badge> : null}
         </div>
         <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
           {[customer.phone, customer.email].filter(Boolean).join(" · ")}

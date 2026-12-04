@@ -32,8 +32,8 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** The operations still on the device that the server has not accepted (waiting or being sent). */
-export function waitingOperations(snapshot: RuntimeSnapshot): number {
+/** The changes still on the device that the server has not accepted (waiting or being sent). */
+export function waitingChanges(snapshot: RuntimeSnapshot): number {
   return snapshot.counts.pending + snapshot.counts.sending;
 }
 
@@ -47,7 +47,7 @@ function pausedForAcceptance(
 ): SyncStatusLabel {
   const parts = ["Envio pausado até o aceite dos termos"];
   if (waiting > 0) {
-    parts.push(plural(waiting, "operação guardada", "operações guardadas"));
+    parts.push(plural(waiting, "alteração guardada", "alterações guardadas"));
   }
   if (rejected > 0) {
     parts.push(`${plural(rejected, "precisa", "precisam")} de atenção`);
@@ -125,7 +125,7 @@ function failedSyncLabel(
       short: "Envio falhou",
       text:
         waiting > 0
-          ? `Não foi possível enviar · ${plural(waiting, "operação guardada", "operações guardadas")}`
+          ? `Não foi possível enviar · ${plural(waiting, "alteração guardada", "alterações guardadas")}`
           : "Não foi possível sincronizar agora",
       tone: "offline",
     };
@@ -138,7 +138,7 @@ export function syncStatusLabel(
   screen: SyncStatusScreen = {}
 ): SyncStatusLabel {
   const { counts } = snapshot;
-  const waiting = waitingOperations(snapshot);
+  const waiting = waitingChanges(snapshot);
   if (snapshot.legalAcceptanceRequired && snapshot.online) {
     return pausedForAcceptance(waiting, counts.rejected);
   }
@@ -149,7 +149,7 @@ export function syncStatusLabel(
     return {
       attention: true,
       short: `Atenção: ${counts.rejected}`,
-      text: `Atenção: ${plural(counts.rejected, "operação precisa", "operações precisam")} de atenção`,
+      text: `Atenção: ${plural(counts.rejected, "alteração precisa", "alterações precisam")} de atenção`,
       tone: "attention",
     };
   }
@@ -171,7 +171,7 @@ export function syncStatusLabel(
       short: waiting > 0 ? `Enviando ${waiting}` : "Atualizando",
       text:
         waiting > 0
-          ? `Enviando ${plural(waiting, "operação", "operações")}…`
+          ? `Enviando ${plural(waiting, "alteração", "alterações")}…`
           : "Sincronizando…",
       tone: "busy",
     };
@@ -192,7 +192,7 @@ export function syncStatusLabel(
 function offlineText(waiting: number, onlineOnly: boolean): string {
   const kept =
     waiting > 0
-      ? `${plural(waiting, "operação guardada", "operações guardadas")}, ${waiting === 1 ? "envia" : "enviam"} quando voltar`
+      ? `${plural(waiting, "alteração guardada", "alterações guardadas")}, ${waiting === 1 ? "envia" : "enviam"} quando voltar`
       : null;
   return ["Sem conexão", kept, onlineOnly ? NEEDS_INTERNET : null]
     .filter(Boolean)

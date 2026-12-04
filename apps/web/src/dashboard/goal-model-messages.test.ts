@@ -15,15 +15,15 @@ function draft(overrides: Partial<GoalDraft> = {}): GoalDraft {
 const moneyKinds = ["net_sales", "operating_result"] as const;
 
 const moneyErrors = [
-  ["empty", "", "Informe o alvo da meta."],
+  ["empty", "", "Informe o valor da meta."],
   [
     "invalid",
     "abc",
     "Use apenas números, por exemplo 1500, 1.500,50 ou 1500,5.",
   ],
-  ["negative", "-5", "O alvo não pode ser negativo."],
-  ["not_positive", "0", "O alvo precisa ser maior que zero."],
-  ["too_large", "1000000000000", "O alvo é grande demais."],
+  ["negative", "-5", "O valor da meta não pode ser negativo."],
+  ["not_positive", "0", "O valor da meta precisa ser maior que zero."],
+  ["too_large", "1000000000000", "O valor da meta é grande demais."],
   ["too_many_decimals", "10,001", "Use no máximo duas casas decimais."],
 ] as const;
 
@@ -51,10 +51,14 @@ describe("parseGoalTarget: money targets", () => {
 
 describe("parseGoalTarget: sale count", () => {
   it.each([
-    ["empty", "", "Informe o alvo da meta."],
+    ["empty", "", "Informe o valor da meta."],
     ["not a whole number", "1,5", "Use só números inteiros, por exemplo 50."],
-    ["zero", "0", "O alvo precisa ser maior que zero."],
-    ["above the ceiling", "1000001", "O alvo é de no máximo 1.000.000 vendas."],
+    ["zero", "0", "O valor da meta precisa ser maior que zero."],
+    [
+      "above the ceiling",
+      "1000001",
+      "O valor da meta é de no máximo 1.000.000 vendas.",
+    ],
   ])("%s (%j) says its own sentence", (_name, text, message) => {
     expect(parseGoalTarget("sale_count", text)).toEqual({
       error: message,

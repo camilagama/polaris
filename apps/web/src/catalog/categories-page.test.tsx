@@ -1,17 +1,25 @@
 // @vitest-environment happy-dom
 import type { CategoryReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const list = vi.fn();
 const create = vi.fn();
+const rename = vi.fn();
 
 vi.mock("../lib/orpc", () => ({
   orpcClient: {
     category: {
       create: (input: unknown) => create(input),
       list: (input: unknown) => list(input),
+      rename: (input: unknown) => rename(input),
     },
   },
 }));
@@ -31,8 +39,12 @@ import { StaticOrganizationProvider } from "../lib/current-organization";
 import { CategoriesPage } from "./categories-page";
 
 const organizationId = "org_1";
-const NAME_FIELD = "Nova categoria";
+const NEW_BUTTON = "Nova categoria";
+const NAME_FIELD = "Nome da categoria";
 const ADD_BUTTON = "Adicionar categoria";
+const SAVE_BUTTON = "Salvar alterações";
+const REQUIRED = "Informe o nome da categoria.";
+const CATEGORY_ID = "0199c2d0-0000-7000-8000-000000000041";
 
 function category(name: string): CategoryReadModel {
   return {
@@ -72,23 +84,43 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+type User = ReturnType<typeof userEvent.setup>;
+
+async function openNewDialog(user: User) {
+  await user.click(screen.getByRole("button", { name: NEW_BUTTON }));
+  return screen.findByRole("dialog", { name: NEW_BUTTON });
+}
+
+async function openRenameDialog(user: User, name: string) {
+  await user.click(
+    await screen.findByRole("button", { name: `Mais ações para ${name}` })
+  );
+  await user.click(await screen.findByRole("menuitem", { name: "Renomear" }));
+  return screen.findByRole("dialog", { name: "Renomear categoria" });
+}
+
 describe("the categories screen with an empty list", () => {
-  it("keeps the form to create on the screen and takes a name on the first screen", async () => {
+  it("has no field on the screen: 'Nova categoria' is a button that opens the dialog", async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("Nenhuma categoria ativa.");
 
-    const field = screen.getByRole("textbox", { name: NAME_FIELD });
-    const add = screen.getByRole("button", { name: ADD_BUTTON });
-    expect((add as HTMLButtonElement).disabled).toBe(false);
-    expect(add.getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.queryByRole("textbox", { name: NAME_FIELD })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const button = screen.getByRole("button", { name: NEW_BUTTON });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
 
+    const dialog = await openNewDialog(user);
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    expect(field.getAttribute("placeholder")).toBe("Ex.: Acessórios");
+    expect(within(dialog).getByText("0/100 caracteres")).toBeTruthy();
+    expect(within(dialog).queryByText("Grupo")).toBeNull();
     await user.type(field, "Acessórios");
     expect((field as HTMLInputElement).value).toBe("Acessórios");
-    expect(screen.getByText("10/100 caracteres")).toBeTruthy();
+    expect(within(dialog).getByText("10/100 caracteres")).toBeTruthy();
   });
 
-  it("sends the name typed on the empty list and says the category was created", async () => {
+  it("sends the name typed in the dialog, closes it and says the category was created", async () => {
     const user = userEvent.setup();
     create.mockImplementation(({ name }: { name: string }) =>
       Promise.resolve(category(name))
@@ -96,11 +128,12 @@ describe("the categories screen with an empty list", () => {
     renderPage();
     await screen.findByText("Nenhuma categoria ativa.");
 
+    const dialog = await openNewDialog(user);
     await user.type(
-      screen.getByRole("textbox", { name: NAME_FIELD }),
+      within(dialog).getByRole("textbox", { name: NAME_FIELD }),
       "Acessórios"
     );
-    await user.click(screen.getByRole("button", { name: ADD_BUTTON }));
+    await user.click(within(dialog).getByRole("button", { name: ADD_BUTTON }));
 
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith({
@@ -111,6 +144,279 @@ describe("the categories screen with an empty list", () => {
     expect(
       await screen.findByText("Categoria “Acessórios” adicionada.")
     ).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("is not offered in the tabs of archived and removed categories", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+    await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
+
+    await screen.findByText("Nenhuma categoria arquivada.");
+    expect(screen.queryByRole("button", { name: NEW_BUTTON })).toBeNull();
+  });
+});
+
+describe("the dialog of a new category", () => {
+  it("says the name is required, keeps the dialog open and sends nothing", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+
+    const dialog = await openNewDialog(user);
+    await user.click(within(dialog).getByRole("button", { name: ADD_BUTTON }));
+
+    expect(within(dialog).getByText(REQUIRED)).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: NEW_BUTTON })).toBeTruthy();
+  });
+
+  it("says a name already used inside the dialog, which stays open with the name typed", async () => {
+    const user = userEvent.setup();
+    create.mockImplementation(() =>
+      Promise.reject(Object.assign(new Error("conflict"), { code: "CONFLICT" }))
+    );
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+
+    const dialog = await openNewDialog(user);
+    await user.type(
+      within(dialog).getByRole("textbox", { name: NAME_FIELD }),
+      "Camisetas"
+    );
+    await user.click(within(dialog).getByRole("button", { name: ADD_BUTTON }));
+
+    expect(
+      await within(dialog).findByText(
+        "Já existe uma categoria com esse nome nesta loja."
+      )
+    ).toBeTruthy();
+    expect(
+      (
+        within(dialog).getByRole("textbox", {
+          name: NAME_FIELD,
+        }) as HTMLInputElement
+      ).value
+    ).toBe("Camisetas");
+  });
+
+  it("brings back what was typed when it is closed with Esc and opened again", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+
+    const dialog = await openNewDialog(user);
+    await user.type(
+      within(dialog).getByRole("textbox", { name: NAME_FIELD }),
+      "Acessórios"
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const again = await openNewDialog(user);
+    expect(
+      (
+        within(again).getByRole("textbox", {
+          name: NAME_FIELD,
+        }) as HTMLInputElement
+      ).value
+    ).toBe("Acessórios");
+  });
+
+  it("throws what was typed away with 'Cancelar'", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+
+    const dialog = await openNewDialog(user);
+    await user.type(
+      within(dialog).getByRole("textbox", { name: NAME_FIELD }),
+      "Acessórios"
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const again = await openNewDialog(user);
+    expect(
+      (
+        within(again).getByRole("textbox", {
+          name: NAME_FIELD,
+        }) as HTMLInputElement
+      ).value
+    ).toBe("");
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("renaming a category in the dialog", () => {
+  beforeEach(() => {
+    list.mockImplementation(() =>
+      Promise.resolve({ categories: [category("Camisetas")] })
+    );
+  });
+
+  it("opens with the current name, sends the new one, closes and says it", async () => {
+    const user = userEvent.setup();
+    rename.mockImplementation(({ name }: { name: string }) =>
+      Promise.resolve({ category: category(name), changed: true })
+    );
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    expect((field as HTMLInputElement).value).toBe("Camisetas");
+    await user.clear(field);
+    await user.type(field, "Blusas");
+    await user.click(within(dialog).getByRole("button", { name: SAVE_BUTTON }));
+
+    await waitFor(() =>
+      expect(rename).toHaveBeenCalledWith({
+        id: CATEGORY_ID,
+        name: "Blusas",
+        organizationId,
+      })
+    );
+    expect(
+      await screen.findByText("Categoria “Blusas” renomeada.")
+    ).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("changes nothing with 'Cancelar'", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, "Blusas");
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(rename).not.toHaveBeenCalled();
+    expect(screen.getByText("Camisetas")).toBeTruthy();
+  });
+
+  it("says a name already used inside the dialog and keeps it open", async () => {
+    const user = userEvent.setup();
+    rename.mockImplementation(() =>
+      Promise.reject(Object.assign(new Error("conflict"), { code: "CONFLICT" }))
+    );
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, "Calçados");
+    await user.click(within(dialog).getByRole("button", { name: SAVE_BUTTON }));
+
+    expect(
+      await within(dialog).findByText(
+        "Já existe uma categoria com esse nome nesta loja."
+      )
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("dialog", { name: "Renomear categoria" })
+    ).toBeTruthy();
+  });
+
+  it("gives the focus back to the menu of the row after a saved rename, once the list was read again", async () => {
+    const user = userEvent.setup();
+    rename.mockImplementation(({ name }: { name: string }) =>
+      Promise.resolve({ category: category(name), changed: true })
+    );
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, "Blusas");
+    await user.click(within(dialog).getByRole("button", { name: SAVE_BUTTON }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Mais ações para Camisetas" })
+      )
+    );
+  });
+
+  it("brings back what was typed when it is closed with Esc and opened again from the same row", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, "Blusas");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const again = await openRenameDialog(user, "Camisetas");
+    expect(
+      (
+        within(again).getByRole("textbox", {
+          name: NAME_FIELD,
+        }) as HTMLInputElement
+      ).value
+    ).toBe("Blusas");
+    expect(rename).not.toHaveBeenCalled();
+  });
+
+  it("puts the focus back in the field when the server refuses the name", async () => {
+    const user = userEvent.setup();
+    rename.mockImplementation(() =>
+      Promise.reject(Object.assign(new Error("conflict"), { code: "CONFLICT" }))
+    );
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, "Calçados");
+    await user.click(within(dialog).getByRole("button", { name: SAVE_BUTTON }));
+
+    await within(dialog).findByText(
+      "Já existe uma categoria com esse nome nesta loja."
+    );
+    await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  it("gives the focus back to the menu of the row when it closes", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const dialog = await openRenameDialog(user, "Camisetas");
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Mais ações para Camisetas" })
+      )
+    );
+  });
+});
+
+describe("the dialog of the new category gives the focus back", () => {
+  it("to 'Nova categoria' when it closes, and starts in the field when it opens", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+
+    const dialog = await openNewDialog(user);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(dialog).getByRole("textbox", { name: NAME_FIELD })
+      )
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: NEW_BUTTON })
+      )
+    );
   });
 });
 

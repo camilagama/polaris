@@ -180,7 +180,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
       .filter({ hasText: "Venda guardada neste aparelho" })
   ).toBeVisible();
   await expect(
-    syncChip(page).filter({ hasText: "Sem conexão · 1 operação guardada" })
+    syncChip(page).filter({ hasText: "Sem conexão · 1 alteração guardada" })
   ).toBeVisible();
   const kept = await outbox(page);
   expect(kept).toEqual([
@@ -276,7 +276,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
   });
   await expect(refusedSale).toBeVisible({ timeout: 30_000 });
   await expect(refusedSale).toContainText("R$ 70,00");
-  await expect(refusedSale).toContainText("O servidor recusou esta venda");
+  await expect(refusedSale).toContainText("O Polaris recusou esta venda");
   await expect(refusedSale).toContainText("Ela não é enviada sozinha");
   await expect(refusedSale).toContainText(
     "toque em Refazer esta venda e, depois de confirmar a nova, descarte esta"
