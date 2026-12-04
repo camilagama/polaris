@@ -123,7 +123,7 @@ describe("the panels that ask to sign in again", () => {
     expect(SESSION_ENDED_PANEL).toEqual({
       body: "O aparelho que você revogou usava a mesma sessão deste navegador, então ela foi encerrada. A revogação foi feita. Para continuar, entre de novo.",
       keptWork:
-        "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
+        "As alterações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
       title: "Este navegador saiu da sua conta",
     });
   });
