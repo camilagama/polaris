@@ -67,7 +67,7 @@ const serverBusy = rpc(
   },
   503
 );
-const CUT_SAVE_DOUBT = /^O servidor está ocupado\. .*Fechar e conferir/;
+const CUT_SAVE_DOUBT = /^O Polaris está ocupado\. .*Fechar e conferir/;
 const badRequest = rpc(
   {
     code: "BAD_REQUEST",
@@ -722,7 +722,7 @@ test("salvar com o 503 server_busy diz que pode ter sido salvo, oferece só 'Fec
   expect(creates).toBe(1);
 });
 
-test("salvar que o servidor cortou, com o prefixo 'O servidor está ocupado.', também oferece 'Fechar e conferir'", async ({
+test("salvar que o servidor cortou, com o prefixo 'O Polaris está ocupado.', também oferece 'Fechar e conferir'", async ({
   page,
 }) => {
   await openServerScreen(page, {

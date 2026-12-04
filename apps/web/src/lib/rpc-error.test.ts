@@ -273,7 +273,7 @@ describe("a call the platform killed (the regime of the Free plan)", () => {
   it("is said in a write sent at once as a server that did not confirm, never as the internet", () => {
     expect(serverCutWriteMessage(platformCut)).toBe(CHANGE_CUT_BY_SERVER);
     expect(CHANGE_CUT_BY_SERVER).toBe(
-      "O servidor está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir."
+      "O Polaris está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir."
     );
     expect(CHANGE_CUT_BY_SERVER).not.toMatch(BLAMES_THE_NETWORK);
     expect(serverCutWriteMessage(workerBusy)).toBeUndefined();
