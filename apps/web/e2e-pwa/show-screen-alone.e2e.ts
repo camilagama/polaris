@@ -144,3 +144,37 @@ test("showScreenAlone: cauda do spring da pílula, com a caixa quase parada e o 
   expect(state.scaled).toBe(false);
   expect(state.iconWidth).toBeCloseTo(16, 3);
 });
+
+function closingPopupPage(removeAfterMs: number | null) {
+  return `
+<div role="dialog" id="popup" data-closed data-ending-style>confirmação</div>
+<script>
+  ${removeAfterMs === null ? "" : `setTimeout(() => document.getElementById("popup")?.remove(), ${removeAfterMs});`}
+</script>
+`;
+}
+
+test("showScreenAlone: espera o popup que está fechando (data-ending-style, sem animação listada) sair da página antes de devolver", async ({
+  page,
+}) => {
+  await page.setContent(closingPopupPage(1500));
+
+  await showScreenAlone(page);
+
+  expect(await page.locator("#popup").count()).toBe(0);
+});
+
+test("showScreenAlone: popup que não termina de fechar falha com o seletor e o orçamento, sem esperar o timeout do teste", async ({
+  page,
+}) => {
+  await page.setContent(closingPopupPage(null));
+
+  const failure = await showScreenAlone(page, { budgetMs: 500 }).then(
+    () => null,
+    (error: Error) => error
+  );
+
+  expect(failure?.message).toContain("data-ending-style");
+  expect(failure?.message).toContain("ainda fechando");
+  expect(failure?.message).toContain("500 ms");
+});
