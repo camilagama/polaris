@@ -313,7 +313,7 @@ describe("as partes", () => {
         listOf(picture(ID_A), {
           ...picture(ID_B),
           focus: "middle",
-        } as EntryArtPicture)
+        } as unknown as EntryArtPicture)
       )
     ).toEqual([]);
   });
