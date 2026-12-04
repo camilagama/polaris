@@ -85,7 +85,7 @@ describe("the panel of a confirmed sale", () => {
 
   it("offers the whole label of the button that opens the customer, with no (opcional)", () => {
     const html = render(false);
-    expect(html).toContain(">Associar cliente a esta venda</button>");
+    expect(html).toContain(">Associar cliente</button>");
     expect(html).not.toContain("(opcional)");
   });
 
