@@ -283,9 +283,7 @@ export function ListSection({
       {actionError && !errorInsideRow ? (
         <ResultAlert tone="error">{actionError}</ResultAlert>
       ) : null}
-      {notice ? (
-        <ResultAlert tone="success">{notice}</ResultAlert>
-      ) : null}
+      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
       {devices && rows.length === 0 && !loadFailed ? (
         <EmptyState afterRead support={EMPTY_SUPPORT} title={EMPTY_TITLE} />
       ) : null}
