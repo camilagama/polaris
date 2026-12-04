@@ -18,7 +18,7 @@ import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { monoWidthEm } from "@/ui/money";
 import { ProgressRing } from "@/ui/progress-ring";
-import { Skeleton } from "@/ui/skeleton";
+import { RankingRowSkeleton } from "@/ui/skeleton";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
 import { StepTile } from "@/ui/step-tile";
 import { SUPPORT_CLASS } from "@/ui/title-class";
@@ -98,17 +98,7 @@ export function RankingSkeleton() {
     <BlockSkeleton foot label="Carregando os mais vendidos…">
       <div aria-hidden="true" className="flex min-w-0 flex-1 flex-col">
         {Array.from({ length: 5 }, (_, index) => (
-          <div
-            className="@container grid min-w-0 flex-1 border-t first:border-t-0"
-            key={index}
-          >
-            <div className="grid min-h-12 grid-cols-[2rem_minmax(0,1fr)] content-center items-center gap-x-2 gap-y-1 py-2">
-              <Skeleton className="@min-[20.75rem]:row-span-2 row-span-3 size-8 rounded-md" />
-              <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="@min-[20.75rem]:hidden h-5 w-1/2" />
-              <Skeleton className="h-1.5 w-full" />
-            </div>
-          </div>
+          <RankingRowSkeleton key={index} />
         ))}
       </div>
     </BlockSkeleton>
