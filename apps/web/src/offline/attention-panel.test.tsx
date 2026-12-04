@@ -80,7 +80,7 @@ describe("the attention panel", () => {
       const html = render(summary);
       expect(html).toContain('aria-label="Sobre Pendências"');
       expect(html).not.toContain("attention-subtitle");
-      expect(html).not.toContain("servidor recusou");
+      expect(html).not.toContain("Polaris recusou");
       expect(html.indexOf("Pendências</h1>")).toBeLessThan(
         html.indexOf('aria-label="Sobre Pendências"')
       );

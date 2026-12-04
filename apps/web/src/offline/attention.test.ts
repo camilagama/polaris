@@ -668,8 +668,9 @@ describe("a sale paid in parts refused for the profile of a part", () => {
     const item = await itemOf(outbox);
     expect(item.cause).toBe("other");
     expect(item.actions).toEqual(["redo_sale", "discard"]);
-    expect(item.detail).toContain("Refazer esta venda");
-    expect(item.detail).toContain("as duas partes");
+    expect(item.detail).toBe(
+      "O Polaris recusou esta venda dividida como inválida (acontece quando o Polaris ainda está numa versão sem pagamento em partes); nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender e, depois de confirmar a nova, você descarta esta."
+    );
     const [kept] = (await outbox.snapshot()).commands;
     expect(kept?.payload).toEqual(command.payload);
   });

@@ -283,7 +283,7 @@ function splitProfileDetail(
 }
 
 const SPLIT_INVALID_PAYLOAD_DETAIL =
-  "O Polaris recusou esta venda dividida como inválida (acontece quando ele ainda está numa versão sem pagamento em partes); nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender e, depois de confirmar a nova, você descarta esta.";
+  "O Polaris recusou esta venda dividida como inválida (acontece quando o Polaris ainda está numa versão sem pagamento em partes); nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender e, depois de confirmar a nova, você descarta esta.";
 
 function splitDetailOf(
   cause: AttentionCause,
