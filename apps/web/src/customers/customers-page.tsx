@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { shownListCount } from "../catalog/list-page-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
@@ -49,6 +50,7 @@ import {
   filterCustomers,
   hasCustomerContact,
   lockedReasonFor,
+  newCustomerSubject,
   STATUS_OPTIONS,
 } from "./customers-model";
 import {
@@ -437,12 +439,12 @@ export function CustomersPage() {
       });
       if (workspace.online) {
         workspace.runtime.syncNow().catch(() => undefined);
-        return `Cliente “${madeName}” cadastrado.`;
+        return `${newCustomerSubject(madeName)} cadastrado.`;
       }
       return "Salvo neste aparelho. Envia quando a conexão voltar.";
     }
     await orpcClient.customer.create(profile);
-    return `Cliente “${madeName}” cadastrado.`;
+    return `${newCustomerSubject(madeName)} cadastrado.`;
   }, [draft, editingCustomer, organizationId, workspace]);
 
   /**
@@ -646,7 +648,9 @@ export function CustomersPage() {
         onUseExisting={handleUseExisting}
         open={formOpen}
       />
-      <div className="grid gap-4 md:flex md:items-center md:justify-between">
+      <div
+        className={`grid gap-4 md:flex md:items-center md:justify-between ${REGISTRY_LIST_WIDTH}`}
+      >
         <CustomerSearch onChange={setQuery} value={query} />
         <SegmentedFilter
           disabled={pendingAction !== null}

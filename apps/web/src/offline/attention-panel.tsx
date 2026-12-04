@@ -7,6 +7,11 @@ import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/ui/collapsible";
 import { EmptyState } from "@/ui/empty-state";
 import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
@@ -75,7 +80,7 @@ const ACTION_LABEL: Record<AttentionAction, string> = {
   discard: "Descartar…",
   redo_sale: "Refazer esta venda",
   resubmit: "Reenviar venda",
-  resubmit_without_profile: "Reenviar sem perfil de pagamento",
+  resubmit_without_profile: "Reenviar sem perfil",
   retry: "Tentar novamente",
   open_subscription: "Ver Assinatura",
   sign_in_again: "Sair e entrar de novo",
@@ -211,28 +216,44 @@ interface ActionButtonProps {
   busy: boolean;
   item: AttentionItem;
   onAct: (action: AttentionAction) => void;
+  /** The first action of the card is the way forward; the others weigh less, as text. */
+  primary: boolean;
 }
 
-function ActionButton({ action, busy, item, onAct }: ActionButtonProps) {
+/** One button per line on a phone, so a long label never wraps differently from the one beside it. */
+const ACTION_WIDTH = "max-[39.99rem]:w-full";
+
+function ActionButton({
+  action,
+  busy,
+  item,
+  onAct,
+  primary,
+}: ActionButtonProps) {
   const act = useCallback(() => onAct(action), [action, onAct]);
   if (action === "open_subscription") {
     return (
       <a
-        className={buttonVariants({ variant: "outline" })}
+        className={cn(
+          buttonVariants({ variant: primary ? "outline" : "ghost" }),
+          ACTION_WIDTH
+        )}
         href={SUBSCRIPTION_HREF}
       >
         {ACTION_LABEL[action]}
       </a>
     );
   }
-  let variant: "default" | "destructive" | "outline" = "outline";
-  if (isResubmission(action) || action === "redo_sale") {
-    variant = "default";
-  } else if (action === "discard") {
+  let variant: "default" | "destructive" | "ghost" | "outline" = "ghost";
+  if (action === "discard") {
     variant = "destructive";
+  } else if (primary) {
+    variant =
+      isResubmission(action) || action === "redo_sale" ? "default" : "outline";
   }
   return (
     <Button
+      className={ACTION_WIDTH}
       disabled={busy}
       id={buttonIdOf(action, item)}
       onClick={act}
@@ -311,13 +332,30 @@ function ItemCard({
         </div>
         {item.blocksQueue ? (
           <p className="font-medium text-support text-warning">
-            Este registro está parando a fila: o que vem depois espera por ele.
+            Trava a fila. O resto espera por ele.
           </p>
         ) : null}
         <p className="[overflow-wrap:anywhere]">{item.detail}</p>
-        <p className="font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
-          Código: {item.code}
-        </p>
+        <Collapsible>
+          <CollapsibleTrigger
+            render={
+              <Button
+                aria-label={`Detalhes de ${
+                  hidden ? maskMoney(item.title, MASKED_SPOKEN) : item.title
+                }`}
+                variant="ghost"
+              />
+            }
+          >
+            Detalhes
+          </CollapsibleTrigger>
+          <CollapsiblePanel
+            className="pt-1 pl-2.5 font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]"
+            keepMounted
+          >
+            Código: {item.code}
+          </CollapsiblePanel>
+        </Collapsible>
         {confirming ? (
           <InlineConfirm
             action="descarte"
@@ -332,14 +370,15 @@ function ItemCard({
             {discardWarning(item)}
           </InlineConfirm>
         ) : (
-          <div className="flex flex-wrap gap-3">
-            {item.actions.map((action) => (
+          <div className="grid gap-2 min-[40rem]:flex min-[40rem]:flex-wrap min-[40rem]:gap-3">
+            {item.actions.map((action, position) => (
               <ActionButton
                 action={action}
                 busy={busy || (action === "sign_in_again" && signingOut)}
                 item={item}
                 key={action}
                 onAct={act}
+                primary={position === 0}
               />
             ))}
           </div>
