@@ -60,9 +60,11 @@ export function SaleStatusBadges({
  * The row is the customer (the name is what the shop owner remembers, "Sem cliente" when there is none) with the
  * badges of the sale beside it, and under it one line of support: the date and the time, the method and the count of
  * items. The line wraps instead of cutting, and each piece keeps the "·" that follows it, so a wrapped line never
- * starts with the dot. The date and the time are one piece whose only break is the space after the date's dot, so a wrap can leave the date on one line and the time on the next. Only the end of a name wider than the line gets an
- * ellipsis; the badges go under a name that leaves them no room. Narrower than 17.9 rem the row stops being one line
- * of cells: the data take the full width, nothing is cut, and the value goes under them, beside the chevron. The width
+ * starts with the dot. The date and the time are one piece and stay together with an ordinary total; its only break is
+ * the space after the date's dot, so with a very wide total (7 digits) the time drops whole to the next line. Only the
+ * end of a name wider than the line gets an ellipsis; the badges go under a name that leaves them no room. Narrower
+ * than 17.9 rem the row stops being one line of cells: the data take the full width, nothing is cut, and the value goes
+ * under them, beside the chevron. The width
  * is the row's own (`@container` on the `li`) and in `rem`, so a bigger browser font reaches it on a wider window. A
  * 320 px window at the default font is 18 rem of row and keeps the layout beside the value; at 20 px the same window
  * is about 14 rem and wraps. From 20.5 rem (360 px, default font) up the avatar column fits.
