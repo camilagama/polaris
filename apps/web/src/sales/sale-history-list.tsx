@@ -9,6 +9,9 @@ import { Skeleton } from "@/ui/skeleton";
 import { isPlainClick } from "../lib/plain-click";
 import type { HistoryRow } from "./sale-history-model";
 
+/** `--border` is white at 6% in the dark and the outline badge nearly loses its edge: the control border keeps it. */
+const OUTLINE_BADGE_EDGE = "border-input";
+
 /**
  * The status of a sale, as the badges of the history and of the detail write it. With `commonStateAsText` (the list)
  * the ordinary state, confirmed, is not a badge: nearly every row is confirmed, so the same badge on all of them hides
@@ -34,12 +37,21 @@ export function SaleStatusBadges({
       {common ? (
         <span className="sr-only">{statusLabel}</span>
       ) : (
-        <Badge variant={statusTone === "cancelled" ? "destructive" : "outline"}>
+        <Badge
+          className={
+            statusTone === "cancelled" ? undefined : OUTLINE_BADGE_EDGE
+          }
+          variant={statusTone === "cancelled" ? "destructive" : "outline"}
+        >
           {statusLabel}
         </Badge>
       )}
       {returnsBadge ? <Badge variant="warning">{returnsBadge}</Badge> : null}
-      {backdated ? <Badge variant="outline">Retroativa</Badge> : null}
+      {backdated ? (
+        <Badge className={OUTLINE_BADGE_EDGE} variant="outline">
+          Retroativa
+        </Badge>
+      ) : null}
     </>
   );
 }

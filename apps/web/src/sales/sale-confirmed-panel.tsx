@@ -82,12 +82,11 @@ function CustomerDisclosure({
       <Button
         aria-controls="sale-customer-region"
         aria-expanded={open}
-        className="h-auto min-h-ctl-md max-w-full whitespace-normal py-1.5 text-left"
         onClick={handleToggle}
         type="button"
         variant="outline"
       >
-        {open ? "Ocultar cliente da venda" : "Associar cliente a esta venda"}
+        {open ? "Ocultar cliente" : "Associar cliente"}
       </Button>
       <div className="w-full" hidden={!open} id="sale-customer-region">
         {open ? (
