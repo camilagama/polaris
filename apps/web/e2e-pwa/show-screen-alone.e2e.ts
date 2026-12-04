@@ -157,7 +157,7 @@ function closingPopupPage(removeAfterMs: number | null) {
 test("showScreenAlone: espera o popup que está fechando (data-ending-style, sem animação listada) sair da página antes de devolver", async ({
   page,
 }) => {
-  await page.setContent(closingPopupPage(400));
+  await page.setContent(closingPopupPage(1500));
 
   await showScreenAlone(page);
 

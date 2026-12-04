@@ -23,7 +23,7 @@ const CLOSING_SELECTOR = "[data-ending-style]";
  * for `getAnimations` to list) is waited for too: it unmounts after the screen was called ready, and the focus it
  * returns to the heading then moves in the middle of a walk by Tab.
  *
- * A finite animation still running, a pill still moving, or a popup still closing, after `budgetMs` fails with its name and total duration:
+ * A finite animation still running, a pill still moving, or a popup still closing, after `budgetMs` fails with what is still going (an animation by name and total duration):
  * a very long one would otherwise only show as the 45 s test timeout, with no hint of what holds the screen.
  */
 export async function showScreenAlone(
@@ -121,7 +121,7 @@ export async function showScreenAlone(
   );
   if (stuck.length > 0) {
     throw new Error(
-      `showScreenAlone: ainda se move depois de ${budgetMs} ms: ${stuck.join(", ")}. Encurte a animação ou tire-a da tela capturada.`
+      `showScreenAlone: ainda se move depois de ${budgetMs} ms: ${stuck.join(", ")}. Encurte a animação, faça o popup fechar ou tire o que não termina da tela capturada.`
     );
   }
 }
