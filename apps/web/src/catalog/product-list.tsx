@@ -11,13 +11,13 @@ import { RowInitials } from "@/ui/row-tile";
 import { RowSkeleton } from "@/ui/skeleton";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import type { PendingProduct } from "../offline/product-create";
+import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import { ProductThumbnail, useThumbnailSequence } from "./product-thumbnail";
 import { productInitials } from "./product-search-model";
 import { OFFLINE_NOTICE_ID } from "./products-page-parts";
 import {
   OPENABLE_ROW_CLASS,
   REGISTRY_LIST_WIDTH,
-  ResolveInAttentionLink,
   RowOpenButton,
 } from "./screen-parts";
 import { SUPPORT_CLASS } from "@/ui/title-class";
