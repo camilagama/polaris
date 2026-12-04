@@ -36,7 +36,9 @@ const NOTICE_NAME_LIMIT = 30;
  * long name would break the notice into three lines and push the news below its own "Cadastrar outro".
  */
 export function newCustomerSubject(name: string): string {
-  return name.length > NOTICE_NAME_LIMIT ? "Cliente" : `Cliente “${name}”`;
+  return Array.from(name).length > NOTICE_NAME_LIMIT
+    ? "Cliente"
+    : `Cliente “${name}”`;
 }
 
 /** What a saved edit says: the name the server answered with, or the one fixed phrase when it changed nothing. */
