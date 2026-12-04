@@ -62,7 +62,7 @@ function writeFaultUnknown(cause: unknown): string | undefined {
 /** A save whose answer did not come, that the server cut or that met its 503: it may have been saved. Null for any other failure. */
 export function saveNotConfirmedText(cause: unknown): string | null {
   if (isPlatformCut(cause)) {
-    return `O servidor está ocupado. ${SAVE_NOT_CONFIRMED_TEXT}`;
+    return `O Polaris está ocupado. ${SAVE_NOT_CONFIRMED_TEXT}`;
   }
   const faultUnknown = writeFaultUnknown(cause);
   if (faultUnknown !== undefined) {
@@ -94,7 +94,7 @@ export function offersCheckAndClose(uncertain: string | null): boolean {
 }
 
 const GENERIC_ERROR_TEXT =
-  "Não foi possível concluir a operação. Revise os dados e tente novamente.";
+  "Não foi possível concluir. Revise os dados e tente novamente.";
 const LOAD_ERROR_TEXT =
   "Não foi possível carregar as formas de receber. Tente novamente.";
 
@@ -114,7 +114,9 @@ export function errorText(
       ? String((error as { code?: unknown }).code)
       : "";
   if (code === "UNAUTHORIZED") {
-    return "Não foi possível concluir a operação com a forma de receber.";
+    return subject === undefined
+      ? "Não foi possível alterar a forma de receber."
+      : fallback;
   }
   if (code === "FORBIDDEN") {
     return "Sua conta não tem acesso a esta loja ou a esta ação.";

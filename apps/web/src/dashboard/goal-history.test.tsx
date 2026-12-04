@@ -28,7 +28,7 @@ afterEach(() => {
   targetChanges.mockReset();
 });
 
-describe("o histórico do alvo", () => {
+describe("as mudanças da meta", () => {
   it("espera com o esqueleto de uma linha escondido e a frase só para o leitor de tela, num status", () => {
     targetChanges.mockReturnValue(new Promise(() => undefined));
     const { container } = renderHistory();
@@ -42,10 +42,12 @@ describe("o histórico do alvo", () => {
     expect(shape?.parentElement?.className).toContain("h-4.5");
   });
 
-  it("sem alteração diz que o alvo nunca foi alterado, no lugar do esqueleto", async () => {
+  it("sem alteração diz que o valor da meta nunca mudou, no lugar do esqueleto", async () => {
     targetChanges.mockResolvedValue({ changes: [] });
     const { container } = renderHistory();
-    expect(await screen.findByText("O alvo nunca foi alterado.")).toBeTruthy();
+    expect(
+      await screen.findByText("O valor da meta nunca mudou.")
+    ).toBeTruthy();
     expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });

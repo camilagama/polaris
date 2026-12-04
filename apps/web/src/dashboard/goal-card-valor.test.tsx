@@ -38,14 +38,15 @@ const BLANKS = /\s+/;
 const text = (html: string) =>
   html.split(TAG).join("").split(BLANKS).join(" ").trim();
 const MONO = /\bfont-mono\b/;
-const SENTENCE = /<p class="[^"]*text-support">(Alvo de.*?|O período.*?)<\/p>/;
+const SENTENCE =
+  /<p class="[^"]*text-support">(Meta batida.*?|Faltou.*?|Valor da meta.*?)<\/p>/;
 
 describe("a frase do resultado de uma meta encerrada", () => {
   it("meta atingida: os dois valores saem em Geist, em peso médio, sem vão", () => {
     const html = card(settled);
     const sentence = SENTENCE.exec(html)?.[1] ?? "";
     expect(text(sentence)).toContain(
-      "Alvo de R$ 1.500,00 atingido com R$ 1.620,00 (conferido em "
+      "Meta batida: R$ 1.620,00 de R$ 1.500,00."
     );
     expect(sentence).not.toMatch(MONO);
     expect(sentence.match(/font-medium/g)).toHaveLength(2);
@@ -56,13 +57,13 @@ describe("a frase do resultado de uma meta encerrada", () => {
       card({ ...settled, achievedValue: "900.00", status: "missed" })
     )?.[1];
     expect(text(missed ?? "")).toContain(
-      "alvo de R$ 1.500,00: o resultado foi R$ 900,00."
+      "Faltou: R$ 600,00 de R$ 1.500,00. Acabou em "
     );
     expect(missed).not.toMatch(MONO);
     const cancelled = SENTENCE.exec(
       card({ ...settled, achievedValue: null, status: "cancelled" })
     )?.[1];
-    expect(text(cancelled ?? "")).toContain("Alvo de R$ 1.500,00.");
+    expect(text(cancelled ?? "")).toContain("Valor da meta: R$ 1.500,00.");
     expect(cancelled).not.toMatch(MONO);
   });
 });

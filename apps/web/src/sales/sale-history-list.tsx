@@ -5,9 +5,12 @@ import { Badge } from "@/ui/badge";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
 import { RowInitials } from "@/ui/row-tile";
-import { Skeleton } from "@/ui/skeleton";
+import { RowSkeleton } from "@/ui/skeleton";
 import { isPlainClick } from "../lib/plain-click";
 import type { HistoryRow } from "./sale-history-model";
+
+/** `--border` is white at 6% in the dark and the outline badge nearly loses its edge: the control border keeps it. */
+const OUTLINE_BADGE_EDGE = "border-input";
 
 /**
  * The status of a sale, as the badges of the history and of the detail write it. With `commonStateAsText` (the list)
@@ -34,12 +37,21 @@ export function SaleStatusBadges({
       {common ? (
         <span className="sr-only">{statusLabel}</span>
       ) : (
-        <Badge variant={statusTone === "cancelled" ? "destructive" : "outline"}>
+        <Badge
+          className={
+            statusTone === "cancelled" ? undefined : OUTLINE_BADGE_EDGE
+          }
+          variant={statusTone === "cancelled" ? "destructive" : "outline"}
+        >
           {statusLabel}
         </Badge>
       )}
       {returnsBadge ? <Badge variant="warning">{returnsBadge}</Badge> : null}
-      {backdated ? <Badge variant="outline">Retroativa</Badge> : null}
+      {backdated ? (
+        <Badge className={OUTLINE_BADGE_EDGE} variant="outline">
+          Retroativa
+        </Badge>
+      ) : null}
     </>
   );
 }
@@ -48,9 +60,11 @@ export function SaleStatusBadges({
  * The row is the customer (the name is what the shop owner remembers, "Sem cliente" when there is none) with the
  * badges of the sale beside it, and under it one line of support: the date and the time, the method and the count of
  * items. The line wraps instead of cutting, and each piece keeps the "·" that follows it, so a wrapped line never
- * starts with the dot. The date and the time are one piece whose only break is the space after the date's dot, so a wrap can leave the date on one line and the time on the next. Only the end of a name wider than the line gets an
- * ellipsis; the badges go under a name that leaves them no room. Narrower than 17.9 rem the row stops being one line
- * of cells: the data take the full width, nothing is cut, and the value goes under them, beside the chevron. The width
+ * starts with the dot. The date and the time are one piece and stay together with an ordinary total; its only break is
+ * the space after the date's dot, so with a very wide total (7 digits) the time drops whole to the next line. Only the
+ * end of a name wider than the line gets an ellipsis; the badges go under a name that leaves them no room. Narrower
+ * than 17.9 rem the row stops being one line of cells: the data take the full width, nothing is cut, and the value goes
+ * under them, beside the chevron. The width
  * is the row's own (`@container` on the `li`) and in `rem`, so a bigger browser font reaches it on a wider window. A
  * 320 px window at the default font is 18 rem of row and keeps the layout beside the value; at 20 px the same window
  * is about 14 rem and wraps. From 20.5 rem (360 px, default font) up the avatar column fits.
@@ -177,20 +191,6 @@ function HistoryItem({
 /** A line of the list is date, customer and value: past 48 rem the value drifts a screen away from the date. */
 const HISTORY_LIST_WIDTH = "max-w-3xl";
 
-/** The shape of a row while the list loads, as the row will be: the avatar circle (as the row draws it, from 360 px), the date and the line under it, and the value. */
-function HistoryRowShape() {
-  return (
-    <div className="flex items-center gap-2 md:gap-3">
-      <Skeleton className="hidden size-8 shrink-0 rounded-full md:size-9 min-[22.5rem]:block" />
-      <div className="grid min-w-0 flex-1 gap-1.5">
-        <Skeleton className="h-3.5 w-2/3" />
-        <Skeleton className="h-3 w-1/3" />
-      </div>
-      <Skeleton className="h-3.5 w-16 shrink-0" />
-    </div>
-  );
-}
-
 type HistoryNoRows =
   | { state: "loading" }
   | { notice: ReactNode; state: "filtered-empty" };
@@ -211,7 +211,7 @@ export function SaleHistoryNoRows({
       <ListBlock
         className={HISTORY_LIST_WIDTH}
         count={count}
-        skeleton={<HistoryRowShape />}
+        skeleton={<RowSkeleton mark="circle-from-360" value />}
         state="loading"
         title={title}
       >

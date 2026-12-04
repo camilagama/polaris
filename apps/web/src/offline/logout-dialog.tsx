@@ -39,10 +39,24 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-function sentText(sending: number): string {
-  return sending === 1
-    ? "1 delas já foi enviada e pode ter chegado ao Polaris: confira antes se ela apareceu lá."
-    : `${sending} delas já foram enviadas e podem ter chegado ao Polaris: confira antes se elas apareceram lá.`;
+function sentText(sending: number, total: number): string {
+  if (sending < total) {
+    return sending === 1
+      ? "1 delas já foi enviada e pode ter chegado ao Polaris: confira antes se ela apareceu lá."
+      : `${sending} delas já foram enviadas e podem ter chegado ao Polaris: confira antes se elas apareceram lá.`;
+  }
+  return total === 1
+    ? "Ela já foi enviada e pode ter chegado ao Polaris: confira antes se apareceu lá."
+    : "Elas já foram enviadas e podem ter chegado ao Polaris: confira antes se apareceram lá.";
+}
+
+function discardText(sending: number, total: number): string {
+  const apaga = `Isto apaga ${plural(total, "alteração", "alterações")} deste aparelho`;
+  const encerra = "e depois encerra a sessão.";
+  if (sending === 0) {
+    return `${apaga}, sem ${total === 1 ? "enviá-la" : "enviá-las"} ao Polaris, ${encerra}`;
+  }
+  return `${apaga} ${encerra} ${sentText(sending, total)}`;
 }
 
 export function LogoutDialog({
@@ -100,12 +114,7 @@ export function LogoutDialog({
         <div className="grid gap-3">
           <Alert variant="destructive">
             <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription>
-              Isto apaga {plural(total, "alteração", "alterações")} deste
-              aparelho, sem {total === 1 ? "enviá-la" : "enviá-las"} ao Polaris,
-              e depois encerra a sessão.
-              {sending > 0 ? ` ${sentText(sending)}` : ""}
-            </AlertDescription>
+            <AlertDescription>{discardText(sending, total)}</AlertDescription>
           </Alert>
           <Button
             disabled={busy}

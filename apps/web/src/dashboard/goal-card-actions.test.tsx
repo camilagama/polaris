@@ -68,9 +68,9 @@ function renderCard(
 describe("as ações do cartão de uma meta em andamento", () => {
   afterEach(cleanup);
 
-  it("deixa Editar e Histórico do alvo como botões de contorno e Cancelar meta fora deles", () => {
+  it("deixa Editar e Mudanças da meta como botões de contorno e Cancelar meta fora deles", () => {
     renderCard();
-    for (const name of ["Editar meta Novembro", "Histórico do alvo"]) {
+    for (const name of ["Editar meta Novembro", "Mudanças da meta"]) {
       const classes = screen.getByRole("button", { name }).className.split(" ");
       expect(OUTLINE_ONLY.length).toBeGreaterThan(0);
       expect(OUTLINE_ONLY.filter((token) => !classes.includes(token))).toEqual(
@@ -152,7 +152,7 @@ describe("as ações do cartão de uma meta em andamento", () => {
       await screen.findByRole("menuitem", { name: "Cancelar meta Novembro" })
     );
     await user.click(
-      await screen.findByRole("button", { name: "Confirmar cancelamento" })
+      await screen.findByRole("button", { name: "Cancelar meta" })
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).not.toBe(menu);

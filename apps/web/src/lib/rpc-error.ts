@@ -210,7 +210,7 @@ export function isPlatformCut(error: unknown): boolean {
  * it blames no network. The screen never sends it again by itself (a write with no idempotency key may double).
  */
 export const CHANGE_CUT_BY_SERVER =
-  "O servidor está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
+  "O Polaris está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
 
 /** The text of a write the server cut (`isPlatformCut`); undefined for any other error. */
 export function serverCutWriteMessage(error: unknown): string | undefined {

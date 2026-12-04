@@ -51,7 +51,7 @@ const rpc = (json: unknown, status = 200) => ({
 });
 /** What a write the platform cut says (`platformCut` below): it may have been saved. */
 const SERVER_CUT_WRITE =
-  "O servidor está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
+  "O Polaris está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
 const unavailable = rpc(
   {
     code: "SERVICE_UNAVAILABLE",
@@ -712,7 +712,11 @@ for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
     const filter = page.locator('[aria-label="Estado dos produtos"]');
     const newProduct = page.getByRole("button", { name: "Novo produto" });
     const activeTop = (await filter.boundingBox())?.y ?? Number.NaN;
-    const buttonHeight = (await newProduct.boundingBox())?.height ?? Number.NaN;
+    const buttonHeight = (await line.boundingBox())?.height ?? Number.NaN;
+    expect(
+      buttonHeight,
+      "a linha do título guarda os botões de Novo produto e Importar planilha"
+    ).toBeGreaterThanOrEqual((await newProduct.boundingBox())?.height ?? 0);
     const pageGridGap = await page
       .locator(".products-page > div")
       .first()

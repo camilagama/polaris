@@ -322,7 +322,7 @@ for (const context of TAB_JUMP_CONTEXTS) {
         page.context()
       );
       const actions = page.locator("[data-title-actions]");
-      const tabs = page.getByRole("tab", { exact: true, name: "Resultado" });
+      const tabs = page.getByRole("tab", { exact: true, name: "Resumo" });
       const tabTop = async () =>
         tabs.evaluate(
           (tab) => tab.getBoundingClientRect().top + window.scrollY
@@ -349,7 +349,7 @@ for (const context of TAB_JUMP_CONTEXTS) {
         Math.abs((await tabTop()) - onResultado),
         "as abas não pulam ao ir para as Metas"
       ).toBeLessThanOrEqual(TABS_SAME_PLACE);
-      await page.getByRole("tab", { exact: true, name: "Resultado" }).click();
+      await page.getByRole("tab", { exact: true, name: "Resumo" }).click();
       await expect(
         actions.getByRole("button", { name: PERIOD_BUTTON })
       ).toBeVisible();

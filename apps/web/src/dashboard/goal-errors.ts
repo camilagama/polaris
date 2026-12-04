@@ -10,9 +10,9 @@ export type GoalAction = "cancel" | "create" | "history" | "load" | "update";
 
 const BAD_REQUEST_MESSAGES: Partial<Record<GoalAction, string>> = {
   create:
-    "Confira o que a meta mede, o período e o alvo. O alvo precisa ser maior que zero, o período tem no máximo 366 dias e o início fica entre 2000 e um ano à frente.",
+    "Confira o que a meta mede, o período e o valor da meta. O valor precisa ser maior que zero, o período tem no máximo 366 dias e o início fica entre 2000 e um ano à frente.",
   update:
-    "Confira o nome e o alvo. O alvo precisa ser maior que zero e o nome tem no máximo 100 caracteres.",
+    "Confira o nome e o valor da meta. O valor precisa ser maior que zero e o nome tem no máximo 100 caracteres.",
 };
 
 const CONFLICT_MESSAGES: Partial<Record<GoalAction, string>> = {
@@ -37,14 +37,14 @@ function fallbackMessage(action: GoalAction): string {
     return "Não foi possível carregar as metas. Tente novamente.";
   }
   if (action === "history") {
-    return "Não foi possível carregar o histórico do alvo. Tente novamente.";
+    return "Não foi possível carregar as mudanças da meta. Tente novamente.";
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return "Não foi possível concluir a alteração. Tente novamente.";
 }
 
 /** What each read action loads, for the text of the missing legal acceptance (the other actions are writes). */
 const READ_SUBJECTS: Partial<Record<GoalAction, string>> = {
-  history: "o histórico do alvo",
+  history: "as mudanças da meta",
   load: "as metas",
 };
 
@@ -62,7 +62,7 @@ export function goalErrorMessage(error: unknown, action: GoalAction): string {
       return "Não foi possível carregar as metas.";
     }
     return action === "history"
-      ? "Não foi possível carregar o histórico do alvo."
+      ? "Não foi possível carregar as mudanças da meta."
       : "A meta não foi alterada.";
   }
   if (code === "FORBIDDEN") {

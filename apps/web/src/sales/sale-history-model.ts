@@ -16,6 +16,7 @@ import { cancellationReasonLabel } from "./sale-cancellation-model";
 import {
   type ConfirmedSaleView,
   confirmedSaleView,
+  displayItemLabel,
   loadErrorMessage,
   localDay,
   SALE_METHOD_CARDS,
@@ -637,6 +638,19 @@ function cancellationView(
   return { rows };
 }
 
+function returnedLineText(
+  label: string,
+  returned: number,
+  restocked: number
+): string {
+  const returnedText = `${formatQuantity(returned)} ${returned === 1 ? "devolvida" : "devolvidas"}`;
+  const restockedText =
+    restocked === 0
+      ? "nenhuma voltou ao estoque"
+      : `${formatQuantity(restocked)} ${restocked === 1 ? "voltou" : "voltaram"} ao estoque`;
+  return `${label}: ${returnedText}, ${restockedText}`;
+}
+
 function returnsHistory(
   detail: SaleDetailReadModel,
   labels: ReadonlyMap<number, string>
@@ -648,7 +662,11 @@ function returnsHistory(
       id: entry.id,
       lines: entry.items.map((line) => ({
         key: `${entry.id}-${line.position}`,
-        text: `${labels.get(line.position) ?? `Item ${line.position + 1}`}: devolvidas ${formatQuantity(line.returnedQuantity)} · voltaram ao estoque ${formatQuantity(line.restockedQuantity)}`,
+        text: returnedLineText(
+          labels.get(line.position) ?? `Item ${line.position + 1}`,
+          line.returnedQuantity,
+          line.restockedQuantity
+        ),
       })),
       noteText: entry.reasonNote,
       reasonText: returnReasonLabel(entry.reasonCode),
@@ -679,9 +697,15 @@ export function saleDetailView(detail: SaleDetailReadModel): SaleDetailView {
   const cancelled = detail.cancellation !== null;
   const hasReturns = detail.returns.length > 0;
   const labels = new Map(
+    detail.sale.items.map((item) => [
+      item.position,
+      displayItemLabel(item.productLabel),
+    ])
+  );
+  const storedLabels = new Map(
     detail.sale.items.map((item) => [item.position, item.productLabel])
   );
-  const returnRows = returnTableRows(detail.returnSummary, labels);
+  const returnRows = returnTableRows(detail.returnSummary, storedLabels);
   const available = totalAvailable(returnRows);
   return {
     allReturnedMessage:
@@ -757,7 +781,7 @@ export function saleTimelineEvents(
       at: confirmedAt,
       key: "registered",
       kind: "registered",
-      label: "Confirmada no servidor",
+      label: "Confirmada no Polaris",
       timeText: formatDottedInstant(confirmedAt),
       tone: "muted",
     });

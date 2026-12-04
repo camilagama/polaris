@@ -9,12 +9,12 @@ import { saleTimelineEvents } from "./sale-history-model";
 import { SaleTimeline } from "./sale-timeline";
 
 const ID = "00000000-0000-4000-8000-000000000070";
-const ITEM_LABEL = "Camiseta — Azul / M";
+const ITEM_LABEL = "Camiseta · Azul / M";
 const CANCEL_NOTE = "Cliente desistiu da compra";
 const RETURN_NOTE = "Veio rasgada";
 const CANCELLED_LINE = /^Cancelada, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const REGISTERED_LINE =
-  /^Confirmada no servidor, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
+  /^Confirmada no Polaris, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const SALE_LINE = /^Venda feita, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
 const OL = /<ol[\s>]/g;
 const REASON_THEN_DATE =
@@ -298,7 +298,7 @@ describe("the timeline inside the detail", () => {
     );
     const own = section(html);
     expect(own.endsWith("</ol>")).toBe(true);
-    expect(own).toContain("Confirmada no servidor");
+    expect(own).toContain("Confirmada no Polaris");
     expect(html).toContain("Atualizando a venda…");
     expect(html.indexOf("Atualizando a venda…")).toBeGreaterThan(
       html.indexOf(own) + own.length
@@ -309,7 +309,7 @@ describe("the timeline inside the detail", () => {
   it("leaves the reason, the note and the items of the returns to their card", () => {
     const html = top(twoReturns);
     expect(html.split(RETURN_NOTE)).toHaveLength(2);
-    expect(html).toContain("devolvidas 1");
+    expect(html).toContain("1 devolvida");
     const own = section(html);
     expect(own.split("Devolução")).toHaveLength(3);
     for (const text of [
@@ -341,10 +341,10 @@ describe("the timeline inside the detail", () => {
       })
     );
     const own = section(html);
-    expect(own).toContain("Confirmada no servidor");
+    expect(own).toContain("Confirmada no Polaris");
     expect(own).not.toContain("Registrada");
     expect(html.split("Registrada no dispositivo")).toHaveLength(2);
-    expect(html.split("Confirmada no servidor")).toHaveLength(3);
+    expect(html.split("Confirmada no Polaris")).toHaveLength(3);
     expect(html.indexOf("Registrada no dispositivo")).toBeLessThan(
       html.indexOf('id="sale-timeline-title"')
     );

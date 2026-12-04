@@ -35,7 +35,7 @@ const OFFLINE_REASON_RUN = /Quando ela voltar, continue de onde parou\./;
 const BLAMES_THE_FILE = /arquivo tem erro/i;
 const CANCEL_OR_UNDO = /cancel|desfe|desfaz/i;
 const BUSY_PAUSE =
-  /^O servidor está ocupado\. A importação continua sozinha às \d{2}:\d{2}\.$/;
+  /^O Polaris está ocupado\. A importação continua sozinha às \d{2}:\d{2}\.$/;
 const TRY_NOW = /tentar/i;
 /** The page Cloudflare answers for a Worker the platform killed (1102): a 503 with `cf-ray` and no mark. */
 const PLATFORM_CUT = {
@@ -690,7 +690,7 @@ test("uma linha que o servidor nunca responde é pulada, e as seguintes entram (
   await expect(
     statusIn(
       dialog,
-      "O servidor não respondeu a esta linha. 1 produto entrou; 2 faltam."
+      "O Polaris não respondeu a esta linha. 1 produto entrou; 2 faltam."
     )
   ).toBeVisible({ timeout: 120_000 });
   const tries = store.batches.filter(
@@ -699,7 +699,7 @@ test("uma linha que o servidor nunca responde é pulada, e as seguintes entram (
   expect(tries).toBe(9);
   // which row, and what leaving it out does, said above the buttons before the click
   const skipText =
-    "A linha 3 (Beta) não teve resposta do servidor. Se pular, ela fica como não confirmada: confira na lista de produtos antes de cadastrar de novo.";
+    "A linha 3 (Beta) não teve resposta do Polaris. Se pular, ela fica como não confirmada: confira na lista de produtos antes de cadastrar de novo.";
   await expect(dialog.getByText(skipText)).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Pular a linha 3" })

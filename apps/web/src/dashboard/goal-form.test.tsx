@@ -23,12 +23,12 @@ import {
 const TODAY = "2026-12-01";
 const MONTH = "2026-12";
 const NAME_FIELD = { name: /^Nome/ };
-const TARGET_FIELD = { name: /^Alvo/ };
+const TARGET_FIELD = { name: /^Valor da meta/ };
 const LONG_JOURNEY = 20_000;
 const SLOW_FIND = { timeout: 10_000 };
 const PERIOD_BUTTON = /^Período da meta/;
 const PERIOD_BUTTON_MONTH = /^Período da meta, 01\/12/;
-const KIND_FIELD = /Indicador/;
+const KIND_FIELD = /O que medir/;
 const EDIT_FORM = { name: /^Editar/ };
 
 function keepFocus(): boolean {
@@ -316,15 +316,15 @@ describe("GoalCreateForm: o envio válido", () => {
 });
 
 describe("GoalCreateForm: o alvo por tipo", () => {
-  it("em reais o rótulo é Alvo, com o R$ e o exemplo; no número de vendas, o rótulo diz o que conta", {
+  it("em reais o rótulo é Valor da meta, com o R$ e o exemplo; no número de vendas, o rótulo diz o que conta", {
     timeout: LONG_JOURNEY,
   }, async () => {
     const user = userEvent.setup();
     renderCreate();
     const money = screen.getByRole("textbox", TARGET_FIELD) as HTMLInputElement;
-    expect(screen.getByText("Alvo")).toBeTruthy();
+    expect(screen.getByText("Valor da meta")).toBeTruthy();
     expect(screen.getByText("R$")).toBeTruthy();
-    expect(money.placeholder).toBe("Ex.: 5000,00");
+    expect(money.placeholder).toBe("Ex.: 5.000,00");
     expect(money.getAttribute("inputmode")).toBe("decimal");
 
     await user.click(screen.getByRole("combobox", { name: KIND_FIELD }));
@@ -334,7 +334,7 @@ describe("GoalCreateForm: o alvo por tipo", () => {
 
     const count = (await screen.findByRole(
       "textbox",
-      { name: "Alvo (número de vendas)" },
+      { name: "Valor da meta (número de vendas)" },
       SLOW_FIND
     )) as HTMLInputElement;
     expect(count.getAttribute("inputmode")).toBe("numeric");
@@ -460,7 +460,7 @@ describe("GoalEditForm", () => {
     expect(
       (
         screen.getByRole("textbox", {
-          name: "Alvo (número de vendas)",
+          name: "Valor da meta (número de vendas)",
         }) as HTMLInputElement
       ).value
     ).toBe("50");

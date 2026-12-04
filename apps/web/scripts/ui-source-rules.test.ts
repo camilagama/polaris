@@ -2200,8 +2200,8 @@ describe("a aba de tela mora no ScreenTabs (item 16, AC-B3.1)", () => {
  * "Tentar novamente" (DESIGN.md "Tentar novamente é o RetryButton"): the button of a notice that says a read failed is
  * `RetryButton` (`ui/retry-button.tsx`), the only file with that label, as JSX text or as a string of its own,
  * besides the exact list below, each entry with its reason. `variant="link"` is for a link inside a paragraph
- * (rule 9), so a "Tentar novamente" written by hand fails here in any variant. "Tentar novamente (seguro)" is another
- * action, and a sentence that mentions the button is neither the JSX text nor the whole string of one.
+ * (rule 9), so a "Tentar novamente" written by hand fails here in any variant. The button that resends a sale of unknown outcome is another
+ * action (listed below), and a sentence that mentions the button is neither the JSX text nor the whole string of one.
  */
 const RETRY_COMPONENT = "src/ui/retry-button.tsx";
 export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
@@ -2232,6 +2232,10 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
   {
     file: "src/organization/closed-store-model.ts",
     why: "o rótulo do botão do aviso da Loja encerrada, que vira Atualizando…: o RetryButton tem o rótulo fixo e a tela usa o Button",
+  },
+  {
+    file: "src/sales/sale-form-model.ts",
+    why: "o rótulo do botão de envio da venda de resultado desconhecido, que reenvia o mesmo pedido: não relê uma tela e a garantia vai na frase do aviso",
   },
   {
     file: "src/sign-in/password-texts.ts",

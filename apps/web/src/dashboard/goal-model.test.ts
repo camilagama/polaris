@@ -203,7 +203,7 @@ describe("parseGoalTarget", () => {
 
   it("refuses a money target that is empty, zero or not a number", () => {
     expect(parseGoalTarget("net_sales", "")).toEqual({
-      error: "Informe o alvo da meta.",
+      error: "Informe o valor da meta.",
       ok: false,
     });
     expect(parseGoalTarget("net_sales", "0")).toMatchObject({ ok: false });
@@ -232,7 +232,7 @@ describe("parseGoalTarget", () => {
   });
 
   it("says the ceiling, not 'whole numbers', for a count with ten or more digits", () => {
-    const ceiling = "O alvo é de no máximo 1.000.000 vendas.";
+    const ceiling = "O valor da meta é de no máximo 1.000.000 vendas.";
     for (const text of ["1000001", "1234567890", "9".repeat(25)]) {
       expect(parseGoalTarget("sale_count", text)).toEqual({
         error: ceiling,
@@ -250,7 +250,7 @@ describe("parseGoalTarget", () => {
       });
     }
     expect(parseGoalTarget("sale_count", "0")).toEqual({
-      error: "O alvo precisa ser maior que zero.",
+      error: "O valor da meta precisa ser maior que zero.",
       ok: false,
     });
     expect(parseGoalTarget("sale_count", "1000000")).toEqual({

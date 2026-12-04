@@ -41,6 +41,8 @@ const DASHBOARD_GOALS_PATH = /\/dashboard\?aba=metas$/;
 
 const SHIRT = /Camiseta básica/;
 
+const SEPTEMBER_BEST_DAY = /^Melhor dia: \d\d\/09, R\$ [\d.]+,\d\d$/;
+
 const PRODUCT_LINK =
   /\/products\?produto=0199c2d0-0000-7000-8000-0000000000b1$/;
 
@@ -331,10 +333,13 @@ test.describe("loja com venda", () => {
 
     const chart = region(page, "Vendas por dia");
     await expect(chart.getByRole("tab")).toHaveCount(0);
-    await expect(chart).toContainText("R$ 2.660,60");
-    // the period it adds up (the month to today), and the peak written once, in the drawing, with its date
+    // the total of the period is not in sight (the KPI above says it); the line at the top is the best day
+    await expect(chart).not.toContainText("R$ 2.660,60");
+    await expect(chart.locator("[data-best-line]")).toHaveText(
+      "Melhor dia: 18/10, R$ 1.840,00"
+    );
+    // the period it adds up (the month to today), and the peak written in the drawing, with its date
     await expect(chart).toContainText("1 a 23/10");
-    await expect(chart).not.toContainText("Melhor dia");
     await expect(chart.locator("[data-chart-value-label]")).toHaveText(
       "18/10 · R$ 1.840,00"
     );
@@ -873,7 +878,9 @@ test.describe("o período do Início (cartões do mês, Vendas por dia e Mais ve
     await expect(region(page, "Resultado estimado")).toBeVisible();
     await expect(region(page, "Ticket médio")).toBeVisible();
     await expect(region(page, "Vendas por dia")).toContainText("1 a 30/09");
-    await expect(region(page, "Vendas por dia")).toContainText("R$ 170,00");
+    await expect(
+      region(page, "Vendas por dia").locator("[data-best-line]")
+    ).toHaveText(SEPTEMBER_BEST_DAY);
     await expect(region(page, "Mais vendidos de setembro")).toBeVisible();
     await expect(region(page, "Mais vendidos do mês")).toHaveCount(0);
     // what is always "now" does not move
@@ -1968,7 +1975,7 @@ test.describe("meta (AC-10, AC-11)", () => {
     await region(page, "Meta")
       .getByRole("link", { name: "Definir meta" })
       .click();
-    await expect(page.getByLabel("Indicador")).toBeFocused();
+    await expect(page.getByLabel("O que medir")).toBeFocused();
     // the link did its work: a reload is the screen as it is, not the form again
     await expect(page).toHaveURL(DASHBOARD_GOALS_PATH);
   });

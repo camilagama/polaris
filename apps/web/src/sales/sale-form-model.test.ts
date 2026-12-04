@@ -438,7 +438,7 @@ describe("exact totals and command body", () => {
       "total-due",
     ]);
     expect(result.summary?.lines[0]?.negotiationText).toContain(
-      "R$ 5,10 abaixo do preço de tabela"
+      "R$ 5,10 abaixo da tabela, por unidade."
     );
   });
 
@@ -786,22 +786,19 @@ describe("payment profile choice and fee preview", () => {
       "Sem perfil de pagamento (taxas e prazo desconhecidos)"
     );
     expect(result.feePreview?.profileText).toBe("Sem perfil de pagamento");
-    expect(result.feePreview?.ruleText).toBe("Nenhuma regra aplicada");
     expect(result.feePreview?.processing).toEqual({
-      text: "desconhecida — não é zero",
+      text: "desconhecida, não é zero",
       tone: "unknown",
     });
-    expect(result.feePreview?.settlementText).toContain("prazo desconhecido");
+    expect(result.feePreview?.settlementText).toContain(
+      "desconhecido, não é zero"
+    );
     expect(result.feePreview?.anticipation.tone).toBe("not_applicable");
   });
 
   it("applies the exact rule with half-up cents and a settlement estimate", () => {
     const result = evaluate(creditCardForm());
     // total 99,80: 0,50 + 2,99% = 0,50 + 2,98402 -> 3,48
-    expect(result.feePreview?.ruleMatched).toBe(true);
-    expect(result.feePreview?.ruleText).toBe(
-      "Regra exata: Cartão de crédito · 3x · Parcelado pelo lojista"
-    );
     expect(result.feePreview?.processing.tone).toBe("known");
     expect(result.feePreview?.processing.text).toContain("R$ 3,48");
     expect(result.feePreview?.settlementText).toBe(
@@ -822,10 +819,10 @@ describe("payment profile choice and fee preview", () => {
   it("reports no exact rule when installments do not match any rule", () => {
     const form = updatePayment(creditCardForm(), { installments: "4" });
     const result = evaluate(form);
-    expect(result.feePreview?.ruleMatched).toBe(false);
-    expect(result.feePreview?.ruleText).toBe("Nenhuma regra aplicada");
     expect(result.feePreview?.processing.tone).toBe("unknown");
-    expect(result.feePreview?.settlementText).toContain("prazo desconhecido");
+    expect(result.feePreview?.settlementText).toContain(
+      "desconhecido, não é zero"
+    );
   });
 
   it("keeps anticipation unknown when requested without a matching rule", () => {
@@ -1283,7 +1280,7 @@ describe("variant choice", () => {
       loaded,
       names
     );
-    expect(lineOf(next).label).toBe("Camiseta — Azul / M");
+    expect(lineOf(next).label).toBe("Camiseta · Azul / M");
   });
 });
 
@@ -1456,7 +1453,7 @@ describe("server errors", () => {
       []
     );
     expect(future.message).toBe(
-      "O horário da venda está adiantado em relação ao servidor. Verifique o relógio do dispositivo."
+      "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do dispositivo."
     );
     expect(future.kind).toBe("bad_request");
     expect(future.discardAttempt).toBe(true);
@@ -1587,7 +1584,7 @@ describe("server errors", () => {
     for (const failure of [network, server, unknown]) {
       expect(failure.unknownOutcome).toBe(true);
       expect(failure.refreshData).toBe(false);
-      expect(failure.message).toContain("Tentar novamente (seguro)");
+      expect(failure.message).toContain("Tentar novamente");
       expect(failure.message).not.toContain("nova venda");
     }
   });
@@ -1610,7 +1607,7 @@ describe("submission state", () => {
         listedUnitPrice: "55.00",
         position: 0,
         productId,
-        productLabel: "Camiseta — Azul / M",
+        productLabel: "Camiseta · Azul / M",
         quantity: 2,
         unitCost: null,
         variantId,
@@ -1685,7 +1682,7 @@ describe("submission state", () => {
       const state = failSubmission(error, []);
       expect(state.phase).toBe("locked");
       expect(isFormLocked(state)).toBe(true);
-      expect(submitButtonLabel(state)).toBe("Tentar novamente (seguro)");
+      expect(submitButtonLabel(state)).toBe("Tentar novamente");
     }
   });
 
@@ -1853,7 +1850,7 @@ describe("submission state", () => {
     expect(processing).toEqual({
       label: "Taxa de processamento",
       tone: "unknown",
-      value: "desconhecida — não é zero",
+      value: "desconhecida, não é zero",
     });
     expect(state.sale.note).toContain("não comprova o recebimento");
   });
@@ -1869,7 +1866,7 @@ describe("submission state", () => {
         : [];
     expect(labels).toContain("Data da venda");
     expect(labels).toContain("Registrada no dispositivo");
-    expect(labels).toContain("Confirmada no servidor");
+    expect(labels).toContain("Confirmada no Polaris");
   });
 
   it("says the sale was already confirmed when the server replayed it", () => {
@@ -2129,10 +2126,11 @@ describe("sale date and time", () => {
     expect(rows.map((row) => row.label).slice(0, 3)).toEqual([
       "Data da venda",
       "Registrada no dispositivo",
-      "Confirmada no servidor",
+      "Confirmada no Polaris",
     ]);
     expect(rows[0]?.value.startsWith("10/05/2026")).toBe(true);
-    expect(rows[0]?.value).toContain("(horário deste dispositivo)");
+    expect(rows[0]?.value).not.toContain("dispositivo");
+    expect(rows[0]?.value.split(" · ")).toHaveLength(2);
     const without = saleDateDetails({ ...dates, recordedAt: null });
     expect(without.map((row) => row.label)).not.toContain(
       "Registrada no dispositivo"

@@ -657,7 +657,7 @@ test.describe("venda", () => {
     ).toBeVisible();
 
     await page.getByLabel("Rede disponível").check();
-    await expect(page.getByText("Recusada pelo servidor")).toBeVisible({
+    await expect(page.getByText("Recusada pelo Polaris")).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByTestId("server-records")).toHaveText("0");
@@ -812,20 +812,18 @@ test.describe("venda sem resposta do servidor", () => {
     await page.getByRole("button", { name: "Confirmar venda" }).click();
 
     await expect(
-      page.getByRole("button", { name: "Tentar novamente (seguro)" })
+      page.getByRole("button", { exact: true, name: "Tentar novamente" })
     ).toBeVisible();
     await expect(
-      page.getByText("Sem resposta do servidor, a venda pode ser guardada")
+      page.getByText("Pode já ter sido registrada. Tentar de novo não duplica.")
     ).toBeVisible();
-    // the safe retry is the button below the notice; the notice points at it and ends with the discard (P-13)
+    // the safe retry is the button below the notice; the notice ends with the discard (P-13)
     const notice = page.getByRole("alert").filter({
       has: page.getByRole("button", {
         name: "Guardar esta venda neste aparelho",
       }),
     });
-    await expect(
-      notice.getByText("toque em “Tentar novamente (seguro)”")
-    ).toBeVisible();
+    await expect(notice.getByText("Venda não confirmada")).toBeVisible();
     await expect(notice.getByRole("button").last()).toHaveText(
       "Descartar e começar outra venda"
     );
@@ -884,7 +882,8 @@ test.describe("venda sem resposta do servidor", () => {
     await page.getByRole("button", { name: "Confirmar venda" }).click();
 
     const retry = page.getByRole("button", {
-      name: "Tentar novamente (seguro)",
+      exact: true,
+      name: "Tentar novamente",
     });
     const keep = page.getByRole("button", {
       name: "Guardar esta venda neste aparelho",
@@ -1099,7 +1098,7 @@ test.describe("venda com perfil de pagamento sem conexão", () => {
     ).toBeVisible();
 
     await page.getByLabel("Rede disponível").check();
-    await expect(page.getByText("Recusada pelo servidor")).toBeVisible({
+    await expect(page.getByText("Recusada pelo Polaris")).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByTestId("server-records")).toHaveText("0");
@@ -1146,7 +1145,7 @@ test.describe("sem o aceite dos termos (ADR 0100)", () => {
     );
     // the queue is intact and not refused, and the local collections are still there
     await expect(page.getByText("Aguardando envio")).toBeVisible();
-    await expect(page.getByText("Recusada pelo servidor")).toHaveCount(0);
+    await expect(page.getByText("Recusada pelo Polaris")).toHaveCount(0);
     await expect(page.getByTestId("server-records")).toHaveText("0");
     // the local collections are still there: without a network the search reads them, with the queued sale
     await page.getByLabel("Rede disponível").uncheck();

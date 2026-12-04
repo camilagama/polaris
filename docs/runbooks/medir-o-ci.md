@@ -20,26 +20,26 @@ A parede aparece duas vezes: com todas as execuções e só com as que rodaram o
 
 ## Orçamento de tempo por job
 
-Regra para fixar o `timeout-minutes` de cada job do `ci.yml`: o p95 da duração do job (do início ao fim, preparação mais execução, shards agrupados) × 1,3, arredondado para cima ao minuto, medido nas 25 últimas execuções verdes de `pull_request` e nas 25 de `workflow_dispatch` (vale o maior p95 dos dois eventos). Job com menos de 10 execuções em qualquer um dos dois eventos (o `Dependency audit` não roda em PR sem mudança de dependência) fica como estava, e o orçamento só desce: um aumento exige uma medida nova e a decisão de quem revisa. Com isso, uma lentidão nova derruba o job em vez de passar despercebida. A conta é feita à mão com o `--json` da medição acima; o script confere o resultado, não o calcula.
+Regra para fixar o `timeout-minutes` de cada job do `ci.yml`: o p95 da duração do job (do início ao fim, preparação mais execução, shards agrupados) × 1,3, arredondado para cima ao minuto, medido em 25 ou mais execuções verdes de `pull_request` e em 25 ou mais de `workflow_dispatch` (vale o maior p95 dos dois eventos); use a maior amostra disponível (o `--runs` do script lê no máximo 100 execuções por evento, 100 execuções são cerca de 0,7 dia de `pull_request` e até cerca de 1,5 dia de `workflow_dispatch`, no ritmo de dezembro de 2026). O `--budget` só confere os valores dos jobs da seção seguinte com `--runs 100`; sem `--runs`, a amostra é de 25. Job com menos de 25 execuções em qualquer um dos dois eventos (o `Dependency audit` não roda em PR sem mudança de dependência) fica como estava, e o orçamento só desce: um aumento exige uma medida nova e a decisão de quem revisa. Com isso, uma lentidão nova derruba o job em vez de passar despercebida. A conta é feita à mão com o `--json` da medição acima; o script confere o resultado, não o calcula.
 
 ```sh
-GITHUB_TOKEN=... node scripts/ci-timing.mjs --budget [--workflow caminho/do/ci.yml] [--runs 25] [--repo dono/nome]
+GITHUB_TOKEN=... node scripts/ci-timing.mjs --budget [--workflow caminho/do/ci.yml] [--runs 100] [--repo dono/nome]
 ```
 
 Lê o `timeout-minutes` de cada job (o grupo é o `name` do job sem o sufixo `(shard n/m)`; job sem `timeout-minutes` não tem orçamento) e, por evento, lista numa tabela o job cujo p95 passou de 1/1,3 do orçamento e que passou desse limite em 2 execuções ou mais (uma execução conta uma vez, mesmo com dois shards lentos; num job sem shards, com 25 execuções, o p95 só passa do limite quando as duas mais lentas passam, então as duas condições andam juntas; num job com shards, como o `Offline browser gate` (10 amostras por execução, cerca de 250 com 25 execuções), o p95 só passa do limite com 13 amostras acima dele, o que já pede 2 execuções, e a segunda condição só segura o caso de uma amostra pequena (`--runs` baixo), em que os shards lentos de uma só execução bastariam para o p95). Sai com 1 se houver algum e com 0 se não; erro de leitura ou de API também sai com 1, mas com a mensagem no erro padrão e sem tabela. Grupo com orçamento e nenhuma execução na amostra do evento aparece numa linha "sem vigia" e não reprova. Quando acusar, a causa é uma lentidão a investigar (ou, se a carga cresceu de propósito, uma medida nova e uma decisão de subir o orçamento), não um motivo para subir o número sem olhar.
 
 ### Conta do job `Checks (lint, types, knip, build, tests)`: 9 min
 
-Medida de 03/12/2026 (a `main` na `92821c98c`), com a API de jobs do GitHub: duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` era 8 (subiu de 6 depois de execuções cortadas no limite de 6 min). Esta conta é a medida nova que a regra exige para um aumento: o orçamento sobe de 8 para 9, e quem revisa decide.
+Medida de 03/12/2026 (a `main` na `92821c98c`), com a API de jobs do GitHub: duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` é 9 (veio de 8, que veio de 6, cortado em execuções que passavam de 6 min). Esta conta é a medida que a regra exige para um aumento.
 
 | Amostra | Evento | n | p50 | p95 | p95 × 1,3 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 25 últimas verdes (a regra acima) | `pull_request` | 25 | 4,47 | 6,09 | 7,91 → 8 |
-| 25 últimas verdes (a regra acima) | `workflow_dispatch` | 25 | 4,45 | 6,57 | 8,54 → **9** |
-| 128 verdes e 3 cortadas | `pull_request` | 131 | 4,47 | 6,31 a 6,44 | 8,20 a 8,37 → 9 |
-| 135 verdes e 4 cortadas | `workflow_dispatch` | 139 | 4,43 | 6,23 a 6,35 | 8,10 a 8,26 → 9 |
+| 128 verdes e 3 cortadas, a maior amostra | `pull_request` | 131 | 4,47 | 6,31 a 6,44 | 8,20 a 8,37 → **9** |
+| 135 verdes e 4 cortadas, a maior amostra | `workflow_dispatch` | 139 | 4,43 | 6,23 a 6,35 | 8,10 a 8,26 → **9** |
+| 25 verdes, o mínimo da regra acima | `pull_request` | 25 | 4,47 | 6,09 | 7,91 → 8 |
+| 25 verdes, o mínimo da regra acima | `workflow_dispatch` | 25 | 4,45 | 6,57 | 8,54 → 9 |
 
-O maior p95 dos dois eventos, nas 25 verdes como a regra manda, dá **9 min**. As amostras de 131 e 139 execuções, com as cortadas como piso, são a verificação pedida de 30 ou mais execuções: nenhuma dá menos que 9.
+Decide a maior amostra, com as cortadas como piso: o maior p95 dos dois eventos dá **9 min** (as duas linhas de cima dão 9). As amostras de 25 execuções, o mínimo da regra, não decidem: a de `workflow_dispatch` também dá 9, e a de `pull_request` dá 8. A amostra de 25 varia para os dois lados (6,09 no `pull_request`, 6,57 no `workflow_dispatch`, contra 6,31 a 6,44 e 6,23 a 6,35 nas maiores): vem de uma janela curta de horas e não tem as cortadas.
 
 As 7 execuções cortadas (conclusão `cancelled` com o job entre 6,0 e 6,3 min, o corte dos 6 min de então) são amostras truncadas: a duração real é maior que a medida, e a conta as trata como piso. As linhas de intervalo usam a duração medida (6,0 a 6,3) e, no outro extremo, 7 min; com 8 min o resultado é o mesmo do de 7. Execução cancelada em outro ponto (concorrência, cancelamento manual: 0,02 a 5,8 min) não é amostra de duração e fica fora.
 
@@ -69,14 +69,14 @@ Só 18 testes passam de 1 s (33 s no total) e as esperas reais de teste são de 
 
 ### Orçamento dos jobs `e2e journeys on the real local stack` e `Offline browser gate`
 
-Mesma regra (p95 do job × 1,3, arredondado para cima ao minuto, o maior dos dois eventos; no `Offline browser gate` a amostra é cada shard), sobre as 100 últimas execuções verdes de cada evento, o teto de `--runs`: o `Offline browser gate` dá 24 com 40 execuções e 25 com 100, e 24 deixaria o p95 das 100 acima de 24 ÷ 1,3 (18,46 min), ou seja, o `--budget` o acusaria de novo. O orçamento só sobe com a decisão de quem revisa (regra acima); o `ci.yml` só muda quando o patch do PR é aplicado.
+Mesma regra (p95 do job × 1,3, arredondado para cima ao minuto, o maior dos dois eventos; no `Offline browser gate` a amostra é cada shard), sobre as 100 últimas execuções verdes de cada evento, o teto de `--runs`, a maior amostra disponível. Com 40 execuções, o p95 × 1,3 do `Offline browser gate` dá 24; com 100, dá 25, e um orçamento de 24 deixaria o p95 das 100 acima de 24 ÷ 1,3 (18,46 min). Por isso o `--budget` só acusa esse caso com `--runs 100`: com 40 execuções ele aceitaria o 24. O orçamento só sobe com a decisão de quem revisa (regra acima); o `timeout-minutes` do `ci.yml` é o da tabela abaixo.
 
 | Job | `timeout-minutes` |
 | --- | ---: |
 | `e2e journeys on the real local stack` | 21 |
 | `Offline browser gate` (cada shard) | 25 |
 
-`e2e journeys on the real local stack` roda só em `pull_request` e `workflow_dispatch` e não tem shards. Os números da medida (execuções, p50, p95) ficam no corpo do PR que mudou o orçamento, porque envelhecem.
+`e2e journeys on the real local stack` roda só em `pull_request` e `workflow_dispatch` e não tem shards.
 
 ## Tempo por arquivo de teste
 

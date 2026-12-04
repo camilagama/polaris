@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/ui/button";
 import { FieldDescription } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InlineConfirm } from "@/ui/inline-confirm";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { ProductThumbnail } from "../catalog/product-thumbnail";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
@@ -393,7 +394,7 @@ function ChosenItemFields({
         >
           {priceHint}
           {summaryLine?.negotiationText ? (
-            <span className={cn("block text-warning", priceHint && "mt-0.5")}>
+            <span className={cn("block", SUPPORT_CLASS, priceHint && "mt-0.5")}>
               <MoneyText inline text={summaryLine.negotiationText} />
             </span>
           ) : null}

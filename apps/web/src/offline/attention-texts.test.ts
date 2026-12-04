@@ -92,7 +92,7 @@ describe("the cause of each refusal code", () => {
 });
 
 const OTHER_DETAIL =
-  "O servidor recusou este registro. Refaça a operação com os dados atuais e descarte este.";
+  "O Polaris recusou este registro. Refaça o registro com os dados atuais e descarte este.";
 const ID_CONFLICT_DETAIL =
   "Este registro colidiu com outro que já existe. Cadastre de novo e descarte este.";
 
@@ -107,7 +107,7 @@ const DETAILS: {
     actions: ["resubmit", "discard"],
     code: "insufficient_stock",
     detail:
-      "O estoque do servidor não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu.",
+      "O estoque do Polaris não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu.",
     label: "insufficient_stock in a sale",
     type: "sale.confirm",
   },
@@ -115,7 +115,7 @@ const DETAILS: {
     actions: ["discard"],
     code: "insufficient_stock",
     detail:
-      "O estoque do servidor é menor do que este aparelho mostrava, então a baixa não foi registrada. Confira o saldo atual, registre de novo se ainda fizer sentido e descarte esta.",
+      "O estoque do Polaris é menor do que este aparelho mostrava, então a baixa não foi registrada. Confira o saldo atual, registre de novo se ainda fizer sentido e descarte esta.",
     label: "insufficient_stock in a stock movement",
     type: "stock.write_off",
   },
@@ -185,7 +185,7 @@ const DETAILS: {
     actions: ["discard"],
     code: "command_too_old",
     detail:
-      "Este registro tem mais de 90 dias, e o servidor já não reconhece um reenvio. Confira se ele já entrou (vendas, estoque ou cadastro) e só então descarte.",
+      "Este registro tem mais de 90 dias, e o Polaris já não reconhece um reenvio. Confira se ele já entrou (vendas, estoque ou cadastro) e só então descarte.",
     label: "command_too_old",
     type: "product.create",
   },
@@ -264,7 +264,7 @@ describe("what discarding says it will erase", () => {
     expect(warningsOf()).toEqual({
       customer: "O cliente será apagado deste aparelho.",
       customerUpdate:
-        "A alteração será apagada deste aparelho. O cadastro continua como está no servidor.",
+        "A alteração será apagada deste aparelho. O cadastro continua como está no Polaris.",
       product:
         "O produto e o estoque de abertura digitados serão apagados deste aparelho.",
       saleRedone:

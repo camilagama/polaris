@@ -11,16 +11,17 @@ import { ListNoResult } from "@/ui/list-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
 import { RowSkeleton } from "@/ui/skeleton";
-import { TextLink } from "@/ui/text-link";
 import { productInitials } from "../catalog/product-search-model";
 import {
   OPENABLE_ROW_CLASS,
+  REGISTRY_LIST_WIDTH,
   ROW_BODY_CLASS,
   ROW_TEXT_CLASS,
   RowOpenButton,
 } from "../catalog/screen-parts";
 import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
+import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import {
   type CustomerAction,
   type CustomerListStatus,
@@ -153,11 +154,12 @@ interface Contacts {
 }
 
 /**
- * Each contact is an atom of the line: an inline box is as wide as the line allows (never wider), so one that does
- * not fit beside the other goes down to a line of its own before anything breaks, and only a contact wider than the
- * whole line breaks, at any character (an e-mail wider than the line breaks before the "@" first, see `EmailText`,
- * and anywhere only if a part still does not fit). The line takes no clamp: it would hide the second line, which is
- * where the last digit and the e-mail go.
+ * Each contact is an atom: as wide as the line allows (never wider), and only a contact wider than the whole line
+ * breaks, at any character (an e-mail wider than the line breaks before the "@" first, see `EmailText`, and anywhere
+ * only if a part still does not fit). Below 40 rem the phone and the e-mail are a line each, so no separator is left
+ * hanging at the end of a line; from 40 rem they share the line, a gap apart, and the e-mail goes down only when it
+ * does not fit. The line takes no clamp: it would hide the second line, which is where the last digit and the e-mail
+ * go.
  */
 const CONTACT_CLASS = "inline-block max-w-full [overflow-wrap:anywhere]";
 
@@ -223,13 +225,15 @@ function ContactsLine({ contacts, hidden, id }: ContactsLineProps) {
   return (
     <span
       aria-hidden={hidden ? true : undefined}
-      className={SUPPORT_CLASS}
+      className={cn(
+        SUPPORT_CLASS,
+        "flex flex-col min-[40rem]:flex-row min-[40rem]:flex-wrap min-[40rem]:gap-x-3"
+      )}
       id={id}
     >
       {contacts.phone ? (
         <span className={CONTACT_CLASS}>{contacts.phone}</span>
       ) : null}
-      {contacts.phone && contacts.email ? " · " : null}
       {contacts.email ? (
         <span className={CONTACT_CLASS}>
           <EmailText email={contacts.email} />
@@ -386,9 +390,7 @@ function CustomerRowNotes({
             {syncStateLabel(shownState, !unconfirmedCreation)}
           </Badge>
           {shownState.state === "rejected" ? (
-            <TextLink className="w-fit text-support" href="/attention">
-              Resolver em Pendências
-            </TextLink>
+            <ResolveInAttentionLink className="w-fit text-support" />
           ) : null}
         </div>
       ) : null}
@@ -547,6 +549,7 @@ export function CustomerList({
   if (isLoading) {
     return (
       <ListBlock
+        className={REGISTRY_LIST_WIDTH}
         count=""
         skeleton={<RowSkeleton />}
         state="loading"
@@ -571,6 +574,7 @@ export function CustomerList({
   if (customers.length === 0) {
     return (
       <ListBlock
+        className={REGISTRY_LIST_WIDTH}
         count={count}
         emptyNotice={
           <ListNoResult>Nenhum cliente com “{query.trim()}”.</ListNoResult>
@@ -581,7 +585,12 @@ export function CustomerList({
     );
   }
   return (
-    <ListBlock count={count} state="rows" title={LIST_TITLE}>
+    <ListBlock
+      className={REGISTRY_LIST_WIDTH}
+      count={count}
+      state="rows"
+      title={LIST_TITLE}
+    >
       {customers.map((customer) => (
         <CustomerRow
           {...actions}

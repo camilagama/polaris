@@ -714,7 +714,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     ).toBeFocused();
     const text = await discardDialog(page).innerText();
     expect(text).toContain(
-      "O servidor não confirmou o que será descartado: vendas"
+      "O Polaris não confirmou o que será descartado: vendas"
     );
     expect(text).toContain(
       "Vendas sem confirmação não estarão na cópia dos seus dados."

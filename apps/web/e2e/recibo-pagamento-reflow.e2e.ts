@@ -31,8 +31,8 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const NOW = new Date("2026-10-14T12:00:00-03:00");
-const FEE_NOTICE = "desconhecida — não é zero";
-const SETTLEMENT_NOTICE = "prazo desconhecido — não é zero";
+const FEE_NOTICE = "desconhecida, não é zero";
+const SETTLEMENT_NOTICE = "desconhecido, não é zero";
 const UNKNOWN_NOTICES = [FEE_NOTICE, SETTLEMENT_NOTICE];
 const UNKNOWN_ROW_LABELS = ["Taxa de processamento", "Prazo"] as const;
 
@@ -110,6 +110,8 @@ async function rowBox(block: Locator, label: string) {
     return {
       rowRight: line.getBoundingClientRect().right,
       termBottom: term.bottom,
+      termRight: term.right,
+      valueLeft: value.left,
       valueRight: value.right,
       valueTop: value.top,
     };
@@ -170,7 +172,7 @@ for (const fontPixels of FONTS) {
   );
 
   reflowTest(
-    `a 320 px com letra de ${fontPixels} px o aviso da taxa e o do prazo ficam inteiros embaixo do nome, na borda direita da linha`,
+    `a 320 px com letra de ${fontPixels} px o aviso da taxa fica inteiro embaixo do nome e o do prazo, ao lado ou embaixo, na borda direita da linha`,
     async ({ page }) => {
       const block = await openPaymentBlock(page, fontPixels);
       const boxes = await Promise.all(
@@ -178,10 +180,18 @@ for (const fontPixels of FONTS) {
       );
       boxes.forEach((box, index) => {
         const label = UNKNOWN_ROW_LABELS[index];
-        expect(
-          box.valueTop,
-          `o aviso de "${label}" começa abaixo do nome, não ao lado`
-        ).toBeGreaterThanOrEqual(box.termBottom);
+        // The fee notice always goes below its name; the settlement one goes beside it or below it, by the font size, and never over the name.
+        if (label === "Prazo") {
+          expect(
+            box.valueTop >= box.termBottom || box.valueLeft >= box.termRight,
+            `o aviso de "${label}" fica embaixo do nome ou ao lado dele, sem cobrir o nome (aviso: topo ${box.valueTop}, esquerda ${box.valueLeft}; nome: base ${box.termBottom}, direita ${box.termRight})`
+          ).toBe(true);
+        } else {
+          expect(
+            box.valueTop,
+            `o aviso de "${label}" começa abaixo do nome, não ao lado`
+          ).toBeGreaterThanOrEqual(box.termBottom);
+        }
         expect(
           Math.abs(box.rowRight - box.valueRight),
           `o aviso de "${label}" termina na borda direita da linha`

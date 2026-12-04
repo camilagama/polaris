@@ -8,8 +8,8 @@ import { SCREENS, VIEWPORTS } from "./ui-screens";
  * The main action of a screen sits on the line of its title: at the right of it from 760 px, right
  * under it and as wide as the screen below 760 px, before any card and never inside one. It is the first control after
  * the title (and after the "Sobre {título}" (i) of it, when there is one) in the tab order. "Importar planilha" is the
- * outline button beside "Novo produto" on the wide screen and, on a phone, comes after the list instead of stacking a
- * second 44 px button under the first.
+ * outline button beside "Novo produto" on the wide screen and, on a phone, sits right under it, so the same action
+ * does not move to the end of a long list.
  */
 const LINE_GAP = 16;
 
@@ -287,7 +287,7 @@ test.describe("Importar planilha · 1280 com mouse", () => {
 test.describe("Importar planilha · 360 com toque", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: VIEWPORTS["360"] });
 
-  test("não empilha um segundo botão de 44 px e abre com um toque", async ({
+  test("fica logo sob Novo produto, antes da lista, e abre com um toque", async ({
     page,
   }) => {
     await PRODUCTS?.open(page, page.context());
@@ -297,8 +297,12 @@ test.describe("Importar planilha · 360 com toque", () => {
     const imported = box as NonNullable<typeof box>;
     expect(
       imported.y,
+      "o botão de importar não vem antes do Novo produto"
+    ).toBeGreaterThanOrEqual(shape.button.bottom);
+    expect(
+      imported.y,
       "o botão de importar está colado embaixo do Novo produto"
-    ).toBeGreaterThan(shape.button.bottom + 100);
+    ).toBeLessThanOrEqual(shape.button.bottom + LINE_GAP);
     await importButton(page).tap();
     await expect(
       page.getByRole("dialog", { name: "Importar planilha" })
