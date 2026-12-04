@@ -99,13 +99,13 @@ function DataExportScreen({
   return (
     <div className="grid gap-4">
       <Title />
-      <EmailPreferenceCard calls={emailCalls} online={online} />
       <DataExportCards
         calls={calls}
         fileHref={fileHref}
         online={online}
         timeZone={timeZone}
       />
+      <EmailPreferenceCard calls={emailCalls} online={online} />
       {hasCapabilityForRole(organization.role, "organization:close") ? (
         <CloseStoreSection />
       ) : null}
