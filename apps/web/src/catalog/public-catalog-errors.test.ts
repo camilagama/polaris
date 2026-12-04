@@ -51,7 +51,7 @@ describe("publicCatalogErrorMessage", () => {
       "Não foi possível carregar o catálogo público. Tente novamente."
     );
     expect(publicCatalogErrorMessage(new Error("boom"), "switch")).toBe(
-      "Não foi possível concluir a operação. Tente novamente."
+      "Não foi possível concluir a alteração. Tente novamente."
     );
     expect(publicCatalogErrorMessage(rpcError("FORBIDDEN"), "load")).toContain(
       "não pode mexer"

@@ -82,6 +82,67 @@ export function returnTableRows(
     }));
 }
 
+/** One reading of an item in the support line: "Vendido 2", "já devolvido 1". */
+export interface ReturnReading {
+  label: string;
+  value: number;
+}
+
+/**
+ * The four readings of an item in one line ("Vendido 2 · já devolvido 1 · disponível 1"): what was already returned
+ * and what already went back to stock appear only when they are not zero.
+ */
+export function returnReadings(row: ReturnTableRow): ReturnReading[] {
+  return [
+    { label: "Vendido", value: row.sold },
+    ...(row.returned > 0
+      ? [{ label: "já devolvido", value: row.returned }]
+      : []),
+    ...(row.restocked > 0
+      ? [{ label: "já voltou ao estoque", value: row.restocked }]
+      : []),
+    { label: "disponível", value: row.available },
+  ];
+}
+
+/** The text a tap on − or + puts in a quantity field, or null when that tap is not possible. */
+export interface QuantitySteps {
+  less: string | null;
+  more: string | null;
+}
+
+/** "Devolver agora" runs from none (blank: the item is not part of the return) to what is still available. */
+export function returnedSteps(text: string, available: number): QuantitySteps {
+  const count = parseCount(text);
+  if (count === null) {
+    return {
+      less: null,
+      more: text.trim() === "" && available > 0 ? "1" : null,
+    };
+  }
+  return {
+    less: count <= 1 ? "" : String(count - 1),
+    more: count < available ? String(count + 1) : null,
+  };
+}
+
+/** "Volta ao estoque" runs from 0 to the quantity being returned now. */
+export function restockedSteps(
+  restockedText: string,
+  returnedText: string
+): QuantitySteps {
+  const returned = parseCount(returnedText);
+  const restocked = restockedText.trim() === "" ? 0 : parseCount(restockedText);
+  if (restocked === null) {
+    return { less: null, more: null };
+  }
+  return {
+    less: restocked > 0 ? String(restocked - 1) : null,
+    more:
+      returned !== null && restocked < returned ? String(restocked + 1) : null,
+  };
+}
+
 export function totalAvailable(rows: readonly ReturnTableRow[]): number {
   return rows.reduce((total, row) => total + row.available, 0);
 }
@@ -285,7 +346,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "Este identificador de tentativa já foi usado em outra operação de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
+        "Este identificador de tentativa já foi usado em outra alteração de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
     },
   ],
   [
@@ -318,7 +379,7 @@ export function mapReturnError(error: unknown): OperationFailure {
   return mapOperationError(
     error,
     reasonOutcomes,
-    "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o servidor não registra nem devolve o estoque duas vezes."
+    "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
   );
 }
 

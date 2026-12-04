@@ -214,8 +214,12 @@ describe("o botão Enviar imagem", () => {
     const notice = await screen.findByText("Imagem adicionada ao produto.");
     expect(send.isConnected).toBe(true);
     await waitFor(() =>
-      expect((send as HTMLButtonElement).disabled).toBe(true)
+      expect(send.getAttribute("aria-disabled")).toBe("true")
     );
+    expect(send.getAttribute("aria-describedby")).toBe(
+      "product-media-upload-reason"
+    );
+    expect(screen.getByText("Escolha uma imagem para enviar.")).toBeTruthy();
     expect(document.activeElement).not.toBe(notice.closest('[role="status"]'));
   });
 });

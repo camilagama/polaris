@@ -2,7 +2,7 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { cn } from "@/lib/utils";
 
 /* Polaris v5.2: a 36 × 20 track (40 × 24 with touch), a 44 × 44 touch area through ::after, focus as a border and a
-   30% halo, the checked track in --primary. The thumb never slides: it changes side and the track changes colour. */
+   30% halo, the checked track in --primary. The thumb slides in 140 ms at the `full` level of motion and changes side at once below it; the track changes colour. */
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
   return (
     <SwitchPrimitive.Root
@@ -14,7 +14,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
       {...props}
     >
       <SwitchPrimitive.Thumb
-        className="pointer-events-none block size-4 touch:size-5 rounded-full bg-foreground data-checked:translate-x-4 data-checked:bg-primary-foreground"
+        className="pointer-events-none block size-4 touch:size-5 rounded-full bg-foreground motion-full:transition-[translate] motion-full:duration-(--duration-quick) data-checked:translate-x-4 data-checked:bg-primary-foreground"
         data-slot="switch-thumb"
       />
     </SwitchPrimitive.Root>

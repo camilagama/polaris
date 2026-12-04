@@ -6,7 +6,7 @@ import { seedCashSale, seedProduct, seedStock } from "../seed";
 const ZONE = "America/Sao_Paulo";
 const DELETED_NOTICE = "Produto “Garrafa térmica” excluído.";
 const RETURN_REGISTERED = /^Devolução registrada: 1 unidade no total/;
-const RETURNED_BOTTLE = /^Devolvido: Garrafa térmica/;
+const RETURNED_BOTTLE = /^Devolver agora: Garrafa térmica/;
 const RESTOCKED_BOTTLE = /^Volta ao estoque: Garrafa térmica/;
 const MORE_ACTIONS = /^Mais ações/;
 const NAME_FIELD = "Digite o nome do produto para confirmar";
@@ -179,7 +179,7 @@ test("excluir produto arquivado: sai da lista, libera a vaga, a venda antiga seg
   await page.goto("/sales/history");
   const sales = page.getByRole("list", {
     exact: true,
-    name: "Vendas do período",
+    name: "Vendas",
   });
   await expect(sales.getByRole("listitem")).toHaveCount(2);
   const saleLink = (id: string) =>
@@ -405,7 +405,7 @@ test("produto: arquivar e restaurar pela tela mantêm o id, sobem a versão, sae
   await page.goto("/sales/history");
   const sales = page.getByRole("list", {
     exact: true,
-    name: "Vendas do período",
+    name: "Vendas",
   });
   const saleLink = sales.locator(`a[href="/sales/detail?saleId=${saleId}"]`);
   await expect(saleLink).toContainText("Confirmada");

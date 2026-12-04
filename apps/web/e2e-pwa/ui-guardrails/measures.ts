@@ -1064,6 +1064,22 @@ export function startMotionRecorder() {
 export const readMotion = (page: Page) =>
   page.evaluate(() => window.__motion ?? []);
 
+/** The one motion `prefers-reduced-motion: reduce` keeps (theme.css): the fade of 140 ms of the dialog and of the popups. */
+const REDUCED_FADES = new Set(["popup-fade-in", "popup-fade-out"]);
+const REDUCED_FADE_MS = 140;
+
+/** What still runs under `reduce`: `runningMotion` without the fade of opacity alone that the dialog and the popups keep. */
+export function runningUnderReduce(records: MotionRecord[]) {
+  return runningMotion(records).filter(
+    (record) =>
+      !(
+        REDUCED_FADES.has(record.name) &&
+        record.duration === REDUCED_FADE_MS &&
+        record.iterations === 1
+      )
+  );
+}
+
 /** What counts as "something animates": longer than a blink, or repeating. */
 export function runningMotion(records: MotionRecord[]) {
   return records.filter(

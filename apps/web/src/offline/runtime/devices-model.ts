@@ -27,7 +27,13 @@ export interface DeviceRow {
   /** This is the device the screen is open on: it can only leave through "Sair". */
   isCurrent: boolean;
   labelText: string;
+  /** Date and time in full, for the `title` of the short forms. */
   lastSeenText: string;
+  /** What follows "Visto por último": "hoje, 14:05", "ontem, 14:05", "há 3 dias" or "em 01/10/2026". */
+  lastSeenRecent: string;
+  /** The day, with no time: "01/10/2026". */
+  registeredDay: string;
+  /** Date and time in full, for the `title` of the short form. */
   registeredText: string;
 }
 
@@ -73,10 +79,53 @@ export function deviceKind(label: string | null): DeviceKind {
   return KIND_BY_SYSTEM[system] ?? "unknown";
 }
 
+const MS_PER_DAY = 86_400_000;
+/** Up to this many days back the last use reads as "há N dias"; after that it is the date. */
+const RECENT_DAYS = 6;
+const dayFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
+const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  hourCycle: "h23",
+  minute: "2-digit",
+});
+
+function calendarDay(date: Date): number {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/** The day of an instant in the device zone, without the time ("01/10/2026"); a value that is no instant is shown as it came. */
+export function formatInstantDay(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : dayFormatter.format(date);
+}
+
+/**
+ * When a device was last seen, for a person and not for a log: the hour on today and yesterday, the count of days up to
+ * a week, the date after that. Days are those of the device zone, so "hoje" is the day the person is living.
+ */
+export function formatLastSeen(value: string, now: Date): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  const days = Math.round((calendarDay(now) - calendarDay(date)) / MS_PER_DAY);
+  if (days <= 0) {
+    return `hoje, ${timeFormatter.format(date)}`;
+  }
+  if (days === 1) {
+    return `ontem, ${timeFormatter.format(date)}`;
+  }
+  if (days <= RECENT_DAYS) {
+    return `há ${days} dias`;
+  }
+  return `em ${dayFormatter.format(date)}`;
+}
+
 /** This device first, then the most recently seen; revoked devices are not shown. */
 export function deviceRows(
   devices: readonly DeviceReadModel[],
-  currentDeviceId: string | null
+  currentDeviceId: string | null,
+  now: Date = new Date()
 ): DeviceRow[] {
   return devices
     .filter((device) => device.revokedAt === null)
@@ -95,7 +144,9 @@ export function deviceRows(
       isCurrent,
       kind: deviceKind(device.label),
       labelText: device.label?.trim() || "Aparelho sem nome",
+      lastSeenRecent: formatLastSeen(device.lastSeenAt, now),
       lastSeenText: formatInstant(device.lastSeenAt),
+      registeredDay: formatInstantDay(device.createdAt),
       registeredText: formatInstant(device.createdAt),
     }));
 }
@@ -130,7 +181,7 @@ export const RECOGNIZING_ACCOUNT_TEXT =
   "Entre de novo para reconhecer este aparelho.";
 /** The runtime is unavailable or absent: waiting will not help, and revoking needs it. */
 export const RECOGNIZING_UNAVAILABLE_TEXT =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para revogar aparelhos por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 /** How long the screen waits for the runtime before it stops promising "em instantes". */
 export const RECOGNIZING_PATIENCE_MS = 5000;
 
@@ -239,7 +290,7 @@ export function revokedMessage(counts: {
 export const SESSION_ENDED_PANEL = {
   body: "O aparelho que você revogou usava a mesma sessão deste navegador, então ela foi encerrada. A revogação foi feita. Para continuar, entre de novo.",
   keptWork:
-    "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
+    "As alterações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão.",
   title: "Este navegador saiu da sua conta",
 } as const;
 

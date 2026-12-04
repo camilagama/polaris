@@ -38,10 +38,10 @@ describe("what the screen says when a call fails", () => {
 
   it("explains a removal that products block and a restore that cannot be", () => {
     expect(categoryErrorMessage(refusal("CONFLICT"), "delete")).toBe(
-      "Desvincule os produtos desta categoria antes de removê-la."
+      "Desvincule os produtos desta categoria antes de excluí-la."
     );
     expect(categoryErrorMessage(refusal("CONFLICT"), "restore")).toBe(
-      "Categorias removidas não podem ser restauradas."
+      "Categorias excluídas não podem ser restauradas."
     );
   });
 

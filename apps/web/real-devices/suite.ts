@@ -445,7 +445,7 @@ async function customersFlow(
         "Salvo neste aparelho. Envia quando a conexão voltar"
       );
       await waitForCardState(browser, "Bia Souza", "Aguardando envio");
-      await waitForText(browser, "Sem conexão · 1 operação guardada");
+      await waitForText(browser, "Sem conexão · 1 alteração guardada");
       // o servidor simulado só tem a Ana, confirmada antes: a Bia não saiu do aparelho
       await waitForTestId(browser, "server-records", "1");
     }
@@ -534,7 +534,7 @@ async function saleFlow(
       await clickButtonContaining(browser, "Guardar venda neste aparelho");
       await waitForText(browser, "Venda guardada neste aparelho");
       await waitForText(browser, "Guardadas neste aparelho");
-      await waitForText(browser, "Sem conexão · 1 operação guardada");
+      await waitForText(browser, "Sem conexão · 1 alteração guardada");
       await waitForTestId(browser, "server-records", "0");
     }
   );

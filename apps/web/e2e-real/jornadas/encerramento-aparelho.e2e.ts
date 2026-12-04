@@ -180,7 +180,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
       .filter({ hasText: "Venda guardada neste aparelho" })
   ).toBeVisible();
   await expect(
-    syncChip(page).filter({ hasText: "Sem conexão · 1 operação guardada" })
+    syncChip(page).filter({ hasText: "Sem conexão · 1 alteração guardada" })
   ).toBeVisible();
   const kept = await outbox(page);
   expect(kept).toEqual([

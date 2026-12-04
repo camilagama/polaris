@@ -24,7 +24,7 @@ const card = (page: Page) =>
 const tips = (page: Page) =>
   page.getByRole("switch", { exact: true, name: "Dicas para começar" });
 
-test("o dono vê o cartão antes de Pedir cópia, com os textos do corte e sem o jargão (AC-8b.2, AC-8b.5)", async ({
+test("o dono vê o cartão depois de Pedir cópia e de Suas cópias, com os textos do corte e sem o jargão (AC-8b.2, AC-8b.5)", async ({
   page,
 }) => {
   await openPreferenceScreen(page, { state: { sent: 0, tips: true } });
@@ -43,10 +43,10 @@ test("o dono vê o cartão antes de Pedir cópia, com os textos do corte e sem o
   expect(await card(page).innerText()).not.toMatch(FORBIDDEN_WORDS);
 
   const cardBox = await card(page).boundingBox();
-  const requestBox = await page
-    .getByRole("region", { exact: true, name: "Pedir cópia" })
+  const copiesBox = await page
+    .getByRole("region", { exact: true, name: "Suas cópias" })
     .boundingBox();
-  expect(cardBox?.y ?? 0).toBeLessThan(requestBox?.y ?? 0);
+  expect(cardBox?.y ?? 0).toBeGreaterThan(copiesBox?.y ?? 0);
 });
 
 test("a linha do que já saiu só existe com envio, e o número é o do servidor (AC-8b.3)", async ({
@@ -130,7 +130,7 @@ test("quem não é dono não vê o cartão nem lê a preferência (AC-8b.4)", as
   expect(server.writes).toEqual([]);
 });
 
-test("sem violação de axe, com o nome do controle e a ordem de foco: o interruptor antes do pedido da cópia (AC-8b.7)", async ({
+test("sem violação de axe, com o nome do controle e a ordem de foco: o interruptor logo depois de Suas cópias (AC-8b.7)", async ({
   page,
 }) => {
   await openPreferenceScreen(page, { state: { sent: 2, tips: true } });
@@ -140,10 +140,10 @@ test("sem violação de axe, com o nome do controle e a ordem de foco: o interru
   await expect(tips(page)).toHaveAccessibleDescription(TIPS_HELP);
 
   await tips(page).focus();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
   await expect(
     page
-      .getByRole("region", { exact: true, name: "Pedir cópia" })
+      .getByRole("region", { exact: true, name: "Suas cópias" })
       .locator(":focus")
   ).toHaveCount(1);
 

@@ -165,10 +165,10 @@ describe("mensagem de erro de produto", () => {
       "temporariamente indisponível"
     );
     expect(productErrorMessage(new Error("rede"), "archive")).toBe(
-      "Não foi possível concluir a operação. Tente novamente."
+      "Não foi possível concluir a alteração. Tente novamente."
     );
     expect(productErrorMessage("texto solto")).toBe(
-      "Não foi possível concluir a operação. Tente novamente."
+      "Não foi possível concluir a alteração. Tente novamente."
     );
   });
 });

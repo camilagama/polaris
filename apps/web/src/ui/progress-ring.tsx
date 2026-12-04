@@ -43,7 +43,7 @@ export function ProgressRing({
         strokeWidth={STROKE}
       />
       <circle
-        className="stroke-primary motion-full:transition-[stroke-dashoffset] motion-full:duration-300 motion-full:ease-out"
+        className="stroke-primary motion-full:transition-[stroke-dashoffset] motion-full:duration-(--duration-panel) motion-full:ease-(--ease-soft)"
         cx={BOX / 2}
         cy={BOX / 2}
         data-progress-arc=""

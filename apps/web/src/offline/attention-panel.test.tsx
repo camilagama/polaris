@@ -153,7 +153,8 @@ describe("the attention panel", () => {
     expect(html).toContain("Venda de 2 itens");
     expect(html).toContain("Produto Camiseta");
     expect(html).toContain("Código: sku_conflict");
-    expect(html).toContain("parando a fila");
+    expect(html).toContain('aria-label="Detalhes de Produto Camiseta"');
+    expect(html).toContain("Trava a fila. O resto espera por ele.");
     expect(html).toContain("Precisa de ação");
     expect(html).toContain("2 registros recusados · 3 na fila atrás deles");
     expect(html).not.toContain("O servidor recusou");

@@ -1,14 +1,15 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { PHONE_QUERY } from "../src/lib/breakpoints";
 import { SCREENS, VIEWPORTS } from "./ui-screens";
 
 /**
- * The main action of a screen sits on the line of its title: at the right of it with a mouse (760 px and more), right
- * under it and as wide as the screen on a phone, before any card and never inside one. It is the first control after
+ * The main action of a screen sits on the line of its title: at the right of it from 760 px, right
+ * under it and as wide as the screen below 760 px, before any card and never inside one. It is the first control after
  * the title (and after the "Sobre {título}" (i) of it, when there is one) in the tab order. "Importar planilha" is the
- * outline button beside "Novo produto" on the wide screen and, on a phone, comes after the list instead of stacking a
- * second 44 px button under the first.
+ * outline button beside "Novo produto" on the wide screen and, on a phone, sits right under it, so the same action
+ * does not move to the end of a long list.
  */
 const LINE_GAP = 16;
 
@@ -45,10 +46,27 @@ const ACTIONS = [
   },
 ] as const;
 
+/** The layout line is the width (`PHONE_QUERY` is its complement), never the pointer. */
+const MIN_WIDTH_REM = /min-width: ([\d.]+)rem/;
+const WIDE_FROM = (() => {
+  const rem = MIN_WIDTH_REM.exec(PHONE_QUERY)?.[1];
+  if (rem === undefined) {
+    throw new Error(`PHONE_QUERY sem min-width em rem: ${PHONE_QUERY}`);
+  }
+  return Number(rem) * 16;
+})();
+
 const CONTEXTS = [
   { name: "1280 com mouse", touch: false, viewport: VIEWPORTS["1280"] },
   { name: "360 com toque", touch: true, viewport: VIEWPORTS["360"] },
 ] as const;
+
+/** A tablet: touch with the width of a mouse screen, so the line of the filter holds by width and not by pointer. */
+const TABLET = {
+  name: "1024 com toque",
+  touch: true,
+  viewport: VIEWPORTS["1024"],
+} as const;
 
 interface Geometry {
   afterTitleInTabOrder: boolean;
@@ -110,7 +128,10 @@ test.beforeEach(({ browserName }, testInfo) => {
 
 for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
   const screen = SCREENS.find((candidate) => candidate.name === screenName);
-  for (const context of CONTEXTS) {
+  const contexts = ACTION_ON_THE_FILTER_LINE.has(heading)
+    ? [...CONTEXTS, TABLET]
+    : CONTEXTS;
+  for (const context of contexts) {
     test.describe(`${screenName} · ${context.name}`, () => {
       test.use({
         hasTouch: context.touch,
@@ -119,7 +140,8 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
       });
 
       const onFilterLine =
-        ACTION_ON_THE_FILTER_LINE.has(heading) && !context.touch;
+        ACTION_ON_THE_FILTER_LINE.has(heading) &&
+        context.viewport.width >= WIDE_FROM;
       if (onFilterLine) {
         test(`${action} fica na linha de "Incluir arquivados", à direita, e o (i) no cabeçalho da lista`, async ({
           page,
@@ -168,6 +190,14 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
               .getByRole("button", { exact: true, name: `Sobre ${heading}` }),
             "o (i) no cabeçalho de Formas de receber cadastradas"
           ).toBeVisible();
+          await page
+            .getByRole("checkbox", { name: "Incluir arquivados" })
+            .focus();
+          await page.keyboard.press("Tab");
+          await expect(
+            page.getByRole("button", { exact: true, name: action }),
+            "o primeiro Tab depois de Incluir arquivados vai ao botão"
+          ).toBeFocused();
         });
         return;
       }
@@ -211,7 +241,7 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
         expect(shape.button.top).toBeLessThanOrEqual(
           shape.title.bottom + LINE_GAP
         );
-        if (context.touch) {
+        if (context.viewport.width < WIDE_FROM) {
           expect(shape.button.top, "abaixo do título").toBeGreaterThanOrEqual(
             shape.title.bottom - 1
           );
@@ -257,7 +287,7 @@ test.describe("Importar planilha · 1280 com mouse", () => {
 test.describe("Importar planilha · 360 com toque", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: VIEWPORTS["360"] });
 
-  test("não empilha um segundo botão de 44 px e abre com um toque", async ({
+  test("fica logo sob Novo produto, antes da lista, e abre com um toque", async ({
     page,
   }) => {
     await PRODUCTS?.open(page, page.context());
@@ -267,8 +297,12 @@ test.describe("Importar planilha · 360 com toque", () => {
     const imported = box as NonNullable<typeof box>;
     expect(
       imported.y,
+      "o botão de importar não vem antes do Novo produto"
+    ).toBeGreaterThanOrEqual(shape.button.bottom);
+    expect(
+      imported.y,
       "o botão de importar está colado embaixo do Novo produto"
-    ).toBeGreaterThan(shape.button.bottom + 100);
+    ).toBeLessThanOrEqual(shape.button.bottom + LINE_GAP);
     await importButton(page).tap();
     await expect(
       page.getByRole("dialog", { name: "Importar planilha" })

@@ -41,19 +41,19 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const SALE_ID = "00000000-0000-4000-8000-000000000070";
-const ITEM_LABEL = "Camiseta — Azul / M";
+const ITEM_LABEL = "Camiseta · Azul / M";
 const ACTIONS_MENU = { name: /^Ações/ };
 const LONG_JOURNEY = 20_000;
 const CANCEL_HEADING = { name: "Cancelar venda" };
 const REGISTER_RETURN = { name: "Registrar devolução" };
 const RETURN_HEADING = { name: "Registrar devolução" };
-const RETURNED_FIELD = { name: `Devolvido: ${ITEM_LABEL} (até 2)` };
+const RETURNED_FIELD = { name: `Devolver agora: ${ITEM_LABEL} (até 2)` };
 const REREAD_MARKER = "Conferida no balcão";
 const REREAD_MARKER_LINE = `Observação: ${REREAD_MARKER}`;
 const DRAFT_NOTE = "Zíper quebrado";
 const REASON_FIELD = { name: /Motivo/ };
 const NOTE_FIELD = { name: /Observação/ };
-const RETURNED_FIELD_AFTER = { name: `Devolvido: ${ITEM_LABEL} (até 1)` };
+const RETURNED_FIELD_AFTER = { name: `Devolver agora: ${ITEM_LABEL} (até 1)` };
 
 const NO_CUSTOMER_LINK: SaleCustomerLinkReadModel = {
   current: { customerId: null, version: 0 },

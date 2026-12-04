@@ -1,6 +1,7 @@
 import type { GoalReadModel } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/ui/button";
 import { RefreshButton } from "@/ui/refresh-button";
@@ -21,9 +22,14 @@ import { useSessionOver } from "../offline/runtime/session-ended";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { ClosedStoreLine, ReopenedNotice } from "./closed-store-line";
 import { AttentionBlock, AttentionNotes } from "./home-attention";
-import { ChartBlock } from "./home-chart";
+import { ChartBlock, ChartBlockSkeleton } from "./home-chart";
 import { type OfflineHome, offlineHome } from "./home-copy";
-import { ChecklistBlock, TopProductsBlock } from "./home-figures";
+import {
+  ChecklistBlock,
+  RANKING_FOOTER,
+  RankingSkeleton,
+  TopProductsBlock,
+} from "./home-figures";
 import { GoalBlock, OfflineGoalBlock } from "./home-goal";
 import {
   KpiCards,
@@ -38,7 +44,8 @@ import {
   type GoalProjection,
   type GoalView,
   goalProjection,
-  homeUpdatedLine,
+  homeDayLine,
+  homeUpdatedLines,
   newSaleOfflineText,
   noCopyText,
   noSaleCounted,
@@ -356,9 +363,7 @@ function rankingBlock(
   salesCount: number
 ): React.ReactNode {
   if (chosen?.month.kind === "loading") {
-    return (
-      <BlockSkeleton foot label="Carregando os mais vendidos…" lines={5} />
-    );
+    return <RankingSkeleton />;
   }
   // a copy kept before the ranking was read has none to say: the block is left out, never drawn as an empty period
   if (top === undefined) {
@@ -390,7 +395,7 @@ function readBlocks(
   const chartToday = chosen ? chosen.today : figures.today;
   let chart: React.ReactNode = null;
   if (chosen?.month.kind === "loading") {
-    chart = <BlockSkeleton foot label="Carregando o gráfico…" lines={5} />;
+    chart = <ChartBlockSkeleton />;
   } else if (shown?.daily !== undefined && (chosen !== null || series)) {
     chart = <ChartBlock summary={shown} today={chartToday} />;
   }
@@ -567,16 +572,19 @@ function pageBlocks({
   state: HomeState;
   timezone: string | null;
   today: string;
-}): { blocks: Blocks; updated: React.ReactNode } {
+}): { blocks: Blocks; oneLine: boolean; updated: React.ReactNode } {
   if (offline === null) {
     if (failed?.figures) {
-      return staleCopyBlocks(
-        { ...failed, figures: failed.figures },
-        chosen,
-        { figures: retryFigures, rhythm: retryRhythm },
-        timezone,
-        now
-      );
+      return {
+        ...staleCopyBlocks(
+          { ...failed, figures: failed.figures },
+          chosen,
+          { figures: retryFigures, rhythm: retryRhythm },
+          timezone,
+          now
+        ),
+        oneLine: !failed.figures.stale,
+      };
     }
     return {
       blocks: figureBlocks(
@@ -586,11 +594,12 @@ function pageBlocks({
         retryRhythm,
         firstSteps
       ),
-      updated: figuresLine(state, timezone),
+      oneLine: true,
+      updated: figuresLine(state, timezone, today),
     };
   }
   if (!readsReport) {
-    return { blocks: NO_BLOCKS, updated: null };
+    return { blocks: NO_BLOCKS, oneLine: true, updated: null };
   }
   if (offline.figures === null) {
     return {
@@ -611,8 +620,19 @@ function pageBlocks({
             <p className="text-muted-foreground">{NO_CONNECTION_NOTE}</p>
           </HomeBlock>
         ),
+        // the ranking's place stays too, with its name, so the blocks under the chart do not climb
+        ranking: (
+          <HomeBlock
+            footer={{ ...RANKING_FOOTER, link: false }}
+            id="home-top"
+            title={chosen?.rankingTitle ?? "Mais vendidos do mês"}
+          >
+            <p className="text-muted-foreground">{NO_CONNECTION_NOTE}</p>
+          </HomeBlock>
+        ),
         main: <NoFiguresCards today={today} />,
       },
+      oneLine: false,
       updated: noCopyText(canSellOffline),
     };
   }
@@ -626,6 +646,7 @@ function pageBlocks({
       },
       offline.figures.todayShown
     ),
+    oneLine: !offline.figures.stale,
     updated: copyLine(
       offline.figures.confirmedAt,
       timezone,
@@ -634,13 +655,37 @@ function pageBlocks({
   };
 }
 
-/** The line under the title with a connection: when the figures were read, or, after ~3 s of reading, that it takes long. */
+/** Narrower than 640 px (`sm`): the short writing of the line under the title, which fits one line at 320 px; from 640 px the long one fits. */
+const SMALL_QUERY = "not all and (min-width: 40rem)";
+
+/** The time of the server's read, written long from 640 px and short under it. */
+function UpdatedLine({
+  lines,
+}: {
+  lines: NonNullable<ReturnType<typeof homeUpdatedLines>>;
+}) {
+  const small = useMediaQuery(SMALL_QUERY);
+  return <>{small ? lines.short : lines.long}</>;
+}
+
+/**
+ * The line under the title with a connection: when the figures were read; after ~3 s of reading, that it takes long;
+ * and when the read failed, the day alone, which needs no read (so the line keeps the place it has with the figures).
+ */
 function figuresLine(
   state: HomeState,
-  timezone: string | null
+  timezone: string | null,
+  today: string
 ): React.ReactNode {
   if (state.figures.status === "ready") {
-    return homeUpdatedLine(state.figures.data.month.generatedAt, timezone);
+    const lines = homeUpdatedLines(
+      state.figures.data.month.generatedAt,
+      timezone
+    );
+    return lines ? <UpdatedLine lines={lines} /> : null;
+  }
+  if (state.figures.status === "error") {
+    return homeDayLine(today);
   }
   return state.figures.status === "loading" ? (
     <SlowReadNote announce={false} />
@@ -656,6 +701,7 @@ function figuresLine(
 function HomeHeader({
   explained,
   offlineText,
+  oneLine,
   period,
   refresh,
   updated,
@@ -663,6 +709,8 @@ function HomeHeader({
   /** The line under the title says why there are no figures (and no sales, when the device cannot keep one): "Nova venda" points to it. */
   explained: boolean;
   offlineText: string | null;
+  /** What the line says is always one line on a phone (the day, the time of the read, "Carregando…"): it keeps one line of room, not two. */
+  oneLine: boolean;
   period: { notes: React.ReactNode; picker: React.ReactNode } | null;
   /** The gesture "Atualizar", or null when the session is refused; `offline` keeps it in place, switched off. */
   refresh: { busy: boolean; offline: boolean; onClick: () => void } | null;
@@ -681,9 +729,12 @@ function HomeHeader({
           <ScreenTitle className="min-[47.5rem]:col-start-1 min-[47.5rem]:row-start-1">
             Início
           </ScreenTitle>
-          {/* two lines kept on a phone: the long day and hour, or "Carregando…", take the same box; the line a short phrase leaves empty is 16 px, and the actions row below (`-mt-2`, half of the header `gap-y-4`) sits 24 px under a one-line phrase and 8 px under a two-line one */}
+          {/* on a phone the line keeps one line of room when what it says is one line (the short day and hour, the day alone, "Carregando…"), and two when it may be two (the copy's "Confirmado em … · pode estar desatualizado", "Sem conexão…"): the actions row below sits 16 px under the first (the header's `gap-y-4`) and, with `-mt-2`, 24 px under a one-line phrase that has two lines of room and 8 px under a two-line one */}
           <p
-            className="min-h-8 text-pretty text-muted-foreground text-support leading-4 md:min-h-5 md:leading-(--text-support--line-height) min-[47.5rem]:col-span-2 min-[47.5rem]:row-start-2"
+            className={cn(
+              "text-pretty text-muted-foreground text-support leading-4 md:min-h-5 md:leading-(--text-support--line-height) min-[47.5rem]:col-span-2 min-[47.5rem]:row-start-2",
+              oneLine ? "min-h-4" : "min-h-8"
+            )}
             id="home-updated"
             role="status"
           >
@@ -701,7 +752,12 @@ function HomeHeader({
           ) : null}
         </div>
       </div>
-      <div className="-mt-2 flex w-full flex-wrap items-start gap-2 min-[47.5rem]:col-start-2 min-[47.5rem]:row-start-1 min-[47.5rem]:mt-0 min-[47.5rem]:w-auto min-[47.5rem]:flex-nowrap min-[47.5rem]:items-center">
+      <div
+        className={cn(
+          "flex w-full flex-wrap items-start gap-2 min-[47.5rem]:col-start-2 min-[47.5rem]:row-start-1 min-[47.5rem]:mt-0 min-[47.5rem]:w-auto min-[47.5rem]:flex-nowrap min-[47.5rem]:items-center",
+          !oneLine && "-mt-2"
+        )}
+      >
         {period?.picker}
         {refresh ? (
           <HomeRefresh
@@ -990,6 +1046,8 @@ function FigureArea({
             <LowerBlocks
               chart={blocks.chart}
               goal={goal}
+              keep={keep}
+              measure={measure}
               ranking={blocks.ranking}
               rhythm={blocks.rhythm}
             />
@@ -1014,6 +1072,22 @@ function useFirstGoalRead(
     read.current = organizationId;
   }
   return loading && read.current !== organizationId;
+}
+
+/**
+ * What the check of the stock says when it has no lines: a discreet line under the cards, only with the stock's read
+ * and not while the copy is still on the screen after the connection came back: the line would come with the copy and
+ * leave with it, pulling every block under the cards up.
+ */
+function stockNotes(
+  hidden: boolean,
+  stock: HomeState["stock"],
+  copyOnScreen: boolean
+): React.ReactNode {
+  if (hidden || (copyOnScreen && stock.status === "loading")) {
+    return null;
+  }
+  return <AttentionNotes stock={stock} />;
 }
 
 /**
@@ -1076,8 +1150,8 @@ export function HomePage() {
     timezone,
     today,
   });
-  const { blocks, updated } = state.sessionRefused
-    ? { blocks: NO_BLOCKS, updated: null }
+  const { blocks, oneLine, updated } = state.sessionRefused
+    ? { blocks: NO_BLOCKS, oneLine: true, updated: null }
     : pageBlocks({
         canSellOffline,
         chosen,
@@ -1126,11 +1200,11 @@ export function HomePage() {
         stock={stock}
       />
     );
-  // what the check of the stock says when it has no lines: a discreet line under the cards, only with the stock's read
-  const attentionNotes =
-    state.sessionRefused || !reads.inventory ? null : (
-      <AttentionNotes stock={stock} />
-    );
+  const attentionNotes = stockNotes(
+    state.sessionRefused || !reads.inventory,
+    stock,
+    view !== null
+  );
   const { explained, offlineText } = offlineLines(
     offline,
     reads.report,
@@ -1143,6 +1217,7 @@ export function HomePage() {
         <HomeHeader
           explained={explained}
           offlineText={offlineText}
+          oneLine={oneLine}
           period={period}
           refresh={refresh}
           updated={refreshing ? REFRESHING_TEXT : updated}

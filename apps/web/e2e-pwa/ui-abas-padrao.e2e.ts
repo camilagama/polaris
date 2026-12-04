@@ -41,7 +41,7 @@ const TABS: readonly TabCase[] = [
   },
   {
     list: "Resultado e metas",
-    name: "Resultado",
+    name: "Resumo",
     screen: "resultado mês incompleto e gráfico de vendas",
   },
   {
@@ -133,8 +133,19 @@ function lookOf(list: Locator): Promise<TabLook> {
       const inactive = tabs.find(
         (tab) => tab.getAttribute("aria-selected") === "false"
       ) as Element;
+      // at the full level of motion the fill of the open tab is the pill of the list that slides to it
+      const pill = active.parentElement?.querySelector(
+        '[data-slot="tabs-indicator"]'
+      );
+      const pillShown = pill && getComputedStyle(pill).display !== "none";
       return {
-        active: pick(active, activeProps as string[]),
+        active: pillShown
+          ? {
+              ...pick(active, activeProps as string[]),
+              backgroundColor: getComputedStyle(pill).backgroundColor,
+              boxShadow: getComputedStyle(pill).boxShadow,
+            }
+          : pick(active, activeProps as string[]),
         height: Math.round(active.getBoundingClientRect().height * 100) / 100,
         inactive: { color: String(getComputedStyle(inactive).color) },
         listHeight:
