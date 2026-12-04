@@ -308,7 +308,9 @@ async function queueTwoSales(page: Page) {
   await expect(chip(page)).toContainText("Sem conexão", { timeout: 15_000 });
   await keepOneSale(page);
   await keepOneSale(page);
-  await expect(chip(page)).toContainText("Sem conexão · 2 operações guardadas");
+  await expect(chip(page)).toContainText(
+    "Sem conexão · 2 alterações guardadas"
+  );
 }
 
 const stored = (page: Page, key: string) =>
@@ -471,7 +473,7 @@ test.describe("aparelho com a loja encerrada (AC-11)", () => {
     await expect(message).toBeInViewport();
   });
 
-  test("Sair no painel com operação guardada na fila continua parando no aviso", async ({
+  test("Sair no painel com alteração guardada na fila continua parando no aviso", async ({
     page,
   }) => {
     const server = new ClosingServer(`user-${crypto.randomUUID()}`);

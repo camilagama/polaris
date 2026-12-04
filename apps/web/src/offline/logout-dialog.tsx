@@ -39,6 +39,12 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+function sentText(sending: number): string {
+  return sending === 1
+    ? "1 delas já foi enviada e pode ter chegado ao Polaris: confira antes se ela apareceu lá."
+    : `${sending} delas já foram enviadas e podem ter chegado ao Polaris: confira antes se elas apareceram lá.`;
+}
+
 export function LogoutDialog({
   blocked,
   busy = false,
@@ -72,8 +78,8 @@ export function LogoutDialog({
     >
       <p className="text-muted-foreground" id="logout-description">
         Este aparelho guarda {plural(total, "alteração", "alterações")} que o
-        Polaris ainda não recebeu. Se você sair agora sem enviar, elas se
-        perdem.
+        Polaris ainda não recebeu. Se você sair agora sem enviar,{" "}
+        {total === 1 ? "ela se perde" : "elas se perdem"}.
       </p>
       <ul className="m-0 grid list-none gap-1.5 p-0 text-support">
         {blocked.map((item) => (
@@ -96,10 +102,9 @@ export function LogoutDialog({
             <CircleAlertIcon aria-hidden="true" />
             <AlertDescription>
               Isto apaga {plural(total, "alteração", "alterações")} deste
-              aparelho, sem registrá-las no Polaris, e depois encerra a sessão.
-              {sending > 0
-                ? ` ${plural(sending, "delas já foi enviada", "delas já foram enviadas")} e o Polaris pode ter recebido: confira antes se ${sending === 1 ? "ela" : "elas"} apareceu no sistema.`
-                : ""}
+              aparelho, sem {total === 1 ? "enviá-la" : "enviá-las"} ao Polaris,
+              e depois encerra a sessão.
+              {sending > 0 ? ` ${sentText(sending)}` : ""}
             </AlertDescription>
           </Alert>
           <Button
