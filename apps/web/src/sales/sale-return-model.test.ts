@@ -485,6 +485,9 @@ describe("error mapping", () => {
     });
     expect(failure.discardAttempt).toBe(true);
     expect(failure.unknownOutcome).toBe(false);
+    expect(failure.message).toBe(
+      "Este identificador de tentativa já foi usado em outra alteração de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo."
+    );
   });
 
   it("explains the stock limit without locking the attempt", () => {
@@ -535,6 +538,12 @@ describe("error mapping", () => {
         data: { reason: "sale_not_found" },
       }).message
     ).toContain("não foi encontrada");
+  });
+
+  it("locks the attempt with a message that names Polaris, not the server", () => {
+    expect(mapReturnError(new Error("boom")).message).toBe(
+      "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
+    );
   });
 
   it("falls back to generic messages, and authorization stays generic", () => {
