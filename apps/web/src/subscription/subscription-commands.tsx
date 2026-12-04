@@ -26,7 +26,7 @@ import { InsetBlock } from "@/ui/inset-block";
 import { OptionalMark } from "@/ui/optional-mark";
 import { Textarea } from "@/ui/textarea";
 import { TextLink } from "@/ui/text-link";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { orpcClient } from "../lib/orpc";
 import {
   canCancelRenewal,
@@ -441,7 +441,7 @@ function OverduePayment({
         {pending ? "Abrindo…" : "Pagar a cobrança pendente"}
       </Button>
       {opened ? (
-        <p className="m-0 text-muted-foreground text-support">
+        <p className={cn(SUPPORT_CLASS, "m-0")}>
           A página de pagamento abriu em outra aba. Se não abriu,{" "}
           <TextLink
             inline
@@ -463,7 +463,7 @@ function ActionRow({ children, hint }: { children: ReactNode; hint: string }) {
   return (
     <div className="flex flex-col items-start gap-x-3 gap-y-1.5 sm:flex-row sm:items-center">
       {children}
-      <p className="m-0 text-muted-foreground">
+      <p className={cn(SUPPORT_CLASS, "m-0")}>
         <MoneyText text={hint} />
       </p>
     </div>
@@ -581,7 +581,7 @@ export function PlanActions({
             className={WRAPS}
             onClick={askRefund}
             type="button"
-            variant="destructive"
+            variant="outline"
           >
             Desistir e receber o reembolso
           </Button>

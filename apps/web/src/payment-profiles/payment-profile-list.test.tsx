@@ -253,12 +253,18 @@ describe("PaymentProfileList, o prazo de recebimento", () => {
   };
 
   it.each([
-    [1, "1 dia"],
-    [30, "30 dias"],
-    [null, "não informado"],
-  ] as const)("%s dia(s) aparece como um texto só: %s", (days, text) => {
-    expect(withDays(days)).toMatch(
-      new RegExp(`<dt[^>]*>Recebimento</dt><dd[^>]*>${text}</dd>`)
-    );
-  });
+    [1, "1", " dia"],
+    [30, "30", " dias"],
+    [null, "", "não informado"],
+  ] as const)(
+    "%s dia(s) aparece como um texto só: %s%s",
+    (days, digits, unit) => {
+      const figure = digits
+        ? `<span[^>]*data-figure[^>]*>${digits}</span>`
+        : "";
+      expect(withDays(days)).toMatch(
+        new RegExp(`<dt[^>]*>Recebimento</dt><dd[^>]*>${figure}${unit}</dd>`)
+      );
+    }
+  );
 });
