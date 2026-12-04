@@ -1308,7 +1308,7 @@ test.describe("Vendas hoje é um dos quatro cartões da grade, com a mesma caixa
   }
 });
 
-test.describe("os quatro cartões: uma coluna até 759 px, duas a partir de 760 e uma faixa de quatro a partir de 1280", () => {
+test.describe("os quatro cartões: uma coluna até 359 px, duas de 360 a 1279 px e uma faixa de quatro a partir de 1280", () => {
   const INCOMPLETE_MONTH: Scenario = {
     ...SOLD,
     results: Object.fromEntries(
@@ -1375,8 +1375,9 @@ test.describe("os quatro cartões: uma coluna até 759 px, duas a partir de 760 
 
   for (const [width, columns] of [
     [320, 1],
-    [360, 1],
-    [759, 1],
+    [359, 1],
+    [360, 2],
+    [759, 2],
     [760, 2],
     [1279, 2],
   ] as const) {

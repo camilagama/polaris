@@ -346,7 +346,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "Este identificador de tentativa já foi usado em outra operação de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
+        "Este identificador de tentativa já foi usado em outra alteração de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
     },
   ],
   [
@@ -379,7 +379,7 @@ export function mapReturnError(error: unknown): OperationFailure {
   return mapOperationError(
     error,
     reasonOutcomes,
-    "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o servidor não registra nem devolve o estoque duas vezes."
+    "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
   );
 }
 

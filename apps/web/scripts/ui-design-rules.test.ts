@@ -122,18 +122,26 @@ describe("design rules of src/ui/ (ADR 0103)", () => {
     expect(read(`src/ui/${file}`)).not.toMatch(WHOLE_LUCIDE);
   });
 
-  it.each(["popover.tsx", "dropdown-menu.tsx", "select.tsx", "tooltip.tsx"])(
-    "%s keeps the shadcn animation (zoom, slide by side, 100 ms) at the full level of motion (none on a phone, t386)",
+  it.each([
+    "popover.tsx",
+    "dropdown-menu.tsx",
+    "select.tsx",
+    "tooltip.tsx",
+    "combobox.tsx",
+  ])(
+    "%s takes the animation of the popups (zoom, slide by side, 150 ms on the soft curve) from POPUP_MOTION, at the full level of motion (none on a phone, t386)",
     (file) => {
-      const source = read(`src/ui/${file}`);
+      expect(read(`src/ui/${file}`)).toContain("POPUP_MOTION");
+      const source = read("src/ui/popup-motion.ts");
       for (const part of [
         "motion-full:data-open:animate-in",
-        "data-open:zoom-in-95",
+        "motion-full:data-open:zoom-in-95",
         "motion-full:data-closed:animate-out",
-        "data-closed:zoom-out-95",
-        "data-[side=bottom]:slide-in-from-top-2",
-        "data-[side=top]:slide-in-from-bottom-2",
-        "motion-full:duration-100",
+        "motion-full:data-closed:zoom-out-95",
+        "motion-full:data-[side=bottom]:slide-in-from-top-2",
+        "motion-full:data-[side=top]:slide-in-from-bottom-2",
+        "motion-full:duration-(--duration-pop)",
+        "motion-full:ease-(--ease-soft)",
       ]) {
         expect(source, part).toContain(part);
       }

@@ -7,6 +7,7 @@ import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
 import { TextLink } from "@/ui/text-link";
 import { OfflineNotice } from "../app-shell/offline-notice";
+import { ResolveInAttentionLink } from "../catalog/screen-parts";
 import { formatBrlAmount } from "../lib/format";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import type { PendingSale } from "../offline/sale-confirm";
@@ -184,11 +185,7 @@ export function SavedSaleRow({
           <Badge variant={attention ? "destructive" : "outline"}>
             {pendingStateLabels[line.state]}
           </Badge>
-          {attention ? (
-            <TextLink className="text-support" href="/attention">
-              Resolver em Pendências
-            </TextLink>
-          ) : null}
+          {attention ? <ResolveInAttentionLink /> : null}
         </div>
         {line.stockWarnings.length > 0 ? (
           <Alert role="note" variant="warning">

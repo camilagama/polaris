@@ -635,7 +635,7 @@ test.describe("reaberto no meio da saída, a 1280 px", () => {
 
   /**
    * The shortcut "Hoje" applies and closes the popup; one turn of the page later (React has applied the close) the pill
-   * is clicked again. Resolves to whether the popup was still on screen, leaving: its exit lasts 100 ms at the full
+   * is clicked again. Resolves to whether the popup was still on screen, leaving: its exit lasts 150 ms at the full
    * motion level, and below it the test would prove nothing.
    */
   const applyAndReopen = (page: Page) =>

@@ -288,7 +288,14 @@ export const FILE_SCREENS = [
       "apps/web/src/catalog/list-page-model.ts",
       "apps/web/src/catalog/screen-parts.tsx",
     ],
-    screens: ["customers", "expenses", "products", "sale-history", "settings"],
+    screens: [
+      "customers",
+      "expenses",
+      "products",
+      "sale",
+      "sale-history",
+      "settings",
+    ],
   },
   {
     files: [
@@ -933,6 +940,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/home/meta-ritmo.e2e.ts": ["home", "inventory"],
   "apps/web/e2e/home/numero-em-mono.e2e.ts": ["home", "inventory"],
   "apps/web/e2e/home/offline-e-leituras.e2e.ts": ["home", "sale"],
+  "apps/web/e2e/home/revisao-inicio-a.e2e.ts": ["home"],
   "apps/web/e2e/home/ritmo-e-plano.e2e.ts": ["home", "settings"],
   "apps/web/e2e/home/valores-e-ranking.e2e.ts": [
     "home",

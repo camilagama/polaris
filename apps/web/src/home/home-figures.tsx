@@ -18,6 +18,7 @@ import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { monoWidthEm } from "@/ui/money";
 import { ProgressRing } from "@/ui/progress-ring";
+import { RankingRowSkeleton } from "@/ui/skeleton";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
 import { StepTile } from "@/ui/step-tile";
 import { SUPPORT_CLASS } from "@/ui/title-class";
@@ -33,7 +34,7 @@ import {
 } from "../catalog/product-thumbnail";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { type ChecklistNext, checklistLink, checklistNext } from "./home-model";
-import { HomeBlock } from "./home-parts";
+import { BlockSkeleton, HomeBlock } from "./home-parts";
 import type { HomeChecklist } from "./use-home";
 
 /**
@@ -51,7 +52,7 @@ function barWidth(netSales: string, top: bigint): number {
   return Number((cents * 100n) / top);
 }
 
-const RANKING_FOOTER = {
+export const RANKING_FOOTER = {
   capability: "catalog:read",
   href: "/products",
   label: "Ver os produtos",
@@ -86,6 +87,22 @@ function widestEm(texts: readonly string[], extraEm = 0): number {
     0
   );
   return Number((widest + extraEm).toFixed(3));
+}
+
+/**
+ * The ranking while it is read: five lines of the shape of the ones that come (the miniature, the name over the bar),
+ * in the box the block has with its lines.
+ */
+export function RankingSkeleton() {
+  return (
+    <BlockSkeleton foot label="Carregando os mais vendidos…">
+      <div aria-hidden="true" className="flex min-w-0 flex-1 flex-col">
+        {Array.from({ length: 5 }, (_, index) => (
+          <RankingRowSkeleton key={index} />
+        ))}
+      </div>
+    </BlockSkeleton>
+  );
 }
 
 /**

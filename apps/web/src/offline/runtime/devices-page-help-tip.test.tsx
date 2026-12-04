@@ -20,9 +20,9 @@ vi.mock("../../app-shell/screen-title", async (importOriginal) => ({
 
 const { DevicesPage } = await import("./devices-page");
 
-const FIRST_SENTENCE = "Os aparelhos em que você usa o Polaris offline.";
+const FIRST_SENTENCE = "Os aparelhos em que você usa o Polaris sem conexão.";
 const SECOND_SENTENCE =
-  "Se perdeu um celular ou computador, revogue o aparelho: o servidor deixa de aceitar o que ele enviar.";
+  "Se perdeu um, revogue: ele perde o acesso e o Polaris não aceita mais o que ele enviar.";
 
 describe("o (i) Sobre Aparelhos da tela de aparelhos", () => {
   afterEach(cleanup);

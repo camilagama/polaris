@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useState } from "react";
 import { Button } from "@/ui/button";
+import { TextLink } from "@/ui/text-link";
 import { focusLater } from "../lib/focus";
 import { LIST_PAGE_SIZE, type ListPage, listPage } from "./list-page-model";
 
@@ -144,6 +145,18 @@ export const ROW_BODY_CLASS =
   "flex min-w-0 flex-1 flex-col items-start gap-1 min-[40rem]:flex-row min-[40rem]:gap-3";
 export const ROW_TEXT_CLASS =
   "grid min-w-0 gap-0.5 self-stretch min-[40rem]:flex-1";
+
+/** The way from a refused record to where it is resolved: the one link every row with a rejected send draws. */
+export function ResolveInAttentionLink({ className }: { className?: string }) {
+  return (
+    <TextLink className={className ?? "text-support"} href="/attention">
+      Resolver em Pendências
+    </TextLink>
+  );
+}
+
+/** The column of a registry list (Produtos, Clientes, Categorias): past 56 rem the name and its "…" drift a screen apart. */
+export const REGISTRY_LIST_WIDTH = "max-w-4xl";
 
 /** A row that opens by a `RowOpenButton`: the hover of the whole row while the button under the pointer opens. */
 export const OPENABLE_ROW_CLASS =

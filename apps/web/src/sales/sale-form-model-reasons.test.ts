@@ -8,7 +8,7 @@ const VARIANT_GONE =
   "Uma das variantes não existe mais nesta loja. Remova a linha, atualize os dados e revise a venda.";
 
 const LOCK_HINT =
-  "A venda foi bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o servidor não duplica a venda se ela já tiver sido registrada.";
+  "A venda foi bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o servidor não duplica a venda se ela já tiver sido registrada.";
 
 interface ReasonRow {
   code: "BAD_REQUEST" | "CONFLICT" | "NOT_FOUND";

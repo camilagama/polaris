@@ -13,7 +13,7 @@ import {
   ACCESS_SALE_NOT_KEPT,
   OfflineAccessExpiredView,
   OfflineAccessGateView,
-  storedOperationsText,
+  storedChangesText,
 } from "./offline-access-expired";
 import type { RuntimeSnapshot } from "./offline-runtime";
 import { syncStatusLabel } from "./sync-status";
@@ -43,17 +43,17 @@ const TECHNICAL = /72|hora|sess[aã]o|lease|offline_|_|\d{2}\/\d{2}/i;
 
 describe("the notice of the offline access that expired", () => {
   it("counts every operation kept on the device, in the singular, the plural and none", () => {
-    expect(storedOperationsText(0)).toBe(
-      "Não há operações guardadas neste aparelho."
+    expect(storedChangesText(0)).toBe(
+      "Não há alterações guardadas neste aparelho."
     );
-    expect(storedOperationsText(1)).toBe(
-      "Há 1 operação guardada neste aparelho. Ela não se perde."
+    expect(storedChangesText(1)).toBe(
+      "Há 1 alteração guardada neste aparelho. Ela não se perde."
     );
-    expect(storedOperationsText(3)).toBe(
-      "Há 3 operações guardadas neste aparelho. Elas não se perdem."
+    expect(storedChangesText(3)).toBe(
+      "Há 3 alterações guardadas neste aparelho. Elas não se perdem."
     );
-    expect(storedOperationsText(1234)).toBe(
-      "Há 1.234 operações guardadas neste aparelho. Elas não se perdem."
+    expect(storedChangesText(1234)).toBe(
+      "Há 1.234 alterações guardadas neste aparelho. Elas não se perdem."
     );
   });
 
@@ -67,7 +67,7 @@ describe("the notice of the offline access that expired", () => {
     );
     expect(html).toContain(ACCESS_EXPIRED_TITLE);
     expect(html).toContain(ACCESS_EXPIRED_BODY);
-    expect(html).toContain("Há 3 operações guardadas neste aparelho.");
+    expect(html).toContain("Há 3 alterações guardadas neste aparelho.");
     expect(html).not.toContain(ACCESS_RENEWING);
   });
 
@@ -98,9 +98,9 @@ describe("the notice of the offline access that expired", () => {
       ACCESS_RENEW_REFUSED,
       ACCESS_RETRY,
       ACCESS_RENEWED,
-      storedOperationsText(0),
-      storedOperationsText(1),
-      storedOperationsText(2),
+      storedChangesText(0),
+      storedChangesText(1),
+      storedChangesText(2),
       syncStatusLabel(snapshot()).text,
       syncStatusLabel(snapshot()).short,
       syncStatusLabel(snapshot({ online: true })).short,
