@@ -24,7 +24,7 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RefreshButton } from "@/ui/refresh-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { SearchField } from "@/ui/search-field";
-import { Skeleton } from "@/ui/skeleton";
+import { RowSkeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
@@ -286,14 +286,6 @@ function frameNotice(view: StockListView) {
     <ListNoResult>{view.message}</ListNoResult>
   ) : null;
 }
-
-/** The shape of a row while the list is read: the name and the variant, as the two lines a row has. */
-const ROW_SKELETON = (
-  <div className="grid gap-1.5">
-    <Skeleton className="h-3.5 w-2/3" />
-    <Skeleton className="h-3 w-1/3" />
-  </div>
-);
 
 /** "Carregar mais", the retry of the refresh warning and the retry of the full-screen error never show together, and a re-read always passes through a loading render between them, so the hook sees one render with none. */
 function hasFocusableControl(
@@ -569,7 +561,7 @@ export function InventoryPage() {
         <ListBlock
           count={countText ?? ""}
           emptyNotice={frameNotice(view)}
-          skeleton={ROW_SKELETON}
+          skeleton={<RowSkeleton mark="none" />}
           state={framedState}
           title={LIST_TITLE}
         >
