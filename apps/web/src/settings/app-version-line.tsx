@@ -18,9 +18,9 @@ import { TextLink } from "@/ui/text-link";
 const PUBLISHED_ZONE = "America/Sao_Paulo";
 /**
  * "Versão de 28/10, 14:30 · atualizado em 29/10": the day and the time of the publication in São Paulo and when it
- * went in on this device. A build that carries no time has no name to show, so the line tells only when it went in
- * ("Versão atualizada em 29/10"), or is null when it has neither; the id never reaches the text. The start of the id,
- * to tell in the triage of a fix whether this device has it, is in `versionTitle`. Null without a worker.
+ * went in on this device. A build that carries no time is named by the start of its id, visible on the line because
+ * Ajuda asks the person to note the version and a touch screen has no hover ("Versão a1b2c3 · atualizado em 29/10");
+ * it is null when it also has no date of entry. The same code is in `versionTitle` for the dated line and for the line that says the version is unknown. Null without a worker.
  */
 export function versionText(current: UpdateSnapshot["current"]): string | null {
   if (!current) {
@@ -34,7 +34,9 @@ export function versionText(current: UpdateSnapshot["current"]): string | null {
           5
         );
   if (current.publishedAt === null) {
-    return activated === null ? null : `Versão atualizada em ${activated}`;
+    return activated === null
+      ? null
+      : `Versão ${shortBuildId(current.id)} · atualizado em ${activated}`;
   }
   const published = publishedText(new Date(current.publishedAt));
   return activated === null
@@ -49,9 +51,20 @@ function publishedText(published: Date): string {
   return `de ${day}/${month}, ${clockPartsInTimezone(published, PUBLISHED_ZONE).time}`;
 }
 
-/** The start of the build id, for whoever copies or points at the line; the line itself carries no code. */
+const BUILD_ID_LENGTH = 6;
+
+function shortBuildId(id: string): string {
+  return id.slice(0, BUILD_ID_LENGTH);
+}
+
+/** The start of the build id for the dated line and for the line that says the version is unknown; the line named by the code already shows it. */
 function versionTitle(current: UpdateSnapshot["current"]): string | undefined {
-  return current ? `Código ${current.id.slice(0, 6)}` : undefined;
+  if (!current) {
+    return undefined;
+  }
+  const namedByCode =
+    current.publishedAt === null && current.activatedAt !== null;
+  return namedByCode ? undefined : `Código ${shortBuildId(current.id)}`;
 }
 
 const VERSION_UNKNOWN_TEXT = "Versão não identificada";

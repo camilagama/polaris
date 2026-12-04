@@ -35,7 +35,7 @@ describe("goalErrorMessage", () => {
       "valor da meta"
     );
     expect(goalErrorMessage({ code: "BAD_REQUEST" }, "cancel")).toBe(
-      "Não foi possível concluir a operação. Tente novamente."
+      "Não foi possível concluir a alteração. Tente novamente."
     );
   });
 
@@ -85,7 +85,7 @@ describe("goalErrorMessage", () => {
       "Não foi possível carregar as mudanças da meta. Tente novamente."
     );
     expect(goalErrorMessage({ code: "INTERNAL_SERVER_ERROR" }, "update")).toBe(
-      "Não foi possível concluir a operação. Tente novamente."
+      "Não foi possível concluir a alteração. Tente novamente."
     );
   });
 });

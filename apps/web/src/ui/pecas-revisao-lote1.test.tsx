@@ -63,9 +63,9 @@ describe("peças de ui/ da revisão geral de UI, lote 1", () => {
     );
   });
 
-  it("o esqueleto do total tem a barra do número de 24 px e a do período de 16 px", () => {
+  it("o esqueleto do total tem a barra da linha do melhor dia, de 24 px, e a do período, de 16 px", () => {
     const markup = renderToStaticMarkup(<TotalSkeleton />);
-    expect(markup).toContain("h-6 w-32");
+    expect(markup).toContain("h-6 w-56 max-w-full");
     expect(markup).toContain("h-4 w-24");
   });
 
