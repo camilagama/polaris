@@ -15,13 +15,13 @@ import { productInitials } from "../catalog/product-search-model";
 import {
   OPENABLE_ROW_CLASS,
   REGISTRY_LIST_WIDTH,
-  ResolveInAttentionLink,
   ROW_BODY_CLASS,
   ROW_TEXT_CLASS,
   RowOpenButton,
 } from "../catalog/screen-parts";
 import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
+import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import {
   type CustomerAction,
   type CustomerListStatus,

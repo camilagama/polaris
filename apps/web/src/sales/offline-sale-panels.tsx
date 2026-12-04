@@ -7,8 +7,8 @@ import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
 import { TextLink } from "@/ui/text-link";
 import { OfflineNotice } from "../app-shell/offline-notice";
-import { ResolveInAttentionLink } from "../catalog/screen-parts";
 import { formatBrlAmount } from "../lib/format";
+import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import type { PendingSale } from "../offline/sale-confirm";
 import {
