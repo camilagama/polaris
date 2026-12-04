@@ -15,8 +15,10 @@ describe("the fields a payment fee mode allows", () => {
     ["none", "1.00", null],
     ["none", null, "2.5"],
     ["fixed", null, null],
+    ["fixed", null, "2.5"],
     ["fixed", "1.00", "2.5"],
     ["percentage", null, null],
+    ["percentage", "1.00", null],
     ["percentage", "1.00", "2.5"],
     ["fixed_and_percentage", "1.00", null],
     ["fixed_and_percentage", null, "2.5"],
@@ -45,6 +47,20 @@ describe("the fee of a sale that is worth nothing", () => {
         percentage: null,
       }).amount
     ).toBe("0.00");
+    expect(
+      calculatePaymentFee("0.00", {
+        fixedAmount: null,
+        mode: "percentage",
+        percentage: "2.5",
+      }).amount
+    ).toBe("0.00");
+    expect(
+      calculatePaymentFee("0.00", {
+        fixedAmount: "1.00",
+        mode: "fixed_and_percentage",
+        percentage: "2.5",
+      }).amount
+    ).toBe("1.00");
     expect(
       snapshotPaymentProfileForSale(
         "0.00",
