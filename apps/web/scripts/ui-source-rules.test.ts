@@ -348,7 +348,7 @@ export function handTypedReaisFaults(path: string, text: string): string[] {
 const TYPED_HYPHEN_REAIS = /-R\$/;
 
 export function typedHyphenReaisFaults(path: string, text: string): string[] {
-  if (!path.endsWith(".tsx")) {
+  if (!TS_OR_TSX.test(path)) {
     return [];
   }
   return TYPED_HYPHEN_REAIS.test(withoutComments(text))
@@ -846,7 +846,7 @@ describe("regras de fonte da interface (t180, itens 4 e 5)", () => {
     }
   );
 
-  it.each(MOTION_SCOPE)(
+  it.each(FOCUS_SCOPE)(
     "%s: nenhum valor negativo com hífen digitado antes do R$",
     (path) => {
       expect(typedHyphenReaisFaults(path, read(path))).toEqual([]);
@@ -1321,7 +1321,7 @@ describe("controle: as regras de fonte pegam o que existem para pegar", () => {
     ).toEqual([]);
   });
 
-  it("hífen antes do R$ em tela reprova com a correção na mensagem; o menos tipográfico, o formatador, comentário, teste e .ts não (controle plantado)", () => {
+  it("hífen antes do R$ em .tsx e .ts reprova com a correção na mensagem; o menos tipográfico, o formatador, comentário, teste e outra extensão não (controle plantado)", () => {
     const hyphen = "-R$ 12,00";
     const minus = "\u2212R$ 12,00";
     expect(
@@ -1343,9 +1343,22 @@ describe("controle: as regras de fonte pegam o que existem para pegar", () => {
       typedHyphenReaisFaults("src/x.tsx", `// "${hyphen}" in a comment`)
     ).toEqual([]);
     expect(
-      typedHyphenReaisFaults("src/x.ts", `const a = "${hyphen}";`)
+      typedHyphenReaisFaults("src/x-model.ts", `const a = "${hyphen}";`).join()
+    ).toContain("use formatBrlAmount");
+    expect(
+      typedHyphenReaisFaults("src/x-model.ts", `const a = \`${hyphen}\`;`)
+    ).not.toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x-model.ts", `const a = "${minus}";`)
     ).toEqual([]);
-    expect(MOTION_SCOPE.filter((path) => TEST_FILE.test(path))).toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x-model.ts", `// "${hyphen}" in a comment`)
+    ).toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x.css", `a::before { content: "${hyphen}"; }`)
+    ).toEqual([]);
+    expect(FOCUS_SCOPE.some((path) => path.endsWith(".ts"))).toBe(true);
+    expect(FOCUS_SCOPE.filter((path) => TEST_FILE.test(path))).toEqual([]);
   });
 
   it("a lista exata reprova o que saiu dela e o que entrou (controle plantado)", () => {
