@@ -1,4 +1,3 @@
-import { SUPPORT_EMAIL } from "../lib/support-contact";
 import { PLAN_REFUSED_REASON } from "../offline/runtime/offline-runtime";
 import {
   type AttentionItem,
@@ -48,8 +47,12 @@ const ITEMS: AttentionItem[] = [
     cause: "sku_conflict",
     code: "sku_conflict",
     commandId: "0199c2d0-0000-7000-8000-000000000102",
-    detail:
-      "Outro produto já usa este SKU. Crie o produto de novo com outro SKU e descarte este cadastro.",
+    detail: detailOf(
+      "sku_conflict",
+      "product",
+      "sku_conflict",
+      LAB_DETAIL_OPTIONS
+    ),
     kind: "product",
     redone: false,
     title: "Produto Camiseta Básica de algodão com um nome bem comprido",
@@ -60,8 +63,12 @@ const ITEMS: AttentionItem[] = [
     cause: "entitlement_changed",
     code: "entitlement_changed",
     commandId: "0199c2d0-0000-7000-8000-000000000103",
-    detail:
-      "O plano desta loja não permite mais este registro; nada foi perdido. Regularize o plano em Ver Assinatura e toque em Tentar novamente.",
+    detail: detailOf(
+      "entitlement_changed",
+      "stock",
+      "entitlement_changed",
+      LAB_DETAIL_OPTIONS
+    ),
     kind: "stock",
     redone: false,
     title: "Entrada de estoque",
@@ -91,7 +98,15 @@ function withoutSubscription(entry: AttentionItem): AttentionItem {
     ? {
         ...entry,
         actions: ["retry"],
-        detail: `O plano desta loja não permite mais este registro; nada foi perdido. Regularize o plano com o suporte (${SUPPORT_EMAIL}) e toque em Tentar novamente.`,
+        detail: detailOf(
+          "entitlement_changed",
+          "stock",
+          "entitlement_changed",
+          {
+            ...LAB_DETAIL_OPTIONS,
+            subscriptionAvailable: false,
+          }
+        ),
       }
     : entry;
 }
