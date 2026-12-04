@@ -2,6 +2,7 @@ import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
+import { POPUP_MOTION } from "@/ui/popup-motion";
 import { POPUP_ITEM_CLASS } from "@/ui/popup-item-class";
 import { InputGroupInput } from "@/ui/input-group";
 
@@ -42,7 +43,8 @@ function ComboboxContent({
       >
         <ComboboxPrimitive.Popup
           className={cn(
-            "data-open:fade-in-0 relative isolate z-50 grid max-h-[min(var(--available-height),22rem)] w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) gap-1 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/[0.06] motion-full:duration-100 motion-full:data-open:animate-in",
+            POPUP_MOTION,
+            "relative isolate z-50 grid max-h-[min(var(--available-height),22rem)] w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) gap-1 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/[0.06]",
             className
           )}
           data-slot="combobox-content"

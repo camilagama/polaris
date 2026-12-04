@@ -174,7 +174,9 @@ function RouteContent({ route }: { route: ResolvedRoute }) {
     >
       <ErrorBoundary onRetry={Page.reset}>
         <Suspense fallback={loadingOf[route.screen] ?? <PageLoading />}>
-          <Page />
+          <div className="motion-full:animate-rise motion-full:fill-mode-backwards">
+            <Page />
+          </div>
         </Suspense>
       </ErrorBoundary>
     </AppShell>

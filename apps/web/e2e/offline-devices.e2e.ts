@@ -1617,8 +1617,9 @@ test("os controles têm a altura de toque de 36 px e nada rola na horizontal, a 
     devices: twoDevices(),
   });
   await openDevices(page, state);
-  const heightOf = async (locator: ReturnType<Page["getByRole"]>) =>
-    (await locator.boundingBox())?.height ?? 0;
+  // layout height: the small dialog scales from 0.97 on entry, which a bounding box would count
+  const heightOf = (locator: ReturnType<Page["getByRole"]>) =>
+    locator.evaluate((element) => (element as HTMLElement).offsetHeight);
   for (const size of [
     { height: 740, width: 360 },
     { height: 667, width: 375 },

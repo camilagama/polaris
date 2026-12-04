@@ -166,14 +166,14 @@ function SidebarProvider({
   );
 }
 
-/* The entrance and the exit of the panel are the `Sheet` of the registry: 200 ms, `ease-in-out`, fade and a slide of
+/* The entrance and the exit of the panel are the `Sheet` of the registry: 220 ms, on the soft curve of the theme, fade and a slide of
    2.5 rem to the side. The exit has a class set of its own (swapped in while it runs) so the two `animation`s never
    compete, and the veil (`::backdrop`) fades with the panel. */
 const SHEET_ENTER =
-  "open:fade-in-0 data-[side=left]:open:slide-in-from-left-10 data-[side=right]:open:slide-in-from-right-10 motion-full:open:animate-in motion-full:open:duration-200 open:ease-in-out";
+  "open:fade-in-0 data-[side=left]:open:slide-in-from-left-10 data-[side=right]:open:slide-in-from-right-10 motion-full:open:animate-in motion-full:open:duration-(--duration-panel) open:ease-(--ease-soft)";
 const SHEET_EXIT =
-  "motion-full:animate-out fade-out-0 fill-mode-forwards data-[side=left]:slide-out-to-left-10 data-[side=right]:slide-out-to-right-10 motion-full:duration-200 ease-in-out motion-full:backdrop:animate-out backdrop:fade-out-0 backdrop:fill-mode-forwards motion-full:backdrop:duration-200 backdrop:ease-in-out";
-/** The time to wait for `animationend` before closing anyway (the exit takes 200 ms). */
+  "motion-full:animate-out fade-out-0 fill-mode-forwards data-[side=left]:slide-out-to-left-10 data-[side=right]:slide-out-to-right-10 motion-full:duration-(--duration-panel) ease-(--ease-soft) motion-full:backdrop:animate-out backdrop:fade-out-0 backdrop:fill-mode-forwards motion-full:backdrop:duration-(--duration-panel) backdrop:ease-(--ease-soft)";
+/** The time to wait for `animationend` before closing anyway (the exit takes 220 ms). */
 const EXIT_GUARD_MS = 300;
 
 /**
@@ -351,12 +351,12 @@ function Sidebar({
     >
       {/* the gap the fixed column leaves in the flow */}
       <div
-        className="relative w-(--sidebar-width) bg-transparent motion-full:transition-[width] motion-full:duration-200 ease-linear group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
+        className="relative w-(--sidebar-width) bg-transparent motion-full:transition-[width] motion-full:duration-(--duration-panel) ease-(--ease-soft) group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
         data-slot="sidebar-gap"
       />
       <div
         className={cx(
-          "fixed top-(--app-header,0px) bottom-0 z-10 hidden w-(--sidebar-width) motion-full:transition-[left,right,width] motion-full:duration-200 ease-linear data-[side=right]:right-0 data-[side=left]:left-0 group-data-[collapsible=icon]:w-(--sidebar-width-icon) md:flex",
+          "fixed top-(--app-header,0px) bottom-0 z-10 hidden w-(--sidebar-width) motion-full:transition-[left,right,width] motion-full:duration-(--duration-panel) ease-(--ease-soft) data-[side=right]:right-0 data-[side=left]:left-0 group-data-[collapsible=icon]:w-(--sidebar-width-icon) md:flex",
           className
         )}
         data-side={side}
@@ -415,7 +415,7 @@ function SidebarRail() {
   return (
     <button
       aria-hidden="true"
-      className="absolute inset-y-0 -right-2 z-20 flex w-4 cursor-w-resize border-0 bg-transparent p-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] motion-full:after:transition-colors motion-full:after:ease-linear hover:after:bg-sidebar-border group-data-[collapsible=icon]:cursor-e-resize"
+      className="absolute inset-y-0 -right-2 z-20 flex w-4 cursor-w-resize border-0 bg-transparent p-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] motion-full:after:transition-colors motion-full:after:ease-(--ease-soft) hover:after:bg-sidebar-border group-data-[collapsible=icon]:cursor-e-resize"
       data-sidebar="rail"
       data-slot="sidebar-rail"
       onClick={toggleSidebar}
@@ -495,7 +495,7 @@ function SidebarGroupLabel({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cx(
-        "flex h-8 shrink-0 items-center rounded-md px-2 font-medium text-sidebar-foreground text-xs motion-full:transition-[margin,opacity] motion-full:duration-200 ease-linear group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:text-[0px] group-data-[collapsible=icon]:opacity-0",
+        "flex h-8 shrink-0 items-center rounded-md px-2 font-medium text-sidebar-foreground text-xs motion-full:transition-[margin,opacity] motion-full:duration-(--duration-panel) ease-(--ease-soft) group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:text-[0px] group-data-[collapsible=icon]:opacity-0",
         className
       )}
       data-sidebar="group-label"
