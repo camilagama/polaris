@@ -8660,7 +8660,7 @@
         },
         "platform_entry_art_keys_allowed": {
           "name": "platform_entry_art_keys_allowed",
-          "value": "large_key ~ '^entry-art/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-large\\.(jpg|webp)$' AND small_key ~ '^entry-art/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-small\\.(jpg|webp)$' AND starts_with(large_key, 'entry-art/v1/' || id::text || '/') AND starts_with(small_key, 'entry-art/v1/' || id::text || '/') AND (content_type = 'image/jpeg') = (large_key ~ '\\.jpg$' AND small_key ~ '\\.jpg$')"
+          "value": "large_key ~ '^entry-art/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-large\\.(jpg|webp)$' AND small_key ~ '^entry-art/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-small\\.(jpg|webp)$' AND starts_with(large_key, 'entry-art/v1/' || id::text || '/') AND starts_with(small_key, 'entry-art/v1/' || id::text || '/') AND (large_key ~ '\\.jpg$') = (content_type = 'image/jpeg') AND (small_key ~ '\\.jpg$') = (content_type = 'image/jpeg')"
         },
         "platform_entry_art_position_allowed": {
           "name": "platform_entry_art_position_allowed",

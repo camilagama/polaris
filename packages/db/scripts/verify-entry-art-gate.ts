@@ -549,6 +549,10 @@ async function sectionReorder(ctx: Context) {
     ["a repeated id", [ids[0], ids[0], ids[1], ids[2], ids[3]] as string[]],
     ["an unknown id in place of one", [...ids.slice(0, 4), unknown]],
     ["one more than the active set", [...ids, unknown]],
+    [
+      "far more ids than the ceiling",
+      Array.from({ length: 100 }, () => randomUUID()),
+    ],
     ["a null among the ids", [...ids.slice(0, 4), null]],
   ];
   for (const [label, order] of invalid) {
@@ -951,6 +955,28 @@ async function sectionChecks(ctx: Context) {
         largeKey: `entry-art/v1/${id}/${attemptId}-large.jpg`,
         smallKey: `entry-art/v1/${id}/${attemptId}-small.jpg`,
       },
+    ],
+    [
+      "a WebP with a .jpg large key and a .webp small key",
+      {
+        contentType: "image/webp",
+        id,
+        largeKey: `entry-art/v1/${id}/${attemptId}-large.jpg`,
+        smallKey: `entry-art/v1/${id}/${attemptId}-small.webp`,
+      },
+    ],
+    [
+      "a WebP with a .webp large key and a .jpg small key",
+      {
+        contentType: "image/webp",
+        id,
+        largeKey: `entry-art/v1/${id}/${attemptId}-large.webp`,
+        smallKey: `entry-art/v1/${id}/${attemptId}-small.jpg`,
+      },
+    ],
+    [
+      "a JPEG with a .jpg large key and a .webp small key",
+      { id, smallKey: `entry-art/v1/${id}/${attemptId}-small.webp` },
     ],
     ["no key at all", { id, largeKey: "" }],
   ];

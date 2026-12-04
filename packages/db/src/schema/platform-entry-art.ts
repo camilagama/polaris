@@ -91,7 +91,7 @@ export const platformEntryArt = pgTable(
     check(
       "platform_entry_art_keys_allowed",
       sql.raw(
-        `large_key ~ '^entry-art/v1/${uuidText}/${uuidText}-large\\.(jpg|webp)$' AND small_key ~ '^entry-art/v1/${uuidText}/${uuidText}-small\\.(jpg|webp)$' AND starts_with(large_key, 'entry-art/v1/' || id::text || '/') AND starts_with(small_key, 'entry-art/v1/' || id::text || '/') AND (content_type = 'image/jpeg') = (large_key ~ '\\.jpg$' AND small_key ~ '\\.jpg$')`
+        `large_key ~ '^entry-art/v1/${uuidText}/${uuidText}-large\\.(jpg|webp)$' AND small_key ~ '^entry-art/v1/${uuidText}/${uuidText}-small\\.(jpg|webp)$' AND starts_with(large_key, 'entry-art/v1/' || id::text || '/') AND starts_with(small_key, 'entry-art/v1/' || id::text || '/') AND (large_key ~ '\\.jpg$') = (content_type = 'image/jpeg') AND (small_key ~ '\\.jpg$') = (content_type = 'image/jpeg')`
       )
     ),
     check(

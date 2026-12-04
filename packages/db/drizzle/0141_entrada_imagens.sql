@@ -45,7 +45,7 @@ CREATE TABLE "platform_entry_art" (
 	CONSTRAINT "platform_entry_art_small_size" CHECK ("platform_entry_art"."small_width" = 800 AND "platform_entry_art"."small_height" = 1000),
 	CONSTRAINT "platform_entry_art_bytes_allowed" CHECK ("platform_entry_art"."large_bytes" BETWEEN 1 AND 1048576 AND "platform_entry_art"."small_bytes" BETWEEN 1 AND 1048576),
 	CONSTRAINT "platform_entry_art_sha256_allowed" CHECK (octet_length("platform_entry_art"."large_sha256") = 32 AND octet_length("platform_entry_art"."small_sha256") = 32),
-	CONSTRAINT "platform_entry_art_keys_allowed" CHECK (large_key ~ '^entry-art/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-large\.(jpg|webp)$' AND small_key ~ '^entry-art/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-small\.(jpg|webp)$' AND starts_with(large_key, 'entry-art/v1/' || id::text || '/') AND starts_with(small_key, 'entry-art/v1/' || id::text || '/') AND (content_type = 'image/jpeg') = (large_key ~ '\.jpg$' AND small_key ~ '\.jpg$')),
+	CONSTRAINT "platform_entry_art_keys_allowed" CHECK (large_key ~ '^entry-art/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-large\.(jpg|webp)$' AND small_key ~ '^entry-art/v1/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-small\.(jpg|webp)$' AND starts_with(large_key, 'entry-art/v1/' || id::text || '/') AND starts_with(small_key, 'entry-art/v1/' || id::text || '/') AND (large_key ~ '\.jpg$') = (content_type = 'image/jpeg') AND (small_key ~ '\.jpg$') = (content_type = 'image/jpeg')),
 	CONSTRAINT "platform_entry_art_position_allowed" CHECK ("platform_entry_art"."position" BETWEEN 0 AND 4),
 	CONSTRAINT "platform_entry_art_removal_coherent" CHECK (("platform_entry_art"."removed_at" IS NULL) = ("platform_entry_art"."position" IS NOT NULL) AND ("platform_entry_art"."removed_at" IS NULL) = ("platform_entry_art"."removed_by" IS NULL) AND ("platform_entry_art"."object_deleted_at" IS NULL OR "platform_entry_art"."removed_at" IS NOT NULL))
 );
@@ -73,7 +73,7 @@ INSERT INTO public.platform_entry_art_state (singleton, version) VALUES (true, 0
 -- Forced row security, and no grant but the Admin owner's: not the tenant roles, not the catalog's, not the ERP's.
 ALTER TABLE public.platform_entry_art FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE public.platform_entry_art_state FORCE ROW LEVEL SECURITY;--> statement-breakpoint
-REVOKE ALL ON TABLE public.platform_entry_art, public.platform_entry_art_state FROM PUBLIC, polaris_pr11_runtime, polaris_billing_runtime, polaris_catalog_runtime, polaris_privacy_runtime, polaris_outbox_runtime, polaris_auth_runtime, polaris_admin_runtime;--> statement-breakpoint
+REVOKE ALL ON TABLE public.platform_entry_art, public.platform_entry_art_state FROM PUBLIC, polaris_pr11_runtime, polaris_billing_runtime, polaris_catalog_runtime, polaris_privacy_runtime, polaris_outbox_runtime, polaris_auth_runtime, polaris_media_cleanup_runtime, polaris_onboarding_runtime, polaris_admin_runtime;--> statement-breakpoint
 -- A row is added whole and afterwards only moves, is removed or is marked as cleaned: the digests, the sizes and the keys
 -- are never updated, and nothing is deleted (the removal is logical, for the audit).
 GRANT SELECT, INSERT ON TABLE public.platform_entry_art TO polaris_admin_owner;--> statement-breakpoint
@@ -253,7 +253,7 @@ BEGIN
   IF p_expected_version IS NULL OR p_expected_version <> current_version THEN
     RAISE EXCEPTION 'entry_art_stale';
   END IF;
-  IF p_ids IS NULL OR pg_catalog.array_position(p_ids, NULL) IS NOT NULL THEN
+  IF p_ids IS NULL OR pg_catalog.cardinality(p_ids) > 5 OR pg_catalog.array_position(p_ids, NULL) IS NOT NULL THEN
     RAISE EXCEPTION 'entry_art_invalid_order';
   END IF;
   requested_count := COALESCE(pg_catalog.cardinality(p_ids), 0);
@@ -376,7 +376,8 @@ REVOKE CREATE ON SCHEMA public FROM polaris_admin_owner;--> statement-breakpoint
 -- The end state, as 0105 checks its own (a REVOKE or an ALTER without the right is only a WARNING on Neon): the five
 -- functions belong to the Admin owner, are SECURITY DEFINER with a fixed search_path and are executed by the Admin
 -- runtime alone; the owner kept no CREATE on public and the migrator no SET or INHERIT on it; both tables have forced
--- row security and no polaris role but the Admin owner reaches them.
+-- row security, the Admin owner can neither delete nor update whole rows (only the columns granted above) and no other
+-- polaris role reaches them.
 DO $end_state$
 BEGIN
   IF (SELECT pg_catalog.count(*) FROM pg_catalog.pg_proc AS p
@@ -422,6 +423,12 @@ BEGIN
        WHERE c.oid IN ('public.platform_entry_art'::regclass, 'public.platform_entry_art_state'::regclass)
          AND c.relrowsecurity AND c.relforcerowsecurity) <> 2 THEN
     RAISE EXCEPTION 'the entry art tables must have forced row security';
+  END IF;
+  IF pg_catalog.has_table_privilege('polaris_admin_owner', 'public.platform_entry_art', 'DELETE,TRUNCATE,REFERENCES,TRIGGER')
+     OR pg_catalog.has_table_privilege('polaris_admin_owner', 'public.platform_entry_art_state', 'INSERT,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+     OR pg_catalog.has_table_privilege('polaris_admin_owner', 'public.platform_entry_art', 'UPDATE')
+     OR pg_catalog.has_table_privilege('polaris_admin_owner', 'public.platform_entry_art_state', 'UPDATE') THEN
+    RAISE EXCEPTION 'the Admin owner may only read and insert pictures and update the allowed columns';
   END IF;
   IF EXISTS (
     SELECT 1 FROM pg_catalog.pg_roles AS r
