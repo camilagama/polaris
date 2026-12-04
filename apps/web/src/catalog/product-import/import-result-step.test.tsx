@@ -346,6 +346,15 @@ describe("ImportResultStep: o CSV das linhas que não entraram", () => {
     ).toBeTruthy();
   });
 
+  it("RS-4: com uma só linha sem resposta, o botão diz que é para conferir, no singular", () => {
+    draw(oneUnconfirmed());
+    expect(
+      screen.getByRole("button", {
+        name: "Baixar a linha para conferir (CSV)",
+      })
+    ).toBeTruthy();
+  });
+
   it("RS-4: com só uma linha com erro, o botão diz que ela falhou", () => {
     draw(oneRefused());
     expect(
