@@ -75,9 +75,7 @@ test("Histórico de vendas: carregando é a moldura com o título, a frase só p
   await historyStates.loading(page);
 
   const block = page.locator("[data-list-block]");
-  await expect(
-    block.getByRole("heading", { name: "Vendas do período" })
-  ).toBeVisible();
+  await expect(block.getByRole("heading", { name: "Vendas" })).toBeVisible();
   const status = block.getByRole("status").filter({ hasText: "Carregando…" });
   await expect(status).toHaveCount(1);
   await expect(status).toHaveClass(SCREEN_READER_ONLY);

@@ -174,6 +174,8 @@ const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "expenses/expense-fields.tsx": 1,
   "expenses/expense-list.tsx": 3,
   "expenses/expenses-loading.tsx": 5,
+  "home/home-chart.tsx": 2, // esqueleto escrito antes do SIS-27; migrar para a forma do ListBlock fica em tarefa própria
+  "home/home-figures.tsx": 4, // idem
   "home/home-goal.tsx": 2,
   "home/home-parts.tsx": 4,
   "home/home-rhythm.tsx": 1,

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { NewPasswordField } from "./new-password-field";
 
 const noop = () => undefined;
+const DOT_BOX =
+  /class="[^"]*\bsize-4\b[^"]*\bitems-center\b[^"]*\bjustify-center\b/;
 const SIXTEEN_PX = /class="[^"]*\bsize-4\b/;
 
 function renderList(value: string): string {
@@ -34,10 +36,25 @@ describe("os ícones dos requisitos da senha têm 16 px", () => {
     expect(listOf(html)).toContain(`data-met="${met}"`);
     expect(listOf(html)).not.toContain(`data-met="${!met}"`);
     const icons = svgs(html);
-    expect(icons.length).toBeGreaterThan(0);
+    expect(icons.length).toBe(met ? 5 : 0);
     for (const icon of icons) {
       expect(icon).toMatch(SIXTEEN_PX);
       expect(icon).not.toContain("size-3.5");
     }
+  });
+});
+
+describe("o ponto neutro dos requisitos", () => {
+  it("é um ponto cheio de 6 px, centrado numa caixa de 16 px, e não um círculo vazio", () => {
+    const list = listOf(renderList(""));
+    const boxes =
+      list.match(/<span[^>]*data-requirement-dot[^>]*>.*?<\/span><\/span>/g) ??
+      [];
+    expect(boxes).toHaveLength(5);
+    for (const box of boxes) {
+      expect(box).toMatch(DOT_BOX);
+      expect(box).toContain("size-1.5 rounded-full bg-muted-foreground");
+    }
+    expect(list).not.toContain("lucide-circle");
   });
 });

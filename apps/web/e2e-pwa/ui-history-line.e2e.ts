@@ -3,24 +3,25 @@ import { expect, test } from "@playwright/test";
 import { historyStates, WORST_CUSTOMER_NAME } from "./ui-history-states";
 
 /**
- * The line of a sale in the history, "cliente · forma de pagamento · itens": with a connection the row is a link
- * that ends in a chevron. On a phone the line wraps instead of cutting: when the method and the item count do not fit
- * beside the customer they go under it, whole and led by the dot (the dot never ends the line of the name), and only the end of a name wider than the line is cut with an
- * ellipsis. Nothing reaches the total. The date is plain text that may wrap; the time (`· hh:mm`) is a `nowrap` span
- * in `RowBody` (`sale-history-list.tsx`), so it is one piece: at the widths below date and time fit on one line, and
- * where they would not the time drops whole under the date, never split. Without a connection the row is plain text,
- * with no link and no chevron.
+ * The row of a sale in the history: the customer is the title ("Sem cliente" when there is none) with the badges of
+ * the sale beside it, and under it one line of support, "data · hora · forma de pagamento · itens". With a connection
+ * the row is a link that ends in a chevron. On a phone the support line wraps instead of cutting, every piece keeping
+ * the dot that follows it (a line never starts with the dot), and only the end of a name wider than the line is cut
+ * with an ellipsis. Nothing reaches the total. The date and the time are one piece in `RowBody`
+ * (`sale-history-list.tsx`) whose only break is the space after the date's dot, so a dot never starts a line and the
+ * date and the time never split at 320 to 360 px with the usual total. Without a connection the row is plain text, with no link and no
+ * chevron. A row without a customer keeps the avatar place with a person icon.
  */
 const LONG_NAME =
   "Maria Aparecida da Conceição Albuquerque de Oliveira Santos Filho";
-const DATE_AND_TIME = /^\d\d\/\d\d\/\d{4} · \d\d:\d\d$/;
-const TIME_PIECE = /^· \d\d:\d\d$/;
+const DATE_AND_TIME = /^\d\d\/\d\d\/\d{4}\s·\s\d\d:\d\d\s·$/;
+const DATE_WITH_NBSP = /^\d\d\/\d\d\/\d{4}\u00A0· \d\d:\d\d\u00A0·$/;
 const WIDTHS = [320, 359, 360];
 const ROW_NAMES = [
-  /^14\/10\/2026 · \d\d:\d\d Confirmada Ângela Souza · Pix · 2 itens/,
-  /^14\/10\/2026 · \d\d:\d\d Cancelada Sem cliente · Dinheiro · 1 item/,
-  /^14\/10\/2026 · \d\d:\d\d Confirmada Com devoluções Maria Aparecida/,
-  /^10\/10\/2026 · \d\d:\d\d Confirmada Retroativa Sem cliente/,
+  /^Ângela Souza Confirmada 14\/10\/2026 · \d\d:\d\d · Pix · 2 itens/,
+  /^Sem cliente Cancelada 14\/10\/2026 · \d\d:\d\d · Dinheiro · 1 item/,
+  /^Maria Aparecida.* Confirmada Com devoluções 14\/10\/2026 · \d\d:\d\d/,
+  /^Sem cliente Confirmada Retroativa 10\/10\/2026 · \d\d:\d\d/,
 ];
 const DASH_ALONE = /(?:^|\s)[–—-](?:\s|$)/u;
 
@@ -40,36 +41,37 @@ for (const width of WIDTHS) {
     }) => {
       await historyStates.list(page);
       const row = page.getByRole("link").filter({ hasText: LONG_NAME });
-      const support = row.getByText(`${LONG_NAME} · Crédito · 2 itens`);
-      await expect(support).toBeVisible();
-      const name = support.getByText(LONG_NAME, { exact: true });
-      const rest = support.getByText("Crédito · 2 itens");
+      const name = row.getByText(LONG_NAME, { exact: true });
+      await expect(name).toBeVisible();
+      const method = row.getByText("Crédito ·", { exact: true });
+      const items = row.getByText("2 itens", { exact: true });
       expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
         true
       );
-      expect(
-        await rest.evaluate((el) => el.scrollWidth <= el.clientWidth)
-      ).toBe(true);
-      const restBox = await rest.boundingBox();
+      const whole = await Promise.all(
+        [method, items].map((piece) =>
+          piece.evaluate((el) => el.scrollWidth <= el.clientWidth)
+        )
+      );
+      expect(whole).toEqual([true, true]);
       const nameBox = await name.boundingBox();
       const totalBox = await row.getByText("1.234,50").boundingBox();
       const chevron = row.locator("svg[aria-hidden='true']").last();
       await expect(chevron).toBeVisible();
       const chevronBox = await chevron.boundingBox();
-      expect(restBox).not.toBeNull();
       expect(nameBox).not.toBeNull();
       expect(totalBox).not.toBeNull();
       expect(chevronBox).not.toBeNull();
       expect(nameBox?.width ?? 0).toBeGreaterThan(0);
-      expect((nameBox?.x ?? 0) + (nameBox?.width ?? 0)).toBeLessThanOrEqual(
-        totalBox?.x ?? 0
+      const right = (box: typeof nameBox) => (box?.x ?? 0) + (box?.width ?? 0);
+      expect(right(nameBox)).toBeLessThanOrEqual(totalBox?.x ?? 0);
+      const pieceBoxes = await Promise.all(
+        [method, items].map((piece) => piece.boundingBox())
       );
-      expect((restBox?.x ?? 0) + (restBox?.width ?? 0)).toBeLessThanOrEqual(
-        totalBox?.x ?? 0
-      );
-      expect((totalBox?.x ?? 0) + (totalBox?.width ?? 0)).toBeLessThanOrEqual(
-        chevronBox?.x ?? 0
-      );
+      for (const box of pieceBoxes) {
+        expect(right(box)).toBeLessThanOrEqual(totalBox?.x ?? 0);
+      }
+      expect(right(totalBox)).toBeLessThanOrEqual(chevronBox?.x ?? 0);
     });
 
     for (const customer of [WORST_CUSTOMER_NAME, "Ana Lima"]) {
@@ -77,36 +79,43 @@ for (const width of WIDTHS) {
         page,
       }) => {
         await historyStates.worstCase(page);
-        const row = page.getByRole("link").filter({ hasText: customer });
-        const support = row.getByText(`${customer} · Transferência · 12 itens`);
-        await expect(support).toBeVisible();
-        const rest = support.getByText("Transferência · 12 itens");
-        expect(
-          await rest.evaluate((el) => el.scrollWidth <= el.clientWidth)
-        ).toBe(true);
+        const row = page
+          .getByRole("link")
+          .filter({ hasText: customer })
+          .filter({ hasText: "Transferência" });
+        const name = row.getByText(customer, { exact: true });
+        const method = row.getByText("Transferência ·", { exact: true });
+        const items = row.getByText("12 itens", { exact: true });
+        await expect(method).toBeVisible();
+        const whole = await Promise.all(
+          [method, items].map((piece) =>
+            piece.evaluate((el) => el.scrollWidth <= el.clientWidth)
+          )
+        );
+        expect(whole).toEqual([true, true]);
         const chevron = row.locator("svg[aria-hidden='true']").last();
-        const [name, restBox, total, chevronBox, supportBox] =
+        const [nameBox, methodBox, itemsBox, total, chevronBox] =
           await Promise.all([
-            support.getByText(customer, { exact: true }).boundingBox(),
-            rest.boundingBox(),
+            name.boundingBox(),
+            method.boundingBox(),
+            items.boundingBox(),
             row.getByText("12.345,67").boundingBox(),
             chevron.boundingBox(),
-            support.boundingBox(),
           ]);
-        for (const box of [name, restBox, total, chevronBox, supportBox]) {
+        for (const box of [nameBox, methodBox, itemsBox, total, chevronBox]) {
           expect(box).not.toBeNull();
         }
-        const right = (box: typeof name) => (box?.x ?? 0) + (box?.width ?? 0);
-        for (const box of [name, restBox, supportBox]) {
+        const right = (box: typeof nameBox) =>
+          (box?.x ?? 0) + (box?.width ?? 0);
+        for (const box of [nameBox, methodBox, itemsBox]) {
           expect(right(box)).toBeLessThanOrEqual(total?.x ?? 0);
         }
         expect(right(total)).toBeLessThanOrEqual(chevronBox?.x ?? 0);
-        expect(name?.width ?? 0).toBeGreaterThan(30);
-        expect(right(restBox)).toBeLessThanOrEqual(right(supportBox) + 0.5);
+        expect(nameBox?.width ?? 0).toBeGreaterThan(30);
       });
     }
 
-    test("um nome curto aparece inteiro, e a data e a hora cabem em uma linha, com a hora inteira, em toda venda", async ({
+    test("um nome curto aparece inteiro, e a data e a hora cabem em uma linha, inteiras, em toda venda", async ({
       page,
     }) => {
       await historyStates.list(page);
@@ -118,7 +127,7 @@ for (const width of WIDTHS) {
         false
       );
       const dates = page
-        .getByRole("list", { exact: true, name: "Vendas do período" })
+        .getByRole("list", { exact: true, name: "Vendas" })
         .getByText(DATE_AND_TIME);
       expect(await dates.count()).toBe(4);
       const measures = await Promise.all(
@@ -128,23 +137,11 @@ for (const width of WIDTHS) {
         expect(measured.height).toBeGreaterThan(0);
         expect(measured.lines).toBeLessThan(1.05);
       }
-      const times = page
-        .getByRole("list", { exact: true, name: "Vendas do período" })
-        .getByText(TIME_PIECE);
-      expect(await times.count()).toBe(4);
-      const timeMeasures = await Promise.all(
-        (await times.all()).map((time) => time.evaluate(lineCount))
-      );
-      for (const measured of timeMeasures) {
-        expect(measured.height).toBeGreaterThan(0);
-        expect(measured.lines).toBeLessThan(1.05);
+      const texts = await dates.allTextContents();
+      expect(texts).toHaveLength(4);
+      for (const text of texts) {
+        expect(text).toMatch(DATE_WITH_NBSP);
       }
-      const whiteSpaces = await Promise.all(
-        (await times.all()).map((time) =>
-          time.evaluate((el) => getComputedStyle(el).whiteSpace)
-        )
-      );
-      expect(whiteSpaces).toEqual(new Array(4).fill("nowrap"));
     });
   });
 }
@@ -156,9 +153,8 @@ test.describe("em 360 px", () => {
     page,
   }) => {
     await historyStates.list(page);
-    await expect(
-      page.getByText("Sem cliente · Dinheiro · 1 item")
-    ).toBeVisible();
+    await expect(page.getByText("Sem cliente").first()).toBeVisible();
+    await expect(page.getByText("Dinheiro ·", { exact: true })).toBeVisible();
     await expect(page.getByText("Cliente: ")).toHaveCount(0);
     await expect(
       page.getByText("Da mais recente para a mais antiga")
@@ -170,18 +166,16 @@ test.describe("em 360 px", () => {
   }) => {
     await historyStates.offline(page);
     const rows = page
-      .getByRole("list", { exact: true, name: "Vendas do período" })
+      .getByRole("list", { exact: true, name: "Vendas" })
       .getByRole("listitem");
     await expect(rows.first()).toBeVisible();
     await expect(
-      page
-        .getByRole("list", { exact: true, name: "Vendas do período" })
-        .getByRole("link")
+      page.getByRole("list", { exact: true, name: "Vendas" }).getByRole("link")
     ).toHaveCount(0);
     await expect(
       page
-        .getByRole("list", { exact: true, name: "Vendas do período" })
-        .locator("svg")
+        .getByRole("list", { exact: true, name: "Vendas" })
+        .locator("svg.lucide-chevron-right")
     ).toHaveCount(0);
   });
 });
@@ -193,12 +187,12 @@ for (const [width, height] of [
   test.describe(`avatar vazio em ${width} px`, () => {
     test.use({ viewport: { height, width } });
 
-    test("sem cliente não há círculo com traço, o nome é 'Sem cliente' e o texto começa no mesmo x das linhas com avatar", async ({
+    test("sem cliente o círculo traz o ícone de pessoa, o nome é 'Sem cliente' e o texto começa no mesmo x das linhas com avatar", async ({
       page,
     }) => {
       await historyStates.list(page);
       const links = page
-        .getByRole("list", { exact: true, name: "Vendas do período" })
+        .getByRole("list", { exact: true, name: "Vendas" })
         .getByRole("link");
       const withCustomer = links.filter({ hasText: "Ângela Souza" });
       const without = links.filter({ hasText: "Sem cliente" });
@@ -223,6 +217,7 @@ for (const [width, height] of [
               (el) =>
                 getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)"
             ),
+            icon: await circle.locator("svg").count(),
             text: (await circle.innerText()).trim(),
             width: (await circle.boundingBox())?.width ?? 0,
             whole: await row.innerText(),
@@ -232,7 +227,8 @@ for (const [width, height] of [
       for (const circle of circles) {
         expect(circle.width).toBeGreaterThan(0);
         expect(circle.text).toBe("");
-        expect(circle.filled).toBe(false);
+        expect(circle.icon).toBe(1);
+        expect(circle.filled).toBe(true);
         expect(circle.whole).not.toMatch(DASH_ALONE);
       }
     });
@@ -259,7 +255,7 @@ for (const [width, height] of [
       await historyStates.list(page);
       const list = page.getByRole("list", {
         exact: true,
-        name: "Vendas do período",
+        name: "Vendas",
       });
       await expect(list.getByRole("link")).toHaveCount(4);
       await expect(list.locator("[data-slot='badge']")).toHaveText([
@@ -279,7 +275,7 @@ for (const [width, height] of [
     }) => {
       await historyStates.list(page);
       const links = page
-        .getByRole("list", { exact: true, name: "Vendas do período" })
+        .getByRole("list", { exact: true, name: "Vendas" })
         .getByRole("link");
       const withoutBadge = links.filter({ hasText: "Ângela Souza" });
       const withBadge = links.filter({ hasText: "Cancelada" });

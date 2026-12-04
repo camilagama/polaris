@@ -1,13 +1,55 @@
+import { useLayoutEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
-/** One row of the lower blocks: the cards of a pair stand side by side from 960 px of content and stretch to one height. */
+/**
+ * The cell of a block, which keeps while `keep` the height it had the last time it was measured with figures
+ * (`measure`). It is the cell itself that holds the height (`KeptHeight` would add a box between the cell and the
+ * block, one that does not shrink below its content like the cell does).
+ */
+function LowerCell({
+  children,
+  keep,
+  measure,
+}: {
+  children: React.ReactNode;
+  keep: boolean;
+  measure: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const last = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (measure && !keep && box.current) {
+      last.current = box.current.offsetHeight;
+    }
+  });
+  const height = keep ? last.current : null;
+  return (
+    <div
+      className="grid min-w-0"
+      ref={box}
+      style={height ? { minHeight: height } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * One row of the lower blocks: the cards of a pair stand side by side from 960 px of content and stretch to one height.
+ * The chart and the ranking keep, without a connection and without a copy, the height they had with figures, so the
+ * blocks under them stay where they were when the connection goes and when it comes back.
+ */
 function LowerRow({
   children,
   className,
+  keep,
+  measure,
   pair,
 }: {
   children: (readonly [string, React.ReactNode])[];
   className: string;
+  keep: boolean;
+  measure: boolean;
   pair: boolean;
 }) {
   return (
@@ -16,9 +58,9 @@ function LowerRow({
       {...(pair ? { "data-pair": "" } : {})}
     >
       {children.map(([key, node]) => (
-        <div className="grid min-w-0" key={key}>
+        <LowerCell keep={keep} key={key} measure={measure}>
           {node}
-        </div>
+        </LowerCell>
       ))}
     </div>
   );
@@ -38,11 +80,17 @@ const present = (cells: (readonly [string, React.ReactNode])[]) =>
 export function LowerBlocks({
   chart,
   goal,
+  keep,
+  measure,
   ranking,
   rhythm,
 }: {
   chart: React.ReactNode;
   goal: React.ReactNode;
+  /** No connection and no copy: the chart and the ranking keep the height they had with figures. */
+  keep: boolean;
+  /** The chart and the ranking with figures are on the screen: their height is the one to keep. */
+  measure: boolean;
   ranking: React.ReactNode;
   rhythm: React.ReactNode;
 }) {
@@ -64,6 +112,8 @@ export function LowerBlocks({
                 ? "@min-[60rem]/home:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
                 : ""
             }
+            keep={keep}
+            measure={measure}
             pair={upper.length === 2}
           >
             {upper}
@@ -76,6 +126,8 @@ export function LowerBlocks({
                 ? "@min-[60rem]/home:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
                 : ""
             }
+            keep={false}
+            measure={false}
             pair={lower.length === 2}
           >
             {lower}

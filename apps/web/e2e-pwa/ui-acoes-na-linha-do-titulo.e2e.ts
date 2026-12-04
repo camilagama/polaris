@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { SCREENS, VIEWPORTS } from "./ui-screens";
 
 /**
- * Resultado and Histórico put their action on the line of the title (`TitleLine`; the "Atualizar" of Estoque is the icon at the end of the
+ * Resultado puts its action on the line of the title (`TitleLine`; the "Atualizar" of Estoque is the icon at the end of the
  * title's own row, proved by `ui-cabecalho-de-tela.e2e.ts`): at the right of it from
  * 760 px, on the same line; under it and as wide as the screen on a phone, with no sideways scroll even with the
  * letter at 20 px. The title, the (i) of it and the action come in this order in the tab order, there is one `h1`, and
@@ -43,13 +43,6 @@ const ON_THE_LINE: readonly {
     hasAbout: true,
     heading: "Resultado",
     screen: "resultado mês incompleto e gráfico de vendas",
-  },
-  {
-    action: /^Período/,
-    actionLabel: "Período",
-    hasAbout: false,
-    heading: "Histórico de vendas",
-    screen: "histórico lista",
   },
   {
     action: /^Atualizar metas/,

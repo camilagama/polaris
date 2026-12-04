@@ -1835,7 +1835,7 @@ describe("submission state", () => {
     if (state.phase !== "confirmed") {
       return;
     }
-    expect(state.sale.headline).toBe("Venda confirmada.");
+    expect(state.sale.headline).toBe("Venda registrada.");
     expect(state.sale.totals.map((row) => row.value)).toEqual([
       "R$ 99,80",
       "-R$ 10,98",

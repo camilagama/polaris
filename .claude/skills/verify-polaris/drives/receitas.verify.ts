@@ -8,7 +8,7 @@ import { expect, test } from "../drive/fixture";
  *   VERIFY_LOJA=vendas verify.sh drive .claude/skills/verify-polaris/drives/receitas.verify.ts --grep venda-confirmar
  */
 
-const CONFIRMED = /Venda confirmada|já estava confirmada/;
+const CONFIRMED = /Venda registrada|já estava confirmada/;
 const RETURNED = /^Devolver agora: /;
 const RESTOCKED = /^Volta ao estoque: /;
 const RETURN_REGISTERED =
