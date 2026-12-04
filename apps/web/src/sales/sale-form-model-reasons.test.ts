@@ -8,7 +8,7 @@ const VARIANT_GONE =
   "Uma das variantes não existe mais nesta loja. Remova a linha, atualize os dados e revise a venda.";
 
 const LOCK_HINT =
-  "A venda foi bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o servidor não duplica a venda se ela já tiver sido registrada.";
+  "A venda foi bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica a venda se ela já tiver sido registrada.";
 
 interface ReasonRow {
   code: "BAD_REQUEST" | "CONFLICT" | "NOT_FOUND";
@@ -122,7 +122,7 @@ const REASON_ROWS: readonly ReasonRow[] = [
     discardAttempt: true,
     kind: "bad_request",
     message:
-      "O horário da venda está adiantado em relação ao servidor. Verifique o relógio do dispositivo.",
+      "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do dispositivo.",
     reason: "sale_occurred_in_future",
     refreshData: false,
   },
@@ -240,7 +240,7 @@ describe("mapSaleSubmitError: o código sem motivo ou com motivo que não vale",
       {
         kind: "bad_request",
         message:
-          "O servidor recusou os dados da venda. Revise itens, preços, ajustes e pagamento.",
+          "O Polaris recusou os dados da venda. Revise itens, preços, ajustes e pagamento.",
         refreshData: false,
       },
     ],
@@ -345,7 +345,7 @@ describe("mapSaleSubmitError: sem resposta definitiva o resultado é incerto", (
     ).toStrictEqual(
       uncertain(
         "network",
-        `Sem conexão com o servidor: não sabemos se a venda foi registrada. ${LOCK_HINT}`
+        `Sem conexão com o Polaris: não sabemos se a venda foi registrada. ${LOCK_HINT}`
       )
     );
   });
@@ -360,7 +360,7 @@ describe("mapSaleSubmitError: sem resposta definitiva o resultado é incerto", (
     expect(mapSaleSubmitError({ code }, [])).toStrictEqual(
       uncertain(
         "server",
-        `O servidor não conseguiu concluir a venda agora e não sabemos se ela foi registrada. ${LOCK_HINT}`
+        `O Polaris não conseguiu concluir a venda agora e não sabemos se ela foi registrada. ${LOCK_HINT}`
       )
     );
   });
@@ -390,7 +390,7 @@ describe("mapSaleSubmitError: sem resposta definitiva o resultado é incerto", (
     ).toStrictEqual(
       uncertain(
         "server",
-        `O servidor não conseguiu concluir a venda agora e não sabemos se ela foi registrada. ${LOCK_HINT}`
+        `O Polaris não conseguiu concluir a venda agora e não sabemos se ela foi registrada. ${LOCK_HINT}`
       )
     );
   });
