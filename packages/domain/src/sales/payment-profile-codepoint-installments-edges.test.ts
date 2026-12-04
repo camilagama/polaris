@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   InvalidPaymentProfileError,
   normalizePaymentProfile,
+  type PaymentProfileForSale,
   snapshotPaymentProfileForSale,
 } from "./payment-profile";
 
@@ -14,6 +15,27 @@ const pixRule = {
   method: "pix",
   processingFee: { mode: "none" as const },
 };
+
+const cardRuleId = "fd8f4aa6-9c91-4576-a48a-9fa770b95257";
+
+function profileWithCardRule(installments: number): PaymentProfileForSale {
+  return {
+    id: "64a12b6d-c7c1-40cb-b944-85fdced3bcf0",
+    name: "Stone",
+    rules: [
+      {
+        anticipationFee: { fixedAmount: null, mode: "none", percentage: null },
+        expectedSettlementDays: 30,
+        id: cardRuleId,
+        installmentPlan: "merchant",
+        installments,
+        method: "credit_card",
+        processingFee: { fixedAmount: null, mode: "none", percentage: null },
+      },
+    ],
+    version: 1,
+  };
+}
 
 function cardPayment(installments: number) {
   return {
@@ -37,22 +59,39 @@ describe("the payment profile name limit counts code points", () => {
       InvalidPaymentProfileError
     );
   });
+
+  it("counts the name after trimming the spaces at the ends", () => {
+    const name = emoji.repeat(maxProfileNameLength);
+    expect(
+      normalizePaymentProfile({ name: `  ${name}  `, rules: [pixRule] }).name
+    ).toBe(name);
+  });
 });
 
 describe("snapshotPaymentProfileForSale card installments", () => {
-  it("refuses 0 installments and 2147483648", () => {
-    for (const installments of [0, maxInstallments + 1]) {
+  it.each([0, maxInstallments + 1])(
+    "refuses %i installments",
+    (installments) => {
       expect(() =>
-        snapshotPaymentProfileForSale("10.00", cardPayment(installments), null)
+        snapshotPaymentProfileForSale(
+          "10.00",
+          cardPayment(installments),
+          profileWithCardRule(installments)
+        )
       ).toThrow(InvalidPaymentProfileError);
     }
-  });
+  );
 
-  it("accepts 1 and 2147483647", () => {
-    for (const installments of [1, maxInstallments]) {
-      expect(() =>
-        snapshotPaymentProfileForSale("10.00", cardPayment(installments), null)
-      ).not.toThrow();
+  it.each([1, maxInstallments])(
+    "accepts %i installments and matches the card rule",
+    (installments) => {
+      const snapshot = snapshotPaymentProfileForSale(
+        "10.00",
+        cardPayment(installments),
+        profileWithCardRule(installments)
+      );
+      expect(snapshot.paymentProfileRuleId).toBe(cardRuleId);
+      expect(snapshot.expectedSettlementDays).toBe(30);
     }
-  });
+  );
 });
