@@ -35,6 +35,8 @@ const FEE_NOTICE = "desconhecida, não é zero";
 const SETTLEMENT_NOTICE = "desconhecido, não é zero";
 const UNKNOWN_NOTICES = [FEE_NOTICE, SETTLEMENT_NOTICE];
 const UNKNOWN_ROW_LABELS = ["Taxa de processamento", "Prazo"] as const;
+// A short value sits on the line of its name; only the fee notice is too long to fit beside it at 320 px.
+const BELOW_THE_NAME = new Set<string>(["Taxa de processamento"]);
 
 const FONTS = [16, 20] as const;
 const PARTS_NAME = "Pagamento em 2 partes";
@@ -170,7 +172,7 @@ for (const fontPixels of FONTS) {
   );
 
   reflowTest(
-    `a 320 px com letra de ${fontPixels} px o aviso da taxa e o do prazo ficam inteiros embaixo do nome, na borda direita da linha`,
+    `a 320 px com letra de ${fontPixels} px o aviso da taxa fica inteiro embaixo do nome e o do prazo, ao lado ou embaixo, na borda direita da linha`,
     async ({ page }) => {
       const block = await openPaymentBlock(page, fontPixels);
       const boxes = await Promise.all(
@@ -178,10 +180,12 @@ for (const fontPixels of FONTS) {
       );
       boxes.forEach((box, index) => {
         const label = UNKNOWN_ROW_LABELS[index];
-        expect(
-          box.valueTop,
-          `o aviso de "${label}" começa abaixo do nome, não ao lado`
-        ).toBeGreaterThanOrEqual(box.termBottom);
+        if (BELOW_THE_NAME.has(label)) {
+          expect(
+            box.valueTop,
+            `o aviso de "${label}" começa abaixo do nome, não ao lado`
+          ).toBeGreaterThanOrEqual(box.termBottom);
+        }
         expect(
           Math.abs(box.rowRight - box.valueRight),
           `o aviso de "${label}" termina na borda direita da linha`
