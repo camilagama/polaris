@@ -279,7 +279,7 @@ function splitProfileDetail(
   const parts = partsText(split.refusedParts);
   const untouched =
     split.refusedParts.length === 1 ? ", e a outra parte não muda" : "";
-  return `O perfil de pagamento ${parts} desta venda ${what}, e a venda inteira foi recusada. ${redo} Ou toque em Reenviar sem perfil de pagamento: as taxas e o prazo ${parts} ficam desconhecidos${untouched}.`;
+  return `O perfil de pagamento ${parts} desta venda ${what}, e a venda inteira foi recusada. ${redo} Ou toque em Reenviar sem perfil: as taxas e o prazo ${parts} ficam desconhecidos${untouched}.`;
 }
 
 const SPLIT_INVALID_PAYLOAD_DETAIL =
@@ -337,9 +337,9 @@ function detailOf(
         ? "Um produto desta venda não está mais disponível (arquivado ou removido). Restaure-o e toque em Reenviar venda, ou descarte a venda."
         : "O produto ou a categoria deste registro não está mais disponível. Restaure-o, refaça o registro e descarte este.";
     case "profile_changed":
-      return "O perfil de pagamento desta venda mudou (taxas ou prazo) depois que este aparelho o viu. Toque em Reenviar sem perfil de pagamento (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com o perfil atual.";
+      return "O perfil de pagamento desta venda mudou (taxas ou prazo) depois que este aparelho o viu. Toque em Reenviar sem perfil (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com o perfil atual.";
     case "profile_unavailable":
-      return "O perfil de pagamento desta venda foi arquivado ou removido. Toque em Reenviar sem perfil de pagamento (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com outro perfil.";
+      return "O perfil de pagamento desta venda foi arquivado ou removido. Toque em Reenviar sem perfil (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com outro perfil.";
     case "command_too_old":
       return "Este registro tem mais de 90 dias, e o servidor já não reconhece um reenvio. Confira se ele já entrou (vendas, estoque ou cadastro) e só então descarte.";
     case "sale_too_old":

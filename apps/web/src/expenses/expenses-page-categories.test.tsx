@@ -245,7 +245,7 @@ describe("the Categorias part is a list block per group", () => {
 });
 
 describe("the state filter of the Categorias part", () => {
-  it("says so when no category is archived, and when every one is", async () => {
+  it("says so when no category is archived", async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText(FIRST_ROW);
@@ -257,6 +257,34 @@ describe("the state filter of the Categorias part", () => {
     ).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: "Mais ações para Frete" })
+    ).toBeNull();
+  });
+
+  it("says so when every category is archived, and lists them under Arquivadas", async () => {
+    names[FRETE] = { archived: true, name: "Frete" };
+    names[ALUGUEL] = { archived: true, name: "Aluguel" };
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText(FIRST_ROW);
+    await openCategories(user);
+
+    expect(
+      await screen.findByText("Todas as categorias estão arquivadas.")
+    ).toBeTruthy();
+    expect(screen.queryByText("Nenhuma categoria arquivada.")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Mais ações para Frete" })
+    ).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
+    expect(
+      await screen.findByRole("button", { name: "Mais ações para Frete" })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Mais ações para Aluguel" })
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("Todas as categorias estão arquivadas.")
     ).toBeNull();
   });
 });

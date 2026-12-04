@@ -26,9 +26,13 @@ interface FiltersProps {
   /** Without a connection the text search over the items is not available. */
   offline: boolean;
   onChange: (changes: Partial<HistoryFilters>) => void;
-  /** "Limpar tudo": the pills and the period of the title line, the same as "Limpar filtros" of the empty list. */
+  /** "Limpar tudo": the pills and the period, the same as "Limpar filtros" of the empty list. */
   onClearAll: () => void;
 }
+
+/** Beside "Filtrar" the period is its sibling: the same weight and the same ink, with no grey of a placeholder. */
+const PERIOD_AS_FILTER_CLASS =
+  "[&_button]:font-medium [&_button_span]:text-foreground";
 
 /** The screen has no future days: "Este mês" of its period ends today. */
 export const HISTORY_PERIOD_ENDS_TODAY = true;
@@ -65,7 +69,7 @@ export function historyFilters(
   };
 }
 
-/** The fields of the bar, in the order the "Filtrar" menu lists them: the period is the control of the title line. */
+/** The fields of the bar, in the order the "Filtrar" menu lists them: the period is the first control of the bar, beside "Filtrar". */
 export function historyFields(offline: boolean): FilterField[] {
   return [
     {
@@ -106,6 +110,7 @@ export function HistoryFiltersBar({
     <FilterBar
       fields={fields}
       label="Filtrar vendas"
+      leading={<HistoryPeriodPicker filters={filters} onChange={onChange} />}
       onChange={handleChange}
       onClearAll={onClearAll}
       value={rules}
@@ -114,8 +119,8 @@ export function HistoryFiltersBar({
 }
 
 /**
- * The period of the history, the action of the title line: a range with both ends or none ("Limpar"). A state with one
- * end alone, which only an address could bring, reads as no period.
+ * The period of the history, the first control of the filter bar: a range with both ends or none ("Limpar"). A state
+ * with one end alone, which only an address could bring, reads as no period.
  */
 export function HistoryPeriodPicker({
   filters,
@@ -139,6 +144,7 @@ export function HistoryPeriodPicker({
   return (
     <DateRangePicker
       action={value ? "editar" : undefined}
+      className={PERIOD_AS_FILTER_CLASS}
       endsToday={HISTORY_PERIOD_ENDS_TODAY}
       label="Período"
       onValueChange={handleChange}

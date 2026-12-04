@@ -274,10 +274,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     }
 
     // the click on the trigger while the menu leaves (the hole of the backdrop lets it through) opens it again.
-    // The exit lasts 100 ms, so the observer holds the popup in the leaving state (`data-closed`) by pausing
+    // The exit lasts 150 ms, so the observer holds the popup in the leaving state (`data-closed`) by pausing
     // its animations the moment the attribute appears; the click then happens in the exit by construction, not by
     // the speed of the runner. On a desktop with full motion the exit animation must exist and hold the popup, or
-    // the test no longer covers the click in the exit; elsewhere (phone, reduced motion) the popup may unmount
+    // the test no longer covers the click in the exit; on a phone the popup may unmount
     // with the close and the click then comes after it. The observer is released right after the click so the
     // next close runs free.
     // Each step waits for what it causes, not for a time: the Escape is sent until the trigger says "closed"
@@ -812,7 +812,7 @@ test.describe("venda sem resposta do servidor", () => {
     await page.getByRole("button", { name: "Confirmar venda" }).click();
 
     await expect(
-      page.getByRole("button", { name: "Tentar novamente (seguro)" })
+      page.getByRole("button", { exact: true, name: "Tentar novamente" })
     ).toBeVisible();
     await expect(
       page.getByText("Sem resposta do servidor, a venda pode ser guardada")
@@ -823,9 +823,7 @@ test.describe("venda sem resposta do servidor", () => {
         name: "Guardar esta venda neste aparelho",
       }),
     });
-    await expect(
-      notice.getByText("toque em “Tentar novamente (seguro)”")
-    ).toBeVisible();
+    await expect(notice.getByText("toque em “Tentar novamente”")).toBeVisible();
     await expect(notice.getByRole("button").last()).toHaveText(
       "Descartar e começar outra venda"
     );
@@ -884,7 +882,8 @@ test.describe("venda sem resposta do servidor", () => {
     await page.getByRole("button", { name: "Confirmar venda" }).click();
 
     const retry = page.getByRole("button", {
-      name: "Tentar novamente (seguro)",
+      exact: true,
+      name: "Tentar novamente",
     });
     const keep = page.getByRole("button", {
       name: "Guardar esta venda neste aparelho",

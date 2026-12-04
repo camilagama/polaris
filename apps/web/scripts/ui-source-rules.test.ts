@@ -348,7 +348,7 @@ export function handTypedReaisFaults(path: string, text: string): string[] {
 const TYPED_HYPHEN_REAIS = /-R\$/;
 
 export function typedHyphenReaisFaults(path: string, text: string): string[] {
-  if (!path.endsWith(".tsx")) {
+  if (!TS_OR_TSX.test(path)) {
     return [];
   }
   return TYPED_HYPHEN_REAIS.test(withoutComments(text))
@@ -402,6 +402,7 @@ const NUMBER_FONT_ELSEWHERE: readonly {
   },
   { file: "src/sales/confirmed-sale-parts.tsx", tokens: 4, why: SLICE_REASON },
   { file: "src/sales/offline-sale-panels.tsx", tokens: 2, why: SLICE_REASON },
+  { file: "src/sales/sale-customer-panel.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/sales/sale-history-list.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/sales/sale-receipt.tsx", tokens: 3, why: SLICE_REASON },
   { file: "src/sales/sale-summary-panel.tsx", tokens: 2, why: SLICE_REASON },
@@ -846,7 +847,7 @@ describe("regras de fonte da interface (t180, itens 4 e 5)", () => {
     }
   );
 
-  it.each(MOTION_SCOPE)(
+  it.each(FOCUS_SCOPE)(
     "%s: nenhum valor negativo com hífen digitado antes do R$",
     (path) => {
       expect(typedHyphenReaisFaults(path, read(path))).toEqual([]);
@@ -1321,7 +1322,7 @@ describe("controle: as regras de fonte pegam o que existem para pegar", () => {
     ).toEqual([]);
   });
 
-  it("hífen antes do R$ em tela reprova com a correção na mensagem; o menos tipográfico, o formatador, comentário, teste e .ts não (controle plantado)", () => {
+  it("hífen antes do R$ em .tsx e .ts reprova com a correção na mensagem; o menos tipográfico, o formatador, comentário, teste e outra extensão não (controle plantado)", () => {
     const hyphen = "-R$ 12,00";
     const minus = "\u2212R$ 12,00";
     expect(
@@ -1343,9 +1344,22 @@ describe("controle: as regras de fonte pegam o que existem para pegar", () => {
       typedHyphenReaisFaults("src/x.tsx", `// "${hyphen}" in a comment`)
     ).toEqual([]);
     expect(
-      typedHyphenReaisFaults("src/x.ts", `const a = "${hyphen}";`)
+      typedHyphenReaisFaults("src/x-model.ts", `const a = "${hyphen}";`).join()
+    ).toContain("use formatBrlAmount");
+    expect(
+      typedHyphenReaisFaults("src/x-model.ts", `const a = \`${hyphen}\`;`)
+    ).not.toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x-model.ts", `const a = "${minus}";`)
     ).toEqual([]);
-    expect(MOTION_SCOPE.filter((path) => TEST_FILE.test(path))).toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x-model.ts", `// "${hyphen}" in a comment`)
+    ).toEqual([]);
+    expect(
+      typedHyphenReaisFaults("src/x.css", `a::before { content: "${hyphen}"; }`)
+    ).toEqual([]);
+    expect(FOCUS_SCOPE.some((path) => path.endsWith(".ts"))).toBe(true);
+    expect(FOCUS_SCOPE.filter((path) => TEST_FILE.test(path))).toEqual([]);
   });
 
   it("a lista exata reprova o que saiu dela e o que entrou (controle plantado)", () => {
@@ -2186,8 +2200,8 @@ describe("a aba de tela mora no ScreenTabs (item 16, AC-B3.1)", () => {
  * "Tentar novamente" (DESIGN.md "Tentar novamente é o RetryButton"): the button of a notice that says a read failed is
  * `RetryButton` (`ui/retry-button.tsx`), the only file with that label, as JSX text or as a string of its own,
  * besides the exact list below, each entry with its reason. `variant="link"` is for a link inside a paragraph
- * (rule 9), so a "Tentar novamente" written by hand fails here in any variant. "Tentar novamente (seguro)" is another
- * action, and a sentence that mentions the button is neither the JSX text nor the whole string of one.
+ * (rule 9), so a "Tentar novamente" written by hand fails here in any variant. The button that resends a sale of unknown outcome is another
+ * action (listed below), and a sentence that mentions the button is neither the JSX text nor the whole string of one.
  */
 const RETRY_COMPONENT = "src/ui/retry-button.tsx";
 export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
@@ -2218,6 +2232,10 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
   {
     file: "src/organization/closed-store-model.ts",
     why: "o rótulo do botão do aviso da Loja encerrada, que vira Atualizando…: o RetryButton tem o rótulo fixo e a tela usa o Button",
+  },
+  {
+    file: "src/sales/sale-form-model.ts",
+    why: "o rótulo do botão de envio da venda de resultado desconhecido, que reenvia o mesmo pedido: não relê uma tela e a garantia vai na frase do aviso",
   },
   {
     file: "src/sign-in/password-texts.ts",

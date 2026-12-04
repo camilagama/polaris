@@ -86,7 +86,11 @@ async function openHistory(page: Page, summary: Summary) {
 }
 
 async function chooseDaysPeriod(page: Page, from: string, to: string) {
-  await page.locator('header button[aria-label^="Período"]').click();
+  await page
+    .locator(
+      'search[aria-label="Filtrar vendas"] button[aria-label^="Período"]'
+    )
+    .click();
   const popup = page.getByRole("dialog", { name: "Período" });
   await touchDay(popup, from);
   await touchDay(popup, to);
@@ -94,7 +98,11 @@ async function chooseDaysPeriod(page: Page, from: string, to: string) {
 }
 
 async function chooseSevenDays(page: Page) {
-  await page.locator('header button[aria-label^="Período"]').click();
+  await page
+    .locator(
+      'search[aria-label="Filtrar vendas"] button[aria-label^="Período"]'
+    )
+    .click();
   const popup = page.getByRole("dialog", { name: "Período" });
   await popup
     .getByRole("group", { name: "Atalhos do período" })
@@ -153,7 +161,11 @@ for (const viewport of FORM_VIEWPORTS) {
         },
       ]);
 
-      await page.locator('header button[aria-label^="Período"]').click();
+      await page
+        .locator(
+          'search[aria-label="Filtrar vendas"] button[aria-label^="Período"]'
+        )
+        .click();
       await page
         .getByRole("dialog", { name: "Período" })
         .getByRole("button", { name: "Limpar" })
@@ -230,7 +242,7 @@ for (const viewport of FORM_VIEWPORTS) {
       await expect(footer).toContainText(SUM_OF_ROWS);
       await expect(footer).not.toContainText(PERIOD_LABEL);
       await expect(note.getByRole("status")).toContainText("Não foi possível");
-      await expect(note).toContainText("1 cancelada fica fora da soma.");
+      await expect(note).not.toContainText("cancelada");
       expect(
         await note
           .getByRole("status")

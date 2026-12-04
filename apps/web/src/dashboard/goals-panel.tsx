@@ -110,7 +110,7 @@ function GoalList({
         <EmptyState
           afterRead
           icon={TargetIcon}
-          support="Acompanhe as vendas líquidas, o resultado estimado ou o número de vendas de um período."
+          support="Defina quanto quer vender num período e acompanhe aqui."
           title="Nenhuma meta ainda."
         />
       ) : null}
@@ -339,7 +339,7 @@ export function GoalsPanel({
           )
         : null}
       <p className="text-muted-foreground text-support">
-        Também estimativas. Uma meta concluída continua concluída.
+        Os números das metas também são estimativas.
       </p>
       {/* while the form is open, or the edit dialog after a failed save, it covers this part of the screen: what the commands say is said inside it */}
       {creating || editFailed || !feedback ? null : (

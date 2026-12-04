@@ -1269,7 +1269,7 @@ for (const lookup of ["answers", "unreachable"] as const) {
     await expect(panel).toBeVisible();
     await expect(panel).toContainText("A revogação foi feita");
     await expect(panel).toContainText(
-      "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
+      "As alterações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
     );
     // the revoked device is not listed and nothing else needs a session
     await expect(page.getByRole("list", { name: "Aparelhos" })).toHaveCount(0);
@@ -1414,7 +1414,7 @@ test("depois de voltar à tela (a volta pelo login só será provada com a tela 
 const RECOGNIZING =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 const RECOGNIZING_UNAVAILABLE =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para revogar aparelhos por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 const RECOGNIZING_SLOW =
   "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 
@@ -1617,8 +1617,9 @@ test("os controles têm a altura de toque de 36 px e nada rola na horizontal, a 
     devices: twoDevices(),
   });
   await openDevices(page, state);
-  const heightOf = async (locator: ReturnType<Page["getByRole"]>) =>
-    (await locator.boundingBox())?.height ?? 0;
+  // layout height: the small dialog scales from 0.97 on entry, which a bounding box would count
+  const heightOf = (locator: ReturnType<Page["getByRole"]>) =>
+    locator.evaluate((element) => (element as HTMLElement).offsetHeight);
   for (const size of [
     { height: 740, width: 360 },
     { height: 667, width: 375 },

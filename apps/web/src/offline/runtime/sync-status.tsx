@@ -32,8 +32,8 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** The operations still on the device that the server has not accepted (waiting or being sent). */
-export function waitingOperations(snapshot: RuntimeSnapshot): number {
+/** The changes still on the device that the server has not accepted (waiting or being sent). */
+export function waitingChanges(snapshot: RuntimeSnapshot): number {
   return snapshot.counts.pending + snapshot.counts.sending;
 }
 
@@ -138,7 +138,7 @@ export function syncStatusLabel(
   screen: SyncStatusScreen = {}
 ): SyncStatusLabel {
   const { counts } = snapshot;
-  const waiting = waitingOperations(snapshot);
+  const waiting = waitingChanges(snapshot);
   if (snapshot.legalAcceptanceRequired && snapshot.online) {
     return pausedForAcceptance(waiting, counts.rejected);
   }

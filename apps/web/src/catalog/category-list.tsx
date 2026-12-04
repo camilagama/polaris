@@ -14,7 +14,7 @@ import {
   EMPTY_TEXT,
   STATUS_LABELS,
 } from "./categories-model";
-import { formatDate } from "./screen-parts";
+import { formatDate, REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const BADGE_VARIANT = {
@@ -94,7 +94,9 @@ function CategoryMenu({
         </DropdownMenuItem>
       )}
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={handleDelete}>Remover</DropdownMenuItem>
+      <DropdownMenuItem onClick={handleDelete} variant="destructive">
+        Excluir…
+      </DropdownMenuItem>
     </RowMenu>
   );
 }
@@ -107,7 +109,7 @@ interface DeleteConfirmProps {
   online: boolean;
 }
 
-/** Removing is the one action with no way back: it asks again, in the row, and says what stays. */
+/** Deleting is the one action with no way back: it asks again, in the row, and says what stays. */
 function DeleteConfirm({
   category,
   isPending,
@@ -129,10 +131,10 @@ function DeleteConfirm({
   );
   return (
     <InlineConfirm
-      action="remoção"
+      action="exclusão"
       busy={isPending}
       className="w-full"
-      confirmLabel="Remover categoria"
+      confirmLabel="Excluir categoria"
       confirmProps={connectionControlProps(online)}
       keepLabel="Manter categoria"
       object={category.name}
@@ -140,7 +142,7 @@ function DeleteConfirm({
       onKeep={onCancel}
       opener={opener}
     >
-      Remover{" "}
+      Excluir{" "}
       <strong className="font-medium [overflow-wrap:anywhere]">
         “{category.name}”
       </strong>
@@ -167,7 +169,7 @@ function CategoryRow({
   const pending = pendingAction?.endsWith(category.id) ?? false;
   if (mode === "delete") {
     return (
-      <ListBlock.Row className="py-2.5" data-category-id={category.id}>
+      <ListBlock.Row data-category-id={category.id}>
         <DeleteConfirm
           category={category}
           isPending={pending}
@@ -179,7 +181,7 @@ function CategoryRow({
     );
   }
   return (
-    <ListBlock.Row className="py-2.5" data-category-id={category.id}>
+    <ListBlock.Row data-category-id={category.id}>
       <div className="grid min-w-0 flex-1 gap-1">
         <p className="font-medium [overflow-wrap:anywhere]">{category.name}</p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -239,6 +241,7 @@ export function CategoryList({
   if (isLoading) {
     return (
       <ListBlock
+        className={REGISTRY_LIST_WIDTH}
         count=""
         skeleton={<RowSkeleton mark={false} />}
         state="loading"
@@ -252,7 +255,11 @@ export function CategoryList({
   const modeOf = (id: string): RowMode =>
     pendingDeleteId === id ? "delete" : null;
   return (
-    <ListBlock state="rows" title={CATEGORY_LIST_TITLE}>
+    <ListBlock
+      className={REGISTRY_LIST_WIDTH}
+      state="rows"
+      title={CATEGORY_LIST_TITLE}
+    >
       {categories.map((category) => (
         <CategoryRow
           {...actions}

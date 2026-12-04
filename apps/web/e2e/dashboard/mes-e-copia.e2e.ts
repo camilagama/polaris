@@ -618,7 +618,7 @@ test("abrir o painel sem rede mostra a cópia do mês, e com a rede de volta mos
   );
 
   // back on the Resultado tab, the connection returns: the figures of the server replace the copy
-  await page.getByRole("tab", { exact: true, name: "Resultado" }).click();
+  await page.getByRole("tab", { exact: true, name: "Resumo" }).click();
   server.networkDown = false;
   await refreshButton(page).click();
   await expect(updatedLine(page)).toHaveText(UPDATED_AT);

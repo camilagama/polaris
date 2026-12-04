@@ -180,7 +180,7 @@ for (const pixels of [16, 20]) {
         await expect(
           item.getByText("Preços sugeridos pela última venda")
         ).toBeVisible();
-        await expect(item.getByText("Negociação:")).toBeVisible();
+        await expect(item.getByText("da tabela, por unidade.")).toBeVisible();
         await item.getByLabel("Quantidade").fill("9");
         await expect(item.getByText("Acima do saldo (5)")).toBeVisible();
         await sweep(3);
