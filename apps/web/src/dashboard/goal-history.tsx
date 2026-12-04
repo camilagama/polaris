@@ -72,6 +72,7 @@ function HistoryList({ goal, organizationId, timezone }: GoalHistoryProps) {
           {state.changes.map((change) => (
             <li key={`${change.changedAt}:${change.newTarget}`}>
               <MoneyText
+                inline
                 text={`de ${formatGoalValue(goal.kind, change.previousTarget)} para ${formatGoalValue(goal.kind, change.newTarget)}`}
               />{" "}
               em {formatGoalDate(change.changedAt, timezone)}
