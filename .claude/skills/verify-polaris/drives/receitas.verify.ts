@@ -11,7 +11,8 @@ import { expect, test } from "../drive/fixture";
 const CONFIRMED = /Venda registrada|já estava confirmada/;
 const RETURNED = /^Devolver agora: /;
 const RESTOCKED = /^Volta ao estoque: /;
-const RETURN_REGISTERED = /^Devolução registrada: /;
+const RETURN_REGISTERED =
+  /^Devolução registrada\. O reembolso é por sua conta\./;
 const IMPORTED = /^Importamos 1 produto/;
 const IMPORT_ONE = /^Importar 1 produto/;
 const MUG = /Caneca esmaltada/;
@@ -303,7 +304,7 @@ test("resultado-periodo", async ({ evidence, page }) => {
     page.getByRole("heading", { level: 1, name: "Resultado" })
   ).toBeVisible();
   await expect(
-    page.getByRole("tab", { name: "Resultado", selected: true })
+    page.getByRole("tab", { name: "Resumo", selected: true })
   ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Resultado estimado" })
@@ -369,7 +370,7 @@ test("metas", async ({ evidence, page }) => {
     await page.getByRole("button", { name: "Nova meta" }).click();
     const dialog = page.getByRole("dialog", { name: "Nova meta" });
     await dialog.getByLabel("Nome").fill("Meta verify");
-    await dialog.getByLabel("Alvo").fill("50.000,00");
+    await dialog.getByLabel("Valor da meta").fill("50.000,00");
     await evidence.shot("meta-preenchida", "Nova meta preenchida");
     await dialog.getByRole("button", { name: "Criar meta" }).click();
     await expect(page.getByText("Meta criada.")).toBeVisible();
@@ -377,7 +378,7 @@ test("metas", async ({ evidence, page }) => {
   }
   await edit.first().click();
   const editing = page.getByRole("dialog");
-  await editing.getByLabel("Alvo").fill(`${shown},00`);
+  await editing.getByLabel("Valor da meta").fill(`${shown},00`);
   await evidence.shot("meta-editando", "alvo da meta em edição");
   await editing.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Meta atualizada.")).toBeVisible();

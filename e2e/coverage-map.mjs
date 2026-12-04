@@ -288,7 +288,14 @@ export const FILE_SCREENS = [
       "apps/web/src/catalog/list-page-model.ts",
       "apps/web/src/catalog/screen-parts.tsx",
     ],
-    screens: ["customers", "expenses", "products", "sale-history", "settings"],
+    screens: [
+      "customers",
+      "expenses",
+      "products",
+      "sale",
+      "sale-history",
+      "settings",
+    ],
   },
   {
     files: [

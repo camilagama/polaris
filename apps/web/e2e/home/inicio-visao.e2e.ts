@@ -1968,7 +1968,7 @@ test.describe("meta (AC-10, AC-11)", () => {
     await region(page, "Meta")
       .getByRole("link", { name: "Definir meta" })
       .click();
-    await expect(page.getByLabel("Indicador")).toBeFocused();
+    await expect(page.getByLabel("O que medir")).toBeFocused();
     // the link did its work: a reload is the screen as it is, not the form again
     await expect(page).toHaveURL(DASHBOARD_GOALS_PATH);
   });

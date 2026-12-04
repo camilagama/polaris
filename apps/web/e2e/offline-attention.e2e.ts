@@ -41,7 +41,7 @@ test("uma venda recusada por estoque aparece, bloqueia a fila e sobrevive a reca
 
   await expect(items(page)).toHaveCount(1);
   await expect(items(page).first()).toContainText(saleTitle);
-  await expect(items(page).first()).toContainText("parando a fila");
+  await expect(items(page).first()).toContainText("Trava a fila");
   await expect(items(page).first()).toContainText("Código: insufficient_stock");
   await expect(
     page.getByText("1 registro recusado · 1 na fila atrás dele")

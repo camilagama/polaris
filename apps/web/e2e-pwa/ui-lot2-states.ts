@@ -97,9 +97,9 @@ export const categoryStates = {
     await page
       .getByRole("button", { name: "Mais ações para Camisetas" })
       .click();
-    await page.getByRole("menuitem", { exact: true, name: "Remover" }).click();
+    await page.getByRole("menuitem", { exact: true, name: "Excluir…" }).click();
     await page
-      .getByRole("group", { name: "Confirmar remoção de Camisetas" })
+      .getByRole("group", { name: "Confirmar exclusão de Camisetas" })
       .waitFor();
     await showScreenAlone(page);
   },
@@ -190,10 +190,7 @@ export const customerStates = {
     );
     await page.getByText("Bruno Carvalho").first().waitFor();
     await noPendingRow(page);
-    await noticeHoldsFocus(
-      page,
-      "Cliente “Bruno Carvalho de Albuquerque Montenegro Filho”"
-    );
+    await noticeHoldsFocus(page, "Cliente cadastrado.");
     await showScreenAlone(page);
   },
 

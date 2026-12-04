@@ -189,8 +189,6 @@ const PREVIEW: FeePreview = {
     tone: "known",
   },
   profileText: "Maquininha",
-  ruleMatched: true,
-  ruleText: "Crédito 3x",
   settlementText: "30 dias",
   withoutProfile: false,
 };

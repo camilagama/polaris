@@ -215,7 +215,7 @@ test('o exemplo do usuário: total 300, Parte 1 = 100, a Parte 2 já mostra 200,
   await expect(summary).toContainText("Parte 2 · Dinheiro");
   await expect(summary).toContainText("Taxas das duas partes");
   // no profile in a part: the fees of both are unknown, never zero
-  await expect(summary).toContainText("desconhecida — não é zero");
+  await expect(summary).toContainText("desconhecida, não é zero");
 
   await page.getByRole("button", { name: "Confirmar venda" }).click();
   await expect.poll(() => calls.bodies.length).toBe(1);
@@ -927,7 +927,7 @@ test("1 venda com 2 partes: travada sem resposta, guardada no aparelho com as pa
     name: "Guardar esta venda neste aparelho",
   });
   await expect(
-    page.getByRole("button", { name: "Tentar novamente (seguro)" })
+    page.getByRole("button", { exact: true, name: "Tentar novamente" })
   ).toBeVisible();
   await expect(keep).toBeVisible();
   expect(calls.bodies).toHaveLength(1);

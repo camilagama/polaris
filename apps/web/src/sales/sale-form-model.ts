@@ -950,11 +950,18 @@ export function variantsView(
   return { kind: "ready", options };
 }
 
+const ITEM_LABEL_SEPARATOR = " · ";
+
+/** The sale snapshot stores older labels joined by a long dash; the screen writes every item with the same separator. */
+export function displayItemLabel(label: string): string {
+  return label.replace(" — ", ITEM_LABEL_SEPARATOR);
+}
+
 /** Full line label stored in the draft: product name plus variant when needed. */
 function itemLabel(productName: string, variant: string): string {
   return variant === "" || variant === "Variante padrão"
     ? productName
-    : `${productName} — ${variant}`;
+    : `${productName}${ITEM_LABEL_SEPARATOR}${variant}`;
 }
 
 export type VariantConfigurations = Readonly<
@@ -1182,7 +1189,7 @@ export function describeFee(
     };
   }
   if (fee.amount === null) {
-    return { text: "desconhecida — não é zero", tone: "unknown" };
+    return { text: "desconhecida, não é zero", tone: "unknown" };
   }
   if (fee.mode === "none") {
     return { text: "R$ 0,00 (sem taxa no perfil)", tone: "zero" };
@@ -1206,7 +1213,7 @@ export function describeFee(
 
 function describeSettlementDays(days: number | null): string {
   if (days === null) {
-    return "prazo desconhecido — não é zero";
+    return "desconhecido, não é zero";
   }
   return `${days} ${days === 1 ? "dia" : "dias"} (estimativa, não é a data do recebimento)`;
 }
@@ -1217,8 +1224,6 @@ export interface FeePreview {
   feeCents: bigint | null;
   processing: FeeLine;
   profileText: string;
-  ruleMatched: boolean;
-  ruleText: string;
   settlementText: string;
   /** "Sem perfil de pagamento" chosen: every fee and the term are unknown by choice, not by a missing value. */
   withoutProfile: boolean;
@@ -1294,10 +1299,6 @@ function buildFeePreview(
     const profile =
       selection.kind === "profile" ? toProfileForSale(selection.profile) : null;
     const snapshot = snapshotPaymentProfileForSale(totalDue, payment, profile);
-    const ruleMatched = snapshot.paymentProfileRuleId !== null;
-    const ruleText = ruleMatched
-      ? `Regra exata: ${describeRule(payment.method, payment.installments, payment.installmentPlan)}`
-      : NO_RULE_TEXT;
     return {
       anticipation: describeFee(snapshot.anticipationFee, base),
       feeCents: sumOfFees([
@@ -1306,8 +1307,6 @@ function buildFeePreview(
       ]),
       processing: describeFee(snapshot.processingFee, base),
       profileText: profile ? profile.name : "Sem perfil de pagamento",
-      ruleMatched,
-      ruleText,
       settlementText: describeSettlementDays(snapshot.expectedSettlementDays),
       withoutProfile: profile === null,
     };
@@ -1929,7 +1928,7 @@ function negotiationText(item: ParsedItem): string | null {
     difference < 0n ? -difference : difference
   ).toString();
   const direction = difference < 0n ? "abaixo" : "acima";
-  return `Negociação: ${formatBrlAmount(amount)} ${direction} do preço de tabela por unidade, já considerada no subtotal.`;
+  return `${formatBrlAmount(amount)} ${direction} da tabela, por unidade.`;
 }
 
 function buildSummary(
@@ -2427,7 +2426,7 @@ function feesTotalOf(
   }
   const sum = sumOfFees([first.feeCents, second.feeCents]);
   if (sum === null) {
-    return { text: "desconhecida — não é zero", tone: "unknown" };
+    return { text: "desconhecida, não é zero", tone: "unknown" };
   }
   return {
     text: formatBrlAmount(moneyOfCents(sum)),
@@ -2944,7 +2943,7 @@ export const SALE_SUBMIT_REASON_CODES: readonly string[] = [
 ];
 
 const lockHint =
-  "A venda foi bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o servidor não duplica a venda se ela já tiver sido registrada.";
+  "A venda foi bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o servidor não duplica a venda se ela já tiver sido registrada.";
 
 function failure(
   kind: SaleFailureKind,
@@ -3145,7 +3144,7 @@ function confirmedItems(sale: ConfirmedSaleReadModel): ConfirmedSaleItemView[] {
           ? "Custo desconhecido. Margem indeterminada."
           : `Custo unitário registrado: ${formatBrlCents(item.unitCost)}.`,
       key: `${item.position}-${item.variantId}`,
-      label: item.productLabel,
+      label: displayItemLabel(item.productLabel),
       listedAmount: listed === charged ? null : listed,
       totalText: formatBrlAmount(
         Money.from(item.chargedUnitPrice)
@@ -3315,7 +3314,7 @@ export function saleDateDetails(sale: {
   const time = new Date(sale.occurredAt);
   const timeText = Number.isNaN(time.getTime())
     ? ""
-    : ` · ${timeFormatter.format(time)} (horário deste dispositivo)`;
+    : ` · ${timeFormatter.format(time)}`;
   const rows: ConfirmedSaleDetail[] = [
     {
       label: "Data da venda",
@@ -3720,7 +3719,5 @@ export function submitButtonLabel(
   if (offline) {
     return "Guardar venda neste aparelho";
   }
-  return state.phase === "locked"
-    ? "Tentar novamente (seguro)"
-    : "Confirmar venda";
+  return state.phase === "locked" ? "Tentar novamente" : "Confirmar venda";
 }

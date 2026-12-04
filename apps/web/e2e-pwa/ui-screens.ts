@@ -490,7 +490,7 @@ async function exerciseGoalOverlays(page: Page) {
   await page.getByRole("button", { name: "Nova meta" }).click();
   await openAndClose(
     page,
-    { name: "Indicador", role: "combobox" },
+    { name: "O que medir", role: "combobox" },
     { role: "listbox" }
   );
 }
