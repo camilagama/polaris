@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { pickDate } from "../../e2e/date-pickers";
 
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
-const CONFIRMED_HEADLINE = /Venda confirmada|já estava confirmada/;
+const CONFIRMED_HEADLINE = /Venda registrada|já estava confirmada/;
 
 /** The sale screen (/sales), by role and label only. */
 

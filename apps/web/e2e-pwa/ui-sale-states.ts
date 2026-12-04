@@ -20,7 +20,7 @@ const SHIRT_OPTION = /Camiseta do teste/;
 const JEANS_OPTION = /Calça jeans/;
 const LAB_SHIRT_OPTION = /Camiseta do laboratório · Azul/;
 const PROFILE_OPTION = /Maquininha do balcão/;
-const CONFIRMED_REGION = /Venda confirmada/;
+const CONFIRMED_REGION = /Venda registrada/;
 const SUBMIT_NAME =
   /Confirmar venda|Guardar venda neste aparelho|Tentar novamente/;
 

@@ -12,7 +12,7 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
  * The filters of the sales history, in the lab of the screens over the real offline runtime, the list answered by the
- * test: the period is the button of the title line, whose picker takes two days (in order, whichever is touched
+ * test: the period is the first button of the filter bar, beside "Filtrar", whose picker takes two days (in order, whichever is touched
  * first) or a shortcut and "Limpar" empties it; the other filters are pills of the filter bar of src/ui, the X takes a
  * pill out, "Limpar tudo" takes them all and the period, and what the server is asked for is what the screen shows.
  */
@@ -58,9 +58,11 @@ async function addFilter(page: Page, field: string) {
   return popup;
 }
 
-/** The period of the title line: its name says the range, or that there is none. */
+/** The period of the filter bar: its name says the range, or that there is none. */
 const periodButton = (page: Page) =>
-  page.locator('header button[aria-label^="Período"]');
+  page.locator(
+    'search[aria-label="Filtrar vendas"] button[aria-label^="Período"]'
+  );
 
 /** The picker of the period: the calendar comes on demand. */
 async function openPeriod(page: Page) {
