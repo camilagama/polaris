@@ -1107,7 +1107,7 @@ test("uma falha ao cancelar fecha o diálogo, diz o que houve sob o título e le
   // the dialog closes with any answer; what happened is said right under the heading
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByText("Não foi possível concluir a operação. Tente novamente.")
+    page.getByText("Não foi possível concluir a alteração. Tente novamente.")
   ).toBeVisible();
   await expect(
     page.getByRole("region", { exact: true, name: "Metas" })

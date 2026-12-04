@@ -98,7 +98,7 @@ describe("what the screen says when a call fails", () => {
 
   it("falls back to a sentence that asks to try again", () => {
     expect(categoryErrorMessage(new Error("boom"), "delete")).toBe(
-      "Não foi possível concluir a operação. Tente novamente."
+      "Não foi possível concluir a alteração. Tente novamente."
     );
     expect(categoryErrorMessage(refusal("SERVICE_UNAVAILABLE"))).toBe(
       "O catálogo está temporariamente indisponível. Tente novamente."

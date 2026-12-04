@@ -11,7 +11,7 @@ const refused: AttentionItem = {
   cause: "insufficient_stock",
   code: "insufficient_stock",
   commandId: "0199c2d0-0000-7000-8000-000000000101",
-  detail: "O estoque do servidor não cobre esta venda.",
+  detail: "O estoque do Polaris não cobre esta venda.",
   kind: "sale",
   redone: false,
   title: "Venda de 2 itens",

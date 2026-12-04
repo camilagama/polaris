@@ -781,7 +781,7 @@ export function saleTimelineEvents(
       at: confirmedAt,
       key: "registered",
       kind: "registered",
-      label: "Confirmada no servidor",
+      label: "Confirmada no Polaris",
       timeText: formatDottedInstant(confirmedAt),
       tone: "muted",
     });

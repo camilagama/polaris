@@ -216,7 +216,7 @@ describe("os dois horários do registro numa linha discreta", () => {
       html.indexOf("data-quiet-rows")
     );
     expect(quiet).toContain("Registrada no dispositivo");
-    expect(quiet).toContain("Confirmada no servidor");
+    expect(quiet).toContain("Confirmada no Polaris");
     expect(quiet).toContain("text-muted-foreground");
     expect(html.match(/data-quiet-rows/g)).toHaveLength(1);
   });
@@ -229,7 +229,7 @@ describe("os dois horários do registro numa linha discreta", () => {
       />
     );
     expect(html).not.toContain("Registrada no dispositivo");
-    expect(html).toContain("Confirmada no servidor");
+    expect(html).toContain("Confirmada no Polaris");
   });
 });
 

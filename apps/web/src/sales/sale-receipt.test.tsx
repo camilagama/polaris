@@ -80,7 +80,7 @@ const sale: ConfirmedSaleView = {
       value: "15/10/2026 · 09:01",
     },
     {
-      label: "Confirmada no servidor",
+      label: "Confirmada no Polaris",
       tone: "plain",
       value: "15/10/2026 · 09:02",
     },
@@ -279,7 +279,7 @@ describe("the sale as a receipt", () => {
     const dateBlock = markup.slice(start, markup.indexOf("</dl>", start));
     expect(dateBlock).toContain("Data da venda");
     expect(dateBlock).toContain("Registrada no dispositivo");
-    expect(dateBlock).toContain("Confirmada no servidor");
+    expect(dateBlock).toContain("Confirmada no Polaris");
     expect(markup.indexOf("Desconto")).toBeLessThan(start);
     expect(start).toBeLessThan(markup.indexOf("Pagamento"));
   });

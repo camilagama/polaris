@@ -16,7 +16,7 @@ const fallbackOf = (action: GoalAction): string => {
   if (action === "history") {
     return "Não foi possível carregar as mudanças da meta. Tente novamente.";
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return "Não foi possível concluir a alteração. Tente novamente.";
 };
 
 describe("goalErrorMessage: frases por código e por ação", () => {

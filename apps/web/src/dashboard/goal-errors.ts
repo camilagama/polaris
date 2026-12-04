@@ -39,7 +39,7 @@ function fallbackMessage(action: GoalAction): string {
   if (action === "history") {
     return "Não foi possível carregar as mudanças da meta. Tente novamente.";
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return "Não foi possível concluir a alteração. Tente novamente.";
 }
 
 /** What each read action loads, for the text of the missing legal acceptance (the other actions are writes). */
