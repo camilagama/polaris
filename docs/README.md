@@ -131,5 +131,6 @@ Cada assunto possui uma fonte de verdade, e cada documento declara sua própria 
 | [0105](adr/0105-comandos-de-provedor-pelo-operador.md) | Comandos de provedor pelo operador: cancelar a renovação e reembolsar pelo Admin | aceito |
 | [0106](adr/0106-avisos-de-ativacao-e-medida-de-comportamento.md) | Avisos de ativação e medida de comportamento | aceito, com pré-condições de produção |
 | [0107](adr/0107-venda-paga-em-partes.md) | Venda paga em partes: de uma a três partes que somam o total | aceito |
+| [0108](adr/0108-imagens-da-tela-de-entrada.md) | Imagens da tela de entrada: bucket da plataforma, manifesto público e higiene sem transformação | aceito |
 
 ADRs novos usam o formato Contexto, Decisão, Consequências e Alternativas consideradas.
