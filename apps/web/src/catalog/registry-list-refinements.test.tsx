@@ -87,6 +87,12 @@ describe("o aviso de um cadastro novo", () => {
     expect(newCustomerSubject("a".repeat(31))).toBe("Cliente");
   });
 
+  it("conta pontos de código: um emoji vale um, não dois", () => {
+    const withEmoji = `${"a".repeat(29)}😀`;
+    expect(newCustomerSubject(withEmoji)).toBe(`Cliente “${withEmoji}”`);
+    expect(newCustomerSubject(`${"a".repeat(30)}😀`)).toBe("Cliente");
+  });
+
   it("escreve o texto do sucesso em tinta plena e o do aviso de dúvida no tom dele", () => {
     const success = renderToStaticMarkup(
       <ResultNotice
