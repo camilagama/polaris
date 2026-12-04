@@ -236,12 +236,16 @@ export function DeviceItem({
           <p className={SUPPORT_CLASS}>
             <span className="max-sm:block sm:inline-block">
               Registrado em{" "}
-              <span className="whitespace-nowrap">{row.registeredText}</span>
+              <span className="whitespace-nowrap" title={row.registeredText}>
+                {row.registeredDay}
+              </span>
             </span>{" "}
             <span className="max-sm:block sm:inline-block">
               <span className="max-sm:hidden">{"· "}</span>
-              Visto por último em{" "}
-              <span className="whitespace-nowrap">{row.lastSeenText}</span>
+              Visto por último{" "}
+              <span className="whitespace-nowrap" title={row.lastSeenText}>
+                {row.lastSeenRecent}
+              </span>
             </span>
           </p>
           {row.isCurrent && !sessionGone ? (

@@ -138,7 +138,7 @@ const PROFILE_ROW = "[data-profile-id]";
 const DEVICE_ROW = "ul:has(> li [data-row-tile]) > li";
 
 reflowTest(
-  "Formas de receber: o quadro de 36 px e o selo no mesmo x a 1280 px",
+  "Formas de receber: o quadro de 36 px e o selo logo depois do nome, na mesma linha, a 1280 px",
   async ({ page }) => {
     await openProfiles(page, WIDE_WINDOW, READ);
     await expectTiles(page, PROFILE_ROW);
@@ -147,7 +147,24 @@ reflowTest(
       "Ativo",
       "Arquivado",
     ]);
-    expectBadgesAtRight(rows);
+    expect(rows.length, "linhas com selo").toBe(2);
+    for (const { badge, badgeText, name, row } of rows) {
+      expect(
+        badge.left,
+        `${badgeText} à direita do nome`
+      ).toBeGreaterThanOrEqual(name.right);
+      expect(
+        badge.left - name.right,
+        `${badgeText} logo depois do nome`
+      ).toBeLessThanOrEqual(16);
+      expect(badge.top, `${badgeText} na linha do nome`).toBeLessThan(
+        name.bottom
+      );
+      expect(
+        row.right - badge.right,
+        `${badgeText} longe da borda direita, que é da ação`
+      ).toBeGreaterThan(60);
+    }
   },
   { coarse: false }
 );
