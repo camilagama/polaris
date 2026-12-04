@@ -1,5 +1,6 @@
 import { useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "../title-class";
 import { MoneyText } from "../hidden-values";
 
 interface ChartDataColumn {
@@ -96,7 +97,7 @@ export function ChartDataTable({
         <caption
           className={cn(
             "text-left",
-            visible && "pb-2 text-muted-foreground text-support",
+            visible && ["pb-2", SUPPORT_CLASS],
             stacked && STACK_CAPTION
           )}
         >

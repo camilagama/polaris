@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
@@ -59,7 +60,7 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<"p">) {
 function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
-      className={cn("text-muted-foreground text-support", className)}
+      className={cn(SUPPORT_CLASS, className)}
       data-slot="empty-description"
       {...props}
     />

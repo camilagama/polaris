@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 
 /* Polaris v5.1: `warning` and `destructive` with a border and a background at 10%; the error in the light theme has
    a background at 6% and a title in medium weight, because on a whole screen the pink panel weighed more than the
@@ -73,7 +74,9 @@ function AlertDescription({
   return (
     <div
       className={cn(
-        "text-pretty text-muted-foreground text-support [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+        "text-pretty",
+        SUPPORT_CLASS,
+        "[&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
         stacked && STACKED,
         className
       )}
