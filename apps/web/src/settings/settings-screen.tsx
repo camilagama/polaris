@@ -84,9 +84,9 @@ type Reader = (organizationId: string) => Promise<string>;
 
 function profilesText(count: number): string {
   if (count === 0) {
-    return "Nenhum perfil";
+    return "Nenhuma forma de receber";
   }
-  return count === 1 ? "1 perfil" : `${count.toLocaleString("pt-BR")} perfis`;
+  return count === 1 ? "1 forma" : `${count.toLocaleString("pt-BR")} formas`;
 }
 
 const READERS: Readonly<Record<string, Reader>> = {

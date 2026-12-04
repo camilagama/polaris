@@ -178,28 +178,28 @@ const ALL_UNKNOWN = Array.from({ length: 25 }, (_, index) => index + 1);
 describe("the sentence of support of the chart, in its five cases (AC-11)", () => {
   it("1. every day known, no surcharge: the equality", () => {
     expect(support(october([]))).toBe(
-      "Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia."
+      "Custos: CMV e taxas no dia da venda; despesas sem venda, na competência. A diferença entre as duas linhas é o resultado estimado do dia."
     );
   });
 
   it("2. every day known, a surcharge: says the lines are not the result, no equality", () => {
     const said = support(october([], "12.00"));
     expect(said).toBe(
-      "Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
+      "Custos: CMV e taxas no dia da venda; despesas sem venda, na competência. Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
     );
     expect(said).not.toContain(EQUALITY);
   });
 
   it("3. 3 of 25 days unknown, no surcharge: the count, then the equality on the days without the hatch", () => {
     expect(support(october([3, 12, 21]))).toBe(
-      "3 de 25 dias sem custo informado. Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura."
+      "3 de 25 dias sem custo informado. Custos: CMV e taxas no dia da venda; despesas sem venda, na competência. A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura."
     );
   });
 
   it("4. 3 of 25 days unknown, a surcharge: the count, then the sentence that the lines are not the result", () => {
     const said = support(october([3, 12, 21], "12.00"));
     expect(said).toBe(
-      "3 de 25 dias sem custo informado. Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
+      "3 de 25 dias sem custo informado. Custos: CMV e taxas no dia da venda; despesas sem venda, na competência. Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
     );
     expect(said).not.toContain(EQUALITY);
   });

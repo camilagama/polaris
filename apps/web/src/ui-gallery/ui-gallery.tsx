@@ -927,7 +927,7 @@ function ResultNoticeExamples() {
       />
       <ResultNotice
         regionRef={null}
-        uncertain="Não deu para confirmar se o perfil foi salvo."
+        uncertain="Não deu para confirmar se a forma de receber foi salva."
         uncertainAction={{ label: "Fechar e conferir", onClick: noop }}
       />
       <ResultAlert onUndo={noop} tone="success" undoDisabled>
@@ -2445,7 +2445,7 @@ export function UiGallery() {
                       basis: "em relação a 1 a 25/09",
                       money: true,
                       spoken: "caiu R$ 12,00",
-                      text: "-R$ 12,00",
+                      text: "−R$ 12,00",
                       trend: "down",
                     }}
                   />
@@ -2534,7 +2534,7 @@ export function UiGallery() {
                   <span className={cn(SUPPORT_CLASS, "w-8")}>{size}</span>
                   <Money size={size} text="R$ 234,50" />
                   <span aria-hidden="true" className="basis-full sm:hidden" />
-                  <Money size={size} text="-R$ 6,35" />
+                  <Money size={size} text="−R$ 6,35" />
                 </p>
               ))}
             </div>

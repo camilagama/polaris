@@ -16,7 +16,7 @@ export const MASKED_DOTS = "••••";
 export const MASKED_MONEY = `R$ ${MASKED_DOTS}`;
 export const MASKED_SPOKEN = "valor escondido";
 
-/** An amount as `formatBrlAmount` writes it, with its sign: "R$ 1.234,56", "-R$ 12,00", "+R$ 436,86". */
+/** An amount as `formatBrlAmount` writes it, with its sign: "R$ 1.234,56", "−R$ 12,00", "+R$ 436,86". */
 const MONEY_TEXT = /[-+−]?R\$\s?[\d.]+,\d{2}/g;
 
 export function readHiddenValues(

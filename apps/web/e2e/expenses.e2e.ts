@@ -1170,7 +1170,7 @@ async function createMonthlyRule(page: Page, description: string) {
   await pickDate(form, "Começa em", "2026-07-14");
   await form.getByLabel("Descrição").fill(description);
   await form.getByRole("button", { name: "Criar despesa recorrente" }).click();
-  await expect(panel.getByText("Despesa recorrente criada.")).toBeVisible();
+  await expect(panel.getByText("Recorrente criada.")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
@@ -1340,7 +1340,7 @@ for (const width of FORM_WIDTHS) {
       .getByRole("button", { name: "Criar despesa recorrente" })
       .click();
     await expect(
-      rulesPanel(page).getByText("Despesa recorrente criada.")
+      rulesPanel(page).getByText("Recorrente criada.")
     ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(server.rules).toHaveLength(1);
@@ -1404,7 +1404,7 @@ test("pausar uma despesa recorrente a esconde, e retomar não lança os período
   });
 
   await chooseRuleItem(page, "Assinatura do sistema", "Pausar");
-  await expect(panel.getByText("Despesa recorrente pausada.")).toBeVisible();
+  await expect(panel.getByText("Recorrente pausada.")).toBeVisible();
   await expect(rule).toHaveCount(0);
 
   await panel.getByRole("tab", { name: "Pausadas" }).click();
@@ -1412,7 +1412,7 @@ test("pausar uma despesa recorrente a esconde, e retomar não lança os período
   await expect(rule).toContainText("Geração suspensa até retomar");
 
   await chooseRuleItem(page, "Assinatura do sistema", "Retomar");
-  await expect(panel.getByText("Despesa recorrente retomada.")).toBeVisible();
+  await expect(panel.getByText("Recorrente retomada.")).toBeVisible();
   await expect(rule).toHaveCount(0);
   await panel.getByRole("tab", { name: "Ativas" }).click();
   await expect(rule.getByText("Pausada", { exact: true })).toHaveCount(0);
@@ -2495,13 +2495,10 @@ for (const viewport of [
         (countBox?.y ?? 0) + (countBox?.height ?? 0) - 1
       );
     } else {
+      const labelBox = await footer.locator("p").first().boundingBox();
       expect(
-        Math.abs(
-          (valueBox?.y ?? 0) +
-            (valueBox?.height ?? 0) -
-            ((countBox?.y ?? 0) + (countBox?.height ?? 0))
-        )
-      ).toBeLessThanOrEqual(8);
+        Math.abs((valueBox?.y ?? 0) - (labelBox?.y ?? 0))
+      ).toBeLessThanOrEqual(2);
     }
     const overflow = await footer.evaluate(
       (node) => node.scrollWidth - node.clientWidth

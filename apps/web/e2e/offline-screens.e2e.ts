@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { openNewCategory } from "./categories-dialog";
 import { expenseEditOrigin, expenseRowIsNarrow } from "./expense-edit";
 import { applyEditor, onPhone } from "./filter-bar-editor";
 import { chooseSelectOption } from "./select-option";
@@ -137,11 +138,11 @@ test("sem rede, cadastra e lista do aparelho, bloqueia a edição, e numa segund
 
   await register(page, { name: "Bia Souza", phone: "11900000002" });
   await expect(
-    page.getByText("Cliente “Bia Souza” salvo neste aparelho.")
+    page.getByText("Salvo neste aparelho. Envia quando a conexão voltar.")
   ).toBeVisible();
   await expect(card(page, "Bia Souza")).toContainText("Aguardando envio");
   await expectRowOpens(page, "Bia Souza", "disabled");
-  await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+  await expect(chip(page)).toContainText("Sem conexão · 1 alteração guardada");
   await expect(page.getByTestId("server-records")).toHaveText("0");
 
   // a second visit, still without a network
@@ -215,12 +216,14 @@ test("sem rede, edita um cliente já confirmado, vê a alteração à vista e o 
 
   await page.getByLabel("Rede disponível").uncheck();
   await editName(page, "Eva Costa", "Eva Costa Lima");
-  await expect(page.getByText("Alteração salva neste aparelho.")).toBeVisible();
+  await expect(
+    page.getByText("Salvo neste aparelho. Envia quando a conexão voltar.")
+  ).toBeVisible();
   const edited = card(page, "Eva Costa Lima");
   await expect(edited).toContainText("Alteração aguardando envio");
   await expectRowOpens(page, "Eva Costa Lima", "disabled");
   await expectCustomerItem(page, "Eva Costa Lima", "Arquivar", "disabled");
-  await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+  await expect(chip(page)).toContainText("Sem conexão · 1 alteração guardada");
 
   await page.getByLabel("Rede disponível").check();
   await expect(chip(page)).toContainText("Tudo sincronizado", {
@@ -433,7 +436,9 @@ test.describe("produtos", () => {
       page.getByRole("menuitem", { exact: true, name: "Variantes" })
     ).toBeDisabled();
     await closeMenu(page);
-    await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+    await expect(chip(page)).toContainText(
+      "Sem conexão · 1 alteração guardada"
+    );
     await expect(page.getByTestId("server-records")).toHaveText("0");
 
     await page.reload();
@@ -570,7 +575,9 @@ test.describe("venda", () => {
     await expect(
       page.getByText("Venda guardada neste aparelho.")
     ).toBeVisible();
-    await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+    await expect(chip(page)).toContainText(
+      "Sem conexão · 1 alteração guardada"
+    );
     await expect(page.getByTestId("server-records")).toHaveText("0");
 
     // the next search already sees the stock the queued sale took (5 - 2)
@@ -628,7 +635,7 @@ test.describe("venda", () => {
       page.getByText("O formulário abaixo foi reiniciado")
     ).toHaveCount(1);
     await expect(chip(page)).toContainText(
-      "Sem conexão · 2 operações guardadas"
+      "Sem conexão · 2 alterações guardadas"
     );
   });
 
@@ -709,7 +716,9 @@ test.describe("estoque", () => {
     await expect(
       page.getByText("Recebimento guardado neste aparelho")
     ).toBeVisible();
-    await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+    await expect(chip(page)).toContainText(
+      "Sem conexão · 1 alteração guardada"
+    );
     await expect(page.getByTestId("server-records")).toHaveText("0");
     await page.getByRole("button", { name: "Fechar" }).click();
     await expect(rowBalance(shirtRow(page))).toContainText("15");
@@ -746,7 +755,7 @@ test.describe("estoque", () => {
     await expect(
       page.getByText("A baixa não pode ser maior que o saldo exibido (5)")
     ).toBeVisible();
-    await expect(chip(page)).not.toContainText("operação guardada");
+    await expect(chip(page)).not.toContainText("alteração guardada");
   });
 });
 
@@ -963,7 +972,7 @@ test.describe("histórico de vendas", () => {
     ).toHaveAttribute("aria-disabled", "true");
     await expect(
       menu.getByRole("menuitem", { name: "Produto vendido" })
-    ).toContainText("Só com conexão");
+    ).toContainText("Precisa de conexão");
     // touching it neither chooses it nor closes the menu
     await menu
       .getByRole("menuitem", { name: "Produto vendido" })
@@ -1124,13 +1133,15 @@ test.describe("sem o aceite dos termos (ADR 0100)", () => {
     await page.getByLabel("Rede disponível").uncheck();
     await fillShirtSale(page, 2);
     await keepSale(page).click();
-    await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+    await expect(chip(page)).toContainText(
+      "Sem conexão · 1 alteração guardada"
+    );
 
     // the server now refuses for lack of the acceptance, and the network is back
     await page.getByLabel("Falta aceitar os termos").check();
     await page.getByLabel("Rede disponível").check();
     await expect(chip(page)).toContainText(
-      "Envio pausado até o aceite dos termos · 1 operação guardada",
+      "Envio pausado até o aceite dos termos · 1 alteração guardada",
       { timeout: 20_000 }
     );
     // the queue is intact and not refused, and the local collections are still there
@@ -1388,13 +1399,15 @@ for (const mode of ["offline", "mentindo"] as const) {
       await expect(page.getByText(WITH_FORM)).toHaveCount(0);
       await expect(
         page.getByText(
-          "Os perfis não carregaram. Eles aparecem quando a conexão voltar."
+          "As formas de receber não carregaram. Elas aparecem quando a conexão voltar."
         )
       ).toBeVisible();
-      await expect(page.getByText("Nenhum perfil cadastrado")).toHaveCount(0);
+      await expect(
+        page.getByText("Nenhuma forma de receber cadastrada")
+      ).toHaveCount(0);
       await expect(page.getByText("Tentar novamente")).toHaveCount(0);
-      await page.getByRole("button", { name: "Novo perfil" }).click();
-      await page.getByLabel("Nome do perfil").fill("Maquininha");
+      await page.getByRole("button", { name: "Nova forma de receber" }).click();
+      await page.getByLabel("Nome da forma de receber").fill("Maquininha");
       const create = page.getByRole("button", { name: "Criar perfil" });
       await expect(create).toHaveAttribute("aria-disabled", "true");
       // the strip of the shell is under the veil of the form: the reason is said in the dialog, over the buttons
@@ -1414,7 +1427,9 @@ for (const mode of ["offline", "mentindo"] as const) {
       // pointer-events-none sends a click to what is below, so Enter on the focused button is the proof
       await create.focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByLabel("Nome do perfil")).toHaveValue("Maquininha");
+      await expect(page.getByLabel("Nome da forma de receber")).toHaveValue(
+        "Maquininha"
+      );
       // a request would leave a moment after the press: wait for it, so the proof does not pass by being early
       await page.waitForTimeout(500);
       expect(server.creates).toBe(0);
@@ -1424,9 +1439,13 @@ for (const mode of ["offline", "mentindo"] as const) {
         timeout: 20_000,
       });
       await expect(page.getByText(WITHOUT_FORM)).toHaveCount(0);
-      await expect(page.getByText("Nenhum perfil cadastrado")).toBeVisible();
+      await expect(
+        page.getByText("Nenhuma forma de receber cadastrada")
+      ).toBeVisible();
       expect(server.creates).toBe(0);
-      await expect(page.getByLabel("Nome do perfil")).toHaveValue("Maquininha");
+      await expect(page.getByLabel("Nome da forma de receber")).toHaveValue(
+        "Maquininha"
+      );
     });
 
     test(`U-59: o catálogo aberto sem conexão mostra só a faixa e carrega sozinho na volta (${mode})`, async ({
@@ -1527,22 +1546,33 @@ test.describe("P-2: Categorias e Despesas sem conexão", () => {
     await openLab(page, `user-${crypto.randomUUID()}`, "categories");
     await start(page, "Categorias");
     await expect(page.getByText("Camisetas")).toBeVisible();
-    await page.getByLabel("Nova categoria").fill("Calçados");
     await rede(page, "offline");
     await page
       .getByRole("button", { exact: true, name: "Sincronizar" })
       .click();
     await expect(page.getByText(WITH_FORM)).toBeVisible({ timeout: 15_000 });
 
-    const add = page.getByRole("button", { name: "Adicionar categoria" });
-    await expectOffWithReason(add);
+    // the strip of the shell is under the veil of the dialog: the reason is said in the dialog, over the buttons
+    const dialog = await openNewCategory(page);
+    await dialog.getByLabel("Nome da categoria").fill("Calçados");
+    const add = dialog.getByRole("button", { name: "Adicionar categoria" });
+    await expect(add).toHaveAttribute("aria-disabled", "true");
+    await expect(add).toHaveAttribute(
+      "aria-describedby",
+      "connection-required-dialog-text"
+    );
+    await expect(add).toHaveCSS("opacity", "0.5");
     // only the keyboard reaches it (a click falls to what is below), so focus and Enter
     await add.focus();
     await page.keyboard.press("Enter");
     // a request would leave a moment after the press: wait for it, so the proof does not pass by being early
     await page.waitForTimeout(500);
     expect(sent).toEqual([]);
-    await expect(page.getByLabel("Nova categoria")).toHaveValue("Calçados");
+    await expect(dialog.getByLabel("Nome da categoria")).toHaveValue(
+      "Calçados"
+    );
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
 
     // the menu of the row opens (it sends nothing); the items that send are off with the reason
     await page
@@ -1674,24 +1704,28 @@ test.describe("conexão com prova", () => {
     const server = await serveProfiles(page);
     await openLab(page, `user-${crypto.randomUUID()}`, "payment-profiles");
     await start(page, "Formas de receber");
-    await expect(page.getByText("Nenhum perfil cadastrado")).toBeVisible();
+    await expect(
+      page.getByText("Nenhuma forma de receber cadastrada")
+    ).toBeVisible();
     // the server saves it, but the answer never comes back, and the network goes with it
     await page.route("**/rpc/paymentProfile/create", async (route) => {
       server.profiles.push({ name: "Maquininha" });
       await page.route("**/health", cutNetwork);
       await route.abort("connectionreset");
     });
-    await page.getByRole("button", { name: "Novo perfil" }).click();
-    await page.getByLabel("Nome do perfil").fill("Maquininha");
+    await page.getByRole("button", { name: "Nova forma de receber" }).click();
+    await page.getByLabel("Nome da forma de receber").fill("Maquininha");
     await page.getByRole("button", { name: "Criar perfil" }).click();
     // the doubt is said inside the dialog, which is where the person is, with the way to check
-    const dialog = page.getByRole("dialog", { name: "Novo perfil" });
+    const dialog = page.getByRole("dialog", { name: "Nova forma de receber" });
     await expect(
       dialog.getByText(
-        "Não deu para confirmar se o perfil foi salvo. Toque em Fechar e conferir: se ele não estiver na lista, abra de novo e salve."
+        "Não deu para confirmar se a forma de receber foi salva. Toque em Fechar e conferir: se ela não estiver na lista, abra de novo e salve."
       )
     ).toBeVisible({ timeout: 15_000 });
-    await expect(dialog.getByLabel("Nome do perfil")).toHaveValue("Maquininha");
+    await expect(dialog.getByLabel("Nome da forma de receber")).toHaveValue(
+      "Maquininha"
+    );
 
     await page.unroute("**/health", cutNetwork);
     // the list read on the return shows the saved profile (under the form, which is still open, so it is found by
@@ -1704,21 +1738,25 @@ test.describe("conexão com prova", () => {
     await dialog.getByRole("button", { name: "Fechar e conferir" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
-      page.getByRole("region", { name: "Perfis cadastrados" })
+      page.getByRole("region", { name: "Formas de receber cadastradas" })
     ).toContainText("Maquininha");
     await expect(
-      page.getByText("Este perfil pode já ter sido salvo.")
+      page.getByText("Esta forma de receber pode já ter sido salva.")
     ).toBeVisible();
 
     // reopened: the draft is back with the doubt; sending it again first says the name is already on the list
-    await page.getByRole("button", { name: "Novo perfil" }).click();
-    await expect(dialog.getByLabel("Nome do perfil")).toHaveValue("Maquininha");
+    await page.getByRole("button", { name: "Nova forma de receber" }).click();
+    await expect(dialog.getByLabel("Nome da forma de receber")).toHaveValue(
+      "Maquininha"
+    );
     await expect(
-      dialog.getByText("Este perfil pode já ter sido salvo.")
+      dialog.getByText("Esta forma de receber pode já ter sido salva.")
     ).toBeVisible();
     await dialog.getByRole("button", { name: "Criar perfil" }).click();
     await expect(
-      dialog.getByText("Já existe um perfil chamado “Maquininha” na lista.")
+      dialog.getByText(
+        "Já existe uma forma de receber chamada “Maquininha” na lista."
+      )
     ).toBeVisible();
     await page.waitForTimeout(500);
     expect(server.creates).toBe(1); // read again, never sent again, and not even the second press went
@@ -1732,7 +1770,7 @@ test.describe("conexão com prova", () => {
       .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
-      page.getByText("Este perfil pode já ter sido salvo.")
+      page.getByText("Esta forma de receber pode já ter sido salva.")
     ).toHaveCount(0);
   });
 
@@ -1751,7 +1789,9 @@ test.describe("conexão com prova", () => {
     });
     await openLab(page, `user-${crypto.randomUUID()}`, "payment-profiles");
     await start(page, "Formas de receber");
-    await expect(page.getByText("Nenhum perfil cadastrado")).toBeVisible({
+    await expect(
+      page.getByText("Nenhuma forma de receber cadastrada")
+    ).toBeVisible({
       timeout: 15_000,
     });
     await expect(
@@ -1781,7 +1821,9 @@ test.describe("conexão com prova", () => {
     await expect(retry).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(WITH_FORM)).toHaveCount(0);
     await retry.click();
-    await expect(page.getByText("Nenhum perfil cadastrado")).toBeVisible();
+    await expect(
+      page.getByText("Nenhuma forma de receber cadastrada")
+    ).toBeVisible();
     expect(server.lists).toBeGreaterThanOrEqual(1);
   });
 

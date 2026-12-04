@@ -410,9 +410,7 @@ const LOT2_SCREENS = [
           await page
             .getByRole("menuitem", { exact: true, name: "Renomear" })
             .click();
-          await expect(
-            page.getByLabel("Novo nome para Camisetas")
-          ).toBeVisible();
+          await expect(page.getByLabel("Nome da categoria")).toBeVisible();
         },
         { "category/list": { categories: [category(1, "Camisetas")] } }
       ),
@@ -626,8 +624,10 @@ const PAYMENT_SCREENS = [
     name: "Formas de receber no shell: lista e formulário novo",
     open: (page: Page) =>
       openPaymentProfiles(page, async () => {
-        await page.getByRole("button", { name: "Novo perfil" }).click();
-        await expect(page.getByLabel("Nome do perfil")).toBeFocused();
+        await page
+          .getByRole("button", { name: "Nova forma de receber" })
+          .click();
+        await expect(page.getByLabel("Nome da forma de receber")).toBeFocused();
       }),
   },
   {
@@ -636,7 +636,7 @@ const PAYMENT_SCREENS = [
     open: (page: Page) =>
       openPaymentProfiles(page, async () => {
         await chooseProfileAction(page, "Editar", "Maquininha da loja");
-        await expect(page.getByLabel("Nome do perfil")).toBeFocused();
+        await expect(page.getByLabel("Nome da forma de receber")).toBeFocused();
       }),
   },
   {

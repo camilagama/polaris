@@ -125,10 +125,10 @@ describe("offlineCopyNotice", () => {
 
   it("counts the operations kept on the device, which never enter the result", () => {
     expect(offlineCopyNotice(readAt, "UTC", 3).pending).toBe(
-      "Há 3 operações guardadas neste aparelho que ainda não entram no resultado."
+      "Há 3 alterações guardadas neste aparelho que ainda não entram no resultado."
     );
     expect(offlineCopyNotice(readAt, "UTC", 1).pending).toBe(
-      "Há 1 operação guardada neste aparelho que ainda não entra no resultado."
+      "Há 1 alteração guardada neste aparelho que ainda não entra no resultado."
     );
   });
 });
@@ -301,7 +301,7 @@ describe("chainRows", () => {
     expect(result).toMatchObject({
       label: "(=) Resultado operacional estimado",
       negative: true,
-      value: "-R$ 12,30",
+      value: "−R$ 12,30",
     });
     expect(rows[0]).toMatchObject({
       label: "Vendas brutas",

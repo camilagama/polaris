@@ -334,7 +334,7 @@ async function queueCustomers(page: Page, count: number) {
     await page.locator("#customer-phone").fill(`1190000000${n}`);
     await page.getByRole("button", { name: "Cadastrar cliente" }).click();
     await expect(chip(page)).toContainText(
-      `${n} ${n === 1 ? "operação guardada" : "operações guardadas"}`
+      `${n} ${n === 1 ? "alteração guardada" : "alterações guardadas"}`
     );
   }
   await page.context().setOffline(false);
@@ -431,7 +431,9 @@ function measureDateLines(
           : [...rangeOf(separator, separator + 1).getClientRects()];
       const firstTop = (rects: DOMRect[]) =>
         Math.round(rects.find((rect) => rect.width > 0)?.top ?? -1);
-      const factStart = whole.indexOf("visto", separator < 0 ? 0 : separator);
+      const factStart = whole
+        .toLowerCase()
+        .indexOf("visto", separator < 0 ? 0 : separator);
       const separatorWithFact =
         separator >= 0 &&
         factStart > separator &&
@@ -1113,7 +1115,7 @@ test("login antigo sem fila: Entrar de novo sai pela proteção do Sair e vai à
   expect(state.signOutCalls).toBe(1);
 });
 
-test("login antigo com 2 operações na fila: o diálogo do Sair protege o trabalho e a sessão não acaba antes", async ({
+test("login antigo com 2 alterações na fila: o diálogo do Sair protege o trabalho e a sessão não acaba antes", async ({
   page,
 }) => {
   const state = scenario({
@@ -1124,7 +1126,7 @@ test("login antigo com 2 operações na fila: o diálogo do Sair protege o traba
   await queueCustomers(page, 2);
   await page.goto("/devices");
   // the runtime of the page before may still be on the send it scheduled for the return of the connection
-  await expect(chip(page)).toContainText("2 operações guardadas", {
+  await expect(chip(page)).toContainText("2 alterações guardadas", {
     timeout: 15_000,
   });
   await askRevoke(page, "Celular da Ana").click();
@@ -1133,14 +1135,14 @@ test("login antigo com 2 operações na fila: o diálogo do Sair protege o traba
 
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Trabalho não enviado");
-  await expect(dialog).toContainText("2 operações");
+  await expect(dialog).toContainText("2 alterações");
   expect(state.signOutCalls).toBe(0);
   expect(await queuedOperations(page)).toBe(2);
   // there is no way out that throws the queue away without the two steps
   await expect(page.locator("body")).not.toContainText(FORCED_EXIT);
   // the only way to throw the queue away is the two steps, and the first one changes nothing
   await dialog.getByRole("button", { name: "Descartar e sair…" }).click();
-  await expect(dialog).toContainText("Isto apaga 2 operações deste aparelho");
+  await expect(dialog).toContainText("Isto apaga 2 alterações deste aparelho");
   expect(state.signOutCalls).toBe(0);
   expect(await queuedOperations(page)).toBe(2);
   await dialog.getByRole("button", { name: "Voltar" }).click();
@@ -1166,7 +1168,7 @@ test("sessão que acabou durante a ação: painel próprio, sem passar pelo Sair
       window.localStorage.getItem("polaris.offline.organizations")
     )
   ).not.toBeNull();
-  await expect(chip(page)).toContainText("2 operações guardadas");
+  await expect(chip(page)).toContainText("2 alterações guardadas");
   state.sessionDead = true; // what the server answers from now on
 
   await askRevoke(page, "Celular da Ana").click();
@@ -1230,7 +1232,7 @@ async function revokeAndLeave(
   await queueCustomers(page, 2);
   await page.goto("/devices");
   // the runtime of the page before may still be on the send it scheduled for the return of the connection
-  await expect(chip(page)).toContainText("2 operações guardadas", {
+  await expect(chip(page)).toContainText("2 alterações guardadas", {
     timeout: 15_000,
   });
   await expect(deviceItems(page)).toHaveCount(2);
@@ -1282,7 +1284,7 @@ for (const lookup of ["answers", "unreachable"] as const) {
 
     // the next request is refused (401) too: nothing reads the list again
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await expect(chip(page)).not.toContainText("operações guardadas", {
+    await expect(chip(page)).not.toContainText("alterações guardadas", {
       timeout: 20_000,
     });
     if (lookup === "unreachable") {
@@ -1406,9 +1408,9 @@ test("depois de voltar à tela (a volta pelo login só será provada com a tela 
 const RECOGNIZING =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 const RECOGNIZING_UNAVAILABLE =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página. Se continuar, tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 const RECOGNIZING_SLOW =
-  "Não foi possível reconhecer este aparelho agora. Recarregue a página. Se continuar, tente novamente com uma conexão melhor.";
+  "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 
 /** The runtime has no context: the device registration does not answer, or fails. */
 async function withoutRuntimeContext(

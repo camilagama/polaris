@@ -50,7 +50,7 @@ function storeOf(first: UpdateSnapshot) {
 }
 
 const UNKNOWN = "Versão não identificada";
-const PUBLISHED_DAY = /^Versão 2026\.10\.28/;
+const PUBLISHED_DAY = /^Versão de 28\/10/;
 
 const unseen = () => {
   const words = screen.getByText(UNKNOWN);

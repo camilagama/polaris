@@ -613,7 +613,7 @@ for (const viewport of CATEGORIES_VIEWPORTS) {
   });
 }
 
-test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo, junto ao filtro, sem rolagem lateral", async ({
+test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo, junto a Nova categoria, sem rolagem lateral", async ({
   page,
 }) => {
   await page.setViewportSize({ height: 640, width: CATEGORIES_NARROW });
@@ -629,12 +629,21 @@ test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo,
   await expect(tip).toBeVisible();
   const filterBox = await filter.boundingBox();
   const tipBox = await tip.boundingBox();
+  const newBox = await page
+    .getByRole("button", { exact: true, name: "Nova categoria" })
+    .boundingBox();
   expect(filterBox).not.toBeNull();
   expect(tipBox).not.toBeNull();
+  expect(newBox).not.toBeNull();
+  const filterBottom = (filterBox?.y ?? 0) + (filterBox?.height ?? 0);
   expect(
-    (tipBox?.y ?? 0) - ((filterBox?.y ?? 0) + (filterBox?.height ?? 0)),
-    "o (i) fica numa linha própria, a 12 px do filtro"
+    (newBox?.y ?? 0) - filterBottom,
+    "a linha do (i) e de Nova categoria fica a 12 px do filtro"
   ).toBeCloseTo(12, 0);
+  expect(
+    (tipBox?.y ?? 0) + (tipBox?.height ?? 0) / 2,
+    "o (i) fica no centro da linha de Nova categoria"
+  ).toBeCloseTo((newBox?.y ?? 0) + (newBox?.height ?? 0) / 2, 0);
   expect(tipBox?.x ?? -1).toBeGreaterThanOrEqual(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -2665,9 +2674,7 @@ test("sem internet no produto aberto: a faixa com 'Tentar agora', Salvar desliga
   ).toBeVisible();
   const save = dialog.getByRole("button", { name: "Salvar alterações" });
   await expect(save).toHaveAttribute("aria-disabled", "true");
-  await expect(save).toHaveAccessibleDescription(
-    "Sem conexão. Não dá para salvar agora."
-  );
+  await expect(save).toHaveAccessibleDescription("Não dá para salvar agora.");
   await save.click({ force: true });
   // the picked image and its crop are still there, on the device
   await expect(
