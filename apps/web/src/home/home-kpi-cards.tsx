@@ -4,7 +4,7 @@ import { OnDemandSparkline } from "@/ui/charts/on-demand";
 import {
   DeltaChip,
   HeroValue,
-  KPI_STRIP,
+  KPI_STRIP_PAIRS,
   type KpiRange,
   KpiTile,
   KpiTileSkeleton,
@@ -36,6 +36,7 @@ import {
   type KpiReading,
   type MonthKpis,
   monthKpis,
+  todayIsQuiet,
   todaySeries,
   unknownDaysFit,
   unknownDaysText,
@@ -49,8 +50,10 @@ import type { HomeFigures } from "./use-home";
  * support. Passing the pointer or dragging the finger over a sparkline, or the arrows on its keyboard control, reads one
  * day: the number and the count follow it, and the date takes the place of the chip. The three of the period read the
  * same day together; "Vendas hoje" reads alone (its series is another) and does not follow the period. Leaving,
- * everything goes back to rest. The grid is one column up to 759 px, two columns from there and one strip of four from
- * 1280 px; on a phone the sparklines are drawn finished, with no entrance; the reading by the finger stays.
+ * everything goes back to rest. The grid is two columns up to 1279 px and one strip of four from there; on a phone (two
+ * columns of about 150 px) the sparkline goes under the number and the name may take two lines, and the sparklines are
+ * drawn finished, with no entrance; the reading by the finger stays. "Vendas hoje" draws no line while today has no sale
+ * and no return: the 30 days would end in a fall that is only the day not having started.
  */
 
 /** No day: the same array on every render, so a copy without the series does not redo the memoized series. */
@@ -135,6 +138,7 @@ function TodayTile({
     () => series.map((entry) => chartValue(entry.netSales)),
     [series]
   );
+  const quiet = todayIsQuiet(series);
   const range: KpiRange = {
     label: "Vendas por dia, últimos 30 dias",
     max: last,
@@ -158,23 +162,28 @@ function TodayTile({
       entity="sales"
       help={{
         about: "Vendas hoje",
-        text: `${TODAY_LINE_WINDOW} ${reading.help} ${TODAY_NOTE}`,
+        text: `${quiet ? "" : `${TODAY_LINE_WINDOW} `}${reading.help} ${TODAY_NOTE}`,
       }}
       id="home-today"
       note={reading.count}
+      pairs
       strip
-      range={range}
-      spark={
-        <OnDemandSparkline
-          color="var(--chart-sales)"
-          domain="zero"
-          height={SPARK_HEIGHT}
-          onRead={read}
-          readIndex={index}
-          still={still}
-          values={values}
-        />
-      }
+      {...(quiet
+        ? {}
+        : {
+            range,
+            spark: (
+              <OnDemandSparkline
+                color="var(--chart-sales)"
+                domain="zero"
+                height={SPARK_HEIGHT}
+                onRead={read}
+                readIndex={index}
+                still={still}
+                values={values}
+              />
+            ),
+          })}
       title={
         day === figures.today ? "Vendas hoje" : `Vendas em ${shortDate(day)}`
       }
@@ -394,6 +403,7 @@ function MonthTiles({
           text: withLine(drawn, read.sales.help),
         }}
         id="home-month"
+        pairs
         strip
         note={read.sales.count}
         {...(drawn
@@ -416,6 +426,7 @@ function MonthTiles({
           text: withLine(showsResultSpark, read.result.help),
         }}
         id="home-result"
+        pairs
         strip
         warning={incomplete ? <IncompleteSign /> : null}
         warningDetail={
@@ -456,6 +467,7 @@ function MonthTiles({
           text: withLine(ticketDrawn, read.ticket.help),
         }}
         id="home-ticket"
+        pairs
         strip
         note={read.ticket.count || null}
         {...(ticketDrawn
@@ -476,9 +488,9 @@ function MonthTiles({
 function PeriodTilesSkeleton() {
   return (
     <>
-      <KpiTileSkeleton strip />
-      <KpiTileSkeleton strip />
-      <KpiTileSkeleton strip />
+      <KpiTileSkeleton pairs strip />
+      <KpiTileSkeleton pairs strip />
+      <KpiTileSkeleton pairs strip />
     </>
   );
 }
@@ -585,7 +597,7 @@ export function KpiCards({
     [figures]
   );
   return (
-    <div className={KPI_STRIP} data-kpi-row="">
+    <div className={KPI_STRIP_PAIRS} data-kpi-row="">
       {todayShown ? (
         <TodayTile figures={figures} still={still} />
       ) : (
@@ -593,6 +605,7 @@ export function KpiCards({
           entity="sales"
           help={TODAY_HELP}
           id="home-today"
+          pairs
           strip
           title="Vendas hoje"
           value={
@@ -614,12 +627,13 @@ export const NO_CONNECTION_NOTE = "Sem conexão";
 export function NoFiguresCards({ today }: { today: string }) {
   const name = monthTitle(today).toLowerCase();
   return (
-    <div className={KPI_STRIP} data-kpi-row="">
+    <div className={KPI_STRIP_PAIRS} data-kpi-row="">
       <KpiTile
         entity="sales"
         help={TODAY_HELP}
         id="home-today"
         note={NO_CONNECTION_NOTE}
+        pairs
         strip
         title="Vendas hoje"
         value={<HeroValue amount={null} />}
@@ -628,6 +642,7 @@ export function NoFiguresCards({ today }: { today: string }) {
         entity="sales"
         id="home-month"
         note={NO_CONNECTION_NOTE}
+        pairs
         strip
         title={`Vendas em ${name}`}
         value={<HeroValue amount={null} />}
@@ -636,6 +651,7 @@ export function NoFiguresCards({ today }: { today: string }) {
         entity="result"
         id="home-result"
         note={NO_CONNECTION_NOTE}
+        pairs
         strip
         title="Resultado estimado"
         value={<HeroValue amount={null} />}
@@ -644,6 +660,7 @@ export function NoFiguresCards({ today }: { today: string }) {
         entity="ticket"
         id="home-ticket"
         note={NO_CONNECTION_NOTE}
+        pairs
         strip
         title="Ticket médio"
         value={<HeroValue amount={null} />}
@@ -658,8 +675,8 @@ export function NoFiguresCards({ today }: { today: string }) {
  */
 export function KpiCardsSkeleton() {
   return (
-    <div className={KPI_STRIP} data-kpi-row="">
-      <KpiTileSkeleton strip />
+    <div className={KPI_STRIP_PAIRS} data-kpi-row="">
+      <KpiTileSkeleton pairs strip />
       <PeriodTilesSkeleton />
     </div>
   );

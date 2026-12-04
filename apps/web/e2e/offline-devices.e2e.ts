@@ -3,7 +3,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
-import { formatInstant } from "../src/lib/format";
 import { signOfflineLease } from "../src/lib/offline-lease-token";
 import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
@@ -487,14 +486,21 @@ async function openDevicesWithDates(
   ).toBe(`${fontPixels}px`);
 }
 
+const dayText = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
+const timeText = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  hourCycle: "h23",
+  minute: "2-digit",
+});
+const REGISTERED_DAY = dayText.format(new Date(hoursAgo(318)));
 const DATES_OF_THE_LIST = [
   {
-    lastSeen: formatInstant(hoursAgo(8)),
-    registered: formatInstant(hoursAgo(318)),
+    lastSeen: `hoje, ${timeText.format(new Date(hoursAgo(8)))}`,
+    registered: REGISTERED_DAY,
   },
   {
-    lastSeen: formatInstant(hoursAgo(32)),
-    registered: formatInstant(hoursAgo(318)),
+    lastSeen: `ontem, ${timeText.format(new Date(hoursAgo(32)))}`,
+    registered: REGISTERED_DAY,
   },
 ];
 
@@ -1263,7 +1269,7 @@ for (const lookup of ["answers", "unreachable"] as const) {
     await expect(panel).toBeVisible();
     await expect(panel).toContainText("A revogação foi feita");
     await expect(panel).toContainText(
-      "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
+      "As alterações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
     );
     // the revoked device is not listed and nothing else needs a session
     await expect(page.getByRole("list", { name: "Aparelhos" })).toHaveCount(0);
@@ -1408,7 +1414,7 @@ test("depois de voltar à tela (a volta pelo login só será provada com a tela 
 const RECOGNIZING =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 const RECOGNIZING_UNAVAILABLE =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para revogar aparelhos por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 const RECOGNIZING_SLOW =
   "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 

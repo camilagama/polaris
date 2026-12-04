@@ -90,7 +90,7 @@ export function Perforation({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "relative h-0 overflow-x-clip border-input border-t border-dashed before:absolute before:-top-2 before:-left-2 before:size-4 before:rounded-full before:bg-background before:ring-1 before:ring-foreground/[0.08] after:absolute after:-top-2 after:-right-2 after:size-4 after:rounded-full after:bg-background after:ring-1 after:ring-foreground/[0.08]",
+        "relative h-0 overflow-x-clip border-input border-t border-dashed before:absolute before:-top-2 before:-left-2 before:size-4 before:rounded-full before:bg-background before:ring-1 before:ring-input after:absolute after:-top-2 after:-right-2 after:size-4 after:rounded-full after:bg-background after:ring-1 after:ring-input",
         className
       )}
       data-receipt-perforation=""
@@ -179,16 +179,7 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
               label="Perfil de pagamento"
               value={preview.profileText}
             />
-            <DetailRow
-              label="Regra"
-              value={
-                preview.ruleMatched ? (
-                  preview.ruleText
-                ) : (
-                  <Unknown>{preview.ruleText}</Unknown>
-                )
-              }
-            />
+            <DetailRow label="Regra" value={preview.ruleText} />
             <DetailRow
               label="Taxa de processamento"
               value={<FeeValue line={preview.processing} />}

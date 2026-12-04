@@ -31,6 +31,10 @@ import {
   waitCopySynced,
 } from "./shared";
 
+/** The line under the title: written long from 640 px and short on a phone. */
+const UPDATED_DAY_AND_TIME =
+  /^(Sexta-feira, 23 de outubro|Sex\., 23\/10) · atualizado às\s12:00$/;
+
 /** The button of the menu of the store in the header: what the menu holds, then the store. */
 const STORE_MENU_NAME = /^Loja, conta e ajuda: /;
 
@@ -95,9 +99,7 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     const reads = periodCalls(server).length;
     await page.context().setOffline(false);
     await expect.poll(() => periodCalls(server).length).toBeGreaterThan(reads);
-    await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
-    ).toBeVisible();
+    await expect(page.getByText(UPDATED_DAY_AND_TIME)).toBeVisible();
     await expect(page.getByText(OFFLINE_SALE)).toHaveCount(0);
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
   });
@@ -256,8 +258,11 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
       await expect(region(page, name)).toContainText("—sem valor");
       await expect(region(page, name)).toContainText(NO_CONNECTION);
     }
-    // the chart keeps its place and its name, so the goal beside it does not change columns
+    // the chart and the ranking keep their place and their name, so the goal beside them does not change columns
     await expect(region(page, "Vendas por dia")).toContainText(NO_CONNECTION);
+    await expect(region(page, "Mais vendidos do mês")).toContainText(
+      NO_CONNECTION
+    );
     await expect(page.getByText("Ver os números")).toHaveCount(0);
     await expect(region(page, "Meta")).toContainText(NO_CONNECTION);
     await expect(region(page, "Meta")).not.toContainText("Definir meta");
@@ -509,9 +514,7 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     };
     server.scenario = { ...SOLD, days: {}, everSold: false };
     await page.reload();
-    await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
-    ).toBeVisible({
+    await expect(page.getByText(UPDATED_DAY_AND_TIME)).toBeVisible({
       timeout: 20_000,
     });
     await page.context().setOffline(true);
@@ -571,9 +574,7 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     await expect(page.getByText("Carregando os números…")).toHaveCount(0);
     await expect(page.getByText(CONFIRMED)).toBeVisible();
     server.broken.delete("report/periodSummary");
-    await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
-    ).toBeVisible({
+    await expect(page.getByText(UPDATED_DAY_AND_TIME)).toBeVisible({
       timeout: 20_000,
     });
   });
@@ -621,10 +622,45 @@ test.describe("sem conexão (§ 7, AC-28 a AC-31)", () => {
     await expect(page.getByText("Carregando os números…")).toHaveCount(0);
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
     await expectParts();
+    // the line would come with the copy and leave with it, pulling every block under the cards up
+    await expect(page.getByText("Conferindo o estoque…")).toHaveCount(0);
     answerStock();
     await expect(page.locator("#home-updated")).toContainText(UPDATED_AT);
     await expect(page.getByText("Carregando os números…")).toHaveCount(0);
     await expectParts();
+  });
+
+  test("sem cópia, a rede que cai leva o gráfico e os mais vendidos de volta ao tamanho que tinham: a Meta não sobe", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width: 360 });
+    const server = new FakeServer({ ...SOLD, goals: [goal({})] });
+    await openWithCopy(page, server);
+    const span = async () => {
+      const chart = await region(page, "Vendas por dia").boundingBox();
+      const goalBox = await region(page, "Meta").boundingBox();
+      return Math.round((goalBox?.y ?? 0) - (chart?.y ?? 0));
+    };
+    const online = await span();
+    await page.evaluate((pattern) => {
+      for (const key of Object.keys(localStorage)) {
+        if (new RegExp(pattern).test(key)) {
+          localStorage.removeItem(key);
+        }
+      }
+    }, OFFLINE_KEYS.source);
+    await page.context().setOffline(true);
+    await expect(region(page, "Vendas hoje")).toContainText(NO_CONNECTION);
+    await expect(region(page, "Mais vendidos do mês")).toContainText(
+      NO_CONNECTION
+    );
+    expect(await span()).toBe(online);
+    await page.context().setOffline(false);
+    await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
+    await expect(region(page, "Mais vendidos do mês")).toContainText(
+      "Camiseta básica"
+    );
+    expect(await span()).toBe(online);
   });
 
   test("sem cópia a 1280: a mesma grade da tela com cópia, e os cartões não trocam de lugar quando a rede volta", async ({
@@ -894,9 +930,7 @@ test.describe("paliativo dos 1102: leituras tentadas de novo, em fila e com frei
     server.broken.delete("report/periodSummary");
     await notice.getByRole("button", { name: "Tentar novamente" }).click();
     await expect(notice).toHaveCount(0);
-    await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
-    ).toBeVisible();
+    await expect(page.getByText(UPDATED_DAY_AND_TIME)).toBeVisible();
   });
 
   test("(c) na abertura, nunca mais de 4 leituras /rpc em voo, e o get-session antes das leituras da tela", async ({

@@ -1590,7 +1590,7 @@ export function UiGallery() {
             <div className="flex items-center gap-1">
               <p className={H1_CLASS}>Aparelhos</p>
               <HelpTip about="Aparelhos">
-                Os aparelhos em que você usa o Polaris offline.
+                Os aparelhos em que você usa o Polaris sem conexão.
               </HelpTip>
             </div>
           </Section>

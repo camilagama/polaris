@@ -118,6 +118,7 @@ describe("Ações na linha do título", () => {
       <SaleActionsMenu
         offer={{
           cancel: true,
+          cancelBlockedReason: null,
           choose: null,
           linking: false,
           remove: false,
@@ -173,8 +174,8 @@ describe("histórico do cliente da venda", () => {
     const framed = renderToStaticMarkup(<CustomerHistory framed link={link} />);
     const inline = renderToStaticMarkup(<CustomerHistory link={link} />);
     for (const html of [framed, inline]) {
-      expect(html).toContain("Histórico de atribuição");
-      expect(html).toContain('<span class="sr-only"> do cliente</span>');
+      expect(html).toContain("Histórico do cliente da venda");
+      expect(html.toLowerCase()).not.toContain("atribuição");
       expect(html).toContain("Cliente associado: Ângela Souza");
     }
     expect(framed).toContain('aria-labelledby="sale-attribution-title"');
