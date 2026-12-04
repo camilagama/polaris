@@ -18,7 +18,7 @@ import {
  * but the `inline` one, of any size and with none, is set in Geist Mono, whose digits all advance the same, so the
  * figure does not change width when its digits change and a column of amounts reads down its decimals.
  *
- * `inline` is the amount inside a sentence ("Alvo de R$ 1.500,00 atingido com R$ 1.620,00"): Geist with `tabular-nums`,
+ * `inline` is the amount inside a sentence ("Meta batida: R$ 1.620,00 de R$ 1.500,00"): Geist with `tabular-nums`,
  * the face of the words around it, because the mono advance opens a hole before and after each amount in running text.
  * It takes no size and never splits the "R$"; the weight is the caller's.
  */
