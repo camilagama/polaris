@@ -41,7 +41,7 @@ const TABS: readonly TabCase[] = [
   },
   {
     list: "Resultado e metas",
-    name: "Resultado",
+    name: "Resumo",
     screen: "resultado mês incompleto e gráfico de vendas",
   },
   {

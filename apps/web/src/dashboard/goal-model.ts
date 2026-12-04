@@ -1,4 +1,5 @@
 import type { GoalReadModel } from "@polaris/contracts";
+import { Money } from "@polaris/domain/money/money";
 import { EARLIEST_EXPENSE_COMPETENCE } from "@polaris/domain/expenses/expense";
 import {
   isGoalKind,
@@ -99,6 +100,22 @@ export function formatGoalValue(kind: GoalKind, value: string): string {
     return Number.isSafeInteger(count) ? formatQuantity(count) : value;
   }
   return formatBrlAmount(value);
+}
+
+/** What was missing to reach the target, written like the target. */
+export function goalShortfallText(
+  goal: Pick<GoalReadModel, "achievedValue" | "kind" | "target">
+): string {
+  const achieved = goal.achievedValue ?? "0";
+  if (goal.kind === "sale_count") {
+    return formatGoalValue(
+      goal.kind,
+      String(Number(goal.target) - Number(achieved))
+    );
+  }
+  const gap =
+    Money.from(goal.target).minorUnits - Money.from(achieved).minorUnits;
+  return formatBrlAmount(Money.fromMinorUnits(gap).toString());
 }
 
 const percentTextPattern = /^(-?)(\d+)(?:\.(\d))?\d*$/;
@@ -212,29 +229,29 @@ type TargetResult = { ok: true; value: string } | { error: string; ok: false };
 const wholeNumberPattern = /^\d+$/;
 
 const moneyMessages: Record<MoneyInputError, string> = {
-  empty: "Informe o alvo da meta.",
+  empty: "Informe o valor da meta.",
   invalid: "Use apenas números, por exemplo 1500, 1.500,50 ou 1500,5.",
-  negative: "O alvo não pode ser negativo.",
-  not_positive: "O alvo precisa ser maior que zero.",
-  too_large: "O alvo é grande demais.",
+  negative: "O valor da meta não pode ser negativo.",
+  not_positive: "O valor da meta precisa ser maior que zero.",
+  too_large: "O valor da meta é grande demais.",
   too_many_decimals: "Use no máximo duas casas decimais.",
 };
 
 function countTarget(text: string): TargetResult {
   const trimmed = text.trim();
   if (trimmed === "") {
-    return { error: "Informe o alvo da meta.", ok: false };
+    return { error: "Informe o valor da meta.", ok: false };
   }
   if (!wholeNumberPattern.test(trimmed)) {
     return { error: "Use só números inteiros, por exemplo 50.", ok: false };
   }
   const count = Number(trimmed);
   if (count < 1) {
-    return { error: "O alvo precisa ser maior que zero.", ok: false };
+    return { error: "O valor da meta precisa ser maior que zero.", ok: false };
   }
   if (count > MAX_SALE_COUNT_TARGET) {
     return {
-      error: `O alvo é de no máximo ${formatQuantity(MAX_SALE_COUNT_TARGET)} vendas.`,
+      error: `O valor da meta é de no máximo ${formatQuantity(MAX_SALE_COUNT_TARGET)} vendas.`,
       ok: false,
     };
   }

@@ -18,7 +18,8 @@ const item: ItemDraft = {
 const noop = () => undefined;
 const COST_LINE =
   /<p class="[^"]*text-support[^"]*">(?:<span[^>]*>Saldo 6<\/span> <span[^>]*>[^<]*<\/span>)?(Custo médio:.*?)<\/p>/;
-const NEGOTIATION = /<span class="[^"]*text-warning[^"]*">(.*?)<\/span>/;
+const NEGOTIATION =
+  /<span class="block text-muted-foreground text-support">(.*?)<\/span>/;
 const MONO = /\bfont-mono\b/;
 const TOTAL = /<span class="[^"]*font-semibold[^"]*">(.*?)<\/span><\/div>/;
 
@@ -52,7 +53,7 @@ function render(): string {
         draftId: "d1",
         label: "Camiseta · Preta",
         lineTotalText: "R$ 20,00",
-        negotiationText: "Negociação: R$ 10,00 abaixo da tabela.",
+        negotiationText: "R$ 10,00 abaixo da tabela, por unidade.",
         priceText: "R$ 10,00",
         quantity: 2,
       }}

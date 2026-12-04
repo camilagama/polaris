@@ -293,7 +293,7 @@ test("despesa registrada em Despesas aparece no Resultado ao voltar, sem Atualiz
   await settled(() => summaryReads);
   const before = summaryReads;
   await tabs.getByRole("tab", { exact: true, name: "Metas" }).click();
-  await tabs.getByRole("tab", { exact: true, name: "Resultado" }).click();
+  await tabs.getByRole("tab", { exact: true, name: "Resumo" }).click();
   await expect(chainValue(page, EXPENSES_OF_PERIOD)).toBeVisible();
   await settled(() => summaryReads);
   expect(summaryReads).toBe(before);

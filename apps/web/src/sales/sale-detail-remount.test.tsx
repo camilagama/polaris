@@ -41,7 +41,7 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const SALE_ID = "00000000-0000-4000-8000-000000000070";
-const ITEM_LABEL = "Camiseta — Azul / M";
+const ITEM_LABEL = "Camiseta · Azul / M";
 const ACTIONS_MENU = { name: /^Ações/ };
 const LONG_JOURNEY = 20_000;
 const CANCEL_HEADING = { name: "Cancelar venda" };

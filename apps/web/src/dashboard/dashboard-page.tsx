@@ -484,7 +484,7 @@ export function DashboardPage() {
         label="Resultado e metas"
         onValueChange={handleTab}
         tabs={[
-          { label: "Resultado", value: "resultado" },
+          { label: "Resumo", value: "resultado" },
           {
             label: (
               <>

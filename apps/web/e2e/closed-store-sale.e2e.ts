@@ -235,7 +235,7 @@ test.describe("venda recusada com a loja encerrada", () => {
     await expect.poll(() => store.confirms).toBe(1);
     await expect(notice(page)).toHaveCount(0);
     await page
-      .getByRole("button", { name: "Tentar novamente (seguro)" })
+      .getByRole("button", { exact: true, name: "Tentar novamente" })
       .click();
 
     await expect(notice(page)).toContainText(SALE_UNKNOWN, { timeout: 20_000 });

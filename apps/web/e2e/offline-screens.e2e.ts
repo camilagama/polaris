@@ -812,7 +812,7 @@ test.describe("venda sem resposta do servidor", () => {
     await page.getByRole("button", { name: "Confirmar venda" }).click();
 
     await expect(
-      page.getByRole("button", { name: "Tentar novamente (seguro)" })
+      page.getByRole("button", { exact: true, name: "Tentar novamente" })
     ).toBeVisible();
     await expect(
       page.getByText("Sem resposta do servidor, a venda pode ser guardada")
@@ -823,9 +823,7 @@ test.describe("venda sem resposta do servidor", () => {
         name: "Guardar esta venda neste aparelho",
       }),
     });
-    await expect(
-      notice.getByText("toque em “Tentar novamente (seguro)”")
-    ).toBeVisible();
+    await expect(notice.getByText("toque em “Tentar novamente”")).toBeVisible();
     await expect(notice.getByRole("button").last()).toHaveText(
       "Descartar e começar outra venda"
     );
@@ -884,7 +882,8 @@ test.describe("venda sem resposta do servidor", () => {
     await page.getByRole("button", { name: "Confirmar venda" }).click();
 
     const retry = page.getByRole("button", {
-      name: "Tentar novamente (seguro)",
+      exact: true,
+      name: "Tentar novamente",
     });
     const keep = page.getByRole("button", {
       name: "Guardar esta venda neste aparelho",
