@@ -20,7 +20,7 @@ A parede aparece duas vezes: com todas as execuções e só com as que rodaram o
 
 ## Orçamento de tempo por job
 
-Regra para fixar o `timeout-minutes` de cada job do `ci.yml`: o p95 da duração do job (do início ao fim, preparação mais execução, shards agrupados) × 1,3, arredondado para cima ao minuto, medido nas 25 últimas execuções verdes de `pull_request` e nas 25 de `workflow_dispatch` (vale o maior p95 dos dois eventos). Job com menos de 10 execuções em qualquer um dos dois eventos (o `Dependency audit` não roda em PR sem mudança de dependência) fica como estava, e o orçamento só desce: um aumento exige uma medida nova e a decisão de quem revisa. Com isso, uma lentidão nova derruba o job em vez de passar despercebida. A conta é feita à mão com o `--json` da medição acima; o script confere o resultado, não o calcula.
+Regra para fixar o `timeout-minutes` de cada job do `ci.yml`: o p95 da duração do job (do início ao fim, preparação mais execução, shards agrupados) × 1,3, arredondado para cima ao minuto, medido em 25 ou mais execuções verdes de `pull_request` e em 25 ou mais de `workflow_dispatch` (vale o maior p95 dos dois eventos); use a maior amostra disponível (o `--runs` do script lê no máximo 100 execuções por evento, cerca de 1,5 dia de CI no ritmo de dezembro de 2026). O `--budget` só confere os valores dos jobs da seção seguinte com `--runs 100`; sem `--runs`, a amostra é de 25. Job com menos de 25 execuções em qualquer um dos dois eventos (o `Dependency audit` não roda em PR sem mudança de dependência) fica como estava, e o orçamento só desce: um aumento exige uma medida nova e a decisão de quem revisa. Com isso, uma lentidão nova derruba o job em vez de passar despercebida. A conta é feita à mão com o `--json` da medição acima; o script confere o resultado, não o calcula.
 
 ```sh
 GITHUB_TOKEN=... node scripts/ci-timing.mjs --budget [--workflow caminho/do/ci.yml] [--runs 25] [--repo dono/nome]
@@ -30,16 +30,16 @@ Lê o `timeout-minutes` de cada job (o grupo é o `name` do job sem o sufixo `(s
 
 ### Conta do job `Checks (lint, types, knip, build, tests)`: 9 min
 
-Medida de 03/12/2026 (a `main` na `92821c98c`), com a API de jobs do GitHub: duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` era 8 (subiu de 6 depois de execuções cortadas no limite de 6 min). Esta conta é a medida nova que a regra exige para um aumento: o orçamento sobe de 8 para 9, e quem revisa decide.
+Medida de 03/12/2026 (a `main` na `92821c98c`), com a API de jobs do GitHub: duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` é 9 (veio de 8, que veio de 6, cortado em execuções que passavam de 6 min). Esta conta é a medida que a regra exige para um aumento.
 
 | Amostra | Evento | n | p50 | p95 | p95 × 1,3 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 25 últimas verdes (a regra acima) | `pull_request` | 25 | 4,47 | 6,09 | 7,91 → 8 |
-| 25 últimas verdes (a regra acima) | `workflow_dispatch` | 25 | 4,45 | 6,57 | 8,54 → **9** |
+| 25 verdes, o mínimo da regra acima | `pull_request` | 25 | 4,47 | 6,09 | 7,91 → 8 |
+| 25 verdes, o mínimo da regra acima | `workflow_dispatch` | 25 | 4,45 | 6,57 | 8,54 → **9** |
 | 128 verdes e 3 cortadas | `pull_request` | 131 | 4,47 | 6,31 a 6,44 | 8,20 a 8,37 → 9 |
 | 135 verdes e 4 cortadas | `workflow_dispatch` | 139 | 4,43 | 6,23 a 6,35 | 8,10 a 8,26 → 9 |
 
-O maior p95 dos dois eventos, nas 25 verdes como a regra manda, dá **9 min**. As amostras de 131 e 139 execuções, com as cortadas como piso, são a verificação pedida de 30 ou mais execuções: nenhuma dá menos que 9.
+O maior p95 dos dois eventos, nas 25 verdes, o mínimo da regra, dá **9 min**. As amostras de 131 e 139 execuções, com as cortadas como piso, confirmam o 9: nenhuma dá menos que 9.
 
 As 7 execuções cortadas (conclusão `cancelled` com o job entre 6,0 e 6,3 min, o corte dos 6 min de então) são amostras truncadas: a duração real é maior que a medida, e a conta as trata como piso. As linhas de intervalo usam a duração medida (6,0 a 6,3) e, no outro extremo, 7 min; com 8 min o resultado é o mesmo do de 7. Execução cancelada em outro ponto (concorrência, cancelamento manual: 0,02 a 5,8 min) não é amostra de duração e fica fora.
 
@@ -69,7 +69,7 @@ Só 18 testes passam de 1 s (33 s no total) e as esperas reais de teste são de 
 
 ### Orçamento dos jobs `e2e journeys on the real local stack` e `Offline browser gate`
 
-Mesma regra (p95 do job × 1,3, arredondado para cima ao minuto, o maior dos dois eventos; no `Offline browser gate` a amostra é cada shard), sobre as 100 últimas execuções verdes de cada evento, o teto de `--runs`: o `Offline browser gate` dá 24 com 40 execuções e 25 com 100, e 24 deixaria o p95 das 100 acima de 24 ÷ 1,3 (18,46 min), ou seja, o `--budget` o acusaria de novo. O orçamento só sobe com a decisão de quem revisa (regra acima); o `ci.yml` só muda quando o patch do PR é aplicado.
+Mesma regra (p95 do job × 1,3, arredondado para cima ao minuto, o maior dos dois eventos; no `Offline browser gate` a amostra é cada shard), sobre as 100 últimas execuções verdes de cada evento, o teto de `--runs`, a maior amostra disponível. Com 40 execuções, o p95 × 1,3 do `Offline browser gate` dá 24; com 100, dá 25, e um orçamento de 24 deixaria o p95 das 100 acima de 24 ÷ 1,3 (18,46 min). Por isso o `--budget` só acusa esse caso com `--runs 100`: com 40 execuções ele aceitaria o 24. O orçamento só sobe com a decisão de quem revisa (regra acima); o `timeout-minutes` do `ci.yml` é o da tabela abaixo.
 
 | Job | `timeout-minutes` |
 | --- | ---: |
