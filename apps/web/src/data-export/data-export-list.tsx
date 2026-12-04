@@ -4,6 +4,7 @@ import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { Skeleton } from "@/ui/skeleton";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
   type DataExportItem,
@@ -51,7 +52,7 @@ function ExportEntry({
     >
       <div className="grid gap-0.5">
         <p className="font-medium">{view.requested}</p>
-        <p className="text-muted-foreground text-support">{view.formats}</p>
+        <p className={SUPPORT_CLASS}>{view.formats}</p>
       </div>
       <p>{view.text}</p>
       {view.files.length > 0 ? (
@@ -125,7 +126,7 @@ export function DataExportList({
           </div>
         ) : null}
         {exports !== null && exports.length === 0 ? (
-          <p className="text-muted-foreground">{NO_EXPORTS_TEXT}</p>
+          <p className={SUPPORT_CLASS}>{NO_EXPORTS_TEXT}</p>
         ) : null}
         {exports !== null && exports.length > 0 ? (
           <ul className="grid min-w-0">

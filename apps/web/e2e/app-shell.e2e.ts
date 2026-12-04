@@ -557,7 +557,7 @@ test.describe("os 10 destinos e as abas (1280 px)", () => {
       label: "Resultado e metas",
       path: "/dashboard",
       tabs: [
-        ["Resultado", "/dashboard"],
+        ["Resumo", "/dashboard"],
         ["Metas", "/dashboard?aba=metas"],
       ],
       title: "Resultado",

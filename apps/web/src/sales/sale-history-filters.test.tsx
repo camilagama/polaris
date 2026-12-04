@@ -83,13 +83,16 @@ describe("a barra de filtros do Histórico", () => {
     expect(two).toContain("Limpar tudo");
   });
 
-  it("o período não é filtro da barra: está na linha do título", () => {
+  it("o período não é um filtro da barra, é o primeiro controle dela, ao lado de Filtrar", () => {
     const withPeriod = render({
       ...emptyHistoryFilters,
       from: PERIOD.from,
       to: PERIOD.to,
     });
-    expect(withPeriod).not.toContain("Período");
+    expect(withPeriod).toContain("Período: ");
+    expect(withPeriod.indexOf("Período: ")).toBeLessThan(
+      withPeriod.indexOf('data-slot="filter-add"')
+    );
     expect(withPeriod).not.toContain("filter-pill");
     expect(historyFields(false).map((field) => field.id)).toEqual([
       "status",
@@ -108,7 +111,7 @@ describe("a barra de filtros do Histórico", () => {
 
   it("sem conexão o Produto vendido fica na lista com o motivo, e a pílula dela só sai", () => {
     const html = render({ ...emptyHistoryFilters, query: "camiseta" }, true);
-    expect(html).toContain("Só com conexão");
+    expect(html).toContain("Precisa de conexão");
     expect(html).toContain("Produto vendido: camiseta");
     expect(html).not.toContain("Produto vendido: camiseta, editar");
     expect(html).toContain("Tirar o filtro Produto vendido");

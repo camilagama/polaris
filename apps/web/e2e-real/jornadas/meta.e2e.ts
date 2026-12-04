@@ -89,14 +89,14 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
   await openGoals(page);
   await page.getByRole("button", { name: "Nova meta" }).click();
   const form = page.getByRole("dialog", { name: "Nova meta" });
-  await choose(page, form, "Indicador", "Número de vendas");
+  await choose(page, form, "O que medir", "Número de vendas");
   await expect(datePickerButton(form, "Período da meta")).toHaveAccessibleName(
     `Período da meta, ${dayAndMonth(firstDay)} a ${dayAndMonth(lastDay)}`
   );
   await form
     .getByRole("textbox", { name: "Nome Opcional" })
     .fill("Duas vendas no mês");
-  await form.getByLabel("Alvo").fill("2");
+  await form.getByLabel("Valor da meta").fill("2");
   await form.getByRole("button", { name: "Criar meta" }).click();
   await expect(page.getByText("Meta criada.")).toBeVisible();
 
@@ -125,7 +125,7 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
 
   // Free plan: one goal in progress is the limit
   await page.getByRole("button", { name: "Nova meta" }).click();
-  await form.getByLabel("Alvo").fill("5");
+  await form.getByLabel("Valor da meta").fill("5");
   await form.getByRole("button", { name: "Criar meta" }).click();
   await expect(form.getByRole("alert")).toContainText(LIMIT_REFUSAL);
   await form.getByRole("button", { name: "Cancelar" }).click();
@@ -150,7 +150,7 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
   await sell();
   await refresh(page);
   await expect(goal).toContainText("Concluída");
-  await expect(goal).toContainText("atingido com 2");
+  await expect(goal).toContainText("Meta batida: 2 de 2 vendas.");
   await expect
     .poll(async () => (await goalsOf(sql, organizationId))[0])
     .toMatchObject({ settled: true, status: "completed", target: "2" });
@@ -190,7 +190,7 @@ test("meta de número de vendas: criada pela tela, conclui com a 2ª venda e nã
     }),
   });
   await expect(reread).toContainText("Concluída");
-  await expect(reread).toContainText("atingido com 2");
+  await expect(reread).toContainText("Meta batida: 2 de 2 vendas.");
   await expect(page.getByRole("heading", { name: "Em andamento" })).toHaveCount(
     0
   );
@@ -361,7 +361,7 @@ test("metas depois do downgrade: a mais antiga continua, as 2 novas ficam pausad
   // the form of C is open on the page while the plan ends
   await page.getByRole("button", { name: `Editar meta ${titleC}` }).click();
   const staleForm = page.getByRole("form", { name: `Editar ${titleC}` });
-  await staleForm.getByLabel("Alvo (número de vendas)").fill("9");
+  await staleForm.getByLabel("Valor da meta (número de vendas)").fill("9");
 
   // AC-1.2: the downgrade, with the goals untouched
   await endAccess(sql, organizationId);
@@ -473,7 +473,7 @@ test("meta pausada pelo downgrade: pode ser cancelada pela tela, sai das pausada
   await page.getByRole("menuitem", { name: `Cancelar meta ${titleB}` }).click();
   await page
     .getByRole("dialog", { name: `Cancelar a meta ${titleB}?` })
-    .getByRole("button", { name: "Confirmar cancelamento" })
+    .getByRole("button", { name: "Cancelar meta" })
     .click();
   await expect(
     page.getByText("Meta cancelada. Ela fica na lista, só para leitura.")

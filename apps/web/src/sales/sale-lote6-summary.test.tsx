@@ -16,8 +16,6 @@ const WITHOUT_PROFILE: FeePreview = {
   feeCents: null,
   processing: { text: "desconhecida", tone: "unknown" },
   profileText: "Sem perfil de pagamento",
-  ruleMatched: false,
-  ruleText: "Sem perfil — nenhuma regra aplicada",
   settlementText: "prazo desconhecido",
   withoutProfile: true,
 };

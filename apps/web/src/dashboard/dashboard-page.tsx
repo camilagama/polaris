@@ -30,7 +30,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { calendarDayInTimezone } from "../lib/dates";
 import { useRuntimeSnapshot } from "../offline/runtime/runtime-context";
-import { waitingOperations } from "../offline/runtime/sync-status";
+import { waitingChanges } from "../offline/runtime/sync-status";
 import { formatLastConfirmed, formatUpdatedAt } from "./dashboard-model";
 import { EmptyResult } from "./empty-result";
 import { groupGoals } from "./goal-model";
@@ -484,7 +484,7 @@ export function DashboardPage() {
         label="Resultado e metas"
         onValueChange={handleTab}
         tabs={[
-          { label: "Resultado", value: "resultado" },
+          { label: "Resumo", value: "resultado" },
           {
             label: (
               <>
@@ -516,7 +516,7 @@ export function DashboardPage() {
                 online && state.serverFailed ? { onRetry: refresh } : undefined
               }
               timezone={organization.timezone}
-              waitingOperations={snapshot ? waitingOperations(snapshot) : 0}
+              waitingChanges={snapshot ? waitingChanges(snapshot) : 0}
             />
           ) : null}
           {state.error ? (

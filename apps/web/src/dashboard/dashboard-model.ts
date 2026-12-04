@@ -84,19 +84,19 @@ export function formatLastConfirmed(
 }
 
 /**
- * What the screen says, under the title "Sem contato com o servidor." (the server may be out, not only the network), when the figures come from the device's copy
+ * What the screen says, under the title "Sem contato com o Polaris." (the server may be out, not only the network), when the figures come from the device's copy
  * of the last confirmed result.
  */
 export function offlineCopyNotice(
   generatedAt: string,
   timezone: string | null,
-  waitingOperations: number
+  waitingChanges: number
 ): { pending: string | null; summary: string } {
   const { date, time } = readClock(generatedAt, timezone);
   return {
     pending:
-      waitingOperations > 0
-        ? `Há ${waitingOperations} ${plural(waitingOperations, "operação guardada", "operações guardadas")} neste aparelho que ainda não ${plural(waitingOperations, "entra", "entram")} no resultado.`
+      waitingChanges > 0
+        ? `Há ${waitingChanges} ${plural(waitingChanges, "alteração guardada", "alterações guardadas")} neste aparelho que ainda não ${plural(waitingChanges, "entra", "entram")} no resultado.`
         : null,
     summary: `Mostrando o último resultado confirmado, de ${date} às ${time}. Vendas e despesas feitas depois, ou ainda não enviadas deste aparelho, não estão nestes números.`,
   };

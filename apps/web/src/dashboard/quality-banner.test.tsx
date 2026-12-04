@@ -3,6 +3,28 @@ import { describe, expect, it } from "vitest";
 import type { PeriodQuality } from "./dashboard-model";
 import { QualityBanner } from "./quality-banner";
 
+const TRIGGER_TAG = /<button[^>]*data-slot="collapsible-trigger"[^>]*>/;
+const GAP_Y_CLASS = /^gap-y-(\d+(?:\.\d+)?)$/;
+const MARGIN_Y_CLASS = /^-my-(\d+(?:\.\d+)?)$/;
+const TOUCH_MARGIN_Y_CLASS = /^touch:-my-(\d+(?:\.\d+)?)$/;
+const FOCUS_RING_PX = 5;
+const ROW_TAG = /<p class="flex[^>]*>/;
+const CLASS_ATTRIBUTE = /class="([^"]*)"/;
+
+function classesOf(tag: string): string[] {
+  return (tag.match(CLASS_ATTRIBUTE)?.[1] ?? "").split(" ");
+}
+
+function unitsOf(classes: string[], pattern: RegExp): number {
+  for (const name of classes) {
+    const match = name.match(pattern);
+    if (match) {
+      return Number(match[1]);
+    }
+  }
+  return 0;
+}
+
 const partial: PeriodQuality = {
   anticipationFeesUnknown: 0,
   itemLines: 300,
@@ -35,6 +57,28 @@ describe("QualityBanner", () => {
     expect(html).toContain(
       "O que não é conhecido fica de fora das contas, nunca entra como zero."
     );
+  });
+
+  it("the open button keeps no fill, because its negative margin would paint over the line above", () => {
+    const html = renderToStaticMarkup(<QualityBanner quality={partial} />);
+    const trigger = html.match(TRIGGER_TAG)?.[0] ?? "";
+    const classes = (trigger.match(CLASS_ATTRIBUTE)?.[1] ?? "").split(" ");
+    expect(classes).toContain("aria-expanded:bg-transparent");
+    expect(classes).not.toContain("aria-expanded:bg-accent");
+  });
+
+  it("when the button wraps, the row gap is larger than its negative margin plus the focus ring", () => {
+    const html = renderToStaticMarkup(<QualityBanner quality={partial} />);
+    const triggerClasses = classesOf(html.match(TRIGGER_TAG)?.[0] ?? "");
+    const rowClasses = classesOf(html.match(ROW_TAG)?.[0] ?? "");
+    expect(rowClasses).toContain("flex-wrap");
+    const gap = unitsOf(rowClasses, GAP_Y_CLASS);
+    const overhang = Math.max(
+      unitsOf(triggerClasses, MARGIN_Y_CLASS),
+      unitsOf(triggerClasses, TOUCH_MARGIN_Y_CLASS)
+    );
+    expect(overhang).toBeGreaterThan(0);
+    expect(gap * 4).toBeGreaterThan(overhang * 4 + FOCUS_RING_PX);
   });
 
   it("complete data stay a quiet line with no button", () => {

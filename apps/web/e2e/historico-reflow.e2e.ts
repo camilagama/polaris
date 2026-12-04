@@ -29,7 +29,6 @@ const LONG_CUSTOMER =
 const SHORT_CUSTOMER = "Ana Paula";
 const TIME = /\d{2}:\d{2}/;
 const SITUATION_ITEM = /^Situação/;
-const COUNT_TEXT = /^\d+ vendas?/;
 const FOOT_VALUE = /^R\$ \d{1,3}(\.\d{3})*,\d{2}$/;
 
 const id = (n: number) =>
@@ -143,9 +142,13 @@ async function openHistory(
   return page.locator("[data-list-total]");
 }
 
-/** The period of the title line, the "7 dias" shortcut: a filter on that the test's server answers with no sale. */
+/** The period of the filter bar, the "7 dias" shortcut: a filter on that the test's server answers with no sale. */
 async function chooseSevenDays(page: Page) {
-  await page.locator('header button[aria-label^="Período"]').click();
+  await page
+    .locator(
+      'search[aria-label="Filtrar vendas"] button[aria-label^="Período"]'
+    )
+    .click();
   const popup = page.getByRole("dialog", { name: "Período" });
   await popup
     .getByRole("group", { name: "Atalhos do período" })
@@ -241,7 +244,7 @@ for (const width of [320, 360]) {
       await openHistory(page, sales, { width });
       const list = page.getByRole("list", {
         exact: true,
-        name: "Vendas do período",
+        name: "Vendas",
       });
       await expect(list.locator("> li")).toHaveCount(ROWS);
 
@@ -345,7 +348,7 @@ reflowTest(
     await openHistory(page, sales);
     const list = page.getByRole("list", {
       exact: true,
-      name: "Vendas do período",
+      name: "Vendas",
     });
     await expect(list.locator("> li")).toHaveCount(sales.length);
     const rows = await rowGeometry(page);
@@ -365,16 +368,15 @@ reflowTest(
 );
 
 /**
- * Per line, for the methods and the count (the last piece of the line under the date): the boxes up to the line that
- * hide part of it (a box that scrolls, or one the text goes past: what the eye loses, not only what the DOM holds),
+ * Per line, for the support line (date, methods and count): the boxes up to the line that hide part of it (a box that scrolls, or one the text goes past: what the eye loses, not only what the DOM holds),
  * whether it stays inside the line and clear of the value, and whether it starts under the end of the name.
  */
 function visibleMethods(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll("[data-list-block] ul > li")].map((item) => {
       const support = item.querySelector("p.text-support") as HTMLElement;
-      const name = support.firstElementChild as HTMLElement;
-      const method = support.lastElementChild as HTMLElement;
+      const name = item.querySelector("p.font-medium") as HTMLElement;
+      const method = support;
       const box = item.getBoundingClientRect();
       const money = (
         item.querySelector("[data-money]") as HTMLElement
@@ -435,7 +437,7 @@ for (const { fontPixels, width } of [
       await openHistory(page, sales, { fontPixels, width });
       const list = page.getByRole("list", {
         exact: true,
-        name: "Vendas do período",
+        name: "Vendas",
       });
       await expect(list.locator("> li")).toHaveCount(sales.length);
       const measures = await visibleMethods(page);
@@ -451,7 +453,7 @@ for (const { fontPixels, width } of [
         if (measure.text.includes(" + ")) {
           expect(
             measure.belowName,
-            `${name}: os métodos na linha de baixo do nome`
+            `${name}: os métodos na linha de apoio, sob o nome`
           ).toBe(true);
         }
       }
@@ -467,7 +469,7 @@ for (const { fontPixels, width } of [
       await openHistory(page, sales, { fontPixels, width });
       const list = page.getByRole("list", {
         exact: true,
-        name: "Vendas do período",
+        name: "Vendas",
       });
       await expect(list.locator("> li")).toHaveCount(sales.length);
       const measures = await visibleMethods(page);
@@ -484,7 +486,7 @@ for (const { fontPixels, width } of [
         if (measure.text.includes(" + ")) {
           expect(
             measure.belowName,
-            `${name}: os métodos na linha de baixo do nome`
+            `${name}: os métodos na linha de apoio, sob o nome`
           ).toBe(true);
         }
         expect(
@@ -546,7 +548,7 @@ for (const { fontPixels, width } of [
       await openHistory(page, methodRows(), { fontPixels, width });
       const list = page.getByRole("list", {
         exact: true,
-        name: "Vendas do período",
+        name: "Vendas",
       });
       await expect(list.locator("> li")).toHaveCount(5);
       const rows = await cutTexts(page);
@@ -586,7 +588,10 @@ reflowTest(
       [entry(1, { totalDue: "7000.00" }), entry(2, { totalDue: "857.60" })],
       { hasMore: true }
     );
-    await expect(footer).toContainText("2 vendas · há mais");
+    await expect(page.locator("[data-list-count]")).toHaveText(
+      "2 vendas · há mais"
+    );
+    await expect(footer).not.toContainText("há mais");
     const value = footer.locator(".tabular-nums").first();
     const text = (await value.textContent())?.trim() ?? "";
     expect(text).toMatch(FOOT_VALUE);
@@ -595,7 +600,7 @@ reflowTest(
     const [card, valueBox, countBox] = await Promise.all([
       footer.locator("xpath=ancestor::*[@data-list-block][1]").boundingBox(),
       value.boundingBox(),
-      footer.getByText("2 vendas · há mais").boundingBox(),
+      footer.getByText("Total na tela").boundingBox(),
     ]);
     expect(card).not.toBeNull();
     expect(valueBox).not.toBeNull();
@@ -604,7 +609,7 @@ reflowTest(
       (card?.x ?? 0) + (card?.width ?? 0)
     );
     expect(valueBox?.x ?? 0).toBeGreaterThanOrEqual(card?.x ?? 0);
-    // stacked: the value is under the count, not beside it
+    // stacked: the value is under the label, not beside it
     expect(valueBox?.y ?? 0).toBeGreaterThanOrEqual(
       (countBox?.y ?? 0) + (countBox?.height ?? 0) - 1
     );
@@ -621,7 +626,7 @@ reflowTest(
   "a 320 px com letra de 20 px o filtro sem resultado deixa o rodapé na mesma altura de com vendas",
   async ({ page }) => {
     await openHistory(page, manySales().slice(0, 3), { hasMore: true });
-    await expect(page.locator("[data-list-total]")).toContainText("há mais");
+    await expect(page.locator("[data-list-count]")).toContainText("há mais");
     const filled = await totalBox(page);
     await openHistory(page, manySales(), {
       answer: (asked) => (asked.status === "cancelled" ? [] : manySales()),
@@ -630,7 +635,7 @@ reflowTest(
     await expect(page.locator("[data-list-block]")).toContainText(
       "Nenhuma venda encontrada com estes filtros."
     );
-    await expect(page.locator("[data-list-total]")).toContainText("0 vendas");
+    await expect(page.locator("[data-list-count]")).toHaveText("0 vendas");
     await expect(page.locator("[data-list-total]")).toContainText("R$ 0,00");
     const empty = await totalBox(page);
     expect(filled).not.toBeNull();
@@ -652,7 +657,7 @@ for (const width of [360, WIDE_WINDOW]) {
         width,
       });
       const first = page
-        .getByRole("list", { exact: true, name: "Vendas do período" })
+        .getByRole("list", { exact: true, name: "Vendas" })
         .locator("> li")
         .first();
       const [rowBox, moneyBox] = await Promise.all([
@@ -666,17 +671,13 @@ for (const width of [360, WIDE_WINDOW]) {
             ((rowBox?.y ?? 0) + (rowBox?.height ?? 0) / 2)
         )
       ).toBeLessThanOrEqual(2);
-      const [value, count] = await Promise.all([
+      const [value, label] = await Promise.all([
         footer.locator(".tabular-nums").first().boundingBox(),
-        footer.getByText(COUNT_TEXT).boundingBox(),
+        footer.locator("p").first().boundingBox(),
       ]);
-      expect(
-        Math.abs(
-          (value?.y ?? 0) +
-            (value?.height ?? 0) -
-            ((count?.y ?? 0) + (count?.height ?? 0))
-        )
-      ).toBeLessThanOrEqual(8);
+      expect(Math.abs((value?.y ?? 0) - (label?.y ?? 0))).toBeLessThanOrEqual(
+        2
+      );
     },
     { coarse: width !== WIDE_WINDOW }
   );
@@ -693,12 +694,10 @@ for (const width of [360, WIDE_WINDOW]) {
       });
       const block = page.locator("[data-list-block]");
       await expect(
-        block.getByRole("heading", { level: 2, name: "Vendas do período" })
+        block.getByRole("heading", { level: 2, name: "Vendas" })
       ).toBeVisible();
       await expect(block.locator("[data-list-count]")).toHaveText("6 vendas");
-      await expect(
-        block.getByRole("list", { name: "Vendas do período" })
-      ).toBeVisible();
+      await expect(block.getByRole("list", { name: "Vendas" })).toBeVisible();
       await expect(
         block.getByRole("search", { name: "Filtrar vendas" })
       ).toHaveCount(0);
@@ -768,7 +767,7 @@ reflowTest(
     ).toBeVisible();
     await expect(page.locator("[data-list-block]")).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { level: 2, name: "Vendas do período" })
+      page.getByRole("heading", { level: 2, name: "Vendas" })
     ).toHaveCount(0);
     await expect(page.locator("[data-list-total]")).toHaveCount(0);
     await expect(
@@ -809,7 +808,7 @@ reflowTest(
 const COUNT_WIDTH = 360;
 
 reflowTest(
-  `a ${COUNT_WIDTH} px a contagem do cabeçalho conta as linhas na tela, a cancelada incluída, e o rodapé só o que soma`,
+  `a ${COUNT_WIDTH} px a contagem do cabeçalho conta as linhas na tela e diz quantas são canceladas, e o rodapé só o total`,
   async ({ page }) => {
     const footer = await openHistory(page, manySales().slice(0, 8), {
       fontPixels: 16,
@@ -817,10 +816,12 @@ reflowTest(
     });
     const block = page.locator("[data-list-block]");
     await expect(block.locator("ul > li")).toHaveCount(8);
-    await expect(block.locator("[data-list-count]")).toHaveText("8 vendas");
-    await expect(footer).toContainText("7 vendas");
-    await expect(footer).toContainText("1 cancelada fica fora da soma.");
-    await expect(footer).not.toContainText("8 vendas");
+    await expect(block.locator("[data-list-count]")).toHaveText(
+      "8 vendas, 1 cancelada"
+    );
+    await expect(footer).toContainText("Total na tela");
+    await expect(footer).not.toContainText("vendas");
+    await expect(footer).not.toContainText("cancelada");
   }
 );
 
@@ -833,7 +834,7 @@ reflowTest(
       width: COUNT_WIDTH,
     });
     await expect(page.locator("[data-list-count]")).toHaveText(
-      "8 vendas · há mais"
+      "8 vendas, 1 cancelada · há mais"
     );
   }
 );
@@ -853,9 +854,10 @@ reflowTest(
     await chooseCancelled(page);
     const block = page.locator("[data-list-block]");
     await expect(block.locator("ul > li")).toHaveCount(3);
-    await expect(block.locator("[data-list-count]")).toHaveText("3 vendas");
-    await expect(footer).toContainText("0 vendas");
+    await expect(block.locator("[data-list-count]")).toHaveText(
+      "3 vendas, 3 canceladas"
+    );
     await expect(footer).toContainText("R$ 0,00");
-    await expect(footer).toContainText("3 canceladas ficam fora da soma.");
+    await expect(footer).not.toContainText("canceladas");
   }
 );

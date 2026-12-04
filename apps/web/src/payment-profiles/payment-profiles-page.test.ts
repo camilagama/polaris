@@ -17,7 +17,7 @@ describe("offersCheckAndClose", () => {
   it("todo aviso de dúvida que cita Fechar e conferir mostra o botão", () => {
     expect(offersCheckAndClose(SAVE_NOT_CONFIRMED_TEXT)).toBe(true);
     expect(
-      offersCheckAndClose(`O servidor está ocupado. ${SAVE_NOT_CONFIRMED_TEXT}`)
+      offersCheckAndClose(`O Polaris está ocupado. ${SAVE_NOT_CONFIRMED_TEXT}`)
     ).toBe(true);
     expect(offersCheckAndClose(CHANGE_FAULT_UNKNOWN)).toBe(true);
   });
@@ -62,6 +62,28 @@ describe("o 503 de Formas de receber", () => {
     expect(
       errorText(
         otherReason,
+        "as formas de receber",
+        "Não foi possível carregar as formas de receber. Tente novamente."
+      )
+    ).toBe("Não foi possível carregar as formas de receber. Tente novamente.");
+  });
+
+  it("sem código conhecido, diz para revisar os dados, sem a palavra operação", () => {
+    expect(errorText({ code: "INTERNAL_SERVER_ERROR" })).toBe(
+      "Não foi possível concluir. Revise os dados e tente novamente."
+    );
+  });
+
+  it("a sessão recusada diz que a forma de receber não foi alterada", () => {
+    expect(errorText({ code: "UNAUTHORIZED" })).toBe(
+      "Não foi possível alterar a forma de receber."
+    );
+  });
+
+  it("a sessão recusada numa leitura mantém o texto da leitura", () => {
+    expect(
+      errorText(
+        { code: "UNAUTHORIZED" },
         "as formas de receber",
         "Não foi possível carregar as formas de receber. Tente novamente."
       )

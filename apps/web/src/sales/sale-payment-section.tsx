@@ -1168,8 +1168,8 @@ export function PaymentSection({
             <p className="-mt-3 text-muted-foreground text-support" role="note">
               Sem conexão. Estes são os perfis da última leitura.{" "}
               {splitOn
-                ? "Se o perfil de uma parte mudar até o servidor confirmar a venda, ela é recusada inteira e fica em Pendências para você refazer com as duas partes."
-                : "Se o perfil mudar até o servidor confirmar a venda, ela é recusada e você pode reenviá-la sem perfil em Pendências."}
+                ? "Se o perfil de uma parte mudar antes do envio, a venda inteira volta para Pendências, para refazer com as duas partes."
+                : "Se o perfil mudar antes do envio, a venda volta para Pendências."}
             </p>
           ) : null}
           <CatalogNotice

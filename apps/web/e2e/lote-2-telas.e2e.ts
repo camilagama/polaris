@@ -2,6 +2,11 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { axeFaults, emptyIconFaults } from "../e2e-pwa/ui-guardrails/measures";
+import {
+  newCategoryButton,
+  openNewCategory,
+  openRenameCategory,
+} from "./categories-dialog";
 import { FORM_VIEWPORTS } from "./date-pickers";
 import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import {
@@ -168,21 +173,26 @@ test("Categorias: a lista, o selo de estado com texto e a falta de código na te
   await expect(page.getByText(STRIP)).toHaveCount(0);
 });
 
-test("Categorias sem internet: a faixa diz que a tela precisa de conexão, o que foi digitado fica e ela some ao voltar (U-54)", async ({
+test("Categorias sem internet: o diálogo diz que precisa de conexão, o que foi digitado fica e o aviso some ao voltar (U-54)", async ({
   page,
 }) => {
   await openScreen(page, "/categories", "Categorias", {
     "category/list": reply({ categories: [category(1, "Camisetas")] }),
   });
-  await page.getByLabel("Nova categoria").fill("Acessórios");
+  const dialog = await openNewCategory(page);
+  const field = dialog.getByLabel("Nome da categoria");
+  await field.fill("Acessórios");
   await page.context().setOffline(true);
-  const strip = page.getByRole("status").filter({ hasText: "Sem conexão." });
-  await expect(strip).toContainText(STRIP);
-  await expect(strip).toContainText("O que você digitou fica aqui");
-  await expect(page.getByLabel("Nova categoria")).toHaveValue("Acessórios");
+  const notice = dialog.locator("#connection-required-dialog-text");
+  await expect(notice).toContainText(STRIP);
+  await expect(notice).toContainText("O que você digitou fica aqui");
+  await expect(
+    dialog.getByRole("button", { name: "Adicionar categoria" })
+  ).toHaveAttribute("aria-disabled", "true");
+  await expect(field).toHaveValue("Acessórios");
   await page.context().setOffline(false);
   await expect(page.getByText(STRIP)).toHaveCount(0);
-  await expect(page.getByLabel("Nova categoria")).toHaveValue("Acessórios");
+  await expect(field).toHaveValue("Acessórios");
 });
 
 test("Categorias: a lista que não carrega diz o motivo, não é uma lista vazia e 'Tentar novamente' lê de novo", async ({
@@ -207,7 +217,7 @@ test("Categorias: a lista que não carrega diz o motivo, não é uma lista vazia
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("Categorias: criar deixa o cursor no campo, que se esvazia, e diz o resultado; sem nome o campo diz o que falta", async ({
+test("Categorias: criar abre o diálogo com o cursor no campo, fecha e diz o resultado; sem nome o campo diz o que falta", async ({
   page,
 }) => {
   const created: unknown[] = [];
@@ -218,15 +228,20 @@ test("Categorias: criar deixa o cursor no campo, que se esvazia, e diz o resulta
     },
     "category/list": reply({ categories: [] }),
   });
-  const field = page.getByLabel("Nova categoria");
-  await page.getByRole("button", { name: "Adicionar categoria" }).click();
-  await expect(page.getByText("Informe o nome da categoria.")).toBeVisible();
+  await expect(page.getByLabel("Nome da categoria")).toHaveCount(0);
+  const dialog = await openNewCategory(page);
+  const field = dialog.getByLabel("Nome da categoria");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute("placeholder", "Ex.: Acessórios");
+  await expect(dialog.getByText("0/100 caracteres")).toBeVisible();
+  await dialog.getByRole("button", { name: "Adicionar categoria" }).click();
+  await expect(dialog.getByText("Informe o nome da categoria.")).toBeVisible();
   await expect(field).toBeFocused();
   await expect(field).toHaveAttribute("aria-invalid", "true");
   expect(created).toEqual([]);
 
   await field.fill("Acessórios");
-  await expect(page.getByText("Informe o nome da categoria.")).toHaveCount(0);
+  await expect(dialog.getByText("Informe o nome da categoria.")).toHaveCount(0);
   await field.press("Enter");
   await expect(
     page.getByText("Categoria “Acessórios” adicionada.")
@@ -234,8 +249,8 @@ test("Categorias: criar deixa o cursor no campo, que se esvazia, e diz o resulta
   expect(created).toEqual([
     { name: "Acessórios", organizationId: ORGANIZATION.id },
   ]);
-  await expect(field).toHaveValue("");
-  await expect(field).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  await expect(newCategoryButton(page)).toBeFocused();
 });
 
 test("Categorias: criar com o 503 server_busy diz que pode ter sido salvo e não repete sozinho", async ({
@@ -250,9 +265,10 @@ test("Categorias: criar com o 503 server_busy diz que pode ter sido salvo e não
     },
     "category/list": reply({ categories: [] }),
   });
-  await page.getByLabel("Nova categoria").fill("Acessórios");
-  await page.getByRole("button", { name: "Adicionar categoria" }).click();
-  await expect(page.getByRole("alert")).toContainText(
+  const dialog = await openNewCategory(page);
+  await dialog.getByLabel("Nome da categoria").fill("Acessórios");
+  await dialog.getByRole("button", { name: "Adicionar categoria" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
     "A alteração não foi confirmada. Pode ter sido salva: confira antes de repetir."
   );
   await expect(
@@ -260,25 +276,28 @@ test("Categorias: criar com o 503 server_busy diz que pode ter sido salvo e não
   ).toHaveCount(0);
   await runClockFor(page, 6000);
   expect(created).toBe(1);
-  await expect(page.getByLabel("Nova categoria")).toHaveValue("Acessórios");
+  await expect(dialog.getByLabel("Nome da categoria")).toHaveValue(
+    "Acessórios"
+  );
 });
 
-test("Categorias: nome repetido é dito junto do campo de cima e o que foi digitado fica", async ({
+test("Categorias: nome repetido é dito dentro do diálogo e o que foi digitado fica", async ({
   page,
 }) => {
   await openScreen(page, "/categories", "Categorias", {
     "category/create": (route) => route.fulfill(refusal("CONFLICT", 409)),
     "category/list": reply({ categories: [category(1, "Camisetas")] }),
   });
-  await page.getByLabel("Nova categoria").fill("Camisetas");
-  await page.getByRole("button", { name: "Adicionar categoria" }).click();
-  await expect(page.getByRole("alert")).toContainText(
+  const dialog = await openNewCategory(page);
+  await dialog.getByLabel("Nome da categoria").fill("Camisetas");
+  await dialog.getByRole("button", { name: "Adicionar categoria" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
     "Já existe uma categoria com esse nome nesta loja."
   );
-  await expect(page.getByLabel("Nova categoria")).toHaveValue("Camisetas");
+  await expect(dialog.getByLabel("Nome da categoria")).toHaveValue("Camisetas");
 });
 
-test("Categorias: renomear na própria linha leva o cursor ao campo, 'Cancelar' volta ao menu e Enter salva", async ({
+test("Categorias: renomear abre o diálogo com o nome atual, 'Cancelar' volta ao menu da linha e Enter salva", async ({
   page,
 }) => {
   const renamed: unknown[] = [];
@@ -291,19 +310,26 @@ test("Categorias: renomear na própria linha leva o cursor ao campo, 'Cancelar' 
       );
     },
   });
-  await menuOf(page, "Camisetas").click();
-  await page.getByRole("menuitem", { exact: true, name: "Renomear" }).click();
-  const field = page.getByLabel("Novo nome para Camisetas");
+  const dialog = await openRenameCategory(page, "Camisetas");
+  const field = dialog.getByLabel("Nome da categoria");
   await expect(field).toHaveValue("Camisetas");
   await expect(field).toBeFocused();
-  await expect(page.getByText("9/100 caracteres")).toBeVisible();
+  await expect(dialog.getByText("9/100 caracteres")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(menuOf(page, "Camisetas")).toBeFocused();
+  expect(renamed).toEqual([]);
 
-  await field.fill("Camisetas de algodão");
-  await field.press("Enter");
-  const notice = page.getByText("Categoria “Camisetas de algodão” renomeada.");
-  await expect(notice).toBeVisible();
-  // the row that had the field is gone: the focus goes to what was done
-  await expect(page.locator(":focus").filter({ has: notice })).toHaveCount(1);
+  const again = await openRenameCategory(page, "Camisetas");
+  const same = again.getByLabel("Nome da categoria");
+  await expect(same).toHaveValue("Camisetas");
+  await same.fill("Camisetas de algodão");
+  await same.press("Enter");
+  await expect(
+    page.getByText("Categoria “Camisetas de algodão” renomeada.")
+  ).toBeVisible();
+  await expect(again).toHaveCount(0);
+  await expect(menuOf(page, "Camisetas")).toBeFocused();
   expect(renamed).toEqual([
     {
       id: id(41),
@@ -331,26 +357,23 @@ test("Categorias a 360 px: renomear com o nome em branco diz que falta o nome no
       );
     },
   });
-  await menuOf(page, "Camisetas").click();
-  await page.getByRole("menuitem", { exact: true, name: "Renomear" }).click();
-  const field = page.getByLabel("Novo nome para Camisetas");
+  const dialog = await openRenameCategory(page, "Camisetas");
+  const field = dialog.getByLabel("Nome da categoria");
   await expect(field).toBeFocused();
-  await expect(page.getByText("9/100 caracteres")).toBeVisible();
-  const save = page.getByRole("button", { name: "Salvar" });
-  const cancel = page.getByRole("button", { name: "Cancelar" });
+  await expect(dialog.getByText("9/100 caracteres")).toBeVisible();
+  const save = dialog.getByRole("button", { name: "Salvar alterações" });
+  const cancel = dialog.getByRole("button", { name: "Cancelar" });
   const saveBefore = await save.boundingBox();
   expect(saveBefore).not.toBeNull();
 
   await field.fill("   ");
   await save.click();
 
-  const message = page.getByText("Informe o nome da categoria.");
+  const message = dialog.getByText("Informe o nome da categoria.");
   await expect(message).toBeVisible();
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(field).toBeFocused();
-  await expect(
-    page.locator("form[data-category-id]").getByText("/100 caracteres")
-  ).toHaveCount(0);
+  await expect(dialog.getByText("/100 caracteres")).toHaveCount(0);
   const box = await message.boundingBox();
   expect(box).not.toBeNull();
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
@@ -361,13 +384,10 @@ test("Categorias a 360 px: renomear com o nome em branco diz que falta o nome no
   expect(saveWithError?.x).toBeGreaterThanOrEqual(0);
   expect(
     (saveWithError?.x ?? 0) + (saveWithError?.width ?? 0)
-  ).toBeLessThanOrEqual(cancelWithError?.x ?? 0);
+  ).toBeLessThanOrEqual(360);
   expect(
     (cancelWithError?.x ?? 0) + (cancelWithError?.width ?? 0)
   ).toBeLessThanOrEqual(360);
-  expect(Math.abs((saveWithError?.y ?? 0) - (cancelWithError?.y ?? 99))).toBe(
-    0
-  );
   await expectNoSidewaysScroll(page);
   expect(renamed).toEqual([]);
 
@@ -409,23 +429,21 @@ test("Categorias a 360 px: nome de 100 caracteres sem espaço quebra na linha, o
   expect(nameBox?.height).toBeGreaterThan(40);
   await expectNoSidewaysScroll(page);
 
-  await menuOf(page, longName).click();
-  await page.getByRole("menuitem", { exact: true, name: "Renomear" }).click();
-  const form = page.locator("form[data-category-id]");
-  const field = form.getByRole("textbox");
+  const dialog = await openRenameCategory(page, longName);
+  const field = dialog.getByLabel("Nome da categoria");
   await expect(field).toHaveValue(longName);
-  await expect(form.getByText("100/100 caracteres")).toBeVisible();
-  const save = form.getByRole("button", { name: "Salvar" });
-  const cancel = form.getByRole("button", { name: "Cancelar" });
+  await expect(dialog.getByText("100/100 caracteres")).toBeVisible();
+  const save = dialog.getByRole("button", { name: "Salvar alterações" });
+  const cancel = dialog.getByRole("button", { name: "Cancelar" });
   await expect(save).toBeVisible();
   await expect(save).toBeEnabled();
   const saveBox = await save.boundingBox();
   const cancelBox = await cancel.boundingBox();
   expect(saveBox?.x).toBeGreaterThanOrEqual(0);
+  expect((saveBox?.x ?? 0) + (saveBox?.width ?? 0)).toBeLessThanOrEqual(360);
   expect((cancelBox?.x ?? 0) + (cancelBox?.width ?? 0)).toBeLessThanOrEqual(
     360
   );
-  expect(saveBox?.y).toBe(cancelBox?.y);
   await expectNoSidewaysScroll(page);
 
   await field.fill(newName);
@@ -442,63 +460,19 @@ test("Categorias a 360 px: nome de 100 caracteres sem espaço quebra na linha, o
   ]);
 });
 
-test("Categorias a 360 px: o rótulo escondido do campo de renomear tem 1 px no Field e, clonado num pai de bloco, flex-col ou flex-row, fora dele", async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "chromium-desktop",
-    "a largura é a do teste"
-  );
-  await page.setViewportSize({ height: 740, width: 360 });
-  const longName = "A".repeat(100);
-  await openScreen(page, "/categories", "Categorias", {
-    "category/list": reply({ categories: [category(1, longName)] }),
-  });
-  await menuOf(page, longName).click();
-  await page.getByRole("menuitem", { exact: true, name: "Renomear" }).click();
-  const hidden = page.locator("form[data-category-id] label.sr-only");
-  await expect(hidden).toHaveText(`Novo nome para ${longName}`);
-  await expect(hidden).toHaveCSS("width", "1px");
-
-  const outside = await page.evaluate(() => {
-    const source = document.querySelector(
-      "form[data-category-id] label.sr-only"
-    );
-    if (!source) {
-      return null;
-    }
-    const widthIn = (parentClass: string) => {
-      const parent = document.createElement("div");
-      parent.className = parentClass;
-      const clone = source.cloneNode(true) as HTMLElement;
-      parent.append(clone);
-      document.body.append(parent);
-      const { width } = clone.getBoundingClientRect();
-      parent.remove();
-      return width;
-    };
-    return {
-      block: widthIn(""),
-      flexColumn: widthIn("flex flex-col"),
-      flexRow: widthIn("flex flex-row"),
-    };
-  });
-  expect(outside).toEqual({ block: 1, flexColumn: 1, flexRow: 1 });
-  await expectNoSidewaysScroll(page);
-});
-
 test("Categorias: o nome passa de 100 caracteres, o campo diz quantos e nada é enviado", async ({
   page,
 }) => {
   await openScreen(page, "/categories", "Categorias", {
     "category/list": reply({ categories: [] }),
   });
-  await page.getByLabel("Nova categoria").fill("a".repeat(101));
+  const dialog = await openNewCategory(page);
+  await dialog.getByLabel("Nome da categoria").fill("a".repeat(101));
   await expect(
-    page.getByText("Limite de 100 caracteres excedido (101).")
+    dialog.getByText("Limite de 100 caracteres excedido (101).")
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Adicionar categoria" })
+    dialog.getByRole("button", { name: "Adicionar categoria" })
   ).toBeDisabled();
 });
 
@@ -521,10 +495,10 @@ test("Categorias: remover pede confirmação na linha, 'Manter categoria' desist
   await menuOf(page, "Camisetas").click();
   await activateByKeyboard(
     page,
-    page.getByRole("menuitem", { exact: true, name: "Remover" })
+    page.getByRole("menuitem", { exact: true, name: "Excluir…" })
   );
   const confirmation = page.getByRole("group", {
-    name: "Confirmar remoção de Camisetas",
+    name: "Confirmar exclusão de Camisetas",
   });
   // the confirmation of the row takes the focus, and the keyboard sees it
   await expectFocusRing(confirmation);
@@ -536,13 +510,13 @@ test("Categorias: remover pede confirmação na linha, 'Manter categoria' desist
   expect(removed).toEqual([]);
 
   await menuOf(page, "Camisetas").click();
-  await page.getByRole("menuitem", { exact: true, name: "Remover" }).click();
-  await page.getByRole("button", { name: "Remover categoria" }).click();
-  await expect(page.getByText("Categoria “Camisetas” removida;")).toBeVisible();
+  await page.getByRole("menuitem", { exact: true, name: "Excluir…" }).click();
+  await page.getByRole("button", { name: "Excluir categoria" }).click();
+  await expect(page.getByText("Categoria “Camisetas” excluída;")).toBeVisible();
   expect(removed).toHaveLength(1);
 
   // a removed category is only read: no menu, and the reason in words
-  await page.getByRole("tab", { name: "Removidas" }).click();
+  await page.getByRole("tab", { name: "Excluídas" }).click();
   await expect(page.getByText("não pode ser restaurada")).toBeVisible();
   await expect(menuOf(page, "Camisetas")).toHaveCount(0);
 });
@@ -600,7 +574,7 @@ test("Categorias: as abas de estado têm setas, Tab sai do grupo e o leitor de t
     page
       .getByRole("tablist", { name: "Estado das categorias" })
       .getByRole("tab")
-  ).toHaveText(["Ativas", "Arquivadas", "Removidas"]);
+  ).toHaveText(["Ativas", "Arquivadas", "Excluídas"]);
 });
 
 test("Categorias a 320 px: nada transborda na lista, na confirmação de remover e no nome longo", async ({
@@ -620,7 +594,7 @@ test("Categorias a 320 px: nada transborda na lista, na confirmação de remover
   });
   await expectNoSidewaysScroll(page);
   await menuOf(page, "Acessórios").click();
-  await page.getByRole("menuitem", { exact: true, name: "Remover" }).click();
+  await page.getByRole("menuitem", { exact: true, name: "Excluir…" }).click();
   await expect(page.getByRole("group")).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
@@ -980,7 +954,9 @@ test("Clientes: a linha não traz observações nem a data, e o editor traz a da
     }),
   });
   const row = page.locator("[data-customer-id]");
-  await expect(row).toContainText("11 91234-5678 · ana@exemplo.com");
+  await expect(row).toContainText("11 91234-5678");
+  await expect(row).toContainText("ana@exemplo.com");
+  await expect(row).not.toContainText("·");
   await expect(row).not.toContainText("Prefere o WhatsApp.");
   await expect(row).not.toContainText("Atualizado em");
   // the row itself opens the edit

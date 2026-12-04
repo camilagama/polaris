@@ -502,9 +502,9 @@ export function DevicesPage() {
             className="focus-ring"
             help={
               <HelpTip about="Aparelhos">
-                Os aparelhos em que você usa o Polaris offline. Se perdeu um
-                celular ou computador, revogue o aparelho: o servidor deixa de
-                aceitar o que ele enviar.
+                Os aparelhos em que você usa o Polaris sem conexão. Se perdeu
+                um, revogue: ele perde o acesso e o Polaris não aceita mais o
+                que ele enviar.
               </HelpTip>
             }
             id={DEVICES_HEADING_ID}

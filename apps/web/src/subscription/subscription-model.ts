@@ -805,6 +805,6 @@ export function readRefusal(error: unknown): Refusal {
   return {
     reread: false,
     retry: true,
-    text: "O servidor não respondeu. Nada mudou no seu plano.",
+    text: "O Polaris não respondeu. Nada mudou no seu plano.",
   };
 }

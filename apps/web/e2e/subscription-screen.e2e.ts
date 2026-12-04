@@ -1185,7 +1185,7 @@ test("a leitura que falha diz o motivo e oferece 'Tentar novamente'; sem a capac
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("Falha ao carregar a assinatura.");
   await expect(alert).toContainText(
-    "O servidor não respondeu. Nada mudou no seu plano."
+    "O Polaris não respondeu. Nada mudou no seu plano."
   );
   await alert.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(planTitle(page)).toHaveText("Plano Free");
