@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { openNewCategory } from "./categories-dialog";
 import { WORKER_MARK } from "./worker-mark";
 
 /**
@@ -192,6 +193,10 @@ const CATEGORY = (index: number) => ({
 async function openLongCategories(page: Page) {
   await page.setViewportSize({ height: 420, width: 390 });
   const screen = await openScreen(page, "/categories", {
+    "category/archive": (route) => {
+      screen.endSession();
+      return route.fulfill(unauthorized);
+    },
     "category/create": (route) => {
       screen.endSession();
       return route.fulfill(unauthorized);
@@ -203,58 +208,58 @@ async function openLongCategories(page: Page) {
         })
       ),
   });
-  await expect(page.getByLabel("Nova categoria")).toBeVisible();
+  await expect(
+    page.getByRole("button", { exact: true, name: "Nova categoria" })
+  ).toBeVisible();
   return screen;
 }
 
-test("aviso com um campo ativo não rola a página nem tira o foco do campo (V-3)", async ({
+test("aviso com um campo ativo não rola a página e o foco volta ao campo (V-3)", async ({
   page,
 }) => {
   await openLongCategories(page);
-  const field = page.getByLabel("Nova categoria");
+  const dialog = await openNewCategory(page);
+  const field = dialog.getByLabel("Nome da categoria");
   await field.fill("Acessórios");
   await field.focus();
-  // the field just under the header of the phone, as when the person types in it: what is above it (the title, the
-  // tabs and the place of the screen's own alerts) is out of view
-  await field.evaluate((element) =>
-    window.scrollTo(
-      0,
-      element.getBoundingClientRect().top + window.scrollY - 64
-    )
-  );
-  const before = await field.boundingBox();
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const scrollBefore = await page.evaluate(() => window.scrollY);
   // Enter submits with the field still active: the person is typing
   await page.keyboard.press("Enter");
 
   const notice = page.locator('[data-notice="session-ended"]');
   await expect(notice).toContainText(SENTENCE);
-  await expect(field).toBeFocused();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "A categoria não foi alterada."
+  );
   await expect(field).toHaveValue("Acessórios");
-  // the notice is inserted above the form: the browser keeps what the person is typing in place, and the
-  // page is not scrolled to the notice (it would put the field out of the screen)
+  await expect(field).toBeFocused();
+  // the notice appears under the dialog without moving the page
   await expect(field).toBeInViewport();
-  const after = await field.boundingBox();
-  expect(after?.y).toBeCloseTo(before?.y ?? 0, 0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
   await shot(page, "campo-ativo-401");
 });
 
-test("aviso sem campo ativo rola até ele e recebe o foco (V-3)", async ({
+test("aviso numa ação de linha, com a página rolada, entra na tela junto da caixa de erro (V-3)", async ({
   page,
 }) => {
   await openLongCategories(page);
-  await page.getByLabel("Nova categoria").fill("Acessórios");
-  const button = page.getByRole("button", { name: "Adicionar categoria" });
-  await button.scrollIntoViewIfNeeded();
+  const menu = page.getByRole("button", {
+    name: "Mais ações para Categoria 30",
+  });
+  await menu.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, 900));
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(300);
-  await button.click();
+  await menu.click();
+  await page.getByRole("menuitem", { exact: true, name: "Arquivar" }).click();
 
   const notice = page.locator('[data-notice="session-ended"]');
   await expect(notice).toContainText(SENTENCE);
-  await expect(notice).toBeFocused();
   await expect(notice).toBeInViewport();
+  await expect(page.getByRole("alert")).toContainText(
+    "A categoria não foi alterada."
+  );
+  await expect(page.getByRole("alert")).toBeInViewport();
 });
 
 async function openProducts(

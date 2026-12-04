@@ -12,8 +12,8 @@ interface InsetBlockProps extends React.ComponentProps<"div"> {
 
 /**
  * The block set back into a card, a block or a dialog, for data that is read: the full `--muted` fill, rounded, no
- * border (a ring inside the card's ring reads as a box in a box). One grey only, never a fraction of it. A form's
- * fields go in `FieldGroup` instead.
+ * border (a ring inside the card's ring reads as a box in a box). One grey only, never a fraction of it. It also holds
+ * the fields of one part of a form that repeats (each payment part of a sale); a form's own fields go in `FieldGroup`.
  */
 function InsetBlock({
   className,

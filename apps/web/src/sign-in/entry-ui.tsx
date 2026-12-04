@@ -119,7 +119,7 @@ function HelpLine() {
       Precisa de ajuda? Escreva para{" "}
       <TextLink
         aria-label={`Escrever para o suporte: ${SUPPORT_EMAIL}`}
-        className="block select-text whitespace-nowrap"
+        className="block select-text break-words"
         href={mailtoHref(SUPPORT_EMAIL)}
       >
         {SUPPORT_EMAIL}

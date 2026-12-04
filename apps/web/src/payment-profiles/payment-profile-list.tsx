@@ -8,9 +8,10 @@ import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
-import { useCallback } from "react";
+import { Fragment, type ReactNode, useCallback, useId } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
+import { BlockHeader } from "@/ui/block-header";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
@@ -18,7 +19,6 @@ import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldLabel } from "@/ui/field";
 import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
-import { InsetBlock } from "@/ui/inset-block";
 import { LabeledValue } from "@/ui/labeled-value";
 import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
@@ -26,6 +26,7 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { Skeleton } from "@/ui/skeleton";
 import { StatusLine } from "@/ui/status-line";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
   describeFee,
@@ -33,13 +34,12 @@ import {
   settlementText,
 } from "./payment-fee-model";
 import { methods } from "./payment-profile-form";
-import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /* The list of the profiles on the `ListBlock` (ADR 0103): one row per profile, and in each row a block per rule. A fee
    that is not known is never shown as zero: italic, underlined with a dashed line and in the warning color. */
 
 const LIST_TITLE = "Formas de receber cadastradas";
-/** The (i) of the tab sits on the only title left in view: the tab names the screen and its own title is for a screen reader. */
+/** The (i) sits beside the title of the list in every state, framed or not. */
 const LIST_HELP = {
   about: "Formas de receber",
   text: "Organize métodos, parcelamento, prazo de recebimento e taxas por forma de receber.",
@@ -79,14 +79,48 @@ function FeeFigure({
   );
 }
 
-function ruleTitle(rule: PaymentProfileReadModel["rules"][number]): string {
+/** The term in days: the number is a `Figure` and the word, which `settlementText` chooses, stays in Geist. */
+function Settlement({ days }: { days: number | null }) {
+  if (days === null) {
+    return settlementText(days);
+  }
+  const [amount = "", ...unit] = settlementText(days).split(" ");
+  return (
+    <>
+      <Figure>{amount}</Figure> {unit.join(" ")}
+    </>
+  );
+}
+
+/** The parts of a rule's title: each stays whole on its line and the dot opens the next one, so a line never ends on a dot. */
+function ruleTitleParts(
+  rule: PaymentProfileReadModel["rules"][number]
+): string[] {
   const method = methods.find(([id]) => id === rule.method)?.[1] ?? "";
   if (rule.method !== "credit_card") {
-    return method;
+    return [method];
   }
   const plan =
     rule.installmentPlan === "issuer" ? "emissor" : "estabelecimento";
-  return `${method} · ${rule.installments}x · ${plan}`;
+  return [method, `· ${rule.installments}x`, `· ${plan}`];
+}
+
+function RuleTitle({
+  rule,
+}: {
+  rule: PaymentProfileReadModel["rules"][number];
+}) {
+  const parts = ruleTitleParts(rule);
+  return (
+    <p className="font-medium [overflow-wrap:anywhere]">
+      {parts.map((part, index) => (
+        <Fragment key={part}>
+          {index === 0 ? null : " "}
+          <span className="whitespace-nowrap">{part}</span>
+        </Fragment>
+      ))}
+    </p>
+  );
 }
 
 const METHOD_ICON: Readonly<
@@ -192,46 +226,55 @@ function ProfileRow(props: ProfileRowProps) {
   const count = `${profile.rules.length} ${profile.rules.length === 1 ? "regra" : "regras"}`;
   return (
     <ListBlock.Row
-      className="items-start"
+      className="flex-wrap items-start"
       data-profile-id={profile.id}
       tile={<ProfileIcon profile={profile} />}
     >
-      <div className="grid min-w-0 flex-1 gap-3">
-        <div className="flex min-w-0 items-start justify-between gap-x-3 gap-y-2">
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1 min-[40rem]:flex-row min-[40rem]:gap-3">
-            <div className="grid min-w-0 gap-0.5 self-stretch min-[40rem]:flex-1">
-              <p className="font-medium [overflow-wrap:anywhere]">
-                {profile.name}
-              </p>
-              <p className={SUPPORT_CLASS}>{count}</p>
-            </div>
-            <Badge variant={active ? "outline" : "warning"}>
-              {active ? "Ativo" : "Arquivado"}
-            </Badge>
-          </div>
-          <div className="flex shrink-0 justify-end min-[40rem]:w-24">
-            {active ? <ProfileMenu {...props} /> : <RestoreButton {...props} />}
-          </div>
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 items-start justify-between gap-x-3 gap-y-2",
+          !active && "flex-col min-[40rem]:flex-row"
+        )}
+      >
+        <div className="grid min-w-0 gap-0.5 min-[40rem]:grid-cols-[minmax(0,auto)_1fr] min-[40rem]:gap-x-3">
+          <p className="font-medium [overflow-wrap:anywhere] min-[40rem]:col-start-1 min-[40rem]:row-start-1">
+            {profile.name}
+          </p>
+          <p
+            className={cn(
+              SUPPORT_CLASS,
+              "min-[40rem]:col-span-2 min-[40rem]:row-start-2"
+            )}
+          >
+            {count}
+          </p>
+          <Badge
+            className="mt-0.5 justify-self-start min-[40rem]:col-start-2 min-[40rem]:row-start-1 min-[40rem]:mt-0 min-[40rem]:self-center"
+            variant={active ? "outline" : "warning"}
+          >
+            {active ? "Ativo" : "Arquivado"}
+          </Badge>
         </div>
-        <ul className="grid gap-2">
+        <div className="flex shrink-0 justify-end">
+          {active ? <ProfileMenu {...props} /> : <RestoreButton {...props} />}
+        </div>
+      </div>
+      {profile.rules.length === 0 ? null : (
+        <ul className="grid basis-full divide-y divide-border border-t min-[40rem]:ml-12">
           {profile.rules.map((rule) => (
-            <li className="min-w-0" key={rule.id}>
-              <InsetBlock className="grid gap-2 p-3">
-                <p className="font-medium [overflow-wrap:anywhere]">
-                  {ruleTitle(rule)}
-                </p>
-                <dl className="grid gap-x-3 gap-y-2 text-support min-[30rem]:grid-cols-3">
-                  <LabeledValue label="Recebimento">
-                    {settlementText(rule.expectedSettlementDays)}
-                  </LabeledValue>
-                  <FeeFigure fee={rule.processingFee} label="Processamento" />
-                  <FeeFigure fee={rule.anticipationFee} label="Antecipação" />
-                </dl>
-              </InsetBlock>
+            <li className="grid min-w-0 gap-2 py-3 last:pb-0" key={rule.id}>
+              <RuleTitle rule={rule} />
+              <dl className="grid gap-x-3 gap-y-2 text-support min-[30rem]:grid-cols-3">
+                <LabeledValue label="Recebimento">
+                  <Settlement days={rule.expectedSettlementDays} />
+                </LabeledValue>
+                <FeeFigure fee={rule.processingFee} label="Processamento" />
+                <FeeFigure fee={rule.anticipationFee} label="Antecipação" />
+              </dl>
             </li>
           ))}
         </ul>
-      </div>
+      )}
     </ListBlock.Row>
   );
 }
@@ -255,6 +298,17 @@ function RowShape() {
         <Skeleton className="h-3.5 w-2/3" />
         <Skeleton className="h-3 w-1/4" />
       </div>
+    </div>
+  );
+}
+
+/** The states with no frame (not read, read error, no profile at all) have no panel to hold the (i): the heading row of the block draws the title and the (i) beside it, as the framed states do. */
+function UnframedState({ children }: { children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <div className="grid gap-4">
+      <BlockHeader help={LIST_HELP} id={headingId} title={LIST_TITLE} />
+      {children}
     </div>
   );
 }
@@ -283,20 +337,30 @@ function ListBody({
     );
   }
   if (notLoaded) {
-    return <StatusLine>{PROFILES_NOT_LOADED}</StatusLine>;
+    return (
+      <UnframedState>
+        <StatusLine>{PROFILES_NOT_LOADED}</StatusLine>
+      </UnframedState>
+    );
   }
   if (loadError) {
     // a list that could not be read is not an empty list: it says so, and offers to read again
-    return <ReadErrorNotice message={loadError} onRetry={onRetry} />;
+    return (
+      <UnframedState>
+        <ReadErrorNotice message={loadError} onRetry={onRetry} />
+      </UnframedState>
+    );
   }
   if (profiles.length === 0 && !hasAnyProfile) {
     return (
-      <EmptyState
-        afterRead
-        icon={CreditCardIcon}
-        support="Adicione uma forma de receber para registrar métodos e taxas."
-        title="Nenhuma forma de receber cadastrada."
-      />
+      <UnframedState>
+        <EmptyState
+          afterRead
+          icon={CreditCardIcon}
+          support="Adicione uma forma de receber para registrar métodos e taxas."
+          title="Nenhuma forma de receber cadastrada."
+        />
+      </UnframedState>
     );
   }
   if (profiles.length === 0) {
@@ -334,19 +398,22 @@ function ListBody({
 }
 
 interface PaymentProfileListProps extends ListBodyProps {
+  /** The "Nova forma de receber" button from 760 px, at the end of the line of the filter (the phone keeps it under the title). */
+  action?: ReactNode;
   includeArchived: boolean;
   onIncludeArchivedChange: (checked: boolean) => void;
 }
 
 /** The profiles of the organization, with the choice of showing the archived ones above the frame. */
 export function PaymentProfileList({
+  action,
   includeArchived,
   onIncludeArchivedChange,
   ...body
 }: PaymentProfileListProps) {
   return (
     <div className="grid gap-4">
-      <div className="flex">
+      <div className="flex items-center justify-between gap-3">
         <Field className="min-h-ctl-md w-auto" orientation="horizontal">
           <Checkbox
             checked={includeArchived}
@@ -355,6 +422,7 @@ export function PaymentProfileList({
           />
           <FieldLabel htmlFor="payment-archived">Incluir arquivados</FieldLabel>
         </Field>
+        {action}
       </div>
       <ListBody {...body} />
     </div>

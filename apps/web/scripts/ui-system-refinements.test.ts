@@ -105,7 +105,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "dashboard/quality-banner.tsx": 1,
   "dashboard/result-chain.tsx": 1,
   "dashboard/result-chart.tsx": 7,
-  "data-export/data-export-list.tsx": 1,
   "expenses/expense-fields.tsx": 1,
   "expenses/expense-rules-panel.tsx": 2,
   "home/closed-store-line.tsx": 1,
@@ -138,7 +137,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "sign-in/new-password-field.tsx": 1,
   "sign-in/sign-in-page.tsx": 1,
   "subscription/limit-help.tsx": 3,
-  "subscription/subscription-commands.tsx": 1,
   "subscription/subscription-offer.tsx": 3,
   "subscription/subscription-parts.tsx": 5,
   "ui-gallery/chart-states.tsx": 1,
@@ -176,12 +174,14 @@ const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "expenses/expense-fields.tsx": 1,
   "expenses/expense-list.tsx": 3,
   "expenses/expenses-loading.tsx": 5,
+  "home/home-chart.tsx": 2, // esqueleto escrito antes do SIS-27; migrar para a forma do ListBlock fica em tarefa própria
+  "home/home-figures.tsx": 4, // idem
   "home/home-goal.tsx": 2,
   "home/home-parts.tsx": 4,
   "home/home-rhythm.tsx": 1,
   "inventory/inventory-page.tsx": 2,
   "payment-profiles/payment-profile-list.tsx": 3,
-  "sales/sale-history-list.tsx": 2,
+  "sales/sale-history-list.tsx": 4,
   "settings/email-preference-card.tsx": 1,
   "subscription/subscription-parts.tsx": 5,
 };

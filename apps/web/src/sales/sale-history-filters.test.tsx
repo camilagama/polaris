@@ -108,7 +108,7 @@ describe("a barra de filtros do Histórico", () => {
 
   it("sem conexão o Produto vendido fica na lista com o motivo, e a pílula dela só sai", () => {
     const html = render({ ...emptyHistoryFilters, query: "camiseta" }, true);
-    expect(html).toContain("Só com conexão");
+    expect(html).toContain("Precisa de conexão");
     expect(html).toContain("Produto vendido: camiseta");
     expect(html).not.toContain("Produto vendido: camiseta, editar");
     expect(html).toContain("Tirar o filtro Produto vendido");

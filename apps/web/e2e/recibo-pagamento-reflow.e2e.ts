@@ -273,6 +273,8 @@ for (const fontPixels of FONTS) {
         );
       }
       expect(await assertItemLineEndsApart(items)).toBe(2);
+      await expect(page.getByText(ID_LABEL, { exact: true })).toBeHidden();
+      await page.getByRole("button", { name: "Mais detalhes" }).click();
       await expect(page.getByText(ID_LABEL, { exact: true })).toBeVisible();
       await assertNoPageScroll(page);
     }

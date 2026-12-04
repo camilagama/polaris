@@ -24,6 +24,9 @@ const ITEM_PRICES =
   /<p class="[^"]*justify-between[^"]*font-mono[^"]*"><span[^>]*><span class="whitespace-nowrap">2 × <span[^>]*>R\$ /;
 const ITEM_AMOUNTS = /114,95|139,90|229,90/;
 const ITEM_LINE = /<p class="[^"]*justify-between[^"]*font-mono[^"]*">.*?<\/p>/;
+const DISCLOSURE =
+  /<button[^>]*aria-expanded="false"[^>]*>Mais detalhes<\/button>/;
+const HIDDEN_PANEL = /<div[^>]*\bhidden=""[^>]*data-slot="collapsible-content"/;
 const ID_LABEL =
   /<span class="[^"]*text-support[^"]*">Identificador da venda<\/span>/;
 const PIX_CELL = /md:text-right[^"]*">Pix</;
@@ -379,8 +382,12 @@ describe("the sale as a receipt", () => {
     expect(markup).toContain("Total devido");
   });
 
-  it("has no ink button: the receipt only reads", () => {
-    expect(render()).not.toContain("<button");
+  it("has no ink button: the receipt only reads, and its one control is the disclosure of the identifier", () => {
+    const markup = render();
+    expect(markup.match(/<button/g)).toHaveLength(1);
+    expect(markup).toMatch(DISCLOSURE);
+    expect(markup).not.toContain("bg-primary");
+    expect(markup).toMatch(HIDDEN_PANEL);
   });
 
   it("names the status beside the title", () => {

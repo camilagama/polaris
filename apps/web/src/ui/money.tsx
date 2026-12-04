@@ -33,6 +33,8 @@ const SIZE_CLASS: Record<MoneySize, string> = {
 
 const MONO_CLASS = "font-mono tabular-nums";
 const INLINE_CLASS = "tabular-nums";
+/** The mono advance (0.6 em) leaves a hole after "R$" and between digits: the space of an unsplit amount closes to a thin one (0.25 em) and the digits come in by `tracking-tight`. */
+const MONO_TIGHT_CLASS = "tracking-tight [word-spacing:-0.35em]";
 
 /** What Geist Mono advances per character, in em: the same for every glyph the figure writes (measured at 1000 px: 600). */
 const MONO_ADVANCE_EM = 0.6;
@@ -40,7 +42,7 @@ const MONO_ADVANCE_EM = 0.6;
 const CURRENCY_EM = 0.56;
 const CENTS_EM = 0.72;
 
-/** "-R$ 1.234,56" into its sign, its whole part and its cents ("R$ 1.234,56" has the sign empty). */
+/** "−R$ 1.234,56" into its sign, its whole part and its cents ("R$ 1.234,56" has the sign empty). */
 const AMOUNT = /^([-+−]?)R\$\s?([\d.]+)(,\d{2})$/;
 
 /* the "R$" is a size smaller than the number and the cents one step under it, in the color of the number */
@@ -99,6 +101,7 @@ export function Money({
   const sized = cn(
     "whitespace-nowrap",
     inline ? INLINE_CLASS : MONO_CLASS,
+    !(inline || split || displayed) && MONO_TIGHT_CLASS,
     size && SIZE_CLASS[size],
     className,
     displayed && "tracking-normal"

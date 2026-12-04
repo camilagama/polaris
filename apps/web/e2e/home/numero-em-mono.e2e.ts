@@ -142,7 +142,7 @@ test.describe("o visor cabe em todas as larguras (AC-2, AC-5)", () => {
   for (const { fontPixels, height, width } of WIDTHS) {
     for (const [cents, text] of [
       [LONG, "R$ 1.234.567,89"],
-      [NEGATIVE, "-R$ 99.640,35"],
+      [NEGATIVE, "−R$ 99.640,35"],
     ] as const) {
       reflowTest(
         `${text} cabe no cartão a ${width} px com a letra em ${fontPixels} px, sem cortar, sem rolar e acima do piso`,
@@ -221,7 +221,7 @@ test.describe("o visor cabe em todas as larguras (AC-2, AC-5)", () => {
     }
   );
 
-  test("a linha de apoio (chip e texto) cabe numa linha a 360 px, e o chip não quebra nem passa do cartão", async ({
+  test("a linha de apoio (chip e texto) cabe no lugar de duas linhas a 360 px, e o chip não quebra nem passa do cartão", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 740, width: 360 });
@@ -243,10 +243,11 @@ test.describe("o visor cabe em todas as larguras (AC-2, AC-5)", () => {
       })
     );
     for (const row of rows) {
+      // two columns on a phone: the support line keeps the room of two lines (36 px) and never takes a third
       expect(
         row.rowHeight,
-        `${row.name}: a linha de apoio quebrou`
-      ).toBeLessThanOrEqual(20.5);
+        `${row.name}: a linha de apoio passou do lugar de duas linhas`
+      ).toBeLessThanOrEqual(36.5);
       expect(row.chipInside, `${row.name}: o chip passa do cartão`).toBe(true);
       if (row.chipHeight > 0) {
         expect(

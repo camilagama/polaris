@@ -156,7 +156,7 @@ export function percentDelta(
   };
 }
 
-/** "+R$ 436,86", "-R$ 12,00", "R$ 0,00": the difference in reais (the result's chip, § 3 item 4). */
+/** "+R$ 436,86", "−R$ 12,00", "R$ 0,00": the difference in reais (the result's chip, § 3 item 4). */
 export function moneyDelta(
   current: bigint,
   base: bigint,
@@ -258,6 +258,17 @@ export function todaySeries(
     const date = addDays(today, index - 29);
     return all.get(date) ?? { date, netSales: "0.00", salesCount: 0 };
   });
+}
+
+/**
+ * Today has no sale and no return yet: the 30 days of "Vendas hoje" would end in a fall to zero that is only the day
+ * not having started, so the card draws no line (the number and "Nenhuma venda ainda" say it).
+ */
+export function todayIsQuiet(series: readonly Day[]): boolean {
+  const last = series.at(-1);
+  return (
+    last === undefined || (last.salesCount === 0 && cents(last.netSales) === 0n)
+  );
 }
 
 /** The line of a period still open with returns of earlier sales and no sale of its own: the net is not zero. */
