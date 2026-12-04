@@ -149,10 +149,12 @@ const EMPTY_TITLE = /data-empty-title="" id="[^"]*">([^<]*)</;
 const BOX_HEIGHT = /data-chart-(?:empty|loading)[^>]*style="height:(\d+)px"/;
 const BEST_LINE = /data-best-line="">(.*?)<\/span><span class="text-muted/;
 const BEST_LINE_CLASS = /class="([^"]*)" data-best-line/;
-const TAGS = /<[^>]*>/g;
+const TAGS = /<[^>]+>/g;
+const SPACES = /\s+/;
 const markupOf = (summary: StoredPeriodSummary) =>
   renderToStaticMarkup(<ChartBlock summary={summary} today={TODAY} />);
-const textOf = (markup: string) => markup.replace(TAGS, "");
+const textOf = (markup: string) =>
+  markup.replace(TAGS, " ").split(SPACES).join(" ").trim();
 const bestLine = (markup: string) =>
   textOf(BEST_LINE.exec(markup)?.[1] ?? "<missing>");
 const boxHeight = (markup: string) => Number(BOX_HEIGHT.exec(markup)?.[1]);
@@ -252,7 +254,7 @@ describe("a linha do melhor dia no topo do bloco", () => {
   it("com 'Esconder valores' o valor do melhor dia sai mascarado, e o resumo também", () => {
     state.hidden = true;
     const markup = markupOf(MONTH);
-    expect(bestLine(markup)).toBe("Melhor dia: 18/10, R$ ••••valor escondido");
+    expect(bestLine(markup)).toBe("Melhor dia: 18/10, R$ •••• valor escondido");
     expect(markup).not.toContain("1.840,00</span>");
     expect(markup).not.toContain("3.260,10");
     expect(DRAWING_LABEL.exec(markup)?.[1]).toContain("valor escondido");
