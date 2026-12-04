@@ -147,7 +147,9 @@ function paceLineOf(
   const unit = countUnit(goal, expected);
   return {
     ...goalPaceLine(pace),
-    detail: <MoneyText text={`deveria estar em ${expected}${unit} hoje`} />,
+    detail: (
+      <MoneyText inline text={`deveria estar em ${expected}${unit} hoje`} />
+    ),
   };
 }
 
