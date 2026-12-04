@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { PeriodQuality } from "./dashboard-model";
 import { QualityBanner } from "./quality-banner";
 
+const TRIGGER_TAG = /<button[^>]*data-slot="collapsible-trigger"[^>]*>/;
+const CLASS_ATTRIBUTE = /class="([^"]*)"/;
+
 const partial: PeriodQuality = {
   anticipationFeesUnknown: 0,
   itemLines: 300,
@@ -35,6 +38,15 @@ describe("QualityBanner", () => {
     expect(html).toContain(
       "O que não é conhecido fica de fora das contas, nunca entra como zero."
     );
+  });
+
+  it("the open button keeps no fill, because its negative margin would paint over the line above", () => {
+    const html = renderToStaticMarkup(<QualityBanner quality={partial} />);
+    const trigger = html.match(TRIGGER_TAG)?.[0] ?? "";
+    const classes = trigger.match(CLASS_ATTRIBUTE)?.[1].split(" ") ?? [];
+    expect(classes).toContain("aria-expanded:bg-transparent");
+    expect(classes).not.toContain("aria-expanded:bg-accent");
+    expect(classes).toContain("-my-1");
   });
 
   it("complete data stay a quiet line with no button", () => {
