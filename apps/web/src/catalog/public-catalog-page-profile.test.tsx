@@ -85,6 +85,14 @@ function fieldValue(label: string | RegExp) {
   return (screen.getByLabelText(label) as HTMLInputElement).value;
 }
 
+function underAddress(message: string) {
+  const input = screen.getByLabelText("Endereço");
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
+  const texts = ids.map((id) => document.getElementById(id)?.textContent);
+  expect(texts).toContain(message);
+}
+
 function slugTakenError() {
   return Object.assign(new Error("x"), {
     code: "CONFLICT",
@@ -132,6 +140,8 @@ describe("salvar o perfil do catálogo público na página", () => {
     });
     expect("expectedVersion" in sent).toBe(false);
     await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fieldValue("Nome público")).toBe("Loja"));
+    expect(fieldValue("Endereço")).toBe("loja");
   });
 
   it("perfil existente: manda a versão lida e o texto novo; sem mudança o botão não salva", async () => {
@@ -182,12 +192,13 @@ describe("salvar o perfil do catálogo público na página", () => {
     fireEvent.click(screen.getByRole("button", { name: "Criar perfil" }));
 
     await screen.findByText(message);
+    underAddress(message);
     expect(screen.getByText(FIELD_SUMMARY)).toBeTruthy();
-    expect(server.saveProfile).not.toHaveBeenCalled();
-    expect(server.setup).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByLabelText("Endereço"))
     );
+    expect(server.saveProfile).not.toHaveBeenCalled();
+    expect(server.setup).toHaveBeenCalledTimes(1);
 
     type("Endereço", "abc");
     expect(screen.queryByText(message)).toBeNull();
@@ -206,6 +217,7 @@ describe("salvar o perfil do catálogo público na página", () => {
 
     const message = publicCatalogErrorMessage(slugTakenError(), "profile");
     await screen.findByText(message);
+    underAddress(message);
     expect(screen.getByText(FIELD_SUMMARY)).toBeTruthy();
     await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
     await waitFor(() =>
@@ -216,27 +228,28 @@ describe("salvar o perfil do catálogo público na página", () => {
     expect(server.saveProfile).toHaveBeenCalledTimes(1);
   });
 
-  it("sem conexão o botão não salva; com a conexão cortada na resposta o aviso diz que o resultado é desconhecido", async () => {
+  it("sem conexão o botão e o envio do formulário não chegam ao servidor", async () => {
     server.setup.mockResolvedValue(
       setupWith({ description: null, version: 2 })
     );
     server.connection.online = false;
-    const offline = render(<PublicCatalogPage />);
+    render(<PublicCatalogPage />);
     const save = await screen.findByRole("button", {
       name: "Salvar alterações",
     });
     type(DESCRIPTION, "Roupas");
     fireEvent.click(save);
-    fireEvent.submit(
-      screen
-        .getByRole("button", { name: "Salvar alterações" })
-        .closest("form") ?? save
-    );
+    const form = save.closest("form");
+    expect(form).not.toBeNull();
+    fireEvent.submit(form as HTMLFormElement);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
     expect(server.saveProfile).not.toHaveBeenCalled();
-    offline.unmount();
+  });
 
-    server.connection.online = true;
-    server.connection.answers = true;
+  it("conexão cortada na resposta com o Worker de pé: o aviso diz que o resultado é desconhecido, a loja é lida de novo e nada é reenviado", async () => {
+    server.setup.mockResolvedValue(
+      setupWith({ description: null, version: 2 })
+    );
     server.saveProfile.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<PublicCatalogPage />);
     await screen.findByRole("button", { name: "Salvar alterações" });
@@ -244,7 +257,26 @@ describe("salvar o perfil do catálogo público na página", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     await screen.findByText(CHANGE_OUTCOME_UNKNOWN);
-    expect(server.saveProfile).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
+    expect(screen.getByText(CHANGE_OUTCOME_UNKNOWN)).toBeTruthy();
     expect(fieldValue(DESCRIPTION)).toBe("Roupas");
+    expect(server.saveProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it("conexão cortada e Worker sem resposta: o aviso fica, a loja não é lida de novo e o digitado fica", async () => {
+    server.setup.mockResolvedValue(
+      setupWith({ description: null, version: 2 })
+    );
+    server.saveProfile.mockRejectedValue(new TypeError("Failed to fetch"));
+    server.connection.answers = false;
+    render(<PublicCatalogPage />);
+    await screen.findByRole("button", { name: "Salvar alterações" });
+    type(DESCRIPTION, "Roupas");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await screen.findByText(CHANGE_OUTCOME_UNKNOWN);
+    expect(fieldValue(DESCRIPTION)).toBe("Roupas");
+    expect(server.setup).toHaveBeenCalledTimes(1);
+    expect(server.saveProfile).toHaveBeenCalledTimes(1);
   });
 });
