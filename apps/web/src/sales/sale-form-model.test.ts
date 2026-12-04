@@ -1453,7 +1453,7 @@ describe("server errors", () => {
       []
     );
     expect(future.message).toBe(
-      "O horário da venda está adiantado em relação ao servidor. Verifique o relógio do dispositivo."
+      "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do dispositivo."
     );
     expect(future.kind).toBe("bad_request");
     expect(future.discardAttempt).toBe(true);
@@ -1866,7 +1866,7 @@ describe("submission state", () => {
         : [];
     expect(labels).toContain("Data da venda");
     expect(labels).toContain("Registrada no dispositivo");
-    expect(labels).toContain("Confirmada no servidor");
+    expect(labels).toContain("Confirmada no Polaris");
   });
 
   it("says the sale was already confirmed when the server replayed it", () => {
@@ -2126,7 +2126,7 @@ describe("sale date and time", () => {
     expect(rows.map((row) => row.label).slice(0, 3)).toEqual([
       "Data da venda",
       "Registrada no dispositivo",
-      "Confirmada no servidor",
+      "Confirmada no Polaris",
     ]);
     expect(rows[0]?.value.startsWith("10/05/2026")).toBe(true);
     expect(rows[0]?.value).not.toContain("dispositivo");

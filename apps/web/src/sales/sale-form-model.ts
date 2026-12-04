@@ -2892,7 +2892,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "O horário da venda está adiantado em relação ao servidor. Verifique o relógio do dispositivo.",
+        "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do dispositivo.",
     },
   ],
   [
@@ -2945,7 +2945,7 @@ export const SALE_SUBMIT_REASON_CODES: readonly string[] = [
 ];
 
 const lockHint =
-  "A venda foi bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o servidor não duplica a venda se ela já tiver sido registrada.";
+  "A venda foi bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica a venda se ela já tiver sido registrada.";
 
 function failure(
   kind: SaleFailureKind,
@@ -2985,7 +2985,7 @@ function definiteFailure(code: string | undefined): SaleSubmitFailure | null {
     case "BAD_REQUEST":
       return failure(
         "bad_request",
-        "O servidor recusou os dados da venda. Revise itens, preços, ajustes e pagamento."
+        "O Polaris recusou os dados da venda. Revise itens, preços, ajustes e pagamento."
       );
     case "NOT_FOUND":
       return failure(
@@ -3073,13 +3073,13 @@ export function mapSaleSubmitError(
   if (code === undefined && error instanceof TypeError) {
     return failure(
       "network",
-      `Sem conexão com o servidor: não sabemos se a venda foi registrada. ${lockHint}`
+      `Sem conexão com o Polaris: não sabemos se a venda foi registrada. ${lockHint}`
     );
   }
   if (isServerFailureCode(code)) {
     return failure(
       "server",
-      `O servidor não conseguiu concluir a venda agora e não sabemos se ela foi registrada. ${lockHint}`
+      `O Polaris não conseguiu concluir a venda agora e não sabemos se ela foi registrada. ${lockHint}`
     );
   }
   return failure(
@@ -3333,7 +3333,7 @@ export function saleDateDetails(sale: {
     });
   }
   rows.push({
-    label: "Confirmada no servidor",
+    label: "Confirmada no Polaris",
     quiet: true,
     tone: "plain",
     value: formatDottedInstant(sale.confirmedAt),
@@ -3343,7 +3343,7 @@ export function saleDateDetails(sale: {
     rows.push({
       label: "Venda retroativa",
       tone: "plain",
-      value: "A data da venda é anterior ao dia da confirmação no servidor.",
+      value: "A data da venda é anterior ao dia da confirmação no Polaris.",
     });
   }
   return rows;
