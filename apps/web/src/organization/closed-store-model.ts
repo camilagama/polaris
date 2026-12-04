@@ -423,7 +423,7 @@ const DEVICE_COPY_KEPT_REST =
 const SALE_NOT_RECORDED =
   "A venda que você acabou de confirmar não foi registrada.";
 const SALE_MAYBE_RECORDED =
-  "Não deu para saber se a venda que você acabou de confirmar foi registrada. Se uma tentativa anterior chegou ao servidor, ela está na cópia dos seus dados.";
+  "Não deu para saber se a venda que você acabou de confirmar foi registrada. Se uma tentativa anterior chegou ao Polaris, ela está na cópia dos seus dados.";
 const SALE_QUEUE_REST =
   "A cópia deste aparelho foi apagada. O que já estava na fila continua guardado.";
 const SALE_QUEUE_KEPT_REST =
