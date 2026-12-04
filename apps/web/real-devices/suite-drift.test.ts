@@ -476,7 +476,7 @@ function loadProduct() {
 const COMPOSED_TEXTS: Record<string, string[]> = {
   "Camiseta do laboratório · Azul": ["Camiseta do laboratório", "Azul"],
   "Iniciar: ok (ready)": ["Iniciar: ok ("],
-  "Sem conexão · 1 operação guardada": ["Sem conexão", "operação guardada"],
+  "Sem conexão · 1 alteração guardada": ["Sem conexão", "alteração guardada"],
 };
 
 const collapse = (text: string) => text.replace(/\s+/g, " ");
@@ -770,11 +770,11 @@ describe("deriva da suíte do Gate 5 (real-devices/suite.ts)", () => {
       const without = new Map(
         [...PRODUCT].map(([path, text]) => [
           path,
-          text.replaceAll("operação guardada", "operação"),
+          text.replaceAll("alteração guardada", "operação"),
         ])
       );
       expect(findDrift(SUITE_SOURCE, without).join("\n")).toContain(
-        'text "Sem conexão · 1 operação guardada"'
+        'text "Sem conexão · 1 alteração guardada"'
       );
     });
 

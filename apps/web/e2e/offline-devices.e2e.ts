@@ -333,7 +333,7 @@ async function queueCustomers(page: Page, count: number) {
     await page.locator("#customer-phone").fill(`1190000000${n}`);
     await page.getByRole("button", { name: "Cadastrar cliente" }).click();
     await expect(chip(page)).toContainText(
-      `${n} ${n === 1 ? "operação guardada" : "operações guardadas"}`
+      `${n} ${n === 1 ? "alteração guardada" : "alterações guardadas"}`
     );
   }
   await page.context().setOffline(false);
@@ -1132,7 +1132,7 @@ test("login antigo com 2 alterações na fila: o diálogo do Sair protege o trab
   await queueCustomers(page, 2);
   await page.goto("/devices");
   // the runtime of the page before may still be on the send it scheduled for the return of the connection
-  await expect(chip(page)).toContainText("2 operações guardadas", {
+  await expect(chip(page)).toContainText("2 alterações guardadas", {
     timeout: 15_000,
   });
   await askRevoke(page, "Celular da Ana").click();
@@ -1174,7 +1174,7 @@ test("sessão que acabou durante a ação: painel próprio, sem passar pelo Sair
       window.localStorage.getItem("polaris.offline.organizations")
     )
   ).not.toBeNull();
-  await expect(chip(page)).toContainText("2 operações guardadas");
+  await expect(chip(page)).toContainText("2 alterações guardadas");
   state.sessionDead = true; // what the server answers from now on
 
   await askRevoke(page, "Celular da Ana").click();
@@ -1238,7 +1238,7 @@ async function revokeAndLeave(
   await queueCustomers(page, 2);
   await page.goto("/devices");
   // the runtime of the page before may still be on the send it scheduled for the return of the connection
-  await expect(chip(page)).toContainText("2 operações guardadas", {
+  await expect(chip(page)).toContainText("2 alterações guardadas", {
     timeout: 15_000,
   });
   await expect(deviceItems(page)).toHaveCount(2);
@@ -1290,7 +1290,7 @@ for (const lookup of ["answers", "unreachable"] as const) {
 
     // the next request is refused (401) too: nothing reads the list again
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await expect(chip(page)).not.toContainText("operações guardadas", {
+    await expect(chip(page)).not.toContainText("alterações guardadas", {
       timeout: 20_000,
     });
     if (lookup === "unreachable") {

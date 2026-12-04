@@ -477,7 +477,7 @@ test("sem conexão, atualizar mostra o último resultado confirmado, dito como t
   const notice = copyNotice(page);
   await expect(notice).toContainText(COPY_NOTICE, { timeout: 15_000 });
   // nothing is waiting on the device, so no line about operations kept
-  await expect(notice).not.toContainText("operações guardadas");
+  await expect(notice).not.toContainText("alterações guardadas");
   await expect(page.getByRole("alert")).toHaveCount(0);
   // the same figures the server confirmed, not recomputed
   await expect(kpiCards(page)).toHaveCount(4);
