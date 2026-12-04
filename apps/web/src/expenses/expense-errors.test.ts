@@ -62,6 +62,6 @@ describe("expenseErrorMessage com o 503", () => {
         },
         "save"
       )
-    ).toContain("O servidor está ocupado");
+    ).toContain("O Polaris está ocupado");
   });
 });

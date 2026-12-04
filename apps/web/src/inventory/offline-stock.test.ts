@@ -314,7 +314,9 @@ describe("the outcome shown to the person", () => {
     if (done.submission.phase === "success") {
       expect(done.submission.queued).toBe(true);
       expect(done.submission.message).toContain("guardada neste aparelho");
-      expect(done.submission.message).toContain("Só vale quando o servidor");
+      expect(done.submission.message).toContain(
+        "Só vale quando o Polaris confirmar, assim que houver conexão (acompanhe em Pendências)."
+      );
     }
     const receipt = stockSucceeded(
       filled("receive", { quantity: "1", unitCost: "1" }, offlineTarget),

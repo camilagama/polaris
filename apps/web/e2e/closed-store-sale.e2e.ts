@@ -24,7 +24,7 @@ const NOW = new Date("2026-10-14T12:00:00-03:00");
 const DAY = 86_400_000;
 const SALE_REFUSED = "A venda que você acabou de confirmar não foi registrada.";
 const SALE_UNKNOWN =
-  "Não deu para saber se a venda que você acabou de confirmar foi registrada. Se uma tentativa anterior chegou ao servidor, ela está na cópia dos seus dados.";
+  "Não deu para saber se a venda que você acabou de confirmar foi registrada. Se uma tentativa anterior chegou ao Polaris, ela está na cópia dos seus dados.";
 const CART_KEPT =
   "O carrinho fica guardado aqui e volta em Vender se a loja reabrir. Se você fechar o Polaris, ele se perde.";
 const QUEUE_LIE = "o que não foi enviado continua guardado na fila";

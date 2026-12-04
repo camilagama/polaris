@@ -51,7 +51,7 @@ const rpc = (json: unknown, status = 200) => ({
 });
 /** What a write the platform cut says (`platformCut` below): it may have been saved. */
 const SERVER_CUT_WRITE =
-  "O servidor está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
+  "O Polaris está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
 const unavailable = rpc(
   {
     code: "SERVICE_UNAVAILABLE",

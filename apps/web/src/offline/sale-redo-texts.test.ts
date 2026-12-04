@@ -49,7 +49,7 @@ describe("the words of redoing a refused sale", () => {
 
   it("the catalog and the balance could not be checked", () => {
     expect(REDO_OFFLINE_MESSAGE).toBe(
-      "Não consegui conferir agora o catálogo e o saldo dos itens (sem conexão ou o servidor não respondeu). Nada foi apagado. Tente novamente com conexão."
+      "Não consegui conferir agora o catálogo e o saldo dos itens (sem conexão ou o Polaris não respondeu). Nada foi apagado. Tente novamente com conexão."
     );
   });
 

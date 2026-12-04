@@ -29,11 +29,11 @@ export function QualityBanner({ quality }: { quality: PeriodQuality }) {
           {/* the description puts 16 px under every `p` that is not the last child, and the closed panel (`keepMounted`) still follows the first one: without `mb-0` a strip is left under the line; the icon spans two rows, so the `gap-y-0` of the `Alert` keeps its 2 px row gap from adding one more */}
           <AlertDescription className="[&_p:not(:last-child)]:mb-0">
             <Collapsible>
-              {/* the negative margin pulls the button (28 px, 32 px on touch) into the 20 px line, so any fill it has overhangs the line above; the turned chevron already says it is open */}
-              <p>
-                {qualitySummary(quality) ?? view.title}{" "}
+              {/* the negative margin keeps the button (28 px, 32 px on touch) inside the 20 px line when the text fits beside it; when the button wraps to its own row, `gap-y-3` (12 px) is more than that overhang plus the 5 px of the focus ring (3 px line, 2 px offset), so neither the ring nor a hover fill reaches the line above; the no-break space keeps the width of the space that sat between the text and the button; the turned chevron already says it is open */}
+              <p className="flex flex-wrap items-center gap-y-3">
+                <span>{qualitySummary(quality) ?? view.title}&nbsp;</span>
                 <CollapsibleTrigger
-                  className="group/missing -my-1 touch:-my-1.5 inline-flex w-fit align-baseline aria-expanded:bg-transparent"
+                  className="group/missing -my-1 touch:-my-1.5 aria-expanded:bg-transparent"
                   render={<Button size="sm" variant="ghost" />}
                 >
                   Ver o que falta
