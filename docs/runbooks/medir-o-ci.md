@@ -34,12 +34,12 @@ Medida de 03/12/2026 (a `main` na `92821c98c`), com a API de jobs do GitHub: dur
 
 | Amostra | Evento | n | p50 | p95 | p95 × 1,3 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 128 verdes e 3 cortadas, a maior amostra | `pull_request` | 131 | 4,47 | 6,31 a 6,44 | 8,20 a 8,37 → 9 |
+| 128 verdes e 3 cortadas, a maior amostra | `pull_request` | 131 | 4,47 | 6,31 a 6,44 | 8,20 a 8,37 → **9** |
 | 135 verdes e 4 cortadas, a maior amostra | `workflow_dispatch` | 139 | 4,43 | 6,23 a 6,35 | 8,10 a 8,26 → **9** |
 | 25 verdes, o mínimo da regra acima | `pull_request` | 25 | 4,47 | 6,09 | 7,91 → 8 |
 | 25 verdes, o mínimo da regra acima | `workflow_dispatch` | 25 | 4,45 | 6,57 | 8,54 → 9 |
 
-Decide a maior amostra, com as cortadas como piso: o maior p95 dos dois eventos dá **9 min** (as duas linhas de cima dão 9). As amostras de 25 execuções, o mínimo da regra, não decidem: a de `workflow_dispatch` também dá 9, e a de `pull_request` dá 8 porque 25 execuções veem menos da cauda lenta.
+Decide a maior amostra, com as cortadas como piso: o maior p95 dos dois eventos dá **9 min** (as duas linhas de cima dão 9). As amostras de 25 execuções, o mínimo da regra, não decidem: a de `workflow_dispatch` também dá 9, e a de `pull_request` dá 8. A amostra de 25 varia para os dois lados (6,09 no `pull_request`, 6,57 no `workflow_dispatch`, contra 6,31 a 6,44 e 6,23 a 6,35 nas maiores): vem de uma janela curta de horas e não tem as cortadas.
 
 As 7 execuções cortadas (conclusão `cancelled` com o job entre 6,0 e 6,3 min, o corte dos 6 min de então) são amostras truncadas: a duração real é maior que a medida, e a conta as trata como piso. As linhas de intervalo usam a duração medida (6,0 a 6,3) e, no outro extremo, 7 min; com 8 min o resultado é o mesmo do de 7. Execução cancelada em outro ponto (concorrência, cancelamento manual: 0,02 a 5,8 min) não é amostra de duração e fica fora.
 
