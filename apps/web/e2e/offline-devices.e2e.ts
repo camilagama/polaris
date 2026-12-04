@@ -1269,7 +1269,7 @@ for (const lookup of ["answers", "unreachable"] as const) {
     await expect(panel).toBeVisible();
     await expect(panel).toContainText("A revogação foi feita");
     await expect(panel).toContainText(
-      "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
+      "As alterações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
     );
     // the revoked device is not listed and nothing else needs a session
     await expect(page.getByRole("list", { name: "Aparelhos" })).toHaveCount(0);
@@ -1414,7 +1414,7 @@ test("depois de voltar à tela (a volta pelo login só será provada com a tela 
 const RECOGNIZING =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 const RECOGNIZING_UNAVAILABLE =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para revogar aparelhos por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 const RECOGNIZING_SLOW =
   "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 

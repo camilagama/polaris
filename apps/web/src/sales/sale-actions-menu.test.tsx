@@ -10,6 +10,7 @@ import {
 
 const EVERYTHING: SaleActionsOffer = {
   cancel: true,
+  cancelBlockedReason: null,
   choose: "reassign",
   linking: false,
   remove: true,
@@ -17,6 +18,7 @@ const EVERYTHING: SaleActionsOffer = {
 };
 const NOTHING: SaleActionsOffer = {
   cancel: false,
+  cancelBlockedReason: null,
   choose: null,
   linking: false,
   remove: false,

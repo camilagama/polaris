@@ -7,7 +7,7 @@ import { seedProduct, seedStock } from "../seed";
 
 const MUG = /Caneca esmaltada/;
 const ENTRY_LINK = /^Dar entrada no estoque/;
-const CONFIRMED = /Venda confirmada|já estava confirmada/;
+const CONFIRMED = /Venda registrada|já estava confirmada/;
 const REFUSAL = "A venda não foi registrada";
 const UNKNOWN_VARIANT = "0199c2d0-0000-7000-8000-00000000dead";
 const ZONE = "America/Sao_Paulo";
