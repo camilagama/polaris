@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import CheckIcon from "lucide-react/dist/esm/icons/check";
+import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
@@ -6,9 +7,10 @@ import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { NewTabHint } from "@/ui/new-tab-hint";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { WRAPS } from "./subscription-parts";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+
+const COPIED_LABEL_MS = 2000;
 
 /** The Pix authorization just made: the "copia e cola" and Woovi's page, when it gave one (no QR, R-4). */
 export interface PixHandoff {
@@ -47,6 +49,15 @@ export function PixWaiting({
   waitedOut: boolean;
 }) {
   const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
+  const [labelCopies, setLabelCopies] = useState(0);
+  const [labelCopied, setLabelCopied] = useState(false);
+  useEffect(() => {
+    if (labelCopies === 0) {
+      return;
+    }
+    const timer = setTimeout(() => setLabelCopied(false), COPIED_LABEL_MS);
+    return () => clearTimeout(timer);
+  }, [labelCopies]);
   const copy = useCallback(() => {
     // without the clipboard (an http page, an old browser) the person selects the code
     if (navigator.clipboard === undefined) {
@@ -55,7 +66,11 @@ export function PixWaiting({
     }
     navigator.clipboard
       .writeText(handoff.emv)
-      .then(() => setCopied("copied"))
+      .then(() => {
+        setCopied("copied");
+        setLabelCopied(true);
+        setLabelCopies((count) => count + 1);
+      })
       .catch(() => setCopied("failed"));
   }, [handoff.emv]);
   const code = (
@@ -72,7 +87,14 @@ export function PixWaiting({
           value={handoff.emv}
         />
         <Button onClick={copy} size="field" type="button" variant="outline">
-          Copiar
+          {labelCopied ? (
+            <>
+              <CheckIcon aria-hidden="true" data-icon="inline-start" />
+              Copiado
+            </>
+          ) : (
+            "Copiar"
+          )}
         </Button>
       </div>
       <FieldDescription id="subscription-pix-code-hint">

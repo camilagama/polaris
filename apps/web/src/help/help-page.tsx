@@ -1,8 +1,12 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
-import type { ReactNode } from "react";
+import CheckIcon from "lucide-react/dist/esm/icons/check";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
+import { Button } from "@/ui/button";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { HELP_LABEL } from "../app-shell/navigation-model";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { DPO_EMAIL, mailtoHref, SUPPORT_EMAIL } from "../lib/support-contact";
@@ -17,15 +21,74 @@ export const BEFORE_WRITING = [
   "Anote a versão do app: ela fica no fim de Configurações.",
 ] as const;
 
+const COPIED_LABEL_MS = 2000;
+
+/** A phone with no mail app does nothing on a `mailto:`: the address can be copied beside it. */
+function CopyAddress({ address }: { address: string }) {
+  const [state, setState] = useState<"copied" | "failed" | null>(null);
+  const [copies, setCopies] = useState(0);
+  useEffect(() => {
+    if (copies === 0) {
+      return;
+    }
+    const timer = setTimeout(() => setState(null), COPIED_LABEL_MS);
+    return () => clearTimeout(timer);
+  }, [copies]);
+  const copy = useCallback(() => {
+    if (navigator.clipboard === undefined) {
+      setState("failed");
+      return;
+    }
+    navigator.clipboard
+      .writeText(address)
+      .then(() => {
+        setState("copied");
+        setCopies((count) => count + 1);
+      })
+      .catch(() => setState("failed"));
+  }, [address]);
+  return (
+    <>
+      <Button
+        aria-label={state === "copied" ? "Copiado" : `Copiar ${address}`}
+        onClick={copy}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        {state === "copied" ? (
+          <>
+            <CheckIcon aria-hidden="true" data-icon="inline-start" />
+            Copiado
+          </>
+        ) : (
+          "Copiar"
+        )}
+      </Button>
+      <p className="sr-only" role="status">
+        {state === "copied" ? "E-mail copiado." : null}
+      </p>
+      {state === "failed" ? (
+        <p className={cn(SUPPORT_CLASS, "m-0 basis-full")} role="status">
+          Não foi possível copiar. Selecione o e-mail e copie.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function AddressLink({ address, label }: { address: string; label: string }) {
   return (
-    <TextLink
-      aria-label={`${label}: ${address}`}
-      className="w-fit max-w-full select-text text-section [overflow-wrap:anywhere]"
-      href={mailtoHref(address)}
-    >
-      {address}
-    </TextLink>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
+      <TextLink
+        aria-label={`${label}: ${address}`}
+        className="w-fit max-w-full select-text text-section [overflow-wrap:anywhere]"
+        href={mailtoHref(address)}
+      >
+        {address}
+      </TextLink>
+      <CopyAddress address={address} />
+    </div>
   );
 }
 
@@ -98,7 +161,7 @@ export function HelpPage() {
           </li>
         </ul>
       </section>
-      <p className="m-0 flex flex-wrap gap-x-5 gap-y-2 text-muted-foreground text-sm">
+      <p className="m-0 flex flex-wrap gap-3 text-muted-foreground text-sm">
         <TextLink
           href={LEGAL_PATHS.terms}
           rel="noopener noreferrer"

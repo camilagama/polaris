@@ -222,12 +222,19 @@ describe("ImportPreviewStep: the button that imports", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it("says the file has no rows under the header when the total is zero", () => {
-    draw(emptyPlan());
+  it("says the file has no rows under the header when the total is zero", async () => {
+    const user = userEvent.setup();
+    const { onBack, onConfirm } = draw(emptyPlan());
     const reason = screen.getByText(NO_ROWS);
     expect(screen.queryByText(NOTHING_REFUSED)).toBeNull();
-    expect(importButton().getAttribute("aria-describedby")).toBe(reason.id);
+    const button = importButton();
+    expect(button.getAttribute("aria-describedby")).toBe(reason.id);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(screen.queryByRole("table")).toBeNull();
+    await user.click(button);
+    expect(onConfirm).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("keeps it off with the offline notice as the reason, and does not call onConfirm", async () => {
@@ -329,10 +336,7 @@ describe("ImportPreviewStep: the notices", () => {
     expect(notes).toHaveLength(2);
     expect(notes.every((note) => note.tagName === "LI")).toBe(true);
     expect(screen.getByText("A coluna “Marca” não é usada.")).toBeTruthy();
-    const keyWarnings = spy.mock.calls.filter((call) =>
-      String(call[0]).includes("same key")
-    );
-    expect(keyWarnings).toEqual([]);
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it("shows none of the notices in a clean plan", () => {
