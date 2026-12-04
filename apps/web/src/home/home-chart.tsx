@@ -7,14 +7,16 @@ import {
   useChartsFailed,
 } from "@/ui/charts/on-demand";
 import { EmptyState } from "@/ui/empty-state";
-import { Money } from "@/ui/money";
+import { MoneyText } from "@/ui/hidden-values";
 import { RetryButton } from "@/ui/retry-button";
 import { TotalSkeleton } from "@/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { formatBrlAmount } from "../lib/format";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import {
   axisMoney,
+  bestRowText,
   moneyText,
   type ResultSeries,
   resultSeries,
@@ -32,7 +34,7 @@ import { BlockSkeleton, HomeBlock } from "./home-parts";
 
 /**
  * The chart of net sales of the period the Início looks at (AC-17, AC-18, § 6): in the header the title with its (i);
- * under it the total and the period it adds up, and the area chart of the charts chunk with only the peak written (with
+ * under it the best day (or month) of the period and the period it adds up, and the area chart of the charts chunk with only the peak written (with
  * its date). The table of every day is invisible on the screen and tied to the chart by `aria-details`, so the drawing
  * hides nothing from assistive technology. A period longer than 62 days comes by month, as the server adds it up.
  * A period with no sale keeps the box of the chart, with its floor, and says so in the middle of it. When the chunk
@@ -220,13 +222,21 @@ function Period({
   const total = sumRows(rows);
   // a period of returns only (net below zero) still has a drawing: "Sem vendas" is for a period with nothing
   const sold = rows.some((row) => chartValue(row.netSales) !== 0);
+  const best = bestRowText(series);
   const where = periodShort(first, last, today.slice(0, 4));
   const summaryText = `Vendas líquidas por ${series.grouped ? "mês" : "dia"}, de ${where}: ${formatBrlAmount(total)} no total. A tabela ${series.grouped ? "mês a mês" : "dia a dia"} está no fim deste bloco.`;
   return (
     <div className="flex flex-1 flex-col gap-3">
+      {/* at 320 px "Melhor mês: setembro, R$ 12.345,67" takes two lines (264 px free, 286 needed): the month line keeps both, so the box does not grow when a month sold */}
       <p className="grid gap-0.5">
-        <span className="font-semibold">
-          <Money size="md" split text={formatBrlAmount(total)} />
+        <span
+          className={cn(
+            "font-semibold text-reading leading-6",
+            series.grouped ? "min-h-12 min-[22.5rem]:min-h-6" : "min-h-6"
+          )}
+          data-best-line=""
+        >
+          {best ? <MoneyText inline text={best} /> : null}
         </span>
         <span className="text-muted-foreground text-support">{where}</span>
       </p>
@@ -287,7 +297,7 @@ export function ChartBlock({
 }
 
 /**
- * The block while the period is read: the shape of the one that comes. The total and the period are two bars, and the
+ * The block while the period is read: the shape of the one that comes. The best-day line and the period are two bars, and the
  * plot is the chart's own loading state (the grid that pulses and "Carregando"), in a box of the height the drawing will
  * have, so the block does not change height when the chart arrives.
  */
