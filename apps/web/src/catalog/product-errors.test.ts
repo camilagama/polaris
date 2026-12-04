@@ -36,7 +36,7 @@ describe("mensagem de erro de produto", () => {
     });
     for (const action of ["create", "update", "archive", "restore"] as const) {
       expect(productErrorMessage(cut, action)).toBe(
-        "O servidor está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir."
+        "O Polaris está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir."
       );
     }
     // a read keeps its own text: the reads try again by themselves
@@ -168,6 +168,9 @@ describe("mensagem de erro de produto", () => {
       "Não foi possível concluir a alteração. Tente novamente."
     );
     expect(productErrorMessage("texto solto")).toBe(
+      "Não foi possível carregar os produtos. Tente novamente."
+    );
+    expect(productErrorMessage("texto solto", "update")).toBe(
       "Não foi possível concluir a alteração. Tente novamente."
     );
   });

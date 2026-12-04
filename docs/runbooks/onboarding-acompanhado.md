@@ -20,7 +20,7 @@ Um lojista da validação vai cadastrar os produtos pela planilha (Produtos → 
 1. **Importe fora do horário de vendas** das outras lojas da validação, e **uma loja por vez**: nunca duas importações ao mesmo tempo.
 2. Acima de 200 linhas, divida a planilha em arquivos menores (a tela recomenda) e importe um de cada vez.
 3. **Deixe a tela da importação aberta e em primeiro plano** até o resultado. No computador, uma aba escondida desacelera; no celular, o navegador suspende a página. A tela diz o tempo antes de começar (100 produtos: 15 a 30 minutos; 500: 1 a 2 horas).
-4. Se a tela disser "O servidor está ocupado. A importação continua sozinha às HH:MM.", não faça nada: ela continua sozinha. Não recarregue nem tente de novo antes (tentar antes prolonga o regime).
+4. Se a tela disser "O Polaris está ocupado. A importação continua sozinha às HH:MM.", não faça nada: ela continua sozinha. Não recarregue nem tente de novo antes (tentar antes prolonga o regime).
 5. **Para continuar depois de fechar a tela, abra a mesma planilha de novo.** O app não guarda a importação no aparelho: a prévia marca como "já existe" o que entrou antes, e só as linhas restantes são enviadas. O resultado diz quantas já estavam na loja.
 
 ## Verificação

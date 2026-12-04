@@ -94,7 +94,7 @@ export function categoryErrorMessage(
       ? "O catálogo está temporariamente indisponível. Tente novamente."
       : CHANGE_FAULT_UNKNOWN;
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return "Não foi possível concluir a alteração. Tente novamente.";
 }
 
 /** The notice of an action that went through. */

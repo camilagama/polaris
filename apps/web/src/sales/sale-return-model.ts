@@ -582,13 +582,14 @@ export function returnReview(state: ReturnState): ReturnReview | null {
     (total, item) => total + item.restockedQuantity,
     0
   );
+  const notRestocked = returned - restocked;
   return {
     lines: input.items.map((item) => ({
       key: `p${item.position}`,
       text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: devolvidas ${formatQuantity(item.returnedQuantity)}, voltam ao estoque ${formatQuantity(item.restockedQuantity)}`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${formatQuantity(returned)} devolvidas · ${formatQuantity(restocked)} voltam ao estoque · ${formatQuantity(returned - restocked)} não voltam (por exemplo, com defeito). Nenhum reembolso é processado pelo Polaris.`,
+    totalsText: `Total: ${formatQuantity(returned)} ${returned === 1 ? "devolvida" : "devolvidas"} · ${formatQuantity(restocked)} ${restocked === 1 ? "volta" : "voltam"} ao estoque · ${formatQuantity(notRestocked)} ${notRestocked === 1 ? "não volta" : "não voltam"} (por exemplo, com defeito).`,
   };
 }
 

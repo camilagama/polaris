@@ -23,6 +23,7 @@ import {
   SHOW_PASSWORD_LABEL,
   SIGN_UP_BUTTON,
   SIGN_UP_PAGE_TITLE,
+  SIGN_UP_SUPPORT,
   SIGN_UP_TITLE,
 } from "./password-texts";
 import {
@@ -121,6 +122,16 @@ async function fillForm(
 }
 
 describe("SignUpPage: a página abre", () => {
+  it("diz sob o título o passo seguinte, que é o texto de apoio da moldura", () => {
+    render(<SignUpPage />);
+    expect(SIGN_UP_SUPPORT).toBe(
+      "Crie a conta e, em seguida, dê um nome à sua loja."
+    );
+    const support = screen.getByText(SIGN_UP_SUPPORT);
+    const title = screen.getByRole("heading", { name: SIGN_UP_TITLE });
+    expect(title.nextElementSibling).toBe(support);
+  });
+
   it("o título da aba, o Google ativo, a caixa de aceite desmarcada e os dois links em aba nova", () => {
     render(<SignUpPage />);
     expect(document.title).toBe(documentTitle(SIGN_UP_PAGE_TITLE));

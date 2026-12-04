@@ -2,7 +2,6 @@
 import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { productErrorMessage } from "./product-errors";
 import type { ProductListStatus } from "./product-list";
 import { useProductsData } from "./use-products-data";
 
@@ -148,7 +147,9 @@ describe("useProductsData, without the offline runtime (the server)", () => {
     const { result } = renderData();
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(result.current.loadError).toBe(productErrorMessage(cause));
+    expect(result.current.loadError).toBe(
+      "Não foi possível carregar os produtos. Tente novamente."
+    );
   });
 
   it("reads the products of the new status and the categories with status all again, loading in place of the old message", async () => {
@@ -316,7 +317,9 @@ describe("useProductsData, with the offline runtime ready (this device)", () => 
     const { result } = renderData({ status: "active", workspace });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(result.current.loadError).toBe(productErrorMessage(cause));
+    expect(result.current.loadError).toBe(
+      "Não foi possível carregar os produtos. Tente novamente."
+    );
   });
 
   it("refresh asks the runtime to count again and to say the local data changed, without reading the server", async () => {
