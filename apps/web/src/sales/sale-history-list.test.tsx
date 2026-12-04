@@ -70,7 +70,7 @@ describe("o selo de estado da linha do Histórico", () => {
     expect(badgesOf(backdated ?? "")).toEqual(["Retroativa"]);
   });
 
-  it("o nome de cada linha traz o estado, na ordem de hoje: data, estado, devoluções e Retroativa antes da linha de apoio", () => {
+  it("o nome de cada linha traz o cliente, o estado, devoluções e Retroativa, e só depois a linha de apoio com a data", () => {
     const states = renderedRows().map((row) =>
       [...row.matchAll(STATE_TEXT)].map((match) => match[1] ?? match[2])
     );
@@ -82,8 +82,8 @@ describe("o selo de estado da linha do Histórico", () => {
     ]);
     for (const row of renderedRows()) {
       const firstState = row.search(STATE_TEXT);
-      expect(firstState).toBeGreaterThan(row.indexOf("2026"));
-      expect(firstState).toBeLessThan(row.indexOf("Sem cliente"));
+      expect(firstState).toBeGreaterThan(row.indexOf("Sem cliente"));
+      expect(firstState).toBeLessThan(row.indexOf("2026"));
     }
   });
 
@@ -146,9 +146,46 @@ describe("o círculo de iniciais da linha do Histórico", () => {
     expect(circle).toContain("min-[22.5rem]:grid");
   });
 
-  it("sem cliente deixa o espaço sem fundo", () => {
+  it("sem cliente guarda o lugar com o ícone de pessoa no mesmo círculo, em texto atenuado", () => {
     const circle = circleOf(null);
-    expect(circle).not.toContain("bg-muted");
-    expect(circle).toContain("bg-transparent");
+    expect(circle).toContain("bg-muted");
+    expect(circle).toContain("text-muted-foreground");
+    expect(circle).not.toContain("bg-transparent");
+    const html = renderToStaticMarkup(
+      <SaleHistoryList
+        offline={false}
+        rows={historyRows({
+          hasMore: false,
+          list: "ready",
+          listError: null,
+          loadingMore: false,
+          listKey: "k",
+          moreError: null,
+          refresh: "idle",
+          sales: [sale(1)],
+        })}
+      />
+    );
+    expect(html).toContain("lucide-user-round");
+  });
+
+  it("com cliente mostra as iniciais e nenhum ícone", () => {
+    const html = renderToStaticMarkup(
+      <SaleHistoryList
+        offline={false}
+        rows={historyRows({
+          hasMore: false,
+          list: "ready",
+          listError: null,
+          loadingMore: false,
+          listKey: "k",
+          moreError: null,
+          refresh: "idle",
+          sales: [sale(1, { customerId: "c1", customerName: "Ana Lima" })],
+        })}
+      />
+    );
+    expect(html).toContain(">AL<");
+    expect(html).not.toContain("lucide-user-round");
   });
 });

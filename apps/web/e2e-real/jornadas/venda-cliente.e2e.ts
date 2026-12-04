@@ -108,6 +108,11 @@ function customerLine(page: Journey["page"], text: string) {
   return page.getByRole("status").filter({ hasText: text });
 }
 
+/** The list of versions of the customer of the sale, under the name of the customer. */
+function customerHistory(page: Journey["page"]) {
+  return page.getByRole("region", { name: "Histórico do cliente da venda" });
+}
+
 /** The summary the sale detail draws under the name of its customer: purchases and total spent, or none yet. */
 function summaryOf(page: Journey["page"]) {
   const scope = page.locator("body");
@@ -193,7 +198,7 @@ test("venda e cliente: associar, trocar e remover só acrescentam histórico, a 
   await expect(page.getByText(REASSIGNED, { exact: true })).toBeVisible();
   await expect(customerLine(page, second.name)).toBeVisible();
   await expect(
-    page.getByText(`v2 · Cliente trocado: ${second.name}`)
+    customerHistory(page).getByText(`Cliente trocado: ${second.name}`)
   ).toBeVisible();
   await expect
     .poll(() => linksOf(sql, thirtySale))
@@ -253,7 +258,9 @@ test("venda e cliente: associar, trocar e remover só acrescentam histórico, a 
     .click();
   await expect(page.getByText(UNASSIGNED, { exact: true })).toBeVisible();
   await expect(customerLine(page, "Sem cliente")).toBeVisible();
-  await expect(page.getByText("v3 · Cliente removido")).toBeVisible();
+  await expect(
+    customerHistory(page).getByText("Cliente removido")
+  ).toBeVisible();
   await expect
     .poll(() => linksOf(sql, thirtySale))
     .toEqual([

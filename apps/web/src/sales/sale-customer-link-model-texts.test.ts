@@ -248,7 +248,7 @@ describe("customer link command refused before any request", () => {
       "unassign"
     );
     expect(buildLinkCommand(state, "unassign", context)).toEqual({
-      message: "Aguarde a operação em andamento.",
+      message: "Aguarde a alteração em andamento.",
       ok: false,
     });
   });

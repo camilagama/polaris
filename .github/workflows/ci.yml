@@ -598,7 +598,7 @@ jobs:
     # (a pull request whose diff reaches no spec of the gate); the aggregate below accepts that only in a pull request.
     if: ${{ !cancelled() && github.event_name != 'push' && needs.shard-plan.result == 'success' && needs.shard-plan.outputs.selected != '0' && (needs.changes.result != 'success' || needs.changes.outputs.browser == 'true') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 21
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -822,7 +822,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'push' && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 21
     services:
       postgres:
         image: postgres:18

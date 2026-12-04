@@ -9,7 +9,7 @@ import {
 import { EmptyState } from "@/ui/empty-state";
 import { Money } from "@/ui/money";
 import { RetryButton } from "@/ui/retry-button";
-import { Skeleton } from "@/ui/skeleton";
+import { TotalSkeleton } from "@/ui/skeleton";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { formatBrlAmount } from "../lib/format";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
@@ -296,10 +296,7 @@ export function ChartBlockSkeleton() {
   return (
     <BlockSkeleton foot label="Carregando o gráfico…">
       <div aria-hidden="true" className="flex flex-1 flex-col gap-3">
-        <div className="grid gap-1.5">
-          <Skeleton className="h-6 w-32" />
-          <Skeleton className="h-4 w-24" />
-        </div>
+        <TotalSkeleton />
         <div
           className="relative -mt-5 flex-1"
           data-chart-skeleton=""

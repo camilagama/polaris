@@ -1280,6 +1280,9 @@ function sumOfFees(fees: readonly (bigint | null)[]): bigint | null {
   return sum;
 }
 
+/** One sentence for the fact "no rule of the profile fits this payment", in the summary and in the confirmed sale. */
+export const NO_RULE_TEXT = "Nenhuma regra aplicada";
+
 /** `base` is what a percentage applies to: the total due, or the amount of a part. */
 function buildFeePreview(
   totalDue: string,
@@ -1292,12 +1295,9 @@ function buildFeePreview(
       selection.kind === "profile" ? toProfileForSale(selection.profile) : null;
     const snapshot = snapshotPaymentProfileForSale(totalDue, payment, profile);
     const ruleMatched = snapshot.paymentProfileRuleId !== null;
-    let ruleText = "Sem perfil — nenhuma regra aplicada";
-    if (profile) {
-      ruleText = ruleMatched
-        ? `Regra exata: ${describeRule(payment.method, payment.installments, payment.installmentPlan)}`
-        : "Nenhuma regra exata para este método/parcelas";
-    }
+    const ruleText = ruleMatched
+      ? `Regra exata: ${describeRule(payment.method, payment.installments, payment.installmentPlan)}`
+      : NO_RULE_TEXT;
     return {
       anticipation: describeFee(snapshot.anticipationFee, base),
       feeCents: sumOfFees([
@@ -3089,6 +3089,8 @@ export function mapSaleSubmitError(
 
 interface ConfirmedSaleDetail {
   label: string;
+  /** Written small and muted, the quiet rows of a block together on one line (the two instants a sale was recorded). */
+  quiet?: boolean;
   tone: FeeTone | "plain";
   value: string;
 }
@@ -3198,7 +3200,7 @@ function paymentFeeDetails(
       : payment.paymentProfileName;
   const rule =
     payment.paymentProfileRuleId === null
-      ? "Nenhuma regra exata aplicada"
+      ? NO_RULE_TEXT
       : `Regra exata: ${describeRule(payment.method, payment.installments, payment.installmentPlan)}`;
   return [
     { label: "Perfil de pagamento", tone: "plain", value: profile },
@@ -3324,12 +3326,14 @@ export function saleDateDetails(sale: {
   if (sale.recordedAt !== null) {
     rows.push({
       label: "Registrada no dispositivo",
+      quiet: true,
       tone: "plain",
       value: formatDottedInstant(sale.recordedAt),
     });
   }
   rows.push({
     label: "Confirmada no servidor",
+    quiet: true,
     tone: "plain",
     value: formatDottedInstant(sale.confirmedAt),
   });
@@ -3351,7 +3355,7 @@ export function confirmedSaleView(
   return {
     headline: sale.replayed
       ? "Esta venda já estava confirmada. Nada foi duplicado."
-      : "Venda confirmada.",
+      : "Venda registrada.",
     items: confirmedItems(sale),
     note: "A forma de pagamento não comprova o recebimento. Taxas e prazo são estimativas.",
     paymentDetails: confirmedPaymentDetails(sale),
