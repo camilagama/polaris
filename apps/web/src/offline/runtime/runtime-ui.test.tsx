@@ -71,7 +71,7 @@ describe("the sync status in the header", () => {
         snapshot({ counts: counts({ pending: 2 }), online: false })
       )
     ).toMatchObject({
-      text: "Sem conexão · 2 operações guardadas, enviam quando voltar",
+      text: "Sem conexão · 2 alterações guardadas, enviam quando voltar",
       tone: "offline",
     });
     // U-54: with nothing queued the sentence is only "Sem conexão", for the screen reader too
@@ -85,7 +85,7 @@ describe("the sync status in the header", () => {
       />
     );
     expect(html).toContain(
-      '<span class="sr-only">Sem conexão · 2 operações guardadas, enviam quando voltar</span>'
+      '<span class="sr-only">Sem conexão · 2 alterações guardadas, enviam quando voltar</span>'
     );
   });
 
@@ -97,14 +97,14 @@ describe("the sync status in the header", () => {
       ).text;
     expect(text(0)).toBe("Sem conexão");
     expect(text(1)).toBe(
-      "Sem conexão · 1 operação guardada, envia quando voltar"
+      "Sem conexão · 1 alteração guardada, envia quando voltar"
     );
     expect(text(3)).toBe(
-      "Sem conexão · 3 operações guardadas, enviam quando voltar"
+      "Sem conexão · 3 alterações guardadas, enviam quando voltar"
     );
     expect(text(0, true)).toBe("Sem conexão · esta tela precisa de conexão");
     expect(text(1, true)).toBe(
-      "Sem conexão · 1 operação guardada, envia quando voltar · esta tela precisa de conexão"
+      "Sem conexão · 1 alteração guardada, envia quando voltar · esta tela precisa de conexão"
     );
   });
 
@@ -123,7 +123,7 @@ describe("the sync status in the header", () => {
         onlineOnly
       ).text
     ).toBe(
-      "Sem conexão · 2 operações guardadas, enviam quando voltar · esta tela precisa de conexão"
+      "Sem conexão · 2 alterações guardadas, enviam quando voltar · esta tela precisa de conexão"
     );
     // online, nothing changes
     expect(syncStatusLabel(snapshot(), onlineOnly).text).toBe(
@@ -142,7 +142,7 @@ describe("the sync status in the header", () => {
   it("shows progress while sending, and a failure that kept everything", () => {
     expect(
       syncStatusLabel(snapshot({ counts: counts({ pending: 1 }) }))
-    ).toMatchObject({ text: "Enviando 1 operação…", tone: "busy" });
+    ).toMatchObject({ text: "Enviando 1 alteração…", tone: "busy" });
     expect(
       syncStatusLabel(snapshot({ reason: "sync_failed", syncing: false }))
     ).toMatchObject({ tone: "offline" });
@@ -179,7 +179,7 @@ describe("the sync status in the header", () => {
       )
     ).toMatchObject({
       short: "Envio falhou",
-      text: "Não foi possível enviar · 2 operações guardadas",
+      text: "Não foi possível enviar · 2 alterações guardadas",
     });
   });
 
@@ -191,7 +191,7 @@ describe("the sync status in the header", () => {
     ).toEqual({
       attention: true,
       short: "Atenção: 1",
-      text: "Atenção: 1 operação precisa de atenção",
+      text: "Atenção: 1 alteração precisa de atenção",
       tone: "attention",
     });
   });
@@ -263,7 +263,7 @@ describe("the sync status in the header", () => {
       />
     );
     expect(attention).toContain('href="/attention"');
-    expect(attention).toContain("Atenção: 2 operações precisam de atenção");
+    expect(attention).toContain("Atenção: 2 alterações precisam de atenção");
   });
 });
 
@@ -303,7 +303,7 @@ describe("the sync status while the send waits for the legal acceptance", () => 
     expect(paused(0, 2)).toEqual({
       attention: false,
       short: "Envio pausado",
-      text: "Envio pausado até o aceite dos termos · 2 operações guardadas",
+      text: "Envio pausado até o aceite dos termos · 2 alterações guardadas",
       tone: "offline",
     });
   });
@@ -315,7 +315,7 @@ describe("the sync status while the send waits for the legal acceptance", () => 
     );
     expect(paused(3, 1)).toMatchObject({
       short: "Envio pausado",
-      text: "Envio pausado até o aceite dos termos · 1 operação guardada · 3 precisam de atenção",
+      text: "Envio pausado até o aceite dos termos · 1 alteração guardada · 3 precisam de atenção",
     });
   });
 });
