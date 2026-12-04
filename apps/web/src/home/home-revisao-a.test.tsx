@@ -199,7 +199,7 @@ describe("os quatro cartões em duas colunas no celular (PAI-10)", () => {
 });
 
 describe("os esqueletos do gráfico e dos mais vendidos (PAI-65)", () => {
-  it("o do gráfico é a grade que pulsa do bloco, com o total e o período em barras, e a frase só para o leitor de tela", () => {
+  it("o do gráfico é a grade que pulsa do bloco, com a linha do melhor dia e o período em barras, e a frase só para o leitor de tela", () => {
     const markup = renderToStaticMarkup(<ChartBlockSkeleton />);
     expect(markup).toContain('role="status"');
     expect(markup).toContain("Carregando o gráfico…");

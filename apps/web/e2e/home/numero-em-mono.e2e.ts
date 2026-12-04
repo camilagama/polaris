@@ -87,9 +87,9 @@ test.describe("o visor em Geist Mono no Início (AC-1)", () => {
     await page.setViewportSize({ height: 800, width: 1280 });
     await openHome(page, new FakeServer({ ...SOLD, goals: [goal({})] }));
     const chart = region(page, "Vendas por dia");
-    await expectMono(
+    await expectGeist(
       chart.locator("p.grid > span").first().locator("span"),
-      "o total de Vendas por dia"
+      "o valor do melhor dia de Vendas por dia, em frase"
     );
     await expectGeist(
       chart.locator("p.grid > span").nth(1),

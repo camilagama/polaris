@@ -29,11 +29,11 @@ function RowSkeleton({ mark = true }: { mark?: boolean }) {
   );
 }
 
-/** The ghost of a figure with its period under it (a total, then the span it covers): two bars, the heights of the figure and of its line. */
+/** The ghost of a highlighted line with its period under it (the best day, then the span it covers): two bars, the heights of the line and of the period. */
 function TotalSkeleton() {
   return (
     <div className="grid gap-1.5" data-slot="total-skeleton">
-      <Skeleton className="h-6 w-32" />
+      <Skeleton className="h-6 w-56 max-w-full" />
       <Skeleton className="h-4 w-24" />
     </div>
   );
