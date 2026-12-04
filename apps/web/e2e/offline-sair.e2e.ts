@@ -330,7 +330,7 @@ async function queueCustomers(page: Page, count: number) {
     await page.locator("#customer-phone").fill(`1190000000${n}`);
     await page.getByRole("button", { name: "Cadastrar cliente" }).click();
     await expect(chip(page)).toContainText(
-      `${n} ${n === 1 ? "operação guardada" : "operações guardadas"}`
+      `${n} ${n === 1 ? "alteração guardada" : "alterações guardadas"}`
     );
   }
   await page.context().setOffline(false);
@@ -407,7 +407,7 @@ test("sair sem conexão não chama a revogação e sai como antes; o registro an
   expect(server.live()).toHaveLength(1);
 });
 
-test("sair com 2 operações na fila: primeiro envia, depois revoga, depois encerra", async ({
+test("sair com 2 alterações na fila: primeiro envia, depois revoga, depois encerra", async ({
   page,
 }) => {
   const server = new Server();
@@ -441,7 +441,7 @@ test("com o envio falhando, o diálogo aparece e nada é revogado", async ({
 
   await clickSair(page);
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("2 operações");
+  await expect(dialog).toContainText("2 alterações");
   expect(server.log.some((line) => line.startsWith("revokeCurrent"))).toBe(
     false
   );
@@ -473,7 +473,7 @@ test("no celular, o aviso da fila aparece sob o cabeçalho depois de o menu fech
   await clickSair(page);
   await expect(page.getByRole("menu")).toBeHidden();
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("2 operações", { timeout: 10_000 });
+  await expect(dialog).toContainText("2 alterações", { timeout: 10_000 });
   // under the header, on the screen, and the page under it did not move
   const header = await page.locator("[data-app-header]").boundingBox();
   const box = await dialog.boundingBox();
@@ -507,7 +507,7 @@ test("cruzar 760 px durante o envio da fila não perde o Saindo… nem o aviso d
   await expect(storeMenuButton(page)).toHaveAttribute("aria-busy", "true");
   // the width crosses 760 px before the answer: the header is the same, and so is the state of "Sair"
   await page.setViewportSize({ height: 740, width: 360 });
-  await expect(page.getByRole("alertdialog")).toContainText("2 operações", {
+  await expect(page.getByRole("alertdialog")).toContainText("2 alterações", {
     timeout: 10_000,
   });
   expect(server.log).not.toContain("sign-out");
@@ -547,7 +547,7 @@ test.describe("no desktop, Sair no menu da loja do cabeçalho (Rodrigo 25/10)", 
     await expect.poll(() => sendAsked).toBe(true);
 
     const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toContainText("2 operações", { timeout: 10_000 });
+    await expect(dialog).toContainText("2 alterações", { timeout: 10_000 });
     await expect(menu).toBeHidden();
     // the dialog is under the header, over the page, and has the focus
     const header = await page.locator("[data-app-header]").boundingBox();

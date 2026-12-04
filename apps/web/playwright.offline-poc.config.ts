@@ -19,8 +19,12 @@ export default defineConfig({
     },
     {
       name: "chromium-mobile-emulated",
-      // files that skip this whole project stay out of its list, so skipped tests do not count as listed and run for the shard guard (reflow-rotas covers touch itself; kill-reopen launches its own desktop Chromium)
-      testIgnore: ["**/reflow-rotas.e2e.ts", "**/offline-kill-reopen.e2e.ts"],
+      // files that skip this whole project stay out of its list, so skipped tests do not count as listed and run for the shard guard (reflow-rotas covers touch itself; kill-reopen launches its own desktop Chromium; menu-inerte tests the 100 ms exit that only full motion on the desktop has)
+      testIgnore: [
+        "**/reflow-rotas.e2e.ts",
+        "**/offline-kill-reopen.e2e.ts",
+        "**/menu-inerte.e2e.ts",
+      ],
       use: { ...devices["Pixel 5"], browserName: "chromium" },
     },
     // Windows Playwright WebKit exposes OPFS but cannot open the sync access handle.

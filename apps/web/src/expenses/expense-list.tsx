@@ -8,7 +8,7 @@ import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
-import { Skeleton } from "@/ui/skeleton";
+import { RowSkeleton } from "@/ui/skeleton";
 import { H2_CLASS } from "@/ui/title-class";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
@@ -273,19 +273,6 @@ function ExpenseRow({
   );
 }
 
-/** The shape of a row while the list loads: the description and the line under it, and the amount. */
-function ExpenseRowShape() {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="grid flex-1 gap-1.5">
-        <Skeleton className="h-3.5 w-1/2" />
-        <Skeleton className="h-3 w-1/3" />
-      </div>
-      <Skeleton className="h-4 w-20" />
-    </div>
-  );
-}
-
 interface ExpenseListProps {
   busyKey: string | null;
   filters: ExpenseFilters;
@@ -398,7 +385,7 @@ export function ExpenseList({
       <ListBlock
         count={count}
         id={LIST_TITLE_ID}
-        skeleton={<ExpenseRowShape />}
+        skeleton={<RowSkeleton mark="none" value />}
         state="loading"
         title={LIST_TITLE}
       >

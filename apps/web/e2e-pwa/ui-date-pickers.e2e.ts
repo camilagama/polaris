@@ -707,12 +707,15 @@ for (const viewport of VIEWPORTS) {
           (element) => getComputedStyle(element).animationDuration
         );
         const seconds = Number.parseFloat(duration);
-        // on a phone (the Pixel 5 project at 360 px, `essential`) the popover has no animation at all
+        // on a phone (the Pixel 5 project at 360 px, `essential`) the popover has no animation at all; with
+        // prefers-reduced-motion it keeps only the fade of opacity, at any level
         const full = (await expectMotionLevel(page)) === "full";
-        if (reducedMotion === "reduce" || !full) {
-          expect(seconds).toBeLessThan(0.001);
+        if (reducedMotion === "reduce") {
+          expect(seconds).toBeCloseTo(0.14, 3);
+        } else if (full) {
+          expect(seconds).toBeCloseTo(0.15, 3);
         } else {
-          expect(seconds).toBeCloseTo(0.1, 3);
+          expect(seconds).toBeLessThan(0.001);
         }
         await page.keyboard.press("Escape");
         await expect(popup).toBeHidden();
@@ -727,7 +730,7 @@ test.describe("reaberto no meio da saída, a 1280 px", () => {
   /**
    * A choice that closes the popup, then a click on the button one turn of the page later (React has applied the
    * close by then). Resolves to whether the popup was still on screen, leaving, when the button was clicked: its exit
-   * lasts 100 ms at the full motion level and is instant below it, where the test would prove nothing.
+   * lasts 150 ms at the full motion level and is instant below it, where the test would prove nothing.
    */
   const chooseAndReopen = (page: Page, prefix: string, choice: string) =>
     page.evaluate(

@@ -524,6 +524,33 @@ describe("GoalsPanel: o que o painel entrega ao formulário e aos cartões", () 
     expect(h.commands.clearFeedback).toHaveBeenCalledTimes(1);
   });
 
+  it.each<GoalReadModel["status"]>(["cancelled", "completed"])(
+    "depois da falha, se o cartão sai da lista na releitura (%s), o aviso de cima volta",
+    async (leftAs) => {
+      const goal = makeGoal("g1");
+      const failure: FakeFeedback = {
+        kind: "error",
+        text: "Não foi possível salvar a meta.",
+      };
+      h.commands.feedback = failure;
+      h.commands.update.mockResolvedValue("failed");
+      const view = mount(loaded([goal]));
+      await act(async () => {
+        await h.cardProps?.onSave(goal, input);
+      });
+      expect(screen.queryByText(failure.text)).toBeNull();
+
+      view.rerender(panel(loaded([{ ...goal, version: 2 }])));
+      expect(screen.queryByText(failure.text)).toBeNull();
+
+      view.rerender(panel(loaded([{ ...goal, status: leftAs }])));
+      expect(screen.getByText(failure.text)).toBeTruthy();
+
+      view.rerender(panel(loaded([])));
+      expect(screen.getByText(failure.text)).toBeTruthy();
+    }
+  );
+
   it.each<GoalOutcome>(["ok", "failed"])(
     "cancelar a meta (%s) devolve a resposta do comando e leva o foco à região",
     async (answer) => {

@@ -7,6 +7,7 @@ import { Checkbox } from "@/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldSet } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
 import { StatusLine } from "@/ui/status-line";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { DataExportList } from "./data-export-list";
 import {
@@ -153,7 +154,7 @@ function RequestFeedback({
         <StatusLine>{REQUEST_DONE_TEXT}</StatusLine>
       ) : null}
       {blockedText ? (
-        <p className="text-muted-foreground" id={BLOCKED_REASON_ID}>
+        <p className={SUPPORT_CLASS} id={BLOCKED_REASON_ID}>
           {blockedText}
         </p>
       ) : null}
@@ -258,7 +259,7 @@ function RequestCard({
     <Block aria-labelledby={REQUEST_TITLE_ID}>
       <BlockHeader id={REQUEST_TITLE_ID} level={3} title="Pedir cópia" />
       <BlockPanel className="gap-4">
-        <p className="text-muted-foreground">{EXPORT_SUPPORT_TEXT}</p>
+        <p className={SUPPORT_CLASS}>{EXPORT_SUPPORT_TEXT}</p>
         <ResultAlert tone="warning">{EXPORT_PERSONAL_DATA_TEXT}</ResultAlert>
         <FieldSet
           aria-describedby={formatsError ? FORMATS_ERROR_ID : undefined}

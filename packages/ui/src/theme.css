@@ -309,17 +309,22 @@
     0 4px 10px -4px
     oklch(var(--shadow-l) var(--shadow-c) 85 / calc(0.08 * var(--shadow-a)));
   --ease-soft: cubic-bezier(0.23, 1, 0.32, 1);
-  --default-transition-duration: 140ms;
+  --duration-quick: 140ms;
+  --duration-pop: 150ms;
+  --duration-panel: 220ms;
+  --default-transition-duration: var(--duration-quick);
   --default-transition-timing-function: var(--ease-soft);
-  --animate-rise: rise 220ms var(--ease-soft) both;
+  --animate-rise: rise var(--duration-panel) var(--ease-soft) both;
   /* The height of the `Collapsible` panel, as the Accordion of shadcn does it (accordion-down and accordion-up in
-     shadcn-tailwind.css: 200 ms, ease-out) with the variable of the Base UI Collapsible. The panel clips only while
+     shadcn-tailwind.css) with the variable of the Base UI Collapsible, on the panel duration and curve of the theme. The panel clips only while
      the animation runs, so the 3 px focus ring of a field at its edge is not cut when it is open. It clips with
      `clip`, not `hidden`: a `hidden` box can still be scrolled by script, so a focus or a scrollIntoView in the
      middle of the animation scrolls the content inside the panel, and as the panel grows that offset shrinks and the
      content slides down frame by frame, away from a pointer pressed on it. */
-  --animate-collapsible-down: collapsible-down 200ms ease-out;
-  --animate-collapsible-up: collapsible-up 200ms ease-out;
+  --animate-collapsible-down: collapsible-down var(--duration-panel)
+    var(--ease-soft);
+  --animate-collapsible-up: collapsible-up var(--duration-panel)
+    var(--ease-soft);
   @keyframes rise {
     from {
       opacity: 0;
@@ -481,6 +486,41 @@
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
+    }
+    /* The one exception: the dialog and the popups keep a fade of opacity alone, with no scale and no slide (their
+       zoom and slide classes are under `motion-full:`), so they do not blink in and out. Only the `!important`
+       animation of a higher specificity gets past the rule above. */
+    :is(
+        [data-slot="dialog-overlay"],
+        [data-slot="dialog-content"],
+        [data-slot="select-content"],
+        [data-slot="dropdown-menu-content"],
+        [data-slot="popover-content"],
+        [data-slot="tooltip-content"],
+        [data-slot="combobox-content"]
+      ):not([data-align-trigger="true"])[data-open] {
+      animation: popup-fade-in var(--duration-quick) var(--ease-soft) both !important;
+    }
+    :is(
+        [data-slot="dialog-overlay"],
+        [data-slot="dialog-content"],
+        [data-slot="select-content"],
+        [data-slot="dropdown-menu-content"],
+        [data-slot="popover-content"],
+        [data-slot="tooltip-content"],
+        [data-slot="combobox-content"]
+      ):not([data-align-trigger="true"])[data-closed] {
+      animation: popup-fade-out var(--duration-quick) var(--ease-soft) both !important;
+    }
+  }
+  @keyframes popup-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes popup-fade-out {
+    to {
+      opacity: 0;
     }
   }
 }

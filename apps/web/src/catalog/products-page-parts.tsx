@@ -14,7 +14,6 @@ import {
   TitleLine,
 } from "../app-shell/screen-title";
 import { withoutRetryAsk } from "@/lib/retry-notice";
-import { useIsMobile } from "@/lib/use-mobile";
 
 /* The small parts of the products screen: the title with its button, the notices, the search and the two lists. */
 
@@ -94,9 +93,8 @@ function ImportButton({
 }
 
 /**
- * The title line of Produtos: "Novo produto" is the main action and, from 760 px, "Importar planilha" is the outline
- * button beside it. On a phone the import is not a second 44 px button under the first: it comes after the list
- * (`ProductsImportFooter`).
+ * The title line of Produtos: "Novo produto" is the main action and "Importar planilha" the outline button beside it
+ * from 760 px, and right under it on a phone: it stays where the person looks for it, never after the list.
  */
 export function ProductsHeader({
   buttonRef,
@@ -106,7 +104,6 @@ export function ProductsHeader({
   onNew,
   showNew,
 }: HeaderProps) {
-  const wide = !useIsMobile();
   return (
     <TitleLine
       canHaveAction
@@ -123,14 +120,12 @@ export function ProductsHeader({
               <PlusIcon aria-hidden="true" data-icon="inline-start" />
               Novo produto
             </Button>
-            {wide ? (
-              <ImportButton
-                className="min-[47.5rem]:order-1"
-                importButtonRef={importButtonRef}
-                isOffline={isOffline}
-                onImport={onImport}
-              />
-            ) : null}
+            <ImportButton
+              className="min-[47.5rem]:order-1"
+              importButtonRef={importButtonRef}
+              isOffline={isOffline}
+              onImport={onImport}
+            />
           </>
         ) : null
       }
@@ -138,23 +133,6 @@ export function ProductsHeader({
       <ScreenTitle>Produtos</ScreenTitle>
     </TitleLine>
   );
-}
-
-/** The import of a phone: after the list, with the reason it is off under it; from 760 px it is in the title line. */
-export function ProductsImportFooter({
-  importButtonRef,
-  isOffline,
-  onImport,
-  showNew,
-}: ImportButtonProps & { showNew: boolean }) {
-  const phone = useIsMobile();
-  return showNew && phone ? (
-    <ImportButton
-      importButtonRef={importButtonRef}
-      isOffline={isOffline}
-      onImport={onImport}
-    />
-  ) : null;
 }
 
 /** The id of the offline notice: the archived notice's "Desfazer" points at it while it is off for lack of connection. */

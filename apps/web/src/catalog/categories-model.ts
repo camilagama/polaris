@@ -16,18 +16,16 @@ export const STATUS_OPTIONS: ReadonlyArray<
 > = [
   ["active", "Ativas"],
   ["archived", "Arquivadas"],
-  ["deleted", "Removidas"],
+  ["deleted", "Excluídas"],
 ];
 
 export const STATUS_LABELS: Record<CategoryReadModel["status"], string> = {
   active: "Ativa",
   archived: "Arquivada",
-  deleted: "Removida",
+  deleted: "Excluída",
 };
 
 const MAX_CATEGORY_NAME = 100;
-export const NAME_TOO_LONG =
-  "O nome da categoria deve ter no máximo 100 caracteres.";
 
 export const EMPTY_TEXT: Record<
   CategoryListStatus,
@@ -38,7 +36,7 @@ export const EMPTY_TEXT: Record<
     title: "Nenhuma categoria ativa.",
   },
   archived: { title: "Nenhuma categoria arquivada." },
-  deleted: { title: "Nenhuma categoria removida." },
+  deleted: { title: "Nenhuma categoria excluída." },
 };
 
 export function categoryNameIsTooLong(name: string): boolean {
@@ -80,10 +78,10 @@ export function categoryErrorMessage(
     return "Já existe uma categoria com esse nome nesta loja.";
   }
   if (code === "CONFLICT" && action === "restore") {
-    return "Categorias removidas não podem ser restauradas.";
+    return "Categorias excluídas não podem ser restauradas.";
   }
   if (code === "CONFLICT" && action === "delete") {
-    return "Desvincule os produtos desta categoria antes de removê-la.";
+    return "Desvincule os produtos desta categoria antes de excluí-la.";
   }
   if (code === "CONFLICT") {
     return "O estado da categoria mudou. Atualize a lista e tente novamente.";
@@ -96,7 +94,7 @@ export function categoryErrorMessage(
       ? "O catálogo está temporariamente indisponível. Tente novamente."
       : CHANGE_FAULT_UNKNOWN;
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return "Não foi possível concluir a alteração. Tente novamente.";
 }
 
 /** The notice of an action that went through. */
@@ -112,7 +110,7 @@ export function categoryActionNotice(
     case "archive":
       return `Categoria “${name}” arquivada.`;
     case "delete":
-      return `Categoria “${name}” removida; o registro de histórico foi preservado.`;
+      return `Categoria “${name}” excluída; o registro de histórico foi preservado.`;
     default:
       return `Categoria “${name}” restaurada.`;
   }

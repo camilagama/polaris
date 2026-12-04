@@ -324,20 +324,32 @@ reflowTest(
 );
 
 for (const width of [360, WIDE_WINDOW]) {
+  const together = width === WIDE_WINDOW;
   reflowTest(
-    `a ${width} px com letra de 16 px o telefone e o e-mail curtos ficam na mesma linha, `,
+    `a ${width} px com letra de 16 px o telefone e o e-mail curtos ficam ${together ? "na mesma linha" : "cada um na sua linha"}`,
     async ({ page }) => {
       await openCustomers(page, width, 16);
       const short = await contactBoxes(page, SHORT.id);
-      expect(short?.text).toBe("(11) 3333-4444 · a@b.co");
+      expect(short?.contacts.map((item) => item.text)).toEqual([
+        "(11) 3333-4444",
+        "a@b.co",
+      ]);
+      expect(short?.text).not.toContain("·");
       const [phone, email] = short?.contacts ?? [];
-      expect(
-        Math.abs((email?.top ?? 0) - (phone?.top ?? 0)),
-        "na mesma linha"
-      ).toBeLessThanOrEqual(1);
+      if (together) {
+        expect(
+          Math.abs((email?.top ?? 0) - (phone?.top ?? 0)),
+          "na mesma linha"
+        ).toBeLessThanOrEqual(1);
+      } else {
+        expect(
+          email?.top ?? 0,
+          "o e-mail na sua própria linha, sem separador pendurado"
+        ).toBeGreaterThanOrEqual(phone?.bottom ?? Number.POSITIVE_INFINITY);
+      }
       await assertNoPageScroll(page);
     },
-    { coarse: width !== WIDE_WINDOW }
+    { coarse: !together }
   );
 }
 

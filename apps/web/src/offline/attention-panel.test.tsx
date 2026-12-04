@@ -38,7 +38,7 @@ const item = (overrides: Partial<AttentionItem> = {}): AttentionItem => ({
   cause: "insufficient_stock",
   code: "insufficient_stock",
   commandId: "0199c2d0-0000-7000-8000-000000000101",
-  detail: "O estoque do servidor não cobre esta venda.",
+  detail: "O estoque do Polaris não cobre esta venda.",
   kind: "sale",
   redone: false,
   title: "Venda de 2 itens",
@@ -80,7 +80,7 @@ describe("the attention panel", () => {
       const html = render(summary);
       expect(html).toContain('aria-label="Sobre Pendências"');
       expect(html).not.toContain("attention-subtitle");
-      expect(html).not.toContain("servidor recusou");
+      expect(html).not.toContain("Polaris recusou");
       expect(html.indexOf("Pendências</h1>")).toBeLessThan(
         html.indexOf('aria-label="Sobre Pendências"')
       );
@@ -153,10 +153,11 @@ describe("the attention panel", () => {
     expect(html).toContain("Venda de 2 itens");
     expect(html).toContain("Produto Camiseta");
     expect(html).toContain("Código: sku_conflict");
-    expect(html).toContain("parando a fila");
+    expect(html).toContain('aria-label="Detalhes de Produto Camiseta"');
+    expect(html).toContain("Trava a fila. O resto espera por ele.");
     expect(html).toContain("Precisa de ação");
     expect(html).toContain("2 registros recusados · 3 na fila atrás deles");
-    expect(html).not.toContain("O servidor recusou");
+    expect(html).not.toContain("O Polaris recusou");
     expect(html.match(/Reenviar venda/g)).toHaveLength(1);
     expect(html.match(/Descartar…/g)).toHaveLength(2);
   });

@@ -1,0 +1,50 @@
+// @vitest-environment happy-dom
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DPO_EMAIL, SUPPORT_EMAIL } from "../lib/support-contact";
+import { HelpPage } from "./help-page";
+
+describe("Copiar o e-mail da Ajuda", () => {
+  const writeText = vi.fn();
+  beforeEach(() => {
+    writeText.mockReset().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+  });
+  afterEach(cleanup);
+
+  it("has a Copiar button beside each address, and each copies its own", async () => {
+    render(<HelpPage />);
+    const buttons = [SUPPORT_EMAIL, DPO_EMAIL].map((address) =>
+      screen.getByRole("button", { name: `Copiar ${address}` })
+    );
+    await act(async () => {
+      buttons[1]?.click();
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenCalledWith(DPO_EMAIL);
+    expect(screen.getByText("E-mail copiado.")).toBeTruthy();
+  });
+
+  it("says so when the clipboard is not there, and the address stays a link", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    });
+    render(<HelpPage />);
+    await act(async () => {
+      screen.getByRole("button", { name: `Copiar ${SUPPORT_EMAIL}` }).click();
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByText("Não foi possível copiar. Selecione o e-mail e copie.")
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", {
+        name: `Escrever para o suporte: ${SUPPORT_EMAIL}`,
+      })
+    ).toBeTruthy();
+  });
+});

@@ -87,9 +87,9 @@ test.describe("o visor em Geist Mono no Início (AC-1)", () => {
     await page.setViewportSize({ height: 800, width: 1280 });
     await openHome(page, new FakeServer({ ...SOLD, goals: [goal({})] }));
     const chart = region(page, "Vendas por dia");
-    await expectMono(
+    await expectGeist(
       chart.locator("p.grid > span").first().locator("span"),
-      "o total de Vendas por dia"
+      "o valor do melhor dia de Vendas por dia, em frase"
     );
     await expectGeist(
       chart.locator("p.grid > span").nth(1),
@@ -221,7 +221,7 @@ test.describe("o visor cabe em todas as larguras (AC-2, AC-5)", () => {
     }
   );
 
-  test("a linha de apoio (chip e texto) cabe numa linha a 360 px, e o chip não quebra nem passa do cartão", async ({
+  test("a linha de apoio (chip e texto) cabe no lugar de duas linhas a 360 px, e o chip não quebra nem passa do cartão", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 740, width: 360 });
@@ -243,10 +243,11 @@ test.describe("o visor cabe em todas as larguras (AC-2, AC-5)", () => {
       })
     );
     for (const row of rows) {
+      // two columns on a phone: the support line keeps the room of two lines (36 px) and never takes a third
       expect(
         row.rowHeight,
-        `${row.name}: a linha de apoio quebrou`
-      ).toBeLessThanOrEqual(20.5);
+        `${row.name}: a linha de apoio passou do lugar de duas linhas`
+      ).toBeLessThanOrEqual(36.5);
       expect(row.chipInside, `${row.name}: o chip passa do cartão`).toBe(true);
       if (row.chipHeight > 0) {
         expect(

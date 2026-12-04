@@ -12,7 +12,7 @@ function stale(generatedAt: string) {
       generatedAt={generatedAt}
       online={{ onRetry: () => undefined }}
       timezone={ZONE}
-      waitingOperations={0}
+      waitingChanges={0}
     />
   );
 }

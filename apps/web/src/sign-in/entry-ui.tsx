@@ -119,7 +119,7 @@ function HelpLine() {
       Precisa de ajuda? Escreva para{" "}
       <TextLink
         aria-label={`Escrever para o suporte: ${SUPPORT_EMAIL}`}
-        className="block select-text whitespace-nowrap"
+        className="block select-text break-words"
         href={mailtoHref(SUPPORT_EMAIL)}
       >
         {SUPPORT_EMAIL}
@@ -222,13 +222,8 @@ export function EntryScreen({
           <Block className="motion-full:animate-rise" variant="plain">
             <div className="flex flex-col gap-4 py-1">
               <Brand href={brandHref} variant="large" />
-              <div className="grid gap-1">
-                <h1
-                  className={cn(
-                    "text-balance",
-                    reading ? H1_CLASS : "text-heading"
-                  )}
-                >
+              <div className="mt-2 grid gap-1">
+                <h1 className={cn("text-balance", H1_CLASS)}>
                   {withoutBreakInEmail(title)}
                 </h1>
                 {support ? (
@@ -241,7 +236,7 @@ export function EntryScreen({
             </div>
           </Block>
           {(help || legalLinks) && !settling ? (
-            <div className="mt-auto flex flex-col gap-7 pt-5">
+            <div className="mt-6 flex flex-col gap-4 touch:gap-7">
               {help ? <HelpLine /> : null}
               {legalLinks ? <LegalLinks /> : null}
             </div>
@@ -649,7 +644,7 @@ export function Progressive({
   return (
     <div
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)] motion-full:duration-[220ms] ease-(--ease-soft) motion-reduce:transition-none",
+        "grid grid-cols-[minmax(0,1fr)] motion-full:duration-(--duration-panel) ease-(--ease-soft) motion-reduce:transition-none",
         // visible at once when it opens (so Enter can put the focus on the password in the same task); hidden
         // only at the end of the closing
         open

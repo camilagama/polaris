@@ -240,6 +240,7 @@ describe("the cards of the rules", () => {
       ruleOf("pausada", {
         endsOn: "2027-06-01",
         nextOccurrenceOn: "2026-12-05",
+        payee: "Imobiliária Sol",
         status: "archived",
       }),
     ]);
@@ -265,14 +266,19 @@ describe("the cards of the rules", () => {
     ).toBeTruthy();
     expect(pausada.getByText("Pausada")).toBeTruthy();
 
-    expect(cardOf("pausada").textContent).not.toContain("Começa em");
     expect(cardOf("pausada").textContent).not.toContain("Termina em");
-    await user.click(screen.getByRole("tab", { name: "Ativas" }));
-    for (const id of ["ativa", "encerrada"]) {
+    const leftOut = (id: string) => {
       const card = cardOf(id);
       expect(card.textContent).not.toContain(expenseGroupLabel("operational"));
       expect(card.textContent).not.toContain("Imobiliária Sol");
       expect(card.textContent).not.toContain("Começa em");
+      expect(card.textContent).not.toContain(formatCalendarDate("2026-01-05"));
+      expect(card.textContent).not.toContain(formatCalendarDate("2027-06-01"));
+    };
+    leftOut("pausada");
+    await user.click(screen.getByRole("tab", { name: "Ativas" }));
+    for (const id of ["ativa", "encerrada"]) {
+      leftOut(id);
     }
   });
 

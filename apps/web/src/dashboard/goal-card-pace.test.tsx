@@ -57,6 +57,8 @@ const MARKER_HIDDEN =
   /<span[^>]*aria-hidden="true"[^>]*data-slot="progress-marker"/;
 const VALUETEXT = /aria-valuetext="([^"]*)"/;
 const SLOT = /data-pace="([^"]*)"/;
+const AMOUNT_AFTER_EXPECTED =
+  /deveria estar em <span class="([^"]*)"[^>]*>R\$ 3\.000,00<\/span>/;
 const PACE_WORD = /Adiantada|No ritmo|Atrasada/;
 
 describe("o ritmo na barra da aba Metas", () => {
@@ -71,6 +73,28 @@ describe("o ritmo na barra da aba Metas", () => {
     expect(html).toContain("Atrasada");
     expect(html).toContain("deveria estar em ");
     expect(html).toContain("R$ 3.000,00");
+  });
+
+  it("escreve o valor do ritmo na fonte da frase, com algarismos tabulares", () => {
+    const html = card(base, "2026-11-19");
+    const amount = AMOUNT_AFTER_EXPECTED.exec(html);
+    expect(amount?.[1]).toBeDefined();
+    expect(amount?.[1]).not.toContain("font-mono");
+    expect(amount?.[1]).toContain("tabular-nums");
+  });
+
+  it("não muda a frase do ritmo de uma meta de contagem", () => {
+    const html = card(
+      {
+        ...base,
+        kind: "sale_count",
+        progress: progress("30", { value: "15" }),
+        target: "50",
+      },
+      "2026-11-19"
+    );
+    expect(html).toContain("deveria estar em 30 vendas hoje");
+    expect(html).not.toContain("font-mono");
   });
 
   it("escreve Adiantada e No ritmo", () => {

@@ -2,7 +2,13 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -43,7 +49,7 @@ import {
 import { SavedSalesCard } from "./offline-sale-panels";
 import { sessionStorageOrNull } from "./sale-attempt-storage";
 import { HistoryEmptyCard, HistoryNothingYet } from "./sale-history-empty";
-import { HistoryFiltersBar, HistoryPeriodPicker } from "./sale-history-filters";
+import { HistoryFiltersBar } from "./sale-history-filters";
 import { SaleHistoryList, SaleHistoryNoRows } from "./sale-history-list";
 import {
   emptyHistoryFilters,
@@ -52,6 +58,7 @@ import {
   type HistoryView,
   historyFooterView,
   historyListCount,
+  historyListTitle,
   historyView,
   type LoadMoreView,
   loadMoreView,
@@ -135,11 +142,13 @@ function HistoryNoSales({
   footer,
   onClearFilters,
   refreshing,
+  title,
   view,
 }: {
   footer: HistoryFooterView;
   onClearFilters: () => void;
   refreshing: boolean;
+  title: string;
   view: Extract<HistoryView, { kind: "empty" }>;
 }) {
   if (!view.clearFilters) {
@@ -150,6 +159,7 @@ function HistoryNoSales({
       count={shownCount(view, false, refreshing)}
       notice={<HistoryEmptyCard onClearFilters={onClearFilters} view={view} />}
       state="filtered-empty"
+      title={title}
       total={historyTotalLine(footer)}
     />
   );
@@ -183,6 +193,13 @@ function HistoryWaitStatus({
       ) : null}
     </div>
   );
+}
+
+/** "Carregar mais" goes in the frame, before the total; a list with no rows to frame keeps it below. */
+function placeLoadMore(framed: boolean, button: ReactElement | null) {
+  return framed
+    ? { inFrame: button, outside: null }
+    : { inFrame: null, outside: button };
 }
 
 /** "Carregar mais", the retry of the refresh warning and the retry of the full-screen error never show together, and a re-read always passes through a loading render between them, so the hook sees one render with none. */
@@ -286,9 +303,9 @@ export function SaleHistoryPage() {
     reloadVersion
   );
   const view = historyView(state, filters);
+  const listTitle = historyListTitle(filters);
   const footer = historyFooterView({
     filters,
-    hasMore: view.kind === "ready" && state.hasMore,
     listLoading: view.kind === "loading",
     offline,
     read: periodRead,
@@ -306,14 +323,24 @@ export function SaleHistoryPage() {
     hasFocusableControl(more, view.kind === "error")
   );
 
+  const loadMoreButton = more.visible ? (
+    <Button
+      disabled={more.busy}
+      onBlur={focus.onBlur}
+      onClick={loadMore}
+      onFocus={focus.onFocus}
+      type="button"
+      variant="ghost"
+    >
+      {more.label}
+    </Button>
+  ) : null;
+  const loadMoreSlots = placeLoadMore(view.kind === "ready", loadMoreButton);
+
   return (
     <div className="grid gap-4">
       <header className="grid gap-1">
-        <TitleLine
-          action={
-            <HistoryPeriodPicker filters={filters} onChange={setFilters} />
-          }
-        >
+        <TitleLine>
           <ScreenTitle ref={focus.title} tabIndex={-1}>
             Histórico de vendas
           </ScreenTitle>
@@ -345,6 +372,7 @@ export function SaleHistoryPage() {
         <SaleHistoryNoRows
           count={historyListCount(view, false)}
           state="loading"
+          title={listTitle}
           total={historyTotalLine(footer)}
         />
       ) : null}
@@ -366,6 +394,7 @@ export function SaleHistoryPage() {
           footer={footer}
           onClearFilters={handleClearFilters}
           refreshing={refreshingList}
+          title={listTitle}
           view={view}
         />
       ) : null}
@@ -376,9 +405,11 @@ export function SaleHistoryPage() {
             footer,
             offline ? undefined : TOTAL_UNDER_VALUES
           )}
+          loadMore={loadMoreSlots.inFrame}
           offline={offline}
           onOpen={handleOpenSale}
           rows={view.rows}
+          title={listTitle}
         />
       ) : null}
       <HistoryWaitStatus
@@ -387,19 +418,7 @@ export function SaleHistoryPage() {
         view={view}
       />
       {more.error ? <ResultAlert tone="error">{more.error}</ResultAlert> : null}
-      {more.visible ? (
-        <Button
-          className="justify-self-start"
-          disabled={more.busy}
-          onBlur={focus.onBlur}
-          onClick={loadMore}
-          onFocus={focus.onFocus}
-          type="button"
-          variant="outline"
-        >
-          {more.label}
-        </Button>
-      ) : null}
+      {loadMoreSlots.outside}
     </div>
   );
 }

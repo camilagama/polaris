@@ -1041,7 +1041,7 @@ test.describe("o diálogo pequeno mais alto que a janela rola inteiro", () => {
     await page.keyboard.press("Tab");
     const confirm = dialog.getByRole("button", {
       exact: true,
-      name: "Confirmar cancelamento",
+      name: "Cancelar meta",
     });
     await expect(confirm).toBeFocused();
     expect(

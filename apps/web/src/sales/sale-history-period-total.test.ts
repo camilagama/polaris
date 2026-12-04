@@ -98,7 +98,6 @@ describe("historyFooterView", () => {
   ) =>
     historyFooterView({
       filters: PERIOD,
-      hasMore: false,
       listLoading: false,
       offline: false,
       read: { status: "idle" },
@@ -109,7 +108,6 @@ describe("historyFooterView", () => {
   it("lido: o rótulo e o número do servidor, a contagem sem 'há mais' e sem nota das canceladas", () => {
     expect(
       view({
-        hasMore: true,
         read: { netSales: "123.40", salesCount: 3, status: "ready" },
       })
     ).toEqual({
@@ -164,15 +162,14 @@ describe("historyFooterView", () => {
     expect(
       view({
         filters: emptyHistoryFilters,
-        hasMore: true,
         read: { status: "idle" },
       })
     ).toEqual({
-      count: "2 vendas · há mais",
+      count: "",
       hasHelp: false,
       label: SCREEN_TOTAL_LABEL,
       notice: "",
-      note: "1 cancelada fica fora da soma.",
+      note: "",
       value: "R$ 150,00",
       valueLoading: false,
     });
@@ -183,7 +180,7 @@ describe("historyFooterView", () => {
       hasHelp: false,
       label: SCREEN_TOTAL_LABEL,
       notice: PERIOD_TOTAL_FAILED_NOTICE,
-      note: "1 cancelada fica fora da soma.",
+      note: "",
       value: "R$ 150,00",
     });
   });

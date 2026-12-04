@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 import { formatQuantity } from "@/lib/format";
 import { Block } from "@/ui/block";
+import { Button } from "@/ui/button";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/ui/collapsible";
 import { MoneyText } from "@/ui/hidden-values";
 import { Money } from "@/ui/money";
 import { H2_CLASS } from "@/ui/title-class";
@@ -26,8 +32,8 @@ interface SaleReceiptProps {
  * The confirmed sale exactly as stored, as a receipt (DESIGN.md v5.1): right under the title, a strip of two, the
  * total (the biggest, because the eye looks for it first) and the count of items, and the total is written only
  * there; the perforation; then the items, the adjustments and the three dates; then the payment,
- * and the identifier at the end, in mono and without emphasis. The amounts of the lines are in Geist Mono and end at
- * the right edge, the names and the labels in Geist. The order is the order of the DOM, so a screen reader
+ * and the identifier at the end, in mono and without emphasis, behind "Mais detalhes" (the shopkeeper does not use
+ * it). The amounts of the lines are in Geist Mono and end at the right edge, the names and the labels in Geist. The order is the order of the DOM, so a screen reader
  * reads what the eye sees.
  */
 export function SaleReceipt({
@@ -108,14 +114,21 @@ export function SaleReceipt({
           />
         )}
         <p className="text-muted-foreground text-support">{sale.note}</p>
-        <p className="grid gap-0.5 pt-1">
-          <span className="text-muted-foreground text-support">
-            Identificador da venda
-          </span>
-          <span className="font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
-            {sale.saleId}
-          </span>
-        </p>
+        <Collapsible>
+          <CollapsibleTrigger
+            render={<Button size="sm" type="button" variant="ghost" />}
+          >
+            Mais detalhes
+          </CollapsibleTrigger>
+          <CollapsiblePanel className="grid gap-0.5 pt-2" keepMounted>
+            <span className="text-muted-foreground text-support">
+              Identificador da venda
+            </span>
+            <span className="font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
+              {sale.saleId}
+            </span>
+          </CollapsiblePanel>
+        </Collapsible>
       </div>
     </Block>
   );

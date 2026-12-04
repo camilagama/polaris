@@ -671,7 +671,7 @@ function receiveCostLine(
     const shown = DecimalAmount.from(average).toMoneyHalfUp().toString();
     return {
       label: "Custo médio previsto",
-      value: `${formatBrlAmount(shown)}, aproximado; o servidor recalcula`,
+      value: `${formatBrlAmount(shown)}, aproximado; o Polaris recalcula`,
     };
   } catch {
     return null;
@@ -821,9 +821,9 @@ interface ReasonOutcome {
 const variantGoneMessage =
   "Esta variante não existe mais nesta loja. Atualizamos a lista.";
 const invalidDataMessage =
-  "O servidor recusou os dados na validação. Revise quantidade, data e demais campos.";
+  "O Polaris recusou os dados na validação. Revise quantidade, data e demais campos.";
 const incompatibleMessage =
-  "Esta versão da tela não é compatível com o servidor. Recarregue a página.";
+  "Esta versão da tela não é compatível com o Polaris. Recarregue a página.";
 
 const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
@@ -831,7 +831,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     {
       // the field says the new balance once it is read; this is what it says when the read fails
       field: "quantity",
-      message: "O servidor recusou: o saldo mudou. Reduza a quantidade.",
+      message: "O Polaris recusou: o saldo mudou. Reduza a quantidade.",
       refreshBalance: true,
     },
   ],
@@ -986,7 +986,7 @@ const costReasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "O servidor não aceitou o custo: esta variante já tem custo ou está sem saldo. Atualizamos o saldo.",
+        "O Polaris não aceitou o custo: esta variante já tem custo ou está sem saldo. Atualizamos o saldo.",
       refreshBalance: true,
     },
   ],
@@ -1013,7 +1013,7 @@ export function mapStockError(
 ): StockFailure {
   if (!isDefiniteRpcRejection(error)) {
     return stockFailure(
-      `Não foi possível confirmar se ${STOCK_ACTION_LABELS[action].noun} foi registrad${action === "count" ? "a" : "o"}. A tentativa ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o servidor não duplica o movimento.`,
+      `Não foi possível confirmar se ${STOCK_ACTION_LABELS[action].noun} foi registrad${action === "count" ? "a" : "o"}. A tentativa ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não duplica o movimento.`,
       { unknownOutcome: true }
     );
   }
@@ -1218,7 +1218,7 @@ function balanceReadMessage(
 ): string | null {
   const balance = formatQuantity(state.target.quantity);
   if (failure.reason === "insufficient_stock") {
-    return `O servidor recusou: o saldo agora é ${balance}. Reduza a quantidade.`;
+    return `O Polaris recusou: o saldo agora é ${balance}. Reduza a quantidade.`;
   }
   if (failure.reason === "inventory_version_conflict") {
     const what = state.action === "cost" ? "o custo" : "a quantidade contada";
@@ -1463,7 +1463,7 @@ function queuedStockMessage(
     action === "count"
       ? ` (${signedUnits(result.balance.quantity - before.quantity)})`
       : "";
-  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} guardad${noun.startsWith("a ") ? "a" : "o"} neste aparelho${delta}. ${balanceText} Só vale quando o servidor confirmar, assim que houver conexão (acompanhe em Pendências).`;
+  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} guardad${noun.startsWith("a ") ? "a" : "o"} neste aparelho${delta}. ${balanceText} Só vale quando o Polaris confirmar, assim que houver conexão (acompanhe em Pendências).`;
 }
 
 function stockSuccessMessage(

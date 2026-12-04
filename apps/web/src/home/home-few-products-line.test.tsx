@@ -47,6 +47,8 @@ describe("a Meta sozinha na linha de baixo do Início", () => {
       <LowerBlocks
         chart={null}
         goal={<section>goal</section>}
+        keep={false}
+        measure={false}
         ranking={null}
         rhythm={null}
       />
@@ -55,6 +57,8 @@ describe("a Meta sozinha na linha de baixo do Início", () => {
       <LowerBlocks
         chart={null}
         goal={null}
+        keep={false}
+        measure={false}
         ranking={null}
         rhythm={<section>rhythm</section>}
       />

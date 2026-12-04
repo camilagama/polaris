@@ -31,6 +31,8 @@ const VISUAL_STATES = [
   ["entrar", "entrar"],
   ["entrar senha incorreta", "entrar-senha-incorreta"],
   ["criar conta", "criar-conta"],
+  ["esqueci a senha", "esqueci-a-senha"],
+  ["esqueci a senha enviado", "esqueci-a-senha-enviado"],
   ["texto legal não abriu", "texto-legal-erro"],
   ["primeiro acesso", "primeiro-acesso"],
   ["aceite", "aceite"],
@@ -101,6 +103,22 @@ const HOME_CONTEXTS = [
   { theme: "escuro", touch: false, viewport: "1024" },
 ] as const;
 
+/** The frame of the entry (title, help line under the card, legal links) at the widths where its columns and its spacing change. */
+const ENTRY_FILES: readonly string[] = [
+  "entrar",
+  "criar-conta",
+  "esqueci-a-senha",
+  "esqueci-a-senha-enviado",
+];
+const ENTRY_CONTEXTS = [
+  { theme: "claro", touch: false, viewport: "760" },
+  { theme: "escuro", touch: false, viewport: "760" },
+  { theme: "claro", touch: false, viewport: "1024" },
+  { theme: "escuro", touch: false, viewport: "1024" },
+  { theme: "claro", touch: false, viewport: "1440" },
+  { theme: "escuro", touch: false, viewport: "1440" },
+] as const;
+
 /**
  * The states whose strip of tabs (`ScreenTabList` and `ScreenTabTrigger`) is whole on a phone are also drawn at 320 px,
  * where the tabs get the narrowest padding and a label that wraps or is cut shows. Out of it: Configurações (below
@@ -160,6 +178,7 @@ const RESULT_CHART_CONTEXTS = [
 const standardContextsOf = (file: string): readonly UiContext[] => [
   ...CONTEXTS,
   ...(HOME_FILES.includes(file) ? HOME_CONTEXTS : []),
+  ...(ENTRY_FILES.includes(file) ? ENTRY_CONTEXTS : []),
   ...(HOME_320_FILES.includes(file) ? HOME_320_CONTEXTS : []),
   ...(RESULT_CHART_FILES.includes(file) ? RESULT_CHART_CONTEXTS : []),
   ...(RESULT_GOALS_FILES.includes(file) ? RESULT_GOALS_CONTEXTS : []),
@@ -228,6 +247,19 @@ async function settle(page: Page) {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       })
   );
+}
+
+const POINTER_RELEASED: ReadonlySet<string> = new Set([
+  "clientes-lista",
+  "pendencias-vazio",
+  "produtos-lista",
+]);
+
+/** The pointer where the last click of the state left it would paint the row under it as hovered, as if it were selected. */
+async function releasePointer(page: Page, file: string) {
+  if (POINTER_RELEASED.has(file)) {
+    await page.mouse.move(-10, -10);
+  }
 }
 
 /**
@@ -368,6 +400,7 @@ for (const { file, screen } of STATES) {
         await page.clock.install({ time: CLOCK });
         await screen.open(page, page.context());
         await expectImagePlatform(page);
+        await releasePointer(page, file);
         await dropShellHeightFloor(page);
         await showWholePage(page, VIEWPORTS[viewport].width);
         await expect(page).toHaveScreenshot(

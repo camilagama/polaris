@@ -13,8 +13,8 @@ interface OfflineCopyNoticeProps {
    */
   online?: { onRetry: () => void } | undefined;
   timezone: string | null;
-  /** Operations kept on this device that are not in the figures. */
-  waitingOperations: number;
+  /** Changes kept on this device that are not in the figures. */
+  waitingChanges: number;
 }
 
 /**
@@ -27,12 +27,12 @@ export function OfflineCopyNotice({
   generatedAt,
   online,
   timezone,
-  waitingOperations,
+  waitingChanges,
 }: OfflineCopyNoticeProps) {
   const { pending, summary } = offlineCopyNotice(
     generatedAt,
     timezone,
-    waitingOperations
+    waitingChanges
   );
   if (online) {
     return (
@@ -47,7 +47,7 @@ export function OfflineCopyNotice({
   return (
     <Alert variant="warning">
       <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem contato com o servidor.</AlertTitle>
+      <AlertTitle>Sem contato com o Polaris.</AlertTitle>
       <AlertDescription>
         <p>{summary}</p>
         {pending ? <p>{pending}</p> : null}

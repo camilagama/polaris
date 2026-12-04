@@ -145,6 +145,9 @@ export const ROW_BODY_CLASS =
 export const ROW_TEXT_CLASS =
   "grid min-w-0 gap-0.5 self-stretch min-[40rem]:flex-1";
 
+/** The column of a registry list (Produtos, Clientes, Categorias): past 56 rem the name and its "…" drift a screen apart. */
+export const REGISTRY_LIST_WIDTH = "max-w-4xl";
+
 /** A row that opens by a `RowOpenButton`: the hover of the whole row while the button under the pointer opens. */
 export const OPENABLE_ROW_CLASS =
   "has-[[data-row-open]:not([aria-disabled]):hover]:bg-muted/60";

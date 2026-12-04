@@ -9,13 +9,17 @@ import { ListNoResult } from "@/ui/list-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
 import { RowSkeleton } from "@/ui/skeleton";
-import { TextLink } from "@/ui/text-link";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import type { PendingProduct } from "../offline/product-create";
+import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import { ProductThumbnail, useThumbnailSequence } from "./product-thumbnail";
 import { productInitials } from "./product-search-model";
 import { OFFLINE_NOTICE_ID } from "./products-page-parts";
-import { OPENABLE_ROW_CLASS, RowOpenButton } from "./screen-parts";
+import {
+  OPENABLE_ROW_CLASS,
+  REGISTRY_LIST_WIDTH,
+  RowOpenButton,
+} from "./screen-parts";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { cn } from "@/lib/utils";
 
@@ -262,9 +266,7 @@ function ProductRow({
                 {syncStateLabel(syncState)}
               </Badge>
               {syncState.state === "rejected" ? (
-                <TextLink className="text-support" href="/attention">
-                  Resolver em Pendências
-                </TextLink>
+                <ResolveInAttentionLink />
               ) : null}
             </div>
           ) : null}
@@ -329,6 +331,7 @@ export function ProductList({
   if (isLoading) {
     return (
       <ListBlock
+        className={REGISTRY_LIST_WIDTH}
         count={count}
         id={PRODUCT_LIST_TITLE_ID}
         skeleton={<RowSkeleton />}
@@ -356,6 +359,7 @@ export function ProductList({
   if (products.length === 0) {
     return (
       <ListBlock
+        className={REGISTRY_LIST_WIDTH}
         count={count}
         emptyNotice={
           <ListNoResult>Nenhum produto com “{query.trim()}”.</ListNoResult>
@@ -372,6 +376,7 @@ export function ProductList({
   );
   return (
     <ListBlock
+      className={REGISTRY_LIST_WIDTH}
       count={count}
       id={PRODUCT_LIST_TITLE_ID}
       state="rows"

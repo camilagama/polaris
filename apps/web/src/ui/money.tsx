@@ -18,7 +18,7 @@ import {
  * but the `inline` one, of any size and with none, is set in Geist Mono, whose digits all advance the same, so the
  * figure does not change width when its digits change and a column of amounts reads down its decimals.
  *
- * `inline` is the amount inside a sentence ("Alvo de R$ 1.500,00 atingido com R$ 1.620,00"): Geist with `tabular-nums`,
+ * `inline` is the amount inside a sentence ("Meta batida: R$ 1.620,00 de R$ 1.500,00"): Geist with `tabular-nums`,
  * the face of the words around it, because the mono advance opens a hole before and after each amount in running text.
  * It takes no size and never splits the "R$"; the weight is the caller's.
  */
@@ -33,6 +33,8 @@ const SIZE_CLASS: Record<MoneySize, string> = {
 
 const MONO_CLASS = "font-mono tabular-nums";
 const INLINE_CLASS = "tabular-nums";
+/** The mono advance (0.6 em) leaves a hole after "R$" and between digits: the space of an unsplit amount closes to a thin one (0.25 em) and the digits come in by `tracking-tight`. */
+const MONO_TIGHT_CLASS = "tracking-tight [word-spacing:-0.35em]";
 
 /** What Geist Mono advances per character, in em: the same for every glyph the figure writes (measured at 1000 px: 600). */
 const MONO_ADVANCE_EM = 0.6;
@@ -99,6 +101,7 @@ export function Money({
   const sized = cn(
     "whitespace-nowrap",
     inline ? INLINE_CLASS : MONO_CLASS,
+    !(inline || split || displayed) && MONO_TIGHT_CLASS,
     size && SIZE_CLASS[size],
     className,
     displayed && "tracking-normal"

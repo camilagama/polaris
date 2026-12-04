@@ -279,7 +279,7 @@ function pauseLead(pause: ImportPause): string {
     case "stopped":
       return "Importação parada.";
     case "interrupted":
-      return "O servidor não respondeu a esta linha.";
+      return "O Polaris não respondeu a esta linha.";
     case "rate_limited":
       return "O envio está ocupado agora. Espere um minuto e continue.";
     default:
@@ -450,7 +450,7 @@ export function skipRowTexts(
   }
   return {
     button: `Pular a linha ${row.rowNumber}`,
-    help: `A linha ${row.rowNumber} (${row.name}) não teve resposta do servidor. Se pular, ela fica como não confirmada: confira na lista de produtos antes de cadastrar de novo.`,
+    help: `A linha ${row.rowNumber} (${row.name}) não teve resposta do Polaris. Se pular, ela fica como não confirmada: confira na lista de produtos antes de cadastrar de novo.`,
   };
 }
 
@@ -461,7 +461,7 @@ export function busyPauseText(resumeAt: number, timeZone: string): string {
     minute: "2-digit",
     timeZone,
   }).format(resumeAt);
-  return `O servidor está ocupado. A importação continua sozinha às ${hour}.`;
+  return `O Polaris está ocupado. A importação continua sozinha às ${hour}.`;
 }
 
 /** The rows that did not enter, for the table and the CSV of the result: what already existed is not a failure. */
@@ -665,7 +665,7 @@ function importRefusalMessage(error: unknown): string {
   }
   return rpcErrorCode(error) === "FORBIDDEN"
     ? "Sua conta não tem acesso a esta loja ou a esta ação."
-    : "O servidor recusou o envio.";
+    : "O Polaris recusou o envio.";
 }
 
 /** What a stop of the run makes of the step; "continue" when it stopped with no answer and the connection holds. */

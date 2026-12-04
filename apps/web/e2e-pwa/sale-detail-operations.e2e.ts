@@ -29,6 +29,7 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const RPC_PREFIX = /^.*\/rpc\//;
+const CANCEL_ITEM = /^Cancelar venda/;
 const json = (body: unknown) => ({
   body: JSON.stringify(body),
   contentType: "application/json",
@@ -393,10 +394,12 @@ async function openSituation(
   return asked;
 }
 
+const DATE_TEXT = /\d{2}\/\d{2}\/\d{4}/;
+
 const menuItems = (page: Page) => page.getByRole("menu").getByRole("menuitem");
 
 test.describe("the Ações menu of the title", () => {
-  test("is on the line of the title at 1280 px and under it at 360 px, and the three cards of action are gone", async ({
+  test("is on the line of the title at 1280 px and at 360 px, and the three cards of action are gone", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -416,18 +419,15 @@ test.describe("the Ações menu of the title", () => {
       const button = await actionsButton(page).boundingBox();
       expect(title).not.toBeNull();
       expect(button).not.toBeNull();
-      if (width >= 760) {
-        expect(button?.y ?? 0).toBeLessThan(
-          (title?.y ?? 0) + (title?.height ?? 0)
-        );
-        expect(button?.x ?? 0).toBeGreaterThan(
-          (title?.x ?? 0) + (title?.width ?? 0)
-        );
-      } else {
-        expect(button?.y ?? 0).toBeGreaterThanOrEqual(
-          (title?.y ?? 0) + (title?.height ?? 0)
-        );
-      }
+      expect(button?.y ?? 0).toBeLessThan(
+        (title?.y ?? 0) + (title?.height ?? 0)
+      );
+      expect(button?.x ?? 0).toBeGreaterThanOrEqual(
+        (title?.x ?? 0) + (title?.width ?? 0) - 1
+      );
+      expect((button?.x ?? 0) + (button?.width ?? 0)).toBeLessThanOrEqual(
+        width
+      );
       await expect(page.getByRole("region", { name: "Devolução" })).toHaveCount(
         0
       );
@@ -435,7 +435,7 @@ test.describe("the Ações menu of the title", () => {
         page.getByRole("region", { name: "Cancelar venda" })
       ).toHaveCount(0);
       await expect(
-        page.getByRole("heading", { name: "Cliente da venda" })
+        page.getByRole("heading", { exact: true, name: "Cliente da venda" })
       ).toHaveCount(0);
       await expect(
         page.getByRole("button", { exact: true, name: "Cancelar venda" })
@@ -489,7 +489,7 @@ test.describe("the Ações menu of the title", () => {
     await expect(page.getByRole("menu")).toHaveCount(0);
   });
 
-  test("a 320 px the reason of a return sits on its own line below the date, inside the card and with no sideways scroll", async ({
+  test("a 320 px the reason of a return leads the line with the date at its right, inside the card and with no sideways scroll", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 740, width: 320 });
@@ -499,7 +499,7 @@ test.describe("the Ações menu of the title", () => {
       saleDetailAnswers({ withReturn: true })
     );
     const card = page.getByRole("region", { name: "Devoluções" });
-    const date = card.locator("strong");
+    const date = card.getByText(DATE_TEXT).first();
     const reason = card.getByText("Item com defeito", { exact: true });
     await expect(date).toBeVisible();
     await expect(reason).toBeVisible();
@@ -507,11 +507,10 @@ test.describe("the Ações menu of the title", () => {
     const reasonBox = await reason.boundingBox();
     expect(dateBox).not.toBeNull();
     expect(reasonBox).not.toBeNull();
-    expect(reasonBox?.y ?? 0).toBeGreaterThanOrEqual(
-      (dateBox?.y ?? 0) + (dateBox?.height ?? 0) - 1
-    );
+    expect(reasonBox?.x ?? 0).toBeLessThan(dateBox?.x ?? 0);
+    expect((dateBox?.x ?? 0) + (dateBox?.width ?? 0)).toBeLessThanOrEqual(320);
     expect((reasonBox?.x ?? 0) + (reasonBox?.width ?? 0)).toBeLessThanOrEqual(
-      320
+      dateBox?.x ?? 0
     );
     expect(
       await page.evaluate(
@@ -616,16 +615,23 @@ test.describe("the Ações menu of the title", () => {
     await expect(
       page.getByText("Todas as unidades já foram devolvidas.")
     ).toBeVisible();
+    await expect(page.getByText("já tem devoluções")).toHaveCount(0);
     await actionsButton(page).click();
     await expect(menuItems(page)).toHaveText([
       "Trocar cliente",
       "Remover cliente",
+      CANCEL_ITEM,
     ]);
+    const blocked = page.getByRole("menuitem", { name: CANCEL_ITEM });
+    await expect(blocked).toHaveAttribute("aria-disabled", "true");
+    await expect(blocked).toContainText("A venda já tem devoluções");
     await page.keyboard.press("Escape");
 
     // cancelled, and the link of the customer unreadable: nothing is left to offer
     await openSituation(page, "cancelled", ["sale/getCustomerLink"]);
-    await expect(page.getByText("Venda cancelada")).toBeVisible();
+    await expect(
+      page.getByRole("note", { name: "Venda cancelada" })
+    ).toBeVisible();
     await expect(actionsButton(page)).toHaveCount(0);
 
     // a sale that exists only in this device's queue has no read on the server

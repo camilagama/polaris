@@ -262,9 +262,9 @@ async function askCategoryConfirmation(page: Page) {
   await page
     .getByRole("button", { name: `Mais ações para ${LONG_CATEGORY}` })
     .click();
-  await page.getByRole("menuitem", { exact: true, name: "Remover" }).click();
+  await page.getByRole("menuitem", { exact: true, name: "Excluir…" }).click();
   return page.getByRole("group", {
-    name: `Confirmar remoção de ${LONG_CATEGORY}`,
+    name: `Confirmar exclusão de ${LONG_CATEGORY}`,
   });
 }
 
@@ -294,7 +294,7 @@ async function expectAnswersWhole(page: Page, box: Locator, labels: string[]) {
   await assertNoPageScroll(page);
 }
 
-test("Categorias: enquanto a remoção corre, a caixa fica, Manter e Remover ficam desligados e Esc não fecha", async ({
+test("Categorias: enquanto a exclusão corre, a caixa fica, Manter e Excluir ficam desligados e Esc não fecha", async ({
   page,
 }) => {
   const requests: unknown[] = [];
@@ -331,7 +331,7 @@ test("Categorias: enquanto a remoção corre, a caixa fica, Manter e Remover fic
   });
   const box = await askCategoryConfirmation(page);
   const keep = box.getByRole("button", { name: "Manter categoria" });
-  const remove = box.getByRole("button", { name: "Remover categoria" });
+  const remove = box.getByRole("button", { name: "Excluir categoria" });
   await expect(keep).toBeEnabled();
   await expect(remove).toBeEnabled();
 
@@ -350,7 +350,7 @@ test("Categorias: enquanto a remoção corre, a caixa fica, Manter e Remover fic
 
   release();
   await expect(box).toHaveCount(0);
-  await expect(page.getByText("removida;")).toBeVisible();
+  await expect(page.getByText("excluída;")).toBeVisible();
   await expect(
     page.getByRole("button", { name: `Mais ações para ${LONG_CATEGORY}` })
   ).toHaveCount(0);
@@ -394,18 +394,18 @@ test.describe("a confirmação da linha a 320 px com a letra do navegador em 20 
       await expectReflowFont(page);
       const box = await askCategoryConfirmation(page);
       await box
-        .getByRole("button", { exact: true, name: "Remover categoria" })
+        .getByRole("button", { exact: true, name: "Excluir categoria" })
         .click();
       await expect.poll(() => asked).toBe(1);
       await expect(
         box.getByRole("button", { exact: true, name: "Manter categoria" })
       ).toBeDisabled();
       await expect(
-        box.getByRole("button", { exact: true, name: "Remover categoria" })
+        box.getByRole("button", { exact: true, name: "Excluir categoria" })
       ).toBeDisabled();
       await expectAnswersWhole(page, box, [
         "Manter categoria",
-        "Remover categoria",
+        "Excluir categoria",
       ]);
       release();
       await expect(
@@ -415,7 +415,7 @@ test.describe("a confirmação da linha a 320 px com a letra do navegador em 20 
   );
 
   reflowTest(
-    "Categorias: Manter categoria e Remover categoria cabem na caixa, inteiros e do tamanho do toque",
+    "Categorias: Manter categoria e Excluir categoria cabem na caixa, inteiros e do tamanho do toque",
     async ({ page }) => {
       await openReflowViewport(page);
       await openScreen(page, "/categories", "Categorias", CATEGORY_LIST);
@@ -423,7 +423,7 @@ test.describe("a confirmação da linha a 320 px com a letra do navegador em 20 
       const box = await askCategoryConfirmation(page);
       await expectAnswersWhole(page, box, [
         "Manter categoria",
-        "Remover categoria",
+        "Excluir categoria",
       ]);
     }
   );

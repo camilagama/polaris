@@ -51,7 +51,7 @@ const rpc = (json: unknown, status = 200) => ({
 });
 /** What a write the platform cut says (`platformCut` below): it may have been saved. */
 const SERVER_CUT_WRITE =
-  "O servidor está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
+  "O Polaris está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
 const unavailable = rpc(
   {
     code: "SERVICE_UNAVAILABLE",
@@ -613,7 +613,7 @@ for (const viewport of CATEGORIES_VIEWPORTS) {
   });
 }
 
-test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo, junto ao filtro, sem rolagem lateral", async ({
+test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo, junto a Nova categoria, sem rolagem lateral", async ({
   page,
 }) => {
   await page.setViewportSize({ height: 640, width: CATEGORIES_NARROW });
@@ -629,12 +629,21 @@ test("Categorias na aba de Produtos a 320 px: o (i) desce para a linha de baixo,
   await expect(tip).toBeVisible();
   const filterBox = await filter.boundingBox();
   const tipBox = await tip.boundingBox();
+  const newBox = await page
+    .getByRole("button", { exact: true, name: "Nova categoria" })
+    .boundingBox();
   expect(filterBox).not.toBeNull();
   expect(tipBox).not.toBeNull();
+  expect(newBox).not.toBeNull();
+  const filterBottom = (filterBox?.y ?? 0) + (filterBox?.height ?? 0);
   expect(
-    (tipBox?.y ?? 0) - ((filterBox?.y ?? 0) + (filterBox?.height ?? 0)),
-    "o (i) fica numa linha própria, a 12 px do filtro"
+    (newBox?.y ?? 0) - filterBottom,
+    "a linha do (i) e de Nova categoria fica a 12 px do filtro"
   ).toBeCloseTo(12, 0);
+  expect(
+    (tipBox?.y ?? 0) + (tipBox?.height ?? 0) / 2,
+    "o (i) fica no centro da linha de Nova categoria"
+  ).toBeCloseTo((newBox?.y ?? 0) + (newBox?.height ?? 0) / 2, 0);
   expect(tipBox?.x ?? -1).toBeGreaterThanOrEqual(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -703,7 +712,11 @@ for (const [name, view] of Object.entries(TITLE_LINE_VIEWS)) {
     const filter = page.locator('[aria-label="Estado dos produtos"]');
     const newProduct = page.getByRole("button", { name: "Novo produto" });
     const activeTop = (await filter.boundingBox())?.y ?? Number.NaN;
-    const buttonHeight = (await newProduct.boundingBox())?.height ?? Number.NaN;
+    const buttonHeight = (await line.boundingBox())?.height ?? Number.NaN;
+    expect(
+      buttonHeight,
+      "a linha do título guarda os botões de Novo produto e Importar planilha"
+    ).toBeGreaterThanOrEqual((await newProduct.boundingBox())?.height ?? 0);
     const pageGridGap = await page
       .locator(".products-page > div")
       .first()

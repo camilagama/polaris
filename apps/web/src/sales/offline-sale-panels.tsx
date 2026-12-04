@@ -8,6 +8,7 @@ import { Money } from "@/ui/money";
 import { TextLink } from "@/ui/text-link";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { formatBrlAmount } from "../lib/format";
+import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import type { PendingSale } from "../offline/sale-confirm";
 import {
@@ -18,6 +19,7 @@ import {
 import { SaleCountLabel } from "./sale-count-label";
 import type { SaleCount } from "./sale-count-text";
 import { type QueuedSaleView, SALE_METHOD_CARDS } from "./sale-form-model";
+import { Unknown } from "./sale-summary-panel";
 
 /** Said at the top of the sale form while there is no connection. */
 export function OfflineSaleNotice() {
@@ -169,9 +171,7 @@ export function SavedSaleRow({
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <SavedSaleWhen countStyle={countStyle} line={line} />
           {line.totalText === null ? (
-            <span className="text-muted-foreground text-support">
-              valor indisponível
-            </span>
+            <Unknown>Valor indisponível</Unknown>
           ) : (
             <Money className="font-medium" text={line.totalText} />
           )}
@@ -185,11 +185,7 @@ export function SavedSaleRow({
           <Badge variant={attention ? "destructive" : "outline"}>
             {pendingStateLabels[line.state]}
           </Badge>
-          {attention ? (
-            <TextLink className="text-support" href="/attention">
-              Resolver em Pendências
-            </TextLink>
-          ) : null}
+          {attention ? <ResolveInAttentionLink /> : null}
         </div>
         {line.stockWarnings.length > 0 ? (
           <Alert role="note" variant="warning">

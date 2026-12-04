@@ -24,11 +24,14 @@ const ITEM_PRICES =
   /<p class="[^"]*justify-between[^"]*font-mono[^"]*"><span[^>]*><span class="whitespace-nowrap">2 × <span[^>]*>R\$ /;
 const ITEM_AMOUNTS = /114,95|139,90|229,90/;
 const ITEM_LINE = /<p class="[^"]*justify-between[^"]*font-mono[^"]*">.*?<\/p>/;
+const DISCLOSURE =
+  /<button[^>]*aria-expanded="false"[^>]*>Mais detalhes<\/button>/;
+const HIDDEN_PANEL = /<div[^>]*\bhidden=""[^>]*data-slot="collapsible-content"/;
 const ID_LABEL =
   /<span class="[^"]*text-support[^"]*">Identificador da venda<\/span>/;
-const PIX_CELL = /md:text-right[^"]*">Pix</;
+const PIX_CELL = /text-right[^"]*">Pix</;
 const NOT_APPLICABLE_CELL =
-  /md:text-right[^"]*"><span class="text-muted-foreground">não se aplica/;
+  /text-right[^"]*"><span class="text-muted-foreground">não se aplica/;
 const MONO_ITEM_NAME = /font-mono[^>]*>Calça jeans/;
 const MONO_DATE = /font-mono[^>]*>15\/10\/2026/;
 const MASKED_TOTAL =
@@ -38,7 +41,6 @@ const TOTAL_PARTS =
 const TABELA_IN_MONO = /font-mono[^>]*>[^<]*tabela/;
 const TABELA_THEN_MONO_AMOUNT =
   /font-sans">tabela<\/span> <span class="[^"]*font-mono[^"]*">R\$ 139,90<\/span>/;
-const UNPREFIXED_RIGHT = /(?<!md:)\b(ml-auto|text-right)\b/;
 const SALE_ID = "77777777-7777-4777-8777-777777777777";
 
 const sale: ConfirmedSaleView = {
@@ -78,7 +80,7 @@ const sale: ConfirmedSaleView = {
       value: "15/10/2026 · 09:01",
     },
     {
-      label: "Confirmada no servidor",
+      label: "Confirmada no Polaris",
       tone: "plain",
       value: "15/10/2026 · 09:02",
     },
@@ -150,22 +152,24 @@ describe("the sale as a receipt", () => {
     expect(line).toMatch(TABELA_THEN_MONO_AMOUNT);
   });
 
-  it("stacks every row of the payment, label above value at the left, and keeps the row at 768 px or more", () => {
+  it("puts label and value of every row of the payment on one line at every width, the value wrapping whole to the line below only when it does not fit", () => {
     const markup = render();
     const start = markup.indexOf('data-receipt-block="payment"');
     const block = markup.slice(start, markup.indexOf("</dl>", start));
     const rows = block.match(/<div class="[^"]*"><dt/g) ?? [];
     expect(rows).toHaveLength(4);
     for (const row of rows) {
-      expect(row).toContain('class="grid gap-0.5 md:flex');
-      expect(row).toContain("md:justify-between");
+      expect(row).toContain(
+        'class="flex flex-wrap items-baseline justify-between'
+      );
+      expect(row).not.toContain("md:flex");
     }
     const values = [...block.matchAll(DD)].map((match) => match[1] ?? "");
     expect(values).toHaveLength(4);
     for (const value of values) {
-      expect(value).not.toMatch(UNPREFIXED_RIGHT);
-      expect(value).toContain("md:ml-auto");
-      expect(value).toContain("md:text-right");
+      expect(value).toContain("ml-auto");
+      expect(value).toContain("text-right");
+      expect(value).not.toContain("md:text-right");
     }
   });
 
@@ -275,7 +279,7 @@ describe("the sale as a receipt", () => {
     const dateBlock = markup.slice(start, markup.indexOf("</dl>", start));
     expect(dateBlock).toContain("Data da venda");
     expect(dateBlock).toContain("Registrada no dispositivo");
-    expect(dateBlock).toContain("Confirmada no servidor");
+    expect(dateBlock).toContain("Confirmada no Polaris");
     expect(markup.indexOf("Desconto")).toBeLessThan(start);
     expect(start).toBeLessThan(markup.indexOf("Pagamento"));
   });
@@ -379,8 +383,12 @@ describe("the sale as a receipt", () => {
     expect(markup).toContain("Total devido");
   });
 
-  it("has no ink button: the receipt only reads", () => {
-    expect(render()).not.toContain("<button");
+  it("has no ink button: the receipt only reads, and its one control is the disclosure of the identifier", () => {
+    const markup = render();
+    expect(markup.match(/<button/g)).toHaveLength(1);
+    expect(markup).toMatch(DISCLOSURE);
+    expect(markup).not.toContain("bg-primary");
+    expect(markup).toMatch(HIDDEN_PANEL);
   });
 
   it("names the status beside the title", () => {
@@ -422,7 +430,7 @@ describe("the history list", () => {
     expect(markup).toContain("14/10/2026");
   });
 
-  it("puts the methods of a sale in two parts on a line of their own, with no dot after the name", () => {
+  it("keeps the methods of a sale in two parts whole on the support line, the dot stuck to the piece before it", () => {
     const markup = renderToStaticMarkup(
       <SaleHistoryList
         offline={false}
@@ -431,9 +439,8 @@ describe("the history list", () => {
     );
     expect(markup).toContain('<span class="truncate">Ana Souza</span>');
     expect(markup).not.toContain("whitespace-pre");
-    expect(markup).toContain(
-      '<span class="min-w-0 max-w-full basis-full">Pix + Crédito ·\u00A02 itens</span>'
-    );
+    expect(markup).toContain("Pix + Crédito\u00A0·</span>");
+    expect(markup).toContain(">2 itens</span>");
   });
 
   it("shows the states of the sale as badges", () => {
@@ -455,15 +462,15 @@ describe("the history list", () => {
     expect(markup).toContain("Retroativa");
   });
 
-  it("writes customer, method and items on one line, with no 'Cliente:' prefix", () => {
+  it("writes the customer as the title and the date, method and items on the support line, with no 'Cliente:' prefix", () => {
     const markup = renderToStaticMarkup(
       <SaleHistoryList offline={false} rows={[row()]} />
     );
     expect(markup).toContain('<span class="truncate">Ana Souza</span>');
     expect(markup).not.toContain("whitespace-pre");
-    expect(markup).toContain(
-      '<span class="min-w-0 max-w-full">·\u00A0Pix ·\u00A02 itens</span>'
-    );
+    expect(markup).toContain("14/10/2026\u00A0· 09:30\u00A0·</span>");
+    expect(markup).toContain("Pix\u00A0·</span>");
+    expect(markup).toContain(">2 itens</span>");
     expect(markup).toContain("min-w-0 flex-1");
     expect(markup).toContain("overflow-hidden");
     expect(markup).not.toContain("line-clamp");
@@ -481,7 +488,8 @@ describe("the history list", () => {
       />
     );
     expect(none).toContain('<span class="truncate">Sem cliente</span>');
-    expect(none).toContain("·\u00A0Dinheiro ·\u00A01 item</span>");
+    expect(none).toContain("Dinheiro\u00A0·</span>");
+    expect(none).toContain(">1 item</span>");
   });
 
   it("ends the row in a chevron with a connection and has none without one", () => {

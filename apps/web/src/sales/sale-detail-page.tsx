@@ -1,6 +1,4 @@
 import type { SaleDetailReadModel } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ComponentProps,
   type ReactNode,
@@ -11,13 +9,15 @@ import {
 } from "react";
 
 import { withoutRetryAsk } from "@/lib/retry-notice";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { HelpTip } from "@/ui/help-tip";
+import { InsetBlock } from "@/ui/inset-block";
+import { LabeledValue } from "@/ui/labeled-value";
 import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RetryButton } from "@/ui/retry-button";
 import { StatusLine } from "@/ui/status-line";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ScreenTitle,
   type TitleBack,
@@ -48,7 +48,7 @@ import {
 } from "./sale-customer-link-model";
 import {
   CustomerDialogs,
-  CustomerHistoryRows,
+  CustomerHistory,
   CustomerSaveError,
   type SaleCustomerLink,
   useSaleCustomerLink,
@@ -162,6 +162,7 @@ function offerOf(
   if (detail === null) {
     return {
       cancel: false,
+      cancelBlockedReason: null,
       choose: null,
       linking: false,
       remove: false,
@@ -171,6 +172,7 @@ function offerOf(
   const view = saleDetailView(detail);
   return {
     cancel: cancelOffer(view, refreshing) === "panel",
+    cancelBlockedReason: view.cancelBlockedReason,
     choose: link.chooseAction?.action ?? null,
     linking: link.status.kind === "submitting",
     remove: link.removeAction !== undefined,
@@ -341,6 +343,7 @@ function SaleDetailContent({
               triggerRef={triggerRef}
             />
           }
+          actionBeside
           back={back}
         >
           <DetailTitle />
@@ -364,22 +367,7 @@ function SaleDetailContent({
             detail={detail}
             refreshing={refreshing}
           />
-          {link.history.length > 0 ? (
-            <Block aria-labelledby="sale-attribution-title">
-              <BlockHeader
-                id="sale-attribution-title"
-                title={
-                  <>
-                    Histórico de atribuição
-                    <span className="sr-only"> do cliente</span>
-                  </>
-                }
-              />
-              <BlockPanel>
-                <CustomerHistoryRows link={link} />
-              </BlockPanel>
-            </Block>
-          ) : null}
+          <CustomerHistory framed link={link} />
           <ReadyDetailDialogs
             detail={detail}
             open={open}
@@ -397,7 +385,7 @@ function SaleDetailContent({
 }
 
 /** Returns already made. */
-function ReturnsHistory({ view }: { view: SaleDetailView }) {
+export function ReturnsHistory({ view }: { view: SaleDetailView }) {
   if (view.returnsHistory.length === 0) {
     return null;
   }
@@ -411,10 +399,15 @@ function ReturnsHistory({ view }: { view: SaleDetailView }) {
               className="grid gap-1 border-border border-t pt-3 first:border-t-0 first:pt-0"
               key={entry.id}
             >
-              <p>
-                <strong className="font-medium">{entry.dateText}</strong>
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                  {entry.reasonText}
+                </span>
+                <span className="sr-only">, </span>
+                <span className="shrink-0 text-muted-foreground text-xs">
+                  {entry.dateText}
+                </span>
               </p>
-              <p className="[overflow-wrap:anywhere]">{entry.reasonText}</p>
               {entry.noteText ? (
                 <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
                   Observação: {entry.noteText}
@@ -454,24 +447,23 @@ export function ReadyDetailTop({
         customer={customer}
         before={
           view.cancellation ? (
-            <Alert role="note" variant="destructive">
-              <CircleAlertIcon aria-hidden="true" />
-              <AlertTitle>Venda cancelada</AlertTitle>
-              <AlertDescription className="grid gap-2">
-                <p>
-                  O registro original abaixo foi preservado, sem edição. Não dá
-                  para desfazer o cancelamento.
-                </p>
-                <dl className="grid gap-2 sm:grid-cols-2">
-                  {view.cancellation.rows.map((row) => (
-                    <div className="grid gap-0.5" key={row.label}>
-                      <dt className="opacity-80">{row.label}</dt>
-                      <dd className="[overflow-wrap:anywhere]">{row.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </AlertDescription>
-            </Alert>
+            <InsetBlock
+              aria-label="Venda cancelada"
+              className="grid gap-2"
+              role="note"
+            >
+              <p className={SUPPORT_CLASS}>
+                O registro original abaixo foi preservado, sem edição. Não dá
+                para desfazer o cancelamento.
+              </p>
+              <dl className="grid gap-2 sm:grid-cols-2">
+                {view.cancellation.rows.map((row) => (
+                  <LabeledValue key={row.label} label={row.label}>
+                    {row.value}
+                  </LabeledValue>
+                ))}
+              </dl>
+            </InsetBlock>
           ) : null
         }
         sale={view.sale}
@@ -488,12 +480,6 @@ export function ReadyDetailTop({
         <ReturnsHistory view={view} />
         {view.allReturnedMessage ? (
           <StateCard>{view.allReturnedMessage}</StateCard>
-        ) : null}
-        {view.cancelBlockedReason ? (
-          <Alert variant="warning">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription>{view.cancelBlockedReason}</AlertDescription>
-          </Alert>
         ) : null}
         {offer === "waiting" ? (
           <StatusLine>Atualizando a venda…</StatusLine>

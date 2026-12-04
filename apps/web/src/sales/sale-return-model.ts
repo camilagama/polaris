@@ -346,7 +346,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "Este identificador de tentativa já foi usado em outra operação de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
+        "Este identificador de tentativa já foi usado em outra alteração de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
     },
   ],
   [
@@ -379,7 +379,7 @@ export function mapReturnError(error: unknown): OperationFailure {
   return mapOperationError(
     error,
     reasonOutcomes,
-    "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o servidor não registra nem devolve o estoque duas vezes."
+    "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
   );
 }
 
@@ -582,13 +582,14 @@ export function returnReview(state: ReturnState): ReturnReview | null {
     (total, item) => total + item.restockedQuantity,
     0
   );
+  const notRestocked = returned - restocked;
   return {
     lines: input.items.map((item) => ({
       key: `p${item.position}`,
       text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: devolvidas ${formatQuantity(item.returnedQuantity)}, voltam ao estoque ${formatQuantity(item.restockedQuantity)}`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${formatQuantity(returned)} devolvidas · ${formatQuantity(restocked)} voltam ao estoque · ${formatQuantity(returned - restocked)} não voltam (por exemplo, com defeito). Nenhum reembolso é processado pelo Polaris.`,
+    totalsText: `Total: ${formatQuantity(returned)} ${returned === 1 ? "devolvida" : "devolvidas"} · ${formatQuantity(restocked)} ${restocked === 1 ? "volta" : "voltam"} ao estoque · ${formatQuantity(notRestocked)} ${notRestocked === 1 ? "não volta" : "não voltam"} (por exemplo, com defeito).`,
   };
 }
 

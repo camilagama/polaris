@@ -14,6 +14,8 @@ import { SIGN_IN_TITLE } from "./sign-in-texts";
 vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 
 const noop = () => undefined;
+const SUPPORT_ANCHOR = /<a[^>]*aria-label="Escrever para o suporte[^>]*>/;
+const NO_WRAP = /nowrap|break-keep/;
 
 const field = (value: string, flagged: boolean) =>
   renderToStaticMarkup(
@@ -72,11 +74,37 @@ describe("a moldura da entrada (ENT-02, ENT-04, ENT-05, ENT-08)", () => {
     expect(art).not.toContain("lg:justify-center");
   });
 
-  it("a ajuda e os links legais ficam no pé da coluna, e o e-mail não quebra", () => {
+  it("a ajuda e os links legais ficam 24 px sob o cartão, a ajuda 16 px acima dos legais, e não presos ao pé da janela", () => {
     const markup = screen();
-    expect(markup).toContain("mt-auto");
-    expect(markup).toContain("block select-text whitespace-nowrap");
-    expect(markup).not.toContain("break-words");
+    expect(markup).not.toContain("mt-auto");
+    expect(markup).toContain(
+      '<div class="mt-6 flex flex-col gap-4 touch:gap-7">'
+    );
+    expect(markup).toContain("block select-text break-words");
+  });
+
+  it("enquanto o cartão não tem o conteúdo final, a ajuda e os legais esperam", () => {
+    const markup = screen({ settling: true });
+    expect(markup).not.toContain("Precisa de ajuda?");
+    expect(markup).not.toContain("Termos de Uso");
+  });
+
+  it("o título é o h1 da escala em toda a moldura, a 24 px da marca", () => {
+    const markup = screen();
+    expect(markup).toContain("text-title");
+    expect(markup).not.toContain('text-heading">Entrar');
+    expect(markup).toContain('<div class="mt-2 grid gap-1"><h1');
+  });
+
+  it("o link do e-mail quebra dentro da largura do cartão em vez de passar dela (classe, não medida)", () => {
+    const markup = renderToStaticMarkup(
+      <EntryScreen help title="Entrar">
+        <p>corpo</p>
+      </EntryScreen>
+    );
+    const anchor = markup.match(SUPPORT_ANCHOR)?.[0] ?? "";
+    expect(anchor).toContain("break-words");
+    expect(anchor).not.toMatch(NO_WRAP);
   });
 
   it("o texto da ajuda continua com um espaço antes do e-mail, que está em linha própria", () => {
@@ -106,7 +134,9 @@ describe("o aviso de erro da entrada (ENT-06, ENT-20)", () => {
 describe("os requisitos da senha nova (ENT-09, ENT-10, ENT-11)", () => {
   it("antes de digitar é um ponto neutro, nunca um X", () => {
     const list = requirements(field("", false));
-    expect(list).toContain("lucide-circle");
+    expect(list).toContain("data-requirement-dot");
+    expect(list).toContain("size-1.5 rounded-full bg-muted-foreground");
+    expect(list).not.toContain("lucide-circle");
     expect(list).not.toContain("lucide-x");
   });
 
@@ -118,9 +148,9 @@ describe("os requisitos da senha nova (ENT-09, ENT-10, ENT-11)", () => {
   });
 
   it("o requisito atendido leva o visto", () => {
-    expect(requirements(field("Senha-Forte-2026!", false))).not.toContain(
-      "lucide-circle"
-    );
+    const list = requirements(field("Senha-Forte-2026!", false));
+    expect(list).not.toContain("data-requirement-dot");
+    expect(list).toContain("lucide-check");
   });
 
   it("as barras vazias usam o tom de borda visível e o texto só pesa quando há nível", () => {

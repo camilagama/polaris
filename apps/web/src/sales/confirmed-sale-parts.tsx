@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import type { ConfirmedSaleView } from "./sale-form-model";
 import { FeeValue } from "./sale-summary-panel";
 
@@ -14,9 +14,10 @@ function isAmount(detail: ConfirmedDetail): boolean {
 }
 
 /**
- * The lines of a receipt, shared by the block of one payment and by each part: from 768 px the label is at the left and the
- * value at the right edge; below it, as in the summary of a new sale, the label sits above the value, both at the left, so
- * every line reads in the same column whether or not label and value would fit together. Amounts in mono.
+ * The lines of a receipt, shared by the block of one payment and by each part: the label is at the left and the value at
+ * the right edge of the same line at every width, so a short value (the method, the installments, the term) does not cost
+ * a line; a value that does not fit beside its label goes whole to the line below, at the right edge, instead of being
+ * squeezed and cut inside a word. Amounts in mono.
  */
 function ReceiptRows({
   details,
@@ -25,7 +26,7 @@ function ReceiptRows({
 }) {
   return details.map((detail) => (
     <div
-      className="grid gap-0.5 md:flex md:flex-wrap md:items-baseline md:justify-between md:gap-x-3"
+      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
       key={detail.label}
     >
       <dt className="min-w-0 text-muted-foreground text-support [overflow-wrap:break-word]">
@@ -33,7 +34,7 @@ function ReceiptRows({
       </dt>
       <dd
         className={cn(
-          "min-w-0 text-sm [overflow-wrap:break-word] md:ml-auto md:text-right",
+          "ml-auto min-w-0 text-right text-sm [overflow-wrap:break-word]",
           isAmount(detail) && "font-mono tabular-nums"
         )}
       >
@@ -49,10 +50,9 @@ function ReceiptRows({
 
 /**
  * The dates or the payment of a confirmed sale: label above, value below, in an `InsetBlock`. Two columns from 760 px, one on touch.
- * `receipt` writes it as the lines of a receipt instead, amounts in mono: from 768 px the label is at the left and the
- * value at the right edge, and a line wraps when they do not fit together, the value going whole to the line below
- * instead of being squeezed into what the label leaves and cut inside a word. On touch the label stays above the
- * value, as in the summary of a new sale.
+ * `receipt` writes it as the lines of a receipt instead, amounts in mono: the label is at the left and the value at the
+ * right edge, and a line wraps when they do not fit together, the value going whole to the line below instead of being
+ * squeezed into what the label leaves and cut inside a word.
  */
 export function ConfirmedDetails({
   block,
@@ -75,24 +75,41 @@ export function ConfirmedDetails({
       </InsetBlock>
     );
   }
+  const loud = details.filter((detail) => !detail.quiet);
+  const quiet = details.filter((detail) => detail.quiet);
   return (
-    <InsetBlock data-receipt-block={block}>
-      <dl className="grid gap-3 md:grid-cols-2">
-        {details.map((detail) => (
-          <div className="grid gap-0.5" key={detail.label}>
-            <dt className="text-muted-foreground text-support">
-              {detail.label}
-            </dt>
-            <dd className="text-sm [overflow-wrap:anywhere]">
-              {detail.tone === "plain" ? (
-                <MoneyText text={detail.value} />
-              ) : (
-                <FeeValue line={{ text: detail.value, tone: detail.tone }} />
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <InsetBlock className="grid gap-3" data-receipt-block={block}>
+      {loud.length > 0 ? (
+        <dl className="grid gap-3 md:grid-cols-2">
+          {loud.map((detail) => (
+            <div className="grid gap-0.5" key={detail.label}>
+              <dt className="text-muted-foreground text-support">
+                {detail.label}
+              </dt>
+              <dd className="text-sm [overflow-wrap:anywhere]">
+                {detail.tone === "plain" ? (
+                  <MoneyText text={detail.value} />
+                ) : (
+                  <FeeValue line={{ text: detail.value, tone: detail.tone }} />
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {quiet.length > 0 ? (
+        <dl
+          className={cn("flex flex-wrap gap-x-4 gap-y-0.5", SUPPORT_CLASS)}
+          data-quiet-rows=""
+        >
+          {quiet.map((detail) => (
+            <div className="flex flex-wrap gap-x-1.5" key={detail.label}>
+              <dt>{detail.label}:</dt>
+              <dd className="[overflow-wrap:anywhere]">{detail.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
     </InsetBlock>
   );
 }

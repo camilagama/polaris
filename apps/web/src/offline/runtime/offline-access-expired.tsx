@@ -41,19 +41,19 @@ export const ACCESS_RENEWED = "Acesso renovado.";
 /** How long "Acesso renovado." stays on the page. */
 const RENEWED_NOTICE_MS = 5000;
 
-/** Every operation still on the device: waiting, being sent or refused; none of them is lost. */
-function storedOperations(snapshot: RuntimeSnapshot): number {
+/** Every change still on the device: waiting, being sent or refused; none of them is lost. */
+function storedChanges(snapshot: RuntimeSnapshot): number {
   const { pending, rejected, sending } = snapshot.counts;
   return pending + rejected + sending;
 }
 
-export function storedOperationsText(count: number): string {
+export function storedChangesText(count: number): string {
   if (count === 0) {
-    return "Não há operações guardadas neste aparelho.";
+    return "Não há alterações guardadas neste aparelho.";
   }
   return count === 1
-    ? "Há 1 operação guardada neste aparelho. Ela não se perde."
-    : `Há ${formatQuantity(count)} operações guardadas neste aparelho. Elas não se perdem.`;
+    ? "Há 1 alteração guardada neste aparelho. Ela não se perde."
+    : `Há ${formatQuantity(count)} alterações guardadas neste aparelho. Elas não se perdem.`;
 }
 
 /** What the status line says: renewing, refused for good, or (online, not renewing) that it will try again. */
@@ -121,7 +121,7 @@ export function OfflineAccessExpiredView({
           <p className="text-foreground">{ACCESS_SALE_NOT_KEPT}</p>
         ) : null}
         <p data-testid="offline-access-expired-queue">
-          {storedOperationsText(storedOperations(snapshot))}
+          {storedChangesText(storedChanges(snapshot))}
         </p>
         {snapshot.online || snapshot.renewalRefused ? null : (
           <p>{ACCESS_RETURNS_BY_ITSELF}</p>

@@ -55,7 +55,7 @@ function LineIcon({ id }: { id: AttentionLine["id"] }) {
   );
 }
 
-/** The text of a line and, when it has one, its second line; the same in the strip of one line and in the list of the block. */
+/** The text of a line and, when it has one, its second line; the same in the row of one line and in the list of the block. */
 function LineText({ line }: { line: AttentionLine }) {
   return (
     <span className="grid min-w-0 flex-1 gap-0.5" data-attention-text="">
@@ -71,10 +71,12 @@ const LINE_CLASS =
   "focus-ring flex min-h-[3.25rem] items-center gap-3 rounded-sm py-2 hover:bg-muted/60";
 
 /**
- * One line alone is one strip, not a block: no frame, no panel and no title, since the line already says what needs
- * doing. The warning triangle leads it, and the region keeps the name "Precisa de ação" for a screen reader.
+ * One line alone is a row of navigation, not a block: no frame, no panel and no title, since the line already says what
+ * needs doing, and the whole line is the link (the same shape as a line of the block of two or three). It is not the
+ * `ActionStrip`, the summary with numbers. The warning triangle leads it, and the region keeps the name "Precisa de ação"
+ * for a screen reader.
  */
-function AttentionStrip({ line }: { line: AttentionLine }) {
+function AttentionLinkRow({ line }: { line: AttentionLine }) {
   return (
     <UiBlock
       aria-label="Precisa de ação"
@@ -102,7 +104,7 @@ function AttentionStrip({ line }: { line: AttentionLine }) {
  * "Precisa de ação" (AC-12 to AC-15), just under "Nova venda" and only when there is something to do: at most three
  * lines by priority, each a link to where it is resolved, with its icon in a square and what needs doing, with its
  * number; the cost line alone keeps its second line ("Informe para as próximas vendas."), the screen of the others says
- * what to do. One line alone is a strip (`AttentionStrip`), two or more are the block. The device line comes from the
+ * what to do. One line alone is a row of navigation (`AttentionLinkRow`), two or more are the block. The device line comes from the
  * local summary and shows without the stock's reads. With nothing to do the block is not there; what the check of the
  * stock says (reading, failed) is `AttentionNotes`, under
  * the KPI cards.
@@ -131,7 +133,7 @@ export function AttentionBlock({
   }
   const [only] = lines;
   if (only && lines.length === 1) {
-    return <AttentionStrip line={only} />;
+    return <AttentionLinkRow line={only} />;
   }
   return (
     <HomeBlock

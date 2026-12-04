@@ -536,7 +536,7 @@ describe("the device of a closed store (AC-11)", () => {
   it("after a refused sale whose command had already been sent with no answer, does not say it was not recorded", () => {
     const text = deviceClosedText(STORE, true, "maybe_recorded");
     expect(text).toBe(
-      "Esta loja foi encerrada em 20 de outubro de 2026. Não deu para saber se a venda que você acabou de confirmar foi registrada. Se uma tentativa anterior chegou ao servidor, ela está na cópia dos seus dados. A cópia deste aparelho foi apagada. O que já estava na fila continua guardado. O carrinho fica guardado aqui e volta em Vender se a loja reabrir. Se você fechar o Polaris, ele se perde."
+      "Esta loja foi encerrada em 20 de outubro de 2026. Não deu para saber se a venda que você acabou de confirmar foi registrada. Se uma tentativa anterior chegou ao Polaris, ela está na cópia dos seus dados. A cópia deste aparelho foi apagada. O que já estava na fila continua guardado. O carrinho fica guardado aqui e volta em Vender se a loja reabrir. Se você fechar o Polaris, ele se perde."
     );
     expect(text).not.toContain("não foi registrada");
     expect(deviceClosedText(null, false, "maybe_recorded")).not.toContain(

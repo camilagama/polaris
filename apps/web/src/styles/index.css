@@ -53,7 +53,7 @@
 @source "../expenses/{expenses-page,expenses-loading,expense-by-category,expense-form,expense-list,expense-filters,expense-fields,expense-rules-panel,expense-rule-form,expense-categories-panel,expense-category-form,month-picker}.tsx";
 /* Aparelhos and Pendências (v5.1): the screens and their parts (the notice of the expired access and the loading of the
    attention page are in the list of the pieces above). */
-@source "../offline/attention-panel.tsx";
+@source "../offline/{attention-panel,resolve-in-attention-link}.tsx";
 @source "../offline/runtime/{devices-page,device-item}.tsx";
 /* Resultado and Metas (v5.1): the page, the cards, the chain and the goals; the month picker is Despesas'. */
 @source "../dashboard/{dashboard-page,quality-banner,offline-copy-notice,empty-result,parts-bar,period-picker,result-cards,result-chain,result-chart,goals-panel,goal-card,goal-form,goal-history}.tsx";

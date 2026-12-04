@@ -47,7 +47,7 @@ Os 9 do menu, na ordem do menu (os cinco primeiros com receitas mais fundas):
 - [Estoque](estoque.md) `/inventory`: receber, contar, baixar.
 - [Produtos](produtos.md) `/products`: Dialogs "Novo produto" e "Importar planilha", aba Categorias.
 - [Clientes](clientes.md) `/customers`: Dialog "Novo cliente".
-- [Resultado](resultado.md) `/dashboard`: abas Resultado e Metas.
+- [Resultado](resultado.md) `/dashboard`: abas Resumo e Metas.
 - [Despesas](despesas.md) `/expenses`: Lançamentos, Recorrentes e Categorias.
 - [Configurações](configuracoes.md) `/configuracoes`: Formas de receber, Catálogo público, Assinatura, Seus dados.
 - [Minha conta](conta.md) `/conta`: Senha e Aparelhos, pelo menu do círculo.

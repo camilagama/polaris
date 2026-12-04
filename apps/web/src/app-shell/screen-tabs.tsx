@@ -142,7 +142,9 @@ export function ScreenTabPanel({
         <TabPanelScope active={active}>
           <ErrorBoundary onRetry={Screen.reset}>
             <Suspense fallback={panel.fallback ?? <PageLoading />}>
-              <Screen />
+              <div className="motion-full:animate-rise motion-full:fill-mode-backwards">
+                <Screen />
+              </div>
             </Suspense>
           </ErrorBoundary>
         </TabPanelScope>

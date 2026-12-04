@@ -1,8 +1,11 @@
 import { useEffect } from "react";
+import { LoadingBlock } from "@/ui/loading-block";
+import { SectionTabs } from "@/ui/section-tabs";
 import { replaceAddress, useAddress } from "../app-shell/address";
 import { lazyScreen } from "../app-shell/lazy-screen";
 import {
   ACCOUNT_LABEL,
+  listedTabs,
   namesTab,
   requestedTab,
 } from "../app-shell/navigation-model";
@@ -39,8 +42,8 @@ const PANELS: Readonly<Record<string, TabPanel>> = {
  * circle. Senha only with the password on, Aparelhos only with the offline runtime; with one tab the screen shows its
  * content under the title, with no strip. A tab the address names is drawn even without its condition (an old link to
  * `/devices`): its screen says itself what this person cannot do there. Senha is the exception once the server said
- * the password is off (its page would be a 404). An address that names no tab waits, under the title, for that answer
- * before drawing any tab: the first tab is Senha, which would show "Trocar senha" to a person who has no password.
+ * the password is off (its page would be a 404). An address that names no tab waits, under the title and with the tabs held off and busy, for that answer
+ * before drawing any panel: the first tab is Senha, which would show "Trocar senha" to a person who has no password.
  * A person with no tab at all has no screen: the address opens the Início.
  */
 export function AccountScreen() {
@@ -69,10 +72,22 @@ export function AccountScreen() {
     }
   }, [nothing]);
   if (waiting) {
+    const held = listedTabs(
+      "account",
+      [],
+      OFFLINE_RUNTIME_ENABLED ? ["senha", "aparelhos"] : ["senha"]
+    );
     return (
       <div className="grid gap-4">
         <ScreenTitle>{ACCOUNT_LABEL}</ScreenTitle>
-        <PageLoading />
+        <SectionTabs
+          hideList={held.length < 2}
+          label={ACCOUNT_LABEL}
+          tabs={held}
+          value=""
+        >
+          <LoadingBlock label="Carregando…" />
+        </SectionTabs>
       </div>
     );
   }

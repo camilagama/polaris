@@ -134,6 +134,10 @@ const WIDE_LINE =
 const REFRESH_LINE =
   "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3";
 
+/** The line of a menu button at the end of the title's row: 12 px between the title's own controls (its help icon) and the button, or their 44 px touch areas overlap. */
+const ACTION_BESIDE_LINE =
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 min-[47.5rem]:flex min-[47.5rem]:min-h-ctl-md min-[47.5rem]:justify-between min-[47.5rem]:gap-x-3";
+
 /**
  * The line of a screen's title with its main action: under the title, as wide as the screen, on a phone, and at the
  * right of the title from 760 px. The action is never inside a card and the first control after the title in the tab order.
@@ -142,6 +146,7 @@ const REFRESH_LINE =
  */
 export function TitleLine({
   action,
+  actionBeside = false,
   back,
   canHaveAction = false,
   children,
@@ -150,6 +155,12 @@ export function TitleLine({
   tabNamesIt = false,
 }: {
   action?: ReactNode;
+  /**
+   * The action stays at the end of the title's row on a phone, at its natural width, instead of taking a row of its own
+   * under the title: for a menu button that is only a way into a few items (Ações of the sale detail), which does not
+   * need the width of the screen to be reached.
+   */
+  actionBeside?: boolean;
   back?: TitleBack | undefined;
   /**
    * The screen has an action in some state (Produtos has none on Arquivados): from 760 px the line keeps its box when the
@@ -180,6 +191,8 @@ export function TitleLine({
   let lineClass = `grid gap-3 ${WIDE_LINE}`;
   if (refresh) {
     lineClass = REFRESH_LINE;
+  } else if (actionBeside && action) {
+    lineClass = ACTION_BESIDE_LINE;
   } else if (titleHidden && !action) {
     lineClass = canHaveAction ? `contents ${WIDE_LINE}` : "contents";
   }

@@ -880,14 +880,18 @@ test.describe("painel de imagens", () => {
     await expect(heldLink).toHaveCount(0);
 
     const shown = await tabStops(page, TAB_PRESSES);
-    expect(shown[0]).toBe(PRO_LINK_STOP);
+    const proAt = shown.indexOf(PRO_LINK_STOP);
+    expect(proAt, "o link à mostra recebe foco no Tab").toBeGreaterThanOrEqual(
+      0
+    );
 
     await context.setOffline(true);
     await expect(dialogLine(page)).toHaveCount(0);
     await expect(heldLink).toHaveCount(1);
     const held = await tabStops(page, TAB_PRESSES);
     expect(held).not.toContain(PRO_LINK_STOP);
-    expect(held[0]).toBe(shown[1]);
+    expect(held.slice(0, proAt)).toEqual(shown.slice(0, proAt));
+    expect(held[proAt]).toBe(shown[proAt + 1]);
   });
 
   test("sem linha antes de ficar offline, o quadro do diálogo não ganha espaço vazio", async ({

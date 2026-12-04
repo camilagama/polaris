@@ -190,7 +190,8 @@ describe("the list of customers", () => {
       ],
     });
     expect(html).toContain("Ana Lima");
-    expect(html).toContain("(11) 90000-0001</span> · <span");
+    expect(html).toContain("(11) 90000-0001</span><span");
+    expect(html).not.toContain(" · ");
     expect(html).toContain("ana<wbr/>@exemplo.com</span>");
     expect(html).not.toContain("line-clamp");
     expect(html).not.toContain("Prefere o WhatsApp.");

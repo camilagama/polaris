@@ -127,12 +127,12 @@ function words(markup: string): string {
 }
 
 describe("a grade dos quatro cartões", () => {
-  it("são quatro cartões iguais numa grade só: uma coluna até 759 px, duas a partir de 760 e uma faixa de quatro a partir de 1280", () => {
+  it("são quatro cartões iguais numa grade só: uma coluna abaixo de 360 px, duas colunas de 360 a 1279 px e uma faixa de quatro a partir de 1280", () => {
     const markup = render(figures());
     const open = markup.lastIndexOf("<div", markup.indexOf("data-kpi-row"));
     const classes = CLASS_ATTRIBUTE.exec(markup.slice(open))?.[1] ?? "";
     expect(classes).toContain("grid-cols-1");
-    expect(classes).toContain("md:grid-cols-2");
+    expect(classes).toContain("min-[22.5rem]:grid-cols-2");
     expect(classes).toContain("xl:grid-cols-4");
     expect(classes).toContain("xl:divide-x");
     expect(markup.match(/data-kpi=/g)).toHaveLength(4);

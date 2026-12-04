@@ -69,7 +69,6 @@ export const PENDENTES: readonly Pending[] = [
     file: "src/organization/closed-store-page.tsx",
     reason: REASON.LOJA_ENCERRADA,
   },
-  { count: 1, file: "src/sales/sale-detail-page.tsx", reason: REASON.VENDAS },
   { count: 1, file: "src/sales/sale-notice-region.tsx", reason: REASON.VENDAS },
   { count: 1, file: "src/sales/sale-summary-panel.tsx", reason: REASON.VENDAS },
   { count: 1, file: "src/sign-in/entry-ui.tsx", reason: REASON.ENTRADA },

@@ -127,9 +127,13 @@ async function chooseCancelled(page: Page) {
   await expect(editor).toBeHidden();
 }
 
-/** The period of the title line, the "7 dias" shortcut: a filter on, with no sale in it. */
+/** The period of the filter bar, the "7 dias" shortcut: a filter on, with no sale in it. */
 async function chooseSevenDays(page: Page) {
-  await page.locator('header button[aria-label^="Período"]').click();
+  await page
+    .locator(
+      'search[aria-label="Filtrar vendas"] button[aria-label^="Período"]'
+    )
+    .click();
   const popup = page.getByRole("dialog", { name: "Período" });
   await popup
     .getByRole("group", { name: "Atalhos do período" })
@@ -162,14 +166,17 @@ for (const viewport of VIEWPORTS) {
       release?.();
       await expect(footer).toContainText("R$ 12.565,57");
       await expect(footer).toContainText("Total na tela");
-      await expect(footer).toContainText("2 vendas · há mais");
-      await expect(footer).toContainText("1 cancelada fica fora da soma.");
+      await expect(page.locator("[data-list-count]")).toHaveText(
+        "3 vendas, 1 cancelada · há mais"
+      );
+      await expect(footer).not.toContainText("cancelada");
+      await expect(footer).not.toContainText("há mais");
       const filled = await heightOf(footer);
 
       const total = footer.locator("div.tabular-nums");
       await expect(total).toHaveCSS("font-variant-numeric", TABULAR_NUMS);
       const rowValue = page
-        .getByRole("list", { exact: true, name: "Vendas do período" })
+        .getByRole("list", { exact: true, name: "Vendas" })
         .locator("li")
         .first()
         .locator("[data-money]");
@@ -203,7 +210,7 @@ for (const viewport of VIEWPORTS) {
       ).toBeVisible();
       await expect(page.locator("[data-list-block]")).toHaveCount(0);
       await expect(
-        page.getByRole("heading", { level: 2, name: "Vendas do período" })
+        page.getByRole("heading", { level: 2, name: "Vendas" })
       ).toHaveCount(0);
       await expect(page.locator("[data-list-total]")).toHaveCount(0);
     });
@@ -255,7 +262,7 @@ for (const viewport of VIEWPORTS) {
       );
       await expect(footer).toContainText("Total na tela");
       await expect(footer).toContainText("R$ 0,00");
-      await expect(footer).toContainText("0 vendas");
+      await expect(page.locator("[data-list-count]")).toHaveText("0 vendas");
       expect(Math.abs((await heightOf(footer)) - filled)).toBeLessThanOrEqual(
         1
       );
@@ -271,7 +278,7 @@ test("o valor de cada linha e o total da lista estão em Geist Mono", async ({
   await expect(footer).toContainText("R$ 12.565,57");
   await expectMono(
     page
-      .getByRole("list", { exact: true, name: "Vendas do período" })
+      .getByRole("list", { exact: true, name: "Vendas" })
       .locator("li")
       .first()
       .locator("[data-money]"),

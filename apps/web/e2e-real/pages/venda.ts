@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { pickDate } from "../../e2e/date-pickers";
 
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
-const CONFIRMED_HEADLINE = /Venda confirmada|já estava confirmada/;
+const CONFIRMED_HEADLINE = /Venda registrada|já estava confirmada/;
 
 /** The sale screen (/sales), by role and label only. */
 
@@ -18,7 +18,7 @@ export interface SaleLineInput {
 /**
  * Resolves when every running animation and transition of the page that lasts at most `LONGEST_ANIMATION_MS` has
  * ended. Playwright's "stable" check (the same box in two frames) can pass in a frame the busy CPU skipped, in the
- * middle of the 200 ms of a panel opening or the 100 ms of a select popup, and the press then lands where the button
+ * middle of the 220 ms of a panel opening or the 150 ms of a select popup, and the press then lands where the button
  * used to be. Two frames go by first because an animation only shows in `getAnimations()` once the style that starts
  * it was computed. The infinite ones (a skeleton's pulse) and the paused ones are not waited for.
  */
@@ -71,6 +71,7 @@ export async function choose(
   await animationsEnded(page);
   await choice.click();
   await expect(trigger).toContainText(option);
+  await expect(choice).toHaveCount(0);
 }
 
 /** The value (`<dd>`) of a row (`<dt>`) of a definition list inside `scope`. */

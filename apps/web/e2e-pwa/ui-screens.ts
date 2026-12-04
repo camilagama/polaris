@@ -54,6 +54,7 @@ export const VIEWPORTS = {
   "760": { height: 900, width: 760 },
   "1024": { height: 800, width: 1024 },
   "1280": { height: 800, width: 1280 },
+  "1440": { height: 900, width: 1440 },
 } as const;
 
 type UiTheme = "claro" | "escuro";
@@ -212,7 +213,7 @@ async function exerciseGallery(page: Page) {
   await page
     .getByText("Saldo confirmado pelo servidor")
     .waitFor({ state: "detached" });
-  // the height of the collapsible panel (200 ms): open and close it, waiting for the panel to settle
+  // the height of the collapsible panel (220 ms): open and close it, waiting for the panel to settle
   const recurring = page.getByRole("button", { name: "Despesas recorrentes" });
   await recurring.click();
   await page.getByText("Aluguel e internet, todo dia 5.").waitFor();
@@ -333,6 +334,7 @@ const CATEGORY_SOURCES = [
   "src/catalog/products-page-parts.tsx",
   "src/catalog/screen-parts.tsx",
   "src/app-shell/connection-required-notice.tsx",
+  "src/expenses/expense-fields.tsx",
 ];
 
 /** The files of Clientes on the new interface. */
@@ -489,7 +491,7 @@ async function exerciseGoalOverlays(page: Page) {
   await page.getByRole("button", { name: "Nova meta" }).click();
   await openAndClose(
     page,
-    { name: "Indicador", role: "combobox" },
+    { name: "O que medir", role: "combobox" },
     { role: "listbox" }
   );
 }

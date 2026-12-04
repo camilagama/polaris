@@ -14,8 +14,11 @@ const CURRENT = {
   workerId: null,
 };
 
-const ACTIVATED_ONLY = /^Versão atualizada em \d{2}\/\d{2}$/;
-const ACTIVATED_ONLY_IN_LINE = /Versão atualizada em \d{2}\/\d{2}</;
+const ACTIVATED_DAY = new Date(CURRENT.activatedAt).toLocaleDateString(
+  "pt-BR",
+  { day: "2-digit", month: "2-digit" }
+);
+const NAMED_BY_CODE = `Versão a1b2c3 · atualizado em ${ACTIVATED_DAY}`;
 const WITH_UPDATED = /^Versão de 27\/10, 22:30 · atualizado em \d{2}\/\d{2}$/;
 
 const snapshot = (change: Partial<UpdateSnapshot> = {}): UpdateSnapshot => ({
@@ -43,14 +46,21 @@ describe("a linha da versão em Configurações", () => {
     expect(versionText(null)).toBeNull();
   });
 
-  it("com publishedAt nulo, a linha não mostra o código do build: diz só quando entrou, e o código fica no title", () => {
+  it("com publishedAt nulo, a linha identifica a build pelo código curto, visível no texto, e diz quando entrou", () => {
     const current = { ...CURRENT, publishedAt: null };
-    expect(versionText(current)).toMatch(ACTIVATED_ONLY);
+    expect(versionText(current)).toBe(NAMED_BY_CODE);
     const html = render(snapshot({ current }));
-    expect(html).toMatch(ACTIVATED_ONLY_IN_LINE);
+    expect(html).toContain(`>${NAMED_BY_CODE}</p>`);
     expect(html).not.toContain("a1b2c3d4e5f6");
-    expect(html).toContain('title="Código a1b2c3"');
-    expect(html).not.toContain(">Código");
+    expect(html).not.toContain("Versão atualizada");
+    expect(html).not.toContain("title=");
+  });
+
+  it("com publishedAt, o ramo normal segue sem o código no texto", () => {
+    expect(versionText(CURRENT)).toBe(
+      `Versão de 27/10, 22:30 · atualizado em ${ACTIVATED_DAY}`
+    );
+    expect(versionText(CURRENT)).not.toContain("a1b2c3");
   });
 
   it("com publishedAt nulo e sem data de entrada, a linha diz que a versão não foi identificada", () => {
@@ -58,6 +68,7 @@ describe("a linha da versão em Configurações", () => {
     expect(versionText(current)).toBeNull();
     const html = render(snapshot({ current }));
     expect(html).toContain("Versão não identificada");
+    expect(html).toContain('title="Código a1b2c3"');
     expect(html).not.toContain("a1b2c3d4e5f6");
   });
 

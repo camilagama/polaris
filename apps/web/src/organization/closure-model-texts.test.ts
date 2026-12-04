@@ -68,10 +68,10 @@ describe("the sentences of the closure, word for word", () => {
 
   it("says the queue of this device is being read, or could not be", () => {
     expect(queueNotice({ kind: "unknown" }).lines).toEqual([
-      "Conferindo as operações guardadas neste aparelho…",
+      "Conferindo as alterações guardadas neste aparelho…",
     ]);
     expect(queueNotice({ kind: "unreadable" }).lines).toEqual([
-      "Não foi possível conferir as operações guardadas neste aparelho. Recarregue a página e tente novamente.",
+      "Não foi possível conferir as alterações guardadas neste aparelho. Recarregue a página e tente novamente.",
     ]);
   });
 });

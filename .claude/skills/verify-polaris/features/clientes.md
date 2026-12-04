@@ -33,4 +33,4 @@ Preconditions:
 
 - Só o nome não basta: sem telefone nem e-mail, o Dialog mostra o `alert` "Informe ao menos um telefone ou e-mail para o cliente."
 - Repetir o mesmo telefone abre o aviso de possível duplicado em vez de cadastrar; o drive pronto gera um telefone novo a cada execução.
-- Sem conexão, com escrita offline, a mensagem é outra: "Cliente “<nome>” salvo neste aparelho. Ele será enviado quando a conexão voltar." (não acontece na loja Free).
+- Sem conexão, com escrita offline, a mensagem é outra: "Salvo neste aparelho. Envia quando a conexão voltar." (não acontece na loja Free).

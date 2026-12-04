@@ -71,7 +71,11 @@ describe("Minha conta enquanto o servidor não disse se a senha está ligada", (
       screen.getByRole("heading", { level: 1, name: "Minha conta" })
     ).toBeTruthy();
     expect(screen.getByRole("status")).toBeTruthy();
-    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(
+      screen
+        .queryAllByRole("tab")
+        .filter((tab) => tab.getAttribute("aria-disabled") !== "true")
+    ).toHaveLength(0);
     expect(screen.queryAllByRole("tabpanel")).toHaveLength(0);
     expect(screen.queryByText(CHANGE_PASSWORD)).toBeNull();
   });
@@ -100,7 +104,11 @@ describe("Minha conta enquanto o servidor não disse se a senha está ligada", (
       screen.getByRole("heading", { level: 1, name: "Minha conta" })
     ).toBeTruthy();
     expect(screen.getByRole("status")).toBeTruthy();
-    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(
+      screen
+        .queryAllByRole("tab")
+        .filter((tab) => tab.getAttribute("aria-disabled") !== "true")
+    ).toHaveLength(0);
     expect(screen.queryByText(CHANGE_PASSWORD)).toBeNull();
   });
 
