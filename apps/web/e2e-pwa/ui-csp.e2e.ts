@@ -68,10 +68,10 @@ async function openEveryPrimitive(page: Page) {
 
   // the icon trigger is named by the text of its tooltip
   await page
-    .getByRole("button", { name: "Saldo confirmado pelo servidor" })
+    .getByRole("button", { name: "Saldo confirmado pelo Polaris" })
     .hover();
   // Base UI's tooltip popup has no tooltip role; the text is what the person reads.
-  await expect(page.getByText("Saldo confirmado pelo servidor")).toBeVisible();
+  await expect(page.getByText("Saldo confirmado pelo Polaris")).toBeVisible();
   await page.mouse.move(0, 0);
 
   await page.getByRole("button", { name: "Mostrar aviso" }).click();
