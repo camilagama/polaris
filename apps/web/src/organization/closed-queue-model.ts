@@ -107,13 +107,13 @@ function kindsList(kinds: QueueKinds): string {
     : (parts[0] ?? "alterações");
 }
 
-/** Says "vendas" whenever one of the operations is a sale, and what is lost: the server never confirmed it. */
+/** Says "vendas" whenever one of the operations is a sale, and what is lost: Polaris never confirmed it. */
 export function discardBody(kinds: QueueKinds): string {
   const lost =
     kinds.sales > 0
       ? "Vendas sem confirmação não estarão na cópia dos seus dados."
       : "O que não foi confirmado não estará na cópia dos seus dados.";
-  return `O servidor não confirmou o que será descartado: ${kindsList(kinds)} deste aparelho. ${lost} Isso não tem volta.`;
+  return `O Polaris não confirmou o que será descartado: ${kindsList(kinds)} deste aparelho. ${lost} Isso não tem volta.`;
 }
 
 export function leftText(remaining: number): string {
