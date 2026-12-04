@@ -29,11 +29,24 @@ function RowSkeleton({ mark = true }: { mark?: boolean }) {
   );
 }
 
-/** The ghost of a highlighted line with its period under it (the best day, then the span it covers): two bars, the heights of the line and of the period. */
-function TotalSkeleton() {
+/**
+ * The ghost of a highlighted line with its period under it (the best day, then the span it covers): two bars, the heights of the line and of the period.
+ * `reserveTwoLines` keeps the box of a line that takes two lines under 22.5 rem, as the real one does.
+ */
+function TotalSkeleton({
+  reserveTwoLines = false,
+}: {
+  reserveTwoLines?: boolean;
+}) {
   return (
     <div className="grid gap-1.5" data-slot="total-skeleton">
-      <Skeleton className="h-6 w-56 max-w-full" />
+      <div
+        className={
+          reserveTwoLines ? "min-h-12 min-[22.5rem]:min-h-6" : undefined
+        }
+      >
+        <Skeleton className="h-6 w-56 max-w-full" />
+      </div>
       <Skeleton className="h-4 w-24" />
     </div>
   );
