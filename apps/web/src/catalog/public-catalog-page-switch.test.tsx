@@ -210,7 +210,7 @@ describe("o catálogo público: interruptor, produtos e plano", () => {
     expect(server.publishProducts).toHaveBeenCalledTimes(1);
   });
 
-  it("o interruptor de um produto manda só o id dele; com todos já no catálogo, Mostrar todos fica desligado e não chama nada", async () => {
+  it("o interruptor de um produto manda só o id dele; com todos já no catálogo, o botão Mostrar todos fica desligado", async () => {
     server.setup
       .mockResolvedValueOnce(setupWith({ published: false, shown: [MUG] }))
       .mockResolvedValueOnce(
@@ -271,6 +271,7 @@ describe("o catálogo público: interruptor, produtos e plano", () => {
   it("a falha do interruptor aparece só no bloco do catálogo, a página é lida de novo e o formulário não volta ao do servidor", async () => {
     const refusal = Object.assign(new Error("recusado"), { code: "CONFLICT" });
     const message = publicCatalogErrorMessage(refusal, "switch");
+    expect(message).not.toBe("");
     server.setPublished.mockRejectedValue(refusal);
     server.setup
       .mockResolvedValueOnce(setupWith({ published: false, shown: [SHIRT] }))
@@ -325,7 +326,11 @@ describe("o catálogo público: interruptor, produtos e plano", () => {
     expect(save.getAttribute("aria-disabled")).toBe("true");
     expect(save.getAttribute("aria-describedby")).toBe(PLAN_NOTICE_ID);
     fireEvent.click(save);
+    fireEvent.submit(save.closest("form") as HTMLFormElement);
     expect(server.saveProfile).not.toHaveBeenCalled();
+    expect(
+      (screen.getByLabelText("Nome público") as HTMLInputElement).value
+    ).toBe("Nome novo");
 
     fireEvent.click(productSwitch("Caneca"));
     await waitFor(() =>
