@@ -74,10 +74,26 @@ describe("a moldura da entrada (ENT-02, ENT-04, ENT-05, ENT-08)", () => {
     expect(art).not.toContain("lg:justify-center");
   });
 
-  it("a ajuda e os links legais ficam no pé da coluna", () => {
+  it("a ajuda e os links legais ficam 24 px sob o cartão, a ajuda 16 px acima dos legais, e não presos ao pé da janela", () => {
     const markup = screen();
-    expect(markup).toContain("mt-auto");
+    expect(markup).not.toContain("mt-auto");
+    expect(markup).toContain(
+      '<div class="mt-6 flex flex-col gap-4 touch:gap-7">'
+    );
     expect(markup).toContain("block select-text break-words");
+  });
+
+  it("enquanto o cartão não tem o conteúdo final, a ajuda e os legais esperam", () => {
+    const markup = screen({ settling: true });
+    expect(markup).not.toContain("Precisa de ajuda?");
+    expect(markup).not.toContain("Termos de Uso");
+  });
+
+  it("o título é o h1 da escala em toda a moldura, a 24 px da marca", () => {
+    const markup = screen();
+    expect(markup).toContain("text-title");
+    expect(markup).not.toContain('text-heading">Entrar');
+    expect(markup).toContain('<div class="mt-2 grid gap-1"><h1');
   });
 
   it("o link do e-mail quebra dentro da largura do cartão em vez de passar dela (classe, não medida)", () => {

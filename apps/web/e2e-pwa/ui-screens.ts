@@ -54,6 +54,7 @@ export const VIEWPORTS = {
   "760": { height: 900, width: 760 },
   "1024": { height: 800, width: 1024 },
   "1280": { height: 800, width: 1280 },
+  "1440": { height: 900, width: 1440 },
 } as const;
 
 type UiTheme = "claro" | "escuro";

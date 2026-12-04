@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Button } from "@/ui/button";
 import { documentTitle } from "../app-shell/navigation-model";
 import {
   BackToSignIn,
@@ -24,22 +25,40 @@ import {
   emailText,
   FORGOT_BUTTON,
   FORGOT_BUTTON_PENDING,
-  FORGOT_SENT,
+  FORGOT_SENT_AFTER,
+  FORGOT_SENT_BEFORE,
+  FORGOT_SENT_TITLE,
   FORGOT_SUPPORT,
   FORGOT_TITLE,
+  FORGOT_USE_OTHER_EMAIL,
   failureText,
 } from "./password-texts";
 import { challengeToken, useChallenge } from "./turnstile";
 
-function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
+function ForgotRequest({
+  focusOnMount,
+  initialEmail,
+  onSent,
+  siteKey,
+}: {
+  focusOnMount: boolean;
+  initialEmail: string;
+  onSent: (email: string) => void;
+  siteKey: string | null;
+}) {
   const challenge = useChallenge(siteKey, "password_reset_request");
   const formId = useId();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [sent, setSent] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (focusOnMount) {
+      emailRef.current?.focus();
+    }
+  }, [focusOnMount]);
 
   const submit = useCallback(
     async (event: FormEvent) => {
@@ -58,7 +77,6 @@ function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
       const token = await challengeToken(challenge);
       if ("failure" in token) {
         setPending(false);
-        setSent(false);
         setAlert(failureText(token.failure, "email"));
         return;
       }
@@ -70,19 +88,16 @@ function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
       setPending(false);
       // the same answer whether the e-mail has an account or not (AC-49): only a refusal of the request differs
       if (answer.status >= 200 && answer.status < 300) {
-        setSent(true);
+        onSent(email.trim());
         return;
       }
-      // a new refusal replaces the green line of the earlier send: the two never show together
-      setSent(false);
       setAlert(failureText(commonFailure(answer), "email"));
     },
-    [challenge, email, pending]
+    [challenge, email, onSent, pending]
   );
 
   return (
-    <EntryScreen help support={FORGOT_SUPPORT} title={FORGOT_TITLE}>
-      {sent ? <EntrySuccess>{FORGOT_SENT}</EntrySuccess> : null}
+    <>
       {alert ? <EntryAlert>{alert}</EntryAlert> : null}
       <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
         <EmailInput
@@ -109,6 +124,65 @@ function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
           {FORGOT_BUTTON}
         </SubmitButton>
       </form>
+    </>
+  );
+}
+
+/**
+ * After the send the form and the support line give way to the notice, so the screen says one thing: look at the
+ * e-mail. The form is not kept hidden: its challenge widget lives in it, and the way back mounts a new one.
+ */
+function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [back, setBack] = useState(false);
+
+  useEffect(() => {
+    document.title = documentTitle(
+      sentTo === null ? FORGOT_TITLE : FORGOT_SENT_TITLE
+    );
+  }, [sentTo]);
+
+  const handleSent = useCallback((email: string) => {
+    setDraft(email);
+    setSentTo(email);
+  }, []);
+  const chooseOther = useCallback(() => {
+    setBack(true);
+    setSentTo(null);
+  }, []);
+
+  if (sentTo !== null) {
+    return (
+      <EntryScreen help title={FORGOT_SENT_TITLE}>
+        <EntrySuccess>
+          {FORGOT_SENT_BEFORE}{" "}
+          <span className="inline-block max-w-full [overflow-wrap:anywhere]">
+            {sentTo}
+          </span>{" "}
+          {FORGOT_SENT_AFTER}
+        </EntrySuccess>
+        <Button
+          className="w-full"
+          onClick={chooseOther}
+          size="xl"
+          type="button"
+          variant="outline"
+        >
+          {FORGOT_USE_OTHER_EMAIL}
+        </Button>
+        <BackToSignIn />
+      </EntryScreen>
+    );
+  }
+  return (
+    <EntryScreen help support={FORGOT_SUPPORT} title={FORGOT_TITLE}>
+      <ForgotRequest
+        focusOnMount={back}
+        initialEmail={draft}
+        onSent={handleSent}
+        siteKey={siteKey}
+      />
       <BackToSignIn />
     </EntryScreen>
   );
