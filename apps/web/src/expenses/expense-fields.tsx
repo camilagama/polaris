@@ -1,13 +1,10 @@
 import type { ExpenseCategoryReadModel } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { type ChangeEvent, type ComponentProps, useCallback } from "react";
-import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Field, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
 import { OptionalMark } from "@/ui/optional-mark";
-import { RetryButton } from "@/ui/retry-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import {
   Select,
   SelectContent,
@@ -170,15 +167,7 @@ interface LoadErrorProps {
 
 /** A read that failed: the reason and "Tentar novamente"; never an empty list. */
 export function LoadError({ busy, message, onRetry }: LoadErrorProps) {
-  return (
-    <Alert variant="destructive">
-      <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription stacked>
-        {withoutRetryAsk(message)}
-        <RetryButton disabled={busy} onClick={onRetry} />
-      </AlertDescription>
-    </Alert>
-  );
+  return <ReadErrorNotice busy={busy} message={message} onRetry={onRetry} />;
 }
 
 const LOADING_ROW_WIDTHS = ["w-2/3", "w-1/2", "w-1/3"];

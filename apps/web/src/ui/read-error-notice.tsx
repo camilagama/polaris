@@ -7,7 +7,7 @@ import { RetryButton } from "./retry-button";
 
 interface ReadErrorNoticeProps
   extends Pick<ComponentProps<typeof RetryButton>, "onBlur" | "onFocus"> {
-  busy?: boolean;
+  busy?: boolean | undefined;
   message: string;
   /** An `id` for the sentence alone (not the retry button), so a control the failure turned off can name it in `aria-describedby`. */
   messageId?: string;
