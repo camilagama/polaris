@@ -24,7 +24,7 @@ import { inflateRawSync } from "node:zlib";
  *
  * Usage:
  *   GITHUB_TOKEN=... node scripts/ci-timing.mjs [--runs 25] [--json out.json] [--repo owner/name]
- *   GITHUB_TOKEN=... node scripts/ci-timing.mjs --budget [--workflow .github/workflows/ci.yml] [--runs 25]
+ *   GITHUB_TOKEN=... node scripts/ci-timing.mjs --budget [--workflow .github/workflows/ci.yml] [--runs 100]
  *   node scripts/ci-timing.mjs --durations <folder | run id> [--out ci/test-durations.json]
  */
 
