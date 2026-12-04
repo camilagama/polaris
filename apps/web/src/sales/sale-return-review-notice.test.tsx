@@ -21,7 +21,7 @@ describe("ReturnReviewNotice", () => {
             },
           ],
           reasonText: "Sem motivo informado",
-          totalsText: "Total: 1 devolvidas",
+          totalsText: "Total: 1 devolvida",
         }}
       />
     );
