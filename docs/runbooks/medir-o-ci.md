@@ -67,6 +67,17 @@ As 7 execuções cortadas (conclusão `cancelled` com o job entre 6,0 e 6,3 min,
 
 Só 18 testes passam de 1 s (33 s no total) e as esperas reais de teste são de 0 a 100 ms. Os maiores gastam em renderização com `jsdom` e `userEvent` (as telas de Despesas e da Nova venda) e em varrer a árvore ou chamar processos (`verify-no-history-comments`, `ci-select-specs`, `playwright-install`): nenhum tem espera real que um relógio falso tire, então nenhum teste foi mudado, apagado ou pulado. Ganho de verdade pede reduzir o custo de render por arquivo ou dividir o passo em dois processos, o que é decisão à parte.
 
+### Orçamento dos jobs `e2e journeys on the real local stack` e `Offline browser gate`
+
+Mesma regra (p95 do job × 1,3, arredondado para cima ao minuto, o maior dos dois eventos; no `Offline browser gate` a amostra é cada shard), sobre as 100 últimas execuções verdes de cada evento, o teto de `--runs`.
+
+| Job | `timeout-minutes` |
+| --- | ---: |
+| `e2e journeys on the real local stack` | 21 |
+| `Offline browser gate` (cada shard) | 25 |
+
+`e2e journeys on the real local stack` roda só em `pull_request` e `workflow_dispatch` e não tem shards. Os números da medida (execuções, p50, p95) ficam no corpo do PR que mudou o orçamento, porque envelhecem.
+
 ## Tempo por arquivo de teste
 
 Com `CI` definido, as duas configs do Playwright (`playwright.pwa.config.ts` e `playwright.offline-poc.config.ts`) acrescentam o reporter `json`, que grava `apps/web/test-timings/timings-<nome>.json`. A pasta não é `test-results/`: o Playwright a esvazia no começo de cada execução, e o segundo comando do shard apagaria o arquivo do primeiro. Cada shard do gate de navegador sobe a pasta como o artefato `playwright-timings-shard-<n>` (retenção de 3 dias), pelo passo `upload-artifact` do job `offline-poc-browser-part`, e o job `shard-coverage` baixa os mesmos artefatos (`pattern: playwright-timings-shard-*`) para conferir a cobertura dos shards. Uma execução anterior ao passo não tem o artefato, e `--durations <id>` não acha nada nela.
