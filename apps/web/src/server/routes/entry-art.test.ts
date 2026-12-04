@@ -226,11 +226,28 @@ describe("GET /api/public/entry-art", () => {
     const response = await failing.call(ENTRY_ART_PATH);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ images: [], version: 0 });
+    expect(response.headers.get("cache-control")).toBe("no-store");
 
     const unbound = setup();
     (unbound.env as { PLATFORM_ASSETS?: unknown }).PLATFORM_ASSETS = undefined;
     const answer = await unbound.call(ENTRY_ART_PATH);
     expect(await answer.json()).toEqual({ images: [], version: 0 });
+  });
+
+  it("asks the bucket again 5 seconds after a failure, not 60", async () => {
+    const { advance, call, get } = setup();
+    get.mockRejectedValueOnce(new Error("r2 down"));
+    expect(await (await call(ENTRY_ART_PATH)).json()).toEqual({
+      images: [],
+      version: 0,
+    });
+    advance(4999);
+    await call(ENTRY_ART_PATH);
+    expect(get).toHaveBeenCalledTimes(1);
+    advance(1);
+    const recovered = await call(ENTRY_ART_PATH);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect((await recovered.json()).version).toBe(7);
   });
 
   it("keeps the manifest 60 seconds in the memory of the isolate", async () => {
@@ -309,6 +326,17 @@ describe("GET /api/public/entry-art/:id/:size", () => {
       expect(csp.split(";").map((part) => part.trim())).toContain("sandbox");
     }
   );
+
+  it.each([
+    ["a list of tags", `"other", ${ETAG}`],
+    ["the weak form", `W/${ETAG}`],
+  ])("answers 304 to %s that names the object", async (_name, header) => {
+    const { call } = setup();
+    const response = await call(`${ENTRY_ART_PATH}/${ID}/large`, {
+      headers: { "if-none-match": header },
+    });
+    expect(response.status).toBe(304);
+  });
 
   it("answers 304 to the ETag it served, and HEAD without reading the body", async () => {
     const { call, opened } = setup();

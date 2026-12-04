@@ -177,17 +177,17 @@ export function useEntryArt(wide: boolean): {
       : visit;
   });
   const imageRef = useRef<HTMLImageElement | null>(null);
+  const settled = useRef(isFinal(state));
 
   const decide = useCallback((next: EntryArtState) => {
-    setState((current) => {
-      if (isFinal(current)) {
-        return current;
-      }
-      if (isFinal(next)) {
-        visit = next;
-      }
-      return next;
-    });
+    if (settled.current) {
+      return;
+    }
+    if (isFinal(next)) {
+      settled.current = true;
+      visit = next;
+    }
+    setState(next);
   }, []);
   const failed = useCallback(() => decide(RESERVE), [decide]);
 

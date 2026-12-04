@@ -23,6 +23,8 @@ export const ENTRY_ART_MANIFEST_KEY = "entry-art/v1/manifest.json";
 
 const LIMITER_SCOPE = "entry-art-ip";
 const MANIFEST_TTL_MS = 60_000;
+/** A failure of the bucket is retried sooner than a missing or invalid manifest, which only the Admin fixes. */
+const FAILURE_TTL_MS = 5000;
 const MAX_MANIFEST_BYTES = 16_384;
 const MAX_IMAGES = 5;
 const LIST_CACHE = "public, max-age=300";
@@ -36,6 +38,7 @@ const IMAGE_PATH_PATTERN = new RegExp(
 );
 const FOCUS_VALUES = ["center", "top", "bottom", "left", "right"] as const;
 const SIZES = ["large", "small"] as const;
+const WEAK_PREFIX = /^W\//;
 
 type Focus = (typeof FOCUS_VALUES)[number];
 type Size = (typeof SIZES)[number];
@@ -92,7 +95,7 @@ function isFileKey(key: unknown, id: string, size: Size): key is string {
   );
 }
 
-/** The large file is 4:5 from 1200 to 1600 px wide; the small one, exactly 800 x 1000 (the checks of the table). */
+/** The large file is 4:5 from 1200 to 1600 px wide; the small one, exactly 800 x 1000 (the CHECKs of `platform_entry_art`). */
 function isFileSize(size: Size, width: number, height: number): boolean {
   if (size === "small") {
     return width === 800 && height === 1000;
@@ -182,9 +185,10 @@ export interface EntryArtRoutesOptions {
 
 type ManifestRead =
   | { manifest: EntryArtManifest; state: "ready" }
-  | { state: "empty" };
+  | { state: "empty"; transient?: true };
 
 const EMPTY: ManifestRead = { state: "empty" };
+const FAILED: ManifestRead = { state: "empty", transient: true };
 
 type PlatformAssetObject = NonNullable<
   Awaited<ReturnType<PlatformAssetsBinding["get"]>>
@@ -200,7 +204,9 @@ async function imageResponse(
     "Content-Type": "image/jpeg",
     ETag: object.httpEtag,
   };
-  const unchanged = context.req.header("if-none-match") === object.httpEtag;
+  const unchanged = (context.req.header("if-none-match") ?? "")
+    .split(",")
+    .some((tag) => tag.trim().replace(WEAK_PREFIX, "") === object.httpEtag);
   if (unchanged) {
     await object.body.cancel().catch(() => undefined);
     return context.body(null, 304, headers);
@@ -240,7 +246,9 @@ export function createEntryArtRoutes({
       logger.warn(event, fields);
     }
   };
-  let cached: { at: number; read: Promise<ManifestRead> } | undefined;
+  let cached:
+    | { at: number; read: Promise<ManifestRead>; ttl: number }
+    | undefined;
 
   async function loadManifest(
     env: ServerEnv["Bindings"]
@@ -266,10 +274,11 @@ export function createEntryArtRoutes({
       }
       return { manifest, state: "ready" };
     } catch (error) {
+      const invalid = error instanceof SyntaxError;
       logger.warn("entry_art_manifest_unreadable", {
-        reason: error instanceof SyntaxError ? "invalid" : "bucket_failed",
+        reason: invalid ? "invalid" : "bucket_failed",
       });
-      return EMPTY;
+      return invalid ? EMPTY : FAILED;
     }
   }
 
@@ -277,10 +286,16 @@ export function createEntryArtRoutes({
     const at = now();
     if (
       cached === undefined ||
-      at - cached.at >= MANIFEST_TTL_MS ||
+      at - cached.at >= cached.ttl ||
       at < cached.at
     ) {
-      cached = { at, read: loadManifest(env) };
+      const entry = { at, read: loadManifest(env), ttl: MANIFEST_TTL_MS };
+      cached = entry;
+      entry.read.then((read) => {
+        if (read === FAILED) {
+          entry.ttl = FAILURE_TTL_MS;
+        }
+      });
     }
     return cached.read;
   }
@@ -329,7 +344,7 @@ export function createEntryArtRoutes({
   app.get(ENTRY_ART_PATH, async (context) => {
     const read = await manifestOf(context.env);
     if (read.state === "empty") {
-      return emptyList(context, EMPTY_LIST_CACHE);
+      return emptyList(context, read.transient ? "no-store" : EMPTY_LIST_CACHE);
     }
     const { images, version } = read.manifest;
     return context.json(
