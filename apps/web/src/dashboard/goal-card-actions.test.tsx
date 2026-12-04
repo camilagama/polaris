@@ -141,7 +141,7 @@ describe("as ações do cartão de uma meta em andamento", () => {
     ).toBeTruthy();
   });
 
-  it("depois de confirmar o cancelamento o foco não volta ao menu do canto", async () => {
+  it("depois de confirmar o cancelamento o foco não volta ao menu do canto e fica no body, porque quem o recebe é a região, no painel", async () => {
     const user = userEvent.setup();
     renderCard({}, done);
     const menu = screen.getByRole("button", {
@@ -156,6 +156,8 @@ describe("as ações do cartão de uma meta em andamento", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).not.toBe(menu);
+    // o cartão sozinho devolve o foco a ninguém: a região Metas o recebe no painel (goals-panel.test.tsx)
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("fechar a edição devolve o foco ao botão Editar", async () => {
