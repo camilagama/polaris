@@ -13,18 +13,34 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+type RowSkeletonMark = "circle" | "circle-from-360" | "none";
+
+const MARK_CLASS: Record<Exclude<RowSkeletonMark, "none">, string> = {
+  circle: "size-9 shrink-0 rounded-full",
+  "circle-from-360": "hidden size-9 shrink-0 rounded-full min-[22.5rem]:block",
+};
+
 /**
  * The ghost of one list row, with the heights of the real one (name 16 px, support line 14 px, mark 36 px), so a list
- * that loads does not jump when the data arrives. `mark` is the circle of the rows that have one.
+ * that loads does not jump when the data arrives. `mark` is the circle of the rows that have one: "circle-from-360"
+ * draws it only from 360 px, as the rows that hide it on a narrower window do; "none" for a row with no mark.
+ * `value` is the bar of the figure that closes the row on the right.
  */
-function RowSkeleton({ mark = true }: { mark?: boolean }) {
+function RowSkeleton({
+  mark = "circle",
+  value = false,
+}: {
+  mark?: RowSkeletonMark;
+  value?: boolean;
+}) {
   return (
     <div className="flex items-center gap-3" data-slot="row-skeleton">
-      {mark ? <Skeleton className="size-9 shrink-0 rounded-full" /> : null}
-      <div className="grid min-w-0 flex-1 gap-1.5">
+      {mark === "none" ? null : <Skeleton className={MARK_CLASS[mark]} />}
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5">
         <Skeleton className="h-4 w-40 max-w-full" />
         <Skeleton className="h-3.5 w-56 max-w-full" />
       </div>
+      {value ? <Skeleton className="h-4 w-16 shrink-0" /> : null}
     </div>
   );
 }

@@ -69,6 +69,7 @@ function ReturnRow({
           <QuantityStepper
             accessibleName={`Devolver agora: ${row.label} (até ${formatQuantity(row.available)})`}
             error={errors?.returned}
+            field="Devolver agora"
             id={`${prefix}-returned`}
             label="Devolver agora"
             less={returnedSteppable.less}
@@ -80,6 +81,7 @@ function ReturnRow({
           <QuantityStepper
             accessibleName={`Volta ao estoque: ${row.label}`}
             error={errors?.restocked}
+            field="Volta ao estoque"
             id={`${prefix}-restocked`}
             label="Volta ao estoque"
             less={restockedSteppable.less}

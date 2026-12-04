@@ -779,10 +779,12 @@ async function run() {
       { has_organization: false, table_name: "legal_acceptance" },
       { has_organization: false, table_name: "legal_acceptance_contract_end" },
       { has_organization: false, table_name: "operational_incidents" },
+      { has_organization: false, table_name: "platform_entry_art" },
+      { has_organization: false, table_name: "platform_entry_art_state" },
       { has_organization: false, table_name: "scheduled_job_state" },
     ]);
     tests.push(
-      "every table with an organization is either removed by the purge (the dead-letter items too) or kept with a written reason, and the access log, device session, incident and scheduler tables have no organization"
+      "every table with an organization is either removed by the purge (the dead-letter items too) or kept with a written reason, and the access log, device session, incident, entry picture and scheduler tables have no organization"
     );
 
     // the purge owner can delete exactly the purged tables and reach nothing that must survive
