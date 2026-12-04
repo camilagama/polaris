@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
-import { useStockEntryLink } from "./use-stock-entry-link";
+import {
+  type StockEntryLookup,
+  useStockEntryLink,
+} from "./use-stock-entry-link";
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -107,27 +110,52 @@ function mount(search: string, local: LocalWorkspace | null = null) {
 
 const linkSearch = (extra = "") => `?entrada=${VARIANT_ID}&de=venda${extra}`;
 
-// the hook chains a handful of promises between a read and its state update; far more rounds than that
-const MICROTASK_ROUNDS = 20;
-
-async function flushMicrotasks() {
-  await act(async () => {
-    let chain = Promise.resolve();
-    for (let round = 0; round < MICROTASK_ROUNDS; round += 1) {
-      chain = chain.then(() => undefined);
-    }
-    await chain;
+function settle<T>(read: Deferred<T>, value: T) {
+  act(() => {
+    read.resolve(value);
   });
 }
 
-async function settle<T>(read: Deferred<T>, value: T) {
-  read.resolve(value);
-  await flushMicrotasks();
+function rejectRead<T>(read: Deferred<T>) {
+  act(() => {
+    read.reject(new Error("read_failed"));
+  });
 }
 
-async function rejectRead<T>(read: Deferred<T>) {
-  read.reject(new Error("read_failed"));
-  await flushMicrotasks();
+async function expectLookup(
+  result: { current: StockEntryLookup },
+  expected: StockEntryLookup
+) {
+  await waitFor(
+    () => {
+      expect(result.current).toEqual(expected);
+    },
+    { interval: 5 }
+  );
+}
+
+// A second hook on the same server path, always settled after the late read (never before): the microtask queue is FIFO and both
+// chains have the same shape, so once the probe has its state the late read has been fully handled by the hook.
+async function lateServerRead(
+  late: Deferred<ServerPage>,
+  outcome: { page: ServerPage } | { failure: true }
+) {
+  const probe = mount(linkSearch());
+  expect(serverReads).toHaveLength(2);
+  const probeRead = serverReads.at(-1) as Deferred<ServerPage>;
+  act(() => {
+    if ("page" in outcome) {
+      late.resolve(outcome.page);
+      probeRead.resolve(page());
+    } else {
+      late.reject(new Error("read_failed"));
+      probeRead.reject(new Error("read_failed"));
+    }
+  });
+  await expectLookup(
+    probe.result,
+    "page" in outcome ? { status: "missing" } : { status: "unavailable" }
+  );
 }
 
 let serverReads: Deferred<ServerPage>[] = [];
@@ -220,17 +248,17 @@ describe("useStockEntryLink", () => {
       expect(mocks.readLocalCatalog).toHaveBeenCalledTimes(1);
       expect(mocks.readLocalCatalog).toHaveBeenCalledWith(WRITER, OUTBOX);
 
-      await settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
+      settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
 
+      await expectLookup(result, {
+        entry: entry(4),
+        quantity: 3,
+        status: "found",
+      });
       expect(mocks.localStockEntries).toHaveBeenCalledWith(ROWS);
       expect(mocks.filterLocalStockEntries).toHaveBeenCalledWith(ENTRIES, {
         productStatus: "all",
         variantIds: [VARIANT_ID],
-      });
-      expect(result.current).toEqual({
-        entry: entry(4),
-        quantity: 3,
-        status: "found",
       });
     });
 
@@ -241,9 +269,9 @@ describe("useStockEntryLink", () => {
       });
       const { result } = mount(linkSearch(), localWorkspace());
 
-      await settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
+      settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
 
-      expect(result.current).toEqual({ status: "missing" });
+      await expectLookup(result, { status: "missing" });
     });
 
     it.each([
@@ -270,9 +298,9 @@ describe("useStockEntryLink", () => {
         variantIds: [VARIANT_ID],
       });
 
-      await settle(serverReads[0] as Deferred<ServerPage>, page(entry(9)));
+      settle(serverReads[0] as Deferred<ServerPage>, page(entry(9)));
 
-      expect(result.current).toEqual({
+      await expectLookup(result, {
         entry: entry(9),
         quantity: 2,
         status: "found",
@@ -282,9 +310,9 @@ describe("useStockEntryLink", () => {
     it("sem o aparelho, página vazia vira missing", async () => {
       const { result } = mount(linkSearch());
 
-      await settle(serverReads[0] as Deferred<ServerPage>, page());
+      settle(serverReads[0] as Deferred<ServerPage>, page());
 
-      expect(result.current).toEqual({ status: "missing" });
+      await expectLookup(result, { status: "missing" });
     });
   });
 
@@ -292,44 +320,46 @@ describe("useStockEntryLink", () => {
     it("leitura do servidor que falha é unavailable, nunca missing", async () => {
       const { result } = mount(linkSearch());
 
-      await rejectRead(serverReads[0] as Deferred<ServerPage>);
+      rejectRead(serverReads[0] as Deferred<ServerPage>);
 
-      expect(result.current).toEqual({ status: "unavailable" });
+      await expectLookup(result, { status: "unavailable" });
     });
 
     it("quando a cópia do aparelho abre depois da falha, a leitura é refeita por ela", async () => {
       const { result, rerender } = mount(linkSearch(), null);
-      await rejectRead(serverReads[0] as Deferred<ServerPage>);
-      expect(result.current).toEqual({ status: "unavailable" });
+      rejectRead(serverReads[0] as Deferred<ServerPage>);
+      await expectLookup(result, { status: "unavailable" });
 
       rerender({ local: localWorkspace(), organizationId: ORGANIZATION_ID });
       expect(mocks.readLocalCatalog).toHaveBeenCalledTimes(1);
       expect(mocks.readLocalCatalog).toHaveBeenCalledWith(WRITER, OUTBOX);
-      await settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
+      settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
 
-      expect(mocks.listBalances).toHaveBeenCalledTimes(1);
-      expect(result.current).toEqual({
+      await expectLookup(result, {
         entry: entry(4),
         quantity: 1,
         status: "found",
       });
+      expect(mocks.listBalances).toHaveBeenCalledTimes(1);
     });
 
     it("leitura do aparelho que falha também é unavailable, nunca missing", async () => {
       const { result } = mount(linkSearch(), localWorkspace());
 
-      await rejectRead(localReads[0] as Deferred<typeof ROWS>);
+      rejectRead(localReads[0] as Deferred<typeof ROWS>);
 
-      expect(result.current).toEqual({ status: "unavailable" });
+      await expectLookup(result, { status: "unavailable" });
     });
   });
 
   describe("depois de resolvido não lê de novo", () => {
     it("depois de found, trocar de loja ou de aparelho não refaz a leitura", async () => {
       const { result, rerender } = mount(linkSearch());
-      await settle(serverReads[0] as Deferred<ServerPage>, page(entry(9)));
+      settle(serverReads[0] as Deferred<ServerPage>, page(entry(9)));
+      await waitFor(() => {
+        expect(result.current.status).toBe("found");
+      });
       const found = result.current;
-      expect(found.status).toBe("found");
 
       rerender({ local: null, organizationId: "org-2" });
       rerender({ local: localWorkspace(), organizationId: "org-2" });
@@ -337,7 +367,6 @@ describe("useStockEntryLink", () => {
         local: localWorkspace({ name: "writer-2" }, { name: "outbox-2" }),
         organizationId: "org-3",
       });
-      await flushMicrotasks();
 
       expect(mocks.listBalances).toHaveBeenCalledTimes(1);
       expect(mocks.readLocalCatalog).not.toHaveBeenCalled();
@@ -346,12 +375,11 @@ describe("useStockEntryLink", () => {
 
     it("depois de missing, trocar de loja ou de aparelho não refaz a leitura", async () => {
       const { result, rerender } = mount(linkSearch());
-      await settle(serverReads[0] as Deferred<ServerPage>, page());
-      expect(result.current).toEqual({ status: "missing" });
+      settle(serverReads[0] as Deferred<ServerPage>, page());
+      await expectLookup(result, { status: "missing" });
 
       rerender({ local: null, organizationId: "org-2" });
       rerender({ local: localWorkspace(), organizationId: "org-2" });
-      await flushMicrotasks();
 
       expect(mocks.listBalances).toHaveBeenCalledTimes(1);
       expect(mocks.readLocalCatalog).not.toHaveBeenCalled();
@@ -363,9 +391,11 @@ describe("useStockEntryLink", () => {
     it("quantidade inteira chega ao found", async () => {
       const { result } = mount(linkSearch("&quantidade=7"));
 
-      await settle(serverReads[0] as Deferred<ServerPage>, page(entry()));
+      settle(serverReads[0] as Deferred<ServerPage>, page(entry()));
 
-      expect(result.current).toMatchObject({ quantity: 7, status: "found" });
+      await waitFor(() => {
+        expect(result.current).toMatchObject({ quantity: 7, status: "found" });
+      });
     });
 
     it.each([
@@ -376,17 +406,21 @@ describe("useStockEntryLink", () => {
     ])("quantidade %s chega como 1", async (_name, extra) => {
       const { result } = mount(linkSearch(extra));
 
-      await settle(serverReads[0] as Deferred<ServerPage>, page(entry()));
+      settle(serverReads[0] as Deferred<ServerPage>, page(entry()));
 
-      expect(result.current).toMatchObject({ quantity: 1, status: "found" });
+      await waitFor(() => {
+        expect(result.current).toMatchObject({ quantity: 1, status: "found" });
+      });
     });
 
     it("pelo aparelho a quantidade também chega ao found", async () => {
       const { result } = mount(linkSearch("&quantidade=7"), localWorkspace());
 
-      await settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
+      settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
 
-      expect(result.current).toMatchObject({ quantity: 7, status: "found" });
+      await waitFor(() => {
+        expect(result.current).toMatchObject({ quantity: 7, status: "found" });
+      });
     });
   });
 
@@ -398,7 +432,9 @@ describe("useStockEntryLink", () => {
       expect(isCurrent()).toBe(true);
 
       unmount();
-      await settle(serverReads[0] as Deferred<ServerPage>, page(entry(9)));
+      await lateServerRead(serverReads[0] as Deferred<ServerPage>, {
+        page: page(entry(9)),
+      });
 
       expect(isCurrent()).toBe(false);
     });
@@ -411,10 +447,12 @@ describe("useStockEntryLink", () => {
 
       rerender({ local: localWorkspace(), organizationId: ORGANIZATION_ID });
       expect(staleIsCurrent()).toBe(false);
-      await settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
-      expect(result.current).toMatchObject({ status: "found" });
+      settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
+      await waitFor(() => {
+        expect(result.current).toMatchObject({ status: "found" });
+      });
 
-      await settle(stale, page());
+      await lateServerRead(stale, { page: page() });
 
       expect(result.current).toEqual({
         entry: entry(4),
@@ -428,8 +466,11 @@ describe("useStockEntryLink", () => {
       const stale = serverReads[0] as Deferred<ServerPage>;
 
       rerender({ local: localWorkspace(), organizationId: ORGANIZATION_ID });
-      await settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
-      await rejectRead(stale);
+      settle(localReads[0] as Deferred<typeof ROWS>, ROWS);
+      await waitFor(() => {
+        expect(result.current).toMatchObject({ status: "found" });
+      });
+      await lateServerRead(stale, { failure: true });
 
       expect(result.current).toMatchObject({ status: "found" });
     });
