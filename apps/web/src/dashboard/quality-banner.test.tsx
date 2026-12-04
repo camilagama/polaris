@@ -47,6 +47,7 @@ describe("QualityBanner", () => {
     expect(classes).toContain("aria-expanded:bg-transparent");
     expect(classes).not.toContain("aria-expanded:bg-accent");
     expect(classes).toContain("-my-1");
+    expect(classes).toContain("touch:-my-1.5");
   });
 
   it("complete data stay a quiet line with no button", () => {
