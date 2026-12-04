@@ -409,7 +409,8 @@ export function hasSurcharges(chain: PeriodChain): boolean {
 }
 
 const COMPETENCE = "Despesas do período entram no dia da competência.";
-const COSTS_ARE = "Custos: CMV, taxas e despesas (no dia da competência).";
+const COSTS_ARE =
+  "Custos: CMV e taxas no dia da venda; despesas sem venda, na competência.";
 const EQUALITY = "A diferença entre as duas linhas é o resultado estimado do";
 const SURCHARGED =
   "Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do";

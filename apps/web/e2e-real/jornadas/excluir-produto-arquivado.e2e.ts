@@ -179,7 +179,7 @@ test("excluir produto arquivado: sai da lista, libera a vaga, a venda antiga seg
   await page.goto("/sales/history");
   const sales = page.getByRole("list", {
     exact: true,
-    name: "Vendas do período",
+    name: "Vendas",
   });
   await expect(sales.getByRole("listitem")).toHaveCount(2);
   const saleLink = (id: string) =>
@@ -405,7 +405,7 @@ test("produto: arquivar e restaurar pela tela mantêm o id, sobem a versão, sae
   await page.goto("/sales/history");
   const sales = page.getByRole("list", {
     exact: true,
-    name: "Vendas do período",
+    name: "Vendas",
   });
   const saleLink = sales.locator(`a[href="/sales/detail?saleId=${saleId}"]`);
   await expect(saleLink).toContainText("Confirmada");

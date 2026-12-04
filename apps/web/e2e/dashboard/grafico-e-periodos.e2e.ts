@@ -68,7 +68,7 @@ test.describe("o gráfico de vendas e custos (AC-4 a AC-12)", () => {
     // there is a surcharge in October: the sentence does not promise that the lines differ by the result (AC-11)
     const lines = await chartHelp(page, region);
     expect(lines).toContain(
-      "Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
+      "Custos: CMV e taxas no dia da venda; despesas sem venda, na competência. Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do dia."
     );
     expect(lines).not.toContain(
       "A diferença entre as duas linhas é o resultado estimado do dia."
@@ -130,7 +130,7 @@ test.describe("o gráfico de vendas e custos (AC-4 a AC-12)", () => {
     const region = chartRegion(page);
     await expect(chartOfPeriod(region, "1 a 31 de julho")).toBeVisible();
     expect(await chartHelp(page, region)).toContain(
-      "Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia."
+      "Custos: CMV e taxas no dia da venda; despesas sem venda, na competência. A diferença entre as duas linhas é o resultado estimado do dia."
     );
     // the day in focus is the last: it has no sale, and the rent of the month fell on it (AC-11)
     await expect(await readLastDay(page)).toHaveText(
@@ -155,7 +155,7 @@ test.describe("o gráfico de vendas e custos (AC-4 a AC-12)", () => {
     // the caveat is not in the chart: the (i) of the screen, the warning and the foot of the chain say it (AC-7.2).
     // September has no surcharge: the equality on the days without the hatch (AC-11)
     expect(await chartHelp(page, region)).toBe(
-      `${(await region.getByRole("heading").first().innerText()).trim()} Custos: CMV, taxas e despesas (no dia da competência). A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura.`
+      `${(await region.getByRole("heading").first().innerText()).trim()} Custos: CMV e taxas no dia da venda; despesas sem venda, na competência. A diferença entre as duas linhas é o resultado estimado do dia nos dias sem hachura.`
     );
     await expect(region).not.toContainText("A linha de custos não aparece");
     // the legend names both lines and the hatch; no total of costs, never a partial sum
@@ -595,7 +595,7 @@ test.describe("os períodos (AC-1 a AC-3)", () => {
       chartOfPeriod(region, "1 de janeiro a 14 de outubro")
     ).toBeVisible();
     expect(await chartHelp(page, region)).toContain(
-      "Custos: CMV, taxas e despesas (no dia da competência). Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do mês."
+      "Custos: CMV e taxas no dia da venda; despesas sem venda, na competência. Com acréscimos nas vendas, a diferença entre as linhas não é o resultado do mês."
     );
     await expect(
       region.getByRole("img", {

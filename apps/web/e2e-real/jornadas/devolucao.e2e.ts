@@ -12,6 +12,7 @@ import {
   seedStock,
 } from "../seed";
 
+const CANCEL_ITEM = /^Cancelar venda/;
 // a refusal of the rule, not a lost session, a network error or a crash of the server
 const BUSINESS_REFUSAL =
   /^(BAD_REQUEST|CONFLICT|UNPROCESSABLE_CONTENT|PRECONDITION_FAILED)$/;
@@ -432,9 +433,9 @@ test("devolver e cancelar se excluem: venda com devolução não se cancela por 
   await expect(
     page.getByRole("menuitem", { exact: true, name: "Registrar devolução" })
   ).toBeVisible();
-  await expect(
-    page.getByRole("menuitem", { exact: true, name: "Cancelar venda" })
-  ).toHaveCount(0);
+  const cancelItem = page.getByRole("menuitem", { name: CANCEL_ITEM });
+  await expect(cancelItem).toHaveAttribute("aria-disabled", "true");
+  await expect(cancelItem).toContainText("A venda já tem devoluções");
 
   // and the server refuses it, the sale stays as it is
   const cancelRefused = await refusal(
@@ -484,16 +485,16 @@ test("devolver e cancelar se excluem: venda com devolução não se cancela por 
 
   await page.goto(`/sales/detail?saleId=${cancelledId}`);
   await expect(
-    page.getByText("Venda cancelada", { exact: true })
+    page.getByRole("note", { name: "Venda cancelada" })
   ).toBeVisible();
   await page.getByRole("button", { exact: true, name: "Ações" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(
     page.getByRole("menuitem", { exact: true, name: "Registrar devolução" })
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("menuitem", { exact: true, name: "Cancelar venda" })
-  ).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: CANCEL_ITEM })).toHaveCount(
+    0
+  );
 });
 
 /** The cancellation of a sale and its inverse movements, read from the database. */

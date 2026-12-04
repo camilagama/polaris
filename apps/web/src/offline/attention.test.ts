@@ -181,7 +181,7 @@ describe("the attention summary", () => {
       title: `Venda de R$ 20,00 · ${formatShortInstant(now.toISOString())}`,
     });
     expect(summary.items[0]?.detail).toBe(
-      "O estoque do servidor não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu."
+      "O estoque do Polaris não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu."
     );
   });
 
@@ -397,7 +397,7 @@ describe("resolving an item", () => {
       `Venda de R$ 20,00 · ${formatShortInstant(now.toISOString())}`
     );
     expect(item.detail).toBe(
-      "O servidor recusou esta venda porque a permissão deste aparelho mudou. Ela não é enviada sozinha. Se a venda aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta. Se o seu acesso mudou, use Sair e entrar de novo."
+      "O Polaris recusou esta venda porque a permissão deste aparelho mudou. Ela não é enviada sozinha. Se a venda aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta. Se o seu acesso mudou, use Sair e entrar de novo."
     );
     expect(item.detail).not.toContain("não o recebeu");
     expect(item.detail).not.toContain("se o acesso não voltar");
@@ -512,7 +512,7 @@ describe("resolving an item", () => {
     await refuse(queued.commandId, "authorization_revoked");
     const item = await itemOf(outbox);
     expect(item.detail).toBe(
-      "O servidor recusou este registro: a permissão deste aparelho mudou depois que ele foi feito (por exemplo, a loja foi encerrada e reaberta). Ele não é enviado sozinho. Se ainda valer, anote o que ele tinha, descarte este e faça o registro de novo. Se o seu acesso mudou, use Sair e entrar de novo."
+      "O Polaris recusou este registro: a permissão deste aparelho mudou depois que ele foi feito (por exemplo, a loja foi encerrada e reaberta). Ele não é enviado sozinho. Se ainda valer, anote o que ele tinha, descarte este e faça o registro de novo. Se o seu acesso mudou, use Sair e entrar de novo."
     );
   });
 
@@ -586,7 +586,7 @@ describe("a sale refused for its payment profile", () => {
 
       expect(item.cause).toBe(cause);
       expect(item.actions).toEqual(["resubmit_without_profile", "discard"]);
-      expect(item.detail).toContain("sem perfil de pagamento");
+      expect(item.detail).toContain("Reenviar sem perfil");
 
       await resubmitAttentionItem(item, { lease, outbox });
       const after = await outbox.snapshot();
@@ -668,8 +668,9 @@ describe("a sale paid in parts refused for the profile of a part", () => {
     const item = await itemOf(outbox);
     expect(item.cause).toBe("other");
     expect(item.actions).toEqual(["redo_sale", "discard"]);
-    expect(item.detail).toContain("Refazer esta venda");
-    expect(item.detail).toContain("as duas partes");
+    expect(item.detail).toBe(
+      "O Polaris recusou esta venda dividida como inválida (acontece quando o Polaris ainda está numa versão sem pagamento em partes); nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender e, depois de confirmar a nova, você descarta esta."
+    );
     const [kept] = (await outbox.snapshot()).commands;
     expect(kept?.payload).toEqual(command.payload);
   });

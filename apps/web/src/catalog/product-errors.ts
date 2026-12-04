@@ -47,6 +47,9 @@ export function isCategoryUnavailable(error: unknown): boolean {
   );
 }
 
+const PRODUCTS_LOAD_FAILED =
+  "Não foi possível carregar os produtos. Tente novamente.";
+
 export type ProductAction = "archive" | "restore" | "delete";
 
 /** A 503 of a read keeps its text; a direct write may have been saved, so it never invites a second try. */
@@ -104,7 +107,9 @@ export function productErrorMessage(
   if (code === "SERVICE_UNAVAILABLE") {
     return unavailableMessage(action);
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return action === undefined
+    ? PRODUCTS_LOAD_FAILED
+    : "Não foi possível concluir a alteração. Tente novamente.";
 }
 
 /** What the dialog of "Excluir produto" says of a refusal, and what the screen does besides saying it. */

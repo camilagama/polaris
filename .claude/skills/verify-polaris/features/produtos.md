@@ -13,7 +13,7 @@ Produtos (`/products`) é o catálogo: a lista de produtos (ativos e arquivados)
 - `produto-aviso-limite` plano Free a partir de 90% do limite (45 de 50): linha de texto de apoio `[data-near-limit]` no fim da lista de Produtos, abaixo dos botões do formulário de variantes e abaixo de "Enviar imagem" ("Você usa 47 de 50 variantes no plano Free." + "Conhecer o Pro"; no limite, "Você chegou ao limite de 50 variantes do plano Free."). Só o dono, só online; nunca junto da recusa. Com arquivados sem estoque (`usage.freeable.products > 0`), um segundo parágrafo `[data-near-limit-freeable]` no aviso de variantes: "Você tem N produtos arquivados sem estoque. Excluir libera vaga." com o link "Ver arquivados" (`/products?arquivados=1`: abre Produtos já em Arquivados, com o foco na aba, sem recarregar; dentro do diálogo de variantes ele fecha o diálogo antes); em Arquivados a linha vem sem o link.
 - `produto-importar` Dialog "Importar planilha", em 4 passos: Arquivo, Prévia, Importando, Resultado.
 - `produtos-busca` `searchbox "Buscar produto"`; sem resultado: "Nenhum produto com “…”".
-- `categorias` aba Categorias (a lista na moldura "Categorias cadastradas"): o botão "Nova categoria" (só na aba Ativas) abre o Dialog "Nova categoria", e "Renomear" no menu da linha abre o Dialog "Renomear categoria"; abas "Ativas", "Arquivadas" e "Removidas".
+- `categorias` aba Categorias (a lista na moldura "Categorias cadastradas"): o botão "Nova categoria" (só na aba Ativas) abre o Dialog "Nova categoria", e "Renomear" no menu da linha abre o Dialog "Renomear categoria"; abas "Ativas", "Arquivadas" e "Excluídas".
 
 ## How to get to it (user POV)
 
@@ -48,6 +48,6 @@ Preconditions:
 - Há um só botão "Novo produto", na linha do título, com a loja vazia também (o vazio traz só a frase): não precisa de `.first()`.
 - No celular, Produtos não está na barra de baixo: só pelo "Mais" (a barra marca "Estoque" como a área).
 - "Importar planilha" fica desligado sem conexão, com o motivo "Importar planilha precisa de conexão.": é `aria-disabled`, e o `click()` do Playwright espera até estourar o tempo; use `click({ force: true })` para provar que nada abre.
-- A importação vai a uma linha a cada 7 s: use poucas linhas por drive. A pausa do regime do plano Free ("O servidor está ocupado. A importação continua sozinha às HH:MM.", com "Parar a importação") não acontece no workerd local: responda a uma chamada de `product/importBatch` com a página da plataforma (`page.route`, 503 com `cf-ray`, sem a marca do Worker) e diga isso na evidência.
+- A importação vai a uma linha a cada 7 s: use poucas linhas por drive. A pausa do regime do plano Free ("O Polaris está ocupado. A importação continua sozinha às HH:MM.", com "Parar a importação") não acontece no workerd local: responda a uma chamada de `product/importBatch` com a página da plataforma (`page.route`, 503 com `cf-ray`, sem a marca do Worker) e diga isso na evidência.
 - O CSV é gerado no drive; não há planilha de exemplo versionada. Nome que já existe na loja entra como "já existe", não como erro.
 - Com o Dialog modal aberto, o resto da página sai da árvore de acessibilidade: `getByRole` de fora do Dialog não acha nada até ele fechar.

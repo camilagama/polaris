@@ -226,7 +226,7 @@ describe("what the screen says while it does not know this device", () => {
       expect(recognitionState(slow, null)).toBe("unavailable");
     }
     expect(RECOGNIZING_UNAVAILABLE_TEXT).toBe(
-      "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione."
+      "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para revogar aparelhos por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione."
     );
     expect(RECOGNIZING_UNAVAILABLE_TEXT).not.toBe(RECOGNIZING_SLOW_TEXT);
   });

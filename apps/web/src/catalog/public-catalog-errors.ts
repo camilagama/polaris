@@ -61,7 +61,7 @@ function fallback(action: PublicCatalogAction): string {
   if (action === "load") {
     return "Não foi possível carregar o catálogo público. Tente novamente.";
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return "Não foi possível concluir a alteração. Tente novamente.";
 }
 
 /**

@@ -25,40 +25,27 @@ const sale = (
 });
 
 describe("historyTotal", () => {
-  it("soma só as confirmadas, em centavos exatos, e diz quantas canceladas ficaram de fora", () => {
+  it("soma só as confirmadas, em centavos exatos", () => {
     const total = historyTotal([
       sale(1, { totalDue: "0.10" }),
       sale(2, { totalDue: "0.20" }),
       sale(3, { status: "cancelled", totalDue: "5000.00" }),
       sale(4, { status: "cancelled", totalDue: "1.00" }),
     ]);
-    expect(total).toEqual({
-      countText: "2 vendas",
-      noteText: "2 canceladas ficam fora da soma.",
-      totalText: "R$ 0,30",
-    });
+    expect(total).toEqual({ totalText: "R$ 0,30" });
   });
 
-  it("singular, e sem cancelada a nota fica vazia (a linha continua no DOM)", () => {
-    const total = historyTotal([sale(1, { totalDue: "1234.50" })]);
-    expect(total.countText).toBe("1 venda");
-    expect(total.noteText).toBe("");
-    expect(total.totalText).toBe("R$ 1.234,50");
-    expect(historyTotal([sale(1, { status: "cancelled" })]).noteText).toBe(
-      "1 cancelada fica fora da soma."
+  it("uma venda confirmada soma o próprio valor; só cancelada soma zero", () => {
+    expect(historyTotal([sale(1, { totalDue: "1234.50" })]).totalText).toBe(
+      "R$ 1.234,50"
+    );
+    expect(historyTotal([sale(1, { status: "cancelled" })]).totalText).toBe(
+      "R$ 0,00"
     );
   });
 
-  it('com mais uma página pendente a contagem diz "há mais"', () => {
-    expect(historyTotal([sale(1)], true).countText).toBe("1 venda · há mais");
-    expect(historyTotal([sale(1)]).countText).toBe("1 venda");
-  });
-
   it("sem vendas é zero, e um valor ilegível vira null", () => {
-    expect(historyTotal([])).toMatchObject({
-      countText: "0 vendas",
-      totalText: "R$ 0,00",
-    });
+    expect(historyTotal([])).toEqual({ totalText: "R$ 0,00" });
     expect(historyTotal([sale(1, { totalDue: "abc" })]).totalText).toBeNull();
   });
 });
@@ -66,13 +53,7 @@ describe("historyTotal", () => {
 describe("o rodapé do Histórico", () => {
   const footer = (sales: SaleListEntryReadModel[]) => {
     const total = historyTotal(sales);
-    return (
-      <ListTotalFooter
-        count={total.countText}
-        note={total.noteText}
-        value={total.totalText}
-      />
-    );
+    return <ListTotalFooter count="" note="" value={total.totalText} />;
   };
 
   it("fica dentro do cartão da lista, depois das linhas, com o valor à direita em tabular-nums", () => {
@@ -97,12 +78,12 @@ describe("o rodapé do Histórico", () => {
       html.lastIndexOf("</li>")
     );
     expect(html).toContain("R$ 219,90");
-    expect(html).toContain("1 cancelada fica fora da soma.");
+    expect(html).not.toContain("fica fora da soma");
     expect(html).toContain("text-right");
     expect(html).toContain("tabular-nums");
   });
 
-  it("a linha da nota continua no DOM, vazia e com altura mínima, quando nenhuma venda saiu da soma", () => {
+  it("a linha da nota continua no DOM, vazia e com altura mínima", () => {
     const html = renderToStaticMarkup(footer([sale(1)]));
     expect(html).toContain('data-list-total-note=""');
     expect(html).toContain("min-h-5");

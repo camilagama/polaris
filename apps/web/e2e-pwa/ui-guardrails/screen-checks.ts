@@ -15,7 +15,7 @@ import {
   overflowFaults,
   readMotion,
   repeatedNameFaults,
-  runningMotion,
+  runningUnderReduce,
   touchFaults,
 } from "./measures";
 import {
@@ -139,10 +139,12 @@ function registerScreen(screen: UiScreen) {
   test.describe(`${motionWhere} · movimento reduzido`, () => {
     test.use({ ...contextOptions(MOTION_CONTEXT), reducedMotion: "reduce" });
 
-    test("com prefers-reduced-motion: reduce nada anima", async ({ page }) => {
+    test("com prefers-reduced-motion: reduce só o fade de 140 ms do diálogo e dos popups anima", async ({
+      page,
+    }) => {
       await openScreen(screen, page);
       await screen.exercise?.(page);
-      expect(runningMotion(await readMotion(page))).toEqual([]);
+      expect(runningUnderReduce(await readMotion(page))).toEqual([]);
     });
   });
 }

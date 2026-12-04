@@ -157,7 +157,7 @@ test("produto: categoria, produto, preço e estoque de abertura num passo aparec
 
 const DUPLICATE_NAME = "Já existe uma categoria com esse nome nesta loja.";
 const PRODUCTS_LINKED =
-  "Desvincule os produtos desta categoria antes de removê-la.";
+  "Desvincule os produtos desta categoria antes de excluí-la.";
 
 interface CategoryRow {
   archived: boolean;
@@ -222,7 +222,7 @@ const refusal = (page: Page, text: string) =>
 
 async function showCategories(
   page: Page,
-  tab: "Arquivadas" | "Ativas" | "Removidas"
+  tab: "Arquivadas" | "Ativas" | "Excluídas"
 ) {
   const option = page
     .getByRole("tablist", { exact: true, name: "Estado das categorias" })
@@ -349,8 +349,8 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
   await page.goto("/categories");
   await addCategoryAndWait(page, free);
 
-  await chooseRowAction(page, used, "Remover");
-  await page.getByRole("button", { name: "Remover categoria" }).click();
+  await chooseRowAction(page, used, "Excluir…");
+  await page.getByRole("button", { name: "Excluir categoria" }).click();
   await expect(refusal(page, PRODUCTS_LINKED)).toBeVisible();
   expect(await categoriesOf(sql, organizationId)).toEqual([
     expect.objectContaining({
@@ -367,10 +367,10 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
   expect(linked).toEqual([{ category_id: usedCategory.id }]);
 
   await page.getByRole("button", { name: "Manter categoria" }).click();
-  await chooseRowAction(page, free, "Remover");
-  await page.getByRole("button", { name: "Remover categoria" }).click();
+  await chooseRowAction(page, free, "Excluir…");
+  await page.getByRole("button", { name: "Excluir categoria" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: `Categoria “${free}” removida` })
+    page.getByRole("status").filter({ hasText: `Categoria “${free}” excluída` })
   ).toBeVisible();
   await expect(categoryRow(page, free)).toHaveCount(0);
   expect(await categoriesOf(sql, organizationId)).toEqual([
@@ -382,7 +382,7 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
     expect.objectContaining({ deleted: true, name: free }),
   ]);
 
-  await showCategories(page, "Removidas");
+  await showCategories(page, "Excluídas");
   await expect(categoryRow(page, free)).toContainText(
     "Histórico preservado; não pode ser restaurada."
   );

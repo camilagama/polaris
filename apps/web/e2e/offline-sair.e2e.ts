@@ -330,7 +330,7 @@ async function queueCustomers(page: Page, count: number) {
     await page.locator("#customer-phone").fill(`1190000000${n}`);
     await page.getByRole("button", { name: "Cadastrar cliente" }).click();
     await expect(chip(page)).toContainText(
-      `${n} ${n === 1 ? "operação guardada" : "operações guardadas"}`
+      `${n} ${n === 1 ? "alteração guardada" : "alterações guardadas"}`
     );
   }
   await page.context().setOffline(false);

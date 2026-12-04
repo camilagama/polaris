@@ -361,7 +361,7 @@ function pageMargins(page: Page, panel: string) {
 }
 
 for (const [path, tab, screen] of [
-  ["/dashboard", "Resultado", "Resultado"],
+  ["/dashboard", "Resumo", "Resultado"],
   ["/expenses", "Lançamentos", "Despesas"],
 ] as const) {
   reflowTest(

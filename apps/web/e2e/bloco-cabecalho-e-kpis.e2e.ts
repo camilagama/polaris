@@ -63,6 +63,28 @@ const homeTiles = async (page: Page) => {
     );
 };
 
+/** From 760 px the cards of the Resultado have the height of the first of the Início; on a phone the Início has two columns (the sparkline under the number, the name on up to two lines) and the Resultado still one, so each agrees with itself. */
+function expectSameTileHeights(
+  width: number,
+  homeCells: readonly number[],
+  resultCells: readonly number[]
+) {
+  const wide = width >= 760;
+  const reference = wide ? homeCells[0] : resultCells[0];
+  for (const [index, height] of resultCells.entries()) {
+    expect(
+      height,
+      `o cartão ${index} do Resultado tem a altura do ${wide ? "primeiro do Início" : "primeiro do Resultado"}`
+    ).toBeCloseTo(reference ?? 0, 0);
+  }
+  if (!wide) {
+    expect(
+      homeCells.every((height) => height > (resultCells[0] ?? 0)),
+      "no celular o cartão do Início guarda o minigráfico sob o número"
+    ).toBe(true);
+  }
+}
+
 test.describe("cabeçalho de bloco e cartões de KPI: o Início e o Resultado têm a mesma altura e a mesma ordem (AC-B3.4, AC-B3.5)", () => {
   for (const size of SIZES) {
     test(`${size.width} px`, async ({ context, page }) => {
@@ -112,12 +134,7 @@ test.describe("cabeçalho de bloco e cartões de KPI: o Início e o Resultado t�
       const homeCells = await homeTiles(page);
       const resultCells = await tileHeights(result);
       expect(resultCells).toHaveLength(4);
-      for (const [index, height] of resultCells.entries()) {
-        expect(
-          height,
-          `o cartão ${index} do Resultado tem a altura do primeiro do Início`
-        ).toBeCloseTo(homeCells[0] ?? 0, 0);
-      }
+      expectSameTileHeights(size.width, homeCells, resultCells);
       await expect(
         card(result, 1).locator("[data-kpi-note-row]"),
         "uma linha de apoio só"

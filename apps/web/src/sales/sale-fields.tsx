@@ -274,10 +274,22 @@ export function DateRangeField({
   );
 }
 
+function quantityButtonScope(
+  field: string | undefined,
+  subject: string | undefined
+): string {
+  if (!subject) {
+    return "";
+  }
+  return field ? ` em ${field}: ${subject}` : ` de ${subject}`;
+}
+
 interface QuantityStepperProps {
   /** The name of the field for the screen reader when the label alone does not say which row it belongs to; it starts with the label. */
   accessibleName?: string | undefined;
   error: string | undefined;
+  /** The field the buttons change ("Devolver agora"), in their names when one row has two steppers on the same subject. */
+  field?: string | undefined;
   hint?: string | undefined;
   id: string;
   label: string;
@@ -299,6 +311,7 @@ interface QuantityStepperProps {
 export function QuantityStepper({
   accessibleName,
   error,
+  field,
   hint,
   id,
   label,
@@ -308,7 +321,7 @@ export function QuantityStepper({
   subject,
   value,
 }: QuantityStepperProps) {
-  const of = subject ? ` de ${subject}` : "";
+  const of = quantityButtonScope(field, subject);
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
     [onChange]

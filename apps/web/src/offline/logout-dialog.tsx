@@ -39,6 +39,26 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+function sentText(sending: number, total: number): string {
+  if (sending < total) {
+    return sending === 1
+      ? "1 delas já foi enviada e pode ter chegado ao Polaris: confira antes se ela apareceu lá."
+      : `${sending} delas já foram enviadas e podem ter chegado ao Polaris: confira antes se elas apareceram lá.`;
+  }
+  return total === 1
+    ? "Ela já foi enviada e pode ter chegado ao Polaris: confira antes se apareceu lá."
+    : "Elas já foram enviadas e podem ter chegado ao Polaris: confira antes se apareceram lá.";
+}
+
+function discardText(sending: number, total: number): string {
+  const apaga = `Isto apaga ${plural(total, "alteração", "alterações")} deste aparelho`;
+  const encerra = "e depois encerra a sessão.";
+  if (sending === 0) {
+    return `${apaga}, sem ${total === 1 ? "enviá-la" : "enviá-las"} ao Polaris, ${encerra}`;
+  }
+  return `${apaga} ${encerra} ${sentText(sending, total)}`;
+}
+
 export function LogoutDialog({
   blocked,
   busy = false,
@@ -72,8 +92,8 @@ export function LogoutDialog({
     >
       <p className="text-muted-foreground" id="logout-description">
         Este aparelho guarda {plural(total, "alteração", "alterações")} que o
-        Polaris ainda não recebeu. Se você sair agora sem enviar, elas se
-        perdem.
+        Polaris ainda não recebeu. Se você sair agora sem enviar,{" "}
+        {total === 1 ? "ela se perde" : "elas se perdem"}.
       </p>
       <ul className="m-0 grid list-none gap-1.5 p-0 text-support">
         {blocked.map((item) => (
@@ -94,13 +114,7 @@ export function LogoutDialog({
         <div className="grid gap-3">
           <Alert variant="destructive">
             <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription>
-              Isto apaga {plural(total, "alteração", "alterações")} deste
-              aparelho, sem registrá-las no Polaris, e depois encerra a sessão.
-              {sending > 0
-                ? ` ${plural(sending, "delas já foi enviada", "delas já foram enviadas")} e o Polaris pode ter recebido: confira antes se ${sending === 1 ? "ela" : "elas"} apareceu no sistema.`
-                : ""}
-            </AlertDescription>
+            <AlertDescription>{discardText(sending, total)}</AlertDescription>
           </Alert>
           <Button
             disabled={busy}

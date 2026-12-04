@@ -13,7 +13,7 @@ import {
   goalProjection,
   homePeriods,
   homeReads,
-  homeUpdatedLine,
+  homeUpdatedLines,
   monthTitle,
   msUntilNextMidnight,
   newSaleOfflineText,
@@ -27,6 +27,10 @@ import {
   storeToday,
   sumNetSales,
 } from "./home-model";
+
+/** The long writing of the line under the title; "" for a time that is not one. */
+const homeUpdatedLine = (instant: string, zone: string | null) =>
+  homeUpdatedLines(instant, zone)?.long ?? "";
 
 const UPDATED_LINE_SHAPE =
   /^[A-Za-zÀ-ú-]+, \d{1,2} de [a-zç]+ · atualizado às\u00a0\d{2}:\d{2}$/;

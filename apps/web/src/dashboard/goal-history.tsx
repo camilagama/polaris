@@ -12,7 +12,7 @@ interface GoalHistoryProps {
   timezone: string | null;
 }
 
-/** The id of the body "Histórico do alvo" opens, for the button's `aria-controls`. */
+/** The id of the body "Mudanças da meta" opens, for the button's `aria-controls`. */
 function historyBodyId(goal: GoalReadModel): string {
   return `goal-history-${goal.id}`;
 }
@@ -23,7 +23,7 @@ interface GoalHistoryToggleProps {
   open: boolean;
 }
 
-/** The "Histórico do alvo" button, one of the buttons of the card (its body comes after them). */
+/** The "Mudanças da meta" button, one of the buttons of the card (its body comes after them). */
 export function GoalHistoryToggle({
   goal,
   onToggle,
@@ -38,7 +38,7 @@ export function GoalHistoryToggle({
       type="button"
       variant="outline"
     >
-      {open ? "Ocultar histórico do alvo" : "Histórico do alvo"}
+      {open ? "Ocultar mudanças da meta" : "Mudanças da meta"}
     </Button>
   );
 }
@@ -64,7 +64,7 @@ function HistoryList({ goal, organizationId, timezone }: GoalHistoryProps) {
       ) : null}
       {state.changes?.length === 0 ? (
         <p className="text-muted-foreground text-support">
-          O alvo nunca foi alterado.
+          O valor da meta nunca mudou.
         </p>
       ) : null}
       {state.changes && state.changes.length > 0 ? (
@@ -83,7 +83,7 @@ function HistoryList({ goal, organizationId, timezone }: GoalHistoryProps) {
   );
 }
 
-/** "Histórico do alvo": the changes of the target, read only when asked for. */
+/** "Mudanças da meta": the changes of the target, read only when asked for. */
 export function GoalHistoryBody({
   goal,
   open,

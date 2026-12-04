@@ -119,7 +119,11 @@ describe("Minha conta sem aba: o fim da espera do auth-methods", () => {
       await vi.advanceTimersByTimeAsync(LOOKUP_TIMEOUT_MS - 1);
     });
     expect(screen.getByRole("status")).toBeTruthy();
-    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(
+      screen
+        .queryAllByRole("tab")
+        .filter((tab) => tab.getAttribute("aria-disabled") !== "true")
+    ).toHaveLength(0);
     expect(screen.queryByText("Aparelhos deste usuário")).toBeNull();
 
     await act(async () => {

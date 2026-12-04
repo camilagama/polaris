@@ -17,7 +17,6 @@ import {
   historyLoadFailed,
   historyLoading,
   historyRows,
-  historyTotal,
   historyView,
   initialHistoryState,
   loadMoreStarted,
@@ -508,16 +507,14 @@ describe("the count beside the title of the list", () => {
         status: "cancelled",
       }),
     ];
-    expect(countOf(sales)).toBe("8 vendas");
-    expect(historyTotal(sales).countText).toBe("7 vendas");
+    expect(countOf(sales)).toBe("8 vendas, 1 cancelada");
   });
 
   it("is a list of cancelled ones only: the rows, not the zero of the sum", () => {
     const cancelled = [1, 2].map((n) =>
       entry(n, { cancelledAt: "2026-05-02T12:00:00.000Z", status: "cancelled" })
     );
-    expect(countOf(cancelled)).toBe("2 vendas");
-    expect(historyTotal(cancelled).countText).toBe("0 vendas");
+    expect(countOf(cancelled)).toBe("2 vendas, 2 canceladas");
   });
 
   it("says the singular, and 'há mais' while another page is pending", () => {
@@ -531,22 +528,6 @@ describe("the count beside the title of the list", () => {
     const sales = Array.from({ length: 1234 }, (_, n) => entry(n + 1));
     expect(countOf(sales, true)).toBe("1.234 vendas · há mais");
     expect(countOf(sales)).toBe("1.234 vendas");
-    expect(historyTotal(sales, true).countText).toBe("1.234 vendas · há mais");
-  });
-
-  it("writes the thousands of cancelled ones in the note, as the count does", () => {
-    const cancelled = Array.from({ length: 1234 }, (_, n) =>
-      entry(n + 1, {
-        cancelledAt: "2026-05-02T12:00:00.000Z",
-        status: "cancelled",
-      })
-    );
-    expect(historyTotal([entry(5000), ...cancelled]).noteText).toBe(
-      "1.234 canceladas ficam fora da soma."
-    );
-    expect(historyTotal([entry(1), ...cancelled.slice(0, 1)]).noteText).toBe(
-      "1 cancelada fica fora da soma."
-    );
   });
 
   it("is empty while the list loads or failed, and zero for a list with no result", () => {
@@ -668,7 +649,7 @@ describe("sale detail", () => {
     });
     expect(view.sale.items[0]).toMatchObject({
       costText: "Custo desconhecido. Margem indeterminada.",
-      label: "Camiseta — Azul / M",
+      label: "Camiseta · Azul / M",
     });
     expect(view.sale.totals.map((row) => row.value)).toEqual([
       "R$ 99,80",
@@ -680,12 +661,12 @@ describe("sale detail", () => {
     );
     expect(processing).toMatchObject({
       tone: "unknown",
-      value: "desconhecida — não é zero",
+      value: "desconhecida, não é zero",
     });
     expect(view.sale.saleDetails.map((row) => row.label)).toEqual([
       "Venda",
       "Data da venda",
-      "Confirmada no servidor",
+      "Confirmada no Polaris",
     ]);
   });
 
@@ -820,7 +801,7 @@ describe("sale detail", () => {
       reasonText: "Item com defeito",
     });
     expect(view.returnsHistory[1]?.lines[0]?.text).toBe(
-      "Camiseta — Azul / M: devolvidas 1 · voltaram ao estoque 0"
+      "Camiseta · Azul / M: 1 devolvida, nenhuma voltou ao estoque"
     );
     expect(view.returnsHistory[0]?.reasonText).toBe("Sem motivo informado");
     expect(view.returnsHistory[0]?.noteText).toBeNull();
@@ -847,7 +828,7 @@ describe("sale detail", () => {
       })
     );
     expect(view.returnsHistory[0]?.lines[0]?.text).toBe(
-      "Camiseta — Azul / M: devolvidas 1.234 · voltaram ao estoque 1.200"
+      "Camiseta · Azul / M: 1.234 devolvidas, 1.200 voltaram ao estoque"
     );
   });
 
@@ -966,12 +947,12 @@ describe("sale detail", () => {
       expect(saleTimelineEvents(view).map((event) => event.label)).toEqual([
         "Cancelada",
         "Devolução",
-        "Confirmada no servidor",
+        "Confirmada no Polaris",
         "Venda feita",
       ]);
     });
 
-    it("breaks a tie of instants as Cancelada, Devolução, Confirmada no servidor, Venda feita", () => {
+    it("breaks a tie of instants as Cancelada, Devolução, Confirmada no Polaris, Venda feita", () => {
       const same = "2026-06-10T12:05:00.000Z";
       const view = at(
         "2026-06-10T12:00:00.000Z",
@@ -999,7 +980,7 @@ describe("sale detail", () => {
       ]);
     });
 
-    it("puts Confirmada no servidor in only when the server took the sale 60 s or more after it happened", () => {
+    it("puts Confirmada no Polaris in only when the server took the sale 60 s or more after it happened", () => {
       const occurred = "2026-06-10T12:00:00.000Z";
       expect(kinds(at(occurred, "2026-06-10T12:00:59.999Z"))).toEqual(["sale"]);
       expect(kinds(at(occurred, "2026-06-10T12:00:59.000Z"))).toEqual(["sale"]);

@@ -84,11 +84,7 @@ function headingTokenProblems(
 describe("o texto de 17 px é o token text-heading, não um tamanho escrito à mão", () => {
   it("a árvore de src foi lida e os arquivos que usam o token estão nela", () => {
     const files = sources.map((entry) => entry.file);
-    for (const file of [
-      "src/sign-in/entry-ui.tsx",
-      "src/legal/legal-page.tsx",
-      "src/ui/logo.tsx",
-    ]) {
+    for (const file of ["src/legal/legal-page.tsx", "src/ui/logo.tsx"]) {
       expect(files).toContain(file);
       const entry = sources.find((source) => source.file === file);
       expect(entry?.text).toMatch(HEADING_TOKEN);

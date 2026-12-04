@@ -534,7 +534,7 @@ describe("mensagens de erro das variantes", () => {
     // saving, the server's cut may have saved: never "unavailable"
     expect(
       variantErrorMessage(refusal("SERVICE_UNAVAILABLE", "platform_cut"))
-    ).toContain("O servidor está ocupado e não confirmou");
+    ).toContain("O Polaris está ocupado e não confirmou");
     expect(
       variantErrorMessage(
         refusal("SERVICE_UNAVAILABLE", "platform_cut"),

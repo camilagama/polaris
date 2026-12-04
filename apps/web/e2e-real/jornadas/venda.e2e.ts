@@ -533,7 +533,7 @@ test("venda: desconto maior que o subtotal é recusado no formulário, nenhum co
   await page.getByRole("button", { name: "Confirmar venda" }).click();
   await expect(page.getByText(DISCOUNT_ABOVE_SUBTOTAL).first()).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Venda confirmada" })
+    page.getByRole("region", { name: "Venda registrada" })
   ).toHaveCount(0);
 
   expect(confirmRequests).toEqual([]);
@@ -732,7 +732,7 @@ test("venda retroativa: 40 dias atrás mostra o limite de 30 dias e nada é grav
   await page.getByRole("button", { name: "Confirmar venda" }).click();
   await expect(page.getByText(RETRO_LIMIT_MESSAGE).first()).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Venda confirmada" })
+    page.getByRole("region", { name: "Venda registrada" })
   ).toHaveCount(0);
 
   // control: the refusal came from the server, so the command did leave the browser
@@ -820,7 +820,7 @@ test("venda retroativa: hora de hoje depois de agora é recusada no formulário,
   await page.getByRole("button", { name: "Confirmar venda" }).click();
   await expect(page.getByText(FUTURE_TIME_MESSAGE).first()).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Venda confirmada" })
+    page.getByRole("region", { name: "Venda registrada" })
   ).toHaveCount(0);
 
   expect(confirmRequests).toEqual([]);

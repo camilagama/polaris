@@ -7,7 +7,7 @@ import { InputGroup } from "./input-group";
 import listBlock from "./list-block.tsx?raw";
 import { ReadErrorNotice } from "./read-error-notice";
 import select from "./select.tsx?raw";
-import { RowSkeleton } from "./skeleton";
+import { RankingRowSkeleton, RowSkeleton, TotalSkeleton } from "./skeleton";
 import { Textarea } from "./textarea";
 
 const noop = () => undefined;
@@ -33,6 +33,20 @@ describe("peças de ui/ da revisão geral de UI, lote 1", () => {
     expect(renderToStaticMarkup(<RowSkeleton mark={false} />)).not.toContain(
       "size-9"
     );
+  });
+
+  it("o esqueleto do total tem a barra da linha do melhor dia, de 24 px, e a do período, de 16 px", () => {
+    const markup = renderToStaticMarkup(<TotalSkeleton />);
+    expect(markup).toContain("h-6 w-56 max-w-full");
+    expect(markup).toContain("h-4 w-24");
+  });
+
+  it("a linha-esqueleto do ranking tem 48 px no mínimo, a miniatura de 32 px e a segunda barra do nome só em linha estreita", () => {
+    const markup = renderToStaticMarkup(<RankingRowSkeleton />);
+    expect(markup).toContain("min-h-12");
+    expect(markup).toContain("size-8");
+    expect(markup).toContain("@min-[20.75rem]:hidden");
+    expect(markup).toContain("h-1.5 w-full");
   });
 
   it("o campo e a caixa de várias linhas se preenchem a 15% no escuro", () => {

@@ -245,9 +245,9 @@ const INVALID_PAYLOAD_CODE = "invalid_payload";
 
 function revokedDetail(kind: AttentionItem["kind"]): string {
   if (kind === "sale") {
-    return "O servidor recusou esta venda porque a permissão deste aparelho mudou. Ela não é enviada sozinha. Se a venda aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta. Se o seu acesso mudou, use Sair e entrar de novo.";
+    return "O Polaris recusou esta venda porque a permissão deste aparelho mudou. Ela não é enviada sozinha. Se a venda aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta. Se o seu acesso mudou, use Sair e entrar de novo.";
   }
-  return "O servidor recusou este registro: a permissão deste aparelho mudou depois que ele foi feito (por exemplo, a loja foi encerrada e reaberta). Ele não é enviado sozinho. Se ainda valer, anote o que ele tinha, descarte este e faça o registro de novo. Se o seu acesso mudou, use Sair e entrar de novo.";
+  return "O Polaris recusou este registro: a permissão deste aparelho mudou depois que ele foi feito (por exemplo, a loja foi encerrada e reaberta). Ele não é enviado sozinho. Se ainda valer, anote o que ele tinha, descarte este e faça o registro de novo. Se o seu acesso mudou, use Sair e entrar de novo.";
 }
 
 const REDONE_DETAIL =
@@ -279,11 +279,11 @@ function splitProfileDetail(
   const parts = partsText(split.refusedParts);
   const untouched =
     split.refusedParts.length === 1 ? ", e a outra parte não muda" : "";
-  return `O perfil de pagamento ${parts} desta venda ${what}, e a venda inteira foi recusada. ${redo} Ou toque em Reenviar sem perfil de pagamento: as taxas e o prazo ${parts} ficam desconhecidos${untouched}.`;
+  return `O perfil de pagamento ${parts} desta venda ${what}, e a venda inteira foi recusada. ${redo} Ou toque em Reenviar sem perfil: as taxas e o prazo ${parts} ficam desconhecidos${untouched}.`;
 }
 
 const SPLIT_INVALID_PAYLOAD_DETAIL =
-  "O servidor recusou esta venda dividida como inválida (acontece quando ele ainda está numa versão sem pagamento em partes); nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender e, depois de confirmar a nova, você descarta esta.";
+  "O Polaris recusou esta venda dividida como inválida (acontece quando o Polaris ainda está numa versão sem pagamento em partes); nada foi registrado e as duas partes estão guardadas aqui. Toque em Refazer esta venda: as duas partes voltam a Vender e, depois de confirmar a nova, você descarta esta.";
 
 function splitDetailOf(
   cause: AttentionCause,
@@ -319,8 +319,8 @@ function detailOf(
   switch (cause) {
     case "insufficient_stock":
       return kind === "sale"
-        ? "O estoque do servidor não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu."
-        : "O estoque do servidor é menor do que este aparelho mostrava, então a baixa não foi registrada. Confira o saldo atual, registre de novo se ainda fizer sentido e descarte esta.";
+        ? "O estoque do Polaris não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu."
+        : "O estoque do Polaris é menor do que este aparelho mostrava, então a baixa não foi registrada. Confira o saldo atual, registre de novo se ainda fizer sentido e descarte esta.";
     case "version_conflict":
       return kind === "customer_update"
         ? "Este cliente foi alterado em outro lugar depois que este aparelho o viu; nada foi sobrescrito. Confira o cadastro atual, edite de novo se ainda fizer sentido e descarte esta alteração."
@@ -337,11 +337,11 @@ function detailOf(
         ? "Um produto desta venda não está mais disponível (arquivado ou removido). Restaure-o e toque em Reenviar venda, ou descarte a venda."
         : "O produto ou a categoria deste registro não está mais disponível. Restaure-o, refaça o registro e descarte este.";
     case "profile_changed":
-      return "O perfil de pagamento desta venda mudou (taxas ou prazo) depois que este aparelho o viu. Toque em Reenviar sem perfil de pagamento (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com o perfil atual.";
+      return "O perfil de pagamento desta venda mudou (taxas ou prazo) depois que este aparelho o viu. Toque em Reenviar sem perfil (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com o perfil atual.";
     case "profile_unavailable":
-      return "O perfil de pagamento desta venda foi arquivado ou removido. Toque em Reenviar sem perfil de pagamento (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com outro perfil.";
+      return "O perfil de pagamento desta venda foi arquivado ou removido. Toque em Reenviar sem perfil (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com outro perfil.";
     case "command_too_old":
-      return "Este registro tem mais de 90 dias, e o servidor já não reconhece um reenvio. Confira se ele já entrou (vendas, estoque ou cadastro) e só então descarte.";
+      return "Este registro tem mais de 90 dias, e o Polaris já não reconhece um reenvio. Confira se ele já entrou (vendas, estoque ou cadastro) e só então descarte.";
     case "sale_too_old":
       return "Esta venda é mais antiga que a janela de registros retroativos e não pode ser enviada como está. Registre a venda de outra forma e descarte esta.";
     case "entitlement_changed":
@@ -349,14 +349,14 @@ function detailOf(
         ? "O plano desta loja não permite mais este registro; nada foi perdido. Regularize o plano em Ver Assinatura e toque em Tentar novamente."
         : PLAN_DETAIL_WITHOUT_SUBSCRIPTION;
     case "session_changed":
-      return "Este registro foi feito por outra conta, e o servidor não o recebeu; nada foi perdido. Entre com a conta que o criou e toque em Tentar novamente.";
+      return "Este registro foi feito por outra conta, e o Polaris não o recebeu; nada foi perdido. Entre com a conta que o criou e toque em Tentar novamente.";
     case "authorization_revoked":
       if (code === REVOKED_CODE) {
         return revokedDetail(kind);
       }
       return "O acesso deste aparelho ou desta conta mudou: foi removido, revogado ou expirou. Use Sair e entrar de novo com uma conta autorizada; se o acesso não voltar, este registro não poderá ser enviado.";
     default:
-      return "O servidor recusou este registro. Refaça a operação com os dados atuais e descarte este.";
+      return "O Polaris recusou este registro. Refaça o registro com os dados atuais e descarte este.";
   }
 }
 
@@ -506,7 +506,7 @@ export function discardWarning(item: AttentionItem): string {
     case "customer":
       return "O cliente será apagado deste aparelho.";
     case "customer_update":
-      return "A alteração será apagada deste aparelho. O cadastro continua como está no servidor.";
+      return "A alteração será apagada deste aparelho. O cadastro continua como está no Polaris.";
     default:
       return "Este movimento de estoque será apagado deste aparelho e não será registrado.";
   }

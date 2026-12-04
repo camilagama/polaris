@@ -131,8 +131,8 @@ function PayerFields({
     </FieldError>
   );
   return (
-    <FieldSet className="gap-3">
-      <FieldLegend className="mb-1" variant="label">
+    <FieldSet>
+      <FieldLegend className="mb-4" variant="label">
         Quem paga
       </FieldLegend>
       <Field data-invalid={problems.includes("name") || undefined}>

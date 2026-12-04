@@ -16,6 +16,7 @@ import { cancellationReasonLabel } from "./sale-cancellation-model";
 import {
   type ConfirmedSaleView,
   confirmedSaleView,
+  displayItemLabel,
   loadErrorMessage,
   localDay,
   SALE_METHOD_CARDS,
@@ -345,30 +346,24 @@ export function historyRows(state: HistoryState): HistoryRow[] {
 }
 
 export interface HistoryTotal {
-  countText: string;
-  noteText: string;
   /** "R$ 1.454,41", or null when an amount cannot be read. */
   totalText: string | null;
 }
 
 /**
  * The total of the sales on the screen: the confirmed ones only (a cancelled sale is not money), at the amount
- * each row shows (the total due, returns not taken off). The note says how many cancelled ones stayed out, and the
- * count says "há mais" while another page is pending, so the sum is not read as the total of the period.
+ * each row shows (the total due, returns not taken off). The count of the screen is the one beside the title of the
+ * list, so the footer carries the amount only.
  */
 export function historyTotal(
-  sales: readonly SaleListEntryReadModel[],
-  hasMore = false
+  sales: readonly SaleListEntryReadModel[]
 ): HistoryTotal {
-  const counted = sales.filter((sale) => sale.status !== "cancelled");
-  const left = sales.length - counted.length;
-  const sum = sumBrlAmounts(counted.map((sale) => sale.totalDue));
+  const sum = sumBrlAmounts(
+    sales
+      .filter((sale) => sale.status !== "cancelled")
+      .map((sale) => sale.totalDue)
+  );
   return {
-    countText: `${formatQuantity(counted.length)} ${counted.length === 1 ? "venda" : "vendas"}${hasMore ? " · há mais" : ""}`,
-    noteText:
-      left === 0
-        ? ""
-        : `${formatQuantity(left)} ${left === 1 ? "cancelada fica fora" : "canceladas ficam fora"} da soma.`,
     totalText: sum === null ? null : formatBrlAmount(sum),
   };
 }
@@ -440,16 +435,19 @@ function footerNotice(
   return periodTooLong(filters) ? PERIOD_TOTAL_TOO_LONG_NOTICE : "";
 }
 
-/** Never pairs "Vendas líquidas do período" with the sum of the rows, nor "Total na tela" with the server figure. */
+/**
+ * Never pairs "Vendas líquidas do período" with the sum of the rows, nor "Total na tela" with the server figure. The
+ * total of the screen is the label and the amount only: how many sales and how many were cancelled are said once, in
+ * the count beside the title of the list.
+ */
 export function historyFooterView(input: {
   filters: HistoryFilters;
-  hasMore: boolean;
   listLoading: boolean;
   offline: boolean;
   read: PeriodTotalRead;
   sales: readonly SaleListEntryReadModel[];
 }): HistoryFooterView {
-  const { filters, hasMore, listLoading, offline, read, sales } = input;
+  const { filters, listLoading, offline, read, sales } = input;
   if (read.status === "loading" || read.status === "ready") {
     return {
       count:
@@ -464,13 +462,13 @@ export function historyFooterView(input: {
       valueLoading: read.status === "loading",
     };
   }
-  const total = historyTotal(sales, hasMore);
+  const total = historyTotal(sales);
   const notice = listLoading ? "" : footerNotice(filters, offline, read);
   return {
-    count: listLoading ? "" : total.countText,
+    count: "",
     hasHelp: false,
     label: SCREEN_TOTAL_LABEL,
-    note: listLoading ? "" : total.noteText,
+    note: "",
     notice,
     value: listLoading ? "…" : (total.totalText ?? "—"),
     valueLoading: false,
@@ -524,15 +522,31 @@ export function historyView(
 
 /**
  * The count beside the title of the list: the rows on the screen, never the figure the total sums (the cancelled ones
- * are rows and are not summed, and the period's figure from the server counts rows not loaded yet). Empty while the
- * list loads or failed, "0 vendas" for a list with no result.
+ * are rows, are said after the count, and are not summed; the period's figure from the server counts rows not loaded
+ * yet). Empty while the list loads or failed, "0 vendas" for a list with no result.
  */
 export function historyListCount(view: HistoryView, hasMore: boolean): string {
   if (view.kind === "loading" || view.kind === "error") {
     return "";
   }
   const rows = view.kind === "ready" ? view.rows.length : 0;
-  return `${formatQuantity(rows)} ${rows === 1 ? "venda" : "vendas"}${hasMore && rows > 0 ? " · há mais" : ""}`;
+  const cancelled =
+    view.kind === "ready"
+      ? view.rows.filter((row) => row.statusTone === "cancelled").length
+      : 0;
+  const sales = `${formatQuantity(rows)} ${rows === 1 ? "venda" : "vendas"}`;
+  const cancelledText =
+    cancelled > 0
+      ? `, ${formatQuantity(cancelled)} ${cancelled === 1 ? "cancelada" : "canceladas"}`
+      : "";
+  return `${sales}${cancelledText}${hasMore && rows > 0 ? " · há mais" : ""}`;
+}
+
+/** The title of the list: "Vendas do período" only when a period is chosen, "Vendas" otherwise. */
+export function historyListTitle(filters: HistoryFilters): string {
+  return filters.from !== "" && filters.to !== ""
+    ? "Vendas do período"
+    : "Vendas";
 }
 
 export interface LoadMoreView {
@@ -624,6 +638,19 @@ function cancellationView(
   return { rows };
 }
 
+function returnedLineText(
+  label: string,
+  returned: number,
+  restocked: number
+): string {
+  const returnedText = `${formatQuantity(returned)} ${returned === 1 ? "devolvida" : "devolvidas"}`;
+  const restockedText =
+    restocked === 0
+      ? "nenhuma voltou ao estoque"
+      : `${formatQuantity(restocked)} ${restocked === 1 ? "voltou" : "voltaram"} ao estoque`;
+  return `${label}: ${returnedText}, ${restockedText}`;
+}
+
 function returnsHistory(
   detail: SaleDetailReadModel,
   labels: ReadonlyMap<number, string>
@@ -635,7 +662,11 @@ function returnsHistory(
       id: entry.id,
       lines: entry.items.map((line) => ({
         key: `${entry.id}-${line.position}`,
-        text: `${labels.get(line.position) ?? `Item ${line.position + 1}`}: devolvidas ${formatQuantity(line.returnedQuantity)} · voltaram ao estoque ${formatQuantity(line.restockedQuantity)}`,
+        text: returnedLineText(
+          labels.get(line.position) ?? `Item ${line.position + 1}`,
+          line.returnedQuantity,
+          line.restockedQuantity
+        ),
       })),
       noteText: entry.reasonNote,
       reasonText: returnReasonLabel(entry.reasonCode),
@@ -666,9 +697,15 @@ export function saleDetailView(detail: SaleDetailReadModel): SaleDetailView {
   const cancelled = detail.cancellation !== null;
   const hasReturns = detail.returns.length > 0;
   const labels = new Map(
+    detail.sale.items.map((item) => [
+      item.position,
+      displayItemLabel(item.productLabel),
+    ])
+  );
+  const storedLabels = new Map(
     detail.sale.items.map((item) => [item.position, item.productLabel])
   );
-  const returnRows = returnTableRows(detail.returnSummary, labels);
+  const returnRows = returnTableRows(detail.returnSummary, storedLabels);
   const available = totalAvailable(returnRows);
   return {
     allReturnedMessage:
@@ -677,9 +714,7 @@ export function saleDetailView(detail: SaleDetailReadModel): SaleDetailView {
         : null,
     canCancel: !(cancelled || hasReturns),
     cancelBlockedReason:
-      !cancelled && hasReturns
-        ? "Esta venda já tem devoluções, por isso não pode ser cancelada por inteiro."
-        : null,
+      !cancelled && hasReturns ? "A venda já tem devoluções" : null,
     cancellation: detail.cancellation
       ? cancellationView(detail.cancellation)
       : null,
@@ -746,7 +781,7 @@ export function saleTimelineEvents(
       at: confirmedAt,
       key: "registered",
       kind: "registered",
-      label: "Confirmada no servidor",
+      label: "Confirmada no Polaris",
       timeText: formatDottedInstant(confirmedAt),
       tone: "muted",
     });

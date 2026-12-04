@@ -183,9 +183,9 @@ reflowTest(
       "authorization_revoked",
     ]);
     await expectStackedButtons(page, [
-      ["Reenviar venda", "Descartar…"],
-      ["Descartar…"],
-      ["Refazer esta venda", "Sair e entrar de novo", "Descartar…"],
+      ["Detalhes", "Reenviar venda", "Descartar…"],
+      ["Detalhes", "Descartar…"],
+      ["Detalhes", "Refazer esta venda", "Sair e entrar de novo", "Descartar…"],
     ]);
   }
 );
@@ -205,10 +205,10 @@ reflowTest(
     await expect(page.locator(ITEMS)).toHaveCount(4);
     await expectReflowFont(page, 20);
     await expectStackedButtons(page, [
-      ["Reenviar venda", "Descartar…"],
-      ["Descartar…"],
-      ["Ver Assinatura", "Tentar novamente"],
-      ["Refazer esta venda", "Sair e entrar de novo", "Descartar…"],
+      ["Detalhes", "Reenviar venda", "Descartar…"],
+      ["Detalhes", "Descartar…"],
+      ["Detalhes", "Ver Assinatura", "Tentar novamente"],
+      ["Detalhes", "Refazer esta venda", "Sair e entrar de novo", "Descartar…"],
     ]);
     const list = frame(page);
     await assertNothingClipped(list);
@@ -249,19 +249,23 @@ reflowTest(
 const WIDE_WINDOW = 1280;
 
 const ROWS_AT_16_PIXELS = [
-  { maxRows: [1, 1, 2], width: 360 },
+  { maxRows: [2, 1, 3], width: 360 },
   { maxRows: [1, 1, 1], width: 1280 },
 ];
 
 for (const { maxRows, width } of ROWS_AT_16_PIXELS) {
   reflowTest(
-    `a ${width} px com letra de 16 px os botões seguem em linha e dentro do cartão, como sempre`,
+    `a ${width} px com letra de 16 px os botões ${width < WIDE_WINDOW ? "ficam um por linha" : "seguem em linha"} e dentro do cartão`,
     async ({ page }) => {
       await openWithThreeRecords(page, width, 16);
       const records = await geometry(page);
       const rows = records.map(
         (record) =>
-          new Set(record.buttons.map((button) => Math.round(button.top))).size
+          new Set(
+            record.buttons
+              .filter((button) => button.label !== "Detalhes")
+              .map((button) => Math.round(button.top))
+          ).size
       );
       for (const [index, count] of rows.entries()) {
         expect(count, `registro ${index + 1}`).toBeLessThanOrEqual(

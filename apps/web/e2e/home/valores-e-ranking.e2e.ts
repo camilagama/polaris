@@ -449,21 +449,26 @@ test.describe("o padrão único dos valores nos cartões do Início (AC-3.1, AC-
           ).toBeLessThanOrEqual(lg + 0.01);
           expect(read?.size).toBeGreaterThanOrEqual(floor - 0.01);
         }
-        const [figure, spark] = await principal.evaluate((card) => {
-          const right = (selector: string) =>
+        const place = await principal.evaluate((card) => {
+          const rect = (selector: string) =>
             card.querySelector(selector)?.getBoundingClientRect();
-          const number = right("[data-money-number]");
-          const drawing = right("[data-kpi-spark]");
+          const number = rect("[data-money-number]");
+          const drawing = rect("[data-kpi-spark]");
           const box = card.getBoundingClientRect();
-          return [
-            number ? number.right : Number.NaN,
-            drawing ? drawing.left : box.right,
-          ];
+          return {
+            figureBottom: number ? number.bottom : Number.NaN,
+            figureRight: number ? number.right : Number.NaN,
+            sparkLeft: drawing ? drawing.left : box.right,
+            sparkTop: drawing ? drawing.top : Number.POSITIVE_INFINITY,
+          };
         });
+        // the sparkline is beside the number (one column) or, in the two columns of the phone, under it: never over it
+        // the slot of the sparkline rises 3 px into the line box of the number and the line box has its own descent: 10 px of the box, none of the glyphs
+        const under = place.sparkTop >= place.figureBottom - 10;
         expect(
-          figure,
-          "o número termina antes de a sparkline começar"
-        ).toBeLessThanOrEqual((spark ?? 0) + 0.5);
+          under || place.figureRight <= place.sparkLeft + 0.5,
+          "o número termina antes de a sparkline começar, ou a sparkline fica abaixo dele"
+        ).toBe(true);
         testInfo.annotations.push({
           description: `Vendas hoje ${today?.size} px, KPIs ${rest[0]?.size} px`,
           type: "medida",
@@ -1335,10 +1340,11 @@ test.describe("os dias sem custo de um mês de outro ano, no período escolhido 
 
   for (const size of [
     { fontPixels: 20, height: 740, width: 320 },
+    { fontPixels: 16, height: 740, width: 359 },
     { fontPixels: 16, height: 740, width: 360 },
   ]) {
     reflowTest(
-      `a ${size.width} px com a letra em ${size.fontPixels} px: a contagem no teto está na linha (inteira a 360 px), e a acima do teto só está no (i)`,
+      `a ${size.width} px com a letra em ${size.fontPixels} px: a contagem no teto está na linha (inteira a 359 px, em uma coluna), e a acima do teto, e a de 360 px em duas colunas, só estão no (i)`,
       async ({ page }) => {
         await openReflowViewport(page, size);
         await openHome(page, new FakeServer(SOLD_IN_MAY));
@@ -1348,9 +1354,7 @@ test.describe("os dias sem custo de um mês de outro ano, no período escolhido 
         const result = region(page, "Resultado estimado");
         const unknown = result.locator("[data-kpi-unknown]");
         await expect(unknown).toHaveText("maio de 2025: 1 de 1 dia sem custo");
-        if (size.width === 320) {
-          await expect(unknown, "não cabe: só no (i)").toBeHidden();
-        } else {
+        if (size.width === 359) {
           await expect(unknown).toBeVisible();
           expect(
             await unknown.evaluate((node) => {
@@ -1359,6 +1363,8 @@ test.describe("os dias sem custo de um mês de outro ano, no período escolhido 
             }),
             "a contagem no teto não é cortada pelo reticências"
           ).toBe(false);
+        } else {
+          await expect(unknown, "não cabe: só no (i)").toBeHidden();
         }
         await result.getByRole("button", { name: SOBRE }).click();
         await expect(
@@ -1424,7 +1430,8 @@ test.describe("a contagem dos dias sem custo no cartão do Resultado do Início 
 
   for (const size of [
     { fontPixels: 20, height: 740, whole: false, width: 320 },
-    { fontPixels: 16, height: 740, whole: true, width: 360 },
+    { fontPixels: 16, height: 740, whole: true, width: 359 },
+    { fontPixels: 16, height: 740, whole: false, width: 360 },
   ]) {
     reflowTest(
       `a ${size.width} px com a letra em ${size.fontPixels} px: ${size.whole ? "a contagem cabe e aparece inteira" : "a contagem não cabe e vai só ao (i), sem reticências"}`,
@@ -1463,7 +1470,7 @@ test.describe("a contagem dos dias sem custo no cartão do Resultado do Início 
           await page.keyboard.press("Escape");
         }
         if (!size.whole) {
-          await page.setViewportSize({ height: 740, width: 360 });
+          await page.setViewportSize({ height: 740, width: 359 });
           await page.evaluate(() => {
             document.documentElement.style.fontSize = "16px";
           });

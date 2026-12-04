@@ -53,6 +53,7 @@ import {
   SIGN_UP_BUTTON,
   SIGN_UP_BUTTON_PENDING,
   SIGN_UP_PAGE_TITLE,
+  SIGN_UP_SUPPORT,
   SIGN_UP_TITLE,
 } from "./password-texts";
 import {
@@ -223,13 +224,14 @@ function SignUpForm({
   // the Google way off on the server: the button is off and the screen says why, as on `/entrar`
   const googleAlert = googleFailure ?? (googleOn ? null : GOOGLE_NOT_OFFERED);
   return (
-    <EntryScreen help title={SIGN_UP_TITLE}>
+    <EntryScreen help support={SIGN_UP_SUPPORT} title={SIGN_UP_TITLE}>
       {googleAlert ? (
         <EntryAlert key={googleAlert}>{googleAlert}</EntryAlert>
       ) : null}
       <GoogleButton
         disabled={!googleOn}
         onClick={google.start}
+        outline={progressive.open}
         pending={google.starting}
       />
       <OrSeparator />

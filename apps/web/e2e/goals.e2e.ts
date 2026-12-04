@@ -506,7 +506,9 @@ test("cria uma meta e mostra o progresso com a barra", async ({ page }) => {
       .getByRole("heading", { exact: true, level: 2, name: "Metas" })
   ).toHaveCount(0);
   await expect(empty.getByText("Crie uma para acompanhar")).toHaveCount(0);
-  await expect(empty.getByText("Acompanhe as vendas líquidas")).toBeVisible();
+  await expect(
+    empty.getByText("Defina quanto quer vender num período")
+  ).toBeVisible();
   const [title, support] = await Promise.all([
     empty.locator("[data-empty-title]").innerText(),
     empty.locator("p:not([data-empty-title])").innerText(),
@@ -584,7 +586,7 @@ for (const width of FORM_WIDTHS) {
       )
     ).toBeVisible();
     await expect(
-      dialog.getByRole("combobox", { name: "Indicador" })
+      dialog.getByRole("combobox", { name: "O que medir" })
     ).toBeFocused();
     await expectFormDialogLayout(dialog, width);
 
@@ -864,18 +866,18 @@ test("uma meta que chegou ao alvo vira Concluída e continua concluída", async 
   await openGoals(page, server);
 
   await page.getByRole("button", { name: "Nova meta" }).click();
-  await choose(page, "Indicador", "Número de vendas");
+  await choose(page, "O que medir", "Número de vendas");
   await page.locator("#goal-create-target").fill("3");
   await page.getByRole("button", { name: "Criar meta" }).click();
 
   await expect(page.getByText("Meta criada.")).toBeVisible();
   // the sentence under the heading says it before the card does
   await expect(
-    page.getByText("Também estimativas. Uma meta concluída continua concluída.")
+    page.getByText("Os números das metas também são estimativas.")
   ).toBeVisible();
   const done = card(page, "Número de vendas");
   await expect(done).toContainText("Concluída");
-  await expect(done).toContainText("atingido com 3 (conferido em 14/10/2026)");
+  await expect(done).toContainText("Meta batida: 3 de 3 vendas.");
   await expect(page.getByRole("heading", { name: "Encerradas" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Em andamento" })).toHaveCount(
     0
@@ -916,7 +918,7 @@ test("edita o alvo e mostra o histórico de mudanças", async ({ page }) => {
   // the form closed
   await expect(page.locator(`#goal-edit-${seeded.id}-target`)).toHaveCount(0);
 
-  await goal.getByRole("button", { name: "Histórico do alvo" }).click();
+  await goal.getByRole("button", { name: "Mudanças da meta" }).click();
   await expect(goal.getByRole("listitem")).toHaveText(
     "de 10 para 5 em 14/10/2026"
   );
@@ -990,12 +992,12 @@ test("o histórico de uma meta sem mudanças diz que o alvo nunca mudou", async 
   await openGoals(page, server);
 
   await card(page, "Intacta")
-    .getByRole("button", { name: "Histórico do alvo" })
+    .getByRole("button", { name: "Mudanças da meta" })
     .click();
-  await expect(page.getByText("O alvo nunca foi alterado.")).toBeVisible();
+  await expect(page.getByText("O valor da meta nunca mudou.")).toBeVisible();
 });
 
-test("o histórico do alvo ocupa a mesma altura esperando a resposta e depois dela, com mudança e sem", async ({
+test("as mudanças da meta ocupam a mesma altura esperando a resposta e depois dela, com mudança e sem", async ({
   page,
 }) => {
   const server = new FakeGoalServer();
@@ -1019,7 +1021,7 @@ test("o histórico do alvo ocupa a mesma altura esperando a resposta e depois de
         target: "2000.00",
       }),
       name: intactName,
-      text: "O alvo nunca foi alterado.",
+      text: "O valor da meta nunca mudou.",
     },
   ];
   await openGoals(page, server);
@@ -1035,7 +1037,7 @@ test("o histórico do alvo ocupa a mesma altura esperando a resposta e depois de
     (await body.boundingBox())?.height ?? 0;
 
   const openHistory = (name: string) =>
-    card(page, name).getByRole("button", { name: "Histórico do alvo" }).click();
+    card(page, name).getByRole("button", { name: "Mudanças da meta" }).click();
   // one pointer: two clicks at once would interleave their press and release
   await openHistory(changedName);
   await openHistory(intactName);
@@ -1078,7 +1080,7 @@ test("cancela a meta só depois da confirmação", async ({ page }) => {
   expect(server.goals[0]?.status).toBe("active");
 
   await chooseCancel(goal, "Meta de vendas");
-  await dialog.getByRole("button", { name: "Confirmar cancelamento" }).click();
+  await dialog.getByRole("button", { name: "Cancelar meta" }).click();
 
   await expect(page.getByText("Meta cancelada.")).toBeVisible();
   expect(server.goals[0]?.status).toBe("cancelled");
@@ -1100,12 +1102,12 @@ test("uma falha ao cancelar fecha o diálogo, diz o que houve sob o título e le
   const goal = card(page, "Meta de vendas");
   const dialog = page.getByRole("dialog");
   await chooseCancel(goal, "Meta de vendas");
-  await dialog.getByRole("button", { name: "Confirmar cancelamento" }).click();
+  await dialog.getByRole("button", { name: "Cancelar meta" }).click();
 
   // the dialog closes with any answer; what happened is said right under the heading
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByText("Não foi possível concluir a operação. Tente novamente.")
+    page.getByText("Não foi possível concluir a alteração. Tente novamente.")
   ).toBeVisible();
   await expect(
     page.getByRole("region", { exact: true, name: "Metas" })
@@ -1138,7 +1140,7 @@ test("uma falha ao salvar a edição mantém o diálogo aberto, com o digitado e
   await dialog.getByRole("button", { name: "Salvar alterações" }).click();
 
   await expect(dialog.getByRole("alert")).toContainText(
-    "Confira o nome e o alvo."
+    "Confira o nome e o valor da meta."
   );
   await expect(page.locator(`#goal-edit-${seeded.id}-target`)).toHaveValue(
     "2000"
@@ -1174,11 +1176,11 @@ test("as metas finais não têm editar nem cancelar", async ({ page }) => {
 
   await expect(card(page, "Alcançada")).toContainText("Concluída");
   await expect(card(page, "Alcançada")).toContainText(
-    "atingido com R$ 450,00 (conferido em 14/10/2026)"
+    "Meta batida: R$ 450,00 de R$ 450,00."
   );
   await expect(card(page, "Setembro")).toContainText("Não atingida");
   await expect(card(page, "Setembro")).toContainText(
-    "O período terminou sem atingir o alvo de R$ 1.000,00: o resultado foi R$ 0,00."
+    "Faltou: R$ 1.000,00 de R$ 1.000,00."
   );
   await expect(card(page, "Já cancelada")).toContainText("Cancelada");
   await expect(page.getByRole("heading", { name: "Encerradas" })).toBeVisible();
@@ -1273,7 +1275,7 @@ test("a validação mostra o erro junto do campo e não envia nada", async ({
   await page.getByRole("button", { name: "Nova meta" }).click();
   await page.getByRole("button", { name: "Criar meta" }).click();
 
-  await expect(page.getByText("Informe o alvo da meta.")).toBeVisible();
+  await expect(page.getByText("Informe o valor da meta.")).toBeVisible();
   await expect(page.locator("#goal-create-target")).toHaveAttribute(
     "aria-invalid",
     "true"
@@ -1589,7 +1591,7 @@ for (const viewport of FORM_VIEWPORTS) {
     const region = page.getByRole("region", { exact: true, name: "Metas" });
     const parts = {
       button: page.getByRole("button", { name: "Nova meta" }),
-      support: region.getByText("Também estimativas."),
+      support: region.getByText("Os números das metas também são estimativas."),
       screenTitle: page.getByRole("heading", {
         exact: true,
         includeHidden: true,
@@ -1765,7 +1767,7 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
     expect(Math.abs((a?.height ?? 0) - (b?.height ?? 0))).toBeLessThan(1);
   });
 
-  test("a 360 px Editar e Histórico do alvo ficam numa fileira só, e o menu do canto fica dentro do cartão, na linha do título", async ({
+  test("a 360 px Editar e Mudanças da meta ficam numa fileira só, e o menu do canto fica dentro do cartão, na linha do título", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -1784,7 +1786,7 @@ test.describe("o ritmo da meta na barra (no dia 14/10: 13 dos 31 dias do períod
     const edit = goal.getByRole("button", {
       name: "Editar meta Meta de outubro",
     });
-    const history = goal.getByRole("button", { name: "Histórico do alvo" });
+    const history = goal.getByRole("button", { name: "Mudanças da meta" });
     const menu = goal.getByRole("button", {
       name: "Mais ações para Meta de outubro",
     });

@@ -29,4 +29,34 @@ function RowSkeleton({ mark = true }: { mark?: boolean }) {
   );
 }
 
-export { RowSkeleton, Skeleton };
+/** The ghost of a highlighted line with its period under it (the best day, then the span it covers): two bars, the heights of the line and of the period. */
+function TotalSkeleton() {
+  return (
+    <div className="grid gap-1.5" data-slot="total-skeleton">
+      <Skeleton className="h-6 w-56 max-w-full" />
+      <Skeleton className="h-4 w-24" />
+    </div>
+  );
+}
+
+/**
+ * The ghost of one line of a ranking: the miniature, and beside it the name over the bar. Under 20.75 rem of the line's
+ * own width the name takes two lines (as the real one wraps), so the miniature spans three rows instead of two.
+ */
+function RankingRowSkeleton() {
+  return (
+    <div
+      className="@container grid min-w-0 flex-1 border-t first:border-t-0"
+      data-slot="ranking-row-skeleton"
+    >
+      <div className="grid min-h-12 grid-cols-[2rem_minmax(0,1fr)] content-center items-center gap-x-2 gap-y-1 py-2">
+        <Skeleton className="@min-[20.75rem]:row-span-2 row-span-3 size-8 rounded-md" />
+        <Skeleton className="h-5 w-2/3" />
+        <Skeleton className="@min-[20.75rem]:hidden h-5 w-1/2" />
+        <Skeleton className="h-1.5 w-full" />
+      </div>
+    </div>
+  );
+}
+
+export { RankingRowSkeleton, RowSkeleton, Skeleton, TotalSkeleton };

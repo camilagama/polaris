@@ -41,6 +41,8 @@ const DASHBOARD_GOALS_PATH = /\/dashboard\?aba=metas$/;
 
 const SHIRT = /Camiseta básica/;
 
+const SEPTEMBER_BEST_DAY = /^Melhor dia: \d\d\/09, R\$ [\d.]+,\d\d$/;
+
 const PRODUCT_LINK =
   /\/products\?produto=0199c2d0-0000-7000-8000-0000000000b1$/;
 
@@ -57,10 +59,10 @@ const GOAL_PROJECTION_SHORT =
 
 const GOAL_PROJECTION_NO_SALES = "Sem vendas nos últimos 7 dias para estimar.";
 
-/** Wednesday, `30/09`: "Quarta-feira, 30 de setembro · atualizado às 12:00" takes two lines on a phone. */
+/** Wednesday, `30/09`: the longest weekday and month of the long line ("Quarta-feira, 30 de setembro · atualizado às 12:00" takes two lines on a phone), written short on a phone. */
 const WEDNESDAY_NOON = Date.parse("2026-09-30T15:00:00.000Z");
 
-/** Where the phrase under the title ends (its last line, not the box reserved for two) and where the row of actions starts. */
+/** Where the phrase under the title ends (its last line, not the box reserved) and where the row of actions starts. */
 async function headerGeometry(page: Page) {
   return await page.locator("#home-updated").evaluate((phrase) => {
     const range = document.createRange();
@@ -216,7 +218,7 @@ test.describe("loja com venda", () => {
 
     await expect(newSale(page)).toHaveAttribute("href", "/sales");
     await expect(
-      page.getByText("Sexta-feira, 23 de outubro · atualizado às 12:00")
+      page.getByText("Sex., 23/10 · atualizado às 12:00")
     ).toBeVisible();
 
     // the KPI cards (v7 § 3): Friday `23/10` against the mean of the 4 Fridays before it (only `02/10` sold, R$ 80,00)
@@ -331,10 +333,13 @@ test.describe("loja com venda", () => {
 
     const chart = region(page, "Vendas por dia");
     await expect(chart.getByRole("tab")).toHaveCount(0);
-    await expect(chart).toContainText("R$ 2.660,60");
-    // the period it adds up (the month to today), and the peak written once, in the drawing, with its date
+    // the total of the period is not in sight (the KPI above says it); the line at the top is the best day
+    await expect(chart).not.toContainText("R$ 2.660,60");
+    await expect(chart.locator("[data-best-line]")).toHaveText(
+      "Melhor dia: 18/10, R$ 1.840,00"
+    );
+    // the period it adds up (the month to today), and the peak written in the drawing, with its date
     await expect(chart).toContainText("1 a 23/10");
-    await expect(chart).not.toContainText("Melhor dia");
     await expect(chart.locator("[data-chart-value-label]")).toHaveText(
       "18/10 · R$ 1.840,00"
     );
@@ -501,28 +506,28 @@ test.describe("loja com venda", () => {
     });
   }
 
-  test("a 360 px, com a frase numa linha, o vão entre ela e a fileira de ações é de 24 px, com 1 px de folga", async ({
+  test("a 360 px, a frase da data é curta, ocupa uma linha só e o vão até a fileira de ações é de 16 px, com 1 px de folga", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 740, width: 360 });
     await openHome(page, new FakeServer(SOLD));
     await expect(region(page, "Vendas hoje")).toContainText("R$ 320,10");
-    await expect(page.locator("#home-updated")).toContainText(
-      "Sexta-feira, 23 de outubro · atualizado às 12:00"
+    await expect(page.locator("#home-updated")).toHaveText(
+      "Sex., 23/10 · atualizado às 12:00"
     );
     const { actionsTop, lines, phraseBottom } = await headerGeometry(page);
-    expect(lines, "a frase de sexta, 23/10, cabe numa linha").toBe(1);
+    expect(lines, "a frase curta de sexta, 23/10, cabe numa linha").toBe(1);
     const gap = actionsTop - phraseBottom;
-    const reason = `o vão entre a frase de uma linha e a fileira de ações mudou: mede ${gap} px, e o desenho manda 24 px (-mt-2 sobre o gap-y-4 e a linha vazia de 16 px), com 1 px de arredondamento`;
-    expect(gap, reason).toBeGreaterThanOrEqual(23);
-    expect(gap, reason).toBeLessThanOrEqual(25);
+    const reason = `o vão entre a frase de uma linha e a fileira de ações mudou: mede ${gap} px, e o desenho manda 16 px (o gap-y-4 do cabeçalho, sem a linha vazia guardada), com 1 px de arredondamento`;
+    expect(gap, reason).toBeGreaterThanOrEqual(15);
+    expect(gap, reason).toBeLessThanOrEqual(17);
   });
 
   for (const [width, at, name] of [
     [360, WEDNESDAY_NOON, "360 px com o dia da semana e o mês longos"],
     [320, NOON, "320 px"],
   ] as const) {
-    test(`a ${name}, a frase em duas linhas e a troca por 'Atualizando…' não mudam a fileira de ações de lugar`, async ({
+    test(`a ${name}, a frase curta cabe numa linha e a troca por 'Atualizando…' não muda a fileira de ações de lugar`, async ({
       page,
     }) => {
       await page.setViewportSize({ height: 740, width });
@@ -531,11 +536,11 @@ test.describe("loja com venda", () => {
       const updated = page.locator("#home-updated");
       await expect(updated).toContainText("atualizado às");
       const settledState = await headerGeometry(page);
-      expect(settledState.lines, "a frase quebra em duas linhas").toBe(2);
+      expect(settledState.lines, "a frase curta não quebra").toBe(1);
       expect(
         settledState.actionsTop - settledState.phraseBottom,
-        "com duas linhas sobram 8 px entre a frase e a fileira, nunca 0"
-      ).toBeCloseTo(8, 0);
+        "com uma linha sobram 16 px entre a frase e a fileira"
+      ).toBeCloseTo(16, 0);
       let answer: () => void = () => undefined;
       server.held.set(
         "report/periodSummary",
@@ -873,7 +878,9 @@ test.describe("o período do Início (cartões do mês, Vendas por dia e Mais ve
     await expect(region(page, "Resultado estimado")).toBeVisible();
     await expect(region(page, "Ticket médio")).toBeVisible();
     await expect(region(page, "Vendas por dia")).toContainText("1 a 30/09");
-    await expect(region(page, "Vendas por dia")).toContainText("R$ 170,00");
+    await expect(
+      region(page, "Vendas por dia").locator("[data-best-line]")
+    ).toHaveText(SEPTEMBER_BEST_DAY);
     await expect(region(page, "Mais vendidos de setembro")).toBeVisible();
     await expect(region(page, "Mais vendidos do mês")).toHaveCount(0);
     // what is always "now" does not move
@@ -1842,7 +1849,7 @@ test.describe("Vendas hoje sem base de comparação", () => {
     await page.getByRole("button", { name: "Sobre Vendas hoje" }).click();
     await expect(
       page.getByText(
-        "Linha: os últimos 30 dias. Vendas líquidas de hoje. Sem média das 4 sextas-feiras anteriores para comparar. Sempre o dia de hoje; os outros cartões seguem o período escolhido.",
+        "Vendas líquidas de hoje. Sem média das 4 sextas-feiras anteriores para comparar. Sempre o dia de hoje; os outros cartões seguem o período escolhido.",
         { exact: true }
       )
     ).toBeVisible();
@@ -1968,7 +1975,7 @@ test.describe("meta (AC-10, AC-11)", () => {
     await region(page, "Meta")
       .getByRole("link", { name: "Definir meta" })
       .click();
-    await expect(page.getByLabel("Indicador")).toBeFocused();
+    await expect(page.getByLabel("O que medir")).toBeFocused();
     // the link did its work: a reload is the screen as it is, not the form again
     await expect(page).toHaveURL(DASHBOARD_GOALS_PATH);
   });

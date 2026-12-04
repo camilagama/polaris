@@ -248,7 +248,7 @@ function RemoveDialog({
           <DialogTitle>Remover o cliente desta venda?</DialogTitle>
           <DialogDescription>
             A venda fica sem cliente. Os valores da venda não mudam e a remoção
-            fica no histórico de atribuição.
+            fica no histórico do cliente da venda.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-3">
@@ -664,7 +664,10 @@ function CustomerButtons({ link }: { link: SaleCustomerLink }) {
   );
 }
 
-/** The rows of the attribution history, newest last: the list alone, under the title `CustomerHistory` draws. */
+/** The title of the list of versions of the customer of a sale, the same in the panel and in the detail. */
+export const CUSTOMER_HISTORY_TITLE = "Histórico do cliente da venda";
+
+/** The rows of the history of the customer of the sale, newest first: the list alone, under a title the caller draws. */
 function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
   return (
     <ol className="grid gap-2">
@@ -674,24 +677,20 @@ function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
           key={row.key}
         >
           <span>
-            v{row.version} · {row.text}
+            <span className="text-muted-foreground tabular-nums">
+              {row.dateText}
+            </span>
+            {" · "}
+            {row.text}
           </span>
-          <span className="text-muted-foreground">{row.dateText}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-const HISTORY_TITLE = (
-  <>
-    Histórico de atribuição
-    <span className="sr-only"> do cliente</span>
-  </>
-);
-
 /**
- * The versions of the attribution of the sale, newest last: one title and one list wherever it is drawn. `framed` is
+ * The versions of the customer of the sale, newest first: one title and one list wherever it is drawn. `framed` is
  * the block of its own of the detail; without it the history is a sub-heading inside the block of the panel.
  */
 export function CustomerHistory({
@@ -710,7 +709,10 @@ export function CustomerHistory({
   if (framed) {
     return (
       <Block aria-labelledby="sale-attribution-title">
-        <BlockHeader id="sale-attribution-title" title={HISTORY_TITLE} />
+        <BlockHeader
+          id="sale-attribution-title"
+          title={CUSTOMER_HISTORY_TITLE}
+        />
         <BlockPanel>
           <CustomerHistoryRows link={link} />
         </BlockPanel>
@@ -719,7 +721,7 @@ export function CustomerHistory({
   }
   return (
     <div className="grid gap-2">
-      <SubHeading className="font-medium">{HISTORY_TITLE}</SubHeading>
+      <SubHeading className="font-medium">{CUSTOMER_HISTORY_TITLE}</SubHeading>
       <CustomerHistoryRows link={link} />
     </div>
   );

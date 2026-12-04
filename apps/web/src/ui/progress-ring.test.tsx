@@ -13,8 +13,8 @@ const MOTION_OUTSIDE_FULL =
 
 const ARC_MOTION_CLASSES = [
   "motion-full:transition-[stroke-dashoffset]",
-  "motion-full:duration-300",
-  "motion-full:ease-out",
+  "motion-full:duration-(--duration-panel)",
+  "motion-full:ease-(--ease-soft)",
 ];
 
 const mounted: (() => void)[] = [];

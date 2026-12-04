@@ -149,7 +149,7 @@ describe("controle plantado da regra do aviso", () => {
   it("não lê comentário nem outro título", () => {
     expect(titleCount("// <AlertTitle>Sem conexão.</AlertTitle>")).toBe(0);
     expect(
-      titleCount("<AlertTitle>Sem contato com o servidor.</AlertTitle>")
+      titleCount("<AlertTitle>Sem contato com o Polaris.</AlertTitle>")
     ).toBe(0);
   });
 

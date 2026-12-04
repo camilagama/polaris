@@ -407,7 +407,7 @@ export const resultStates = {
     await page.getByText("Estimativa incompleta").first().waitFor();
     served.offline = true;
     await signIn(page, user);
-    await page.getByText("Sem contato com o servidor.").waitFor();
+    await page.getByText("Sem contato com o Polaris.").waitFor();
     await showScreenAlone(page);
   },
 };

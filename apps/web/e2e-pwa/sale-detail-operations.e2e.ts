@@ -29,6 +29,7 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const RPC_PREFIX = /^.*\/rpc\//;
+const CANCEL_ITEM = /^Cancelar venda/;
 const json = (body: unknown) => ({
   body: JSON.stringify(body),
   contentType: "application/json",
@@ -434,7 +435,7 @@ test.describe("the Ações menu of the title", () => {
         page.getByRole("region", { name: "Cancelar venda" })
       ).toHaveCount(0);
       await expect(
-        page.getByRole("heading", { name: "Cliente da venda" })
+        page.getByRole("heading", { exact: true, name: "Cliente da venda" })
       ).toHaveCount(0);
       await expect(
         page.getByRole("button", { exact: true, name: "Cancelar venda" })
@@ -614,16 +615,23 @@ test.describe("the Ações menu of the title", () => {
     await expect(
       page.getByText("Todas as unidades já foram devolvidas.")
     ).toBeVisible();
+    await expect(page.getByText("já tem devoluções")).toHaveCount(0);
     await actionsButton(page).click();
     await expect(menuItems(page)).toHaveText([
       "Trocar cliente",
       "Remover cliente",
+      CANCEL_ITEM,
     ]);
+    const blocked = page.getByRole("menuitem", { name: CANCEL_ITEM });
+    await expect(blocked).toHaveAttribute("aria-disabled", "true");
+    await expect(blocked).toContainText("A venda já tem devoluções");
     await page.keyboard.press("Escape");
 
     // cancelled, and the link of the customer unreadable: nothing is left to offer
     await openSituation(page, "cancelled", ["sale/getCustomerLink"]);
-    await expect(page.getByText("Venda cancelada")).toBeVisible();
+    await expect(
+      page.getByRole("note", { name: "Venda cancelada" })
+    ).toBeVisible();
     await expect(actionsButton(page)).toHaveCount(0);
 
     // a sale that exists only in this device's queue has no read on the server

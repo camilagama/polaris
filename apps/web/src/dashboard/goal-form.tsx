@@ -60,7 +60,9 @@ const PERIOD_HELP = "O período pode ter no máximo 366 dias.";
 
 /** The amount of a money goal carries its "R$"; a count says what it counts in the label. */
 function targetLabel(kind: GoalKind): string {
-  return kind === "sale_count" ? "Alvo (número de vendas)" : "Alvo";
+  return kind === "sale_count"
+    ? "Valor da meta (número de vendas)"
+    : "Valor da meta";
 }
 
 function targetAddon(kind: GoalKind): string | undefined {
@@ -68,7 +70,7 @@ function targetAddon(kind: GoalKind): string | undefined {
 }
 
 function targetPlaceholder(kind: GoalKind): string {
-  return kind === "sale_count" ? "50" : "Ex.: 5000,00";
+  return kind === "sale_count" ? "50" : "Ex.: 5.000,00";
 }
 
 function targetInputMode(kind: GoalKind): "decimal" | "numeric" {
@@ -88,7 +90,7 @@ interface GoalKindSelectProps {
   value: GoalKind;
 }
 
-/** "Indicador": what the goal measures, with the hint of the one chosen under the field. */
+/** "O que medir": what the goal measures, with the hint of the one chosen under the field. */
 function GoalKindSelect({
   disabled,
   error,
@@ -108,7 +110,7 @@ function GoalKindSelect({
   const labelId = `${id}-label`;
   return (
     <Field className="min-w-0" data-invalid={Boolean(error)}>
-      <FieldLabel id={labelId}>Indicador</FieldLabel>
+      <FieldLabel id={labelId}>O que medir</FieldLabel>
       <Select
         disabled={disabled}
         items={KIND_ITEMS}
@@ -463,7 +465,7 @@ export function GoalEditForm({
           addon={targetAddon(goal.kind)}
           disabled={disabled}
           error={errors.target}
-          hint="Mudar o alvo é permitido e fica no histórico do alvo."
+          hint="Você pode mudar o valor depois. A mudança fica registrada."
           id={editId(goal, "target")}
           inputMode={targetInputMode(goal.kind)}
           label={targetLabel(goal.kind)}

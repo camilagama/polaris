@@ -260,6 +260,17 @@ export function todaySeries(
   });
 }
 
+/**
+ * Today has no sale and no return yet: the 30 days of "Vendas hoje" would end in a fall to zero that is only the day
+ * not having started, so the card draws no line (the number and "Nenhuma venda ainda" say it).
+ */
+export function todayIsQuiet(series: readonly Day[]): boolean {
+  const last = series.at(-1);
+  return (
+    last === undefined || (last.salesCount === 0 && cents(last.netSales) === 0n)
+  );
+}
+
 /** The line of a period still open with returns of earlier sales and no sale of its own: the net is not zero. */
 const ONLY_RETURNS_OPEN = "Só devoluções até agora";
 

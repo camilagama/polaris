@@ -592,7 +592,7 @@ describe("submission and idempotency", () => {
     // no number until the balance comes back (the old one would be wrong), and if it never does
     expect(stockFieldRefusal(failed)).toEqual({
       field: "quantity",
-      message: "O servidor recusou: o saldo mudou. Reduza a quantidade.",
+      message: "O Polaris recusou: o saldo mudou. Reduza a quantidade.",
     });
     const read = retargetStock(failed, {
       movingAverageCost: "10.000000",
@@ -602,7 +602,7 @@ describe("submission and idempotency", () => {
     });
     expect(stockFieldRefusal(read)).toEqual({
       field: "quantity",
-      message: "O servidor recusou: o saldo agora é 1. Reduza a quantidade.",
+      message: "O Polaris recusou: o saldo agora é 1. Reduza a quantidade.",
     });
     // a balance read as 0 leaves only the block notice: the field says nothing
     const empty = retargetStock(failed, {
@@ -811,7 +811,7 @@ describe("mapStockError", () => {
     [
       "CONFLICT",
       "insufficient_stock",
-      "O servidor recusou: o saldo mudou. Reduza a quantidade.",
+      "O Polaris recusou: o saldo mudou. Reduza a quantidade.",
       { field: "quantity", refreshBalance: true },
     ],
     ["CONFLICT", "inventory_quantity_limit", "2.147.483.647", {}],
@@ -918,6 +918,23 @@ describe("mapStockError", () => {
     ).toBeNull();
   });
 
+  it("says Polaris, not the server, in the validation, version and unknown-outcome refusals", () => {
+    expect(mapStockError("count", { code: "BAD_REQUEST" }).message).toBe(
+      "O Polaris recusou os dados na validação. Revise quantidade, data e demais campos."
+    );
+    expect(
+      mapStockError("receive", {
+        code: "BAD_REQUEST",
+        data: { reason: "unsupported_receive_stock_command_version" },
+      }).message
+    ).toBe(
+      "Esta versão da tela não é compatível com o Polaris. Recarregue a página."
+    );
+    expect(mapStockError("receive", new TypeError("x")).message).toBe(
+      "Não foi possível confirmar se o recebimento foi registrado. A tentativa ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não duplica o movimento."
+    );
+  });
+
   it("names the operation when the outcome is unknown", () => {
     expect(mapStockError("receive", new TypeError("x"))).toMatchObject({
       message: expect.stringContaining("o recebimento foi registrado"),
@@ -1022,7 +1039,7 @@ describe("summaries", () => {
     expect(byLabel["Saldo depois"]).toBe("15 unidades (hoje 5)");
     // (5 x 10,00 + 10 x 12,50) / 15 = 11,666667 in the model; the screen shows centavos
     expect(byLabel["Custo médio previsto"]).toBe(
-      "R$ 11,67, aproximado; o servidor recalcula"
+      "R$ 11,67, aproximado; o Polaris recalcula"
     );
   });
 
@@ -1044,7 +1061,7 @@ describe("summaries", () => {
       stockSummary(body, tie).find(
         (line) => line.label === "Custo médio previsto"
       )?.value
-    ).toBe("R$ 24,02, aproximado; o servidor recalcula");
+    ).toBe("R$ 24,02, aproximado; o Polaris recalcula");
   });
 
   it("previews a count with the difference and a still-unknown cost", () => {

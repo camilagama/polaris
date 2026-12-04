@@ -57,7 +57,7 @@ Este glossário é a fonte de verdade para os termos do produto e do domínio. E
 
 **Categoria arquivada:** categoria preservada, mas fora das opções ativas do catálogo; pode ser restaurada.
 
-**Categoria removida:** categoria preservada como tombstone para manter histórico e leitura offline; não pode ser restaurada nem apagada fisicamente pela operação normal.
+**Categoria removida:** categoria preservada como tombstone para manter histórico e leitura offline; não pode ser restaurada nem apagada fisicamente pela operação normal (a tela a chama de "Excluída").
 
 **Tombstone:** registro que representa uma remoção lógica e preserva identidade e datas para histórico e leitura offline; não é um hard-delete.
 

@@ -216,7 +216,7 @@ test("AC-B2.3 · voltar do detalhe repõe o período, a situação e a rolagem d
   const lists = await serve(page);
   await page.goto("/sales/history");
   await expect(
-    page.getByRole("list", { exact: true, name: "Vendas do período" })
+    page.getByRole("list", { exact: true, name: "Vendas" })
   ).toBeVisible();
   await page.evaluate(() =>
     window.history.replaceState(
@@ -302,7 +302,7 @@ test("AC-B2.3 · o Voltar de outra venda que não saiu da lista não repõe a li
   const before = lists.length;
   await page.getByRole("link", { exact: true, name: BACK_NAME }).click();
   await expect(
-    page.getByRole("list", { exact: true, name: "Vendas do período" })
+    page.getByRole("list", { exact: true, name: "Vendas" })
   ).toBeVisible();
   await expect.poll(() => lists.length).toBeGreaterThan(before);
   expect(lists.at(-1)?.status).toBeUndefined();

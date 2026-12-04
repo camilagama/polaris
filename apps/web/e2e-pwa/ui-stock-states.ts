@@ -484,7 +484,7 @@ export const stockStates = {
     );
     await review(page).click();
     await confirm(page).click();
-    await page.getByText("O servidor recusou: o saldo agora é 2").waitFor();
+    await page.getByText("O Polaris recusou: o saldo agora é 2").waitFor();
     await showScreenAlone(page);
   },
 };

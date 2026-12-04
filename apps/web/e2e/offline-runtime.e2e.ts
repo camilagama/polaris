@@ -29,7 +29,7 @@ test("inicia online, trabalha sem rede, e numa segunda visita sem rede abre do q
 
   await page.getByLabel("Rede disponível").uncheck();
   await click(page, "Criar produto offline", "Criar produto: ok");
-  await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+  await expect(chip(page)).toContainText("Sem conexão · 1 alteração guardada");
   await expect(page.getByTestId("local-products")).toHaveText("1");
   await expect(page.getByTestId("server-products")).toHaveText("0");
 
@@ -38,7 +38,7 @@ test("inicia online, trabalha sem rede, e numa segunda visita sem rede abre do q
   await openLab(page, user);
   await page.getByLabel("Rede disponível").uncheck();
   await click(page, "Iniciar", "Iniciar: ok (ready)");
-  await expect(chip(page)).toContainText("Sem conexão · 1 operação guardada");
+  await expect(chip(page)).toContainText("Sem conexão · 1 alteração guardada");
   await expect(page.getByTestId("local-products")).toHaveText("1");
 });
 
@@ -51,7 +51,7 @@ test("voltando a rede, envia o que ficou guardado e o aparelho fica sincronizado
   await page.getByLabel("Rede disponível").uncheck();
   await click(page, "Criar produto offline", "Criar produto: ok");
   await click(page, "Criar produto offline", "Criar produto: ok");
-  await expect(chip(page)).toContainText("2 operações guardadas");
+  await expect(chip(page)).toContainText("2 alterações guardadas");
 
   await page.getByLabel("Rede disponível").check();
   await click(page, "Sincronizar", "Sincronizar: ok");

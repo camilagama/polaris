@@ -31,7 +31,7 @@ const countRefusal = {
 };
 
 const costRefusalMessage =
-  "O servidor não aceitou o custo: esta variante já tem custo ou está sem saldo. Atualizamos o saldo.";
+  "O Polaris não aceitou o custo: esta variante já tem custo ou está sem saldo. Atualizamos o saldo.";
 const countRefusalMessage =
   "A contagem foi recusada. O custo só vale com saldo sem custo conhecido e quantidade contada maior que zero.";
 

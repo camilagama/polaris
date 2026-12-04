@@ -322,6 +322,15 @@ describe("validation", () => {
 });
 
 describe("confirmation step", () => {
+  it("writes the total in the singular for one unit and keeps the refund note out of it", () => {
+    const state = confirming((s) =>
+      editReturned(editRestocked(s, 0, "1"), 0, "1")
+    );
+    expect(returnReview(state)?.totalsText).toBe(
+      "Total: 1 devolvida · 1 volta ao estoque · 0 não voltam (por exemplo, com defeito)."
+    );
+  });
+
   it("summarizes per item and the stock effect, with no refund", () => {
     const state = confirming((s) => editRestocked(s, 0, "1"));
     expect(state.step).toBe("confirming");
@@ -329,10 +338,10 @@ describe("confirmation step", () => {
     expect(review?.lines[0]?.text).toBe(
       "Camiseta — Azul: devolvidas 2, voltam ao estoque 1"
     );
-    expect(review?.totalsText).toContain("Total: 2 devolvidas");
-    expect(review?.totalsText).toContain("1 voltam ao estoque");
-    expect(review?.totalsText).toContain("1 não voltam");
-    expect(review?.totalsText).toContain("Nenhum reembolso");
+    expect(review?.totalsText).toBe(
+      "Total: 2 devolvidas · 1 volta ao estoque · 1 não volta (por exemplo, com defeito)."
+    );
+    expect(review?.totalsText).not.toContain("reembolso");
     expect(review?.reasonText).toBe("Sem motivo informado");
     expect(returnReview(editing())).toBeNull();
   });
@@ -485,6 +494,9 @@ describe("error mapping", () => {
     });
     expect(failure.discardAttempt).toBe(true);
     expect(failure.unknownOutcome).toBe(false);
+    expect(failure.message).toBe(
+      "Este identificador de tentativa já foi usado em outra alteração de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo."
+    );
   });
 
   it("explains the stock limit without locking the attempt", () => {
@@ -535,6 +547,12 @@ describe("error mapping", () => {
         data: { reason: "sale_not_found" },
       }).message
     ).toContain("não foi encontrada");
+  });
+
+  it("locks the attempt with a message that names Polaris, not the server", () => {
+    expect(mapReturnError(new Error("boom")).message).toBe(
+      "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
+    );
   });
 
   it("falls back to generic messages, and authorization stays generic", () => {

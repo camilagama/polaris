@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_TITLE_MAX } from "@/ui/empty-state";
 import { helpTipTextProblem } from "@/ui/help-tip-text";
 import type { AreaChartProps } from "@/ui/charts/on-demand";
@@ -8,10 +8,17 @@ import type { ComponentProps } from "react";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 
 /**
- * "Vendas por dia", closed (the static render is the first paint): the header with the (i), the total and the period,
- * no line that repeats what the chart says, and the invisible table with every day. The drawing (peak with its date,
+ * "Vendas por dia", closed (the static render is the first paint): the header with the (i), the best day and the
+ * period, no total in sight, and the invisible table with every day. The drawing (peak with its date,
  * reading only while a day is read) is in the e2e.
  */
+
+const state = vi.hoisted(() => ({ hidden: false }));
+
+vi.mock("../lib/hidden-values", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/hidden-values")>()),
+  useHiddenValues: () => [state.hidden, () => undefined],
+}));
 
 vi.mock("@/ui/charts/on-demand", async (importOriginal) => {
   const original =
@@ -84,9 +91,8 @@ describe("o bloco Vendas por dia", () => {
     expect(markup).not.toContain("30 dias");
   });
 
-  it("diz o total e só o período embaixo, cortado em hoje", () => {
+  it("diz o período embaixo, cortado em hoje", () => {
     expect(markup).toContain("1 a 23/10");
-    expect(markup).not.toContain("Melhor dia");
     expect(markup).not.toContain("Vendas líquidas de");
   });
 
@@ -138,9 +144,19 @@ describe("o bloco Vendas por dia", () => {
   });
 });
 
+const DRAWING_LABEL = /data-drawing-label="([^"]*)"/;
 const EMPTY_TITLE = /data-empty-title="" id="[^"]*">([^<]*)</;
 const BOX_HEIGHT = /data-chart-(?:empty|loading)[^>]*style="height:(\d+)px"/;
-const ZERO_TOTAL = /R\$\s0,00/;
+const BEST_LINE = /data-best-line="">(.*?)<\/span><span class="text-muted/;
+const BEST_LINE_CLASS = /class="([^"]*)" data-best-line/;
+const TAGS = /<[^>]+>/g;
+const SPACES = /\s+/;
+const markupOf = (summary: StoredPeriodSummary) =>
+  renderToStaticMarkup(<ChartBlock summary={summary} today={TODAY} />);
+const textOf = (markup: string) =>
+  markup.replace(TAGS, " ").split(SPACES).join(" ").trim();
+const bestLine = (markup: string) =>
+  textOf(BEST_LINE.exec(markup)?.[1] ?? "<missing>");
 const boxHeight = (markup: string) => Number(BOX_HEIGHT.exec(markup)?.[1]);
 
 describe("o período sem venda", () => {
@@ -164,13 +180,90 @@ describe("o período sem venda", () => {
     expect(boxHeight(empty)).toBe(boxHeight(sold));
   });
 
-  it("o total e o período continuam no bloco, sem 'Ver os números'", () => {
+  it("a linha do melhor dia fica guardada, vazia e com a mesma altura, e o período continua embaixo", () => {
     const empty = renderToStaticMarkup(
       <ChartBlock summary={IDLE} today={TODAY} />
     );
-    expect(empty).toMatch(ZERO_TOTAL);
+    expect(bestLine(empty)).toBe("");
+    expect(BEST_LINE_CLASS.exec(empty)?.[1]).toBe(
+      BEST_LINE_CLASS.exec(markupOf(MONTH))?.[1]
+    );
+    expect(empty).toContain("min-h-6");
     expect(empty).toContain("1 a 23/10");
+    expect(empty).not.toContain("Melhor dia");
     expect(empty).not.toContain("Ver os números");
+  });
+
+  it("um período só de devoluções não tem melhor dia: a linha fica vazia", () => {
+    const refunds = summaryOf("2026-10-01", "2026-10-31", () => "-10.00");
+    expect(bestLine(markupOf(refunds))).toBe("");
+  });
+});
+
+const YEAR = {
+  daily: [
+    {
+      date: "2026-01-01",
+      days: 31,
+      netSales: "900.00",
+      salesCount: 9,
+      to: "2026-01-31",
+      unknownDays: 0,
+    },
+    {
+      date: "2026-02-01",
+      days: 28,
+      netSales: "800.00",
+      salesCount: 8,
+      to: "2026-02-28",
+      unknownDays: 0,
+    },
+  ],
+  granularity: "month",
+  period: { from: "2026-01-01", to: "2026-02-28" },
+} as unknown as StoredPeriodSummary;
+
+describe("a linha do melhor dia no topo do bloco", () => {
+  beforeEach(() => {
+    state.hidden = false;
+  });
+
+  it("por dia: 'Melhor dia: dd/mm, R$ X', no formato do Resultado, e o total do período não aparece à vista", () => {
+    const markup = markupOf(MONTH);
+    expect(bestLine(markup)).toBe("Melhor dia: 18/10, R$ 1.840,00");
+    expect(textOf(markup)).not.toContain("R$ 3.260,10");
+    expect(markup).toContain("R$ 3.260,10 no total");
+  });
+
+  it("por mês: 'Melhor mês: <mês>, R$ X'", () => {
+    expect(bestLine(markupOf(YEAR))).toBe("Melhor mês: janeiro, R$ 900,00");
+  });
+
+  it("a linha guarda 24 px por dia e, por mês, 48 px abaixo de 360 px (o texto do mês não cabe em 264 px)", () => {
+    expect(markupOf(MONTH)).toContain("min-h-6");
+    expect(markupOf(MONTH)).not.toContain("min-h-12");
+    expect(markupOf(YEAR)).toContain("min-h-12 min-[22.5rem]:min-h-6");
+  });
+
+  it("o valor é do tamanho da frase, em Geist, e não em mono", () => {
+    const line = BEST_LINE.exec(markupOf(MONTH))?.[1] ?? "";
+    expect(line).toContain("tabular-nums");
+    expect(line).not.toContain("font-mono");
+  });
+
+  it("com 'Esconder valores' o valor do melhor dia sai mascarado, e o resumo também", () => {
+    state.hidden = true;
+    const markup = markupOf(MONTH);
+    expect(bestLine(markup)).toBe("Melhor dia: 18/10, R$ •••• valor escondido");
+    expect(markup).not.toContain("1.840,00</span>");
+    expect(markup).not.toContain("3.260,10");
+    expect(DRAWING_LABEL.exec(markup)?.[1]).toContain("valor escondido");
+  });
+
+  it("o resumo do gráfico continua dizendo o total", () => {
+    expect(DRAWING_LABEL.exec(markupOf(MONTH))?.[1]).toContain(
+      "R$ 3.260,10 no total"
+    );
   });
 });
 
@@ -239,7 +332,6 @@ describe("a ajuda do bloco", () => {
 });
 
 const AXIS_BOTTOM = /data-axis-bottom="([^"]*)"/;
-const DRAWING_LABEL = /data-drawing-label="([^"]*)"/;
 
 describe("o canto dos dois eixos do gráfico", () => {
   const markup = renderToStaticMarkup(

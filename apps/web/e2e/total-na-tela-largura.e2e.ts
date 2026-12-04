@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
- * The foot "Total na tela" of the sales history and of Despesas, with a page pending ("há mais"), from 360 to 760 px:
+ * The foot "Total na tela" of the sales history and of Despesas, with a page pending ("há mais", in the foot of Despesas and in the header of the history list), from 360 to 760 px:
  * the box of the foot stays inside the box of the list, the list gets no horizontal scroll, and the count and the
  * total end inside the foot's own content box: the padding on the right that lines the total up under the figures of
  * the rows is not a place the text may spill into.
@@ -128,8 +128,16 @@ async function openExpenses(page: Page) {
 }
 
 const SCREENS = [
-  { heading: "Histórico de vendas", open: openHistory },
-  { heading: "Despesas", open: openExpenses },
+  {
+    heading: "Histórico de vendas",
+    open: openHistory,
+    pendingNote: (page: Page) => page.locator("[data-list-count]"),
+  },
+  {
+    heading: "Despesas",
+    open: openExpenses,
+    pendingNote: (page: Page) => page.locator("[data-list-total]"),
+  },
 ] as const;
 
 for (const screen of SCREENS) {
@@ -140,7 +148,7 @@ for (const screen of SCREENS) {
       await page.setViewportSize({ height: 800, width });
       await screen.open(page);
       const footer = page.locator("[data-list-total]");
-      await expect(footer).toContainText("há mais");
+      await expect(screen.pendingNote(page)).toContainText("há mais");
 
       const measure = await footer.evaluate((node) => {
         const edges = (element: Element) => {

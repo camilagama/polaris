@@ -3,7 +3,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
-import { formatInstant } from "../src/lib/format";
 import { signOfflineLease } from "../src/lib/offline-lease-token";
 import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
@@ -334,7 +333,7 @@ async function queueCustomers(page: Page, count: number) {
     await page.locator("#customer-phone").fill(`1190000000${n}`);
     await page.getByRole("button", { name: "Cadastrar cliente" }).click();
     await expect(chip(page)).toContainText(
-      `${n} ${n === 1 ? "operação guardada" : "operações guardadas"}`
+      `${n} ${n === 1 ? "alteração guardada" : "alterações guardadas"}`
     );
   }
   await page.context().setOffline(false);
@@ -487,14 +486,21 @@ async function openDevicesWithDates(
   ).toBe(`${fontPixels}px`);
 }
 
+const dayText = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
+const timeText = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  hourCycle: "h23",
+  minute: "2-digit",
+});
+const REGISTERED_DAY = dayText.format(new Date(hoursAgo(318)));
 const DATES_OF_THE_LIST = [
   {
-    lastSeen: formatInstant(hoursAgo(8)),
-    registered: formatInstant(hoursAgo(318)),
+    lastSeen: `hoje, ${timeText.format(new Date(hoursAgo(8)))}`,
+    registered: REGISTERED_DAY,
   },
   {
-    lastSeen: formatInstant(hoursAgo(32)),
-    registered: formatInstant(hoursAgo(318)),
+    lastSeen: `ontem, ${timeText.format(new Date(hoursAgo(32)))}`,
+    registered: REGISTERED_DAY,
   },
 ];
 
@@ -1126,7 +1132,7 @@ test("login antigo com 2 alterações na fila: o diálogo do Sair protege o trab
   await queueCustomers(page, 2);
   await page.goto("/devices");
   // the runtime of the page before may still be on the send it scheduled for the return of the connection
-  await expect(chip(page)).toContainText("2 operações guardadas", {
+  await expect(chip(page)).toContainText("2 alterações guardadas", {
     timeout: 15_000,
   });
   await askRevoke(page, "Celular da Ana").click();
@@ -1168,7 +1174,7 @@ test("sessão que acabou durante a ação: painel próprio, sem passar pelo Sair
       window.localStorage.getItem("polaris.offline.organizations")
     )
   ).not.toBeNull();
-  await expect(chip(page)).toContainText("2 operações guardadas");
+  await expect(chip(page)).toContainText("2 alterações guardadas");
   state.sessionDead = true; // what the server answers from now on
 
   await askRevoke(page, "Celular da Ana").click();
@@ -1232,7 +1238,7 @@ async function revokeAndLeave(
   await queueCustomers(page, 2);
   await page.goto("/devices");
   // the runtime of the page before may still be on the send it scheduled for the return of the connection
-  await expect(chip(page)).toContainText("2 operações guardadas", {
+  await expect(chip(page)).toContainText("2 alterações guardadas", {
     timeout: 15_000,
   });
   await expect(deviceItems(page)).toHaveCount(2);
@@ -1263,7 +1269,7 @@ for (const lookup of ["answers", "unreachable"] as const) {
     await expect(panel).toBeVisible();
     await expect(panel).toContainText("A revogação foi feita");
     await expect(panel).toContainText(
-      "As operações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
+      "As alterações que estavam guardadas neste aparelho continuam nele. Elas são enviadas quando você entrar de novo, com conexão."
     );
     // the revoked device is not listed and nothing else needs a session
     await expect(page.getByRole("list", { name: "Aparelhos" })).toHaveCount(0);
@@ -1284,7 +1290,7 @@ for (const lookup of ["answers", "unreachable"] as const) {
 
     // the next request is refused (401) too: nothing reads the list again
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await expect(chip(page)).not.toContainText("operações guardadas", {
+    await expect(chip(page)).not.toContainText("alterações guardadas", {
       timeout: 20_000,
     });
     if (lookup === "unreachable") {
@@ -1408,7 +1414,7 @@ test("depois de voltar à tela (a volta pelo login só será provada com a tela 
 const RECOGNIZING =
   "Estamos reconhecendo este aparelho. Os botões liberam em instantes.";
 const RECOGNIZING_UNAVAILABLE =
-  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para tirar o acesso por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
+  "Este navegador não conseguiu preparar o uso sem conexão, e sem isso não dá para revogar aparelhos por aqui. Recarregue a página ou tente em outro celular ou computador em que o Polaris funcione.";
 const RECOGNIZING_SLOW =
   "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 
@@ -1611,8 +1617,9 @@ test("os controles têm a altura de toque de 36 px e nada rola na horizontal, a 
     devices: twoDevices(),
   });
   await openDevices(page, state);
-  const heightOf = async (locator: ReturnType<Page["getByRole"]>) =>
-    (await locator.boundingBox())?.height ?? 0;
+  // layout height: the small dialog scales from 0.97 on entry, which a bounding box would count
+  const heightOf = (locator: ReturnType<Page["getByRole"]>) =>
+    locator.evaluate((element) => (element as HTMLElement).offsetHeight);
   for (const size of [
     { height: 740, width: 360 },
     { height: 667, width: 375 },

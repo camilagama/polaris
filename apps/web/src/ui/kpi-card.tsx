@@ -31,6 +31,14 @@ const STRIP_CARD =
  */
 export const KPI_STRIP = `grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 ${STRIP_CARD}`;
 
+/**
+ * The same strip with two columns on a phone too, from 360 px (the Início): four tiles are two rows, not four stacked
+ * cards that put the chart two screens down. Under 360 px, and with the browser's text enlarged (the `rem` of the query
+ * is the browser's own size), it stays one column, as the reflow requires. A tile of it is `pairs`: in a column of 150 px
+ * the sparkline goes under the number.
+ */
+export const KPI_STRIP_PAIRS = `grid grid-cols-1 gap-3 min-[22.5rem]:grid-cols-2 xl:grid-cols-4 ${STRIP_CARD}`;
+
 const KPI_STRIP_CELL =
   "xl:rounded-none xl:bg-transparent xl:shadow-none! xl:ring-0";
 
@@ -416,6 +424,12 @@ const HERO_BODY =
 /* its 36 px (44 with touch) do not add to the 30 px line of the number */
 const TILE_SPARK =
   "z-10 -my-0.75 h-9 min-w-0 self-center touch:-my-1.75 touch:h-11 touch:py-1";
+/* a tile of `KPI_STRIP_PAIRS` on a phone: one column, the number over its sparkline, the title free to take two lines */
+const PAIR_BODY =
+  "min-[22.5rem]:max-md:grid-cols-1 min-[22.5rem]:max-md:gap-y-0";
+/* the support line may take two lines in a column of 150 px (the chip and the count, or the day read and the count): it keeps the room of both, so reading a day or a sale arriving moves nothing */
+const PAIR_SUPPORT = "min-[22.5rem]:max-md:min-h-9";
+const PAIR_TITLE_ROW = "min-[22.5rem]:max-md:min-h-9";
 const TILE_TITLE_ROW = "touch:min-h-11";
 /* the sentence of a flat change ("igual a setembro") and the count are two gray texts side by side: the dot between them
    is drawn, not written, so it is not part of the text and a pill (which already stands apart) never gets one */
@@ -485,6 +499,7 @@ export function KpiTile({
   id,
   note,
   oneLine = false,
+  pairs = false,
   range,
   spark,
   strip = false,
@@ -511,6 +526,8 @@ export function KpiTile({
   note?: ReactNode;
   /** The support line is one line with no warning on it: what `warningDetail` says is shown whole or not at all. */
   oneLine?: boolean;
+  /** The tile is one of two columns on a phone (`KPI_STRIP_PAIRS`). */
+  pairs?: boolean;
   range?: KpiRange;
   spark?: ReactNode;
   /** The tile is a column of `KPI_STRIP`: from 1280 px it gives up its own card. */
@@ -531,20 +548,33 @@ export function KpiTile({
       data-kpi-hero={hero ? "" : undefined}
       role="region"
     >
-      <div className={cn(TOP_ROW, TILE_TITLE_ROW)}>
+      <div className={cn(TOP_ROW, TILE_TITLE_ROW, pairs && PAIR_TITLE_ROW)}>
         <CardTitle help={help} id={id} live={titleLive} title={title} />
         {cover}
       </div>
-      <div className={hero ? HERO_BODY : TILE_BODY} data-kpi-body="">
+      <div
+        className={cn(hero ? HERO_BODY : TILE_BODY, pairs && PAIR_BODY)}
+        data-kpi-body=""
+      >
         <div className={TILE_FIGURE} data-kpi-headline="">
           {value}
         </div>
         {spark ? (
           <SparkSlot className={TILE_SPARK} range={range} spark={spark} />
         ) : null}
+        {pairs && !spark ? (
+          <div
+            aria-hidden="true"
+            className="hidden h-7.5 min-[22.5rem]:max-md:block"
+          />
+        ) : null}
       </div>
       <div
-        className={cn(TILE_SUPPORT, (warning || oneLine) && TILE_WARNING)}
+        className={cn(
+          TILE_SUPPORT,
+          (warning || oneLine) && TILE_WARNING,
+          pairs && PAIR_SUPPORT
+        )}
         data-kpi-note-row=""
       >
         {warning ? (
@@ -579,8 +609,11 @@ export function KpiTile({
 /** A tile while its figures are read: the same rows with their heights, in `Skeleton`, so the tile that comes takes the same place. */
 export function KpiTileSkeleton({
   hero = false,
+  pairs = false,
   strip = false,
 }: {
+  /** The skeleton of a tile of `KPI_STRIP_PAIRS`: the title bar keeps the room of two lines on a phone, and the sparkline's own row is drawn. */
+  pairs?: boolean;
   /** The skeleton of the hero: the box of its number is the `xl` one. */
   hero?: boolean;
   /** The skeleton of a column of a strip: from 1280 px it gives up its own card, as the tile does. */
@@ -596,7 +629,7 @@ export function KpiTileSkeleton({
       )}
       data-kpi-skeleton=""
     >
-      <div className={cn(TOP_ROW, "h-4.5 touch:h-11")}>
+      <div className={cn(TOP_ROW, "h-4.5 touch:h-11", pairs && PAIR_TITLE_ROW)}>
         <Skeleton className="h-3 w-24" />
       </div>
       <div
@@ -607,7 +640,10 @@ export function KpiTileSkeleton({
       >
         <Skeleton className="h-[0.8em] w-32" />
       </div>
-      <div className={TILE_SUPPORT}>
+      {pairs ? (
+        <div className="hidden h-6.5 min-[22.5rem]:max-md:block" />
+      ) : null}
+      <div className={cn(TILE_SUPPORT, pairs && PAIR_SUPPORT)}>
         <Skeleton className="h-3 w-20" />
       </div>
     </div>

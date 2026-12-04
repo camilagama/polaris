@@ -104,12 +104,12 @@ describe("Seus dados for the owner", () => {
     expect(html).toContain("Atualizar");
   });
 
-  it("draws the card of the e-mails the person receives before Pedir cópia (AC-8b.4)", () => {
+  it("draws the card of the e-mails the person receives after the copies, before Encerrar a loja (AC-8b.4)", () => {
     const html = pageOf("owner");
     expect(html).toContain("Seus e-mails");
     expect(html).toContain("Avisos da conta e da cobrança");
-    expect(html.indexOf("Seus e-mails")).toBeLessThan(
-      html.indexOf("Pedir cópia")
+    expect(html.indexOf("Seus e-mails")).toBeGreaterThan(
+      html.indexOf("Suas cópias")
     );
   });
 
