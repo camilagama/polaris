@@ -148,7 +148,9 @@ describe("useProductsData, without the offline runtime (the server)", () => {
     const { result } = renderData();
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(result.current.loadError).toBe(productErrorMessage(cause));
+    expect(result.current.loadError).toBe(
+      "Não foi possível carregar os produtos. Tente novamente."
+    );
   });
 
   it("reads the products of the new status and the categories with status all again, loading in place of the old message", async () => {
