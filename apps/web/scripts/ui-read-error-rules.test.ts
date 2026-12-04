@@ -38,19 +38,6 @@ export const PENDING: readonly { file: string; reason: string }[] = [
     reason: 'PR 1885: aviso da Loja encerrada, com role="alert" e sem ícone',
   },
   {
-    file: "src/sales/sale-customer-panel.tsx",
-    reason: "2ª parte: aviso do cliente da venda",
-  },
-  {
-    file: "src/sales/sale-fields.tsx",
-    reason: "2ª parte: aviso dos campos da venda",
-  },
-  {
-    file: "src/sales/sale-history-page.tsx",
-    reason:
-      "PR 1884: avisos de erro e de atenção do Histórico (tone warning na 2ª parte)",
-  },
-  {
     file: "src/subscription/subscription-parts.tsx",
     reason:
       "2ª parte: recusa da Assinatura, com a ação só quando há nova tentativa",
