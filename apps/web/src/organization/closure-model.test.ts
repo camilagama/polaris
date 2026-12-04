@@ -27,6 +27,7 @@ const EMPTY: QueueState = {
   counts: { pending: 0, rejected: 0, sending: 0 },
   kind: "counted",
 };
+const OPERATION_WORD = /operaç/;
 const queueOf = (pending: number, sending = 0, rejected = 0): QueueState => ({
   counts: { pending, rejected, sending },
   kind: "counted",
@@ -85,16 +86,28 @@ describe("the queue of this device (AC-3)", () => {
     expect(queueNotice(queueOf(1))).toEqual({
       blocks: true,
       lines: [
-        "Este aparelho guarda 1 operação que ainda não foi enviada. Envie antes de encerrar.",
+        "Este aparelho guarda 1 alteração que o Polaris ainda não recebeu. Envie antes de encerrar.",
       ],
     });
+  });
+
+  it("never calls what the device keeps an operation, counted or being read", () => {
+    const states: QueueState[] = [
+      queueOf(1),
+      queueOf(2),
+      { kind: "unknown" },
+      { kind: "unreadable" },
+    ];
+    for (const state of states) {
+      expect(queueNotice(state).lines.join(" ")).not.toMatch(OPERATION_WORD);
+    }
   });
 
   it("with several, counts the ones waiting and being sent, and the refused ones apart", () => {
     expect(queueNotice(queueOf(2, 1, 2))).toEqual({
       blocks: true,
       lines: [
-        "Este aparelho guarda 3 operações que ainda não foram enviadas. Envie antes de encerrar.",
+        "Este aparelho guarda 3 alterações que o Polaris ainda não recebeu. Envie antes de encerrar.",
         "Este aparelho tem 2 registros recusados. Resolva em Precisa de ação antes de encerrar.",
       ],
     });

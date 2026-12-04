@@ -81,7 +81,7 @@ export function historyFields(offline: boolean): FilterField[] {
       type: "text",
     },
     {
-      disabledReason: offline ? "Só com conexão" : undefined,
+      disabledReason: offline ? "Precisa de conexão" : undefined,
       id: FIELD_QUERY,
       label: "Produto vendido",
       placeholder: "Nome do produto",
