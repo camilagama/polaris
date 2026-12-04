@@ -205,9 +205,9 @@ describe("the menu of the account with no store read", () => {
 describe("the card of the entry, of the acceptance and of the first access", () => {
   const SPLIT_ART = "[data-entry-art]";
   const RENDERED = {
-    narrow: { art: true, readingTitle: false },
-    reading: { art: false, readingTitle: true },
-    wide: { art: false, readingTitle: false },
+    narrow: { art: true },
+    reading: { art: false },
+    wide: { art: false },
   } as const;
 
   it.each(["narrow", "reading", "wide"] as const)(
@@ -226,9 +226,9 @@ describe("the card of the entry, of the acceptance and of the first access", () 
       });
       expect(within(main).getByText("Texto.")).toBeTruthy();
 
-      const { art, readingTitle } = RENDERED[width];
+      const { art } = RENDERED[width];
       expect(document.querySelector(SPLIT_ART) !== null).toBe(art);
-      expect(title.className.includes(H1_CLASS)).toBe(readingTitle);
+      expect(title.className.includes(H1_CLASS)).toBe(true);
     }
   );
 

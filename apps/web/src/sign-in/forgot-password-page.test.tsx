@@ -6,12 +6,16 @@ import { documentTitle } from "../app-shell/navigation-model";
 import { ForgotPasswordPage } from "./forgot-password-page";
 import type { AuthAnswer } from "./password-model";
 import {
+  BACK_TO_SIGN_IN,
   EMAIL_INVALID,
   EMAIL_LABEL,
   FORGOT_BUTTON,
   FORGOT_BUTTON_PENDING,
-  FORGOT_SENT,
+  FORGOT_SENT_TITLE,
+  FORGOT_SUPPORT,
   FORGOT_TITLE,
+  FORGOT_USE_OTHER_EMAIL,
+  forgotSentText,
   failureText,
   TOO_MANY_EMAILS,
 } from "./password-texts";
@@ -67,6 +71,13 @@ function emailField(): HTMLInputElement {
   return screen.getByLabelText(EMAIL_LABEL) as HTMLInputElement;
 }
 
+function statusTexts(): string {
+  return screen
+    .queryAllByRole("status")
+    .map((node) => node.textContent)
+    .join(" ");
+}
+
 async function sendWith(email: string) {
   const user = userEvent.setup();
   const field = emailField();
@@ -114,7 +125,7 @@ describe("a página do pedido de nova senha (esqueci a senha)", () => {
       { body: { status: false }, code: "USER_NOT_FOUND", status: 200 },
     ],
   ])(
-    "a resposta é a mesma com e sem conta: o 2xx (%s) mostra a mesma linha de envio",
+    "a resposta é a mesma com e sem conta: o 2xx (%s) troca o formulário pelo aviso com o e-mail digitado",
     async (_name, reply) => {
       mocks.postAuth.mockResolvedValue(reply);
       render(<ForgotPasswordPage />);
@@ -126,34 +137,122 @@ describe("a página do pedido de nova senha (esqueci a senha)", () => {
         { email: "ana@loja.com" },
         { turnstileToken: "tok" }
       );
-      expect(await screen.findByText(FORGOT_SENT)).toBeTruthy();
+      expect(
+        await screen.findByText(
+          (_text, node) =>
+            node?.getAttribute("role") === "status" &&
+            node.textContent === forgotSentText("ana@loja.com")
+        )
+      ).toBeTruthy();
       expect(screen.queryByRole("alert")).toBeNull();
     }
   );
 
-  it("uma recusa nova tira a linha verde do envio anterior: as duas nunca aparecem juntas", async () => {
+  it("depois do envio o formulário e o apoio saem, o título e a aba mudam e o foco vai ao aviso", async () => {
+    render(<ForgotPasswordPage />);
+    await sendWith("  ana@loja.com ");
+    const notice = await screen.findByText(
+      (_text, node) =>
+        node?.getAttribute("role") === "status" &&
+        node.textContent === forgotSentText("ana@loja.com")
+    );
+    expect(document.activeElement).toBe(notice);
+    expect(
+      screen.getByRole("heading", { name: FORGOT_SENT_TITLE })
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: FORGOT_TITLE })).toBeNull();
+    expect(document.title).toBe(documentTitle(FORGOT_SENT_TITLE));
+    expect(document.title).toBe("Veja seu e-mail · Polaris");
+    expect(screen.queryByText(FORGOT_SUPPORT)).toBeNull();
+    expect(screen.queryByLabelText(EMAIL_LABEL)).toBeNull();
+    expect(screen.queryByRole("button", { name: FORGOT_BUTTON })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: FORGOT_USE_OTHER_EMAIL })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: BACK_TO_SIGN_IN }).getAttribute("href")
+    ).toBe("/entrar");
+  });
+
+  it("o e-mail do aviso fica numa peça só, sem quebra no meio", async () => {
     render(<ForgotPasswordPage />);
     await sendWith("ana@loja.com");
-    expect(await screen.findByText(FORGOT_SENT)).toBeTruthy();
+    await screen.findByText("ana@loja.com");
+    expect(screen.getByText("ana@loja.com").className).toContain(
+      "inline-block"
+    );
+  });
+
+  it("'Usar outro e-mail' volta ao formulário com o e-mail preenchido, o foco no campo, o título e a aba de antes", async () => {
+    render(<ForgotPasswordPage />);
+    await sendWith("ana@loja.com");
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: FORGOT_USE_OTHER_EMAIL })
+    );
+    expect(emailField().value).toBe("ana@loja.com");
+    expect(document.activeElement).toBe(emailField());
+    expect(screen.getByRole("heading", { name: FORGOT_TITLE })).toBeTruthy();
+    expect(document.title).toBe(documentTitle(FORGOT_TITLE));
+    expect(screen.getByText(FORGOT_SUPPORT)).toBeTruthy();
+    expect(statusTexts()).not.toContain("enviamos");
+  });
+
+  it("pedir de novo depois de 'Usar outro e-mail' manda o endereço novo e mostra o aviso dele", async () => {
+    render(<ForgotPasswordPage />);
+    await sendWith("ana@loja.com");
+    await userEvent
+      .setup()
+      .click(
+        await screen.findByRole("button", { name: FORGOT_USE_OTHER_EMAIL })
+      );
+    await sendWith("bia@loja.com");
+    expect(mocks.postAuth).toHaveBeenLastCalledWith(
+      REQUEST_PATH,
+      { email: "bia@loja.com" },
+      { turnstileToken: "tok" }
+    );
+    expect(
+      await screen.findByText(
+        (_text, node) =>
+          node?.getAttribute("role") === "status" &&
+          node.textContent === forgotSentText("bia@loja.com")
+      )
+    ).toBeTruthy();
+  });
+
+  it("uma recusa depois de voltar ao formulário mostra só a recusa, sem o aviso do envio anterior", async () => {
+    render(<ForgotPasswordPage />);
+    await sendWith("ana@loja.com");
+    await userEvent
+      .setup()
+      .click(
+        await screen.findByRole("button", { name: FORGOT_USE_OTHER_EMAIL })
+      );
 
     mocks.postAuth.mockResolvedValue(answer(429));
     await sendWith("ana@loja.com");
     expect(await screen.findByText(TOO_MANY_EMAILS)).toBeTruthy();
-    expect(screen.queryByText(FORGOT_SENT)).toBeNull();
+    expect(screen.queryByText(FORGOT_SENT_TITLE)).toBeNull();
+    expect(statusTexts()).not.toContain("enviamos");
   });
 
-  it("a falha do desafio mostra a falha, não chama o servidor e tira a linha verde do envio anterior", async () => {
+  it("a recusa do limite no primeiro pedido fica no formulário, com o título de sempre", async () => {
+    mocks.postAuth.mockResolvedValue(answer(429));
     render(<ForgotPasswordPage />);
     await sendWith("ana@loja.com");
-    expect(await screen.findByText(FORGOT_SENT)).toBeTruthy();
-    mocks.postAuth.mockClear();
+    expect(await screen.findByText(TOO_MANY_EMAILS)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: FORGOT_TITLE })).toBeTruthy();
+    expect(document.title).toBe(documentTitle(FORGOT_TITLE));
+  });
 
+  it("a falha do desafio mostra a falha e não chama o servidor", async () => {
     mocks.challengeToken.mockResolvedValue({ failure: "blocked" });
+    render(<ForgotPasswordPage />);
     await sendWith("ana@loja.com");
     expect(
       await screen.findByText(failureText("blocked", "email"))
     ).toBeTruthy();
-    expect(screen.queryByText(FORGOT_SENT)).toBeNull();
     expect(mocks.postAuth).not.toHaveBeenCalled();
   });
 
@@ -177,6 +276,8 @@ describe("a página do pedido de nova senha (esqueci a senha)", () => {
     ).toBeTruthy();
 
     pending.resolve(answer(200));
-    expect(await screen.findByText(FORGOT_SENT)).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: FORGOT_SENT_TITLE })
+    ).toBeTruthy();
   });
 });

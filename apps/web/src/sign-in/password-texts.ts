@@ -111,6 +111,8 @@ export function changePausedText(minutes: number): string {
 
 export const SIGN_UP_TITLE = "Criar conta";
 export const SIGN_UP_PAGE_TITLE = "Criar conta";
+export const SIGN_UP_SUPPORT =
+  "Crie a conta e, em seguida, dê um nome à sua loja.";
 export const SIGN_UP_BUTTON = "Criar conta";
 export const SIGN_UP_BUTTON_PENDING = "Criando a conta…";
 export const ACCEPT_PREFIX = "Li e aceito os";
@@ -143,8 +145,15 @@ export const FORGOT_SUPPORT =
   "Se o e-mail tiver conta, enviamos um link de 1 hora para criar outra senha.";
 export const FORGOT_BUTTON = "Enviar link";
 export const FORGOT_BUTTON_PENDING = "Enviando…";
-export const FORGOT_SENT =
-  "Se esse e-mail tiver conta, enviamos um link. Veja o spam.";
+export const FORGOT_SENT_TITLE = "Veja seu e-mail";
+/** The address between the two halves is the one the person typed, so the typo shows where it was made; the answer is the same with or without an account (AC-49). */
+export const FORGOT_SENT_BEFORE = "Se";
+export const FORGOT_SENT_AFTER =
+  "tiver conta, enviamos um link de 1 hora para criar outra senha. Veja também o spam.";
+export function forgotSentText(email: string): string {
+  return `${FORGOT_SENT_BEFORE} ${email} ${FORGOT_SENT_AFTER}`;
+}
+export const FORGOT_USE_OTHER_EMAIL = "Usar outro e-mail";
 
 export const RESET_TITLE = "Nova senha";
 export const RESET_PAGE_TITLE = "Nova senha";

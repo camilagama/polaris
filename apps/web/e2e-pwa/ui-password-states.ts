@@ -295,7 +295,9 @@ export const passwordStates = {
     await emailField(page).fill(EMAIL);
     await submit(page, "Enviar link");
     await page
-      .getByText("Se esse e-mail tiver conta, enviamos um link. Veja o spam.")
+      .getByText(
+        `Se ${EMAIL} tiver conta, enviamos um link de 1 hora para criar outra senha. Veja também o spam.`
+      )
       .waitFor();
     await settle(page);
   },

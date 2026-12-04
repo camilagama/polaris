@@ -222,13 +222,8 @@ export function EntryScreen({
           <Block className="motion-full:animate-rise" variant="plain">
             <div className="flex flex-col gap-4 py-1">
               <Brand href={brandHref} variant="large" />
-              <div className="grid gap-1">
-                <h1
-                  className={cn(
-                    "text-balance",
-                    reading ? H1_CLASS : "text-heading"
-                  )}
-                >
+              <div className="mt-2 grid gap-1">
+                <h1 className={cn("text-balance", H1_CLASS)}>
                   {withoutBreakInEmail(title)}
                 </h1>
                 {support ? (
@@ -241,7 +236,7 @@ export function EntryScreen({
             </div>
           </Block>
           {(help || legalLinks) && !settling ? (
-            <div className="mt-auto flex flex-col gap-7 pt-5">
+            <div className="mt-6 flex flex-col gap-4 touch:gap-7">
               {help ? <HelpLine /> : null}
               {legalLinks ? <LegalLinks /> : null}
             </div>

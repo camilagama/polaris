@@ -717,7 +717,7 @@ test.describe("desafio bloqueado (P2)", () => {
     );
     await page.getByRole("button", { name: "Enviar link" }).click();
     await expect(
-      page.getByText("Se esse e-mail tiver conta, enviamos um link.", {
+      page.getByText("Se quem@exemplo.com tiver conta, enviamos um link", {
         exact: false,
       })
     ).toBeVisible();
@@ -941,16 +941,27 @@ test("esqueci a senha: a resposta igual exista ou não a conta (AC-49, AC-51)", 
   await shot(page, "esqueci-pronta");
   await page.getByLabel("E-mail", { exact: true }).fill("quem@exemplo.com");
   await page.getByRole("button", { name: "Enviar link" }).click();
+  const sent = page.getByRole("status").filter({
+    hasText:
+      "Se quem@exemplo.com tiver conta, enviamos um link de 1 hora para criar outra senha. Veja também o spam.",
+  });
+  await expect(sent).toBeVisible();
+  await expect(sent).toBeFocused();
   await expect(
-    page.getByText("Se esse e-mail tiver conta, enviamos um link.", {
-      exact: false,
-    })
+    page.getByRole("heading", { level: 1, name: "Veja seu e-mail" })
   ).toBeVisible();
+  await expect(page).toHaveTitle("Veja seu e-mail · Polaris");
+  await expect(page.getByLabel("E-mail", { exact: true })).toHaveCount(0);
   const [request] = callsTo(server, "/api/auth/request-password-reset");
   expect(request?.body).toEqual({ email: "quem@exemplo.com" });
   expect(request?.turnstile).toMatch(RESET_REQUEST_TOKEN);
   await shot(page, "esqueci-enviado");
 
+  await page.getByRole("button", { name: "Usar outro e-mail" }).click();
+  await expect(page.getByLabel("E-mail", { exact: true })).toBeFocused();
+  await expect(page.getByLabel("E-mail", { exact: true })).toHaveValue(
+    "quem@exemplo.com"
+  );
   server.answers["/api/auth/request-password-reset"] = {
     body: { error: { code: "auth_rate_limited" } },
     status: 429,
@@ -959,8 +970,9 @@ test("esqueci a senha: a resposta igual exista ou não a conta (AC-49, AC-51)", 
   await expect(page.getByRole("alert")).toContainText(
     "Muitos pedidos. Espere alguns minutos."
   );
-  // the green line of the first send goes away when a new result arrives
-  await expect(page.getByText("Se esse e-mail tiver conta")).toHaveCount(0);
+  await expect(page.getByText("Se quem@exemplo.com tiver conta")).toHaveCount(
+    0
+  );
   await shot(page, "esqueci-limite");
 });
 
