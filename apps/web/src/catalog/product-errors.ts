@@ -104,7 +104,7 @@ export function productErrorMessage(
   if (code === "SERVICE_UNAVAILABLE") {
     return unavailableMessage(action);
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return "Não foi possível concluir a alteração. Tente novamente.";
 }
 
 /** What the dialog of "Excluir produto" says of a refusal, and what the screen does besides saying it. */

@@ -14,8 +14,9 @@ const CURRENT = {
   workerId: null,
 };
 
+const ACTIVATED_ONLY = /^Versão atualizada em \d{2}\/\d{2}$/;
+const ACTIVATED_ONLY_IN_LINE = /Versão atualizada em \d{2}\/\d{2}</;
 const WITH_UPDATED = /^Versão de 27\/10, 22:30 · atualizado em \d{2}\/\d{2}$/;
-const BY_ID = /^Versão a1b2c3d4e5f6/;
 
 const snapshot = (change: Partial<UpdateSnapshot> = {}): UpdateSnapshot => ({
   current: CURRENT,
@@ -39,9 +40,35 @@ describe("a linha da versão em Configurações", () => {
     expect(versionText({ ...CURRENT, activatedAt: null })).toBe(
       "Versão de 27/10, 22:30"
     );
-    // a build without a time is named by its id
-    expect(versionText({ ...CURRENT, publishedAt: null })).toMatch(BY_ID);
     expect(versionText(null)).toBeNull();
+  });
+
+  it("com publishedAt nulo, a linha não mostra o código do build: diz só quando entrou, e o código fica no title", () => {
+    const current = { ...CURRENT, publishedAt: null };
+    expect(versionText(current)).toMatch(ACTIVATED_ONLY);
+    const html = render(snapshot({ current }));
+    expect(html).toMatch(ACTIVATED_ONLY_IN_LINE);
+    expect(html).not.toContain("a1b2c3d4e5f6");
+    expect(html).toContain('title="Código a1b2c3"');
+    expect(html).not.toContain(">Código");
+  });
+
+  it("com publishedAt nulo e sem data de entrada, a linha diz que a versão não foi identificada", () => {
+    const current = { ...CURRENT, activatedAt: null, publishedAt: null };
+    expect(versionText(current)).toBeNull();
+    const html = render(snapshot({ current }));
+    expect(html).toContain("Versão não identificada");
+    expect(html).not.toContain("a1b2c3d4e5f6");
+  });
+
+  it("com publishedAt e activatedAt nulos, a linha já diz que a versão não foi identificada, sem esperar a leitura", () => {
+    const current = { ...CURRENT, activatedAt: null, publishedAt: null };
+    const html = renderToStaticMarkup(
+      <AppVersionLineView reading snapshot={snapshot({ current })} />
+    );
+    expect(html).toContain("Versão não identificada");
+    expect(html).not.toContain("invisible");
+    expect(html).not.toContain("aria-hidden");
   });
 
   it("sem build nova, só a versão; sem botão nem link", () => {

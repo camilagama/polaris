@@ -2,7 +2,7 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackagePlusIcon from "lucide-react/dist/esm/icons/package-plus";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
@@ -37,7 +37,7 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 /* -------------------------------------------------------------------------- */
 
 /** An unknown cost or fee: explicit text, italic, dashed border, warning color. Never zero. */
-function Unknown({ children }: { children: ReactNode }) {
+export function Unknown({ children }: { children: ReactNode }) {
   return (
     <Badge
       className="inline overflow-visible whitespace-normal rounded-sm border-warning/60 border-dashed bg-transparent px-1.5 py-px italic leading-4"
@@ -90,7 +90,7 @@ export function Perforation({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "relative h-0 overflow-x-clip border-input border-t border-dashed before:absolute before:-top-2 before:-left-2 before:size-4 before:rounded-full before:bg-background before:ring-1 before:ring-foreground/[0.08] after:absolute after:-top-2 after:-right-2 after:size-4 after:rounded-full after:bg-background after:ring-1 after:ring-foreground/[0.08]",
+        "relative h-0 overflow-x-clip border-input border-t border-dashed before:absolute before:-top-2 before:-left-2 before:size-4 before:rounded-full before:bg-background before:ring-1 before:ring-input after:absolute after:-top-2 after:-right-2 after:size-4 after:rounded-full after:bg-background after:ring-1 after:ring-input",
         className
       )}
       data-receipt-perforation=""
@@ -145,7 +145,7 @@ export function useSettledText(text: string): string {
   return settled;
 }
 
-const UNKNOWN_SETTLEMENT = "prazo desconhecido";
+const UNKNOWN_SETTLEMENT = "desconhecido";
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return <LabeledValue label={label}>{value}</LabeledValue>;
@@ -180,16 +180,6 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
               value={preview.profileText}
             />
             <DetailRow
-              label="Regra"
-              value={
-                preview.ruleMatched ? (
-                  preview.ruleText
-                ) : (
-                  <Unknown>{preview.ruleText}</Unknown>
-                )
-              }
-            />
-            <DetailRow
               label="Taxa de processamento"
               value={<FeeValue line={preview.processing} />}
             />
@@ -216,7 +206,7 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
 
 /** The visible value has no "prazo" (the row label carries it); the spoken sentence has no label, so it says it. */
 function spokenSettlement(text: string): string {
-  return text.startsWith(UNKNOWN_SETTLEMENT) ? text : `prazo ${text}`;
+  return `prazo ${text}`;
 }
 
 /** What the live region of the parts reads once the person leaves an amount: each part's fee and term, then the sum. */
@@ -421,11 +411,13 @@ function FailureNotice({
   if (submission.phase !== "locked") {
     return null;
   }
+  const actionClass =
+    "h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left";
   return (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
+      <AlertTitle>Venda não confirmada</AlertTitle>
       <AlertDescription className="grid min-w-0 justify-items-start gap-2 [&_p]:mb-0!">
-        <p>{submission.failure.message}</p>
         {submission.confirmingDiscard ? (
           <>
             <p>
@@ -435,7 +427,7 @@ function FailureNotice({
             </p>
             <div className="flex min-w-0 flex-wrap gap-2">
               <Button
-                className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+                className={actionClass}
                 onClick={onDiscardConfirm}
                 size="sm"
                 type="button"
@@ -444,7 +436,7 @@ function FailureNotice({
                 Descartar venda
               </Button>
               <Button
-                className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+                className={actionClass}
                 onClick={onDiscardCancel}
                 size="sm"
                 type="button"
@@ -456,38 +448,33 @@ function FailureNotice({
           </>
         ) : (
           <>
-            {onKeepOnDevice ? (
-              <>
-                <p className="text-foreground">
-                  Sem resposta do servidor, a venda pode ser guardada neste
-                  aparelho como a mesma venda: se o servidor já a registrou, ele
-                  a reconhece quando o aparelho enviar e nada é duplicado.
-                </p>
+            {/* the main action is the submit button below (the bar in one column); the two here are the way out */}
+            {submission.failure.keepReason ? (
+              <p>{submission.failure.keepReason}</p>
+            ) : null}
+            <p>Pode já ter sido registrada. Tentar de novo não duplica.</p>
+            <div className="flex min-w-0 flex-wrap gap-2">
+              {onKeepOnDevice ? (
                 <Button
-                  className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+                  className={actionClass}
                   onClick={onKeepOnDevice}
                   size="sm"
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                 >
                   Guardar esta venda neste aparelho
                 </Button>
-              </>
-            ) : null}
-            {/* the safe button is the submit button below (the bar in one column): it comes first, the discard last */}
-            <p className="text-foreground">
-              Para repetir a mesma venda, toque em “Tentar novamente (seguro)”,
-              abaixo. Repetir é seguro.
-            </p>
-            <Button
-              className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
-              onClick={onDiscardRequest}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              Descartar e começar outra venda
-            </Button>
+              ) : null}
+              <Button
+                className={actionClass}
+                onClick={onDiscardRequest}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                Descartar e começar outra venda
+              </Button>
+            </div>
           </>
         )}
       </AlertDescription>
@@ -580,7 +567,7 @@ export function SummaryPanel({
             </dl>
           ) : (
             <p className={SUPPORT_CLASS}>
-              Os totais aparecem quando itens e ajustes estiverem válidos.
+              O total aparece quando os campos estiverem certos.
             </p>
           )}
           <FieldError>{errors[formFieldKeys.totals]}</FieldError>
@@ -635,7 +622,7 @@ export function SummaryPanel({
               <CircleAlertIcon aria-hidden="true" />
               <AlertDescription>
                 Corrija {errorCount} {errorCount === 1 ? "campo" : "campos"}{" "}
-                antes de confirmar a venda.
+                para confirmar.
               </AlertDescription>
             </Alert>
           ) : null}

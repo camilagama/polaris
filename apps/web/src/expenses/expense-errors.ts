@@ -80,7 +80,7 @@ function fallbackMessage(action: ExpenseAction): string {
   if (action === "rule-load") {
     return "Não foi possível carregar as despesas recorrentes. Tente novamente.";
   }
-  return "Não foi possível concluir a operação. Tente novamente.";
+  return "Não foi possível concluir a alteração. Tente novamente.";
 }
 
 const UNAUTHORIZED_TEXTS: Readonly<Record<ExpenseAction, string>> = {

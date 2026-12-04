@@ -14,6 +14,7 @@ const { PaymentProfileList } = await import("./payment-profile-list");
 const AT = "2026-10-30T12:00:00.000Z";
 const NO_FEE = { fixedAmount: null, mode: "none", percentage: null } as const;
 const AMOUNT = /R\$\s?\d/;
+const HEADING = /<h2[^>]*>Formas de receber cadastradas<\/h2>/;
 
 const PROFILE: PaymentProfileReadModel = {
   archivedAt: null,
@@ -185,6 +186,22 @@ describe("PaymentProfileList, the line of the filter and the (i) in every state"
   );
 
   it.each(STATES)(
+    "%s: o título é um h2 à vista, ouvido uma vez, e o (i) fica no mesmo contêiner dele",
+    (_name, props) => {
+      const html = renderState(props);
+      const heading = html.match(HEADING);
+      expect(heading?.[0]).toBeDefined();
+      expect(heading?.[0]).not.toContain("sr-only");
+      expect(html.split("Formas de receber cadastradas")).toHaveLength(2);
+      const row = html.slice(html.lastIndexOf("<div", html.indexOf("<h2")));
+      expect(row.indexOf(ABOUT)).toBeGreaterThan(row.indexOf("</h2>"));
+      expect(row.slice(row.indexOf("</h2>"), row.indexOf(ABOUT))).not.toContain(
+        "</div>"
+      );
+    }
+  );
+
+  it.each(STATES)(
     "%s: Nova forma de receber fica na mesma linha de Incluir arquivados, depois dele",
     (_name, props) => {
       const html = renderState(props);
@@ -204,4 +221,50 @@ describe("PaymentProfileList, the line of the filter and the (i) in every state"
     expect(html).not.toContain("Nova forma de receber");
     expect(html).toContain("Incluir arquivados");
   });
+});
+
+describe("PaymentProfileList, o prazo de recebimento", () => {
+  const withDays = (days: number | null) => {
+    const [rule] = PROFILE.rules;
+    if (!rule) {
+      throw new Error("the fixture has a rule");
+    }
+    return renderToStaticMarkup(
+      <PaymentProfileList
+        hasAnyProfile
+        includeArchived={false}
+        loadError={null}
+        loading={false}
+        notLoaded={false}
+        onChangeLifecycle={none}
+        onEdit={none}
+        onIncludeArchivedChange={none}
+        online
+        onRetry={none}
+        pending={false}
+        profiles={[
+          {
+            ...PROFILE,
+            rules: [{ ...rule, expectedSettlementDays: days }],
+          },
+        ]}
+      />
+    );
+  };
+
+  it.each([
+    [1, "1", " dia"],
+    [30, "30", " dias"],
+    [null, "", "não informado"],
+  ] as const)(
+    "%s dia(s) aparece como um texto só: %s%s",
+    (days, digits, unit) => {
+      const figure = digits
+        ? `<span[^>]*data-figure[^>]*>${digits}</span>`
+        : "";
+      expect(withDays(days)).toMatch(
+        new RegExp(`<dt[^>]*>Recebimento</dt><dd[^>]*>${figure}${unit}</dd>`)
+      );
+    }
+  );
 });

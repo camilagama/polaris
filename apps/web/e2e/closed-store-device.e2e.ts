@@ -308,7 +308,9 @@ async function queueTwoSales(page: Page) {
   await expect(chip(page)).toContainText("Sem conexão", { timeout: 15_000 });
   await keepOneSale(page);
   await keepOneSale(page);
-  await expect(chip(page)).toContainText("Sem conexão · 2 operações guardadas");
+  await expect(chip(page)).toContainText(
+    "Sem conexão · 2 alterações guardadas"
+  );
 }
 
 const stored = (page: Page, key: string) =>
@@ -471,7 +473,7 @@ test.describe("aparelho com a loja encerrada (AC-11)", () => {
     await expect(message).toBeInViewport();
   });
 
-  test("Sair no painel com operação guardada na fila continua parando no aviso", async ({
+  test("Sair no painel com alteração guardada na fila continua parando no aviso", async ({
     page,
   }) => {
     const server = new ClosingServer(`user-${crypto.randomUUID()}`);
@@ -495,7 +497,7 @@ test.describe("aparelho com a loja encerrada (AC-11)", () => {
     await page.getByRole("button", { name: "Sair" }).click();
 
     await expect(
-      page.getByText("Este aparelho guarda 2 operações")
+      page.getByText("Este aparelho guarda 2 alterações")
     ).toBeVisible({
       timeout: 20_000,
     });
@@ -582,7 +584,7 @@ const AFTER_TEXT =
   "2 alterações deste aparelho ficaram sem confirmação do Polaris e não serão mais enviadas: esta loja não volta. O que o Polaris não confirmou não entra na cópia dos seus dados.";
 const DISCARD_BUTTON = "Descartar o que não foi enviado…";
 const DISCARD_ANY = /Descartar/;
-const CHECKING = "Conferindo as operações guardadas neste aparelho";
+const CHECKING = "Conferindo as alterações guardadas neste aparelho";
 const DISCARDED = "Alterações descartadas neste aparelho.";
 
 async function seedOtherStore(page: Page, userId: string) {
@@ -712,7 +714,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     ).toBeFocused();
     const text = await discardDialog(page).innerText();
     expect(text).toContain(
-      "O servidor não confirmou o que será descartado: vendas"
+      "O Polaris não confirmou o que será descartado: vendas"
     );
     expect(text).toContain(
       "Vendas sem confirmação não estarão na cópia dos seus dados."
@@ -857,7 +859,7 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     await page.reload();
 
     await expect(queueSection(page)).toContainText(
-      "Não foi possível conferir as operações guardadas neste aparelho. Recarregue a página e tente novamente."
+      "Não foi possível conferir as alterações guardadas neste aparelho. Recarregue a página e tente novamente."
     );
     await expect(discardOpener(page)).toHaveCount(0);
     await expect(page.getByText(DISCARDED)).toHaveCount(0);

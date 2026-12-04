@@ -9,7 +9,7 @@ import { readErrorMessage } from "../../lib/rpc-error";
 import { useHoldSwap } from "../../lib/unsent-work";
 import type { OfflineRuntime } from "../../offline/runtime/offline-runtime";
 import { useOfflineRuntime } from "../../offline/runtime/runtime-context";
-import { waitingOperations } from "../../offline/runtime/sync-status";
+import { waitingChanges } from "../../offline/runtime/sync-status";
 import {
   type LimitHelpView,
   limitHelpFor,
@@ -89,7 +89,7 @@ function tillFailing(runtime: OfflineRuntime | null): boolean {
     quietRetries: runtime?.retriesQuietly() ?? false,
     reason: snapshot?.reason ?? null,
     serverFailing: browserConnection.isServerFailing(),
-    waiting: snapshot ? waitingOperations(snapshot) : 0,
+    waiting: snapshot ? waitingChanges(snapshot) : 0,
   });
 }
 

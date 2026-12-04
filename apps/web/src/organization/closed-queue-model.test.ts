@@ -146,7 +146,7 @@ describe("o tipo da operação (AC-7)", () => {
   it("fila de vendas diz vendas e a frase de vendas sem confirmação", () => {
     const text = discardBody({ others: 0, registers: 0, sales: 3 });
     expect(text).toContain(
-      "O servidor não confirmou o que será descartado: vendas deste aparelho"
+      "O Polaris não confirmou o que será descartado: vendas deste aparelho"
     );
     expect(text).toContain(
       "Vendas sem confirmação não estarão na cópia dos seus dados."

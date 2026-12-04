@@ -18,22 +18,28 @@ import { TextLink } from "@/ui/text-link";
 const PUBLISHED_ZONE = "America/Sao_Paulo";
 /**
  * "Versão de 28/10, 14:30 · atualizado em 29/10": the day and the time of the publication in São Paulo and when it
- * went in on this device; the id alone when the build carries no time; null without a worker. The start of the id,
- * to tell in the triage of a fix whether this device has it, is in `versionTitle`.
+ * went in on this device. A build that carries no time has no name to show, so the line tells only when it went in
+ * ("Versão atualizada em 29/10"), or is null when it has neither; the id never reaches the text. The start of the id,
+ * to tell in the triage of a fix whether this device has it, is in `versionTitle`. Null without a worker.
  */
 export function versionText(current: UpdateSnapshot["current"]): string | null {
   if (!current) {
     return null;
   }
-  const name =
-    current.publishedAt === null
-      ? current.id
-      : publishedText(new Date(current.publishedAt));
-  const updated =
+  const activated =
     current.activatedAt === null
-      ? ""
-      : ` · atualizado em ${clockPartsInTimezone(new Date(current.activatedAt), null).date.slice(0, 5)}`;
-  return `Versão ${name}${updated}`;
+      ? null
+      : clockPartsInTimezone(new Date(current.activatedAt), null).date.slice(
+          0,
+          5
+        );
+  if (current.publishedAt === null) {
+    return activated === null ? null : `Versão atualizada em ${activated}`;
+  }
+  const published = publishedText(new Date(current.publishedAt));
+  return activated === null
+    ? `Versão ${published}`
+    : `Versão ${published} · atualizado em ${activated}`;
 }
 
 function publishedText(published: Date): string {
@@ -45,9 +51,7 @@ function publishedText(published: Date): string {
 
 /** The start of the build id, for whoever copies or points at the line; the line itself carries no code. */
 function versionTitle(current: UpdateSnapshot["current"]): string | undefined {
-  return current && current.publishedAt !== null
-    ? `Código ${current.id.slice(0, 6)}`
-    : undefined;
+  return current ? `Código ${current.id.slice(0, 6)}` : undefined;
 }
 
 const VERSION_UNKNOWN_TEXT = "Versão não identificada";
@@ -77,11 +81,12 @@ export function AppVersionLineView({
 }) {
   const version = versionText(snapshot.current);
   const waiting = snapshot.pending !== null;
+  const unread = reading && snapshot.current === null;
   return (
     <VersionBox>
       <p
-        aria-hidden={reading && version === null ? true : undefined}
-        className={cn("m-0", reading && version === null && "invisible")}
+        aria-hidden={unread ? true : undefined}
+        className={cn("m-0", unread && "invisible")}
         title={versionTitle(snapshot.current)}
       >
         {version ?? VERSION_UNKNOWN_TEXT}

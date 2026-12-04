@@ -319,7 +319,7 @@ test("venda dividida sem conexão com o perfil da parte 2 mudado: a venda inteir
   await expect(refused).toContainText("O perfil de pagamento da parte 2");
   await expect(refused).toContainText("a venda inteira foi recusada");
   await expect(
-    refused.getByRole("button", { name: "Reenviar sem perfil de pagamento" })
+    refused.getByRole("button", { name: "Reenviar sem perfil" })
   ).toBeVisible();
   await refused.getByRole("button", { name: "Refazer esta venda" }).click();
 

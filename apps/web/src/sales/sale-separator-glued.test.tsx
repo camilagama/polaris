@@ -57,7 +57,7 @@ describe("o ponto separador não fica pendurado no fim da linha", () => {
     expect(html).toMatch(SEPARATOR_BEFORE_COST);
   });
 
-  it("no Histórico, o ponto abre a forma de pagamento e nenhum ponto fecha o nome do cliente", () => {
+  it("no Histórico, o ponto fica preso ao texto que o antecede e nenhuma peça da linha de apoio começa com ponto", () => {
     const sale: SaleListEntryReadModel = {
       cancelledAt: null,
       confirmedAt: "2026-10-14T12:00:01.000Z",
@@ -87,7 +87,9 @@ describe("o ponto separador não fica pendurado no fim da linha", () => {
         })}
       />
     );
-    expect(html).toContain(`>·${NBSP}Dinheiro ·${NBSP}1 item<`);
+    expect(html).toContain(`${NBSP}·</span>`);
+    expect(html).toContain(`Dinheiro${NBSP}·</span>`);
+    expect(html).not.toContain(">·");
     expect(html).not.toContain("Sem cliente ·");
     expect(html).not.toContain(">Sem cliente</span><span");
   });
