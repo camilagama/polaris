@@ -232,7 +232,7 @@ function Period({
         <span
           className={cn(
             "font-semibold text-reading leading-6",
-            series.grouped ? "min-h-12 min-[360px]:min-h-6" : "min-h-6"
+            series.grouped ? "min-h-12 min-[22.5rem]:min-h-6" : "min-h-6"
           )}
           data-best-line=""
         >

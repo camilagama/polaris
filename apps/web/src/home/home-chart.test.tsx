@@ -242,7 +242,7 @@ describe("a linha do melhor dia no topo do bloco", () => {
   it("a linha guarda 24 px por dia e, por mês, 48 px abaixo de 360 px (o texto do mês não cabe em 264 px)", () => {
     expect(markupOf(MONTH)).toContain("min-h-6");
     expect(markupOf(MONTH)).not.toContain("min-h-12");
-    expect(markupOf(YEAR)).toContain("min-h-12 min-[360px]:min-h-6");
+    expect(markupOf(YEAR)).toContain("min-h-12 min-[22.5rem]:min-h-6");
   });
 
   it("o valor é do tamanho da frase, em Geist, e não em mono", () => {
