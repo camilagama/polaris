@@ -8,7 +8,7 @@ const NOT_ACCEPTED_ON_WRITE =
 const LIST_UNAVAILABLE =
   "A lista de clientes está temporariamente indisponível. Tente novamente.";
 const WRITE_CUT_BY_SERVER =
-  "O servidor está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
+  "O Polaris está ocupado e não confirmou. Pode ter sido salvo: confira em alguns minutos antes de repetir.";
 const DUPLICATE_CHECK_FAILED =
   "Não foi possível verificar possíveis clientes repetidos. Tente novamente antes de salvar.";
 
