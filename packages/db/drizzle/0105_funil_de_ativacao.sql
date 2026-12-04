@@ -490,6 +490,26 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_catalog.pg_roles AS r
      WHERE r.rolname LIKE 'polaris%' AND r.rolname <> 'polaris_admin_owner'
+       -- the backup login of ADR 0099 reads every table through pg_read_all_data; it is left out only while it is exactly
+       -- that login (the attributes staging:verify-database checks), with no other membership and nothing owned or
+       -- granted on these tables, so any other way to them still counts
+       AND NOT (r.rolname = 'polaris_backup_reader'
+                AND r.rolcanlogin AND NOT r.rolsuper AND NOT r.rolcreatedb AND NOT r.rolcreaterole
+                AND NOT r.rolreplication AND r.rolbypassrls AND NOT r.rolinherit AND r.rolconnlimit = 2
+                AND COALESCE('default_transaction_read_only=on' = ANY (r.rolconfig), false)
+                AND NOT EXISTS (
+                  SELECT 1 FROM pg_catalog.pg_auth_members AS m
+                   WHERE m.member = r.oid
+                     AND NOT (m.roleid = 'pg_read_all_data'::regrole
+                              AND m.inherit_option AND NOT m.set_option AND NOT m.admin_option))
+                AND NOT EXISTS (
+                  SELECT 1 FROM pg_catalog.pg_class AS c
+                   WHERE c.oid IN ('public.platform_internal_organizations'::regclass)
+                     AND (c.relowner = r.oid
+                          OR EXISTS (SELECT 1 FROM pg_catalog.aclexplode(c.relacl) AS a WHERE a.grantee = r.oid)
+                          OR EXISTS (SELECT 1 FROM pg_catalog.pg_attribute AS t
+                                      CROSS JOIN LATERAL pg_catalog.aclexplode(t.attacl) AS a
+                                      WHERE t.attrelid = c.oid AND a.grantee = r.oid))))
        AND (pg_catalog.has_table_privilege(r.oid, 'public.platform_internal_organizations', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
             OR pg_catalog.has_any_column_privilege(r.oid, 'public.platform_internal_organizations', 'SELECT,INSERT,UPDATE,REFERENCES'))
   ) THEN

@@ -8,6 +8,7 @@ import {
   type RoleEdge,
   seededRandom,
 } from "./becomes-model";
+import { BACKUP_READER } from "./backup-reader";
 import {
   assertClean,
   findBecomes,
@@ -977,7 +978,8 @@ async function run() {
     await client.query(`CREATE ROLE ${dbOwnerMember} NOLOGIN NOSUPERUSER`);
     dbOwnerMemberCreated = true;
     // the control is empty, except (original owner not a superuser) the attributes of the original owner and of the roles it is a
-    // member of, which its unexempted ADMIN-only edges on the runtime groups make reachable while it owns nothing
+    // member of, which its unexempted ADMIN-only edges on the runtime groups make reachable while it owns nothing; the backup
+    // login of ADR 0099 (LOGIN, BYPASSRLS) is among them when the original owner made it, as on Neon
     const baseline = (await findOwnerAttributeViolations(client)).findings;
     if (originalOwnerIsSuperuser) {
       assert.deepEqual(baseline, []);
@@ -987,8 +989,9 @@ async function run() {
         ...(
           await client.query<{ rolname: string }>(
             `SELECT g.rolname FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid
-              WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = $1) AND (m.inherit_option OR m.set_option)`,
-            [originalOwner]
+              WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = $1)
+                AND (m.inherit_option OR m.set_option OR (m.admin_option AND g.rolname = $2))`,
+            [originalOwner, BACKUP_READER]
           )
         ).rows.map((row) => row.rolname),
       ]);

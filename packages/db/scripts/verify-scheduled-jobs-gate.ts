@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { windowsMissed } from "@polaris/domain/scheduling/scheduled-jobs";
 import { createDatabase } from "../src/client";
 import { createOutboxClient } from "../src/outbox-dispatch";
+import { BACKUP_READER } from "./backup-reader";
 import {
   disposableHostPattern,
   expectSqlState,
@@ -114,10 +115,13 @@ async function run() {
     };
 
     // ------------------------------------------------- 1. who reaches what
-    // every other polaris role, whichever the migrations created (the gate's own login is the runtime's member)
+    // every other polaris role, whichever the migrations created (the gate's own login is the runtime's member), but the
+    // backup login of ADR 0099, which reads every table through pg_read_all_data and whose exact shape
+    // staging:verify-database and the migrations-without-superuser gate check
     const otherRoles = (
       await owner.pool.query<{ rolname: string }>(
-        "SELECT rolname FROM pg_roles WHERE rolname LIKE 'polaris\\_%' AND rolname NOT IN ('polaris_outbox_owner', 'polaris_outbox_runtime') AND rolname NOT LIKE 'polaris\\_sch\\_disp\\_%' ORDER BY rolname"
+        "SELECT rolname FROM pg_roles WHERE rolname LIKE 'polaris\\_%' AND rolname NOT IN ('polaris_outbox_owner', 'polaris_outbox_runtime', $1) AND rolname NOT LIKE 'polaris\\_sch\\_disp\\_%' ORDER BY rolname",
+        [BACKUP_READER]
       )
     ).rows.map((row) => row.rolname);
     for (const expected of [
