@@ -366,7 +366,8 @@ for (const viewport of VIEWPORTS) {
     for (const box of await page.locator("[data-thumbnail]").all()) {
       // biome-ignore lint/performance/noAwaitInLoops: each box is measured on its own
       const rect = await box.evaluate((node) => {
-        const { height, width } = node.getBoundingClientRect();
+        const { offsetHeight: height, offsetWidth: width } =
+          node as HTMLElement;
         return {
           height,
           radius: getComputedStyle(node).borderTopLeftRadius,
