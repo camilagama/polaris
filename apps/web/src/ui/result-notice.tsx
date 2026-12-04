@@ -3,6 +3,7 @@ import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import type { ReactNode, Ref } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "./alert";
 import { Button } from "./button";
 import { RetryButton } from "./retry-button";
@@ -19,7 +20,7 @@ interface ResultLinkAction {
 
 const TONE_VARIANT = {
   error: "destructive",
-  success: undefined,
+  success: "success",
   warning: "warning",
 } as const;
 
@@ -56,6 +57,8 @@ interface ResultAlertProps {
   action?: { label: string; onClick: () => void } | undefined;
   /** The sentence. */
   children: ReactNode;
+  /** Classes for the alert itself (an entry animation); the focus ring comes with `ref`. */
+  className?: string | undefined;
   /** What follows the sentence (the way to the Pro after a plan's limit). */
   extra?: ReactNode;
   /** The button "Desfazer", a link beside the sentence; none without it. */
@@ -79,6 +82,7 @@ export function ResultAlert({
   action,
   announce,
   children,
+  className,
   extra,
   onUndo,
   ref,
@@ -98,7 +102,7 @@ export function ResultAlert({
   return (
     <Alert
       announce={announce}
-      className={ref ? "focus-ring" : undefined}
+      className={cn(ref && "focus-ring", className)}
       ref={ref}
       tabIndex={ref ? -1 : undefined}
       variant={TONE_VARIANT[tone]}

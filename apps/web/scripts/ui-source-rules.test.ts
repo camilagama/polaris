@@ -2362,16 +2362,8 @@ describe('"Tentar novamente" é o RetryButton', () => {
 const RESULT_COMPONENT = "src/ui/result-notice.tsx";
 export const RESULT_PENDING: readonly { file: string; why: string }[] = [
   {
-    file: "src/home/closed-store-line.tsx",
-    why: 'o aviso "loja reaberta" usa variant="success" (borda e tinta próprias); o ResultAlert de sucesso desenha a variante padrão e mudaria a aparência',
-  },
-  {
     file: "src/offline/runtime/devices-page.tsx",
     why: "o aviso de sucesso dos aparelhos, sem Desfazer nem foco: ainda escrito à mão",
-  },
-  {
-    file: "src/sign-in/entry-ui.tsx",
-    why: 'o EntrySuccess da entrada usa variant="success" e anima ao subir; o ResultAlert de sucesso desenha a variante padrão e mudaria a aparência',
   },
 ];
 
