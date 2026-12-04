@@ -234,6 +234,6 @@ describe("a venda dividida guardada no aparelho", () => {
       <ul>{line ? <SavedSaleRow line={line} /> : null}</ul>
     );
     expect(html).toContain("Dinheiro + Débito");
-    expect(html).toContain("Recusada pelo servidor");
+    expect(html).toContain("Recusada pelo Polaris");
   });
 });

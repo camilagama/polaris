@@ -657,7 +657,7 @@ test.describe("venda", () => {
     ).toBeVisible();
 
     await page.getByLabel("Rede disponível").check();
-    await expect(page.getByText("Recusada pelo servidor")).toBeVisible({
+    await expect(page.getByText("Recusada pelo Polaris")).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByTestId("server-records")).toHaveText("0");
@@ -1098,7 +1098,7 @@ test.describe("venda com perfil de pagamento sem conexão", () => {
     ).toBeVisible();
 
     await page.getByLabel("Rede disponível").check();
-    await expect(page.getByText("Recusada pelo servidor")).toBeVisible({
+    await expect(page.getByText("Recusada pelo Polaris")).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByTestId("server-records")).toHaveText("0");
@@ -1145,7 +1145,7 @@ test.describe("sem o aceite dos termos (ADR 0100)", () => {
     );
     // the queue is intact and not refused, and the local collections are still there
     await expect(page.getByText("Aguardando envio")).toBeVisible();
-    await expect(page.getByText("Recusada pelo servidor")).toHaveCount(0);
+    await expect(page.getByText("Recusada pelo Polaris")).toHaveCount(0);
     await expect(page.getByTestId("server-records")).toHaveText("0");
     // the local collections are still there: without a network the search reads them, with the queued sale
     await page.getByLabel("Rede disponível").uncheck();

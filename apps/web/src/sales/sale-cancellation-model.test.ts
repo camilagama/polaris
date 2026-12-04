@@ -429,7 +429,9 @@ describe("error mapping", () => {
     ]) {
       const failure = mapCancelError(error);
       expect(failure.unknownOutcome).toBe(true);
-      expect(failure.message).toContain("Tentar novamente (seguro)");
+      expect(failure.message).toBe(
+        "Não foi possível confirmar se o cancelamento foi registrado. O cancelamento ficou bloqueado para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não cancela nem devolve o estoque duas vezes."
+      );
     }
   });
 });
