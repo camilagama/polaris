@@ -168,6 +168,9 @@ describe("mensagem de erro de produto", () => {
       "Não foi possível concluir a alteração. Tente novamente."
     );
     expect(productErrorMessage("texto solto")).toBe(
+      "Não foi possível carregar os produtos. Tente novamente."
+    );
+    expect(productErrorMessage("texto solto", "update")).toBe(
       "Não foi possível concluir a alteração. Tente novamente."
     );
   });
