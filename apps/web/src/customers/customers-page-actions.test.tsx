@@ -1,0 +1,259 @@
+// @vitest-environment happy-dom
+import type { CustomerReadModel } from "@polaris/contracts";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StaticOrganizationProvider } from "../lib/current-organization";
+import { customerErrorMessage } from "./customers-model";
+import { CustomersPage } from "./customers-page";
+
+const api = vi.hoisted(() => ({
+  anonymizeForPrivacy: vi.fn(),
+  archive: vi.fn(),
+  findPossibleDuplicates: vi.fn(),
+  list: vi.fn(),
+  restore: vi.fn(),
+  update: vi.fn(),
+}));
+
+vi.mock("../lib/orpc", () => ({
+  orpcClient: {
+    customer: {
+      anonymizeForPrivacy: api.anonymizeForPrivacy,
+      archive: api.archive,
+      findPossibleDuplicates: api.findPossibleDuplicates,
+      list: api.list,
+      restore: api.restore,
+      update: api.update,
+    },
+  },
+}));
+vi.mock("../lib/read-with-retry", () => ({
+  readWithRetry: (read: (signal: AbortSignal) => Promise<unknown>) =>
+    read(new AbortController().signal),
+}));
+
+const ORGANIZATION = {
+  id: "0199c2d0-0000-7000-8000-00000000a001",
+  name: "Loja do teste",
+  role: "owner",
+  timezone: "America/Sao_Paulo",
+};
+
+const CUSTOMER_ID = "0199c2d0-0000-7000-8000-000000000071";
+
+const ana: CustomerReadModel = {
+  anonymizedAt: null,
+  archivedAt: null,
+  createdAt: "2026-10-14T12:00:00.000Z",
+  email: null,
+  id: CUSTOMER_ID,
+  name: "Ana Lima",
+  notes: null,
+  organizationId: ORGANIZATION.id,
+  phone: "11900000001",
+  status: "active",
+  updatedAt: "2026-10-14T12:00:00.000Z",
+  version: 3,
+};
+
+const archivedAna: CustomerReadModel = {
+  ...ana,
+  archivedAt: "2026-11-01T12:00:00.000Z",
+  status: "archived",
+};
+
+const ENTRY = {
+  expectedVersion: 3,
+  id: CUSTOMER_ID,
+  organizationId: ORGANIZATION.id,
+};
+
+const failure = (code: string, reason: string, status: number) =>
+  Object.assign(new Error(reason), { code, data: { reason }, status });
+
+const ARCHIVED_NOTICE = "Cliente “Ana Lima” arquivado.";
+const RESTORED_NOTICE = "Cliente “Ana Lima” restaurado.";
+const ANONYMIZED_NOTICE = "Cliente anonimizado. As vendas dele continuam.";
+const CONFLICT_TEXT =
+  "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente.";
+const UNDO_WARNING = /Não dá para desfazer/;
+const EDIT_ROW = /Editar Ana Lima/;
+const UPDATED_NOTICE = /atualizado\./;
+
+function renderPage() {
+  return render(
+    <StaticOrganizationProvider organization={ORGANIZATION}>
+      <CustomersPage />
+    </StaticOrganizationProvider>
+  );
+}
+
+async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole("button", { name: "Mais ações para Ana Lima" })
+  );
+}
+
+beforeEach(() => {
+  for (const mock of Object.values(api)) {
+    mock.mockReset();
+  }
+  api.list.mockResolvedValue({ customers: [ana] });
+});
+
+afterEach(cleanup);
+
+describe("as ações da página de Clientes", () => {
+  it("arquivar manda a versão lida, diz que arquivou e lê a lista de novo", async () => {
+    api.archive.mockResolvedValue({
+      customer: { ...archivedAna, version: 4 },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await openMenu(user);
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+
+    expect(await screen.findByText(ARCHIVED_NOTICE)).toBeTruthy();
+    expect(api.archive).toHaveBeenCalledTimes(1);
+    expect(api.archive).toHaveBeenCalledWith(ENTRY);
+    expect(api.restore).not.toHaveBeenCalled();
+    expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("restaurar, na aba Arquivados, manda a mesma entrada e não arquiva", async () => {
+    api.list.mockResolvedValue({ customers: [archivedAna] });
+    api.restore.mockResolvedValue({ customer: { ...ana, version: 4 } });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("tab", { name: "Arquivados" }));
+    await openMenu(user);
+    const readsBefore = api.list.mock.calls.length;
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Restaurar" })
+    );
+
+    expect(await screen.findByText(RESTORED_NOTICE)).toBeTruthy();
+    expect(api.restore).toHaveBeenCalledTimes(1);
+    expect(api.restore).toHaveBeenCalledWith(ENTRY);
+    expect(api.archive).not.toHaveBeenCalled();
+    expect(api.list).toHaveBeenCalledTimes(readsBefore + 1);
+  });
+
+  it("anonimizar pede confirmação sem chamar nada, Manter cliente não chama, e confirmar manda a versão lida", async () => {
+    api.anonymizeForPrivacy.mockResolvedValue({
+      customer: { ...ana, name: "Cliente anonimizado", version: 4 },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await openMenu(user);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Anonimizar…" })
+    );
+
+    const box = await screen.findByRole("group", {
+      name: "Confirmar a anonimização de Ana Lima",
+    });
+    expect(within(box).getByText(UNDO_WARNING)).toBeTruthy();
+    expect(api.anonymizeForPrivacy).not.toHaveBeenCalled();
+
+    await user.click(
+      within(box).getByRole("button", { name: "Manter cliente" })
+    );
+    expect(
+      screen.queryByRole("group", {
+        name: "Confirmar a anonimização de Ana Lima",
+      })
+    ).toBeNull();
+    expect(api.anonymizeForPrivacy).not.toHaveBeenCalled();
+    expect(api.archive).not.toHaveBeenCalled();
+
+    await openMenu(user);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Anonimizar…" })
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Anonimizar definitivamente" })
+    );
+
+    expect(await screen.findByText(ANONYMIZED_NOTICE)).toBeTruthy();
+    expect(api.anonymizeForPrivacy).toHaveBeenCalledTimes(1);
+    expect(api.anonymizeForPrivacy).toHaveBeenCalledWith(ENTRY);
+  });
+
+  it("uma falha ao arquivar mostra o texto do erro, não diz arquivado, não lê a lista de novo e libera o menu", async () => {
+    const conflict = failure("CONFLICT", "version_conflict", 409);
+    api.archive.mockRejectedValue(conflict);
+    const user = userEvent.setup();
+    renderPage();
+    await openMenu(user);
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      customerErrorMessage(conflict, "archive")
+    );
+    expect(alert.textContent).toContain(CONFLICT_TEXT);
+    expect(screen.queryByText(ARCHIVED_NOTICE)).toBeNull();
+    expect(api.list).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Arquivando…")).toBeNull();
+
+    const menu = screen.getByRole("button", {
+      name: "Mais ações para Ana Lima",
+    });
+    expect(menu.hasAttribute("disabled")).toBe(false);
+    await user.click(menu);
+    expect(
+      await screen.findByRole("menuitem", { name: "Arquivar" })
+    ).toBeTruthy();
+  });
+
+  it("editar abre o formulário com os dados, salva com a versão lida sem conferir repetidos e diz o nome da resposta", async () => {
+    api.update.mockResolvedValue({
+      changed: true,
+      customer: { ...ana, name: "Ana Lima Souza", version: 4 },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+
+    const name = await screen.findByLabelText("Nome");
+    expect((name as HTMLInputElement).value).toBe("Ana Lima");
+    expect((screen.getByLabelText("Telefone") as HTMLInputElement).value).toBe(
+      "11900000001"
+    );
+    await user.clear(name);
+    await user.type(name, "Ana Lima Souza");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(
+      await screen.findByText("Cliente “Ana Lima Souza” atualizado.")
+    ).toBeTruthy();
+    expect(api.update).toHaveBeenCalledTimes(1);
+    expect(api.update).toHaveBeenCalledWith({
+      email: "",
+      expectedVersion: 3,
+      id: CUSTOMER_ID,
+      name: "Ana Lima Souza",
+      notes: "",
+      organizationId: ORGANIZATION.id,
+      phone: "11900000001",
+    });
+    expect(api.findPossibleDuplicates).not.toHaveBeenCalled();
+  });
+
+  it("salvar uma edição que não mudou nada diz Nada mudou.", async () => {
+    api.update.mockResolvedValue({ changed: false, customer: ana });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+    await user.click(
+      await screen.findByRole("button", { name: "Salvar alterações" })
+    );
+
+    expect(await screen.findByText("Nada mudou.")).toBeTruthy();
+    expect(screen.queryByText(UPDATED_NOTICE)).toBeNull();
+    expect(api.update).toHaveBeenCalledTimes(1);
+    expect(api.findPossibleDuplicates).not.toHaveBeenCalled();
+  });
+});
