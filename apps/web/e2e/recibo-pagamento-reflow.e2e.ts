@@ -110,6 +110,8 @@ async function rowBox(block: Locator, label: string) {
     return {
       rowRight: line.getBoundingClientRect().right,
       termBottom: term.bottom,
+      termRight: term.right,
+      valueLeft: value.left,
       valueRight: value.right,
       valueTop: value.top,
     };
@@ -178,8 +180,13 @@ for (const fontPixels of FONTS) {
       );
       boxes.forEach((box, index) => {
         const label = UNKNOWN_ROW_LABELS[index];
-        // A short value sits on the line of its name; only the fee notice is too long to fit beside it at 320 px.
-        if (label !== "Prazo") {
+        // The fee notice always goes below its name; the settlement one goes beside it or below it, by the font size, and never over the name.
+        if (label === "Prazo") {
+          expect(
+            box.valueTop >= box.termBottom || box.valueLeft >= box.termRight,
+            `o aviso de "${label}" fica embaixo do nome ou ao lado dele, sem cobrir o nome (aviso: topo ${box.valueTop}, esquerda ${box.valueLeft}; nome: base ${box.termBottom}, direita ${box.termRight})`
+          ).toBe(true);
+        } else {
           expect(
             box.valueTop,
             `o aviso de "${label}" começa abaixo do nome, não ao lado`
