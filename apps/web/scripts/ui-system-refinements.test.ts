@@ -115,8 +115,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "home/home-period-row.tsx": 1,
   "inventory/inventory-page.tsx": 1,
   "inventory/stock-action-strip.tsx": 1,
-  "legal/acceptance/acceptance-page.tsx": 1,
-  "legal/legal-page.tsx": 1,
   "sales/confirmed-sale-parts.tsx": 1,
   "sales/customer-summary.tsx": 2,
   "sales/offline-sale-panels.tsx": 2,
