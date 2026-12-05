@@ -1,5 +1,4 @@
 import ChevronDownIcon from "lucide-react/dist/esm/icons/chevron-down";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import DownloadIcon from "lucide-react/dist/esm/icons/download";
 import {
   type ChangeEvent,
@@ -9,13 +8,13 @@ import {
   useRef,
 } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@/ui/collapsible";
+import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { IMPORT_MAX_ROWS } from "../product-import-csv";
 import { downloadCsv, IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
@@ -155,12 +154,7 @@ export function ImportFileStep({
           type="file"
         />
       </div>
-      {problem ? (
-        <Alert role="alert" variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{problem}</AlertDescription>
-        </Alert>
-      ) : null}
+      {problem ? <ResultAlert tone="error">{problem}</ResultAlert> : null}
       <div className="grid justify-items-start gap-3">
         <Button
           onClick={handleTemplate}
