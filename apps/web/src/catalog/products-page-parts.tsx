@@ -1,11 +1,9 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import UploadIcon from "lucide-react/dist/esm/icons/upload";
 import type { Ref } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { Button } from "@/ui/button";
-import { RetryButton } from "@/ui/retry-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { SearchField } from "@/ui/search-field";
 import type { ProductListStatus } from "./product-list";
 import {
@@ -13,7 +11,6 @@ import {
   TITLE_ACTION_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
-import { withoutRetryAsk } from "@/lib/retry-notice";
 
 /* The small parts of the products screen: the title with its button, the notices, the search and the two lists. */
 
@@ -144,15 +141,7 @@ interface LoadErrorProps {
 }
 
 export function LoadErrorNotice({ message, onRetry }: LoadErrorProps) {
-  return (
-    <Alert variant="destructive">
-      <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription stacked>
-        {withoutRetryAsk(message)}
-        <RetryButton onClick={onRetry} />
-      </AlertDescription>
-    </Alert>
-  );
+  return <ReadErrorNotice message={message} onRetry={onRetry} />;
 }
 
 interface SearchProps {

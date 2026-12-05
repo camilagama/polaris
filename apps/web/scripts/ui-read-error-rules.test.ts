@@ -22,14 +22,6 @@ export const PENDING: readonly { file: string; reason: string }[] = [
     reason: "2ª parte: a espera de leitura leva título",
   },
   {
-    file: "src/catalog/products-page-parts.tsx",
-    reason: "t2261: LoadErrorNotice e o aviso da lista, na 2ª parte",
-  },
-  {
-    file: "src/expenses/expense-fields.tsx",
-    reason: "t2261: LoadError de Despesas, com disabled={busy}",
-  },
-  {
     file: "src/home/home-parts.tsx",
     reason: "2ª parte: o BlockError do Início leva título",
   },
