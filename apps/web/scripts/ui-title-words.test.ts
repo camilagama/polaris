@@ -45,6 +45,14 @@ const EXCEPTIONS: readonly Exception[] = [
     words: 5,
   },
   {
+    file: "src/dashboard/result-chain.tsx",
+    reason:
+      "nome do bloco fixado no DESIGN.md e lido por dois e2e; encurtar é decisão do design",
+    rule: "block",
+    text: "Como chegamos a este resultado",
+    words: 5,
+  },
+  {
     file: "src/subscription/subscription-parts.tsx",
     reason:
       "pasta da assinatura, que o arquivo não toca neste PR; encurtar o título é decisão do design",
@@ -231,7 +239,7 @@ describe("título de aviso até 4 palavras e de bloco até 3 (DESIGN.md)", () =>
     expect(titleProblems(EXCEPTIONS, sources)).toEqual([]);
   });
 
-  it("a lista de exceções é exatamente estas duas, de aviso, com 5 palavras", () => {
+  it("a lista de exceções é exatamente estas três, com 5 palavras", () => {
     expect(
       EXCEPTIONS.map(({ file, rule, text, words }) => ({
         file,
@@ -244,6 +252,12 @@ describe("título de aviso até 4 palavras e de bloco até 3 (DESIGN.md)", () =>
         file: "src/dashboard/offline-copy-notice.tsx",
         rule: "alert",
         text: "Sem contato com o Polaris.",
+        words: 5,
+      },
+      {
+        file: "src/dashboard/result-chain.tsx",
+        rule: "block",
+        text: "Como chegamos a este resultado",
         words: 5,
       },
       {
