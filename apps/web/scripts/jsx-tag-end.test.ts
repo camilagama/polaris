@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   blankComments,
   braceRanges,
@@ -327,6 +327,42 @@ describe("skipLiteral", () => {
   });
 });
 
+const GENERIC_LINE =
+  "  a: <T>(x: T, y: () => Promise<T>) => Promise<T>; // c\n";
+
+/** Twice the tests of the reader's regexes measured in one `blankComments` of 40 `GENERIC_LINE`s, where each line reads the rest of the text once (quadratic); a reader that reads the nested attempts again takes about 8 times more per extra line and crosses this at 6 lines. */
+const READER_STEPS_FOR_40_LINES = 15_000;
+
+class StepLimitError extends Error {}
+
+/** Steps the reader takes (each `RegExp.prototype.test` it runs) and the blanked source; past the limit it stops with the count above the limit, so an exponential reader fails fast instead of hanging. Any other error is thrown again. */
+function countReaderSteps(source: string): [number, string] {
+  const limit = READER_STEPS_FOR_40_LINES * 20;
+  const { test } = RegExp.prototype;
+  let count = 0;
+  const spy = vi.spyOn(RegExp.prototype, "test").mockImplementation(function (
+    this: RegExp,
+    text: string
+  ) {
+    count += 1;
+    if (count > limit) {
+      throw new StepLimitError();
+    }
+    return test.call(this, text);
+  });
+  try {
+    const blank = blankComments(source);
+    return [count, blank];
+  } catch (error) {
+    if (error instanceof StepLimitError) {
+      return [count, source];
+    }
+    throw error;
+  } finally {
+    spy.mockRestore();
+  }
+}
+
 describe("blankComments", () => {
   it.each([
     ["x // c\ny", "x     \ny"],
@@ -356,12 +392,11 @@ describe("blankComments", () => {
     );
   });
 
-  it("tipos de função genérica em série não repetem a leitura (tempo)", () => {
-    const line = "  a: <T>(x: T, y: () => Promise<T>) => Promise<T>; // c\n";
-    const source = `type A = {\n${line.repeat(40)}};\n`;
-    const start = performance.now();
-    expect(blankComments(source).includes("// c")).toBe(false);
-    expect(performance.now() - start).toBeLessThan(1000);
+  it("tipos de função genérica em série não repetem a leitura (passos)", () => {
+    const source = `type A = {\n${GENERIC_LINE.repeat(40)}};\n`;
+    const [steps, blank] = countReaderSteps(source);
+    expect(steps).toBeLessThanOrEqual(READER_STEPS_FOR_40_LINES);
+    expect(blank.includes("// c")).toBe(false);
   });
 
   it("mantém o tamanho e as linhas", () => {
