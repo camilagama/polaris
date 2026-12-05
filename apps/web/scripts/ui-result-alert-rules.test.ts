@@ -31,7 +31,7 @@ const REASON = {
   DEVICES:
     "Aparelhos (devices-page): aviso de conexão com o ícone de nuvem; a peça só tem círculo e triângulo",
   ENTRADA:
-    "Entrada: o aviso leva `role` próprio ou `ref` com animação, que a peça não tem",
+    'Entrada: o aviso leva `role="presentation"`, o ícone de nuvem ou o foco por código com `outline-none` no lugar do `focus-ring`, que a peça não tem',
   LOJA_ENCERRADA: "Loja encerrada: ainda não migrou",
   NOTE: 'Aviso de contexto com `role="note"`: a peça não tem `role`',
 } as const;

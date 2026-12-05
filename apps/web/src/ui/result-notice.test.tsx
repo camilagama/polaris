@@ -9,6 +9,7 @@ const DESCRIPTION = /<div[^>]*data-slot="alert-description"[^>]*>/g;
 const NATIVE_DISABLED = /\sdisabled(=|>)/;
 const REGION = /<div[^>]*tabindex="-1"[^>]*>/;
 const ALERT_ROOT = /<div[^>]*data-slot="alert"[^>]*>/;
+const ID_ATTRIBUTE = /\sid=/;
 const LONG_NAME = "a".repeat(100);
 
 describe("ResultAlert with Desfazer", () => {
@@ -175,7 +176,7 @@ describe("the id of the alert", () => {
         <ResultAlert tone={tone}>Feito.</ResultAlert>
       );
       const root = html.match(ALERT_ROOT)?.[0] ?? "";
-      expect(root).not.toMatch(/\sid=/);
+      expect(root).not.toMatch(ID_ATTRIBUTE);
     }
   );
 });
