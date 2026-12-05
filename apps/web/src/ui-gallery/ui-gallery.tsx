@@ -1543,12 +1543,12 @@ export function UiGallery() {
               <Tooltip>
                 {/* An icon trigger is named by the text of its tooltip, so a screen reader hears it too. */}
                 <TooltipTrigger
-                  aria-label="Saldo confirmado pelo servidor"
+                  aria-label="Saldo confirmado pelo Polaris"
                   render={<Button size="icon" variant="outline" />}
                 >
                   <InfoIcon aria-hidden="true" />
                 </TooltipTrigger>
-                <TooltipContent>Saldo confirmado pelo servidor</TooltipContent>
+                <TooltipContent>Saldo confirmado pelo Polaris</TooltipContent>
               </Tooltip>
 
               <Button onClick={showToast} variant="outline">

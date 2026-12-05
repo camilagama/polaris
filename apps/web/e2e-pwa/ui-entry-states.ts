@@ -107,6 +107,16 @@ export const hold = (_route: Route) => new Promise<void>(() => undefined);
 
 export async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
+  // from 1024 px the right half opens empty and decides after the first paint: the picture or the drawing, which fades
+  // in like the card (the static server answers the list empty, as the Worker with no manifest)
+  await page.waitForFunction(() => {
+    const art = document.querySelector<HTMLElement>("[data-entry-art]");
+    return (
+      art === null ||
+      getComputedStyle(art).display === "none" ||
+      art.dataset.artState !== "waiting"
+    );
+  });
   // the region of the password opens in 220 ms; the alert and the card fade in as long. An animation that never
   // ends (a spinner) is not waited for
   await page.waitForFunction(() =>

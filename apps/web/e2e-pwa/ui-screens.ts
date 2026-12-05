@@ -205,13 +205,13 @@ async function exerciseGallery(page: Page) {
     { role: "listbox" }
   );
   await page
-    .getByRole("button", { name: "Saldo confirmado pelo servidor" })
+    .getByRole("button", { name: "Saldo confirmado pelo Polaris" })
     .hover();
   // Base UI's tooltip popup has no tooltip role; the text is what the person reads
-  await page.getByText("Saldo confirmado pelo servidor").waitFor();
+  await page.getByText("Saldo confirmado pelo Polaris").waitFor();
   await page.mouse.move(0, 0);
   await page
-    .getByText("Saldo confirmado pelo servidor")
+    .getByText("Saldo confirmado pelo Polaris")
     .waitFor({ state: "detached" });
   // the height of the collapsible panel (220 ms): open and close it, waiting for the panel to settle
   const recurring = page.getByRole("button", { name: "Despesas recorrentes" });

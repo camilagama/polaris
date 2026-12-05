@@ -17,21 +17,7 @@ const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
 const PIECE = "src/ui/read-error-notice.tsx";
 
-export const PENDING: readonly { file: string; reason: string }[] = [
-  {
-    file: "src/sales/sale-customer-panel.tsx",
-    reason: "2ª parte: aviso do cliente da venda",
-  },
-  {
-    file: "src/sales/sale-fields.tsx",
-    reason: "2ª parte: aviso dos campos da venda",
-  },
-  {
-    file: "src/sales/sale-history-page.tsx",
-    reason:
-      "PR 1884: avisos de erro e de atenção do Histórico (tone warning na 2ª parte)",
-  },
-];
+export const PENDING: readonly { file: string; reason: string }[] = [];
 
 const TITLED_REASON =
   "leva título; fora da peça por decisão de 28/11 e 04/12 (a peça não ganha título, children nem onRetry opcional)";
