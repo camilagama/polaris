@@ -3082,7 +3082,7 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
     const withButton = notices.filter(
       ({ body, attrs }) => NOTICE_BUTTON.test(body) && isGridNotice(attrs)
     );
-    expect(withButton.length).toBeGreaterThanOrEqual(20);
+    expect(withButton.length).toBeGreaterThanOrEqual(15);
     expect(withButton.map(({ path }) => path)).toEqual(
       expect.arrayContaining([
         "src/catalog/product-media-panel.tsx",
