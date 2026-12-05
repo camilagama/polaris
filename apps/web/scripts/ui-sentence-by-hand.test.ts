@@ -28,12 +28,6 @@ interface Exception {
 export const EXCEPTIONS: readonly Exception[] = [
   {
     count: 1,
-    file: "src/catalog/product-media-list.tsx",
-    reason:
-      "empty state with the action written in the sentence; goes with the decision on the empty state of the media list",
-  },
-  {
-    count: 1,
     file: "src/expenses/expense-fields.tsx",
     reason:
       "note with a reserved height that the skeleton repeats; changing it moves the layout",
