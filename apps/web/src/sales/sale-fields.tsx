@@ -1,10 +1,7 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { type ChangeEvent, type ReactNode, useCallback } from "react";
-import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, buttonVariants } from "@/ui/button";
 import { ButtonGroup } from "@/ui/button-group";
 import { type DateLimits, DatePicker } from "@/ui/date-picker";
@@ -13,7 +10,7 @@ import type { DateRange, IsoDate } from "@/ui/date-values";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
 import { OptionalMark } from "@/ui/optional-mark";
-import { RetryButton } from "@/ui/retry-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import {
   Select,
   SelectContent,
@@ -486,15 +483,7 @@ export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
     );
   }
   if (view.kind === "error") {
-    return (
-      <Alert variant="destructive">
-        <CircleAlertIcon aria-hidden="true" />
-        <AlertDescription stacked>
-          {withoutRetryAsk(view.message)}
-          <RetryButton onClick={onRetry} />
-        </AlertDescription>
-      </Alert>
-    );
+    return <ReadErrorNotice message={view.message} onRetry={onRetry} />;
   }
   return (
     <div className="grid justify-items-start gap-3">
