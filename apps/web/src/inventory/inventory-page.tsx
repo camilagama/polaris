@@ -26,6 +26,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { SearchField } from "@/ui/search-field";
 import { RowSkeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import {
@@ -175,7 +176,7 @@ function StockItem({
                 <Badge variant="secondary">Arquivado</Badge>
               ) : null}
             </p>
-            <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
+            <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
               {row.variantText}
               {row.skuText ? (
                 <>

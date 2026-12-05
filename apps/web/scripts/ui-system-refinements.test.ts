@@ -81,9 +81,6 @@ const fadesOff = (sources: Sources): string[] => {
 };
 
 const SUPPORT_LITERAL_DEBT: Record<string, number> = {
-  "app-shell/not-found-page.tsx": 1,
-  "app-shell/screen-title.tsx": 1,
-  "app-shell/state-panel.tsx": 1,
   "catalog/products-page-parts.tsx": 1,
   "customers/customer-form.tsx": 4,
   "dashboard/dashboard-page.tsx": 1,
@@ -102,8 +99,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "home/home-chart.tsx": 3,
   "home/home-page.tsx": 3,
   "home/home-period-row.tsx": 1,
-  "inventory/inventory-page.tsx": 1,
-  "inventory/stock-action-strip.tsx": 1,
   "legal/acceptance/acceptance-page.tsx": 1,
   "legal/legal-page.tsx": 1,
   "sales/confirmed-sale-parts.tsx": 1,
@@ -126,20 +121,8 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "subscription/subscription-offer.tsx": 3,
   "subscription/subscription-parts.tsx": 5,
   "ui-gallery/chart-states.tsx": 1,
-  "ui/alert.tsx": 1,
-  "ui/calendar-on-demand.tsx": 1,
-  "ui/calendar.tsx": 1,
   "ui/card.tsx": 1,
-  "ui/charts/chart-data-table.tsx": 1,
-  "ui/charts/chart-text.tsx": 1,
-  "ui/combobox.tsx": 2,
-  "ui/date-range-picker.tsx": 1,
-  "ui/empty.tsx": 1,
-  "ui/field.tsx": 1,
-  "ui/kpi-card.tsx": 1,
   "ui/labeled-value.tsx": 1,
-  "ui/list-block.tsx": 2,
-  "ui/search-field.tsx": 1,
   "ui/table.tsx": 1,
 };
 
