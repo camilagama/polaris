@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useHasUnsentWork } from "@/lib/unsent-work";
 import { RetryButton } from "./retry-button";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 import { Button } from "@/ui/button";
 import type { CalendarProps } from "./calendar";
 
@@ -256,7 +257,9 @@ export function OnDemandCalendar(props: CalendarProps) {
   return (
     <div
       className={cn(
-        "grid w-[calc(var(--cell-size)*7)] place-items-center content-center justify-items-center gap-3 p-2 text-center text-muted-foreground text-support [--cell-size:2.25rem] touch:[--cell-size:min(2.75rem,calc((100vw_-_3rem)/7))]",
+        "grid w-[calc(var(--cell-size)*7)] place-items-center content-center justify-items-center gap-3 p-2 text-center",
+        SUPPORT_CLASS,
+        "[--cell-size:2.25rem] touch:[--cell-size:min(2.75rem,calc((100vw_-_3rem)/7))]",
         // the month, plus the line of the reason that the calendar reserves under it when it has one and the footer does not write it
         props.disabledReason && !props.reasonInFooter
           ? "h-[calc(var(--cell-size)*7+3.1875rem+1.375rem)]"
