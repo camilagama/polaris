@@ -8,8 +8,10 @@ import { blankProfileDraft } from "./public-catalog-model";
 import { ProductsCard, ProfileForm, SwitchCard } from "./public-catalog-panels";
 
 const none = () => undefined;
-const SAVED_IN_STATUS = /<div role="status"><p[^>]*>.*Perfil salvo\./;
-const REFUSED_IN_ALERT = /<div role="alert"><p[^>]*>.*O perfil não foi salvo\./;
+const SAVED_IN_STATUS =
+  /<div role="status"><div(?![^>]*role=)[^>]*data-slot="alert"[^>]*>.*Perfil salvo\./;
+const REFUSED_IN_ALERT =
+  /<div role="alert"><div(?![^>]*role=)[^>]*data-slot="alert"[^>]*>.*O perfil não foi salvo\./;
 const SUBMIT_LABEL = /<button[^>]*type="submit"[^>]*>([^<]*)<\/button>/;
 const noFeedback = { error: null, notice: null };
 // a button that is off for a reason on the screen: aria-disabled and the id of the reason, never `disabled`
