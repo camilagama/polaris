@@ -925,7 +925,7 @@ const SCREENS = [
         expect(
           page
             .getByRole("main")
-            .getByText("Uso sem conexão indisponível neste aparelho")
+            .getByText("Uso sem conexão indisponível", { exact: true })
         ).toBeVisible()
       ),
   },

@@ -40,7 +40,7 @@ export interface PeriodSummaryState {
   isLoading: boolean;
   /**
    * The copy stands in because the server answered with a failure (a Worker killed for CPU, a 5xx), after every try:
-   * "Não foi possível atualizar agora". False when no answer came at all (the network, a portal).
+   * "Não deu para atualizar". False when no answer came at all (the network, a portal).
    */
   serverFailed: boolean;
   /**

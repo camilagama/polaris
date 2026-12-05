@@ -173,8 +173,7 @@ export function AttentionStateCard({
   );
 }
 
-export const OFFLINE_UNAVAILABLE_TITLE =
-  "Uso sem conexão indisponível neste aparelho";
+export const OFFLINE_UNAVAILABLE_TITLE = "Uso sem conexão indisponível";
 export const OFFLINE_PLAN_REASON = "Usar sem conexão faz parte do plano Pro.";
 /** The first sentence of the text of Aparelhos for the same cause. */
 export const OFFLINE_BROWSER_REASON =

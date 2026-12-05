@@ -16,7 +16,7 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const CACHE_KEY = "polaris.offline.organizations";
-const SENTENCE = "Sua sessão acabou. Entre de novo para continuar.";
+const SENTENCE = "Sua sessão acabou";
 const WARNING =
   "O que você digitou e ainda não enviou pode se perder ao entrar de novo.";
 
@@ -98,7 +98,7 @@ test("401 numa ação da tela não navega sozinho: avisa, mantém o digitado e o
     "A categoria não foi alterada."
   );
   await expect(dialog.getByRole("alert")).not.toContainText(SENTENCE);
-  await expect(page.getByText(SENTENCE)).toHaveCount(1);
+  await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(1);
   expect(new URL(page.url()).pathname).toBe("/products");
   await expect(dialog.getByLabel("Nome da categoria")).toHaveValue(
     "Acessórios"

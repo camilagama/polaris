@@ -1,5 +1,7 @@
 import { type ChangeEvent, type Ref, useCallback, useRef } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const MEDIA_FILE_ACCEPT =
   "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
@@ -57,7 +59,7 @@ export function ProductMediaFilePicker({
           Escolher imagem
         </Button>
         <span
-          className="min-w-0 text-muted-foreground text-support [overflow-wrap:anywhere]"
+          className={cn("min-w-0", SUPPORT_CLASS, "[overflow-wrap:anywhere]")}
           id={FILE_NAME_ID}
           role="status"
         >

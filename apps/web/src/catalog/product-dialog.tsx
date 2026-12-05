@@ -26,6 +26,7 @@ import {
 import { FORM_ELEMENT_CLASS, FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
 import { dialogEntries } from "@/ui/dialog-history";
 import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { navigateInApp } from "../app-shell/address";
 import { tryConnectionNow } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
@@ -427,7 +428,7 @@ function ProductDialogBody({
         </DialogBody>
         {offlineEdit ? (
           <p
-            className={`${FORM_NOTICE_CLASS} text-muted-foreground text-support`}
+            className={cn(FORM_NOTICE_CLASS, SUPPORT_CLASS)}
             id={OFFLINE_REASON_ID}
           >
             Não dá para salvar agora.
