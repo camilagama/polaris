@@ -329,8 +329,7 @@ test.describe("cartões de KPI (revisão de UI v7, § 3 e § 6)", () => {
       "r",
       "5.5"
     );
-    // the best day is in the line at the top: the drawing writes no value at rest
-    await expect(chart.locator("[data-chart-value-label]")).toHaveCount(0);
+    await expect(chart.locator("[data-chart-marks] text")).toHaveCount(0);
     // no legend, and nothing above the drawing at rest
     await expect(chart.locator("[data-chart-legend]")).toHaveCount(0);
     await expect(chart.locator("[data-chart-reading]")).toHaveCount(0);
@@ -355,7 +354,6 @@ test.describe("cartões de KPI (revisão de UI v7, § 3 e § 6)", () => {
     await expect(hollow).toHaveAttribute("fill", "var(--card)");
     await expect(hollow).toHaveAttribute("r", "3.5");
     // no value is written in the drawing at rest, neither the peak's nor today's zero
-    await expect(chart.locator("[data-chart-value-label]")).toHaveCount(0);
     await expect(chart.locator("[data-chart-marks] text")).toHaveCount(0);
     // the best day comes first on the axis, today last: no other day has a ring
     const xs = await chart
