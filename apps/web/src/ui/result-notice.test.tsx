@@ -157,6 +157,29 @@ describe("the alert that takes the focus by code", () => {
   });
 });
 
+describe("the id of the alert", () => {
+  it("with an id the alert root carries it, for a control that points at it", () => {
+    const html = renderToStaticMarkup(
+      <ResultAlert id="blocked-reason" tone="error">
+        Já há uma cópia.
+      </ResultAlert>
+    );
+    const root = html.match(ALERT_ROOT)?.[0] ?? "";
+    expect(root).toContain('id="blocked-reason"');
+  });
+
+  it.each(["success", "error", "warning"] as const)(
+    "a %s alert without an id has no id attribute",
+    (tone) => {
+      const html = renderToStaticMarkup(
+        <ResultAlert tone={tone}>Feito.</ResultAlert>
+      );
+      const root = html.match(ALERT_ROOT)?.[0] ?? "";
+      expect(root).not.toMatch(/\sid=/);
+    }
+  );
+});
+
 describe("ResultNotice", () => {
   it("draws nothing, not even the region, without a message", () => {
     expect(
