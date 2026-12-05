@@ -3004,7 +3004,12 @@ function definiteFailure(code: string | undefined): SaleSubmitFailure | null {
   }
 }
 
-/** True when the server answered definitively (4xx); anything else may have taken effect. */
+/**
+ * True only for the five codes `definiteFailure` maps (UNAUTHORIZED,
+ * FORBIDDEN, BAD_REQUEST, NOT_FOUND, CONFLICT). Any other answer (another
+ * 4xx such as a 429, a 5xx, a network failure) may have registered the sale,
+ * so the same request is sent again with the same commandId.
+ */
 export function isDefiniteRejection(error: unknown): boolean {
   return definiteFailure(rpcErrorCode(error)) !== null;
 }
