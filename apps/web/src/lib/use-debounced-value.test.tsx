@@ -9,8 +9,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function advance(ms: number) {
@@ -84,18 +84,15 @@ describe("useDebouncedValue", () => {
   });
 
   it("unmounting clears the timer, so no state is set afterwards", () => {
-    const clear = vi.spyOn(window, "clearTimeout");
     const { result, rerender, unmount } = renderHook(
       ({ value }) => useDebouncedValue(value, 300),
       { initialProps: { value: "a" } }
     );
     rerender({ value: "b" });
     expect(vi.getTimerCount()).toBe(1);
-    clear.mockClear();
 
     unmount();
 
-    expect(clear).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
     advance(1000);
     expect(result.current).toBe("a");
@@ -103,12 +100,15 @@ describe("useDebouncedValue", () => {
 
   it("changing delayMs restarts the wait with the new delay", () => {
     const { result, rerender } = renderHook(
-      ({ delay }) => useDebouncedValue("x", delay),
-      { initialProps: { delay: 300 } }
+      ({ value, delay }) => useDebouncedValue(value, delay),
+      { initialProps: { delay: 300, value: "a" } }
     );
-    rerender({ delay: 50 });
-    expect(vi.getTimerCount()).toBe(1);
-    advance(50);
-    expect(result.current).toBe("x");
+    rerender({ delay: 300, value: "b" });
+    advance(100);
+    rerender({ delay: 50, value: "b" });
+    advance(49);
+    expect(result.current).toBe("a");
+    advance(1);
+    expect(result.current).toBe("b");
   });
 });

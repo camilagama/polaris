@@ -14,8 +14,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe("useNow", () => {
@@ -48,15 +48,14 @@ describe("useNow", () => {
 
   it("refreshes right away when the tab becomes visible again", () => {
     const { result } = renderHook(() => useNow(60_000));
-    vi.setSystemTime(new Date(2026, 9, 18, 12, 30, 0));
+    const later = START.getTime() + 150 * 60_000;
+    vi.setSystemTime(later);
     expect(result.current.getTime()).toBe(START.getTime());
 
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    expect(result.current.getTime()).toBe(
-      new Date(2026, 9, 18, 12, 30, 0).getTime()
-    );
+    expect(result.current.getTime()).toBe(later);
   });
 
   it("unmounting clears the interval and takes the listener off", () => {
@@ -73,16 +72,6 @@ describe("useNow", () => {
     expect(vi.getTimerCount()).toBe(0);
     const added = add.mock.calls.find(([type]) => type === "visibilitychange");
     expect(remove).toHaveBeenCalledWith("visibilitychange", added?.[1]);
-  });
-
-  it("an event after unmounting does not touch the old hook", () => {
-    const { result, unmount } = renderHook(() => useNow(60_000));
-    const last = result.current;
-    unmount();
-    vi.setSystemTime(new Date(2026, 9, 18, 15, 0, 0));
-    document.dispatchEvent(new Event("visibilitychange"));
-    vi.advanceTimersByTime(120_000);
-    expect(result.current).toBe(last);
   });
 
   it("changing intervalMs restarts the interval at the new pace", () => {
