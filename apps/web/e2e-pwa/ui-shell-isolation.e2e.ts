@@ -923,7 +923,9 @@ const SCREENS = [
     open: (page: Page) =>
       openInShell(page, "/attention", () =>
         expect(
-          page.getByRole("main").getByText("Uso sem conexão indisponível")
+          page
+            .getByRole("main")
+            .getByText("Uso sem conexão indisponível", { exact: true })
         ).toBeVisible()
       ),
   },
