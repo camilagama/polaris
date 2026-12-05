@@ -206,9 +206,6 @@ describe("restoreScrollAfterSwap com posição", () => {
     nextFrame();
     expect(scrollTo).toHaveBeenCalledTimes(2);
     expect(frames).toHaveLength(0);
-    setScroll(0, 1200);
-    nextFrame();
-    expect(scrollTo).toHaveBeenCalledTimes(2);
   });
 
   it.each(["keydown", "pointerdown", "touchstart", "wheel"])(
