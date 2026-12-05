@@ -86,7 +86,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "sales/confirmed-sale-parts.tsx": 1,
   "sales/customer-summary.tsx": 1,
   "sales/sale-customer-panel.tsx": 2,
-  "sales/sale-fields.tsx": 2,
   "sales/sale-receipt.tsx": 1,
   "ui-gallery/chart-states.tsx": 1,
   "ui/card.tsx": 1,
