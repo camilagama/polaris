@@ -4,6 +4,7 @@ import {
   securityHeaders,
 } from "@polaris/http-security";
 import type { MiddlewareHandler } from "hono";
+import { isEntryArtImagePath } from "../routes/entry-art";
 import { tipsStopStyleHash } from "../tips-stop/tips-stop-page";
 import { TIPS_STOP_PATH } from "../tips-stop/unsubscribe-token";
 
@@ -17,6 +18,12 @@ export const APP_SHELL_SECURITY_OPTIONS: SecurityHeadersOptions = {};
 
 const API_HEADERS = Object.entries(securityHeaders("api"));
 const API_CACHE_CONTROL = defaultCacheControl("api");
+/** A picture of the entry screen: the API headers (same-origin only), with the CSP of image bytes (`sandbox`). */
+const ENTRY_ART_IMAGE_HEADERS = Object.entries({
+  ...securityHeaders("api"),
+  "Content-Security-Policy":
+    securityHeaders("public-media")["Content-Security-Policy"],
+});
 
 let tipsStopHeaders: Promise<[string, string][]> | undefined;
 
@@ -37,10 +44,12 @@ export const securityHeadersMiddleware: MiddlewareHandler = async (
   next
 ) => {
   await next();
-  const headers =
-    context.req.path === TIPS_STOP_PATH
-      ? await tipsStopPageHeaders()
-      : API_HEADERS;
+  let headers = API_HEADERS;
+  if (context.req.path === TIPS_STOP_PATH) {
+    headers = await tipsStopPageHeaders();
+  } else if (isEntryArtImagePath(context.req.path)) {
+    headers = ENTRY_ART_IMAGE_HEADERS;
+  }
   for (const [name, value] of headers) {
     context.header(name, value);
   }

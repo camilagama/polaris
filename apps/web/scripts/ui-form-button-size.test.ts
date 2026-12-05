@@ -118,7 +118,7 @@ const NOT_PRIMARY: readonly NotPrimary[] = [
   {
     file: "src/catalog/product-variant-parts.tsx",
     marks: 2,
-    why: "formulário de uma linha de campo (preço ou código da combinação), com o botão de contorno ao lado do campo",
+    why: "formulário de uma seção de variantes (um campo por variante, de preço ou de código da combinação), com um botão de contorno só, no fim da lista",
   },
   {
     file: "src/inventory/stock-command-panel.tsx",

@@ -16,6 +16,8 @@ const types = {
   ".woff2": "font/woff2",
 };
 const workerPaths = ["/api/", "/rpc/"];
+/** The list of the entry pictures as the Worker answers it with no manifest in the bucket: the pages keep the drawing. */
+const ENTRY_ART_LIST = "/api/public/entry-art";
 
 export function createStaticServer(directory) {
   const root = resolve(directory);
@@ -41,6 +43,14 @@ export function createStaticServer(directory) {
 
   return createServer((request, response) => {
     const { pathname } = new URL(request.url ?? "/", "http://localhost");
+    if (pathname === ENTRY_ART_LIST) {
+      response.writeHead(200, {
+        "cache-control": "no-store",
+        "content-type": "application/json",
+      });
+      response.end('{"images":[],"version":0}');
+      return;
+    }
     if (workerPaths.some((prefix) => pathname.startsWith(prefix))) {
       response.writeHead(404, { "content-type": "application/json" });
       response.end('{"error":"not found"}');

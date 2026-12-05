@@ -100,10 +100,16 @@
   "images": {
     "binding": "IMAGES"
   },
+  // PLATFORM_ASSETS is the bucket of the platform (ADR 0108): public content of `entry-art/` only, read with `get` by
+  // /api/public/entry-art alone (platform-assets-boundary.test.ts).
   "r2_buckets": [
     {
       "binding": "MEDIA_BUCKET",
       "bucket_name": "polaris-media-local"
+    },
+    {
+      "binding": "PLATFORM_ASSETS",
+      "bucket_name": "polaris-platform-assets-local"
     }
   ],
   // Rate limit namespace ids are per account: 900xxx is local, 902xxx staging, 901xxx production.
@@ -116,6 +122,7 @@
   // counts the page that stops the tips e-mails (/api/parar-dicas, GET and POST) per address only, 20 per minute. The
   // token of its links is signed with UNSUBSCRIBE_TOKEN_SECRET (and UNSUBSCRIBE_TOKEN_PREVIOUS_SECRET during a rotation),
   // Worker secrets of each environment, never vars (runbook staging.md): without them the page answers 503.
+  // ENTRY_ART_RATE_LIMIT counts the pictures of the entry screen (/api/public/entry-art) per address only, 60 per minute.
   "ratelimits": [
     {
       "name": "AUTH_RATE_LIMITER",
@@ -166,6 +173,11 @@
       "name": "TIPS_STOP_RATE_LIMIT",
       "namespace_id": "900025",
       "simple": { "limit": 20, "period": 60 }
+    },
+    {
+      "name": "ENTRY_ART_RATE_LIMIT",
+      "namespace_id": "900026",
+      "simple": { "limit": 60, "period": 60 }
     }
   ],
   // The three queues of the plan and the dead-letter queue (ADR 0083, ADR 0085, runbook docs/runbooks/queues.md). Declaring them here
@@ -353,7 +365,11 @@
       ],
       "images": { "binding": "IMAGES" },
       "r2_buckets": [
-        { "binding": "MEDIA_BUCKET", "bucket_name": "polaris-media-staging" }
+        { "binding": "MEDIA_BUCKET", "bucket_name": "polaris-media-staging" },
+        {
+          "binding": "PLATFORM_ASSETS",
+          "bucket_name": "polaris-platform-assets-staging"
+        }
       ],
       "ratelimits": [
         {
@@ -405,6 +421,11 @@
           "name": "TIPS_STOP_RATE_LIMIT",
           "namespace_id": "902025",
           "simple": { "limit": 20, "period": 60 }
+        },
+        {
+          "name": "ENTRY_ART_RATE_LIMIT",
+          "namespace_id": "902026",
+          "simple": { "limit": 60, "period": 60 }
         }
       ],
       "queues": {
@@ -532,7 +553,11 @@
       ],
       "images": { "binding": "IMAGES" },
       "r2_buckets": [
-        { "binding": "MEDIA_BUCKET", "bucket_name": "polaris-media" }
+        { "binding": "MEDIA_BUCKET", "bucket_name": "polaris-media" },
+        {
+          "binding": "PLATFORM_ASSETS",
+          "bucket_name": "polaris-platform-assets"
+        }
       ],
       "ratelimits": [
         {
@@ -584,6 +609,11 @@
           "name": "TIPS_STOP_RATE_LIMIT",
           "namespace_id": "901025",
           "simple": { "limit": 20, "period": 60 }
+        },
+        {
+          "name": "ENTRY_ART_RATE_LIMIT",
+          "namespace_id": "901026",
+          "simple": { "limit": 60, "period": 60 }
         }
       ],
       "queues": {
