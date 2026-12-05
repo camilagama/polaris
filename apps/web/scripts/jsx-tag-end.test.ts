@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { braceRanges, jsxTagEnd, skipLiteral } from "./jsx-tag-end";
+import {
+  blankComments,
+  braceRanges,
+  jsxTagEnd,
+  skipLiteral,
+} from "./jsx-tag-end";
 
 const NAME = "<Tag".length;
 
@@ -319,5 +324,50 @@ describe("skipLiteral", () => {
 
   it("fora de aspas e crases anda um caractere", () => {
     expect(skipLiteral("a(b", 1)).toBe(2);
+  });
+});
+
+describe("blankComments", () => {
+  it.each([
+    ["x // c\ny", "x     \ny"],
+    ["x /* c\nd */ y", "x     \n     y"],
+    ["a = <p>{/* c */ b}</p>", "a = <p>{        b}</p>"],
+    ["a = <p {...p} // c\n/>", "a = <p {...p}     \n/>"],
+    ["a = `@{b // c\n}`", "a = `@{b     \n}`"],
+  ])("apaga o comentário de código em %j", (sample, blank) => {
+    expect(blankComments(jsx(sample))).toBe(jsx(blank));
+  });
+
+  it.each([
+    "<a>https://x</a> y",
+    "<p>a // b</p> y",
+    "<p>a /* b */ c</p> y",
+    "const u = \"http://x\"; const v = 'a // b';",
+    "const r = /a\\//;",
+    "a = <p>d'água // b</p>",
+  ])("não apaga o que é texto em %j", (sample) => {
+    expect(blankComments(sample)).toBe(sample);
+  });
+
+  it("um elemento que não fecha volta a ser lido como código", () => {
+    expect(blankComments("a < b // c\nd")).toBe("a < b     \nd");
+    expect(blankComments("x = <p>a // b\ny // c")).toBe(
+      "x = <p>a     \ny     "
+    );
+  });
+
+  it("tipos de função genérica em série não repetem a leitura (tempo)", () => {
+    const line = "  a: <T>(x: T, y: () => Promise<T>) => Promise<T>; // c\n";
+    const source = `type A = {\n${line.repeat(40)}};\n`;
+    const start = performance.now();
+    expect(blankComments(source).includes("// c")).toBe(false);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it("mantém o tamanho e as linhas", () => {
+    const source = "// a\n<p>x // y</p> /* b\n */\n";
+    const blank = blankComments(source);
+    expect(blank).toHaveLength(source.length);
+    expect(blank.split("\n")).toHaveLength(source.split("\n").length);
   });
 });
