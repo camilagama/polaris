@@ -99,6 +99,7 @@ describe("SaleNoticeRegion", () => {
     const alert = screen.getByRole("status");
     expect(ref.current).toBe(alert);
     expect(alert.getAttribute("tabindex")).toBe("-1");
+    expect(alert.className).toContain("focus-ring");
     expect(container.firstElementChild?.getAttribute("aria-live")).toBe(
       "polite"
     );
