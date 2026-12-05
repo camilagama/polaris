@@ -265,6 +265,16 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT rolsuper FROM pg_roles WHERE rolname = current_user" | grep -qx f
       - name: Create the runtime role that lives outside the migrations
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE polaris_pr11_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS"
+      - name: Create the backup login of ADR 0099, as staging has it before the migrations
+        # docs/runbooks/backup.md: the owner creates it; pg_read_all_data comes from the container's superuser here,
+        # because neondb_owner holds ADMIN on that role only on Neon. Without it, a migration whose end state refuses any
+        # polaris role reaching its tables passes in CI and fails on the staging deploy.
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE polaris_backup_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS NOINHERIT CONNECTION LIMIT 2" \
+            -c "ALTER ROLE polaris_backup_reader SET default_transaction_read_only = on"
+          psql "postgresql://postgres:polaris-ci@localhost:5432/polaris_gate" -v ON_ERROR_STOP=1 \
+            -c "GRANT pg_read_all_data TO polaris_backup_reader WITH INHERIT TRUE, SET FALSE"
       - name: Replay every migration from scratch
         run: bun run --filter @polaris/db db:migrate
       - name: Run the gates of the main job, the parallel phase and then the serial ones
@@ -353,6 +363,16 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "SELECT rolsuper FROM pg_roles WHERE rolname = current_user" | grep -qx f
       - name: Create the runtime role that lives outside the migrations
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE polaris_pr11_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS"
+      - name: Create the backup login of ADR 0099, as staging has it before the migrations
+        # docs/runbooks/backup.md: the owner creates it; pg_read_all_data comes from the container's superuser here,
+        # because neondb_owner holds ADMIN on that role only on Neon. Without it, a migration whose end state refuses any
+        # polaris role reaching its tables passes in CI and fails on the staging deploy.
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE polaris_backup_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS NOINHERIT CONNECTION LIMIT 2" \
+            -c "ALTER ROLE polaris_backup_reader SET default_transaction_read_only = on"
+          psql "postgresql://postgres:polaris-ci@localhost:5432/polaris_gate" -v ON_ERROR_STOP=1 \
+            -c "GRANT pg_read_all_data TO polaris_backup_reader WITH INHERIT TRUE, SET FALSE"
       - name: Replay every migration from scratch
         run: bun run --filter @polaris/db db:migrate
       - name: Run the definer-hardening gate in its own database
