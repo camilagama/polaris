@@ -17,13 +17,23 @@ type RowSkeletonMark = "circle" | "circle-from-360" | "none";
 
 const MARK_CLASS: Record<Exclude<RowSkeletonMark, "none">, string> = {
   circle: "size-9 shrink-0 rounded-full",
-  "circle-from-360": "hidden size-9 shrink-0 rounded-full min-[22.5rem]:block",
+  "circle-from-360":
+    "@max-[17.9rem]:hidden hidden size-8 shrink-0 rounded-full min-[22.5rem]:block md:size-9",
+};
+
+const GAP_CLASS: Record<RowSkeletonMark, string> = {
+  circle: "gap-3",
+  "circle-from-360": "gap-2 md:gap-3",
+  none: "gap-3",
 };
 
 /**
  * The ghost of one list row, with the heights of the real one (name 16 px, support line 14 px, mark 36 px), so a list
  * that loads does not jump when the data arrives. `mark` is the circle of the rows that have one: "circle-from-360"
- * draws it only from 360 px, as the rows that hide it on a narrower window do; "none" for a row with no mark.
+ * draws it only from 360 px, 32 px wide with an 8 px gap and 36 px with a 12 px gap from 760 px, and not at all in a
+ * container narrower than 17.9 rem, as the history row does. The skeleton row is that container (a container query
+ * needs one above the circle); it sits inside the list's side padding, so it measures that padding less than the
+ * real `li`; "none" for a row with no mark.
  * `value` is the bar of the figure that closes the row on the right.
  */
 function RowSkeleton({
@@ -34,7 +44,14 @@ function RowSkeleton({
   value?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3" data-slot="row-skeleton">
+    <div
+      className={cn(
+        "flex items-center",
+        mark === "circle-from-360" && "@container",
+        GAP_CLASS[mark]
+      )}
+      data-slot="row-skeleton"
+    >
       {mark === "none" ? null : <Skeleton className={MARK_CLASS[mark]} />}
       <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5">
         <Skeleton className="h-4 w-40 max-w-full" />

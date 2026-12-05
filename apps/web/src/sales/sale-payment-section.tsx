@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { AddRowButton } from "@/lib/add-row-button";
+import { cn } from "@/lib/utils";
 import { focusLater } from "../lib/focus";
 import {
   SPLIT_PROFILE_HINT,
@@ -42,6 +43,7 @@ import {
 import { OptionalMark } from "@/ui/optional-mark";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { Separator } from "@/ui/separator";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   CatalogNotice,
   DateField,
@@ -170,7 +172,7 @@ function AdjustmentEditor({
     <FieldGroup>
       <legend className="sr-only">Ajuste {index + 1}</legend>
       <div className="flex items-center justify-between gap-x-3 gap-y-1">
-        <span className="font-medium text-muted-foreground text-support">
+        <span className={cn("font-medium", SUPPORT_CLASS)}>
           Ajuste {index + 1}
         </span>
         <Button
@@ -251,9 +253,7 @@ function Adjustments({
         Desconto, acréscimo ou frete
       </FieldLegend>
       {adjustments.length === 0 ? (
-        <p className="text-muted-foreground text-support">
-          Nenhum ajuste nesta venda.
-        </p>
+        <p className={SUPPORT_CLASS}>Nenhum ajuste nesta venda.</p>
       ) : null}
       {adjustments.map((adjustment, index) => (
         <AdjustmentEditor
@@ -330,7 +330,7 @@ function SaleDate({
     return (
       <Field>
         <FieldTitle>Data e hora da venda</FieldTitle>
-        <p className="text-muted-foreground text-support" role="note">
+        <p className={SUPPORT_CLASS} role="note">
           {OFFLINE_SALE_DATE_NOTE}
         </p>
       </Field>
@@ -418,10 +418,7 @@ function SplitStart({
         {children}
       </ExtrasActions>
       {blocker === null ? null : (
-        <span
-          className="basis-full text-muted-foreground text-support"
-          id={reasonId}
-        >
+        <span className={cn("basis-full", SUPPORT_CLASS)} id={reasonId}>
           {blocker}
         </span>
       )}
@@ -607,7 +604,7 @@ function PartFields({
             label="Valor"
             maxLength={22}
             onChange={onAmountChange}
-            placeholder="0,00"
+            placeholder="Ex.: 50,00"
             value={amount}
           />
         </div>
@@ -648,10 +645,7 @@ function PartFields({
               <FieldLabel htmlFor={`${prefix}-anticipation`}>
                 Pretendo antecipar este recebimento
               </FieldLabel>
-              <p
-                className="text-muted-foreground text-support"
-                id={`${prefix}-anticipation-hint`}
-              >
+              <p className={SUPPORT_CLASS} id={`${prefix}-anticipation-hint`}>
                 Só registra a intenção. Não confirma a antecipação.
               </p>
             </FieldContent>
@@ -785,15 +779,11 @@ function SplitStatus({
           )}
         </div>
       )}
-      {balance?.hint ? (
-        <p className="text-muted-foreground text-support">{balance.hint}</p>
-      ) : null}
+      {balance?.hint ? <p className={SUPPORT_CLASS}>{balance.hint}</p> : null}
       {balance !== null &&
       balance.kind !== "closed" &&
       totalChangedNotice !== null ? (
-        <p className="text-muted-foreground text-support">
-          {totalChangedNotice}
-        </p>
+        <p className={SUPPORT_CLASS}>{totalChangedNotice}</p>
       ) : null}
     </div>
   );
@@ -1020,10 +1010,7 @@ function SplitParts({
           onAcknowledge={handleAcknowledgeBoth}
         />
       ) : null}
-      <p
-        className="text-muted-foreground text-support"
-        id={SPLIT_PROFILE_HINT_ID}
-      >
+      <p className={SUPPORT_CLASS} id={SPLIT_PROFILE_HINT_ID}>
         {SPLIT_PROFILE_HINT}
       </p>
       <SplitStatus
@@ -1165,7 +1152,7 @@ export function PaymentSection({
             />
           )}
           {offline ? (
-            <p className="-mt-3 text-muted-foreground text-support" role="note">
+            <p className={cn("-mt-3", SUPPORT_CLASS)} role="note">
               Sem conexão. Estes são os perfis da última leitura.{" "}
               {splitOn
                 ? "Se o perfil de uma parte mudar antes do envio, a venda inteira volta para Pendências, para refazer com as duas partes."
@@ -1350,10 +1337,7 @@ function SinglePayment({
             <FieldLabel htmlFor="sale-anticipation">
               Pretendo antecipar este recebimento
             </FieldLabel>
-            <p
-              className="text-muted-foreground text-support"
-              id="sale-anticipation-hint"
-            >
+            <p className={SUPPORT_CLASS} id="sale-anticipation-hint">
               Só registra a intenção. Não confirma a antecipação.
             </p>
           </FieldContent>

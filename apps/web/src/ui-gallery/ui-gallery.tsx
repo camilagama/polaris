@@ -1,6 +1,5 @@
 import ChartColumnIcon from "lucide-react/dist/esm/icons/chart-column";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import InfoIcon from "lucide-react/dist/esm/icons/info";
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
@@ -1544,12 +1543,12 @@ export function UiGallery() {
               <Tooltip>
                 {/* An icon trigger is named by the text of its tooltip, so a screen reader hears it too. */}
                 <TooltipTrigger
-                  aria-label="Saldo confirmado pelo servidor"
+                  aria-label="Saldo confirmado pelo Polaris"
                   render={<Button size="icon" variant="outline" />}
                 >
                   <InfoIcon aria-hidden="true" />
                 </TooltipTrigger>
-                <TooltipContent>Saldo confirmado pelo servidor</TooltipContent>
+                <TooltipContent>Saldo confirmado pelo Polaris</TooltipContent>
               </Tooltip>
 
               <Button onClick={showToast} variant="outline">
@@ -1656,14 +1655,6 @@ export function UiGallery() {
                 Pode vender. 3 vendas aguardam envio.
               </AlertDescription>
             </Alert>
-            <Alert variant="destructive">
-              <CircleAlertIcon aria-hidden="true" />
-              <AlertTitle>Não deu para carregar os perfis.</AlertTitle>
-              <AlertDescription className="grid justify-items-start gap-2">
-                Confira a conexão e tente novamente.
-                <RetryButton />
-              </AlertDescription>
-            </Alert>
             <ReadErrorNotice
               message="Não foi possível carregar os clientes."
               onRetry={noop}
@@ -1673,6 +1664,9 @@ export function UiGallery() {
               onRetry={noop}
               tone="warning"
             />
+            <div>
+              <RetryButton onClick={noop} />
+            </div>
             <Alert>
               <AlertDescription>
                 Esta venda ainda não foi enviada.

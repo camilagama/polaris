@@ -40,11 +40,17 @@ describe("peças de ui/ da revisão geral de UI, lote 1", () => {
     const fromWide = renderToStaticMarkup(
       <RowSkeleton mark="circle-from-360" />
     );
-    expect(fromWide).toContain("hidden size-9 shrink-0 rounded-full");
-    expect(fromWide).toContain("min-[22.5rem]:block");
+    expect(fromWide).toContain(
+      "@max-[17.9rem]:hidden hidden size-8 shrink-0 rounded-full min-[22.5rem]:block md:size-9"
+    );
+    expect(fromWide).toContain("gap-2 md:gap-3");
+    expect(circle).toContain("gap-3");
+    expect(circle).not.toContain("gap-2");
     const none = renderToStaticMarkup(<RowSkeleton mark="none" />);
     expect(none).not.toContain("size-9");
     expect(none).not.toContain("rounded-full");
+    expect(none).toContain("gap-3");
+    expect(none).not.toContain("gap-2");
     expect(none.match(/data-slot="skeleton"/g)).toHaveLength(2);
   });
 

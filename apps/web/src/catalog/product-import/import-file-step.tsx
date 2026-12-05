@@ -8,6 +8,7 @@ import {
   useCallback,
   useRef,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import {
@@ -15,6 +16,7 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@/ui/collapsible";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { IMPORT_MAX_ROWS } from "../product-import-csv";
 import { downloadCsv, IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
 import { importTemplateCsv } from "./import-model";
@@ -101,7 +103,7 @@ export function ImportFileStep({
             </Button>
             {needsFile ? (
               <p
-                className="text-muted-foreground text-support md:text-right"
+                className={cn(SUPPORT_CLASS, "md:text-right")}
                 id={IMPORT_PREVIEW_REASON_ID}
               >
                 Escolha um arquivo primeiro.
@@ -117,7 +119,7 @@ export function ImportFileStep({
           Cria produtos novos a partir de um arquivo CSV. Nada do que já existe
           muda ou some.
         </p>
-        <p className="text-muted-foreground text-support" id={FILE_HINT_ID}>
+        <p className={SUPPORT_CLASS} id={FILE_HINT_ID}>
           CSV, até {IMPORT_MAX_ROWS} linhas e 1 MB.
         </p>
       </div>
@@ -132,7 +134,7 @@ export function ImportFileStep({
           Escolher arquivo
         </Button>
         <span
-          className="min-w-0 text-muted-foreground text-support [overflow-wrap:anywhere]"
+          className={cn(SUPPORT_CLASS, "min-w-0 [overflow-wrap:anywhere]")}
           id={FILE_NAME_ID}
           role="status"
         >
@@ -181,7 +183,9 @@ export function ImportFileStep({
             />
             Como montar a planilha
           </CollapsibleTrigger>
-          <CollapsiblePanel className="grid gap-2 pt-1 pl-1 text-muted-foreground text-support">
+          <CollapsiblePanel
+            className={cn(SUPPORT_CLASS, "grid gap-2 pt-1 pl-1")}
+          >
             <p>
               Colunas: Nome (obrigatória), Preço de tabela, Quantidade, Custo de
               cada unidade, Categoria, Descrição. O modelo traz só os nomes das

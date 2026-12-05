@@ -1013,7 +1013,7 @@ export function mapStockError(
 ): StockFailure {
   if (!isDefiniteRpcRejection(error)) {
     return stockFailure(
-      `Não foi possível confirmar se ${STOCK_ACTION_LABELS[action].noun} foi registrad${action === "count" ? "a" : "o"}. A tentativa ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não duplica o movimento.`,
+      `Não foi possível confirmar se ${STOCK_ACTION_LABELS[action].noun} foi registrad${action === "count" ? "a" : "o"}. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento.`,
       { unknownOutcome: true }
     );
   }
@@ -1635,6 +1635,6 @@ export function stockSubmitLabel(state: StockCommandState): string {
     return "Registrando…";
   }
   return state.submission.phase === "locked"
-    ? "Tentar novamente (seguro)"
+    ? "Tentar novamente"
     : STOCK_ACTION_LABELS[state.action].confirm;
 }

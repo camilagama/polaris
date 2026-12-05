@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formatQuantity } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import {
@@ -9,7 +10,7 @@ import {
 } from "@/ui/collapsible";
 import { MoneyText } from "@/ui/hidden-values";
 import { Money } from "@/ui/money";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ConfirmedDetails,
   ConfirmedItems,
@@ -58,9 +59,7 @@ export function SaleReceipt({
       {total ? (
         <dl className="flex flex-wrap gap-x-6 gap-y-3" data-receipt-totals="">
           <div className="grid grow-[1.4] gap-1">
-            <dt className="font-medium text-muted-foreground text-support">
-              {total.label}
-            </dt>
+            <dt className={cn("font-medium", SUPPORT_CLASS)}>{total.label}</dt>
             <dd>
               <Money className="font-semibold" size="lg" text={total.value} />
             </dd>
@@ -113,7 +112,7 @@ export function SaleReceipt({
             receipt
           />
         )}
-        <p className="text-muted-foreground text-support">{sale.note}</p>
+        <p className={SUPPORT_CLASS}>{sale.note}</p>
         <Collapsible>
           <CollapsibleTrigger
             render={<Button size="sm" type="button" variant="ghost" />}
@@ -121,9 +120,7 @@ export function SaleReceipt({
             Mais detalhes
           </CollapsibleTrigger>
           <CollapsiblePanel className="grid gap-0.5 pt-2" keepMounted>
-            <span className="text-muted-foreground text-support">
-              Identificador da venda
-            </span>
+            <span className={SUPPORT_CLASS}>Identificador da venda</span>
             <span className="font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
               {sale.saleId}
             </span>

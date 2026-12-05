@@ -1,4 +1,3 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type ComponentProps,
   type FormEvent,
@@ -10,10 +9,10 @@ import {
   useState,
 } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { RetryButton } from "@/ui/retry-button";
 import { StatusLine } from "@/ui/status-line";
@@ -747,13 +746,10 @@ function CustomerPanelBody({
   return (
     <>
       {currentView.kind === "error" ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription stacked>
-            {withoutRetryAsk(currentView.label)}
-            <RetryButton onClick={link.handleRetry} />
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice
+          message={currentView.label}
+          onRetry={link.handleRetry}
+        />
       ) : (
         <dl className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-0.5">

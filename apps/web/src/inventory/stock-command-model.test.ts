@@ -670,7 +670,7 @@ describe("submission and idempotency", () => {
     expect(locked.submission.phase).toBe("locked");
     expect(canCloseStock(locked)).toBe(false);
     expect(editStockField(locked, "quantity", "1")).toBe(locked);
-    expect(stockSubmitLabel(locked)).toBe("Tentar novamente (seguro)");
+    expect(stockSubmitLabel(locked)).toBe("Tentar novamente");
 
     const retry = prepareStockSubmission({
       createId,
@@ -931,7 +931,7 @@ describe("mapStockError", () => {
       "Esta versão da tela não é compatível com o Polaris. Recarregue a página."
     );
     expect(mapStockError("receive", new TypeError("x")).message).toBe(
-      "Não foi possível confirmar se o recebimento foi registrado. A tentativa ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não duplica o movimento."
+      "Não foi possível confirmar se o recebimento foi registrado. A tentativa ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não duplica o movimento."
     );
   });
 
