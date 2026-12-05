@@ -147,6 +147,7 @@ const EXPECTED_OPERATIONS_FILES = [
   "scripts/verify-no-map-published.test.mjs",
   "scripts/verify-no-map-published-edges.test.mjs",
   "scripts/generate-color-tokens-parse.test.mjs",
+  "scripts/generate-color-tokens.test.mjs",
   "scripts/verify-migration-compat.mjs",
   "scripts/verify-migration-compat.test.mjs",
   "scripts/verify-adr-numbers.test.mjs",
@@ -645,7 +646,6 @@ describe("which CI jobs a change affects", () => {
   it("keeps running the browser gate for what can change what it proves", () => {
     for (const file of [
       "scripts/generate-color-tokens.mjs",
-      "scripts/generate-color-tokens.test.mjs",
       "scripts/ci-changed.mjs",
       "scripts/ci-changed.test.mjs",
       "scripts/workerd-harness.mjs",

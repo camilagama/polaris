@@ -38,6 +38,7 @@ export const OPERATIONS_FILES = [
   "scripts/verify-no-map-published.test.mjs",
   "scripts/verify-no-map-published-edges.test.mjs",
   "scripts/generate-color-tokens-parse.test.mjs",
+  "scripts/generate-color-tokens.test.mjs",
   "scripts/verify-migration-compat.mjs",
   "scripts/verify-migration-compat.test.mjs",
   "scripts/verify-adr-numbers.test.mjs",
