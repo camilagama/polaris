@@ -38,7 +38,6 @@ const REASON = {
   NOTE: 'Aviso de contexto com `role="note"` e `id`: a peça não tem `role`',
   SAIR: "Sair do aparelho: ainda não migrou",
   SEUS_DADOS: "Seus dados (exportação): ainda não migrou",
-  VENDAS: "Vendas: ainda não migrou",
 } as const;
 
 export const PENDENTES: readonly Pending[] = [
@@ -69,8 +68,6 @@ export const PENDENTES: readonly Pending[] = [
     file: "src/organization/closed-store-page.tsx",
     reason: REASON.LOJA_ENCERRADA,
   },
-  { count: 1, file: "src/sales/sale-notice-region.tsx", reason: REASON.VENDAS },
-  { count: 1, file: "src/sales/sale-summary-panel.tsx", reason: REASON.VENDAS },
   { count: 1, file: "src/sign-in/entry-ui.tsx", reason: REASON.ENTRADA },
   { count: 1, file: "src/sign-in/sign-in-page.tsx", reason: REASON.ENTRADA },
   {

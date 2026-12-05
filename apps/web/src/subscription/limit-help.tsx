@@ -12,6 +12,7 @@ import {
 import { buttonVariants } from "@/ui/button";
 import { dialogEntries } from "@/ui/dialog-history";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { navigateInApp } from "../app-shell/address";
 import { tabHref } from "../app-shell/navigation-model";
 import { ARCHIVED_PRODUCTS_HREF } from "../catalog/products-link-model";
@@ -352,10 +353,7 @@ function FreeableNotice({
 }) {
   const handleClick = useArchivedLinkClick();
   return (
-    <p
-      className="text-muted-foreground text-support"
-      data-near-limit-freeable=""
-    >
+    <p className={SUPPORT_CLASS} data-near-limit-freeable="">
       {text}
       {line === "link" ? (
         <>
@@ -416,11 +414,7 @@ export function NearLimitNotice({
   const proLine = (
     <p
       aria-hidden={held ? true : undefined}
-      className={
-        held
-          ? "invisible text-muted-foreground text-support"
-          : "text-muted-foreground text-support"
-      }
+      className={held ? `invisible ${SUPPORT_CLASS}` : SUPPORT_CLASS}
       data-near-limit={held ? undefined : shown.kind}
     >
       {sentences}{" "}
