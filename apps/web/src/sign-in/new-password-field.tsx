@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   HIDE_PASSWORD,
   HIDE_PASSWORD_LABEL,
@@ -73,10 +74,7 @@ function StrengthMeter({
       {/* changes only when the level changes, so a reader hears the level and not every key */}
       <p
         aria-live="polite"
-        className={cn(
-          "text-muted-foreground text-support",
-          strength > 0 && "font-medium"
-        )}
+        className={cn(SUPPORT_CLASS, strength > 0 && "font-medium")}
         id={`${id}-strength`}
       >
         {PASSWORD_STRENGTH_TEXTS[strength]}
