@@ -55,7 +55,7 @@ const EXCEPTIONS: readonly Exception[] = [
   {
     file: "src/subscription/subscription-parts.tsx",
     reason:
-      "pasta da assinatura, que o arquivo não toca neste PR; encurtar o título é decisão do design",
+      "título da pasta da assinatura ainda por encurtar; encurtar é decisão do design",
     rule: "alert",
     text: "Falha ao carregar a assinatura.",
     words: 5,
