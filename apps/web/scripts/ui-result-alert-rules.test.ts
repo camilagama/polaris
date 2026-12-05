@@ -60,7 +60,7 @@ export const PENDENTES: readonly Pending[] = [
   { count: 2, file: "src/legal/legal-page.tsx", reason: REASON.NOTE },
   { count: 2, file: "src/offline/logout-dialog.tsx", reason: REASON.SAIR },
   {
-    count: 3,
+    count: 2,
     file: "src/offline/runtime/devices-page.tsx",
     reason: REASON.DEVICES,
   },

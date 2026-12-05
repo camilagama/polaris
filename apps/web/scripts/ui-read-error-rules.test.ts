@@ -19,14 +19,6 @@ const PIECE = "src/ui/read-error-notice.tsx";
 
 export const PENDING: readonly { file: string; reason: string }[] = [
   {
-    file: "src/catalog/products-page-parts.tsx",
-    reason: "t2261: LoadErrorNotice e o aviso da lista, na 2ª parte",
-  },
-  {
-    file: "src/expenses/expense-fields.tsx",
-    reason: "t2261: LoadError de Despesas, com disabled={busy}",
-  },
-  {
     file: "src/sales/sale-customer-panel.tsx",
     reason: "2ª parte: aviso do cliente da venda",
   },
