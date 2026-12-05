@@ -2,8 +2,6 @@ import type {
   ProductReadModel,
   PublicCatalogProfileReadModel,
 } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import EyeOffIcon from "lucide-react/dist/esm/icons/eye-off";
 import GlobeIcon from "lucide-react/dist/esm/icons/globe";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
@@ -13,6 +11,7 @@ import { Button } from "@/ui/button";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
 import { ListBlock } from "@/ui/list-block";
 import { NewTabHint } from "@/ui/new-tab-hint";
+import { ResultAlert } from "@/ui/result-notice";
 import { RowInitials } from "@/ui/row-tile";
 import { Switch } from "@/ui/switch";
 import { TextLink } from "@/ui/text-link";
@@ -62,32 +61,24 @@ interface ActionFeedback {
 /**
  * The two live regions of a command, always in the tree so a message that appears is announced: the notice is
  * polite, the error is an alert. Empty, they take no room: they go inside the block of what ran the command, not as
- * a cell of a grid (a grid would leave a gap for each), and the message brings its own top margin. An icon goes with
- * each, so the color is never alone.
+ * a cell of a grid (a grid would leave a gap for each), and the message brings its own top margin. The region speaks,
+ * so the box inside it does not (`announce={false}`), and it is never mounted only when there is a message.
  */
 function ActionMessages({ error, notice }: ActionFeedback) {
   return (
     <>
       <div role="status">
         {notice ? (
-          <p className="mt-2 flex items-start gap-1.5 font-medium text-support">
-            <CircleCheckIcon
-              aria-hidden="true"
-              className="mt-px size-4 shrink-0"
-            />
+          <ResultAlert announce={false} className="mt-2" tone="success">
             {notice}
-          </p>
+          </ResultAlert>
         ) : null}
       </div>
       <div role="alert">
         {error ? (
-          <p className="mt-2 flex items-start gap-1.5 font-medium text-destructive text-support">
-            <CircleAlertIcon
-              aria-hidden="true"
-              className="mt-px size-4 shrink-0"
-            />
+          <ResultAlert announce={false} className="mt-2" tone="error">
             {error}
-          </p>
+          </ResultAlert>
         ) : null}
       </div>
     </>
