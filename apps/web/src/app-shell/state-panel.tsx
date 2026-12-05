@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { Block } from "@/ui/block";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { ScreenTitle } from "./screen-title";
 
 interface StatePanelProps {
@@ -50,9 +51,7 @@ export function StatePanel({
       >
         <Block variant="plain">
           <div className="grid items-start gap-0.5">
-            {eyebrow ? (
-              <p className="text-muted-foreground text-support">{eyebrow}</p>
-            ) : null}
+            {eyebrow ? <p className={SUPPORT_CLASS}>{eyebrow}</p> : null}
             <ScreenTitle
               className="flex items-start gap-2 outline-none"
               id={titleId}

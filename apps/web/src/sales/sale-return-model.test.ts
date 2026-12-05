@@ -551,7 +551,7 @@ describe("error mapping", () => {
 
   it("locks the attempt with a message that names Polaris, not the server", () => {
     expect(mapReturnError(new Error("boom")).message).toBe(
-      "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
+      "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
     );
   });
 
@@ -581,7 +581,7 @@ describe("unknown-outcome lock", () => {
       const state = returnFailed(submitting(confirming()).state, error);
       expect(state.submission.phase).toBe("locked");
       expect(isReturnLocked(state)).toBe(true);
-      expect(returnSubmitLabel(state)).toBe("Tentar novamente (seguro)");
+      expect(returnSubmitLabel(state)).toBe("Tentar novamente");
     }
     for (const error of [
       { code: "CONFLICT", data: { reason: "sale_not_returnable" } },

@@ -1,4 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -54,16 +57,23 @@ describe("the arguments of the coverage guard", () => {
     expect(result.status).toBe(1);
   });
 
-  it("lets a complete set of arguments past the check, to read the plan", () => {
-    const result = run([
-      "--plan",
-      "plan.json",
-      "--reports",
-      "reports",
-      "--list",
-      "pwa=list.json",
-    ]);
-    expect(result.stderr).not.toContain("are needed");
-    expect(result.status).toBe(1);
+  it("lets a complete set of arguments past the check, to fail reading the plan", () => {
+    const folder = mkdtempSync(join(tmpdir(), "shard-coverage-args-"));
+    try {
+      const plan = join(folder, "plan.json");
+      const result = run([
+        "--plan",
+        plan,
+        "--reports",
+        join(folder, "reports"),
+        "--list",
+        `pwa=${join(folder, "list.json")}`,
+      ]);
+      expect(result.stderr).toContain("ENOENT");
+      expect(result.stderr).toContain(plan);
+      expect(result.status).toBe(1);
+    } finally {
+      rmSync(folder, { force: true, recursive: true });
+    }
   });
 });

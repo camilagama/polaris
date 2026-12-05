@@ -22,6 +22,7 @@ import {
 } from "react-day-picker";
 import { ptBR } from "react-day-picker/locale/pt-BR";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 import { buttonVariants } from "@/ui/button";
 
 /**
@@ -275,7 +276,10 @@ export function Calendar({
           className={cn(
             reasonInFooter
               ? "hidden"
-              : "sticky bottom-0 min-h-[1.375rem] bg-popover pt-1 text-center text-muted-foreground text-support",
+              : cn(
+                  "sticky bottom-0 min-h-[1.375rem] bg-popover pt-1 text-center",
+                  SUPPORT_CLASS
+                ),
             !(reasonInFooter || onDisabledDay) && "invisible"
           )}
           id={reasonId}

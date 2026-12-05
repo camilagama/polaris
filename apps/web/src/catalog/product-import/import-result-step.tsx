@@ -3,6 +3,7 @@ import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import DownloadIcon from "lucide-react/dist/esm/icons/download";
 import { type ReactNode, type Ref, useCallback, useMemo } from "react";
 import { Button } from "@/ui/button";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { LimitHelp } from "../../subscription/limit-help";
 import type { LimitHelpView } from "../../subscription/limit-help-model";
 import {
@@ -120,9 +121,7 @@ export function ImportResultStep({
       </div>
       {texts.limitReached ? <LimitHelp help={limitHelp} /> : null}
       {run && stockEntered(run) ? (
-        <p className="text-muted-foreground text-support">
-          {stockText(sameDay)}
-        </p>
+        <p className={SUPPORT_CLASS}>{stockText(sameDay)}</p>
       ) : null}
       <ImportRowsTable
         caption="Linhas que não entraram"

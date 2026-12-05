@@ -15,7 +15,7 @@ import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { RefreshButton } from "@/ui/refresh-button";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { ListNote, LoadError } from "../expenses/expense-fields";
 import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
@@ -344,7 +344,7 @@ export function GoalsPanel({
             actionsHost
           )
         : null}
-      <p className="text-muted-foreground text-support">
+      <p className={SUPPORT_CLASS}>
         Os números das metas também são estimativas.
       </p>
       {/* while the form is open, or the edit dialog after a failed save, it covers this part of the screen: what the commands say is said inside it */}

@@ -1319,7 +1319,7 @@ test("a 320 px nada transborda: a lista, o painel aberto e a revisão", async ({
   await sideways();
 });
 
-test("sem resposta do servidor, o botão seguro vem primeiro e o descarte vem por último, fantasma (P-13)", async ({
+test("sem resposta do servidor, o botão de tentar de novo vem primeiro e o descarte vem por último, fantasma (P-13)", async ({
   page,
 }) => {
   await openStockLab(page, "claro");
@@ -1332,13 +1332,16 @@ test("sem resposta do servidor, o botão seguro vem primeiro e o descarte vem po
   await page.getByRole("button", { exact: true, name: "Revisar" }).click();
   await page.getByRole("button", { name: "Confirmar recebimento" }).click();
 
-  const retry = page.getByRole("button", { name: "Tentar novamente (seguro)" });
+  const retry = page.getByRole("button", {
+    exact: true,
+    name: "Tentar novamente",
+  });
   const discard = page.getByRole("button", {
     name: "Descartar esta tentativa",
   });
   await expect(retry).toBeVisible();
   await expect(discard).toBeVisible();
-  // the discard is not in the notice any more: it is in the row of actions, after the safe retry
+  // the discard is not in the notice any more: it is in the row of actions, after the retry
   await expect(
     page.getByRole("alert").getByRole("button", { name: "Descartar" })
   ).toHaveCount(0);
@@ -1346,11 +1349,11 @@ test("sem resposta do servidor, o botão seguro vem primeiro e o descarte vem po
     .locator("form")
     .getByRole("button")
     .allInnerTexts();
-  const retryAt = buttons.indexOf("Tentar novamente (seguro)");
+  const retryAt = buttons.indexOf("Tentar novamente");
   expect(retryAt).toBeGreaterThanOrEqual(0);
   expect(buttons.indexOf("Descartar esta tentativa")).toBeGreaterThan(retryAt);
   expect(buttons.at(-1)).toBe("Descartar esta tentativa");
-  // a ghost button, not the ink of the safe one
+  // a ghost button, not the ink of the retry button
   expect(
     await retry.evaluate((node) => getComputedStyle(node).backgroundColor)
   ).not.toBe(

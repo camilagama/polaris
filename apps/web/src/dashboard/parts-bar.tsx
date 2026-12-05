@@ -11,6 +11,7 @@ import {
   type PeriodQuality,
 } from "./dashboard-model";
 import { type CostPart, type CostPartId, costParts } from "./result-series";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /** The color of each part is a token of the chart palette: the cost of goods in ink, the fees in the mid grey, the expenses third. */
 const PART_COLORS: Readonly<Record<CostPartId, string>> = {
@@ -210,12 +211,12 @@ export function PartsBar({
         })}
       </ul>
       {parts.some(isIncompletePart) ? (
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           * O que falta está no aviso de estimativa, acima.
         </p>
       ) : null}
       {total === null ? (
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           Sem o custo das mercadorias, a divisão dos custos não aparece.
         </p>
       ) : null}
