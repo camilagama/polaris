@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LogoutDialog } from "./logout-dialog";
 import type { BlockedWorkspace } from "./logout-guard";
 
+const ERROR_ALERT = /<div[^>]*role="alert"[^>]*>.*?<\/div>/s;
 const none = () => undefined;
 const blocked = (
   overrides: Partial<BlockedWorkspace> = {}
@@ -37,11 +38,16 @@ const refusedWork = () =>
     reason: "refused",
   });
 
-function render(items: BlockedWorkspace[], busy = false): string {
+function render(
+  items: BlockedWorkspace[],
+  busy = false,
+  errorMessage: string | null = null
+): string {
   return renderToStaticMarkup(
     <LogoutDialog
       blocked={items}
       busy={busy}
+      errorMessage={errorMessage}
       onCancel={none}
       onDiscard={none}
       onRetry={none}
@@ -124,5 +130,13 @@ describe("the logout dialog", () => {
     const html = render([blocked()], true);
     expect(html.match(/<button\b/g)).toHaveLength(3);
     expect(html.match(/<button\b[^>]*\sdisabled=""/g)).toHaveLength(3);
+  });
+
+  it("says why the retry failed as an error alert with the circle", () => {
+    const html = render([blocked()], false, "Não deu para enviar agora.");
+    const alert = html.match(ERROR_ALERT)?.[0];
+    expect(alert).toContain("Não deu para enviar agora.");
+    expect(alert).toContain("lucide-circle-alert");
+    expect(render([blocked()])).not.toContain('role="alert"');
   });
 });

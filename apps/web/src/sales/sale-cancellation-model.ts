@@ -223,9 +223,11 @@ function genericOperationFailure(code: string | undefined): OperationFailure {
 }
 
 /**
- * Maps an oRPC error. A 4xx answer is definite and keeps editing open; network,
- * 5xx and unknown errors may have taken effect and lock the attempt. A known
- * `data.reason` on a 400/404/409 refines the generic per-code message.
+ * Maps an oRPC error. Only the codes `isDefiniteRejection` accepts (UNAUTHORIZED,
+ * FORBIDDEN, BAD_REQUEST, NOT_FOUND, CONFLICT) keep editing open; any other
+ * answer (another 4xx such as a 429, a 5xx, a network failure, an unknown
+ * error) may have taken effect and locks the attempt. A known `data.reason` on
+ * a 400/404/409 refines the generic per-code message.
  */
 export function mapOperationError(
   error: unknown,
