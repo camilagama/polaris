@@ -9,7 +9,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   isMarkedEntry,
   pushAddress,
@@ -237,7 +239,7 @@ function SettingsRow({
         {state ? (
           <span
             aria-hidden="true"
-            className="font-normal text-muted-foreground text-support"
+            className={cn("font-normal", SUPPORT_CLASS)}
             id={stateId}
           >
             {state}
