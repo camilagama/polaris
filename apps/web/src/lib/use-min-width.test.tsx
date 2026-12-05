@@ -4,6 +4,23 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMinWidth } from "@/lib/use-min-width";
 
+const clientSnapshots = vi.hoisted(() => [] as boolean[]);
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useSyncExternalStore: ((subscribe, getSnapshot, getServerSnapshot) => {
+      clientSnapshots.push(Boolean(getSnapshot()));
+      return actual.useSyncExternalStore(
+        subscribe,
+        getSnapshot,
+        getServerSnapshot
+      );
+    }) as typeof actual.useSyncExternalStore,
+  };
+});
+
 type Listener = () => void;
 
 interface FakeQuery {
@@ -57,6 +74,7 @@ function setMatchMedia(value: unknown) {
 
 beforeEach(() => {
   queries.clear();
+  clientSnapshots.length = 0;
   asked.length = 0;
   matching.clear();
   setMatchMedia((media: string) => {
@@ -156,12 +174,16 @@ describe("useMinWidth", () => {
     expect(renderToString(<Probe />)).toContain("false");
   });
 
-  it("with no window at all it is false", () => {
+  it("with no window at all the client snapshot is false and asks for nothing", () => {
+    matching.add("(min-width: 640px)");
     vi.stubGlobal("window", undefined);
     function Probe() {
       return <span>{String(useMinWidth(640))}</span>;
     }
-    expect(renderToString(<Probe />)).toContain("false");
+    renderToString(<Probe />);
+    vi.unstubAllGlobals();
+
+    expect(clientSnapshots).toEqual([false]);
     expect(asked).toEqual([]);
   });
 });
