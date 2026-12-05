@@ -361,10 +361,7 @@ export function DateRangePanel({
           />
         </div>
         {only ? (
-          <p
-            className={cn("text-muted-foreground text-support", HOLD_WIDTH)}
-            id={onlyReasonId}
-          >
+          <p className={cn(SUPPORT_CLASS, HOLD_WIDTH)} id={onlyReasonId}>
             {only.reason}
           </p>
         ) : (

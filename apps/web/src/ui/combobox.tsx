@@ -2,6 +2,7 @@ import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 import { POPUP_MOTION } from "@/ui/popup-motion";
 import { POPUP_ITEM_CLASS } from "@/ui/popup-item-class";
 import { InputGroupInput } from "@/ui/input-group";
@@ -99,10 +100,7 @@ function ComboboxItem({
 function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
   return (
     <ComboboxPrimitive.Empty
-      className={cn(
-        "px-2 py-1.5 text-muted-foreground text-support empty:hidden",
-        className
-      )}
+      className={cn("px-2 py-1.5", SUPPORT_CLASS, "empty:hidden", className)}
       data-slot="combobox-empty"
       {...props}
     />
@@ -113,7 +111,8 @@ function ComboboxFooter({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       className={cn(
-        "border-border border-t px-2 pt-1.5 pb-1 text-muted-foreground text-support",
+        "border-border border-t px-2 pt-1.5 pb-1",
+        SUPPORT_CLASS,
         className
       )}
       data-slot="combobox-footer"

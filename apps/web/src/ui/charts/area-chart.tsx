@@ -123,11 +123,6 @@ export interface AreaChartProps {
    */
   markers?: DayMarkers;
   /**
-   * The value written above the rings: the best day's and today's (`true`), or only the best day's, with its date
-   * (`"peak"`, "18/10 · R$ 1.840,00").
-   */
-  valueLabels?: boolean | "peak";
-  /**
    * Whether the line that reads the day in focus shows at rest (the last day). Without it (`false`) the line shows only
    * while the keyboard control has moved the focus, and then over the corner of the drawing, out of the flow, so
    * nothing sits above the drawing for good and reading a day moves nothing. True by default.
@@ -361,7 +356,6 @@ interface PlotProps {
   boxHidden: boolean;
   markers: DayMarkers;
   still: boolean;
-  valueLabels: boolean | "peak";
   color: ChartColor | undefined;
   formatValue: (value: number) => string;
   handle: MutableRefObject<ChartHandle | null>;
@@ -383,7 +377,6 @@ function Plot({
   boxHidden,
   markers,
   still,
-  valueLabels,
   color,
   formatValue,
   handle,
@@ -498,9 +491,7 @@ function Plot({
           bestIndex={best}
           color={color ?? INK}
           handle={handle}
-          label={valueLabels ? formatValue : null}
           markers={markers}
-          peakOnly={valueLabels === "peak"}
         />
       </BklitAreaChart>
     </MotionConfig>
@@ -546,7 +537,6 @@ export function AreaChart({
   secondary,
   spokenNote,
   still = false,
-  valueLabels = false,
   yLines = Y_LINES,
 }: AreaChartProps) {
   const handle: MutableRefObject<ChartHandle | null> = useRef(null);
@@ -671,7 +661,6 @@ export function AreaChart({
               color={color}
               markers={markers}
               still={still}
-              valueLabels={valueLabels}
               formatValue={formatValue}
               handle={handle}
               height={boxHeight}

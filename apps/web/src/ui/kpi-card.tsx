@@ -12,6 +12,7 @@ import {
 import { formatBrlAmount } from "@/lib/format";
 import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 import { AnimatedFigure } from "./animated-figure";
 import { Card } from "./card";
 import { TightDecimal } from "./figure";
@@ -369,8 +370,10 @@ function SparkSlot({
   );
 }
 
-const TOP_ROW =
-  "flex min-h-[1.125rem] min-w-0 items-center justify-between gap-x-2 text-muted-foreground text-support";
+const TOP_ROW = cn(
+  "flex min-h-[1.125rem] min-w-0 items-center justify-between gap-x-2",
+  SUPPORT_CLASS
+);
 
 function CardTitle({
   help,

@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
 import { touchDay } from "../date-pickers";
 import { serveLabWorker, WORKER_MARK } from "../worker-mark";
 
@@ -792,9 +793,9 @@ export function expectSamePlaces(after: ChartPlaces, before: ChartPlaces) {
 }
 
 /**
- * A summary of a period above 62 days as the server sends it (`granularity` "month"): the days added up by calendar
- * month up to today, the ends cut, each month with its last day, its days and its unknown days, and the days after
- * today apart.
+ * A summary of a period above `MONTHLY_SERIES_ABOVE_DAYS` days as the server sends it (`granularity` "month"): the
+ * days added up by calendar month up to today, the ends cut, each month with its last day, its days and its unknown
+ * days, and the days after today apart.
  */
 function byMonth(summary: ReturnType<typeof summaryOf>) {
   type Day = (typeof summary.daily)[number];
@@ -830,7 +831,7 @@ function byMonth(summary: ReturnType<typeof summaryOf>) {
   };
 }
 
-/** The server of `FakeReportServer` that answers a period above 62 days by month, as the real one does. */
+/** The `FakeReportServer` that answers a period above `MONTHLY_SERIES_ABOVE_DAYS` days by month, as the real one does. */
 export class MonthlyReportServer extends FakeReportServer {
   override async handle(procedure: string, input: Record<string, unknown>) {
     const answer = await super.handle(procedure, input);
@@ -840,7 +841,7 @@ export class MonthlyReportServer extends FakeReportServer {
     if (
       procedure !== "report/periodSummary" ||
       answer.status !== 200 ||
-      datesBetween(from, to).length <= 62
+      datesBetween(from, to).length <= MONTHLY_SERIES_ABOVE_DAYS
     ) {
       return answer;
     }
