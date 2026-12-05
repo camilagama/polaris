@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/ui/select";
 import { Skeleton } from "@/ui/skeleton";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { describedBy, FieldTexts } from "../sales/sale-fields";
 import { groupCategories } from "./expense-model";
 
@@ -206,7 +207,13 @@ export function ListNote({
   }
   return (
     // two lines kept on a phone: the paused-rules note of the recurring rules wraps to this box, and the box is the height the loading skeleton holds
-    <p className="min-h-[5.25rem] py-6 text-center text-muted-foreground text-support md:min-h-0">
+    <p
+      className={cn(
+        "min-h-[5.25rem] py-6 text-center",
+        SUPPORT_CLASS,
+        "md:min-h-0"
+      )}
+    >
       {children}
     </p>
   );

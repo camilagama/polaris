@@ -280,7 +280,7 @@ function CancelRenewalDialog({
         {refusal ? (
           <RefusalAlert focusOnShow onReread={reread} refusal={refusal} />
         ) : null}
-        <DialogFooter className="gap-3">
+        <DialogFooter>
           <Button
             aria-disabled={pending || undefined}
             onClick={pending ? undefined : back}
@@ -355,7 +355,7 @@ function RefundDialog({
         {refusal ? (
           <RefusalAlert focusOnShow onReread={reread} refusal={refusal} />
         ) : null}
-        <DialogFooter className="gap-3">
+        <DialogFooter>
           <Button
             aria-disabled={pending || undefined}
             onClick={pending ? undefined : back}

@@ -391,19 +391,7 @@ interface PendingFooter {
 }
 
 const PENDENTES: readonly PendingFooter[] = [
-  {
-    count: 2,
-    path: "subscription/subscription-commands.tsx",
-    reason: "t2321/PR 1935",
-  },
-  {
-    count: 1,
-    path: "offline/runtime/device-item.tsx",
-    reason: "t2307/PR 1902",
-  },
   { count: 1, path: "sales/sale-customer-panel.tsx", reason: "t2354" },
-  { count: 1, path: "organization/closed-queue-section.tsx", reason: "t2354" },
-  { count: 1, path: "organization/closed-store-page.tsx", reason: "t2291" },
 ];
 
 function footerSources(directory: string): string[] {
@@ -488,15 +476,11 @@ describe("DialogFooter usa o espaço do padrão", () => {
     expect(footerProblems(SRC, PENDENTES)).toEqual([]);
   });
 
-  it("a lista PENDENTES é exata: 5 arquivos, 6 usos", () => {
+  it("a lista PENDENTES é exata: 1 arquivo, 1 uso", () => {
     expect(PENDENTES.map((entry) => entry.path)).toEqual([
-      "subscription/subscription-commands.tsx",
-      "offline/runtime/device-item.tsx",
       "sales/sale-customer-panel.tsx",
-      "organization/closed-queue-section.tsx",
-      "organization/closed-store-page.tsx",
     ]);
-    expect(PENDENTES.reduce((sum, entry) => sum + entry.count, 0)).toBe(6);
+    expect(PENDENTES.reduce((sum, entry) => sum + entry.count, 0)).toBe(1);
   });
 
   it("varre a árvore inteira de src e deixa de fora só a galeria, o laboratório e o servidor", () => {

@@ -57,11 +57,6 @@ export const PENDING: readonly Pending[] = [
     count: 1,
     reason: "o recibo é desenho próprio, `OWN_DESIGN`",
   },
-  {
-    file: "src/subscription/subscription-parts.tsx",
-    count: 1,
-    reason: "o `dd` leva `font-medium` e `tabular-nums`",
-  },
 ];
 
 const TSX = /\.tsx$/;
