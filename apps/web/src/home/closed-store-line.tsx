@@ -1,6 +1,5 @@
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
+import { ResultAlert } from "@/ui/result-notice";
 import {
   closedStorePath,
   justReopened,
@@ -61,10 +60,5 @@ export function ReopenedNotice() {
   if (!shown) {
     return null;
   }
-  return (
-    <Alert role="status" variant="success">
-      <CircleCheckIcon aria-hidden="true" />
-      <AlertDescription>{REOPENED_TEXT}</AlertDescription>
-    </Alert>
-  );
+  return <ResultAlert tone="success">{REOPENED_TEXT}</ResultAlert>;
 }

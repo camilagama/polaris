@@ -3,6 +3,7 @@ import { Button } from "@/ui/button";
 import { Figure } from "@/ui/figure";
 import { Progress } from "@/ui/progress";
 import { ResultAlert } from "@/ui/result-notice";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import type { ImportRun } from "../product-import-send";
 import { summarizeImport } from "../product-import-send";
 import { IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
@@ -204,22 +205,20 @@ export function ImportRunStep({
         max={count}
         value={done}
       >
-        <span className="text-muted-foreground text-support">
+        <span className={SUPPORT_CLASS}>
           <Figure>{done}</Figure> de <Figure>{count}</Figure>
         </span>
       </Progress>
-      {estimate ? (
-        <p className="text-muted-foreground text-support">{estimate}</p>
-      ) : null}
+      {estimate ? <p className={SUPPORT_CLASS}>{estimate}</p> : null}
       {pause === null ? (
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           Você pode continuar usando o Polaris em outra aba. Não feche esta
           tela. Se fechar, abra a mesma planilha de novo: o que já entrou não é
           repetido.
         </p>
       ) : null}
       {skip ? (
-        <p className="text-muted-foreground text-support" id={SKIP_HELP_ID}>
+        <p className={SUPPORT_CLASS} id={SKIP_HELP_ID}>
           {skip.help}
         </p>
       ) : null}

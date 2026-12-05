@@ -17,6 +17,14 @@ import {
  * and a cancelled sale is zero on its date.
  */
 
+/**
+ * Above this many days the period's series is one entry per calendar month
+ * (at most 13) instead of one per date: the server's work grows with the
+ * entries, and the screen draws a long period by month and reserves its
+ * skeleton by the same number.
+ */
+export const MONTHLY_SERIES_ABOVE_DAYS = 62;
+
 export interface DailySales {
   /** `YYYY-MM-DD`, in the organization's calendar. */
   date: string;
