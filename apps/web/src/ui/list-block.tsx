@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 import { Block, BlockHeader, BlockPanel } from "./block";
 import { ListNoticeBody } from "./list-notice";
 import { ListTotalFooter } from "./list-total-footer";
@@ -57,7 +58,8 @@ function ListBlockHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex min-w-0 items-center gap-3 bg-muted/30 py-2 font-medium text-muted-foreground text-support",
+        "flex min-w-0 items-center gap-3 bg-muted/30 py-2 font-medium",
+        SUPPORT_CLASS,
         EDGE,
         className
       )}
@@ -294,7 +296,9 @@ function ListBlockRoot({
             <p
               aria-live="polite"
               className={cn(
-                "min-h-5 text-muted-foreground text-support md:text-right",
+                "min-h-5",
+                SUPPORT_CLASS,
+                "md:text-right",
                 action
                   ? ["max-md:grow", loading ? "min-w-28" : "md:min-w-28"]
                   : [

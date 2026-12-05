@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 import { Button } from "@/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
 
@@ -137,10 +138,7 @@ function SearchField({
         )}
       </InputGroup>
       {hinted ? (
-        <p
-          className={cn("text-muted-foreground text-support", hintClassName)}
-          id={hintId}
-        >
+        <p className={cn(SUPPORT_CLASS, hintClassName)} id={hintId}>
           {placeholder}
         </p>
       ) : null}

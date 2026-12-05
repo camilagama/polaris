@@ -2,6 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 import { Label } from "@/ui/label";
 import { Separator } from "@/ui/separator";
 
@@ -133,7 +134,9 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       className={cn(
-        "text-left font-normal text-muted-foreground text-support group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        "text-left font-normal",
+        SUPPORT_CLASS,
+        "group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "nth-last-2:-mt-1 last:mt-0",
         "[&>a]:underline [&>a]:underline-offset-4",
         className

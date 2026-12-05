@@ -41,7 +41,7 @@ describe("peças de ui/ da revisão geral de UI, lote 1", () => {
       <RowSkeleton mark="circle-from-360" />
     );
     expect(fromWide).toContain(
-      "hidden size-8 shrink-0 rounded-full min-[22.5rem]:block md:size-9"
+      "@max-[17.9rem]:hidden hidden size-8 shrink-0 rounded-full min-[22.5rem]:block md:size-9"
     );
     expect(fromWide).toContain("gap-2 md:gap-3");
     expect(circle).toContain("gap-3");

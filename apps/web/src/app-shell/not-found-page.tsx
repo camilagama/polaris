@@ -1,4 +1,6 @@
+import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/ui/button";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { StatePanel } from "./state-panel";
 
 interface NotFoundPageProps {
@@ -37,7 +39,7 @@ export function NotFoundPage({ pathname }: NotFoundPageProps) {
       <div className="grid gap-1">
         <p className="text-muted-foreground">Esta página não existe.</p>
         {/* one line of its own: a long address ends in an ellipsis instead of breaking inside a word and splitting the fill */}
-        <p className="truncate text-muted-foreground text-support">
+        <p className={cn("truncate", SUPPORT_CLASS)}>
           <code className="rounded-sm bg-muted px-1 font-mono text-foreground">
             {pathname}
           </code>

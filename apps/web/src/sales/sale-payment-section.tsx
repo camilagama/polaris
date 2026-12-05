@@ -604,7 +604,7 @@ function PartFields({
             label="Valor"
             maxLength={22}
             onChange={onAmountChange}
-            placeholder="0,00"
+            placeholder="Ex.: 50,00"
             value={amount}
           />
         </div>
