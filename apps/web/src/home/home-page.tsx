@@ -1,4 +1,5 @@
 import type { GoalReadModel } from "@polaris/contracts";
+import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMediaQuery } from "@/lib/use-mobile";
@@ -7,7 +8,11 @@ import { Button, buttonVariants } from "@/ui/button";
 import { RefreshButton } from "@/ui/refresh-button";
 import { SlowReadNote, StaleCopyNotice } from "../app-shell/read-wait";
 import { ScreenTitle } from "../app-shell/screen-title";
-import type { Period, PeriodPreset } from "../dashboard/result-period";
+import {
+  dayCount,
+  type Period,
+  type PeriodPreset,
+} from "../dashboard/result-period";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
@@ -162,6 +167,7 @@ interface ChosenView {
   month: MonthPart;
   /** The line beside the picker about what is on screen (a copy of the device). */
   note: React.ReactNode;
+  period: Period;
   rankingTitle: string;
   summary: StoredPeriodSummary | null;
   today: string;
@@ -221,6 +227,7 @@ function chosenView(
     return null;
   }
   const base = {
+    period: picked.period,
     rankingTitle: topProductsTitle(selection, picked.period),
     today: picked.today,
   };
@@ -395,7 +402,11 @@ function readBlocks(
   const chartToday = chosen ? chosen.today : figures.today;
   let chart: React.ReactNode = null;
   if (chosen?.month.kind === "loading") {
-    chart = <ChartBlockSkeleton />;
+    chart = (
+      <ChartBlockSkeleton
+        grouped={dayCount(chosen.period) > MONTHLY_SERIES_ABOVE_DAYS}
+      />
+    );
   } else if (shown?.daily !== undefined && (chosen !== null || series)) {
     chart = <ChartBlock summary={shown} today={chartToday} />;
   }

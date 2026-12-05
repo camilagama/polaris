@@ -1,7 +1,13 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { entryStates } from "./ui-entry-states";
+import {
+  EMAIL,
+  emailField,
+  entryStates,
+  serveEntry,
+  settle,
+} from "./ui-entry-states";
 import { passwordStates } from "./ui-password-states";
 import { axeFaults } from "./ui-guardrails/measures";
 
@@ -224,3 +230,187 @@ for (const scheme of ["light", "dark"] as const) {
     expect(painted.text).toBe(painted.expectedText);
   });
 }
+
+/** The picture of the Admin (ADR 0108): the list and the two files answered by the test, no manifest anywhere. */
+const LIST = "**/api/public/entry-art";
+const FILES = "**/api/public/entry-art/*/*";
+const ART_PATH = /\/api\/public\/entry-art(?:\/|$)/;
+const PICTURE_A = "0b3f7a52-6c1d-4e8a-9f20-1d2c3b4a5e6f";
+const PICTURE_B = "7d1e2f30-4a5b-4c6d-8e7f-90a1b2c3d4e5";
+/** A real image (1×1, PNG): the panel only needs something the browser decodes. */
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+const pictureOf = (id: string) => ({
+  focus: "center",
+  id,
+  large: { height: 2000, width: 1600 },
+  small: { height: 1000, width: 800 },
+});
+
+async function serveList(page: Page, ids: readonly string[]) {
+  await page.route(LIST, (route) =>
+    route.fulfill({
+      body: JSON.stringify({ images: ids.map(pictureOf), version: 4 }),
+      contentType: "application/json",
+    })
+  );
+}
+
+function artRequests(page: Page) {
+  const seen: string[] = [];
+  page.on("request", (request) => {
+    if (ART_PATH.test(new URL(request.url()).pathname)) {
+      seen.push(new URL(request.url()).pathname);
+    }
+  });
+  return seen;
+}
+
+const art = (page: Page) => page.locator(ART);
+
+test("a 1023 px nenhum pedido a /api/public/entry-art: a decisão é o desenho, já no primeiro desenho", async ({
+  page,
+}) => {
+  const seen = artRequests(page);
+  await serveList(page, [PICTURE_A]);
+  await open(page, 1023);
+  await expect(art(page)).toHaveAttribute("data-art-state", "reserve");
+  await page.setViewportSize({ height: 800, width: 1280 });
+  await expect(art(page)).toBeVisible();
+  await expect(art(page)).toHaveAttribute("data-art-state", "reserve");
+  expect(seen).toEqual([]);
+});
+
+test("a 1024 px o formulário aparece e aceita digitação com a lista atrasada; aos 3 s entra o desenho", async ({
+  page,
+}) => {
+  let release: () => void = () => undefined;
+  const answered = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(LIST, async (route) => {
+    await answered;
+    await route
+      .fulfill({
+        body: JSON.stringify({ images: [pictureOf(PICTURE_A)], version: 4 }),
+        contentType: "application/json",
+      })
+      .catch(() => undefined);
+  });
+  await page.setViewportSize({ height: 800, width: 1024 });
+  await serveEntry(page);
+  const listAsked = page.waitForRequest(ART_PATH);
+  await page.goto("/entrar");
+  await page.getByRole("heading", { level: 1, name: "Entrar" }).waitFor();
+  await listAsked;
+  await emailField(page).fill(EMAIL);
+  await expect(emailField(page)).toHaveValue(EMAIL);
+  await expect(art(page)).toHaveAttribute("data-art-state", "waiting");
+  await expect(art(page)).toHaveAttribute("data-art-state", "reserve", {
+    timeout: 6000,
+  });
+  release();
+  await expect(art(page).locator("svg[data-skeleton-art]")).toBeVisible();
+  await expect(art(page).locator("img")).toHaveCount(0);
+});
+
+test("com imagem: a do dia entra sobre o painel sem mover nada, sem a frase, decorativa", async ({
+  page,
+}) => {
+  const seen = artRequests(page);
+  await serveList(page, [PICTURE_A]);
+  await page.route(FILES, (route) =>
+    route.fulfill({ body: PIXEL, contentType: "image/png" })
+  );
+  await page.setViewportSize({ height: 800, width: 1280 });
+  await serveEntry(page);
+  await page.goto("/entrar");
+  const card = page.locator('main [data-slot="card"]').first();
+  await card.waitFor();
+  const before = {
+    card: await card.boundingBox(),
+    panel: await art(page).boundingBox(),
+  };
+  await expect(art(page)).toHaveAttribute("data-art-state", "shown");
+  await settle(page);
+  const image = art(page).locator("img");
+  await expect(image).toBeVisible();
+  expect(await card.boundingBox()).toEqual(before.card);
+  expect(await art(page).boundingBox()).toEqual(before.panel);
+  const frame = await image.boundingBox();
+  expect(frame).toMatchObject({
+    height: 800 - 24,
+    width: 640 - 24,
+    x: 640 + 12,
+    y: 12,
+  });
+  await expect(art(page).getByText(PHRASE)).toHaveCount(0);
+  await expect(image).toHaveAttribute("alt", "");
+  await expect(art(page)).toHaveAttribute("aria-hidden", "true");
+  expect(seen.filter((path) => path !== "/api/public/entry-art")).toEqual([
+    `/api/public/entry-art/${PICTURE_A}/small`,
+  ]);
+});
+
+test("a imagem que falha deixa o desenho e a frase", async ({ page }) => {
+  await serveList(page, [PICTURE_A]);
+  await page.route(FILES, (route) =>
+    route.fulfill({ body: "{}", contentType: "application/json", status: 404 })
+  );
+  await page.setViewportSize({ height: 800, width: 1280 });
+  await serveEntry(page);
+  await page.goto("/entrar");
+  await expect(art(page)).toHaveAttribute("data-art-state", "reserve");
+  await expect(art(page).locator("img")).toHaveCount(0);
+  await expect(art(page).getByText(PHRASE)).toBeVisible();
+  await expect(art(page).locator("svg[data-skeleton-art]")).toBeVisible();
+});
+
+test("com movimento reduzido: uma imagem só, sem troca e sem esmaecimento", async ({
+  page,
+}) => {
+  const seen = artRequests(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await serveList(page, [PICTURE_A, PICTURE_B]);
+  await page.route(FILES, (route) =>
+    route.fulfill({ body: PIXEL, contentType: "image/png" })
+  );
+  await page.setViewportSize({ height: 800, width: 1280 });
+  await serveEntry(page);
+  await page.goto("/entrar");
+  await expect(art(page)).toHaveAttribute("data-art-state", "shown");
+  const image = art(page).locator("img");
+  await expect(image).toHaveCount(1);
+  const fade = await image.evaluate((element) => {
+    const style = getComputedStyle(element.parentElement as HTMLElement);
+    return { duration: style.transitionDuration, opacity: style.opacity };
+  });
+  // the theme turns every transition to 0.01 ms under reduced motion
+  expect(fade.opacity).toBe("1");
+  expect(Number.parseFloat(fade.duration)).toBeLessThan(0.001);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(seen.filter((path) => path !== "/api/public/entry-art")).toHaveLength(
+    1
+  );
+});
+
+test("sem conexão: o desenho, sem pedir a lista", async ({ page }) => {
+  const seen = artRequests(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "onLine", {
+      configurable: true,
+      get: () => false,
+    });
+  });
+  await serveList(page, [PICTURE_A]);
+  await page.setViewportSize({ height: 800, width: 1280 });
+  await serveEntry(page);
+  await page.goto("/entrar");
+  await page.getByRole("heading", { level: 1, name: "Entrar" }).waitFor();
+  await expect(art(page)).toHaveAttribute("data-art-state", "reserve");
+  await expect(art(page).getByText(PHRASE)).toBeVisible();
+  expect(seen).toEqual([]);
+});

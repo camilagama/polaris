@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  addDays,
   choosePeriod,
   FakeServer,
   NOON,
@@ -77,6 +78,52 @@ test.describe("Início: carregando", () => {
         (await page.locator("[data-chart-box]").first().boundingBox())
           ?.height ?? 0;
       expect(Math.abs(loaded - loading)).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
+test.describe("Início: Vendas por mês carregando a 320 px", () => {
+  const YEAR_WITHOUT_SALES: typeof SOLD = {
+    ...SOLD,
+    days: {
+      [addDays(new Date(NOON).toISOString().slice(0, 10), -330)]: [10_000, 1],
+    },
+  };
+  for (const [name, scenario] of [
+    ["com venda", SOLD],
+    ["sem venda", YEAR_WITHOUT_SALES],
+  ] as const) {
+    test(`o bloco guarda a mesma altura carregando e pronto, período por mês (${name})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ height: 640, width: 320 });
+      const server = new FakeServer(scenario);
+      await openHome(page, server);
+      await expect(region(page, "Vendas hoje")).toBeVisible();
+      let answer: () => void = () => undefined;
+      server.held.set(
+        "report/periodSummary",
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+      );
+      await choosePeriod(page, "Este ano");
+      const skeleton = page
+        .locator("[data-chart-skeleton]")
+        .locator("xpath=ancestor::*[@role='status'][1]");
+      await expect(skeleton).toHaveCount(1);
+      await settled(page);
+      const loading = (await skeleton.boundingBox())?.height ?? 0;
+      expect(loading).toBeGreaterThan(0);
+
+      answer();
+      const chart = region(page, "Vendas por mês");
+      await expect(chart).toBeVisible();
+      await expect(skeleton).toHaveCount(0);
+      await settled(page);
+      const loaded = (await chart.boundingBox())?.height ?? 0;
+      // o cabeçalho (16 px no esqueleto, 20 px pronto) e a linha do período (46 px, 44 px) já somam 2 px de diferença em toda largura; a linha do melhor mês tem de reservar a mesma caixa nos dois estados
+      expect(Math.abs(loaded - loading)).toBeLessThanOrEqual(2);
     });
   }
 });

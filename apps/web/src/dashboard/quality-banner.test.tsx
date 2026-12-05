@@ -73,12 +73,12 @@ describe("QualityBanner", () => {
     const rowClasses = classesOf(html.match(ROW_TAG)?.[0] ?? "");
     expect(rowClasses).toContain("flex-wrap");
     const gap = unitsOf(rowClasses, GAP_Y_CLASS);
-    const overhang = Math.max(
-      unitsOf(triggerClasses, MARGIN_Y_CLASS),
-      unitsOf(triggerClasses, TOUCH_MARGIN_Y_CLASS)
-    );
-    expect(overhang).toBeGreaterThan(0);
-    expect(gap * 4).toBeGreaterThan(overhang * 4 + FOCUS_RING_PX);
+    const margin = unitsOf(triggerClasses, MARGIN_Y_CLASS);
+    const touchMargin = unitsOf(triggerClasses, TOUCH_MARGIN_Y_CLASS);
+    expect(margin).toBeGreaterThan(0);
+    expect(touchMargin).toBeGreaterThan(0);
+    expect(gap * 4).toBeGreaterThan(margin * 4 + FOCUS_RING_PX);
+    expect(gap * 4).toBeGreaterThan(touchMargin * 4 + FOCUS_RING_PX);
   });
 
   it("complete data stay a quiet line with no button", () => {

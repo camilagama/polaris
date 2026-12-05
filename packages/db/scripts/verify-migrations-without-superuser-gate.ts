@@ -6,6 +6,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Client } from "pg";
 import {
+  BACKUP_READER,
+  BACKUP_READER_CONNECTION_LIMIT,
+  readBackupReader,
+} from "./backup-reader";
+import {
   assertClean,
   findViolations,
   RUNTIME_GROUP_PATTERN,
@@ -88,6 +93,17 @@ const identifier = /^\w+$/;
 const superuserInAlter = /ALTER ROLE \w+[^;']*\bNOSUPERUSER\b/;
 const guardMessage = /must not be a superuser/;
 const errorWord = /error/i;
+const reachCheck =
+  /IF EXISTS \(\s*(SELECT 1 FROM pg_catalog\.pg_roles AS r\s[\s\S]*?)\)\s*THEN\s*RAISE EXCEPTION 'a polaris role other than the Admin owner reaches/g;
+const selectOne = /^SELECT 1 /;
+const exemptedTables = /c\.oid IN \(([^)]*)\)/;
+const regclassLiteral = /'(public\.\w+)'::regclass/g;
+// every migration whose end state refuses any polaris role but the Admin owner reaching its tables: a new one must join
+// this exact list, and so its reach query gets the controls below
+const REACH_CHECK_FILES = [
+  "0105_funil_de_ativacao.sql",
+  "0141_entrada_imagens.sql",
+];
 
 const drizzleDirectory = fileURLToPath(new URL("../drizzle", import.meta.url));
 const packageDirectory = fileURLToPath(new URL("..", import.meta.url));
@@ -167,6 +183,156 @@ function alterRoleBlocks(): Array<{
     }
   }
   return found;
+}
+
+interface ReachCheck {
+  file: string;
+  /** the reach query, returning the names of the roles the end state refuses */
+  query: string;
+  /** the tables the backup login is left out of the check for */
+  tables: string[];
+}
+
+/**
+ * The end-state checks that refuse any polaris role reaching their tables ("a polaris role other than the Admin owner
+ * reaches"), each as a query, read from every migration. Later migrations hand other owners a way to the same tables, so
+ * the whole check cannot run again after the replay; its query can, and each control must add exactly its role to it.
+ */
+function reachChecks(): ReachCheck[] {
+  const checks: ReachCheck[] = [];
+  for (const file of readdirSync(drizzleDirectory).sort()) {
+    if (!file.endsWith(".sql")) {
+      continue;
+    }
+    const found = [
+      ...readFileSync(`${drizzleDirectory}/${file}`, "utf8").matchAll(
+        reachCheck
+      ),
+    ];
+    const check = found[0]?.[1];
+    if (!check) {
+      continue;
+    }
+    assert.equal(found.length, 1, `${file}: one reach check in the end state`);
+    const tables = [
+      ...(exemptedTables.exec(check)?.[1] ?? "").matchAll(regclassLiteral),
+    ].map((match) => match[1] as string);
+    assert.ok(
+      tables.length > 0,
+      `${file}: the reach check names the tables the backup login is left out of`
+    );
+    checks.push({
+      file,
+      query: `SELECT rolname FROM (\n${check.replace(selectOne, "SELECT r.rolname ")}\n) AS reach`,
+      tables,
+    });
+  }
+  assert.deepEqual(
+    checks.map((check) => check.file),
+    REACH_CHECK_FILES,
+    "the migrations with a reach check in their end state"
+  );
+  return checks;
+}
+
+const PROBE_GRANTEE = "polaris_gate_probe_grantee";
+const PROBE_READER = "polaris_gate_probe_reader";
+
+interface ReachControl {
+  /** the role the control brings into the reach query */
+  role: string;
+  setup: string[];
+  what: string;
+}
+
+/**
+ * One control for each clause of the exception of the backup login (each attribute, the read-only default, the options and
+ * the only membership, ownership, a grant on the table or a column, a write privilege that comes through pg_read_all_data),
+ * and another polaris role with an explicit grant or with pg_read_all_data. `column` is a column of `table`.
+ */
+function reachControls(
+  tables: readonly { column: string; table: string }[]
+): ReachControl[] {
+  const login = (what: string, ...setup: string[]): ReachControl => ({
+    role: BACKUP_READER,
+    setup,
+    what,
+  });
+  const controls: ReachControl[] = [];
+  for (const { column, table } of tables) {
+    controls.push(
+      login(
+        `SELECT on ${table} granted to the backup login`,
+        `GRANT SELECT ON ${table} TO ${BACKUP_READER}`
+      ),
+      login(
+        `SELECT on a column of ${table} granted to the backup login`,
+        `GRANT SELECT (${column}) ON ${table} TO ${BACKUP_READER}`
+      ),
+      login(
+        `${table} owned by the backup login`,
+        `ALTER TABLE ${table} OWNER TO ${BACKUP_READER}`
+      ),
+      login(
+        `INSERT on ${table} granted to pg_read_all_data`,
+        `GRANT INSERT ON ${table} TO pg_read_all_data`
+      ),
+      login(
+        `UPDATE on a column of ${table} granted to pg_read_all_data`,
+        `GRANT UPDATE (${column}) ON ${table} TO pg_read_all_data`
+      ),
+      {
+        role: PROBE_GRANTEE,
+        setup: [
+          `CREATE ROLE ${PROBE_GRANTEE} NOLOGIN`,
+          `GRANT SELECT ON ${table} TO ${PROBE_GRANTEE}`,
+        ],
+        what: `SELECT on ${table} granted to another polaris role`,
+      }
+    );
+  }
+  controls.push(
+    {
+      role: PROBE_READER,
+      setup: [
+        `CREATE ROLE ${PROBE_READER} NOLOGIN`,
+        `GRANT pg_read_all_data TO ${PROBE_READER} WITH INHERIT TRUE, SET FALSE`,
+      ],
+      what: "another polaris role member of pg_read_all_data",
+    },
+    ...[
+      "NOLOGIN",
+      "SUPERUSER",
+      "CREATEDB",
+      "CREATEROLE",
+      "REPLICATION",
+      "NOBYPASSRLS",
+      "INHERIT",
+      `CONNECTION LIMIT ${BACKUP_READER_CONNECTION_LIMIT + 1}`,
+    ].map((attribute) =>
+      login(
+        `the backup login with ${attribute}`,
+        `ALTER ROLE ${BACKUP_READER} ${attribute}`
+      )
+    ),
+    login(
+      "the backup login without the read-only default",
+      `ALTER ROLE ${BACKUP_READER} RESET default_transaction_read_only`
+    ),
+    login(
+      "the backup login with SET on pg_read_all_data",
+      `GRANT pg_read_all_data TO ${BACKUP_READER} WITH SET TRUE`
+    ),
+    login(
+      "the backup login with ADMIN on pg_read_all_data",
+      `GRANT pg_read_all_data TO ${BACKUP_READER} WITH ADMIN TRUE`
+    ),
+    login(
+      "the backup login member of another role",
+      `GRANT polaris_pr11_runtime TO ${BACKUP_READER}`
+    )
+  );
+  return controls;
 }
 
 /** Connects with a failure handler: an idle connection that drops must not end the process before the teardown. */
@@ -280,6 +446,17 @@ async function run() {
       // the runtime role that lives outside the migrations (the CI creates it before the replay)
       await asOwner.query(
         "CREATE ROLE polaris_pr11_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS"
+      );
+      // the backup login of ADR 0099 exists in staging before the migrations run (docs/runbooks/backup.md): the owner
+      // makes it, and pg_read_all_data, which this owner does not administer as the one on Neon does, comes from the superuser
+      await asOwner.query(
+        `CREATE ROLE ${BACKUP_READER} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS NOINHERIT CONNECTION LIMIT ${BACKUP_READER_CONNECTION_LIMIT}`
+      );
+      await asOwner.query(
+        `ALTER ROLE ${BACKUP_READER} SET default_transaction_read_only = on`
+      );
+      await admin.query(
+        `GRANT pg_read_all_data TO ${BACKUP_READER} WITH INHERIT TRUE, SET FALSE`
       );
     } finally {
       await asOwner.end();
@@ -479,17 +656,84 @@ async function run() {
       assertClean(await findViolations(verify));
       const risky = await verify.query<{ rolname: string }>(
         `SELECT rolname FROM pg_catalog.pg_roles
-          WHERE rolname LIKE 'polaris\\_%' AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
-          ORDER BY rolname`
+          WHERE rolname LIKE 'polaris\\_%' AND rolname <> $1
+            AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
+          ORDER BY rolname`,
+        [BACKUP_READER]
       );
       assert.deepEqual(
         risky.rows.map((row) => row.rolname),
         [],
         "no polaris role the migrations made is a superuser or carries a creation, replication or bypass attribute"
       );
+      assert.deepEqual(
+        await readBackupReader(verify),
+        [],
+        "the backup login the replay ran beside is exactly the one of ADR 0099"
+      );
     } finally {
       await verify.end();
     }
+
+    // the end-state reach checks let the backup login through (the replay above ran them beside it), and each control, in
+    // a transaction that is rolled back, brings its role into them: the login goes through only while it is exactly the
+    // documented one and pg_read_all_data is its one way to the tables, for reading
+    const reach = await connect(scratchAdminUrl);
+    const controlsRun = new Map<string, number>();
+    try {
+      const reachers = async (query: string) =>
+        (await reach.query<{ rolname: string }>(query)).rows.map(
+          (row) => row.rolname
+        );
+      for (const { file, query, tables } of reachChecks()) {
+        const baseline = await reachers(query);
+        assert.ok(
+          !baseline.includes(BACKUP_READER),
+          `${file}: the end state refuses the documented backup login`
+        );
+        const columns = await reach.query<{ column: string; table: string }>(
+          `SELECT DISTINCT ON (a.attrelid) a.attrelid::regclass::text AS table, a.attname AS column
+             FROM pg_catalog.pg_attribute AS a
+            WHERE a.attrelid = ANY ($1::regclass[]) AND a.attnum > 0 AND NOT a.attisdropped
+            ORDER BY a.attrelid, a.attnum`,
+          [tables]
+        );
+        assert.equal(
+          columns.rows.length,
+          tables.length,
+          `${file}: a column of each table`
+        );
+        const controls = reachControls(columns.rows);
+        for (const { role, setup, what } of controls) {
+          await inRolledBackTransaction(reach, async () => {
+            for (const statement of setup) {
+              await reach.query(statement);
+            }
+            assert.deepEqual(
+              (await reachers(query)).sort(),
+              [...baseline, role].sort(),
+              `${file}: the end state lets through ${what}`
+            );
+          });
+          controlsRun.set(file, (controlsRun.get(file) ?? 0) + 1);
+        }
+        assert.equal(
+          controlsRun.get(file),
+          13 + 6 * tables.length,
+          `${file}: every reach control ran`
+        );
+      }
+    } finally {
+      await reach.end();
+    }
+    assert.deepEqual(
+      [...controlsRun.entries()],
+      [
+        ["0105_funil_de_ativacao.sql", 19],
+        ["0141_entrada_imagens.sql", 25],
+      ],
+      "the reach controls of each migration ran"
+    );
 
     // the negative path of the guard that replaced NOSUPERUSER: a role that is a superuser makes the statement fail
     const blocks = alterRoleBlocks();
@@ -530,6 +774,7 @@ async function run() {
         "the read-only definer-hardening checks of the staging after-migrate pass with the owner an ADMIN-only member of every runtime group, and report the same owner with INHERIT or SET on one",
         "the four SECURITY DEFINER functions 0095 moved belong to polaris_sync_owner, polaris_authorization_epoch_owner and polaris_onboarding_owner (foreignOwner is empty), and the migrator without superuser still attaches record_sync_change and assign_sync_change_sequence to a new table; without the EXECUTE 0095 gives back, it cannot (42501)",
         "every ALTER ROLE of the migrations is guarded: with the role made a superuser the statement fails",
+        "the replay runs beside the backup login of ADR 0099 (pg_read_all_data, BYPASSRLS, read-only), as staging, and the end-state reach checks (every migration with one, an exact list: 0105 and 0141) let it through; they still refuse it with any attribute, membership or option other than the documented ones, without the read-only default, owning a table, with a grant on a table or a column, or with a write privilege that comes through pg_read_all_data, and refuse another polaris role with a grant or with pg_read_all_data",
       ],
     };
   } finally {
