@@ -21,7 +21,7 @@ test("a tela de entrada abre pelo shell em cache, sem rede, com o botão desabil
     page.getByRole("button", { name: "Continuar com o Google" })
   ).toBeDisabled();
   await expect(
-    page.getByText("Sua sessão acabou. Entre de novo.", { exact: true })
+    page.getByText("Sua sessão acabou. Entre de novo para continuar.", { exact: true })
   ).toBeVisible();
 
   await context.setOffline(false);

@@ -136,8 +136,8 @@ describe("the panels that ask to sign in again", () => {
   });
 
   it("the session is gone: the title is the same when acting and when loading", () => {
-    expect(SESSION_GONE_PANEL.title).toBe("Entre de novo para continuar");
-    expect(SESSION_GONE_LOAD_PANEL.title).toBe("Entre de novo para continuar");
+    expect(SESSION_GONE_PANEL.title).toBe("Sua sessão acabou");
+    expect(SESSION_GONE_LOAD_PANEL.title).toBe("Sua sessão acabou");
   });
 });
 

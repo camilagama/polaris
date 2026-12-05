@@ -462,7 +462,7 @@ test.describe("a tela de entrada, com o servidor interceptado", () => {
     await serve(page, newServer());
     await page.goto("/entrar?motivo=sessao&voltar=%2Fdevices");
     await expect(
-      page.getByText("Sua sessão acabou. Entre de novo.", { exact: true })
+      page.getByText("Sua sessão acabou. Entre de novo para continuar.", { exact: true })
     ).toBeVisible();
     await page.goto("/entrar?motivo=recente&voltar=%2Fdevices");
     await expect(

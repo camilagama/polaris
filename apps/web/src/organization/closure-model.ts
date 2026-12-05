@@ -44,7 +44,7 @@ export const CLOSE_FORBIDDEN_TEXT =
 export const CLOSE_FRESH_SESSION_TEXT =
   "Por segurança, para encerrar a loja é preciso ter entrado há menos de 15 minutos. Saia, entre de novo e encerre a loja. Nada foi encerrado.";
 export const CLOSE_SESSION_TEXT =
-  "Sua sessão terminou. Entre de novo para encerrar a loja. Nada foi encerrado.";
+  "Sua sessão acabou. Entre de novo para encerrar a loja. Nada foi encerrado.";
 export const CLOSE_UNCONFIRMED_TEXT =
   "O encerramento não foi confirmado. A loja pode ter sido encerrada: veja a loja encerrada antes de tentar novamente.";
 export const CLOSE_FAILED_TEXT =

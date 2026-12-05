@@ -6,6 +6,7 @@ import {
   rpcErrorCode,
   rpcErrorReason,
 } from "../../lib/rpc-error";
+import { SESSION_ENDED_MESSAGE } from "../../lib/session-ended-text";
 import {
   ACCOUNT_UNAVAILABLE_REASONS,
   isBrowserFailure,
@@ -310,21 +311,21 @@ export const SESSION_OLD_PANEL: SignInAgainPanel = {
 };
 
 export const SESSION_GONE_PANEL: SignInAgainPanel = {
-  body: "Sua sessão acabou. Nada foi alterado. Entre de novo para continuar.",
+  body: "Nada foi alterado. Entre de novo para continuar.",
   kind: "session_gone",
-  title: "Entre de novo para continuar",
+  title: "Sua sessão acabou",
 };
 
 /** The list could not be read because the session is gone: no action was taken, so nothing to say about "nada foi alterado". */
 export const SESSION_GONE_LOAD_PANEL: SignInAgainPanel = {
-  body: "Sua sessão acabou. Entre de novo para continuar.",
+  body: "Entre de novo para continuar.",
   kind: "session_gone",
-  title: "Entre de novo para continuar",
+  title: "Sua sessão acabou",
 };
 
 export function devicesLoadError(error: unknown): string {
   return rpcErrorCode(error) === "UNAUTHORIZED"
-    ? SESSION_GONE_LOAD_PANEL.body
+    ? SESSION_ENDED_MESSAGE
     : "Não foi possível carregar os aparelhos. Verifique a conexão e tente novamente.";
 }
 

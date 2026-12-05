@@ -136,7 +136,7 @@ test("U-01: a sessão que existia e acabou continua dizendo 'Sua sessão acabou'
   await page.goto("/");
   await page.waitForURL("**/entrar?motivo=sessao&voltar=/");
   await expect(
-    page.getByText("Sua sessão acabou. Entre de novo.", { exact: true })
+    page.getByText("Sua sessão acabou. Entre de novo para continuar.", { exact: true })
   ).toBeVisible();
   // said once: the next opening without a session starts clean
   expect(

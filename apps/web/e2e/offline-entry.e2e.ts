@@ -155,7 +155,7 @@ test("quando a sessão acabou, a cópia das lojas é apagada e não é oferecida
     page.getByRole("heading", { exact: true, name: "Entrar" })
   ).toBeVisible();
   await expect(
-    page.getByText("Sua sessão acabou. Entre de novo.", { exact: true })
+    page.getByText("Sua sessão acabou. Entre de novo para continuar.", { exact: true })
   ).toBeVisible();
   expect(
     await page.evaluate((key) => window.localStorage.getItem(key), CACHE_KEY)
@@ -268,7 +268,7 @@ test("401 ao abrir a loja: o aviso de sessão fica sobre o cartão e o erro leva
   await page.getByLabel("Nome da loja").fill("Loja do teste");
   await page.getByRole("button", { name: "Abrir loja" }).click();
   await expect(
-    page.getByText("Sua sessão acabou. Entre de novo.")
+    page.getByText("Sua sessão acabou. Entre de novo para continuar.")
   ).toBeVisible();
   // the notice of the shell stays above the card, and the error offers the way back
   await expect(

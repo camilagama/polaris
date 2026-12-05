@@ -1180,7 +1180,7 @@ test("sessão que acabou durante a ação: painel próprio, sem passar pelo Sair
   await askRevoke(page, "Celular da Ana").click();
   await confirmButton(page).click();
   const panel = page.getByRole("alert").filter({
-    hasText: "Sua sessão acabou. Nada foi alterado.",
+    hasText: "Nada foi alterado. Entre de novo para continuar.",
   });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("button", { name: "Agora não" })).toHaveCount(0);

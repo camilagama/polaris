@@ -139,7 +139,7 @@ test("'Entrar de novo' com a sessão morta não chama o Sair, limpa as cópias e
   ).toBeVisible();
   // `/entrar` says it shorter (v5.2): the notice inside the app keeps the long sentence
   await expect(
-    page.getByText("Sua sessão acabou. Entre de novo.", { exact: true })
+    page.getByText("Sua sessão acabou. Entre de novo para continuar.", { exact: true })
   ).toBeVisible();
   expect(calls.signOut).toBe(0);
   expect(
