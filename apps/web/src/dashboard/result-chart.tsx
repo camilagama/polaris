@@ -44,6 +44,7 @@ import {
   supportParts,
   unknownDaysCount,
 } from "./result-series";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const TITLE_ID = "dashboard-chart-title";
 const EMPTY_CELL = "—";
@@ -58,13 +59,13 @@ export function ChartFailed() {
   const online = useConnectionOnline();
   return online ? (
     <div className="grid justify-items-start gap-2">
-      <p className="text-muted-foreground text-support">
+      <p className={SUPPORT_CLASS}>
         O gráfico não abriu. Os totais estão acima e a tabela, abaixo.
       </p>
       <RetryButton onClick={reloadPage} />
     </div>
   ) : (
-    <p className="text-muted-foreground text-support">
+    <p className={SUPPORT_CLASS}>
       O gráfico abre quando a conexão voltar. Os totais estão acima e a tabela,
       abaixo.
     </p>
@@ -537,7 +538,8 @@ export function ResultChart({ source, summary, timezone }: ResultChartProps) {
         <Totals costsTotal={costsTotal} salesTotal={salesTotal} />
         <div
           className={cn(
-            "flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-support",
+            "flex flex-wrap items-center gap-x-2 gap-y-1",
+            SUPPORT_CLASS,
             NOTE_RESERVE
           )}
         >
@@ -597,7 +599,7 @@ export function ResultChartSkeleton() {
         <div aria-hidden="true" className="flex flex-wrap gap-x-6 gap-y-2">
           {["Vendas líquidas", "Custos"].map((name) => (
             <div className="grid gap-0.5" key={name}>
-              <span className="text-muted-foreground text-support">{name}</span>
+              <span className={SUPPORT_CLASS}>{name}</span>
               <span className="flex h-6 items-center">
                 <Skeleton aria-hidden="true" className="h-5 w-28" />
               </span>
@@ -606,7 +608,8 @@ export function ResultChartSkeleton() {
         </div>
         <div
           className={cn(
-            "flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-support",
+            "flex flex-wrap items-center gap-x-2 gap-y-1",
+            SUPPORT_CLASS,
             NOTE_RESERVE
           )}
         >
