@@ -1,7 +1,5 @@
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import type { Ref } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
+import { ResultAlert } from "@/ui/result-notice";
 import type { SaleNotice } from "./sale-cancellation-model";
 
 /**
@@ -20,19 +18,9 @@ export function SaleNoticeRegion({
   return (
     <div aria-live="polite" className="empty:absolute">
       {notice ? (
-        <Alert
-          className="focus-ring"
-          ref={noticeRef}
-          tabIndex={-1}
-          variant={notice.ok ? "default" : "warning"}
-        >
-          {notice.ok ? (
-            <CircleCheckIcon aria-hidden="true" />
-          ) : (
-            <TriangleAlertIcon aria-hidden="true" />
-          )}
-          <AlertDescription>{notice.message}</AlertDescription>
-        </Alert>
+        <ResultAlert ref={noticeRef} tone={notice.ok ? "success" : "warning"}>
+          {notice.message}
+        </ResultAlert>
       ) : null}
     </div>
   );

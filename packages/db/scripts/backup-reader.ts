@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import type { Client } from "pg";
 
 /**
@@ -109,4 +110,21 @@ export async function readBackupReader(
   ]);
   const [row] = rows;
   return row ? backupReaderFindings(row) : null;
+}
+
+/**
+ * The one rule of the backup login for the deploy check, before and after the migration: absent is fine (the backup is
+ * not set up), present must be exactly the documented one. Returns whether the login exists, so a caller can say which
+ * of the two it saw.
+ */
+export async function assertBackupReaderDocumented(
+  client: Client
+): Promise<boolean> {
+  const findings = await readBackupReader(client);
+  assert.deepEqual(
+    findings ?? [],
+    [],
+    `the backup login ${BACKUP_READER} is not exactly the documented one`
+  );
+  return findings !== null;
 }

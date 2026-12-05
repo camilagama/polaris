@@ -13,7 +13,7 @@ describe("the summary of a flaky report with no reason to fail", () => {
     );
   });
 
-  it("keeps the table and still has no verdict line for one flaky test outside the money journeys", () => {
+  it("formats the table with no verdict line for one flaky test outside the money journeys and no reason", () => {
     const verdict = {
       flaky: [
         {

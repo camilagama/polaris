@@ -1,9 +1,9 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { plant, plantListedTree, runOn } from "./gate-exit-test-helpers.mjs";
 import { trackTree } from "./track-tree.mjs";
 import { E2E_FIXED_DATES_LIST } from "./verify-e2e-fixed-dates.list.mjs";
 
@@ -15,31 +15,15 @@ const DATE_LINE = 'const when = "2026-01-01";\n';
 const CHILD_PROCESS_TIMEOUT_MS = 30_000;
 const EXTRA = "apps/web/e2e/extra.e2e.ts";
 
-function plant(base, file, source) {
-  mkdirSync(path.dirname(path.join(base, file)), { recursive: true });
-  writeFileSync(path.join(base, file), source);
-}
-
-// The script always reads the real list, so a tree with no problem is the one that matches it exactly.
-function plantListedTree(base) {
-  for (const [file, { count }] of Object.entries(E2E_FIXED_DATES_LIST)) {
-    plant(base, file, DATE_LINE.repeat(count));
-  }
-}
-
-function runOn(base) {
-  return spawnSync(process.execPath, [SCRIPT, base], { encoding: "utf8" });
-}
-
 describe("the exit code of verify-e2e-fixed-dates", () => {
   it(
     "exits 0 and says so when the tree matches the list, and exits 1 naming the file when one date is added",
     () => {
       const base = mkdtempSync(path.join(tmpdir(), "e2e-fixed-dates-exit-"));
       try {
-        plantListedTree(base);
+        plantListedTree(base, E2E_FIXED_DATES_LIST, DATE_LINE);
         trackTree(base);
-        const clean = runOn(base);
+        const clean = runOn(SCRIPT, base);
         expect(clean.status).toBe(0);
         expect(clean.stderr).toBe("");
         expect(clean.stdout).toContain(
@@ -48,7 +32,7 @@ describe("the exit code of verify-e2e-fixed-dates", () => {
 
         plant(base, EXTRA, DATE_LINE);
         trackTree(base);
-        const dirty = runOn(base);
+        const dirty = runOn(SCRIPT, base);
         expect(dirty.status).toBe(1);
         expect(dirty.stderr).toContain(
           `${EXTRA}: 1 data(s) ISO fixa(s) em teste de navegador sem relógio fixo.`
