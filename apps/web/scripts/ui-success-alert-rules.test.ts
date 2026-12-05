@@ -12,8 +12,10 @@ import { jsxTagEnd } from "./jsx-tag-end";
  * expression) or a `CircleCheckIcon` inside the `<Alert>`. There is no list of exceptions: a success notice that is
  * not a `ResultAlert` is a fault.
  *
- * Limits: an icon renamed on import is not resolved, and neither is a `variant` that is not a quoted string
- * (`variant={TONE[tone]}`).
+ * An `Alert` renamed on import (`Alert as Notice`) or imported as a namespace (`import * as`) outside the pieces is
+ * a fault too, since the scan reads only the name `<Alert`. Limits: an icon renamed on import is not resolved,
+ * neither is a `variant` that is not a quoted string (`variant={TONE[tone]}`) nor a spread (`{...{ variant }}`), and a
+ * quoted `success` anywhere in a `variant={…}` expression counts, even in a comparison, which errs to the safe side.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
@@ -27,6 +29,9 @@ const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
 const OPEN = /<Alert(?=[\s>/])|<\/Alert>/g;
 const SUCCESS_ICON = /<CircleCheckIcon(?=[\s/>])/;
+const ALERT_ALIAS = /import\s*\{[^}]*\bAlert\s+as\s+\w+/;
+const ALERT_NAMESPACE =
+  /import\s*\*\s*as\s+\w+\s+from\s*["'][^"']*\/ui\/alert["']/;
 const SUCCESS_VARIANT =
   /\bvariant=(?:"success"|'success'|\{[^}]*["'`]success["'`])/;
 
@@ -91,6 +96,14 @@ export function successProblems(entries: readonly Entry[]): string[] {
   for (const { file, text } of entries) {
     if (HOME_OF_THE_PIECE.includes(file)) {
       continue;
+    }
+    if (
+      ALERT_ALIAS.test(blankComments(text)) ||
+      ALERT_NAMESPACE.test(blankComments(text))
+    ) {
+      problems.push(
+        `${file}: Alert renomeado ou importado como namespace; importe \`Alert\` pelo nome e use o ResultAlert para o sucesso`
+      );
     }
     const { icon, variant } = handWrittenSuccess(text);
     if (variant > 0) {
@@ -219,6 +232,31 @@ describe("controle plantado do aviso de sucesso", () => {
     expect(
       successProblems(entry(byVariant, "src/ui/ui-gallery.tsx"))
     ).toHaveLength(1);
+  });
+
+  it("reprova o Alert renomeado na importação e o importado como namespace", () => {
+    for (const text of [
+      `import { Alert as Notice, AlertDescription } from "@/ui/alert";`,
+      `import * as A from "@/ui/alert";`,
+    ]) {
+      expect(successProblems(entry(text))).toHaveLength(1);
+    }
+    expect(
+      successProblems(
+        entry(`import { Alert, AlertDescription } from "@/ui/alert";`)
+      )
+    ).toEqual([]);
+    expect(
+      successProblems(entry(`// import { Alert as Notice } from "@/ui/alert";`))
+    ).toEqual([]);
+  });
+
+  it("lê o success em comparação dentro do variant como aviso de sucesso", () => {
+    expect(
+      handWrittenSuccess(
+        `<Alert variant={s === "success" ? "default" : "destructive"}>x</Alert>`
+      ).variant
+    ).toBe(1);
   });
 
   it("não lê os arquivos de teste", () => {
