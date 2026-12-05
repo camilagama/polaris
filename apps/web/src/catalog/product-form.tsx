@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import {
   Collapsible,
@@ -17,6 +18,7 @@ import {
 } from "@/ui/collapsible";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
 import { FieldGroup } from "@/ui/field-group";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { focusLater } from "../lib/focus";
 import { SelectField } from "../sales/sale-fields";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
@@ -221,7 +223,7 @@ export function ProductForm({
           render={<Button type="button" variant="ghost" />}
         >
           Mais detalhes
-          <span className="ms-auto font-normal text-muted-foreground text-support">
+          <span className={cn("ms-auto font-normal", SUPPORT_CLASS)}>
             categoria e descrição
           </span>
           <DetailsIcon aria-hidden="true" data-icon="inline-end" />
@@ -249,7 +251,7 @@ export function ProductForm({
         </CollapsiblePanel>
       </Collapsible>
       {editing ? null : (
-        <p className="col-span-full text-muted-foreground text-support">
+        <p className={cn("col-span-full", SUPPORT_CLASS)}>
           Variações (cor, tamanho), SKU e fotos ficam nas abas do produto depois
           de salvar.
         </p>
