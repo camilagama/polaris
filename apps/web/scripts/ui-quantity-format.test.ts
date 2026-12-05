@@ -23,6 +23,7 @@ const SRC = join(web, "src");
 
 export const ARQUIVOS_DE_CONTAGEM: readonly string[] = [
   "src/catalog/product-delete-dialog.tsx",
+  "src/catalog/product-import/import-model.ts",
   "src/catalog/product-variants-model.ts",
   "src/offline/runtime/offline-access-expired.tsx",
   "src/organization/closed-queue-model.ts",
