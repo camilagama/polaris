@@ -89,7 +89,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "catalog/product-variants-panel.tsx": 2,
   "customers/customer-form.tsx": 4,
   "dashboard/result-chart.tsx": 2,
-  "home/closed-store-line.tsx": 1,
   "home/goal-carousel.tsx": 1,
   "home/home-attention.tsx": 2,
   "home/home-chart.tsx": 3,
