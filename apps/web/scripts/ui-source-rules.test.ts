@@ -2360,16 +2360,7 @@ describe('"Tentar novamente" é o RetryButton', () => {
  * list is exact, and whoever migrates one takes it out of the list in the same change.
  */
 const RESULT_COMPONENT = "src/ui/result-notice.tsx";
-export const RESULT_PENDING: readonly { file: string; why: string }[] = [
-  {
-    file: "src/home/closed-store-line.tsx",
-    why: 'o aviso "loja reaberta" usa variant="success" (borda e tinta próprias); o ResultAlert de sucesso desenha a variante padrão e mudaria a aparência',
-  },
-  {
-    file: "src/sign-in/entry-ui.tsx",
-    why: 'o EntrySuccess da entrada usa variant="success" e anima ao subir; o ResultAlert de sucesso desenha a variante padrão e mudaria a aparência',
-  },
-];
+export const RESULT_PENDING: readonly { file: string; why: string }[] = [];
 
 const JSX_ATTRIBUTES = String.raw`(?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^>"'{])*`;
 const SUCCESS_VARIANT = String.raw`(?:"success"|'success'|\{\s*(?:"success"|'success'|\`success\`)\s*\})`;
@@ -2496,13 +2487,14 @@ describe("o aviso de resultado é o ResultAlert, não um Alert escrito à mão",
     }
   );
 
-  it("a exceção vale para o caminho exato: a peça e a lista passam, o mesmo nome em outra pasta reprova (controle plantado)", () => {
+  it("a exceção vale para o caminho exato: a peça passa, e com a lista vazia nenhum outro caminho passa (controle plantado)", () => {
     const plant =
       '<Alert>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>\n<Button variant="link">Desfazer</Button>';
+    expect(RESULT_PENDING).toEqual([]);
     expect(handResultNoticeFaults([RESULT_COMPONENT], () => plant)).toEqual([]);
     expect(
       handResultNoticeFaults(["src/home/closed-store-line.tsx"], () => plant)
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(
       handResultNoticeFaults(["src/x/closed-store-line.tsx"], () => plant)
     ).toHaveLength(2);
