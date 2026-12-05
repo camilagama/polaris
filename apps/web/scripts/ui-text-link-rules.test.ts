@@ -31,14 +31,9 @@ const PENDENTES: readonly Pendente[] = [
       "texto legal, com a constante INLINE_LINK própria: exceção escrita do DESIGN.md (link de texto)",
   },
   {
-    anchors: 2,
-    file: "src/organization/closed-store-page.tsx",
-    motivo: "t2291",
-  },
-  {
     anchors: 3,
     file: "src/sign-in/entry-ui.tsx",
-    motivo: "t2298: o arquivo que exporta as duas constantes",
+    motivo: "o arquivo que define as duas constantes",
   },
 ];
 

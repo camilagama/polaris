@@ -121,7 +121,7 @@ export function RevokeForm({
       {actionError ? (
         <ResultAlert tone="error">{actionError}</ResultAlert>
       ) : null}
-      <DialogFooter className="gap-3">
+      <DialogFooter>
         <Button
           aria-disabled={busy || undefined}
           onClick={busy ? undefined : onCancel}
