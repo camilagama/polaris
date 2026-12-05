@@ -1003,8 +1003,8 @@ function reasonOutcome(
 }
 
 /**
- * Maps an oRPC error. A 4xx answer is definite (nothing was recorded) and
- * keeps editing open; network, 5xx and unknown errors may have taken effect and
+ * Maps an oRPC error. A definite answer (`isDefiniteRpcRejection`: nothing was recorded) keeps editing open;
+ * network, 5xx, a 429 or another 4xx outside that list, and unknown errors may have taken effect and
  * lock the attempt. A known `data.reason` refines the per-code message.
  */
 export function mapStockError(
