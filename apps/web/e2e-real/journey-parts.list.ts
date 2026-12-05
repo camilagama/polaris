@@ -1,6 +1,5 @@
 /**
- * How the journeys of `jornadas/` are shared among the projects of the real stack, and so among the parts of the CI
- * job (`playwright.e2e-real.config.ts`):
+ * How the journeys of `jornadas/` are shared among the projects of the real stack (`playwright.e2e-real.config.ts`):
  *
  * - `RUNTIME_ONLY_JOURNEYS` need the preview with the offline runtime on (the lease and sync keys): only the
  *   `runtime-ligado` project runs them.
