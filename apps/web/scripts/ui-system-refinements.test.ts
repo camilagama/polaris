@@ -106,7 +106,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "sales/sale-item-editor.tsx": 2,
   "sales/sale-receipt.tsx": 1,
   "sign-in/change-password-page.tsx": 2,
-  "sign-in/entry-ui.tsx": 4,
   "sign-in/new-password-field.tsx": 1,
   "sign-in/sign-in-page.tsx": 1,
   "ui-gallery/chart-states.tsx": 1,
