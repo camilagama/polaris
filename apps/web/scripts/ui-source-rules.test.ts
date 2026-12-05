@@ -2366,10 +2366,6 @@ export const RESULT_PENDING: readonly { file: string; why: string }[] = [
     why: 'o aviso "loja reaberta" usa variant="success" (borda e tinta próprias); o ResultAlert de sucesso desenha a variante padrão e mudaria a aparência',
   },
   {
-    file: "src/offline/runtime/devices-page.tsx",
-    why: "o aviso de sucesso dos aparelhos, sem Desfazer nem foco: ainda escrito à mão",
-  },
-  {
     file: "src/sign-in/entry-ui.tsx",
     why: 'o EntrySuccess da entrada usa variant="success" e anima ao subir; o ResultAlert de sucesso desenha a variante padrão e mudaria a aparência',
   },
@@ -2505,17 +2501,14 @@ describe("o aviso de resultado é o ResultAlert, não um Alert escrito à mão",
       '<Alert>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>\n<Button variant="link">Desfazer</Button>';
     expect(handResultNoticeFaults([RESULT_COMPONENT], () => plant)).toEqual([]);
     expect(
-      handResultNoticeFaults(
-        ["src/offline/runtime/devices-page.tsx"],
-        () => plant
-      )
+      handResultNoticeFaults(["src/home/closed-store-line.tsx"], () => plant)
     ).toHaveLength(1);
     expect(
-      handResultNoticeFaults(["src/x/devices-page.tsx"], () => plant)
+      handResultNoticeFaults(["src/x/closed-store-line.tsx"], () => plant)
     ).toHaveLength(2);
     expect(
       handResultNoticeFaults(
-        ["src/offline/runtime/devices-page.tsx.bak"],
+        ["src/home/closed-store-line.tsx.bak"],
         () => plant
       )
     ).toHaveLength(2);
