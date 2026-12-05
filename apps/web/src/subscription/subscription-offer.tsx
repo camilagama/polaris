@@ -32,6 +32,7 @@ import { InsetBlock } from "@/ui/inset-block";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { Money } from "@/ui/money";
 import { ResultAlert } from "@/ui/result-notice";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useHoldSwap } from "../lib/unsent-work";
 import {
@@ -170,7 +171,7 @@ function PayerFields({
           Para os avisos da cobrança.
         </FieldDescription>
       </Field>
-      <p className="m-0 text-muted-foreground text-support">
+      <p className={cn("m-0", SUPPORT_CLASS)}>
         Esses dados vão para o serviço de pagamento do Pix só para criar a
         cobrança.
       </p>
@@ -406,7 +407,7 @@ export function OfferCard({
     <Block aria-labelledby="subscription-offer-title">
       <BlockHeader id={OFFER_TITLE_ID} title="Plano Pro" />
       <BlockPanel>
-        <p className="m-0 text-muted-foreground text-support">{PRO_PITCH}</p>
+        <p className={cn("m-0", SUPPORT_CLASS)}>{PRO_PITCH}</p>
         <form
           className="grid gap-4 border-t pt-(--card-spacing)"
           noValidate
@@ -464,7 +465,7 @@ export function OfferCard({
             </p>
             {/* the Pix trial text has no number of days (AC-12): the rule of the refund stays in the footer */}
             {plan.trialAvailable && method !== "pix_automatic" ? (
-              <p className="m-0 text-muted-foreground text-support">
+              <p className={cn("m-0", SUPPORT_CLASS)}>
                 Depois da primeira cobrança você ainda pode desistir em até 7
                 dias e receber o valor de volta.
               </p>

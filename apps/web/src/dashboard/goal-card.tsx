@@ -55,6 +55,7 @@ import {
 } from "./goal-pace";
 import type { Feedback } from "../expenses/use-command-runner";
 import type { GoalOutcome } from "./use-goal-commands";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 interface GoalCardProps {
   /** The command being sent (its key), or null; any of them locks the buttons. */
@@ -73,8 +74,6 @@ interface GoalCardProps {
   /** The organization's today, YYYY-MM-DD. */
   today: string;
 }
-
-const MUTED = "text-muted-foreground text-support";
 
 /** The buttons of a card: outline, so they read as buttons; with touch the 44 px areas of two lines need 12 px between them. */
 const ACTIONS = "flex flex-wrap gap-2 touch:gap-3";
@@ -111,7 +110,7 @@ function GoalHeader({
         </div>
         {action}
       </div>
-      <p className={MUTED}>
+      <p className={SUPPORT_CLASS}>
         {goal.name ? `${goalKindLabel(goal.kind)} ·\u00A0` : ""}
         {periodShort(goal.startsOn, goal.endsOn, today.slice(0, 4))}
       </p>
@@ -176,7 +175,7 @@ function GoalProgress({
   const targetText = progressTargetText(goal);
   if (goal.paused) {
     return (
-      <p className={MUTED}>
+      <p className={SUPPORT_CLASS}>
         Valor da meta: <MoneyText inline text={targetText} />. Seu plano permite
         menos metas em andamento do que você tem, então esta meta está pausada:
         ela não é medida nem pode ser editada, mas continua aqui. Você pode
@@ -187,7 +186,7 @@ function GoalProgress({
   }
   if (progress === null) {
     return (
-      <p className={MUTED}>
+      <p className={SUPPORT_CLASS}>
         Valor da meta: <MoneyText inline text={targetText} />. O progresso não
         está disponível agora; atualize as metas.
       </p>
@@ -239,7 +238,7 @@ function SettledResult({
       : formatGoalValue(goal.kind, goal.achievedValue);
   if (goal.status === "completed") {
     return (
-      <p className="text-muted-foreground text-support">
+      <p className={SUPPORT_CLASS}>
         {achieved ? (
           <>
             Meta batida:{" "}
@@ -256,7 +255,7 @@ function SettledResult({
   }
   if (goal.status === "missed") {
     return (
-      <p className="text-muted-foreground text-support">
+      <p className={SUPPORT_CLASS}>
         {achieved ? (
           <>
             Faltou:{" "}
@@ -277,7 +276,7 @@ function SettledResult({
     );
   }
   return (
-    <p className="text-muted-foreground text-support">
+    <p className={SUPPORT_CLASS}>
       Valor da meta:{" "}
       <MoneyText amountClassName="font-medium" inline text={targetText} />.
       Cancelada em {date}.

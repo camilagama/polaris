@@ -15,6 +15,7 @@ import { FieldError } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
 import { Money } from "@/ui/money";
+import { ResultAlert } from "@/ui/result-notice";
 import { H2_CLASS } from "@/ui/title-class";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { focusLater } from "../lib/focus";
@@ -618,13 +619,10 @@ export function SummaryPanel({
         ) : null}
         <div className="-mx-(--card-spacing) grid gap-3 border-border border-t px-(--card-spacing) pt-(--card-spacing)">
           {showRequired && errorCount > 0 ? (
-            <Alert variant="destructive">
-              <CircleAlertIcon aria-hidden="true" />
-              <AlertDescription>
-                Corrija {errorCount} {errorCount === 1 ? "campo" : "campos"}{" "}
-                para confirmar.
-              </AlertDescription>
-            </Alert>
+            <ResultAlert tone="error">
+              Corrija {errorCount} {errorCount === 1 ? "campo" : "campos"} para
+              confirmar.
+            </ResultAlert>
           ) : null}
           <div
             className="focus-ring grid rounded-lg empty:hidden"

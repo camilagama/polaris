@@ -65,6 +65,7 @@ import {
   useComparisonReads,
   usePeriodSummary,
 } from "./use-period-summary";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const RESULT_TABS = ["resultado", "metas"] as const;
 
@@ -223,9 +224,7 @@ function ResultStatus({
   return (
     <p
       aria-live="polite"
-      className={
-        status?.seen ? "text-muted-foreground text-support" : "sr-only"
-      }
+      className={status?.seen ? SUPPORT_CLASS : "sr-only"}
       id="dashboard-updated"
     >
       {status?.text ?? (updated ? `Atualizado ${updated}` : null)}

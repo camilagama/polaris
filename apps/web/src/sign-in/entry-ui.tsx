@@ -73,7 +73,7 @@ import type { Challenge } from "./turnstile";
  * `/redefinir-senha` and `/desbloquear`. "Trocar senha" inside the app uses the same fields and notices.
  */
 
-export const TEXT_LINK = `${TEXT_LINK_CLASS} relative`;
+const TEXT_LINK = `${TEXT_LINK_CLASS} relative`;
 /** A link inside a line of running text: no area of its own, which would cover the line above and below
    (WCAG 2.5.8 exempts it from the size), and in one piece, so its box never spans two lines. */
 export const INLINE_LINK = `${INLINE_TEXT_LINK_CLASS} whitespace-nowrap`;

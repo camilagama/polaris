@@ -406,7 +406,7 @@ function SplitStart({
         <Button
           aria-describedby={blocker === null ? undefined : reasonId}
           aria-disabled={blocker === null ? undefined : true}
-          className="shrink-0 aria-disabled:opacity-50"
+          className="shrink-0"
           id="sale-split-start"
           onClick={handleClick}
           size="sm"

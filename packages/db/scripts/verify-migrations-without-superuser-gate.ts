@@ -21,6 +21,7 @@ import {
   assertOwnerRolesClean,
   findOwnerAttributeViolations,
 } from "./owner-role-attributes";
+import { findReachChecks, type ReachCheck } from "./reach-checks";
 import {
   gateBranchPattern,
   journalMigrationCount,
@@ -93,13 +94,8 @@ const identifier = /^\w+$/;
 const superuserInAlter = /ALTER ROLE \w+[^;']*\bNOSUPERUSER\b/;
 const guardMessage = /must not be a superuser/;
 const errorWord = /error/i;
-const reachCheck =
-  /IF EXISTS \(\s*(SELECT 1 FROM pg_catalog\.pg_roles AS r\s[\s\S]*?)\)\s*THEN\s*RAISE EXCEPTION 'a polaris role other than the Admin owner reaches/g;
-const selectOne = /^SELECT 1 /;
-const exemptedTables = /c\.oid IN \(([^)]*)\)/;
-const regclassLiteral = /'(public\.\w+)'::regclass/g;
-// every migration whose end state refuses any polaris role but the Admin owner reaching its tables: a new one must join
-// this exact list, and so its reach query gets the controls below
+// every migration whose end state refuses any polaris role but the Admin owner reaching its tables, leaving the backup
+// login out (the one that names it): a new one must join this exact list, and so its reach query gets the controls below
 const REACH_CHECK_FILES = [
   "0105_funil_de_ativacao.sql",
   "0141_entrada_imagens.sql",
@@ -185,48 +181,22 @@ function alterRoleBlocks(): Array<{
   return found;
 }
 
-interface ReachCheck {
-  file: string;
-  /** the reach query, returning the names of the roles the end state refuses */
-  query: string;
-  /** the tables the backup login is left out of the check for */
-  tables: string[];
-}
-
 /**
- * The end-state checks that refuse any polaris role reaching their tables ("a polaris role other than the Admin owner
- * reaches"), each as a query, read from every migration. Later migrations hand other owners a way to the same tables, so
- * the whole check cannot run again after the replay; its query can, and each control must add exactly its role to it.
+ * The end-state checks that refuse any polaris role reaching their tables, each as a query, read from every migration
+ * that leaves the backup login out of one (`reach-checks.ts`). Later migrations hand other owners a way to the same
+ * tables, so the whole check cannot run again after the replay; its query can, and each control must add exactly its
+ * role to it.
  */
 function reachChecks(): ReachCheck[] {
-  const checks: ReachCheck[] = [];
-  for (const file of readdirSync(drizzleDirectory).sort()) {
-    if (!file.endsWith(".sql")) {
-      continue;
-    }
-    const found = [
-      ...readFileSync(`${drizzleDirectory}/${file}`, "utf8").matchAll(
-        reachCheck
-      ),
-    ];
-    const check = found[0]?.[1];
-    if (!check) {
-      continue;
-    }
-    assert.equal(found.length, 1, `${file}: one reach check in the end state`);
-    const tables = [
-      ...(exemptedTables.exec(check)?.[1] ?? "").matchAll(regclassLiteral),
-    ].map((match) => match[1] as string);
-    assert.ok(
-      tables.length > 0,
-      `${file}: the reach check names the tables the backup login is left out of`
-    );
-    checks.push({
-      file,
-      query: `SELECT rolname FROM (\n${check.replace(selectOne, "SELECT r.rolname ")}\n) AS reach`,
-      tables,
-    });
-  }
+  const checks = findReachChecks(
+    readdirSync(drizzleDirectory)
+      .sort()
+      .filter((file) => file.endsWith(".sql"))
+      .map((file) => ({
+        file,
+        sql: readFileSync(`${drizzleDirectory}/${file}`, "utf8"),
+      }))
+  );
   assert.deepEqual(
     checks.map((check) => check.file),
     REACH_CHECK_FILES,
