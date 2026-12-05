@@ -6,6 +6,7 @@ import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { formatBrlAmount } from "../lib/format";
 import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
@@ -178,9 +179,7 @@ export function SavedSaleRow({
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {line.partsText === null ? null : (
-            <span className="text-muted-foreground text-support">
-              {line.partsText}
-            </span>
+            <span className={SUPPORT_CLASS}>{line.partsText}</span>
           )}
           <Badge variant={attention ? "destructive" : "outline"}>
             {pendingStateLabels[line.state]}
@@ -272,7 +271,7 @@ export function SavedSalesCard({
             />
           ))}
         </ul>
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           Só viram vendas confirmadas quando o servidor aceitar, assim que
           houver conexão.
         </p>

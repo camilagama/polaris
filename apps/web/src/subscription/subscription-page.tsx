@@ -1,8 +1,8 @@
 import type { BillingPlanView } from "@polaris/contracts";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { ResultAlert } from "@/ui/result-notice";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { useSignedInUser } from "../app-shell/signed-in-email";
 import { canManageBilling } from "../lib/billing-access";
@@ -502,10 +502,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
           </PlanCard>
         ) : null}
         {unconfirmed ? (
-          <Alert variant="warning">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription>{UNCONFIRMED_RETURN_TEXT}</AlertDescription>
-          </Alert>
+          <ResultAlert tone="warning">{UNCONFIRMED_RETURN_TEXT}</ResultAlert>
         ) : null}
         {showOffer && plan ? (
           <OfferCard

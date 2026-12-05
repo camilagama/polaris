@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   findPublishedMaps,
   readIgnoreRules,
+  SNIFF_LIMIT_BYTES,
 } from "./verify-no-map-published.mjs";
 
-const SNIFF_LIMIT_BYTES = 20 * 1024 * 1024;
 const directories = [];
 
 afterEach(() => {

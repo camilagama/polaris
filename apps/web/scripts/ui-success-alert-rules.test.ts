@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { jsxTagEnd } from "./jsx-tag-end";
+import { blankComments, jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * DESIGN.md "Ícone do aviso (Alert)": the success notice is `Alert variant="success"` with `CircleCheckIcon`, and every
@@ -13,8 +13,11 @@ import { jsxTagEnd } from "./jsx-tag-end";
  * not a `ResultAlert` is a fault.
  *
  * An `Alert` renamed on import (`Alert as Notice`) or imported as a namespace (`import * as`) outside the pieces is
- * a fault too, since the scan reads only the name `<Alert`. Limits: an icon renamed on import is not resolved,
- * neither is a `variant` that is not a quoted string (`variant={TONE[tone]}`) nor a spread (`{...{ variant }}`), and a
+ * a fault too, since the scan reads only the name `<Alert`. Comments are read only in code: `//` in the text of an element
+ * (`<p>a // b</p>`) is text, so an `<Alert>` after it on the line is still read. An icon held in a variable of the same
+ * file (`const Icon = ok ? CircleCheckIcon : …` with `<Icon />` inside the `<Alert>`) counts as the icon. Limits: an
+ * icon renamed on import is not resolved, neither is one reached through an object lookup (`ICONS[tone]`), a
+ * variable of another file or a declaration with a call, an arrow or an object between the `=` and the icon, neither is a `variant` that is not a quoted string (`variant={TONE[tone]}`) nor a spread (`{...{ variant }}`), and a
  * quoted `success` anywhere in a `variant={…}` expression counts, even in a comparison, which errs to the safe side.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
@@ -35,11 +38,16 @@ const ALERT_NAMESPACE =
 const SUCCESS_VARIANT =
   /\bvariant=(?:"success"|'success'|\{[^}]*["'`]success["'`])/;
 
-/** Comments become spaces (newlines stay), so a commented `<Alert` is not read. */
-const blankComments = (text: string) =>
-  text.replace(/\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm, (part) =>
-    part.replace(/[^\n]/g, " ")
+const ICON_VARIABLE =
+  /\b(?:const|let|var)\s+([A-Z][\w$]*)\s*(?::[^=;]+)?=[^;(){}]*\bCircleCheckIcon\b/g;
+
+/** Whether the contents of an `<Alert>` draw `CircleCheckIcon`, directly or through a component variable of the same file that holds it (`const Icon = ok ? CircleCheckIcon : …`, then `<Icon />`). */
+function drawsSuccessIcon(content: string, variables: readonly string[]) {
+  return (
+    SUCCESS_ICON.test(content) ||
+    variables.some((name) => new RegExp(`<${name}(?=[\\s/>])`).test(content))
   );
+}
 
 interface AlertNode {
   content: string;
@@ -79,8 +87,12 @@ export function handWrittenSuccess(source: string): {
   variant: number;
 } {
   const nodes = alertNodes(source);
+  const variables = [...blankComments(source).matchAll(ICON_VARIABLE)].map(
+    (match) => match[1] ?? ""
+  );
   return {
-    icon: nodes.filter(({ content }) => SUCCESS_ICON.test(content)).length,
+    icon: nodes.filter(({ content }) => drawsSuccessIcon(content, variables))
+      .length,
     variant: nodes.filter(({ tag }) => SUCCESS_VARIANT.test(tag)).length,
   };
 }
@@ -210,6 +222,58 @@ describe("controle plantado do aviso de sucesso", () => {
         )
       )
     ).toEqual([]);
+  });
+
+  it("o // do texto de JSX não é comentário: o Alert depois dele, na linha, é lido", () => {
+    for (const before of [
+      "<p>a // b</p>",
+      "<a>https://x</a>",
+      "<p>a /* b */</p>",
+    ]) {
+      expect(handWrittenSuccess(`${before} ${byVariant}`).variant).toBe(1);
+      expect(handWrittenSuccess(`${before} ${byIcon}`).icon).toBe(1);
+    }
+    expect(successProblems(entry(`<p>a // b</p> ${byVariant}`))).toHaveLength(
+      1
+    );
+  });
+
+  it("lê o ícone guardado numa variável do mesmo arquivo", () => {
+    const declare = "const Icon = ok ? CircleCheckIcon : CircleAlertIcon;";
+    const alert = `<Alert><Icon aria-hidden="true" /><AlertDescription>x</AlertDescription></Alert>`;
+    expect(handWrittenSuccess(`${declare}\n${alert}`).icon).toBe(1);
+    expect(
+      handWrittenSuccess(
+        "let Glyph = CircleCheckIcon;\n<Alert><Glyph /></Alert>"
+      ).icon
+    ).toBe(1);
+    expect(successProblems(entry(`${declare}\n${alert}`))).toHaveLength(1);
+    expect(
+      handWrittenSuccess(
+        "const Icon: LucideIcon = ok\n  ? CircleCheckIcon\n  : CircleAlertIcon;\n<Alert><Icon /></Alert>"
+      ).icon
+    ).toBe(1);
+  });
+
+  it("a variável do ícone não reprova fora do Alert, com outro ícone nem comentada", () => {
+    const declare = "const Icon = ok ? CircleCheckIcon : CircleAlertIcon;";
+    expect(handWrittenSuccess(`${declare}\n<p><Icon /></p>`).icon).toBe(0);
+    expect(
+      handWrittenSuccess(
+        "const Panel = () => (<p><CircleCheckIcon /></p>);\n<Alert><Panel /></Alert>"
+      ).icon
+    ).toBe(0);
+    expect(
+      handWrittenSuccess(
+        "const Icon = ok ? CircleAlertIcon : TriangleAlertIcon;\n<Alert><Icon /></Alert>"
+      ).icon
+    ).toBe(0);
+    expect(
+      handWrittenSuccess(`// ${declare}\n<Alert><Icon /></Alert>`).icon
+    ).toBe(0);
+    expect(
+      handWrittenSuccess(`${declare}\n<Alert><IconOther /></Alert>`).icon
+    ).toBe(0);
   });
 
   it("aceita o ResultAlert, o ícone fora do Alert e o aviso de erro e de atenção", () => {

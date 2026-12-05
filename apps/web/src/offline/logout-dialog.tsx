@@ -1,8 +1,7 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { useCallback, useState } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
+import { ResultAlert } from "@/ui/result-notice";
 import type { BlockedWorkspace, LogoutBlockReason } from "./logout-guard";
 
 /**
@@ -105,17 +104,11 @@ export function LogoutDialog({
         ))}
       </ul>
       {errorMessage ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{errorMessage}</AlertDescription>
-        </Alert>
+        <ResultAlert tone="error">{errorMessage}</ResultAlert>
       ) : null}
       {confirming ? (
         <div className="grid gap-3">
-          <Alert variant="destructive">
-            <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription>{discardText(sending, total)}</AlertDescription>
-          </Alert>
+          <ResultAlert tone="error">{discardText(sending, total)}</ResultAlert>
           <Button
             disabled={busy}
             onClick={confirmDiscard}

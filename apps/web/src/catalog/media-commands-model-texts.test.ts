@@ -60,7 +60,7 @@ const CODE_FAILURES = [
   {
     code: "media_transform_quota_exceeded",
     message:
-      "O envio de imagens está pausado: o limite mensal de processamento de imagens foi atingido. Nada foi perdido; tente novamente no próximo ciclo (início do mês).",
+      "O envio de imagens está pausado: o limite mensal de processamento de imagens foi atingido. Nada foi perdido; tente novamente no início do próximo mês.",
     reloadList: false,
     status: 429,
   },
