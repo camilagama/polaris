@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 describe("readPageSwapState: a quiet page", () => {
-  it("reports nothing held and the page may swap", async () => {
+  it("reports nothing held", async () => {
     const { guard, model } = await loadPage();
     const state = guard.readPageSwapState(model.NO_PENDING_WORK);
     expect(state).toEqual({
