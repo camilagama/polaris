@@ -9,6 +9,7 @@ import { calendarDayInTimezone, clockPartsInTimezone } from "../lib/dates";
 import { getUpdateStore } from "../pwa/runtime";
 import type { UpdateSnapshot, UpdateStore } from "../pwa/update-store";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /**
  * The only place that speaks of the version (ADR 0041): the build swaps by itself and says
@@ -71,10 +72,7 @@ const VERSION_UNKNOWN_TEXT = "Versão não identificada";
 
 function VersionBox({ children }: { children: ReactNode }) {
   return (
-    <div
-      className="mt-10 grid gap-1 text-muted-foreground text-support"
-      id="versao-do-app"
-    >
+    <div className={cn("mt-10 grid gap-1", SUPPORT_CLASS)} id="versao-do-app">
       {children}
     </div>
   );

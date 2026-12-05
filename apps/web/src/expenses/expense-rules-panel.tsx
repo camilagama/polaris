@@ -4,6 +4,7 @@ import type {
 } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useState } from "react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Block } from "@/ui/block";
@@ -97,7 +98,7 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
           <h3 className={H2_CLASS}>{rule.description}</h3>
           {paused ? <Badge variant="secondary">Pausada</Badge> : null}
         </div>
-        <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
+        <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
           {ruleFrequencyLabel(rule.frequency)} · {rule.categoryName} ·{" "}
           {nextOccurrenceText(rule)}
         </p>
@@ -310,7 +311,7 @@ function useRuleCommands({
 
 function RulesIntro() {
   return (
-    <p className="text-muted-foreground text-support">
+    <p className={SUPPORT_CLASS}>
       Cada ocorrência vira uma despesa comum na data. Editar muda só as
       próximas; retomar depois de pausar não lança os períodos da pausa.
     </p>
