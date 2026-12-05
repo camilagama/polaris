@@ -32,9 +32,8 @@ const cardBox = (page: Page) =>
   page.locator('main [data-slot="card"]').first().boundingBox();
 
 /**
- * The top of the card in the document, not in the window: the actions of the states (fill, click) scroll the page
- * while the password region is still opening and leave it scrolled, which moves the card in the window and not in
- * the layout.
+ * The top of the card in the document, not in the window: the actions of the states (fill, click) can leave the
+ * page scrolled, which moves the card in the window and not in the layout.
  */
 const cardTop = (page: Page) =>
   page
