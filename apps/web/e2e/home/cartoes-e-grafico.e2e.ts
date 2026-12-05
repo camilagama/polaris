@@ -329,6 +329,7 @@ test.describe("cartões de KPI (revisão de UI v7, § 3 e § 6)", () => {
       "r",
       "5.5"
     );
+    await expect(chart.locator("[data-chart-marks] text")).toHaveCount(0);
     // no legend, and nothing above the drawing at rest
     await expect(chart.locator("[data-chart-legend]")).toHaveCount(0);
     await expect(chart.locator("[data-chart-reading]")).toHaveCount(0);
