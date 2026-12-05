@@ -43,6 +43,10 @@ import {
 } from "./routes/client-errors";
 import { createClosedExportRoutes } from "./routes/closed-exports";
 import { createDataExportRoutes } from "./routes/data-exports";
+import {
+  createEntryArtRoutes,
+  type EntryArtRoutesOptions,
+} from "./routes/entry-art";
 import { createMediaRoutes } from "./routes/media";
 import { systemRoutes } from "./routes/system";
 import { logLimitRefusal } from "./rpc/limit-refusal-log";
@@ -69,6 +73,8 @@ interface ServerAppOptions {
     emailVerification: AuthRequestHandler;
     loginUnlock: AuthRequestHandler;
   };
+  /** The memory of the manifest of the entry pictures (one per app); tests pass their own clock. */
+  entryArtRoutes?: EntryArtRoutesOptions;
   /** The log of the reports of errors of the browser (one per app, so one per isolate); tests pass their own clock. */
   clientErrorRoutes?: Parameters<typeof createClientErrorRoutes>[0];
   rpcRouter?: typeof defaultRpcRouter;
@@ -110,6 +116,7 @@ export function createServerApp({
     loginUnlock: handleLoginUnlockRequest,
   },
   clientErrorRoutes,
+  entryArtRoutes,
   rpcRouter = defaultRpcRouter,
   tipsStopRoutes,
 }: ServerAppOptions = {}) {
@@ -248,6 +255,7 @@ export function createServerApp({
     authLinkRoute(authLinkHandlers.emailVerification)
   );
 
+  app.route("/", createEntryArtRoutes(entryArtRoutes));
   app.route("/", authMethodsRoutes);
   app.route("/", systemRoutes);
   app.route("/", createMediaRoutes());
