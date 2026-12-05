@@ -301,12 +301,12 @@ export function ChartBlock({
  * plot is the chart's own loading state (the grid that pulses and "Carregando"), in a box of the height the drawing will
  * have, so the block does not change height when the chart arrives.
  */
-export function ChartBlockSkeleton() {
+export function ChartBlockSkeleton({ grouped = false }: { grouped?: boolean }) {
   const { height: least, still } = useChartHeight();
   return (
     <BlockSkeleton foot label="Carregando o gráfico…">
       <div aria-hidden="true" className="flex flex-1 flex-col gap-3">
-        <TotalSkeleton />
+        <TotalSkeleton reserveTwoLines={grouped} />
         <div
           className="relative -mt-5 flex-1"
           data-chart-skeleton=""
