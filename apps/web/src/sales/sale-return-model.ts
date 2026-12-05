@@ -374,7 +374,12 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   ],
 ]);
 
-/** Network, 5xx and unknown errors lock the attempt; 4xx keep editing open. */
+/**
+ * Only the codes `isDefiniteRejection` accepts (UNAUTHORIZED, FORBIDDEN,
+ * BAD_REQUEST, NOT_FOUND, CONFLICT) keep editing open; any other answer
+ * (another 4xx such as a 429, a 5xx, a network failure, an unknown error) may
+ * have registered the return and locks the attempt.
+ */
 export function mapReturnError(error: unknown): OperationFailure {
   return mapOperationError(
     error,
