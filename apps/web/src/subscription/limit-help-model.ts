@@ -156,7 +156,7 @@ export function nearLimitProText(view: NearLimitView): string | null {
     return null;
   }
   const [, many] = SUBJECT_WORDS[view.usage.subject];
-  return `No Pro: até ${view.proMax.toLocaleString("pt-BR")} ${many}.`;
+  return `No Pro: até ${formatQuantity(view.proMax)} ${many}.`;
 }
 
 /** "Você usa 47 de 50 variantes no plano Free." or "Você chegou ao limite de 50 variantes do plano Free." */

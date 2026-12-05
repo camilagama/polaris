@@ -13,7 +13,7 @@ import { MoneyText } from "@/ui/hidden-values";
 import { Progress } from "@/ui/progress";
 import { RetryButton } from "@/ui/retry-button";
 import { Skeleton } from "@/ui/skeleton";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import {
   keptLine,
   offerCycles,
@@ -111,7 +111,7 @@ export function PlanCard({
               <Badge variant={headline.badge.tone}>{headline.badge.text}</Badge>
             ) : null}
             {headline.support ? (
-              <p className="m-0 text-muted-foreground text-support">
+              <p className={cn("m-0", SUPPORT_CLASS)}>
                 <MoneyText text={headline.support} />
               </p>
             ) : null}
@@ -140,9 +140,7 @@ export function PlanCard({
             <dl className="m-0 grid gap-x-6 gap-y-2 sm:grid-cols-3">
               {payment.map((line) => (
                 <div className="grid gap-0.5" key={line.label}>
-                  <dt className="text-muted-foreground text-support">
-                    {line.label}
-                  </dt>
+                  <dt className={SUPPORT_CLASS}>{line.label}</dt>
                   <dd className="m-0 font-medium tabular-nums">
                     <MoneyText text={line.value} />
                   </dd>
@@ -154,13 +152,9 @@ export function PlanCard({
         {resubscribe || kept ? (
           <div className="grid gap-1">
             {resubscribe ? (
-              <p className="m-0 text-muted-foreground text-support">
-                {resubscribe}
-              </p>
+              <p className={cn("m-0", SUPPORT_CLASS)}>{resubscribe}</p>
             ) : null}
-            {kept ? (
-              <p className="m-0 text-muted-foreground text-support">{kept}</p>
-            ) : null}
+            {kept ? <p className={cn("m-0", SUPPORT_CLASS)}>{kept}</p> : null}
           </div>
         ) : null}
         {children}
@@ -216,7 +210,7 @@ export function PlanLoadError({
 export function SubscriptionFooter({ plan }: { plan: BillingPlanView }) {
   const rule = refundRuleLine(plan);
   return (
-    <footer className="grid gap-1 text-muted-foreground text-support">
+    <footer className={cn("grid gap-1", SUPPORT_CLASS)}>
       {rule ? <p className="m-0">{rule}</p> : null}
       <p className="m-0">{SUPPLIER_LINE}</p>
     </footer>

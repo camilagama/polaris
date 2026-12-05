@@ -6,10 +6,11 @@ import { describe, expect, it } from "vitest";
 /**
  * The pair "13 px label over the value" is the `LabeledValue` piece (`ui/labeled-value.tsx`), never
  * `<dt className="text-muted-foreground text-support">` written by hand, nor `<dt className="text-muted-foreground">`
- * (the same 13 px when the `dl` sets `text-support`). The rule does not read the `dl`, so a `dt` of a `dl` with another
+ * (the same 13 px when the `dl` sets `text-support`), nor the same pair spelled with the constant
+ * (`<dt className={SUPPORT_CLASS}>`, `<dt className={cn(SUPPORT_CLASS, "font-medium")}>`). The rule does not read the `dl`, so a `dt` of a `dl` with another
  * size goes in `PENDING` with the reason. The rule reads the `.tsx` of `src/` (tests, `ui/`, the
- * gallery, the offline lab and `server/` excluded) and fails on either markup, with a line break allowed after `<dt`,
- * in a file that is not in `PENDING`.
+ * gallery, the offline lab and `server/` excluded) and fails on any of these markups, with a line break or another attribute allowed
+ * inside the `<dt ...>`, in a file that is not in `PENDING`.
  *
  * `PENDING` is the closed list of the files that still write it by hand, with how many times and why the file is held;
  * it only shrinks. An entry whose file no longer writes it, writes it a different number of times, or is gone fails
@@ -39,8 +40,9 @@ export const PENDING: readonly Pending[] = [
   },
   {
     file: "src/sales/confirmed-sale-parts.tsx",
-    count: 1,
-    reason: "o `dd` leva `text-sm` e a taxa desconhecida",
+    count: 2,
+    reason:
+      "o `dd` leva `text-sm` e a taxa desconhecida; as linhas do recibo põem rótulo e valor lado a lado",
   },
   {
     file: "src/sales/customer-summary.tsx",
@@ -54,13 +56,19 @@ export const PENDING: readonly Pending[] = [
   },
   {
     file: "src/sales/sale-receipt.tsx",
-    count: 1,
+    count: 2,
     reason: "o recibo é desenho próprio, `OWN_DESIGN`",
+  },
+  {
+    file: "src/sales/sale-summary-panel.tsx",
+    count: 1,
+    reason:
+      "linha do total: rótulo e valor lado a lado, `Money` grande no `dd`",
   },
   {
     file: "src/subscription/subscription-parts.tsx",
     count: 1,
-    reason: "o `dd` leva `font-medium` e `tabular-nums`",
+    reason: "o `dd` leva `font-medium tabular-nums` e `MoneyText`",
   },
 ];
 
@@ -73,7 +81,9 @@ const EXCLUDED_PREFIXES = [
   "src/server/",
 ];
 const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
-const BY_HAND = /<dt\s+className="text-muted-foreground(?: text-support)?"/g;
+const DT_OPEN = /<dt\b(?:[^>"{}]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*>/g;
+const BY_HAND =
+  /\bclassName=(?:"text-muted-foreground(?: text-support)?"|\{[\s\S]*?\bSUPPORT_CLASS\b)/;
 
 const blankComments = (text: string) =>
   text.replace(COMMENT, (part) => part.replace(/[^\n]/g, " "));
@@ -83,7 +93,8 @@ const isExcluded = (file: string) =>
 
 /** How many times the text writes the label markup by hand (comments not read). */
 export function handWrittenCount(source: string): number {
-  return blankComments(source).match(BY_HAND)?.length ?? 0;
+  const tags = blankComments(source).match(DT_OPEN) ?? [];
+  return tags.filter((tag) => BY_HAND.test(tag)).length;
 }
 
 function sourceFiles(dir: string): string[] {
@@ -176,6 +187,17 @@ describe("rótulo sobre o valor (LabeledValue)", () => {
 describe("controle plantado da regra do rótulo", () => {
   const byHand = `<dt className="text-muted-foreground text-support">{label}</dt>`;
   const fresh = "src/x/new.tsx";
+  const withConstant = [
+    "<dt className={SUPPORT_CLASS}>x</dt>",
+    `<dt className={cn(SUPPORT_CLASS, "font-medium")}>x</dt>`,
+    `<dt className={cn("font-medium", SUPPORT_CLASS)}>x</dt>`,
+    `<dt className={cn("min-w-0", SUPPORT_CLASS, "[overflow-wrap:break-word]")}>x</dt>`,
+    `<dt\n  className={cn(\n    "min-w-0",\n    SUPPORT_CLASS\n  )}\n>\n  x\n</dt>`,
+    '<dt className={held ? SUPPORT_CLASS : "font-medium"}>x</dt>',
+    "<dt className={cn({ a: b }, SUPPORT_CLASS)}>x</dt>",
+    '<dt id="x" className={SUPPORT_CLASS}>x</dt>',
+    '<dt data-x={y} className="text-muted-foreground text-support">x</dt>',
+  ];
 
   it("reprova a marcação num arquivo novo e nomeia o arquivo", () => {
     const problems = pendingProblems([], [{ file: fresh, text: byHand }]);
@@ -219,6 +241,36 @@ describe("controle plantado da regra do rótulo", () => {
       const problems = pendingProblems([], [{ file: fresh, text }]);
       expect(problems).toHaveLength(1);
       expect(problems[0]).toContain(fresh);
+    }
+  });
+
+  it("reprova o <dt> escrito com SUPPORT_CLASS, sozinha ou dentro de cn(...), com e sem quebra de linha", () => {
+    for (const text of withConstant) {
+      const problems = pendingProblems([], [{ file: fresh, text }]);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain(fresh);
+    }
+  });
+
+  it("conta cada <dt> com SUPPORT_CLASS ao lado do literal", () => {
+    expect(
+      handWrittenCount(`${byHand}${withConstant[0]}${withConstant[1]}`)
+    ).toBe(3);
+  });
+
+  it("aceita SUPPORT_CLASS fora do <dt>, comentada, e o <dt> sem ela", () => {
+    for (const text of [
+      "<p className={SUPPORT_CLASS}>x</p>",
+      `<p className={cn(SUPPORT_CLASS, "m-0")}>x</p>`,
+      "<dd className={SUPPORT_CLASS}>x</dd>",
+      `<dt className={cn("font-medium", OTHER_CLASS)}>x</dt>`,
+      "<dt className={OTHER_SUPPORT_CLASS}>x</dt>",
+      "<dt className={SUPPORT_CLASSES}>x</dt>",
+      `<dt id="x">x</dt><p className={SUPPORT_CLASS}>y</p>`,
+      "// <dt className={SUPPORT_CLASS}>x</dt>",
+      `/** <dt className={cn(SUPPORT_CLASS, "m-0")}>x</dt> */`,
+    ]) {
+      expect(pendingProblems([], [{ file: fresh, text }])).toEqual([]);
     }
   });
 

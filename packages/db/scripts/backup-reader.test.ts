@@ -1,22 +1,11 @@
+import type { Client } from "pg";
 import { describe, expect, it } from "vitest";
-import { type BackupReaderRow, backupReaderFindings } from "./backup-reader";
-
-const documented = (): BackupReaderRow => ({
-  members: [],
-  memberships: [
-    { admin: false, inherit: true, role: "pg_read_all_data", set: false },
-  ],
-  references: 0,
-  rolbypassrls: true,
-  rolcanlogin: true,
-  rolconfig: ["default_transaction_read_only=on"],
-  rolconnlimit: 2,
-  rolcreatedb: false,
-  rolcreaterole: false,
-  rolinherit: false,
-  rolreplication: false,
-  rolsuper: false,
-});
+import {
+  assertBackupReaderDocumented,
+  type BackupReaderRow,
+  backupReaderFindings,
+} from "./backup-reader";
+import { documented } from "./backup-reader-fixture";
 
 describe("the backup login accepted by the environment checks", () => {
   it("has no finding when it is exactly the documented one", () => {
@@ -146,5 +135,29 @@ describe("the backup login accepted by the environment checks", () => {
     expect(backupReaderFindings({ ...documented(), references: 1 })).toEqual([
       "owns objects or is named by a grant, policy or default privilege",
     ]);
+  });
+});
+
+describe("the assertion shared by both phases of the deploy database check", () => {
+  const clientWith = (row: BackupReaderRow | null): Client =>
+    ({
+      query: () => Promise.resolve({ rows: row ? [row] : [] }),
+    }) as unknown as Client;
+
+  it("says whether the login exists when it is absent or exactly the documented one", async () => {
+    expect(await assertBackupReaderDocumented(clientWith(null))).toBe(false);
+    expect(await assertBackupReaderDocumented(clientWith(documented()))).toBe(
+      true
+    );
+  });
+
+  it("refuses a login outside the format, with one message for before and after the migration", async () => {
+    await expect(
+      assertBackupReaderDocumented(
+        clientWith({ ...documented(), rolbypassrls: false })
+      )
+    ).rejects.toThrow(
+      "the backup login polaris_backup_reader is not exactly the documented one"
+    );
   });
 });

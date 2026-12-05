@@ -22,6 +22,7 @@ import {
   EMPTY_VALUE,
 } from "./dashboard-model";
 import { PartsBar, PartsBarSkeleton } from "./parts-bar";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const CHAIN_TITLE_ID = "dashboard-chain-title";
 
@@ -278,7 +279,7 @@ function ChainCard({
           </div>
           <div className={SIDE}>
             {parts}
-            <p className="text-muted-foreground text-support">
+            <p className={SUPPORT_CLASS}>
               Despesas do período são as que não vêm de uma venda, contadas no
               mês a que pertencem. O resultado é uma estimativa. Não é lucro
               líquido nem caixa.
