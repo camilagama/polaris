@@ -15,7 +15,7 @@ const NOW = Date.parse("2026-10-28T15:00:00Z");
 const RELEASE = "a1b2c3d4e5f6";
 const PREVIOUS = "0f9e8d7c6b5a";
 const ACCOUNT = "0123456789abcdef0123456789abcdef";
-const TOKEN = "token-de-teste-que-nao-pode-aparecer";
+const TOKEN = "token-falso-de-teste";
 const MINUTE = 60_000;
 const HEADER =
   "fingerprint,first_seen_utc,release,announced_utc,last_wake_utc,buckets";
