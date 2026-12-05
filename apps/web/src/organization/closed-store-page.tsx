@@ -24,7 +24,7 @@ import {
 } from "@/ui/dialog";
 import { LoadingBlock } from "@/ui/loading-block";
 import { Brand } from "@/ui/logo";
-import { RetryButton } from "@/ui/retry-button";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { TextLink } from "@/ui/text-link";
 import { H1_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../app-shell/navigation-model";
@@ -634,13 +634,7 @@ export function PanelBody({
     return (
       <>
         <PanelTitle>{PAGE_TITLE}</PanelTitle>
-        <Alert role="alert" variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription stacked>
-            {PANEL_LOAD_FAILED_TEXT}
-            <RetryButton onClick={onRefresh} />
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice message={PANEL_LOAD_FAILED_TEXT} onRetry={onRefresh} />
       </>
     );
   }
