@@ -523,6 +523,11 @@ async function run() {
       "a policy that reads app.owner_scope.* TO a runtime, TO no role (PUBLIC) or TO two owner roles, or together with app.user_id, two policies of two owners on the same scope, an owner's policy that reads app.organization_id (polaris_device_session_owner's too), any policy of polaris_device_session_owner that reads app.user_id (new table, devices, device_sessions or session, one of its four real policies put back on app.user_id, or together with a runtime in the same TO: no exception since 0097), a policy of any role that reads a custom setting outside app. and a policy TO PUBLIC that reads app.user_id on a table an owner uses are reported in ownerScope; an owner's policy on its own scope, a runtime's on app.user_id, the four real policies of polaris_device_session_owner (on its scope), a PostgreSQL setting without a dot and a policy TO PUBLIC on a table no owner uses are not"
     );
 
+    const backupReaderRows = () =>
+      client.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [
+        BACKUP_READER,
+      ]);
+    const readerExistedBefore = (await backupReaderRows()).rows.length > 0;
     // row security on every table a polaris_* role uses (tableWithoutRowSecurity), a policy for every grant under FORCE
     // (rowSecurityWithoutPolicy), with role inheritance, and a writer for every owner scope (scopeWithoutWriter); rolled back
     await inRolledBackTransaction(client, async () => {
@@ -562,13 +567,7 @@ async function run() {
       await client.query(
         `CREATE ROLE ${bypassRole} NOLOGIN NOSUPERUSER BYPASSRLS`
       );
-      const readerExists =
-        (
-          await client.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [
-            BACKUP_READER,
-          ])
-        ).rows.length > 0;
-      if (!readerExists) {
+      if (!readerExistedBefore) {
         await client.query(
           `CREATE ROLE ${BACKUP_READER} NOLOGIN NOSUPERUSER BYPASSRLS`
         );
@@ -797,6 +796,13 @@ async function run() {
         "public.session.session_device_session_owner_select (polaris_device_session_owner): app.owner_scope.device_session_user_id",
       ]);
     });
+    // the probe makes the login when the cluster has none and alters the one that exists (ALTER ROLE, GRANT, REVOKE), all
+    // inside the rolled-back transaction: afterwards the login exists exactly when it did before
+    assert.equal(
+      (await backupReaderRows()).rows.length > 0,
+      readerExistedBefore,
+      `the gate changed whether ${BACKUP_READER} exists in the cluster`
+    );
     assertClean(await findViolations(client));
     tests.push(
       "a table of public a polaris_* role uses without row security enabled and forced (session, verification with NO FORCE and the auth audit with row security off too: no exception since 0098), a grant under FORCE with no permissive policy for the command (to the group and to the role that inherits it, not to one that only SETs to it; a restrictive policy or one of another command does not cover; PUBLIC needs TO PUBLIC; session without the policy of polaris_unverified_user_owner or of the DELETE of polaris_device_session_owner, a column of account granted to a group, SELECT of verification to PUBLIC, the user table without the policy of the auth runtime), a table with forced row security whose owner has no BYPASSRLS (not with it, nor without FORCE) and a policy on app.owner_scope.* whose role has no function that writes it (only in a comment, only for the session with false, only in a function of another owner, or end_device_sessions without its set_config, which leaves the five policies of its owner, the one of the audit too, without a writer) are reported; the policy TO the group or FOR ALL, the function of the same owner that writes the scope, and the database as migrated are clean"
