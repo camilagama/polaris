@@ -215,3 +215,30 @@ describe("ResultNotice", () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 });
+
+describe("the ink of each tone", () => {
+  it("a success is the sentence in ink on a card with its own border, not the muted default", () => {
+    const html = renderToStaticMarkup(
+      <ResultAlert tone="success">Feito.</ResultAlert>
+    );
+    const root = html.match(ALERT_ROOT)?.[0] ?? "";
+    expect(root).toContain("border-foreground/15");
+    expect(root).toContain("bg-card");
+    expect(root).toContain("text-foreground");
+  });
+
+  it("the class of the caller joins the focus ring without replacing it", () => {
+    const html = renderToStaticMarkup(
+      <ResultAlert
+        className="motion-full:animate-rise"
+        ref={createRef()}
+        tone="success"
+      >
+        Feito.
+      </ResultAlert>
+    );
+    const root = html.match(ALERT_ROOT)?.[0] ?? "";
+    expect(root).toContain("focus-ring");
+    expect(root).toContain("motion-full:animate-rise");
+  });
+});

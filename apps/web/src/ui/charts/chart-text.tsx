@@ -1,5 +1,6 @@
 /* Polaris adaptation of the Bklit UI area chart (the blocks are in src/ui/bklit/, unchanged but for BKLIT-UI.md), MIT */
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "../title-class";
 import { Money } from "../money";
 import type { ChartColor, ChartPoint } from "./chart-data";
 
@@ -57,7 +58,8 @@ export function Reading({
   return (
     <p
       className={cn(
-        "flex min-h-[1.125rem] flex-wrap items-baseline gap-x-2 text-muted-foreground text-support",
+        "flex min-h-[1.125rem] flex-wrap items-baseline gap-x-2",
+        SUPPORT_CLASS,
         className
       )}
       data-chart-reading=""

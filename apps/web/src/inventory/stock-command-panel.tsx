@@ -108,7 +108,7 @@ interface ActionsProps {
   onBack: () => void;
   onClose: () => void;
   onConfirm: () => void;
-  /** Set while the attempt is locked and the discard was not asked yet: the outline button after the safe retry. */
+  /** Set while the attempt is locked and the discard was not asked yet: the outline button after the retry. */
   onDiscardRequest: (() => void) | undefined;
   onReview: () => void;
   submitting: boolean;
@@ -452,12 +452,13 @@ export function StockCommandPanel({
             {labels.title}
           </h3>
           <p>
-            <MoneyText text={submission.message} />
+            <MoneyText inline text={submission.message} />
           </p>
           {submission.queued ? null : (
             <p className={SUPPORT_CLASS}>
               Saldo: {unitsText(submission.balance.quantity)} · custo médio:{" "}
               <MoneyText
+                inline
                 text={costText(submission.balance.movingAverageCost)}
               />
             </p>
@@ -488,6 +489,7 @@ export function StockCommandPanel({
         {standalone ? (
           <p className={SUPPORT_CLASS}>
             <MoneyText
+              inline
               text={`${state.target.productName} · ${state.target.variantText}. ${balanceText}`}
             />
           </p>
@@ -508,7 +510,7 @@ export function StockCommandPanel({
           <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription stacked>
             <p>
-              <MoneyText text={block} />
+              <MoneyText inline text={block} />
             </p>
             {informCost ? (
               <Button

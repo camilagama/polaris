@@ -338,11 +338,9 @@ test.describe("loja com venda", () => {
     await expect(chart.locator("[data-best-line]")).toHaveText(
       "Melhor dia: 18/10, R$ 1.840,00"
     );
-    // the period it adds up (the month to today), and the peak written in the drawing, with its date
+    // the period it adds up (the month to today), and the peak is only the larger ring
     await expect(chart).toContainText("1 a 23/10");
-    await expect(chart.locator("[data-chart-value-label]")).toHaveText(
-      "18/10 · R$ 1.840,00"
-    );
+    await expect(chart.locator("[data-chart-best]")).toHaveCount(1);
     await expect(chart.getByRole("img")).toHaveAttribute(
       "aria-label",
       "Vendas líquidas por dia, de 1 a 23/10: R$ 2.660,60 no total. A tabela dia a dia está no fim deste bloco."

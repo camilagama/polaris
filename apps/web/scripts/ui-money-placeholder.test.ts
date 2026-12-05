@@ -18,13 +18,7 @@ interface Allowed {
   readonly why: string;
 }
 
-const ALLOWED: readonly Allowed[] = [
-  {
-    file: "src/sales/sale-payment-section.tsx",
-    uses: 1,
-    why: "segundo passo do corte, fora da tarefa que trocou Despesas: o exemplo passa a 'Ex.: ...' e a entrada sai da lista",
-  },
-];
+const ALLOWED: readonly Allowed[] = [];
 
 const TAG_START = /<[A-Z][\w.]*(?=[\s/>])/g;
 const MONEY_ADDON = /\baddon=(?:"R\$"|'R\$'|\{\s*["'`]R\$["'`]\s*\})/;

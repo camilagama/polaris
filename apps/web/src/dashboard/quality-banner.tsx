@@ -12,6 +12,7 @@ import {
   qualitySummary,
   qualityView,
 } from "./dashboard-model";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /**
  * How complete the estimate is. Complete is a quiet line, partial is a warning in one line that counts what was left
@@ -59,7 +60,7 @@ export function QualityBanner({ quality }: { quality: PeriodQuality }) {
           </AlertDescription>
         </Alert>
       ) : (
-        <p className="text-muted-foreground text-support" role="status">
+        <p className={SUPPORT_CLASS} role="status">
           {view.title}.{" "}
           {view.messages.map((message) => (
             <span key={message}>{message}</span>

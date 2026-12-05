@@ -88,8 +88,8 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `ring` / `destructive/10 sobre card` | foco do teclado sobre o alerta de erro (claro, destructive/10) | EntryAlert focus-ring | **15.26** | 3 | ✓ |
 | `ring` / `warning/10 sobre card` | foco do teclado sobre o aviso de atenção (Alert warning, `ResultAlert` com `ref`, bg-warning/10) | ResultAlert focus-ring | **15.53** | 3 | ✓ |
 | `ring` / `warning/15 sobre card` | foco do teclado sobre o aviso de atenção em fundo mais forte (warning/15; nenhum componente usa esse tom hoje, medido para o caso de ele entrar) | ResultAlert focus-ring | **14.33** | 3 | ✓ |
-| `foreground` / `card` | texto do aviso de sucesso (EntrySuccess, fundo card) | EntrySuccess | **18.09** | 7 | ✓ |
-| `foreground/15 sobre card` / `card` | borda do aviso de sucesso (border-foreground/15, decorativa) | EntrySuccess | **1.37** | 1 | ✓ |
+| `foreground` / `card` | texto do aviso de sucesso (`ResultAlert tone="success"`, fundo card; a entrada, o Início e as telas com `ResultNotice`) | EntrySuccess e ResultAlert | **18.09** | 7 | ✓ |
+| `foreground/15 sobre card` / `card` | borda do aviso de sucesso (border-foreground/15, decorativa) | EntrySuccess e ResultAlert | **1.37** | 1 | ✓ |
 | `popover-foreground` / `popover` | título do toast | Toast | **18.09** | 7 | ✓ |
 | `muted-foreground` / `popover` | descrição do toast e X de fechar | Toast | **8.06** | 4.5 | ✓ |
 | `destructive` / `popover` | ícone de erro do toast | Toast | **7.46** | 3 | ✓ |
@@ -195,8 +195,8 @@ Mapa de contraste do desenho v5.1 (Petković, 20/10/2026), trazido para o reposi
 | `ring` / `destructive/15 sobre card` | foco do teclado sobre o alerta de erro (escuro, destructive/15) | EntryAlert focus-ring | **10.73** | 3 | ✓ |
 | `ring` / `warning/10 sobre card` | foco do teclado sobre o aviso de atenção (Alert warning, `ResultAlert` com `ref`, bg-warning/10) | ResultAlert focus-ring | **11.56** | 3 | ✓ |
 | `ring` / `warning/15 sobre card` | foco do teclado sobre o aviso de atenção em fundo mais forte (warning/15; nenhum componente usa esse tom hoje, medido para o caso de ele entrar) | ResultAlert focus-ring | **10.28** | 3 | ✓ |
-| `foreground` / `card` | texto do aviso de sucesso (EntrySuccess, fundo card) | EntrySuccess | **14.22** | 7 | ✓ |
-| `foreground/15 sobre card` / `card` | borda do aviso de sucesso (border-foreground/15, decorativa) | EntrySuccess | **1.54** | 1 | ✓ |
+| `foreground` / `card` | texto do aviso de sucesso (`ResultAlert tone="success"`, fundo card; a entrada, o Início e as telas com `ResultNotice`) | EntrySuccess e ResultAlert | **14.22** | 7 | ✓ |
+| `foreground/15 sobre card` / `card` | borda do aviso de sucesso (border-foreground/15, decorativa) | EntrySuccess e ResultAlert | **1.54** | 1 | ✓ |
 | `popover-foreground` / `popover` | título do toast | Toast | **13.24** | 7 | ✓ |
 | `muted-foreground` / `popover` | descrição do toast e X de fechar | Toast | **8.02** | 4.5 | ✓ |
 | `destructive` / `popover` | ícone de erro do toast | Toast | **7.1** | 3 | ✓ |

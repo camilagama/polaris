@@ -379,7 +379,7 @@ export function mapReturnError(error: unknown): OperationFailure {
   return mapOperationError(
     error,
     reasonOutcomes,
-    "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
+    "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
   );
 }
 
@@ -744,6 +744,6 @@ export function returnSubmitLabel(state: ReturnState): string {
     return "Registrando devolução…";
   }
   return state.submission.phase === "locked"
-    ? "Tentar novamente (seguro)"
+    ? "Tentar novamente"
     : "Confirmar devolução";
 }
