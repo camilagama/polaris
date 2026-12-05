@@ -53,7 +53,7 @@ import {
  *   7. a policy that reads `app.owner_scope.*` is TO one `polaris_*_owner` role and reads no runtime setting, and a policy of
  *      an owner role reads no runtime setting (`ownerScope`, with no exception since 0097);
  *   8. every table of public a `polaris_*` role holds a privilege on has row security enabled and forced, with no exception
- *      since 0098 (`tableWithoutRowSecurity`), and the owner of every table with forced row security is a superuser or has
+ *      since 0098 but the backup login of ADR 0099 with BYPASSRLS (`tableWithoutRowSecurity`), and the owner of every table with forced row security is a superuser or has
  *      BYPASSRLS (`forcedTableOwnerWithoutBypass`);
  *   9. on a table with forced row security, every role with a privilege (of the ACL, inherited too) has a permissive policy
  *      for the command (`rowSecurityWithoutPolicy`);
@@ -556,6 +556,47 @@ async function run() {
       };
       // control: a table no polaris_* role uses needs no row security
       assertClean(await findViolations(client));
+      // the backup login of ADR 0099 is the one role left out, and only while it has BYPASSRLS; another polaris role with
+      // BYPASSRLS counts (the login is made here, NOLOGIN, when the cluster has none)
+      const bypassRole = `polaris_gate_rlsbypass_${suffix()}`;
+      await client.query(
+        `CREATE ROLE ${bypassRole} NOLOGIN NOSUPERUSER BYPASSRLS`
+      );
+      const readerExists =
+        (
+          await client.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [
+            BACKUP_READER,
+          ])
+        ).rows.length > 0;
+      if (!readerExists) {
+        await client.query(
+          `CREATE ROLE ${BACKUP_READER} NOLOGIN NOSUPERUSER BYPASSRLS`
+        );
+      }
+      await client.query(`GRANT SELECT ON public.${table} TO ${BACKUP_READER}`);
+      assert.deepEqual(
+        (await rls()).noRls,
+        [],
+        "the backup login with BYPASSRLS needs no row security"
+      );
+      await client.query(`ALTER ROLE ${BACKUP_READER} NOBYPASSRLS`);
+      assert.deepEqual(
+        (await rls()).noRls,
+        [`public.${table}`],
+        "the backup login without BYPASSRLS counts"
+      );
+      await client.query(
+        `REVOKE SELECT ON public.${table} FROM ${BACKUP_READER}`
+      );
+      await client.query(`ALTER ROLE ${BACKUP_READER} BYPASSRLS`);
+      await client.query(`GRANT SELECT ON public.${table} TO ${bypassRole}`);
+      assert.deepEqual(
+        (await rls()).noRls,
+        [`public.${table}`],
+        "another polaris role with BYPASSRLS counts"
+      );
+      await client.query(`REVOKE SELECT ON public.${table} FROM ${bypassRole}`);
+      assert.deepEqual((await rls()).noRls, []);
       await client.query(
         `GRANT SELECT (id), DELETE ON public.${table} TO ${group}`
       );
@@ -978,8 +1019,8 @@ async function run() {
     await client.query(`CREATE ROLE ${dbOwnerMember} NOLOGIN NOSUPERUSER`);
     dbOwnerMemberCreated = true;
     // the control is empty, except (original owner not a superuser) the attributes of the original owner and of the roles it is a
-    // member of, which its unexempted ADMIN-only edges on the runtime groups make reachable while it owns nothing; the backup
-    // login of ADR 0099 (LOGIN, BYPASSRLS) is among them when the original owner made it, as on Neon
+    // member of, which its unexempted ADMIN-only edges on the runtime groups make reachable while it owns nothing, and the
+    // LOGIN and BYPASSRLS of the backup login of ADR 0099, which the original owner made and administers, as on Neon
     const baseline = (await findOwnerAttributeViolations(client)).findings;
     if (originalOwnerIsSuperuser) {
       assert.deepEqual(baseline, []);
@@ -989,15 +1030,22 @@ async function run() {
         ...(
           await client.query<{ rolname: string }>(
             `SELECT g.rolname FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid
-              WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = $1)
-                AND (m.inherit_option OR m.set_option OR (m.admin_option AND g.rolname = $2))`,
-            [originalOwner, BACKUP_READER]
+              WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = $1) AND (m.inherit_option OR m.set_option)`,
+            [originalOwner]
           )
         ).rows.map((row) => row.rolname),
       ]);
+      const backupLogin = new Set([
+        `${BACKUP_READER}: LOGIN`,
+        `${BACKUP_READER}: BYPASSRLS`,
+      ]);
       assert.deepEqual(
         baseline.filter(
-          (finding) => !explained.has(finding.split(": ")[0] ?? "")
+          (finding) =>
+            !(
+              explained.has(finding.split(": ")[0] ?? "") ||
+              backupLogin.has(finding)
+            )
         ),
         [],
         "only the original owner's own attributes, and those of its groups"

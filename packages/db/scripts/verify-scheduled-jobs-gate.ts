@@ -156,6 +156,14 @@ async function run() {
     }
     assert.equal(
       await permission(
+        "SELECT EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = $1 AND (has_any_column_privilege(r.oid, 'public.scheduled_job_state'::regclass, 'INSERT,UPDATE,REFERENCES') OR has_table_privilege(r.oid, 'public.scheduled_job_state'::regclass, 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'))) AS allowed",
+        [BACKUP_READER]
+      ),
+      false,
+      "the backup login, when there is one, cannot write the scheduler state"
+    );
+    assert.equal(
+      await permission(
         "SELECT has_table_privilege('polaris_outbox_owner', 'public.scheduled_job_state'::regclass, 'SELECT,INSERT,UPDATE') AND NOT has_table_privilege('polaris_outbox_owner', 'public.scheduled_job_state'::regclass, 'DELETE,TRUNCATE') AS allowed",
         []
       ),

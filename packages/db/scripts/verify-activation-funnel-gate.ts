@@ -662,6 +662,17 @@ async function run() {
       "SELECT has_table_privilege('public', 'public.platform_internal_organizations', 'SELECT,INSERT,UPDATE,DELETE') AS allowed"
     );
     assert.deepEqual(publicReach.rows, [{ allowed: false }]);
+    const backupWrites = await owner.pool.query<{ allowed: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = $1
+                        AND (has_table_privilege(r.oid, 'public.platform_internal_organizations', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+                             OR has_any_column_privilege(r.oid, 'public.platform_internal_organizations', 'INSERT,UPDATE,REFERENCES'))) AS allowed`,
+      [BACKUP_READER]
+    );
+    assert.deepEqual(
+      backupWrites.rows,
+      [{ allowed: false }],
+      "the backup login, when there is one, cannot write the marker table"
+    );
     const functions = await owner.pool.query<{
       arguments: string;
       config: string;
