@@ -511,7 +511,7 @@ async function run() {
       0
     );
     tests.push(
-      '"user", account, verification, auth_security_audit_event and session have row security enabled and forced, with exactly the designed policies (each TO one role, none TO PUBLIC, the owners on their predicate or scope, the UPDATE of the owners with a false check) and exactly the grants of before; the read-only checks of definer-hardening are clean (tableWithoutRowSecurity with no exception, forcedTableOwnerWithoutBypass, rowSecurityWithoutPolicy, scopeWithoutWriter, ownerScope); every value of auth_security_audit_event_type is in exactly one of the two lists of the gate'
+      '"user", account, verification, auth_security_audit_event and session have row security enabled and forced, with exactly the designed policies (each TO one role, none TO PUBLIC, the owners on their predicate or scope, the UPDATE of the owners with a false check) and exactly the grants of before; the read-only checks of definer-hardening are clean (tableWithoutRowSecurity with no exception but the backup login with BYPASSRLS, forcedTableOwnerWithoutBypass, rowSecurityWithoutPolicy, scopeWithoutWriter, ownerScope); every value of auth_security_audit_event_type is in exactly one of the two lists of the gate'
     );
 
     // ------------------------------------------------------------------ logins

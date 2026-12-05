@@ -37,7 +37,7 @@ import { poolerPattern, sqlState } from "./sales-gate-support";
  *   every SECURITY DEFINER function belongs to a `polaris_*_owner` role (`foreignOwner`: one left with the owner of the
  *   database runs with BYPASSRLS) and that the policies on `app.owner_scope.*` are each TO one owner role and read no
  *   setting of the runtime (`ownerScope`); that every table of public a `polaris_*` role uses has row security
- *   enabled and forced, with no exception since 0098 (`tableWithoutRowSecurity`), that the owner of every table with forced
+ *   enabled and forced, with no exception since 0098 but the backup login with BYPASSRLS (`tableWithoutRowSecurity`), that the owner of every table with forced
  *   row security bypasses it (`forcedTableOwnerWithoutBypass`), that every grant under forced
  *   row security has a policy for its command (`rowSecurityWithoutPolicy`) and that every `app.owner_scope.*` read by a
  *   policy is written by a function of its owner (`scopeWithoutWriter`); PUBLIC has no TEMPORARY; every `polaris_*_owner` role and every role a runtime role reaches (the `*_runtime` groups and what they
