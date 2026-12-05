@@ -80,6 +80,8 @@ describe("the sentences of the first access, word for word", () => {
   });
 
   it("says the session ended, as the entry screen does", () => {
-    expect(SETUP_SESSION_ENDED).toBe("Sua sessão acabou. Entre de novo.");
+    expect(SETUP_SESSION_ENDED).toBe(
+      "Sua sessão acabou. Entre de novo para continuar."
+    );
   });
 });

@@ -7,7 +7,7 @@ import { WORKER_MARK } from "./worker-mark";
 /**
  * "Sua sessão acabou" nas telas que sobraram do PR da tela de entrada: venda (texto do 401 e rolagem),
  * foto do produto (o upload não é oRPC), preço de variante (sinal de trabalho não enviado).
- * A caixa vermelha diz só o que não aconteceu; a frase da sessão é só do aviso do shell.
+ * A caixa vermelha diz só o que não aconteceu; a frase da sessão é a do aviso do shell.
  */
 const ORGANIZATION = {
   id: "0199c2d0-0000-7000-8000-00000000a001",
