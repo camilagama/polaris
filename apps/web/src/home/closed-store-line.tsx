@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 import { ResultAlert } from "@/ui/result-notice";
 import {
   closedStorePath,
@@ -14,6 +15,7 @@ import {
   readClosedStores,
 } from "../organization/closed-stores-memory";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /**
  * The owner has an active store and a closed one (L6): one discreet line per closed store, with "Ver". The list is
@@ -31,7 +33,7 @@ export function ClosedStoreLine({
     return null;
   }
   return (
-    <ul className="m-0 grid list-none gap-1 p-0 text-muted-foreground text-support">
+    <ul className={cn(SUPPORT_CLASS, "m-0 grid list-none gap-1 p-0")}>
       {stores.map((store) => (
         <li key={store.id}>
           {closedStoreLineText(store.name)}{" "}

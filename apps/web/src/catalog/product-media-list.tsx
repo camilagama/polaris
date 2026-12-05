@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
+import { EmptyState } from "@/ui/empty-state";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { InsetBlock } from "@/ui/inset-block";
 import { RowMenu } from "@/ui/row-menu";
@@ -21,7 +22,6 @@ import {
   replaceConfirmationText,
 } from "./media-commands-model";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { cn } from "@/lib/utils";
 
 export function CoverNotice() {
   if (!useMediaThumbsEnabled()) {
@@ -243,11 +243,7 @@ export function ProductMediaList({
   running,
 }: ProductMediaListProps) {
   if (assets.length === 0) {
-    return (
-      <p className={cn(SUPPORT_CLASS, "py-4 text-center")}>
-        Ainda não há imagens neste produto. Escolha uma acima para enviar.
-      </p>
-    );
+    return <EmptyState bare title="Ainda não há imagens neste produto." />;
   }
 
   return (
