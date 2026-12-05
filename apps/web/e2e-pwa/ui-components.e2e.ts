@@ -68,7 +68,7 @@ test("os componentes da venda têm papel e rótulo", async ({ page }) => {
   await expect(
     sale
       .getByRole("alert")
-      .filter({ hasText: "Não deu para carregar os perfis." })
+      .filter({ hasText: "Não foi possível carregar os clientes." })
   ).toBeVisible();
   await expect(
     sale.getByRole("status").filter({ hasText: "Sem conexão." })
