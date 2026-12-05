@@ -108,7 +108,7 @@ interface ActionsProps {
   onBack: () => void;
   onClose: () => void;
   onConfirm: () => void;
-  /** Set while the attempt is locked and the discard was not asked yet: the outline button after the safe retry. */
+  /** Set while the attempt is locked and the discard was not asked yet: the outline button after the retry. */
   onDiscardRequest: (() => void) | undefined;
   onReview: () => void;
   submitting: boolean;
