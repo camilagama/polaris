@@ -1,6 +1,4 @@
 import type { DeviceReadModel } from "@polaris/contracts";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,6 +11,7 @@ import { HelpTip } from "@/ui/help-tip";
 import { ListBlock } from "@/ui/list-block";
 import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { ResultAlert } from "@/ui/result-notice";
 import { StatusLine } from "@/ui/status-line";
 import { orpcClient } from "../../lib/orpc";
 import { signInPath } from "../../lib/sign-in-path";
@@ -282,17 +281,9 @@ export function ListSection({
         <ReadErrorNotice message={loadFailed} onRetry={onRetry} />
       ) : null}
       {actionError && !errorInsideRow ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
+        <ResultAlert tone="error">{actionError}</ResultAlert>
       ) : null}
-      {notice ? (
-        <Alert>
-          <CircleCheckIcon aria-hidden="true" />
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      ) : null}
+      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
       {devices && rows.length === 0 && !loadFailed ? (
         <EmptyState afterRead support={EMPTY_SUPPORT} title={EMPTY_TITLE} />
       ) : null}

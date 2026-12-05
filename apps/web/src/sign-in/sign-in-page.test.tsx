@@ -9,6 +9,7 @@ import {
 import { useCallback } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { documentTitle } from "../app-shell/navigation-model";
+import { forgetEntryArtVisit } from "./entry-art";
 import { CONFIRM_PENDING_SIGN_IN } from "./password-texts";
 import type { AuthMethodsView } from "./sign-in-model";
 import { SignInPage } from "./sign-in-page";
@@ -169,8 +170,24 @@ function setOnLine(value: boolean) {
   });
 }
 
+/** The window of happy-dom is 1024 px wide; the right half (entry-art.test.tsx) would ask for its picture and keep a timer. */
+function narrowWindow() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query: string) =>
+    query === "(min-width: 1024px)"
+      ? ({
+          addEventListener: () => undefined,
+          matches: false,
+          removeEventListener: () => undefined,
+        } as unknown as MediaQueryList)
+      : matchMedia(query)
+  );
+  forgetEntryArtVisit();
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
+  narrowWindow();
   onLine = true;
   Object.defineProperty(navigator, "onLine", {
     configurable: true,

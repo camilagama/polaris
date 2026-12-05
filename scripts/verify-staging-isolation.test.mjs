@@ -150,12 +150,16 @@ describe("the staging isolation check", () => {
     const { staging } = entryOf(entries, "web").config.env;
     staging.queues.producers[0].queue = "polaris-critical";
     staging.r2_buckets[0].bucket_name = "polaris-media";
+    staging.r2_buckets[1].bucket_name = "polaris-media-staging";
     const problems = findIsolationProblems(entries);
     expect(problems).toContain(
       "web: env.staging: queue polaris-critical must be polaris-<lane>-staging"
     );
     expect(problems).toContain(
       "web: env.staging: bucket of MEDIA_BUCKET must be polaris-media-staging"
+    );
+    expect(problems).toContain(
+      "web: env.staging: bucket of PLATFORM_ASSETS must be polaris-platform-assets-staging"
     );
   });
 

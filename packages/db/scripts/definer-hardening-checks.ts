@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { Client } from "pg";
+import { BACKUP_READER } from "./backup-reader";
 
 /**
  * The read-only part of the definer-hardening gate (ADR 0093): the queries that list what is wrong in
@@ -412,7 +413,9 @@ export async function findOwnerScopeViolations(
  * too) holds any privilege on, of the table or of a column, has row security enabled and forced: a table without it gives
  * the role every row, whatever the policies say. There is no exception since 0098 (the last ones were Better Auth's tables
  * and the auth audit), and on purpose no list or parameter to make one: an exception would be a change of this code, seen
- * in review, not one more line in a list. `public.table`.
+ * in review, not one more line in a list. `public.table`. The one role left out is the backup login of ADR 0099 while it
+ * has BYPASSRLS: row security never applies to it, so a policy would not limit what it reads, and staging:verify-database
+ * fails when it is anything but that login or when a grant names it.
  */
 export async function findTablesWithoutRowSecurity(
   client: Client
@@ -425,11 +428,12 @@ export async function findTablesWithoutRowSecurity(
         AND NOT (c.relrowsecurity AND c.relforcerowsecurity)
         AND EXISTS (
           SELECT 1 FROM pg_roles r
-           WHERE r.rolname LIKE 'polaris\\_%' AND NOT r.rolsuper
+           WHERE r.rolname LIKE 'polaris\\_%' AND NOT r.rolsuper AND NOT (r.rolname = $1 AND r.rolbypassrls)
              AND (has_table_privilege(r.oid, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
                OR has_any_column_privilege(r.oid, c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
         )
-      ORDER BY 1`
+      ORDER BY 1`,
+    [BACKUP_READER]
   );
   return rows.map((row) => row.finding);
 }

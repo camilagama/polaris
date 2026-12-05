@@ -5,7 +5,7 @@ import { Button } from "@/ui/button";
 import { MoneyText } from "@/ui/hidden-values";
 import { Separator } from "@/ui/separator";
 import { TextLink } from "@/ui/text-link";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ConfirmedDetails,
   ConfirmedItems,
@@ -56,7 +56,7 @@ function ConfirmedReceipt({ sale }: { sale: ConfirmedSaleView }) {
         ) : (
           <ConfirmedDetails details={sale.paymentDetails} />
         )}
-        <p className="text-muted-foreground text-support">{sale.note}</p>
+        <p className={SUPPORT_CLASS}>{sale.note}</p>
       </div>
     </>
   );
@@ -108,7 +108,7 @@ const FIRST_SALE_LINE_ID = "sale-first-sale-line";
 /** Only for the first sale of the store the server confirmed in this tab: where the day and the estimated result are. */
 function FirstSaleLine() {
   return (
-    <p className="text-muted-foreground text-support" id={FIRST_SALE_LINE_ID}>
+    <p className={SUPPORT_CLASS} id={FIRST_SALE_LINE_ID}>
       1ª venda registrada. Veja o Hoje no{" "}
       <TextLink aria-label="Ver o Início" href="/">
         Início
@@ -163,7 +163,7 @@ export function ConfirmedSalePanel({
         <TextLink href={saleDetailHref(sale.saleId)}>
           Ver detalhes e histórico da venda
         </TextLink>
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           O formulário abaixo foi reiniciado para uma nova venda.
         </p>
         <CustomerDisclosure
