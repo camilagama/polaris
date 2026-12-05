@@ -1656,7 +1656,7 @@ test.describe("Ajuda e contato", () => {
     await page.goto("/ajuda");
     await expectHelpPage(page);
     await expect(
-      page.getByText("Sua sessão acabou. Entre de novo para continuar.")
+      page.getByText("Sua sessão acabou", { exact: true })
     ).toBeVisible();
   });
 
