@@ -226,7 +226,6 @@ describe("AreaChart: a quiet chart (Vendas por dia do Início)", () => {
         name: "7 dias antes",
         subtle: true,
       }}
-      valueLabels="peak"
     />
   );
 
