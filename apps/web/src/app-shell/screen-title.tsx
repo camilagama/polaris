@@ -9,7 +9,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/ui/button";
-import { H1_CLASS, H2_CLASS } from "@/ui/title-class";
+import { H1_CLASS, H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 /** Whether a screen is drawn inside a tab of another one (Configurações, Produtos, Resultado: map of navigation, § 1). */
 const InTabContext = createContext(false);
@@ -210,10 +210,7 @@ export function TitleLine({
         {note ? (
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
             {titleBox}
-            <p
-              className="text-muted-foreground text-support"
-              data-title-note=""
-            >
+            <p className={SUPPORT_CLASS} data-title-note="">
               {note}
             </p>
           </div>

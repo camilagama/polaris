@@ -81,9 +81,6 @@ const fadesOff = (sources: Sources): string[] => {
 };
 
 const SUPPORT_LITERAL_DEBT: Record<string, number> = {
-  "app-shell/not-found-page.tsx": 1,
-  "app-shell/screen-title.tsx": 1,
-  "app-shell/state-panel.tsx": 1,
   "catalog/product-dialog.tsx": 1,
   "catalog/product-form.tsx": 2,
   "catalog/product-import/import-file-step.tsx": 4,
@@ -113,8 +110,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "home/home-chart.tsx": 3,
   "home/home-page.tsx": 3,
   "home/home-period-row.tsx": 1,
-  "inventory/inventory-page.tsx": 1,
-  "inventory/stock-action-strip.tsx": 1,
   "legal/acceptance/acceptance-page.tsx": 1,
   "legal/legal-page.tsx": 1,
   "sales/confirmed-sale-parts.tsx": 3,
