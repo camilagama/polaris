@@ -464,7 +464,7 @@ test.describe("createRpcRuntimeApi no app real, com o servidor interceptado", ()
 
     // session_changed: the runtime stops, the app reads the organizations again and the server says no
     await expect(
-      page.getByText("Sua sessão acabou. Entre de novo para continuar.").first()
+      page.getByText("Sua sessão acabou", { exact: true }).first()
     ).toBeVisible({ timeout: 20_000 });
     // the re-read of the organizations may say it first; the sync comes ~1 s after the connection is proven (jitter)
     await expect
@@ -517,7 +517,7 @@ test.describe("createRpcRuntimeApi no app real, com o servidor interceptado", ()
     server.sessionUser = null;
     await page.context().setOffline(false);
     await expect(
-      page.getByText("Sua sessão acabou. Entre de novo para continuar.").first()
+      page.getByText("Sua sessão acabou", { exact: true }).first()
     ).toBeVisible({ timeout: 20_000 });
     // the notice does not take the person anywhere by itself
     expect(new URL(page.url()).pathname).toBe("/sales");
@@ -553,7 +553,7 @@ test.describe("createRpcRuntimeApi no app real, com o servidor interceptado", ()
     await page.context().setOffline(false);
 
     await expect(
-      page.getByText("Sua sessão acabou. Entre de novo para continuar.").first()
+      page.getByText("Sua sessão acabou", { exact: true }).first()
     ).toBeVisible({ timeout: 20_000 });
     // the notice and the drop of the local copy are not one step: wait for the copy to go, then check the rest
     await expect.poll(() => stored(page, leaseKey(user))).toBeNull();

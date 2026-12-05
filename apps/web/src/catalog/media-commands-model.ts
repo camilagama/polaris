@@ -232,7 +232,7 @@ function codeMessage(code: string): MediaFailure | null {
     case "media_transform_quota_exceeded":
       return {
         message:
-          "O envio de imagens está pausado: o limite mensal de processamento de imagens foi atingido. Nada foi perdido; tente novamente no próximo ciclo (início do mês).",
+          "O envio de imagens está pausado: o limite mensal de processamento de imagens foi atingido. Nada foi perdido; tente novamente no início do próximo mês.",
         reloadList: false,
       };
     case "media_image_too_large":
