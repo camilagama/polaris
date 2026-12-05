@@ -9,8 +9,8 @@ import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 
 /**
  * "Vendas por dia", closed (the static render is the first paint): the header with the (i), the best day and the
- * period, no total in sight, and the invisible table with every day. The drawing (peak with its date,
- * reading only while a day is read) is in the e2e.
+ * period, no total in sight, and the invisible table with every day. The drawing (the peak as the larger ring, a value
+ * written only while a day is read) is in the e2e.
  */
 
 const state = vi.hoisted(() => ({ hidden: false }));

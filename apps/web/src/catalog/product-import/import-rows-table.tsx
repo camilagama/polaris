@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/ui/table";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /**
  * The rows of a file in a table that holds in 320 px: three columns (the row of the file, the name, and the mark with
@@ -126,9 +127,7 @@ export function ImportRowsTable({
                 <span className="grid justify-items-start gap-1">
                   <RowMark label={row.label} tone={row.tone} />
                   {row.reason ? (
-                    <span className="text-muted-foreground text-support">
-                      {row.reason}
-                    </span>
+                    <span className={SUPPORT_CLASS}>{row.reason}</span>
                   ) : null}
                 </span>
               </TableCell>

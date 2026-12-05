@@ -2218,6 +2218,10 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
     why: "a linha de apoio ao lado do período, não um aviso: botão só texto (`ghost`), como a regra 9 pede",
   },
   {
+    file: "src/inventory/stock-command-model.ts",
+    why: "o rótulo do botão que reenvia o mesmo comando de estoque de resultado desconhecido: não relê uma tela e a garantia vai na frase do aviso",
+  },
+  {
     file: "src/legal/legal-frame.tsx",
     why: "o texto legal é uma página fora do shell, com o botão de contorno grande da página",
   },
@@ -2234,8 +2238,16 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
     why: "o rótulo do botão do aviso da Loja encerrada, que vira Atualizando…: o RetryButton tem o rótulo fixo e a tela usa o Button",
   },
   {
+    file: "src/sales/sale-cancellation-model.ts",
+    why: "o rótulo do botão que reenvia o mesmo cancelamento de resultado desconhecido: não relê uma tela e a garantia vai na frase do aviso",
+  },
+  {
     file: "src/sales/sale-form-model.ts",
     why: "o rótulo do botão de envio da venda de resultado desconhecido, que reenvia o mesmo pedido: não relê uma tela e a garantia vai na frase do aviso",
+  },
+  {
+    file: "src/sales/sale-return-model.ts",
+    why: "o rótulo do botão que reenvia a mesma devolução de resultado desconhecido: não relê uma tela e a garantia vai na frase do aviso",
   },
   {
     file: "src/sign-in/password-texts.ts",
@@ -2360,16 +2372,7 @@ describe('"Tentar novamente" é o RetryButton', () => {
  * list is exact, and whoever migrates one takes it out of the list in the same change.
  */
 const RESULT_COMPONENT = "src/ui/result-notice.tsx";
-export const RESULT_PENDING: readonly { file: string; why: string }[] = [
-  {
-    file: "src/home/closed-store-line.tsx",
-    why: 'o aviso "loja reaberta" usa variant="success" (borda e tinta próprias); o ResultAlert de sucesso desenha a variante padrão e mudaria a aparência',
-  },
-  {
-    file: "src/sign-in/entry-ui.tsx",
-    why: 'o EntrySuccess da entrada usa variant="success" e anima ao subir; o ResultAlert de sucesso desenha a variante padrão e mudaria a aparência',
-  },
-];
+export const RESULT_PENDING: readonly { file: string; why: string }[] = [];
 
 const JSX_ATTRIBUTES = String.raw`(?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^>"'{])*`;
 const SUCCESS_VARIANT = String.raw`(?:"success"|'success'|\{\s*(?:"success"|'success'|\`success\`)\s*\})`;
@@ -2496,13 +2499,14 @@ describe("o aviso de resultado é o ResultAlert, não um Alert escrito à mão",
     }
   );
 
-  it("a exceção vale para o caminho exato: a peça e a lista passam, o mesmo nome em outra pasta reprova (controle plantado)", () => {
+  it("a exceção vale para o caminho exato: a peça passa, e com a lista vazia nenhum outro caminho passa (controle plantado)", () => {
     const plant =
       '<Alert>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>\n<Button variant="link">Desfazer</Button>';
+    expect(RESULT_PENDING).toEqual([]);
     expect(handResultNoticeFaults([RESULT_COMPONENT], () => plant)).toEqual([]);
     expect(
       handResultNoticeFaults(["src/home/closed-store-line.tsx"], () => plant)
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(
       handResultNoticeFaults(["src/x/closed-store-line.tsx"], () => plant)
     ).toHaveLength(2);

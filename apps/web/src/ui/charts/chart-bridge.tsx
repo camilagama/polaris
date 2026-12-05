@@ -7,41 +7,6 @@ import {
 } from "../bklit/charts/chart-context";
 import { XAxis } from "../bklit/charts/x-axis";
 
-/** The width of one character of a value label (11 px Geist Mono, 0.6 em), to keep the label inside the plot. */
-const LABEL_CHAR = 6.6;
-
-/** Air between a value label and the y axis, so the label never reads as the next words of the axis text. */
-const LABEL_EDGE = 12;
-
-/** A plot narrower than this (a phone) anchors the label by the right of its ring, as far from the axis as the ring allows. */
-const NARROW_PLOT = 320;
-
-/** The place of a value label above its ring: the anchor of the text and the x it is anchored at. */
-export function labelPlace(
-  ringX: number,
-  width: number,
-  innerWidth: number
-): { anchor: "end" | "middle" | "start"; x: number } {
-  if (innerWidth < NARROW_PLOT) {
-    if (ringX - width >= LABEL_EDGE) {
-      return { anchor: "end", x: ringX + 6 };
-    }
-    const startX = Math.max(ringX - 6, LABEL_EDGE);
-    if (startX + width <= innerWidth) {
-      return { anchor: "start", x: startX };
-    }
-    return { anchor: "end", x: Math.min(innerWidth, LABEL_EDGE + width) };
-  }
-  const half = width / 2;
-  if (ringX + half > innerWidth) {
-    return { anchor: "end", x: ringX };
-  }
-  if (ringX - half < LABEL_EDGE) {
-    return { anchor: "start", x: Math.max(ringX, LABEL_EDGE) };
-  }
-  return { anchor: "middle", x: ringX };
-}
-
 /** The width a date of the x axis ("17/10" in 12 px) needs with air around it, in pixels. */
 const DATE_SLOT = 55;
 
@@ -68,23 +33,19 @@ export type DayMarkers = "all" | "best" | "key";
 /**
  * The rings of the days, in the color of the series (v7 § 4): a day that sold has a full ring and a day with no sale a
  * hollow one on the floor, so the eye reads days and not a continuous hill; the best day is a larger ring (its shape,
- * not a color, marks it, with the sentence under the chart). With `label`, the value of the best day and of today is
- * written above its ring (a touch has no hover); the drawing is inside the image, the numbers are in the text too.
+ * not a color, marks it, with the sentence under the chart); the drawing is inside the image, the numbers are in the
+ * text.
  */
 function DayMarks({
   best,
   color,
-  label,
   markers,
-  peakOnly,
 }: {
   best: number | null;
   color: string;
-  label: ((value: number) => string) | null;
   markers: DayMarkers;
-  peakOnly: boolean;
 }) {
-  const { data, innerWidth, isLoaded, xAccessor, xScale } = useChart();
+  const { data, isLoaded, xAccessor, xScale } = useChart();
   const yScale = useYScale();
   if (!isLoaded) {
     return null;
@@ -107,12 +68,6 @@ function DayMarks({
         ]
       : [];
   });
-  // only the peak, with its date ("18/10 · R$ 1.840,00"): a peak with no date does not say which day it is
-  const labelled = new Set(
-    label
-      ? (peakOnly ? [best] : [best, last]).filter((index) => index !== null)
-      : []
-  );
   return (
     <g data-chart-marks="">
       {shown.map((mark) => {
@@ -132,36 +87,6 @@ function DayMarks({
           />
         );
       })}
-      {label
-        ? shown
-            .filter((mark) => labelled.has(mark.index))
-            .map((mark) => {
-              const text = peakOnly
-                ? `${String(data[mark.index]?.label ?? "")} · ${label(mark.value)}`
-                : label(mark.value);
-              const place = labelPlace(
-                mark.x,
-                text.length * LABEL_CHAR,
-                innerWidth
-              );
-              return (
-                <text
-                  className="fill-foreground font-medium font-mono text-micro tabular-nums"
-                  data-chart-value-label=""
-                  key={`label-${mark.index}`}
-                  paintOrder="stroke"
-                  stroke="var(--card)"
-                  strokeLinejoin="round"
-                  strokeWidth={4}
-                  textAnchor={place.anchor}
-                  x={place.x}
-                  y={Math.max(10, mark.y - 10)}
-                >
-                  {text}
-                </text>
-              );
-            })
-        : null}
     </g>
   );
 }
@@ -169,24 +94,19 @@ function DayMarks({
 /**
  * The part of the chart that lives inside the blocks' context: it gives the keyboard control a handle on the tooltip
  * (the context has the scales and the setter of the point in focus, the control is outside it, a sibling of the image)
- * and draws the rings of the days (and, when asked, the value of the best day and of today). It draws nothing else.
+ * and draws the rings of the days. It draws nothing else.
  */
 export function ChartBridge({
   bestIndex,
   color,
   handle,
-  label = null,
   markers = "best",
-  peakOnly = false,
 }: {
   bestIndex: number | null;
   /** The color of the series: the rings are drawn in it. */
   color: string;
   handle: MutableRefObject<ChartHandle | null>;
-  label?: ((value: number) => string) | null;
   markers?: DayMarkers;
-  /** Write only the best day's value, with its date. */
-  peakOnly?: boolean;
 }) {
   const { data, isLoaded, lines, setTooltipData, xAccessor, xScale, yScale } =
     useChart();
@@ -237,13 +157,5 @@ export function ChartBridge({
     xScale,
     yScale,
   ]);
-  return (
-    <DayMarks
-      best={bestIndex}
-      color={color}
-      label={label}
-      markers={markers}
-      peakOnly={peakOnly}
-    />
-  );
+  return <DayMarks best={bestIndex} color={color} markers={markers} />;
 }

@@ -29,7 +29,9 @@ function ReceiptRows({
       className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
       key={detail.label}
     >
-      <dt className="min-w-0 text-muted-foreground text-support [overflow-wrap:break-word]">
+      <dt
+        className={cn("min-w-0", SUPPORT_CLASS, "[overflow-wrap:break-word]")}
+      >
         {detail.label}
       </dt>
       <dd
@@ -168,7 +170,7 @@ export function ConfirmedItems({
                 <MoneyText text={item.totalText} />
               </span>
             </p>
-            <span className="text-muted-foreground text-support">
+            <span className={SUPPORT_CLASS}>
               <MoneyText text={item.costText} />
             </span>
           </li>

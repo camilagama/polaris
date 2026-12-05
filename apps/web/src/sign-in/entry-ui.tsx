@@ -1,6 +1,5 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -21,6 +20,7 @@ import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { Brand } from "@/ui/logo";
+import { ResultAlert } from "@/ui/result-notice";
 import { SkeletonArt } from "@/ui/skeleton-art";
 import { H1_CLASS } from "@/ui/title-class";
 import {
@@ -361,17 +361,9 @@ export function EntrySuccess({ children }: { children: ReactNode }) {
     ref.current?.focus();
   }, []);
   return (
-    <Alert
-      className="focus-ring motion-full:animate-rise"
-      ref={ref}
-      tabIndex={-1}
-      variant="success"
-    >
-      <CircleCheckIcon aria-hidden="true" />
-      <AlertDescription className="text-foreground">
-        {children}
-      </AlertDescription>
-    </Alert>
+    <ResultAlert className="motion-full:animate-rise" ref={ref} tone="success">
+      {children}
+    </ResultAlert>
   );
 }
 

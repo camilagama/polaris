@@ -1332,7 +1332,10 @@ test("sem resposta do servidor, o botão seguro vem primeiro e o descarte vem po
   await page.getByRole("button", { exact: true, name: "Revisar" }).click();
   await page.getByRole("button", { name: "Confirmar recebimento" }).click();
 
-  const retry = page.getByRole("button", { name: "Tentar novamente (seguro)" });
+  const retry = page.getByRole("button", {
+    exact: true,
+    name: "Tentar novamente",
+  });
   const discard = page.getByRole("button", {
     name: "Descartar esta tentativa",
   });
@@ -1346,7 +1349,7 @@ test("sem resposta do servidor, o botão seguro vem primeiro e o descarte vem po
     .locator("form")
     .getByRole("button")
     .allInnerTexts();
-  const retryAt = buttons.indexOf("Tentar novamente (seguro)");
+  const retryAt = buttons.indexOf("Tentar novamente");
   expect(retryAt).toBeGreaterThanOrEqual(0);
   expect(buttons.indexOf("Descartar esta tentativa")).toBeGreaterThan(retryAt);
   expect(buttons.at(-1)).toBe("Descartar esta tentativa");
