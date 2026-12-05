@@ -748,6 +748,32 @@ describe("o que a trava lê", () => {
     expect(run(lit("Faixa 10–20"))).toEqual([]);
   });
 
+  it.each([
+    "&mdash;",
+    "&ndash;",
+    "&#x2013;",
+    "&#x2014;",
+    "&#8211;",
+    "&#8212;",
+    "&#X2014;",
+  ])("o travessão como entidade %s reprova em JSX", (entity) => {
+    expect(run(`const a = <p>Estoque ${entity} Camisa</p>;`)).toEqual([
+      `${fresh}:1: "travessão" (DESIGN.md, Palavras da tela)`,
+    ]);
+  });
+
+  it("a entidade de outro caractere não reprova", () => {
+    for (const entity of [
+      "&#8213;",
+      "&#x2015;",
+      "&#821;",
+      "&hellip;",
+      "&amp;",
+    ]) {
+      expect(run(`const a = <p>Estoque ${entity} Camisa</p>;`)).toEqual([]);
+    }
+  });
+
   const listed: Exception = {
     count: 1,
     file: fresh,

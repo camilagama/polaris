@@ -81,9 +81,102 @@ const EXCLUDED_PREFIXES = [
   "src/server/",
 ];
 const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
-const DT_OPEN = /<dt\b(?:[^>"{}]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*>/g;
-const BY_HAND =
-  /\bclassName=(?:"text-muted-foreground(?: text-support)?"|\{[\s\S]*?\bSUPPORT_CLASS\b)/;
+const DT_START = /<dt\b/g;
+const EXACT_LITERAL = /^"text-muted-foreground(?: text-support)?"$/;
+const SUPPORT_IN_EXPRESSION = /\bSUPPORT_CLASS\b/;
+const ATTRIBUTE_NAME = /[^\s=>/{}"']+/y;
+const QUOTES = new Set(['"', "'", "`"]);
+
+/** Index just past the quoted text that opens at `from`; inside braces it is JS, where a backslash escapes the next character. */
+function skipQuoted(text: string, from: number, js: boolean): number {
+  const quote = text[from];
+  let at = from + 1;
+  while (at < text.length && text[at] !== quote) {
+    at += js && text[at] === "\\" ? 2 : 1;
+  }
+  return at + 1;
+}
+
+/** Index just past the `{...}` that opens at `from`, at any depth, or -1 when it never closes. */
+function skipBraces(text: string, from: number): number {
+  let depth = 0;
+  let at = from;
+  while (at < text.length) {
+    const char = text[at] ?? "";
+    if (QUOTES.has(char)) {
+      at = skipQuoted(text, at, true);
+      continue;
+    }
+    if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return at + 1;
+      }
+    }
+    at += 1;
+  }
+  return -1;
+}
+
+/** The text of the `className` value of the `<dt` that opens at `from`, or null when it has none. Throws when the tag cannot be read to its `>`. */
+function dtClassValue(
+  text: string,
+  from: number,
+  where: string
+): string | null {
+  const unreadable = () => {
+    const line = text.slice(0, from).split("\n").length;
+    return new Error(`não consegui ler a tag em ${where}:${line}`);
+  };
+  let at = from;
+  let value: string | null = null;
+  while (at < text.length) {
+    const char = text[at] ?? "";
+    if (char === ">") {
+      return value;
+    }
+    if (char === "{") {
+      const end = skipBraces(text, at);
+      if (end < 0) {
+        throw unreadable();
+      }
+      at = end;
+      continue;
+    }
+    ATTRIBUTE_NAME.lastIndex = at;
+    const name = ATTRIBUTE_NAME.exec(text)?.[0];
+    if (name === undefined) {
+      at += 1;
+      continue;
+    }
+    at += name.length;
+    if (text[at] !== "=") {
+      continue;
+    }
+    at += 1;
+    const open = text[at] ?? "";
+    if (!QUOTES.has(open) && open !== "{") {
+      continue;
+    }
+    const end =
+      open === "{" ? skipBraces(text, at) : skipQuoted(text, at, false);
+    if (end < 0) {
+      throw unreadable();
+    }
+    if (name === "className") {
+      value = text.slice(at, end);
+    }
+    at = end;
+  }
+  throw unreadable();
+}
+
+const isByHand = (value: string | null) =>
+  value !== null &&
+  (EXACT_LITERAL.test(value) ||
+    (value.startsWith("{") && SUPPORT_IN_EXPRESSION.test(value)));
 
 const blankComments = (text: string) =>
   text.replace(COMMENT, (part) => part.replace(/[^\n]/g, " "));
@@ -91,10 +184,12 @@ const blankComments = (text: string) =>
 const isExcluded = (file: string) =>
   EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix));
 
-/** How many times the text writes the label markup by hand (comments not read). */
-export function handWrittenCount(source: string): number {
-  const tags = blankComments(source).match(DT_OPEN) ?? [];
-  return tags.filter((tag) => BY_HAND.test(tag)).length;
+/** How many times the text writes the label markup by hand (comments not read). Throws when a `<dt` tag cannot be read. */
+export function handWrittenCount(source: string, where = "texto"): number {
+  const text = blankComments(source);
+  return [...text.matchAll(DT_START)].filter((match) =>
+    isByHand(dtClassValue(text, match.index + match[0].length, where))
+  ).length;
 }
 
 function sourceFiles(dir: string): string[] {
@@ -123,7 +218,10 @@ export function pendingProblems(
   const counts = new Map(
     entries
       .filter((entry) => !isExcluded(entry.file))
-      .map((entry) => [entry.file, handWrittenCount(entry.text)] as const)
+      .map(
+        (entry) =>
+          [entry.file, handWrittenCount(entry.text, entry.file)] as const
+      )
       .filter(([, count]) => count > 0)
   );
   const listed = new Set(pending.map((entry) => entry.file));
@@ -272,6 +370,69 @@ describe("controle plantado da regra do rótulo", () => {
     ]) {
       expect(pendingProblems([], [{ file: fresh, text }])).toEqual([]);
     }
+  });
+
+  it("só conta SUPPORT_CLASS no valor do className, não em outro atributo do <dt>", () => {
+    for (const text of [
+      "<dt className={x} title={SUPPORT_CLASS}>x</dt>",
+      "<dt title={SUPPORT_CLASS} className={x}>x</dt>",
+      "<dt hidden title='a>b' className={x} data-y={SUPPORT_CLASS} />",
+      "<dt\n  className={x}\n  aria-label={cn(SUPPORT_CLASS)}\n>\n  x\n</dt>",
+      "<dt {...SUPPORT_CLASS} className={x}>x</dt>",
+      '<dt title="SUPPORT_CLASS" className="font-medium">x</dt>',
+    ]) {
+      expect(handWrittenCount(text)).toBe(0);
+      expect(pendingProblems([], [{ file: fresh, text }])).toEqual([]);
+    }
+    for (const text of [
+      "<dt className={SUPPORT_CLASS} title={x}>x</dt>",
+      "<dt title={x} className={SUPPORT_CLASS}>x</dt>",
+      "<dt title={SUPPORT_CLASS} className={cn(SUPPORT_CLASS)}>x</dt>",
+      '<dt className={cn("min-w-0", SUPPORT_CLASS)} title={y}>x</dt>',
+    ]) {
+      expect(handWrittenCount(text)).toBe(1);
+    }
+  });
+
+  it("lê a tag com chaves em qualquer profundidade, sem deixar de contar", () => {
+    const deep = [
+      "<dt className={cn({ a: f({ b: g({}) }) }, SUPPORT_CLASS)}>x</dt>",
+      "<dt className={cn({ a: f({ b: { c: { d: 1 } } }) }, SUPPORT_CLASS)} title={y}>x</dt>",
+      '<dt className={cn({ a: "}" }, SUPPORT_CLASS)}>x</dt>',
+      '<dt className={cn({ a: "\\"}" }, SUPPORT_CLASS)}>x</dt>',
+      "<dt title={'it\\'s }'} className={SUPPORT_CLASS}>x</dt>",
+      "<dt hidden title='a>b' className={SUPPORT_CLASS} />",
+      "<dt\n  className={cn(\n    { a: f({ b: g({}) }) },\n    SUPPORT_CLASS\n  )}\n>\n  x\n</dt>",
+      "<dt className={x => (x > 1 ? SUPPORT_CLASS : y)}>x</dt>",
+    ];
+    for (const text of deep) {
+      expect(handWrittenCount(text)).toBe(1);
+      expect(pendingProblems([], [{ file: fresh, text }])).toHaveLength(1);
+    }
+    expect(
+      handWrittenCount(
+        "<dt className={cn({ a: f({ b: g({}) }) }, OTHER)} title={SUPPORT_CLASS}>x</dt>"
+      )
+    ).toBe(0);
+    expect(handWrittenCount(`${deep[0]}${deep[1]}<dt id="x">y</dt>`)).toBe(2);
+  });
+
+  it("reprova alto a tag que não consegue ler, com arquivo e linha", () => {
+    expect(() =>
+      pendingProblems(
+        [],
+        [
+          {
+            file: fresh,
+            text: "<p>x</p>\n<dt className={cn({ a: 1 }, SUPPORT_CLASS>x</dt>",
+          },
+        ]
+      )
+    ).toThrow(`não consegui ler a tag em ${fresh}:2`);
+    expect(() =>
+      pendingProblems([], [{ file: fresh, text: '<dt className="x>y</dt>' }])
+    ).toThrow(`não consegui ler a tag em ${fresh}:1`);
+    expect(() => handWrittenCount("<dt")).toThrow("não consegui ler a tag");
   });
 
   it("aceita a marcação em ui/, na galeria, no laboratório e em server/", () => {
