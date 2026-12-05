@@ -430,7 +430,7 @@ describe("error mapping", () => {
       const failure = mapCancelError(error);
       expect(failure.unknownOutcome).toBe(true);
       expect(failure.message).toBe(
-        "Não foi possível confirmar se o cancelamento foi registrado. O cancelamento ficou bloqueado para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não cancela nem devolve o estoque duas vezes."
+        "Não foi possível confirmar se o cancelamento foi registrado. O cancelamento ficou bloqueado para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não cancela nem devolve o estoque duas vezes."
       );
     }
   });
@@ -446,7 +446,7 @@ describe("unknown-outcome lock", () => {
   it("locks on network, 5xx and unknown failures but not on 4xx", () => {
     expect(locked().submission.phase).toBe("locked");
     expect(isCancelLocked(locked())).toBe(true);
-    expect(cancelSubmitLabel(locked())).toBe("Tentar novamente (seguro)");
+    expect(cancelSubmitLabel(locked())).toBe("Tentar novamente");
     for (const error of [
       { code: "CONFLICT", data: { reason: "sale_already_cancelled" } },
       { code: "BAD_REQUEST" },

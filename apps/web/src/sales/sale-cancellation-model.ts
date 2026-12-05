@@ -258,7 +258,7 @@ export function mapCancelError(error: unknown): OperationFailure {
   return mapOperationError(
     error,
     reasonOutcomes,
-    "Não foi possível confirmar se o cancelamento foi registrado. O cancelamento ficou bloqueado para edição. Use “Tentar novamente (seguro)”: o mesmo pedido é reenviado e o Polaris não cancela nem devolve o estoque duas vezes."
+    "Não foi possível confirmar se o cancelamento foi registrado. O cancelamento ficou bloqueado para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não cancela nem devolve o estoque duas vezes."
   );
 }
 
@@ -555,6 +555,6 @@ export function cancelSubmitLabel(state: CancelState): string {
     return "Cancelando…";
   }
   return state.submission.phase === "locked"
-    ? "Tentar novamente (seguro)"
+    ? "Tentar novamente"
     : "Confirmar cancelamento";
 }
