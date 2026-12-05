@@ -14,6 +14,7 @@ import { InsetBlock } from "@/ui/inset-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { Skeleton } from "@/ui/skeleton";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
@@ -75,7 +76,7 @@ function ConfiguredVariants({
         <h3 className="text-section" id="product-variants-configured-title">
           Variantes cadastradas
         </h3>
-        <p className="text-muted-foreground text-support" role="status">
+        <p className={SUPPORT_CLASS} role="status">
           {configuration.variants.length} de {MAX_VARIANTS} variantes. Por
           enquanto só a configuração inicial; editar ou remover vem depois.
         </p>
@@ -84,9 +85,7 @@ function ConfiguredVariants({
         {configuration.variants.map((variant, index) => (
           <li key={variant.id}>
             <InsetBlock className="flex items-baseline gap-3 px-3 py-2">
-              <Figure className="text-muted-foreground text-support">
-                {index + 1}
-              </Figure>
+              <Figure className={SUPPORT_CLASS}>{index + 1}</Figure>
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 {variant.values
                   .map(
