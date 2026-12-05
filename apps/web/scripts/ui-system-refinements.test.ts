@@ -130,7 +130,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {
   "settings/app-version-line.tsx": 1,
   "settings/settings-screen.tsx": 1,
   "sign-in/change-password-page.tsx": 2,
-  "sign-in/entry-ui.tsx": 4,
   "sign-in/new-password-field.tsx": 1,
   "sign-in/sign-in-page.tsx": 1,
   "subscription/limit-help.tsx": 3,

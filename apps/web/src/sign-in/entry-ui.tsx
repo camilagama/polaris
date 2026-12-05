@@ -22,7 +22,7 @@ import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { Brand } from "@/ui/logo";
 import { ResultAlert } from "@/ui/result-notice";
 import { SkeletonArt } from "@/ui/skeleton-art";
-import { H1_CLASS } from "@/ui/title-class";
+import { H1_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import {
   INLINE_TEXT_LINK_CLASS,
   TEXT_LINK_CLASS,
@@ -122,7 +122,7 @@ function LegalLinks() {
 /** "Precisa de ajuda? Escreva para {endereço}." under the card; no promise of when it is answered. */
 function HelpLine() {
   return (
-    <p className="text-center text-muted-foreground text-support">
+    <p className={cn("text-center", SUPPORT_CLASS)}>
       Precisa de ajuda? Escreva para{" "}
       <TextLink
         aria-label={`Escrever para o suporte: ${SUPPORT_EMAIL}`}
@@ -283,9 +283,7 @@ export function EntryScreen({
                   {withoutBreakInEmail(title)}
                 </h1>
                 {support ? (
-                  <p className="text-pretty text-muted-foreground text-support">
-                    {support}
-                  </p>
+                  <p className={cn("text-pretty", SUPPORT_CLASS)}>{support}</p>
                 ) : null}
               </div>
               {children}
@@ -497,7 +495,7 @@ export function OrSeparator() {
   return (
     <p
       aria-hidden="true"
-      className="flex items-center gap-3 text-muted-foreground text-support"
+      className={cn("flex items-center gap-3", SUPPORT_CLASS)}
     >
       <span className="h-px flex-1 bg-border" />
       {OR_SEPARATOR}
@@ -740,9 +738,7 @@ export function ChallengeArea({
     // `contents`: its parts are rows of the form; the idle ones are zero high and give back their gap
     <div className="contents" ref={slotRef}>
       {state === "interactive" ? (
-        <p className="text-muted-foreground text-support">
-          {CHALLENGE_INTERACTIVE}
-        </p>
+        <p className={SUPPORT_CLASS}>{CHALLENGE_INTERACTIVE}</p>
       ) : null}
       {/* the widget draws itself here (a hidden input and a zero-height box until it asks for the person):
           until then the box gives back the gap of the column */}
