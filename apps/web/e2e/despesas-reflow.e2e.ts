@@ -266,6 +266,41 @@ const scrollTop = (page: Page) =>
     () => (document.scrollingElement ?? document.documentElement).scrollTop
   );
 
+const SETTLED_FRAMES = 3;
+
+/**
+ * A popup that opens from a trigger is placed and animated for a few frames. Playwright retries a click on a box that
+ * still moves, and its fourth try scrolls the target to the top of the window: on a loaded machine that carries the
+ * page away from the bar the test is measuring. Waiting until the box stopped, with no animation running, makes the
+ * first try the one that clicks, with nothing to scroll.
+ */
+async function waitUntilSettled(locator: Locator) {
+  await expect(locator).toBeVisible();
+  await expect
+    .poll(() =>
+      locator.evaluate(async (node, frames) => {
+        const key = () => {
+          const { height, width, x, y } = node.getBoundingClientRect();
+          return `${x}|${y}|${width}|${height}`;
+        };
+        const nextFrame = () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve())
+          );
+        const first = key();
+        for (let frame = 0; frame < frames; frame += 1) {
+          // biome-ignore lint/performance/noAwaitInLoops: one frame after the other is the point
+          await nextFrame();
+          if (key() !== first) {
+            return false;
+          }
+        }
+        return node.getAnimations({ subtree: true }).length === 0;
+      }, SETTLED_FRAMES)
+    )
+    .toBe(true);
+}
+
 /** Scrolls the page to its end for real and returns where it stopped, once it stopped. */
 async function scrollToBottom(page: Page) {
   await page.evaluate(() => {
@@ -325,10 +360,9 @@ test.describe("a 320 px com letra de 20 px", () => {
       await expect(voided).toHaveAttribute("aria-selected", "true");
 
       await bar.getByRole("button", { name: FILTER_BUTTON_NAME }).click();
-      await page
-        .getByRole("menu", { name: "Filtrar por" })
-        .getByRole("menuitem", { name: CATEGORY_ITEM })
-        .click();
+      const menu = page.getByRole("menu", { name: "Filtrar por" });
+      await waitUntilSettled(menu);
+      await menu.getByRole("menuitem", { name: CATEGORY_ITEM }).click();
       const chooser = page.getByRole("dialog", { name: "Categoria" });
       await chooser
         .getByRole("button", { exact: true, name: "Marketing" })
@@ -338,6 +372,7 @@ test.describe("a 320 px com letra de 20 px", () => {
         .click();
       await expect(chooser).toHaveCount(0);
       await expect(bar.locator('[data-slot="filter-pill"]')).toHaveCount(1);
+      expect(await scrollTop(page), "the page scrolled").toBe(0);
       await expect(voided).toBeInViewport({ ratio: 1 });
       await assertNothingClipped(bar);
       await assertNoPageScroll(page);
