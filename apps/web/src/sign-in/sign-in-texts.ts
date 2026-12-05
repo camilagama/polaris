@@ -1,4 +1,7 @@
-import { SESSION_ENDED_MESSAGE } from "../lib/session-ended-text";
+import {
+  SESSION_ENDED_HINT,
+  SESSION_ENDED_TITLE,
+} from "../lib/session-ended-text";
 import type { SignInError, SignInReason } from "../lib/sign-in-path";
 
 /**
@@ -34,7 +37,7 @@ export const GOOGLE_NOT_OFFERED =
 export const SIGN_IN_OFFLINE = "Sem conexão. Conecte-se para entrar.";
 export const SIGN_IN_BACK_ONLINE = "Conexão de volta. Você já pode entrar.";
 
-export const SESSION_ENDED_REASON = SESSION_ENDED_MESSAGE;
+export const SESSION_ENDED_REASON = `${SESSION_ENDED_TITLE}. ${SESSION_ENDED_HINT}`;
 export const SIGNED_OUT_REASON = "Você saiu. Entre de novo quando quiser.";
 export const RECENT_LOGIN_REASON =
   "Por segurança, entre de novo para confirmar que é você.";
