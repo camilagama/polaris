@@ -12,14 +12,14 @@ Plano: PR 121 (T-121a), PR 127 (T-127a) e T-121b (Web e Catalog). Os testes `*.w
 
 - **`resolve.alias` do `pg` na config raiz.** Dentro do `workerd`, `pg-protocol` resolve para um arquivo ESM de um pacote CommonJS e `pg-cloudflare` para um stub vazio (a condição `workerd` não é aplicada). Os dois alias (`pgWorkerdAliases`, em `scripts/workerd-harness.mjs`) só funcionam numa config raiz (`vitest.config.ts` ou `vitest.admin-worker.config.ts`), não dentro de um projeto. Todo Worker novo que use `pg` herda isso.
 - **Hyperdrive em porta fechada.** O Admin aponta `ADMIN_HYPERDRIVE` para `127.0.0.1:1` (`miniflare.hyperdrives`), no lugar da `localConnectionString` do app, porque um PostgreSQL local na porta padrão poderia responder. Uma consulta falha fechada e o teste observa essa falha.
-- **Guarda de host** (`scripts/workerd-harness.mjs`): `assertAllowedHyperdriveHost` segue a regra dos gates (`packages/db/scripts/gate-hosts.ts`). Fora do CI só passa a porta fechada do loopback; com `CI=true` também passa o loopback em qualquer porta e o serviço do job `database`. Recusa qualquer outro host, o protocolo que não é PostgreSQL e `host`, `hostaddr` ou `service` na query. Todo projeto monta o seu `miniflare.hyperdrives` por `harnessHyperdrives(...)`; os que precisam de PostgreSQL (T-121b, T-127a) devem fazer o mesmo.
+- **Guarda de host** (`scripts/workerd-harness.mjs`): `assertAllowedHyperdriveHost` segue a regra dos gates (`packages/db/scripts/gate-hosts.ts`). Fora do CI só passa a porta fechada do loopback; com `CI=true` também passa o loopback em qualquer porta e o serviço PostgreSQL do job `database-main`. Recusa qualquer outro host, o protocolo que não é PostgreSQL e `host`, `hostaddr` ou `service` na query. Todo projeto monta o seu `miniflare.hyperdrives` por `harnessHyperdrives(...)`; os que precisam de PostgreSQL (T-121b, T-127a) devem fazer o mesmo.
 - **Sem `.dev.vars` e sem `.env`.** Um teste do Admin falha se o `env` do Worker ganhar qualquer binding fora da lista, e outro falha se o Hyperdrive deixar de ser o de porta fechada.
 - **Descoberta.** O projeto `node` exclui `*.workerd.test.ts`, e um projeto que não casa arquivo passa em silêncio; `scripts/workerd-harness.test.mjs` falha se um `*.workerd.test.ts` não tiver um projeto de Workers na config raiz.
 - **Cloudflare Access simulado.** A config gera um par RSA na partida (nada é gravado), serve a chave pública como o JWKS do time por `outboundService` e entrega a privada só ao teste, que assina os tokens. Qualquer outra saída de rede responde 502.
 
 ## Projetos com PostgreSQL
 
-Projetos que precisam de banco (Web e Catalog na T-121b, o Admin completo na T-127a) têm a sua própria config na raiz, fora do `bun run test`, e rodam no job `database` por um gate. O `*.workerd-db.test.ts` não entra no projeto `node` nem no `admin-workerd`, e `scripts/workerd-harness.test.mjs` falha se um deles não tiver a config e o gate.
+Projetos que precisam de banco (Web e Catalog na T-121b, o Admin completo na T-127a) têm a sua própria config na raiz, fora do `bun run test`, e rodam no job `PostgreSQL 18 gates (main)` (`database-main`) por um gate. O `*.workerd-db.test.ts` não entra no projeto `node` nem no `admin-workerd`, e `scripts/workerd-harness.test.mjs` falha se um deles não tiver a config e o gate.
 
 ### Admin completo contra PostgreSQL (T-127a, gate `admin-worker`)
 
