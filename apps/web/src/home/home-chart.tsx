@@ -34,8 +34,8 @@ import { BlockSkeleton, HomeBlock } from "./home-parts";
 
 /**
  * The chart of net sales of the period the Início looks at (AC-17, AC-18, § 6): in the header the title with its (i);
- * under it the best day (or month) of the period and the period it adds up, and the area chart of the charts chunk with only the peak written (with
- * its date). The table of every day is invisible on the screen and tied to the chart by `aria-details`, so the drawing
+ * under it the best day (or month) of the period and the period it adds up, and the area chart of the charts chunk with the peak marked only by its larger ring,
+ * no value written at rest (the best day is in the line above). The table of every day is invisible on the screen and tied to the chart by `aria-details`, so the drawing
  * hides nothing from assistive technology. A period longer than 62 days comes by month, as the server adds it up.
  * A period with no sale keeps the box of the chart, with its floor, and says so in the middle of it. When the chunk
  * does not open the table is shown in the place of the drawing, and the sentence of § 5.5 says why.
@@ -154,7 +154,6 @@ function DayChart({
           rangeLabel={grouped ? "Mês do período" : "Dia do período"}
           readingAtRest={false}
           still={still}
-          valueLabels="peak"
           axisBottom={false}
           {...(hidden ? {} : { axisUnit: "R$" })}
         />
