@@ -845,7 +845,7 @@ async function watchFiguresError(page: Page) {
 
 const SLOW_READ = "Demorando mais que o normal…";
 
-const STALE_COPY = "Não foi possível atualizar agora";
+const STALE_COPY = "Não deu para atualizar";
 
 test.describe("paliativo dos 1102: leituras tentadas de novo, em fila e com freio", () => {
   test("(a) as duas primeiras respostas do periodSummary morrem por CPU: o Início abre sem 'Tentar novamente', em menos de 8 s, com o esqueleto no meio", async ({

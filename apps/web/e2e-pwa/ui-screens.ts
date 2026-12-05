@@ -1026,7 +1026,10 @@ export const SCREENS: UiScreen[] = [
       .waitFor({ state: "attached" });
   }),
   shellPieceScreen("avisos de sessão e aceite", "avisos", async (page) => {
-    await page.getByText("Sua sessão acabou.").first().waitFor();
+    await page
+      .getByText("Sua sessão acabou", { exact: true })
+      .first()
+      .waitFor();
   }),
   shellPieceScreen(
     "sair com trabalho a perder",
