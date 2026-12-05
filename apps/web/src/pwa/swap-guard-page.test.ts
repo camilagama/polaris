@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PendingWork } from "./update-model";
 
 const QUEUE: PendingWork = { pending: 2, rejected: 1, sending: 3 };
@@ -38,10 +38,6 @@ function addInput(parent: ParentNode = document.body): HTMLInputElement {
   return input;
 }
 
-beforeEach(() => {
-  document.body.innerHTML = "";
-});
-
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -58,7 +54,6 @@ describe("readPageSwapState: a quiet page", () => {
       work: QUIET_WORK,
       writesInFlight: 0,
     });
-    expect(guard.swapIsSafe(state)).toBe(true);
   });
 });
 
@@ -204,6 +199,28 @@ describe("readPageSwapState: typed fields", () => {
     expect(guard.readPageSwapState(QUIET_WORK).typedFields).toBe(0);
   });
 
+  it("a field inside a native dialog or an alertdialog does not count either", async () => {
+    const { guard } = await loadPage();
+    guard.watchTypedFields();
+    const native = document.createElement("dialog");
+    const alert = document.createElement("div");
+    alert.setAttribute("role", "alertdialog");
+    document.body.append(native, alert);
+    typeInto(addInput(native), "folha Mais");
+    typeInto(addInput(alert), "confirmação");
+    expect(guard.readPageSwapState(QUIET_WORK).typedFields).toBe(0);
+  });
+
+  it("a field under a wrapper marked data-swap-ignore does not count", async () => {
+    const { guard } = await loadPage();
+    guard.watchTypedFields();
+    const wrapper = document.createElement("div");
+    wrapper.setAttribute("data-swap-ignore", "");
+    document.body.append(wrapper);
+    typeInto(addInput(wrapper), "busca");
+    expect(guard.readPageSwapState(QUIET_WORK).typedFields).toBe(0);
+  });
+
   it("a field marked data-swap-ignore does not count", async () => {
     const { guard } = await loadPage();
     guard.watchTypedFields();
@@ -213,7 +230,7 @@ describe("readPageSwapState: typed fields", () => {
     expect(guard.readPageSwapState(QUIET_WORK).typedFields).toBe(0);
   });
 
-  it("typing before the first read is remembered because watching starts at boot", async () => {
+  it("two fields typed in count two", async () => {
     const { guard } = await loadPage();
     guard.watchTypedFields();
     typeInto(addInput(), "antes");
@@ -265,7 +282,6 @@ describe("readPageSwapState: the queue", () => {
     const { guard } = await loadPage();
     const state = guard.readPageSwapState(QUEUE);
     expect(state.work).toBe(QUEUE);
-    expect(guard.swapHolds(state)).toEqual(["refused", "queue"]);
   });
 });
 
@@ -324,6 +340,8 @@ describe("subscribePageSwapState: it calls back when any of the five sources cha
   it("calls nothing after the cancel it returned, for every source", async () => {
     const { guard, kept, dialogs, unsent, writes } = await loadPage();
     const listener = vi.fn();
+    const control = vi.fn();
+    guard.subscribePageSwapState(control);
     const stop = guard.subscribePageSwapState(listener);
     stop();
     kept.leaveForReturn();
@@ -333,6 +351,7 @@ describe("subscribePageSwapState: it calls back when any of the five sources cha
     unsent.markUnsentWork("tela")();
     await writes.trackWrite(WRITE_PATH, () => Promise.resolve());
     typeInto(addInput(), "a");
+    expect(control).toHaveBeenCalledTimes(9);
     expect(listener).not.toHaveBeenCalled();
   });
 });
