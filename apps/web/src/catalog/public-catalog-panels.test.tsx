@@ -1,9 +1,12 @@
+// @vitest-environment happy-dom
 import type {
   ProductReadModel,
   PublicCatalogProfileReadModel,
 } from "@polaris/contracts";
+import { cleanup, render as draw } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { blankProfileDraft } from "./public-catalog-model";
 import { ProductsCard, ProfileForm, SwitchCard } from "./public-catalog-panels";
 
@@ -373,4 +376,125 @@ describe("without a connection (the shell's notice)", () => {
     }
     expect(html).not.toContain('disabled=""');
   });
+});
+
+interface Feedback {
+  error: string | null;
+  notice: string | null;
+}
+
+const PANELS: ReadonlyArray<
+  readonly [string, (feedback: Feedback) => ReactElement]
+> = [
+  [
+    "the profile form",
+    (feedback) => (
+      <ProfileForm
+        changed
+        disabled={false}
+        draft={{ ...blankProfileDraft, publicName: "Loja", slug: "a" }}
+        feedback={feedback}
+        hasProfile={false}
+        onChange={none}
+        online
+        onSlugEdited={none}
+        onSubmit={none}
+        pending={false}
+        problem={null}
+        slugEdited
+      />
+    ),
+  ],
+  [
+    "the catalog switch",
+    (feedback) => (
+      <SwitchCard
+        canOpenSubscription
+        changed={false}
+        feedback={feedback}
+        online
+        onToggle={none}
+        pending={false}
+        planBlocks={false}
+        profile={profile}
+        publicOrigin="https://catalogo.example"
+        visibility="live"
+      />
+    ),
+  ],
+  [
+    "the product list",
+    (feedback) => (
+      <ProductsCard
+        feedback={feedback}
+        onChange={none}
+        online
+        pending={false}
+        planBlocks={false}
+        products={[product("a", "Vestido")]}
+        shown={new Set(["a"])}
+      />
+    ),
+  ],
+];
+
+const MESSAGES = [
+  ["status", { error: null, notice: "Feito." }, "Feito."],
+  ["alert", { error: "Não foi.", notice: null }, "Não foi."],
+] as const;
+
+describe("the box of a command message", () => {
+  afterEach(cleanup);
+
+  const boxOf = (
+    panel: (feedback: Feedback) => ReactElement,
+    region: string,
+    feedback: Feedback
+  ) => {
+    const { container } = draw(panel(feedback));
+    const box = container.querySelector('[data-slot="alert"]');
+    const holder = box?.parentElement;
+    if (!(box && holder) || holder.getAttribute("role") !== region) {
+      throw new Error(`no box in the ${region} region`);
+    }
+    return { box, holder };
+  };
+
+  for (const [name, panel] of PANELS) {
+    for (const [region, feedback, text] of MESSAGES) {
+      describe(`${name}, in the ${region} region`, () => {
+        it("keeps its own top margin, as the empty region takes no room", () => {
+          const { box } = boxOf(panel, region, feedback);
+          expect(box.classList.contains("mt-2")).toBe(true);
+          expect(box.textContent).toContain(text);
+        });
+
+        it("is not focusable and does not take the focus when it appears", () => {
+          const { container, rerender } = draw(
+            panel({ error: null, notice: null })
+          );
+          const button = container.querySelector("button");
+          if (!button) {
+            throw new Error("no button");
+          }
+          for (const live of ["status", "alert"]) {
+            const quiet = container.querySelector(`div[role="${live}"]`);
+            expect(quiet?.childElementCount).toBe(0);
+          }
+          button.focus();
+          rerender(panel(feedback));
+          const box = container.querySelector('[data-slot="alert"]');
+          expect(box?.parentElement?.getAttribute("role")).toBe(region);
+          expect(box?.hasAttribute("tabindex")).toBe(false);
+          expect(document.activeElement).toBe(button);
+        });
+
+        it("leaves the announcement to the region around it, with no role of its own", () => {
+          const { box, holder } = boxOf(panel, region, feedback);
+          expect(box.hasAttribute("role")).toBe(false);
+          expect(holder.querySelectorAll("[role]")).toHaveLength(0);
+        });
+      });
+    }
+  }
 });

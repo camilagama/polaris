@@ -54,10 +54,10 @@ function button(markup: string, label: string): string {
 }
 
 describe("the list of images of a product", () => {
-  it("says what comes next when there is no image", () => {
+  it("says only what is missing when there is no image", () => {
     const html = render({ assets: [] });
     expect(html).toContain("Ainda não há imagens neste produto.");
-    expect(html).toContain("Escolha uma acima para enviar.");
+    expect(html).not.toContain("Escolha uma acima");
     expect(html).not.toContain("<li");
   });
 

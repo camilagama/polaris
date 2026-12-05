@@ -377,12 +377,12 @@ test("a lista de imagens que não carrega diz o motivo e oferece 'Tentar novamen
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("sem imagem, o painel diz o próximo passo", async ({ page }) => {
+test("sem imagem, o painel diz só o que falta", async ({ page }) => {
   await openMediaPanel(page, { lists: [list(0)] });
   await expect(
     page.getByText("Ainda não há imagens neste produto.")
   ).toBeVisible();
-  await expect(page.getByText("Escolha uma acima para enviar.")).toBeVisible();
+  await expect(page.getByText("Escolha uma acima para enviar.")).toHaveCount(0);
 });
 
 test("enviar sem internet diz 'Sem internet' e que repetir é seguro, e a imagem escolhida fica", async ({

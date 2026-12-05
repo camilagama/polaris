@@ -28,7 +28,7 @@ describe("the notice of the copy with a connection", () => {
 
   it("says what is on screen, with the hour alone when the copy is of today", () => {
     const html = stale("2026-10-23T15:00:00.000Z");
-    expect(html).toContain("Não foi possível atualizar agora");
+    expect(html).toContain("Não deu para atualizar");
     expect(html).toContain(`Mostrando os números de 12:00. ${SUPPORT}`);
     expect(html).toContain("Tentar novamente");
     expect(html).not.toContain("Atualizado");

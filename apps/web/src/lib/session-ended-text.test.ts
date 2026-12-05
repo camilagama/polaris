@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { SESSION_ENDED_MESSAGE } from "./session-ended-text";
+import { SESSION_ENDED_HINT, SESSION_ENDED_TITLE } from "./session-ended-text";
 
 const SOURCE_FILE = /\.(ts|tsx)$/;
 const OLD_TEXT = "sessão não está ativa";
@@ -21,7 +21,7 @@ function sourceFiles(directory: string): string[] {
 
 describe("the session-ended sentence", () => {
   it("is the one the corte asks for", () => {
-    expect(SESSION_ENDED_MESSAGE).toBe(
+    expect(`${SESSION_ENDED_TITLE}. ${SESSION_ENDED_HINT}`).toBe(
       "Sua sessão acabou. Entre de novo para continuar."
     );
   });

@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { braceRanges, jsxTagEnd, skipLiteral } from "./jsx-tag-end";
+import { describe, expect, it, vi } from "vitest";
+import {
+  blankComments,
+  braceRanges,
+  jsxTagEnd,
+  skipLiteral,
+} from "./jsx-tag-end";
 
 const NAME = "<Tag".length;
 
@@ -319,5 +324,85 @@ describe("skipLiteral", () => {
 
   it("fora de aspas e crases anda um caractere", () => {
     expect(skipLiteral("a(b", 1)).toBe(2);
+  });
+});
+
+const GENERIC_LINE =
+  "  a: <T>(x: T, y: () => Promise<T>) => Promise<T>; // c\n";
+
+/** Twice the tests of the reader's regexes measured in one `blankComments` of 40 `GENERIC_LINE`s, where each line reads the rest of the text once (quadratic); a reader that reads the nested attempts again takes about 8 times more per extra line and crosses this at 6 lines. */
+const READER_STEPS_FOR_40_LINES = 15_000;
+
+class StepLimitError extends Error {}
+
+/** Steps the reader takes (each `RegExp.prototype.test` it runs) and the blanked source; past the limit it stops with the count above the limit, so an exponential reader fails fast instead of hanging. Any other error is thrown again. */
+function countReaderSteps(source: string): [number, string] {
+  const limit = READER_STEPS_FOR_40_LINES * 20;
+  const { test } = RegExp.prototype;
+  let count = 0;
+  const spy = vi.spyOn(RegExp.prototype, "test").mockImplementation(function (
+    this: RegExp,
+    text: string
+  ) {
+    count += 1;
+    if (count > limit) {
+      throw new StepLimitError();
+    }
+    return test.call(this, text);
+  });
+  try {
+    const blank = blankComments(source);
+    return [count, blank];
+  } catch (error) {
+    if (error instanceof StepLimitError) {
+      return [count, source];
+    }
+    throw error;
+  } finally {
+    spy.mockRestore();
+  }
+}
+
+describe("blankComments", () => {
+  it.each([
+    ["x // c\ny", "x     \ny"],
+    ["x /* c\nd */ y", "x     \n     y"],
+    ["a = <p>{/* c */ b}</p>", "a = <p>{        b}</p>"],
+    ["a = <p {...p} // c\n/>", "a = <p {...p}     \n/>"],
+    ["a = `@{b // c\n}`", "a = `@{b     \n}`"],
+  ])("apaga o comentário de código em %j", (sample, blank) => {
+    expect(blankComments(jsx(sample))).toBe(jsx(blank));
+  });
+
+  it.each([
+    "<a>https://x</a> y",
+    "<p>a // b</p> y",
+    "<p>a /* b */ c</p> y",
+    "const u = \"http://x\"; const v = 'a // b';",
+    "const r = /a\\//;",
+    "a = <p>d'água // b</p>",
+  ])("não apaga o que é texto em %j", (sample) => {
+    expect(blankComments(sample)).toBe(sample);
+  });
+
+  it("um elemento que não fecha volta a ser lido como código", () => {
+    expect(blankComments("a < b // c\nd")).toBe("a < b     \nd");
+    expect(blankComments("x = <p>a // b\ny // c")).toBe(
+      "x = <p>a     \ny     "
+    );
+  });
+
+  it("tipos de função genérica em série não repetem a leitura (passos)", () => {
+    const source = `type A = {\n${GENERIC_LINE.repeat(40)}};\n`;
+    const [steps, blank] = countReaderSteps(source);
+    expect(steps).toBeLessThanOrEqual(READER_STEPS_FOR_40_LINES);
+    expect(blank.includes("// c")).toBe(false);
+  });
+
+  it("mantém o tamanho e as linhas", () => {
+    const source = "// a\n<p>x // y</p> /* b\n */\n";
+    const blank = blankComments(source);
+    expect(blank).toHaveLength(source.length);
+    expect(blank.split("\n")).toHaveLength(source.split("\n").length);
   });
 });

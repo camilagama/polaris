@@ -1,6 +1,7 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import type { ReactNode } from "react";
 import { Money } from "@/ui/money";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { lastPurchaseValueText } from "../customers/last-purchase";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { formatBrlAmount } from "../lib/format";
@@ -34,10 +35,7 @@ function CustomerSummary({ summary }: { summary: Summary }) {
   const today = useStoreToday(organization.timezone);
   if (summary.purchaseCount === 0 || summary.lastPurchaseOn === null) {
     return (
-      <p
-        className="text-muted-foreground text-support"
-        data-customer-summary=""
-      >
+      <p className={SUPPORT_CLASS} data-customer-summary="">
         Ainda sem compras.
       </p>
     );

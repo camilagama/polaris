@@ -1,6 +1,5 @@
 import type { DeviceReadModel } from "@polaris/contracts";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -213,10 +212,9 @@ function RecognitionLine({ view }: { view: RecognitionView }) {
     return <StatusLine id={RECOGNITION_ID}>{view.text}</StatusLine>;
   }
   return (
-    <Alert id={RECOGNITION_ID} variant="warning">
-      <TriangleAlertIcon aria-hidden="true" />
-      <AlertDescription>{view.text}</AlertDescription>
-    </Alert>
+    <ResultAlert id={RECOGNITION_ID} tone="warning">
+      {view.text}
+    </ResultAlert>
   );
 }
 
