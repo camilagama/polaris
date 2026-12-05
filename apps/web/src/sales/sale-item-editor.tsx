@@ -280,7 +280,8 @@ function ChosenVariant({
       {stockState || costText ? (
         <p
           className={cn(
-            "text-muted-foreground text-support [overflow-wrap:anywhere]",
+            SUPPORT_CLASS,
+            "[overflow-wrap:anywhere]",
             thumbs ? "pl-16" : "pl-6"
           )}
         >
@@ -414,7 +415,7 @@ export function ItemsCount({ count }: { count: SaleCount }) {
   }
   return (
     <div
-      className="text-muted-foreground text-support max-md:mr-auto"
+      className={cn(SUPPORT_CLASS, "max-md:mr-auto")}
       data-slot="items-count"
     >
       <SaleCountLabel count={count} />

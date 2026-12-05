@@ -118,6 +118,7 @@ const BACKUP_READER_SNAPSHOT_SQL = `SELECT to_jsonb(r) - 'oid' AS role,
   FROM pg_catalog.pg_roles r
  WHERE r.rolname = $1`;
 
+// pg_roles masks rolpassword, so a password change never shows in the snapshot; the probe does not touch the password
 async function readBackupReaderSnapshot(
   client: Client
 ): Promise<BackupReaderSnapshot | null> {
@@ -136,6 +137,29 @@ async function readBackupReaderSnapshot(
         memberships: row.memberships,
       }
     : null;
+}
+
+const READ_ONLY_SETTING = "default_transaction_read_only";
+
+// each value differs from the one the login holds in the snapshot, so the change always exists
+function differentBackupReaderAttributes(base: BackupReaderSnapshot | null) {
+  const connectionLimit = Number(base?.rolconnlimit);
+  const validUntil = Date.parse(String(base?.rolvaliduntil));
+  const settings = Array.isArray(base?.rolconfig)
+    ? (base.rolconfig as string[])
+    : [];
+  const readOnly =
+    settings
+      .find((setting) => setting.startsWith(`${READ_ONLY_SETTING}=`))
+      ?.slice(READ_ONLY_SETTING.length + 1) ?? "off";
+  return {
+    connectionLimit: connectionLimit === -1 ? 7 : connectionLimit + 1,
+    readOnly: readOnly === "on" ? "off" : "on",
+    validUntil:
+      validUntil === Date.UTC(2099, 0, 1)
+        ? "2098-01-01 00:00:00+00"
+        : "2099-01-01 00:00:00+00",
+  };
 }
 
 function backupReaderDrift(
@@ -883,8 +907,12 @@ async function run() {
           `CREATE ROLE ${BACKUP_READER} NOLOGIN NOSUPERUSER BYPASSRLS`
         );
       }
-      const only = async (statement: string, field: string) => {
+      const only = async (
+        change: string | ((base: BackupReaderSnapshot | null) => string),
+        field: string
+      ) => {
         const base = await readBackupReaderSnapshot(client);
+        const statement = typeof change === "string" ? change : change(base);
         await client.query(statement);
         const drift = backupReaderDrift(
           base,
@@ -912,15 +940,18 @@ async function run() {
         `CREATE ROLE ${driftGroup} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`
       );
       await only(
-        `ALTER ROLE ${BACKUP_READER} CONNECTION LIMIT 7`,
+        (base) =>
+          `ALTER ROLE ${BACKUP_READER} CONNECTION LIMIT ${differentBackupReaderAttributes(base).connectionLimit}`,
         "rolconnlimit"
       );
       await only(
-        `ALTER ROLE ${BACKUP_READER} VALID UNTIL '2099-01-01 00:00:00+00'`,
+        (base) =>
+          `ALTER ROLE ${BACKUP_READER} VALID UNTIL '${differentBackupReaderAttributes(base).validUntil}'`,
         "rolvaliduntil"
       );
       await only(
-        `ALTER ROLE ${BACKUP_READER} SET default_transaction_read_only = off`,
+        (base) =>
+          `ALTER ROLE ${BACKUP_READER} SET ${READ_ONLY_SETTING} = ${differentBackupReaderAttributes(base).readOnly}`,
         "rolconfig"
       );
       await only(`GRANT ${driftGroup} TO ${BACKUP_READER}`, "memberships");

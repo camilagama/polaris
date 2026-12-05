@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { withoutRetryAsk } from "@/lib/retry-notice";
+import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { HelpTip } from "@/ui/help-tip";
 import { InsetBlock } from "@/ui/inset-block";
@@ -409,7 +410,7 @@ export function ReturnsHistory({ view }: { view: SaleDetailView }) {
                 </span>
               </p>
               {entry.noteText ? (
-                <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
+                <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
                   Observação: {entry.noteText}
                 </p>
               ) : null}
