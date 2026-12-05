@@ -409,7 +409,7 @@ export function PublicCatalogPage() {
   }, [load]);
 
   return (
-    <div className="grid gap-4 font-sans text-foreground text-sm antialiased">
+    <div className="grid gap-4">
       <ScreenTitle
         help={
           <HelpTip about="Catálogo público">

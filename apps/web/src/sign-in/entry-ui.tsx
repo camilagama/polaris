@@ -1,6 +1,5 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -13,6 +12,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { useMinWidth } from "@/lib/use-min-width";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Block } from "@/ui/block";
@@ -20,6 +20,7 @@ import { Button, buttonVariants } from "@/ui/button";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { Brand } from "@/ui/logo";
+import { ResultAlert } from "@/ui/result-notice";
 import { SkeletonArt } from "@/ui/skeleton-art";
 import { H1_CLASS } from "@/ui/title-class";
 import {
@@ -29,6 +30,12 @@ import {
 } from "@/ui/text-link";
 import { mailtoHref, SUPPORT_EMAIL } from "../lib/support-contact";
 import { useChallengeRetry } from "./challenge-retry";
+import {
+  ENTRY_ART_MIN_WIDTH,
+  type EntryArtFocus,
+  pictureSources,
+  useEntryArt,
+} from "./entry-art";
 import { useEntryMethods } from "./entry-methods";
 import {
   emailEnter,
@@ -138,22 +145,71 @@ const ENTRY_WIDTH: Record<EntryWidth, string> = {
   wide: "max-w-form",
 };
 
+/** The framing the Admin chose for a picture, as the `object-position` of the panel (from 2:3 to 6:5 it crops). */
+const ART_FOCUS: Record<EntryArtFocus, string> = {
+  bottom: "object-bottom",
+  center: "object-center",
+  left: "object-left",
+  right: "object-right",
+  top: "object-top",
+};
+
 /**
- * The right half from 1024 px: the drawing of the Início and one line about the product. Decoration only, so it
- * is out of the accessibility tree and of the tab order, has no link, and brings no request: the drawing is the
- * inline SVG of the app. Under 1024 px it is `display: none`, and the page is a single column.
+ * The right half from 1024 px (S-50). With a picture of the Admin, the picture of the day, 12 px inside the panel,
+ * with a 1 px ring of `--border` and no phrase on it; without one, or with any failure, the drawing of the Início and
+ * one line about the product. Until that is decided the panel is empty: it has its whole size from the start, so
+ * nothing moves when either comes in, by opacity (at once with reduced motion). Decoration only: out of the
+ * accessibility tree and of the tab order, no link. Under 1024 px it is `display: none`, asks for nothing and the
+ * page is a single column.
  */
 function EntryArt() {
+  const wide = useMinWidth(ENTRY_ART_MIN_WIDTH);
+  const { imageRef, state } = useEntryArt(wide);
+  const picture =
+    state.kind === "loading" || state.kind === "shown" ? state.picture : null;
+  const reserve = state.kind === "reserve";
   return (
     <div
       aria-hidden="true"
-      className="hidden bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-center lg:justify-start lg:gap-6 lg:px-12 lg:pt-24"
+      className={cn(
+        "hidden bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh",
+        reserve &&
+          "lg:flex-col lg:items-center lg:justify-start lg:gap-6 lg:px-12 lg:pt-24"
+      )}
+      data-art-state={state.kind}
       data-entry-art=""
     >
-      <SkeletonArt className="max-w-md" kind="home" />
-      <p className="max-w-sm text-balance text-center text-foreground text-section">
-        {ENTRY_ART_PHRASE}
-      </p>
+      {picture ? (
+        <div
+          className={cn(
+            "absolute inset-3 overflow-hidden rounded-xl motion-full:transition-opacity motion-full:duration-(--duration-panel) ease-(--ease-soft)",
+            state.kind === "shown" ? "opacity-100" : "opacity-0"
+          )}
+        >
+          <img
+            alt=""
+            className={cn("size-full object-cover", ART_FOCUS[picture.focus])}
+            decoding="async"
+            fetchPriority="low"
+            height={picture.large.height}
+            ref={imageRef}
+            width={picture.large.width}
+            {...pictureSources(picture)}
+          />
+          <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-border ring-inset" />
+        </div>
+      ) : null}
+      {reserve ? (
+        <>
+          <SkeletonArt
+            className="max-w-md motion-full:animate-rise"
+            kind="home"
+          />
+          <p className="max-w-sm motion-full:animate-rise text-balance text-center text-foreground text-section">
+            {ENTRY_ART_PHRASE}
+          </p>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -305,17 +361,9 @@ export function EntrySuccess({ children }: { children: ReactNode }) {
     ref.current?.focus();
   }, []);
   return (
-    <Alert
-      className="focus-ring motion-full:animate-rise"
-      ref={ref}
-      tabIndex={-1}
-      variant="success"
-    >
-      <CircleCheckIcon aria-hidden="true" />
-      <AlertDescription className="text-foreground">
-        {children}
-      </AlertDescription>
-    </Alert>
+    <ResultAlert className="motion-full:animate-rise" ref={ref} tone="success">
+      {children}
+    </ResultAlert>
   );
 }
 

@@ -1,3 +1,4 @@
+import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
 import { Money } from "@polaris/domain/money/money";
 import {
   type Delta,
@@ -58,9 +59,6 @@ const lastDayOf = (day: Day): string => day.to ?? day.date;
 const cents = (amount: string): bigint => Money.from(amount).minorUnits;
 const drawing = (amount: bigint): number => Number(amount) / 100;
 
-/** Above this many days a period groups by month (AC-7): its cards compare with nothing. */
-const LONGEST_COMPARED = 62;
-
 /** True when the period is one whole calendar month ("Este mês", "Mês passado", or a range given as one). */
 function isWholeMonth(period: Period): boolean {
   return wholeMonthOf(period) !== null;
@@ -71,7 +69,7 @@ function isWholeMonth(period: Period): boolean {
  * None for a period that has not started, or one long enough to group by month.
  */
 export function comparisonPeriod(period: Period, today: string): Period | null {
-  if (period.from > today || dayCount(period) > LONGEST_COMPARED) {
+  if (period.from > today || dayCount(period) > MONTHLY_SERIES_ABOVE_DAYS) {
     return null;
   }
   const before = addDays(period.from, -1);

@@ -316,7 +316,7 @@ test.describe("cartões de KPI (revisão de UI v7, § 3 e § 6)", () => {
     await expect(region(page, "Vendas em outubro")).toContainText("R$");
   });
 
-  test("Vendas por dia: o anel do melhor dia e o de hoje, só o pico escrito (com a data), sem legenda nem linha de leitura em repouso", async ({
+  test("Vendas por dia: o anel do melhor dia e o de hoje, sem valor escrito no desenho, sem legenda nem linha de leitura em repouso", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
@@ -329,55 +329,13 @@ test.describe("cartões de KPI (revisão de UI v7, § 3 e § 6)", () => {
       "r",
       "5.5"
     );
-    // only the peak is written, with its date: today's value is in its card
-    await expect(chart.locator("[data-chart-value-label]")).toHaveText([
-      "18/10 · R$ 1.840,00",
-    ]);
+    await expect(chart.locator("[data-chart-marks] text")).toHaveCount(0);
     // no legend, and nothing above the drawing at rest
     await expect(chart.locator("[data-chart-legend]")).toHaveCount(0);
     await expect(chart.locator("[data-chart-reading]")).toHaveCount(0);
   });
 
-  for (const width of [360, 320]) {
-    test(`Vendas por dia: o rótulo do pico não encosta no eixo nem sai do gráfico (${width} px)`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ height: 740, width });
-      await openHome(page, new FakeServer(SOLD));
-      const chart = region(page, "Vendas por dia");
-      const label = chart.locator("[data-chart-value-label]");
-      await expect(label).toHaveText("18/10 · R$ 1.840,00");
-      const boxes = await chart
-        .locator("[data-chart-area] svg text")
-        .evaluateAll((nodes) =>
-          nodes.map((node) => {
-            const box = node.getBoundingClientRect();
-            return {
-              bottom: box.bottom,
-              isLabel: node.hasAttribute("data-chart-value-label"),
-              left: box.left,
-              right: box.right,
-              text: node.textContent ?? "",
-              top: box.top,
-            };
-          })
-        );
-      const peak = boxes.find((box) => box.isLabel);
-      expect(peak).toBeDefined();
-      for (const other of boxes.filter((box) => !box.isLabel)) {
-        const apart =
-          (peak?.right ?? 0) <= other.left ||
-          other.right <= (peak?.left ?? 0) ||
-          (peak?.bottom ?? 0) <= other.top ||
-          other.bottom <= (peak?.top ?? 0);
-        expect(apart, `o rótulo do pico sobre "${other.text}"`).toBe(true);
-      }
-      expect(peak?.left ?? 0).toBeGreaterThanOrEqual(0);
-      expect(peak?.right ?? 0).toBeLessThanOrEqual(width);
-    });
-  }
-
-  test("Vendas por dia: o melhor dia tem anel cheio, hoje sem venda tem anel vazado e sem rótulo, e os outros dias não têm anel", async ({
+  test("Vendas por dia: o melhor dia tem anel cheio, hoje sem venda tem anel vazado, nenhum valor é escrito no desenho, e os outros dias não têm anel", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
@@ -395,16 +353,8 @@ test.describe("cartões de KPI (revisão de UI v7, § 3 e § 6)", () => {
     await expect(hollow).toHaveCount(1);
     await expect(hollow).toHaveAttribute("fill", "var(--card)");
     await expect(hollow).toHaveAttribute("r", "3.5");
-    // only the peak is written: the hollow ring of today carries no label, and its value (zero) is not written anywhere
-    await expect(chart.locator("[data-chart-value-label]")).toHaveText([
-      "18/10 · R$ 1.840,00",
-    ]);
-    const labelX = await chart
-      .locator("[data-chart-value-label]")
-      .getAttribute("x");
-    const hollowX = await hollow.getAttribute("cx");
-    expect(Number(labelX)).not.toBe(Number(hollowX));
-    await expect(chart.locator("[data-chart-marks] text")).toHaveCount(1);
+    // no value is written in the drawing at rest, neither the peak's nor today's zero
+    await expect(chart.locator("[data-chart-marks] text")).toHaveCount(0);
     // the best day comes first on the axis, today last: no other day has a ring
     const xs = await chart
       .locator("[data-chart-mark]")

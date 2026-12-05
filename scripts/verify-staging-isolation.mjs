@@ -41,7 +41,10 @@ const CLOUDFLARE_ID = /^[0-9a-f]{32}$/;
 const LOCAL_SUFFIX = /-local$/;
 const STAGING_SUFFIX = /-staging$/;
 // exact names: the queue consumer and the dead-letter handler recognize `polaris-<lane>-<environment>`
-const STAGING_BUCKET = /^polaris-media-staging$/;
+const STAGING_BUCKETS = new Map([
+  ["MEDIA_BUCKET", "polaris-media-staging"],
+  ["PLATFORM_ASSETS", "polaris-platform-assets-staging"],
+]);
 const STAGING_QUEUE = /^polaris-(critical|default|media|dlq)-staging$/;
 const ENVIRONMENT_SUFFIX = /-(local|staging)$/;
 const POOLER = /pooler/i;
@@ -523,10 +526,9 @@ function checkStagingResources(where, staging, problems) {
     }
   }
   for (const [binding, bucket] of b.buckets) {
-    if (!STAGING_BUCKET.test(bucket)) {
-      problems.push(
-        `${where}: bucket of ${binding} must be polaris-media-staging`
-      );
+    const expected = STAGING_BUCKETS.get(binding) ?? "polaris-media-staging";
+    if (bucket !== expected) {
+      problems.push(`${where}: bucket of ${binding} must be ${expected}`);
     }
   }
   for (const queue of [...b.producers.values(), ...b.consumers]) {

@@ -1,7 +1,5 @@
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ReactElement,
   useCallback,
@@ -9,13 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, buttonVariants } from "@/ui/button";
 import { ListBlock } from "@/ui/list-block";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
-import { RetryButton } from "@/ui/retry-button";
 import {
   dropNavigationState,
   navigateInApp,
@@ -356,17 +352,13 @@ export function SaleHistoryPage() {
       />
       {resultPeriod ? <ResultLink period={resultPeriod} /> : null}
       {more.refreshFailed ? (
-        <Alert variant="warning">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription stacked>
-            {LIST_REFRESH_FAILED_TEXT}
-            <RetryButton
-              onBlur={focus.onBlur}
-              onClick={reload}
-              onFocus={focus.onFocus}
-            />
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice
+          message={LIST_REFRESH_FAILED_TEXT}
+          onBlur={focus.onBlur}
+          onFocus={focus.onFocus}
+          onRetry={reload}
+          tone="warning"
+        />
       ) : null}
       {view.kind === "loading" ? (
         <SaleHistoryNoRows
@@ -377,17 +369,12 @@ export function SaleHistoryPage() {
         />
       ) : null}
       {view.kind === "error" ? (
-        <Alert variant="destructive">
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription stacked>
-            {withoutRetryAsk(view.message)}
-            <RetryButton
-              onBlur={focus.onBlur}
-              onClick={reload}
-              onFocus={focus.onFocus}
-            />
-          </AlertDescription>
-        </Alert>
+        <ReadErrorNotice
+          message={view.message}
+          onBlur={focus.onBlur}
+          onFocus={focus.onFocus}
+          onRetry={reload}
+        />
       ) : null}
       {view.kind === "empty" ? (
         <HistoryNoSales

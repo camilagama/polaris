@@ -327,7 +327,7 @@ function ItemCard({
             )}
           />
           <h2 className="text-section [overflow-wrap:anywhere]">
-            <MoneyText text={item.title} />
+            <MoneyText inline text={item.title} />
           </h2>
         </div>
         {item.blocksQueue ? (
@@ -398,7 +398,7 @@ function ItemCard({
                       className="[overflow-wrap:anywhere]"
                       key={`${line.kind}:${line.label}`}
                     >
-                      <MoneyText text={redoProblemText(line)} />
+                      <MoneyText inline text={redoProblemText(line)} />
                     </li>
                   ))}
                 </ul>

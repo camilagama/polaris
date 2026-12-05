@@ -23,8 +23,11 @@ import { inflateRawSync } from "node:zlib";
  * past it is a slowdown that would otherwise go unseen until the job is cut by the timeout.
  *
  * Usage:
- *   GITHUB_TOKEN=... node scripts/ci-timing.mjs [--runs 25] [--json out.json] [--repo owner/name]
- *   GITHUB_TOKEN=... node scripts/ci-timing.mjs --budget [--workflow .github/workflows/ci.yml] [--runs 100]
+ *   GITHUB_TOKEN=... node scripts/ci-timing.mjs [--runs N] [--json out.json] [--repo owner/name]
+ *       --runs defaults to 25.
+ *   GITHUB_TOKEN=... node scripts/ci-timing.mjs --budget [--workflow .github/workflows/ci.yml] --runs 100 [--repo owner/name]
+ *       --budget must be run with an explicit --runs 100. The script does not enforce it: without --runs it
+ *       measures the default 25 and can accept a budget that 100 runs would flag.
  *   node scripts/ci-timing.mjs --durations <folder | run id> [--out ci/test-durations.json]
  */
 

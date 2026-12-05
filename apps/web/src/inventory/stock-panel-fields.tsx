@@ -339,8 +339,8 @@ export function Confirmation({ state }: { state: StockCommandState }) {
   if (body.action === "cost") {
     return (
       <ResultAlert tone="warning">
-        <MoneyText text={costSummaryText(body)} /> Vale também para as próximas
-        vendas.
+        <MoneyText inline text={costSummaryText(body)} /> Vale também para as
+        próximas vendas.
       </ResultAlert>
     );
   }

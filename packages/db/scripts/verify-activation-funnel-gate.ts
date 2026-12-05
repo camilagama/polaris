@@ -10,6 +10,7 @@ import {
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { classifyOrganization } from "../src/admin-support-repository";
 import { createDatabase } from "../src/client";
+import { BACKUP_READER } from "./backup-reader";
 import { rollbackAndRelease, withGateRole } from "./gate-roles";
 import {
   disposableHostPattern,
@@ -635,12 +636,15 @@ async function run() {
     }>(
       `SELECT c.relrowsecurity AS rls, c.relforcerowsecurity AS forced,
               ARRAY(SELECT r.rolname::text FROM pg_roles AS r
-                     WHERE r.rolname LIKE 'polaris%'
+                     WHERE r.rolname LIKE 'polaris%' AND r.rolname <> $1
                        AND (has_table_privilege(r.oid, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
                             OR has_any_column_privilege(r.oid, c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
                      ORDER BY 1) AS reach
-         FROM pg_class AS c WHERE c.oid = 'public.platform_internal_organizations'::regclass`
+         FROM pg_class AS c WHERE c.oid = 'public.platform_internal_organizations'::regclass`,
+      [BACKUP_READER]
     );
+    // the backup login of ADR 0099 reads every table through pg_read_all_data and is left out above; the end state of
+    // 0105 refuses it with anything more, which the migrations-without-superuser gate proves.
     // the owners of the activation series and of its measure read it too (ADR 0106, D2 and D9: an internal store gets
     // no e-mail and is not counted), by column
     assert.deepEqual(marker.rows, [
@@ -658,6 +662,17 @@ async function run() {
       "SELECT has_table_privilege('public', 'public.platform_internal_organizations', 'SELECT,INSERT,UPDATE,DELETE') AS allowed"
     );
     assert.deepEqual(publicReach.rows, [{ allowed: false }]);
+    const backupWrites = await owner.pool.query<{ allowed: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname = $1
+                        AND (has_table_privilege(r.oid, 'public.platform_internal_organizations', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+                             OR has_any_column_privilege(r.oid, 'public.platform_internal_organizations', 'INSERT,UPDATE,REFERENCES'))) AS allowed`,
+      [BACKUP_READER]
+    );
+    assert.deepEqual(
+      backupWrites.rows,
+      [{ allowed: false }],
+      "the backup login, when there is one, cannot write the marker table"
+    );
     const functions = await owner.pool.query<{
       arguments: string;
       config: string;
