@@ -1,9 +1,11 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ReactNode, type Ref, useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { LimitHelp } from "../../subscription/limit-help";
 import type { LimitHelpView } from "../../subscription/limit-help-model";
 import { IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
@@ -146,9 +148,7 @@ export function ImportPreviewStep({
           {nothingToImportText(plan)}
         </p>
       ) : (
-        <p className="text-muted-foreground text-support">
-          {importDurationText(count)}
-        </p>
+        <p className={SUPPORT_CLASS}>{importDurationText(count)}</p>
       )}
       {splitAdvice ? (
         <ResultAlert tone="warning">{splitAdvice}</ResultAlert>
@@ -163,16 +163,14 @@ export function ImportPreviewStep({
         </Alert>
       ) : null}
       {hasOpeningStock(plan.toSend) ? (
-        <p className="text-muted-foreground text-support">
+        <p className={SUPPORT_CLASS}>
           O estoque informado é de abertura, com a data de hoje. Linha com
           quantidade e sem custo entra com custo desconhecido.
         </p>
       ) : null}
-      {noCategory ? (
-        <p className="text-muted-foreground text-support">{noCategory}</p>
-      ) : null}
+      {noCategory ? <p className={SUPPORT_CLASS}>{noCategory}</p> : null}
       {notes.length > 0 ? (
-        <ul className="grid gap-0.5 text-muted-foreground text-support">
+        <ul className={cn(SUPPORT_CLASS, "grid gap-0.5")}>
           {notes.map((note, index) => (
             // two columns of the same name say the same note: the place in the list tells them apart
             <li key={`${index}:${note}`}>{note}</li>

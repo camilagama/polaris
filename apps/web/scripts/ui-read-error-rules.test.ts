@@ -10,35 +10,22 @@ import { describe, expect, it } from "vitest";
  *
  * `PENDING` is the closed list of the files that still write the notice by hand, each with why it has not moved; a
  * screen that migrates takes its entry off. An entry whose file no longer writes the block, or is gone, fails too, so
- * the list only shrinks and never outlives the work.
+ * the list only shrinks and never outlives the work. `TITLED_EXCEPTIONS` is the other closed list, fixed by decision:
+ * the notices that carry a title stay out of the piece, and a new file with a title does not join it on its own.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
 const PIECE = "src/ui/read-error-notice.tsx";
 
-export const PENDING: readonly { file: string; reason: string }[] = [
-  {
-    file: "src/app-shell/read-wait.tsx",
-    reason: "2ª parte: a espera de leitura leva título",
-  },
-  {
-    file: "src/home/home-parts.tsx",
-    reason: "2ª parte: o BlockError do Início leva título",
-  },
-  {
-    file: "src/organization/closed-store-page.tsx",
-    reason: 'PR 1885: aviso da Loja encerrada, com role="alert" e sem ícone',
-  },
-  {
-    file: "src/subscription/subscription-parts.tsx",
-    reason:
-      "2ª parte: recusa da Assinatura, com a ação só quando há nova tentativa",
-  },
-  {
-    file: "src/ui-gallery/ui-gallery.tsx",
-    reason:
-      "2ª parte: amostra do Alert com título e RetryButton; decidir se fica ou vira a peça",
-  },
+export const PENDING: readonly { file: string; reason: string }[] = [];
+
+const TITLED_REASON =
+  "leva título; fora da peça por decisão de 28/11 e 04/12 (a peça não ganha título, children nem onRetry opcional)";
+
+export const TITLED_EXCEPTIONS: readonly { file: string; reason: string }[] = [
+  { file: "src/app-shell/read-wait.tsx", reason: TITLED_REASON },
+  { file: "src/home/home-parts.tsx", reason: TITLED_REASON },
+  { file: "src/subscription/subscription-parts.tsx", reason: TITLED_REASON },
 ];
 
 const TSX = /\.tsx$/;
@@ -122,46 +109,108 @@ const sources = sourceFiles(SRC)
   }))
   .sort((a, b) => a.file.localeCompare(b.file));
 
-/** What is wrong between the closed list and the files: a hand-written block off the list, an entry with none, a missing file, order, repeats and an empty reason. */
+/** What is wrong in one closed list: an entry with no block or no file, an empty reason, order and repeats. */
+function listProblems(
+  name: string,
+  list: readonly { file: string; reason: string }[],
+  withBlock: ReadonlySet<string>,
+  known: ReadonlySet<string>,
+  takeOff = "tire-a da lista"
+): string[] {
+  const files = list.map((entry) => entry.file);
+  return [
+    ...files
+      .filter((file) => !(known.has(file) && withBlock.has(file)))
+      .map(
+        (file) =>
+          `${file}: entrada de ${name} sem arquivo ou sem o aviso escrito à mão; ${takeOff}`
+      ),
+    ...list
+      .filter((entry) => entry.reason.trim() === "")
+      .map((entry) => `${entry.file}: entrada de ${name} sem o motivo`),
+    ...(files.every(
+      (file, index) => index === 0 || (files[index - 1] ?? "") < file
+    )
+      ? []
+      : [`${name} fora de ordem ou com repetição`]),
+  ];
+}
+
+/** What is wrong between the closed lists and the files: a hand-written block off both lists, an entry with none, a missing file, order, repeats, an empty reason and a file on both lists. */
 export function pendingProblems(
   pending: readonly { file: string; reason: string }[],
-  entries: readonly { file: string; text: string }[]
+  entries: readonly { file: string; text: string }[],
+  titled: readonly { file: string; reason: string }[] = []
 ): string[] {
-  const listed = new Set(pending.map((entry) => entry.file));
+  const listed = new Set([...pending, ...titled].map((entry) => entry.file));
   const faulty = entries.filter(
     (entry) =>
       entry.file !== PIECE && handwrittenReadErrors(entry.text).length > 0
   );
   const withBlock = new Set(faulty.map((entry) => entry.file));
   const known = new Set(entries.map((entry) => entry.file));
-  const files = pending.map((entry) => entry.file);
+  const pendingFiles = new Set(pending.map((entry) => entry.file));
   return [
     ...faulty
       .filter((entry) => !listed.has(entry.file))
       .map(
         (entry) =>
-          `${entry.file}: <Alert> com <RetryButton escrito à mão (linha ${handwrittenReadErrors(entry.text).join(", ")}); use o ReadErrorNotice de ui/read-error-notice.tsx`
+          `${entry.file}: <Alert> com <RetryButton escrito à mão (linha ${handwrittenReadErrors(entry.text).join(", ")}); use o ReadErrorNotice de ui/read-error-notice.tsx (um aviso com título não entra sozinho em TITLED_EXCEPTIONS: vai para decisão)`
       ),
-    ...files
-      .filter((file) => !(known.has(file) && withBlock.has(file)))
+    ...titled
+      .filter((entry) => pendingFiles.has(entry.file))
       .map(
-        (file) =>
-          `${file}: entrada de PENDING sem arquivo ou sem o aviso escrito à mão; tire-a da lista`
+        (entry) =>
+          `${entry.file}: está em PENDING e em TITLED_EXCEPTIONS; deixe só em TITLED_EXCEPTIONS`
       ),
-    ...pending
-      .filter((entry) => entry.reason.trim() === "")
-      .map((entry) => `${entry.file}: entrada de PENDING sem o motivo`),
-    ...(files.every(
-      (file, index) => index === 0 || (files[index - 1] ?? "") < file
-    )
-      ? []
-      : ["PENDING fora de ordem ou com repetição"]),
+    ...listProblems("PENDING", pending, withBlock, known),
+    ...listProblems(
+      "TITLED_EXCEPTIONS",
+      titled,
+      withBlock,
+      known,
+      "se o aviso migrou para o ReadErrorNotice, tire-a de TITLED_EXCEPTIONS e de DECIDED_TITLED"
+    ),
   ];
 }
 
+/** TITLED_EXCEPTIONS is fixed on the notices decided to carry a title: a path more or less than `decided` fails, and the message says the fix. */
+export function titledExceptionProblems(
+  titled: readonly { file: string }[],
+  decided: readonly string[]
+): string[] {
+  const files = titled.map((entry) => entry.file);
+  return [
+    ...files
+      .filter((file) => !decided.includes(file))
+      .map(
+        (file) =>
+          `${file}: fora da decisão de 28/11 e 04/12; TITLED_EXCEPTIONS é exata nos ${decided.length} avisos com título (${decided.join(", ")}). Um aviso novo usa o ReadErrorNotice; se leva título, peça a decisão em vez de entrar na lista`
+      ),
+    ...decided
+      .filter((file) => !files.includes(file))
+      .map(
+        (file) =>
+          `${file}: falta em TITLED_EXCEPTIONS, que é exata nos ${decided.length} avisos com título; se o aviso migrou para o ReadErrorNotice, tire o caminho também de DECIDED_TITLED neste teste; se não migrou, ponha a entrada de volta`
+      ),
+  ];
+}
+
+const DECIDED_TITLED = [
+  "src/app-shell/read-wait.tsx",
+  "src/home/home-parts.tsx",
+  "src/subscription/subscription-parts.tsx",
+] as const;
+
 describe("aviso de erro de leitura (ReadErrorNotice)", () => {
-  it("nenhum arquivo de src/ escreve o aviso à mão fora de PENDING, e PENDING é exata", () => {
-    expect(pendingProblems(PENDING, sources)).toEqual([]);
+  it("nenhum arquivo de src/ escreve o aviso à mão fora de PENDING e de TITLED_EXCEPTIONS, e as duas são exatas", () => {
+    expect(pendingProblems(PENDING, sources, TITLED_EXCEPTIONS)).toEqual([]);
+  });
+
+  it("TITLED_EXCEPTIONS é exata nos 3 avisos com título decididos", () => {
+    expect(titledExceptionProblems(TITLED_EXCEPTIONS, DECIDED_TITLED)).toEqual(
+      []
+    );
   });
 
   it("a peça existe e junta o Alert e o RetryButton", () => {
@@ -284,5 +333,82 @@ describe("controle plantado da lista PENDING", () => {
     expect(
       pendingProblems([entry("a.tsx")], [{ file: "a.tsx", text: block }])
     ).toEqual([]);
+  });
+});
+
+describe("controle plantado da lista TITLED_EXCEPTIONS", () => {
+  const block = `<Alert variant="destructive"><AlertTitle>t</AlertTitle><AlertDescription>{x}<RetryButton onClick={retry} /></AlertDescription></Alert>`;
+  const clean = "<ReadErrorNotice message={x} onRetry={retry} />";
+  const entry = (file: string) => ({ file, reason: "leva título" });
+
+  it("aceita a exceção que ainda escreve o bloco", () => {
+    expect(
+      pendingProblems([], [{ file: "a.tsx", text: block }], [entry("a.tsx")])
+    ).toEqual([]);
+  });
+
+  it("reprova o arquivo com título que não está em nenhuma lista, e a mensagem manda decidir", () => {
+    const problems = pendingProblems(
+      [],
+      [{ file: "src/a/novo.tsx", text: block }],
+      [entry("b.tsx")]
+    );
+    expect(
+      problems.filter((line) => line.startsWith("src/a/novo.tsx"))
+    ).toEqual([expect.stringContaining("TITLED_EXCEPTIONS")]);
+  });
+
+  it("reprova a entrada de um arquivo que migrou, que sumiu ou que está sem motivo", () => {
+    expect(
+      pendingProblems([], [{ file: "a.tsx", text: clean }], [entry("a.tsx")])
+    ).toHaveLength(1);
+    expect(pendingProblems([], [], [entry("gone.tsx")])).toHaveLength(1);
+    expect(
+      pendingProblems(
+        [],
+        [{ file: "a.tsx", text: block }],
+        [{ file: "a.tsx", reason: "" }]
+      )
+    ).toHaveLength(1);
+  });
+
+  it("reprova a lista fora de ordem, com repetição e o arquivo nas duas listas", () => {
+    const entries = [
+      { file: "a.tsx", text: block },
+      { file: "b.tsx", text: block },
+    ];
+    expect(
+      pendingProblems([], entries, [entry("b.tsx"), entry("a.tsx")])
+    ).toHaveLength(1);
+    expect(
+      pendingProblems([], entries, [
+        entry("a.tsx"),
+        entry("a.tsx"),
+        entry("b.tsx"),
+      ])
+    ).toHaveLength(1);
+    expect(
+      pendingProblems(
+        [entry("a.tsx")],
+        [{ file: "a.tsx", text: block }],
+        [entry("a.tsx")]
+      )
+    ).toHaveLength(1);
+  });
+
+  it("reprova um caminho a mais e um a menos na lista fixa, com a correção na mensagem", () => {
+    const decided = ["a.tsx", "b.tsx"];
+    expect(
+      titledExceptionProblems([entry("a.tsx"), entry("b.tsx")], decided)
+    ).toEqual([]);
+    expect(
+      titledExceptionProblems(
+        [entry("a.tsx"), entry("b.tsx"), entry("c.tsx")],
+        decided
+      )
+    ).toEqual([expect.stringContaining("c.tsx: fora da decisão")]);
+    expect(titledExceptionProblems([entry("a.tsx")], decided)).toEqual([
+      expect.stringContaining("b.tsx: falta em TITLED_EXCEPTIONS"),
+    ]);
   });
 });

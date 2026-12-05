@@ -1,5 +1,6 @@
 import { Money as DomainMoney } from "@polaris/domain/money/money";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
   EXTRA_HEIGHT,
@@ -10,10 +11,7 @@ import { EmptyState } from "@/ui/empty-state";
 import { MoneyText } from "@/ui/hidden-values";
 import { RetryButton } from "@/ui/retry-button";
 import { TotalSkeleton } from "@/ui/skeleton";
-import { cn } from "@/lib/utils";
-import { useConnectionOnline } from "../lib/browser-connection";
-import { formatBrlAmount } from "../lib/format";
-import type { StoredPeriodSummary } from "../lib/period-summary-cache";
+import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
 import {
   axisMoney,
   bestRowText,
@@ -21,14 +19,16 @@ import {
   type ResultSeries,
   resultSeries,
 } from "../dashboard/result-series";
+import { useConnectionOnline } from "../lib/browser-connection";
+import { formatBrlAmount } from "../lib/format";
 import {
   MASKED_MONEY,
   MASKED_SPOKEN,
   maskMoney,
   useHiddenValues,
 } from "../lib/hidden-values";
+import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { useIsMobile } from "../lib/use-mobile";
-import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
 import { chartValue, periodShort } from "./home-model";
 import { BlockSkeleton, HomeBlock } from "./home-parts";
 
@@ -109,8 +109,8 @@ const points = (rows: readonly Row[]) =>
 
 /**
  * The area of the period, in the green of the sales (v7 § 4): a ring on the best day and on today (full when it sold,
- * hollow on a zero), only the value of the best day written, with its date. With the values hidden the amounts, the
- * axis and the spoken values are masked; the shape stays.
+ * hollow on a zero); no value is written in the drawing. With the values hidden the amounts, the axis and the spoken
+ * values are masked; the shape stays.
  */
 function DayChart({
   details,
@@ -144,6 +144,7 @@ function DayChart({
           details={details}
           failed={<ChartFailed />}
           {...(empty ? { empty: NO_SALE } : {})}
+          axisBottom={false}
           formatAxis={hidden ? noAxis : axisMoney}
           formatSpoken={hidden ? spokenMasked : moneyText}
           formatValue={hidden ? maskedValue : moneyText}
@@ -154,7 +155,6 @@ function DayChart({
           rangeLabel={grouped ? "Mês do período" : "Dia do período"}
           readingAtRest={false}
           still={still}
-          axisBottom={false}
           {...(hidden ? {} : { axisUnit: "R$" })}
         />
       </div>

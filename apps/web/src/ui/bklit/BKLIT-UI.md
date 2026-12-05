@@ -37,4 +37,4 @@ O resto (animação de revelação, `yDomainTween`, morph do caminho, `ChartTool
 
 15. **Minigráfico do cartão de KPI do Início**: o `KpiTile` (`src/ui/kpi-card.tsx`) compõe o `AreaSparkline` e o `useSparklineHover` que já estão em `charts/sparkline.tsx`, pelo invólucro `OnDemandSparkline`, como a receita "KPI sparklines" (nome, número e chip, com o minigráfico à direita): 36 px, uma cor, sem grade nem fundo. O bloco `stat-card-area-01` não foi instalado (um `shadcn add` sobrescreveria as adaptações acima). Nenhum arquivo desta pasta mudou.
 
-16. **Eixo Y na mesma família do eixo X**: `y-axis.tsx` escrevia os rótulos em `font-mono`; passa a `font-sans` com `tabular-nums`, como o eixo X, para o gráfico ter um tratamento só nos eixos. O mono fica no rótulo do valor do melhor dia (`ui/charts/chart-bridge.tsx`).
+16. **Eixo Y na mesma família do eixo X**: `y-axis.tsx` escrevia os rótulos em `font-mono`; passa a `font-sans` com `tabular-nums`, como o eixo X, para o gráfico ter um tratamento só nos eixos.
