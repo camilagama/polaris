@@ -85,7 +85,7 @@ Todos os comandos de venda têm `commandId` único por organização. Repetir o 
 
 ## Limites conhecidos
 
-- Não há outbox transacional no servidor nesta etapa; ele pertence à Fase 11 do plano.
+- O outbox transacional existe no servidor ([ADR 0082](../adr/0082-outbox-transacional.md) e [0084](../adr/0084-despachante-e-varredor-do-outbox.md)), mas os comandos de venda não gravam evento nele.
 - A leitura de vendas faz várias consultas em `READ COMMITTED` e pagina por deslocamento, de modo que a paginação pode repetir ou pular linhas sob concorrência.
 - A venda retroativa usa o custo médio e o estoque vigentes na confirmação ([ADR 0021](../adr/0021-datas-da-venda-e-janela-retroativa.md)).
-- Reconciliação entre ledger e saldo no nível do banco (trigger deferido) é decisão da revisão do checkpoint Gate 4, ainda sem verificação no código.
+- A reconciliação entre ledger e saldo no nível do banco existe: dois triggers de restrição deferidos (`inventory_balances_match_ledger` e `stock_movements_sync_with_balance`, migration 0040) recusam no commit o saldo que difere da soma dos movimentos da variante. O gate `verify-review-hardening-gate.ts` confere a recusa de uma alteração direta de saldo e a de um movimento sem o saldo correspondente.
