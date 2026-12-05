@@ -158,6 +158,16 @@ describe("when this device first saw a waiting build", () => {
     await test.deliver(build("C", null));
     expect(test.store.getSnapshot().pending?.firstSeenAt).toBe(NOW + 3 * HOUR);
   });
+
+  it("starts the age again for the same id when its worker code changed", async () => {
+    const test = await setup();
+    await test.deliver(build("B", null));
+    expect(test.store.getSnapshot().pending?.firstSeenAt).toBe(NOW);
+    test.advance(3 * HOUR);
+    await test.deliver(build("B", null, { workerId: "w2" }));
+    expect(test.store.getSnapshot().pending?.build?.workerId).toBe("w2");
+    expect(test.store.getSnapshot().pending?.firstSeenAt).toBe(NOW + 3 * HOUR);
+  });
 });
 
 describe("a build that arrives while the page is swapping", () => {
