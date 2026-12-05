@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * A centred sentence in the muted tone (what a list says when it has nothing to show) is written once, by
- * `ListNoticeBody` with `ListNoResult` or `StatusLine` in `src/ui/`. A `<p>` that centres its text and carries
+ * `NoResultNotice` (`ListNoticeBody` with `ListNoResult`) or `StatusLine` in `src/ui/`. A `<p>` that centres its text and carries
  * `text-muted-foreground` or `SUPPORT_CLASS` is the copy those pieces replaced. The rule reads the `.tsx` of `src/`
  * (tests, `ui/`, `ui-gallery/`, `offline-poc/` and `server/` excluded) and a control case is planted for each way to
  * break it.
@@ -150,7 +150,7 @@ export function sentenceProblems(
       )
       .map(
         (entry) =>
-          `${entry.file}: <p> centrado com a cor de apoio escrito à mão (linha ${(counts.get(entry.file) ?? []).join(", ")}); use <ListNoResult> ou <StatusLine> de @/ui`
+          `${entry.file}: <p> centrado com a cor de apoio escrito à mão (linha ${(counts.get(entry.file) ?? []).join(", ")}); use <NoResultNotice> ou <StatusLine> de @/ui`
       ),
     ...exceptions
       .filter((entry) => !counts.has(entry.file))
@@ -188,6 +188,7 @@ describe("a frase centrada em cor de apoio (ListNoResult e StatusLine)", () => {
     const notice = readUi("list-notice.tsx");
     expect(notice).toContain("export function ListNoResult");
     expect(notice).toContain("export function ListNoticeBody");
+    expect(notice).toContain("export function NoResultNotice");
     expect(readUi("status-line.tsx")).toContain('role="status"');
   });
 
@@ -222,7 +223,7 @@ describe("controle plantado do parágrafo à mão", () => {
       [{ file: "src/a/novo.tsx", text: hand }]
     );
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain("use <ListNoResult> ou <StatusLine>");
+    expect(problems[0]).toContain("use <NoResultNotice> ou <StatusLine>");
   });
 
   it("reprova a classe montada com cn e SUPPORT_CLASS", () => {
