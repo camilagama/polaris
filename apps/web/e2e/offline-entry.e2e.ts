@@ -271,8 +271,8 @@ test("401 ao abrir a loja: o aviso de sessão fica sobre o cartão e o erro leva
   await page.getByRole("button", { name: "Abrir loja" }).click();
   await expect(
     page.getByText("Sua sessão acabou. Entre de novo para continuar.")
-  ).toHaveCount(2);
-  // the notice of the shell stays above the card (same sentence), and the error offers the way back
+  ).toBeVisible();
+  // the notice of the shell stays above the card (title and sentence apart), and the error offers the way back
   await expect(
     page.getByRole("alert", { name: "Sua sessão acabou" })
   ).toBeVisible();
