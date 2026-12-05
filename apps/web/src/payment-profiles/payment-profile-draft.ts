@@ -5,6 +5,7 @@ import type {
 } from "@polaris/contracts";
 import { MAX_EXPECTED_SETTLEMENT_DAYS } from "@polaris/domain/sales/payment-profile";
 import { moneyInputText } from "../expenses/expense-model";
+import { formatQuantity } from "../lib/format";
 import { percentageFieldText, percentageProblem } from "./payment-fee-model";
 
 /* The form of a payment profile as the person fills it: text in every field, converted to the contract only when
@@ -39,7 +40,7 @@ export const INSTALLMENTS_RULE_TEXT =
   "Informe o número de parcelas: 1 ou mais, sem vírgula.";
 export const SETTLEMENT_RULE_TEXT =
   "Informe os dias de prazo: 0 ou mais, sem vírgula. Ou deixe em branco.";
-export const SETTLEMENT_MAX_TEXT = `O prazo não pode passar de ${MAX_EXPECTED_SETTLEMENT_DAYS.toLocaleString("pt-BR")} dias.`;
+export const SETTLEMENT_MAX_TEXT = `O prazo não pode passar de ${formatQuantity(MAX_EXPECTED_SETTLEMENT_DAYS)} dias.`;
 const MAX_INTEGER = 2_147_483_647;
 const INTEGER_TEXT = /^\d+$/;
 
