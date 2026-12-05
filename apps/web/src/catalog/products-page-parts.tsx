@@ -5,6 +5,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { Button } from "@/ui/button";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { SearchField } from "@/ui/search-field";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import type { ProductListStatus } from "./product-list";
 import {
   ScreenTitle,
@@ -78,10 +79,7 @@ function ImportButton({
         Importar planilha
       </Button>
       {importOffline ? (
-        <p
-          className="text-muted-foreground text-support"
-          id={IMPORT_OFFLINE_REASON_ID}
-        >
+        <p className={SUPPORT_CLASS} id={IMPORT_OFFLINE_REASON_ID}>
           Importar planilha precisa de conexão.
         </p>
       ) : null}
