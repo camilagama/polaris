@@ -51,7 +51,6 @@ function objectOf(bytes: Uint8Array) {
 
 /** A string `manifest` is the text of the file as it is, not JSON-encoded again. */
 function setup(manifest: unknown = manifestOf()) {
-  const clock = T0;
   const get = vi.fn((key: string) => {
     if (key === ENTRY_ART_MANIFEST_KEY) {
       const text =
@@ -66,7 +65,7 @@ function setup(manifest: unknown = manifestOf()) {
     ENTRY_ART_RATE_LIMIT: { limit: () => Promise.resolve({ success: true }) },
     PLATFORM_ASSETS: { get },
   } as unknown as WorkerBindings;
-  const app = createServerApp({ entryArtRoutes: { now: () => clock } });
+  const app = createServerApp({ entryArtRoutes: { now: () => T0 } });
   const call = (path: string) =>
     app.request(
       path,
@@ -151,6 +150,16 @@ describe("the limits of the manifest", () => {
       1499,
     ],
     ["one pixel over the tolerance of 4:5", 1202, 1500],
+    [
+      "one pixel over the largest width, the ratio and the height right",
+      1601,
+      2000,
+    ],
+    [
+      "one pixel over the largest height, the ratio and the width right",
+      1600,
+      2001,
+    ],
   ])("refuses a large file %s", (_name, width, height) => {
     expect(
       parseEntryArtManifest(manifestOf([image(0, { height, width })]))
