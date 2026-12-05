@@ -1,6 +1,9 @@
-import { SUPPORT_EMAIL } from "../lib/support-contact";
 import { PLAN_REFUSED_REASON } from "../offline/runtime/offline-runtime";
-import type { AttentionItem, AttentionSummary } from "../offline/attention";
+import {
+  type AttentionItem,
+  type AttentionSummary,
+  detailOf,
+} from "../offline/attention";
 import {
   type AttentionError,
   AttentionPanel,
@@ -15,6 +18,12 @@ import {
 const param = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
+const LAB_DETAIL_OPTIONS = {
+  redone: false,
+  split: null,
+  subscriptionAvailable: true,
+};
+
 const ITEMS: AttentionItem[] = [
   {
     actions: ["resubmit", "discard"],
@@ -22,8 +31,12 @@ const ITEMS: AttentionItem[] = [
     cause: "insufficient_stock",
     code: "insufficient_stock",
     commandId: "0199c2d0-0000-7000-8000-000000000101",
-    detail:
-      "O estoque do servidor não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu.",
+    detail: detailOf(
+      "insufficient_stock",
+      "sale",
+      "insufficient_stock",
+      LAB_DETAIL_OPTIONS
+    ),
     kind: "sale",
     redone: false,
     title: "Venda de R$ 20,00 · 14/10, 09:30",
@@ -34,8 +47,12 @@ const ITEMS: AttentionItem[] = [
     cause: "sku_conflict",
     code: "sku_conflict",
     commandId: "0199c2d0-0000-7000-8000-000000000102",
-    detail:
-      "Outro produto já usa este SKU. Crie o produto de novo com outro SKU e descarte este cadastro.",
+    detail: detailOf(
+      "sku_conflict",
+      "product",
+      "sku_conflict",
+      LAB_DETAIL_OPTIONS
+    ),
     kind: "product",
     redone: false,
     title: "Produto Camiseta Básica de algodão com um nome bem comprido",
@@ -46,8 +63,12 @@ const ITEMS: AttentionItem[] = [
     cause: "entitlement_changed",
     code: "entitlement_changed",
     commandId: "0199c2d0-0000-7000-8000-000000000103",
-    detail:
-      "O plano desta loja não permite mais este registro; nada foi perdido. Regularize o plano em Ver Assinatura e toque em Tentar novamente.",
+    detail: detailOf(
+      "entitlement_changed",
+      "stock",
+      "entitlement_changed",
+      LAB_DETAIL_OPTIONS
+    ),
     kind: "stock",
     redone: false,
     title: "Entrada de estoque",
@@ -58,8 +79,12 @@ const ITEMS: AttentionItem[] = [
     cause: "authorization_revoked",
     code: "authorization_revoked",
     commandId: "0199c2d0-0000-7000-8000-000000000104",
-    detail:
-      "O servidor recusou esta venda porque a permissão deste aparelho mudou. Ela não é enviada sozinha. Se a venda aconteceu, toque em Refazer esta venda e, depois de confirmar a nova, descarte esta. Se o seu acesso mudou, use Sair e entrar de novo.",
+    detail: detailOf(
+      "authorization_revoked",
+      "sale",
+      "authorization_revoked",
+      LAB_DETAIL_OPTIONS
+    ),
     kind: "sale",
     redone: false,
     title: "Venda de R$ 89,90 · 01/11, 14:20",
@@ -73,7 +98,15 @@ function withoutSubscription(entry: AttentionItem): AttentionItem {
     ? {
         ...entry,
         actions: ["retry"],
-        detail: `O plano desta loja não permite mais este registro; nada foi perdido. Regularize o plano com o suporte (${SUPPORT_EMAIL}) e toque em Tentar novamente.`,
+        detail: detailOf(
+          "entitlement_changed",
+          "stock",
+          "entitlement_changed",
+          {
+            ...LAB_DETAIL_OPTIONS,
+            subscriptionAvailable: false,
+          }
+        ),
       }
     : entry;
 }
