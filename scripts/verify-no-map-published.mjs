@@ -21,7 +21,7 @@ const SCRIPT_OR_STYLE = /\.(?:m?js|css)$/;
 const INLINE_MAP = /[#@]\s*sourceMappingURL\s*=\s*data:/;
 const SNIFFED_MAP_KEYS = /"mappings"\s*:|"sourcesContent"\s*:/;
 const LEADING_SLASH = /^\//;
-const SNIFF_LIMIT_BYTES = 20 * 1024 * 1024;
+export const SNIFF_LIMIT_BYTES = 20 * 1024 * 1024;
 
 const escapeForRegExp = (value) => value.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
 
