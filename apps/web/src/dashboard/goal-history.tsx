@@ -5,6 +5,7 @@ import { Skeleton } from "@/ui/skeleton";
 import { LoadError } from "../expenses/expense-fields";
 import { formatGoalDate, formatGoalValue } from "./goal-model";
 import { useGoalHistory } from "./use-goal-history";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 interface GoalHistoryProps {
   goal: GoalReadModel;
@@ -63,9 +64,7 @@ function HistoryList({ goal, organizationId, timezone }: GoalHistoryProps) {
         </div>
       ) : null}
       {state.changes?.length === 0 ? (
-        <p className="text-muted-foreground text-support">
-          O valor da meta nunca mudou.
-        </p>
+        <p className={SUPPORT_CLASS}>O valor da meta nunca mudou.</p>
       ) : null}
       {state.changes && state.changes.length > 0 ? (
         <ul className="grid gap-1 text-support">
