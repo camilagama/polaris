@@ -31,6 +31,17 @@ test.beforeEach(({ browserName }, testInfo) => {
 const cardBox = (page: Page) =>
   page.locator('main [data-slot="card"]').first().boundingBox();
 
+/**
+ * The top of the card in the document, not in the window: the actions of the states (fill, click) scroll the page
+ * while the password region is still opening and leave it scrolled, which moves the card in the window and not in
+ * the layout.
+ */
+const cardTop = (page: Page) =>
+  page
+    .locator('main [data-slot="card"]')
+    .first()
+    .evaluate((card) => card.getBoundingClientRect().top + window.scrollY);
+
 async function open(page: Page, width: number) {
   await page.setViewportSize({ height: 800, width });
   await entryStates.signIn(page);
@@ -88,8 +99,7 @@ for (const [name, state] of STATES) {
   }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
     await state(page, page.context());
-    const box = await cardBox(page);
-    expect(Math.abs((box?.y ?? Number.NaN) - CARD_TOP)).toBeLessThanOrEqual(
+    expect(Math.abs((await cardTop(page)) - CARD_TOP)).toBeLessThanOrEqual(
       TOLERANCE
     );
   });
@@ -154,10 +164,10 @@ for (const [name, state] of PASSWORD_PAGES) {
     await page.setViewportSize({ height: 800, width: 1280 });
     await state(page);
     await expect(page.locator(ART)).toBeVisible();
-    const box = await cardBox(page);
-    expect(Math.abs((box?.y ?? Number.NaN) - CARD_TOP)).toBeLessThanOrEqual(
+    expect(Math.abs((await cardTop(page)) - CARD_TOP)).toBeLessThanOrEqual(
       TOLERANCE
     );
+    const box = await cardBox(page);
     expect((box?.x ?? 0) + (box?.width ?? 0) / 2).toBeCloseTo(320, 0);
   });
 }
