@@ -1,0 +1,228 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { jsxTagEnd } from "./jsx-tag-end";
+
+/**
+ * DESIGN.md "Ícone do aviso (Alert)": the success notice is `Alert variant="success"` with `CircleCheckIcon`, and every
+ * screen draws it with `ResultAlert tone="success"` (`ui/result-notice.tsx`), which picks the variant and the icon.
+ * The scan reads every production `.tsx` of `src/` and fails on an `<Alert>` written by hand outside the two pieces
+ * in `HOME_OF_THE_PIECE`, in either way: `variant="success"` (a literal, or a quoted `success` inside a `variant={…}`
+ * expression) or a `CircleCheckIcon` inside the `<Alert>`. There is no list of exceptions: a success notice that is
+ * not a `ResultAlert` is a fault.
+ *
+ * Limits: an icon renamed on import is not resolved, and neither is a `variant` that is not a quoted string
+ * (`variant={TONE[tone]}`).
+ */
+const web = fileURLToPath(new URL("..", import.meta.url));
+const SRC = join(web, "src");
+
+const HOME_OF_THE_PIECE: readonly string[] = [
+  "src/ui/alert.tsx",
+  "src/ui/result-notice.tsx",
+];
+
+const TSX = /\.tsx$/;
+const TEST_FILE = /\.test\.tsx$/;
+const OPEN = /<Alert(?=[\s>/])|<\/Alert>/g;
+const SUCCESS_ICON = /<CircleCheckIcon(?=[\s/>])/;
+const SUCCESS_VARIANT =
+  /\bvariant=(?:"success"|'success'|\{[^}]*["'`]success["'`])/;
+
+/** Comments become spaces (newlines stay), so a commented `<Alert` is not read. */
+const blankComments = (text: string) =>
+  text.replace(/\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm, (part) =>
+    part.replace(/[^\n]/g, " ")
+  );
+
+interface AlertNode {
+  content: string;
+  tag: string;
+}
+
+/** Every `<Alert …>` with its opening tag and contents (empty when self-closing), the nested ones counted inside the outer one. */
+function alertNodes(source: string): AlertNode[] {
+  const text = blankComments(source);
+  const nodes: AlertNode[] = [];
+  const stack: { from: number; tag: string }[] = [];
+  for (const match of text.matchAll(OPEN)) {
+    if (match[0] === "</Alert>") {
+      const open = stack.pop();
+      if (open) {
+        nodes.push({
+          content: text.slice(open.from, match.index),
+          tag: open.tag,
+        });
+      }
+    } else {
+      const end = jsxTagEnd(text, match.index + match[0].length);
+      const tag = text.slice(match.index, end + 1);
+      if (text[end - 1] === "/") {
+        nodes.push({ content: "", tag });
+      } else {
+        stack.push({ from: end + 1, tag });
+      }
+    }
+  }
+  return nodes;
+}
+
+/** The two ways a source writes a success notice by hand: how many alerts carry the variant, how many the icon. */
+export function handWrittenSuccess(source: string): {
+  icon: number;
+  variant: number;
+} {
+  const nodes = alertNodes(source);
+  return {
+    icon: nodes.filter(({ content }) => SUCCESS_ICON.test(content)).length,
+    variant: nodes.filter(({ tag }) => SUCCESS_VARIANT.test(tag)).length,
+  };
+}
+
+interface Entry {
+  file: string;
+  text: string;
+}
+
+/** What is wrong between the rule and the files. */
+export function successProblems(entries: readonly Entry[]): string[] {
+  const problems: string[] = [];
+  for (const { file, text } of entries) {
+    if (HOME_OF_THE_PIECE.includes(file)) {
+      continue;
+    }
+    const { icon, variant } = handWrittenSuccess(text);
+    if (variant > 0) {
+      problems.push(
+        `${file}: ${variant} <Alert variant="success"> à mão; use o ResultAlert tone="success" de ui/result-notice.tsx`
+      );
+    }
+    if (icon > 0) {
+      problems.push(
+        `${file}: ${icon} <Alert> com CircleCheckIcon à mão; use o ResultAlert tone="success" de ui/result-notice.tsx`
+      );
+    }
+  }
+  return problems;
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      return sourceFiles(path);
+    }
+    return TSX.test(name) && !TEST_FILE.test(name) ? [path] : [];
+  });
+}
+
+const sources: Entry[] = sourceFiles(SRC)
+  .map((path) => ({
+    file: relative(web, path).replaceAll("\\", "/"),
+    text: readFileSync(path, "utf8"),
+  }))
+  .sort((a, b) => a.file.localeCompare(b.file));
+
+describe("aviso de sucesso (ResultAlert)", () => {
+  it("nenhum arquivo de src/ escreve o aviso de sucesso à mão", () => {
+    expect(successProblems(sources)).toEqual([]);
+  });
+
+  it("as peças existem e a varredura leu os arquivos", () => {
+    const files = new Set(sources.map((entry) => entry.file));
+    for (const home of HOME_OF_THE_PIECE) {
+      expect(files.has(home)).toBe(true);
+    }
+    expect(sources.length).toBeGreaterThan(100);
+  });
+});
+
+describe("controle plantado do aviso de sucesso", () => {
+  const entry = (text: string, file = "src/a.tsx"): Entry[] => [{ file, text }];
+  const byVariant = `<Alert variant="success"><AlertDescription>Feito.</AlertDescription></Alert>`;
+  const byIcon = `<Alert><CircleCheckIcon aria-hidden="true" /><AlertDescription>Feito.</AlertDescription></Alert>`;
+
+  it("reprova o arquivo novo com o variant success à mão e o nomeia", () => {
+    const problems = successProblems(entry(byVariant, "src/novo/tela.tsx"));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("src/novo/tela.tsx");
+  });
+
+  it("reprova o Alert com CircleCheckIcon dentro e o nomeia", () => {
+    const problems = successProblems(entry(byIcon, "src/novo/tela.tsx"));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("src/novo/tela.tsx");
+  });
+
+  it("lê o variant success com outros atributos, aspas simples e expressão", () => {
+    for (const tag of [
+      `<Alert className="has-[>svg]:gap-2" ref={ref} variant="success">`,
+      `<Alert variant='success'>`,
+      `<Alert variant={ok ? "success" : "warning"}>`,
+      "<Alert variant={ok ? `success` : `warning`}>",
+    ]) {
+      expect(
+        handWrittenSuccess(
+          `${tag}<AlertDescription>x</AlertDescription></Alert>`
+        ).variant
+      ).toBe(1);
+    }
+  });
+
+  it("lê o Alert que não fecha com tag própria", () => {
+    expect(handWrittenSuccess(`<Alert variant="success" />`).variant).toBe(1);
+  });
+
+  it("não deixa o Alert aninhado esconder o de fora", () => {
+    const outer = `<Alert variant="warning"><AlertDescription><Alert variant="success"><AlertDescription>b</AlertDescription></Alert></AlertDescription></Alert>`;
+    expect(handWrittenSuccess(outer)).toEqual({ icon: 0, variant: 1 });
+    const nestedIcon = `<Alert variant="warning"><AlertDescription><Alert><CircleCheckIcon /></Alert></AlertDescription></Alert>`;
+    expect(handWrittenSuccess(nestedIcon).icon).toBe(2);
+  });
+
+  it("conta cada aviso do arquivo", () => {
+    expect(successProblems(entry(`${byVariant}\n${byIcon}`))).toHaveLength(2);
+    expect(handWrittenSuccess(`${byVariant}\n${byVariant}`).variant).toBe(2);
+  });
+
+  it("não conta o aviso comentado nem o texto que diz success", () => {
+    expect(successProblems(entry(`// ${byVariant}\n/* ${byIcon} */`))).toEqual(
+      []
+    );
+    expect(
+      successProblems(
+        entry(
+          `<Alert variant="warning"><AlertDescription>variant="success" CircleCheckIcon</AlertDescription></Alert>`
+        )
+      )
+    ).toEqual([]);
+  });
+
+  it("aceita o ResultAlert, o ícone fora do Alert e o aviso de erro e de atenção", () => {
+    for (const text of [
+      `<ResultAlert tone="success">Feito.</ResultAlert>`,
+      `<p><CircleCheckIcon aria-hidden="true" />Feito.</p>`,
+      `<Alert variant="destructive"><CircleAlertIcon aria-hidden="true" /><AlertDescription>x</AlertDescription></Alert>`,
+      `<Alert variant="warning"><TriangleAlertIcon aria-hidden="true" /><AlertDescription>x</AlertDescription></Alert>`,
+      "<Alert><AlertDescription>Informa.</AlertDescription></Alert>",
+    ]) {
+      expect(successProblems(entry(text))).toEqual([]);
+    }
+  });
+
+  it("aceita as duas peças e só elas", () => {
+    for (const file of HOME_OF_THE_PIECE) {
+      expect(successProblems(entry(byVariant, file))).toEqual([]);
+      expect(successProblems(entry(byIcon, file))).toEqual([]);
+    }
+    expect(
+      successProblems(entry(byVariant, "src/ui/ui-gallery.tsx"))
+    ).toHaveLength(1);
+  });
+
+  it("não lê os arquivos de teste", () => {
+    expect(TEST_FILE.test("a.test.tsx")).toBe(true);
+    expect(TEST_FILE.test("a.tsx")).toBe(false);
+  });
+});
