@@ -8,7 +8,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  SESSION_ENDED_MESSAGE,
+  SESSION_ENDED_HINT,
+  SESSION_ENDED_TITLE,
   SIGN_IN_AGAIN_BUTTON,
   SIGN_IN_AGAIN_OPENING,
   UNSENT_INPUT_WARNING,
@@ -93,7 +94,7 @@ describe("SessionEndedNotice", () => {
     it("sozinho é um alerta; ao lado de uma tela que já mostra o erro é um aviso de status", () => {
       const { unmount } = render(<SessionEndedNotice alone />);
       const alert = screen.getByRole("alert", { name: "Sua sessão acabou" });
-      expect(alert.textContent).toContain(SESSION_ENDED_MESSAGE);
+      expect(alert.textContent).toContain(SESSION_ENDED_TITLE);
       expect(
         screen.getByRole("button", { name: SIGN_IN_AGAIN_BUTTON })
       ).toBeTruthy();
@@ -102,7 +103,7 @@ describe("SessionEndedNotice", () => {
 
       render(<SessionEndedNotice />);
       const status = screen.getByRole("status", { name: "Sua sessão acabou" });
-      expect(status.textContent).toContain(SESSION_ENDED_MESSAGE);
+      expect(status.textContent).toContain(SESSION_ENDED_TITLE);
       expect(
         screen.getByRole("button", { name: SIGN_IN_AGAIN_BUTTON })
       ).toBeTruthy();
@@ -146,6 +147,23 @@ describe("SessionEndedNotice", () => {
 
       expect(document.activeElement).toBe(noticeElement());
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("a descrição", () => {
+    it("diz a frase de entrar de novo antes do aviso do digitado e do botão", () => {
+      markUnsent();
+
+      render(<SessionEndedNotice />);
+
+      const paragraphs = screen
+        .getByRole("status", { name: "Sua sessão acabou" })
+        .querySelectorAll("p, button");
+      expect(Array.from(paragraphs, (element) => element.textContent)).toEqual([
+        SESSION_ENDED_HINT,
+        UNSENT_INPUT_WARNING,
+        "Entrar de novo",
+      ]);
     });
   });
 

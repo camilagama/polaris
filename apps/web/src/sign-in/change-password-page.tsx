@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { Separator } from "@/ui/separator";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ACCOUNT_HREF,
   ACCOUNT_LABEL,
@@ -117,9 +118,7 @@ function RecentLoginRequired() {
           <div className="grid gap-3">
             <EntryAlert>{CHANGE_RECENT_REQUIRED}</EntryAlert>
             {logout.message ? (
-              <p className="text-muted-foreground text-support">
-                {logout.message}
-              </p>
+              <p className={SUPPORT_CLASS}>{logout.message}</p>
             ) : null}
             <Button
               className="w-full md:w-fit"
@@ -388,9 +387,7 @@ export function ChangePasswordPage() {
         <ScreenTitle ref={headingRef} tabIndex={-1}>
           {CHANGE_TITLE}
         </ScreenTitle>
-        <p className="text-pretty text-muted-foreground text-support">
-          {CHANGE_SUPPORT}
-        </p>
+        <p className={cn("text-pretty", SUPPORT_CLASS)}>{CHANGE_SUPPORT}</p>
         {methods.state === "loading" ? (
           <EntryStatus>{PAGE_LOADING}</EntryStatus>
         ) : null}

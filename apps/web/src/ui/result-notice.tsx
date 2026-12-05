@@ -61,6 +61,8 @@ interface ResultAlertProps {
   className?: string | undefined;
   /** What follows the sentence (the way to the Pro after a plan's limit). */
   extra?: ReactNode;
+  /** The `id` of the alert, for a control that points at it with `aria-describedby`; no attribute without it. */
+  id?: string | undefined;
   /** The button "Desfazer", a link beside the sentence; none without it. */
   onUndo?: (() => void) | undefined;
   /** The alert takes the focus itself (`tabIndex` `-1`), when no region around it does. */
@@ -84,6 +86,7 @@ export function ResultAlert({
   children,
   className,
   extra,
+  id,
   onUndo,
   ref,
   stacked,
@@ -103,6 +106,7 @@ export function ResultAlert({
     <Alert
       announce={announce}
       className={cn(ref && "focus-ring", className)}
+      id={id}
       ref={ref}
       tabIndex={ref ? -1 : undefined}
       variant={TONE_VARIANT[tone]}

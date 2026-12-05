@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import {
@@ -49,6 +50,7 @@ import { focusLater } from "../lib/focus";
 import type { CustomerDraft } from "./customer-draft";
 import { NAME_REQUIRED_TEXT } from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const NOTES_LIMIT_TEXT =
   "Limite de 2.000 caracteres; o que passar disso não entra.";
@@ -180,14 +182,12 @@ function DuplicateCandidate({
           </strong>
           {archived ? <Badge variant="secondary">Arquivado</Badge> : null}
         </div>
-        <p className="text-muted-foreground text-support [overflow-wrap:anywhere]">
+        <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
           {[customer.phone, customer.email].filter(Boolean).join(" · ")}
         </p>
-        <p className="text-muted-foreground text-support">
-          {matchLabel(matchedBy)}
-        </p>
+        <p className={SUPPORT_CLASS}>{matchLabel(matchedBy)}</p>
         {archived ? (
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             Selecionar este cadastro não o restaura.
           </p>
         ) : null}
@@ -227,7 +227,7 @@ function PossibleDuplicates({
       <h3 className="text-section" id="customer-duplicate-heading">
         Já existe cliente parecido
       </h3>
-      <p className="text-muted-foreground text-support">
+      <p className={SUPPORT_CLASS}>
         Use o que já existe ou crie outro. Nada é juntado.
       </p>
       <ul className="divide-y divide-border">
