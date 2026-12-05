@@ -49,7 +49,6 @@ import { orpcClient } from "../lib/orpc";
 import { signInPath } from "../lib/sign-in-path";
 import { LogoutControl } from "../offline/runtime/logout-control";
 import { IdleRuntimeProvider } from "../offline/runtime/runtime-provider";
-import { TEXT_LINK } from "../sign-in/entry-ui";
 import { NEW_TAB_HINT } from "../sign-in/sign-in-texts";
 import { ClosedQueueSection } from "./closed-queue-section";
 import {
@@ -341,7 +340,7 @@ function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
           <DialogTitle>{UNDO_TITLE}</DialogTitle>
           <DialogDescription>{UNDO_EFFECTS_TEXT}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-3">
+        <DialogFooter>
           <Button
             aria-disabled={pending || undefined}
             className={OFF}
@@ -592,12 +591,9 @@ function StoreChoice({
       <ul className="m-0 grid list-none gap-3 p-0">
         {stores.map((store) => (
           <li key={store.id}>
-            <a
-              className={TEXT_LINK}
-              href={closedStorePath({ storeId: store.id })}
-            >
+            <TextLink href={closedStorePath({ storeId: store.id })}>
               {panelTitle(store)}
-            </a>
+            </TextLink>
           </li>
         ))}
       </ul>
@@ -759,15 +755,15 @@ export function ClosedStorePage() {
                 variant="ghost"
               />
             </div>
-            <a
-              className={`${TEXT_LINK} w-fit text-support`}
+            <TextLink
+              className="w-fit text-support"
               href={LEGAL_PATHS.terms}
               rel="noopener noreferrer"
               target="_blank"
             >
               Termos de Uso
               <span className="sr-only"> ({NEW_TAB_HINT})</span>
-            </a>
+            </TextLink>
           </footer>
         </IdleRuntimeProvider>
       </main>

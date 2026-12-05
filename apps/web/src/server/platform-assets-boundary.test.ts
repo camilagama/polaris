@@ -14,10 +14,11 @@ const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SELF = "src/server/platform-assets-boundary.test.ts";
 const ROUTE = "src/server/routes/entry-art.ts";
 const ENVIRONMENT = "src/server/environment.ts";
-/** The only files of apps/web that may name the binding: the route, its test, the type, the config and this test. */
+/** The only files of apps/web that may name the binding: the route, its tests, the type, the config and this test. */
 const ALLOWED_FILES = [
   ENVIRONMENT,
   ROUTE,
+  "src/server/routes/entry-art-edges.test.ts",
   "src/server/routes/entry-art.test.ts",
   SELF,
   "wrangler.jsonc",

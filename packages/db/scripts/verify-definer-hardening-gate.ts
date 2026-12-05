@@ -2,13 +2,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
+import { BACKUP_READER } from "./backup-reader";
 import {
   drawGraph,
   modelBecomes,
   type RoleEdge,
   seededRandom,
 } from "./becomes-model";
-import { BACKUP_READER } from "./backup-reader";
 import {
   assertClean,
   findBecomes,
@@ -94,6 +94,82 @@ const ATTRIBUTE_ORDER = [
   "REPLICATION",
   "BYPASSRLS",
 ] as const;
+
+type BackupReaderSnapshot = Record<string, unknown>;
+
+const BACKUP_READER_SNAPSHOT_SQL = `SELECT to_jsonb(r) - 'oid' AS role,
+       coalesce((SELECT json_agg(json_build_object('role', g.rolname, 'grantor', gr.rolname, 'inherit', m.inherit_option,
+                                                   'set', m.set_option, 'admin', m.admin_option) ORDER BY g.rolname, gr.rolname)
+                   FROM pg_catalog.pg_auth_members m
+                   JOIN pg_catalog.pg_roles g ON g.oid = m.roleid
+                   JOIN pg_catalog.pg_roles gr ON gr.oid = m.grantor
+                  WHERE m.member = r.oid), '[]'::json) AS memberships,
+       coalesce((SELECT json_agg(json_build_object('member', u.rolname, 'grantor', gr.rolname, 'inherit', m.inherit_option,
+                                                   'set', m.set_option, 'admin', m.admin_option) ORDER BY u.rolname, gr.rolname)
+                   FROM pg_catalog.pg_auth_members m
+                   JOIN pg_catalog.pg_roles u ON u.oid = m.member
+                   JOIN pg_catalog.pg_roles gr ON gr.oid = m.grantor
+                  WHERE m.roleid = r.oid), '[]'::json) AS members,
+       coalesce((SELECT json_agg(json_build_array(s.dbid, s.classid, s.objid, s.objsubid, s.deptype)
+                                 ORDER BY s.dbid, s.classid, s.objid, s.objsubid, s.deptype)
+                   FROM pg_catalog.pg_shdepend s
+                  WHERE s.refclassid = 'pg_catalog.pg_authid'::pg_catalog.regclass AND s.refobjid = r.oid
+                    AND s.dbid IN (0, (SELECT oid FROM pg_catalog.pg_database WHERE datname = pg_catalog.current_database()))), '[]'::json) AS grants
+  FROM pg_catalog.pg_roles r
+ WHERE r.rolname = $1`;
+
+async function readBackupReaderSnapshot(
+  client: Client
+): Promise<BackupReaderSnapshot | null> {
+  const { rows } = await client.query<{
+    grants: unknown;
+    members: unknown;
+    memberships: unknown;
+    role: Record<string, unknown>;
+  }>(BACKUP_READER_SNAPSHOT_SQL, [BACKUP_READER]);
+  const [row] = rows;
+  return row
+    ? {
+        ...row.role,
+        grants: row.grants,
+        members: row.members,
+        memberships: row.memberships,
+      }
+    : null;
+}
+
+function backupReaderDrift(
+  before: BackupReaderSnapshot | null,
+  after: BackupReaderSnapshot | null
+): string[] {
+  if (before === null || after === null) {
+    return before === after
+      ? []
+      : [
+          `${BACKUP_READER} exists: was ${before !== null}, is ${after !== null}`,
+        ];
+  }
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .sort()
+    .filter(
+      (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field])
+    )
+    .map(
+      (field) =>
+        `${field}: was ${JSON.stringify(before[field])}, is ${JSON.stringify(after[field])}`
+    );
+}
+
+function assertBackupReaderUnchanged(
+  before: BackupReaderSnapshot | null,
+  after: BackupReaderSnapshot | null
+) {
+  assert.deepEqual(
+    backupReaderDrift(before, after),
+    [],
+    `the gate changed the attributes of ${BACKUP_READER} in the cluster`
+  );
+}
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one linear gate script, scenario by scenario
 async function run() {
@@ -523,11 +599,8 @@ async function run() {
       "a policy that reads app.owner_scope.* TO a runtime, TO no role (PUBLIC) or TO two owner roles, or together with app.user_id, two policies of two owners on the same scope, an owner's policy that reads app.organization_id (polaris_device_session_owner's too), any policy of polaris_device_session_owner that reads app.user_id (new table, devices, device_sessions or session, one of its four real policies put back on app.user_id, or together with a runtime in the same TO: no exception since 0097), a policy of any role that reads a custom setting outside app. and a policy TO PUBLIC that reads app.user_id on a table an owner uses are reported in ownerScope; an owner's policy on its own scope, a runtime's on app.user_id, the four real policies of polaris_device_session_owner (on its scope), a PostgreSQL setting without a dot and a policy TO PUBLIC on a table no owner uses are not"
     );
 
-    const backupReaderRows = () =>
-      client.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [
-        BACKUP_READER,
-      ]);
-    const readerExistedBefore = (await backupReaderRows()).rows.length > 0;
+    const readerBefore = await readBackupReaderSnapshot(client);
+    const readerExistedBefore = readerBefore !== null;
     // row security on every table a polaris_* role uses (tableWithoutRowSecurity), a policy for every grant under FORCE
     // (rowSecurityWithoutPolicy), with role inheritance, and a writer for every owner scope (scopeWithoutWriter); rolled back
     await inRolledBackTransaction(client, async () => {
@@ -797,13 +870,74 @@ async function run() {
       ]);
     });
     // the probe makes the login when the cluster has none and alters the one that exists (ALTER ROLE, GRANT, REVOKE), all
-    // inside the rolled-back transaction: afterwards the login exists exactly when it did before
-    assert.equal(
-      (await backupReaderRows()).rows.length > 0,
-      readerExistedBefore,
-      `the gate changed whether ${BACKUP_READER} exists in the cluster`
+    // inside the rolled-back transaction: afterwards the login exists exactly when it did before and every attribute,
+    // membership and grant of it reads the same
+    assertBackupReaderUnchanged(
+      readerBefore,
+      await readBackupReaderSnapshot(client)
+    );
+    // the comparison can fail: each change of the probe's kind, made inside a rolled-back transaction, is named by field
+    await inRolledBackTransaction(client, async () => {
+      if (!readerExistedBefore) {
+        await client.query(
+          `CREATE ROLE ${BACKUP_READER} NOLOGIN NOSUPERUSER BYPASSRLS`
+        );
+      }
+      const only = async (statement: string, field: string) => {
+        const base = await readBackupReaderSnapshot(client);
+        await client.query(statement);
+        const drift = backupReaderDrift(
+          base,
+          await readBackupReaderSnapshot(client)
+        );
+        assert.equal(drift.length, 1, `${statement}: ${drift.join("; ")}`);
+        assert.ok(
+          drift[0]?.startsWith(`${field}: `),
+          `${statement} must be named ${field}: ${drift.join("; ")}`
+        );
+      };
+      const unchanged = await readBackupReaderSnapshot(client);
+      assert.deepEqual(backupReaderDrift(unchanged, unchanged), []);
+      assert.deepEqual(backupReaderDrift(unchanged, null), [
+        `${BACKUP_READER} exists: was true, is false`,
+      ]);
+      const driftTable = `${probe}_drift`;
+      const driftGroup = `polaris_gate_rdrift_${suffix()}`;
+      await client.query(`CREATE TABLE public.${driftTable} (id integer)`);
+      const driftMember = `polaris_gate_rdriftmember_${suffix()}`;
+      await client.query(
+        `CREATE ROLE ${driftMember} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`
+      );
+      await client.query(
+        `CREATE ROLE ${driftGroup} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`
+      );
+      await only(
+        `ALTER ROLE ${BACKUP_READER} CONNECTION LIMIT 7`,
+        "rolconnlimit"
+      );
+      await only(
+        `ALTER ROLE ${BACKUP_READER} VALID UNTIL '2099-01-01 00:00:00+00'`,
+        "rolvaliduntil"
+      );
+      await only(
+        `ALTER ROLE ${BACKUP_READER} SET default_transaction_read_only = off`,
+        "rolconfig"
+      );
+      await only(`GRANT ${driftGroup} TO ${BACKUP_READER}`, "memberships");
+      await only(`GRANT ${BACKUP_READER} TO ${driftMember}`, "members");
+      await only(
+        `GRANT SELECT ON public.${driftTable} TO ${BACKUP_READER}`,
+        "grants"
+      );
+    });
+    assertBackupReaderUnchanged(
+      readerBefore,
+      await readBackupReaderSnapshot(client)
     );
     assertClean(await findViolations(client));
+    tests.push(
+      "the backup login of ADR 0099 reads the same before and after the probe (every pg_roles attribute, its memberships and members with grantor and options, and the grants and objects that name it), and the comparison names the field when CONNECTION LIMIT, VALID UNTIL, a role setting, a membership, a member or a grant changes or the login appears or disappears"
+    );
     tests.push(
       "a table of public a polaris_* role uses without row security enabled and forced (session, verification with NO FORCE and the auth audit with row security off too: no exception since 0098), a grant under FORCE with no permissive policy for the command (to the group and to the role that inherits it, not to one that only SETs to it; a restrictive policy or one of another command does not cover; PUBLIC needs TO PUBLIC; session without the policy of polaris_unverified_user_owner or of the DELETE of polaris_device_session_owner, a column of account granted to a group, SELECT of verification to PUBLIC, the user table without the policy of the auth runtime), a table with forced row security whose owner has no BYPASSRLS (not with it, nor without FORCE) and a policy on app.owner_scope.* whose role has no function that writes it (only in a comment, only for the session with false, only in a function of another owner, or end_device_sessions without its set_config, which leaves the five policies of its owner, the one of the audit too, without a writer) are reported; the policy TO the group or FOR ALL, the function of the same owner that writes the scope, and the database as migrated are clean"
     );

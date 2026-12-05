@@ -5,23 +5,7 @@ import {
   type BackupReaderRow,
   backupReaderFindings,
 } from "./backup-reader";
-
-const documented = (): BackupReaderRow => ({
-  members: [],
-  memberships: [
-    { admin: false, inherit: true, role: "pg_read_all_data", set: false },
-  ],
-  references: 0,
-  rolbypassrls: true,
-  rolcanlogin: true,
-  rolconfig: ["default_transaction_read_only=on"],
-  rolconnlimit: 2,
-  rolcreatedb: false,
-  rolcreaterole: false,
-  rolinherit: false,
-  rolreplication: false,
-  rolsuper: false,
-});
+import { documented } from "./backup-reader-fixture";
 
 describe("the backup login accepted by the environment checks", () => {
   it("has no finding when it is exactly the documented one", () => {
