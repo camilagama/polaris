@@ -207,6 +207,14 @@ describe("os esqueletos do gráfico e dos mais vendidos (PAI-65)", () => {
     expect(markup).toContain("sr-only");
   });
 
+  it("por mês o esqueleto guarda as duas linhas da linha do melhor mês abaixo de 22,5 rem, e por dia só uma", () => {
+    const byMonth = renderToStaticMarkup(<ChartBlockSkeleton grouped />);
+    expect(byMonth).toContain("min-h-12 min-[22.5rem]:min-h-6");
+    expect(renderToStaticMarkup(<ChartBlockSkeleton />)).not.toContain(
+      "min-[22.5rem]"
+    );
+  });
+
   it("o dos mais vendidos tem cinco linhas da forma da linha: miniatura, nome e barra", () => {
     const markup = renderToStaticMarkup(<RankingSkeleton />);
     expect(markup).toContain("Carregando os mais vendidos…");

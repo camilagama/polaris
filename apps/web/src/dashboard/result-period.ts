@@ -79,6 +79,9 @@ export function dayCount(period: Period): number {
   return Math.round((utcTime(period.to) - utcTime(period.from)) / DAY_MS) + 1;
 }
 
+/** Above this many days the server sends the series by month (`granularity` "month"). */
+export const BY_MONTH_ABOVE_DAYS = 62;
+
 /**
  * What a preset reads on a day. "Este mês" is the calendar month, whole like everywhere else (its last day is the
  * month's, so an expense of the competence after today is in it, AC-10); the 30 days end today; the year goes from
