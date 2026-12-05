@@ -13,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Checkbox } from "@/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../../app-shell/navigation-model";
 import {
   acceptanceReturnPath,
@@ -99,9 +100,7 @@ function PendingList({
           <div className="flex items-center justify-between gap-3">
             <div className="grid">
               <p className="font-medium">{LEGAL_PAGE_TITLES[item.document]}</p>
-              <p className="text-muted-foreground text-support">
-                {acceptanceVersionLine(item)}
-              </p>
+              <p className={SUPPORT_CLASS}>{acceptanceVersionLine(item)}</p>
             </div>
             <TextLink
               className="shrink-0 text-sm"
