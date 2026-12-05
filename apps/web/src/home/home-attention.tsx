@@ -5,6 +5,7 @@ import TagIcon from "lucide-react/dist/esm/icons/tag";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { cn } from "@/lib/utils";
 import { Block as UiBlock } from "@/ui/block";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   type AttentionLine,
   attentionLines,
@@ -174,16 +175,14 @@ export function AttentionBlock({
 export function AttentionNotes({ stock }: { stock: Block<unknown> }) {
   if (stock.status === "loading") {
     return (
-      <p className="text-muted-foreground text-support" role="status">
+      <p className={SUPPORT_CLASS} role="status">
         Conferindo o estoque…
       </p>
     );
   }
   if (stock.status === "error") {
     return (
-      <p className="text-muted-foreground text-support">
-        Avisos do estoque indisponíveis agora.
-      </p>
+      <p className={SUPPORT_CLASS}>Avisos do estoque indisponíveis agora.</p>
     );
   }
   return null;
