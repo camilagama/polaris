@@ -22,33 +22,12 @@ export const PENDING: readonly { file: string; reason: string }[] = [
     reason: "2ª parte: a espera de leitura leva título",
   },
   {
-    file: "src/catalog/products-page-parts.tsx",
-    reason: "t2261: LoadErrorNotice e o aviso da lista, na 2ª parte",
-  },
-  {
-    file: "src/expenses/expense-fields.tsx",
-    reason: "t2261: LoadError de Despesas, com disabled={busy}",
-  },
-  {
     file: "src/home/home-parts.tsx",
     reason: "2ª parte: o BlockError do Início leva título",
   },
   {
     file: "src/organization/closed-store-page.tsx",
     reason: 'PR 1885: aviso da Loja encerrada, com role="alert" e sem ícone',
-  },
-  {
-    file: "src/sales/sale-customer-panel.tsx",
-    reason: "2ª parte: aviso do cliente da venda",
-  },
-  {
-    file: "src/sales/sale-fields.tsx",
-    reason: "2ª parte: aviso dos campos da venda",
-  },
-  {
-    file: "src/sales/sale-history-page.tsx",
-    reason:
-      "PR 1884: avisos de erro e de atenção do Histórico (tone warning na 2ª parte)",
   },
   {
     file: "src/subscription/subscription-parts.tsx",

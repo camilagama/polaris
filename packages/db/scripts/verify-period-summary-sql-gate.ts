@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import {
   dailyEconomics,
+  MONTHLY_SERIES_ABOVE_DAYS,
   topProducts,
 } from "@polaris/domain/economics/period-series";
 import {
@@ -21,7 +22,6 @@ import {
   InvalidEconomicsPeriodError,
   InvalidTopProductsError,
   MAX_ECONOMICS_PERIOD_DAYS,
-  MONTHLY_SERIES_ABOVE_DAYS,
   type PeriodBucket,
   type PeriodSummaryRead,
   periodSummaryQuery,

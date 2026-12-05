@@ -63,6 +63,22 @@ export interface MediaBucketBinding {
   ) => Promise<{ etag: string } | null>;
 }
 
+/** An object of the platform bucket as the public entry-art route reads it. */
+interface PlatformAssetObject {
+  body: ReadableStream<Uint8Array>;
+  httpEtag: string;
+  size: number;
+  text: () => Promise<string>;
+}
+
+/**
+ * The platform bucket (ADR 0108): R2 gives the web Worker `put` and `delete` too, but this type and the boundary test
+ * (`platform-assets-boundary.test.ts`) keep it to `get`, in the module of the public entry-art route only.
+ */
+export interface PlatformAssetsBinding {
+  get: (key: string) => Promise<PlatformAssetObject | null>;
+}
+
 export interface WorkerBindings {
   /** `staging` or `production` (per environment in `wrangler.jsonc`); labels the `environment` of every log event. */
   POLARIS_ENVIRONMENT?: string;
@@ -176,11 +192,15 @@ export interface WorkerBindings {
   OFFLINE_LEASE_PREVIOUS_SECRET?: string;
   OFFLINE_LEASE_SECRET?: string;
   ONBOARDING_HYPERDRIVE?: HyperdriveBinding;
+  /** The limit of `/api/public/entry-art` per address (60 per minute): the pictures of the entry screen. */
+  ENTRY_ART_RATE_LIMIT?: RateLimitBinding;
   /**
    * The outbox role (ADR 0084): the dispatcher claims, marks and gives back events and the queue
    * consumer keeps its processing record, only through functions; it reads nothing directly.
    */
   OUTBOX_HYPERDRIVE?: HyperdriveBinding;
+  /** The platform bucket, read by `/api/public/entry-art` only (ADR 0108). */
+  PLATFORM_ASSETS?: PlatformAssetsBinding;
   /** The privacy role (marks expired closure windows as closed): it executes one function and reads nothing. */
   PRIVACY_HYPERDRIVE?: HyperdriveBinding;
   /** The queues of the plan (ADR 0083), by how much a late message costs. */

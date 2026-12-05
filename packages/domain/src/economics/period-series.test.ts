@@ -7,6 +7,7 @@ import {
   calendarDates,
   dailyEconomics,
   dailySales,
+  MONTHLY_SERIES_ABOVE_DAYS,
   type OperatingExpenseFact,
   productSales,
   topProducts,
@@ -45,6 +46,12 @@ const sale = (overrides: Partial<SaleFact> = {}): SaleFact => ({
 });
 
 const minor = (value: string) => Money.from(value).minorUnits;
+
+describe("MONTHLY_SERIES_ABOVE_DAYS", () => {
+  it("o limite de por mês é de 62 dias: 366 dias cabem em 13 meses, e a tela reserva o esqueleto por este mesmo número", () => {
+    expect(MONTHLY_SERIES_ABOVE_DAYS).toBe(62);
+  });
+});
 
 describe("calendarDates", () => {
   it("lists every date of the period, across months, leap days and years", () => {

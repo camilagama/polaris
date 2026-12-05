@@ -1,4 +1,5 @@
 import type { GoalReadModel } from "@polaris/contracts";
+import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMediaQuery } from "@/lib/use-mobile";
@@ -8,7 +9,6 @@ import { RefreshButton } from "@/ui/refresh-button";
 import { SlowReadNote, StaleCopyNotice } from "../app-shell/read-wait";
 import { ScreenTitle } from "../app-shell/screen-title";
 import {
-  BY_MONTH_ABOVE_DAYS,
   dayCount,
   type Period,
   type PeriodPreset,
@@ -404,7 +404,7 @@ function readBlocks(
   if (chosen?.month.kind === "loading") {
     chart = (
       <ChartBlockSkeleton
-        grouped={dayCount(chosen.period) > BY_MONTH_ABOVE_DAYS}
+        grouped={dayCount(chosen.period) > MONTHLY_SERIES_ABOVE_DAYS}
       />
     );
   } else if (shown?.daily !== undefined && (chosen !== null || series)) {

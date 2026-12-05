@@ -25,6 +25,7 @@ O Neon Free ([ADR 0076](0076-teto-de-custo-e-free-tier-primeiro.md)) guarda 6 ho
 - O RPO é de até um dia mais o atraso do agendador; para erro percebido em até 6 horas, o histórico do Neon continua sendo o caminho.
 - Os backups levam dado eliminado por até 35 dias, como o ADR 0079 já aceita; qualquer restauração de verdade reaplica o deletion ledger antes de reabrir o ambiente.
 - Um job de backup na fila pode tirar o lugar de um deploy pendente (o GitHub guarda um pendente por grupo), e vice-versa; o próximo merge ou o dia seguinte recupera.
+- O login lê toda tabela, então uma checagem que recusa "qualquer papel `polaris%` que alcance a tabela" tem de deixá-lo de fora pelo nome e pelos atributos exatos acima, sem outra pertença e sem grant ou posse na tabela (como o estado final das migrations 0105 e 0141), nunca só pelo nome. A checagem de tabela sem RLS do `definer-hardening-checks.ts` também o ignora, porque o `BYPASSRLS` já o põe fora do RLS. O banco de gate do CI cria o login antes das migrations, como o staging o tem, e o gate `migrations-without-superuser` refaz as migrations ao lado dele e prova que cada coisa a mais (grant, atributo, pertença, opção) o faz ser recusado.
 - Fica para depois: a 2ª cópia fora da Cloudflare, o vigia de backup ausente, o teste de restore no CI e o bucket lock (a confirmar se é grátis).
 
 ## Alternativas descartadas

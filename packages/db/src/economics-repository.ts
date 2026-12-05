@@ -1,7 +1,8 @@
-import type {
-  DailyEconomics,
-  OperatingExpenseFact,
-  ProductSales,
+import {
+  type DailyEconomics,
+  MONTHLY_SERIES_ABOVE_DAYS,
+  type OperatingExpenseFact,
+  type ProductSales,
 } from "@polaris/domain/economics/period-series";
 import {
   InvalidSaleFactError,
@@ -48,12 +49,6 @@ import {
 const REPORT_CAPABILITIES: readonly string[] = ["report:read", "goal:manage"];
 /** A period of at most this many days (the sales of it are read into memory). */
 export const MAX_ECONOMICS_PERIOD_DAYS = 366;
-/**
- * Above this many days the summary's series is one entry per calendar month
- * (at most 13) instead of one per date: the Worker's work grows with the
- * entries, and the dashboard draws a long period by month anyway.
- */
-export const MONTHLY_SERIES_ABOVE_DAYS = 62;
 
 export class InvalidEconomicsPeriodError extends Error {
   readonly code = "invalid_economics_period";
