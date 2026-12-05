@@ -857,7 +857,7 @@ export function ProductMediaPanel({
         </Field>
 
         {isPreparing ? (
-          <p className="text-muted-foreground text-support" role="status">
+          <p className={SUPPORT_CLASS} role="status">
             Preparando a imagem para recorte…
           </p>
         ) : null}
@@ -906,7 +906,7 @@ export function ProductMediaPanel({
           </FieldSet>
         ) : null}
         {availableVariants.length === 0 && variants?.configured === false ? (
-          <p className="text-muted-foreground text-support">
+          <p className={SUPPORT_CLASS}>
             Configure as variantes do produto para associar imagens a
             combinações específicas.
           </p>
