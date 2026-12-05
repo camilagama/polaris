@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * todo `.tsx` de produção de `src/` fora de `ui/` e reprova `aria-disabled:pointer-events-none` e
  * `aria-disabled:opacity-50`, menos nos arquivos de `PENDENTES`.
  *
- * `PENDENTES` é a lista exata dos arquivos que ainda repetem a dupla num `Button` (sem efeito: o `Button` já a tem),
+ * `PENDENTES` é a lista exata (hoje vazia) dos arquivos que repetem a dupla num `Button` (sem efeito: o `Button` já a tem),
  * cada um com o motivo de não ter saído. A lista só encolhe: entrada de arquivo que já não tem a classe, ou que não
  * existe, reprova. O `ui/` não é lido: a peça é o lugar das classes e o `filter-bar.tsx` as desfaz de propósito no item
  * que traz o motivo escrito dentro.
@@ -22,13 +22,7 @@ interface Pendente {
   readonly motivo: string;
 }
 
-const PENDENTES: readonly Pendente[] = [
-  {
-    file: "src/organization/closed-store-page.tsx",
-    motivo:
-      "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
-  },
-];
+const PENDENTES: readonly Pendente[] = [];
 
 const PIECE = "src/ui/dropdown-menu.tsx";
 const OFF_CLASSES = [
