@@ -298,7 +298,7 @@ function splitDetailOf(
     : null;
 }
 
-function detailOf(
+export function detailOf(
   cause: AttentionCause,
   kind: AttentionItem["kind"],
   code: string,

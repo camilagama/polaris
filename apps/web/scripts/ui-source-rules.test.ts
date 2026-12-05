@@ -2360,12 +2360,7 @@ describe('"Tentar novamente" é o RetryButton', () => {
  * list is exact, and whoever migrates one takes it out of the list in the same change.
  */
 const RESULT_COMPONENT = "src/ui/result-notice.tsx";
-export const RESULT_PENDING: readonly { file: string; why: string }[] = [
-  {
-    file: "src/offline/runtime/devices-page.tsx",
-    why: "o aviso de sucesso dos aparelhos, sem Desfazer nem foco: ainda escrito à mão",
-  },
-];
+export const RESULT_PENDING: readonly { file: string; why: string }[] = [];
 
 const JSX_ATTRIBUTES = String.raw`(?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^>"'{])*`;
 const SUCCESS_VARIANT = String.raw`(?:"success"|'success'|\{\s*(?:"success"|'success'|\`success\`)\s*\})`;
@@ -2497,17 +2492,14 @@ describe("o aviso de resultado é o ResultAlert, não um Alert escrito à mão",
       '<Alert>\n  <CircleCheckIcon aria-hidden />\n  <AlertDescription>{n}</AlertDescription>\n</Alert>\n<Button variant="link">Desfazer</Button>';
     expect(handResultNoticeFaults([RESULT_COMPONENT], () => plant)).toEqual([]);
     expect(
-      handResultNoticeFaults(
-        ["src/offline/runtime/devices-page.tsx"],
-        () => plant
-      )
+      handResultNoticeFaults(["src/home/closed-store-line.tsx"], () => plant)
     ).toHaveLength(1);
     expect(
-      handResultNoticeFaults(["src/x/devices-page.tsx"], () => plant)
+      handResultNoticeFaults(["src/x/closed-store-line.tsx"], () => plant)
     ).toHaveLength(2);
     expect(
       handResultNoticeFaults(
-        ["src/offline/runtime/devices-page.tsx.bak"],
+        ["src/home/closed-store-line.tsx.bak"],
         () => plant
       )
     ).toHaveLength(2);
