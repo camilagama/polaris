@@ -1,24 +1,8 @@
 import type { Client } from "pg";
 import { describe, expect, it } from "vitest";
 import type { BackupReaderRow } from "./backup-reader";
+import { documented } from "./backup-reader-fixture";
 import { checkOwner } from "./deploy-database-checks";
-
-const documented = (): BackupReaderRow => ({
-  members: [],
-  memberships: [
-    { admin: false, inherit: true, role: "pg_read_all_data", set: false },
-  ],
-  references: 0,
-  rolbypassrls: true,
-  rolcanlogin: true,
-  rolconfig: ["default_transaction_read_only=on"],
-  rolconnlimit: 2,
-  rolcreatedb: false,
-  rolcreaterole: false,
-  rolinherit: false,
-  rolreplication: false,
-  rolsuper: false,
-});
 
 function ownerClient(backupReader: BackupReaderRow | null): Client {
   const query = (text: string) => {

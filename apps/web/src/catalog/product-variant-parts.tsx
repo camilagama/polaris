@@ -2,6 +2,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Button } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /* The two sections of the variants panel that save one value per variant (the SKU and the list price) draw the
    same three things: a block with a title and a sentence, a form of one field per variant with the one button
@@ -30,7 +31,7 @@ export function VariantSection({
         <h3 className="text-section" id={`${id}-title`}>
           {title}
         </h3>
-        <p className="text-muted-foreground text-support">{help}</p>
+        <p className={SUPPORT_CLASS}>{help}</p>
       </div>
       {children}
     </section>
@@ -136,7 +137,7 @@ export function VariantSaveNotice({
     return <FieldError>{outcome.text}</FieldError>;
   }
   return (
-    <p className="text-muted-foreground text-support" role="status">
+    <p className={SUPPORT_CLASS} role="status">
       {outcome.text}
     </p>
   );
