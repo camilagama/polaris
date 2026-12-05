@@ -2,6 +2,7 @@ import { type MouseEvent, useCallback } from "react";
 import { ActionStrip } from "@/ui/action-strip";
 import type { StockAttentionLink } from "./stock-list-model";
 import { TextLink } from "@/ui/text-link";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 function AttentionLink({
   first,
@@ -49,9 +50,7 @@ export function StockActionStrip({
   }
   if (unavailable) {
     return (
-      <p className="text-muted-foreground text-support">
-        Avisos do estoque indisponíveis agora.
-      </p>
+      <p className={SUPPORT_CLASS}>Avisos do estoque indisponíveis agora.</p>
     );
   }
   if (links.length === 0) {

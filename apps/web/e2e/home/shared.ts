@@ -2,6 +2,7 @@
 
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { signOfflineLease } from "../../src/lib/offline-lease-token";
 import { serveHealth, WORKER_MARK } from "../worker-mark";
@@ -153,9 +154,6 @@ function dayEntry(scenario: Scenario, day: string): Record<string, unknown> {
   };
 }
 
-/** Above this many days the server sends the months, not the days. */
-const LONGEST_BY_DAY = 62;
-
 /** The days of the series added up by calendar month, as the server sends a long period. */
 function byMonth(
   daily: readonly Record<string, unknown>[]
@@ -277,7 +275,8 @@ export class FakeServer {
       (sum, day) => sum + Math.round(Number(day.netSales) * 100),
       0
     );
-    const grouped = daily.length > LONGEST_BY_DAY ? byMonth(daily) : null;
+    const grouped =
+      daily.length > MONTHLY_SERIES_ABOVE_DAYS ? byMonth(daily) : null;
     const count = daily.reduce((sum, day) => sum + Number(day.salesCount), 0);
     const inMonth = from.startsWith("2026-10") || from.startsWith("2026-11");
     const unknownCost = inMonth ? this.scenario.soldWithoutCost : 0;

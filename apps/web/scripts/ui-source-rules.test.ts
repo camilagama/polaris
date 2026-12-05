@@ -2218,6 +2218,10 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
     why: "a linha de apoio ao lado do período, não um aviso: botão só texto (`ghost`), como a regra 9 pede",
   },
   {
+    file: "src/inventory/stock-command-model.ts",
+    why: "o rótulo do botão que reenvia o mesmo comando de estoque de resultado desconhecido: não relê uma tela e a garantia vai na frase do aviso",
+  },
+  {
     file: "src/legal/legal-frame.tsx",
     why: "o texto legal é uma página fora do shell, com o botão de contorno grande da página",
   },
@@ -2234,8 +2238,16 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
     why: "o rótulo do botão do aviso da Loja encerrada, que vira Atualizando…: o RetryButton tem o rótulo fixo e a tela usa o Button",
   },
   {
+    file: "src/sales/sale-cancellation-model.ts",
+    why: "o rótulo do botão que reenvia o mesmo cancelamento de resultado desconhecido: não relê uma tela e a garantia vai na frase do aviso",
+  },
+  {
     file: "src/sales/sale-form-model.ts",
     why: "o rótulo do botão de envio da venda de resultado desconhecido, que reenvia o mesmo pedido: não relê uma tela e a garantia vai na frase do aviso",
+  },
+  {
+    file: "src/sales/sale-return-model.ts",
+    why: "o rótulo do botão que reenvia a mesma devolução de resultado desconhecido: não relê uma tela e a garantia vai na frase do aviso",
   },
   {
     file: "src/sign-in/password-texts.ts",

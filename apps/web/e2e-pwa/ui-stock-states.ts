@@ -432,7 +432,7 @@ export const stockStates = {
     await showScreenAlone(page);
   },
 
-  /** The outcome is not known (the answer was lost): the attempt is locked and only a safe retry goes on. */
+  /** The outcome is not known (the answer was lost): the attempt is locked and only a retry goes on. */
   async receiveLocked(page: Page) {
     await page.route("**/rpc/inventory/receiveStock", (route: Route) =>
       route.abort("failed")

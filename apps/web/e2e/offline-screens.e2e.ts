@@ -817,7 +817,7 @@ test.describe("venda sem resposta do servidor", () => {
     await expect(
       page.getByText("Pode já ter sido registrada. Tentar de novo não duplica.")
     ).toBeVisible();
-    // the safe retry is the button below the notice; the notice ends with the discard (P-13)
+    // the retry is the button below the notice; the notice ends with the discard (P-13)
     const notice = page.getByRole("alert").filter({
       has: page.getByRole("button", {
         name: "Guardar esta venda neste aparelho",
@@ -894,7 +894,7 @@ test.describe("venda sem resposta do servidor", () => {
     await expect(page.getByLabel("Quantidade")).toHaveValue("2");
     expect(commandIds).toHaveLength(1);
 
-    // the safe retry sends the same request once and, with the Worker still down, the sale stays locked
+    // the retry sends the same request once and, with the Worker still down, the sale stays locked
     await retry.click();
     await expect.poll(() => commandIds.length).toBe(2);
     expect(commandIds[1]).toBe(commandIds[0]);

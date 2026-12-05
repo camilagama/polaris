@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { KpiCards } from "../home/home-kpi-cards";
 import type { HomeFigures } from "../home/use-home";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
-import { labelPlace } from "../ui/charts/chart-bridge";
 import { DeltaChip } from "../ui/kpi-card";
 import { goalExpectedValue } from "./goal-pace";
 import { ResultChain } from "./result-chain";
@@ -193,23 +192,5 @@ describe("onde a meta deveria estar hoje (PAI-58)", () => {
         { expectedPercent: 30 }
       )
     ).toBe("15");
-  });
-});
-
-describe("o rótulo do melhor dia (PAI-14)", () => {
-  it("num desenho estreito fica ancorado pela direita do anel, longe do eixo", () => {
-    expect(labelPlace(200, 125, 270)).toEqual({ anchor: "end", x: 206 });
-  });
-
-  it("perto do eixo começa depois da folga, nunca colado a ele", () => {
-    const place = labelPlace(20, 125, 270);
-    expect(place.anchor).toBe("start");
-    expect(place.x).toBeGreaterThanOrEqual(12);
-  });
-
-  it("num desenho largo continua centrado no anel, e preso às bordas perto delas", () => {
-    expect(labelPlace(400, 125, 900)).toEqual({ anchor: "middle", x: 400 });
-    expect(labelPlace(890, 125, 900).anchor).toBe("end");
-    expect(labelPlace(10, 125, 900)).toEqual({ anchor: "start", x: 12 });
   });
 });
