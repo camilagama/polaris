@@ -11,6 +11,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
 import { OptionalMark } from "@/ui/optional-mark";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   Select,
   SelectContent,
@@ -477,7 +478,7 @@ export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
   }
   if (view.kind === "loading") {
     return (
-      <p className="text-muted-foreground text-support" role="status">
+      <p className={SUPPORT_CLASS} role="status">
         {view.message}
       </p>
     );
@@ -487,7 +488,7 @@ export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
   }
   return (
     <div className="grid justify-items-start gap-3">
-      <p className="text-muted-foreground text-support">{view.message}</p>
+      <p className={SUPPORT_CLASS}>{view.message}</p>
       {view.href ? <NewProductLink href={view.href} /> : null}
     </div>
   );

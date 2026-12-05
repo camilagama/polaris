@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import {
   Dialog,
@@ -10,6 +11,7 @@ import {
 } from "@/ui/dialog";
 import { MoneyText } from "@/ui/hidden-values";
 import { ResultAlert } from "@/ui/result-notice";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import type { SaleCount } from "./sale-count-text";
 import { clearSaleConsequence } from "./sale-draft-restore";
 
@@ -67,9 +69,7 @@ export function SaleDraftBar({
           </ResultAlert>
         ) : null}
         {mounted && newDayNotice ? (
-          <p className="m-0 text-muted-foreground text-support">
-            {newDayNotice}
-          </p>
+          <p className={cn("m-0", SUPPORT_CLASS)}>{newDayNotice}</p>
         ) : null}
       </div>
       <div
@@ -79,7 +79,7 @@ export function SaleDraftBar({
             : "absolute"
         }
       >
-        <p className="m-0 text-muted-foreground text-support" role="status">
+        <p className={cn("m-0", SUPPORT_CLASS)} role="status">
           {shown ? "Venda em andamento" : null}
         </p>
         {shown && canClear ? (
