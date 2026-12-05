@@ -1,11 +1,13 @@
 import ChevronRightIcon from "lucide-react/dist/esm/icons/chevron-right";
 import UserRoundIcon from "lucide-react/dist/esm/icons/user-round";
 import { Fragment, type ReactElement, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
 import { RowInitials } from "@/ui/row-tile";
 import { RowSkeleton } from "@/ui/skeleton";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { isPlainClick } from "../lib/plain-click";
 import type { HistoryRow } from "./sale-history-model";
 
@@ -118,7 +120,11 @@ function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
           />
         </div>
         <p
-          className={`flex min-w-0 flex-wrap gap-x-1 text-muted-foreground text-support ${WRAPPED_LINE}`}
+          className={cn(
+            "flex min-w-0 flex-wrap gap-x-1",
+            SUPPORT_CLASS,
+            WRAPPED_LINE
+          )}
         >
           {supportPieces(row).map((piece) => (
             <Fragment key={piece.text}>

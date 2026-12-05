@@ -1,7 +1,8 @@
 /**
  * Leitor de JSX das travas de código-fonte (`ui-field-legend.test.ts`, `ui-form-button-size.test.ts`, `ui-pattern-rules.test.ts`, `alert-icon.test.ts`): acha o `>`
  * que fecha uma tag aberta, as regiões `{...}` de um trecho e as que são filhas de um elemento (`jsxChildBraces`). Um `>` dentro de aspas, de crases (com `${...}` aninhado, que pode ter outras aspas e
- * crases) ou de chaves de JSX (`has-[>svg]:pl-0`, `a > b`, `=>`) não a fecha.
+ * crases) ou de chaves de JSX (`has-[>svg]:pl-0`, `a > b`, `=>`) não a fecha. `commentRanges` e `blankComments` apagam só o
+ * comentário que é código, não o `//` de texto de elemento (`ui-no-locale-number.test.ts`, `ui-success-alert-rules.test.ts`).
  *
  * Dentro de `{...}` o texto de um elemento JSX (`{a ? <><Icon /> d'água</> : null}`) é lido como texto: o apóstrofo
  * dele não abre string. O leitor só reconhece o elemento em posição de expressão (depois de `(`, `?`, `:`, `=>`,
@@ -29,6 +30,12 @@ const RETURN_BEFORE = /(?:^|[^\w$])return$/;
 const WHITESPACE = /\s/;
 
 type Ranges = [number, number][];
+
+/** Where `commentRanges` collects the comments that are code; undefined outside it. */
+let commentList: Ranges | undefined;
+
+/** The `<` that `commentRanges` already tried as an element and found unclosed (a generic type `: <T>(…) =>`), so nested attempts do not read the same text again and again. */
+let failedElements: Set<number> | undefined;
 
 /** Where `jsxChildBraces` collects the `{...}` that are children of an element; undefined outside it. */
 let childBraces: Ranges | undefined;
@@ -128,14 +135,24 @@ function skipElement(
   at: number,
   ranges: Ranges | undefined
 ): number | null {
+  if (failedElements?.has(at)) {
+    return null;
+  }
   const found = ranges?.length ?? 0;
   const foundChildren = childBraces?.length ?? 0;
+  const foundComments = commentList?.length ?? 0;
   const end = readElement(source, at, ranges);
   if (end === null && ranges) {
     ranges.length = found;
   }
   if (end === null && childBraces) {
     childBraces.length = foundChildren;
+  }
+  if (end === null && commentList) {
+    commentList.length = foundComments;
+  }
+  if (end === null) {
+    failedElements?.add(at);
   }
   return end;
 }
@@ -200,6 +217,11 @@ function skipBraces(
   const opens: number[] = [];
   let cursor = at;
   while (cursor < source.length) {
+    const comment = noteComment(source, cursor);
+    if (comment !== null) {
+      cursor = comment;
+      continue;
+    }
     const skipped = skipCodeLiteral(source, cursor, ranges);
     if (skipped !== null) {
       cursor = skipped;
@@ -239,6 +261,18 @@ function skipComment(source: string, at: number): number | null {
   return next === "/" ? close : close + 2;
 }
 
+/** Like `skipComment`, and records the comment in `commentList` when `commentRanges` is collecting; a `//` right after a backslash is the end of a regex, not a comment. */
+function noteComment(source: string, at: number): number | null {
+  if (!commentList || (source[at] === "/" && source[at - 1] === "\\")) {
+    return null;
+  }
+  const end = skipComment(source, at);
+  if (end !== null) {
+    commentList.push([at, end]);
+  }
+  return end;
+}
+
 /** Index of the `>` that closes the tag whose name ends before `from`; the last index of the source if it never closes. */
 function tagEnd(source: string, from: number, ranges: Ranges | undefined) {
   let cursor = from;
@@ -254,7 +288,10 @@ function tagEnd(source: string, from: number, ranges: Ranges | undefined) {
     } else if (ch === "{") {
       cursor = skipBraces(source, cursor, ranges);
     } else {
-      cursor = skipComment(source, cursor) ?? cursor + 1;
+      cursor =
+        noteComment(source, cursor) ??
+        skipComment(source, cursor) ??
+        cursor + 1;
     }
   }
   return source.length - 1;
@@ -303,4 +340,41 @@ export function jsxChildBraces(code: string): Ranges {
     childBraces = undefined;
   }
   return found;
+}
+
+/**
+ * The comments of a source of code as `[start, end)` ranges. `//` and `/*` are comments only in code (also inside the
+ * `{...}` and the tags of an element): in the text of an element they are text (`<a>https://x</a>`, `<p>a // b</p>`),
+ * so the rest of the line is not a comment there.
+ */
+export function commentRanges(source: string): Ranges {
+  const found: Ranges = [];
+  commentList = found;
+  failedElements = new Set();
+  try {
+    let cursor = 0;
+    while (cursor < source.length) {
+      cursor =
+        noteComment(source, cursor) ??
+        skipCodeLiteral(source, cursor, undefined) ??
+        cursor + 1;
+    }
+  } finally {
+    commentList = undefined;
+    failedElements = undefined;
+  }
+  return found;
+}
+
+/** The source with each comment turned into spaces (newlines stay) and the text of strings and elements untouched. */
+export function blankComments(source: string): string {
+  let out = "";
+  let from = 0;
+  for (const [start, end] of commentRanges(source)) {
+    out +=
+      source.slice(from, start) +
+      source.slice(start, end).replace(/[^\n]/g, " ");
+    from = end;
+  }
+  return out + source.slice(from);
 }

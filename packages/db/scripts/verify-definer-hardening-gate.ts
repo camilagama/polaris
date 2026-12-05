@@ -118,6 +118,7 @@ const BACKUP_READER_SNAPSHOT_SQL = `SELECT to_jsonb(r) - 'oid' AS role,
   FROM pg_catalog.pg_roles r
  WHERE r.rolname = $1`;
 
+// pg_roles masks rolpassword, so a password change never shows in the snapshot; the probe does not touch the password
 async function readBackupReaderSnapshot(
   client: Client
 ): Promise<BackupReaderSnapshot | null> {
@@ -136,6 +137,29 @@ async function readBackupReaderSnapshot(
         memberships: row.memberships,
       }
     : null;
+}
+
+const READ_ONLY_SETTING = "default_transaction_read_only";
+
+// each value differs from the one the login holds in the snapshot, so the change always exists
+function differentBackupReaderAttributes(base: BackupReaderSnapshot | null) {
+  const connectionLimit = Number(base?.rolconnlimit);
+  const validUntil = Date.parse(String(base?.rolvaliduntil));
+  const settings = Array.isArray(base?.rolconfig)
+    ? (base.rolconfig as string[])
+    : [];
+  const readOnly =
+    settings
+      .find((setting) => setting.startsWith(`${READ_ONLY_SETTING}=`))
+      ?.slice(READ_ONLY_SETTING.length + 1) ?? "off";
+  return {
+    connectionLimit: connectionLimit === -1 ? 7 : connectionLimit + 1,
+    readOnly: readOnly === "on" ? "off" : "on",
+    validUntil:
+      validUntil === Date.UTC(2099, 0, 1)
+        ? "2098-01-01 00:00:00+00"
+        : "2099-01-01 00:00:00+00",
+  };
 }
 
 function backupReaderDrift(
@@ -883,8 +907,12 @@ async function run() {
           `CREATE ROLE ${BACKUP_READER} NOLOGIN NOSUPERUSER BYPASSRLS`
         );
       }
-      const only = async (statement: string, field: string) => {
+      const only = async (
+        change: string | ((base: BackupReaderSnapshot | null) => string),
+        field: string
+      ) => {
         const base = await readBackupReaderSnapshot(client);
+        const statement = typeof change === "string" ? change : change(base);
         await client.query(statement);
         const drift = backupReaderDrift(
           base,
@@ -912,15 +940,18 @@ async function run() {
         `CREATE ROLE ${driftGroup} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`
       );
       await only(
-        `ALTER ROLE ${BACKUP_READER} CONNECTION LIMIT 7`,
+        (base) =>
+          `ALTER ROLE ${BACKUP_READER} CONNECTION LIMIT ${differentBackupReaderAttributes(base).connectionLimit}`,
         "rolconnlimit"
       );
       await only(
-        `ALTER ROLE ${BACKUP_READER} VALID UNTIL '2099-01-01 00:00:00+00'`,
+        (base) =>
+          `ALTER ROLE ${BACKUP_READER} VALID UNTIL '${differentBackupReaderAttributes(base).validUntil}'`,
         "rolvaliduntil"
       );
       await only(
-        `ALTER ROLE ${BACKUP_READER} SET default_transaction_read_only = off`,
+        (base) =>
+          `ALTER ROLE ${BACKUP_READER} SET ${READ_ONLY_SETTING} = ${differentBackupReaderAttributes(base).readOnly}`,
         "rolconfig"
       );
       await only(`GRANT ${driftGroup} TO ${BACKUP_READER}`, "memberships");
@@ -936,7 +967,7 @@ async function run() {
     );
     assertClean(await findViolations(client));
     tests.push(
-      "the backup login of ADR 0099 reads the same before and after the probe (every pg_roles attribute, its memberships and members with grantor and options, and the grants and objects that name it), and the comparison names the field when CONNECTION LIMIT, VALID UNTIL, a role setting, a membership, a member or a grant changes or the login appears or disappears"
+      "the backup login of ADR 0099 reads the same before and after the probe (every pg_roles attribute except rolpassword, which pg_roles masks; its memberships and members with grantor and options, and the grants and objects that name it), and the comparison names the field when CONNECTION LIMIT, VALID UNTIL, a role setting, a membership, a member or a grant changes or the login appears or disappears"
     );
     tests.push(
       "a table of public a polaris_* role uses without row security enabled and forced (session, verification with NO FORCE and the auth audit with row security off too: no exception since 0098), a grant under FORCE with no permissive policy for the command (to the group and to the role that inherits it, not to one that only SETs to it; a restrictive policy or one of another command does not cover; PUBLIC needs TO PUBLIC; session without the policy of polaris_unverified_user_owner or of the DELETE of polaris_device_session_owner, a column of account granted to a group, SELECT of verification to PUBLIC, the user table without the policy of the auth runtime), a table with forced row security whose owner has no BYPASSRLS (not with it, nor without FORCE) and a policy on app.owner_scope.* whose role has no function that writes it (only in a comment, only for the session with false, only in a function of another owner, or end_device_sessions without its set_config, which leaves the five policies of its owner, the one of the audit too, without a writer) are reported; the policy TO the group or FOR ALL, the function of the same owner that writes the scope, and the database as migrated are clean"

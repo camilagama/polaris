@@ -17,7 +17,7 @@ const ORGANIZATION = {
 };
 const PRODUCT_ID = "0199c2d0-0000-7000-8000-0000000000f1";
 const VARIANT_ID = "0199c2d0-0000-7000-8000-0000000000b1";
-const SENTENCE = "Sua sessão acabou. Entre de novo para continuar.";
+const SENTENCE = "Sua sessão acabou";
 const WARNING =
   "O que você digitou e ainda não enviou pode se perder ao entrar de novo.";
 const SHIRT_OPTION = /Camiseta do teste · Azul/;
@@ -173,7 +173,7 @@ test("venda: com o carrinho montado, o 401 diz 'A venda não foi registrada.' e 
   );
   await expect(page.getByRole("alert")).not.toContainText(SENTENCE);
   await expect(page.getByText("não foi confirmada")).toHaveCount(0);
-  await expect(page.getByText(SENTENCE)).toHaveCount(1);
+  await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(1);
   expect(confirmCalls).toBe(1);
   await shot(page, "venda-401");
 });
@@ -353,7 +353,7 @@ test("foto do produto: o 401 do upload mostra o aviso com 'Entrar de novo' e 'A 
     "A foto não foi enviada."
   );
   await expect(page.getByRole("alert")).not.toContainText(SENTENCE);
-  await expect(page.getByText(SENTENCE)).toHaveCount(1);
+  await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(1);
   await shot(page, "foto-401");
 });
 
@@ -371,6 +371,6 @@ test("resultado: o 401 da leitura diz só 'Não foi possível carregar o resulta
   await expect(
     page.getByText("Não foi possível carregar o resultado.")
   ).toBeVisible();
-  await expect(page.getByText(SENTENCE)).toHaveCount(1);
+  await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(1);
   await shot(page, "resultado-401");
 });

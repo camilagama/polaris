@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { Figure } from "@/ui/figure";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { goalTitle } from "../dashboard/goal-model";
 
 /** How far a finger must travel sideways to turn the page, and how much more sideways than down it must be. */
@@ -55,7 +56,7 @@ export function GoalStepper({ count, index, step }: GoalPosition) {
   const next = useCallback(() => step(1), [step]);
   return (
     <div className="flex items-center gap-3" data-goal-stepper="">
-      <span className="text-muted-foreground text-support">
+      <span className={SUPPORT_CLASS}>
         <Figure>
           {index + 1} de {count}
         </Figure>
