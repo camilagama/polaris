@@ -20,6 +20,7 @@ describe("isDefiniteRejection", () => {
   it.each([
     ["a server fault", { code: "INTERNAL_SERVER_ERROR" }],
     ["a gateway timeout", { code: "GATEWAY_TIMEOUT" }],
+    ["a rate limit", { code: "TOO_MANY_REQUESTS" }],
     ["a network failure", new TypeError("Failed to fetch")],
     ["a plain error", new Error("boom")],
     ["null", null],

@@ -151,7 +151,7 @@ function DiscardDialog({
           <DialogTitle>{discardTitle(total)}</DialogTitle>
           <DialogDescription>{discardBody(queue.kinds)}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-3">
+        <DialogFooter>
           <Button
             aria-disabled={pending || undefined}
             onClick={pending ? undefined : onBack}

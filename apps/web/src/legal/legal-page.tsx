@@ -9,6 +9,7 @@ import { LEGAL_DOCUMENTS_IN_FORCE } from "@/lib/legal-in-force";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { InsetBlock } from "@/ui/inset-block";
 import { Table } from "@/ui/table";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { currentLegalText } from "./legal-content";
 import { LegalFrame } from "./legal-frame";
 import {
@@ -199,7 +200,7 @@ function SectionView({ section }: { section: Section }) {
       </h2>
       {blocks.map(renderBlock)}
       <a
-        className={`${INLINE_LINK} touch-hit w-fit text-muted-foreground text-support`}
+        className={`${INLINE_LINK} touch-hit w-fit ${SUPPORT_CLASS}`}
         href={`#${SUMMARY_ID}`}
       >
         Voltar ao sumário

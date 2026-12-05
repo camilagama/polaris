@@ -28,11 +28,6 @@ const PENDENTES: readonly Pendente[] = [
     motivo:
       "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
   },
-  {
-    file: "src/sales/sale-payment-section.tsx",
-    motivo:
-      "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
-  },
 ];
 
 const PIECE = "src/ui/dropdown-menu.tsx";
