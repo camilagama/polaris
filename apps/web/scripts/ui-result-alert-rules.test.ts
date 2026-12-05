@@ -28,24 +28,16 @@ interface Pending {
 }
 
 const REASON = {
-  ASSINATURA: "Assinatura: ainda não migrou",
   DEVICES:
     "Aparelhos (devices-page): a tela é das tarefas da ReadErrorNotice e do carregando",
   ENTRADA:
     "Entrada: o aviso leva `role` próprio, `id` ou `ref` com animação, que a peça não tem",
-  IMPORT_FILE: "Importar, passo do arquivo: migra com a tela do passo",
   LOJA_ENCERRADA: "Loja encerrada: ainda não migrou",
   NOTE: 'Aviso de contexto com `role="note"` e `id`: a peça não tem `role`',
-  SAIR: "Sair do aparelho: ainda não migrou",
   SEUS_DADOS: "Seus dados (exportação): ainda não migrou",
 } as const;
 
 export const PENDENTES: readonly Pending[] = [
-  {
-    count: 1,
-    file: "src/catalog/product-import/import-file-step.tsx",
-    reason: REASON.IMPORT_FILE,
-  },
   {
     count: 1,
     file: "src/data-export/data-export-cards.tsx",
@@ -57,7 +49,6 @@ export const PENDENTES: readonly Pending[] = [
     reason: REASON.NOTE,
   },
   { count: 2, file: "src/legal/legal-page.tsx", reason: REASON.NOTE },
-  { count: 2, file: "src/offline/logout-dialog.tsx", reason: REASON.SAIR },
   {
     count: 2,
     file: "src/offline/runtime/devices-page.tsx",
@@ -70,11 +61,6 @@ export const PENDENTES: readonly Pending[] = [
   },
   { count: 1, file: "src/sign-in/entry-ui.tsx", reason: REASON.ENTRADA },
   { count: 1, file: "src/sign-in/sign-in-page.tsx", reason: REASON.ENTRADA },
-  {
-    count: 1,
-    file: "src/subscription/subscription-page.tsx",
-    reason: REASON.ASSINATURA,
-  },
 ];
 
 const TSX = /\.tsx$/;
