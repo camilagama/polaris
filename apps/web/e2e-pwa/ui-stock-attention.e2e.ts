@@ -295,9 +295,9 @@ test.describe("Pendências, Precisa de ação", () => {
     await expect(strip(page)).toContainText(
       "Precisa de ação4 registros recusados · 2 na fila atrás deles"
     );
-    // the subtitle of the page also says "o servidor recusou"; the cards are the list, and only the refusal of the access says it there, by design: no card repeats a raw server message
+    // the subtitle of the page also says "o Polaris recusou"; the cards are the list, and only the refusal of the access says it there, by design: no card repeats a raw server message
     await expect(
-      page.getByRole("list").getByText("O servidor recusou")
+      page.getByRole("list").getByText("O Polaris recusou")
     ).toHaveCount(1);
     expect(await axeFaults(page)).toEqual([]);
   });
