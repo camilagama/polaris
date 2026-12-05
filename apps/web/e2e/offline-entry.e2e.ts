@@ -155,7 +155,9 @@ test("quando a sessão acabou, a cópia das lojas é apagada e não é oferecida
     page.getByRole("heading", { exact: true, name: "Entrar" })
   ).toBeVisible();
   await expect(
-    page.getByText("Sua sessão acabou. Entre de novo para continuar.", { exact: true })
+    page.getByText("Sua sessão acabou. Entre de novo para continuar.", {
+      exact: true,
+    })
   ).toBeVisible();
   expect(
     await page.evaluate((key) => window.localStorage.getItem(key), CACHE_KEY)
