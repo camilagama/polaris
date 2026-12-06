@@ -374,6 +374,8 @@ const NUMBER_FONT_INLINE = /fontFamily\s*:[^}]*(?:--font-mono|Geist\s*Mono)/g;
 
 const SLICE_REASON =
   "ainda não passou por Money ou Figure: sai da lista na fatia da tela";
+const SAMPLE_REASON =
+  "amostras da galeria: o visor do cartão de KPI, o valor lg em Geist e a prova das três fontes";
 const DATE_REASON =
   "data ou hora fica em Geist (regra do DESIGN.md); o tabular-nums só alinha os algarismos";
 const IDENTIFIER_REASON =
@@ -412,7 +414,7 @@ const NUMBER_FONT_ELSEWHERE: readonly {
     tokens: 1,
     why: SLICE_REASON,
   },
-  { file: "src/ui-gallery/ui-gallery.tsx", tokens: 11, why: SLICE_REASON },
+  { file: "src/ui-gallery/ui-gallery.tsx", tokens: 4, why: SAMPLE_REASON },
   { file: "src/ui/calendar.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/ui/date-picker.tsx", tokens: 1, why: DATE_REASON },
   { file: "src/ui/date-range-picker.tsx", tokens: 1, why: DATE_REASON },
