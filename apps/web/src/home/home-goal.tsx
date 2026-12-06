@@ -56,7 +56,6 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 /**
  * The goal of the Início (AC-10, AC-11, § 5.3): the active one nearest to being reached (or each of them, one at a time,
  * when there are several), the one that just settled, or the way to set one. Goals are set and changed on the Resultado: the links take the person there.
- * The `LinkButton` joins its classes without merging them: the base `gap-1.5` and the `border-transparent` of `outline` would beat the `sm` gap and the border, so `gap-1!` and `border-border!` set them.
  */
 
 /**
@@ -334,7 +333,7 @@ function NoGoal() {
         Defina quanto quer vender no mês e acompanhe aqui.
       </p>
       <LinkButton
-        className="w-fit border-border! max-md:h-ctl-lg"
+        className="w-fit max-md:h-ctl-lg"
         href="/dashboard?meta=nova"
         variant="outline"
       >
@@ -382,7 +381,7 @@ function PastMonthGoal({
         {online ? (
           <EmptyContent>
             <LinkButton
-              className="w-fit border-border! max-md:h-ctl-lg"
+              className="w-fit max-md:h-ctl-lg"
               href="/dashboard?meta=nova"
               variant="outline"
             >

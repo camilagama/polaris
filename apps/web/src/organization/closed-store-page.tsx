@@ -648,11 +648,7 @@ export function PanelBody({
         <PanelTitle>{PAGE_TITLE}</PanelTitle>
         {notice}
         <p>{PANEL_NOT_FOUND_TEXT}</p>
-        <LinkButton
-          className="w-fit border-border! max-md:w-full"
-          href="/"
-          variant="outline"
-        >
+        <LinkButton className="w-fit max-md:w-full" href="/" variant="outline">
           {PANEL_BACK_HOME}
         </LinkButton>
       </>
