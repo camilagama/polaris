@@ -64,6 +64,27 @@ function BlockSkeletonBefore({
 
 const html = (node: ReactNode) => renderToStaticMarkup(node);
 
+const HEIGHT_CLASS = /(?:^|:)(?:min-|max-)?h-/;
+
+/** The height classes (`h-*`, `min-h-*`, `max-h-*`, with their variants) of every `<div>`, split into the bars (`Skeleton`) and the boxes around them. */
+function heightClasses(markup: string) {
+  const bars: string[][] = [];
+  const boxes: string[][] = [];
+  for (const [tag, classes] of markup.matchAll(/<div class="([^"]*)"[^>]*>/g)) {
+    const found = (classes ?? "")
+      .split(" ")
+      .filter((token) => HEIGHT_CLASS.test(token))
+      .sort();
+    const isBar = tag.includes('data-slot="skeleton"');
+    if (found.length > 0) {
+      (isBar ? bars : boxes).push(found);
+    }
+  }
+  return { bars, boxes };
+}
+
+const barHeights = (node: ReactNode) => heightClasses(html(node)).bars;
+
 const CASES: [string, Parameters<typeof BlockSkeleton>[0]][] = [
   ["the default (the value and 2 lines)", { label: "Carregando…" }],
   ["with foot", { foot: true, label: "Carregando…" }],
@@ -169,5 +190,68 @@ describe("the pieces of the panel", () => {
     expect(sentence).toContain("@container");
     expect(sentence).toContain("@min-[19.875rem]:min-h-4.5 min-h-9");
     expect(sentence).toContain("h-4 w-full");
+  });
+});
+
+describe("the height class of each bar", () => {
+  it("is h-8 for the value", () => {
+    expect(barHeights(<BlockValueSkeleton />)).toEqual([["h-8"]]);
+  });
+
+  it("is h-ctl-lg, then md:h-ctl-md, for the action", () => {
+    expect(barHeights(<BlockActionSkeleton />)).toEqual([
+      ["h-ctl-lg", "md:h-ctl-md"],
+    ]);
+  });
+
+  it("is h-4 for the sentence, inside a box of min-h-9 that falls to min-h-4.5 from 19.875 rem", () => {
+    const { bars, boxes } = heightClasses(html(<BlockSentenceSkeleton />));
+    expect(bars).toEqual([["h-4"]]);
+    expect(boxes).toEqual([["@min-[19.875rem]:min-h-4.5", "min-h-9"]]);
+  });
+
+  it("is h-4 for the title, h-8 for the value and h-4 for each line of the block", () => {
+    expect(barHeights(<BlockSkeleton label="Carregando…" />)).toEqual([
+      ["h-4"],
+      ["h-8"],
+      ["h-4"],
+      ["h-4"],
+    ]);
+    expect(
+      barHeights(<BlockSkeleton label="Carregando…" lines={0} titleLine />)
+    ).toEqual([["h-4"], ["h-8"]]);
+  });
+
+  it("is h-4 for the bar of the foot", () => {
+    expect(
+      barHeights(<BlockSkeleton foot label="Carregando…" lines={1} />)
+    ).toEqual([["h-4"], ["h-8"], ["h-4"], ["h-4"]]);
+  });
+
+  it("is told from a bar of another height, and only by the height class", () => {
+    const value = html(<BlockValueSkeleton />);
+    const expected = [["h-8"]];
+    for (const text of ["h-8", "w-40", "bg-muted"]) {
+      expect(value).toContain(text);
+    }
+    expect(heightClasses(value.replace("h-8", "h-9")).bars).not.toEqual(
+      expected
+    );
+    expect(heightClasses(value.replace("w-40", "w-44")).bars).toEqual(expected);
+    expect(heightClasses(value.replace("bg-muted", "bg-accent")).bars).toEqual(
+      expected
+    );
+    const action = html(<BlockActionSkeleton />);
+    expect(
+      heightClasses(action.replace("md:h-ctl-md", "md:h-9")).bars
+    ).not.toEqual([["h-ctl-lg", "md:h-ctl-md"]]);
+    const title = html(<BlockSkeleton label="Carregando…" />);
+    expect(title).toContain("h-4 w-24");
+    expect(
+      heightClasses(title.replace("h-4 w-24", "h-5 w-24")).bars[0]
+    ).not.toEqual(["h-4"]);
+    expect(heightClasses(title.replace("h-4 w-24", "h-4 w-28")).bars).toEqual(
+      heightClasses(title).bars
+    );
   });
 });
