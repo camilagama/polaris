@@ -35,9 +35,9 @@ export function OfflineNotice({
     <Alert id={id} variant="warning">
       <CloudOffIcon aria-hidden="true" />
       <AlertTitle>Sem conexão.</AlertTitle>
-      <AlertDescription stacked={tryNow}>
-        {children}
-        {tryNow ? (
+      {tryNow ? (
+        <AlertDescription stacked>
+          {children}
           <Button
             aria-busy={trying}
             onClick={handleTry}
@@ -47,8 +47,10 @@ export function OfflineNotice({
           >
             {trying ? "Tentando…" : "Tentar agora"}
           </Button>
-        ) : null}
-      </AlertDescription>
+        </AlertDescription>
+      ) : (
+        <AlertDescription>{children}</AlertDescription>
+      )}
     </Alert>
   );
 }
