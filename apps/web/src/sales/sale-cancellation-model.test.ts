@@ -420,11 +420,12 @@ describe("error mapping", () => {
     expect(forbidden.reason).toBeNull();
   });
 
-  it("treats network, 5xx and unknown errors as an unknown outcome", () => {
+  it("treats network, 5xx, unknown and 4xx outside the definitive codes as an unknown outcome", () => {
     for (const error of [
       new TypeError("Failed to fetch"),
       { code: "SERVICE_UNAVAILABLE" },
       { code: "INTERNAL_SERVER_ERROR" },
+      { code: "TOO_MANY_REQUESTS" },
       new Error("boom"),
     ]) {
       const failure = mapCancelError(error);
@@ -443,10 +444,15 @@ describe("unknown-outcome lock", () => {
       new TypeError("x")
     );
 
-  it("locks on network, 5xx and unknown failures but not on 4xx", () => {
+  it("locks on network, 5xx, unknown failures and 4xx outside the definitive codes", () => {
     expect(locked().submission.phase).toBe("locked");
     expect(isCancelLocked(locked())).toBe(true);
     expect(cancelSubmitLabel(locked())).toBe("Tentar novamente");
+    const tooManyRequests = cancelFailed(submitting(confirming()).state, {
+      code: "TOO_MANY_REQUESTS",
+    });
+    expect(tooManyRequests.submission.phase).toBe("locked");
+    expect(isCancelLocked(tooManyRequests)).toBe(true);
     for (const error of [
       { code: "CONFLICT", data: { reason: "sale_already_cancelled" } },
       { code: "BAD_REQUEST" },

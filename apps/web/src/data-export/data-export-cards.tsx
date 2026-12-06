@@ -1,6 +1,4 @@
-import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Checkbox } from "@/ui/checkbox";
@@ -159,15 +157,12 @@ function RequestFeedback({
         </p>
       ) : null}
       {outcome?.kind === "refused" ? (
-        <Alert
-          className="w-full"
+        <ResultAlert
           id={refusedForNow(outcome) ? BLOCKED_REASON_ID : undefined}
-          role="alert"
-          variant="destructive"
+          tone="error"
         >
-          <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription>{outcome.text}</AlertDescription>
-        </Alert>
+          {outcome.text}
+        </ResultAlert>
       ) : null}
     </>
   );

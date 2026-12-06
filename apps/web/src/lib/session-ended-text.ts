@@ -1,10 +1,11 @@
 /**
  * What every screen says when the server answers that the session is over (the corte da tela de
- * entrada, AC-17): one sentence, in one place. The button "Entrar de novo" and the warning about
- * what was typed come from the shell (`SessionEndedNotice`); a screen only carries the sentence.
+ * entrada, AC-17): the title and one sentence, in one place. The button "Entrar de novo" and the warning about
+ * what was typed come from the shell (`SessionEndedNotice`); a screen only carries the title.
  */
-export const SESSION_ENDED_MESSAGE =
-  "Sua sessão acabou. Entre de novo para continuar.";
+export const SESSION_ENDED_TITLE = "Sua sessão acabou";
+/** The first paragraph of the description, before the warning about what was typed and the button. */
+export const SESSION_ENDED_HINT = "Entre de novo para continuar.";
 
 export const SIGN_IN_AGAIN_BUTTON = "Entrar de novo";
 /** The button after the tap: the page is about to leave (it waits for the local copy to be dropped). */

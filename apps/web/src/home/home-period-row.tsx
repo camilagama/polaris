@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { PeriodPicker } from "../dashboard/period-picker";
 import type { Period, PeriodPreset } from "../dashboard/result-period";
 import { type HomeSelection, OFFLINE_ONLY } from "./home-period";
@@ -70,7 +71,7 @@ export function HomePeriodNotes({
       data-home-period=""
     >
       {said ? (
-        <p className="text-muted-foreground text-support max-sm:sr-only">
+        <p className={cn(SUPPORT_CLASS, "max-sm:sr-only")}>
           {OFFLINE_ONLY.reason}
         </p>
       ) : null}

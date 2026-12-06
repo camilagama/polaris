@@ -2,6 +2,7 @@ import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../app-shell/navigation-model";
 import { browserStorage } from "../lib/current-organization-model";
 import { parseSignInSearch } from "../lib/sign-in-path";
@@ -279,9 +280,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
             outline={passwordOpen}
             pending={google.starting}
           />
-          <p className="text-muted-foreground text-support">
-            {SIGN_IN_FIRST_TIME}
-          </p>
+          <p className={SUPPORT_CLASS}>{SIGN_IN_FIRST_TIME}</p>
         </div>
       ) : null}
 

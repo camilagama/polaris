@@ -431,7 +431,7 @@ test.describe("AC-1.1, AC-1.4 e AC-2.2: a altura do cabeçalho nos estados da ca
       );
       await page.goto("/ajuda");
       await expect(
-        page.getByText("Sua sessão acabou. Entre de novo para continuar.")
+        page.getByText("Sua sessão acabou", { exact: true })
       ).toBeVisible();
       await read("sessão encerrada");
 

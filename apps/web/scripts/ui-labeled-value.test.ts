@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { blankComments, jsxBraceEnd, literalRanges } from "./jsx-tag-end";
 
 /**
  * The pair "13 px label over the value" is the `LabeledValue` piece (`ui/labeled-value.tsx`), never
@@ -11,6 +12,13 @@ import { describe, expect, it } from "vitest";
  * size goes in `PENDING` with the reason. The rule reads the `.tsx` of `src/` (tests, `ui/`, the
  * gallery, the offline lab and `server/` excluded) and fails on any of these markups, with a line break or another attribute allowed
  * inside the `<dt ...>`, in a file that is not in `PENDING`.
+ *
+ * The reading is the common JSX reader's (`jsx-tag-end.ts`): a `<dt` inside a string, a template or a regular expression
+ * is text, not a tag; inside the braces of an attribute a JSX element's text (`title={<span>it's</span>}`) is read as
+ * text and a simple regular expression (`/'/`) as a regular expression, so an apostrophe does not open a string. What
+ * the reader does not know (a regular expression after a `}` or a `)`, a generic that looks like an element) can still
+ * misalign it; in the usual cases the tag then fails loudly with file and line ("não consegui ler a tag"), and a tag
+ * that closes on a stray `}` of the same line is the limit of this reading (`src/` has no such case).
  *
  * `PENDING` is the closed list of the files that still write it by hand, with how many times and why the file is held;
  * it only shrinks. An entry whose file no longer writes it, writes it a different number of times, or is gone fails
@@ -80,21 +88,89 @@ const EXCLUDED_PREFIXES = [
   "src/offline-poc/",
   "src/server/",
 ];
-const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
-const DT_OPEN = /<dt\b(?:[^>"{}]|"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})*>/g;
-const BY_HAND =
-  /\bclassName=(?:"text-muted-foreground(?: text-support)?"|\{[\s\S]*?\bSUPPORT_CLASS\b)/;
+const DT_START = /<dt\b/g;
+const EXACT_LITERAL = /^"text-muted-foreground(?: text-support)?"$/;
+const SUPPORT_IN_EXPRESSION = /\bSUPPORT_CLASS\b/;
+const ATTRIBUTE_NAME = /[^\s=>/{}"']+/y;
+const QUOTES = new Set(['"', "'", "`"]);
 
-const blankComments = (text: string) =>
-  text.replace(COMMENT, (part) => part.replace(/[^\n]/g, " "));
+/** Index just past the attribute value in quotes that opens at `from`: JSX has no escapes there, the next equal quote closes it. */
+function skipAttributeQuote(text: string, from: number): number {
+  const close = text.indexOf(text[from] ?? "", from + 1);
+  return close === -1 ? text.length + 1 : close + 1;
+}
+
+/** The text of the `className` value of the `<dt` that opens at `from`, or null when it has none. Throws when the tag cannot be read to its `>`. */
+function dtClassValue(
+  text: string,
+  from: number,
+  where: string
+): string | null {
+  const unreadable = () => {
+    const line = text.slice(0, from).split("\n").length;
+    return new Error(`não consegui ler a tag em ${where}:${line}`);
+  };
+  let at = from;
+  let value: string | null = null;
+  while (at < text.length) {
+    const char = text[at] ?? "";
+    if (char === ">") {
+      return value;
+    }
+    if (char === "{") {
+      const end = jsxBraceEnd(text, at);
+      if (end < 0) {
+        throw unreadable();
+      }
+      at = end;
+      continue;
+    }
+    ATTRIBUTE_NAME.lastIndex = at;
+    const name = ATTRIBUTE_NAME.exec(text)?.[0];
+    if (name === undefined) {
+      at += 1;
+      continue;
+    }
+    at += name.length;
+    if (text[at] !== "=") {
+      continue;
+    }
+    at += 1;
+    const open = text[at] ?? "";
+    if (!QUOTES.has(open) && open !== "{") {
+      continue;
+    }
+    const end =
+      open === "{" ? jsxBraceEnd(text, at) : skipAttributeQuote(text, at);
+    if (end < 0 || end > text.length) {
+      throw unreadable();
+    }
+    if (name === "className") {
+      value = text.slice(at, end);
+    }
+    at = end;
+  }
+  throw unreadable();
+}
+
+const isByHand = (value: string | null) =>
+  value !== null &&
+  (EXACT_LITERAL.test(value) ||
+    (value.startsWith("{") && SUPPORT_IN_EXPRESSION.test(value)));
 
 const isExcluded = (file: string) =>
   EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix));
 
-/** How many times the text writes the label markup by hand (comments not read). */
-export function handWrittenCount(source: string): number {
-  const tags = blankComments(source).match(DT_OPEN) ?? [];
-  return tags.filter((tag) => BY_HAND.test(tag)).length;
+/** How many times the text writes the label markup by hand (comments, strings, templates and regular expressions not read). Throws when a `<dt` tag cannot be read. */
+export function handWrittenCount(source: string, where = "texto"): number {
+  const text = blankComments(source);
+  const literals = literalRanges(text);
+  return [...text.matchAll(DT_START)].filter(
+    (match) =>
+      !literals.some(
+        ([start, end]) => match.index >= start && match.index < end
+      ) && isByHand(dtClassValue(text, match.index + match[0].length, where))
+  ).length;
 }
 
 function sourceFiles(dir: string): string[] {
@@ -123,7 +199,10 @@ export function pendingProblems(
   const counts = new Map(
     entries
       .filter((entry) => !isExcluded(entry.file))
-      .map((entry) => [entry.file, handWrittenCount(entry.text)] as const)
+      .map(
+        (entry) =>
+          [entry.file, handWrittenCount(entry.text, entry.file)] as const
+      )
       .filter(([, count]) => count > 0)
   );
   const listed = new Set(pending.map((entry) => entry.file));
@@ -274,6 +353,69 @@ describe("controle plantado da regra do rótulo", () => {
     }
   });
 
+  it("só conta SUPPORT_CLASS no valor do className, não em outro atributo do <dt>", () => {
+    for (const text of [
+      "<dt className={x} title={SUPPORT_CLASS}>x</dt>",
+      "<dt title={SUPPORT_CLASS} className={x}>x</dt>",
+      "<dt hidden title='a>b' className={x} data-y={SUPPORT_CLASS} />",
+      "<dt\n  className={x}\n  aria-label={cn(SUPPORT_CLASS)}\n>\n  x\n</dt>",
+      "<dt {...SUPPORT_CLASS} className={x}>x</dt>",
+      '<dt title="SUPPORT_CLASS" className="font-medium">x</dt>',
+    ]) {
+      expect(handWrittenCount(text)).toBe(0);
+      expect(pendingProblems([], [{ file: fresh, text }])).toEqual([]);
+    }
+    for (const text of [
+      "<dt className={SUPPORT_CLASS} title={x}>x</dt>",
+      "<dt title={x} className={SUPPORT_CLASS}>x</dt>",
+      "<dt title={SUPPORT_CLASS} className={cn(SUPPORT_CLASS)}>x</dt>",
+      '<dt className={cn("min-w-0", SUPPORT_CLASS)} title={y}>x</dt>',
+    ]) {
+      expect(handWrittenCount(text)).toBe(1);
+    }
+  });
+
+  it("lê a tag com chaves em qualquer profundidade, sem deixar de contar", () => {
+    const deep = [
+      "<dt className={cn({ a: f({ b: g({}) }) }, SUPPORT_CLASS)}>x</dt>",
+      "<dt className={cn({ a: f({ b: { c: { d: 1 } } }) }, SUPPORT_CLASS)} title={y}>x</dt>",
+      '<dt className={cn({ a: "}" }, SUPPORT_CLASS)}>x</dt>',
+      '<dt className={cn({ a: "\\"}" }, SUPPORT_CLASS)}>x</dt>',
+      "<dt title={'it\\'s }'} className={SUPPORT_CLASS}>x</dt>",
+      "<dt hidden title='a>b' className={SUPPORT_CLASS} />",
+      "<dt\n  className={cn(\n    { a: f({ b: g({}) }) },\n    SUPPORT_CLASS\n  )}\n>\n  x\n</dt>",
+      "<dt className={x => (x > 1 ? SUPPORT_CLASS : y)}>x</dt>",
+    ];
+    for (const text of deep) {
+      expect(handWrittenCount(text)).toBe(1);
+      expect(pendingProblems([], [{ file: fresh, text }])).toHaveLength(1);
+    }
+    expect(
+      handWrittenCount(
+        "<dt className={cn({ a: f({ b: g({}) }) }, OTHER)} title={SUPPORT_CLASS}>x</dt>"
+      )
+    ).toBe(0);
+    expect(handWrittenCount(`${deep[0]}${deep[1]}<dt id="x">y</dt>`)).toBe(2);
+  });
+
+  it("reprova alto a tag que não consegue ler, com arquivo e linha", () => {
+    expect(() =>
+      pendingProblems(
+        [],
+        [
+          {
+            file: fresh,
+            text: "<p>x</p>\n<dt className={cn({ a: 1 }, SUPPORT_CLASS>x</dt>",
+          },
+        ]
+      )
+    ).toThrow(`não consegui ler a tag em ${fresh}:2`);
+    expect(() =>
+      pendingProblems([], [{ file: fresh, text: '<dt className="x>y</dt>' }])
+    ).toThrow(`não consegui ler a tag em ${fresh}:1`);
+    expect(() => handWrittenCount("<dt")).toThrow("não consegui ler a tag");
+  });
+
   it("aceita a marcação em ui/, na galeria, no laboratório e em server/", () => {
     for (const file of [
       PIECE,
@@ -332,5 +474,122 @@ describe("controle plantado da regra do rótulo", () => {
     expect(pendingProblems([entryB, entryA], [a, b])).toHaveLength(1);
     expect(pendingProblems([entryA, entryA, entryB], [a, b])).toHaveLength(1);
     expect(pendingProblems([entryA, entryB], [a, b])).toEqual([]);
+  });
+});
+
+/** Writes `@{` where the sample needs a template placeholder, so the file has no `$` + `{` in a plain string (Biome noTemplateCurlyInString). */
+const jsx = (text: string): string => text.replaceAll("@{", "$\u007B");
+
+describe("leitura da tag: texto JSX, regex e <dt dentro de texto", () => {
+  const fresh = "src/x/new.tsx";
+  const dtInText = [
+    `const html = "<dt className=\\"text-muted-foreground text-support\\">x</dt>";`,
+    `const html = '<dt className="text-muted-foreground">x</dt>';`,
+    jsx('const html = `<dt className="text-muted-foreground">@{x}</dt>`;'),
+    `<p title="<dt className='text-muted-foreground'>">x</p>`,
+    'const found = /<dt className="text-muted-foreground">/.test(html);',
+    `<p title={"<dt className={SUPPORT_CLASS}>"}>x</p>`,
+  ];
+
+  it("o <dt dentro de string, template, atributo ou regex não é lido como tag", () => {
+    for (const text of dtInText) {
+      expect(handWrittenCount(text)).toBe(0);
+      expect(pendingProblems([], [{ file: fresh, text }])).toEqual([]);
+    }
+  });
+
+  it("o <dt dentro de string ao lado de um <dt> à mão conta só o de verdade", () => {
+    for (const text of dtInText) {
+      expect(
+        handWrittenCount(
+          `${text}\n<dt className="text-muted-foreground text-support">x</dt>`
+        )
+      ).toBe(1);
+    }
+  });
+
+  it("o <dt dentro do placeholder de um template é código e conta", () => {
+    expect(
+      handWrittenCount(
+        jsx(
+          'const a = `@{<dt className={SUPPORT_CLASS}>x</dt>} <dt className="text-muted-foreground">`;'
+        )
+      )
+    ).toBe(1);
+  });
+
+  it("o <dt que não fecha dentro de string não reprova alto", () => {
+    expect(handWrittenCount(`const html = "<dt";`)).toBe(0);
+    expect(handWrittenCount('const html = `<dt className="x`;')).toBe(0);
+  });
+
+  it("apóstrofo em texto JSX dentro de atributo não desalinha a leitura da tag", () => {
+    for (const text of [
+      "<dt title={<span>it's</span>} className={SUPPORT_CLASS}>x</dt>",
+      "<dt className={SUPPORT_CLASS} title={<span>d'água</span>}>x</dt>",
+      "<dt title={a ? <>it's</> : null} className={cn(SUPPORT_CLASS)}>x</dt>",
+      `<dt title={<span>it's</span>} className="text-muted-foreground">x</dt>`,
+    ]) {
+      expect(handWrittenCount(text)).toBe(1);
+    }
+  });
+
+  it("o apóstrofo em texto JSX não faz a leitura pular até uma aspa mais adiante", () => {
+    const text = [
+      "<dt title={<span>it's</span>} className={SUPPORT_CLASS}>x</dt>",
+      "<dt title={<span>it's</span>} className={SUPPORT_CLASS}>y</dt>",
+      "<p title='a'>z</p>",
+    ].join("\n");
+    expect(handWrittenCount(text)).toBe(2);
+    expect(() =>
+      handWrittenCount(`<dt title={<span>it's</span>}>x</dt>`)
+    ).not.toThrow();
+  });
+
+  it("regex simples dentro de chaves é regex: a aspa dela não abre string", () => {
+    for (const text of [
+      `<dt title={x.replace(/'/g, "")} className={SUPPORT_CLASS}>x</dt>`,
+      `<dt title={/'/.test(a) ? "a" : "b"} className={SUPPORT_CLASS}>x</dt>`,
+      `<dt title={a.split(/["']/)} className={SUPPORT_CLASS}>x</dt>`,
+      "<dt title={a.match(/[}]/)} className={SUPPORT_CLASS}>x</dt>",
+      `<dt title={/\\/'/.test(a)} className={SUPPORT_CLASS}>x</dt>`,
+    ]) {
+      expect(handWrittenCount(text)).toBe(1);
+    }
+  });
+
+  it("divisão dentro de chaves não é regex", () => {
+    for (const text of [
+      "<dt title={a / b} className={SUPPORT_CLASS}>x</dt>",
+      `<dt title={f(a) / 2 + "'"} className={SUPPORT_CLASS}>x</dt>`,
+      "<dt title={a[0] / b[1]} className={SUPPORT_CLASS}>x</dt>",
+    ]) {
+      expect(handWrittenCount(text)).toBe(1);
+    }
+  });
+
+  it("o que o leitor não entende reprova alto, com arquivo e linha, e não pula em silêncio", () => {
+    expect(() =>
+      pendingProblems(
+        [],
+        [
+          {
+            file: fresh,
+            text: `<p>a</p>\n<dt title={(a) / 2 === 1 ? '' : "x} className={SUPPORT_CLASS}>x</dt>`,
+          },
+        ]
+      )
+    ).toThrow(`não consegui ler a tag em ${fresh}:2`);
+    expect(() =>
+      pendingProblems(
+        [],
+        [
+          {
+            file: fresh,
+            text: "<dt title={a ? <b>it's</i> : null} className={SUPPORT_CLASS}>x</dt>",
+          },
+        ]
+      )
+    ).toThrow("não consegui ler a tag");
   });
 });

@@ -40,7 +40,7 @@ Preconditions:
 
 ## Gotchas
 
-- Aqui `/entrar` diz "A entrada com o Google não está disponível agora. Tente de novo em instantes." com "Tentar novamente": o Google não está configurado na pilha local, e não deve estar. Não prove a entrada de verdade aqui.
+- Aqui `/entrar` diz "A entrada com o Google não está disponível agora. Tente novamente em instantes." com "Tentar novamente": o Google não está configurado na pilha local, e não deve estar. Não prove a entrada de verdade aqui.
 - O painel da loja encerrada só fica no ar com a sessão: sem ela, vai a `/entrar?motivo=sessao&voltar=/loja-encerrada…`. O pedido de cópia da encerrada exige entrada de até 15 minutos; numa sessão mais velha, a recusa diz para sair e entrar de novo.
 - Conta sem loja ativa: `/` lê `organization.listClosed` e, com loja encerrada do dono, vai sozinha para `/loja-encerrada?loja=<id>`; para ver "Abra a sua loja" de uma conta assim, abra `/?nova-loja=1`. A linha "Você também tem uma loja encerrada" do Início só aparece num navegador que já abriu o painel daquela loja (fica em `localStorage`, `polaris.closedStores`). Os estados do aparelho com a loja encerrada, com a API simulada, estão em `apps/web/e2e/closed-store-device.e2e.ts`; o roteamento em `apps/web/e2e/closed-store-routing.e2e.ts`.
 - A barra no fim (`/entrar/`) é redirecionada para o endereço sem barra.
