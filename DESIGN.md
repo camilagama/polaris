@@ -578,7 +578,7 @@ O painel de movimento abre dentro da linha, abaixo dela (o painel é um bloco re
 
 ## Lacunas conhecidas
 
-- Só o cabeçalho da casca foi verificado em navegador a 360 px; nenhuma tela foi verificada no iPhone nesta fase; as telas de cancelamento só têm testes dos modelos de visão; a devolução (a tabela, o aviso de revisão e a explicação) e os campos de data da venda têm também teste da tela renderizada.
+- Só o cabeçalho da casca foi verificado em navegador a 360 px; nenhuma tela foi verificada no iPhone nesta fase; as telas de cancelamento (o painel em `sale-reason-legend-panels.test.tsx` e o aviso de revisão em `sale-return-review-notice.test.tsx`), a devolução (a tabela, o aviso de revisão e a explicação) e os campos de data da venda têm teste da tela renderizada.
 - Recorte de mídia sem `aria-valuetext`.
 - Sem desenho na v5.1: Toast e Combobox, o widget do Turnstile (de terceiro) e a tabela que vira cartão com `data-label` (o desenho usa `Item`). Aparelhos e Pendências não têm mockup: a auditoria de 22/10 achou que as peças de `src/ui` já cobrem (cartão por item, selo, alerta, diálogo), e as duas telas foram feitas só com elas. As telas de senha têm o desenho v5.2 (20/10/2026), todas no código. O ícone que gira dos estados pendentes do mockup não entra.
 - Histórico de vendas: a paginação usa "Carregar mais"; a lista mostra o momento comercial e só o detalhe mostra as três datas.
