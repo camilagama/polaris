@@ -12,7 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { Button, buttonVariants, WRAPPING_LABEL_CLASS } from "@/ui/button";
+import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { LinkButton } from "@/ui/link-button";
 import { LoadingBlock } from "@/ui/loading-block";
 import { Brand } from "@/ui/logo";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
@@ -647,15 +648,13 @@ export function PanelBody({
         <PanelTitle>{PAGE_TITLE}</PanelTitle>
         {notice}
         <p>{PANEL_NOT_FOUND_TEXT}</p>
-        <a
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "w-fit max-md:w-full"
-          )}
+        <LinkButton
+          className="w-fit border-border! max-md:w-full"
           href="/"
+          variant="outline"
         >
           {PANEL_BACK_HOME}
-        </a>
+        </LinkButton>
       </>
     );
   }
@@ -740,13 +739,9 @@ export function ClosedStorePage() {
           />
           <footer className="mt-4 grid gap-4 border-border border-t pt-4">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-              <a
-                className={buttonVariants({ variant: "ghost" })}
-                data-slot="button"
-                href={NEW_STORE_PATH}
-              >
+              <LinkButton href={NEW_STORE_PATH} variant="ghost">
                 {NEW_STORE_LINK}
-              </a>
+              </LinkButton>
               <LogoutControl
                 reason="saiu"
                 returnTo={`${window.location.pathname}${window.location.search}`}

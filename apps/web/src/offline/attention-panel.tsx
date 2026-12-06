@@ -6,7 +6,7 @@ import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -16,6 +16,7 @@ import { EmptyState } from "@/ui/empty-state";
 import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
 import { InlineConfirm } from "@/ui/inline-confirm";
+import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { ActionStrip } from "@/ui/action-strip";
 import { tabHref } from "../app-shell/navigation-model";
@@ -232,15 +233,13 @@ function ActionButton({
   const act = useCallback(() => onAct(action), [action, onAct]);
   if (action === "open_subscription") {
     return (
-      <a
-        className={cn(
-          buttonVariants({ variant: primary ? "outline" : "ghost" }),
-          ACTION_WIDTH
-        )}
+      <LinkButton
+        className={cn(ACTION_WIDTH, primary && "border-border!")}
         href={SUBSCRIPTION_HREF}
+        variant={primary ? "outline" : "ghost"}
       >
         {ACTION_LABEL[action]}
-      </a>
+      </LinkButton>
     );
   }
   let variant: "default" | "destructive" | "ghost" | "outline" = "ghost";

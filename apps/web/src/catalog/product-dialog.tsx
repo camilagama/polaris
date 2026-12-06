@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import {
   Dialog,
   DialogBody,
@@ -23,6 +23,7 @@ import {
 } from "@/ui/dialog";
 import { FORM_ELEMENT_CLASS, FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
 import { dialogEntries } from "@/ui/dialog-history";
+import { LinkButton } from "@/ui/link-button";
 import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { navigateInApp } from "../app-shell/address";
@@ -469,16 +470,15 @@ function SeeStockLink({
     [href, onLeave]
   );
   return (
-    <a
-      className={cn(
-        buttonVariants({ size: "sm", variant: "ghost" }),
-        "md:mr-auto"
-      )}
+    <LinkButton
+      className="gap-1! md:mr-auto"
       href={href}
       onClick={handleClick}
+      size="sm"
+      variant="ghost"
     >
       Ver estoque
-    </a>
+    </LinkButton>
   );
 }
 
