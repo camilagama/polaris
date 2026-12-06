@@ -20,6 +20,7 @@ import { monoWidthEm } from "@/ui/money";
 import { ProgressRing } from "@/ui/progress-ring";
 import { RankingRowSkeleton } from "@/ui/skeleton";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
+import { StatusLine } from "@/ui/status-line";
 import { StepTile } from "@/ui/step-tile";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
@@ -141,9 +142,11 @@ export function TopProductsBlock({
   if (products.length === 0) {
     return (
       <HomeBlock footer={RANKING_FOOTER} id="home-top" title={title}>
-        <p className="grid flex-1 place-items-center text-center text-muted-foreground">
-          {salesCount > 0 ? ALL_RETURNED_TEXT : "Sem vendas no período."}
-        </p>
+        <div className="grid flex-1 place-items-center text-center">
+          <StatusLine>
+            {salesCount > 0 ? ALL_RETURNED_TEXT : "Sem vendas no período."}
+          </StatusLine>
+        </div>
       </HomeBlock>
     );
   }
