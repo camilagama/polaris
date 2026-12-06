@@ -390,9 +390,7 @@ interface PendingFooter {
   reason: string;
 }
 
-const PENDENTES: readonly PendingFooter[] = [
-  { count: 1, path: "sales/sale-customer-panel.tsx", reason: "t2354" },
-];
+const PENDENTES: readonly PendingFooter[] = [];
 
 function footerSources(directory: string): string[] {
   const entries = readdirSync(directory, { withFileTypes: true });
@@ -476,11 +474,8 @@ describe("DialogFooter usa o espaço do padrão", () => {
     expect(footerProblems(SRC, PENDENTES)).toEqual([]);
   });
 
-  it("a lista PENDENTES é exata: 1 arquivo, 1 uso", () => {
-    expect(PENDENTES.map((entry) => entry.path)).toEqual([
-      "sales/sale-customer-panel.tsx",
-    ]);
-    expect(PENDENTES.reduce((sum, entry) => sum + entry.count, 0)).toBe(1);
+  it("a lista PENDENTES está vazia: nenhuma tela é exceção", () => {
+    expect(PENDENTES).toEqual([]);
   });
 
   it("varre a árvore inteira de src e deixa de fora só a galeria, o laboratório e o servidor", () => {
