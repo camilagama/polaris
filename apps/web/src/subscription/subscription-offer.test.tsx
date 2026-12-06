@@ -133,7 +133,8 @@ describe("os grupos de escolha da oferta do Pro", () => {
     expect(price?.className).toContain("font-mono");
     const terms = screen.getByTestId("subscription-terms");
     const charge = within(terms).getByText("R$ 24,90");
-    expect(charge.className).toContain("font-mono");
+    expect(charge.className).toContain("tabular-nums");
+    expect(charge.className).not.toContain("font-mono");
     expect(terms.textContent).toContain(
       "A primeira cobrança, de R$ 24,90, é em"
     );
