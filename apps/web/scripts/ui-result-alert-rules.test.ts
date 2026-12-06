@@ -32,7 +32,8 @@ const REASON = {
     "Aparelhos (devices-page): aviso de conexão com o ícone de nuvem; a peça só tem círculo e triângulo",
   ENTRADA:
     'Entrada: o aviso leva `role="presentation"`, o ícone de nuvem ou o foco por código com `outline-none` no lugar do `focus-ring`, que a peça não tem',
-  LOJA_ENCERRADA: "Loja encerrada: ainda não migrou",
+  LOJA_ENCERRADA:
+    'Loja encerrada: `role="alert"` num aviso de atenção que recebe o foco: o resultado do desfazer não é conhecido e a pessoa precisa ouvir na hora (decisão UX 05/12); o aviso de offline leva o ícone de nuvem, que a peça não tem',
   NOTE: 'Aviso de contexto com `role="note"`: a peça não tem `role`',
 } as const;
 

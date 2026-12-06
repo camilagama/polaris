@@ -56,6 +56,7 @@ export const OPERATIONS_FILES = [
   "ops/backup/recipients-staging.txt",
   "scripts/lib/wrangler-config.mjs",
   "scripts/lib/wrangler-config.test.mjs",
+  "scripts/lib/wrangler-config-parse.test.mjs",
   "scripts/gate5-real-devices.sh",
   "scripts/e2e-flaky-report.mjs",
   "scripts/e2e-flaky-report.test.mjs",

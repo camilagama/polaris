@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { blankComments, jsxTagEnd, skipLiteral } from "./jsx-tag-end";
+import { blankComments, braceRanges, jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * DESIGN.md "Ícone do aviso (Alert)": the success notice is `Alert variant="success"` with `CircleCheckIcon`, and every
@@ -17,7 +17,7 @@ import { blankComments, jsxTagEnd, skipLiteral } from "./jsx-tag-end";
  * (`<p>a // b</p>`) is text, so an `<Alert>` after it on the line is still read. An icon held in a variable of the same
  * file (`const Icon = ok ? CircleCheckIcon : …` with `<Icon />` inside the `<Alert>`) counts as the icon, only inside the
  * `{...}` block where it is declared (two components with their own `const Icon` do not share it; at the top level the
- * block is the whole file). Limits: a `var` declared in a nested block and used outside it is not seen outside, the block reader skips quotes and backticks but not a regex literal with a quote or brace in it (`/[{]/`), which can widen the scope, an
+ * block is the whole file). Limits: a `var` declared in a nested block and used outside it is not seen outside, the block reader skips quotes, backticks and the text of elements (`d'água`) but not a regex literal with a quote or brace in it (`/[{]/`), which can widen the scope, an
  * icon renamed on import is not resolved, neither is one reached through an object lookup (`ICONS[tone]`), a
  * variable of another file or a declaration with a call, an arrow or an object between the `=` and the icon, neither is a `variant` that is not a quoted string (`variant={TONE[tone]}`) nor a spread (`{...{ variant }}`), and a
  * quoted `success` anywhere in a `variant={…}` expression counts, even in a comparison, which errs to the safe side.
@@ -51,27 +51,11 @@ function drawsSuccessIcon(content: string, variables: readonly string[]) {
   );
 }
 
-/** The `[open, close]` of every `{...}` in code (strings and templates skipped); the block that holds a declaration is the smallest one around it. */
+/** The `[open, close]` of every `{...}` in code (strings, templates and the text of elements skipped); the block that holds a declaration is the smallest one around it. The text is read inside a `{...}` of its own, the only place where `braceRanges` reads strings and the text of elements as `jsx-tag-end` tells them apart. */
 function blockRanges(text: string): [number, number][] {
-  const blocks: [number, number][] = [];
-  const opens: number[] = [];
-  let cursor = 0;
-  while (cursor < text.length) {
-    const ch = text[cursor];
-    if (ch === "{") {
-      opens.push(cursor);
-    } else if (ch === "}") {
-      const open = opens.pop();
-      if (open !== undefined) {
-        blocks.push([open, cursor]);
-      }
-    }
-    cursor =
-      ch === '"' || ch === "'" || ch === "`"
-        ? skipLiteral(text, cursor)
-        : cursor + 1;
-  }
-  return blocks;
+  return braceRanges(`{${text}}`)
+    .map(([open, close]): [number, number] => [open - 1, close - 1])
+    .filter(([open]) => open >= 0);
 }
 
 interface IconVariable {
@@ -367,6 +351,14 @@ describe("controle plantado do aviso de sucesso", () => {
   return <Alert><Icon /></Alert>;
 };`;
     expect(handWrittenSuccess(stringBrace).icon).toBe(1);
+  });
+
+  it("o apóstrofo de texto de JSX não abre string: a chave que fecha o bloco na mesma linha é lida", () => {
+    const done = `const Done = () => { const Icon = CircleCheckIcon; return <p><Icon /> copo d'água</p>; };`;
+    const warn = `const Warn = () => { return <Alert variant="warning"><Icon /></Alert>; };`;
+    expect(handWrittenSuccess(`${done}\n${warn}`).icon).toBe(0);
+    const flagged = `const Done = () => { const Icon = CircleCheckIcon; return <Alert><Icon /> copo d'água</Alert>; };`;
+    expect(handWrittenSuccess(`${flagged}\n${warn}`).icon).toBe(1);
   });
 
   it("aceita o ResultAlert, o ícone fora do Alert e o aviso de erro e de atenção", () => {
