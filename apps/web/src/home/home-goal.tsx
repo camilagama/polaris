@@ -3,6 +3,10 @@ import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import {
+  BlockActionSkeleton,
+  BlockSentenceSkeleton,
+} from "@/ui/block-skeleton";
+import {
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -14,7 +18,6 @@ import { MoneyText } from "@/ui/hidden-values";
 import { LinkButton } from "@/ui/link-button";
 import { Money } from "@/ui/money";
 import { PaceLine } from "@/ui/pace-line";
-import { Skeleton } from "@/ui/skeleton";
 import { OnDemandRingChart } from "@/ui/charts/on-demand";
 import {
   formatGoalPercent,
@@ -460,9 +463,9 @@ function SettledGoal({
 /** The goal while it reads: the shape of the card of a store without a goal (the title and "Definir meta"), its least. */
 function GoalSkeleton() {
   return (
-    <BlockSkeleton label="Carregando a meta…">
-      <Skeleton aria-hidden="true" className="h-4 w-full" />
-      <Skeleton aria-hidden="true" className="h-ctl-md w-32" />
+    <BlockSkeleton label="Carregando a meta…" titleLine>
+      <BlockSentenceSkeleton />
+      <BlockActionSkeleton />
     </BlockSkeleton>
   );
 }

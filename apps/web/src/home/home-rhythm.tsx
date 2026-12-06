@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { Skeleton } from "@/ui/skeleton";
+import { BlockValueSkeleton } from "@/ui/block-skeleton";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
   type HeatmapDay,
@@ -425,7 +425,7 @@ function RhythmSkeleton() {
       }
     >
       <div className="min-w-0" ref={ref}>
-        <Skeleton aria-hidden="true" className="h-8 w-40" />
+        <BlockValueSkeleton />
       </div>
     </BlockSkeleton>
   );

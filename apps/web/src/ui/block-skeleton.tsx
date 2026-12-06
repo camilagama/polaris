@@ -1,0 +1,113 @@
+import type { CSSProperties, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import {
+  CardFrame,
+  CardFrameFooter,
+  CardFrameHeader,
+  CardFramePanel,
+} from "@/ui/card";
+import { Skeleton } from "@/ui/skeleton";
+
+/**
+ * The big figure of a block (the line of 32 px that carries the sum or the count): a 32 px bar, 160 px wide.
+ */
+function BlockValueSkeleton() {
+  return <Skeleton aria-hidden="true" className="h-8 w-40" />;
+}
+
+/**
+ * A line of text in the panel, the height of the letter (16 px) and the width of the panel.
+ */
+function BlockLineSkeleton() {
+  return <Skeleton aria-hidden="true" className="h-4 w-full" />;
+}
+
+/**
+ * The supporting sentence of a card (13 px letter, 18 px line): the box keeps the two lines the sentence takes while the
+ * panel is narrower than the sentence's one line (19.875 rem), and one line from there, with the bar of one line at the top.
+ */
+function BlockSentenceSkeleton() {
+  return (
+    <div className="@container">
+      <div className="@min-[19.875rem]:min-h-4.5 min-h-9">
+        <Skeleton aria-hidden="true" className="h-4 w-full" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The line that closes a panel with its action: the button of the card, 40 px tall under `md` and 32 px (a medium
+ * control) from it, 128 px wide.
+ */
+function BlockActionSkeleton() {
+  return <Skeleton aria-hidden="true" className="h-ctl-lg w-32 md:h-ctl-md" />;
+}
+
+/**
+ * The block while it reads: its shape in `Skeleton` (the title on the frame, the rest in the panel and, with `foot`,
+ * the line of the foot), the sentence only for the screen reader. Under 760 px it is the simple card.
+ * Heights: title bar 16 px (96 px wide), then the value (32 px) and `lines` text lines (16 px each), the foot bar 16 px
+ * (96 px wide). `children` replaces the value and the lines for a block that measures its own panel.
+ */
+function BlockSkeleton({
+  children,
+  className,
+  foot = false,
+  label,
+  lines = 2,
+  style,
+  titleLine = false,
+}: {
+  /** What stands in the panel instead of the bar and the lines (a block that measures its own panel). */
+  children?: ReactNode;
+  className?: string;
+  foot?: boolean;
+  label: string;
+  lines?: number;
+  style?: CSSProperties | undefined;
+  /** The title bar sits in the 20 px line of the real title (under `md`, where the header has no taller content of its own). */
+  titleLine?: boolean;
+}) {
+  return (
+    <CardFrame
+      aria-busy="true"
+      className={cn("min-w-0", className)}
+      role="status"
+      style={style}
+    >
+      <span className="sr-only">{label}</span>
+      <CardFrameHeader>
+        {titleLine ? (
+          <div className="flex h-5 items-center">
+            <Skeleton aria-hidden="true" className="h-4 w-24" />
+          </div>
+        ) : (
+          <Skeleton aria-hidden="true" className="h-4 w-24" />
+        )}
+      </CardFrameHeader>
+      <CardFramePanel>
+        {children ?? (
+          <>
+            <BlockValueSkeleton />
+            {Array.from({ length: lines }, (_, index) => (
+              <BlockLineSkeleton key={index} />
+            ))}
+          </>
+        )}
+      </CardFramePanel>
+      {foot ? (
+        <CardFrameFooter>
+          <Skeleton aria-hidden="true" className="h-4 w-24" />
+        </CardFrameFooter>
+      ) : null}
+    </CardFrame>
+  );
+}
+
+export {
+  BlockActionSkeleton,
+  BlockSentenceSkeleton,
+  BlockSkeleton,
+  BlockValueSkeleton,
+};
