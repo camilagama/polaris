@@ -7,8 +7,8 @@ import type { HomeFigures } from "./use-home";
 
 /**
  * The cards of the Início, closed (the static render is the first paint): the month said once, no date at rest on
- * Vendas hoje, one line of support, one (i) a card and one column on a phone. Reading a day, the (i) opening and the
- * layout at 360 and 1280 px are in the e2e (e2e-pwa/ui-home-kpis.e2e.ts).
+ * Vendas hoje, one line of support, one (i) a card and one column on a phone. Reading a day, the (i) opening (at 1280 px)
+ * and the layout at 360 and 1280 px are in the e2e (e2e/home/cartoes-e-grafico.e2e.ts).
  */
 
 const TODAY = "2026-10-23";
