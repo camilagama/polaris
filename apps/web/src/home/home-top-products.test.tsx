@@ -27,10 +27,10 @@ const PRODUCTS = [
 const FIRST_NAME =
   "Tênis esportivo de corrida leve com amortecedor duplo, preto";
 
-const EMPTY_SENTENCE =
-  /<p class="text-muted-foreground" role="status">([^<]*)<\/p>/;
-const EMPTY_BOX =
-  /<div class="grid flex-1 place-items-center text-center">(.*?)<\/div>/;
+const EMPTY_BOX_OPENING =
+  /<div class="grid flex-1 place-items-center"><div [^>]*role="status"[^>]*data-empty-state=""[^>]*>/;
+const EMPTY_TITLE =
+  /<p class="([^"]*)" data-slot="empty-title"[^>]*>([^<]*)<\/p>/;
 
 const LINK_OPEN = /<a /g;
 
@@ -235,18 +235,29 @@ describe("Mais vendidos: o período em que nada vendeu", () => {
 });
 
 describe("Mais vendidos: a frase do vazio", () => {
+  const render = (salesCount: number) =>
+    renderToStaticMarkup(
+      <TopProductsBlock products={[]} salesCount={salesCount} />
+    );
+
   it.each([
     [0, "Sem vendas no período."],
     [3, "As vendas do período foram devolvidas."],
   ])(
-    "com %i vendas sai num parágrafo de status dentro da caixa centrada",
+    "com %i vendas é o título de um estado vazio de status, no peso do gráfico",
     (salesCount, sentence) => {
-      const html = renderToStaticMarkup(
-        <TopProductsBlock products={[]} salesCount={salesCount} />
-      );
-      const box = EMPTY_BOX.exec(html);
-      expect(box).not.toBeNull();
-      expect(EMPTY_SENTENCE.exec(box?.[1] ?? "")?.[1]).toBe(sentence);
+      const html = render(salesCount);
+      expect(EMPTY_BOX_OPENING.test(html)).toBe(true);
+      const title = EMPTY_TITLE.exec(html);
+      expect(title?.[2]).toBe(sentence);
+      expect(title?.[1]).toContain("font-medium");
+      expect(title?.[1]).not.toContain("text-muted-foreground");
     }
   );
+
+  it("as duas frases ficam na mesma caixa centrada", () => {
+    expect(EMPTY_BOX_OPENING.exec(render(0))?.[0]).toBe(
+      EMPTY_BOX_OPENING.exec(render(3))?.[0]
+    );
+  });
 });
