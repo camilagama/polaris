@@ -214,4 +214,24 @@ describe("when the recent sales are read again", () => {
 
     expect(recentSales).not.toHaveBeenCalled();
   });
+
+  it("reads them once when only one of the changes is a sale", async () => {
+    const { recentSales, source, writer } = harness({
+      changes: [change("product", "p-1", 1), change("sale", "s-1", 2)],
+    });
+
+    await pullLocalChanges(source, writer, "0", { now });
+
+    expect(recentSales).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads them when a customer changed alongside other changes, because the sales carry the name", async () => {
+    const { recentSales, source, writer } = harness({
+      changes: [change("product", "p-1", 1), change("customer", "u-1", 2)],
+    });
+
+    await pullLocalChanges(source, writer, "0", { now });
+
+    expect(recentSales).toHaveBeenCalledTimes(1);
+  });
 });
