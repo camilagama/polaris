@@ -256,7 +256,7 @@ export function EntryScreen({
   return (
     <div
       className={cn(
-        "min-h-dvh bg-background font-sans text-foreground text-sm antialiased",
+        "min-h-dvh bg-background",
         split && "lg:grid lg:grid-cols-2"
       )}
     >
