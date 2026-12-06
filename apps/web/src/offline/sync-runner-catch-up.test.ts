@@ -19,7 +19,7 @@ const now = new Date(issuedAt.getTime() + 3_600_000);
 const uuid = (n: number) =>
   `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
 
-async function setup(count: number) {
+async function setup(count: number, type = "sale.confirm") {
   const lease = await signOfflineLease(
     buildOfflineLeaseClaims({
       capabilities: ["sale:create"],
@@ -49,7 +49,7 @@ async function setup(count: number) {
       lease,
       organizationId,
       payload: { note: "x" },
-      type: "sale.confirm",
+      type,
     });
   }
   return outbox;
@@ -144,7 +144,24 @@ describe("the catch-up after the commands are sent", () => {
 
     await syncOutbox({ outbox, pull: store.pull, push: answer("accepted") });
 
+    expect(store.readMeta).toHaveBeenCalled();
     expect(store.pulled).toEqual([]);
+  });
+
+  it("pulls after dropping a customer edit the server refused for anonymization, with nothing accepted", async () => {
+    const outbox = await setup(1, "customer.update");
+    await outbox.markSending(uuid(1));
+    await outbox.reject(uuid(1), "customer_anonymized");
+    const store = localStore(readyMeta("ready"));
+
+    const summary = await syncOutbox({
+      outbox,
+      pull: store.pull,
+      push: answer("not_processed"),
+    });
+
+    expect(summary).toMatchObject({ accepted: 0, discarded: 1 });
+    expect(store.pulled).toEqual(["7"]);
   });
 
   it("does not even look at the local store when nothing was accepted or dropped", async () => {
