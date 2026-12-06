@@ -309,14 +309,14 @@ function Totals({
   return (
     <dl className="flex flex-wrap gap-x-6 gap-y-2">
       <div className="grid gap-0.5">
-        <dt className="text-muted-foreground text-support">Vendas líquidas</dt>
+        <dt className={SUPPORT_CLASS}>Vendas líquidas</dt>
         <dd className="flex h-6 items-center font-semibold text-value-md">
           <Money size="md" split text={formatBrlAmount(salesTotal)} />
         </dd>
       </div>
       {costsTotal ? (
         <div className="grid gap-0.5">
-          <dt className="text-muted-foreground text-support">Custos</dt>
+          <dt className={SUPPORT_CLASS}>Custos</dt>
           <dd className="flex h-6 items-center font-semibold text-value-md">
             <Money size="md" split text={formatBrlAmount(costsTotal)} />
           </dd>
