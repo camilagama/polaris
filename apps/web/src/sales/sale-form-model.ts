@@ -2792,7 +2792,7 @@ export interface SaleSubmitFailure {
   reason: string | null;
   /** The server rejected the sale on current data: reload catalog and profiles. */
   refreshData: boolean;
-  /** Network, 5xx or unknown error: the sale may already be registered. */
+  /** Network, 5xx or any other answer (another 4xx such as a 429): the sale may already be registered. */
   unknownOutcome: boolean;
 }
 

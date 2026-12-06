@@ -123,7 +123,7 @@ export interface OperationFailure {
   reason: string | null;
   /** The sale changed on the server: reload its detail. */
   reloadDetail: boolean;
-  /** Network, 5xx or unknown error: the operation may already be registered. */
+  /** Network, 5xx or any other answer (another 4xx such as a 429): the operation may already be registered. */
   unknownOutcome: boolean;
 }
 
