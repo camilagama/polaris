@@ -12,9 +12,9 @@ import {
 } from "./sync-runner";
 
 /**
- * The limits of the push of the outbox, one byte or one command either side: the batch that closes one byte above
- * the target, the halving of a batch refused with 413 when its size is odd, and a run that must end (and not loop)
- * when the server did not process a command and nothing was dropped before it.
+ * The limits of the push of the outbox: the batch that closes one byte above the target, the halving of a batch
+ * refused with 413 when its size is odd, and a run that must end (and not loop) when the server did not process a
+ * command and nothing was dropped before it.
  */
 const key = { id: "k1", secret: "s".repeat(40) };
 const userId = "user-1";
