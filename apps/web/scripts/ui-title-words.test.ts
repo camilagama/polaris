@@ -76,14 +76,6 @@ const EXCEPTIONS: readonly Exception[] = [
     text: "Histórico do cliente da venda",
     words: 5,
   },
-  {
-    file: "src/subscription/subscription-parts.tsx",
-    reason:
-      "título da pasta da assinatura ainda por encurtar; encurtar é decisão do design",
-    rule: "alert",
-    text: "Falha ao carregar a assinatura.",
-    words: 5,
-  },
 ];
 
 const LIMITS: Record<Rule, number> = {
@@ -378,7 +370,7 @@ describe("título de aviso até 4 palavras e de bloco até 3 (DESIGN.md)", () =>
     expect(titleProblems(EXCEPTIONS, sources)).toEqual([]);
   });
 
-  it("a lista de exceções é exatamente estas cinco, com as palavras contadas", () => {
+  it("a lista de exceções é exatamente estas quatro, com as palavras contadas", () => {
     expect(
       EXCEPTIONS.map(({ file, rule, text, words }) => ({
         file,
@@ -409,12 +401,6 @@ describe("título de aviso até 4 palavras e de bloco até 3 (DESIGN.md)", () =>
         file: "src/sales/sale-customer-panel.tsx",
         rule: "block",
         text: "Histórico do cliente da venda",
-        words: 5,
-      },
-      {
-        file: "src/subscription/subscription-parts.tsx",
-        rule: "alert",
-        text: "Falha ao carregar a assinatura.",
         words: 5,
       },
     ]);
