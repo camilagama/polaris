@@ -74,7 +74,7 @@ export function ReturnReviewNotice({
       tabIndex={-1}
     >
       <AlertTitle>Confirme a devolução</AlertTitle>
-      <AlertDescription className="grid gap-2 [&_p:not(:last-child)]:mb-0">
+      <AlertDescription stacked>
         <p>Motivo: {review.reasonText}.</p>
         <ul className="grid list-disc gap-0.5 pl-5">
           {review.lines.map((line) => (

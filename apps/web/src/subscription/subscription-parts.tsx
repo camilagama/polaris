@@ -128,7 +128,7 @@ export function PlanCard({
           <Alert variant="warning">
             <TriangleAlertIcon aria-hidden="true" />
             <AlertTitle>{pending.title}</AlertTitle>
-            <AlertDescription className="grid justify-items-start gap-2">
+            <AlertDescription stacked>
               {pending.description}
               {pendingAction}
             </AlertDescription>
@@ -195,7 +195,7 @@ export function PlanLoadError({
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
       <AlertTitle>Falha ao carregar a assinatura.</AlertTitle>
-      <AlertDescription className="grid justify-items-start gap-2">
+      <AlertDescription stacked>
         {refusal.text}
         {refusal.retry ? <RetryButton onClick={onRetry} /> : null}
       </AlertDescription>
