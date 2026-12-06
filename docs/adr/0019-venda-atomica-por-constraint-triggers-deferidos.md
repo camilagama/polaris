@@ -23,6 +23,10 @@ Registro retroativo das decisões do PR38 e do PR43, confirmadas na revisão do 
 
 O [ADR 0107](0107-venda-paga-em-partes.md) troca, no gatilho `check_sale_confirmation_complete`, a exigência de exatamente um pagamento igual ao total devido pela de uma a três partes declaradas no cabeçalho (`sales.payment_count`), nas posições 0 a `payment_count − 1`, que somam o total devido e, com mais de uma parte, valem cada uma mais que zero. A recusa do gatilho continua com o nome `sales_confirmation_payment_complete`, e uma parte acrescentada depois do commit continua recusada. O resto desta decisão não muda.
 
+## Emenda de 06/12/2026: o outbox no servidor existe
+
+A linha "Sem outbox no servidor nesta etapa" fala do que valia na data da decisão. O outbox transacional existe desde o [ADR 0082](0082-outbox-transacional.md) (tabela `event_outbox` e `recordOutboxEvent`, gravado na transação do comando) e o [ADR 0084](0084-despachante-e-varredor-do-outbox.md) (despachante e varredor); a Fase 11 já não o espera. A confirmação da venda (`confirmSale`) continua sem gravar intent de outbox: os tipos de evento declarados em `OUTBOX_EVENT_TYPES` são outros, e a venda confirmada só deixa a auditoria `sale.confirmed`, que não é evento de outbox. Para um tipo novo, valem as regras do ADR 0082.
+
 ## Consequências
 
 - A venda parcial é impossível mesmo com permissão de `INSERT`, e a prova está nos gates PostgreSQL (falha injetada em cada ponto, corridas do mesmo `commandId`).
