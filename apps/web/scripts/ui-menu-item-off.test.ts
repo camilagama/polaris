@@ -22,13 +22,7 @@ interface Pendente {
   readonly motivo: string;
 }
 
-const PENDENTES: readonly Pendente[] = [
-  {
-    file: "src/organization/closed-store-page.tsx",
-    motivo:
-      "Button com a dupla repetida, sem efeito (o Button já a traz); a limpeza é de outra tarefa",
-  },
-];
+const PENDENTES: readonly Pendente[] = [];
 
 const PIECE = "src/ui/dropdown-menu.tsx";
 const OFF_CLASSES = [
