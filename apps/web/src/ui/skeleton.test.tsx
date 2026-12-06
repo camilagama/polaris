@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LineSkeleton } from "./skeleton";
+import { LineSkeleton, NoteLinesSkeleton, ShareRowSkeleton } from "./skeleton";
 
 const BOX = /<div[^>]*data-slot="line-skeleton"[^>]*>/;
 const BAR = /<div class="([^"]*)" data-slot="skeleton"><\/div>/;
@@ -34,5 +34,50 @@ describe("LineSkeleton", () => {
     const { bar } = draw("two-thirds");
     expect(bar).toContain("w-2/3");
     expect(bar).not.toContain("w-48");
+  });
+});
+
+const BARS = /<div class="([^"]*)" data-slot="skeleton"><\/div>/g;
+const WIDTH = /w-\S+/;
+
+describe("NoteLinesSkeleton", () => {
+  const html = renderToStaticMarkup(<NoteLinesSkeleton />);
+
+  it("é escondido do leitor de tela: a nota avisa a espera uma vez", () => {
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('data-slot="note-lines-skeleton"');
+  });
+
+  it("desenha três barras de 14 px, de dois terços, metade e um terço, a 8 px uma da outra", () => {
+    expect(html).toContain("gap-2");
+    const bars = [...html.matchAll(BARS)].map((match) => match[1] ?? "");
+    expect(bars).toHaveLength(3);
+    expect(bars.every((bar) => bar.includes("h-3.5"))).toBe(true);
+    expect(bars.map((bar) => WIDTH.exec(bar)?.[0])).toEqual([
+      "w-2/3",
+      "w-1/2",
+      "w-1/3",
+    ]);
+  });
+});
+
+describe("ShareRowSkeleton", () => {
+  const html = renderToStaticMarkup(<ShareRowSkeleton />);
+
+  it("tem a caixa de 44 px da linha de participação, com o respiro dela", () => {
+    expect(html).toContain('data-slot="share-row-skeleton"');
+    for (const part of ["min-h-11", "gap-1.5", "px-1", "py-2"]) {
+      expect(html).toContain(part);
+    }
+  });
+
+  it("guarda o nome em uma barra de 20 px e a barra de participação em 8 px", () => {
+    const bars = [...html.matchAll(BARS)].map((match) => match[1] ?? "");
+    expect(bars).toHaveLength(2);
+    expect(bars[0]).toContain("h-5");
+    expect(bars[0]).toContain("w-2/3");
+    expect(bars[1]).toContain("h-2");
+    expect(bars[1]).toContain("w-full");
+    expect(bars[1]).toContain("rounded-full");
   });
 });

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
 import { Figure } from "@/ui/figure";
 import { Money } from "@/ui/money";
-import { Skeleton } from "@/ui/skeleton";
+import { ShareRowSkeleton } from "@/ui/skeleton";
 import { formatBrlAmount } from "../lib/format";
 import { useMotionLevel } from "../lib/motion-level";
 import { type CategoryShareRow, categoryShareRows } from "./expense-model";
@@ -132,10 +132,7 @@ function ShareSkeleton({ lines }: { lines: number }) {
   return (
     <div aria-hidden="true" className="grid gap-1" data-share-skeleton="">
       {Array.from({ length: lines }, (_, index) => (
-        <div className="grid min-h-11 gap-1.5 px-1 py-2" key={index}>
-          <Skeleton className="h-5 w-2/3" />
-          <Skeleton className="h-2 w-full rounded-full" />
-        </div>
+        <ShareRowSkeleton key={index} />
       ))}
     </div>
   );
