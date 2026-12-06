@@ -88,6 +88,44 @@ function LineSkeleton({ width = "fixed" }: { width?: LineSkeletonWidth }) {
 }
 
 /**
+ * The ghost of the lines of a note inside a card (the list of rules, of targets) while its read is open: three bars of
+ * 14 px, two-thirds, half and a third of the width, 8 px apart, 58 px in all. The note that holds them keeps its own
+ * minimum height, so the list or the empty text that replaces them does not move the screen. The box is `aria-hidden`:
+ * the note says the wait once.
+ */
+function NoteLinesSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid gap-2"
+      data-slot="note-lines-skeleton"
+    >
+      <Skeleton className="h-3.5 w-2/3" />
+      <Skeleton className="h-3.5 w-1/2" />
+      <Skeleton className="h-3.5 w-1/3" />
+    </div>
+  );
+}
+
+/**
+ * The ghost of one line of a split by share (the name over the bar of its share): a box at least 44 px tall with 8 px
+ * of padding above and below and 4 px at the sides, the name as a bar of 20 px, 6 px under it the bar of 8 px. The real
+ * line has the same box and a name of one line; a name that wraps makes it taller and the list only grows downwards.
+ * The list that holds the lines is `aria-hidden`, so the block names the wait once.
+ */
+function ShareRowSkeleton() {
+  return (
+    <div
+      className="grid min-h-11 gap-1.5 px-1 py-2"
+      data-slot="share-row-skeleton"
+    >
+      <Skeleton className="h-5 w-2/3" />
+      <Skeleton className="h-2 w-full rounded-full" />
+    </div>
+  );
+}
+
+/**
  * The ghost of a highlighted line with its period under it (the best day, then the span it covers): two bars, the heights of the line and of the period.
  * `reserveTwoLines` keeps the box of a line that takes two lines under 22.5 rem, as the real one does.
  */
@@ -132,8 +170,10 @@ function RankingRowSkeleton() {
 
 export {
   LineSkeleton,
+  NoteLinesSkeleton,
   RankingRowSkeleton,
   RowSkeleton,
+  ShareRowSkeleton,
   Skeleton,
   TotalSkeleton,
 };
