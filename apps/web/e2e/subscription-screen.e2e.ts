@@ -1183,7 +1183,7 @@ test("a leitura que falha diz o motivo e oferece 'Tentar novamente'; sem a capac
     ],
   });
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Falha ao carregar a assinatura.");
+  await expect(alert).toContainText("A assinatura não carregou.");
   await expect(alert).toContainText(
     "O Polaris não respondeu. Nada mudou no seu plano."
   );
