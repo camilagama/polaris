@@ -11,6 +11,8 @@
  *   needs the runtime preview or when `online-b` should carry it. `partitionProblems` keeps the two lists true to
  *   the folder (files that exist, none twice, none in both, `ONLINE_B_JOURNEYS` in alphabetical order) and
  *   `journey-parts.list.test.ts` runs it.
+ * - `jornadas/cliente.e2e.ts` and `jornadas/venda.e2e.ts` run in `online` (by the folder) and also in `runtime-ligado`
+ *   (explicit `testMatch` in `playwright.e2e-real.config.ts`), so they are in neither list.
  */
 export const RUNTIME_ONLY_JOURNEYS = [
   "jornadas/encerramento.e2e.ts",

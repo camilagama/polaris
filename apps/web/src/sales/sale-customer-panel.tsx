@@ -250,7 +250,7 @@ function RemoveDialog({
             fica no histórico do cliente da venda.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-3">
+        <DialogFooter>
           <Button onClick={onCancel} type="button" variant="outline">
             Manter cliente
           </Button>
