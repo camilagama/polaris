@@ -348,7 +348,7 @@ function RefundDialog({
         <DialogHeader>
           <DialogTitle>{text.title}</DialogTitle>
           <DialogDescription>
-            <MoneyText text={text.description} />
+            <MoneyText inline text={text.description} />
           </DialogDescription>
         </DialogHeader>
         <WhatChanges plan={plan} />
@@ -464,7 +464,7 @@ function ActionRow({ children, hint }: { children: ReactNode; hint: string }) {
     <div className="flex flex-col items-start gap-x-3 gap-y-1.5 sm:flex-row sm:items-center">
       {children}
       <p className={cn(SUPPORT_CLASS, "m-0")}>
-        <MoneyText text={hint} />
+        <MoneyText inline text={hint} />
       </p>
     </div>
   );
@@ -547,7 +547,7 @@ export function PlanActions({
       {outcomeText ? (
         <Alert className="focus-ring" ref={outcomeRef} tabIndex={-1}>
           <AlertDescription>
-            <MoneyText text={outcomeText} />
+            <MoneyText inline text={outcomeText} />
           </AlertDescription>
         </Alert>
       ) : null}
@@ -589,7 +589,7 @@ export function PlanActions({
       ) : null}
       {support ? (
         <p className="m-0 text-muted-foreground">
-          <MoneyText text={supportRefundText(refund)} />
+          <MoneyText inline text={supportRefundText(refund)} />
         </p>
       ) : null}
       <CancelRenewalDialog

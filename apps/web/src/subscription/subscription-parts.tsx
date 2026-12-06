@@ -112,7 +112,7 @@ export function PlanCard({
             ) : null}
             {headline.support ? (
               <p className={cn("m-0", SUPPORT_CLASS)}>
-                <MoneyText text={headline.support} />
+                <MoneyText inline text={headline.support} />
               </p>
             ) : null}
           </div>
@@ -246,7 +246,8 @@ export function ProTeaser({ plan }: { plan: BillingPlanView }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-(--card-spacing)">
       <p className="m-0 text-support">
-        No plano mensal, o Pro custa <MoneyText text={monthly.price} /> por mês.
+        No plano mensal, o Pro custa <MoneyText inline text={monthly.price} />{" "}
+        por mês.
       </p>
       <Button
         className={WRAPS}
