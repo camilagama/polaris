@@ -22,6 +22,7 @@ interface Place {
 }
 
 interface ChainPlaces {
+  action: Place;
   bottom: number;
   card: Place;
   costs: Place;
@@ -38,11 +39,13 @@ async function placesIn(
   page: Page,
   card: Locator,
   rows: Locator,
-  costs: Locator
+  costs: Locator,
+  action: Locator
 ): Promise<ChainPlaces> {
   await settled(page);
   const place = await placeOf(card);
   return {
+    action: await placeOf(action),
     bottom: place.top + place.height,
     card: place,
     costs: await placeOf(costs.locator("..")),
@@ -61,7 +64,8 @@ const skeletonPlaces = (page: Page) =>
     page,
     skeletonCard(page),
     skeletonCard(page).locator("tbody tr"),
-    skeletonCard(page).getByText(COSTS_TITLE)
+    skeletonCard(page).getByText(COSTS_TITLE),
+    skeletonCard(page).locator('[data-slot="skeleton"]').first()
   );
 
 const readyPlaces = (page: Page) =>
@@ -69,7 +73,8 @@ const readyPlaces = (page: Page) =>
     page,
     chain(page),
     chain(page).locator("tbody tr"),
-    chain(page).getByText(COSTS_TITLE)
+    chain(page).getByText(COSTS_TITLE),
+    chain(page).getByRole("link", { name: "Ver despesas" })
   );
 
 function expectNear(label: string, ready: number, skeleton: number) {
@@ -87,6 +92,16 @@ function expectSameChain(ready: ChainPlaces, skeleton: ChainPlaces) {
     skeleton.kpiRow.height
   );
   expectNear("topo do cartão", ready.card.top, skeleton.card.top);
+  expectNear(
+    "topo da ação do cabeçalho",
+    ready.action.top,
+    skeleton.action.top
+  );
+  expectNear(
+    "altura da ação do cabeçalho",
+    ready.action.height,
+    skeleton.action.height
+  );
   expectNear("altura do cartão", ready.card.height, skeleton.card.height);
   expectNear("fim do cartão (o que vem abaixo)", ready.bottom, skeleton.bottom);
   expect(ready.rows, "linhas da tabela").toHaveLength(skeleton.rows.length);
