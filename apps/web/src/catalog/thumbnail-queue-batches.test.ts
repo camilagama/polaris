@@ -171,6 +171,21 @@ describe("ThumbnailLoader: composição do lote", () => {
     expect(calls[0]).toEqual(list(MEDIA_THUMBS_MAX_PER_REQUEST));
   });
 
+  it("as linhas que já estão na memória não gastam a janela do dobro: o disco é perguntado sobre as seguintes", async () => {
+    const free = MEDIA_THUMBS_MAX_PER_REQUEST - 1;
+    const { asked, disk } = diskWith();
+    const { cache, calls, loader } = setup({ disk });
+    loader.setSequence(list(free * 4));
+    for (const id of list(free * 2 + 1).slice(1)) {
+      cache.store(id, bytes(id));
+    }
+    loader.show("s0");
+    await settle();
+    const next = list(free * 4).slice(free * 2 + 1, free * 4 + 1);
+    expect(asked.at(-1)).toEqual(next);
+    expect(calls[0]).toEqual(["s0", ...next.slice(0, free)]);
+  });
+
   it("o que o disco já tem sai da conta, e os lugares livres são preenchidos com as linhas seguintes", async () => {
     const { disk } = diskWith(new Set(["s1", "s2", "s3", "s4"]));
     const { calls, loader } = setup({ disk });

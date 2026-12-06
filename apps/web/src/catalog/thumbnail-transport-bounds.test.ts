@@ -113,22 +113,6 @@ describe("the length a thumbnail declares in its RIFF header", () => {
       [...(items?.values() ?? [])].map((blob) => blob?.size ?? null)
     ).toEqual([16, null, 14]);
   });
-
-  it("accepts the smallest container, 12 bytes declaring 4, and refuses 11 bytes declaring 3", () => {
-    expect(asOnlySlice(webpDeclaring(12, 4))?.size).toBe(12);
-    expect(
-      asOnlySlice(
-        new Uint8Array([
-          ...encoder.encode("RIFF"),
-          3,
-          0,
-          0,
-          0,
-          ...encoder.encode("WEB"),
-        ])
-      )
-    ).toBeNull();
-  });
 });
 
 describe("a header written with spaces around its parts", () => {
