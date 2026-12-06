@@ -123,7 +123,7 @@ describe("tryNow do aviso", () => {
     expect(tryNowUsers(sources)).toEqual(TRY_NOW_USERS);
   });
 
-  it("controle plantado: acha a prop em outra tela, em linha própria, e ignora comentário e a peça sem a prop", () => {
+  it("controle plantado: acha a prop em outra tela, em linha própria, depois de uma prop entre chaves (com `>` dentro), e ignora comentário e a peça sem a prop", () => {
     const fresh = "src/x/new.tsx";
     expect(
       tryNowUsers([
@@ -133,6 +133,19 @@ describe("tryNow do aviso", () => {
     expect(
       tryNowUsers([
         { file: fresh, text: '<OfflineNotice\n  id="a"\n  tryNow={!isNew}\n>' },
+      ])
+    ).toEqual([fresh]);
+    expect(
+      tryNowUsers([
+        { file: fresh, text: "<OfflineNotice id={OFFLINE_NOTICE_ID} tryNow>" },
+      ])
+    ).toEqual([fresh]);
+    expect(
+      tryNowUsers([
+        {
+          file: fresh,
+          text: "<OfflineNotice id={x} onClick={() => a} tryNow>",
+        },
       ])
     ).toEqual([fresh]);
     expect(
