@@ -10,7 +10,8 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
 import { Separator } from "@/ui/separator";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
@@ -96,16 +97,15 @@ function UiBlock({ children }: { children: ReactNode }) {
 /** "Cancelar": back to Minha conta, without saving. A link in the look of an outline button. */
 export function CancelLink() {
   return (
-    <a
+    <LinkButton
       aria-label={changeCancelLabel(ACCOUNT_LABEL)}
-      className={cn(
-        buttonVariants({ size: "lg", variant: "outline" }),
-        "w-full md:w-fit"
-      )}
+      className="w-full border-border! md:w-fit"
       href={ACCOUNT_HREF}
+      size="lg"
+      variant="outline"
     >
       {CHANGE_CANCEL}
-    </a>
+    </LinkButton>
   );
 }
 

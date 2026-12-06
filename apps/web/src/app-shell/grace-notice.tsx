@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
-import { buttonVariants } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { planRead } from "../lib/plan-read";
 import { isSigningOut } from "../lib/sign-out";
@@ -162,12 +162,9 @@ export function GraceNoticeSlot({
       <AlertDescription stacked>
         {notice.description}
         {onSubscription ? null : (
-          <a
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-            href={SUBSCRIPTION_HREF}
-          >
+          <LinkButton href={SUBSCRIPTION_HREF} size="sm" variant="outline">
             Abrir Assinatura
-          </a>
+          </LinkButton>
         )}
       </AlertDescription>
     </Alert>

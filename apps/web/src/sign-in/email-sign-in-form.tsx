@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { buttonVariants } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
 import { TextLink } from "@/ui/text-link";
 import { isCompleteEmail } from "./entry-progressive";
 import {
@@ -270,13 +270,9 @@ export function EmailSignInForm({
           id={`${formId}-password`}
           label={PASSWORD_LABEL}
           labelAction={
-            <a
-              className={buttonVariants({ size: "sm", variant: "ghost" })}
-              data-slot="button"
-              href="/esqueci-a-senha"
-            >
+            <LinkButton href="/esqueci-a-senha" size="sm" variant="ghost">
               {FORGOT_PASSWORD_LINK}
-            </a>
+            </LinkButton>
           }
           name="password"
           onChange={handlePassword}

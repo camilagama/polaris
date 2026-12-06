@@ -1,8 +1,6 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { buttonVariants } from "@/ui/button";
-import { NewTabHint } from "@/ui/new-tab-hint";
+import { LinkButton } from "@/ui/link-button";
 import {
   ACCEPTANCE_NOTICE,
   ACCEPTANCE_NOTICE_KEEPS_INPUT,
@@ -32,29 +30,22 @@ export function LegalAcceptanceNotice() {
         <p>{ACCEPTANCE_NOTICE}</p>
         {unsent ? (
           <>
-            <a
+            <LinkButton
               aria-describedby="legal-acceptance-notice-hint"
-              className={cn(buttonVariants(), "no-underline!")}
-              data-slot="button"
+              className="no-underline!"
+              external
               href={href}
-              rel="noopener noreferrer"
-              target="_blank"
             >
               {ACCEPTANCE_NOTICE_LINK}
-              <NewTabHint />
-            </a>
+            </LinkButton>
             <p id="legal-acceptance-notice-hint">
               ({ACCEPTANCE_NOTICE_KEEPS_INPUT})
             </p>
           </>
         ) : (
-          <a
-            className={cn(buttonVariants(), "no-underline!")}
-            data-slot="button"
-            href={href}
-          >
+          <LinkButton className="no-underline!" href={href}>
             {ACCEPTANCE_NOTICE_LINK}
-          </a>
+          </LinkButton>
         )}
       </AlertDescription>
     </Alert>

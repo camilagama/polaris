@@ -1,6 +1,7 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { reportClientError } from "../lib/client-errors";
 import { isChunkLoadError, reloadOnceForChunkError } from "./chunk-load-error";
@@ -85,13 +86,9 @@ export class ErrorBoundary extends Component<
             >
               Tentar novamente
             </Button>
-            <a
-              className={buttonVariants({ variant: "outline" })}
-              data-slot="button"
-              href="/"
-            >
+            <LinkButton href="/" variant="outline">
               Ir para o Início
-            </a>
+            </LinkButton>
           </>
         }
         fullPage={this.props.fullPage ?? false}

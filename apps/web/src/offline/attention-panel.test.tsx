@@ -29,7 +29,7 @@ import {
 } from "./runtime/offline-runtime";
 
 const AMOUNT = /R\$\s?\d/;
-const HOME_LINK = /<a aria-label="Voltar para o Início"[^>]*href="\/"/;
+const HOME_LINK = /<a [^>]*aria-label="Voltar para o Início"[^>]*href="\/"/;
 const SIGN_IN_AGAIN_OFF = /disabled=""[^>]*>Sair e entrar de novo/;
 const none = () => undefined;
 const item = (overrides: Partial<AttentionItem> = {}): AttentionItem => ({
