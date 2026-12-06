@@ -194,7 +194,7 @@ function ChainCard({
               action: loading ? (
                 <Skeleton className="h-8 w-32 rounded-md" />
               ) : (
-                // below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container); the base `gap-1.5` of the joined classes would beat the `sm` gap, so `gap-1!` sets it
+                // below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container)
                 <LinkButton
                   className="gap-1! max-md:pl-0"
                   href="/expenses"

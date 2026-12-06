@@ -234,7 +234,7 @@ function ActionButton({
   if (action === "open_subscription") {
     return (
       <LinkButton
-        className={cn(ACTION_WIDTH, primary && "border-border!")}
+        className={ACTION_WIDTH}
         href={SUBSCRIPTION_HREF}
         variant={primary ? "outline" : "ghost"}
       >
