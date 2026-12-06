@@ -2,7 +2,6 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import {
   createContext,
-  type CSSProperties,
   type ReactNode,
   useContext,
   useLayoutEffect,
@@ -18,14 +17,7 @@ import {
   BlockLink,
   BlockPanel,
 } from "@/ui/block";
-import {
-  CardFrame,
-  CardFrameFooter,
-  CardFrameHeader,
-  CardFramePanel,
-} from "@/ui/card";
 import { RetryButton } from "@/ui/retry-button";
-import { Skeleton } from "@/ui/skeleton";
 
 /** The role of the person in the store: the foot of a block shows only for who has the capability of its destination. */
 const HomeRole = createContext<string | null>(null);
@@ -164,55 +156,8 @@ export function KeptHeight({
   );
 }
 
-/**
- * The block while it reads: its shape in `Skeleton` (the title on the frame, the rest in the panel and, with `foot`,
- * the line of the foot), the sentence only for the screen reader. Under 760 px it is the simple card.
- */
-export function BlockSkeleton({
-  children,
-  className,
-  foot = false,
-  label,
-  lines = 2,
-  style,
-}: {
-  /** What stands in the panel instead of the bar and the lines (a block that measures its own panel). */
-  children?: ReactNode;
-  className?: string;
-  foot?: boolean;
-  label: string;
-  lines?: number;
-  style?: CSSProperties | undefined;
-}) {
-  return (
-    <CardFrame
-      aria-busy="true"
-      className={cn("min-w-0", className)}
-      role="status"
-      style={style}
-    >
-      <span className="sr-only">{label}</span>
-      <CardFrameHeader>
-        <Skeleton aria-hidden="true" className="h-4 w-24" />
-      </CardFrameHeader>
-      <CardFramePanel>
-        {children ?? (
-          <>
-            <Skeleton aria-hidden="true" className="h-8 w-40" />
-            {Array.from({ length: lines }, (_, index) => (
-              <Skeleton aria-hidden="true" className="h-4 w-full" key={index} />
-            ))}
-          </>
-        )}
-      </CardFramePanel>
-      {foot ? (
-        <CardFrameFooter>
-          <Skeleton aria-hidden="true" className="h-4 w-24" />
-        </CardFrameFooter>
-      ) : null}
-    </CardFrame>
-  );
-}
+// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of the Início working while the block lives in `ui/block-skeleton`
+export { BlockSkeleton } from "@/ui/block-skeleton";
 
 /** A read that failed: what did not load and, when trying again can help, the button. */
 export function BlockError({

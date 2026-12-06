@@ -32,6 +32,7 @@ import {
   BlockHeader as FramedBlockHeader,
 } from "@/ui/block";
 import { BlockHeader } from "@/ui/block-header";
+import { BlockSkeleton } from "@/ui/block-skeleton";
 import { Button } from "@/ui/button";
 import { ButtonGroup } from "@/ui/button-group";
 import { OnDemandCalendar } from "@/ui/calendar-on-demand";
@@ -2072,6 +2073,7 @@ export function UiGallery() {
 
           <Section title="Bloco carregando">
             <LoadingBlock label="Carregando aparelhos" />
+            <BlockSkeleton foot label="Carregando o resumo" />
           </Section>
 
           <Section title="Ritmo da meta">
