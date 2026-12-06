@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 
 /** The pair "13 px label over the value"; it goes inside a `<dl>`. */
 interface LabeledValueProps {
@@ -15,7 +16,7 @@ export function LabeledValue({
 }: LabeledValueProps) {
   return (
     <div className={cn("grid min-w-0 content-start gap-0.5", className)}>
-      <dt className="text-muted-foreground text-support">{label}</dt>
+      <dt className={SUPPORT_CLASS}>{label}</dt>
       <dd className="[overflow-wrap:anywhere]">{children}</dd>
     </div>
   );

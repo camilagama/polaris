@@ -122,7 +122,7 @@
   .purpose {
     margin: 0.25rem 0 1.5rem;
     overflow-wrap: anywhere;
-    /* dash: apps/web/src/ui/card.tsx */
+    /* dash: apps/web/src/ui/title-class.ts */
     @apply text-muted-foreground;
   }
 
@@ -289,7 +289,7 @@
   .status {
     margin: 0;
     overflow-wrap: anywhere;
-    /* dash: apps/web/src/ui/card.tsx */
+    /* dash: apps/web/src/ui/title-class.ts */
     @apply text-muted-foreground text-support;
   }
 
@@ -485,7 +485,7 @@
   }
 
   .facts dt {
-    /* dash: apps/web/src/ui/card.tsx */
+    /* dash: apps/web/src/ui/title-class.ts */
     @apply text-muted-foreground text-support;
   }
 
@@ -729,7 +729,7 @@
     }
 
     .grid.quotas .quota-ok {
-      /* dash: apps/web/src/ui/table.tsx */
+      /* dash: apps/web/src/ui/title-class.ts */
       @apply text-muted-foreground text-support;
       font-weight: 400;
     }
