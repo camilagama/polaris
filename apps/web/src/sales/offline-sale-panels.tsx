@@ -193,7 +193,7 @@ export function SavedSaleRow({
               <p>
                 O estoque do aparelho parece não cobrir{" "}
                 {line.stockWarnings.length === 1 ? "este item" : "estes itens"}.
-                A venda foi guardada mesmo assim; o servidor confere e pode
+                A venda foi guardada mesmo assim; o Polaris confere e pode
                 recusá-la.
               </p>
               <ul className="list-disc pl-4">
@@ -272,8 +272,8 @@ export function SavedSalesCard({
           ))}
         </ul>
         <p className={SUPPORT_CLASS}>
-          Só viram vendas confirmadas quando o servidor aceitar, assim que
-          houver conexão.
+          Só viram vendas confirmadas quando o Polaris aceitar, assim que houver
+          conexão.
         </p>
         <TextLink href="/attention">Acompanhar em Pendências</TextLink>
       </BlockPanel>
