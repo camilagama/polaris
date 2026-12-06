@@ -1,7 +1,6 @@
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../app-shell/navigation-model";
 import { browserStorage } from "../lib/current-organization-model";
@@ -68,10 +67,9 @@ function ConnectionNotice({
     <div className="grid empty:-mb-4" role="status">
       {online ? null : (
         // the region around it is the live one: the alert itself is no second status
-        <Alert role="presentation" variant="warning">
-          <CloudOffIcon aria-hidden="true" />
-          <AlertDescription>{SIGN_IN_OFFLINE}</AlertDescription>
-        </Alert>
+        <ResultAlert announce={false} tone="offline">
+          {SIGN_IN_OFFLINE}
+        </ResultAlert>
       )}
       {online && reconnected ? (
         <p className="text-sm">{SIGN_IN_BACK_ONLINE}</p>

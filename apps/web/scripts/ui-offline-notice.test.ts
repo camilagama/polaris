@@ -23,14 +23,7 @@ interface Pending {
   reason: string;
 }
 
-export const PENDENTES: readonly Pending[] = [
-  {
-    count: 1,
-    file: "src/catalog/product-dialog.tsx",
-    reason:
-      "permanente: a descrição leva o botão 'Tentar agora' e a frase do Novo produto, e a peça não tem botão por regra",
-  },
-];
+export const PENDENTES: readonly Pending[] = [];
 
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
@@ -60,6 +53,17 @@ const sources = sourceFiles(SRC)
     text: readFileSync(path, "utf8"),
   }))
   .sort((a, b) => a.file.localeCompare(b.file));
+
+const TRY_NOW_USERS = ["src/catalog/product-dialog.tsx"];
+const TRY_NOW_PROP = /<OfflineNotice\b(?:[^<>{}]|\{[^{}]*\})*?\stryNow\b/;
+
+/** The files that pass `tryNow` to the piece: only the product dialog, whose veil covers the strip of the shell. */
+export const tryNowUsers = (
+  entries: readonly { file: string; text: string }[]
+): string[] =>
+  entries
+    .filter((entry) => TRY_NOW_PROP.test(blankComments(entry.text)))
+    .map((entry) => entry.file);
 
 /** What is wrong between the closed list and the files: the title written by hand off the list, stale or wrong-count entries, empty reasons, order. */
 export function noticeProblems(
@@ -102,12 +106,56 @@ describe("aviso Sem conexão. (OfflineNotice)", () => {
     expect(noticeProblems(PENDENTES, sources)).toEqual([]);
   });
 
-  it("lê a árvore: a peça existe e escreve o título, e a importação a usa", () => {
+  it("lê a árvore: a peça existe e escreve o título, e a importação e o diálogo do produto a usam", () => {
     const byFile = new Map(sources.map((entry) => [entry.file, entry.text]));
     expect(titleCount(byFile.get(PIECE) ?? "")).toBe(1);
     expect(
       byFile.get("src/catalog/product-import/product-import-dialog.tsx")
     ).toContain("<OfflineNotice");
+    expect(byFile.get("src/catalog/product-dialog.tsx")).toContain(
+      "<OfflineNotice"
+    );
+  });
+});
+
+describe("tryNow do aviso", () => {
+  it("só o diálogo do produto passa tryNow", () => {
+    expect(tryNowUsers(sources)).toEqual(TRY_NOW_USERS);
+  });
+
+  it("controle plantado: acha a prop em outra tela, em linha própria, depois de uma prop entre chaves (com `>` dentro), e ignora comentário e a peça sem a prop", () => {
+    const fresh = "src/x/new.tsx";
+    expect(
+      tryNowUsers([
+        { file: fresh, text: "<OfflineNotice tryNow>x</OfflineNotice>" },
+      ])
+    ).toEqual([fresh]);
+    expect(
+      tryNowUsers([
+        { file: fresh, text: '<OfflineNotice\n  id="a"\n  tryNow={!isNew}\n>' },
+      ])
+    ).toEqual([fresh]);
+    expect(
+      tryNowUsers([
+        { file: fresh, text: "<OfflineNotice id={OFFLINE_NOTICE_ID} tryNow>" },
+      ])
+    ).toEqual([fresh]);
+    expect(
+      tryNowUsers([
+        {
+          file: fresh,
+          text: "<OfflineNotice id={x} onClick={() => a} tryNow>",
+        },
+      ])
+    ).toEqual([fresh]);
+    expect(
+      tryNowUsers([
+        {
+          file: fresh,
+          text: '// <OfflineNotice tryNow>\n<OfflineNotice id="a">',
+        },
+      ])
+    ).toEqual([]);
   });
 });
 
