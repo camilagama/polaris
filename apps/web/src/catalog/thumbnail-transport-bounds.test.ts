@@ -76,7 +76,7 @@ const webpDeclaring = (size: number, declared: number) => {
   return bytes;
 };
 
-const asOnlySlice = (slice: Uint8Array) =>
+const asOnlySlice = (slice: Uint8Array<ArrayBuffer>) =>
   parseThumbnailBatch([A], `${A}:${slice.length}`, slice.buffer)?.get(A);
 
 describe("the length a thumbnail declares in its RIFF header", () => {
