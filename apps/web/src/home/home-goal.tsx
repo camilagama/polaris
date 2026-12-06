@@ -2,7 +2,6 @@ import type { GoalReadModel } from "@polaris/contracts";
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
-import { buttonVariants } from "@/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -12,6 +11,7 @@ import {
 } from "@/ui/empty";
 import { Figure, TightDecimal } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
+import { LinkButton } from "@/ui/link-button";
 import { Money } from "@/ui/money";
 import { PaceLine } from "@/ui/pace-line";
 import { Skeleton } from "@/ui/skeleton";
@@ -53,12 +53,8 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 /**
  * The goal of the Início (AC-10, AC-11, § 5.3): the active one nearest to being reached (or each of them, one at a time,
  * when there are several), the one that just settled, or the way to set one. Goals are set and changed on the Resultado: the links take the person there.
+ * The `LinkButton` joins its classes without merging them: the base `gap-1.5` and the `border-transparent` of `outline` would beat the `sm` gap and the border, so `gap-1!` and `border-border!` set them.
  */
-
-const BLOCK_ACTION = cn(
-  buttonVariants({ size: "sm", variant: "ghost" }),
-  "w-fit self-end justify-self-end max-md:h-ctl-lg"
-);
 
 /**
  * With no goal the card has the frame of its neighbours, with the title, the sentence and "Definir meta" at every width;
@@ -334,15 +330,13 @@ function NoGoal() {
       <p className={SUPPORT_CLASS}>
         Defina quanto quer vender no mês e acompanhe aqui.
       </p>
-      <a
-        className={cn(
-          buttonVariants({ variant: "outline" }),
-          "w-fit max-md:h-ctl-lg"
-        )}
+      <LinkButton
+        className="w-fit border-border! max-md:h-ctl-lg"
         href="/dashboard?meta=nova"
+        variant="outline"
       >
         Definir meta
-      </a>
+      </LinkButton>
     </StripBody>
   );
 }
@@ -384,15 +378,13 @@ function PastMonthGoal({
         </EmptyHeader>
         {online ? (
           <EmptyContent>
-            <a
-              className={cn(
-                buttonVariants({ variant: "outline" }),
-                "w-fit max-md:h-ctl-lg"
-              )}
+            <LinkButton
+              className="w-fit border-border! max-md:h-ctl-lg"
               href="/dashboard?meta=nova"
+              variant="outline"
             >
               Definir meta
-            </a>
+            </LinkButton>
           </EmptyContent>
         ) : null}
       </Empty>
@@ -451,10 +443,15 @@ function SettledGoal({
         </p>
       )}
       {online ? (
-        <a className={BLOCK_ACTION} href="/dashboard?meta=nova">
+        <LinkButton
+          className="w-fit gap-1! self-end justify-self-end max-md:h-ctl-lg"
+          href="/dashboard?meta=nova"
+          size="sm"
+          variant="ghost"
+        >
           Definir meta
           <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
-        </a>
+        </LinkButton>
       ) : null}
     </>
   );

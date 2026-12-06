@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -14,6 +14,7 @@ import {
 import { FieldError } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
+import { LinkButton } from "@/ui/link-button";
 import { Money } from "@/ui/money";
 import { ResultAlert } from "@/ui/result-notice";
 import { H2_CLASS } from "@/ui/title-class";
@@ -376,15 +377,14 @@ function FailureNotice({
         <AlertDescription className="min-w-0" stacked>
           <p>{submission.failure.message}</p>
           {submission.failure.entry === null ? null : (
-            <a
-              className={cn(
-                buttonVariants({ size: "sm", variant: "outline" }),
-                "h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
-              )}
+            <LinkButton
+              className="whitespace-normal! h-auto! min-h-ctl-sm max-w-full gap-1! border-border! py-1.5 text-left"
               href={stockEntryHref(
                 submission.failure.entry.variantId,
                 submission.failure.entry.missing
               )}
+              size="sm"
+              variant="outline"
             >
               <PackagePlusIcon aria-hidden="true" data-icon="inline-start" />
               Dar entrada no estoque
@@ -392,7 +392,7 @@ function FailureNotice({
                 {" "}
                 de {submission.failure.entry.label}
               </span>
-            </a>
+            </LinkButton>
           )}
           {submission.failure.refreshData ? (
             <Button

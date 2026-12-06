@@ -9,8 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { buttonVariants } from "@/ui/button";
 import { dialogEntries } from "@/ui/dialog-history";
+import { LinkButton } from "@/ui/link-button";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { navigateInApp } from "../app-shell/address";
@@ -235,13 +235,14 @@ export function LimitHelp({
     <span className="mt-1 grid justify-items-start gap-2">
       {help.usage ? <span>{limitUsageText(help.usage)}</span> : null}
       {help.action === "upgrade" ? (
-        <a
-          className={buttonVariants({ size: "sm", variant: "outline" })}
+        <LinkButton
           href={SUBSCRIPTION_HREF}
           onClick={handleClick}
+          size="sm"
+          variant="outline"
         >
           Conhecer o Pro
-        </a>
+        </LinkButton>
       ) : (
         <span>{LIMIT_ASK_OWNER}</span>
       )}
