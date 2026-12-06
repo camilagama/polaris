@@ -6,11 +6,8 @@ import type {
   ThumbnailTransport,
 } from "./thumbnail-transport";
 
-/**
- * The exact wait before a failed batch is tried again (the first wait is 2.000 ms, scaled by the jitter: from
- * 0.5 to 1.5 times the base), and what a connection event does: only the come-back from offline lifts a refusal.
- * The network, the clock and the connection are simulated.
- */
+// The wait before a failed batch is tried again is 2.000 ms scaled by the jitter (0.5 to 1.5 times the base);
+// only the come-back from offline lifts a refusal. The network, the clock and the connection are simulated.
 const settle = async () => {
   for (let round = 0; round < 6; round += 1) {
     // biome-ignore lint/performance/noAwaitInLoops: each round lets the promises of the previous one run
@@ -142,7 +139,7 @@ describe("ThumbnailLoader: espera entre tentativas e eventos de conexão", () =>
     expect(calls).toHaveLength(2);
   });
 
-  it("depois de uma recusa o transporte é chamado uma vez só, mesmo que um transporte que segue sendo chamado respondesse de outro jeito", async () => {
+  it("depois de uma recusa o transporte é chamado uma vez só, mesmo passando 120 s", async () => {
     const MAX_CALLS = 4;
     const { calls, clock, loader } = setup(
       // After MAX_CALLS the answer becomes a failure: a queue that does not stop fails the test and does not hang it.
