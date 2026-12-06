@@ -1,6 +1,5 @@
 import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import {
   type FormEvent,
   type MouseEvent,
@@ -12,7 +11,6 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button, buttonVariants } from "@/ui/button";
 import {
   Dialog,
@@ -28,7 +26,7 @@ import { dialogEntries } from "@/ui/dialog-history";
 import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { navigateInApp } from "../app-shell/address";
-import { tryConnectionNow } from "../lib/browser-connection";
+import { OfflineNotice } from "../app-shell/offline-notice";
 import { focusLater } from "../lib/focus";
 import { leaveForReturn } from "../lib/kept-for-return";
 import { isPlainClick } from "../lib/plain-click";
@@ -101,40 +99,6 @@ interface ProductDialogProps {
   tab: ProductTab;
   /** The configuration of the variants typed for this product and kept by Esc, × or the step back. */
   variantsDraft: VariantConfigurationDraft | null;
-}
-
-/** Said in the dialog while there is no connection: the strip of the shell and of the page are under its veil. */
-function OfflineAlert({ isNew }: { isNew: boolean }) {
-  const [trying, setTrying] = useState(false);
-  const handleTry = useCallback(() => {
-    if (trying) {
-      return;
-    }
-    setTrying(true);
-    tryConnectionNow().finally(() => setTrying(false));
-  }, [trying]);
-  return (
-    <Alert variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem conexão.</AlertTitle>
-      <AlertDescription stacked>
-        {isNew
-          ? "Cadastrar funciona e é enviado depois."
-          : "O que você digitou fica aqui até a janela fechar."}
-        {isNew ? null : (
-          <Button
-            aria-busy={trying}
-            onClick={handleTry}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            {trying ? "Tentando…" : "Tentar agora"}
-          </Button>
-        )}
-      </AlertDescription>
-    </Alert>
-  );
 }
 
 interface TabLabelProps {
@@ -407,7 +371,13 @@ function ProductDialogBody({
             notice={notice}
             regionRef={feedbackRef}
           />
-          {isOffline ? <OfflineAlert isNew={!editing} /> : null}
+          {isOffline ? (
+            <OfflineNotice tryNow={editing}>
+              {editing
+                ? "O que você digitou fica aqui até a janela fechar."
+                : "Cadastrar funciona e é enviado depois."}
+            </OfflineNotice>
+          ) : null}
           {product ? (
             <ProductTabs
               dataInvalid={dataInvalid}
