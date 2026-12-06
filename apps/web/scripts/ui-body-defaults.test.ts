@@ -18,13 +18,8 @@ const MESSAGE =
   "o `<body>` já aplica a tipografia da página (`packages/ui/src/theme.css`): a raiz da tela não a repete";
 
 /** Files that still repeat the four: each one must still do it, so the list only shrinks. */
-const EXCECOES: Readonly<Record<string, { count: number; reason: string }>> = {
-  "sign-in/entry-ui.tsx": {
-    count: 1,
-    reason:
-      "uma tarefa da marca em 2 variantes pode mexer no arquivo; a raiz leva também `min-h-dvh bg-background`",
-  },
-};
+const EXCECOES: Readonly<Record<string, { count: number; reason: string }>> =
+  {};
 
 const SOURCE = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
