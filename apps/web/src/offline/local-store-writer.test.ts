@@ -141,6 +141,24 @@ describe("what the local writer persists", () => {
     expect(products.get("p-1")).toEqual(product("p-1", "Camiseta lisa"));
   });
 
+  it("merges an update field by field: what it does not send stays, what it sends changes", async () => {
+    const store = await openStore();
+    const products = collectionOf("products");
+    await store.writer.upsert("products", [
+      { id: "p-1", name: "Camiseta", sku: "CAM-1" } as unknown as ProductRow,
+    ]);
+
+    await store.writer.upsert("products", [
+      { id: "p-1", name: "Camiseta lisa" } as unknown as ProductRow,
+    ]);
+
+    expect(products.get("p-1")).toEqual({
+      id: "p-1",
+      name: "Camiseta lisa",
+      sku: "CAM-1",
+    });
+  });
+
   it("does not call the update when every row is new, nor the insert when none is", async () => {
     const store = await openStore();
     const products = collectionOf("products");
