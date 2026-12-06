@@ -19,10 +19,6 @@ const MESSAGE =
 
 /** Files that still repeat the four: each one must still do it, so the list only shrinks. */
 const EXCECOES: Readonly<Record<string, { count: number; reason: string }>> = {
-  "organization/closed-store-page.tsx": {
-    count: 1,
-    reason: "uma tarefa da marca em 2 variantes pode mexer no arquivo",
-  },
   "sign-in/entry-ui.tsx": {
     count: 1,
     reason:

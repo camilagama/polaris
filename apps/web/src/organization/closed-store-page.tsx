@@ -719,7 +719,7 @@ export function ClosedStorePage() {
   }, [online, reload]);
 
   return (
-    <div className="min-h-dvh bg-background font-sans text-foreground text-sm antialiased">
+    <div className="min-h-dvh bg-background">
       <main
         className="mx-auto grid w-full min-w-0 max-w-2xl content-start gap-4 px-(--gutter) py-8"
         id="conteudo"
