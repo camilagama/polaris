@@ -806,7 +806,7 @@ export interface StockFailure {
   refreshBalance: boolean;
   /** The variant or product changed under the screen: reload the list. */
   reloadList: boolean;
-  /** Network, 5xx or unknown error: the command may already be registered. */
+  /** Network, 5xx or any other answer (another 4xx such as a 429): the command may already be registered. */
   unknownOutcome: boolean;
 }
 

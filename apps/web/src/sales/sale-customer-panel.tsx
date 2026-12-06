@@ -753,9 +753,7 @@ function CustomerPanelBody({
       ) : (
         <dl className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-0.5">
-            <dt className="text-muted-foreground text-support">
-              Cliente atual
-            </dt>
+            <dt className={SUPPORT_CLASS}>Cliente atual</dt>
             <dd
               className={
                 currentView.kind === "customer-error"
@@ -777,7 +775,7 @@ function CustomerPanelBody({
           </div>
           {currentView.detail ? (
             <div className="grid gap-0.5">
-              <dt className="text-muted-foreground text-support">Situação</dt>
+              <dt className={SUPPORT_CLASS}>Situação</dt>
               <dd>{currentView.detail}</dd>
             </div>
           ) : null}

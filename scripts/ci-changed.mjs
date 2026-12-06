@@ -34,6 +34,7 @@ export const OPERATIONS_FILES = [
   "scripts/verify-staging-isolation.test.mjs",
   "scripts/verify-no-lab-in-build.mjs",
   "scripts/verify-no-lab-in-build.test.mjs",
+  "scripts/verify-no-lab-in-build-edges.test.mjs",
   "scripts/verify-no-map-published.mjs",
   "scripts/verify-no-map-published.test.mjs",
   "scripts/verify-no-map-published-edges.test.mjs",
@@ -55,9 +56,20 @@ export const OPERATIONS_FILES = [
   "ops/backup/recipients-staging.txt",
   "scripts/lib/wrangler-config.mjs",
   "scripts/lib/wrangler-config.test.mjs",
+  "scripts/lib/wrangler-config-parse.test.mjs",
   "scripts/gate5-real-devices.sh",
   "scripts/e2e-flaky-report.mjs",
   "scripts/e2e-flaky-report.test.mjs",
+  "scripts/e2e-flaky-report-edges.test.mjs",
+  "scripts/ci-shard-plan-edges.test.mjs",
+  "scripts/client-error-canary-edges.test.mjs",
+  "scripts/client-error-sentinel-edges.test.mjs",
+  "scripts/verify-no-import-cycles-edges.test.mjs",
+  "scripts/ci-timing.test.mjs",
+  "scripts/ci-timing-bounds.test.mjs",
+  "scripts/verify-gate-rollback.mjs",
+  "scripts/verify-gate-rollback.test.mjs",
+  "scripts/verify-gate-rollback-bounds.test.mjs",
   "scripts/check-protegidos.ts",
   "scripts/check-protegidos.test.mjs",
   "tests/protegidos.txt",
@@ -66,10 +78,11 @@ export const OPERATIONS_FILES = [
 
 /**
  * Paths that cannot change what the browser gate proves: prose; the database
- * package; the web app's server, Worker and gate scripts; the Admin app; and
- * the operation scripts above. The gate serves the static client bundle and
- * answers the `/rpc` calls itself (page.route), so none of that code runs in
- * it, and the client never imports it. Nothing under apps/web, apps/catalog or
+ * package; the web app's server, Worker and gate scripts; the Admin app; the
+ * Vitest files of apps/web/pwa (never the plugin code beside them: it shapes
+ * the service worker the browser runs); and the operation scripts above.
+ * The gate serves the static client bundle and answers the `/rpc` calls itself
+ * (page.route), so none of that code runs in it, and the client never imports it. Nothing under apps/web, apps/catalog or
  * packages/ depends on apps/admin (ci-changed.test.mjs reads the import graph
  * and fails if that changes), so the Admin app is outside both bundles the
  * gate exercises.
@@ -83,6 +96,7 @@ const BROWSER_IRRELEVANT = [
   /^packages\/db\//,
   /^apps\/admin\//,
   /^apps\/web\/(src\/server|worker|scripts)\//,
+  /^apps\/web\/pwa\/[^/]*\.test\.ts$/,
 ];
 
 /**

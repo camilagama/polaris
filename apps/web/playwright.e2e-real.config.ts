@@ -80,7 +80,8 @@ export default defineConfig({
       testIgnore: [...RUNTIME_ONLY_JOURNEYS, ...ONLINE_B_JOURNEYS],
       use: { ...desktop, baseURL: origin("online") },
     },
-    // the second half of the online journeys, same preview as `online`: the CI runs it as a part of its own
+    // the second half of the online journeys, same preview as `online`: the CI runs it with the rest in one step;
+    // `--project online-b` runs it alone by hand
     {
       dependencies: ["pilha"],
       name: "online-b",
@@ -117,7 +118,8 @@ export default defineConfig({
   timeout: 60_000,
   use: { trace: "retain-on-failure" },
   // one after another: each preview reads its own build before the next build rewrites the deploy pointer (serve.ts);
-  // E2E_REAL_PREVIEWS brings up only some of them (the parts of the CI job), and with it unset both come up
+  // E2E_REAL_PREVIEWS brings up only some of them (for a run by hand with `--project`);
+  // with it unset, as in the CI, both come up
   webServer: (owner ? selectedPreviews() : []).map((project) => ({
     command: `node e2e-real/serve.ts ${project} ${PORTS[project]}`,
     env: previewEnvironment(

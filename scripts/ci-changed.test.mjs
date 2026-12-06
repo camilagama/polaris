@@ -143,6 +143,7 @@ const EXPECTED_OPERATIONS_FILES = [
   "scripts/verify-staging-isolation.test.mjs",
   "scripts/verify-no-lab-in-build.mjs",
   "scripts/verify-no-lab-in-build.test.mjs",
+  "scripts/verify-no-lab-in-build-edges.test.mjs",
   "scripts/verify-no-map-published.mjs",
   "scripts/verify-no-map-published.test.mjs",
   "scripts/verify-no-map-published-edges.test.mjs",
@@ -164,9 +165,20 @@ const EXPECTED_OPERATIONS_FILES = [
   "ops/backup/recipients-staging.txt",
   "scripts/lib/wrangler-config.mjs",
   "scripts/lib/wrangler-config.test.mjs",
+  "scripts/lib/wrangler-config-parse.test.mjs",
   "scripts/gate5-real-devices.sh",
   "scripts/e2e-flaky-report.mjs",
   "scripts/e2e-flaky-report.test.mjs",
+  "scripts/e2e-flaky-report-edges.test.mjs",
+  "scripts/ci-shard-plan-edges.test.mjs",
+  "scripts/client-error-canary-edges.test.mjs",
+  "scripts/client-error-sentinel-edges.test.mjs",
+  "scripts/verify-no-import-cycles-edges.test.mjs",
+  "scripts/ci-timing.test.mjs",
+  "scripts/ci-timing-bounds.test.mjs",
+  "scripts/verify-gate-rollback.mjs",
+  "scripts/verify-gate-rollback.test.mjs",
+  "scripts/verify-gate-rollback-bounds.test.mjs",
   "scripts/check-protegidos.ts",
   "scripts/check-protegidos.test.mjs",
   "tests/protegidos.txt",
@@ -643,6 +655,49 @@ describe("which CI jobs a change affects", () => {
     }
   });
 
+  it("skips the browser gate for a change only in a scripts/*-edges.test.mjs", () => {
+    const edges = readdirSync(path.join(root, "scripts")).filter((name) =>
+      name.endsWith("-edges.test.mjs")
+    );
+    expect(edges.length).toBeGreaterThanOrEqual(7);
+    for (const name of edges) {
+      expect(classifyChanges([`scripts/${name}`]), name).toEqual({
+        browser: false,
+        dependencies: false,
+        e2e: false,
+        database: true,
+      });
+    }
+  });
+
+  it("skips the browser gate for the test files of apps/web/pwa and keeps it for the plugin code next to them", () => {
+    for (const file of [
+      "apps/web/pwa/service-worker-plugin-edges.test.ts",
+      "apps/web/pwa/precache-budget.test.ts",
+    ]) {
+      expect(classifyChanges([file]).browser, file).toBe(false);
+      expect(classifyChanges(["docs/a.md", file]).browser, file).toBe(false);
+    }
+    for (const file of [
+      "apps/web/pwa/service-worker-plugin.ts",
+      "apps/web/pwa/precache-budget.ts",
+      "apps/web/pwa/sentry-build.ts",
+      "apps/web/pwa/a-new-plugin.ts",
+      "apps/web/pwa/service-worker-plugin-edges.test.ts.bak",
+      "apps/web/pwa/sub/helper.ts",
+      "apps/web/pwa/sub/x.test.ts",
+      "apps/web/pwa/fixture.test.tsx",
+    ]) {
+      expect(classifyChanges(["docs/a.md", file]).browser, file).toBe(true);
+    }
+    expect(
+      classifyChanges([
+        "apps/web/pwa/service-worker-plugin-edges.test.ts",
+        "apps/web/pwa/service-worker-plugin.ts",
+      ]).browser
+    ).toBe(true);
+  });
+
   it("keeps running the browser gate for what can change what it proves", () => {
     for (const file of [
       "scripts/generate-color-tokens.mjs",
@@ -822,6 +877,18 @@ describe("the operation scripts are outside the browser gate's import graph", ()
     expect(reaches("scripts/a.mjs", 'import "wrangler-config.mjs"')).toBe(
       false
     );
+  });
+
+  it("leaves the test files of apps/web/pwa unreached by any source, config or manifest of the workspaces", () => {
+    const tests = readdirSync(path.join(root, "apps/web/pwa"))
+      .filter((name) => name.endsWith(".test.ts"))
+      .map((name) => `apps/web/pwa/${name}`);
+    expect(tests).toContain("apps/web/pwa/service-worker-plugin-edges.test.ts");
+    const targets = tests.flatMap((file) => [
+      file,
+      file.slice(0, -".ts".length),
+    ]);
+    expect(operationsDependents(targets)).toEqual([]);
   });
 
   it("does see the workerd harness, which the Vitest configs of apps/web import (so it stays out of the list)", () => {

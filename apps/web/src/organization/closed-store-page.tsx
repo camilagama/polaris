@@ -106,7 +106,6 @@ import {
 
 const PAGE_TITLE = "Loja encerrada";
 const COPY_SECTION_ID = "copia-dos-dados";
-const OFF = "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 const TITLE_ID = "titulo-do-painel";
 const STATUS_TITLE_ID = "situacao-da-loja";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -343,7 +342,6 @@ function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
         <DialogFooter>
           <Button
             aria-disabled={pending || undefined}
-            className={OFF}
             onClick={pending ? undefined : onBack}
             type="button"
             variant="outline"
@@ -352,7 +350,7 @@ function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
           </Button>
           <Button
             aria-disabled={pending || undefined}
-            className={`${OFF} ${WRAPPING_LABEL_CLASS}`}
+            className={WRAPPING_LABEL_CLASS}
             onClick={pending ? undefined : onConfirm}
             type="button"
           >
@@ -485,6 +483,7 @@ function UndoNotice({ text }: { text: string }) {
   }, []);
   return (
     <Alert
+      className="focus-ring"
       ref={ref}
       role="alert"
       tabIndex={-1}

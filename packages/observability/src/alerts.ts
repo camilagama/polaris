@@ -128,8 +128,9 @@ export const alertSignals = [
     windowMinutes: 60,
   },
   {
-    // the notice consumer logs `email_misconfigured` as an incident (the switch is on with a sending that cannot happen)
-    // and the cycle's notice is skipped; the sweep and the failed sends are the same series failing
+    // the notice consumer logs `activation_notice_email_misconfigured` as an incident (the switch is on with a
+    // sending that cannot happen) and the cycle's notice is skipped; the sweep and the failed sends are the same
+    // series failing
     id: "serie-falhando",
     notify: "wake",
     severity: "critical",

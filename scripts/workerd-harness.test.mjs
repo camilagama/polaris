@@ -70,7 +70,7 @@ describe("workerd harness host guard", () => {
     ).toThrow(REFUSED);
   });
 
-  it("accepts the service host of the database job only with CI=true", () => {
+  it("accepts the service host of the PostgreSQL 18 gates (main) job only with CI=true", () => {
     const url = "postgresql://u:p@postgres:5432/polaris_gate";
     expect(() =>
       assertAllowedHyperdriveHost(url, {
@@ -109,7 +109,7 @@ describe("workerd harness host guard", () => {
 });
 
 /**
- * The Workers tests that need PostgreSQL run through a gate, from a root config of their own (the `database` job).
+ * The Workers tests that need PostgreSQL run through a gate, from a root config of their own (the "PostgreSQL 18 gates (main)" job).
  * Where each app keeps them and which gate runs them.
  */
 const DATABASE_APPS = {
@@ -161,7 +161,7 @@ function workerdTests() {
 // The Node project excludes the Workers tests and a project that matches no
 // file passes silently, so a mistyped include would leave the test running nowhere.
 // The ones without a database run in the root config (`bun run test`); the ones with a
-// database run through their gate, from their own root config (the `database` job).
+// database run through their gate, from their own root config (the "PostgreSQL 18 gates (main)" job).
 describe("workerd harness discovery", () => {
   const tests = workerdTests();
   const rootConfig = readFileSync(join(root, "vitest.config.ts"), "utf8");
@@ -196,7 +196,7 @@ describe("workerd harness discovery", () => {
         expect(readFileSync(join(root, configPath), "utf8")).toContain(
           `"${setup.directory}/**/*.workerd-db.test.ts"`
         );
-        // and a gate runs that config, in the suite of the `database` job
+        // and a gate runs that config, in the suite of the "PostgreSQL 18 gates (main)" job
         expect(gates).toContain(setup.gate.script);
         expect(gates).toMatch(new RegExp(`ci: \\[[^\\]]*"${setup.gate.name}"`));
         expect(
