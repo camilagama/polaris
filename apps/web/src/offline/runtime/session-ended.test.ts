@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const spies = vi.hoisted(() => ({
   clearSessionCaches: vi.fn(),
-  subscribe: null as ((listener: () => void) => () => void) | null,
+  subscribes: [] as ((listener: () => void) => () => void)[],
 }));
 
 vi.mock("./leave-browser", () => ({
@@ -15,26 +15,32 @@ vi.mock("react", async (importOriginal) => ({
     subscribe: (listener: () => void) => () => void,
     getSnapshot: () => T
   ): T => {
-    spies.subscribe = subscribe;
+    spies.subscribes.push(subscribe);
     return getSnapshot();
   },
 }));
 
 async function loadModule() {
   vi.resetModules();
+  spies.subscribes.length = 0;
   const session = await import("./session-ended");
   session.useSessionOver();
-  const { subscribe } = spies;
-  if (!subscribe) {
-    throw new Error("o hook não passou o subscribe ao useSyncExternalStore");
+  session.useSessionEndedHere();
+  const [subscribeOver, subscribeEndedHere] = spies.subscribes;
+  if (!(subscribeOver && subscribeEndedHere)) {
+    throw new Error("um hook não passou o subscribe ao useSyncExternalStore");
   }
-  return { ...session, subscribe };
+  return {
+    ...session,
+    subscribe: subscribeOver,
+    subscribeEndedHere,
+  };
 }
 
 describe("estado de módulo da sessão que acabou aqui", () => {
   afterEach(() => {
     spies.clearSessionCaches.mockReset();
-    spies.subscribe = null;
+    spies.subscribes.length = 0;
   });
 
   it("starts with nothing marked", async () => {
@@ -140,4 +146,24 @@ describe("estado de módulo da sessão que acabou aqui", () => {
     expect(removed).not.toHaveBeenCalled();
     expect(kept).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["useSessionOver", "subscribe"],
+    ["useSessionEndedHere", "subscribeEndedHere"],
+  ] as const)(
+    "the subscription %s hands to React listens to the same marks and can be removed",
+    async (_hook, key) => {
+      const session = await loadModule();
+      const removed = vi.fn();
+      const kept = vi.fn();
+      const unsubscribe = session[key](removed);
+      session[key](kept);
+
+      unsubscribe();
+      session.markSessionEndedHere({ keptWork: false });
+
+      expect(removed).not.toHaveBeenCalled();
+      expect(kept).toHaveBeenCalledTimes(1);
+    }
+  );
 });
