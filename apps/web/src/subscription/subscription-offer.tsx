@@ -461,7 +461,7 @@ export function OfferCard({
           >
             <p className="m-0">
               <strong className="font-semibold">{terms.lead}</strong>{" "}
-              <MoneyText text={terms.charge} />
+              <MoneyText inline text={terms.charge} />
             </p>
             {/* the Pix trial text has no number of days (AC-12): the rule of the refund stays in the footer */}
             {plan.trialAvailable && method !== "pix_automatic" ? (
