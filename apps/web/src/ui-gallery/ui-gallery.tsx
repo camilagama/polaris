@@ -130,6 +130,7 @@ import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
 import { LabeledValue } from "@/ui/labeled-value";
+import { LinkButton } from "@/ui/link-button";
 import { ListBlock } from "@/ui/list-block";
 import { ListNoResult, ListNotice } from "@/ui/list-notice";
 import { ListTotalFooter } from "@/ui/list-total-footer";
@@ -1399,6 +1400,21 @@ export function UiGallery() {
               <Button variant="destructive">Excluir</Button>
               <Button variant="link">Ver detalhes</Button>
               <Button disabled>Indisponível</Button>
+            </div>
+          </Section>
+
+          <Section title="Botão que leva a outro endereço">
+            <div className="flex flex-wrap items-center gap-3">
+              <LinkButton href="/produtos">Ir para Produtos</LinkButton>
+              <LinkButton href="/despesas" variant="outline">
+                Nova despesa
+              </LinkButton>
+              <LinkButton href="/vendas" size="xl">
+                Nova venda
+              </LinkButton>
+              <LinkButton external href="/ajuda" variant="outline">
+                Ajuda e contato
+              </LinkButton>
             </div>
           </Section>
 
