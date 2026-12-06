@@ -3,7 +3,7 @@ import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
-import { Skeleton } from "@/ui/skeleton";
+import { LineSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
@@ -118,11 +118,7 @@ export function DataExportList({
       <BlockPanel className="gap-3">
         {loadError ? <ResultAlert tone="error">{loadError}</ResultAlert> : null}
         {/* the list is being read: the line of the empty list keeps its place, the case of a store with no copy */}
-        {exports === null && !loadError ? (
-          <div aria-hidden="true" className="flex h-5 items-center">
-            <Skeleton className="h-3.5 w-48" />
-          </div>
-        ) : null}
+        {exports === null && !loadError ? <LineSkeleton /> : null}
         {exports !== null && exports.length === 0 ? (
           <p className={SUPPORT_CLASS}>{NO_EXPORTS_TEXT}</p>
         ) : null}
