@@ -27,6 +27,11 @@ const PRODUCTS = [
 const FIRST_NAME =
   "Tênis esportivo de corrida leve com amortecedor duplo, preto";
 
+const EMPTY_SENTENCE =
+  /<p class="text-muted-foreground" role="status">([^<]*)<\/p>/;
+const EMPTY_BOX =
+  /<div class="grid flex-1 place-items-center text-center">(.*?)<\/div>/;
+
 const LINK_OPEN = /<a /g;
 
 const ABSOLUTE_CLASS = /\babsolute\b/;
@@ -230,11 +235,6 @@ describe("Mais vendidos: o período em que nada vendeu", () => {
 });
 
 describe("Mais vendidos: a frase do vazio", () => {
-  const SENTENCE =
-    /<p class="text-muted-foreground" role="status">([^<]*)<\/p>/;
-  const BOX =
-    /<div class="grid flex-1 place-items-center text-center">(.*?)<\/div>/;
-
   it.each([
     [0, "Sem vendas no período."],
     [3, "As vendas do período foram devolvidas."],
@@ -244,9 +244,9 @@ describe("Mais vendidos: a frase do vazio", () => {
       const html = renderToStaticMarkup(
         <TopProductsBlock products={[]} salesCount={salesCount} />
       );
-      const box = BOX.exec(html);
+      const box = EMPTY_BOX.exec(html);
       expect(box).not.toBeNull();
-      expect(SENTENCE.exec(box?.[1] ?? "")?.[1]).toBe(sentence);
+      expect(EMPTY_SENTENCE.exec(box?.[1] ?? "")?.[1]).toBe(sentence);
     }
   );
 });
