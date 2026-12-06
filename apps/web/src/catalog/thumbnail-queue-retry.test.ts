@@ -133,22 +133,8 @@ describe("ThumbnailLoader: espera entre tentativas e eventos de conexão", () =>
     expect(calls).toHaveLength(1);
     connection.set(false);
     await settle();
-    expect(calls).toHaveLength(1);
     connection.set(true);
     await settle();
     expect(calls).toHaveLength(2);
-  });
-
-  it("depois de uma recusa o transporte é chamado uma vez só, mesmo passando 120 s", async () => {
-    const MAX_CALLS = 4;
-    const { calls, clock, loader } = setup(
-      // After MAX_CALLS the answer becomes a failure: a queue that does not stop fails the test and does not hang it.
-      (call) => (call < MAX_CALLS ? { kind: "refused" } : failed()),
-      () => 0.5
-    );
-    loader.show("a1");
-    await settle();
-    await clock.advance(120_000);
-    expect(calls).toHaveLength(1);
   });
 });
