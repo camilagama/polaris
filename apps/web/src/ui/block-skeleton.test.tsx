@@ -65,6 +65,7 @@ function BlockSkeletonBefore({
 const html = (node: ReactNode) => renderToStaticMarkup(node);
 
 const HEIGHT_CLASS = /(?:^|:)(?:min-|max-)?h-/;
+const WIDTH_CLASS = / w-\d+/;
 
 /** The height classes (`h-*`, `min-h-*`, `max-h-*`, with their variants) of every `<div>`, split into the bars (`Skeleton`) and the boxes around them. */
 function heightClasses(markup: string) {
@@ -229,28 +230,28 @@ describe("the height class of each bar", () => {
   });
 
   it("is told from a bar of another height, and only by the height class", () => {
+    const widened = (markup: string) => {
+      const out = markup.replace(WIDTH_CLASS, " w-99");
+      expect(out).not.toBe(markup);
+      return out;
+    };
     const value = html(<BlockValueSkeleton />);
-    const expected = [["h-8"]];
-    for (const text of ["h-8", "w-40", "bg-muted"]) {
-      expect(value).toContain(text);
-    }
-    expect(heightClasses(value.replace("h-8", "h-9")).bars).not.toEqual(
-      expected
-    );
-    expect(heightClasses(value.replace("w-40", "w-44")).bars).toEqual(expected);
-    expect(heightClasses(value.replace("bg-muted", "bg-accent")).bars).toEqual(
-      expected
-    );
+    expect(heightClasses(value.replace("h-8", "h-9")).bars).not.toEqual([
+      ["h-8"],
+    ]);
+    expect(heightClasses(widened(value)).bars).toEqual([["h-8"]]);
     const action = html(<BlockActionSkeleton />);
     expect(
       heightClasses(action.replace("md:h-ctl-md", "md:h-9")).bars
     ).not.toEqual([["h-ctl-lg", "md:h-ctl-md"]]);
+    expect(heightClasses(widened(action)).bars).toEqual(
+      heightClasses(action).bars
+    );
     const title = html(<BlockSkeleton label="Carregando…" />);
-    expect(title).toContain("h-4 w-24");
     expect(
       heightClasses(title.replace("h-4 w-24", "h-5 w-24")).bars[0]
     ).not.toEqual(["h-4"]);
-    expect(heightClasses(title.replace("h-4 w-24", "h-4 w-28")).bars).toEqual(
+    expect(heightClasses(widened(title)).bars).toEqual(
       heightClasses(title).bars
     );
   });
