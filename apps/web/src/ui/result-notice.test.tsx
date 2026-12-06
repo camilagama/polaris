@@ -10,6 +10,7 @@ const NATIVE_DISABLED = /\sdisabled(=|>)/;
 const REGION = /<div[^>]*tabindex="-1"[^>]*>/;
 const ALERT_ROOT = /<div[^>]*data-slot="alert"[^>]*>/;
 const ID_ATTRIBUTE = /\sid=/;
+const ROLE_ATTRIBUTE = /\srole=/;
 const LONG_NAME = "a".repeat(100);
 
 describe("ResultAlert with Desfazer", () => {
@@ -73,6 +74,7 @@ describe("the notice of a result wraps what the person typed, at 320 px", () => 
     ["success", "Despesa “%s” anulada."],
     ["error", "A despesa “%s” não foi reativada."],
     ["warning", "Já existe um perfil chamado “%s” na lista."],
+    ["offline", "Sem conexão para abrir “%s”."],
   ] as const)(
     "a %s alert with a long unbroken name wraps it at any point, with and without Desfazer",
     (tone, template) => {
@@ -113,7 +115,7 @@ describe("the notice of a result wraps what the person typed, at 320 px", () => 
 });
 
 describe("the alert that takes the focus by code", () => {
-  it.each(["success", "error", "warning"] as const)(
+  it.each(["success", "error", "warning", "offline"] as const)(
     "a %s alert with a ref is out of the Tab order and carries the focus ring",
     (tone) => {
       const html = renderToStaticMarkup(
@@ -127,7 +129,7 @@ describe("the alert that takes the focus by code", () => {
     }
   );
 
-  it.each(["success", "error", "warning"] as const)(
+  it.each(["success", "error", "warning", "offline"] as const)(
     "a %s alert without a ref has no ring and no tabindex",
     (tone) => {
       const html = renderToStaticMarkup(
@@ -169,7 +171,7 @@ describe("the id of the alert", () => {
     expect(root).toContain('id="blocked-reason"');
   });
 
-  it.each(["success", "error", "warning"] as const)(
+  it.each(["success", "error", "warning", "offline"] as const)(
     "a %s alert without an id has no id attribute",
     (tone) => {
       const html = renderToStaticMarkup(
@@ -264,5 +266,45 @@ describe("the ink of each tone", () => {
     const root = html.match(ALERT_ROOT)?.[0] ?? "";
     expect(root).toContain("focus-ring");
     expect(root).toContain("motion-full:animate-rise");
+  });
+});
+
+describe("the notice about the connection", () => {
+  const draw = (announce?: boolean) =>
+    renderToStaticMarkup(
+      <ResultAlert announce={announce} tone="offline">
+        Sem conexão.
+      </ResultAlert>
+    );
+
+  it("is the warning with the cloud cut: the icon says the connection fell", () => {
+    const html = draw();
+    expect(html).toContain("lucide-cloud-off");
+    expect(html).not.toContain("lucide-triangle-alert");
+  });
+
+  it("wears the warning colors, not the error's", () => {
+    const root = draw().match(ALERT_ROOT)?.[0] ?? "";
+    expect(root).toContain("border-warning/30");
+    expect(root).not.toContain("border-destructive");
+  });
+
+  it("is a polite status: the connection going is not an interruption", () => {
+    const root = draw().match(ALERT_ROOT)?.[0] ?? "";
+    expect(root).toContain('role="status"');
+    expect(root).not.toContain('role="alert"');
+  });
+
+  it("inside a region already announced it drops its own role", () => {
+    const root = draw(false).match(ALERT_ROOT)?.[0] ?? "";
+    expect(root).not.toMatch(ROLE_ATTRIBUTE);
+  });
+
+  it("the plain warning keeps the triangle, so the cloud is only for the connection", () => {
+    const html = renderToStaticMarkup(
+      <ResultAlert tone="warning">Já existe.</ResultAlert>
+    );
+    expect(html).toContain("lucide-triangle-alert");
+    expect(html).not.toContain("lucide-cloud-off");
   });
 });
