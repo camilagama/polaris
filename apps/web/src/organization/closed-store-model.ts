@@ -348,8 +348,9 @@ export const UNDO_UNKNOWN_TEXT =
   "Não deu para confirmar se o encerramento foi desfeito. Toque em Atualizar para conferir.";
 
 /**
- * What the panel says of an undo that did not answer "recovered". Only a 4xx says nothing was done; any other failure
- * (no answer, a 5xx, a 429) may come after the reopening, so it never says "reaberta" nor "não foi desfeito".
+ * What the panel says of an undo that did not answer "recovered". Only a definite answer (`isDefiniteRpcRejection`)
+ * says nothing was done; any other failure (no answer, a 5xx, a 429 or another 4xx outside that list) may come after
+ * the reopening, so it never says "reaberta" nor "não foi desfeito".
  * `closure_not_recoverable` covers an ended window, a store already active and a store out of "closing": the panel
  * reads the store again and `notRecoverableOutcome` lets the server say which.
  */

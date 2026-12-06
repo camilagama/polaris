@@ -351,9 +351,9 @@ export type RevokeFailure =
   | { kind: "sign_in_again"; panel: SignInAgainPanel };
 
 /**
- * What a failed revocation means for the screen. Only an answer from the server
- * (a 4xx) says nothing changed; a network failure or a 5xx may have taken effect,
- * so it never claims either (repeating is safe: the revocation is idempotent).
+ * What a failed revocation means for the screen. Only a definite answer from the server
+ * (`isDefiniteRpcRejection`) says nothing changed; a network failure, a 5xx, a 429 or another 4xx outside that
+ * list may have taken effect, so it never claims either (repeating is safe: the revocation is idempotent).
  */
 export function revokeFailure(error: unknown): RevokeFailure {
   const panel = signInAgainPanel(error);
