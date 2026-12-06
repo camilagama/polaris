@@ -1,10 +1,10 @@
 import type { DeviceReadModel } from "@polaris/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { HelpTip } from "@/ui/help-tip";
+import { LinkButton } from "@/ui/link-button";
 import { ListBlock } from "@/ui/list-block";
 import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
@@ -83,15 +83,13 @@ function SecuritySection() {
     <Block aria-labelledby="device-security-title">
       <BlockHeader id="device-security-title" title="Segurança" />
       <BlockPanel>
-        <a
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "self-start max-md:w-full"
-          )}
+        <LinkButton
+          className="self-start border-border! max-md:w-full"
           href={tabHref("account", "senha")}
+          variant="outline"
         >
           Trocar senha
-        </a>
+        </LinkButton>
       </BlockPanel>
     </Block>
   ) : null;
