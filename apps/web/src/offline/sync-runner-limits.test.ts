@@ -13,8 +13,8 @@ import {
 
 /**
  * The limits of the push of the outbox: the batch that closes one byte above the target, the halving of a batch
- * refused with 413 when its size is odd, and a run that must end (and not loop) when the server did not process a
- * command and nothing was dropped before it.
+ * refused with 413 when its size is odd, and what a run does with a command the server did not process: it ends when
+ * nothing was dropped before it, and goes on when a customer edit was dropped before it.
  */
 const key = { id: "k1", secret: "s".repeat(40) };
 const userId = "user-1";
@@ -28,7 +28,7 @@ const uuid = (n: number) =>
 async function setup() {
   const lease = await signOfflineLease(
     buildOfflineLeaseClaims({
-      capabilities: ["sale:create"],
+      capabilities: ["sale:create", "customer:update"],
       deviceId,
       epoch: 0,
       expiresAt: new Date(issuedAt.getTime() + 72 * 3_600_000),
@@ -61,7 +61,22 @@ async function setup() {
       });
     }
   };
-  return { outbox, queue };
+  /** Queues `count` edits of a customer, the only command a run drops when the customer was anonymized. */
+  const queueCustomerEdits = async (count: number) => {
+    for (let n = 1; n <= count; n += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: queued in order
+      await outbox.enqueue({
+        baseVersion: null,
+        commandId: uuid(n),
+        deviceId,
+        lease,
+        organizationId,
+        payload: { name: "x" },
+        type: "customer.update",
+      });
+    }
+  };
+  return { outbox, queue, queueCustomerEdits };
 }
 
 const wireBytes = (command: PushCommandReadModel) =>
@@ -83,6 +98,38 @@ function answerAll(
 }
 
 const tooLarge = () => new ORPCError("PAYLOAD_TOO_LARGE", { status: 413 });
+
+type Answer = "accepted" | "anonymized" | "not_processed";
+
+/** The first request is answered one command at a time as `first` says; every later one accepts all it receives. */
+function pushing(first: Answer[]) {
+  const batches: string[][] = [];
+  const push: PushFunction = (input) => {
+    batches.push(input.commands.map((command) => command.commandId));
+    if (batches.length > 4) {
+      throw new Error("the run kept sending the same commands");
+    }
+    const answers = batches.length === 1 ? first : [];
+    return Promise.resolve({
+      results: input.commands.map(
+        (command: PushCommandReadModel, index: number) => {
+          const answer = answers[index] ?? "accepted";
+          return {
+            code: answer === "anonymized" ? "customer_anonymized" : null,
+            commandId: command.commandId,
+            replayed: false,
+            result: null,
+            status:
+              answer === "anonymized"
+                ? ("rejected" as const)
+                : (answer as "accepted" | "not_processed"),
+          };
+        }
+      ),
+    });
+  };
+  return { batches, push };
+}
 
 /** How many bytes a command takes on the wire besides its payload, measured on one that is sent. */
 async function overheadOfACommand() {
@@ -179,6 +226,50 @@ describe("a command the server did not process", () => {
     expect((await outbox.snapshot()).commands.map((c) => c.status)).toEqual([
       "pending",
       "pending",
+    ]);
+  });
+
+  it("goes out in the next request when the drop came before it", async () => {
+    const { outbox, queueCustomerEdits } = await setup();
+    await queueCustomerEdits(2);
+    const { batches, push } = pushing(["anonymized", "not_processed"]);
+
+    const summary = await syncOutbox({ outbox, push });
+
+    expect(batches).toEqual([[uuid(1), uuid(2)], [uuid(2)]]);
+    expect(summary).toMatchObject({
+      accepted: 1,
+      discarded: 1,
+      notProcessed: 1,
+      rejected: 0,
+      requests: 2,
+    });
+    expect(await outbox.snapshot()).toMatchObject({ pending: 0, rejected: 0 });
+  });
+
+  it("ends the run at a command not processed before the drop and leaves the one after the drop for the next run", async () => {
+    const { outbox, queueCustomerEdits } = await setup();
+    await queueCustomerEdits(3);
+    const { batches, push } = pushing([
+      "not_processed",
+      "anonymized",
+      "not_processed",
+    ]);
+
+    const summary = await syncOutbox({ outbox, push });
+
+    expect(batches).toEqual([[uuid(1), uuid(2), uuid(3)]]);
+    expect(summary).toMatchObject({
+      accepted: 0,
+      discarded: 1,
+      notProcessed: 2,
+      requests: 1,
+    });
+    const left = await outbox.snapshot();
+    expect(left).toMatchObject({ pending: 2, rejected: 0 });
+    expect(left.commands.map((command) => command.commandId)).toEqual([
+      uuid(1),
+      uuid(3),
     ]);
   });
 });
