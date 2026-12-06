@@ -1,6 +1,7 @@
 import ShoppingBagIcon from "lucide-react/dist/esm/icons/shopping-bag";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
+import { LinkButton } from "@/ui/link-button";
 import { ListNoResult } from "@/ui/list-notice";
 import type { HistoryView } from "./sale-history-model";
 
@@ -39,9 +40,7 @@ export function HistoryNothingYet({ view }: { view: EmptyView }) {
       {...(view.support === null ? {} : { support: view.support })}
     >
       {view.href ? (
-        <a className={buttonVariants()} href={view.href}>
-          Registrar uma venda
-        </a>
+        <LinkButton href={view.href}>Registrar uma venda</LinkButton>
       ) : null}
     </EmptyState>
   );
