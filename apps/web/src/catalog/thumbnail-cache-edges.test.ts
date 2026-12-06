@@ -97,9 +97,34 @@ describe("a disk that answers after the cache was let go", () => {
     open(disk);
     const answer = await lookup;
     expect(disk.calls).not.toContain("take");
-    expect({ answer, kept: cache.peek("a") }).toEqual({
-      answer: null,
-      kept: null,
+    expect(answer).toBeNull();
+    expect(cache.peek("a")).toBeNull();
+  });
+
+  it("does not keep the bytes of a read that was already on the disk when the cache was let go", async () => {
+    let started: () => void = () => undefined;
+    const reading = new Promise<void>((resolve) => {
+      started = resolve;
     });
+    let deliver: (bytes: ArrayBuffer) => void = () => undefined;
+    class SlowTakeDisk extends RecordingDisk {
+      override take() {
+        this.calls.push("take");
+        started();
+        return new Promise<ArrayBuffer>((resolve) => {
+          deliver = resolve;
+        });
+      }
+    }
+    const disk = new SlowTakeDisk();
+    const { cache } = setup(Promise.resolve(disk));
+    const lookup = cache.lookup("a");
+    await reading;
+    cache.dispose();
+    deliver(new ArrayBuffer(10));
+    const answer = await lookup;
+    expect(disk.calls).toContain("take");
+    expect(answer).toBeNull();
+    expect(cache.peek("a")).toBeNull();
   });
 });
