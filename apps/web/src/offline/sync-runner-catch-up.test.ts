@@ -148,19 +148,46 @@ describe("the catch-up after the commands are sent", () => {
     expect(store.pulled).toEqual([]);
   });
 
-  it("pulls after dropping a customer edit the server refused for anonymization, with nothing accepted", async () => {
+  it("pulls after dropping a customer edit left refused by an earlier version, without pushing it", async () => {
     const outbox = await setup(1, "customer.update");
     await outbox.markSending(uuid(1));
     await outbox.reject(uuid(1), "customer_anonymized");
     const store = localStore(readyMeta("ready"));
+    const push = vi.fn(answer("not_processed"));
+
+    const summary = await syncOutbox({ outbox, pull: store.pull, push });
+
+    expect(push).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({ accepted: 0, discarded: 1 });
+    expect(await outbox.snapshot()).toMatchObject({ pending: 0, rejected: 0 });
+    expect(store.pulled).toEqual(["7"]);
+  });
+
+  it("pulls after the server refuses a sent customer edit for anonymization in the batch, with nothing accepted", async () => {
+    const outbox = await setup(1, "customer.update");
+    const store = localStore(readyMeta("ready"));
+    const push: PushFunction = (input) =>
+      Promise.resolve({
+        results: input.commands.map((command: PushCommandReadModel) => ({
+          code: "customer_anonymized",
+          commandId: command.commandId,
+          replayed: false,
+          result: null,
+          status: "rejected" as const,
+        })),
+      });
+
+    const pushed = vi.fn(push);
 
     const summary = await syncOutbox({
       outbox,
       pull: store.pull,
-      push: answer("not_processed"),
+      push: pushed,
     });
 
-    expect(summary).toMatchObject({ accepted: 0, discarded: 1 });
+    expect(pushed).toHaveBeenCalledTimes(1);
+    expect(summary).toMatchObject({ accepted: 0, discarded: 1, rejected: 0 });
+    expect(await outbox.snapshot()).toMatchObject({ pending: 0, rejected: 0 });
     expect(store.pulled).toEqual(["7"]);
   });
 

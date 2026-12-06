@@ -225,7 +225,7 @@ describe("when the recent sales are read again", () => {
     expect(recentSales).toHaveBeenCalledTimes(1);
   });
 
-  it("reads them when a customer changed, because the sales carry the name", async () => {
+  it("reads them when a customer changed alongside other changes, because the sales carry the name", async () => {
     const { recentSales, source, writer } = harness({
       changes: [change("product", "p-1", 1), change("customer", "u-1", 2)],
     });
