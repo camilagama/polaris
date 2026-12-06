@@ -54,12 +54,8 @@ export function initialTimezone(device: string = defaultTimezone()): string {
     : BRASILIA_TIMEZONE;
 }
 
+/** When the session is over the card says only what failed; the shell notice carries the sentence and "Entrar de novo". */
 export const SETUP_SESSION_ENDED = "A loja não foi aberta.";
-
-/** The server answered that the session is over: the card says only what failed; the shell notice carries the sentence and "Entrar de novo". */
-export function setupSessionEnded(error: unknown): boolean {
-  return rpcErrorCode(error) === "UNAUTHORIZED";
-}
 
 export function isValidTimezone(timezone: string): boolean {
   try {
@@ -110,7 +106,7 @@ export function setupErrorMessage(error: unknown): string {
   const code = rpcErrorCode(error);
   const reason = rpcErrorReason(error);
   if (code === "UNAUTHORIZED") {
-    return "A loja não foi aberta.";
+    return SETUP_SESSION_ENDED;
   }
   if (code === "FORBIDDEN") {
     return "Confirme seu email antes de abrir a loja.";

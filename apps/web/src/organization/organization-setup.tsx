@@ -21,7 +21,6 @@ import {
   SETUP_SESSION_ENDED,
   type SetupErrors,
   setupErrorMessage,
-  setupSessionEnded,
   validateSetup,
 } from "./organization-setup-model";
 
@@ -79,11 +78,7 @@ export function OrganizationSetup({ onOpened }: OrganizationSetupProps) {
         await orpcClient.organization.createInitial(input);
         onOpened();
       } catch (error) {
-        setFailure(
-          setupSessionEnded(error)
-            ? SETUP_SESSION_ENDED
-            : setupErrorMessage(error)
-        );
+        setFailure(setupErrorMessage(error));
         setPending(false);
       }
     },
