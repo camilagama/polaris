@@ -84,7 +84,7 @@ function SecuritySection() {
       <BlockHeader id="device-security-title" title="Segurança" />
       <BlockPanel>
         <LinkButton
-          className="self-start border-border! max-md:w-full"
+          className="self-start max-md:w-full"
           href={tabHref("account", "senha")}
           variant="outline"
         >

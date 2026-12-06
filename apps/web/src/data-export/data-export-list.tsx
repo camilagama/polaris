@@ -60,7 +60,7 @@ function ExportEntry({
           {view.files.map((file) => (
             <li className="min-w-0 max-w-full" key={file.ordinal}>
               <LinkButton
-                className="whitespace-normal! h-auto! min-h-ctl-md max-w-full border-border! py-1.5 text-left [overflow-wrap:anywhere]"
+                className="whitespace-normal! h-auto! min-h-ctl-md max-w-full py-1.5 text-left [overflow-wrap:anywhere]"
                 href={fileHref(view.id, file.ordinal)}
                 onClick={online ? undefined : stopOffline}
                 variant="outline"
