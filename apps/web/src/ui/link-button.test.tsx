@@ -7,11 +7,10 @@ import { buttonVariants } from "./button";
 import { LinkButton } from "./link-button";
 import { NEW_TAB_HINT } from "./new-tab-hint";
 
-const CLASS_ATTRIBUTE = /class="([^"]*)"/;
 const classOf = (html: string) =>
-  CLASS_ATTRIBUTE.exec(html)?.[1]
-    ?.replaceAll("&amp;", "&")
-    .replaceAll("&#x27;", "'");
+  new DOMParser()
+    .parseFromString(html, "text/html")
+    .body.firstElementChild?.getAttribute("class") ?? undefined;
 
 function mount(node: React.ReactNode) {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
