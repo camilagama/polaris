@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ListBlock } from "./list-block";
-import { ListNoResult } from "./list-notice";
+import { ListNoResult, NoResultNotice } from "./list-notice";
 
 const SENTENCE = "Nenhum x com “a”.";
 const PARAGRAPH = `<p class="text-muted-foreground" role="status">${SENTENCE}</p>`;
@@ -26,5 +26,15 @@ describe("ListNoResult", () => {
     );
     expect(html.split(PARAGRAPH)).toHaveLength(2);
     expect(NOTICE.exec(html)?.[1]).toContain(PARAGRAPH);
+  });
+});
+
+describe("NoResultNotice", () => {
+  it("centra e afasta a frase de status no corpo do aviso da lista", () => {
+    expect(
+      renderToStaticMarkup(<NoResultNotice>{SENTENCE}</NoResultNotice>)
+    ).toBe(
+      `<div class="grid justify-items-center gap-3 px-4 text-center">${PARAGRAPH}</div>`
+    );
   });
 });

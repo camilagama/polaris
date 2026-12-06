@@ -24,3 +24,12 @@ export function ListNotice({ children }: { children: ReactNode }) {
 export function ListNoResult({ children }: { children: ReactNode }) {
   return <StatusLine>{children}</StatusLine>;
 }
+
+/** The centred, padded sentence of a search that found nothing, for a block that is not a `ListBlock`: `ListNoResult` inside the body a list notice draws. */
+export function NoResultNotice({ children }: { children: ReactNode }) {
+  return (
+    <ListNoticeBody>
+      <ListNoResult>{children}</ListNoResult>
+    </ListNoticeBody>
+  );
+}
