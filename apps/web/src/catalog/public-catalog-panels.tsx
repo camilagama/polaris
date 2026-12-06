@@ -8,6 +8,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type FormEvent, useCallback, useState } from "react";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
+import { EmptyState } from "@/ui/empty-state";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
 import { ListBlock } from "@/ui/list-block";
 import { NoResultNotice } from "@/ui/list-notice";
@@ -305,6 +306,7 @@ function LiveAddress({ address }: { address: string }) {
         <Button onClick={copy} size="sm" type="button" variant="outline">
           Copiar
         </Button>
+        {/* a sentence that reports the result of an action stays in the foreground, never the muted tone; the copy error shares this paragraph */}
         <p className="m-0 text-support" role="status">
           {copied === "copied" ? "Endereço copiado." : null}
           {copied === "failed"
@@ -550,7 +552,11 @@ export function ProductsCard(props: ProductsCardProps) {
           <ActionMessages {...props.feedback} />
         </div>
         {products.length === 0 ? (
-          <p>Você ainda não tem produtos ativos.</p>
+          <EmptyState
+            afterRead
+            bare
+            title="Você ainda não tem produtos ativos."
+          />
         ) : (
           <>
             <ProductSearch onChange={setQuery} value={query} />

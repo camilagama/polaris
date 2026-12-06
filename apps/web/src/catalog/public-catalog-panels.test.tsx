@@ -19,6 +19,8 @@ const SUBMIT_LABEL = /<button[^>]*type="submit"[^>]*>([^<]*)<\/button>/;
 const noFeedback = { error: null, notice: null };
 // a button that is off for a reason on the screen: aria-disabled and the id of the reason, never `disabled`
 const OFF_TURN_ON = /<button[^>]*aria-disabled="true"[^>]*>Ligar catálogo/;
+const EMPTY_STATUS =
+  /<div[^>]*role="status"[^>]*data-empty-state[^>]*>.*Você ainda não tem produtos ativos\./;
 const OFF_SAVE = /<button[^>]*aria-disabled="true"[^>]*>Criar perfil/;
 const DESCRIBED_BY_PLAN =
   /<button[^>]*aria-describedby="public-catalog-plan-notice"[^>]*>Ligar catálogo/;
@@ -184,9 +186,7 @@ describe("the product list", () => {
   });
 
   it("says so when there are no products", () => {
-    expect(render({ products: [], shown: new Set() })).toContain(
-      "ainda não tem produtos ativos"
-    );
+    expect(render({ products: [], shown: new Set() })).toMatch(EMPTY_STATUS);
   });
 });
 
