@@ -119,6 +119,8 @@ Os 5 arquivos mais lentos do shard 3, em minutos de teste somados (os mesmos 5 n
 | `e2e-pwa/ui-icones.e2e.ts` (pwa) | 120 | 6,6 | 8,2 | 8,0 | 9,8 |
 | `e2e-pwa/ui-guardrails.e2e.ts` (pwa) | 72 | 4,5 | 5,7 | 5,6 | 7,1 |
 
+O arquivo único dessa última linha foi repartido depois da medida em `ui-guardrails/telas-NN.e2e.ts`, `controle-medidas.e2e.ts`, `controle-movimento.e2e.ts` e `catalogo-areas-de-toque.e2e.ts` (todos em `e2e-pwa/ui-guardrails/`); os números são do arquivo inteiro, antes da divisão.
+
 O que a medida mostra:
 
 - **A regra de reequilíbrio não dispara.** O combinado (corte `staging-alinhado-2026-11-17b`, item 3) era mover arquivos só se algum shard passasse de 40 min em 2 de 3 runs, com meta de 35 min para o maior. Em 4 runs nenhum shard passou de 40 min: o maior foi o shard 3 com 36,9 min (run 44159452421), depois o shard 1 com 35,6 min (run 44161360215). Os outros três runs com os quatro shards verdes tiveram o shard 3 em 26,4, 26,7 e 26,9 min (runs 44152736914, 44158722034 e 44159272097). Por isso **o reparto não mudou**: nem `ci.yml`, nem `playwright.offline-poc.config.ts`, nem `testIgnore`. Não rodei `--list`, porque nada mudou. Os 4 runs misturam branches com e sem o `testIgnore` do `offline-kill-reopen` (o run 44159452421 é o que o introduziu), então a contagem por shard varia um pouco entre eles (shard 2 do `offline-poc`: 815 a 844 testes).
