@@ -69,6 +69,68 @@ describe("the size of a thumbnail that is kept", () => {
   });
 });
 
+/** A header-valid WebP of `size` bytes whose RIFF length field says `declared` instead of `size - 8`. */
+const webpDeclaring = (size: number, declared: number) => {
+  const bytes = webpOf(size);
+  new DataView(bytes.buffer).setUint32(4, declared, true);
+  return bytes;
+};
+
+const asOnlySlice = (slice: Uint8Array) =>
+  parseThumbnailBatch([A], `${A}:${slice.length}`, slice.buffer)?.get(A);
+
+describe("the length a thumbnail declares in its RIFF header", () => {
+  it.each([
+    ["the exact slice", 0, true],
+    ["one byte less than the slice", -1, false],
+    ["one byte more than the slice", 1, false],
+  ])("is %s", (_label, delta, kept) => {
+    const size = 20;
+    const slice = webpDeclaring(size, size - 8 + delta);
+
+    const item = asOnlySlice(slice);
+
+    expect(item?.size ?? null).toBe(kept ? size : null);
+  });
+
+  it("leaves only the slice with the wrong length without a thumbnail when its neighbours are fine", () => {
+    const before = webpOf(16, "a");
+    const wrong = webpDeclaring(18, 18 - 8 + 1);
+    const after = webpOf(14, "c");
+    const body = new Uint8Array(before.length + wrong.length + after.length);
+    body.set(before, 0);
+    body.set(wrong, before.length);
+    body.set(after, before.length + wrong.length);
+
+    const items = parseThumbnailBatch(
+      [A, B, "0199c2d0-0000-7000-8000-00000000000c"],
+      `${A}:16,${B}:18,0199c2d0-0000-7000-8000-00000000000c:14`,
+      body.buffer
+    );
+
+    expect(
+      [...(items?.values() ?? [])].map((blob) => blob?.size ?? null)
+    ).toEqual([16, null, 14]);
+  });
+
+  it("accepts the smallest container, 12 bytes declaring 4, and refuses 11 bytes declaring 3", () => {
+    expect(asOnlySlice(webpDeclaring(12, 4))?.size).toBe(12);
+    expect(asOnlySlice(webpDeclaring(12, 4).slice(0, 11))).toBeNull();
+    expect(
+      asOnlySlice(
+        new Uint8Array([
+          ...encoder.encode("RIFF"),
+          3,
+          0,
+          0,
+          0,
+          ...encoder.encode("WEB"),
+        ])
+      )
+    ).toBeNull();
+  });
+});
+
 describe("a header written with spaces around its parts", () => {
   it("still matches each id and each size to its slice", () => {
     const first = webpOf(15, "a");
