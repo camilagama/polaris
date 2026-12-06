@@ -46,7 +46,7 @@ import {
  *   review was 12 to 16 KB), which only warns, a line of its own, as the calendar's is: the map of the Início (Bklit
  *   UI's `HeatmapChart`, its cells and patterns, `@visx/heatmap`), loaded on demand
  *   by the Início. What it shares with the charts (the sparkline, d3, `@visx/group`) stays in the charts chunk (the
- *   group `charts` of the Vite configs, `SHARED_CHART_MODULE`), and `motion` in its own. A guard fails the build when
+ *   group `charts` of the Vite configs, `isSharedChartModule`), and `motion` in its own. A guard fails the build when
  *   a module of the map is in any other chunk, as for the charts (`chartsPlacementProblems`).
  * What going past a line does is one mode for the six of them, `BUDGET_MODE`: "warn" until the cut step, the build
  * prints the total, the line and the excess and passes; "block" fails the build. No technical limit stands behind any
