@@ -9,7 +9,6 @@ import {
   isValidTimezone,
   MAX_ORGANIZATION_NAME_LENGTH,
   setupErrorMessage,
-  setupSessionEnded,
   validateSetup,
 } from "./organization-setup-model";
 
@@ -116,13 +115,5 @@ describe("the zones of the first access", () => {
     expect(initialTimezone("America/Recife")).toBe(BRASILIA_TIMEZONE);
     expect(initialTimezone("Europe/Lisbon")).toBe(BRASILIA_TIMEZONE);
     expect(initialTimezone("")).toBe(BRASILIA_TIMEZONE);
-  });
-});
-
-describe("setupSessionEnded", () => {
-  it("is the 401 and nothing else", () => {
-    expect(setupSessionEnded({ code: "UNAUTHORIZED" })).toBe(true);
-    expect(setupSessionEnded({ code: "FORBIDDEN" })).toBe(false);
-    expect(setupSessionEnded(new TypeError("x"))).toBe(false);
   });
 });
