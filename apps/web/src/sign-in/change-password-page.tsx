@@ -99,7 +99,7 @@ export function CancelLink() {
   return (
     <LinkButton
       aria-label={changeCancelLabel(ACCOUNT_LABEL)}
-      className="w-full border-border! md:w-fit"
+      className="w-full md:w-fit"
       href={ACCOUNT_HREF}
       size="lg"
       variant="outline"

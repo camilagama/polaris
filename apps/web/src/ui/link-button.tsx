@@ -1,5 +1,6 @@
-import { cx, type VariantProps } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
+import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/ui/button";
 import { NewTabHint } from "@/ui/new-tab-hint";
 
@@ -21,8 +22,9 @@ type LinkButtonProps = Omit<
 /**
  * A link that looks like a `Button`: the action of a block that goes to another address. The one place where the
  * class of `buttonVariants` meets an `<a>` outside `ui/` (`scripts/ui-link-button-element-rules.test.ts`).
- * `className` is for layout only. The classes are joined, not merged with `cn`: merging drops `border-transparent` from
- * the `outline` variant (`border-border` follows it), and a link that is written with both today draws no border.
+ * `className` is for layout only. The classes are merged with `cn`, as in `Button`: a class of the size or of the variant
+ * that follows a class of the base wins over it (`outline` has `border-border` instead of `border-transparent`, and
+ * `sm` has `gap-1` instead of `gap-1.5`), so the link has what the button of that look has.
  */
 export function LinkButton({
   children,
@@ -32,7 +34,7 @@ export function LinkButton({
   variant,
   ...props
 }: LinkButtonProps) {
-  const classes = cx(buttonVariants({ size, variant }), className);
+  const classes = cn(buttonVariants({ size, variant }), className);
   if (external) {
     return (
       <a

@@ -3,6 +3,7 @@ import { act, createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { cn } from "@/lib/utils";
 import { buttonVariants } from "./button";
 import { LinkButton } from "./link-button";
 import { NEW_TAB_HINT } from "./new-tab-hint";
@@ -35,18 +36,7 @@ describe("LinkButton", () => {
     expect(html.endsWith(">Ir</a>")).toBe(true);
   });
 
-  it("takes the variant and the size of buttonVariants", () => {
-    const html = renderToStaticMarkup(
-      <LinkButton href="/x" size="xl" variant="outline">
-        Ir
-      </LinkButton>
-    );
-    expect(classOf(html)).toBe(
-      buttonVariants({ size: "xl", variant: "outline" })
-    );
-  });
-
-  it("keeps the outline border that merging the classes would drop", () => {
+  it("has the border of the outline Button, without the transparent border of the base", () => {
     const classes = classOf(
       renderToStaticMarkup(
         <LinkButton href="/x" variant="outline">
@@ -54,8 +44,43 @@ describe("LinkButton", () => {
         </LinkButton>
       )
     )?.split(" ");
-    expect(classes).toContain("border-transparent");
     expect(classes).toContain("border-border");
+    expect(classes).not.toContain("border-transparent");
+  });
+
+  it.each([
+    ["default", { variant: "default" }],
+    ["ghost", { variant: "ghost" }],
+    ["outline", { variant: "outline" }],
+    ["xl", { size: "xl" }],
+    ["xl outline", { size: "xl", variant: "outline" }],
+  ] as const)(
+    "the %s link has the class of the Button of the same look",
+    (_name, look) => {
+      const html = renderToStaticMarkup(
+        <LinkButton href="/x" {...look}>
+          Ir
+        </LinkButton>
+      );
+      expect(classOf(html)).toBe(cn(buttonVariants(look)));
+    }
+  );
+
+  it("lets the class of the place win over the class of the variant, as in Button", () => {
+    const html = renderToStaticMarkup(
+      <LinkButton
+        className="text-muted-foreground hover:text-foreground"
+        href="/x"
+        size="icon"
+        variant="ghost"
+      >
+        Ir
+      </LinkButton>
+    );
+    const classes = classOf(html)?.split(" ");
+    expect(classes).toContain("text-muted-foreground");
+    expect(classes).toContain("hover:text-foreground");
+    expect(classes).not.toContain("text-foreground");
   });
 
   it("puts the class of the place after the class of the button, and nothing else changes", () => {

@@ -123,7 +123,7 @@ describe("os grupos de escolha da oferta do Pro", () => {
     expect(cycle.className).toContain("gap-3");
   });
 
-  it("o preço de cada ciclo e o da primeira cobrança saem pelo componente de dinheiro, em mono", () => {
+  it("o preço de cada ciclo sai em mono e o da primeira cobrança, dentro da frase, em Geist com tabular-nums", () => {
     renderOffer(null);
     const price = Array.from(
       screen
