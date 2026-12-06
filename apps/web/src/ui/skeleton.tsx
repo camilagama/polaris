@@ -62,6 +62,31 @@ function RowSkeleton({
   );
 }
 
+type LineSkeletonWidth = "fixed" | "two-thirds";
+
+const LINE_WIDTH_CLASS: Record<LineSkeletonWidth, string> = {
+  fixed: "w-48",
+  "two-thirds": "w-2/3",
+};
+
+/**
+ * The ghost of one support line (`SUPPORT_CLASS`, 13 px over an 18 px line): a box 18 px tall, the line's own height, with
+ * a bar of 14 px inside, so the line that replaces it does not move what is below. It stands for a line that may not exist
+ * (the empty list of copies, the history of a target that never changed), the most common state. `width` is "fixed"
+ * (12 rem) or "two-thirds" of the box; the box is `aria-hidden`, so the block names the wait once.
+ */
+function LineSkeleton({ width = "fixed" }: { width?: LineSkeletonWidth }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-4.5 items-center"
+      data-slot="line-skeleton"
+    >
+      <Skeleton className={cn("h-3.5", LINE_WIDTH_CLASS[width])} />
+    </div>
+  );
+}
+
 /**
  * The ghost of a highlighted line with its period under it (the best day, then the span it covers): two bars, the heights of the line and of the period.
  * `reserveTwoLines` keeps the box of a line that takes two lines under 22.5 rem, as the real one does.
@@ -105,4 +130,10 @@ function RankingRowSkeleton() {
   );
 }
 
-export { RankingRowSkeleton, RowSkeleton, Skeleton, TotalSkeleton };
+export {
+  LineSkeleton,
+  RankingRowSkeleton,
+  RowSkeleton,
+  Skeleton,
+  TotalSkeleton,
+};
