@@ -100,6 +100,7 @@ describe("POST /api/client-errors: the shape in front of the redaction net", () 
     expect(statuses).toEqual([400, 400]);
     const { pii, refused } = await counts();
     expect(pii).toEqual([]);
+    expect(refused).toHaveLength(1);
     expect(refused[0]).toMatchObject({ bad_request: 2 });
   });
 
@@ -115,6 +116,7 @@ describe("POST /api/client-errors: the shape in front of the redaction net", () 
     expect(statuses).toEqual([400, 400, 400]);
     const { pii, refused } = await counts();
     expect(pii).toEqual([]);
+    expect(refused).toHaveLength(1);
     expect(refused[0]).toMatchObject({ bad_request: 3 });
   });
 
@@ -128,6 +130,7 @@ describe("POST /api/client-errors: the shape in front of the redaction net", () 
 
     expect(statuses).toEqual([400, 400]);
     const { pii, refused } = await counts();
+    expect(pii).toHaveLength(1);
     expect(pii[0]).toMatchObject({ count: 2 });
     expect(refused).toEqual([]);
   });
