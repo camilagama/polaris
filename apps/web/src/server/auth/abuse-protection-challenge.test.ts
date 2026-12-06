@@ -7,8 +7,8 @@ import {
 
 /**
  * The edges of the Turnstile challenge and of the social sign-in that its sibling test leaves loose: the longest
- * token the challenge reads, an answer of the siteverify that is JSON null, and the requests that count as the
- * start or the callback of the sign-in with Google. The siteverify is a function written by hand and the limiters
+ * token the challenge reads, an answer of the siteverify that is JSON null, and the methods that count for the
+ * callback of the sign-in with Google. The siteverify is a function written by hand and the limiters
  * always let the request in.
  */
 const BASE_URL = "https://app.example.com";
