@@ -34,11 +34,6 @@ export const EXCEPTIONS: readonly Exception[] = [
   },
   {
     count: 1,
-    file: "src/home/home-figures.tsx",
-    reason: "empty state of the ranking; goes when Home uses StatusLine",
-  },
-  {
-    count: 1,
     file: "src/offline/attention-panel.tsx",
     reason: "it is the AttentionStateCard piece itself",
   },

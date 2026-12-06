@@ -228,3 +228,25 @@ describe("Mais vendidos: o período em que nada vendeu", () => {
     );
   });
 });
+
+describe("Mais vendidos: a frase do vazio", () => {
+  const SENTENCE =
+    /<p class="text-muted-foreground" role="status">([^<]*)<\/p>/;
+  const BOX =
+    /<div class="grid flex-1 place-items-center text-center">(.*?)<\/div>/;
+
+  it.each([
+    [0, "Sem vendas no período."],
+    [3, "As vendas do período foram devolvidas."],
+  ])(
+    "com %i vendas sai num parágrafo de status dentro da caixa centrada",
+    (salesCount, sentence) => {
+      const html = renderToStaticMarkup(
+        <TopProductsBlock products={[]} salesCount={salesCount} />
+      );
+      const box = BOX.exec(html);
+      expect(box).not.toBeNull();
+      expect(SENTENCE.exec(box?.[1] ?? "")?.[1]).toBe(sentence);
+    }
+  );
+});
