@@ -42,7 +42,7 @@ describe("the line under the cancel button when the plan has a date", () => {
       plan({ accessEndsAt: null, state: "grace" })
     );
     expect(cancelHint(plan({ state: "active" }))).toBe(withoutDate);
-    expect(cancelHint(plan({ state: "grace" }))).not.toBe(withoutDate);
+    expect(cancelHint(plan({ state: "grace" }))).toContain("23/11/2026");
   });
 });
 
@@ -69,7 +69,12 @@ describe("what the screen says once the refund is asked", () => {
     );
     expect(asked).toContain("Pedimos o reembolso");
     expect(confirmed).toContain("Reembolso confirmado");
-    expect(confirmed).not.toBe(asked);
+    expect(
+      refundRequestedText(
+        "24.90",
+        plan({ refundPending: true, state: "free_over_limit" })
+      )
+    ).toContain("Pedimos o reembolso");
   });
 });
 
