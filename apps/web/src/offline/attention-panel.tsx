@@ -388,7 +388,7 @@ function ItemCard({
         {redoProblem ? (
           <Alert variant="destructive">
             <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription className="grid gap-2">
+            <AlertDescription stacked>
               <p>{redoProblem.message}</p>
               {redoProblem.lines.length > 0 ? (
                 <ul className="grid list-disc gap-1 pl-5">
