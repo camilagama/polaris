@@ -61,7 +61,7 @@ export function SessionEndedNotice({
 
   return (
     <Alert
-      aria-label="Sua sessão acabou"
+      aria-label={SESSION_ENDED_TITLE}
       className="focus-ring mb-4 font-sans"
       data-notice="session-ended"
       ref={noticeRef}
