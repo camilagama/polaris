@@ -10,17 +10,10 @@ import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { documentTitle } from "../app-shell/navigation-model";
 import { orpcClient } from "../lib/orpc";
-import { SIGN_IN_AGAIN_BUTTON } from "../lib/session-ended-text";
-import { signInPath } from "../lib/sign-in-path";
 import { useHoldSwap } from "../lib/unsent-work";
 import { SignedInAs } from "../offline/runtime/logout-control";
 import { SelectField } from "../sales/sale-fields";
-import {
-  EntryAlert,
-  EntryLinkButton,
-  EntryScreen,
-  SubmitButton,
-} from "../sign-in/entry-ui";
+import { EntryAlert, EntryScreen, SubmitButton } from "../sign-in/entry-ui";
 import {
   BRAZIL_TIMEZONES,
   initialTimezone,
@@ -49,11 +42,7 @@ export function OrganizationSetup({ onOpened }: OrganizationSetupProps) {
   const [name, setName] = useState("");
   const [timezone, setTimezone] = useState(initialTimezone);
   const [errors, setErrors] = useState<SetupErrors>({});
-  // the session ended while the card was open: the alert says so and "Entrar de novo" is under it
-  const [failure, setFailure] = useState<{
-    endedSession: boolean;
-    message: string;
-  } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   useHoldSwap(name.trim() !== "");
   const nameRef = useRef<HTMLInputElement>(null);
@@ -90,13 +79,11 @@ export function OrganizationSetup({ onOpened }: OrganizationSetupProps) {
         await orpcClient.organization.createInitial(input);
         onOpened();
       } catch (error) {
-        const endedSession = setupSessionEnded(error);
-        setFailure({
-          endedSession,
-          message: endedSession
+        setFailure(
+          setupSessionEnded(error)
             ? SETUP_SESSION_ENDED
-            : setupErrorMessage(error),
-        });
+            : setupErrorMessage(error)
+        );
         setPending(false);
       }
     },
@@ -151,15 +138,9 @@ export function OrganizationSetup({ onOpened }: OrganizationSetupProps) {
           value={timezone}
         />
         {failure ? (
-          <EntryAlert key={failure.message}>{failure.message}</EntryAlert>
-        ) : null}
-        {failure?.endedSession ? (
-          <EntryLinkButton
-            href={signInPath({ reason: "sessao", returnTo: "/" })}
-            variant="outline"
-          >
-            {SIGN_IN_AGAIN_BUTTON}
-          </EntryLinkButton>
+          <EntryAlert focus={failure !== SETUP_SESSION_ENDED} key={failure}>
+            {failure}
+          </EntryAlert>
         ) : null}
         <SubmitButton pending={pending} pendingText="Abrindo…">
           Abrir loja
