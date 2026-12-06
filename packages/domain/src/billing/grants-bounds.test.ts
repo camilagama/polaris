@@ -5,6 +5,7 @@ import {
   isValidGrantActor,
   MAX_GRANT_ACTOR_LENGTH,
   MAX_GRANT_DAYS,
+  MAX_GRANT_LIMIT,
   MAX_GRANT_REASON_LENGTH,
   MIN_GRANT_SECONDS,
   normalizeGrant,
@@ -63,6 +64,41 @@ describe("the shortest and the longest who and why of a grant", () => {
     );
     expect(refusedWith({ reason: `${longest}x` })).toBe("invalid_reason");
   });
+
+  it("counts the reason by code points, so emoji at the longest size fit and one more is refused", () => {
+    const longest = "😀".repeat(MAX_GRANT_REASON_LENGTH);
+
+    expect(longest.length).toBeGreaterThan(MAX_GRANT_REASON_LENGTH);
+    expect(normalizeGrant(request({ reason: longest }), now).reason).toBe(
+      longest
+    );
+    expect(refusedWith({ reason: `${longest}😀` })).toBe("invalid_reason");
+  });
+
+  it("trims the reason before it checks it and stores it trimmed", () => {
+    const longest = "x".repeat(MAX_GRANT_REASON_LENGTH);
+
+    expect(
+      normalizeGrant(request({ reason: "  Parceria  " }), now).reason
+    ).toBe("Parceria");
+    expect(
+      normalizeGrant(request({ reason: `  ${longest}  ` }), now).reason
+    ).toBe(longest);
+    expect(refusedWith({ reason: "   " })).toBe("invalid_reason");
+    expect(refusedWith({ reason: "" })).toBe("invalid_reason");
+  });
+
+  it("refuses a reason with a NUL character wherever it sits, and takes the same text without it", () => {
+    const nul = String.fromCharCode(0);
+
+    expect(normalizeGrant(request({ reason: "Parceria X" }), now).reason).toBe(
+      "Parceria X"
+    );
+    expect(refusedWith({ reason: `Parceria${nul}X` })).toBe("invalid_reason");
+    expect(refusedWith({ reason: `${nul}Parceria` })).toBe("invalid_reason");
+    expect(refusedWith({ reason: `Parceria${nul}` })).toBe("invalid_reason");
+    expect(refusedWith({ reason: nul })).toBe("invalid_reason");
+  });
 });
 
 describe("the edges of when a grant counts", () => {
@@ -106,7 +142,40 @@ describe("the edges of when a grant counts", () => {
     ).toBe("invalid_period");
   });
 
+  it("takes a grant that lasts exactly the longest time, and refuses one millisecond more", () => {
+    const longest = days(MAX_GRANT_DAYS);
+
+    expect(
+      normalizeGrant(request({ expiresAt: longest }), now).expiresAt
+    ).toEqual(longest);
+    expect(refusedWith({ expiresAt: new Date(longest.getTime() + 1) })).toBe(
+      "grant_too_long"
+    );
+  });
+
+  it("measures the longest time from when the grant starts, not from now", () => {
+    const startsAt = days(10);
+    const longest = days(10 + MAX_GRANT_DAYS);
+
+    expect(
+      normalizeGrant(request({ expiresAt: longest, startsAt }), now).expiresAt
+    ).toEqual(longest);
+    expect(
+      refusedWith({
+        expiresAt: new Date(longest.getTime() + 1),
+        startsAt,
+      })
+    ).toBe("grant_too_long");
+  });
+
   it("takes a limit of one", () => {
     expect(normalizeGrant(request({ value: 1 }), now).limitValue).toBe(1);
+  });
+
+  it("takes a limit of exactly the largest, and refuses one more", () => {
+    expect(
+      normalizeGrant(request({ value: MAX_GRANT_LIMIT }), now).limitValue
+    ).toBe(MAX_GRANT_LIMIT);
+    expect(refusedWith({ value: MAX_GRANT_LIMIT + 1 })).toBe("invalid_value");
   });
 });
