@@ -27,11 +27,7 @@ interface Other extends Listed {
   readonly why: string;
 }
 
-const PENDING: readonly Listed[] = [
-  // LB4
-  { calls: 2, file: "src/home/home-figures.tsx" },
-  { calls: 1, file: "src/sign-in/entry-ui.tsx" },
-];
+const PENDING: readonly Listed[] = [];
 
 const OTHER_ELEMENTS: readonly Other[] = [
   {
