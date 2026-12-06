@@ -124,6 +124,7 @@ describe("ThumbnailLoader: composição do lote", () => {
   it("os ids na tela vão ao lote na ordem da lista, os mais acima primeiro, e os sem posição por último", async () => {
     const { calls, loader, release } = setup();
     loader.setSequence(list(10));
+    // z0 keeps a batch in flight, so the rows shown next pile up and go together in the following batches
     loader.show("z0");
     await settle();
     for (const id of ["u0", "s7", "s3", "s9", "s1", "s5", "s0", "s8"]) {
@@ -136,6 +137,19 @@ describe("ThumbnailLoader: composição do lote", () => {
     release();
     await settle();
     expect(calls[2]).toEqual(["s8", "s9", "u0"]);
+  });
+
+  it("as linhas seguintes começam depois da última linha na tela, mesmo quando ela já está no aparelho", async () => {
+    const { calls, loader, release } = setup();
+    loader.setSequence(list(12));
+    loader.show("s5");
+    await settle();
+    release();
+    await settle();
+    expect(calls[0]).toEqual(["s5", "s6", "s7", "s8", "s9"]);
+    loader.show("s0");
+    await settle();
+    expect(calls[1]).toEqual(["s0", "s10", "s11"]);
   });
 
   it("uma linha cuja capa não está na lista pede sozinha: não há linha seguinte para completar o lote", async () => {
