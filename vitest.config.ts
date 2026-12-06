@@ -47,7 +47,7 @@ export default defineConfig({
         },
       },
       // Workers that need no database. The ones that do (T-121b, T-127a) get
-      // their own root config and run in the `database` job (see vitest.admin-worker.config.ts).
+      // their own root config and run in the "PostgreSQL 18 gates (main)" job (see vitest.admin-worker.config.ts).
       "apps/admin/vitest.workers.config.ts",
     ],
   },
