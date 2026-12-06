@@ -31,6 +31,7 @@ import { ScreenTabs, type TabPanel } from "../app-shell/screen-tabs";
 import type { TitleBack } from "../app-shell/screen-title";
 import { canManageBilling } from "../lib/billing-access";
 import { useCurrentOrganization } from "../lib/current-organization";
+import { formatQuantity } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { planRead } from "../lib/plan-read";
 import { planHeadline } from "../subscription/subscription-model";
@@ -88,7 +89,7 @@ function profilesText(count: number): string {
   if (count === 0) {
     return "Nenhuma forma de receber";
   }
-  return count === 1 ? "1 forma" : `${count.toLocaleString("pt-BR")} formas`;
+  return count === 1 ? "1 forma" : `${formatQuantity(count)} formas`;
 }
 
 const READERS: Readonly<Record<string, Reader>> = {
