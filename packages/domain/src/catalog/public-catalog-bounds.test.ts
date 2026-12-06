@@ -34,6 +34,15 @@ describe("the longest public address and the longest public name", () => {
     expect(profile(longest).publicName).toBe(longest);
     expect(refusalOf(() => profile(`${longest}é`))).toBe("invalid_name");
   });
+
+  it("counts a character outside the basic plane once", () => {
+    const longest = "\u{1F600}".repeat(MAX_PUBLIC_NAME_LENGTH);
+
+    expect(profile(longest).publicName).toBe(longest);
+    expect(refusalOf(() => profile(`${longest}\u{1F600}`))).toBe(
+      "invalid_name"
+    );
+  });
 });
 
 describe("the first and the last character of each range that is refused in a name", () => {
@@ -48,5 +57,20 @@ describe("the first and the last character of each range that is refused in a na
     expect(refusalOf(() => profile(`Loja${character}Ana`))).toBe(
       "invalid_name"
     );
+  });
+});
+
+describe("the character right outside each range that is refused in a name", () => {
+  it.each([
+    ["the last printable ASCII character", "\u007e"],
+    ["the no-break space", "\u00a0"],
+    ["the hyphen after the zero-width marks", "\u2010"],
+    ["the narrow no-break space", "\u202f"],
+    ["the space before the invisible operators", "\u205f"],
+    ["the character after the invisible operators", "\u206a"],
+  ])("keeps %s", (_name, character) => {
+    const name = `Loja${character}Ana`;
+
+    expect(profile(name).publicName).toBe(name);
   });
 });
