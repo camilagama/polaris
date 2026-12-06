@@ -1,18 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { adjustCropWithKey } from "./media-crop-model";
 
-/** The far edge each arrow key stops at on the crop area. The areas are written by hand. */
 const NO_KEYS = { alt: false, shift: false };
 
 describe("an arrow key against the far edge of the image", () => {
   it("stops a moved area at the bottom edge", () => {
     const moved = adjustCropWithKey(
-      { height: 0.5, width: 0.5, x: 0.25, y: 0.5 },
+      { height: 0.4, width: 0.5, x: 0.25, y: 0.6 },
       "ArrowDown",
       { alt: false, shift: true }
     );
 
-    expect(moved.y).toBe(0.5);
+    expect(moved.y).toBe(0.6);
   });
 
   it("stops the top edge one step short of the bottom edge when the area shrinks from the top", () => {

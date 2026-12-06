@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { draftFromProfile, hasProfileChanges } from "./public-catalog-model";
 
-/** A form that only has spaces is no change against no profile. The drafts are written by hand. */
 const BLANK = draftFromProfile(null);
 
 describe("a draft against no saved profile", () => {

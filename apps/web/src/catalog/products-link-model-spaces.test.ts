@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readProductsLink, stockProductHref } from "./products-link-model";
 
-/** Spaces around what a link carries. The ids and names are written by hand. */
 const PRODUCT = "0199c2d0-0000-7000-8000-0000000000b1";
 
 describe("a link to a product with spaces around its id", () => {

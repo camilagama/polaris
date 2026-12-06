@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeSpreadsheet, parseCsv } from "./product-import-csv";
 
-/** Blank lines and a first byte that only looks like a mark. The files are written by hand. */
 describe("a file whose first byte only looks like a byte-order mark", () => {
   it("is read as the Excel of Portuguese, not as UTF-16", () => {
     expect(decodeSpreadsheet(new Uint8Array([0xff, 0x41]))).toEqual({
