@@ -173,7 +173,7 @@ export function ItemEditor({
           canAdjustStock &&
           (stockState?.needsEntry || stockWarning !== undefined) ? (
             <LinkButton
-              className="gap-1! justify-self-start text-support"
+              className="gap-1! justify-self-start text-support!"
               href={stockEntryHref(item.variantId, missing)}
               size="sm"
               variant="ghost"
