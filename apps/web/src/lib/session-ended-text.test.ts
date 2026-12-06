@@ -241,7 +241,7 @@ describe("the session-ended sentence", () => {
     ).toEqual(["/src/lib/real.tsx"]);
   });
 
-  it("does not open a regex at the / of a JSX tag that follows a }", () => {
+  it("does not open a regex at the / of a JSX tag (</p>, />) that follows a }", () => {
     const files: Record<string, string> = {
       "/src/lib/closing.tsx": '<p>{x}</p>; // "Sua sessão acabou"',
       "/src/lib/real-after-tag.tsx":
