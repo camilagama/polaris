@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ThumbnailCache } from "./thumbnail-cache";
+import { ThumbnailCache, type ThumbnailDisk } from "./thumbnail-cache";
 import { ThumbnailLoader } from "./thumbnail-queue";
 import type { ThumbnailTransport } from "./thumbnail-transport";
 
@@ -41,14 +41,14 @@ function held() {
   return { calls, release: () => waiting.shift()?.(), transport };
 }
 
-function setup(transport: ThumbnailTransport) {
+function setup(transport: ThumbnailTransport, disk?: ThumbnailDisk) {
   let urls = 0;
   const cache = new ThumbnailCache({
     createUrl: () => {
       urls += 1;
       return `blob:thumb-${urls}`;
     },
-    disk: null,
+    disk: disk ? Promise.resolve(disk) : null,
     now: () => 0,
     revokeUrl: () => undefined,
   });
@@ -133,17 +133,38 @@ describe("ThumbnailLoader: quem está na tela e quem ouve", () => {
     expect(calls).toEqual([]);
   });
 
-  it("depois de descartado, uma capa que o cache já tem não marca uso nem avisa ninguém", async () => {
+  it("depois de descartado, uma capa que o cache já tem não marca uso", async () => {
     const { transport } = held();
     const { cache, loader } = setup(transport);
     cache.store("a1", bytes("a1"));
     const used = vi.spyOn(cache, "used");
     loader.dispose();
+    loader.show("a1");
+    await settle();
+    expect(used).not.toHaveBeenCalled();
+  });
+
+  it("uma consulta ao disco que termina depois do descarte não avisa quem ouvia a capa", async () => {
+    const { transport } = held();
+    let finish: () => void = () => undefined;
+    const disk: ThumbnailDisk = {
+      close: () => undefined,
+      has: () => Promise.resolve(new Set<string>()),
+      take: () =>
+        new Promise((resolve) => {
+          finish = () => resolve(new TextEncoder().encode("webp:a1").buffer);
+        }),
+      touch: () => Promise.resolve(),
+      write: () => Promise.resolve(),
+    };
+    const { loader } = setup(transport, disk);
     const heard = vi.fn();
     loader.subscribe("a1", heard);
     loader.show("a1");
     await settle();
-    expect(used).not.toHaveBeenCalled();
+    loader.dispose();
+    finish();
+    await settle();
     expect(heard).not.toHaveBeenCalled();
   });
 
