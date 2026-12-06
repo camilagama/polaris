@@ -84,7 +84,7 @@ The `ci` suite runs this gate as `rls` (`apps/web/scripts/verify-rls-ci-gate.ts`
 ## Security boundaries and limits
 
 - The test route has no on/off variable any more: only the PR11 proof Worker (`apps/web/poc/pr11.ts`, with its own `wrangler.pr11.jsonc`, only for `wrangler dev`) and the CI stand-in mount it; the app's Worker never imports it. `verify:staging-isolation` refuses `DB_RLS_POC_ENABLED` and `DB_POC_ENABLED` in any block of the app's `wrangler.jsonc`.
-- The `organizationId` in this harness selects one of two fixed synthetic fixtures. It is not authorization. Product requests must authenticate the user and verify organization membership and capability on the server before calling `withTenantTransaction`.
+- The `organizationId` in this harness selects one of two fixed synthetic fixtures. It is not authorization. Product requests must authenticate the user and verify organization membership and capability on the server before running tenant work, as `withTenantRequestContext` does.
 - A custom PostgreSQL setting is not an identity credential. SQL that can arbitrarily set `app.organization_id` can choose another context; RLS is defense in depth against omitted or incorrectly scoped queries, not a replacement for server authorization or SQL-injection prevention.
 - `withRetryableTenantTransaction` retries only recognized connection failures, once by default. Callers must use an idempotency key or another safe replay contract; do not blindly retry a non-idempotent business command or an ambiguous commit.
 - The gate is not complete until the real remote run returns the JSON success report. A local direct connection or a passing typecheck is not a substitute.
