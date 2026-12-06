@@ -1,5 +1,6 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
+import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import type { ReactNode, Ref } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
@@ -8,7 +9,7 @@ import { Alert, AlertDescription } from "./alert";
 import { Button } from "./button";
 import { RetryButton } from "./retry-button";
 
-type ResultTone = "error" | "success" | "warning";
+type ResultTone = "error" | "offline" | "success" | "warning";
 
 interface ResultLinkAction {
   /** Reachable but off (`aria-disabled`), reading `reasonId`: no connection or a command running. */
@@ -20,12 +21,14 @@ interface ResultLinkAction {
 
 const TONE_VARIANT = {
   error: "destructive",
+  offline: "warning",
   success: "success",
   warning: "warning",
 } as const;
 
 const TONE_ICON = {
   error: CircleAlertIcon,
+  offline: CloudOffIcon,
   success: CircleCheckIcon,
   warning: TriangleAlertIcon,
 } as const;
@@ -76,7 +79,8 @@ interface ResultAlertProps {
 }
 
 /**
- * One result of an action, as one alert: a success (`status`), an error (`alert`) or a doubt (`status`). The sentence
+ * One result of an action, as one alert: a success (`status`), an error (`alert`), a doubt (`status`) or the lack of a
+ * connection (`status`, the warning with the cloud, as `DESIGN.md` asks of every notice about the connection). The sentence
  * breaks at any point; "Desfazer" is a link beside it that goes down a line when it does not fit, kept reachable (not
  * `disabled`) while it cannot run. Every screen that says what an action did draws it with this piece.
  */

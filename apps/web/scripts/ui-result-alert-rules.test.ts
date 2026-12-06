@@ -28,12 +28,10 @@ interface Pending {
 }
 
 const REASON = {
-  DEVICES:
-    "Aparelhos (devices-page): aviso de conexão com o ícone de nuvem; a peça só tem círculo e triângulo",
   ENTRADA:
-    'Entrada: o aviso leva `role="presentation"`, o ícone de nuvem ou o foco por código com `outline-none` no lugar do `focus-ring`, que a peça não tem',
+    "Entrada: o foco por código com `outline-none` no lugar do `focus-ring`, que a peça não tem",
   LOJA_ENCERRADA:
-    'Loja encerrada: `role="alert"` num aviso de atenção que recebe o foco: o resultado do desfazer não é conhecido e a pessoa precisa ouvir na hora (decisão UX 05/12); o aviso de offline leva o ícone de nuvem, que a peça não tem',
+    'Loja encerrada: `role="alert"` num aviso de atenção que recebe o foco: o resultado do desfazer não é conhecido e a pessoa precisa ouvir na hora (decisão UX 05/12)',
   NOTE: 'Aviso de contexto com `role="note"`: a peça não tem `role`',
 } as const;
 
@@ -46,16 +44,10 @@ export const PENDENTES: readonly Pending[] = [
   { count: 2, file: "src/legal/legal-page.tsx", reason: REASON.NOTE },
   {
     count: 1,
-    file: "src/offline/runtime/devices-page.tsx",
-    reason: REASON.DEVICES,
-  },
-  {
-    count: 2,
     file: "src/organization/closed-store-page.tsx",
     reason: REASON.LOJA_ENCERRADA,
   },
   { count: 1, file: "src/sign-in/entry-ui.tsx", reason: REASON.ENTRADA },
-  { count: 1, file: "src/sign-in/sign-in-page.tsx", reason: REASON.ENTRADA },
 ];
 
 const TSX = /\.tsx$/;

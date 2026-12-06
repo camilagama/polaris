@@ -1,8 +1,6 @@
 import type { DeviceReadModel } from "@polaris/contracts";
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/ui/alert";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
@@ -505,10 +503,9 @@ export function DevicesPage() {
         </TitleLine>
       </header>
       {online ? null : (
-        <Alert id={OFFLINE_NOTICE_ID} variant="warning">
-          <CloudOffIcon aria-hidden="true" />
-          <AlertDescription>{OFFLINE_TEXT}</AlertDescription>
-        </Alert>
+        <ResultAlert id={OFFLINE_NOTICE_ID} tone="offline">
+          {OFFLINE_TEXT}
+        </ResultAlert>
       )}
       {endedHere ? (
         <BrowserLeft keptWork={endedHere.keptWork} />
