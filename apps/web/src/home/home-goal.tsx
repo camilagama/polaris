@@ -446,7 +446,7 @@ function SettledGoal({
       )}
       {online ? (
         <LinkButton
-          className="w-fit gap-1! self-end justify-self-end max-md:h-ctl-lg"
+          className="w-fit self-end justify-self-end max-md:h-ctl-lg"
           href="/dashboard?meta=nova"
           size="sm"
           variant="ghost"
