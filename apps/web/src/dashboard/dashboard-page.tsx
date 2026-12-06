@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { KPI_STRIP, KpiTileSkeleton } from "@/ui/kpi-card";
 import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
-import { Skeleton } from "@/ui/skeleton";
+import { LineSkeleton } from "@/ui/skeleton";
 import {
   dropNavigationState,
   navigateInApp,
@@ -245,9 +245,7 @@ function ResultSkeleton({ canCreateExpense }: { canCreateExpense: boolean }) {
           <KpiTileSkeleton key={index} strip />
         ))}
       </div>
-      <div aria-hidden="true" className="flex h-4.5 items-center">
-        <Skeleton className="h-3 w-48" />
-      </div>
+      <LineSkeleton />
       <ResultChartSkeleton />
       <ResultChainSkeleton canCreateExpense={canCreateExpense} />
     </div>

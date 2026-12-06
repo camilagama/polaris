@@ -88,7 +88,6 @@ const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "catalog/product-media-panel.tsx": 1,
   "catalog/product-variants-panel.tsx": 4,
   "catalog/public-catalog-page.tsx": 11,
-  "dashboard/dashboard-page.tsx": 1,
   "dashboard/parts-bar.tsx": 2,
   "dashboard/result-chain.tsx": 2,
   "dashboard/result-chart.tsx": 1,
