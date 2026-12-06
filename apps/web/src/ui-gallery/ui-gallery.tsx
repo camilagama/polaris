@@ -927,6 +927,9 @@ function ResultNoticeExamples() {
       <ResultAlert onUndo={noop} tone="success" undoDisabled>
         Despesa “Panfletos de lançamento da loja nova no centro” anulada.
       </ResultAlert>
+      <ResultAlert tone="offline">
+        Sem conexão. O que você digitou fica aqui até a conexão voltar.
+      </ResultAlert>
       <div className="max-w-80">
         <ResultAlert onUndo={noop} tone="error">
           A despesa

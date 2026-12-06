@@ -2710,6 +2710,9 @@ test("sem internet, o produto novo continua num passo só e cadastrar funciona n
   await expect(
     dialog.getByText("Cadastrar funciona e é enviado depois.")
   ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Tentar agora" })
+  ).toHaveCount(0);
   await expect(dialog.getByRole("tablist")).toHaveCount(0);
   await page.getByLabel("Nome do produto").fill("Boné de lona");
   await page.getByLabel("Quantos você tem agora").fill("3");

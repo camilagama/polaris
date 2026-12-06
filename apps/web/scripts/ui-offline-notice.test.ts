@@ -11,6 +11,12 @@ import { describe, expect, it } from "vitest";
  *
  * `PENDENTES` is the closed list of the files that still write it by hand, with the count and the reason; it only
  * shrinks. An entry whose file no longer writes it as many times, or is gone, fails too.
+ *
+ * `tryNow` adds the "Tentar agora" button, which is only right where the strip of the shell is covered by a modal
+ * veil, so the person has no other button to try the connection; on a screen the strip stays visible and a second
+ * button would duplicate it. The rule therefore lets only `TRY_NOW_USERS` (the product dialog) pass the prop, in any
+ * form (`tryNow`, `tryNow={editing}`), and the product dialog e2e checks that creating a product, which keeps working
+ * offline, shows no button.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
