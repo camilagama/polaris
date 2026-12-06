@@ -85,7 +85,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
 const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "app-shell/page-loading.tsx": 4,
-  "catalog/product-media-panel.tsx": 1,
   "catalog/product-variants-panel.tsx": 4,
   "catalog/public-catalog-page.tsx": 11,
   "dashboard/parts-bar.tsx": 2,
@@ -95,7 +94,6 @@ const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "expenses/expenses-loading.tsx": 5,
   "payment-profiles/payment-profile-list.tsx": 3,
   "settings/email-preference-card.tsx": 1,
-  "subscription/subscription-parts.tsx": 5,
 };
 
 const real = readSources(SRC);
@@ -206,6 +204,22 @@ describe("the skeleton", () => {
     expect(countBy(replanted, LOOSE_SKELETON, () => false)).toEqual({
       "expenses/expense-by-category.tsx": 1,
       "expenses/expense-fields.tsx": 1,
+    });
+  });
+
+  it("keeps the migrated Assinatura and product-media files out of the list: a skeleton drawn loose there is counted and fails the exact list", () => {
+    const migrated = [
+      "catalog/product-media-panel.tsx",
+      "subscription/subscription-parts.tsx",
+    ];
+    for (const path of migrated) {
+      expect(LOOSE_SKELETON_DEBT[path]).toBeUndefined();
+      expect(countBy(real, LOOSE_SKELETON, () => false)[path]).toBeUndefined();
+    }
+    const replanted = new Map(migrated.map((path) => [path, "<Skeleton />"]));
+    expect(countBy(replanted, LOOSE_SKELETON, () => false)).toEqual({
+      "catalog/product-media-panel.tsx": 1,
+      "subscription/subscription-parts.tsx": 1,
     });
   });
 

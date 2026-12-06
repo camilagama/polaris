@@ -8,11 +8,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
+import { BlockSentenceSkeleton, BlockSkeleton } from "@/ui/block-skeleton";
 import { MoneyText } from "@/ui/hidden-values";
 import { Progress } from "@/ui/progress";
 import { RetryButton } from "@/ui/retry-button";
-import { Skeleton } from "@/ui/skeleton";
+import { MeterRowSkeleton } from "@/ui/skeleton";
 import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import {
   keptLine,
@@ -163,23 +163,17 @@ export function PlanCard({
   );
 }
 
-/** The plan while it loads: the shapes of the block, and a line the screen reader reads. */
+/** The plan while it loads: the shapes of the block (the plan Free, the most common: its sentence and the three limits), and a line the screen reader reads. */
 export function PlanLoading() {
   return (
-    <CardFrame aria-busy="true" className="min-w-0" role="status">
-      <span className="sr-only">Carregando a assinatura…</span>
-      <CardFrameHeader>
-        <Skeleton aria-hidden="true" className="h-5 w-32" />
-      </CardFrameHeader>
-      <CardFramePanel>
-        <Skeleton aria-hidden="true" className="h-4 w-56" />
-        <div className="grid gap-3">
-          <Skeleton aria-hidden="true" className="h-7.5 sm:h-5" />
-          <Skeleton aria-hidden="true" className="h-7.5 sm:h-5" />
-          <Skeleton aria-hidden="true" className="h-7.5 sm:h-5" />
-        </div>
-      </CardFramePanel>
-    </CardFrame>
+    <BlockSkeleton label="Carregando a assinatura…" titleLine>
+      <BlockSentenceSkeleton oneLine />
+      <div className="grid gap-3">
+        <MeterRowSkeleton />
+        <MeterRowSkeleton />
+        <MeterRowSkeleton />
+      </div>
+    </BlockSkeleton>
   );
 }
 

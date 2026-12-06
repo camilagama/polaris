@@ -192,6 +192,21 @@ describe("the pieces of the panel", () => {
     expect(sentence).toContain("@min-[19.875rem]:min-h-4.5 min-h-9");
     expect(sentence).toContain("h-4 w-full");
   });
+
+  it("with oneLine keeps the 18 px box of one line at every width, with no container query", () => {
+    const sentence = html(<BlockSentenceSkeleton oneLine />);
+    expect(sentence).toContain("min-h-4.5");
+    expect(sentence).not.toContain("min-h-9");
+    expect(sentence).not.toContain("@container");
+    expect(sentence).toContain('aria-hidden="true"');
+    expect(heightClasses(sentence).bars).toEqual([["h-4"]]);
+  });
+
+  it("without oneLine draws exactly what it drew before the parameter", () => {
+    expect(html(<BlockSentenceSkeleton />)).toBe(
+      '<div class="@container"><div class="@min-[19.875rem]:min-h-4.5 min-h-9"><div class="animate-pulse rounded-md bg-muted h-4 w-full" data-slot="skeleton" aria-hidden="true"></div></div></div>'
+    );
+  });
 });
 
 describe("the height class of each bar", () => {

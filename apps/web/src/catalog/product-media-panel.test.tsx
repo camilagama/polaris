@@ -104,7 +104,7 @@ const actionOf = (image: ProductMediaAssetReadModel, action: string) =>
   );
 
 describe("a espera das imagens do produto", () => {
-  it("guarda a altura de uma imagem no esqueleto escondido e diz a frase só ao leitor de tela, num status", () => {
+  it("guarda a linha de uma imagem no esqueleto escondido e diz a frase só ao leitor de tela, num status", () => {
     listProductMedia.mockReturnValue(new Promise(() => undefined));
     render(
       <StaticOrganizationProvider
@@ -125,9 +125,14 @@ describe("a espera das imagens do produto", () => {
     const status = phrase.closest("[role='status']") as HTMLElement;
     expect(phrase.className).toBe("sr-only");
     expect(status.textContent).toBe("Carregando imagens…");
-    const shape = status.querySelector('[data-slot="skeleton"]');
-    expect(shape?.getAttribute("aria-hidden")).toBe("true");
-    expect(shape?.className).toContain("h-24");
+    const row = status.querySelector('[data-slot="image-row-skeleton"]');
+    expect(row).not.toBeNull();
+    expect(
+      row?.querySelector("[aria-hidden='true']")?.getAttribute("aria-hidden")
+    ).toBe("true");
+    for (const bar of status.querySelectorAll('[data-slot="skeleton"]')) {
+      expect(bar.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 });
 
