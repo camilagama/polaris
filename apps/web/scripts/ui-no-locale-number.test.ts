@@ -27,13 +27,7 @@ export const EXCECOES: readonly {
   file: string;
   usos: number;
   motivo: string;
-}[] = [
-  {
-    file: "src/settings/settings-screen.tsx",
-    motivo: "o arquivo está em outro PR em aberto: migra quando ele mesclar",
-    usos: 1,
-  },
-];
+}[] = [];
 
 const SOURCE = /\.tsx?$/;
 const TEST_FILE = /\.test\.tsx?$/;
