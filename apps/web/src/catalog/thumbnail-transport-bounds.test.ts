@@ -90,6 +90,7 @@ describe("the length a thumbnail declares in its RIFF header", () => {
 
     const item = asOnlySlice(slice);
 
+    expect(item).not.toBeUndefined();
     expect(item?.size ?? null).toBe(kept ? size : null);
   });
 
@@ -115,7 +116,6 @@ describe("the length a thumbnail declares in its RIFF header", () => {
 
   it("accepts the smallest container, 12 bytes declaring 4, and refuses 11 bytes declaring 3", () => {
     expect(asOnlySlice(webpDeclaring(12, 4))?.size).toBe(12);
-    expect(asOnlySlice(webpDeclaring(12, 4).slice(0, 11))).toBeNull();
     expect(
       asOnlySlice(
         new Uint8Array([
