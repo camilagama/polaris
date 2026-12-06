@@ -4,6 +4,10 @@ import {
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
+import {
+  SESSION_ENDED_HINT,
+  SESSION_ENDED_TITLE,
+} from "../lib/session-ended-text";
 import { SUPPORT_EMAIL } from "../lib/support-contact";
 
 export const MAX_ORGANIZATION_NAME_LENGTH = 128;
@@ -54,7 +58,7 @@ export function initialTimezone(device: string = defaultTimezone()): string {
     : BRASILIA_TIMEZONE;
 }
 
-export const SETUP_SESSION_ENDED = "Sua sessão acabou. Entre de novo.";
+export const SETUP_SESSION_ENDED = `${SESSION_ENDED_TITLE}. ${SESSION_ENDED_HINT}`;
 
 /** The server answered that the session is over: the screen says so and offers "Entrar de novo". */
 export function setupSessionEnded(error: unknown): boolean {
