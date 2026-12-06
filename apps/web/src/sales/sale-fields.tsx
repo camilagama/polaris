@@ -2,13 +2,14 @@ import MinusIcon from "lucide-react/dist/esm/icons/minus";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { type ChangeEvent, type ReactNode, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { ButtonGroup } from "@/ui/button-group";
 import { type DateLimits, DatePicker } from "@/ui/date-picker";
 import { DateRangePicker } from "@/ui/date-range-picker";
 import type { DateRange, IsoDate } from "@/ui/date-values";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/ui/input-group";
+import { LinkButton } from "@/ui/link-button";
 import { OptionalMark } from "@/ui/optional-mark";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import {
@@ -497,12 +498,8 @@ export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
 /** The way out of a sale with nothing to sell: the form of a new product, as a button. */
 export function NewProductLink({ href }: { href: string }) {
   return (
-    <a
-      className={buttonVariants({ variant: "outline" })}
-      data-slot="button"
-      href={href}
-    >
+    <LinkButton href={href} variant="outline">
       {NEW_PRODUCT_LABEL}
-    </a>
+    </LinkButton>
   );
 }

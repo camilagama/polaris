@@ -2,9 +2,9 @@ import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { buttonVariants } from "@/ui/button";
 import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
+import { LinkButton } from "@/ui/link-button";
 import { Skeleton } from "@/ui/skeleton";
 import {
   Table,
@@ -110,12 +110,6 @@ const COLUMNS =
 const SIDE =
   "grid gap-4 border-t pt-(--card-spacing) @min-[58rem]:content-start @min-[58rem]:border-t-0 @min-[58rem]:pt-0";
 
-/* below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container) */
-const EXPENSES_LINK = cn(
-  buttonVariants({ size: "sm", variant: "ghost" }),
-  "max-md:pl-0"
-);
-
 const SKELETON_ROWS: readonly ChainRow[] = CHAIN_LINES.map((line) => ({
   id: line.id,
   kind: line.kind,
@@ -200,10 +194,16 @@ function ChainCard({
               action: loading ? (
                 <Skeleton className="h-8 w-32 rounded-md" />
               ) : (
-                <a className={EXPENSES_LINK} href="/expenses">
+                // below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container); the base `gap-1.5` of the joined classes would beat the `sm` gap, so `gap-1!` sets it
+                <LinkButton
+                  className="gap-1! max-md:pl-0"
+                  href="/expenses"
+                  size="sm"
+                  variant="ghost"
+                >
                   Ver despesas
                   <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
-                </a>
+                </LinkButton>
               ),
             }
           : {})}

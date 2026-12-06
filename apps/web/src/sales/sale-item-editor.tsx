@@ -5,10 +5,11 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { useCallback, useState } from "react";
 import { AddRowButton } from "@/lib/add-row-button";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { FieldDescription } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InlineConfirm } from "@/ui/inline-confirm";
+import { LinkButton } from "@/ui/link-button";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { ProductThumbnail } from "../catalog/product-thumbnail";
 import { stockEntryHref } from "../inventory/stock-entry-link";
@@ -171,16 +172,15 @@ export function ItemEditor({
           {!searching &&
           canAdjustStock &&
           (stockState?.needsEntry || stockWarning !== undefined) ? (
-            <a
-              className={cn(
-                buttonVariants({ size: "sm", variant: "ghost" }),
-                "justify-self-start text-support"
-              )}
+            <LinkButton
+              className="gap-1! justify-self-start text-support"
               href={stockEntryHref(item.variantId, missing)}
+              size="sm"
+              variant="ghost"
             >
               Dar entrada no estoque
               <span className="sr-only"> de {item.label}</span>
-            </a>
+            </LinkButton>
           ) : null}
         </div>
         {canRemove ? (

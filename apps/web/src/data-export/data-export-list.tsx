@@ -1,7 +1,7 @@
 import { type MouseEvent, useCallback } from "react";
-import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { Skeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
@@ -59,17 +59,15 @@ function ExportEntry({
         <ul className="flex flex-wrap gap-3">
           {view.files.map((file) => (
             <li className="min-w-0 max-w-full" key={file.ordinal}>
-              <a
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "h-auto min-h-ctl-md max-w-full whitespace-normal py-1.5 text-left [overflow-wrap:anywhere]"
-                )}
+              <LinkButton
+                className="whitespace-normal! h-auto! min-h-ctl-md max-w-full border-border! py-1.5 text-left [overflow-wrap:anywhere]"
                 href={fileHref(view.id, file.ordinal)}
                 onClick={online ? undefined : stopOffline}
+                variant="outline"
                 {...connectionControlProps(online)}
               >
                 {file.label}
-              </a>
+              </LinkButton>
             </li>
           ))}
         </ul>

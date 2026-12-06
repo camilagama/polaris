@@ -28,14 +28,6 @@ interface Other extends Listed {
 }
 
 const PENDING: readonly Listed[] = [
-  // LB3
-  { calls: 1, file: "src/dashboard/result-chain.tsx" },
-  { calls: 1, file: "src/data-export/data-export-list.tsx" },
-  { calls: 3, file: "src/home/home-goal.tsx" },
-  { calls: 1, file: "src/sales/sale-fields.tsx" },
-  { calls: 1, file: "src/sales/sale-item-editor.tsx" },
-  { calls: 1, file: "src/sales/sale-summary-panel.tsx" },
-  { calls: 1, file: "src/subscription/limit-help.tsx" },
   // LB4
   { calls: 1, file: "src/catalog/product-dialog.tsx" },
   { calls: 2, file: "src/home/home-figures.tsx" },
