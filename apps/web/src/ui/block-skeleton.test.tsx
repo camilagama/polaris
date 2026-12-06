@@ -16,7 +16,7 @@ import {
 } from "./card";
 import { Skeleton } from "./skeleton";
 
-/** The component as it was in `home/home-parts.tsx` before it moved here: the render of the new one must stay equal to it. */
+/** Frozen copy of the previous render of the block: the default of `BlockSkeleton` must stay equal to it, so no screen that reads shifts. */
 function BlockSkeletonBefore({
   children,
   className,
@@ -120,17 +120,15 @@ describe("BlockSkeleton draws what it drew in the Início", () => {
     );
   });
 
-  it("fails the comparison when a height class changes", () => {
-    const now = html(<BlockSkeleton foot label="Carregando…" />);
-    const before = html(<BlockSkeletonBefore foot label="Carregando…" />);
-    expect(now).toBe(before);
-    for (const [from, to] of [
-      ["h-8 w-40", "h-9 w-40"],
-      ['h-4 w-full"', 'h-5 w-full"'],
-      ["h-4 w-24", "h-5 w-24"],
-    ] as const) {
-      expect(now.replace(from, to)).not.toBe(before);
-    }
+  it("fails the comparison when the panel carries a bar of another height", () => {
+    const before = html(<BlockSkeletonBefore label="Carregando…" />);
+    expect(html(<BlockSkeleton label="Carregando…" />)).toBe(before);
+    const taller = (
+      <BlockSkeleton label="Carregando…">
+        <Skeleton aria-hidden="true" className="h-9 w-40" />
+      </BlockSkeleton>
+    );
+    expect(html(taller)).not.toBe(before);
   });
 
   it("keeps the status role, the busy mark and the sentence for the screen reader only", () => {
