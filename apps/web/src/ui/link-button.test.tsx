@@ -121,7 +121,7 @@ describe("LinkButton", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses variant link, target, rel and a missing href in the type", () => {
+  it("refuses variant link, target, rel, style and a missing href in the type", () => {
     const refused = [
       // @ts-expect-error the text link is `TextLink`: `link` is not a variant of this piece
       <LinkButton href="/x" variant="link">
@@ -137,7 +137,11 @@ describe("LinkButton", () => {
       </LinkButton>,
       // @ts-expect-error a link without an address is not a link
       <LinkButton>Ir</LinkButton>,
+      // @ts-expect-error the look of the link is the class of the button, not an inline style
+      <LinkButton href="/x" style={{ color: "red" }}>
+        Ir
+      </LinkButton>,
     ];
-    expect(refused).toHaveLength(4);
+    expect(refused).toHaveLength(5);
   });
 });

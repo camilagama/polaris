@@ -7,7 +7,7 @@ type ButtonVariants = VariantProps<typeof buttonVariants>;
 
 type LinkButtonProps = Omit<
   ComponentProps<"a">,
-  "href" | "rel" | "target" | "children"
+  "href" | "rel" | "target" | "children" | "style"
 > &
   Pick<ButtonVariants, "size"> & {
     children?: React.ReactNode;

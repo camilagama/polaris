@@ -1408,15 +1408,15 @@ export function UiGallery() {
 
           <Section title="Botão que leva a outro endereço">
             <div className="flex flex-wrap items-center gap-3">
-              <LinkButton href="/produtos">Ir para Produtos</LinkButton>
-              <LinkButton href="/despesas" variant="outline">
+              <LinkButton href="/products">Ir para Produtos</LinkButton>
+              <LinkButton href="/expenses" variant="outline">
                 Nova despesa
               </LinkButton>
-              <LinkButton href="/vendas" size="xl">
+              <LinkButton href="/sales" size="xl">
                 Nova venda
               </LinkButton>
-              <LinkButton external href="/ajuda" variant="outline">
-                Ajuda e contato
+              <LinkButton external href="/termos" variant="outline">
+                Termos de Uso
               </LinkButton>
             </div>
           </Section>
