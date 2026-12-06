@@ -929,7 +929,7 @@ function ResultNoticeExamples() {
         Despesa “Panfletos de lançamento da loja nova no centro” anulada.
       </ResultAlert>
       <ResultAlert tone="offline">
-        Sem conexão. O que você digitou fica aqui até a conexão voltar.
+        Sem conexão. O que você digitou fica aqui até a janela fechar.
       </ResultAlert>
       <div className="max-w-80">
         <ResultAlert onUndo={noop} tone="error">
@@ -2001,27 +2001,31 @@ export function UiGallery() {
               <TableBody>
                 <TableRow>
                   <TableCell>Vendas</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    R$ 4.200,00
+                  <TableCell className="text-right">
+                    <Money text="R$ 4.200,00" />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    R$ 6.000,00
+                  <TableCell className="text-right">
+                    <Money text="R$ 6.000,00" />
                   </TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell>Margem</TableCell>
-                  <TableCell className="text-right tabular-nums">38%</TableCell>
-                  <TableCell className="text-right tabular-nums">40%</TableCell>
+                  <TableCell className="text-right">
+                    <Figure>38%</Figure>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Figure>40%</Figure>
+                  </TableCell>
                 </TableRow>
               </TableBody>
               <TableFooter>
                 <TableRow>
                   <TableCell>Total</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    R$ 4.200,00
+                  <TableCell className="text-right">
+                    <Money text="R$ 4.200,00" />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    R$ 6.000,00
+                  <TableCell className="text-right">
+                    <Money text="R$ 6.000,00" />
                   </TableCell>
                 </TableRow>
               </TableFooter>
@@ -2050,11 +2054,13 @@ export function UiGallery() {
               <ProgressLabel>Meta de vendas</ProgressLabel>
               <ProgressValue />
             </Progress>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-muted-foreground tabular-nums">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-muted-foreground">
               {[1, 2].map((done) => (
                 <li className="flex items-center gap-1.5" key={done}>
                   <ProgressRing done={done} total={3} />
-                  {done} de 3
+                  <span>
+                    <Figure>{done}</Figure> de <Figure>3</Figure>
+                  </span>
                 </li>
               ))}
             </ul>
