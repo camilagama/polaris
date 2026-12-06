@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/ui/select";
-import { Skeleton } from "@/ui/skeleton";
+import { NoteLinesSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { describedBy, FieldTexts } from "../sales/sale-fields";
 import { groupCategories } from "./expense-model";
@@ -171,8 +171,6 @@ export function LoadError({ busy, message, onRetry }: LoadErrorProps) {
   return <ReadErrorNotice busy={busy} message={message} onRetry={onRetry} />;
 }
 
-const LOADING_ROW_WIDTHS = ["w-2/3", "w-1/2", "w-1/3"];
-
 /** The height of the loading box of a panel. */
 const LIST_NOTE_MIN_HEIGHT_CLASS = "min-h-[5.25rem] md:min-h-[4.125rem]";
 
@@ -195,13 +193,7 @@ export function ListNote({
         role="status"
       >
         <span className="sr-only">{children}</span>
-        {LOADING_ROW_WIDTHS.map((width) => (
-          <Skeleton
-            aria-hidden="true"
-            className={`h-3.5 ${width}`}
-            key={width}
-          />
-        ))}
+        <NoteLinesSkeleton />
       </div>
     );
   }
