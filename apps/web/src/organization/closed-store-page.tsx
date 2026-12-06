@@ -483,6 +483,7 @@ function UndoNotice({ text }: { text: string }) {
   }, []);
   return (
     <Alert
+      className="focus-ring"
       ref={ref}
       role="alert"
       tabIndex={-1}

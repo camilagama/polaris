@@ -7,7 +7,7 @@
  *
  * - Admin (no database): the Hyperdrive goes to a loopback port nobody listens
  *   on. A query fails closed, and that failure is what the test observes.
- * - Tests that do need PostgreSQL (T-121b, T-127a) run in the `database` job,
+ * - Tests that do need PostgreSQL (T-121b, T-127a) run in the "PostgreSQL 18 gates (main)" job,
  *   with CI=true, and may also use loopback or the Postgres service of that job
  *   (the same rule as the gates, `packages/db/scripts/gate-hosts.ts`).
  */
@@ -54,7 +54,7 @@ const overridingParameters = ["host", "hostaddr", "service"];
 
 /**
  * Refuses a connection string whose host is not loopback or one of
- * `serviceHosts` (the Postgres service of the `database` job). Like the gates
+ * `serviceHosts` (the Postgres service of the "PostgreSQL 18 gates (main)" job). Like the gates
  * (`packages/db/scripts/gate-hosts.ts`), a PostgreSQL that can actually answer
  * is accepted only when `CI=true`: on a developer machine the only database a
  * Worker under test may reach is the closed port. Never opens a connection.
@@ -89,7 +89,7 @@ export function assertAllowedHyperdriveHost(
         serviceHosts.includes(url.hostname)));
   if (!allowed) {
     throw new Error(
-      "Workers harness: the Worker under test may reach only the closed loopback port, or, with CI=true, loopback or the Postgres service of the database job."
+      "Workers harness: the Worker under test may reach only the closed loopback port, or, with CI=true, loopback or the Postgres service of the PostgreSQL 18 gates (main) job."
     );
   }
   return connectionString;

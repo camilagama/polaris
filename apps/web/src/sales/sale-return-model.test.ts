@@ -572,10 +572,11 @@ describe("unknown-outcome lock", () => {
   const locked = () =>
     returnFailed(submitting(confirming()).state, new TypeError("x"));
 
-  it("locks on network, 5xx and unknown errors but not on 4xx", () => {
+  it("locks on network, 5xx, unknown errors and 4xx outside the definitive codes", () => {
     for (const error of [
       new TypeError("Failed to fetch"),
       { code: "SERVICE_UNAVAILABLE" },
+      { code: "TOO_MANY_REQUESTS" },
       new Error("boom"),
     ]) {
       const state = returnFailed(submitting(confirming()).state, error);

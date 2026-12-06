@@ -164,7 +164,7 @@ describe("the failures", () => {
       panel: SESSION_GONE_PANEL,
     });
     expect(SESSION_GONE_PANEL.body).toBe(
-      "Sua sessão acabou. Nada foi alterado. Entre de novo para continuar."
+      "Nada foi alterado. Entre de novo para continuar."
     );
     expect(SESSION_GONE_PANEL.kind).toBe("session_gone");
     expect(signInAgainPanel(rpcError("UNAUTHORIZED"))).toBe(SESSION_GONE_PANEL);

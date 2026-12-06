@@ -1,13 +1,16 @@
 /**
- * How the journeys of `jornadas/` are shared among the projects of the real stack, and so among the parts of the CI
- * job (`playwright.e2e-real.config.ts`):
+ * How the journeys of `jornadas/` are shared among the projects of the real stack (`playwright.e2e-real.config.ts`).
+ * The CI runs every project in one step, serially (`workers: 1`); the split only lets someone run one piece by hand
+ * with `--project`:
  *
  * - `RUNTIME_ONLY_JOURNEYS` need the preview with the offline runtime on (the lease and sync keys): only the
- *   `runtime-ligado` project runs them.
- * - `ONLINE_B_JOURNEYS` run in the project `online-b`: the same preview and build as `online`, a different set of
- *   files, so the two `online` parts finish in about the same time.
- * - every other file of `jornadas/` stays in `online`, and so does any new journey: add it to `ONLINE_B_JOURNEYS`
- *   when the parts drift apart. `partitionProblems` keeps the three sets true to the folder.
+ *   `runtime-ligado` project runs them, and `online` and `online-b` skip them.
+ * - `ONLINE_B_JOURNEYS` run in the project `online-b`: the same preview and build as `online`, a separate set of
+ *   files that can be run alone, and that `online` ignores.
+ * - every other file of `jornadas/` stays in `online`, and so does any new journey: add it to a list only when it
+ *   needs the runtime preview or when `online-b` should carry it. `partitionProblems` keeps the two lists true to
+ *   the folder (files that exist, none twice, none in both, `ONLINE_B_JOURNEYS` in alphabetical order) and
+ *   `journey-parts.list.test.ts` runs it.
  */
 export const RUNTIME_ONLY_JOURNEYS = [
   "jornadas/encerramento.e2e.ts",

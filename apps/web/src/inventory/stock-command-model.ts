@@ -806,7 +806,7 @@ export interface StockFailure {
   refreshBalance: boolean;
   /** The variant or product changed under the screen: reload the list. */
   reloadList: boolean;
-  /** Network, 5xx or unknown error: the command may already be registered. */
+  /** Network, 5xx or any other answer (another 4xx such as a 429): the command may already be registered. */
   unknownOutcome: boolean;
 }
 
@@ -1003,9 +1003,11 @@ function reasonOutcome(
 }
 
 /**
- * Maps an oRPC error. A 4xx answer is definite (nothing was recorded) and
- * keeps editing open; network, 5xx and unknown errors may have taken effect and
- * lock the attempt. A known `data.reason` refines the per-code message.
+ * Maps an oRPC error. Only the codes `isDefiniteRpcRejection` accepts
+ * (BAD_REQUEST, CONFLICT, FORBIDDEN, NOT_FOUND, PAYLOAD_TOO_LARGE,
+ * UNAUTHORIZED) keep editing open; any other answer (another 4xx such as a
+ * 429, a 5xx, a network failure, an unknown error) may have taken effect and
+ * locks the attempt. A known `data.reason` refines the per-code message.
  */
 export function mapStockError(
   action: StockAction,

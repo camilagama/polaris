@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import {
-  SESSION_ENDED_MESSAGE,
+  SESSION_ENDED_HINT,
+  SESSION_ENDED_TITLE,
   SIGN_IN_AGAIN_BUTTON,
   SIGN_IN_AGAIN_OPENING,
   UNSENT_INPUT_WARNING,
@@ -24,7 +25,7 @@ interface SessionEndedNoticeProps {
 }
 
 /**
- * The one component for "the session is over" (AC-17, AC-18): the sentence, the button "Entrar de
+ * The one component for "the session is over" (AC-17, AC-18): the title, the hint, the button "Entrar de
  * novo", and, when a screen holds something typed or picked, the warning that it can be lost. The
  * session is dead, so the button does not go through "Sair": it drops the local copy and goes to
  * `/entrar?motivo=sessao`, and the queue stays where it is.
@@ -69,8 +70,9 @@ export function SessionEndedNotice({
       variant="warning"
     >
       <TriangleAlertIcon aria-hidden="true" />
-      <AlertTitle>{SESSION_ENDED_MESSAGE}</AlertTitle>
+      <AlertTitle>{SESSION_ENDED_TITLE}</AlertTitle>
       <AlertDescription stacked>
+        <p>{SESSION_ENDED_HINT}</p>
         {unsent ? <p>{UNSENT_INPUT_WARNING}</p> : null}
         <Button
           aria-busy={leaving}

@@ -4,7 +4,7 @@ import {
   OnDemandAreaChart,
   OnDemandSparkline,
 } from "@/ui/charts/on-demand";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 /**
  * The two charts of src/ui/charts/ in the states the browser checks measure: empty, one point, all zero,
@@ -182,7 +182,7 @@ export function ChartStates() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SPARKS.map((spark) => (
             <div className="grid min-w-0 gap-1" key={spark.name}>
-              <p className="text-muted-foreground text-support">{spark.name}</p>
+              <p className={SUPPORT_CLASS}>{spark.name}</p>
               <OnDemandSparkline values={spark.values} />
             </div>
           ))}

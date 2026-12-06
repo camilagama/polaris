@@ -1,6 +1,7 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import type { ReactNode } from "react";
 import { Money } from "@/ui/money";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { lastPurchaseValueText } from "../customers/last-purchase";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { formatBrlAmount } from "../lib/format";
@@ -18,7 +19,7 @@ function Indicator({
 }) {
   return (
     <div className="grid min-w-0 content-start gap-0.5 @min-[20rem]:px-3 @min-[20rem]:py-0 py-2 first:pt-0 @min-[20rem]:first:pl-0 @min-[20rem]:last:pr-0 last:pb-0">
-      <dt className="text-muted-foreground text-support">{label}</dt>
+      <dt className={SUPPORT_CLASS}>{label}</dt>
       <dd className="font-medium [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
@@ -34,10 +35,7 @@ function CustomerSummary({ summary }: { summary: Summary }) {
   const today = useStoreToday(organization.timezone);
   if (summary.purchaseCount === 0 || summary.lastPurchaseOn === null) {
     return (
-      <p
-        className="text-muted-foreground text-support"
-        data-customer-summary=""
-      >
+      <p className={SUPPORT_CLASS} data-customer-summary="">
         Ainda sem compras.
       </p>
     );

@@ -16,7 +16,7 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 const CACHE_KEY = "polaris.offline.organizations";
-const SENTENCE = "Sua sessão acabou. Entre de novo para continuar.";
+const SENTENCE = "Sua sessão acabou";
 const WARNING =
   "O que você digitou e ainda não enviou pode se perder ao entrar de novo.";
 
@@ -98,7 +98,7 @@ test("401 numa ação da tela não navega sozinho: avisa, mantém o digitado e o
     "A categoria não foi alterada."
   );
   await expect(dialog.getByRole("alert")).not.toContainText(SENTENCE);
-  await expect(page.getByText(SENTENCE)).toHaveCount(1);
+  await expect(page.getByText(SENTENCE, { exact: true })).toHaveCount(1);
   expect(new URL(page.url()).pathname).toBe("/products");
   await expect(dialog.getByLabel("Nome da categoria")).toHaveValue(
     "Acessórios"
@@ -137,9 +137,11 @@ test("'Entrar de novo' com a sessão morta não chama o Sair, limpa as cópias e
   await expect(
     page.getByRole("heading", { exact: true, name: "Entrar" })
   ).toBeVisible();
-  // `/entrar` says it shorter (v5.2): the notice inside the app keeps the long sentence
+  // `/entrar` says the same sentence as the notice inside the app
   await expect(
-    page.getByText("Sua sessão acabou. Entre de novo.", { exact: true })
+    page.getByText("Sua sessão acabou. Entre de novo para continuar.", {
+      exact: true,
+    })
   ).toBeVisible();
   expect(calls.signOut).toBe(0);
   expect(

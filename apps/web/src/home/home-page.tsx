@@ -6,6 +6,7 @@ import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/ui/button";
 import { RefreshButton } from "@/ui/refresh-button";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { SlowReadNote, StaleCopyNotice } from "../app-shell/read-wait";
 import { ScreenTitle } from "../app-shell/screen-title";
 import {
@@ -199,7 +200,7 @@ function periodNote(
   }
   const retry = state.error ? !state.isLoading : online && state.serverFailed;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-support">
+    <p className={cn("flex flex-wrap items-center gap-x-2", SUPPORT_CLASS)}>
       {failed}
       {retry ? (
         <Button
@@ -743,7 +744,9 @@ function HomeHeader({
           {/* on a phone the line keeps one line of room when what it says is one line (the short day and hour, the day alone, "Carregando…"), and two when it may be two (the copy's "Confirmado em … · pode estar desatualizado", "Sem conexão…"): the actions row below sits 16 px under the first (the header's `gap-y-4`) and, with `-mt-2`, 24 px under a one-line phrase that has two lines of room and 8 px under a two-line one */}
           <p
             className={cn(
-              "text-pretty text-muted-foreground text-support leading-4 md:min-h-5 md:leading-(--text-support--line-height) min-[47.5rem]:col-span-2 min-[47.5rem]:row-start-2",
+              "text-pretty",
+              SUPPORT_CLASS,
+              "leading-4 md:min-h-5 md:leading-(--text-support--line-height) min-[47.5rem]:col-span-2 min-[47.5rem]:row-start-2",
               oneLine ? "min-h-4" : "min-h-8"
             )}
             id="home-updated"
@@ -793,7 +796,11 @@ function HomeHeader({
       {offlineText ? (
         <p
           // sibling of the row of actions in a flex-wrap header with `gap-y-4`: the negative margin leaves 6 px between them
-          className="-mt-2.5 w-full text-muted-foreground text-support sm:text-right min-[47.5rem]:col-span-2 min-[47.5rem]:mt-0.5"
+          className={cn(
+            "-mt-2.5 w-full",
+            SUPPORT_CLASS,
+            "sm:text-right min-[47.5rem]:col-span-2 min-[47.5rem]:mt-0.5"
+          )}
           id="home-new-sale-offline"
         >
           {offlineText}

@@ -373,8 +373,8 @@ function FailureNotice({
     return (
       <Alert variant="destructive">
         <CircleAlertIcon aria-hidden="true" />
-        <AlertDescription className="grid min-w-0 justify-items-start gap-2">
-          <p className="mb-0!">{submission.failure.message}</p>
+        <AlertDescription className="min-w-0" stacked>
+          <p>{submission.failure.message}</p>
           {submission.failure.entry === null ? null : (
             <a
               className={cn(
@@ -418,7 +418,7 @@ function FailureNotice({
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
       <AlertTitle>Venda não confirmada</AlertTitle>
-      <AlertDescription className="grid min-w-0 justify-items-start gap-2 [&_p]:mb-0!">
+      <AlertDescription className="min-w-0" stacked>
         {submission.confirmingDiscard ? (
           <>
             <p>

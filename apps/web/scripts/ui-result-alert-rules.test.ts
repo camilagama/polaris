@@ -29,20 +29,15 @@ interface Pending {
 
 const REASON = {
   DEVICES:
-    "Aparelhos (devices-page): a tela é das tarefas da ReadErrorNotice e do carregando",
+    "Aparelhos (devices-page): aviso de conexão com o ícone de nuvem; a peça só tem círculo e triângulo",
   ENTRADA:
-    "Entrada: o aviso leva `role` próprio, `id` ou `ref` com animação, que a peça não tem",
-  LOJA_ENCERRADA: "Loja encerrada: ainda não migrou",
-  NOTE: 'Aviso de contexto com `role="note"` e `id`: a peça não tem `role`',
-  SEUS_DADOS: "Seus dados (exportação): ainda não migrou",
+    'Entrada: o aviso leva `role="presentation"`, o ícone de nuvem ou o foco por código com `outline-none` no lugar do `focus-ring`, que a peça não tem',
+  LOJA_ENCERRADA:
+    'Loja encerrada: `role="alert"` num aviso de atenção que recebe o foco: o resultado do desfazer não é conhecido e a pessoa precisa ouvir na hora (decisão UX 05/12); o aviso de offline leva o ícone de nuvem, que a peça não tem',
+  NOTE: 'Aviso de contexto com `role="note"`: a peça não tem `role`',
 } as const;
 
 export const PENDENTES: readonly Pending[] = [
-  {
-    count: 1,
-    file: "src/data-export/data-export-cards.tsx",
-    reason: REASON.SEUS_DADOS,
-  },
   {
     count: 1,
     file: "src/inventory/stock-command-panel.tsx",
@@ -50,7 +45,7 @@ export const PENDENTES: readonly Pending[] = [
   },
   { count: 2, file: "src/legal/legal-page.tsx", reason: REASON.NOTE },
   {
-    count: 2,
+    count: 1,
     file: "src/offline/runtime/devices-page.tsx",
     reason: REASON.DEVICES,
   },

@@ -9,7 +9,7 @@ import { calendarDayInTimezone, clockPartsInTimezone } from "./dates";
 export const SLOW_READ_TEXT = "Demorando mais que o normal…";
 
 /** Over the copy the screen shows when every try failed with a connection. */
-export const STALE_COPY_TITLE = "Não foi possível atualizar agora";
+export const STALE_COPY_TITLE = "Não deu para atualizar";
 
 /**
  * What the copy under the stale notice is, in the words of what is seen:

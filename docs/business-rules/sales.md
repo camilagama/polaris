@@ -53,7 +53,7 @@ Itens marcados como "decidido na revisão do checkpoint Gate 4 (13/10/2026)" sã
 - O banco impede venda parcial mesmo com permissão de INSERT: no commit, recusa venda sem os itens e ajustes declarados no cabeçalho, sem as partes de pagamento declaradas no cabeçalho (de uma a três, em posições sem buraco a partir da primeira, cada uma acima de zero quando há mais de uma) somando o total devido, sem o movimento de estoque `sale` correspondente a cada item, ou movimento `sale` sem venda. Itens, ajustes ou pagamentos não podem ser acrescentados depois a uma venda confirmada. O runtime não tem UPDATE, DELETE nem TRUNCATE nas tabelas de venda.
 - Erros de validação (400), de recurso inexistente (404) e de conflito (409) carregam o código de domínio estável em `data.reason` (por exemplo `insufficient_stock`, `sale_product_unavailable`, `payment_profile_version_conflict`, `sale_command_conflict`); erros de autorização e inesperados não expõem motivo.
 - Contrato de repetição: quando o resultado de uma tentativa é desconhecido (falha de rede, 5xx), o cliente só pode repetir exatamente a mesma tentativa (mesmo `commandId`, mesmo `occurred_at` e mesmo `recorded_at`), que o servidor reconhece como replay se já tiver confirmado. Falhas definitivas com motivo não exigem repetição idêntica: uma tentativa corrigida usa um novo `commandId`.
-- A confirmação não cria intents de outbox: ainda não existe outbox transacional no servidor e nenhum consumidor da venda foi definido.
+- A confirmação não cria intents de outbox: o outbox transacional existe no servidor ([ADR 0082](../adr/0082-outbox-transacional.md) e [0084](../adr/0084-despachante-e-varredor-do-outbox.md)), mas os comandos de venda não gravam evento nele.
 
 ## Atribuição de cliente
 

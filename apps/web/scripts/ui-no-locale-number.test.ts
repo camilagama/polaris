@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { blankComments, commentRanges } from "./jsx-tag-end";
 
 /**
  * DESIGN.md (quantidade): a number written for the person goes through `formatQuantity` (`lib/format.ts`,
@@ -9,6 +10,8 @@ import { describe, expect, it } from "vitest";
  * `toLocaleDateString` and `toLocaleTimeString` do, so the same count could read "2.000" in one browser and "2000" in
  * another. The rule reads the `.ts` and `.tsx` of `src/` (tests, the gallery, `server/`, `offline-poc/` and `ui/bklit/`
  * excluded), without comments and without the text of strings and templates, and fails a call to any of the three.
+ * A comment is read only in code: `//` in the text of an element (`<a>https://x</a>`) is text, so a call after it on
+ * the line is still read, and a `["toLocaleString"]` that sits in a comment is not a call.
  *
  * What it does not cover: `Intl.NumberFormat` (`payments-fee-model` uses it for a percentage with decimals) and
  * `Intl.DateTimeFormat` (the date formatters are another subject). A legitimate call written tomorrow either goes to
@@ -47,8 +50,8 @@ const LOCALE_NAME = /\.toLocale(?:Date|Time)?String\b/g;
 const LOCALE_BRACKET = /\[\s*["'`]toLocale(?:Date|Time)?String["'`]\s*\]/g;
 
 /**
- * The source with comments and the text of strings and templates turned into spaces (newlines stay). The code inside a
- * template's `${…}` is kept, since a call written there is a call. Quotes `'` and `"` end at the line, so an apostrophe
+ * The source with comments (the ones `commentRanges` finds in code) and the text of strings and templates turned into
+ * spaces (newlines stay). The code inside a template's `${…}` is kept, since a call written there is a call. Quotes `'` and `"` end at the line, so an apostrophe
  * in JSX text does not swallow the rest of the file.
  */
 export function codeOnly(source: string): string {
@@ -56,6 +59,7 @@ export function codeOnly(source: string): string {
   let index = 0;
   const templates: number[] = [];
   const blank = (text: string) => text.replace(/[^\n]/g, " ");
+  const comments = new Map(commentRanges(source));
   while (index < source.length) {
     const char = source[index] ?? "";
     const next = source[index + 1] ?? "";
@@ -76,14 +80,8 @@ export function codeOnly(source: string): string {
         out += blank(char);
         index += 1;
       }
-    } else if (char === "/" && next === "/") {
-      const end = source.indexOf("\n", index);
-      const stop = end < 0 ? source.length : end;
-      out += blank(source.slice(index, stop));
-      index = stop;
-    } else if (char === "/" && next === "*") {
-      const end = source.indexOf("*/", index + 2);
-      const stop = end < 0 ? source.length : end + 2;
+    } else if (comments.has(index)) {
+      const stop = comments.get(index) ?? source.length;
       out += blank(source.slice(index, stop));
       index = stop;
     } else if (char === '"' || char === "'") {
@@ -125,7 +123,7 @@ export function codeOnly(source: string): string {
 export function localeCalls(source: string): number {
   return (
     [...codeOnly(source).matchAll(LOCALE_NAME)].length +
-    [...source.matchAll(LOCALE_BRACKET)].length
+    [...blankComments(source).matchAll(LOCALE_BRACKET)].length
   );
 }
 
@@ -276,6 +274,22 @@ describe("controle plantado da regra", () => {
     expect(localeCalls(fx("`«n.toLocaleString()» formas`"))).toBe(1);
     expect(localeCalls(fx("`a «`b «n.toLocaleString()»`» c`"))).toBe(1);
     expect(localeCalls(fx("`«fn({ a: 1 }).toLocaleString()»`"))).toBe(1);
+  });
+
+  it("o // do texto de JSX não é comentário: a chamada depois dele, na linha, conta", () => {
+    expect(localeCalls("<a>https://x</a> n.toLocaleString();")).toBe(1);
+    expect(localeCalls("<p>a // b</p> n.toLocaleDateString();")).toBe(1);
+    expect(localeCalls('<p>a // b</p> d["toLocaleString"]();')).toBe(1);
+    expect(localeCalls("<p>a /* b */</p> n.toLocaleTimeString();")).toBe(1);
+    expect(localeCalls("<p>{/* c */ n.toLocaleString()}</p>")).toBe(1);
+  });
+
+  it("o comentário de código com a forma de colchetes não é chamada", () => {
+    expect(localeCalls('// d["toLocaleString"]()')).toBe(0);
+    expect(localeCalls('/* d["toLocaleDateString"]() */')).toBe(0);
+    expect(localeCalls("x(); // d['toLocaleTimeString']()")).toBe(0);
+    expect(localeCalls('<p>{/* d["toLocaleString"]() */}</p>')).toBe(0);
+    expect(localeCalls('x // c\nd["toLocaleString"]()')).toBe(1);
   });
 
   it("um apóstrofo em texto de JSX não engole o resto do arquivo", () => {

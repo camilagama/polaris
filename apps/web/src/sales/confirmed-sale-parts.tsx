@@ -85,9 +85,7 @@ export function ConfirmedDetails({
         <dl className="grid gap-3 md:grid-cols-2">
           {loud.map((detail) => (
             <div className="grid gap-0.5" key={detail.label}>
-              <dt className="text-muted-foreground text-support">
-                {detail.label}
-              </dt>
+              <dt className={SUPPORT_CLASS}>{detail.label}</dt>
               <dd className="text-sm [overflow-wrap:anywhere]">
                 {detail.tone === "plain" ? (
                   <MoneyText text={detail.value} />

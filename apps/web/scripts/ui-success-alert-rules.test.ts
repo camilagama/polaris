@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { jsxTagEnd } from "./jsx-tag-end";
+import { blankComments, braceRanges, jsxTagEnd } from "./jsx-tag-end";
 
 /**
  * DESIGN.md "Ícone do aviso (Alert)": the success notice is `Alert variant="success"` with `CircleCheckIcon`, and every
@@ -13,8 +13,13 @@ import { jsxTagEnd } from "./jsx-tag-end";
  * not a `ResultAlert` is a fault.
  *
  * An `Alert` renamed on import (`Alert as Notice`) or imported as a namespace (`import * as`) outside the pieces is
- * a fault too, since the scan reads only the name `<Alert`. Limits: an icon renamed on import is not resolved,
- * neither is a `variant` that is not a quoted string (`variant={TONE[tone]}`) nor a spread (`{...{ variant }}`), and a
+ * a fault too, since the scan reads only the name `<Alert`. Comments are read only in code: `//` in the text of an element
+ * (`<p>a // b</p>`) is text, so an `<Alert>` after it on the line is still read. An icon held in a variable of the same
+ * file (`const Icon = ok ? CircleCheckIcon : …` with `<Icon />` inside the `<Alert>`) counts as the icon, only inside the
+ * `{...}` block where it is declared (two components with their own `const Icon` do not share it; at the top level the
+ * block is the whole file). Limits: a `var` declared in a nested block and used outside it is not seen outside, the block reader skips quotes, backticks and the text of elements (`d'água`) but not a regex literal with a quote or brace in it (`/[{]/`), which can widen the scope, an
+ * icon renamed on import is not resolved, neither is one reached through an object lookup (`ICONS[tone]`), a
+ * variable of another file or a declaration with a call, an arrow or an object between the `=` and the icon, neither is a `variant` that is not a quoted string (`variant={TONE[tone]}`) nor a spread (`{...{ variant }}`), and a
  * quoted `success` anywhere in a `variant={…}` expression counts, even in a comparison, which errs to the safe side.
  */
 const web = fileURLToPath(new URL("..", import.meta.url));
@@ -35,13 +40,47 @@ const ALERT_NAMESPACE =
 const SUCCESS_VARIANT =
   /\bvariant=(?:"success"|'success'|\{[^}]*["'`]success["'`])/;
 
-/** Comments become spaces (newlines stay), so a commented `<Alert` is not read. */
-const blankComments = (text: string) =>
-  text.replace(/\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm, (part) =>
-    part.replace(/[^\n]/g, " ")
+const ICON_VARIABLE =
+  /\b(?:const|let|var)\s+([A-Z][\w$]*)\s*(?::[^=;]+)?=[^;(){}]*\bCircleCheckIcon\b/g;
+
+/** Whether the contents of an `<Alert>` draw `CircleCheckIcon`, directly or through a component variable of its scope that holds it (`const Icon = ok ? CircleCheckIcon : …`, then `<Icon />`). */
+function drawsSuccessIcon(content: string, variables: readonly string[]) {
+  return (
+    SUCCESS_ICON.test(content) ||
+    variables.some((name) => new RegExp(`<${name}(?=[\\s/>])`).test(content))
   );
+}
+
+/** The `[open, close]` of every `{...}` in code (strings, templates and the text of elements skipped); the block that holds a declaration is the smallest one around it. The text is read inside a `{...}` of its own, the only place where `braceRanges` reads strings and the text of elements as `jsx-tag-end` tells them apart. */
+function blockRanges(text: string): [number, number][] {
+  return braceRanges(`{${text}}`)
+    .map(([open, close]): [number, number] => [open - 1, close - 1])
+    .filter(([open]) => open >= 0);
+}
+
+interface IconVariable {
+  end: number;
+  name: string;
+  start: number;
+}
+
+/** Each icon variable with the range of the block where it is declared (the whole file at the top level). */
+function iconVariables(text: string): IconVariable[] {
+  const blocks = blockRanges(text);
+  return [...text.matchAll(ICON_VARIABLE)].map((match) => {
+    const [around] = blocks
+      .filter(([open, close]) => open < match.index && match.index < close)
+      .sort((a, b) => b[0] - a[0]);
+    return {
+      end: around?.[1] ?? text.length,
+      name: match[1] ?? "",
+      start: around?.[0] ?? 0,
+    };
+  });
+}
 
 interface AlertNode {
+  at: number;
   content: string;
   tag: string;
 }
@@ -56,6 +95,7 @@ function alertNodes(source: string): AlertNode[] {
       const open = stack.pop();
       if (open) {
         nodes.push({
+          at: open.from,
           content: text.slice(open.from, match.index),
           tag: open.tag,
         });
@@ -64,7 +104,7 @@ function alertNodes(source: string): AlertNode[] {
       const end = jsxTagEnd(text, match.index + match[0].length);
       const tag = text.slice(match.index, end + 1);
       if (text[end - 1] === "/") {
-        nodes.push({ content: "", tag });
+        nodes.push({ at: match.index, content: "", tag });
       } else {
         stack.push({ from: end + 1, tag });
       }
@@ -79,8 +119,16 @@ export function handWrittenSuccess(source: string): {
   variant: number;
 } {
   const nodes = alertNodes(source);
+  const variables = iconVariables(blankComments(source));
   return {
-    icon: nodes.filter(({ content }) => SUCCESS_ICON.test(content)).length,
+    icon: nodes.filter(({ at, content }) =>
+      drawsSuccessIcon(
+        content,
+        variables
+          .filter(({ start, end }) => start < at && at < end)
+          .map(({ name }) => name)
+      )
+    ).length,
     variant: nodes.filter(({ tag }) => SUCCESS_VARIANT.test(tag)).length,
   };
 }
@@ -210,6 +258,107 @@ describe("controle plantado do aviso de sucesso", () => {
         )
       )
     ).toEqual([]);
+  });
+
+  it("o // do texto de JSX não é comentário: o Alert depois dele, na linha, é lido", () => {
+    for (const before of [
+      "<p>a // b</p>",
+      "<a>https://x</a>",
+      "<p>a /* b */</p>",
+    ]) {
+      expect(handWrittenSuccess(`${before} ${byVariant}`).variant).toBe(1);
+      expect(handWrittenSuccess(`${before} ${byIcon}`).icon).toBe(1);
+    }
+    expect(successProblems(entry(`<p>a // b</p> ${byVariant}`))).toHaveLength(
+      1
+    );
+  });
+
+  it("lê o ícone guardado numa variável do mesmo arquivo", () => {
+    const declare = "const Icon = ok ? CircleCheckIcon : CircleAlertIcon;";
+    const alert = `<Alert><Icon aria-hidden="true" /><AlertDescription>x</AlertDescription></Alert>`;
+    expect(handWrittenSuccess(`${declare}\n${alert}`).icon).toBe(1);
+    expect(
+      handWrittenSuccess(
+        "let Glyph = CircleCheckIcon;\n<Alert><Glyph /></Alert>"
+      ).icon
+    ).toBe(1);
+    expect(successProblems(entry(`${declare}\n${alert}`))).toHaveLength(1);
+    expect(
+      handWrittenSuccess(
+        "const Icon: LucideIcon = ok\n  ? CircleCheckIcon\n  : CircleAlertIcon;\n<Alert><Icon /></Alert>"
+      ).icon
+    ).toBe(1);
+  });
+
+  it("a variável do ícone não reprova fora do Alert, com outro ícone nem comentada", () => {
+    const declare = "const Icon = ok ? CircleCheckIcon : CircleAlertIcon;";
+    expect(handWrittenSuccess(`${declare}\n<p><Icon /></p>`).icon).toBe(0);
+    expect(
+      handWrittenSuccess(
+        "const Panel = () => (<p><CircleCheckIcon /></p>);\n<Alert><Panel /></Alert>"
+      ).icon
+    ).toBe(0);
+    expect(
+      handWrittenSuccess(
+        "const Icon = ok ? CircleAlertIcon : TriangleAlertIcon;\n<Alert><Icon /></Alert>"
+      ).icon
+    ).toBe(0);
+    expect(
+      handWrittenSuccess(`// ${declare}\n<Alert><Icon /></Alert>`).icon
+    ).toBe(0);
+    expect(
+      handWrittenSuccess(`${declare}\n<Alert><IconOther /></Alert>`).icon
+    ).toBe(0);
+  });
+
+  it("a variável do ícone vale só no bloco onde foi declarada", () => {
+    const success = `const Done = () => {
+  const Icon = ok ? CircleCheckIcon : CircleAlertIcon;
+  return <p><Icon /></p>;
+};`;
+    const warning = `const Warn = () => {
+  const Icon = TriangleAlertIcon;
+  return <Alert variant="warning"><Icon /></Alert>;
+};`;
+    expect(handWrittenSuccess(`${success}\n${warning}`).icon).toBe(0);
+    expect(handWrittenSuccess(`${warning}\n${success}`).icon).toBe(0);
+    expect(successProblems(entry(`${success}\n${warning}`))).toEqual([]);
+
+    const flagged = `const Done = () => {
+  const Icon = ok ? CircleCheckIcon : CircleAlertIcon;
+  return <Alert><Icon /></Alert>;
+};`;
+    expect(handWrittenSuccess(`${flagged}\n${warning}`).icon).toBe(1);
+    expect(handWrittenSuccess(`${warning}\n${flagged}`).icon).toBe(1);
+  });
+
+  it("a variável do ícone no topo do arquivo vale nos componentes dele, a de um bloco interno não vaza", () => {
+    const top = "const Icon = ok ? CircleCheckIcon : CircleAlertIcon;";
+    const inner = "const A = () => { return <Alert><Icon /></Alert>; };";
+    expect(handWrittenSuccess(`${top}\n${inner}`).icon).toBe(1);
+    const nested = `const A = () => {
+  if (ok) {
+    const Icon = CircleCheckIcon;
+    log(Icon);
+  }
+  return <Alert><Icon /></Alert>;
+};`;
+    expect(handWrittenSuccess(nested).icon).toBe(0);
+    const stringBrace = `const A = () => {
+  const label = "{";
+  const Icon = CircleCheckIcon;
+  return <Alert><Icon /></Alert>;
+};`;
+    expect(handWrittenSuccess(stringBrace).icon).toBe(1);
+  });
+
+  it("o apóstrofo de texto de JSX não abre string: a chave que fecha o bloco na mesma linha é lida", () => {
+    const done = `const Done = () => { const Icon = CircleCheckIcon; return <p><Icon /> copo d'água</p>; };`;
+    const warn = `const Warn = () => { return <Alert variant="warning"><Icon /></Alert>; };`;
+    expect(handWrittenSuccess(`${done}\n${warn}`).icon).toBe(0);
+    const flagged = `const Done = () => { const Icon = CircleCheckIcon; return <Alert><Icon /> copo d'água</Alert>; };`;
+    expect(handWrittenSuccess(`${flagged}\n${warn}`).icon).toBe(1);
   });
 
   it("aceita o ResultAlert, o ícone fora do Alert e o aviso de erro e de atenção", () => {

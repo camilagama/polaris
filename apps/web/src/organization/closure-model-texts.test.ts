@@ -48,7 +48,7 @@ describe("the sentences of the closure, word for word", () => {
   it("asks to sign in again when the session ended", () => {
     expect(closeRefusal(failure("UNAUTHORIZED", 401))).toEqual({
       panelLink: false,
-      text: "Sua sessão terminou. Entre de novo para encerrar a loja. Nada foi encerrado.",
+      text: "Sua sessão acabou. Entre de novo para encerrar a loja. Nada foi encerrado.",
     });
   });
 

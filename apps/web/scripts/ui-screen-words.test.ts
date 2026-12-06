@@ -22,7 +22,12 @@ import { describe, expect, it } from "vitest";
  * What the scan does NOT see: text assembled at run time from pieces (`"Inter" + "net"`), the e-mails written in
  * `server/`, the text of the `.md` files of `legal/content/`, a spelling variation ("Internét"), a lowercase single word
  * written as a plain string or as the value of an attribute (`aria-label="offline"`: it is read as a key, not as a
- * sentence) and a screen text that arrives from the server. "ciclo" is not in the rule: DESIGN.md bans it only as the
+ * sentence) and a screen text that arrives from the server. The lexer can also lose sync without reaching the end of the file, when a stray
+ * apostrophe (the `'` of a regular expression the lexer takes for a division, as in `if (a) /'/.test(b)`) pairs with another one
+ * further down: the code between them is read as text, and the screen text there is skipped. Two cheap checks mark the file
+ * as lost (`lostSync`, which fails the run on the tree): a quoted `'` or `"` string that crosses a line break, and a closing
+ * tag with another name than its element. A desync that stays inside one line, or that closes an element of the same name,
+ * is not caught; `src/` has no case of it. "ciclo" is not in the rule: DESIGN.md bans it only as the
  * name of a field ("Cobrança, nunca Ciclo"), and whether it may stay in a sentence is an open design question.
  *
  * `EXCECOES` is the closed list of what stays until a text decision, with file, word, count and reason. It only
@@ -244,6 +249,10 @@ class Lexer {
     while (!this.done() && this.peek() !== quote) {
       if (kind === "string" && this.peek() === "\\") {
         text += this.escape();
+      } else if (kind === "string" && this.peek() === "\n") {
+        this.broken = true;
+        text += this.peek();
+        this.pos += 1;
       } else {
         text += this.peek();
         this.pos += 1;
@@ -415,9 +424,11 @@ class Lexer {
   /** From the `<` of an opening tag to the end of the element, children included. */
   private element(): void {
     this.pos += 1;
+    const nameAt = this.pos;
     while (JSX_NAME_PART.test(this.peek())) {
       this.pos += 1;
     }
+    const name = this.source.slice(nameAt, this.pos);
     while (!this.done()) {
       this.skipSpaces();
       if (this.skipComment()) {
@@ -430,7 +441,7 @@ class Lexer {
       }
       if (char === ">") {
         this.pos += 1;
-        this.children();
+        this.children(name);
         return;
       }
       this.attribute(char);
@@ -476,7 +487,7 @@ class Lexer {
   }
 
   /** The children of an element: text pieces are kept to the end, so a lone dash as the only child (an empty value, with no tag or expression beside it) is known. */
-  private children(): void {
+  private children(name: string): void {
     const texts: { at: number; text: string }[] = [];
     let from = this.pos;
     const flush = () => {
@@ -496,6 +507,10 @@ class Lexer {
         flush();
         if (this.peek(1) === "/") {
           const end = this.source.indexOf(">", this.pos);
+          const closing = this.source
+            .slice(this.pos + 2, end === -1 ? this.source.length : end)
+            .trim();
+          this.broken ||= closing !== name;
           this.pos = end === -1 ? this.source.length : end + 1;
           close();
           return;
@@ -568,7 +583,11 @@ function allFiles(dir: string): string[] {
   });
 }
 
-/** Whether the lexer ran out of file inside a string, a template or a JSX element, which means it lost sync. */
+/**
+ * Whether the lexer lost sync: it ran out of file inside a string, a template or a JSX element, a quoted string crossed a
+ * line break (no string of `src/` does; a stray apostrophe that pairs with one further down would otherwise read the code
+ * between them as text and skip what comes after), or a closing tag has another name than the element it closes.
+ */
 export function lostSync(source: string, file: string): boolean {
   const lexer = new Lexer(source, file.endsWith(".tsx"));
   lexer.scan();
@@ -748,6 +767,32 @@ describe("o que a trava lê", () => {
     expect(run(lit("Faixa 10–20"))).toEqual([]);
   });
 
+  it.each([
+    "&mdash;",
+    "&ndash;",
+    "&#x2013;",
+    "&#x2014;",
+    "&#8211;",
+    "&#8212;",
+    "&#X2014;",
+  ])("o travessão como entidade %s reprova em JSX", (entity) => {
+    expect(run(`const a = <p>Estoque ${entity} Camisa</p>;`)).toEqual([
+      `${fresh}:1: "travessão" (DESIGN.md, Palavras da tela)`,
+    ]);
+  });
+
+  it("a entidade de outro caractere não reprova", () => {
+    for (const entity of [
+      "&#8213;",
+      "&#x2015;",
+      "&#821;",
+      "&hellip;",
+      "&amp;",
+    ]) {
+      expect(run(`const a = <p>Estoque ${entity} Camisa</p>;`)).toEqual([]);
+    }
+  });
+
   const listed: Exception = {
     count: 1,
     file: fresh,
@@ -852,6 +897,24 @@ describe("o leitor segue o arquivo até o fim", () => {
     expect(lostSync('const a = "aberta', fresh)).toBe(true);
     expect(lostSync("const a = `aberta", fresh)).toBe(true);
     expect(lostSync("const a = <p>Sem conexão</p>;", fresh)).toBe(false);
+  });
+
+  it("a string que atravessa a linha marca o arquivo: o apóstrofo solto que casa com outro mais abaixo", () => {
+    const stray = "if (a) /'/.test(b);\nconst c = 'x';\n";
+    expect(lostSync(stray, fresh)).toBe(true);
+    expect(lostSync("const a = 'um\ndois';", fresh)).toBe(true);
+    expect(lostSync('const a = "um\ndois";', fresh)).toBe(true);
+    expect(lostSync("const a = 'um\\\ndois';", fresh)).toBe(false);
+    expect(lostSync("const a = `um\ndois`;", fresh)).toBe(false);
+    expect(lostSync('const a = <p title="um\ndois">x</p>;', fresh)).toBe(false);
+  });
+
+  it("a tag de fechamento de outro nome marca o arquivo; fragmento e nome com ponto não", () => {
+    expect(lostSync("const a = <p>x</div>;", fresh)).toBe(true);
+    expect(lostSync("const a = <p><b>x</p>;", fresh)).toBe(true);
+    expect(lostSync("const a = <><p>x</p></>;", fresh)).toBe(false);
+    expect(lostSync("const a = <Foo.Bar>x</Foo.Bar>;", fresh)).toBe(false);
+    expect(lostSync("const a = <p>x</p >;", fresh)).toBe(false);
   });
 
   it("palavra em template aninhado, em ternário, em seta, em atributo e com escape reprova", () => {
