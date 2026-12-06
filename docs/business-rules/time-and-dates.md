@@ -24,6 +24,6 @@ Este arquivo é o **único lugar** onde vivem a janela retroativa, a tolerância
 
 ## Outras datas de negócio
 
-- O recebimento, a baixa e a contagem de estoque informam uma data de ocorrência como data de calendário da organização. Ainda não há limite superior definido para essa data.
+- O recebimento, a baixa e a contagem de estoque informam uma data de ocorrência como data de calendário da organização. Uma data depois do "hoje" da organização, calculado no timezone dela, é recusada: a escrita do movimento lança `InventoryOccurredInFutureError` (erro do domínio, código `inventory_occurred_in_future`) e o sync responde ao aparelho com a recusa `inventory_date_in_future`. A data de hoje vale, e não há limite inferior além de ser uma data de calendário válida.
 - A data do movimento de cancelamento é a data do momento do cancelamento no fuso da organização, e a da devolução segue a mesma regra.
 - A venda retroativa é registrada na data comercial, mas usa o custo médio e o estoque vigentes na confirmação, não os da data comercial ([vendas](sales.md), [estoque](inventory.md)).

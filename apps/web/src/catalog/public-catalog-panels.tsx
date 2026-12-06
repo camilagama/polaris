@@ -10,6 +10,7 @@ import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
 import { ListBlock } from "@/ui/list-block";
+import { NoResultNotice } from "@/ui/list-notice";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { ResultAlert } from "@/ui/result-notice";
 import { RowInitials } from "@/ui/row-tile";
@@ -565,9 +566,7 @@ export function ProductsCard(props: ProductsCardProps) {
           </>
         )}
         {products.length > 0 && found.length === 0 ? (
-          <p className="px-4 text-center text-muted-foreground" role="status">
-            Nenhum produto com “{query.trim()}”.
-          </p>
+          <NoResultNotice>Nenhum produto com “{query.trim()}”.</NoResultNotice>
         ) : null}
         {found.length > 0 ? (
           <ul
