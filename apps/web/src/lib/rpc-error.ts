@@ -123,10 +123,10 @@ const definiteCodes = new Set([
 ]);
 
 /**
- * True when the server answered definitively (a 4xx): the command did not take
- * effect. The 413 counts: the Worker answers it before the procedure runs, and a body cut while it is read
- * never reaches the procedure as a complete call. Network failures, 5xx and anything unrecognized may have taken
- * effect, so callers must treat them as an unknown outcome.
+ * True when the server answered definitively, which is one of the codes in `definiteCodes` and no other: the
+ * command did not take effect. The 413 counts: the Worker answers it before the procedure runs, and a body cut
+ * while it is read never reaches the procedure as a complete call. A 429 or another 4xx outside the list, network
+ * failures, 5xx and anything unrecognized may have taken effect, so callers must treat them as an unknown outcome.
  */
 export function isDefiniteRpcRejection(error: unknown): boolean {
   const code = rpcErrorCode(error);

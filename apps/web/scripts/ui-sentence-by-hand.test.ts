@@ -63,10 +63,15 @@ const CENTRED = /(?<![\w-])(?:text-center|place-items-center)(?![\w-])/;
 const SUPPORT_TONE =
   /(?<![\w-])(?:text-muted-foreground|SUPPORT_CLASS)(?![\w-])/;
 
+// a string is matched first so a `/*` or a `//` inside it (`accept="image/*"`, a URL) does not start a comment
+const COMMENT_OR_STRING =
+  /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
+
 /** Comments become spaces (newlines stay), so a commented paragraph is not read and the lines keep their numbers. */
 const blankComments = (text: string) =>
-  text.replace(/\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm, (part) =>
-    part.replace(/[^\n]/g, " ")
+  text.replace(
+    COMMENT_OR_STRING,
+    (part, quoted?: string) => quoted ?? part.replace(/[^\n]/g, " ")
   );
 
 /** The index of the `>` that ends the opening tag starting at `from`, outside braces and strings; -1 when there is none. */
@@ -108,6 +113,10 @@ export function handwrittenSentences(source: string): number[] {
   return lines;
 }
 
+/** Whether the rule reads this `.tsx`: tests and `ui/`, `ui-gallery/`, `offline-poc/` and `server/` are accepted without being read. */
+export const isScanned = (file: string) =>
+  TSX.test(file) && !TEST_FILE.test(file) && !SKIPPED_FILE.test(file);
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -115,7 +124,7 @@ function sourceFiles(dir: string): string[] {
     if (statSync(path).isDirectory()) {
       return SKIPPED_DIRS.has(rel) ? [] : sourceFiles(path);
     }
-    return TSX.test(name) && !TEST_FILE.test(name) ? [path] : [];
+    return isScanned(rel) ? [path] : [];
   });
 }
 
@@ -286,6 +295,52 @@ describe("controle plantado do parágrafo à mão", () => {
 
   it("não reprova o parágrafo num comentário", () => {
     expect(handwrittenSentences(`// ${hand}\n/* ${hand} */`)).toEqual([]);
+  });
+
+  it("não confunde o /* de uma string com o começo de um comentário", () => {
+    const text = `<input accept="image/*" />\n${hand}\n/* fim */`;
+    expect(handwrittenSentences(text)).toEqual([2]);
+  });
+
+  it.each([`<input accept='image/*' />`, "<input accept={`image/*`} />"])(
+    "não confunde o texto de uma string com comentário: %s",
+    (head) => {
+      expect(handwrittenSentences(`${head}\n${hand}\n/* fim */`)).toEqual([2]);
+    }
+  );
+
+  it("não confunde o // dentro de uma string com comentário de linha", () => {
+    expect(handwrittenSentences(`{" // x"} ${hand}`)).toEqual([1]);
+  });
+
+  it("ainda pula o comentário que vem depois de uma string", () => {
+    expect(
+      handwrittenSentences(`const a = "x"; /* ${hand} */\n// ${hand}`)
+    ).toEqual([]);
+  });
+
+  describe("o que a regra lê pelo caminho", () => {
+    const read = (file: string) => {
+      const entries = [{ file, text: hand }].filter((item) =>
+        isScanned(item.file)
+      );
+      return sentenceProblems([], entries);
+    };
+
+    it.each(["src/ui/", "src/ui-gallery/", "src/offline-poc/", "src/server/"])(
+      "aceita o parágrafo à mão em %s",
+      (dir) => {
+        expect(read(`${dir}aviso.tsx`)).toEqual([]);
+      }
+    );
+
+    it("aceita o parágrafo à mão num .test.tsx", () => {
+      expect(read("src/stock/lista.test.tsx")).toEqual([]);
+    });
+
+    it("pega o parágrafo à mão num caminho de tela comum", () => {
+      expect(read("src/stock/lista.tsx")).toHaveLength(1);
+    });
   });
 
   it("reprova a entrada de um arquivo que já migrou", () => {

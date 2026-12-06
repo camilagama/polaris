@@ -115,7 +115,7 @@ interface ServerOptions {
   existing?: readonly string[];
   /** The test installs its own clock (`page.clock.install({ time: NOW })`) before opening the store. */
   ownClock?: boolean;
-  /** The variants of the store the plan holds; another tab may take some in the middle (`takeRoom`). */
+  /** The variants of the store the plan holds; another tab may take the rest in the middle (a test zeroes `store.room`). */
   room?: number;
   used?: number;
 }

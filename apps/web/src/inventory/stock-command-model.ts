@@ -1003,11 +1003,9 @@ function reasonOutcome(
 }
 
 /**
- * Maps an oRPC error. Only the codes `isDefiniteRpcRejection` accepts
- * (BAD_REQUEST, CONFLICT, FORBIDDEN, NOT_FOUND, PAYLOAD_TOO_LARGE,
- * UNAUTHORIZED) keep editing open; any other answer (another 4xx such as a
- * 429, a 5xx, a network failure, an unknown error) may have taken effect and
- * locks the attempt. A known `data.reason` refines the per-code message.
+ * Maps an oRPC error. A definite answer (`isDefiniteRpcRejection`: nothing was recorded) keeps editing open;
+ * network, 5xx, a 429 or another 4xx outside that list, and unknown errors may have taken effect and
+ * lock the attempt. A known `data.reason` refines the per-code message.
  */
 export function mapStockError(
   action: StockAction,
