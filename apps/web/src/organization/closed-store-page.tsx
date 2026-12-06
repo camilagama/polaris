@@ -1,6 +1,5 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ReactNode,
@@ -25,6 +24,7 @@ import {
 import { LoadingBlock } from "@/ui/loading-block";
 import { Brand } from "@/ui/logo";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
+import { ResultAlert } from "@/ui/result-notice";
 import { TextLink } from "@/ui/text-link";
 import { H1_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../app-shell/navigation-model";
@@ -727,10 +727,9 @@ export function ClosedStorePage() {
         <IdleRuntimeProvider>
           <Brand variant="large" />
           {online ? null : (
-            <Alert id={OFFLINE_ID} role="status" variant="warning">
-              <CloudOffIcon aria-hidden="true" />
-              <AlertDescription>{PANEL_OFFLINE_TEXT}</AlertDescription>
-            </Alert>
+            <ResultAlert id={OFFLINE_ID} tone="offline">
+              {PANEL_OFFLINE_TEXT}
+            </ResultAlert>
           )}
           <PanelBody
             justClosed={justClosed}
