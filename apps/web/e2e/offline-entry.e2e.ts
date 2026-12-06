@@ -13,7 +13,6 @@ const ORIGINAL = [
 ];
 const CACHE_KEY = "polaris.offline.organizations";
 const OPENING_TITLE = /Abra a sua loja/;
-const SIGN_IN_AGAIN_HREF = /\/entrar\?motivo=sessao&voltar=/;
 
 let organizations = ORIGINAL;
 
@@ -245,7 +244,7 @@ test("o primeiro acesso não mostra o menu: só o cartão, a aba com o nome da t
   await expect(page.getByRole("link", { name: "Termos de Uso" })).toBeVisible();
 });
 
-test("401 ao abrir a loja: o aviso de sessão fica sobre o cartão e o erro leva a Entrar de novo", async ({
+test("401 ao abrir a loja: um só aviso de sessão e um só Entrar de novo, o do shell", async ({
   page,
 }) => {
   await serveListing(page, () => "empty");
@@ -269,15 +268,26 @@ test("401 ao abrir a loja: o aviso de sessão fica sobre o cartão e o erro leva
   await page.goto("/");
   await page.getByLabel("Nome da loja").fill("Loja do teste");
   await page.getByRole("button", { name: "Abrir loja" }).click();
+  const notice = page.getByRole("alert", { name: "Sua sessão acabou" });
+  await expect(notice).toBeVisible();
+  await expect(notice).toBeFocused();
+  await expect(page.getByText("Sua sessão acabou")).toHaveCount(1);
+  await expect(notice.getByText("Entre de novo para continuar.")).toBeVisible();
   await expect(
-    page.getByText("Sua sessão acabou. Entre de novo para continuar.")
+    notice.getByText(
+      "O que você digitou e ainda não enviou pode se perder ao entrar de novo."
+    )
   ).toBeVisible();
-  // the notice of the shell stays above the card (title and sentence apart), and the error offers the way back
   await expect(
-    page.getByRole("alert", { name: "Sua sessão acabou" })
-  ).toBeVisible();
-  const again = page.getByRole("link", { name: "Entrar de novo" });
-  await expect(again).toHaveAttribute("href", SIGN_IN_AGAIN_HREF);
+    page.getByRole("alert").filter({ hasText: "A loja não foi aberta." })
+  ).toHaveText("A loja não foi aberta.");
+  await expect(
+    page.getByRole("button", { name: "Entrar de novo" })
+  ).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Entrar de novo" })).toHaveCount(
+    0
+  );
+  await expect(page.getByLabel("Nome da loja")).toHaveValue("Loja do teste");
 });
 
 test("sem rede ao abrir: texto de sem internet, com o foco no aviso e o nome mantido", async ({
