@@ -16,9 +16,10 @@ import { useMinWidth } from "@/lib/use-min-width";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Block } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
+import { LinkButton } from "@/ui/link-button";
 import { Brand } from "@/ui/logo";
 import { ResultAlert } from "@/ui/result-notice";
 import { SkeletonArt } from "@/ui/skeleton-art";
@@ -376,13 +377,9 @@ export function EntryLinkButton({
   href: string;
 }) {
   return (
-    <a
-      className={cn(buttonVariants({ size: "xl" }), "w-full")}
-      data-slot="button"
-      href={href}
-    >
+    <LinkButton className="w-full" href={href} size="xl">
       {children}
-    </a>
+    </LinkButton>
   );
 }
 
