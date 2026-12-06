@@ -65,7 +65,7 @@ export function SaleDraftBar({
       <div aria-live="polite" className="empty:absolute">
         {notice ? (
           <ResultAlert tone="warning">
-            <MoneyText text={notice} />
+            <MoneyText inline text={notice} />
           </ResultAlert>
         ) : null}
         {mounted && newDayNotice ? (
