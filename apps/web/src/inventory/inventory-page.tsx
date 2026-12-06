@@ -11,13 +11,14 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { Block } from "@/ui/block";
 import { EmptyState } from "@/ui/empty-state";
 import { Figure } from "@/ui/figure";
 import { HelpTip } from "@/ui/help-tip";
 import { MoneyText } from "@/ui/hidden-values";
 import { LabeledValue } from "@/ui/labeled-value";
+import { LinkButton } from "@/ui/link-button";
 import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
@@ -550,12 +551,9 @@ export function InventoryPage() {
           support={STOCK_NO_VARIANTS_SUPPORT}
           title={STOCK_NO_VARIANTS_TITLE}
         >
-          <a
-            className={buttonVariants({ variant: "outline" })}
-            href="/products"
-          >
+          <LinkButton href="/products" variant="outline">
             Ir para Produtos
-          </a>
+          </LinkButton>
         </EmptyState>
       ) : null}
       {framedState === null ? null : (

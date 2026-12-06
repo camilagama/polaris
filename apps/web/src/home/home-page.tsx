@@ -4,7 +4,8 @@ import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
 import { RefreshButton } from "@/ui/refresh-button";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { SlowReadNote, StaleCopyNotice } from "../app-shell/read-wait";
@@ -128,17 +129,15 @@ function HomeRefresh({
  */
 function NewSale({ describedBy }: { describedBy: string | undefined }) {
   return (
-    <a
+    <LinkButton
       aria-describedby={describedBy}
-      className={cn(
-        buttonVariants({ size: "xl" }),
-        "grow min-[47.5rem]:h-ctl-md min-[47.5rem]:w-auto min-[47.5rem]:grow-0"
-      )}
+      className="grow min-[47.5rem]:h-ctl-md min-[47.5rem]:w-auto min-[47.5rem]:grow-0"
       href="/sales"
+      size="xl"
     >
       <PlusIcon aria-hidden="true" data-icon="inline-start" />
       Nova venda
-    </a>
+    </LinkButton>
   );
 }
 
