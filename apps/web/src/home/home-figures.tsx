@@ -13,10 +13,10 @@ import {
 import { COLLAPSIBLE_QUERY } from "@/lib/breakpoints";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/use-mobile";
-import { buttonVariants } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
+import { LinkButton } from "@/ui/link-button";
 import { monoWidthEm } from "@/ui/money";
 import { ProgressRing } from "@/ui/progress-ring";
 import { RankingRowSkeleton } from "@/ui/skeleton";
@@ -339,13 +339,14 @@ function FirstProductWays() {
   return (
     <span className="flex flex-wrap gap-x-2 gap-y-4">
       {FIRST_PRODUCT_WAYS.map((way) => (
-        <a
-          className={buttonVariants({ size: "sm", variant: way.variant })}
+        <LinkButton
           href={way.href}
           key={way.href}
+          size="sm"
+          variant={way.variant}
         >
           {way.label}
-        </a>
+        </LinkButton>
       ))}
     </span>
   );
@@ -458,9 +459,9 @@ export function ChecklistBlock({ checklist }: { checklist: HomeChecklist }) {
   const done = firstStepsDone(checklist);
   const current = currentFirstStep(done);
   const button = link ? (
-    <a className={cn(buttonVariants(), "w-fit")} href={link.href}>
+    <LinkButton className="w-fit" href={link.href}>
       {link.label}
-    </a>
+    </LinkButton>
   ) : (
     <FirstProductWays />
   );
