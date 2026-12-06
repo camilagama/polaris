@@ -11,6 +11,7 @@ import { EmptyState } from "@/ui/empty-state";
 import { MoneyText } from "@/ui/hidden-values";
 import { RetryButton } from "@/ui/retry-button";
 import { TotalSkeleton } from "@/ui/skeleton";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
 import {
   axisMoney,
@@ -92,11 +93,11 @@ export function ChartFailed() {
   const online = useConnectionOnline();
   return online ? (
     <div className="grid justify-items-start gap-2">
-      <p className="text-muted-foreground text-support">O gráfico não abriu.</p>
+      <p className={SUPPORT_CLASS}>O gráfico não abriu.</p>
       <RetryButton onClick={reloadPage} />
     </div>
   ) : (
-    <p className="text-muted-foreground text-support">
+    <p className={SUPPORT_CLASS}>
       O gráfico abre quando a conexão voltar. Os números estão abaixo.
     </p>
   );
@@ -237,7 +238,7 @@ function Period({
         >
           {best ? <MoneyText inline text={best} /> : null}
         </span>
-        <span className="text-muted-foreground text-support">{where}</span>
+        <span className={SUPPORT_CLASS}>{where}</span>
       </p>
       <DayChart
         details={numbersId}

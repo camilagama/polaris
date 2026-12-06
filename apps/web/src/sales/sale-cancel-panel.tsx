@@ -91,7 +91,7 @@ export function CancelReviewNotice({
       tabIndex={-1}
     >
       <AlertTitle>Confirme o cancelamento</AlertTitle>
-      <AlertDescription className="grid gap-2 [&_p:not(:last-child)]:mb-0">
+      <AlertDescription stacked>
         <p>{CANCELLATION_EXPLANATION}</p>
         <p>
           Motivo:{" "}
