@@ -57,6 +57,10 @@ import {
   legalAcceptancePath,
   useLegalAcceptanceRequired,
 } from "../lib/legal-acceptance";
+import {
+  SESSION_ENDED_TITLE,
+  SIGN_IN_AGAIN_OPENING,
+} from "../lib/session-ended-text";
 import { currentReturnPath } from "../lib/sign-in-path";
 import { useNow } from "../lib/use-now";
 import { useLogout } from "../offline/runtime/logout-control";
@@ -417,7 +421,7 @@ function BottomBar({ navId }: { navId: NavId | null }) {
   );
 }
 
-const OPENING_SIGN_IN_TEXT = "Sua sessão acabou. Abrindo a tela de entrada…";
+const OPENING_SIGN_IN_TEXT = `${SESSION_ENDED_TITLE}. ${SIGN_IN_AGAIN_OPENING}`;
 
 /**
  * The session was refused. When it is the read that opens the app, nothing is on screen to protect
