@@ -6,7 +6,7 @@ import { defineProject } from "vitest/config";
 import { harnessHyperdrives } from "../../scripts/workerd-harness.mjs";
 
 /**
- * The Admin Worker, real, inside workerd, against the PostgreSQL of the `database` job (T-127a). Started only by
+ * The Admin Worker, real, inside workerd, against the PostgreSQL of the "PostgreSQL 18 gates (main)" job (T-127a). Started only by
  * the `admin-worker` gate (vitest.admin-worker.config.ts at the root), which makes the database logins and the
  * fixtures and hands them over through the environment; started alone it stops, so it never guesses a database.
  * Cloudflare Access is simulated exactly as in vitest.workers.config.ts: a key pair made at start-up, nothing

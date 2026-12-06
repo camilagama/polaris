@@ -4,7 +4,7 @@ import { defineProject } from "vitest/config";
 import { harnessHyperdrives } from "../../scripts/workerd-harness.mjs";
 
 /**
- * The Web Worker, real, inside workerd, against the PostgreSQL of the `database` job (T-121b). Started only by the
+ * The Web Worker, real, inside workerd, against the PostgreSQL of the "PostgreSQL 18 gates (main)" job (T-121b). Started only by the
  * `web-worker` gate (vitest.web-worker.config.ts at the root), which makes one login per Hyperdrive binding and the
  * fixtures and hands them over through the environment; started alone it stops, so it never guesses a database.
  * The wrangler file of the app is read as it is: its bindings (the seven Hyperdrive, the queues, the bucket, the
