@@ -427,7 +427,7 @@ export function OfferCard({
                       size="lg"
                       text={item.price}
                     />{" "}
-                    <MoneyText text={item.unit} />
+                    <MoneyText inline text={item.unit} />
                   </>
                 ),
                 title: item.name,
