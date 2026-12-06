@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render as renderInDom } from "@testing-library/react";
+import { cleanup, render as renderInDom, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -86,6 +86,19 @@ describe("the notice of the cart that came back, with Esconder valores", () => {
 
   it("keeps the recovered-cart notice in the first render", () => {
     expect(render(NEW_DAY)).toContain("Camiseta do teste");
+  });
+
+  it("writes each amount of the notice in the face of the words, outside the words around it", () => {
+    const { container } = renderClient();
+    const notice = container.querySelector(
+      '[data-slot="alert"]'
+    ) as HTMLElement;
+    for (const text of ["R$ 38,00", "R$ 45,50"]) {
+      const amount = within(notice).getByText(text);
+      expect(amount.className).toContain("tabular-nums");
+      expect(amount.className).not.toContain("font-mono");
+    }
+    expect(notice.textContent).toBe(NOTICE);
   });
 
   it("masks each amount of the notice and keeps the words", () => {
