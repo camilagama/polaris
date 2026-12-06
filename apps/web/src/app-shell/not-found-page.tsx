@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { StatePanel } from "./state-panel";
 
@@ -13,23 +13,12 @@ export function NotFoundPage({ pathname }: NotFoundPageProps) {
     <StatePanel
       actions={
         <>
-          <a
-            className={buttonVariants({
-              className: "max-md:w-full",
-              size: "xl",
-            })}
-            data-slot="button"
-            href="/"
-          >
+          <LinkButton className="max-md:w-full" href="/" size="xl">
             Ir para o Início
-          </a>
-          <a
-            className={buttonVariants({ variant: "outline" })}
-            data-slot="button"
-            href="/sales/history"
-          >
+          </LinkButton>
+          <LinkButton href="/sales/history" variant="outline">
             Ver o histórico
-          </a>
+          </LinkButton>
         </>
       }
       eyebrow="Erro 404"

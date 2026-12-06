@@ -8,7 +8,7 @@ import {
   useContext,
 } from "react";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/ui/button";
+import { LinkButton } from "@/ui/link-button";
 import { H1_CLASS, H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 /** Whether a screen is drawn inside a tab of another one (Configurações, Produtos, Resultado: map of navigation, § 1). */
@@ -110,19 +110,18 @@ export interface TitleBack {
  */
 function BackButton({ href, label, onClick, ref }: TitleBack) {
   return (
-    <a
+    <LinkButton
       aria-label={label}
-      className={cn(
-        buttonVariants({ size: "icon", variant: "ghost" }),
-        "text-muted-foreground hover:text-foreground"
-      )}
+      className="text-muted-foreground hover:text-foreground"
       data-back=""
       href={href}
       onClick={onClick}
       ref={ref}
+      size="icon"
+      variant="ghost"
     >
       <ArrowLeftIcon aria-hidden="true" />
-    </a>
+    </LinkButton>
   );
 }
 

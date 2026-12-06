@@ -6,7 +6,7 @@ import { blankComments, literalRanges } from "./jsx-tag-end";
 
 /**
  * O link com a cara de um botão é o `LinkButton` (`src/ui/link-button.tsx`), o único
- * lugar onde a classe do `buttonVariants` encontra um `<a>` fora de `ui/`. A varredura lê todo `.tsx` de produção de
+ * lugar onde a classe do `buttonVariants` encontra um `<a>` fora de `ui/`. A varredura lê todo `.tsx` e `.ts` de produção de
  * `src/` fora de `ui/`, da galeria, do laboratório, de `server/` e dos testes, e conta as chamadas de `buttonVariants(`
  * (fora de comentário e de string). Conta por arquivo, e não por elemento, porque uma chamada pode estar numa constante
  * usada num `<a>` mais longe, que uma busca de `<a … buttonVariants(` no mesmo elemento não veria.
@@ -28,14 +28,6 @@ interface Other extends Listed {
 }
 
 const PENDING: readonly Listed[] = [
-  // LB2
-  { calls: 1, file: "src/app-shell/error-boundary.tsx" },
-  { calls: 1, file: "src/app-shell/grace-notice.tsx" },
-  { calls: 2, file: "src/app-shell/legal-acceptance-notice.tsx" },
-  { calls: 2, file: "src/app-shell/not-found-page.tsx" },
-  { calls: 1, file: "src/app-shell/screen-title.tsx" },
-  { calls: 1, file: "src/sign-in/change-password-page.tsx" },
-  { calls: 1, file: "src/sign-in/email-sign-in-form.tsx" },
   // LB3
   { calls: 1, file: "src/dashboard/result-chain.tsx" },
   { calls: 1, file: "src/data-export/data-export-list.tsx" },
@@ -89,8 +81,8 @@ const EXEMPT_DIRS: readonly { dir: string; why: string }[] = [
 const isExempt = (file: string) =>
   EXEMPT_DIRS.some((entry) => file.startsWith(entry.dir));
 
-const TSX = /\.tsx$/;
-const TEST_TSX = /\.test\.tsx$/;
+const SOURCE = /\.tsx?$/;
+const TEST_SOURCE = /\.test\.tsx?$/;
 
 const sourcesUnder = (dir: string): string[] =>
   readdirSync(join(web, dir), { withFileTypes: true })
@@ -100,7 +92,9 @@ const sourcesUnder = (dir: string): string[] =>
       if (entry.isDirectory()) {
         return sourcesUnder(path);
       }
-      return TSX.test(entry.name) && !TEST_TSX.test(entry.name) ? [path] : [];
+      return SOURCE.test(entry.name) && !TEST_SOURCE.test(entry.name)
+        ? [path]
+        : [];
     });
 
 function problems(
@@ -167,6 +161,13 @@ describe("o link com a cara de um botão é o LinkButton", () => {
     );
     expect(files.length).toBeGreaterThan(100);
     expect(problems(sources, PENDING, OTHER_ELEMENTS)).toEqual([]);
+  });
+
+  it("a varredura lê o .ts de produção (uma constante de classe num <a> mais longe) e não lê arquivo de teste", () => {
+    const files = sourcesUnder("src");
+    expect(files).toContain("src/lib/utils.ts");
+    expect(files).toContain("src/app-shell/app.tsx");
+    expect(files.filter((file) => TEST_SOURCE.test(file))).toEqual([]);
   });
 
   it("as listas não repetem arquivo, e os arquivos de OTHER_ELEMENTS não estão em PENDING", () => {
