@@ -87,13 +87,6 @@ export const EXCECOES: readonly Exception[] = [
     word: "internet",
   },
   {
-    count: 2,
-    file: "src/sales/offline-sale-panels.tsx",
-    reason:
-      'frase com "servidor" que o DESIGN.md manda trocar por "Polaris" ou pelo que aconteceu; fica até o lote de texto que a corrige (pergunta ao Arrascaeta)',
-    word: "servidor",
-  },
-  {
     count: 1,
     file: "src/sales/sale-form-model.ts",
     reason:
@@ -1015,11 +1008,27 @@ describe("os arquivos que a varredura lê e os que exclui", () => {
       expect(entry).toBeDefined();
       return entry?.text ?? "";
     };
-    expect(
-      findingsOf(at("src/sales/offline-sale-panels.tsx"), "x.tsx").map(
-        (finding) => finding.word
-      )
-    ).toEqual(["servidor", "servidor"]);
+    const planted = [
+      "export const Planted = () => (",
+      "  <section>",
+      "    <p>",
+      "      A venda foi guardada mesmo assim; o servidor confere e pode",
+      "      recusá-la.",
+      "    </p>",
+      "    <p>",
+      "      Só viram vendas confirmadas quando o",
+      "      servidor aceitar.",
+      "    </p>",
+      "    <p>{`Guardamos as vendas e o servidor confere",
+      "      cada uma quando houver conexão.`}</p>",
+      "  </section>",
+      ");",
+    ].join("\n");
+    expect(findingsOf(planted, "x.tsx")).toEqual([
+      { file: "x.tsx", line: 3, word: "servidor" },
+      { file: "x.tsx", line: 7, word: "servidor" },
+      { file: "x.tsx", line: 11, word: "servidor" },
+    ]);
     expect(
       findingsOf(at("src/offline/runtime/sync-status.tsx"), "x.tsx")
     ).toHaveLength(2);
