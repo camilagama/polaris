@@ -255,9 +255,7 @@ describe("rótulo sobre o valor (LabeledValue)", () => {
       expect(files.has(entry.file)).toBe(true);
     }
     const piece = readFileSync(join(web, PIECE), "utf8");
-    expect(piece).toContain(
-      `<dt className="text-muted-foreground text-support">`
-    );
+    expect(piece).toContain("<dt className={SUPPORT_CLASS}>");
     expect(piece).toContain(`"grid min-w-0 content-start gap-0.5"`);
     expect(piece).toContain(`<dd className="[overflow-wrap:anywhere]">`);
   });

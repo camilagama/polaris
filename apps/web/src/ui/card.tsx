@@ -2,6 +2,7 @@ import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "./button";
+import { SUPPORT_CLASS } from "./title-class";
 
 export const CARD_SURFACE =
   "overflow-hidden rounded-xl text-card-foreground text-sm shadow-xs ring-1 ring-foreground/[0.06] dark:shadow-[inset_0_1px_0_var(--card-glow)]";
@@ -50,7 +51,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("text-muted-foreground text-support", className)}
+      className={cn(SUPPORT_CLASS, className)}
       data-slot="card-description"
       {...props}
     />

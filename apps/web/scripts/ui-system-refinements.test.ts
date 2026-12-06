@@ -80,11 +80,7 @@ const fadesOff = (sources: Sources): string[] => {
   return found;
 };
 
-const SUPPORT_LITERAL_DEBT: Record<string, number> = {
-  "ui/card.tsx": 1,
-  "ui/labeled-value.tsx": 1,
-  "ui/table.tsx": 1,
-};
+const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
 const LOOSE_SKELETON_DEBT: Record<string, number> = {

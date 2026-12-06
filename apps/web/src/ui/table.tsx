@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { cn } from "@/lib/utils";
+import { SUPPORT_CLASS } from "./title-class";
 
 /* Polaris v5.1: header in 12 px muted, cell of 12 x 10, first and last column aligned to the gutter, hover on
    `muted/60`. The container scrolls sideways when the table is wider than the screen. */
@@ -96,7 +97,7 @@ function TableCaption({
 }: React.ComponentProps<"caption">) {
   return (
     <caption
-      className={cn("mt-4 text-muted-foreground text-support", className)}
+      className={cn("mt-4", SUPPORT_CLASS, className)}
       data-slot="table-caption"
       {...props}
     />
