@@ -103,6 +103,9 @@ function literalEnd(source: string, index: number, tail: string): number {
   if (char !== "/") {
     return quotedEnd(source, index);
   }
+  if (tail.endsWith("}") && source[index + 1] === ">") {
+    return -1;
+  }
   return startsRegex(tail) ? regexEnd(source, index) : -1;
 }
 
@@ -236,6 +239,32 @@ describe("the session-ended sentence", () => {
     expect(
       writingTheTitle(Object.keys(files), (file) => files[file] ?? "")
     ).toEqual(["/src/lib/real.tsx"]);
+  });
+
+  it("does not open a regex at the / of a JSX tag (</p>, />) that follows a }", () => {
+    const files: Record<string, string> = {
+      "/src/lib/closing.tsx": '<p>{x}</p>; // "Sua sessão acabou"',
+      "/src/lib/real-after-tag.tsx":
+        '<p>{x}</p>; const t = "Sua sessão acabou";',
+      "/src/lib/self-closing-tight.tsx": '<Foo a={b}/>; // "Sua sessão acabou"',
+      "/src/lib/self-closing.tsx": '<Foo a={b} />; // "Sua sessão acabou"',
+    };
+    expect(
+      writingTheTitle(Object.keys(files), (file) => files[file] ?? "")
+    ).toEqual(["/src/lib/real-after-tag.tsx"]);
+  });
+
+  it("still reads a regex after a } or a keyword as a regex", () => {
+    const files: Record<string, string> = {
+      "/src/lib/after-block.ts":
+        'if (a) {}\n/"/.test(s); // "Sua sessão acabou"',
+      "/src/lib/after-keyword.ts":
+        'const f = () => { throw /"/; }; // "Sua sessão acabou"',
+      "/src/lib/in-template.ts": `const a = \`${OPEN}/"/.source}\`; // "Sua sessão acabou"`,
+    };
+    expect(
+      writingTheTitle(Object.keys(files), (file) => files[file] ?? "")
+    ).toEqual([]);
   });
 
   it("reads a template nested in a template, so a // inside it does not hide what follows", () => {
