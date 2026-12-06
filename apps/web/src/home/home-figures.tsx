@@ -142,7 +142,7 @@ export function TopProductsBlock({
   if (products.length === 0) {
     return (
       <HomeBlock footer={RANKING_FOOTER} id="home-top" title={title}>
-        <div className="grid flex-1 place-items-center">
+        <div className="grid flex-1 place-items-center text-muted-foreground">
           <EmptyState
             afterRead
             bare

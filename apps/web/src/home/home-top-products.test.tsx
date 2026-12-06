@@ -28,7 +28,7 @@ const FIRST_NAME =
   "Tênis esportivo de corrida leve com amortecedor duplo, preto";
 
 const EMPTY_BOX_OPENING =
-  /<div class="grid flex-1 place-items-center"><div [^>]*role="status"[^>]*data-empty-state=""[^>]*>/;
+  /<div class="grid flex-1 place-items-center text-muted-foreground"><div [^>]*role="status"[^>]*data-empty-state=""[^>]*>/;
 const EMPTY_TITLE =
   /<p class="([^"]*)" data-slot="empty-title"[^>]*>([^<]*)<\/p>/;
 
