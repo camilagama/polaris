@@ -78,16 +78,24 @@ export interface ProductLinkFailure {
   retryable: boolean;
 }
 
+const NAMED_REFUSALS: ReadonlySet<string> = new Set([
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "UNAUTHORIZED",
+]);
+
 /**
- * No answer or a server that is out can be tried again, and says so in the words of the link. A refusal (no access,
- * terms not accepted) keeps the explanation of the list: a second try would only repeat it.
+ * A refusal the server names (no session, no access or terms not accepted, product gone) keeps the explanation of the
+ * list: a second try would only repeat it. Every other failure (no answer, a server that is out or at fault, any other
+ * code) says the words of the link and can be tried again, so no sentence that asks
+ * for another try is left without its button.
  */
 export function productLinkFailure(cause: unknown): ProductLinkFailure {
   const code = rpcErrorCode(cause);
-  if (code === undefined || code === "SERVICE_UNAVAILABLE") {
-    return { message: PRODUCT_LINK_READ_FAILED, retryable: true };
+  if (code !== undefined && NAMED_REFUSALS.has(code)) {
+    return { message: productErrorMessage(cause), retryable: false };
   }
-  return { message: productErrorMessage(cause), retryable: false };
+  return { message: PRODUCT_LINK_READ_FAILED, retryable: true };
 }
 
 /** The product the address names among the ones the person can see; a removed one is not found. */

@@ -190,6 +190,18 @@ describe("useProductsLink", () => {
     expect(handlers.onProduct).toHaveBeenCalledTimes(1);
   });
 
+  it("offers a new try when the read is refused with a code the screen does not name", async () => {
+    open(`?produto=${PRODUCT_ID}`);
+    listProducts.mockRejectedValueOnce({ code: "BAD_REQUEST" });
+    const handlers = makeHandlers();
+    mount(handlers);
+    await waitFor(() => expect(handlers.onReadFailed).toHaveBeenCalledTimes(1));
+    expect(handlers.onReadFailed).toHaveBeenCalledWith({
+      message: "Não foi possível abrir o produto. Tente novamente.",
+      retryable: true,
+    });
+  });
+
   it("reads again after a failed read when the organization changes", async () => {
     open(`?produto=${PRODUCT_ID}`);
     listProducts.mockRejectedValueOnce(new Error("offline"));

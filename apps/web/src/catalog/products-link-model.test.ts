@@ -150,21 +150,70 @@ describe("findLinkedProduct", () => {
       "Produto não encontrado. Escolha um produto na lista."
     );
   });
+});
 
-  it("says a failed read of the product can be tried again only when no answer came or the server is out", () => {
-    const words = "Não foi possível abrir o produto. Tente novamente.";
-    expect(productLinkFailure(new TypeError("fetch failed"))).toEqual({
-      message: words,
-      retryable: true,
-    });
-    expect(productLinkFailure({ code: "SERVICE_UNAVAILABLE" })).toEqual({
-      message: words,
-      retryable: true,
-    });
-    // a refusal keeps its own explanation, and trying again would only repeat it
-    expect(productLinkFailure({ code: "FORBIDDEN" })).toEqual({
-      message: "Sua conta não tem acesso a esta loja ou a esta ação.",
-      retryable: false,
-    });
+describe("productLinkFailure", () => {
+  const READ_FAILED = "Não foi possível abrir o produto. Tente novamente.";
+
+  it.each([
+    ["no answer", new TypeError("fetch failed")],
+    ["SERVICE_UNAVAILABLE", { code: "SERVICE_UNAVAILABLE" }],
+    ["BAD_REQUEST", { code: "BAD_REQUEST" }],
+    ["CONFLICT", { code: "CONFLICT" }],
+    ["INTERNAL_SERVER_ERROR", { code: "INTERNAL_SERVER_ERROR" }],
+    ["TOO_MANY_REQUESTS", { code: "TOO_MANY_REQUESTS" }],
+    ["an unknown code", { code: "SOMETHING_NEW" }],
+  ])(
+    "lets a failed read of the product be tried again for %s",
+    (_name, cause) => {
+      expect(productLinkFailure(cause)).toEqual({
+        message: READ_FAILED,
+        retryable: true,
+      });
+    }
+  );
+
+  it.each([
+    [
+      "UNAUTHORIZED",
+      { code: "UNAUTHORIZED" },
+      "Não foi possível carregar os produtos.",
+    ],
+    [
+      "FORBIDDEN",
+      { code: "FORBIDDEN" },
+      "Sua conta não tem acesso a esta loja ou a esta ação.",
+    ],
+    [
+      "terms not accepted",
+      { code: "FORBIDDEN", data: { reason: "legal_acceptance_required" } },
+      "Não foi possível carregar os produtos: falta aceitar os Termos de Uso e a Política de Privacidade.",
+    ],
+    [
+      "NOT_FOUND",
+      { code: "NOT_FOUND" },
+      "O produto não existe mais nesta loja.",
+    ],
+  ])(
+    "keeps the explanation of the list, with no retry, for %s",
+    (_name, cause, message) => {
+      expect(productLinkFailure(cause)).toEqual({ message, retryable: false });
+    }
+  );
+
+  it.each([
+    "BAD_REQUEST",
+    "CONFLICT",
+    "FORBIDDEN",
+    "INTERNAL_SERVER_ERROR",
+    "NOT_FOUND",
+    "SERVICE_UNAVAILABLE",
+    "UNAUTHORIZED",
+    "SOMETHING_NEW",
+  ])("never asks for another try without the button for %s", (code) => {
+    const failure = productLinkFailure({ code });
+    expect(
+      failure.retryable || !failure.message.endsWith("Tente novamente.")
+    ).toBe(true);
   });
 });
