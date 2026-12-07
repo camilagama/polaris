@@ -59,7 +59,7 @@ function mount(
   );
 }
 
-async function confirmRefused(
+async function confirmDelete(
   hook: ReturnType<typeof mount>,
   asked: ProductReadModel,
   all: ProductReadModel[]
@@ -94,7 +94,7 @@ describe("the refusal of a product that still has stock", () => {
     });
     const hook = mount(two);
 
-    await confirmRefused(hook, product(1), two);
+    await confirmDelete(hook, product(1), two);
 
     expect(hook.result.current.refusal?.text).toContain(
       "ainda tem 7 em estoque"
@@ -118,7 +118,7 @@ describe("the refusal of a product that still has stock", () => {
     listBalances.mockResolvedValue(balances);
     const hook = mount(two);
 
-    await confirmRefused(hook, product(1), two);
+    await confirmDelete(hook, product(1), two);
 
     expect(hook.result.current.refusal?.text).toContain("ainda tem estoque.");
   });
@@ -130,7 +130,7 @@ describe("the refusal of a product that still has stock", () => {
     });
     const hook = mount(two);
 
-    await confirmRefused(hook, product(1), two);
+    await confirmDelete(hook, product(1), two);
 
     expect(getVariants).not.toHaveBeenCalled();
   });
@@ -143,7 +143,7 @@ describe("asking again after a refusal", () => {
       data: { reason: "product_version_conflict" },
     });
     const hook = mount([product(1)]);
-    await confirmRefused(hook, product(1), [product(1)]);
+    await confirmDelete(hook, product(1), [product(1)]);
 
     await act(async () => {
       await hook.result.current.confirm();
@@ -170,10 +170,75 @@ describe("where the focus goes when the dialog closes", () => {
     deleteCall.mockResolvedValue({ product: all[1] });
     const hook = mount(all);
 
-    await confirmRefused(hook, all[1] as ProductReadModel, all);
+    await confirmDelete(hook, all[1] as ProductReadModel, all);
 
     expect(hook.result.current.finalFocus()).toBe(
       document.querySelector(`[data-product-id="${all[0]?.id}"] button`)
+    );
+  });
+
+  it("is the menu of the product after, when the one deleted has none before", async () => {
+    const all = [product(1), product(2), product(3)];
+    menusOf(all);
+    deleteCall.mockResolvedValue({ product: all[0] });
+    const hook = mount(all);
+
+    await confirmDelete(hook, all[0] as ProductReadModel, all);
+
+    expect(hook.result.current.finalFocus()).toBe(
+      document.querySelector(`[data-product-id="${all[1]?.id}"] button`)
+    );
+  });
+
+  it("is the menu of the product itself when the person cancels the question", () => {
+    const all = [product(1), product(2)];
+    menusOf(all);
+    const hook = mount(all);
+    act(() => {
+      hook.result.current.ask(all[0] as ProductReadModel, all);
+    });
+
+    act(() => {
+      hook.result.current.cancel();
+    });
+
+    expect(hook.result.current.target).toBeNull();
+    expect(hook.result.current.finalFocus()).toBe(
+      document.querySelector(`[data-product-id="${all[0]?.id}"] button`)
+    );
+  });
+
+  it("is the selected status tab when the one deleted had no neighbour", async () => {
+    const all = [product(1)];
+    menusOf(all);
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div aria-label="Estado dos produtos"><button role="tab" aria-selected="true" type="button">Arquivados</button></div>'
+    );
+    deleteCall.mockResolvedValue({ product: all[0] });
+    const hook = mount(all);
+
+    await confirmDelete(hook, all[0] as ProductReadModel, all);
+
+    expect(hook.result.current.finalFocus()).toBe(
+      document.querySelector('[role="tab"][aria-selected="true"]')
+    );
+  });
+
+  it("is the selected status tab when the neighbour's menu is no longer on the page", async () => {
+    const all = [product(1), product(2)];
+    menusOf([all[0] as ProductReadModel]);
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div aria-label="Estado dos produtos"><button role="tab" aria-selected="true" type="button">Arquivados</button></div>'
+    );
+    deleteCall.mockResolvedValue({ product: all[0] });
+    const hook = mount(all);
+
+    await confirmDelete(hook, all[0] as ProductReadModel, all);
+
+    expect(hook.result.current.finalFocus()).toBe(
+      document.querySelector('[role="tab"][aria-selected="true"]')
     );
   });
 

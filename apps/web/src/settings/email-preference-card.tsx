@@ -258,7 +258,7 @@ export function EmailPreferenceCard({
           {outcome === "saved" ? (
             <p className="text-muted-foreground">{SAVED_TEXT}</p>
           ) : null}
-          {preference || loadError ? null : (
+          {preference || !readingNow ? null : (
             <p className="sr-only">{LOADING_TEXT}</p>
           )}
         </div>
