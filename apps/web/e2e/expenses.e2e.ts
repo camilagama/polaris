@@ -1,6 +1,9 @@
 /// <reference lib="dom" />
 import type { Locator, Page, Route } from "@playwright/test";
-import { MAX_EXPENSE_COMPETENCE_DAYS_AHEAD } from "@polaris/domain/expenses/expense";
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  MAX_EXPENSE_COMPETENCE_DAYS_AHEAD,
+} from "@polaris/domain/expenses/expense";
 import { expect, test } from "@playwright/test";
 import { axeFaults } from "../e2e-pwa/ui-guardrails/measures";
 import {
@@ -155,6 +158,7 @@ class FakeExpenseServer {
   /** Answers the split of the total per category, as the current server does; off, as an old server that has no such field. */
   splitByCategory = false as boolean;
   listGate: Promise<void> | null = null;
+  categoriesGate: Promise<void> | null = null;
   private next = 100;
 
   /** Like the real server: reading generates the occurrences that fell due, each an ordinary expense. */
@@ -451,6 +455,9 @@ async function installServer(page: Page, server: FakeExpenseServer) {
     } | null;
     if (procedure === "expense/list") {
       await server.listGate;
+    }
+    if (procedure === "expense/listCategories") {
+      await server.categoriesGate;
     }
     const answer = server.handle(procedure, body?.json ?? {});
     await route.fulfill({
@@ -2738,6 +2745,100 @@ test("por categoria: ao trocar de mês o bloco guarda o lugar em esqueleto com a
     )
   ).toBeLessThanOrEqual(0.01);
 });
+
+const CATEGORIES_SKELETON_VIEWPORTS = [
+  { height: 740, width: 360 },
+  { height: 800, width: 1280 },
+] as const;
+const FIRST_SECTION_ROWS = 4;
+
+for (const viewport of CATEGORIES_SKELETON_VIEWPORTS) {
+  test(`categorias a ${viewport.width} px: o esqueleto guarda o lugar do topo, do cabeçalho e das 4 linhas da primeira seção, e a tela não anda (CLS até 0,01)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.addInitScript(() => {
+      const holder = window as unknown as { __shift: number };
+      holder.__shift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const shift = entry as PerformanceEntry & {
+            hadRecentInput: boolean;
+            value: number;
+          };
+          if (!shift.hadRecentInput) {
+            holder.__shift += shift.value;
+          }
+        }
+      }).observe({ buffered: true, type: "layout-shift" });
+    });
+    const server = new FakeExpenseServer();
+    server.categories.splice(
+      0,
+      server.categories.length,
+      ...DEFAULT_EXPENSE_CATEGORIES.map((factory, index) =>
+        category(index + 1, factory.group, factory.name)
+      )
+    );
+    let release: () => void = () => undefined;
+    server.categoriesGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await openExpenses(page, server);
+    await page.getByRole("tab", { name: "Categorias" }).click();
+    const panel = page.getByRole("tabpanel", { name: "Categorias" });
+    const block = panel.locator("[data-list-block]").first();
+    const rows = block.locator(
+      "[data-list-block-row], [data-slot='menu-row-skeleton']"
+    );
+    await expect(block).toHaveAttribute("data-state", "loading");
+    await expect(rows).toHaveCount(FIRST_SECTION_ROWS);
+    const parts = () => {
+      const places: Record<string, Locator> = {
+        cabeçalho: block.locator("[data-slot='block-header']"),
+        painel: block,
+      };
+      for (let index = 0; index < FIRST_SECTION_ROWS; index += 1) {
+        places[`linha ${index + 1}`] = rows
+          .nth(index)
+          .locator("xpath=self::li | self::div/parent::div");
+      }
+      return places;
+    };
+    const heightOf = async () => (await block.boundingBox())?.height ?? 0;
+    const reserved = await placesOf(parts());
+    const reservedHeight = await heightOf();
+    await page.evaluate(() => {
+      (window as unknown as { __shift: number }).__shift = 0;
+    });
+    release();
+    await expect(block).toHaveAttribute("data-state", "rows");
+    await expect(panel.locator("#expense-group-commercial")).toBeVisible();
+    await expect(
+      panel.locator("[data-list-block]").first().locator("[data-category-id]")
+    ).toHaveCount(FIRST_SECTION_ROWS);
+    expectSamePlaces(
+      "com as linhas da primeira seção no lugar do esqueleto",
+      reserved,
+      await placesOf(parts())
+    );
+    expect(Math.abs((await heightOf()) - reservedHeight)).toBeLessThanOrEqual(
+      1
+    );
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __shift: number }).__shift
+      )
+    ).toBeLessThanOrEqual(0.01);
+  });
+}
 
 test.describe("a 320 px com letra de 20 px", () => {
   skipOutsideChromium();

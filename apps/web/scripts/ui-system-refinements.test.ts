@@ -83,9 +83,7 @@ const fadesOff = (sources: Sources): string[] => {
 const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
-const LOOSE_SKELETON_DEBT: Record<string, number> = {
-  "expenses/expense-categories-panel.tsx": 2,
-};
+const LOOSE_SKELETON_DEBT: Record<string, number> = {};
 
 /**
  * The route fallback: a skeleton that replaces a whole route while its code or its first read arrives. It lives next
@@ -291,6 +289,7 @@ describe("the skeleton", () => {
   it("keeps the migrated Despesas files out of the list: a skeleton drawn loose there is counted and fails the exact list", () => {
     const migrated = [
       "expenses/expense-by-category.tsx",
+      "expenses/expense-categories-panel.tsx",
       "expenses/expense-fields.tsx",
     ];
     for (const path of migrated) {
@@ -300,6 +299,7 @@ describe("the skeleton", () => {
     const replanted = new Map(migrated.map((path) => [path, "<Skeleton />"]));
     expect(countBy(replanted, LOOSE_SKELETON, () => false)).toEqual({
       "expenses/expense-by-category.tsx": 1,
+      "expenses/expense-categories-panel.tsx": 1,
       "expenses/expense-fields.tsx": 1,
     });
   });

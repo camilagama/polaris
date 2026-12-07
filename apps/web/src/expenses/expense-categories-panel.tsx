@@ -8,7 +8,7 @@ import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { RowMenu } from "@/ui/row-menu";
 import { SegmentedFilter } from "@/ui/segmented-filter";
-import { Skeleton } from "@/ui/skeleton";
+import { MenuRowSkeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { orpcClient } from "../lib/orpc";
@@ -107,15 +107,8 @@ function CategoryRow({
 
 const LOADING_TITLE = "Categorias de despesa";
 
-/** The shape of a row while the categories load: the name, and the "…" menu at its end. */
-function CategoryRowShape() {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <Skeleton className="h-3.5 w-1/3" />
-      <Skeleton className="size-8" />
-    </div>
-  );
-}
+/** The first section of an account with the factory categories (Comercial: Marketing, Comissões, Entrega, Embalagem): the rows the skeleton reserves, since the sections below only grow downwards. */
+const FIRST_SECTION_ROWS = 4;
 
 function useCategoryCommands({
   onReload,
@@ -294,7 +287,8 @@ export function ExpenseCategoriesPanel({
       <div aria-busy={state.isLoading} className="grid gap-4">
         {state.isLoading && state.categories.length === 0 ? (
           <ListBlock
-            skeleton={<CategoryRowShape />}
+            skeleton={<MenuRowSkeleton />}
+            skeletonRows={FIRST_SECTION_ROWS}
             state="loading"
             title={LOADING_TITLE}
           />

@@ -73,6 +73,14 @@ const sale = (variantN: number, quantity: number): OutboxCommand =>
     type: "sale.confirm",
   }) as unknown as OutboxCommand;
 
+const writeOff = (variantN: number, quantity: number): OutboxCommand =>
+  ({
+    ...sale(variantN, quantity),
+    commandId: uuid(950 + variantN),
+    payload: { quantity, variantId: uuid(variantN) },
+    type: "stock.write_off",
+  }) as unknown as OutboxCommand;
+
 function rows(overrides: Partial<LocalCatalogRows> = {}): LocalCatalogRows {
   return {
     commands: [],
@@ -129,6 +137,21 @@ describe("local stock entries", () => {
     expect(entries.find((entry) => entry.variantId === uuid(11))).toMatchObject(
       { quantity: 3, version: 2 }
     );
+  });
+
+  it("lists a variant whose base shrank under a queued write-off at 0: out of «with stock», in «without stock»", () => {
+    const entries = localStockEntries(
+      rows({ commands: [writeOff(13, 5)], inventory: [stock(13, 2, 2)] })
+    );
+    const shrunk = entries.find((entry) => entry.variantId === uuid(13));
+    expect(shrunk).toMatchObject({ quantity: 0, version: 2 });
+    const ids = (stockFilter: "with_stock" | "without_stock") =>
+      filterLocalStockEntries(entries, {
+        productStatus: "all",
+        stock: stockFilter,
+      }).entries.map((entry) => entry.variantId);
+    expect(ids("with_stock")).not.toContain(uuid(13));
+    expect(ids("without_stock")).toContain(uuid(13));
   });
 
   it("filters like the server: active only, text over product, option and SKU (accents and case aside), stock, ids and limit", () => {

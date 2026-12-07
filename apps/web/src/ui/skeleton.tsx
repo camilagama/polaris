@@ -192,6 +192,25 @@ function ProfileRowSkeleton() {
 }
 
 /**
+ * The ghost of one row of a list whose rows end in the "…" menu (the categories): the name as a bar of 14 px and, at the
+ * end, the square of the menu, with the size of the menu's button (32 px with a mouse, 36 with touch), which sets the
+ * height of the row. The list's own padding above and below makes the 56 px (60 with touch) of the real row with a name
+ * of one line; a name that wraps makes it taller and the list only grows downwards. The list that holds the rows is
+ * `aria-hidden`, so the block names the wait once.
+ */
+function MenuRowSkeleton() {
+  return (
+    <div
+      className="flex items-center justify-between gap-3"
+      data-slot="menu-row-skeleton"
+    >
+      <Skeleton className="h-3.5 w-1/3" />
+      <Skeleton className="size-ctl-md shrink-0" />
+    </div>
+  );
+}
+
+/**
  * The ghost of a highlighted line with its period under it (the best day, then the span it covers): two bars, the heights of the line and of the period.
  * `reserveTwoLines` keeps the box of a line that takes two lines under 22.5 rem, as the real one does.
  */
@@ -415,6 +434,7 @@ export {
   ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
+  MenuRowSkeleton,
   MeterRowSkeleton,
   NoteLinesSkeleton,
   ProfileRowSkeleton,

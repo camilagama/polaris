@@ -16,7 +16,10 @@ import {
 } from "./card";
 import { Skeleton } from "./skeleton";
 
-/** Frozen copy of the previous render of the block: the default of `BlockSkeleton` must stay equal to it, so no screen that reads shifts. */
+const FIRST_BAR_CLASS = /<div class="([^"]*)" data-slot="skeleton"/;
+const TITLE_BAR = "h-4 w-24 md:bg-border dark:md:bg-muted";
+
+/** Frozen copy of the previous render of the block: the default of `BlockSkeleton` must stay equal to it, so no screen that reads shifts. The title bar's color is fixed in its own describe below, so the copy carries it. */
 function BlockSkeletonBefore({
   children,
   className,
@@ -41,7 +44,7 @@ function BlockSkeletonBefore({
     >
       <span className="sr-only">{label}</span>
       <CardFrameHeader>
-        <Skeleton aria-hidden="true" className="h-4 w-24" />
+        <Skeleton aria-hidden="true" className={TITLE_BAR} />
       </CardFrameHeader>
       <CardFramePanel>
         {children ?? (
@@ -170,6 +173,28 @@ describe("the title line", () => {
     expect(line.replace('<div class="flex h-5 items-center">', "")).not.toBe(
       plain
     );
+  });
+});
+
+describe("the color of the title bar", () => {
+  const titleBar = (markup: string) => FIRST_BAR_CLASS.exec(markup)?.[1] ?? "";
+
+  it("takes --border over the frame from 760 px and keeps --muted in the dark frame and in the simple card", () => {
+    for (const props of [{}, { titleLine: true }]) {
+      const tokens = titleBar(
+        html(<BlockSkeleton label="Carregando…" {...props} />)
+      ).split(" ");
+      expect(tokens).toContain("bg-muted");
+      expect(tokens).toContain("md:bg-border");
+      expect(tokens).toContain("dark:md:bg-muted");
+      expect(tokens).toContain("h-4");
+      expect(tokens).toContain("w-24");
+    }
+  });
+
+  it("puts the frame color only on the title bar: the foot and the panel keep --muted", () => {
+    const out = html(<BlockSkeleton foot label="Carregando…" />);
+    expect(out.match(/md:bg-border/g)).toHaveLength(1);
   });
 });
 

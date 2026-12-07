@@ -59,6 +59,26 @@ function unavailableMessage(action: string | undefined): string {
     : CHANGE_FAULT_UNKNOWN;
 }
 
+/** A refusal before anything is saved: only the registration and the edit can blame the name. */
+function badRequestMessage(
+  action: ProductAction | "create" | "update" | undefined
+): string {
+  switch (action) {
+    case undefined:
+      return PRODUCTS_LOAD_FAILED;
+    case "create":
+    case "update":
+      return "Informe um nome de produto válido.";
+    case "delete":
+      return "O produto não foi excluído. Tente novamente.";
+    case "archive":
+    case "restore":
+      return "O produto não foi alterado. Tente novamente.";
+    default:
+      return action satisfies never;
+  }
+}
+
 /** What the person is told when a product call fails; no action means the list could not be read. */
 export function productErrorMessage(
   error: unknown,
@@ -82,7 +102,7 @@ export function productErrorMessage(
     return "Sua conta não tem acesso a esta loja ou a esta ação.";
   }
   if (code === "BAD_REQUEST") {
-    return "Informe um nome de produto válido.";
+    return badRequestMessage(action);
   }
   if (code === "NOT_FOUND") {
     return "O produto não existe mais nesta loja.";
