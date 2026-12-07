@@ -70,3 +70,22 @@ describe("the sentence about a product kept on the device", () => {
     );
   });
 });
+
+describe("the sentence about a product kept while the connection is up", () => {
+  it("names the product without the spaces typed around it", async () => {
+    createOfflineProduct.mockReset();
+    createOfflineProduct.mockResolvedValue({
+      command: { commandId: "c1" },
+      rows: { product: { id: "p1" } },
+    });
+
+    const text = await createProduct(
+      workspaceOf(() => ({ organizationId: "loja-a" }), true),
+      "loja-a",
+      INPUT,
+      NAMES
+    );
+
+    expect(text).toBe("Produto “Camiseta” guardado. Enviando…");
+  });
+});

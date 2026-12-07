@@ -116,6 +116,7 @@ describe("the list of categories", () => {
     expect(html).toContain(">Categorias cadastradas</h2>");
     expect(html).toContain('<p class="sr-only" role="status">Carregando…</p>');
     expect(html).toContain('data-slot="skeleton"');
+    expect(html).toContain('data-slot="category-row-skeleton"');
     expect(html).not.toContain("Carregando categorias…");
     expect(html).not.toContain("Camisetas");
   });
