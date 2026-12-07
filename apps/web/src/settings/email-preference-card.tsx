@@ -57,6 +57,8 @@ function useEmailPreference(
 ) {
   const [preference, setPreference] = useState<EmailPreference | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // the same sentence on a second failure changes nothing in the page, so a new key makes the alert be said again
+  const [failedReads, setFailedReads] = useState(0);
   const [saving, setSaving] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
   // a second touch lands before React draws the busy state
@@ -90,6 +92,7 @@ function useEmailPreference(
       .catch((error: unknown) => {
         if (read === latestRead.current) {
           setLoadError(calls.readRefusal(error));
+          setFailedReads((count) => count + 1);
         }
       })
       .finally(() => {
@@ -142,6 +145,7 @@ function useEmailPreference(
 
   return {
     choose,
+    failedReads,
     focusSwitchOnDraw,
     loadError,
     outcome,
@@ -168,6 +172,7 @@ export function EmailPreferenceCard({
   const tipsSwitch = useRef<HTMLButtonElement>(null);
   const {
     choose,
+    failedReads,
     focusSwitchOnDraw,
     loadError,
     outcome,
@@ -237,7 +242,9 @@ export function EmailPreferenceCard({
         ) : null}
         {loadError ? (
           <div className="grid justify-items-start gap-2">
-            <FieldError>{withoutRetryAsk(loadError)}</FieldError>
+            <FieldError key={failedReads}>
+              {withoutRetryAsk(loadError)}
+            </FieldError>
             <RetryButton
               aria-busy={readingNow}
               onClick={handleRetry}
