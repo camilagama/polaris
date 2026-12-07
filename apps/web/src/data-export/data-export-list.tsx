@@ -1,4 +1,5 @@
 import { type MouseEvent, useCallback } from "react";
+import { LIST_REFRESHING_TEXT } from "@/lib/list-refresh-text";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
@@ -79,7 +80,8 @@ function ExportEntry({
 /**
  * "Suas cópias": the copies the server lists, each with what is true of it now, and a link per file to the route that
  * streams it (the screen never reads a file into the tab). Used by Configurações and, with the closed store's route,
- * by the panel of a closed store.
+ * by the panel of a closed store. While it is read again the button is `aria-disabled`, not `disabled` (a focused button that
+ becomes `disabled` loses the focus to the body), and the wait is said once, in a status that exists only during the read.
  */
 export function DataExportList({
   exports,
@@ -102,11 +104,11 @@ export function DataExportList({
         action={
           <Button
             aria-busy={refreshing}
-            disabled={refreshing}
             onClick={handleRefresh}
             size="sm"
             variant="outline"
             {...connectionControlProps(online)}
+            {...(refreshing ? { "aria-disabled": true as const } : {})}
           >
             Atualizar lista
           </Button>
@@ -123,6 +125,11 @@ export function DataExportList({
             <span className="sr-only">Carregando suas cópias…</span>
             <LineSkeleton />
           </div>
+        ) : null}
+        {exports !== null && refreshing ? (
+          <p className="sr-only" role="status">
+            {LIST_REFRESHING_TEXT}
+          </p>
         ) : null}
         {exports !== null && exports.length === 0 ? (
           <p className={SUPPORT_CLASS}>{NO_EXPORTS_TEXT}</p>
