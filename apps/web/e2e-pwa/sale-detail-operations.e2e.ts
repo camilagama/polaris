@@ -7,7 +7,6 @@ import {
   FORM_WIDTHS,
   sizeFor,
 } from "../e2e/form-dialog-checks";
-import { expectReflowFont, openReflowViewport } from "../e2e/reflow";
 import { runClockFor } from "../e2e/run-clock-for";
 import {
   DETAIL_SALE_ID,
@@ -698,17 +697,21 @@ for (const [width, height] of [
         testInfo.project.name !== "chromium-desktop",
         "the size and the font are the test's"
       );
-      await openReflowViewport(page, {
-        fontPixels: RETURN_FONT_PIXELS,
-        height,
-        width,
+      await page.setViewportSize({ height, width });
+      const session = await page.context().newCDPSession(page);
+      await session.send("Page.setFontSizes", {
+        fontSizes: { fixed: RETURN_FONT_PIXELS, standard: RETURN_FONT_PIXELS },
       });
       await openInShell(
         page,
         `/sales/detail?saleId=${DETAIL_SALE_ID}`,
         saleDetailAnswers({ withParts, withReturn: true })
       );
-      await expectReflowFont(page, RETURN_FONT_PIXELS);
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).fontSize
+        )
+      ).toBe(`${RETURN_FONT_PIXELS}px`);
       await page.evaluate(() => document.fonts.ready);
       await expect(
         page.getByRole("heading", { level: 1, name: "Detalhe da venda" })
