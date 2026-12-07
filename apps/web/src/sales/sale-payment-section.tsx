@@ -114,7 +114,7 @@ const adjustmentTypeOptions: ChoiceOption[] = [
 ];
 const noProfileOption: ChoiceOption = {
   id: NO_PROFILE_CHOICE,
-  label: "Sem perfil de pagamento",
+  label: "Não informar",
 };
 
 /* -------------------------------------------------------------------------- */
@@ -657,10 +657,10 @@ function PartFields({
         disabled={disabled}
         error={errors[keys.profile]}
         id={`${prefix}-profile`}
-        label="Perfil de pagamento"
+        label="Forma de receber"
         onChange={onProfileChange}
         options={[noProfileOption, ...profileOptions]}
-        placeholder="Escolha um perfil"
+        placeholder="Escolha uma forma de receber"
         value={profile.choice}
       />
       {showReview && profile.reviewNotice ? (
@@ -1153,16 +1153,16 @@ export function PaymentSection({
           )}
           {offline ? (
             <p className={cn("-mt-3", SUPPORT_CLASS)} role="note">
-              Sem conexão. Estes são os perfis da última leitura.{" "}
+              Sem conexão. Estas são as formas de receber da última leitura.{" "}
               {splitOn
-                ? "Se o perfil de uma parte mudar antes do envio, a venda inteira volta para Pendências, para refazer com as duas partes."
-                : "Se o perfil mudar antes do envio, a venda volta para Pendências."}
+                ? "Se a forma de receber de uma parte mudar antes do envio, a venda inteira volta para Pendências, para refazer com as duas partes."
+                : "Se a forma de receber mudar antes do envio, a venda volta para Pendências."}
             </p>
           ) : null}
           <CatalogNotice
             onRetry={onRetry}
             view={
-              // "Sem perfil" already chosen in a store without profiles: the field says it, no paragraph
+              // "Não informar" already chosen in a store without profiles: the field says it, no paragraph
               profilesState.kind === "empty" &&
               form.profile.choice === NO_PROFILE_CHOICE
                 ? null
@@ -1347,12 +1347,12 @@ function SinglePayment({
       <SelectField
         disabled={disabled}
         error={errors[formFieldKeys.profile]}
-        hint="Define taxas e prazo estimados. Sem perfil, ficam desconhecidos."
+        hint="Define taxas e prazo estimados. Sem informar, ficam desconhecidos."
         id="sale-profile"
-        label="Perfil de pagamento"
+        label="Forma de receber"
         onChange={onProfileChange}
         options={options}
-        placeholder="Escolha um perfil"
+        placeholder="Escolha uma forma de receber"
         value={form.profile.choice}
       />
     </>

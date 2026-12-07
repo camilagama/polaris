@@ -186,12 +186,7 @@ test("venda dividida sem conexão: guarda as partes, sobrevive à reabertura do 
   await choose(page, part(page, 2), "Método", "Crédito");
   await part(page, 2).getByLabel("Número de parcelas").fill("3");
   await choose(page, part(page, 2), "Quem parcela", "Lojista (eu)");
-  await choose(
-    page,
-    part(page, 2),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
-  );
+  await choose(page, part(page, 2), "Forma de receber", "Não informar");
   await expect(
     page.getByText("Fechou: R$ 300,00", { exact: true }).first()
   ).toBeVisible();
@@ -276,14 +271,9 @@ test("venda dividida sem conexão com o perfil da parte 2 mudado: a venda inteir
 
   await sellerOffline(page);
   await splitShirt(page);
-  await choose(
-    page,
-    part(page, 1),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
-  );
+  await choose(page, part(page, 1), "Forma de receber", "Não informar");
   await choose(page, part(page, 2), "Método", "Débito");
-  await choose(page, part(page, 2), "Perfil de pagamento", PROFILE_NAME);
+  await choose(page, part(page, 2), "Forma de receber", PROFILE_NAME);
   await keepOnDevice(page);
 
   // the profile changes on the server while the device is offline
@@ -338,7 +328,7 @@ test("venda dividida sem conexão com o perfil da parte 2 mudado: a venda inteir
   await expect(
     part(page, 2).getByRole("combobox", {
       exact: true,
-      name: "Perfil de pagamento",
+      name: "Forma de receber",
     })
   ).toContainText(PROFILE_NAME);
   const review = page.getByRole("button", {
@@ -367,7 +357,7 @@ test("venda dividida sem conexão com o perfil da parte 2 mudado: a venda inteir
   ).toContainText("Você já refez esta venda", { timeout: 30_000 });
 });
 
-const NO_PROFILE = "Sem perfil de pagamento";
+const NO_PROFILE = "Não informar";
 const ITEM_GROUP = /^Item \d+$/;
 const PART_GROUP = /^Parte \d+$/;
 const CHANGE_VARIANT = /^Trocar/;
@@ -400,7 +390,7 @@ async function restoredSale(page: Page) {
         return {
           amount: await scope.getByLabel("Valor").inputValue(),
           method: await select("Método"),
-          profile: await select("Perfil de pagamento"),
+          profile: await select("Forma de receber"),
         };
       })
     ),
@@ -483,16 +473,11 @@ test("Refazer uma venda dividida recusada: mesmos itens e as duas partes, a nova
     .getByRole("button", { exact: true, name: "Dividir pagamento" })
     .click();
   await choose(page, part(page, 1), "Método", "Pix");
-  await choose(page, part(page, 1), "Perfil de pagamento", PROFILE_NAME);
+  await choose(page, part(page, 1), "Forma de receber", PROFILE_NAME);
   await part(page, 1).getByLabel("Valor").fill("250,00");
   await expect(part(page, 2).getByLabel("Valor")).toHaveValue("500,00");
   await choose(page, part(page, 2), "Método", "Dinheiro");
-  await choose(
-    page,
-    part(page, 2),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
-  );
+  await choose(page, part(page, 2), "Forma de receber", "Não informar");
   await keepOnDevice(page);
   const [kept, ...otherCommands] = await outbox(page);
   expect(otherCommands).toEqual([]);

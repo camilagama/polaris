@@ -34,6 +34,7 @@ import { useCurrentOrganization } from "../lib/current-organization";
 import { formatQuantity } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { planRead } from "../lib/plan-read";
+import { readWithRetry } from "../lib/read-with-retry";
 import { planHeadline } from "../subscription/subscription-model";
 import { useIsMobile } from "../lib/use-mobile";
 import { AppVersionLine } from "./app-version-line";
@@ -83,7 +84,10 @@ const PANELS: Readonly<Record<string, TabPanel>> = {
 /** What a row of the phone's list says under its name, by the value of its tab; a row whose read has not answered has none. */
 export type SettingsRowStates = Readonly<Record<string, string>>;
 
-type Reader = (organizationId: string) => Promise<string>;
+type Reader = (
+  organizationId: string,
+  isCurrent: () => boolean
+) => Promise<string>;
 
 function profilesText(count: number): string {
   if (count === 0) {
@@ -99,22 +103,31 @@ const READERS: Readonly<Record<string, Reader>> = {
       await planRead.get(organizationId, { fresh: true }),
       new Date()
     ).title,
-  "catalogo-publico": async (organizationId) => {
-    const setup = await orpcClient.publicCatalog.setup({ organizationId });
+  "catalogo-publico": async (organizationId, isCurrent) => {
+    const setup = await readWithRetry(
+      (signal) =>
+        orpcClient.publicCatalog.setup({ organizationId }, { signal }),
+      { isCurrent }
+    );
     return setup.enabled && setup.profile?.published ? "Ligado" : "Desligado";
   },
-  "formas-de-receber": async (organizationId) => {
-    const { profiles } = await orpcClient.paymentProfile.list({
-      organizationId,
-      status: "active",
-    });
+  "formas-de-receber": async (organizationId, isCurrent) => {
+    const { profiles } = await readWithRetry(
+      (signal) =>
+        orpcClient.paymentProfile.list(
+          { organizationId, status: "active" },
+          { signal }
+        ),
+      { isCurrent }
+    );
     return profilesText(profiles.length);
   },
 };
 
 /**
  * The state each row of the list of Configurações says (Plano Free, Ligado, 2 perfis), read once when the list is
- * drawn. A read that fails (offline, refused) leaves its row with the name alone: a state said wrong is worse than
+ * drawn. The two reads that only need the connection try again on a transient failure; a read that
+ * fails for good (offline, refused) leaves its row with the name alone: a state said wrong is worse than
  * none, and the tab itself says what is the matter.
  */
 export function useSettingsRowStates(
@@ -127,7 +140,7 @@ export function useSettingsRowStates(
     let current = true;
     setStates({});
     for (const tab of wanted.split(",")) {
-      READERS[tab]?.(organizationId)
+      READERS[tab]?.(organizationId, () => current)
         .then((text) => {
           if (current) {
             setStates((previous) => ({ ...previous, [tab]: text }));

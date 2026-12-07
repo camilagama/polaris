@@ -26,7 +26,9 @@ describe("a prévia de taxas sem perfil, no Resumo", () => {
   );
 
   it("vira uma frase só, sem selos nem linhas", () => {
-    expect(html).toContain("Sem perfil: taxas e prazo desconhecidos.");
+    expect(html).toContain(
+      "Forma de receber: não informada. Taxas e prazo desconhecidos."
+    );
     expect(html).not.toContain("<dl");
     expect(html).not.toContain("Antecipação");
     expect(html).not.toContain("Prévia de taxas e prazo");

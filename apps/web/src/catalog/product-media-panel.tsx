@@ -40,6 +40,7 @@ import {
   uploadProductMedia,
 } from "../lib/media-upload";
 import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
 import { useHoldSwap } from "../lib/unsent-work";
 import { endSessionHere } from "../offline/runtime/session-ended";
 import {
@@ -402,8 +403,14 @@ export function ProductMediaPanel({
 
   useEffect(() => {
     let current = true;
-    orpcClient.product
-      .getVariants({ id: product.id, organizationId })
+    readWithRetry(
+      (signal) =>
+        orpcClient.product.getVariants(
+          { id: product.id, organizationId },
+          { signal }
+        ),
+      { isCurrent: () => current }
+    )
       .then((result) => {
         if (current) {
           setVariants(result);

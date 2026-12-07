@@ -74,7 +74,7 @@ describe("a dica do perfil no pagamento dividido", () => {
   it("diz a frase do desenho uma vez, depois das partes e antes da linha de estado", () => {
     const html = render(true);
     expect(SPLIT_PROFILE_HINT).toBe(
-      "O perfil define taxas e prazo estimados de cada parte. Sem perfil, ficam desconhecidos."
+      "A forma de receber define taxas e prazo estimados de cada parte. Sem informar, ficam desconhecidos."
     );
     expect(occurrences(html, SPLIT_PROFILE_HINT)).toBe(1);
     expect(occurrences(html, `id="${SPLIT_PROFILE_HINT_ID}"`)).toBe(1);
@@ -98,8 +98,8 @@ describe("a dica do perfil no pagamento dividido", () => {
 
   it("com erro no perfil, o erro vem primeiro e a dica continua na lista", () => {
     const html = render(true, {
-      [formFieldKeys.profile]: "Escolha um perfil.",
-      [formFieldKeys.secondProfile]: "Escolha um perfil.",
+      [formFieldKeys.profile]: "Escolha uma forma de receber.",
+      [formFieldKeys.secondProfile]: "Escolha uma forma de receber.",
     });
     expect(describedByOf(html, "sale-part-1-profile")).toEqual([
       "sale-part-1-profile-error",

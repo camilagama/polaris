@@ -45,11 +45,9 @@ async function fillCashSale(
     .getByRole("radio", { name: "Dinheiro" })
     .check();
   await page
-    .getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    .getByRole("combobox", { exact: true, name: "Forma de receber" })
     .click();
-  await page
-    .getByRole("option", { exact: true, name: "Sem perfil de pagamento" })
-    .click();
+  await page.getByRole("option", { exact: true, name: "Não informar" }).click();
 }
 
 /** The balance on the row of a product of the Estoque list: the first `definition` after the term "Saldo". */

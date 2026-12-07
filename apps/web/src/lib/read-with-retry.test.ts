@@ -430,6 +430,7 @@ const READ_PROCEDURES = [
   "expense.listRules",
   "goal.list",
   "goal.targetChanges",
+  "inventory.getBalance",
   "inventory.listBalances",
   "paymentProfile.list",
   "product.getVariants",
