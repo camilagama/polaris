@@ -269,17 +269,17 @@ function splitProfileDetail(
 ): string {
   const what =
     cause === "profile_changed"
-      ? "mudou (taxas ou prazo) depois que este aparelho o viu"
-      : "foi arquivado ou removido";
+      ? "mudou (taxas ou prazo) depois que este aparelho a viu"
+      : "foi arquivada ou removida";
   const redo =
-    "Toque em Refazer esta venda: as duas partes voltam a Vender com os perfis atuais, para você revisar a prévia de cada uma, e depois de confirmar a nova você descarta esta.";
+    "Toque em Refazer esta venda: as duas partes voltam a Vender com as formas de receber atuais, para você revisar a prévia de cada uma, e depois de confirmar a nova você descarta esta.";
   if (split.refusedParts === null) {
-    return `O perfil de pagamento de uma das partes desta venda ${what}, e a venda inteira foi recusada. ${redo}`;
+    return `A forma de receber de uma das partes desta venda ${what}, e a venda inteira foi recusada. ${redo}`;
   }
   const parts = partsText(split.refusedParts);
   const untouched =
     split.refusedParts.length === 1 ? ", e a outra parte não muda" : "";
-  return `O perfil de pagamento ${parts} desta venda ${what}, e a venda inteira foi recusada. ${redo} Ou toque em Reenviar sem perfil: as taxas e o prazo ${parts} ficam desconhecidos${untouched}.`;
+  return `A forma de receber ${parts} desta venda ${what}, e a venda inteira foi recusada. ${redo} Ou toque em Reenviar sem forma de receber: as taxas e o prazo ${parts} ficam desconhecidos${untouched}.`;
 }
 
 const SPLIT_INVALID_PAYLOAD_DETAIL =
@@ -337,9 +337,9 @@ export function detailOf(
         ? "Um produto desta venda não está mais disponível (arquivado ou removido). Restaure-o e toque em Reenviar venda, ou descarte a venda."
         : "O produto ou a categoria deste registro não está mais disponível. Restaure-o, refaça o registro e descarte este.";
     case "profile_changed":
-      return "O perfil de pagamento desta venda mudou (taxas ou prazo) depois que este aparelho o viu. Toque em Reenviar sem perfil (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com o perfil atual.";
+      return "A forma de receber desta venda mudou (taxas ou prazo) depois que este aparelho a viu. Toque em Reenviar sem forma de receber (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com a forma de receber atual.";
     case "profile_unavailable":
-      return "O perfil de pagamento desta venda foi arquivado ou removido. Toque em Reenviar sem perfil (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com outro perfil.";
+      return "A forma de receber desta venda foi arquivada ou removida. Toque em Reenviar sem forma de receber (taxas e prazo ficam desconhecidos) ou descarte e refaça a venda com outra forma de receber.";
     case "command_too_old":
       return "Este registro tem mais de 90 dias, e o Polaris já não reconhece um reenvio. Confira se ele já entrou (vendas, estoque ou cadastro) e só então descarte.";
     case "sale_too_old":

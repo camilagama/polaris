@@ -316,10 +316,10 @@ test("venda dividida sem conexão com o perfil da parte 2 mudado: a venda inteir
     has: page.getByRole("heading", { name: REFUSED_TITLE }),
   });
   await expect(refused).toBeVisible({ timeout: 30_000 });
-  await expect(refused).toContainText("O perfil de pagamento da parte 2");
+  await expect(refused).toContainText("A forma de receber da parte 2");
   await expect(refused).toContainText("a venda inteira foi recusada");
   await expect(
-    refused.getByRole("button", { name: "Reenviar sem perfil" })
+    refused.getByRole("button", { name: "Reenviar sem forma de receber" })
   ).toBeVisible();
   await refused.getByRole("button", { name: "Refazer esta venda" }).click();
 
@@ -531,7 +531,7 @@ test("Refazer uma venda dividida recusada: mesmos itens e as duas partes, a nova
     has: page.getByRole("heading", { name: REDONE_TITLE }),
   });
   await expect(refused).toBeVisible({ timeout: 30_000 });
-  await expect(refused).toContainText("O perfil de pagamento da parte 1");
+  await expect(refused).toContainText("A forma de receber da parte 1");
   await refused.getByRole("button", { name: "Refazer esta venda" }).click();
 
   await page.waitForURL("**/sales");
