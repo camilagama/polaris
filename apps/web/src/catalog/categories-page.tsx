@@ -11,6 +11,7 @@ import { useFormDialog } from "../expenses/use-form-dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
 import {
   type CategoryAction,
   type CategoryListStatus,
@@ -75,8 +76,11 @@ export function CategoriesPage() {
     keepRowsOnRead.current = false;
     setIsLoading(!keepRows);
     setLoadError(null);
-    orpcClient.category
-      .list({ organizationId, status })
+    readWithRetry(
+      (signal) =>
+        orpcClient.category.list({ organizationId, status }, { signal }),
+      { isCurrent: () => current }
+    )
       .then(({ categories: result }) => {
         if (current) {
           setCategories(result);

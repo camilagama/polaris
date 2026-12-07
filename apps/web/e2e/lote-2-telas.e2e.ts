@@ -203,7 +203,7 @@ test("Categorias: a lista que não carrega diz o motivo, não é uma lista vazia
     "category/list": (route) => {
       reads += 1;
       return reads === 1
-        ? route.fulfill(unavailable)
+        ? route.fulfill(unavailableForAnotherReason)
         : route.fulfill(rpc({ categories: [category(1, "Camisetas")] }));
     },
   });
