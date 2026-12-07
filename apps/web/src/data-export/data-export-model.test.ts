@@ -302,12 +302,14 @@ describe("a refused or unanswered request", () => {
 
   it("FORBIDDEN is the owner's text, and the legal acceptance is not a lack of permission", () => {
     expect(
-      requestRefusal(rpcError("FORBIDDEN", 403, "capability_denied")).text
-    ).toBe(NO_EXPORT_PERMISSION_TEXT);
+      requestRefusal(rpcError("FORBIDDEN", 403, "capability_denied"))
+    ).toEqual({ repeatsNow: false, text: NO_EXPORT_PERMISSION_TEXT });
     expect(
       requestRefusal(rpcError("FORBIDDEN", 403, "legal_acceptance_required"))
-        .text
-    ).toContain("Termos de Uso");
+    ).toEqual({
+      repeatsNow: false,
+      text: "Não foi feito: falta aceitar os Termos de Uso e a Política de Privacidade.",
+    });
     expect(listRefusal(rpcError("FORBIDDEN", 403))).toBe(
       NO_EXPORT_PERMISSION_TEXT
     );
@@ -323,10 +325,10 @@ describe("a refused or unanswered request", () => {
   });
 
   it("anything else is a plain failure, with no code", () => {
-    const { text } = requestRefusal(
+    const refusal = requestRefusal(
       rpcError("BAD_REQUEST", 400, "invalid_export_request")
     );
-    expect(text).toBe(REQUEST_FAILED_TEXT);
-    expect(text).not.toContain("invalid");
+    expect(refusal).toEqual({ repeatsNow: false, text: REQUEST_FAILED_TEXT });
+    expect(refusal.text).not.toContain("invalid");
   });
 });
