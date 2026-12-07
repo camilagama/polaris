@@ -12,8 +12,11 @@ import type { Outbox } from "./outbox/outbox";
  * (`effectiveStock`), so a refused or discarded command simply stops counting
  * and nothing has to be undone.
  *
- * The server stays the authority. A write-off that would go below zero is
- * refused (`insufficient_stock`), and a count made against a balance that has
+ * The shown balance never goes below zero, like a queued sale line: when the
+ * base under a queued write-off shrinks afterwards (another device sold, an
+ * earlier receive was refused), the projection stops at 0. The server stays the
+ * authority. A write-off that would go below zero is refused
+ * (`insufficient_stock`), and a count made against a balance that has
  * moved since the device last saw it is refused (`inventory_version_conflict`):
  * the count carries the version it counted against as the command's `baseVersion`.
  * A refused command stays visible and blocks the queue until the person discards
@@ -153,7 +156,7 @@ function applyCommand(
   return {
     quantity:
       command.type === WRITE_OFF
-        ? snapshot.quantity - quantity
+        ? Math.max(0, snapshot.quantity - quantity)
         : snapshot.quantity + quantity,
     version,
   };
