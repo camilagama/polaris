@@ -51,6 +51,7 @@ describe("the Vendas hoje card when the four weekdays before it sold but netted 
       "Vendas líquidas de hoje. Sem média dos 4 domingos anteriores para comparar."
     );
     expect(reading.value).toBe("10.00");
+    expect(reading.delta).toBeNull();
   });
 });
 
