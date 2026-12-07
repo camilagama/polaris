@@ -84,6 +84,12 @@ export function formatDottedInstant(value: string): string {
   return `${dottedDateFormatter.format(date)} · ${dottedTimeFormatter.format(date)}`;
 }
 
+/** The local time of an instant in the device's locale and time zone, e.g. `09:00`. Unlike the other formatters here, an unreadable instant gives `""`, not the input text. */
+export function formatLocalTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : dottedTimeFormatter.format(date);
+}
+
 /** An instant without the year, in the device's locale and time zone, e.g. `13/10, 15:30`. */
 export function formatShortInstant(value: string): string {
   const date = new Date(value);

@@ -74,6 +74,9 @@ const SAYS_CANCELLED = /foi cancelada/;
 const TECHNICAL =
   /closing|closed\b|deletion_scheduled|deletable|purged|not_handled|pending|cancelled|closure_|export_|_required|_unavailable/;
 
+const TIME_AFTER_NBSP = /às\u00a0\d{2}:\d{2}$/;
+const ORDINARY_SPACE_AFTER_AS = /às /;
+
 describe("the sentences of each phase (AC-6)", () => {
   it("closing: only that the undo has a time, the dates are in the list", () => {
     expect(phaseLines(at("closing"), DURING_WINDOW)).toEqual([
@@ -163,7 +166,7 @@ describe("the three dates and the days left (AC-5)", () => {
       {
         left: "faltam 20 dias",
         term: "Desfazer até",
-        value: "19 de novembro de 2026, às 09:00",
+        value: "19 de novembro de 2026, às\u00a009:00",
       },
       {
         left: "faltam 80 dias",
@@ -187,7 +190,16 @@ describe("the three dates and the days left (AC-5)", () => {
   it("writes the dates of another time zone in its own calendar", () => {
     const manaus = at("closing", { timezone: "America/Manaus" });
     expect(panelDates(manaus, DURING_WINDOW)[1]?.value).toBe(
-      "19 de novembro de 2026, às 08:00"
+      "19 de novembro de 2026, às\u00a008:00"
+    );
+  });
+
+  it("keeps às and the hour together: no ordinary space follows às, so a narrow line breaks before às or not at all", () => {
+    const value = panelDates(at("closing"), DURING_WINDOW)[1]?.value ?? "";
+    expect(value).toMatch(TIME_AFTER_NBSP);
+    expect(value).not.toMatch(ORDINARY_SPACE_AFTER_AS);
+    expect(value.replaceAll("\u00a0", " ")).toBe(
+      "19 de novembro de 2026, às 09:00"
     );
   });
 

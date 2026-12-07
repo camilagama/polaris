@@ -8,6 +8,7 @@ import {
   formatBrlAmount,
   formatCalendarDate,
   formatDottedInstant,
+  formatLocalTime,
   formatQuantity,
 } from "../lib/format";
 import { rpcErrorReason } from "../lib/rpc-error";
@@ -289,13 +290,6 @@ export interface HistoryRow {
   totalText: string;
 }
 
-const timeFormatter = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
-
-function timeOf(instant: string): string {
-  const date = new Date(instant);
-  return Number.isNaN(date.getTime()) ? "" : timeFormatter.format(date);
-}
-
 function rowCustomerText(sale: SaleListEntryReadModel): string {
   if (sale.customerId === null) {
     return "Sem cliente";
@@ -340,7 +334,7 @@ export function historyRows(state: HistoryState): HistoryRow[] {
     splitPayment: (sale.paymentMethods?.length ?? 0) > 1,
     statusLabel: sale.status === "cancelled" ? "Cancelada" : "Confirmada",
     statusTone: sale.status,
-    timeText: timeOf(sale.occurredAt),
+    timeText: formatLocalTime(sale.occurredAt),
     totalText: formatBrlAmount(sale.totalDue),
   }));
 }

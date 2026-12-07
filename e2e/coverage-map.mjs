@@ -895,6 +895,7 @@ export const SPEC_SCREENS = {
     "closed-store",
     "sign-in",
   ],
+  "apps/web/e2e/closed-store-offline-load-error.e2e.ts": ["closed-store"],
   "apps/web/e2e/closed-store-routing.e2e.ts": ["home", "closed-store"],
   "apps/web/e2e/closed-store-sale.e2e.ts": ["sale"],
   "apps/web/e2e/closed-store.e2e.ts": ["home", "closed-store", "sign-in"],

@@ -100,6 +100,9 @@ function formatCalendarDate(date: string): string {
     .replace(FIRST_OF_MONTH, "1º de ");
 }
 
+/** Keeps "às" and the time on one line: a break between them leaves the hour alone on the next one. */
+const NO_BREAK_SPACE = "\u00a0";
+
 function formatTime(instant: string, timeZone: string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     hour: "2-digit",
@@ -186,7 +189,7 @@ export function panelDates(store: ClosedStore, now: number): PanelDate[] {
     {
       left: recoverLeft ?? (beforeRecoverUntil ? "" : "prazo encerrado"),
       term: "Desfazer até",
-      value: `${dateOf(store.recoverUntil, tz)}, às ${formatTime(store.recoverUntil, tz)}`,
+      value: `${dateOf(store.recoverUntil, tz)}, às${NO_BREAK_SPACE}${formatTime(store.recoverUntil, tz)}`,
     },
     {
       left: deletionLeft ?? "já podem ser apagados",
