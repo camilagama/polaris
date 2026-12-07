@@ -1,9 +1,10 @@
 import { Skeleton } from "@/ui/skeleton";
 
 /**
- * The Despesas screen while its chunk loads: the boxes of the screen of an empty month (the title line with its
- * action, the parts, the month and category filters, the card of the list), at the heights the screen measures, so
- * the screen that comes takes the place of the skeleton instead of moving what is below the title.
+ * The Despesas screen while its chunk loads: the boxes of the screen the moment it mounts, with the list still being
+ * read (the title line with its action, the parts, the filter bar, the card of the list), at the heights that screen
+ * measures, so what comes takes the place of the skeleton without moving. The card is the last block: an empty month
+ * shrinks it and more rows grow it, below, once the read ends.
  */
 export function ExpensesLoading() {
   return (
@@ -20,13 +21,10 @@ export function ExpensesLoading() {
         aria-hidden="true"
         className="h-9 w-72 max-w-full rounded-lg md:h-8"
       />
+      <Skeleton aria-hidden="true" className="h-11 w-full max-w-lg md:h-8" />
       <Skeleton
         aria-hidden="true"
-        className="h-[4.3125rem] w-full max-w-lg md:h-[3.5625rem]"
-      />
-      <Skeleton
-        aria-hidden="true"
-        className="h-[21.5625rem] w-full rounded-xl md:h-[22.25rem]"
+        className="h-[18.4375rem] w-full rounded-xl md:h-[18.8125rem]"
       />
     </div>
   );
