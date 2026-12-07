@@ -236,7 +236,11 @@ function ResultStatus({
  * The result while its first read goes on: the four cards, the chart and the chain as they are with figures, so the
  * page keeps its height when they come. The read in progress is a status for the screen reader.
  */
-function ResultSkeleton({ canCreateExpense }: { canCreateExpense: boolean }) {
+export function ResultSkeleton({
+  canCreateExpense,
+}: {
+  canCreateExpense: boolean;
+}) {
   return (
     <div className="grid gap-4" role="status">
       <span className="sr-only">Carregando o resultado…</span>
