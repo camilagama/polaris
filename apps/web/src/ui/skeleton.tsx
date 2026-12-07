@@ -219,16 +219,17 @@ function LegendFiguresSkeleton() {
 type SectionHelpLength = "short" | "long";
 
 const HELP_WRAP_CLASS: Record<SectionHelpLength, string> = {
-  long: "@max-[20.65rem]:flex hidden h-4.5 items-center",
+  long: "@max-[20.6rem]:flex hidden h-4.5 items-center",
   short: "@max-[17.9rem]:flex hidden h-4.5 items-center",
 };
 
 /**
  * The ghost of the head of a section inside a panel: the title (a bar of 20 px, the height of its line) and, 2 px under it,
  * the help sentence in a box of 18 px with a bar of 14 px. `help` says how long the real sentence is: a "short" one (about
- * 50 characters) takes a second line only under 17.9 rem of the head's own width, a "long" one (about 57) under 20.65 rem,
- * where the box gains a second line of 18 px, as the sentence wraps. The head is the container the query reads. The box is
- * `aria-hidden`: the panel names the wait once.
+ * 50 characters) takes a second line only under 17.9 rem of the head's own width, a "long" one (about 57) under 20.6 rem,
+ * where the box gains a second line of 18 px, as the sentence wraps. The widths are the natural widths of the two sentences
+ * of the variants panel (287 and 330 px at 13 px) on a head of whole pixels; a sentence that changes needs them measured
+ * again. The head is the container the query reads. The box is `aria-hidden`: the panel names the wait once.
  */
 function SectionHeadSkeleton({ help }: { help: SectionHelpLength }) {
   return (

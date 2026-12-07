@@ -163,10 +163,10 @@ describe("SectionHeadSkeleton", () => {
     expect(short).toContain("h-4.5");
   });
 
-  it("a ajuda curta ganha a segunda linha abaixo de 17,9 rem e a longa abaixo de 20,65 rem, da largura do próprio cabeçalho", () => {
+  it("a ajuda curta ganha a segunda linha abaixo de 17,9 rem e a longa abaixo de 20,6 rem, da largura do próprio cabeçalho", () => {
     expect(short).toContain("@container");
     expect(short).toContain("@max-[17.9rem]:flex hidden");
-    expect(long).toContain("@max-[20.65rem]:flex hidden");
+    expect(long).toContain("@max-[20.6rem]:flex hidden");
     expect(long).not.toContain("17.9rem");
   });
 });
