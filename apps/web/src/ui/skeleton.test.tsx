@@ -46,6 +46,7 @@ describe("LineSkeleton", () => {
 
 const BARS = /<div class="([^"]*)" data-slot="skeleton"><\/div>/g;
 const WIDTH = /w-\S+/;
+const H3 = /(^|\s)h-3(\s|$)/;
 const SIZED = /(^|\s)(h|size)-/;
 
 describe("NoteLinesSkeleton", () => {
@@ -160,7 +161,7 @@ describe("ProfileRowSkeleton", () => {
     expect(bars[0]).toContain("size-9");
     expect(bars[0]).toContain("rounded-md");
     expect(bars[1]).toContain("h-3.5");
-    expect(bars[2]).toContain("h-3");
+    expect(bars[2]).toMatch(H3);
     expect(bars[3]).toContain("h-5");
     expect(bars[3]).toContain("rounded-full");
   });
