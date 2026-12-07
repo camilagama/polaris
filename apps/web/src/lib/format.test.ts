@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatFileSize } from "./format";
+import { formatFileSize, formatLocalTime } from "./format";
 
 const wholeKilobytes = /^\d+ KB$/;
 
@@ -30,5 +30,17 @@ describe("formatFileSize", () => {
     for (const bytes of [0, 1, 49_999, 999_499]) {
       expect(formatFileSize(bytes)).toMatch(wholeKilobytes);
     }
+  });
+});
+
+describe("formatLocalTime", () => {
+  it("writes the hour and minute of the instant on the device", () => {
+    const instant = new Date(2026, 9, 14, 9, 5).toISOString();
+    expect(formatLocalTime(instant)).toBe("09:05");
+  });
+
+  it("gives an empty text, not the input, when the instant is unreadable", () => {
+    expect(formatLocalTime("not-an-instant")).toBe("");
+    expect(formatLocalTime("")).toBe("");
   });
 });
