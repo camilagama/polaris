@@ -1,8 +1,8 @@
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
-import { type ReactNode, useCallback, useState } from "react";
+import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button } from "@/ui/button";
-import { tryConnectionNow } from "../lib/browser-connection";
+import { useTryConnection } from "./use-try-connection";
 
 /**
  * The one "Sem conexão." notice of a screen or a dialog step: the title, the tone and the icon are fixed here,
@@ -23,14 +23,7 @@ export function OfflineNotice({
   id?: string | undefined;
   tryNow?: boolean | undefined;
 }) {
-  const [trying, setTrying] = useState(false);
-  const handleTry = useCallback(() => {
-    if (trying) {
-      return;
-    }
-    setTrying(true);
-    tryConnectionNow().finally(() => setTrying(false));
-  }, [trying]);
+  const { trying, tryNow: tryConnection } = useTryConnection();
   return (
     <Alert id={id} variant="warning">
       <CloudOffIcon aria-hidden="true" />
@@ -40,7 +33,7 @@ export function OfflineNotice({
           {children}
           <Button
             aria-busy={trying}
-            onClick={handleTry}
+            onClick={tryConnection}
             size="sm"
             type="button"
             variant="outline"
