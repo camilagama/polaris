@@ -681,3 +681,65 @@ test.describe("the Ações menu of the title", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 });
+
+const RETURN_HEADER_CEILING = 0.4;
+const RETURN_FONT_PIXELS = 20;
+
+for (const [width, height] of [
+  [320, 568],
+  [360, 380],
+] as const) {
+  for (const withParts of [false, true]) {
+    test(`Registrar devolução at ${width}×${height} with a 20 px font${withParts ? " and a sale paid in two parts" : ""}: the main button is in view, the header stays under its ceiling and the title is in view`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== "chromium-desktop",
+        "the size and the font are the test's"
+      );
+      await page.setViewportSize({ height, width });
+      const session = await page.context().newCDPSession(page);
+      await session.send("Page.setFontSizes", {
+        fontSizes: { fixed: RETURN_FONT_PIXELS, standard: RETURN_FONT_PIXELS },
+      });
+      await openInShell(
+        page,
+        `/sales/detail?saleId=${DETAIL_SALE_ID}`,
+        saleDetailAnswers({ withParts, withReturn: true })
+      );
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).fontSize
+        )
+      ).toBe(`${RETURN_FONT_PIXELS}px`);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Detalhe da venda" })
+      ).toBeVisible();
+
+      await openSaleAction(page, "Registrar devolução");
+      const dialog = page.getByRole("dialog", { name: "Registrar devolução" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText("A devolução é um registro à parte");
+      if (withParts) {
+        await expect(dialog).toContainText(
+          "Devolva o dinheiro pelo mesmo meio"
+        );
+      }
+
+      await expect(
+        dialog.getByRole("button", { name: "Revisar devolução" })
+      ).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(
+          async () =>
+            (await dialog.locator("[data-slot=dialog-header]").boundingBox())
+              ?.height ?? Number.POSITIVE_INFINITY
+        )
+        .toBeLessThanOrEqual(height * RETURN_HEADER_CEILING + 1);
+      await expect(
+        dialog.getByRole("heading", { name: "Registrar devolução" })
+      ).toBeInViewport({ ratio: 1 });
+    });
+  }
+}

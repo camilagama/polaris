@@ -122,6 +122,13 @@ export interface ExportView {
   text: string;
 }
 
+const TIME_AT_END = /(,?)\s(\d{2}:\d{2})$/;
+
+/** The space before the time is a no-break one, so a line that cannot hold the time moves the whole `31/10/2026, 11:40` down. */
+function keepTimeWithDate(instant: string): string {
+  return instant.replace(TIME_AT_END, "$1\u00a0$2");
+}
+
 /**
  * What the screen says of one copy at `now`. "Pronta" only with `status = ready` and before its expiry: past it the
  * server answers the download with a 404, so the copy reads as expired before the hourly job says it. The `errorCode`
@@ -149,7 +156,7 @@ export function exportView(
           ordinal: file.ordinal,
         })),
       kind: "ready",
-      text: `Sua cópia está pronta. Baixe até ${formatInstant(item.expiresAt as string, timeZone)}.`,
+      text: `Sua cópia está pronta. Baixe até ${keepTimeWithDate(formatInstant(item.expiresAt as string, timeZone))}.`,
     };
   }
   if (item.status === "ready" || item.status === "expired") {

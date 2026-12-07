@@ -233,14 +233,15 @@ test.describe("descrição longa no cabeçalho", () => {
       await expect
         .poll(() => description.evaluate((element) => element.scrollTop))
         .toBeGreaterThan(0);
-      expect(
-        await description.evaluate(
-          (element) =>
+      await expect
+        .poll(() =>
+          description.evaluate((element) =>
             Math.abs(
               element.scrollHeight - element.clientHeight - element.scrollTop
-            ) <= 1
+            )
+          )
         )
-      ).toBe(true);
+        .toBeLessThanOrEqual(1);
       await expect(title).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Tab");
       await expect(description).not.toBeFocused();
