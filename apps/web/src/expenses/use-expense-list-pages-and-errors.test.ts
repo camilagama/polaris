@@ -144,6 +144,13 @@ describe("Carregar mais", () => {
     const { result, rerender } = await mountLoaded();
     const pending = deferred<Page>();
     list.mockReturnValueOnce(pending.promise);
+    list.mockImplementation((input: { from?: string }) =>
+      Promise.resolve(
+        input.from?.startsWith("2026-10")
+          ? pageOf(["o1", "o2"], null)
+          : PAGES.start
+      )
+    );
     let more: Promise<void> = Promise.resolve();
     act(() => {
       more = result.current.loadMore().catch(() => undefined);
@@ -158,7 +165,7 @@ describe("Carregar mais", () => {
     });
 
     expect(result.current.state.error).toBeNull();
-    expect(idsOf(result.current.state.expenses)).toEqual(["e1", "e2"]);
+    expect(idsOf(result.current.state.expenses)).toEqual(["o1", "o2"]);
   });
 });
 
