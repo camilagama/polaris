@@ -83,10 +83,7 @@ const fadesOff = (sources: Sources): string[] => {
 const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
-const LOOSE_SKELETON_DEBT: Record<string, number> = {
-  "catalog/product-variants-panel.tsx": 4,
-  "settings/email-preference-card.tsx": 1,
-};
+const LOOSE_SKELETON_DEBT: Record<string, number> = {};
 
 /**
  * The route fallback: a skeleton that replaces a whole route while its code or its first read arrives. It lives next

@@ -386,8 +386,82 @@ function LegendFiguresSkeleton() {
   );
 }
 
+type SectionHelpLength = "short" | "long";
+
+const HELP_WRAP_CLASS: Record<SectionHelpLength, string> = {
+  long: "@max-[20.6rem]:flex hidden h-4.5 items-center",
+  short: "@max-[17.9rem]:flex hidden h-4.5 items-center",
+};
+
+/**
+ * The ghost of the head of a section inside a panel: the title (a bar of 20 px, the height of its line) and, 2 px under it,
+ * the help sentence in a box of 18 px with a bar of 14 px. `help` says how long the real sentence is: a "short" one (about
+ * 50 characters) takes a second line only under 17.9 rem of the head's own width, a "long" one (about 57) under 20.6 rem,
+ * where the box gains a second line of 18 px, as the sentence wraps. The widths are the natural widths of the two sentences
+ * of the variants panel (287 and 330 px at 13 px) on a head of whole pixels; a sentence that changes needs them measured
+ * again. The head is the container the query reads. The box is `aria-hidden`: the panel names the wait once.
+ */
+function SectionHeadSkeleton({ help }: { help: SectionHelpLength }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="@container grid gap-0.5"
+      data-slot="section-head-skeleton"
+    >
+      <Skeleton className="h-5 w-40" />
+      <div>
+        <div className="flex h-4.5 items-center">
+          <Skeleton className="h-3.5 w-full" />
+        </div>
+        <div className={HELP_WRAP_CLASS[help]}>
+          <Skeleton className="h-3.5 w-1/3" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The ghost of a field with its label (a text field in a form): the label in a box of 19.25 px (14 px over a tight line)
+ * with a bar of 14 px, 6 px under it the field, 32 px tall and 44 px on a touch screen, as the input group is. `action`
+ * adds the button that saves it, a small one at the right end 12 px below, 28 px tall and 32 px on a touch screen. The box
+ * is `aria-hidden`: the panel that holds it names the wait once.
+ */
+function FieldSkeleton({ action = false }: { action?: boolean }) {
+  return (
+    <div aria-hidden="true" className="grid gap-3" data-slot="field-skeleton">
+      <div className="grid gap-1.5">
+        <div className="flex h-[1.203125rem] items-center">
+          <Skeleton className="h-3.5 w-28" />
+        </div>
+        <Skeleton className="h-ctl-md touch:h-11 w-full rounded-md" />
+      </div>
+      {action ? (
+        <div className="flex justify-end">
+          <Skeleton className="h-ctl-sm w-24 rounded-lg" />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The ghost of the switch of a preference whose label and help are real text: a track of 36 × 20 px (40 × 24 on a touch
+ * screen), the size of the `Switch`, at the top of the row as the switch is. It is `aria-hidden` and has no role: the
+ * label that stays on screen is not named twice.
+ */
+function SwitchSkeleton() {
+  return (
+    <Skeleton
+      aria-hidden="true"
+      className="h-5 touch:h-6 touch:w-10 w-9 shrink-0 rounded-full"
+    />
+  );
+}
+
 export {
   CategoryRowSkeleton,
+  FieldSkeleton,
   ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
@@ -397,8 +471,10 @@ export {
   ProfileRowSkeleton,
   RankingRowSkeleton,
   RowSkeleton,
+  SectionHeadSkeleton,
   ShareRowSkeleton,
   Skeleton,
+  SwitchSkeleton,
   TotalSkeleton,
   TotalValueSkeleton,
 };

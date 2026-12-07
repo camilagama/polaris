@@ -13,7 +13,7 @@ import { Figure } from "@/ui/figure";
 import { InsetBlock } from "@/ui/inset-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
-import { Skeleton } from "@/ui/skeleton";
+import { FieldSkeleton, SectionHeadSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
@@ -41,8 +41,20 @@ interface ProductVariantsPanelProps {
   product: ProductReadModel;
 }
 
-/** Heights follow `VariantSection` and the SKU and price rows, so the sections that arrive take the place of these. */
-function VariantSectionShape({ separated }: { separated: boolean }) {
+type VariantShapeHelp = "long" | "short";
+
+/**
+ * The SKU and the price of the default variant, the sections every product without a configuration shows: the head of
+ * the section, the field and the button that saves it below, at the right. The configuration form that comes under
+ * them, and the list of a configured product, enter below and the panel grows downwards.
+ */
+function VariantSectionShape({
+  help,
+  separated,
+}: {
+  help: VariantShapeHelp;
+  separated: boolean;
+}) {
   return (
     <div
       className={
@@ -50,14 +62,8 @@ function VariantSectionShape({ separated }: { separated: boolean }) {
       }
       data-variant-shape=""
     >
-      <div className="grid gap-1.5">
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-3.5 w-full" />
-      </div>
-      <div className="flex items-center gap-3">
-        <Skeleton className="h-ctl-md min-w-0 flex-1 rounded-lg" />
-        <Skeleton className="h-ctl-md w-24 rounded-lg" />
-      </div>
+      <SectionHeadSkeleton help={help} />
+      <FieldSkeleton action />
     </div>
   );
 }
@@ -220,8 +226,8 @@ export function ProductVariantsPanel({
       <div aria-busy="true" role="status">
         <span className="sr-only">Carregando variantes…</span>
         <div aria-hidden="true" className="grid gap-4">
-          <VariantSectionShape separated={false} />
-          <VariantSectionShape separated />
+          <VariantSectionShape help="short" separated={false} />
+          <VariantSectionShape help="long" separated />
         </div>
       </div>
     );
