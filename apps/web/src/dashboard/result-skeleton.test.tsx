@@ -23,7 +23,8 @@ describe("ResultSkeleton", () => {
   it("names the wait once and keeps the four cards", () => {
     render(<ResultSkeleton canCreateExpense={false} />);
     const status = screen.getByRole("status");
-    expect(status.textContent).toContain("Carregando o resultado…");
+    const wait = "Carregando o resultado…";
+    expect((status.textContent ?? "").split(wait).length - 1).toBe(1);
     const strip = status.querySelector("[data-kpi-row]");
     expect(strip?.children).toHaveLength(4);
   });

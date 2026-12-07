@@ -1385,7 +1385,7 @@ for (const mode of ["offline", "mentindo"] as const) {
       await expect(chip(page)).toContainText("Offline · 1");
     });
 
-    test(`U-60: perfis offline: faixa, lista "não carregaram", "Criar perfil" sem pedido e o nome fica (${mode})`, async ({
+    test(`U-60: perfis offline: faixa, lista "não carregaram", "Criar forma de receber" sem pedido e o nome fica (${mode})`, async ({
       page,
     }) => {
       const server = await serveProfiles(page);
@@ -1407,7 +1407,9 @@ for (const mode of ["offline", "mentindo"] as const) {
       await expect(page.getByText("Tentar novamente")).toHaveCount(0);
       await page.getByRole("button", { name: "Nova forma de receber" }).click();
       await page.getByLabel("Nome da forma de receber").fill("Maquininha");
-      const create = page.getByRole("button", { name: "Criar perfil" });
+      const create = page.getByRole("button", {
+        name: "Criar forma de receber",
+      });
       await expect(create).toHaveAttribute("aria-disabled", "true");
       // the strip of the shell is under the veil of the form: the reason is said in the dialog, over the buttons
       await expect(create).toHaveAttribute(
@@ -1458,7 +1460,7 @@ for (const mode of ["offline", "mentindo"] as const) {
         timeout: 15_000,
       });
       await expect(
-        page.getByRole("button", { name: "Criar perfil" })
+        page.getByRole("button", { name: "Criar forma de receber" })
       ).toHaveCount(0);
       await expect(page.getByText("Perfil salvo.")).toHaveCount(0);
       await expect(
@@ -1714,7 +1716,7 @@ test.describe("conexão com prova", () => {
     });
     await page.getByRole("button", { name: "Nova forma de receber" }).click();
     await page.getByLabel("Nome da forma de receber").fill("Maquininha");
-    await page.getByRole("button", { name: "Criar perfil" }).click();
+    await page.getByRole("button", { name: "Criar forma de receber" }).click();
     // the doubt is said inside the dialog, which is where the person is, with the way to check
     const dialog = page.getByRole("dialog", { name: "Nova forma de receber" });
     await expect(
@@ -1751,7 +1753,9 @@ test.describe("conexão com prova", () => {
     await expect(
       dialog.getByText("Esta forma de receber pode já ter sido salva.")
     ).toBeVisible();
-    await dialog.getByRole("button", { name: "Criar perfil" }).click();
+    await dialog
+      .getByRole("button", { name: "Criar forma de receber" })
+      .click();
     await expect(
       dialog.getByText(
         "Já existe uma forma de receber chamada “Maquininha” na lista."

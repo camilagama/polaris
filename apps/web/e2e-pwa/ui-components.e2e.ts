@@ -81,13 +81,15 @@ test("os componentes da venda têm papel e rótulo", async ({ page }) => {
 
   // The profile hint is a field description tied to the select, not an alert
   await expect(
-    sale.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    sale.getByRole("combobox", { exact: true, name: "Forma de receber" })
   ).toHaveAccessibleDescription(
-    "Sem perfil, taxas e prazo ficam como estimativa."
+    "Define taxas e prazo estimados. Sem informar, ficam desconhecidos."
   );
 
   await expect(
-    sale.getByRole("status").filter({ hasText: "Sem perfil, taxas e prazo" })
+    sale
+      .getByRole("status")
+      .filter({ hasText: "Define taxas e prazo estimados" })
   ).toHaveCount(0);
 
   // Card: its title is the heading the screen gives it
@@ -293,7 +295,7 @@ test("campo de texto e seletor: 32 com mouse e 44 com toque; o grupo de várias 
   };
   expect(
     await heightOf(
-      sale.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+      sale.getByRole("combobox", { exact: true, name: "Forma de receber" })
     )
   ).toBeCloseTo(isMobile ? 44 : 32, 1);
   const group = page
