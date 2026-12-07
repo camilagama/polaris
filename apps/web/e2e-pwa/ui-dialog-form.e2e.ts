@@ -170,3 +170,114 @@ test("1280 px: diálogo central e largo, com rodapé à direita", async ({
     0
   );
 });
+
+test.describe("descrição longa no cabeçalho", () => {
+  test.skip(
+    ({ browserName }) => browserName !== "chromium",
+    "`Page.setFontSizes` is a Chrome DevTools command"
+  );
+
+  const LONG = { name: "Abrir texto longo" };
+  const LONG_DIALOG = { name: "Devolução com texto longo" };
+  const HEADER_CEILING = 0.4;
+  const FONT_PIXELS = 20;
+
+  for (const [width, height] of [
+    [320, 568],
+    [360, 380],
+  ] as const) {
+    test(`${width}×${height} a 20 px: o botão principal fica à vista, o cabeçalho tem teto e a descrição rola por teclado e segue sendo a descrição do diálogo`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ height, width });
+      const session = await page.context().newCDPSession(page);
+      await session.send("Page.setFontSizes", {
+        fontSizes: { fixed: FONT_PIXELS, standard: FONT_PIXELS },
+      });
+      await page.goto("/ui-galeria");
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).fontSize
+        )
+      ).toBe(`${FONT_PIXELS}px`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.getByRole("button", LONG).click();
+      const dialog = page.getByRole("dialog", LONG_DIALOG);
+      await expect(dialog).toBeVisible();
+
+      await expect(
+        dialog.getByRole("button", { name: "Salvar" })
+      ).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(async () => (await box(page, "[data-slot=dialog-header]")).height)
+        .toBeLessThanOrEqual(height * HEADER_CEILING + 1);
+
+      const title = dialog.getByRole("heading", LONG_DIALOG);
+      await expect(title).toBeInViewport({ ratio: 1 });
+
+      const description = dialog.locator("[data-slot=dialog-description]");
+      await expect(description).toHaveAttribute("tabindex", "0");
+      expect(await description.getAttribute("role")).toBeNull();
+      expect(await description.getAttribute("aria-label")).toBeNull();
+      await expect(dialog).toHaveAccessibleDescription(
+        (await description.textContent()) ?? ""
+      );
+      // the scroller is a stop of the Tab order: it takes the focus on its own or after a Tab, before the first field
+      const isFocused = () =>
+        description.evaluate((element) => element === document.activeElement);
+      if (!(await isFocused())) {
+        await page.keyboard.press("Tab");
+      }
+      await expect(description).toBeFocused();
+      await page.keyboard.press("End");
+      await expect
+        .poll(() => description.evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(0);
+      expect(
+        await description.evaluate(
+          (element) =>
+            Math.abs(
+              element.scrollHeight - element.clientHeight - element.scrollTop
+            ) <= 1
+        )
+      ).toBe(true);
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Tab");
+      await expect(description).not.toBeFocused();
+      await expect.poll(() => focusIsInDialog(page)).toBe(true);
+    });
+  }
+
+  for (const [width, height] of [
+    [360, 740],
+    [1280, 800],
+  ] as const) {
+    test(`${width}×${height} a 16 px: a descrição cabe e não entra na ordem do Tab`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ height, width });
+      await page.goto("/ui-galeria");
+      await page.evaluate(() => document.fonts.ready);
+      await page.getByRole("button", LONG).click();
+      const dialog = page.getByRole("dialog", LONG_DIALOG);
+      await expect(dialog).toBeVisible();
+      const description = dialog.locator("[data-slot=dialog-description]");
+      expect(await description.getAttribute("tabindex")).toBeNull();
+      expect(await description.getAttribute("role")).toBeNull();
+      expect(
+        await description.evaluate(
+          (element) => element.scrollHeight - element.clientHeight
+        )
+      ).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test("o formulário curto da galeria a 360 px não entra na ordem do Tab", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 740, width: 360 });
+    const dialog = await openForm(page);
+    const description = dialog.locator("[data-slot=dialog-description]");
+    expect(await description.getAttribute("tabindex")).toBeNull();
+  });
+});

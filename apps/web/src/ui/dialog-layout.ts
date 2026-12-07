@@ -13,7 +13,15 @@ export const FORM_POPUP_CLASS =
   "fixed z-50 flex flex-col overflow-hidden bg-popover text-popover-foreground text-sm outline-none max-md:inset-x-0 max-md:top-[var(--dialog-top,0px)] max-md:h-[var(--dialog-height,100dvh)] md:top-1/2 md:left-1/2 md:max-h-[calc(100dvh-4rem)] md:w-full md:max-w-[44rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:shadow-lg md:ring-1 md:ring-foreground/[0.06]";
 
 export const FORM_HEADER_CLASS =
-  "min-h-14 shrink-0 justify-center gap-1 border-b pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(3.5rem,env(safe-area-inset-right))] pb-3 pl-[max(1rem,env(safe-area-inset-left))] md:px-4 md:pt-4 md:pr-14";
+  "min-h-14 shrink-0 justify-center max-md:max-h-[max(calc(var(--dialog-height,100dvh)*0.4),6rem)] gap-1 border-b pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(3.5rem,env(safe-area-inset-right))] pb-3 pl-[max(1rem,env(safe-area-inset-left))] md:px-4 md:pt-4 md:pr-14";
+
+/**
+ * The line under the title of a form dialog, below 760 px: the header is capped at 40% of the visible window, never below 6rem
+ * so the title and its padding fit (`FORM_HEADER_CLASS`) and what does not fit scrolls here, so the title stays in view and the body and the footer
+ * keep the rest. From 760 px the dialog is as tall as its content and nothing is capped.
+ */
+export const FORM_DESCRIPTION_CLASS =
+  "max-md:min-h-0 max-md:overflow-y-auto max-md:overscroll-contain max-md:outline-none max-md:focus-visible:ring-3 max-md:focus-visible:ring-ring/30";
 
 export const FORM_BODY_CLASS =
   "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain py-4 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:px-4";
