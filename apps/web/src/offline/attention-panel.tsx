@@ -81,7 +81,7 @@ const ACTION_LABEL: Record<AttentionAction, string> = {
   discard: "Descartar…",
   redo_sale: "Refazer esta venda",
   resubmit: "Reenviar venda",
-  resubmit_without_profile: "Reenviar sem perfil",
+  resubmit_without_profile: "Reenviar sem forma de receber",
   retry: "Tentar novamente",
   open_subscription: "Ver Assinatura",
   sign_in_again: "Sair e entrar de novo",

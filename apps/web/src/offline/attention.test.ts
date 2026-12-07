@@ -614,7 +614,7 @@ describe("a sale refused for its payment profile", () => {
 
       expect(item.cause).toBe(cause);
       expect(item.actions).toEqual(["resubmit_without_profile", "discard"]);
-      expect(item.detail).toContain("Reenviar sem perfil");
+      expect(item.detail).toContain("Reenviar sem forma de receber");
 
       await resubmitAttentionItem(item, { lease, outbox });
       const after = await outbox.snapshot();
@@ -683,7 +683,7 @@ describe("a sale paid in parts refused for the profile of a part", () => {
       "resubmit_without_profile",
       "discard",
     ]);
-    expect(item.detail).toContain("O perfil de pagamento da parte 2");
+    expect(item.detail).toContain("A forma de receber da parte 2");
     expect(item.detail).toContain("a venda inteira foi recusada");
     expect(item.detail).toContain("Refazer esta venda");
     expect(item.detail).toContain(
@@ -797,7 +797,7 @@ describe("a sale paid in parts refused for the profile of a part", () => {
     const item = await itemOf(outbox);
     expect(item.actions).toEqual(["redo_sale", "discard"]);
     expect(item.detail).toContain("de uma das partes");
-    expect(item.detail).not.toContain("Reenviar sem perfil");
+    expect(item.detail).not.toContain("Reenviar sem forma de receber");
     await expect(
       resubmitRejectedSale(outbox, {
         commandId: command.commandId,
@@ -818,7 +818,7 @@ describe("a sale paid in parts refused for the profile of a part", () => {
     );
     const item = await itemOf(outbox);
     expect(item.cause).toBe("profile_unavailable");
-    expect(item.detail).toContain("foi arquivado ou removido");
+    expect(item.detail).toContain("foi arquivada ou removida");
     expect(item.actions).toContain("redo_sale");
   });
 
