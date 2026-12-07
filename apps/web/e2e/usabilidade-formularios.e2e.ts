@@ -149,7 +149,7 @@ test("U-29: percentual inválido é dito no campo, com o limite aceito, sem 'Ten
   await page.getByRole("option", { exact: true, name: "Percentual" }).click();
   const percentage = page.getByLabel("Porcentagem sobre a venda");
   await percentage.fill("250");
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
 
   const message = "Informe um percentual de 0 a 100, por exemplo 2,5.";
   await expect(page.getByText(message)).toBeVisible();
@@ -184,13 +184,13 @@ test("U-29: percentual inválido é dito no campo, com o limite aceito, sem 'Ten
 
   // empty is said the same way, not by the browser's own balloon
   await percentage.fill("");
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect(page.getByText(message)).toBeVisible();
 
   // fixing it takes the message away and the save goes
   await percentage.fill("2,5");
   await expect(page.getByText(message)).toHaveCount(0);
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect.poll(() => calls.creates).toBe(1);
 });
 
@@ -207,7 +207,7 @@ test("U-29: só a leitura que falhou oferece 'Tentar novamente'; o erro de salva
   ).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "Nova forma de receber" }).click();
   await page.getByLabel("Nome da forma de receber").fill("Perfil novo");
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect.poll(() => calls.creates).toBe(1);
   const refused = page.getByRole("alert").filter({
     hasText: "Revise o método, as parcelas, o prazo e os valores das taxas.",

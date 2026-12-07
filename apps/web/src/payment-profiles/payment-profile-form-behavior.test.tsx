@@ -111,13 +111,13 @@ function pressEscape() {
 afterEach(cleanup);
 
 describe("PF-1: título e rótulo do botão de enviar", () => {
-  it("forma nova: título Nova forma de receber e botão Criar perfil", () => {
+  it("forma nova: título Nova forma de receber e botão Criar forma de receber", () => {
     const { dialog } = drawForm();
     expect(
       within(dialog).getByRole("heading", { name: "Nova forma de receber" })
     ).toBeTruthy();
     expect(
-      within(dialog).getByRole("button", { name: "Criar perfil" })
+      within(dialog).getByRole("button", { name: "Criar forma de receber" })
     ).toBeTruthy();
   });
 
@@ -167,7 +167,7 @@ describe("PF-1: título e rótulo do botão de enviar", () => {
   it("fora do envio o botão não declara aria-busy e nada está desligado", () => {
     const { dialog } = drawForm();
     const submit = within(dialog).getByRole("button", {
-      name: "Criar perfil",
+      name: "Criar forma de receber",
     }) as HTMLButtonElement;
     expect(submit.getAttribute("aria-busy")).toBeNull();
     expect(submit.disabled).toBe(false);
@@ -495,7 +495,9 @@ describe("PF-6: remover e adicionar regra", () => {
 describe("PF-7: conexão, fechar e enviar", () => {
   it("sem conexão o botão de enviar diz o motivo do aviso do diálogo e não se desliga de verdade", () => {
     const { dialog } = drawForm({ online: false });
-    const submit = within(dialog).getByRole("button", { name: "Criar perfil" });
+    const submit = within(dialog).getByRole("button", {
+      name: "Criar forma de receber",
+    });
     expect(submit.getAttribute("aria-disabled")).toBe("true");
     expect(submit.getAttribute("aria-describedby")).toBe(REASON_ID);
     expect((submit as HTMLButtonElement).disabled).toBe(false);
@@ -505,7 +507,9 @@ describe("PF-7: conexão, fechar e enviar", () => {
 
   it("com conexão não há atributo de conexão nem aviso", () => {
     const { dialog } = drawForm({ online: true });
-    const submit = within(dialog).getByRole("button", { name: "Criar perfil" });
+    const submit = within(dialog).getByRole("button", {
+      name: "Criar forma de receber",
+    });
     expect(submit.getAttribute("aria-disabled")).toBeNull();
     expect(submit.getAttribute("aria-describedby")).toBeNull();
     expect(dialog.querySelector(`#${REASON_ID}`)).toBeNull();
@@ -526,7 +530,7 @@ describe("PF-7: conexão, fechar e enviar", () => {
   it("enviar o formulário chama onSubmit", () => {
     const { dialog, onSubmit } = drawForm();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "Criar perfil" })
+      within(dialog).getByRole("button", { name: "Criar forma de receber" })
     );
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
