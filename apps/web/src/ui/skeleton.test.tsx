@@ -220,7 +220,7 @@ describe("CategoryRowSkeleton", () => {
 
   it("tem o nome em caixa de 20 px com barra de 14 px, a 4 px da faixa de 20 px do selo e do apoio", () => {
     expect(html).toContain('data-slot="category-row-skeleton"');
-    expect(html).toContain("gap-1");
+    expect(html).toContain('<div class="grid min-w-0 flex-1 gap-1">');
     expect(html.match(/class="flex h-5 items-center/g)).toHaveLength(2);
     expect(bars[0]).toContain("h-3.5");
   });

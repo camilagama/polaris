@@ -194,7 +194,8 @@ function ProfileRowSkeleton() {
 /**
  * The ghost of one row of the list of categories (name over a strip with the status badge and the "Atualizada em" line,
  * and the "…" menu at the end): the name as a bar of 14 px in a box of 20 px, 4 px of gap, the strip of 20 px (the badge
- * as a bar of 20 px and the support line as a bar of 14 px in a box of 18 px), and at the end the square of the menu,
+ * as a bar of 20 px and the support line as a bar of 14 px, both centered in the 20 px of the strip, which the real
+ * 18 px support line fits), and at the end the square of the menu,
  * `size-ctl-md`. That is 44 px of content, which with the list's 12 px of padding above and below and the 1 px rule is the
  * 69 px of the real row (68 the last, with no rule). A name that wraps or a row with a second support line makes the real
  * one taller and the list only grows downwards. It is not `MenuRowSkeleton` (one bar, 56 px): the category row has the
@@ -221,7 +222,7 @@ function CategoryRowSkeleton() {
 }
 
 /**
- * The ghost of one row of a list whose rows end in the "…" menu (the categories): the name as a bar of 14 px and, at the
+ * The ghost of one row of a list whose rows end in the "…" menu (the expense categories): the name as a bar of 14 px and, at the
  * end, the square of the menu, with the size of the menu's button (32 px with a mouse, 36 with touch), which sets the
  * height of the row. The list's own padding above and below makes the 56 px (60 with touch) of the real row with a name
  * of one line; a name that wraps makes it taller and the list only grows downwards. The list that holds the rows is
