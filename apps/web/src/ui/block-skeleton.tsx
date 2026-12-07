@@ -9,6 +9,13 @@ import {
 import { Skeleton } from "@/ui/skeleton";
 
 /**
+ * The title bar sits on the frame from 760 px, and the frame is `--muted` in the light theme, so the bar takes `--border`
+ * there (the same 16 px by 96 px); the dark frame is the page color, where `--muted` already stands out. Under 760 px the
+ * bar is on the `--card` of the simple card and stays `--muted`.
+ */
+const TITLE_BAR_CLASS = "h-4 w-24 md:bg-border dark:md:bg-muted";
+
+/**
  * The big figure of a block (the line of 32 px that carries the sum or the count): a 32 px bar, 160 px wide.
  */
 function BlockValueSkeleton() {
@@ -100,10 +107,10 @@ function BlockSkeleton({
       <CardFrameHeader>
         {titleLine ? (
           <div className="flex h-5 items-center">
-            <Skeleton aria-hidden="true" className="h-4 w-24" />
+            <Skeleton aria-hidden="true" className={TITLE_BAR_CLASS} />
           </div>
         ) : (
-          <Skeleton aria-hidden="true" className="h-4 w-24" />
+          <Skeleton aria-hidden="true" className={TITLE_BAR_CLASS} />
         )}
       </CardFrameHeader>
       <CardFramePanel>

@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ExpenseCategorySelect,
   ExpenseTextField,
+  ListNote,
   LoadError,
 } from "./expense-fields";
 
@@ -326,5 +327,27 @@ describe("LoadError", () => {
     await user.click(button);
 
     expect(onRetry).not.toHaveBeenCalled();
+  });
+});
+
+describe("ListNote", () => {
+  it("reading: a status that says the wait once, with the three bars of NoteLinesSkeleton", () => {
+    const { container } = render(
+      <ListNote loading>Carregando as regras…</ListNote>
+    );
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("aria-busy")).toBe("true");
+    expect(status.textContent).toBe("Carregando as regras…");
+    const lines = container.querySelector('[data-slot="note-lines-skeleton"]');
+    expect(lines).not.toBeNull();
+    expect(lines?.getAttribute("aria-hidden")).toBe("true");
+    expect(lines?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3);
+  });
+
+  it("read: the note is a paragraph with no skeleton and no status", () => {
+    const { container } = render(<ListNote>Nenhuma regra.</ListNote>);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+    expect(screen.getByText("Nenhuma regra.").tagName).toBe("P");
   });
 });

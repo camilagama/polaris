@@ -127,9 +127,7 @@ describe("a espera das imagens do produto", () => {
     expect(status.textContent).toBe("Carregando imagens…");
     const row = status.querySelector('[data-slot="image-row-skeleton"]');
     expect(row).not.toBeNull();
-    expect(
-      row?.querySelector("[aria-hidden='true']")?.getAttribute("aria-hidden")
-    ).toBe("true");
+    expect(row?.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
     for (const bar of status.querySelectorAll('[data-slot="skeleton"]')) {
       expect(bar.getAttribute("aria-hidden")).toBe("true");
     }
