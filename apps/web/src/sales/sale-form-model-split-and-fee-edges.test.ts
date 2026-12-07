@@ -4,7 +4,6 @@ import {
   createBlankSaleForm,
   type EvaluationContext,
   evaluateSaleForm,
-  NO_PROFILE_CHOICE,
   prepareConfirmation,
   type SaleFormState,
   selectItemProduct,
@@ -67,8 +66,10 @@ const context = (profile = profileWith(noFee)): EvaluationContext => ({
   stock: {},
 });
 
+const now = new Date("2026-10-14T12:00:00.000Z");
+
 const evaluate = (form: SaleFormState, ctx = context()) =>
-  evaluateSaleForm(form, ctx, { showRequired: false });
+  evaluateSaleForm(form, ctx, { now, showRequired: false });
 
 /** A complete sale of 99,80 (2 × 49,90) in one payment: Pix, no profile yet. */
 function oneGo(): SaleFormState {
@@ -113,14 +114,14 @@ describe("the fee preview of each part of a sale paid in two parts", () => {
 
     const previews = evaluate(form).split?.partPreviews;
 
-    expect(previews?.[0]).not.toBeNull();
+    expect(previews?.[0]).toMatchObject({ feeCents: 0n });
     expect(previews?.[1]).toBeNull();
   });
 
   it("has none for a second part left with nothing when the first takes the whole total", () => {
     const previews = evaluate(inTwoParts("99,80", null)).split?.partPreviews;
 
-    expect(previews?.[0]).not.toBeNull();
+    expect(previews?.[0]).toMatchObject({ feeCents: 0n });
     expect(previews?.[1]).toBeNull();
   });
 
@@ -163,7 +164,7 @@ describe("the fee of one payment taken from the profile", () => {
 describe("whether the method and the profile are chosen", () => {
   it("is false while only one of the two parts has them chosen", () => {
     const form = startSplit(
-      selectProfileChoice(oneGo(), NO_PROFILE_CHOICE, [])
+      selectProfileChoice(oneGo(), profileId, [profileWith(noFee)])
     );
     const evaluation = evaluate(form);
 
@@ -173,7 +174,6 @@ describe("whether the method and the profile are chosen", () => {
 });
 
 describe("confirming a sale", () => {
-  const now = new Date("2026-10-14T12:00:00.000Z");
   const { body } = evaluate(inTwoParts("50,00", "49,80"));
 
   it("takes the body of a sale in two parts as it is when the unanswered attempt kept no profiles", () => {
