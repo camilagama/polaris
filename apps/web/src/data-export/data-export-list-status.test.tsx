@@ -47,7 +47,9 @@ describe("Suas cópias announces the wait to a screen reader", () => {
     expect(statuses).toHaveLength(1);
     expect(statuses[0]?.textContent).toBe(WAIT_TEXT);
     expect(statuses[0]?.querySelector(".sr-only")?.textContent).toBe(WAIT_TEXT);
-    const hidden = statuses[0]?.querySelector('[aria-hidden="true"]');
+    const hidden = statuses[0]?.querySelector(
+      '[data-slot="line-skeleton"][aria-hidden="true"]'
+    );
     expect(hidden).not.toBeNull();
   });
 
