@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  editRestocked,
+  editReturned,
+  initialReturnState,
+  openReturn,
   type ReturnDraft,
   type ReturnLineDraft,
   validateReturnDraft,
@@ -40,9 +44,25 @@ describe("a return line the person left blank or half filled", () => {
   });
 
   it("asks how many go back to stock when that field holds only spaces", () => {
-    const { errors } = validateReturnDraft(
-      draft([line({ restocked: "  ", returned: "2" })])
+    const typed = editRestocked(
+      editReturned(
+        openReturn(initialReturnState(), [
+          {
+            available: 3,
+            label: "Camiseta",
+            position: 0,
+            restocked: 0,
+            returned: 0,
+            sold: 3,
+          },
+        ]),
+        0,
+        "2"
+      ),
+      0,
+      "  "
     );
+    const { errors } = validateReturnDraft(typed.draft);
 
     expect(errors.lines[0]).toEqual({
       restocked: "Informe quantos voltam ao estoque (0 se nenhum).",

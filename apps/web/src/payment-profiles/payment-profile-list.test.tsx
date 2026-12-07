@@ -216,10 +216,56 @@ describe("PaymentProfileList, the line of the filter and the (i) in every state"
     }
   );
 
+  it("carregando usa a ProfileRowSkeleton, não a linha genérica", () => {
+    const html = renderState({ loading: true, profiles: [] });
+    expect(html).toContain('data-slot="profile-row-skeleton"');
+    expect(html).not.toContain('data-slot="row-skeleton"');
+  });
+
+  it("sem forma ativa o bloco não reserva a linha da contagem", () => {
+    const html = renderState({ profiles: [] });
+    expect(html).toContain("Nenhuma forma de receber ativa.");
+    expect(html).not.toContain("data-list-count");
+  });
+
   it("sem action (o celular, onde o botão fica sob o título) a linha só tem o filtro", () => {
     const html = renderState({ action: undefined });
     expect(html).not.toContain("Nova forma de receber");
     expect(html).toContain("Incluir arquivados");
+  });
+});
+
+describe("PaymentProfileList, o carregando", () => {
+  const loadingHtml = () =>
+    renderToStaticMarkup(
+      <PaymentProfileList
+        hasAnyProfile
+        includeArchived={false}
+        loadError={null}
+        loading
+        notLoaded={false}
+        onChangeLifecycle={none}
+        onEdit={none}
+        onIncludeArchivedChange={none}
+        online
+        onRetry={none}
+        pending={false}
+        profiles={[]}
+      />
+    );
+
+  it("desenha a ProfileRowSkeleton as 3 vezes que a ListBlock desenha por padrão", () => {
+    const html = loadingHtml();
+    expect(html.match(/data-slot="profile-row-skeleton"/g) ?? []).toHaveLength(
+      3
+    );
+    expect(html).not.toContain('data-slot="row-skeleton"');
+  });
+
+  it("não desenha contagem no cabeçalho enquanto carrega", () => {
+    const html = loadingHtml();
+    expect(html).not.toContain("data-list-count");
+    expect(html).toContain("Formas de receber cadastradas");
   });
 });
 

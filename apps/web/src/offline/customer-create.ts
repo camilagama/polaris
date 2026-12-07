@@ -160,7 +160,9 @@ export async function restorePendingCustomers(
  * The explicit "throw this customer away" action for one that was refused (or
  * that the person no longer wants): removes the command and its local row. Kept
  * while the command is being sent (the server may already have created it) and
- * while a later queued command refers to the customer.
+ * while a later queued command refers to the customer. A command whose payload
+ * fails the shape check is not trusted for its id, so it only leaves the queue
+ * and no local row is touched.
  */
 export async function discardPendingCustomer(
   outbox: Outbox,
@@ -169,17 +171,15 @@ export async function discardPendingCustomer(
 ): Promise<void> {
   const { commands } = await outbox.snapshot();
   const target = commands.find((command) => command.commandId === commandId);
-  if (
-    !(
-      target &&
-      target.type === CUSTOMER_CREATE_COMMAND &&
-      isCustomerPayload(target.payload)
-    )
-  ) {
+  if (!(target && target.type === CUSTOMER_CREATE_COMMAND)) {
     throw new Error("not_a_pending_customer");
   }
   if (target.status === "sending") {
     throw new Error("customer_is_sending");
+  }
+  if (!isCustomerPayload(target.payload)) {
+    await outbox.discard(commandId);
+    return;
   }
   const { customerId } = target.payload;
   const dependent = commands.some(

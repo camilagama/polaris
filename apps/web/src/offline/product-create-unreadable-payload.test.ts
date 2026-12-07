@@ -134,13 +134,39 @@ describe("discarding a command that is not a readable pending product", () => {
     ]);
   });
 
-  it("leaves a product creation with an unreadable payload in the queue", async () => {
+  it.each(UNREADABLE)(
+    "discards a product creation that has %s, and the queue moves on",
+    async (_label, payload) => {
+      const { enqueue, outbox, writer } = await setup();
+      const broken = await enqueue("product.create", payload);
+      const next = await enqueue("product.create", GOOD);
+      await writer.upsert("products", [
+        { id: uuid(201), name: "Camiseta" } as never,
+      ]);
+      await outbox.markSending(broken.commandId);
+      await outbox.reject(broken.commandId, "invalid_payload");
+      expect(await outbox.next()).toBeNull();
+
+      await discardPendingProduct(outbox, writer, broken.commandId);
+
+      expect(
+        (await outbox.snapshot()).commands.map((c) => c.commandId)
+      ).toEqual([next.commandId]);
+      expect((await outbox.next())?.commandId).toBe(next.commandId);
+      expect([...writer.data.products.keys()]).toEqual([uuid(201)]);
+    }
+  );
+
+  it("still refuses an unreadable product creation that is being sent", async () => {
     const { enqueue, outbox, writer } = await setup();
     const broken = await enqueue("product.create", null);
+    await outbox.markSending(broken.commandId);
 
     await expect(
       discardPendingProduct(outbox, writer, broken.commandId)
-    ).rejects.toThrow("not_a_pending_product");
-    expect((await outbox.snapshot()).commands).toHaveLength(1);
+    ).rejects.toThrow("product_is_sending");
+    expect((await outbox.snapshot()).commands).toMatchObject([
+      { commandId: broken.commandId, status: "sending" },
+    ]);
   });
 });

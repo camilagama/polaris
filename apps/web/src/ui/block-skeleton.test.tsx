@@ -17,9 +17,9 @@ import {
 import { Skeleton } from "./skeleton";
 
 const FIRST_BAR_CLASS = /<div class="([^"]*)" data-slot="skeleton"/;
-const TITLE_BAR = "h-4 w-24 md:bg-border dark:md:bg-muted";
+const FRAME_BAR = "h-4 w-24 md:bg-border dark:md:bg-muted";
 
-/** Frozen copy of the previous render of the block: the default of `BlockSkeleton` must stay equal to it, so no screen that reads shifts. The title bar's color is fixed in its own describe below, so the copy carries it. */
+/** Frozen copy of the previous render of the block: the default of `BlockSkeleton` must stay equal to it, so no screen that reads shifts. The color of the title bar and of the foot bar is fixed in its own describe below, so the copy carries it. */
 function BlockSkeletonBefore({
   children,
   className,
@@ -44,7 +44,7 @@ function BlockSkeletonBefore({
     >
       <span className="sr-only">{label}</span>
       <CardFrameHeader>
-        <Skeleton aria-hidden="true" className={TITLE_BAR} />
+        <Skeleton aria-hidden="true" className={FRAME_BAR} />
       </CardFrameHeader>
       <CardFramePanel>
         {children ?? (
@@ -58,7 +58,7 @@ function BlockSkeletonBefore({
       </CardFramePanel>
       {foot ? (
         <CardFrameFooter>
-          <Skeleton aria-hidden="true" className="h-4 w-24" />
+          <Skeleton aria-hidden="true" className={FRAME_BAR} />
         </CardFrameFooter>
       ) : null}
     </CardFrame>
@@ -191,10 +191,31 @@ describe("the color of the title bar", () => {
       expect(tokens).toContain("w-24");
     }
   });
+});
 
-  it("puts the frame color only on the title bar: the foot and the panel keep --muted", () => {
+describe("the color of the foot bar", () => {
+  const bars = (markup: string) =>
+    [...markup.matchAll(/<div class="([^"]*)" data-slot="skeleton"/g)].map(
+      (match) => (match[1] ?? "").split(" ")
+    );
+
+  it("takes --border over the frame from 760 px and keeps --muted in the dark frame, like the title bar", () => {
+    const all = bars(html(<BlockSkeleton foot label="Carregando…" />));
+    const foot = all.at(-1) ?? [];
+    expect(foot).toContain("bg-muted");
+    expect(foot).toContain("md:bg-border");
+    expect(foot).toContain("dark:md:bg-muted");
+    expect(foot).toContain("h-4");
+    expect(foot).toContain("w-24");
+    expect(foot).toEqual(all[0]);
+  });
+
+  it("puts the frame color only on the two bars that sit on the frame: the value and the lines of the panel keep --muted", () => {
     const out = html(<BlockSkeleton foot label="Carregando…" />);
-    expect(out.match(/md:bg-border/g)).toHaveLength(1);
+    expect(out.match(/md:bg-border/g)).toHaveLength(2);
+    expect(
+      html(<BlockSkeleton label="Carregando…" />).match(/md:bg-border/g)
+    ).toHaveLength(1);
   });
 });
 

@@ -292,6 +292,65 @@ describe("discarding a pending customer", () => {
     expect(writer.customer(uuid(201))?.name).toBe("Ana");
   });
 
+  const queueUnreadable = async (
+    outbox: Outbox,
+    lease: string,
+    payload: unknown
+  ) => {
+    queued += 1;
+    return await outbox.enqueue({
+      baseVersion: null,
+      commandId: uuid(500 + queued),
+      deviceId,
+      lease,
+      organizationId,
+      payload: payload as never,
+      type: "customer.create",
+    });
+  };
+
+  it.each([
+    ["no payload at all", null],
+    ["a payload that is only text", "Ana"],
+    ["a payload with the id but no name", { customerId: uuid(299) }],
+    ["a payload with the name but no id", { name: "Ana" }],
+  ])(
+    "discards a customer creation that has %s, and the queue moves on",
+    async (_label, payload) => {
+      const { create, outbox, writer } = await setup();
+      const ana = await create({ name: "Ana", phone: "1" });
+      const broken = await queueUnreadable(outbox, ana.command.lease, payload);
+      const bia = await create({ name: "Bia", phone: "2" });
+      await outbox.discard(ana.command.commandId);
+      await outbox.markSending(broken.commandId);
+      await outbox.reject(broken.commandId, "invalid_payload");
+      expect(await outbox.next()).toBeNull();
+
+      await discardPendingCustomer(outbox, writer, broken.commandId);
+
+      expect(
+        (await outbox.snapshot()).commands.map((c) => c.commandId)
+      ).toEqual([bia.command.commandId]);
+      expect((await outbox.next())?.commandId).toBe(bia.command.commandId);
+      expect(writer.customer(uuid(202))?.name).toBe("Bia");
+    }
+  );
+
+  it("refuses a customer creation with an unreadable payload while it is being sent", async () => {
+    const { create, outbox, writer } = await setup();
+    const ana = await create({ name: "Ana", phone: "1" });
+    const broken = await queueUnreadable(outbox, ana.command.lease, null);
+    await outbox.discard(ana.command.commandId);
+    await outbox.markSending(broken.commandId);
+
+    await expect(
+      discardPendingCustomer(outbox, writer, broken.commandId)
+    ).rejects.toThrow("customer_is_sending");
+    expect((await outbox.snapshot()).commands).toMatchObject([
+      { commandId: broken.commandId, status: "sending" },
+    ]);
+  });
+
   it("removes the command and the local row, and leaves an unrelated command queued", async () => {
     const { create, outbox, writer } = await setup();
     const ana = await create({ name: "Ana", phone: "1" });
