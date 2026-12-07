@@ -519,11 +519,7 @@ async function saleFlow(
       await clickButtonContaining(browser, shirt, '[role="option"]');
       await (await control(browser, "Quantidade")).setValue("2");
       await chooseMethod(browser, "pix");
-      await chooseFromSelect(
-        browser,
-        "#sale-profile",
-        "Sem perfil de pagamento"
-      );
+      await chooseFromSelect(browser, "#sale-profile", "Não informar");
     }
   );
 
