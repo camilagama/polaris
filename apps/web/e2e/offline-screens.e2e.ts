@@ -487,7 +487,7 @@ async function fillShirtSale(page: Page, quantity: number) {
   await page.getByLabel("Quantidade").fill(String(quantity));
   await payWith(page, "Pix");
   // the profile is a choice in both modes; these scenarios sell without one
-  await chooseProfile(page, "Sem perfil de pagamento");
+  await chooseProfile(page, "Não informar");
 }
 
 /** The method is a group of choice cards. */
@@ -500,7 +500,7 @@ async function payWith(page: Page, method: string) {
 
 /** The profile is a Base UI Select: open it, then pick the option. */
 async function chooseProfile(page: Page, option: string) {
-  await chooseSelectOption(page.locator("body"), "Perfil de pagamento", option);
+  await chooseSelectOption(page.locator("body"), "Forma de receber", option);
 }
 
 const summary = (page: Page) =>
@@ -540,7 +540,7 @@ test.describe("venda", () => {
     ).toBeVisible();
     // the profile is offered (the ones of the last connection), a typed date is not: the note says so where the
     // field would be
-    await expect(page.getByLabel("Perfil de pagamento")).toBeVisible();
+    await expect(page.getByLabel("Forma de receber")).toBeVisible();
     await page.getByRole("button", { name: "Alterar data e ajustes" }).click();
     await expect(
       page
@@ -594,7 +594,7 @@ test.describe("venda", () => {
       page.getByText("Guardadas neste aparelho", { exact: true })
     ).toHaveCount(0, { timeout: 20_000 });
     // back online the form is the online one again
-    await expect(page.getByLabel("Perfil de pagamento")).toBeVisible();
+    await expect(page.getByLabel("Forma de receber")).toBeVisible();
     // the empty form has no bar of the total on a phone: the button of the summary is there, hidden
     await expect(
       page.getByRole("button", { includeHidden: true, name: "Confirmar venda" })
@@ -808,7 +808,7 @@ test.describe("venda sem resposta do servidor", () => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
 
     await fillShirtSale(page, 1);
-    await chooseProfile(page, "Sem perfil de pagamento");
+    await chooseProfile(page, "Não informar");
     await page.getByRole("button", { name: "Confirmar venda" }).click();
 
     await expect(
@@ -831,7 +831,7 @@ test.describe("venda sem resposta do servidor", () => {
     // <fieldset disabled> alone would not turn off)
     for (const control of [
       page.getByRole("radio", { name: "Pix" }),
-      page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" }),
+      page.getByRole("combobox", { exact: true, name: "Forma de receber" }),
       page.getByLabel("Quantidade"),
       page.getByRole("button", { name: "Adicionar item" }),
       page.getByRole("button", { name: "Alterar data e ajustes" }),
@@ -1056,14 +1056,14 @@ test.describe("venda com perfil de pagamento sem conexão", () => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
     await page.getByLabel("Rede disponível").uncheck();
     await expect(
-      page.getByText("Estes são os perfis da última leitura")
+      page.getByText("Estas são as formas de receber da última leitura")
     ).toBeVisible();
 
     await fillShirtSale(page, 1);
     await payWith(page, "Débito");
     await chooseProfile(page, "Maquininha do laboratório");
     await expect(
-      page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+      page.getByRole("combobox", { exact: true, name: "Forma de receber" })
     ).toContainText("Maquininha do laboratório");
     // the summary names the profile the sale is priced with
     await expect(summary(page)).toContainText("Maquininha do laboratório");

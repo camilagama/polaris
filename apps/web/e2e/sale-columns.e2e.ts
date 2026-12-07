@@ -658,16 +658,16 @@ for (const [label, width, columns] of [
 
     const profile = page.getByRole("combobox", {
       exact: true,
-      name: "Perfil de pagamento",
+      name: "Forma de receber",
     });
     await profile.click();
     const profileOption = page.getByRole("option", {
       name: LAB_PROFILE,
     });
     await expect(profileOption).toBeVisible();
-    await expectNotCut(profileOption, "perfil de pagamento");
+    await expectNotCut(profileOption, "forma de receber");
     await page
-      .getByRole("option", { exact: true, name: "Sem perfil de pagamento" })
+      .getByRole("option", { exact: true, name: "Não informar" })
       .click();
 
     await page.getByRole("button", { name: "Alterar data e ajustes" }).click();

@@ -113,11 +113,9 @@ async function buildCart(page: Page) {
     .getByRole("radio", { name: "Pix" })
     .check();
   await page
-    .getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    .getByRole("combobox", { exact: true, name: "Forma de receber" })
     .click();
-  await page
-    .getByRole("option", { exact: true, name: "Sem perfil de pagamento" })
-    .click();
+  await page.getByRole("option", { exact: true, name: "Não informar" }).click();
   await page.getByRole("listbox").waitFor({ state: "detached" });
 }
 
@@ -141,7 +139,7 @@ async function buildCreditCart(page: Page) {
   await page.getByRole("option", { exact: true, name: "Lojista (eu)" }).click();
   await page.getByRole("listbox").waitFor({ state: "detached" });
   await page
-    .getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    .getByRole("combobox", { exact: true, name: "Forma de receber" })
     .click();
   await page.getByRole("option", { name: PROFILE_OPTION }).click();
   await page.getByRole("listbox").waitFor({ state: "detached" });
@@ -417,7 +415,7 @@ test("AC-6: resposta perdida e perfil fora da lista na recarga: a escolha fica e
   catalog.profiles = [PROFILE];
   await reloadSale(page);
   await expect(
-    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    page.getByRole("combobox", { exact: true, name: "Forma de receber" })
   ).toContainText("Maquininha do balcão");
   await page.getByRole("button", { name: SUBMIT_NAME }).last().click();
   await expect.poll(() => sent.length).toBe(2);
