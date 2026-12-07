@@ -137,14 +137,23 @@ const freshBalance = {
   version: 4,
 };
 
+const WITHOUT_NUMBER_TEXT =
+  "O saldo mudou depois que você abriu a contagem. Atualizamos o saldo: revise a quantidade contada e confirme de novo.";
+const MOVED_BALANCE_TEXT =
+  "O saldo no sistema mudou para 31. Confira a quantidade contada e confirme de novo.";
+
 function countRefusedByVersion(onBalance: () => void) {
+  rpc.getBalance
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValueOnce(freshBalance);
+  return countRefused(onBalance);
+}
+
+function countRefused(onBalance: () => void) {
   rpc.inventoryCount.mockRejectedValue({
     code: "CONFLICT",
     data: { reason: "inventory_version_conflict" },
   });
-  rpc.getBalance
-    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-    .mockResolvedValueOnce(freshBalance);
   const view = mount(
     <StockCommandPanel
       action="count"
@@ -191,10 +200,48 @@ describe("the balance read after a refused movement", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(rpc.getBalance).toHaveBeenCalledTimes(1);
 
+    const readSignal: AbortSignal = rpc.getBalance.mock.calls[0]?.[1]?.signal;
+    expect(readSignal.aborted).toBe(false);
+
     view.unmount();
     await act(() => vi.advanceTimersByTimeAsync(10_000));
 
+    expect(readSignal.aborted).toBe(true);
     expect(rpc.getBalance).toHaveBeenCalledTimes(1);
     expect(onBalance).not.toHaveBeenCalled();
+  });
+
+  it("shows the balance it read again, in the refusal of the field", async () => {
+    vi.useFakeTimers();
+    const onBalance = vi.fn();
+    countRefusedByVersion(onBalance);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.queryByText(MOVED_BALANCE_TEXT)).toBeNull();
+    expect(screen.getByText(WITHOUT_NUMBER_TEXT)).toBeTruthy();
+
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+
+    expect(screen.getByText(MOVED_BALANCE_TEXT)).toBeTruthy();
+    expect(screen.queryByText(WITHOUT_NUMBER_TEXT)).toBeNull();
+  });
+
+  it("gives up after the third failure in passing: the field keeps saying to revise, without a number, and the list keeps its last read", async () => {
+    vi.useFakeTimers();
+    const onBalance = vi.fn();
+    rpc.getBalance.mockRejectedValue(new TypeError("Failed to fetch"));
+    countRefused(onBalance);
+
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(rpc.getBalance).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(rpc.getBalance).toHaveBeenCalledTimes(2);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(rpc.getBalance).toHaveBeenCalledTimes(3);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    expect(rpc.getBalance).toHaveBeenCalledTimes(3);
+    expect(onBalance).not.toHaveBeenCalled();
+    expect(screen.getByText(WITHOUT_NUMBER_TEXT)).toBeTruthy();
+    expect(screen.queryByText(MOVED_BALANCE_TEXT)).toBeNull();
   });
 });

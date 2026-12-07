@@ -61,12 +61,30 @@ describe("the period the chips compare with, at its edges", () => {
 });
 
 describe("the sparklines of the cards of the Resultado", () => {
-  it("draw the net sales, the result and the ticket in reais, day by day", () => {
-    const kpis = readOf(days("2026-10-01", 31));
+  it("draw the net sales, the result and the ticket in reais, accumulated up to each day", () => {
+    const nets = ["40.00", "60.00", "80.00"];
+    const results = ["30.00", "50.00", "70.00"];
+    const kpis = readOf(
+      days("2026-10-01", 31, (index) => ({
+        netSales: nets[index] ?? "50.00",
+        operatingResult: results[index] ?? "40.00",
+      }))
+    );
 
-    expect(kpis.series.sales.slice(0, 3)).toEqual([50, 100, 150]);
-    expect(kpis.series.result?.slice(0, 3)).toEqual([40, 80, 120]);
-    expect(kpis.series.ticket.slice(0, 3)).toEqual([50, 50, 50]);
+    expect(kpis.series.sales.slice(0, 3)).toEqual([40, 100, 180]);
+    expect(kpis.series.result?.slice(0, 3)).toEqual([30, 80, 150]);
+    expect(kpis.series.ticket.slice(0, 3)).toEqual([40, 50, 60]);
+  });
+
+  it("reads the ticket accumulated up to the day under the pointer, not the one of another day", () => {
+    const nets = ["40.00", "60.00", "80.00"];
+    const kpis = readOf(
+      days("2026-10-01", 31, (index) => ({ netSales: nets[index] ?? "50.00" }))
+    );
+
+    expect(kpis.read(0).ticket.value).toBe("40.00");
+    expect(kpis.read(1).ticket.value).toBe("50.00");
+    expect(kpis.read(2).ticket.value).toBe("60.00");
   });
 
   it("draw the ticket of the first day that sold under the days before it", () => {
