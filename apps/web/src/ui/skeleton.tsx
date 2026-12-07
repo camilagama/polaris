@@ -192,6 +192,35 @@ function ProfileRowSkeleton() {
 }
 
 /**
+ * The ghost of one row of the list of categories (name over a strip with the status badge and the "Atualizada em" line,
+ * and the "…" menu at the end): the name as a bar of 14 px in a box of 20 px, 4 px of gap, the strip of 20 px (the badge
+ * as a bar of 20 px and the support line as a bar of 14 px in a box of 18 px), and at the end the square of the menu,
+ * `size-ctl-md`. That is 44 px of content, which with the list's 12 px of padding above and below and the 1 px rule is the
+ * 69 px of the real row (68 the last, with no rule). A name that wraps or a row with a second support line makes the real
+ * one taller and the list only grows downwards. It is not `MenuRowSkeleton` (one bar, 56 px): the category row has the
+ * strip under the name. The list that holds the rows is `aria-hidden`, so the block names the wait once.
+ */
+function CategoryRowSkeleton() {
+  return (
+    <div
+      className="flex items-center justify-between gap-3"
+      data-slot="category-row-skeleton"
+    >
+      <div className="grid min-w-0 flex-1 gap-1">
+        <div className="flex h-5 items-center">
+          <Skeleton className="h-3.5 w-1/3" />
+        </div>
+        <div className="flex h-5 items-center gap-2">
+          <Skeleton className="h-5 w-14 rounded-full" />
+          <Skeleton className="h-3.5 w-32 max-w-full" />
+        </div>
+      </div>
+      <Skeleton className="size-ctl-md shrink-0" />
+    </div>
+  );
+}
+
+/**
  * The ghost of one row of a list whose rows end in the "…" menu (the categories): the name as a bar of 14 px and, at the
  * end, the square of the menu, with the size of the menu's button (32 px with a mouse, 36 with touch), which sets the
  * height of the row. The list's own padding above and below makes the 56 px (60 with touch) of the real row with a name
@@ -357,6 +386,7 @@ function LegendFiguresSkeleton() {
 }
 
 export {
+  CategoryRowSkeleton,
   ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
