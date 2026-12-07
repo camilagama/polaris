@@ -17,6 +17,7 @@ import { FieldSkeleton, SectionHeadSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
 import { ProductVariantConfigurationForm } from "./product-variants-form";
@@ -132,8 +133,14 @@ export function ProductVariantsPanel({
     let current = true;
     setIsLoading(true);
     setLoadError(null);
-    orpcClient.product
-      .getVariants({ id: product.id, organizationId })
+    readWithRetry(
+      (signal) =>
+        orpcClient.product.getVariants(
+          { id: product.id, organizationId },
+          { signal }
+        ),
+      { isCurrent: () => current }
+    )
       .then((result) => {
         if (current) {
           setConfiguration(result);

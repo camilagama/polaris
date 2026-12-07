@@ -4,6 +4,7 @@ import type {
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -215,5 +216,57 @@ describe("o foco depois de configurar as variantes", () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(notice.closest('[role="status"]'))
     );
+  });
+});
+
+describe("a leitura das variantes que falha de passagem", () => {
+  it("lê de novo sozinha e mostra a configuração, sem aviso de erro de leitura", async () => {
+    vi.useFakeTimers();
+    try {
+      getVariants
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValueOnce(configured);
+      render(
+        <StaticOrganizationProvider
+          organization={{
+            id: "o1",
+            name: "Loja",
+            role: "owner",
+            timezone: "UTC",
+          }}
+        >
+          <ProductVariantsPanel
+            configurationDraft={null}
+            focusVariantId={null}
+            onConfigurationDraftChange={noop}
+            onProductUpdated={noop}
+            organizationId="o1"
+            product={{ id: "p1" } as ProductReadModel}
+          />
+        </StaticOrganizationProvider>
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(getVariants).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText("Carregando variantes…")).not.toBeNull();
+
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+
+      expect(getVariants).toHaveBeenCalledTimes(2);
+      expect(getVariants).toHaveBeenLastCalledWith(
+        { id: "p1", organizationId: "o1" },
+        { signal: expect.any(AbortSignal) }
+      );
+      expect(
+        screen.getByRole("list", { name: "Variantes cadastradas" })
+      ).not.toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Tentar novamente" })
+      ).toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
   });
 });
