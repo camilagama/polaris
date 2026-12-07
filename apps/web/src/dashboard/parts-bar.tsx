@@ -3,7 +3,7 @@ import { useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
-import { Skeleton } from "@/ui/skeleton";
+import { LegendFiguresSkeleton } from "@/ui/skeleton";
 import { formatBrlAmount } from "../lib/format";
 import {
   EMPTY_VALUE,
@@ -246,8 +246,7 @@ export function PartsBarSkeleton() {
               className={`size-2 shrink-0 rounded-full ${PART_COLORS[id]}`}
             />
             <span>{PART_NAMES[id]}</span>
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-4 w-8" />
+            <LegendFiguresSkeleton />
           </li>
         ))}
       </ul>
