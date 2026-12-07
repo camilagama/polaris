@@ -1,9 +1,29 @@
+// @vitest-environment happy-dom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as mount,
+  screen,
+} from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { StockCommandPanel } from "./stock-command-panel";
 import type { StockTarget } from "./stock-target";
 
-vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
+const rpc = vi.hoisted(() => ({
+  getBalance: vi.fn(),
+  inventoryCount: vi.fn(),
+}));
+
+vi.mock("../lib/orpc", () => ({ orpcClient: { inventory: rpc } }));
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  rpc.getBalance.mockReset();
+  rpc.inventoryCount.mockReset();
+});
 
 const target: StockTarget = {
   archived: false,
@@ -104,5 +124,77 @@ describe("the note of the write-off", () => {
     const html = render("write_off", false);
     expect(labelOf(html, "Observação")?.[1]).toBe(` ${OPTIONAL_BADGE}`);
     expect(html).not.toContain("Observação (opcional)");
+  });
+});
+
+const COUNT_ORGANIZATION_ID = "0199c2d0-0000-7000-8000-00000000a001";
+const COUNT_VARIANT_ID = "0199c2d0-0000-7000-8000-00000000b001";
+
+const freshBalance = {
+  movingAverageCost: "12.000000",
+  quantity: 31,
+  variantId: COUNT_VARIANT_ID,
+  version: 4,
+};
+
+function countRefusedByVersion(onBalance: () => void) {
+  rpc.inventoryCount.mockRejectedValue({
+    code: "CONFLICT",
+    data: { reason: "inventory_version_conflict" },
+  });
+  rpc.getBalance
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValueOnce(freshBalance);
+  const view = mount(
+    <StockCommandPanel
+      action="count"
+      onBalance={onBalance}
+      onClose={noop}
+      onReloadList={noop}
+      organizationId={COUNT_ORGANIZATION_ID}
+      standalone={false}
+      target={{ ...target, variantId: COUNT_VARIANT_ID }}
+      today="2026-11-03"
+    />
+  );
+  fireEvent.change(screen.getByLabelText("Quantidade contada"), {
+    target: { value: "40" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar contagem" }));
+  return view;
+}
+
+describe("the balance read after a refused movement", () => {
+  it("reads again by itself when the first try fails in passing, and hands the new balance to the list", async () => {
+    vi.useFakeTimers();
+    const onBalance = vi.fn();
+    countRefusedByVersion(onBalance);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(rpc.getBalance).toHaveBeenCalledTimes(1);
+    expect(onBalance).not.toHaveBeenCalled();
+
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+
+    expect(rpc.getBalance).toHaveBeenCalledTimes(2);
+    expect(rpc.getBalance).toHaveBeenLastCalledWith(
+      { organizationId: COUNT_ORGANIZATION_ID, variantId: COUNT_VARIANT_ID },
+      { signal: expect.any(AbortSignal) }
+    );
+    expect(onBalance).toHaveBeenCalledWith(freshBalance, null);
+  });
+
+  it("stops reading when the panel closes during the wait", async () => {
+    vi.useFakeTimers();
+    const onBalance = vi.fn();
+    const view = countRefusedByVersion(onBalance);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(rpc.getBalance).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    expect(rpc.getBalance).toHaveBeenCalledTimes(1);
+    expect(onBalance).not.toHaveBeenCalled();
   });
 });

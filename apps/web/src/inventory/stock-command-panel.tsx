@@ -16,6 +16,7 @@ import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
 import { useHoldSwap } from "../lib/unsent-work";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { queueOfflineStock } from "./queue-offline-stock";
@@ -221,6 +222,13 @@ export function StockCommandPanel({
   );
   useHoldSwap(isStockDraftChanged(state));
   const inFlight = useRef<boolean>(false);
+  const mounted = useRef<boolean>(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const statusRef: RefObject<HTMLDivElement | null> = useRef(null);
   const panelRef: RefObject<HTMLDivElement | null> = useRef(null);
   const prefix = `stock-${target.variantId}-${action}`;
@@ -300,10 +308,14 @@ export function StockCommandPanel({
 
   const refreshBalance = useCallback(async () => {
     try {
-      const balance = await orpcClient.inventory.getBalance({
-        organizationId,
-        variantId: target.variantId,
-      });
+      const balance = await readWithRetry(
+        (signal) =>
+          orpcClient.inventory.getBalance(
+            { organizationId, variantId: target.variantId },
+            { signal }
+          ),
+        { isCurrent: () => mounted.current }
+      );
       setState((current) => retargetStock(current, balance));
       onBalance(balance, null);
     } catch {
