@@ -220,6 +220,18 @@ describe("the height class of each bar", () => {
     ]);
   });
 
+  it("is h-ctl-sm, the height of the small link, for the action of kind link, and leaves the default as it was", () => {
+    expect(barHeights(<BlockActionSkeleton kind="link" />)).toEqual([
+      ["h-ctl-sm"],
+    ]);
+    expect(html(<BlockActionSkeleton kind="button" />)).toBe(
+      html(<BlockActionSkeleton />)
+    );
+    expect(html(<BlockActionSkeleton />)).toBe(
+      '<div class="animate-pulse rounded-md bg-muted h-ctl-lg w-32 md:h-ctl-md" data-slot="skeleton" aria-hidden="true"></div>'
+    );
+  });
+
   it("is h-4 for the sentence, inside a box of min-h-9 that falls to min-h-4.5 from 19.875 rem", () => {
     const { bars, boxes } = heightClasses(html(<BlockSentenceSkeleton />));
     expect(bars).toEqual([["h-4"]]);

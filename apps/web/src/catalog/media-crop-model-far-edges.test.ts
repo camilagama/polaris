@@ -14,7 +14,7 @@ describe("an arrow key against the far edge of the image", () => {
     expect(moved.y).toBe(0.6);
   });
 
-  it("stops the top edge one step short of the bottom edge when the area shrinks from the top", () => {
+  it("keeps the minimum size above the bottom edge when the area shrinks from the top", () => {
     const shrunk = adjustCropWithKey(
       { height: 0.03, width: 1, x: 0, y: 0.5 },
       "ArrowDown",

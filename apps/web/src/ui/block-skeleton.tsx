@@ -44,12 +44,24 @@ function BlockSentenceSkeleton({ oneLine = false }: { oneLine?: boolean }) {
   );
 }
 
+type BlockActionSkeletonKind = "button" | "link";
+
+const ACTION_CLASS: Record<BlockActionSkeletonKind, string> = {
+  button: "h-ctl-lg w-32 md:h-ctl-md",
+  link: "h-ctl-sm w-32",
+};
+
 /**
- * The line that closes a panel with its action: the button of the card, 40 px tall under `md` and 32 px (a medium
- * control) from it, 128 px wide.
+ * The line that closes a panel with its action. "button" is the button of the card, 40 px tall under `md` and 32 px (a
+ * medium control) from it, 128 px wide. "link" is the link that looks like a small button in the header of a card
+ * (`LinkButton` size `sm`): the height of that control (`h-ctl-sm`), 128 px wide.
  */
-function BlockActionSkeleton() {
-  return <Skeleton aria-hidden="true" className="h-ctl-lg w-32 md:h-ctl-md" />;
+function BlockActionSkeleton({
+  kind = "button",
+}: {
+  kind?: BlockActionSkeletonKind;
+}) {
+  return <Skeleton aria-hidden="true" className={ACTION_CLASS[kind]} />;
 }
 
 /**

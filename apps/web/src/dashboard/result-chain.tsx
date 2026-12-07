@@ -2,10 +2,11 @@ import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
+import { BlockActionSkeleton } from "@/ui/block-skeleton";
 import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
 import { LinkButton } from "@/ui/link-button";
-import { Skeleton } from "@/ui/skeleton";
+import { TotalValueSkeleton } from "@/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -155,11 +156,7 @@ export function ResultChainSkeleton({
 
 function ChainValue({ loading, value }: { loading: boolean; value: string }) {
   if (loading) {
-    return (
-      <span className="flex h-5 items-center">
-        <Skeleton aria-hidden="true" className="h-4 w-full" />
-      </span>
-    );
+    return <TotalValueSkeleton size="row" />;
   }
   if (value === EMPTY_VALUE) {
     return (
@@ -192,7 +189,7 @@ function ChainCard({
         {...(canCreateExpense
           ? {
               action: loading ? (
-                <Skeleton className="h-8 w-32 rounded-md" />
+                <BlockActionSkeleton kind="link" />
               ) : (
                 // below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container)
                 <LinkButton

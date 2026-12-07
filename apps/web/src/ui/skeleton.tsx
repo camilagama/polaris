@@ -197,6 +197,40 @@ function MeterRowSkeleton() {
   );
 }
 
+type TotalValueSkeletonSize = "summary" | "row";
+
+const TOTAL_VALUE_CLASS: Record<
+  TotalValueSkeletonSize,
+  { bar: string; box: string }
+> = {
+  summary: { bar: "h-5 w-28", box: "h-6" },
+  row: { bar: "h-4 w-full", box: "h-5" },
+};
+
+/**
+ * The ghost of the figure of a total line, in the box of the line the real figure sits in so the line does not move when it
+ * comes. "summary" is the figure of a summary above a plot: a 24 px box with a bar of 20 px, 112 px wide. "row" is the
+ * figure of a row of a table of totals: a 20 px box with a bar of 16 px as wide as the cell. It is not `LineSkeleton` (a
+ * support line of 18 px) nor `BlockValueSkeleton` (the 32 px figure of a block). The box is `aria-hidden`: the screen that
+ * reads names the wait once.
+ */
+function TotalValueSkeleton({
+  size = "row",
+}: {
+  size?: TotalValueSkeletonSize;
+}) {
+  const { bar, box } = TOTAL_VALUE_CLASS[size];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("flex items-center", box)}
+      data-slot="total-value-skeleton"
+    >
+      <Skeleton className={bar} />
+    </span>
+  );
+}
+
 /**
  * The ghost of one image of a product in the list of its images: the miniature of 72 px with the 12 px of breath the
  * real row has around it (96 px in all), and beside it the bars of the name (20 px) and of the size line (14 px). While
@@ -223,8 +257,23 @@ function ImageRowSkeleton() {
   );
 }
 
+/**
+ * The ghost of the pair a legend item ends with, the value and the share (two bars of 16 px, 64 and 32 px wide), for
+ * the item whose dot and name are real. It stands in the item's own line, so the item wraps as the real one does;
+ * the bars are `aria-hidden`, the list that holds the item names the wait once.
+ */
+function LegendFiguresSkeleton() {
+  return (
+    <>
+      <Skeleton aria-hidden="true" className="h-4 w-16" />
+      <Skeleton aria-hidden="true" className="h-4 w-8" />
+    </>
+  );
+}
+
 export {
   ImageRowSkeleton,
+  LegendFiguresSkeleton,
   LineSkeleton,
   MeterRowSkeleton,
   NoteLinesSkeleton,
@@ -233,4 +282,5 @@ export {
   ShareRowSkeleton,
   Skeleton,
   TotalSkeleton,
+  TotalValueSkeleton,
 };
