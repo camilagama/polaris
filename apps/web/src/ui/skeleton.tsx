@@ -168,6 +168,35 @@ function RankingRowSkeleton() {
   );
 }
 
+/**
+ * The ghost of one limit of the plan (the name, how much of it the store uses, and the meter), as the real row is laid
+ * out: under 640 px the name and the figure share a line of 20 px and the meter, 4 px tall, sits 6 px under it (30 px
+ * in all); from 640 px the three share one line of 20 px, the meter in the middle. The box and its bars are
+ * `aria-hidden`: the block names the wait once.
+ */
+function MeterRowSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_7rem]"
+      data-slot="meter-row-skeleton"
+    >
+      <Skeleton
+        aria-hidden="true"
+        className="h-5 w-28 max-w-full sm:col-start-1 sm:row-start-1"
+      />
+      <Skeleton
+        aria-hidden="true"
+        className="h-5 w-16 justify-self-end sm:col-start-3 sm:row-start-1"
+      />
+      <Skeleton
+        aria-hidden="true"
+        className="col-span-2 h-1 rounded-full sm:col-span-1 sm:col-start-2 sm:row-start-1"
+      />
+    </div>
+  );
+}
+
 type TotalValueSkeletonSize = "summary" | "row";
 
 const TOTAL_VALUE_CLASS: Record<
@@ -203,6 +232,32 @@ function TotalValueSkeleton({
 }
 
 /**
+ * The ghost of one image of a product in the list of its images: the miniature of 72 px with the 12 px of breath the
+ * real row has around it (96 px in all), and beside it the bars of the name (20 px) and of the size line (14 px). While
+ * the row is narrower than 21.125 rem the real row's name and its three buttons no longer share a line, and the row is
+ * 104 px: the box keeps that until the line fits. The skeleton is that container (a container query needs one above the
+ * box). It stands for the row of an image with no variant tied to it and with no "Capa" badge, the most common; a row
+ * that says "Associada a N variantes" is 10 px taller, and the list only grows downwards, as the last part of the
+ * panel. The box and its bars are `aria-hidden`: the panel names the wait once.
+ */
+function ImageRowSkeleton() {
+  return (
+    <div className="@container" data-slot="image-row-skeleton">
+      <div
+        aria-hidden="true"
+        className="grid @min-[21.125rem]:min-h-0 min-h-26 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 p-3"
+      >
+        <Skeleton aria-hidden="true" className="size-18" />
+        <div className="grid min-w-0 gap-1.5">
+          <Skeleton aria-hidden="true" className="h-5 w-32 max-w-full" />
+          <Skeleton aria-hidden="true" className="h-3.5 w-48 max-w-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
  * The ghost of the pair a legend item ends with, the value and the share (two bars of 16 px, 64 and 32 px wide), for
  * the item whose dot and name are real. It stands in the item's own line, so the item wraps as the real one does;
  * the bars are `aria-hidden`, the list that holds the item names the wait once.
@@ -217,8 +272,10 @@ function LegendFiguresSkeleton() {
 }
 
 export {
+  ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
+  MeterRowSkeleton,
   NoteLinesSkeleton,
   RankingRowSkeleton,
   RowSkeleton,

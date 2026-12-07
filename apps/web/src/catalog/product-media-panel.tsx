@@ -29,7 +29,7 @@ import { CheckableOption } from "@/ui/checkable-option";
 import { Field, FieldDescription, FieldLegend, FieldSet } from "@/ui/field";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
-import { Skeleton } from "@/ui/skeleton";
+import { ImageRowSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
@@ -787,7 +787,7 @@ export function ProductMediaPanel({
     list = (
       <div aria-busy="true" role="status">
         <span className="sr-only">Carregando imagens…</span>
-        <Skeleton aria-hidden="true" className="h-24 w-full rounded-lg" />
+        <ImageRowSkeleton />
       </div>
     );
   } else if (loadError) {
