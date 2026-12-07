@@ -86,8 +86,8 @@ const NAMED_REFUSALS: ReadonlySet<string> = new Set([
 
 /**
  * A refusal the server names (no session, no access or terms not accepted, product gone) keeps the explanation of the
- * list: a second try would only repeat it. Every other failure (no answer, a server that is out or at fault, a refusal
- * of the read the person cannot act on) says the words of the link and can be tried again, so no sentence that asks
+ * list: a second try would only repeat it. Every other failure (no answer, a server that is out or at fault, any other
+ * code) says the words of the link and can be tried again, so no sentence that asks
  * for another try is left without its button.
  */
 export function productLinkFailure(cause: unknown): ProductLinkFailure {
