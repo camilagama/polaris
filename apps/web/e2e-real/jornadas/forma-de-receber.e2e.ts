@@ -126,7 +126,7 @@ async function createProfile(page: Page) {
     .getByRole("group", { name: "Taxa de processamento" })
     .getByLabel("Porcentagem sobre a venda")
     .fill(FIRST_PERCENT);
-  await form.getByRole("button", { name: "Criar perfil" }).click();
+  await form.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
     page.getByText(`Forma de receber “${PROFILE}” criada.`)
