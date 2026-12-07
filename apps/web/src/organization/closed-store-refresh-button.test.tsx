@@ -105,7 +105,11 @@ describe("the card and the notice share the read state", () => {
   it("shows Atualizando… on both while the read is on its way", () => {
     const html = body(true);
     expect(html.match(/Atualizando…/g)).toHaveLength(2);
-    expect(html.match(/aria-disabled="true"/g)).toHaveLength(2);
+    expect(
+      html.match(
+        /<button[^>]*aria-disabled="true"[^>]*>Atualizando…<\/button>/g
+      )
+    ).toHaveLength(2);
     expect(refreshButton(html, "Tentar novamente")).toBe("");
   });
 });
