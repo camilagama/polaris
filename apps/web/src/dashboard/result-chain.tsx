@@ -193,7 +193,7 @@ function ChainCard({
               ) : (
                 // below md the link wraps under the title; its left padding goes so its text starts where the title does (a negative margin would take it out of its container)
                 <LinkButton
-                  className="gap-1! max-md:pl-0"
+                  className="max-md:pl-0"
                   href="/expenses"
                   size="sm"
                   variant="ghost"

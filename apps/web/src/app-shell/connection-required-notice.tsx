@@ -1,13 +1,11 @@
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
-import {
-  tryConnectionNow,
-  useConnectionOnline,
-} from "../lib/browser-connection";
+import { useConnectionOnline } from "../lib/browser-connection";
 import { useTabActive } from "./screen-title";
+import { useTryConnection } from "./use-try-connection";
 
 /**
  * The one notice of the screens that work only with a connection (`ONLINE_ONLY_ROUTES`), shown by the
@@ -62,14 +60,7 @@ export function useConnectionNoticeForm(form: boolean) {
 }
 
 function ConnectionRequiredNotice({ form }: { form: boolean }) {
-  const [trying, setTrying] = useState(false);
-  const handleTry = useCallback(() => {
-    if (trying) {
-      return;
-    }
-    setTrying(true);
-    tryConnectionNow().finally(() => setTrying(false));
-  }, [trying]);
+  const { trying, tryNow } = useTryConnection();
   return (
     <Alert className="mb-4 font-sans" variant="warning">
       <CloudOffIcon aria-hidden="true" />
@@ -78,7 +69,7 @@ function ConnectionRequiredNotice({ form }: { form: boolean }) {
         {form ? CONNECTION_NOTICE_WITH_FORM : CONNECTION_NOTICE_WITHOUT_FORM}
         <Button
           aria-busy={trying}
-          onClick={handleTry}
+          onClick={tryNow}
           size="sm"
           type="button"
           variant="outline"
