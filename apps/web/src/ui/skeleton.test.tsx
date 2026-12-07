@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  LegendFiguresSkeleton,
   LineSkeleton,
   MenuRowSkeleton,
   NoteLinesSkeleton,
   ShareRowSkeleton,
+  TotalValueSkeleton,
 } from "./skeleton";
 
 const BOX = /<div[^>]*data-slot="line-skeleton"[^>]*>/;
@@ -84,6 +86,62 @@ describe("ShareRowSkeleton", () => {
     expect(bars[1]).toContain("h-2");
     expect(bars[1]).toContain("w-full");
     expect(bars[1]).toContain("rounded-full");
+  });
+});
+
+describe("TotalValueSkeleton", () => {
+  const box = (size?: "summary" | "row") =>
+    renderToStaticMarkup(
+      size === undefined ? (
+        <TotalValueSkeleton />
+      ) : (
+        <TotalValueSkeleton size={size} />
+      )
+    );
+  const barOf = (html: string) => BAR.exec(html)?.[1] ?? "";
+
+  it("é escondido do leitor de tela e não cria outro status", () => {
+    const html = box();
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('data-slot="total-value-skeleton"');
+    expect(html).not.toContain("role=");
+  });
+
+  it("summary é uma caixa de 24 px com a barra de 20 px por 112 px", () => {
+    const html = box("summary");
+    expect(html).toContain("h-6");
+    expect(html).toContain("flex");
+    expect(html).toContain("items-center");
+    expect(barOf(html)).toContain("h-5");
+    expect(barOf(html)).toContain("w-28");
+  });
+
+  it("row é uma caixa de 20 px com a barra de 16 px na largura da célula, e é o padrão", () => {
+    for (const html of [box("row"), box()]) {
+      expect(html).toContain("h-5");
+      expect(html).not.toContain("h-6");
+      expect(barOf(html)).toContain("h-4");
+      expect(barOf(html)).toContain("w-full");
+    }
+  });
+});
+
+describe("LegendFiguresSkeleton", () => {
+  const html = renderToStaticMarkup(<LegendFiguresSkeleton />);
+  const bars = [...html.matchAll(/<div[^>]*>/g)].map((match) => match[0]);
+
+  it("desenha duas barras de 16 px, de 64 e 32 px, direto na linha do item, sem caixa", () => {
+    expect(bars).toHaveLength(2);
+    expect(html.startsWith("<div")).toBe(true);
+    expect(bars[0]).toContain("h-4");
+    expect(bars[0]).toContain("w-16");
+    expect(bars[1]).toContain("h-4");
+    expect(bars[1]).toContain("w-8");
+  });
+
+  it("esconde as duas barras do leitor de tela", () => {
+    expect(bars.every((bar) => bar.includes('aria-hidden="true"'))).toBe(true);
+    expect(html).not.toContain("role=");
   });
 });
 

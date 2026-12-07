@@ -127,9 +127,10 @@ function ShareRowSkeleton() {
 
 /**
  * The ghost of one row of a list whose rows end in the "…" menu (the categories): the name as a bar of 14 px and, at the
- * end, the square of the menu, with the height of the menu's button (32 px with a mouse, 36 with touch), which sets the
- * height of the row. The list's own padding above and below makes the 56 px (60 with touch) of the real row with a name of one line; a name that wraps makes it taller and the list only grows downwards. The
- * list that holds the rows is `aria-hidden`, so the block names the wait once.
+ * end, the square of the menu, with the size of the menu's button (32 px with a mouse, 36 with touch), which sets the
+ * height of the row. The list's own padding above and below makes the 56 px (60 with touch) of the real row with a name
+ * of one line; a name that wraps makes it taller and the list only grows downwards. The list that holds the rows is
+ * `aria-hidden`, so the block names the wait once.
  */
 function MenuRowSkeleton() {
   return (
@@ -186,7 +187,56 @@ function RankingRowSkeleton() {
   );
 }
 
+type TotalValueSkeletonSize = "summary" | "row";
+
+const TOTAL_VALUE_CLASS: Record<
+  TotalValueSkeletonSize,
+  { bar: string; box: string }
+> = {
+  summary: { bar: "h-5 w-28", box: "h-6" },
+  row: { bar: "h-4 w-full", box: "h-5" },
+};
+
+/**
+ * The ghost of the figure of a total line, in the box of the line the real figure sits in so the line does not move when it
+ * comes. "summary" is the figure of a summary above a plot: a 24 px box with a bar of 20 px, 112 px wide. "row" is the
+ * figure of a row of a table of totals: a 20 px box with a bar of 16 px as wide as the cell. It is not `LineSkeleton` (a
+ * support line of 18 px) nor `BlockValueSkeleton` (the 32 px figure of a block). The box is `aria-hidden`: the screen that
+ * reads names the wait once.
+ */
+function TotalValueSkeleton({
+  size = "row",
+}: {
+  size?: TotalValueSkeletonSize;
+}) {
+  const { bar, box } = TOTAL_VALUE_CLASS[size];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("flex items-center", box)}
+      data-slot="total-value-skeleton"
+    >
+      <Skeleton className={bar} />
+    </span>
+  );
+}
+
+/**
+ * The ghost of the pair a legend item ends with, the value and the share (two bars of 16 px, 64 and 32 px wide), for
+ * the item whose dot and name are real. It stands in the item's own line, so the item wraps as the real one does;
+ * the bars are `aria-hidden`, the list that holds the item names the wait once.
+ */
+function LegendFiguresSkeleton() {
+  return (
+    <>
+      <Skeleton aria-hidden="true" className="h-4 w-16" />
+      <Skeleton aria-hidden="true" className="h-4 w-8" />
+    </>
+  );
+}
+
 export {
+  LegendFiguresSkeleton,
   LineSkeleton,
   MenuRowSkeleton,
   NoteLinesSkeleton,
@@ -195,4 +245,5 @@ export {
   ShareRowSkeleton,
   Skeleton,
   TotalSkeleton,
+  TotalValueSkeleton,
 };

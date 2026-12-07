@@ -11,7 +11,7 @@ import {
 } from "@/ui/charts/on-demand";
 import { Money } from "@/ui/money";
 import { RetryButton } from "@/ui/retry-button";
-import { Skeleton } from "@/ui/skeleton";
+import { TotalValueSkeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "../app-shell/read-wait";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { calendarDayInTimezone } from "../lib/dates";
@@ -600,9 +600,7 @@ export function ResultChartSkeleton() {
           {["Vendas líquidas", "Custos"].map((name) => (
             <div className="grid gap-0.5" key={name}>
               <span className={SUPPORT_CLASS}>{name}</span>
-              <span className="flex h-6 items-center">
-                <Skeleton aria-hidden="true" className="h-5 w-28" />
-              </span>
+              <TotalValueSkeleton size="summary" />
             </div>
           ))}
         </div>

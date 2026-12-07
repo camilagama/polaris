@@ -86,9 +86,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "catalog/product-media-panel.tsx": 1,
   "catalog/product-variants-panel.tsx": 4,
-  "dashboard/parts-bar.tsx": 2,
-  "dashboard/result-chain.tsx": 2,
-  "dashboard/result-chart.tsx": 1,
   "payment-profiles/payment-profile-list.tsx": 3,
   "settings/email-preference-card.tsx": 1,
   "subscription/subscription-parts.tsx": 5,
@@ -305,6 +302,35 @@ describe("the skeleton", () => {
       "expenses/expense-by-category.tsx": 1,
       "expenses/expense-categories-panel.tsx": 1,
       "expenses/expense-fields.tsx": 1,
+    });
+  });
+
+  it("keeps the three files of the Resultado chain out of the list, and the old list fails against them", () => {
+    const migrated = [
+      "dashboard/parts-bar.tsx",
+      "dashboard/result-chain.tsx",
+      "dashboard/result-chart.tsx",
+    ];
+    const inPieces = (path: string) =>
+      path.startsWith("ui/") || path.startsWith("ui-gallery/");
+    for (const path of migrated) {
+      expect(LOOSE_SKELETON_DEBT[path]).toBeUndefined();
+      expect(countBy(real, LOOSE_SKELETON, inPieces)[path]).toBeUndefined();
+    }
+    const oldList = {
+      ...LOOSE_SKELETON_DEBT,
+      "dashboard/parts-bar.tsx": 2,
+      "dashboard/result-chain.tsx": 2,
+      "dashboard/result-chart.tsx": 1,
+    };
+    expect(sorted(countBy(real, LOOSE_SKELETON, inPieces))).not.toEqual(
+      sorted(oldList)
+    );
+    const replanted = new Map(migrated.map((path) => [path, "<Skeleton />"]));
+    expect(countBy(replanted, LOOSE_SKELETON, () => false)).toEqual({
+      "dashboard/parts-bar.tsx": 1,
+      "dashboard/result-chain.tsx": 1,
+      "dashboard/result-chart.tsx": 1,
     });
   });
 
