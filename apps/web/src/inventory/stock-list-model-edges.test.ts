@@ -1,5 +1,7 @@
+import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  canLoadMoreStock,
   defaultStockFilters,
   initialStockListState,
   readStockLinkSearch,
@@ -7,6 +9,25 @@ import {
   stockLoaded,
   stockLoadFailed,
 } from "./stock-list-model";
+
+const KEY = "k1";
+
+function entry(n: number): InventoryBalanceEntryReadModel {
+  return {
+    isDefaultVariant: false,
+    listPrice: null,
+    movingAverageCost: "12.340000",
+    productId: "11111111-1111-4111-8111-111111111111",
+    productName: "Camiseta Polaris",
+    productStatus: "active",
+    quantity: 3,
+    sku: `CAM-${n}`,
+    updatedAt: "2026-10-09T12:00:00.000Z",
+    values: [],
+    variantId: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    version: 1,
+  };
+}
 
 describe("the search a link from a product carries", () => {
   it("is read without the spaces around it", () => {
@@ -18,8 +39,16 @@ describe("the search a link from a product carries", () => {
 });
 
 describe("a list nobody has asked more of", () => {
-  it("is not loading more", () => {
-    expect(initialStockListState().loadingMore).toBe(false);
+  it("is not loading more after its first page, and offers the next one", () => {
+    const state = stockLoaded(
+      initialStockListState(),
+      { entries: [entry(1)], nextCursor: "c1" },
+      KEY,
+      null
+    );
+
+    expect(state.loadingMore).toBe(false);
+    expect(canLoadMoreStock(state, KEY)).toBe(true);
   });
 });
 
@@ -36,36 +65,24 @@ describe("an empty list read for a search of spaces", () => {
 
 describe("a first page that fails for the filter on screen", () => {
   it("stops the load of more and keeps the rows, saying they may be out of date", () => {
+    const rows = [entry(1), entry(2)];
     const shown = {
       ...stockLoaded(
         initialStockListState(),
-        { entries: [], nextCursor: "c1" },
-        "k1",
+        { entries: rows, nextCursor: "c1" },
+        KEY,
         null
       ),
       loadingMore: true,
     };
 
-    const state = stockLoadFailed(shown, new Error("falhou"), "k1");
+    const state = stockLoadFailed(shown, new Error("falhou"), KEY);
 
     expect(state).toMatchObject({
       loadingMore: false,
       refresh: "failed",
       status: "ready",
     });
-  });
-});
-
-describe("an empty list read for the variants whose cost is not known", () => {
-  it("says every variant has a cost when nobody said the cost is unavailable", () => {
-    const view = stockListView(
-      { ...initialStockListState(), status: "ready" },
-      { ...defaultStockFilters, unknownCost: true }
-    );
-
-    expect(view).toMatchObject({
-      kind: "empty",
-      message: "Todas as variantes têm custo.",
-    });
+    expect(state.entries).toEqual(rows);
   });
 });

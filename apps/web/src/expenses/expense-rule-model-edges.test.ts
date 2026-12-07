@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isRuleFrequency,
   newRuleDraft,
   type RuleDraft,
   validateRuleDraft,
@@ -32,5 +33,28 @@ describe("a payee of the longest size with spaces around it", () => {
 
     expect(result.errors.payee).toBeUndefined();
     expect(result.input?.payee).toBe(payee);
+  });
+});
+
+describe("the frequency a rule repeats at", () => {
+  it("accepts weekly, monthly and yearly and refuses anything else", () => {
+    for (const value of ["weekly", "monthly", "yearly"]) {
+      expect(isRuleFrequency(value)).toBe(true);
+    }
+    for (const value of ["daily", ""]) {
+      expect(isRuleFrequency(value)).toBe(false);
+    }
+  });
+});
+
+describe("a rule that starts on the first day the app accepts", () => {
+  it("is accepted", () => {
+    const result = validateRuleDraft(draft({ startsOn: "2000-01-01" }), {
+      fixedStart: false,
+      today: TODAY,
+    });
+
+    expect(result.errors.startsOn).toBeUndefined();
+    expect(result.input?.startsOn).toBe("2000-01-01");
   });
 });
