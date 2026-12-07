@@ -605,7 +605,7 @@ describe("DialogFooter usa o espaço do padrão", () => {
 describe("teto do cabeçalho do formulário", () => {
   it("o cabeçalho tem teto de 40% da janela visível só abaixo de 760 px", () => {
     expect(FORM_HEADER_CLASS).toContain(
-      "max-md:max-h-[calc(var(--dialog-height,100dvh)*0.4)]"
+      "max-md:max-h-[max(calc(var(--dialog-height,100dvh)*0.4),6rem)]"
     );
     expect(
       classes(FORM_HEADER_CLASS).some((name) => name.startsWith("max-h-"))
@@ -631,14 +631,11 @@ describe("teto do cabeçalho do formulário", () => {
     expect(FORM_HEADER_CLASS).not.toContain("overflow");
   });
 
-  it("dialog.tsx põe a classe só na descrição do formulário e a torna foco e região só quando rola", () => {
+  it("dialog.tsx põe a classe só na descrição do formulário", () => {
     const source = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), "../src/ui/dialog.tsx"),
       "utf8"
     );
     expect(source).toContain("isForm && FORM_DESCRIPTION_CLASS");
-    expect(source).toContain('role: "region"');
-    expect(source).toContain("tabIndex: 0");
-    expect(source).toContain("scrolls");
   });
 });

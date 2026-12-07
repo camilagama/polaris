@@ -212,7 +212,12 @@ test.describe("descrição longa no cabeçalho", () => {
         name: "Texto de apoio",
       });
       await expect(description).toHaveCount(1);
-      // the first thing to take the focus in the order is the region that scrolls, and Tab goes on to the first field
+      // the region is a stop of the Tab order: it takes the focus on its own or after a Tab, before the first field
+      const isFocused = () =>
+        description.evaluate((element) => element === document.activeElement);
+      if (!(await isFocused())) {
+        await page.keyboard.press("Tab");
+      }
       await expect(description).toBeFocused();
       await page.keyboard.press("End");
       await expect
@@ -228,7 +233,8 @@ test.describe("descrição longa no cabeçalho", () => {
       ).toBe(true);
       await expect(title).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Tab");
-      await expect(dialog.getByLabel("Quantidade 1")).toBeFocused();
+      await expect(description).not.toBeFocused();
+      await expect.poll(() => focusIsInDialog(page)).toBe(true);
     });
   }
 

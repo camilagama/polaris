@@ -329,10 +329,10 @@ function DialogDescription({
       )}
       data-slot="dialog-description"
       ref={setRef}
+      {...props}
       {...(scrolls
         ? { "aria-label": "Texto de apoio", role: "region", tabIndex: 0 }
         : {})}
-      {...props}
     />
   );
 }
