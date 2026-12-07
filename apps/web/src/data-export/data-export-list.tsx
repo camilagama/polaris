@@ -80,8 +80,9 @@ function ExportEntry({
 /**
  * "Suas cópias": the copies the server lists, each with what is true of it now, and a link per file to the route that
  * streams it (the screen never reads a file into the tab). Used by Configurações and, with the closed store's route,
- * by the panel of a closed store. While it is read again the button is `aria-disabled`, not `disabled` (a focused button that
- becomes `disabled` loses the focus to the body), and the wait is said once, in a status that exists only during the read.
+ * by the panel of a closed store. While it is read again the button is `aria-disabled`, not `disabled` (a focused
+ * button that becomes `disabled` loses the focus to the body), and the wait is said once, in a status that exists only
+ * during the read.
  */
 export function DataExportList({
   exports,
