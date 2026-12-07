@@ -7,7 +7,7 @@ import { EmptyState } from "@/ui/empty-state";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { ListBlock } from "@/ui/list-block";
 import { RowMenu } from "@/ui/row-menu";
-import { RowSkeleton } from "@/ui/skeleton";
+import { CategoryRowSkeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import {
   type CategoryListStatus,
@@ -243,7 +243,7 @@ export function CategoryList({
       <ListBlock
         className={REGISTRY_LIST_WIDTH}
         count=""
-        skeleton={<RowSkeleton mark="none" />}
+        skeleton={<CategoryRowSkeleton />}
         state="loading"
         title={CATEGORY_LIST_TITLE}
       />

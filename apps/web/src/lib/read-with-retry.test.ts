@@ -432,6 +432,7 @@ const READ_PROCEDURES = [
   "goal.targetChanges",
   "inventory.listBalances",
   "paymentProfile.list",
+  "product.getVariants",
   "product.list",
   "publicCatalog.setup",
   "report.dailySales",

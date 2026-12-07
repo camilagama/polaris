@@ -378,7 +378,7 @@ function FailureNotice({
           <p>{submission.failure.message}</p>
           {submission.failure.entry === null ? null : (
             <LinkButton
-              className="whitespace-normal! h-auto! min-h-ctl-sm max-w-full py-1.5 text-left"
+              className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
               href={stockEntryHref(
                 submission.failure.entry.variantId,
                 submission.failure.entry.missing

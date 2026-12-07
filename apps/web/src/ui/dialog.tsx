@@ -20,6 +20,7 @@ import { dialogEntries, holdOpenDialog } from "@/ui/dialog-history";
 import {
   FORM_BODY_CLASS,
   FORM_CLOSE_CLASS,
+  FORM_DESCRIPTION_CLASS,
   FORM_ELEMENT_CLASS,
   FORM_FOOTER_CLASS,
   FORM_HEADER_CLASS,
@@ -290,17 +291,46 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
 
 function DialogDescription({
   className,
+  ref,
   ...props
 }: DialogPrimitive.Description.Props) {
+  const isForm = useContext(DialogLayoutContext) === "form";
+  const element = useRef<HTMLParagraphElement | null>(null);
+  const [scrolls, setScrolls] = useState(false);
+  const setRef = useCallback(
+    (node: HTMLParagraphElement | null) => {
+      element.current = node;
+      if (typeof ref === "function") {
+        ref(node);
+      } else if (ref) {
+        ref.current = node;
+      }
+    },
+    [ref]
+  );
+  useEffect(() => {
+    const node = element.current;
+    if (!(isForm && node)) {
+      return;
+    }
+    const measure = () => setScrolls(node.scrollHeight > node.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isForm]);
   return (
     <DialogPrimitive.Description
       className={cn(
         SUPPORT_CLASS,
         "*:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        isForm && FORM_DESCRIPTION_CLASS,
         className
       )}
       data-slot="dialog-description"
+      ref={setRef}
       {...props}
+      {...(scrolls ? { tabIndex: 0 } : {})}
     />
   );
 }

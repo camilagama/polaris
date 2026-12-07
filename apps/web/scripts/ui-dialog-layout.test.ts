@@ -21,6 +21,7 @@ import {
 import {
   FORM_BODY_CLASS,
   FORM_CLOSE_CLASS,
+  FORM_DESCRIPTION_CLASS,
   FORM_ELEMENT_CLASS,
   FORM_FOOTER_CLASS,
   FORM_HEADER_CLASS,
@@ -598,5 +599,43 @@ describe("DialogFooter usa o espaço do padrão", () => {
     ).toEqual([
       "sales/more.tsx: 2 <DialogFooter className=…> (a lista PENDENTES tem 1)",
     ]);
+  });
+});
+
+describe("teto do cabeçalho do formulário", () => {
+  it("o cabeçalho tem teto de 40% da janela visível só abaixo de 760 px", () => {
+    expect(FORM_HEADER_CLASS).toContain(
+      "max-md:max-h-[max(calc(var(--dialog-height,100dvh)*0.4),6rem)]"
+    );
+    expect(
+      classes(FORM_HEADER_CLASS).some((name) => name.startsWith("max-h-"))
+    ).toBe(false);
+    expect(
+      classes(FORM_HEADER_CLASS).some((name) => name.startsWith("md:max-h-"))
+    ).toBe(false);
+  });
+
+  it("a descrição é o que rola, e o título não encolhe", () => {
+    expect(classes(FORM_DESCRIPTION_CLASS)).toEqual(
+      expect.arrayContaining([
+        "max-md:min-h-0",
+        "max-md:overflow-y-auto",
+        "max-md:overscroll-contain",
+      ])
+    );
+    expect(
+      classes(FORM_DESCRIPTION_CLASS).filter(
+        (name) => name === "min-h-0" || name.startsWith("overflow-")
+      )
+    ).toEqual([]);
+    expect(FORM_HEADER_CLASS).not.toContain("overflow");
+  });
+
+  it("dialog.tsx põe a classe só na descrição do formulário", () => {
+    const source = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../src/ui/dialog.tsx"),
+      "utf8"
+    );
+    expect(source).toContain("isForm && FORM_DESCRIPTION_CLASS");
   });
 });
