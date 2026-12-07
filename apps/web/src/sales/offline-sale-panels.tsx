@@ -8,15 +8,11 @@ import { Money } from "@/ui/money";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { OfflineNotice } from "../app-shell/offline-notice";
-import { formatBrlAmount } from "../lib/format";
+import { formatBrlAmount, formatInstant } from "../lib/format";
 import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import type { PendingSale } from "../offline/sale-confirm";
-import {
-  pendingDateTime,
-  pendingStateLabels,
-  usePendingSales,
-} from "./pending-sales";
+import { pendingStateLabels, usePendingSales } from "./pending-sales";
 import { SaleCountLabel } from "./sale-count-label";
 import type { SaleCount } from "./sale-count-text";
 import { type QueuedSaleView, SALE_METHOD_CARDS } from "./sale-form-model";
@@ -118,9 +114,7 @@ function SavedSaleWhen({
   countStyle: SavedSaleCountStyle;
   line: SavedSaleLine;
 }) {
-  const date = line.occurredAt
-    ? pendingDateTime.format(new Date(line.occurredAt))
-    : null;
+  const date = line.occurredAt ? formatInstant(line.occurredAt) : null;
   if (countStyle === "items") {
     const lines = line.count?.lines ?? null;
     return (

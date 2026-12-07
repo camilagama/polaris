@@ -3,11 +3,6 @@ import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import type { PendingSale } from "../offline/sale-confirm";
 import { pendingSales } from "../offline/sale-confirm";
 
-export const pendingDateTime = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
-
 export const pendingStateLabels: Record<PendingSale["state"], string> = {
   needs_attention: "Precisa de ação",
   pending: "Aguardando envio",

@@ -36,6 +36,7 @@ const justSaved: QueuedSaleView = {
   totalDue: "R$ 45,00",
 };
 
+const SHORT_INSTANT = /^\d{2}\/\d{2}\/\d{4},? \d{2}:\d{2}$/;
 const OFFLINE_ALERT_TITLE = /data-slot="alert-title"[^>]*>Sem conexão\.</;
 const NOTE_OPENING = "Sem conexão. A venda fica com a data e a hora";
 
@@ -135,6 +136,30 @@ describe("SavedSalesCard", () => {
     expect(html).toContain('<span class="sr-only">3 linhas, 8 unidades</span>');
     expect(html).not.toContain(" itens<");
     expect(html).not.toContain(" item<");
+  });
+
+  it("a hora da venda guardada sai em dd/mm/aaaa, hh:mm no fuso do aparelho", () => {
+    const [line] = savedSaleLines([pending("a")], null);
+    const expected = new Intl.DateTimeFormat("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(new Date("2026-10-23T15:30:00.000Z"));
+    expect(expected).toMatch(SHORT_INSTANT);
+    const html = renderToStaticMarkup(
+      <ul>{line ? <SavedSaleRow line={line} /> : null}</ul>
+    );
+    expect(html).toContain(`>${expected}<`);
+  });
+
+  it("uma hora ilegível na fila aparece como veio, sem derrubar o cartão", () => {
+    const [line] = savedSaleLines(
+      [pending("a", { occurredAt: "ontem" })],
+      null
+    );
+    const html = renderToStaticMarkup(
+      <ul>{line ? <SavedSaleRow line={line} /> : null}</ul>
+    );
+    expect(html).toContain(">ontem<");
   });
 
   it("o mesmo cartão conta linhas e unidades na Venda e itens no Histórico", () => {
