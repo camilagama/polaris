@@ -37,6 +37,13 @@ describe("a session answer that is not a success and not one the runtime knows",
     }
   );
 
+  it("names the user and the session for a 200", async () => {
+    expect(await readSignedInSession(200)).toEqual({
+      sessionId: "s1",
+      userId: "u1",
+    });
+  });
+
   it("names the user and the session for a 299", async () => {
     expect(await readSignedInSession(299)).toEqual({
       sessionId: "s1",
