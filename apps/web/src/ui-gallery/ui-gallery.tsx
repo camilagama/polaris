@@ -1317,7 +1317,10 @@ function FilterBarExample() {
  * back closes the top one first (`e2e-pwa/dialog-voltar.e2e.ts`). What was typed lives here, as a screen keeps its
  * draft, so a dialog closed by the step back opens again with it.
  */
-function GalleryFormDialog() {
+const LONG_DESCRIPTION =
+  "A devolução é um registro à parte: a venda não muda. O estoque volta só nas quantidades de “Volta ao estoque”, pelo custo de cada item. O Polaris não faz reembolso nem registra o valor devolvido agora. Devolva o dinheiro pelo mesmo meio de cada parte.";
+
+function GalleryFormDialog({ long = false }: { long?: boolean }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const fieldProps = (id: string) => ({
     id,
@@ -1330,14 +1333,18 @@ function GalleryFormDialog() {
   return (
     <Dialog disablePointerDismissal>
       <DialogTrigger render={<Button variant="outline" />}>
-        Abrir formulário
+        {long ? "Abrir texto longo" : "Abrir formulário"}
       </DialogTrigger>
       <DialogContent layout="form">
         <DialogForm>
           <DialogHeader>
-            <DialogTitle>Novo cadastro</DialogTitle>
+            <DialogTitle>
+              {long ? "Devolução com texto longo" : "Novo cadastro"}
+            </DialogTitle>
             <DialogDescription>
-              No celular ocupa a tela inteira; só o meio rola.
+              {long
+                ? LONG_DESCRIPTION
+                : "No celular ocupa a tela inteira; só o meio rola."}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
@@ -1378,43 +1385,6 @@ function GalleryFormDialog() {
               Cancelar
             </DialogClose>
             <Button type="submit">Salvar</Button>
-          </DialogFooter>
-        </DialogForm>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const LONG_DESCRIPTION =
-  "A devolução é um registro à parte: a venda não muda. O estoque volta só nas quantidades de “Volta ao estoque”, pelo custo de cada item. O Polaris não faz reembolso nem registra o valor devolvido agora. Devolva o dinheiro pelo mesmo meio de cada parte.";
-
-function GalleryLongDescriptionDialog() {
-  return (
-    <Dialog disablePointerDismissal>
-      <DialogTrigger render={<Button variant="outline" />}>
-        Abrir texto longo
-      </DialogTrigger>
-      <DialogContent layout="form">
-        <DialogForm>
-          <DialogHeader>
-            <DialogTitle>Devolução com texto longo</DialogTitle>
-            <DialogDescription>{LONG_DESCRIPTION}</DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            {[1, 2, 3].map((number) => (
-              <div className="grid gap-1.5" key={number}>
-                <Label htmlFor={`galeria-longo-${number}`}>
-                  Quantidade {number}
-                </Label>
-                <Input id={`galeria-longo-${number}`} />
-              </div>
-            ))}
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
-              Cancelar
-            </DialogClose>
-            <Button type="submit">Registrar devolução</Button>
           </DialogFooter>
         </DialogForm>
       </DialogContent>
@@ -1556,7 +1526,7 @@ export function UiGallery() {
 
               <GalleryFormDialog />
 
-              <GalleryLongDescriptionDialog />
+              <GalleryFormDialog long />
 
               <Popover>
                 <PopoverTrigger render={<Button variant="outline" />}>

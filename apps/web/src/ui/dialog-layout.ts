@@ -21,7 +21,7 @@ export const FORM_HEADER_CLASS =
  * keep the rest. From 760 px the dialog is as tall as its content and nothing is capped.
  */
 export const FORM_DESCRIPTION_CLASS =
-  "max-md:min-h-0 max-md:overflow-y-auto max-md:overscroll-contain max-md:outline-none max-md:focus-visible:ring-[3px] max-md:focus-visible:ring-ring/30";
+  "max-md:min-h-0 max-md:overflow-y-auto max-md:overscroll-contain max-md:outline-none max-md:focus-visible:ring-3 max-md:focus-visible:ring-ring/30";
 
 export const FORM_BODY_CLASS =
   "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain py-4 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:px-4";

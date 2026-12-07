@@ -1,11 +1,6 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import {
-  expectReflowFont,
-  openReflowViewport,
-  skipOutsideChromium,
-} from "../e2e/reflow";
 
 /**
  * The form layout of the Dialog (DESIGN.md, "Diálogo de formulário"), in the gallery: what the primitive promises to
@@ -177,11 +172,15 @@ test("1280 px: diálogo central e largo, com rodapé à direita", async ({
 });
 
 test.describe("descrição longa no cabeçalho", () => {
-  skipOutsideChromium();
+  test.skip(
+    ({ browserName }) => browserName !== "chromium",
+    "`Page.setFontSizes` is a Chrome DevTools command"
+  );
 
   const LONG = { name: "Abrir texto longo" };
   const LONG_DIALOG = { name: "Devolução com texto longo" };
   const HEADER_CEILING = 0.4;
+  const FONT_PIXELS = 20;
 
   for (const [width, height] of [
     [320, 568],
@@ -190,16 +189,24 @@ test.describe("descrição longa no cabeçalho", () => {
     test(`${width}×${height} a 20 px: o botão principal fica à vista, o cabeçalho tem teto e a descrição rola por teclado`, async ({
       page,
     }) => {
-      await openReflowViewport(page, { height, width });
+      await page.setViewportSize({ height, width });
+      const session = await page.context().newCDPSession(page);
+      await session.send("Page.setFontSizes", {
+        fontSizes: { fixed: FONT_PIXELS, standard: FONT_PIXELS },
+      });
       await page.goto("/ui-galeria");
-      await expectReflowFont(page);
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).fontSize
+        )
+      ).toBe(`${FONT_PIXELS}px`);
       await page.evaluate(() => document.fonts.ready);
       await page.getByRole("button", LONG).click();
       const dialog = page.getByRole("dialog", LONG_DIALOG);
       await expect(dialog).toBeVisible();
 
       await expect(
-        dialog.getByRole("button", { name: "Registrar devolução" })
+        dialog.getByRole("button", { name: "Salvar" })
       ).toBeInViewport({ ratio: 1 });
       await expect
         .poll(async () => (await box(page, "[data-slot=dialog-header]")).height)
