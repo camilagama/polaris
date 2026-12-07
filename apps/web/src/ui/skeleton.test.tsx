@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CategoryRowSkeleton,
   FieldSkeleton,
+  GroupLegendSkeleton,
   ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
@@ -287,6 +288,56 @@ describe("FieldSkeleton", () => {
     expect(withAction).toContain("justify-end");
     expect(withAction).toContain("h-ctl-sm w-24");
     expect([...withAction.matchAll(BARS)]).toHaveLength(3);
+  });
+});
+
+describe("FieldSkeleton com dica e caixa alta", () => {
+  const hinted = renderToStaticMarkup(<FieldSkeleton hint />);
+  const tall = renderToStaticMarkup(<FieldSkeleton hint tall />);
+  const plain = renderToStaticMarkup(<FieldSkeleton />);
+
+  it("a dica é a linha de apoio de 18 px sob o campo, dentro do mesmo bloco do rótulo e do campo", () => {
+    expect(plain).not.toContain('data-slot="line-skeleton"');
+    expect(hinted).toContain('data-slot="line-skeleton"');
+    expect(hinted).toContain("h-4.5");
+    expect([...hinted.matchAll(BARS)]).toHaveLength(3);
+  });
+
+  it("a caixa alta troca o campo de uma linha pela de 3 linhas, 80 px e 90 px no toque", () => {
+    expect(tall).toContain("h-20 touch:h-[5.625rem] w-full");
+    expect(tall).not.toContain("h-ctl-md");
+    expect([...tall.matchAll(BARS)]).toHaveLength(3);
+  });
+
+  it("a caixa alta sozinha não traz a linha de dica", () => {
+    const alone = renderToStaticMarkup(<FieldSkeleton tall />);
+    expect(alone).toContain("h-20 touch:h-[5.625rem]");
+    expect(alone).not.toContain('data-slot="line-skeleton"');
+    expect([...alone.matchAll(BARS)]).toHaveLength(2);
+  });
+
+  it("segue escondido do leitor de tela, com a dica e a caixa alta", () => {
+    expect(tall.match(/aria-hidden="true"/g)).toHaveLength(2);
+    expect(tall).not.toContain("role=");
+    expect(tall).not.toContain("aria-label");
+  });
+});
+
+describe("GroupLegendSkeleton", () => {
+  const html = renderToStaticMarkup(<GroupLegendSkeleton />);
+
+  it("é uma caixa de 20 px com a barra de 14 px e os 6 px de ar da legenda real", () => {
+    expect(html).toContain('data-slot="group-legend-skeleton"');
+    expect(html).toContain("h-5");
+    expect(html).toContain("mb-1.5");
+    expect(html).toContain("h-3.5 w-36");
+    expect([...html.matchAll(BARS)]).toHaveLength(1);
+  });
+
+  it("é escondida do leitor de tela e não cria papel nem nome", () => {
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain("role=");
+    expect(html).not.toContain("aria-label");
   });
 });
 

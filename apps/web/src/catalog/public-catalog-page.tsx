@@ -14,7 +14,15 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { HelpTip } from "@/ui/help-tip";
-import { FieldSkeleton, LineSkeleton, Skeleton } from "@/ui/skeleton";
+import { FieldSeparator } from "@/ui/field";
+import {
+  FieldSkeleton,
+  GroupLegendSkeleton,
+  LineSkeleton,
+  RowSkeleton,
+  Skeleton,
+  SwitchSkeleton,
+} from "@/ui/skeleton";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { ScreenTitle } from "../app-shell/screen-title";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
@@ -88,26 +96,27 @@ const INPUT_OF_FIELD = {
   whatsapp: "public-whatsapp",
 } as const;
 
-/** The description: a label and a box of 3 rows, which `FieldSkeleton` (one line of input) does not draw. */
-function TextAreaShape() {
-  return (
-    <div className="grid gap-1.5">
-      <Skeleton className="h-3.5 w-28" />
-      <Skeleton className="h-20 w-full" />
-    </div>
-  );
-}
-
+/**
+ * One product row as the real one is: 12 px of air above and below the 36 px mark, the name and the switch, with the
+ * 1 px rule between rows (60 px, 61 with the rule).
+ */
 function ProductRowShape() {
   return (
-    <div className="flex items-center justify-between gap-3 border-border border-t py-3 first:border-t-0">
-      <Skeleton className="h-4 w-40 max-w-full" />
-      <Skeleton className="h-8 w-36 shrink-0" />
+    <div className="flex items-center gap-3 border-border border-t py-3 first:border-t-0">
+      <div className="min-w-0 flex-1">
+        <RowSkeleton />
+      </div>
+      <SwitchSkeleton />
     </div>
   );
 }
 
-/** The three blocks of the page in the layout they take once read, drawn while the first read runs; the screen reader hears only the status. */
+/**
+ * The three blocks of the page in the layout they take once read, drawn while the first read runs; the screen reader hears only the status.
+ * The profile follows the form in its order (the support text, "Como a loja aparece", the fields with their help, the rule,
+ * "Contato", the save button with the line that says nothing changed); "Catálogo" keeps the lowest state (no profile saved
+ * yet) and the other states only grow it; "Produtos" draws the buttons of its header (with the room of its (i), so the row wraps where the real one does) and three rows.
+ */
 function CatalogSkeleton() {
   return (
     <div aria-hidden="true" className={LAYOUT_CLASS} data-catalog-skeleton="">
@@ -122,12 +131,26 @@ function CatalogSkeleton() {
               <LineSkeleton width="two-thirds" />
               <LineSkeleton />
             </div>
-            <FieldSkeleton />
-            <FieldSkeleton />
-            <TextAreaShape />
-            <FieldSkeleton />
-            <FieldSkeleton />
-            <Skeleton className="h-9 w-32" />
+            <div>
+              <GroupLegendSkeleton />
+              <div className="grid gap-4">
+                <FieldSkeleton />
+                <FieldSkeleton hint />
+                <FieldSkeleton hint tall />
+              </div>
+            </div>
+            <FieldSeparator />
+            <div>
+              <GroupLegendSkeleton />
+              <div className="grid gap-4">
+                <FieldSkeleton />
+                <FieldSkeleton />
+              </div>
+            </div>
+            <div className="grid gap-2 md:flex md:items-center md:gap-3">
+              <Skeleton className="h-9 touch:h-11 w-32" />
+              <LineSkeleton />
+            </div>
           </div>
         </BlockPanel>
       </Block>
@@ -137,9 +160,9 @@ function CatalogSkeleton() {
       >
         <BlockHeader id="catalog-skeleton-switch" title="Catálogo" />
         <BlockPanel>
-          <div className="grid gap-4">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-9 w-40" />
+          <div className="grid gap-(--card-spacing)">
+            <Skeleton className="h-5 w-3/4" />
+            <LineSkeleton />
           </div>
         </BlockPanel>
       </Block>
@@ -147,11 +170,21 @@ function CatalogSkeleton() {
         aria-labelledby="catalog-skeleton-products"
         className={PRODUCTS_CELL_CLASS}
       >
-        <BlockHeader id="catalog-skeleton-products" title="Produtos" />
+        <BlockHeader
+          action={<Skeleton className="h-ctl-sm w-56" />}
+          className="gap-y-5"
+          id="catalog-skeleton-products"
+          title={
+            <>
+              Produtos
+              <span aria-hidden="true" className="ml-7" />
+            </>
+          }
+        />
         <BlockPanel>
-          <div className="grid gap-4">
+          <div className="grid gap-(--card-spacing)">
             <LineSkeleton width="two-thirds" />
-            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-ctl-md touch:h-11 w-full rounded-md md:max-w-sm" />
             <div>
               <ProductRowShape />
               <ProductRowShape />
