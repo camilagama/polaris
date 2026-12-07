@@ -85,10 +85,8 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
 const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "catalog/product-media-panel.tsx": 1,
-  "catalog/product-variants-panel.tsx": 4,
   "expenses/expense-categories-panel.tsx": 2,
   "payment-profiles/payment-profile-list.tsx": 3,
-  "settings/email-preference-card.tsx": 1,
   "subscription/subscription-parts.tsx": 5,
 };
 

@@ -1,10 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  FieldSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
   NoteLinesSkeleton,
+  SectionHeadSkeleton,
   ShareRowSkeleton,
+  SwitchSkeleton,
   TotalValueSkeleton,
 } from "./skeleton";
 
@@ -141,5 +144,73 @@ describe("LegendFiguresSkeleton", () => {
   it("esconde as duas barras do leitor de tela", () => {
     expect(bars.every((bar) => bar.includes('aria-hidden="true"'))).toBe(true);
     expect(html).not.toContain("role=");
+  });
+});
+
+describe("SectionHeadSkeleton", () => {
+  const short = renderToStaticMarkup(<SectionHeadSkeleton help="short" />);
+  const long = renderToStaticMarkup(<SectionHeadSkeleton help="long" />);
+
+  it("é escondido do leitor de tela e desenha o título de 20 px e a ajuda de 18 px com a barra de 14 px", () => {
+    expect(short).toContain('aria-hidden="true"');
+    expect(short).toContain('data-slot="section-head-skeleton"');
+    expect(short).toContain("gap-0.5");
+    expect([...short.matchAll(BARS)].map((match) => match[1])).toEqual([
+      "animate-pulse rounded-md bg-muted h-5 w-40",
+      "animate-pulse rounded-md bg-muted h-3.5 w-full",
+      "animate-pulse rounded-md bg-muted h-3.5 w-1/3",
+    ]);
+    expect(short).toContain("h-4.5");
+  });
+
+  it("a ajuda curta ganha a segunda linha abaixo de 17,9 rem e a longa abaixo de 20,65 rem, da largura do próprio cabeçalho", () => {
+    expect(short).toContain("@container");
+    expect(short).toContain("@max-[17.9rem]:flex hidden");
+    expect(long).toContain("@max-[20.65rem]:flex hidden");
+    expect(long).not.toContain("17.9rem");
+  });
+});
+
+describe("FieldSkeleton", () => {
+  const plain = renderToStaticMarkup(<FieldSkeleton />);
+  const withAction = renderToStaticMarkup(<FieldSkeleton action />);
+
+  it("é escondido do leitor de tela", () => {
+    expect(plain).toContain('aria-hidden="true"');
+    expect(plain).toContain('data-slot="field-skeleton"');
+  });
+
+  it("desenha o rótulo de 19,25 px com a barra de 14 px e o campo de 32 px, 44 px no toque", () => {
+    expect(plain).toContain("h-[1.203125rem]");
+    expect(plain).toContain("h-3.5 w-28");
+    expect(plain).toContain("h-ctl-md touch:h-11 w-full");
+    expect([...plain.matchAll(BARS)]).toHaveLength(2);
+  });
+
+  it("só tem o botão que salva quando pedido, abaixo e à direita", () => {
+    expect(plain).not.toContain("justify-end");
+    expect(plain).not.toContain("h-ctl-sm");
+    expect(withAction).toContain("justify-end");
+    expect(withAction).toContain("h-ctl-sm w-24");
+    expect([...withAction.matchAll(BARS)]).toHaveLength(3);
+  });
+});
+
+describe("SwitchSkeleton", () => {
+  const html = renderToStaticMarkup(<SwitchSkeleton />);
+
+  it("tem a trilha de 36 × 20 px do Switch, 40 × 24 no toque, redonda e sem encolher", () => {
+    expect(html).toContain("h-5");
+    expect(html).toContain("w-9");
+    expect(html).toContain("touch:h-6");
+    expect(html).toContain("touch:w-10");
+    expect(html).toContain("rounded-full");
+    expect(html).toContain("shrink-0");
+  });
+
+  it("é escondido do leitor de tela e não cria papel nem nome", () => {
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain("role=");
+    expect(html).not.toContain("aria-label");
   });
 });

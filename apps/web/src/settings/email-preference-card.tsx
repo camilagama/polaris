@@ -11,7 +11,7 @@ import { FieldError } from "@/ui/field";
 import { Label } from "@/ui/label";
 import { RetryButton } from "@/ui/retry-button";
 import { Separator } from "@/ui/separator";
-import { Skeleton } from "@/ui/skeleton";
+import { SwitchSkeleton } from "@/ui/skeleton";
 import { Switch } from "@/ui/switch";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 
@@ -207,7 +207,7 @@ export function EmailPreferenceCard({
           <p className="text-muted-foreground">{NOTICES_HELP}</p>
         </div>
         <Separator />
-        {preference ? (
+        {preference || !loadError ? (
           <div className="flex items-start justify-between gap-3">
             <div className="grid min-w-0 flex-1 gap-1">
               <Label className="font-medium" htmlFor={TIPS_ID}>
@@ -217,17 +217,20 @@ export function EmailPreferenceCard({
                 {TIPS_HELP}
               </p>
             </div>
-            <Switch
-              aria-busy={saving}
-              checked={preference.tips}
-              id={TIPS_ID}
-              onCheckedChange={handleChange}
-              ref={tipsSwitch}
-              {...describedBy(online)}
-            />
+            {preference ? (
+              <Switch
+                aria-busy={saving}
+                checked={preference.tips}
+                id={TIPS_ID}
+                onCheckedChange={handleChange}
+                ref={tipsSwitch}
+                {...describedBy(online)}
+              />
+            ) : (
+              <SwitchSkeleton />
+            )}
           </div>
         ) : null}
-        {preference || loadError ? null : <Skeleton className="h-10 w-full" />}
         {loadError ? (
           <div className="grid justify-items-start gap-2">
             <FieldError>{withoutRetryAsk(loadError)}</FieldError>
