@@ -112,7 +112,7 @@ describe("PaymentProfileList, the percentage of a fee in mono", () => {
       mode: "unknown",
       percentage: null,
     });
-    expect(unknown.textContent).toBe("desconhecida (não é zero)");
+    expect(unknown.textContent).toBe("desconhecida, não é zero");
     expect(unknown.querySelector("[data-figure]")).toBeNull();
     cleanup();
     const noFee = feeValue(NO_FEE);

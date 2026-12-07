@@ -35,6 +35,7 @@ import {
   formatCalendarDate,
   formatDottedInstant,
   formatInstant,
+  formatLocalTime,
   formatQuantity,
 } from "../lib/format";
 import {
@@ -895,7 +896,7 @@ export function profilesView(
   load: Loadable<readonly PaymentProfileReadModel[]>
 ): CatalogView {
   if (load.status === "loading") {
-    return { kind: "loading", message: "Carregando perfis de pagamento…" };
+    return { kind: "loading", message: "Carregando formas de receber…" };
   }
   if (load.status === "error") {
     return { kind: "error", message: load.message };
@@ -911,7 +912,7 @@ export function profilesView(
     return {
       kind: "empty",
       message:
-        "Nenhum perfil de pagamento ativo. Você ainda pode vender escolhendo “Sem perfil”; taxas e prazo ficam desconhecidos.",
+        "Nenhuma forma de receber ativa. Você ainda pode vender escolhendo “Não informar”; taxas e prazo ficam desconhecidos.",
     };
   }
   return { kind: "ready", options };
@@ -1192,7 +1193,7 @@ export function describeFee(
     return { text: "desconhecida, não é zero", tone: "unknown" };
   }
   if (fee.mode === "none") {
-    return { text: "R$ 0,00 (sem taxa no perfil)", tone: "zero" };
+    return { text: "R$ 0,00 (sem taxa na forma de receber)", tone: "zero" };
   }
   const parts = [
     fee.fixedAmount === null ? null : formatBrlAmount(fee.fixedAmount),
@@ -1306,7 +1307,7 @@ function buildFeePreview(
         feeCentsOf(snapshot.anticipationFee),
       ]),
       processing: describeFee(snapshot.processingFee, base),
-      profileText: profile ? profile.name : "Sem perfil de pagamento",
+      profileText: profile ? profile.name : "Não informada",
       settlementText: describeSettlementDays(snapshot.expectedSettlementDays),
       withoutProfile: profile === null,
     };
@@ -2059,15 +2060,15 @@ function profileSummary(
   resolution: ProfileResolution
 ): string {
   if (selection.choice === "") {
-    return "Perfil de pagamento ainda não escolhido";
+    return "Ainda não escolhida";
   }
   if (resolution.kind === "profile") {
     return resolution.profile.name;
   }
   if (selection.choice === NO_PROFILE_CHOICE) {
-    return "Sem perfil de pagamento (taxas e prazo desconhecidos)";
+    return "Não informada (taxas e prazo desconhecidos)";
   }
-  return "Perfil de pagamento a revisar";
+  return "A revisar";
 }
 
 function visibleErrors(
@@ -2852,7 +2853,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "payment_profile_version_conflict",
     {
       message:
-        "O perfil de pagamento foi editado depois que você o escolheu. Atualize os perfis e revise a prévia de taxas e prazo antes de confirmar.",
+        "A forma de receber foi editada depois que você a escolheu. Atualize as formas de receber e revise a prévia de taxas e prazo antes de confirmar.",
       refreshData: true,
     },
   ],
@@ -2860,7 +2861,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "payment_profile_lifecycle_conflict",
     {
       message:
-        "O perfil de pagamento escolhido foi arquivado. Atualize os perfis e escolha outro perfil ou “Sem perfil”.",
+        "A forma de receber escolhida foi arquivada. Atualize as formas de receber e escolha outra ou “Não informar”.",
       refreshData: true,
     },
   ],
@@ -2868,7 +2869,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "payment_profile_not_found",
     {
       message:
-        "O perfil de pagamento escolhido não existe mais. Atualize os perfis e escolha novamente.",
+        "A forma de receber escolhida não existe mais. Atualize as formas de receber e escolha novamente.",
       refreshData: true,
     },
   ],
@@ -2990,13 +2991,13 @@ function definiteFailure(code: string | undefined): SaleSubmitFailure | null {
     case "NOT_FOUND":
       return failure(
         "not_found",
-        "Um produto, uma variante ou o perfil de pagamento desta venda não existe mais nesta loja. Atualize os dados e revise a venda.",
+        "Um produto, uma variante ou a forma de receber desta venda não existe mais nesta loja. Atualize os dados e revise a venda.",
         { refreshData: true }
       );
     case "CONFLICT":
       return failure(
         "conflict",
-        "A venda não foi registrada: algo mudou (estoque, produto ou perfil de pagamento). Atualize os dados e revise a venda.",
+        "A venda não foi registrada: algo mudou (estoque, produto ou forma de receber). Atualize os dados e revise a venda.",
         { refreshData: true }
       );
     default:
@@ -3202,14 +3203,14 @@ function paymentFeeDetails(
   const anticipation = describeFee(payment.anticipationFee);
   const profile =
     payment.paymentProfileName === null
-      ? "Sem perfil de pagamento"
+      ? "Não informada"
       : payment.paymentProfileName;
   const rule =
     payment.paymentProfileRuleId === null
       ? NO_RULE_TEXT
       : `Regra exata: ${describeRule(payment.method, payment.installments, payment.installmentPlan)}`;
   return [
-    { label: "Perfil de pagamento", tone: "plain", value: profile },
+    { label: "Forma de receber", tone: "plain", value: profile },
     { label: "Regra", tone: "plain", value: rule },
     {
       label: "Taxa de processamento",
@@ -3296,7 +3297,6 @@ function paymentPartsField(
   return { paymentParts: views };
 }
 
-const timeFormatter = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
 export function localDay(instant: string): string {
   const date = new Date(instant);
   if (Number.isNaN(date.getTime())) {
@@ -3318,10 +3318,8 @@ export function saleDateDetails(sale: {
   occurredOn: string;
   recordedAt: string | null;
 }): ConfirmedSaleDetail[] {
-  const time = new Date(sale.occurredAt);
-  const timeText = Number.isNaN(time.getTime())
-    ? ""
-    : ` · ${timeFormatter.format(time)}`;
+  const time = formatLocalTime(sale.occurredAt);
+  const timeText = time ? ` · ${time}` : "";
   const rows: ConfirmedSaleDetail[] = [
     {
       label: "Data da venda",

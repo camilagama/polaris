@@ -487,7 +487,7 @@ async function fillShirtSale(page: Page, quantity: number) {
   await page.getByLabel("Quantidade").fill(String(quantity));
   await payWith(page, "Pix");
   // the profile is a choice in both modes; these scenarios sell without one
-  await chooseProfile(page, "Sem perfil de pagamento");
+  await chooseProfile(page, "Não informar");
 }
 
 /** The method is a group of choice cards. */
@@ -500,7 +500,7 @@ async function payWith(page: Page, method: string) {
 
 /** The profile is a Base UI Select: open it, then pick the option. */
 async function chooseProfile(page: Page, option: string) {
-  await chooseSelectOption(page.locator("body"), "Perfil de pagamento", option);
+  await chooseSelectOption(page.locator("body"), "Forma de receber", option);
 }
 
 const summary = (page: Page) =>
@@ -540,7 +540,7 @@ test.describe("venda", () => {
     ).toBeVisible();
     // the profile is offered (the ones of the last connection), a typed date is not: the note says so where the
     // field would be
-    await expect(page.getByLabel("Perfil de pagamento")).toBeVisible();
+    await expect(page.getByLabel("Forma de receber")).toBeVisible();
     await page.getByRole("button", { name: "Alterar data e ajustes" }).click();
     await expect(
       page
@@ -594,7 +594,7 @@ test.describe("venda", () => {
       page.getByText("Guardadas neste aparelho", { exact: true })
     ).toHaveCount(0, { timeout: 20_000 });
     // back online the form is the online one again
-    await expect(page.getByLabel("Perfil de pagamento")).toBeVisible();
+    await expect(page.getByLabel("Forma de receber")).toBeVisible();
     // the empty form has no bar of the total on a phone: the button of the summary is there, hidden
     await expect(
       page.getByRole("button", { includeHidden: true, name: "Confirmar venda" })
@@ -808,7 +808,7 @@ test.describe("venda sem resposta do servidor", () => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
 
     await fillShirtSale(page, 1);
-    await chooseProfile(page, "Sem perfil de pagamento");
+    await chooseProfile(page, "Não informar");
     await page.getByRole("button", { name: "Confirmar venda" }).click();
 
     await expect(
@@ -831,7 +831,7 @@ test.describe("venda sem resposta do servidor", () => {
     // <fieldset disabled> alone would not turn off)
     for (const control of [
       page.getByRole("radio", { name: "Pix" }),
-      page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" }),
+      page.getByRole("combobox", { exact: true, name: "Forma de receber" }),
       page.getByLabel("Quantidade"),
       page.getByRole("button", { name: "Adicionar item" }),
       page.getByRole("button", { name: "Alterar data e ajustes" }),
@@ -1056,14 +1056,14 @@ test.describe("venda com perfil de pagamento sem conexão", () => {
     await openSaleLab(page, `user-${crypto.randomUUID()}`);
     await page.getByLabel("Rede disponível").uncheck();
     await expect(
-      page.getByText("Estes são os perfis da última leitura")
+      page.getByText("Estas são as formas de receber da última leitura")
     ).toBeVisible();
 
     await fillShirtSale(page, 1);
     await payWith(page, "Débito");
     await chooseProfile(page, "Maquininha do laboratório");
     await expect(
-      page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+      page.getByRole("combobox", { exact: true, name: "Forma de receber" })
     ).toContainText("Maquininha do laboratório");
     // the summary names the profile the sale is priced with
     await expect(summary(page)).toContainText("Maquininha do laboratório");
@@ -1385,7 +1385,7 @@ for (const mode of ["offline", "mentindo"] as const) {
       await expect(chip(page)).toContainText("Offline · 1");
     });
 
-    test(`U-60: perfis offline: faixa, lista "não carregaram", "Criar perfil" sem pedido e o nome fica (${mode})`, async ({
+    test(`U-60: perfis offline: faixa, lista "não carregaram", "Criar forma de receber" sem pedido e o nome fica (${mode})`, async ({
       page,
     }) => {
       const server = await serveProfiles(page);
@@ -1407,7 +1407,9 @@ for (const mode of ["offline", "mentindo"] as const) {
       await expect(page.getByText("Tentar novamente")).toHaveCount(0);
       await page.getByRole("button", { name: "Nova forma de receber" }).click();
       await page.getByLabel("Nome da forma de receber").fill("Maquininha");
-      const create = page.getByRole("button", { name: "Criar perfil" });
+      const create = page.getByRole("button", {
+        name: "Criar forma de receber",
+      });
       await expect(create).toHaveAttribute("aria-disabled", "true");
       // the strip of the shell is under the veil of the form: the reason is said in the dialog, over the buttons
       await expect(create).toHaveAttribute(
@@ -1458,7 +1460,7 @@ for (const mode of ["offline", "mentindo"] as const) {
         timeout: 15_000,
       });
       await expect(
-        page.getByRole("button", { name: "Criar perfil" })
+        page.getByRole("button", { name: "Criar forma de receber" })
       ).toHaveCount(0);
       await expect(page.getByText("Perfil salvo.")).toHaveCount(0);
       await expect(
@@ -1714,7 +1716,7 @@ test.describe("conexão com prova", () => {
     });
     await page.getByRole("button", { name: "Nova forma de receber" }).click();
     await page.getByLabel("Nome da forma de receber").fill("Maquininha");
-    await page.getByRole("button", { name: "Criar perfil" }).click();
+    await page.getByRole("button", { name: "Criar forma de receber" }).click();
     // the doubt is said inside the dialog, which is where the person is, with the way to check
     const dialog = page.getByRole("dialog", { name: "Nova forma de receber" });
     await expect(
@@ -1751,7 +1753,9 @@ test.describe("conexão com prova", () => {
     await expect(
       dialog.getByText("Esta forma de receber pode já ter sido salva.")
     ).toBeVisible();
-    await dialog.getByRole("button", { name: "Criar perfil" }).click();
+    await dialog
+      .getByRole("button", { name: "Criar forma de receber" })
+      .click();
     await expect(
       dialog.getByText(
         "Já existe uma forma de receber chamada “Maquininha” na lista."

@@ -216,6 +216,64 @@ describe("the read of the card", () => {
     expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
   });
 
+  it("announces Carregando… once in the card's status while the read is pending, and not after the state or the error arrives", async () => {
+    const pending = deferredRead();
+    const { container } = render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read: pending.read })}
+        online
+      />
+    );
+    const announcements = () =>
+      screen
+        .queryAllByText("Carregando…")
+        .map((node) => node.closest("[role=status]"));
+    expect(announcements()).toHaveLength(1);
+    expect(announcements()[0]).not.toBeNull();
+    expect(container.querySelectorAll("[role=status]")).toHaveLength(1);
+    expect(screen.getByText("Carregando…").className).toContain("sr-only");
+
+    await answer(() => pending.resolve({ sent: 0, tips: true }));
+    await screen.findByRole("switch", { name: "Dicas para começar" });
+    expect(screen.queryByText("Carregando…")).toBeNull();
+    cleanup();
+
+    render(
+      <EmailPreferenceCard
+        calls={callsOf(
+          { sent: 0, tips: true },
+          { read: () => Promise.reject(new Error("falhou")) }
+        )}
+        online
+      />
+    );
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Carregando…")).toBeNull();
+  });
+
+  it("points no label at an id that does not exist while the read is pending", async () => {
+    const pending = deferredRead();
+    const { container } = render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read: pending.read })}
+        online
+      />
+    );
+    const dangling = () =>
+      [...container.querySelectorAll("label[for]")].filter(
+        (label) =>
+          !container.querySelector(`[id="${label.getAttribute("for")}"]`)
+      );
+    expect(dangling()).toHaveLength(0);
+
+    await answer(() => pending.resolve({ sent: 0, tips: true }));
+    await screen.findByRole("switch", { name: "Dicas para começar" });
+    expect(container.querySelector("label[for]")?.getAttribute("for")).toBe(
+      "email-preference-tips"
+    );
+    expect(dangling()).toHaveLength(0);
+  });
+
   it("reads once with the same calls, however many times online changes and the parent draws again (AC-1.2)", async () => {
     const read = vi.fn(() => Promise.resolve({ sent: 0, tips: true }));
     const calls = callsOf({ sent: 0, tips: true }, { read });
@@ -404,6 +462,72 @@ describe("the retry of a failed read", () => {
     );
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("says the alert again when the new read fails with the same sentence, and keeps the button and its focus", async () => {
+    const read = vi.fn(() => Promise.reject(new Error("falhou")));
+    render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read })}
+        online
+      />
+    );
+    const firstAlert = await screen.findByRole("alert");
+    const retry = screen.getByRole("button", { name: "Tentar novamente" });
+    await user.click(retry);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(retry.getAttribute("aria-busy")).toBe("false"));
+    const secondAlert = screen.getByRole("alert");
+    expect(secondAlert).not.toBe(firstAlert);
+    expect(secondAlert.textContent).toBe(firstAlert.textContent);
+    expect(firstAlert.isConnected).toBe(false);
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBe(
+      retry
+    );
+    expect(document.activeElement).toBe(retry);
+  });
+
+  it("announces Carregando… again while the read of the touch runs, and drops it when that read answers or fails", async () => {
+    const pending = deferredRead();
+    const read = vi
+      .fn<() => Promise<EmailPreference>>()
+      .mockRejectedValueOnce(new Error("falhou"))
+      .mockImplementation(pending.read);
+    render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read })}
+        online
+      />
+    );
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Carregando…")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    const announced = screen.getByText("Carregando…");
+    expect(announced.closest("[role=status]")).not.toBeNull();
+    expect(announced.className).toContain("sr-only");
+    expect(screen.queryAllByText("Carregando…")).toHaveLength(1);
+    await answer(() => pending.resolve({ sent: 0, tips: true }));
+    await screen.findByRole("switch", { name: "Dicas para começar" });
+    expect(screen.queryByText("Carregando…")).toBeNull();
+  });
+
+  it("drops Carregando… and keeps the error and the button when the read of the touch fails", async () => {
+    const read = vi.fn(() => Promise.reject(new Error("falhou")));
+    render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read })}
+        online
+      />
+    );
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText("Carregando…")).toBeNull());
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Tentar novamente" })
+    ).toBeTruthy();
   });
 
   it("offline the button is aria-disabled, described by the strip, and a touch reads nothing", async () => {

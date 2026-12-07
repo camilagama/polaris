@@ -136,8 +136,8 @@ describe("the payment block of a confirmed sale", () => {
     const { paymentDetails } = confirmedSaleView(saleWith());
 
     expect(detailOf(paymentDetails, "Método")?.value).toBe("Pix");
-    expect(detailOf(paymentDetails, "Perfil de pagamento")?.value).toBe(
-      "Sem perfil de pagamento"
+    expect(detailOf(paymentDetails, "Forma de receber")?.value).toBe(
+      "Não informada"
     );
     expect(detailOf(paymentDetails, "Regra")?.value).toBe(NO_RULE_TEXT);
     expect(detailOf(paymentDetails, "Prazo")?.tone).toBe("unknown");
@@ -157,7 +157,7 @@ describe("the payment block of a confirmed sale", () => {
       })
     );
 
-    expect(detailOf(paymentDetails, "Perfil de pagamento")?.value).toBe(
+    expect(detailOf(paymentDetails, "Forma de receber")?.value).toBe(
       "Maquininha Aurora"
     );
     expect(detailOf(paymentDetails, "Regra")?.value).toBe("Regra exata: Pix");

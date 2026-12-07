@@ -87,12 +87,12 @@ async function openSplitSale(page: Page) {
   const second = page.getByRole("group", { exact: true, name: "Parte 2" });
   await choose(first, "Método", "Transferência");
   await first.getByLabel("Valor").fill("100000,00");
-  await choose(first, "Perfil de pagamento", PROFILE.name);
+  await choose(first, "Forma de receber", PROFILE.name);
   await choose(second, "Método", "Crédito");
   await second.getByLabel("Valor").fill("22222,22");
   await second.getByLabel("Número de parcelas").fill("12");
   await choose(second, "Quem parcela", "Lojista (eu)");
-  await choose(second, "Perfil de pagamento", "Sem perfil de pagamento");
+  await choose(second, "Forma de receber", "Não informar");
   return { first, second };
 }
 

@@ -76,7 +76,7 @@ test("venda dividida: total 300, Parte 1 = 100, a Parte 2 vem com 200 e a venda 
     "O restante"
   );
   await choose(page, second, "Método", "Dinheiro");
-  await choose(page, second, "Perfil de pagamento", "Sem perfil de pagamento");
+  await choose(page, second, "Forma de receber", "Não informar");
   await expect(
     page.getByText("Fechou: R$ 300,00", { exact: true }).first()
   ).toBeVisible();
@@ -167,7 +167,7 @@ test("venda dividida: o Resultado soma 300 uma vez, o Histórico lista uma venda
   await first.getByLabel("Valor").fill("100,00");
   await expect(second.getByLabel("Valor")).toHaveValue("200,00");
   await choose(page, second, "Método", "Dinheiro");
-  await choose(page, second, "Perfil de pagamento", "Sem perfil de pagamento");
+  await choose(page, second, "Forma de receber", "Não informar");
   await confirmSale(page);
   await expect
     .poll(async () =>

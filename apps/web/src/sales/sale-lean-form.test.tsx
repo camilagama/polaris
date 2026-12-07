@@ -415,7 +415,7 @@ describe("Data e ajustes numa linha fechada", () => {
         profileOptions={[]}
         profilesView={{
           kind: "empty",
-          message: "Nenhum perfil de pagamento ativo.",
+          message: "Nenhuma forma de receber ativa.",
         }}
         singlePaymentText="Um pagamento só."
         split={NO_SPLIT}
@@ -547,13 +547,13 @@ describe("Data e ajustes numa linha fechada", () => {
       },
       false
     );
-    expect(html).not.toContain("Nenhum perfil de pagamento ativo.");
+    expect(html).not.toContain("Nenhuma forma de receber ativa.");
     expect(renderPayment(form, false)).toContain(
-      "Nenhum perfil de pagamento ativo."
+      "Nenhuma forma de receber ativa."
     );
   });
 
-  it("os seletores dizem o que se escolhe: Escolha um perfil e Escolha como informar, nunca Escolha uma opção", () => {
+  it("os seletores dizem o que se escolhe: Escolha uma forma de receber e Escolha como informar, nunca Escolha uma opção", () => {
     const html = renderPayment(
       {
         ...form,
@@ -569,7 +569,7 @@ describe("Data e ajustes numa linha fechada", () => {
       },
       false
     );
-    expect(html).toContain("Escolha um perfil");
+    expect(html).toContain("Escolha uma forma de receber");
     expect(html).toContain("Escolha como informar");
     expect(html).not.toContain("Escolha uma opção");
     expect(html).not.toMatch(BARE_ESCOLHA);
@@ -602,10 +602,10 @@ describe("o Resumo só mostra o que já foi escolhido", () => {
 
   it("nada escolhido: nem data, nem pagamento, nem perfil, nem prévia, nem 'ainda não escolhido'", () => {
     const html = renderSummary(createBlankSaleForm(() => "d1"));
-    expect(html).not.toContain("ainda não escolhido");
+    expect(html).not.toContain("não escolhida");
     expect(html).not.toContain("Data e hora da venda");
     expect(html).not.toContain(">Pagamento<");
-    expect(html).not.toContain("Perfil de pagamento");
+    expect(html).not.toContain("Forma de receber");
     expect(html).not.toContain("Prévia de taxas e prazo");
     expect(html).not.toContain(">Ajustes<");
   });
@@ -621,7 +621,8 @@ describe("o Resumo só mostra o que já foi escolhido", () => {
     expect(html).toContain("Data e hora da venda");
     expect(html).toContain(">Pagamento<");
     expect(html).toContain("Pix");
-    expect(html).toContain("Sem perfil de pagamento");
+    expect(html).toContain("Forma de receber");
+    expect(html).toContain("Não informada");
   });
 });
 

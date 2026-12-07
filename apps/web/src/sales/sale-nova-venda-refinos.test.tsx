@@ -253,7 +253,7 @@ describe("o Resumo da venda dividida", () => {
     expect(html).toContain("Ver taxas e prazo");
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain("Taxa de processamento");
-    expect(html).not.toContain("Perfil de pagamento");
+    expect(html).not.toContain("Forma de receber");
     expect(html).not.toContain(">30 dias<");
   });
 

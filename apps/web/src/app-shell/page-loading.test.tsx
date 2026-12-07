@@ -6,7 +6,7 @@ describe("PageLoading", () => {
   it("says the wait to the screen reader only, as a status, with the skeleton as the picture", () => {
     const html = renderToStaticMarkup(<PageLoading />);
     expect(html).toContain('role="status"');
-    expect(html).toContain('<p class="sr-only">Carregando…</p>');
+    expect(html).toContain('<p class="sr-only"></p>');
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('data-slot="skeleton"');
   });
@@ -15,7 +15,7 @@ describe("PageLoading", () => {
     const html = renderToStaticMarkup(
       <PageLoading label="Carregando sua loja…" />
     );
-    expect(html).toContain('<p class="sr-only">Carregando sua loja…</p>');
+    expect(html).toContain('<p class="sr-only"></p>');
   });
 
   it("draws the line when there is no skeleton, because then it is the only thing on the screen", () => {

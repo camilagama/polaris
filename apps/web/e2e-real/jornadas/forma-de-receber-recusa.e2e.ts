@@ -13,9 +13,9 @@ const SECOND_PERCENT = "4,2";
 const UNITS = 5;
 
 const ARCHIVED_REFUSAL =
-  "O perfil de pagamento escolhido foi arquivado. Atualize os perfis e escolha outro perfil ou “Sem perfil”.";
+  "A forma de receber escolhida foi arquivada. Atualize as formas de receber e escolha outra ou “Não informar”.";
 const EDITED_REFUSAL =
-  "O perfil de pagamento foi editado depois que você o escolheu. Atualize os perfis e revise a prévia de taxas e prazo antes de confirmar.";
+  "A forma de receber foi editada depois que você a escolheu. Atualize as formas de receber e revise a prévia de taxas e prazo antes de confirmar.";
 
 type Sql = Parameters<Parameters<typeof test>[2]>[0]["sql"];
 
@@ -81,7 +81,7 @@ async function openSaleWithProfile(page: Page) {
     .getByRole("radiogroup", { name: "Método de pagamento" })
     .getByRole("radio", { name: "Pix" })
     .check();
-  await choose(page, page, "Perfil de pagamento", PROFILE);
+  await choose(page, page, "Forma de receber", PROFILE);
 }
 
 async function refuseConfirmation(page: Page, message: string) {
@@ -187,22 +187,22 @@ test.describe("forma de receber mudada depois de escolhida na Venda", () => {
       .click();
     const profileField = page.getByRole("combobox", {
       exact: true,
-      name: "Perfil de pagamento",
+      name: "Forma de receber",
     });
     // the store has no active profile left, so the screen starts again on "Sem perfil"
-    await expect(profileField).toContainText("Sem perfil de pagamento");
+    await expect(profileField).toContainText("Não informar");
     await profileField.click();
     await expect(
-      page.getByRole("option", { exact: true, name: "Sem perfil de pagamento" })
+      page.getByRole("option", { exact: true, name: "Não informar" })
     ).toBeVisible();
     await expect(
       page.getByRole("option", { exact: true, name: PROFILE })
     ).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(
-      page.getByRole("option", { exact: true, name: "Sem perfil de pagamento" })
+      page.getByRole("option", { exact: true, name: "Não informar" })
     ).toBeHidden();
-    await expect(profileField).toContainText("Sem perfil de pagamento");
+    await expect(profileField).toContainText("Não informar");
     await confirmSale(page);
 
     await expect

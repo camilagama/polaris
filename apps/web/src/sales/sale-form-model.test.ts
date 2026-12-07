@@ -331,7 +331,7 @@ describe("validation errors before calling the server", () => {
     expect(loud.errors[formFieldKeys.method]).toBe(
       "Escolha o método de pagamento."
     );
-    expect(loud.errors[formFieldKeys.profile]).toContain("Sem perfil");
+    expect(loud.errors[formFieldKeys.profile]).toContain("Não informar");
     expect(loud.errors[itemFieldKey(lineOf(form).draftId, "product")]).toBe(
       "Escolha um produto."
     );
@@ -401,7 +401,7 @@ describe("validation errors before calling the server", () => {
     };
     const result = evaluate(form);
     expect(result.body).toBeNull();
-    expect(result.profileText).toBe("Perfil de pagamento ainda não escolhido");
+    expect(result.profileText).toBe("Ainda não escolhida");
     expect(result.errors[formFieldKeys.profile]).toBeDefined();
   });
 });
@@ -783,9 +783,9 @@ describe("payment profile choice and fee preview", () => {
   it("without a profile, fees and settlement are unknown, not zero", () => {
     const result = evaluate(validForm());
     expect(result.profileText).toBe(
-      "Sem perfil de pagamento (taxas e prazo desconhecidos)"
+      "Não informada (taxas e prazo desconhecidos)"
     );
-    expect(result.feePreview?.profileText).toBe("Sem perfil de pagamento");
+    expect(result.feePreview?.profileText).toBe("Não informada");
     expect(result.feePreview?.processing).toEqual({
       text: "desconhecida, não é zero",
       tone: "unknown",
@@ -837,7 +837,7 @@ describe("payment profile choice and fee preview", () => {
     const pix = selectPaymentMethod(creditCardForm(), "pix");
     const result = evaluate(pix);
     expect(result.feePreview?.processing).toEqual({
-      text: "R$ 0,00 (sem taxa no perfil)",
+      text: "R$ 0,00 (sem taxa na forma de receber)",
       tone: "zero",
     });
     expect(
@@ -863,7 +863,7 @@ describe("payment profile choice and fee preview", () => {
     const reloaded = [profile(4)];
     const stale = reconcileProfileReload(form, reloaded);
     expect(stale.profile.reviewNotice).toBe(
-      "O perfil “Maquininha Aurora” mudou desde a última venda. Revise a prévia de taxas e prazo e confirme para continuar."
+      "A forma de receber “Maquininha Aurora” mudou desde a última venda. Revise a prévia de taxas e prazo e confirme para continuar."
     );
     expect(stale.profile.reviewNotice).not.toContain("versão");
     const blocked = evaluate(stale, context({ profiles: reloaded }));
@@ -886,7 +886,7 @@ describe("payment profile choice and fee preview", () => {
   it("asks for a new choice when the chosen profile is no longer active", () => {
     const reset = reconcileProfileReload(creditCardForm(), []);
     expect(reset.profile.choice).toBe("");
-    expect(reset.profile.reviewNotice).toContain("não está mais ativo");
+    expect(reset.profile.reviewNotice).toContain("não está mais ativa");
   });
 });
 
@@ -923,7 +923,7 @@ describe("a profile that left the list after a lost answer", () => {
     const sent = attemptOf(form, null);
     const reloaded = reconcileProfileReload(form, [], false);
     expect(reloaded.profile.choice).toBe("");
-    expect(reloaded.profile.reviewNotice).toContain("não está mais ativo");
+    expect(reloaded.profile.reviewNotice).toContain("não está mais ativa");
     const retyped = selectProfileChoice(reloaded, NO_PROFILE_CHOICE, []);
     expect(attemptOf(retyped, sent).commandId).not.toBe(sent.commandId);
   });
@@ -1044,7 +1044,7 @@ describe("loading and empty states", () => {
     });
     const profiles = profilesView({ status: "ready", value: [] });
     expect(profiles).toMatchObject({ kind: "empty" });
-    expect("message" in profiles && profiles.message).toContain("Sem perfil");
+    expect("message" in profiles && profiles.message).toContain("Não informar");
   });
 
   it("lists only active products, sorted by name", () => {
@@ -1425,7 +1425,7 @@ describe("server errors", () => {
     const conflict = mapSaleSubmitError({ code: "CONFLICT" }, []);
     expect(conflict.kind).toBe("conflict");
     expect(conflict.message).toBe(
-      "A venda não foi registrada: algo mudou (estoque, produto ou perfil de pagamento). Atualize os dados e revise a venda."
+      "A venda não foi registrada: algo mudou (estoque, produto ou forma de receber). Atualize os dados e revise a venda."
     );
     expect(conflict.refreshData).toBe(true);
     expect(conflict.unknownOutcome).toBe(false);

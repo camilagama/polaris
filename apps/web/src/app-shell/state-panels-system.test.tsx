@@ -111,7 +111,9 @@ describe("the panel of state: the same finish in every screen of the system", ()
     expect(link.getAttribute("href")).toBe("/");
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("Esta tela não abriu");
-    expect(alert.textContent).toContain("Se continuar, recarregue a página.");
+    expect(alert.textContent).toContain(
+      "Se não abrir de novo, recarregue a página."
+    );
   });
 
   it("gives the access that expired one button, only while it can try to renew", () => {
@@ -152,7 +154,9 @@ describe("the panel of state: the same finish in every screen of the system", ()
   it("names the failure of a screen once, and tells only what to do", () => {
     renderFailedBoundary();
     expect(screen.getByText("Esta tela não abriu")).toBeTruthy();
-    expect(screen.getByText("Se continuar, recarregue a página.")).toBeTruthy();
+    expect(
+      screen.getByText("Se não abrir de novo, recarregue a página.")
+    ).toBeTruthy();
     expect(
       screen.queryByText("Não foi possível exibir esta tela", { exact: false })
     ).toBeNull();

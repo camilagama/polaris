@@ -84,8 +84,8 @@ async function pickShirt(page: Page): Promise<Locator> {
 async function useEveryControl(page: Page) {
   const summary = page.getByRole("region", { exact: true, name: "Resumo" });
   // the summary shows only what was chosen: nothing yet, so no payment, profile or date line
-  await expect(summary).not.toContainText("Perfil de pagamento");
-  await expect(summary).not.toContainText("ainda não escolhido");
+  await expect(summary).not.toContainText("Forma de receber");
+  await expect(summary).not.toContainText("não escolhida");
   const item = await pickShirt(page);
   await item.getByRole("button", { name: "Mais uma unidade" }).click();
   await expect(item.getByLabel("Quantidade")).toHaveValue("2");
@@ -107,11 +107,12 @@ async function useEveryControl(page: Page) {
   await page.getByRole("option", { exact: true, name: "Lojista (eu)" }).click();
   const profile = page.getByRole("combobox", {
     exact: true,
-    name: "Perfil de pagamento",
+    name: "Forma de receber",
   });
   await profile.click();
   await page.getByRole("option", { name: LAB_PROFILE }).click();
   await expect(profile).toContainText("Maquininha do laboratório");
+  await expect(summary).toContainText("Forma de receber");
 
   // date and adjustments are closed in one line until "Alterar"
   const extras = page.getByRole("button", { name: "Alterar data e ajustes" });
@@ -426,11 +427,9 @@ test("Itens, Pagamento e Resumo são anunciados uma vez só pelo nome: região s
 
 async function chooseNoProfile(page: Page) {
   await page
-    .getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    .getByRole("combobox", { exact: true, name: "Forma de receber" })
     .click();
-  await page
-    .getByRole("option", { exact: true, name: "Sem perfil de pagamento" })
-    .click();
+  await page.getByRole("option", { exact: true, name: "Não informar" }).click();
 }
 
 /**
@@ -675,7 +674,7 @@ test('um "Sem perfil" lembrado numa loja com perfil ativo: a venda seguinte vem 
   const methods = page.getByRole("radiogroup", { name: "Método de pagamento" });
   const profile = page.getByRole("combobox", {
     exact: true,
-    name: "Perfil de pagamento",
+    name: "Forma de receber",
   });
   await item.getByLabel("Produto ou variante").fill("camiseta azul");
   await page.getByRole("option", { name: SHIRT_OPTION }).click();
@@ -693,7 +692,7 @@ test('um "Sem perfil" lembrado numa loja com perfil ativo: a venda seguinte vem 
 
   await expect(methods.getByRole("radio", { checked: true })).toHaveCount(1);
   await expect(methods.getByRole("radio", { name: "Dinheiro" })).toBeChecked();
-  await expect(profile).not.toContainText("Sem perfil de pagamento");
+  await expect(profile).not.toContainText("Não informar");
   await expect(
     page.getByText("Igual à última venda neste aparelho.")
   ).toBeVisible();

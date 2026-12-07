@@ -126,7 +126,7 @@ async function createProfile(page: Page) {
     .getByRole("group", { name: "Taxa de processamento" })
     .getByLabel("Porcentagem sobre a venda")
     .fill(FIRST_PERCENT);
-  await form.getByRole("button", { name: "Criar perfil" }).click();
+  await form.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
     page.getByText(`Forma de receber “${PROFILE}” criada.`)
@@ -151,7 +151,7 @@ async function sellWithProfile(page: Page) {
     .getByRole("radiogroup", { name: "Método de pagamento" })
     .getByRole("radio", { name: "Pix" })
     .check();
-  await choose(page, page, "Perfil de pagamento", PROFILE);
+  await choose(page, page, "Forma de receber", PROFILE);
   await confirmSale(page);
 }
 
@@ -308,7 +308,7 @@ test("forma de receber: cadastrada, vendida, editada e arquivada sem mexer na ve
     .getByRole("radio", { name: "Pix" })
     .check();
   await page
-    .getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    .getByRole("combobox", { exact: true, name: "Forma de receber" })
     .click();
   await expect(
     page.getByRole("option", { exact: true, name: OTHER_PROFILE })

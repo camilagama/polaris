@@ -138,7 +138,7 @@ export const paymentStates = {
     await page.getByRole("option", { exact: true, name: "Percentual" }).click();
     await page.getByRole("listbox").waitFor({ state: "detached" });
     await page.getByLabel("Porcentagem sobre a venda").fill("150");
-    await page.getByRole("button", { name: "Criar perfil" }).click();
+    await page.getByRole("button", { name: "Criar forma de receber" }).click();
     await page.getByText("Informe o nome da forma de receber.").waitFor();
     await page.getByText("Informe um percentual de 0 a 100").waitFor();
     await showScreenAlone(page);

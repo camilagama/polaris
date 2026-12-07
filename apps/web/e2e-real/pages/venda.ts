@@ -182,7 +182,7 @@ export async function fillSale(
     .getByRole("radiogroup", { name: "Método de pagamento" })
     .getByRole("radio", { name: "Dinheiro" })
     .check();
-  await choose(page, page, "Perfil de pagamento", "Sem perfil de pagamento");
+  await choose(page, page, "Forma de receber", "Não informar");
 }
 
 /** Confirms with a double tap (the WARN of the acceptance: one sale only) and returns the confirmed panel. */

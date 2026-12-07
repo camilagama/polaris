@@ -14,7 +14,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { HelpTip } from "@/ui/help-tip";
-import { Skeleton } from "@/ui/skeleton";
+import { FieldSkeleton, LineSkeleton, Skeleton } from "@/ui/skeleton";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { ScreenTitle } from "../app-shell/screen-title";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
@@ -88,11 +88,12 @@ const INPUT_OF_FIELD = {
   whatsapp: "public-whatsapp",
 } as const;
 
-function FieldShape({ tall = false }: { tall?: boolean }) {
+/** The description: a label and a box of 3 rows, which `FieldSkeleton` (one line of input) does not draw. */
+function TextAreaShape() {
   return (
     <div className="grid gap-1.5">
       <Skeleton className="h-3.5 w-28" />
-      <Skeleton className={tall ? "h-20 w-full" : "h-9 w-full"} />
+      <Skeleton className="h-20 w-full" />
     </div>
   );
 }
@@ -117,15 +118,15 @@ function CatalogSkeleton() {
         <BlockHeader id="catalog-skeleton-profile" title="Perfil público" />
         <BlockPanel>
           <div className="grid gap-4">
-            <div className="grid gap-1.5">
-              <Skeleton className="h-3.5 w-full" />
-              <Skeleton className="h-3.5 w-2/3" />
+            <div>
+              <LineSkeleton width="two-thirds" />
+              <LineSkeleton />
             </div>
-            <FieldShape />
-            <FieldShape />
-            <FieldShape tall />
-            <FieldShape />
-            <FieldShape />
+            <FieldSkeleton />
+            <FieldSkeleton />
+            <TextAreaShape />
+            <FieldSkeleton />
+            <FieldSkeleton />
             <Skeleton className="h-9 w-32" />
           </div>
         </BlockPanel>
@@ -149,7 +150,7 @@ function CatalogSkeleton() {
         <BlockHeader id="catalog-skeleton-products" title="Produtos" />
         <BlockPanel>
           <div className="grid gap-4">
-            <Skeleton className="h-4 w-2/3" />
+            <LineSkeleton width="two-thirds" />
             <Skeleton className="h-9 w-full" />
             <div>
               <ProductRowShape />

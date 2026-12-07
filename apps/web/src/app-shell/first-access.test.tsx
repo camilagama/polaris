@@ -53,7 +53,7 @@ describe("FirstAccess", () => {
     renderFirstAccess();
     expect(listClosed).not.toHaveBeenCalled();
     expect(screen.getByText("formulário")).toBeTruthy();
-    expect(screen.queryByText("Carregando…")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
     expect(window.location.search).toBe("");
   });
 
@@ -66,7 +66,7 @@ describe("FirstAccess", () => {
   it("uma loja encerrada leva ao painel dela e fica lembrada", async () => {
     listClosed.mockResolvedValue({ organizations: [azul] });
     renderFirstAccess();
-    expect(screen.getByText("Carregando…")).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith("/loja-encerrada?loja=org-a")
     );

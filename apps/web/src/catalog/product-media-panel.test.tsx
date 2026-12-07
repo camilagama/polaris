@@ -4,6 +4,7 @@ import type {
   ProductReadModel,
 } from "@polaris/contracts";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -319,5 +320,94 @@ describe("o foco depois de enviar uma imagem", () => {
     expect(document.activeElement).toBe(
       screen.getByText(STORE_IMAGES_LIMIT_REACHED).closest("[tabindex='-1']")
     );
+  });
+});
+
+const CONFIGURE_VARIANTS_NOTICE = /Configure as variantes do produto/;
+
+describe("a leitura das variantes que falha de passagem", () => {
+  it("lê de novo sozinha e oferece as variantes, sem cair na falha", async () => {
+    vi.useFakeTimers();
+    try {
+      listProductMedia.mockResolvedValue({ media: [] });
+      getVariants
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValueOnce({
+          configured: true,
+          options: [],
+          productId: "p1",
+          productVersion: 1,
+          variants: [
+            {
+              id: "v1",
+              isDefault: false,
+              values: [{ optionName: "color", optionValueName: "Azul" }],
+            },
+          ],
+        });
+      render(
+        <StaticOrganizationProvider
+          organization={{
+            id: "o1",
+            name: "Loja",
+            role: "owner",
+            timezone: "UTC",
+          }}
+        >
+          <ProductMediaPanel
+            organizationId="o1"
+            product={{ id: "p1", name: "Camiseta" } as ProductReadModel}
+          />
+        </StaticOrganizationProvider>
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(getVariants).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("Azul")).toBeNull();
+
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+
+      expect(getVariants).toHaveBeenCalledTimes(2);
+      expect(getVariants).toHaveBeenLastCalledWith(
+        { id: "p1", organizationId: "o1" },
+        { signal: expect.any(AbortSignal) }
+      );
+      expect(screen.getByText("Associar também às variantes")).not.toBeNull();
+      expect(screen.getByText("Azul")).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("depois das 3 leituras que falham de passagem, para de ler e não oferece variantes nem o aviso de configurar", async () => {
+    vi.useFakeTimers();
+    try {
+      listProductMedia.mockResolvedValue({ media: [] });
+      getVariants.mockRejectedValue(new TypeError("Failed to fetch"));
+      render(
+        <StaticOrganizationProvider
+          organization={{
+            id: "o1",
+            name: "Loja",
+            role: "owner",
+            timezone: "UTC",
+          }}
+        >
+          <ProductMediaPanel
+            organizationId="o1"
+            product={{ id: "p1", name: "Camiseta" } as ProductReadModel}
+          />
+        </StaticOrganizationProvider>
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(getVariants).toHaveBeenCalledTimes(1);
+
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+      expect(getVariants).toHaveBeenCalledTimes(3);
+      expect(screen.queryByText("Associar também às variantes")).toBeNull();
+      expect(screen.queryByText(CONFIGURE_VARIANTS_NOTICE)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
