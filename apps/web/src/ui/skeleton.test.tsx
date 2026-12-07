@@ -46,6 +46,7 @@ describe("LineSkeleton", () => {
 
 const BARS = /<div class="([^"]*)" data-slot="skeleton"><\/div>/g;
 const WIDTH = /w-\S+/;
+const SIZED = /(^|\s)(h|size)-/;
 
 describe("NoteLinesSkeleton", () => {
   const html = renderToStaticMarkup(<NoteLinesSkeleton />);
@@ -173,6 +174,6 @@ describe("ProfileRowSkeleton", () => {
   });
 
   it("toda barra tem a altura escrita na forma, nenhuma fica por conta de quem a usa", () => {
-    expect(bars.every((bar) => /(^|\s)(h|size)-/.test(bar))).toBe(true);
+    expect(bars.every((bar) => SIZED.test(bar))).toBe(true);
   });
 });
