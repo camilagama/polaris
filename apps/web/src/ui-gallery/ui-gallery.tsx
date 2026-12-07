@@ -1317,7 +1317,10 @@ function FilterBarExample() {
  * back closes the top one first (`e2e-pwa/dialog-voltar.e2e.ts`). What was typed lives here, as a screen keeps its
  * draft, so a dialog closed by the step back opens again with it.
  */
-function GalleryFormDialog() {
+const LONG_DESCRIPTION =
+  "A devolução é um registro à parte: a venda não muda. O estoque volta só nas quantidades de “Volta ao estoque”, pelo custo de cada item. O Polaris não faz reembolso nem registra o valor devolvido agora. Devolva o dinheiro pelo mesmo meio de cada parte.";
+
+function GalleryFormDialog({ long = false }: { long?: boolean }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const fieldProps = (id: string) => ({
     id,
@@ -1330,14 +1333,18 @@ function GalleryFormDialog() {
   return (
     <Dialog disablePointerDismissal>
       <DialogTrigger render={<Button variant="outline" />}>
-        Abrir formulário
+        {long ? "Abrir texto longo" : "Abrir formulário"}
       </DialogTrigger>
       <DialogContent layout="form">
         <DialogForm>
           <DialogHeader>
-            <DialogTitle>Novo cadastro</DialogTitle>
+            <DialogTitle>
+              {long ? "Devolução com texto longo" : "Novo cadastro"}
+            </DialogTitle>
             <DialogDescription>
-              No celular ocupa a tela inteira; só o meio rola.
+              {long
+                ? LONG_DESCRIPTION
+                : "No celular ocupa a tela inteira; só o meio rola."}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
@@ -1518,6 +1525,8 @@ export function UiGallery() {
               </Dialog>
 
               <GalleryFormDialog />
+
+              <GalleryFormDialog long />
 
               <Popover>
                 <PopoverTrigger render={<Button variant="outline" />}>
