@@ -25,7 +25,7 @@ describe("the zero-amount sentence of each part", () => {
 describe("the help of Pagamento in two parts", () => {
   it("says what each part has, differs from the help of one payment", () => {
     expect(SPLIT_PAYMENT_HELP).toBe(
-      "Cada parte tem método, valor e perfil. As duas somam o total. O método não comprova o recebimento."
+      "Cada parte tem método, valor e forma de receber. As duas somam o total. O método não comprova o recebimento."
     );
     expect(SPLIT_PAYMENT_HELP).not.toBe(SINGLE_PAYMENT_HELP);
   });

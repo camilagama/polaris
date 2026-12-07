@@ -176,11 +176,11 @@ describe("the payment of a sale in two parts, in the view", () => {
     const byLabel = (details: NonNullable<typeof pix>["details"]) =>
       Object.fromEntries(details.map((d) => [d.label, d.value]));
     expect(byLabel(pix?.details ?? [])).toMatchObject({
-      "Perfil de pagamento": "Maquininha",
+      "Forma de receber": "Maquininha",
       Prazo: "0 dias (estimativa, não é a data do recebimento)",
     });
     expect(byLabel(credit?.details ?? [])).toMatchObject({
-      "Perfil de pagamento": "Sem perfil de pagamento",
+      "Forma de receber": "Não informada",
       "Taxa de processamento": "desconhecida, não é zero",
     });
   });
@@ -192,7 +192,7 @@ describe("the payment of a sale in two parts, in the view", () => {
     expect(one.paymentDetails.map((detail) => detail.label)).toEqual([
       "Método",
       "Valor do pagamento",
-      "Perfil de pagamento",
+      "Forma de receber",
       "Regra",
       "Taxa de processamento",
       "Taxa de antecipação",

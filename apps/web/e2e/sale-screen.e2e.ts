@@ -85,7 +85,7 @@ async function useEveryControl(page: Page) {
   const summary = page.getByRole("region", { exact: true, name: "Resumo" });
   // the summary shows only what was chosen: nothing yet, so no payment, profile or date line
   await expect(summary).not.toContainText("Forma de receber");
-  await expect(summary).not.toContainText("ainda não escolhido");
+  await expect(summary).not.toContainText("não escolhida");
   const item = await pickShirt(page);
   await item.getByRole("button", { name: "Mais uma unidade" }).click();
   await expect(item.getByLabel("Quantidade")).toHaveValue("2");
@@ -112,6 +112,7 @@ async function useEveryControl(page: Page) {
   await profile.click();
   await page.getByRole("option", { name: LAB_PROFILE }).click();
   await expect(profile).toContainText("Maquininha do laboratório");
+  await expect(summary).toContainText("Forma de receber");
 
   // date and adjustments are closed in one line until "Alterar"
   const extras = page.getByRole("button", { name: "Alterar data e ajustes" });

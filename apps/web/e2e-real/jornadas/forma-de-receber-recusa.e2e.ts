@@ -13,9 +13,9 @@ const SECOND_PERCENT = "4,2";
 const UNITS = 5;
 
 const ARCHIVED_REFUSAL =
-  "O perfil de pagamento escolhido foi arquivado. Atualize os perfis e escolha outro perfil ou “Sem perfil”.";
+  "A forma de receber escolhida foi arquivada. Atualize as formas de receber e escolha outra ou “Não informar”.";
 const EDITED_REFUSAL =
-  "O perfil de pagamento foi editado depois que você o escolheu. Atualize os perfis e revise a prévia de taxas e prazo antes de confirmar.";
+  "A forma de receber foi editada depois que você a escolheu. Atualize as formas de receber e revise a prévia de taxas e prazo antes de confirmar.";
 
 type Sql = Parameters<Parameters<typeof test>[2]>[0]["sql"];
 
