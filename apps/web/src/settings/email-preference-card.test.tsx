@@ -464,6 +464,49 @@ describe("the retry of a failed read", () => {
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
+  it("announces Carregando… again while the read of the touch runs, and drops it when that read answers or fails", async () => {
+    const pending = deferredRead();
+    const read = vi
+      .fn<() => Promise<EmailPreference>>()
+      .mockRejectedValueOnce(new Error("falhou"))
+      .mockImplementation(pending.read);
+    render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read })}
+        online
+      />
+    );
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Carregando…")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    const announced = screen.getByText("Carregando…");
+    expect(announced.closest("[role=status]")).not.toBeNull();
+    expect(announced.className).toContain("sr-only");
+    expect(screen.queryAllByText("Carregando…")).toHaveLength(1);
+    await answer(() => pending.resolve({ sent: 0, tips: true }));
+    await screen.findByRole("switch", { name: "Dicas para começar" });
+    expect(screen.queryByText("Carregando…")).toBeNull();
+  });
+
+  it("drops Carregando… and keeps the error and the button when the read of the touch fails", async () => {
+    const read = vi.fn(() => Promise.reject(new Error("falhou")));
+    render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read })}
+        online
+      />
+    );
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText("Carregando…")).toBeNull());
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Tentar novamente" })
+    ).toBeTruthy();
+  });
+
   it("offline the button is aria-disabled, described by the strip, and a touch reads nothing", async () => {
     const { calls, read } = failingThenReading();
     render(<EmailPreferenceCard calls={calls} online={false} />);
