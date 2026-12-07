@@ -9,11 +9,12 @@ import {
 import { Skeleton } from "@/ui/skeleton";
 
 /**
- * The title bar sits on the frame from 760 px, and the frame is `--muted` in the light theme, so the bar takes `--border`
- * there (the same 16 px by 96 px); the dark frame is the page color, where `--muted` already stands out. Under 760 px the
- * bar is on the `--card` of the simple card and stays `--muted`.
+ * The title bar and the bar of the foot sit on the frame from 760 px, and the frame is `--frame`, which in the light theme
+ * is the same color as `--muted`, so both bars take `--border` there (the same 16 px by 96 px); the dark frame is the page color,
+ * where `--muted` already stands out. Under 760 px the title bar is on the `--card` of the simple card and stays `--muted`;
+ * the foot is not there.
  */
-const TITLE_BAR_CLASS = "h-4 w-24 md:bg-border dark:md:bg-muted";
+const FRAME_BAR_CLASS = "h-4 w-24 md:bg-border dark:md:bg-muted";
 
 /**
  * The big figure of a block (the line of 32 px that carries the sum or the count): a 32 px bar, 160 px wide.
@@ -107,10 +108,10 @@ function BlockSkeleton({
       <CardFrameHeader>
         {titleLine ? (
           <div className="flex h-5 items-center">
-            <Skeleton aria-hidden="true" className={TITLE_BAR_CLASS} />
+            <Skeleton aria-hidden="true" className={FRAME_BAR_CLASS} />
           </div>
         ) : (
-          <Skeleton aria-hidden="true" className={TITLE_BAR_CLASS} />
+          <Skeleton aria-hidden="true" className={FRAME_BAR_CLASS} />
         )}
       </CardFrameHeader>
       <CardFramePanel>
@@ -125,7 +126,7 @@ function BlockSkeleton({
       </CardFramePanel>
       {foot ? (
         <CardFrameFooter>
-          <Skeleton aria-hidden="true" className="h-4 w-24" />
+          <Skeleton aria-hidden="true" className={FRAME_BAR_CLASS} />
         </CardFrameFooter>
       ) : null}
     </CardFrame>
