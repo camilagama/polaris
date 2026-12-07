@@ -4,6 +4,7 @@ import {
   ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
+  MenuRowSkeleton,
   MeterRowSkeleton,
   NoteLinesSkeleton,
   ProfileRowSkeleton,
@@ -209,6 +210,24 @@ describe("LegendFiguresSkeleton", () => {
   it("esconde as duas barras do leitor de tela", () => {
     expect(bars.every((bar) => bar.includes('aria-hidden="true"'))).toBe(true);
     expect(html).not.toContain("role=");
+  });
+});
+
+describe("MenuRowSkeleton", () => {
+  const html = renderToStaticMarkup(<MenuRowSkeleton />);
+  const bars = [...html.matchAll(BARS)].map((match) => match[1] ?? "");
+
+  it("põe a barra do nome no começo e o quadrado do menu no fim da linha", () => {
+    expect(html).toContain('data-slot="menu-row-skeleton"');
+    expect(html).toContain("justify-between");
+    expect(bars).toHaveLength(2);
+    expect(bars[0]).toContain("h-3.5");
+    expect(bars[0]).toContain("w-1/3");
+  });
+
+  it("o quadrado do menu tem o tamanho do botão do menu (32 px com mouse, 36 com toque) e não encolhe, e é ele que dá a altura da linha", () => {
+    expect(bars[1]).toContain("size-ctl-md");
+    expect(bars[1]).toContain("shrink-0");
   });
 });
 
