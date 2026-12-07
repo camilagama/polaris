@@ -126,7 +126,7 @@ describe("ListBlock: o título e a contagem na árvore de acessibilidade", () =>
     expect(html).toContain("Camiseta");
   });
 
-  it("count vazio continua reservando o lugar, e sem count a ação e o loading mantêm a contagem", () => {
+  it("count vazio continua reservando o lugar, a ação mantém a contagem, e o loading sem count e sem ação não a desenha", () => {
     expect(COUNT_CLASS.exec(draw({ count: "" }, rows))?.[1]).toContain(
       "min-w-28"
     );
@@ -136,9 +136,22 @@ describe("ListBlock: o título e a contagem na árvore de acessibilidade", () =>
         rows
       )
     ).toContain("data-list-count");
-    expect(draw({ count: undefined, state: "loading" }, rows)).toContain(
+    expect(draw({ count: undefined, state: "loading" }, rows)).not.toContain(
       "data-list-count"
     );
+    expect(draw({ count: "", state: "loading" }, rows)).toContain(
+      "data-list-count"
+    );
+    expect(
+      draw(
+        {
+          action: <button type="button">Exportar</button>,
+          count: undefined,
+          state: "loading",
+        },
+        rows
+      )
+    ).toContain("data-list-count");
   });
 
   it("com ação, o grupo da direita ocupa a linha e encosta à direita; sem ação, não", () => {
