@@ -35,6 +35,7 @@ import {
   formatCalendarDate,
   formatDottedInstant,
   formatInstant,
+  formatLocalTime,
   formatQuantity,
 } from "../lib/format";
 import {
@@ -3296,7 +3297,6 @@ function paymentPartsField(
   return { paymentParts: views };
 }
 
-const timeFormatter = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
 export function localDay(instant: string): string {
   const date = new Date(instant);
   if (Number.isNaN(date.getTime())) {
@@ -3318,10 +3318,8 @@ export function saleDateDetails(sale: {
   occurredOn: string;
   recordedAt: string | null;
 }): ConfirmedSaleDetail[] {
-  const time = new Date(sale.occurredAt);
-  const timeText = Number.isNaN(time.getTime())
-    ? ""
-    : ` · ${timeFormatter.format(time)}`;
+  const time = formatLocalTime(sale.occurredAt);
+  const timeText = time ? ` · ${time}` : "";
   const rows: ConfirmedSaleDetail[] = [
     {
       label: "Data da venda",
