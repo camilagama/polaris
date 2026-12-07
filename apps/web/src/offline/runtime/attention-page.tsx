@@ -332,7 +332,9 @@ export function AttentionPage() {
     return <AttentionUnavailable reason={snapshot.reason} />;
   }
   if (snapshot.phase !== "ready") {
-    return <PageLoading label="Preparando o uso sem conexão…" />;
+    return (
+      <PageLoading label="Preparando o uso sem conexão…" announce={false} />
+    );
   }
   return (
     <AttentionPanel
