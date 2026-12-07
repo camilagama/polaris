@@ -25,6 +25,7 @@ const TIPS_LABEL = "Dicas para começar";
 const TIPS_HELP =
   "Até 3 e-mails nos primeiros 14 dias de uma loja nova, para ajudar a fazer a primeira venda. Vale para todas as suas lojas.";
 const SAVED_TEXT = "Salvo.";
+const LOADING_TEXT = "Carregando…";
 const SAVE_FAILED_TEXT = "Não deu para salvar. Tente novamente.";
 
 export interface EmailPreference {
@@ -210,7 +211,10 @@ export function EmailPreferenceCard({
         {preference || !loadError ? (
           <div className="flex items-start justify-between gap-3">
             <div className="grid min-w-0 flex-1 gap-1">
-              <Label className="font-medium" htmlFor={TIPS_ID}>
+              <Label
+                className="font-medium"
+                htmlFor={preference ? TIPS_ID : undefined}
+              >
                 {TIPS_LABEL}
               </Label>
               <p className="text-muted-foreground" id={TIPS_HELP_ID}>
@@ -247,10 +251,16 @@ export function EmailPreferenceCard({
             Enviados até agora: {preference.sent} de 3.
           </p>
         ) : null}
-        <div className="empty:-mt-(--card-spacing)" role="status">
+        <div
+          className={outcome === "saved" ? undefined : "-mt-(--card-spacing)"}
+          role="status"
+        >
           {outcome === "saved" ? (
             <p className="text-muted-foreground">{SAVED_TEXT}</p>
           ) : null}
+          {preference || !readingNow ? null : (
+            <p className="sr-only">{LOADING_TEXT}</p>
+          )}
         </div>
         {outcome === "failed" ? (
           <FieldError>{SAVE_FAILED_TEXT}</FieldError>

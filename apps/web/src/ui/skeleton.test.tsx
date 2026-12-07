@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  CategoryRowSkeleton,
   FieldSkeleton,
   ImageRowSkeleton,
   LegendFiguresSkeleton,
@@ -213,6 +214,30 @@ describe("LegendFiguresSkeleton", () => {
   it("esconde as duas barras do leitor de tela", () => {
     expect(bars.every((bar) => bar.includes('aria-hidden="true"'))).toBe(true);
     expect(html).not.toContain("role=");
+  });
+});
+
+describe("CategoryRowSkeleton", () => {
+  const html = renderToStaticMarkup(<CategoryRowSkeleton />);
+  const bars = [...html.matchAll(BARS)].map((match) => match[1] ?? "");
+
+  it("tem o nome em caixa de 20 px com barra de 14 px, a 4 px da faixa de 20 px do selo e do apoio", () => {
+    expect(html).toContain('data-slot="category-row-skeleton"');
+    expect(html).toContain('<div class="grid min-w-0 flex-1 gap-1">');
+    expect(html.match(/class="flex h-5 items-center/g)).toHaveLength(2);
+    expect(bars[0]).toContain("h-3.5");
+  });
+
+  it("o selo é uma barra de 20 px e o apoio uma de 14 px", () => {
+    expect(bars[1]).toContain("h-5");
+    expect(bars[1]).toContain("rounded-full");
+    expect(bars[2]).toContain("h-3.5");
+  });
+
+  it("termina no quadrado do menu, do tamanho do botão e sem encolher", () => {
+    expect(bars).toHaveLength(4);
+    expect(bars[3]).toContain("size-ctl-md");
+    expect(bars[3]).toContain("shrink-0");
   });
 });
 
