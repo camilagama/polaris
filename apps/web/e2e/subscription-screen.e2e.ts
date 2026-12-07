@@ -1350,3 +1350,121 @@ test("o aviso de carência não aparece para quem não é dono nem com a flag de
     expect(calls.reads).toBe(0);
   }
 });
+
+const SWAP_WIDTHS = [320, 360, 1280];
+/** At or above this, a shift that moves something other than the version line fails the swap. */
+const OTHER_SHIFT_CEILING = 0.01;
+const POSITION_TOLERANCE_PX = 1;
+
+interface Shift {
+  movedOther: boolean;
+  value: number;
+}
+
+/** Records every layout shift and whether it moved anything besides the version line that the screen keeps below its content; a shift with no source, or whose node is gone, counts as moving something else. */
+async function watchShifts(page: Page) {
+  await page.addInitScript(() => {
+    const shifts: { movedOther: boolean; value: number }[] = [];
+    Reflect.set(window, "polarisShifts", shifts);
+    const record = (
+      entries: {
+        hadRecentInput: boolean;
+        sources: { node: Node | null }[];
+        value: number;
+      }[]
+    ) => {
+      for (const entry of entries) {
+        if (entry.hadRecentInput) {
+          continue;
+        }
+        const onlyVersion =
+          entry.sources.length > 0 &&
+          entry.sources.every(({ node }) => {
+            const element =
+              node instanceof Element ? node : node?.parentElement;
+            return Boolean(element?.closest("#versao-do-app"));
+          });
+        shifts.push({ movedOther: !onlyVersion, value: entry.value });
+      }
+    };
+    const observer = new PerformanceObserver((list) => {
+      record(list.getEntries() as unknown as Parameters<typeof record>[0]);
+    });
+    Reflect.set(window, "polarisFlushShifts", () => {
+      record(observer.takeRecords() as unknown as Parameters<typeof record>[0]);
+    });
+    observer.observe({ buffered: true, type: "layout-shift" });
+  });
+}
+
+for (const width of SWAP_WIDTHS) {
+  test(`troca do esqueleto pelo plano Free, a ${width} px: o topo do cartão e o que está acima ficam no lugar, e só a linha de versão pode andar`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width });
+    await watchShifts(page);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await openScreen(page, {
+      plans: [
+        async (route) => {
+          await held;
+          await route.fulfill(rpc(plan()));
+        },
+      ],
+    });
+    const skeleton = page
+      .getByRole("status")
+      .filter({ hasText: "Carregando a assinatura…" });
+    await expect(skeleton).toBeVisible();
+    const heading = page.getByRole("heading", { level: 1 });
+    const top = async (locator: ReturnType<Page["locator"]>) => {
+      const box = await locator.boundingBox();
+      expect(box).not.toBeNull();
+      return box?.y ?? Number.NaN;
+    };
+    const before = {
+      card: await top(skeleton),
+      heading: await top(heading),
+    };
+    await page.evaluate(() => {
+      (Reflect.get(window, "polarisFlushShifts") as () => void)();
+      (Reflect.get(window, "polarisShifts") as Shift[]).length = 0;
+    });
+    release();
+    await expect(planTitle(page)).toBeVisible();
+    await expect(skeleton).toHaveCount(0);
+    await expect(page.locator("main footer")).toBeVisible();
+    await expect(
+      page.locator('[aria-labelledby="subscription-offer-title"]')
+    ).toBeVisible();
+    const after = {
+      card: await top(planBlock(page)),
+      heading: await top(heading),
+    };
+    const shifts = await page.evaluate(async () => {
+      await new Promise<void>((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      });
+      (Reflect.get(window, "polarisFlushShifts") as () => void)();
+      return Reflect.get(window, "polarisShifts") as Shift[];
+    });
+    const total = shifts.reduce((sum, { value }) => sum + value, 0);
+    const others = shifts
+      .filter(({ movedOther }) => movedOther)
+      .reduce((sum, { value }) => sum + value, 0);
+    test.info().annotations.push({
+      description: `CLS ${total.toFixed(4)}, fora a linha de versão ${others.toFixed(4)}`,
+      type: `troca a ${width} px`,
+    });
+    expect(Math.abs(after.heading - before.heading)).toBeLessThanOrEqual(
+      POSITION_TOLERANCE_PX
+    );
+    expect(Math.abs(after.card - before.card)).toBeLessThanOrEqual(
+      POSITION_TOLERANCE_PX
+    );
+    expect(others).toBeLessThan(OTHER_SHIFT_CEILING);
+  });
+}
