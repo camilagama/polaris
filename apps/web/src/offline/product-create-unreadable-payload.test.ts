@@ -142,6 +142,7 @@ describe("discarding a command that is not a readable pending product", () => {
       const next = await enqueue("product.create", GOOD);
       await writer.upsert("products", [
         { id: uuid(201), name: "Camiseta" } as never,
+        { id: uuid(202), name: "Meia" } as never,
       ]);
       await outbox.markSending(broken.commandId);
       await outbox.reject(broken.commandId, "invalid_payload");
@@ -153,7 +154,7 @@ describe("discarding a command that is not a readable pending product", () => {
         (await outbox.snapshot()).commands.map((c) => c.commandId)
       ).toEqual([next.commandId]);
       expect((await outbox.next())?.commandId).toBe(next.commandId);
-      expect([...writer.data.products.keys()]).toEqual([uuid(201)]);
+      expect([...writer.data.products.keys()]).toEqual([uuid(201), uuid(202)]);
     }
   );
 
