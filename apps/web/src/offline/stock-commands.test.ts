@@ -4,9 +4,11 @@ import { InvalidWriteOffStockInputError } from "@polaris/domain/inventory/write-
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { describe, expect, it } from "vitest";
 import { signOfflineLease } from "../lib/offline-lease-token";
+import type { OutboxCommand } from "./outbox/command";
 import { MemoryOutboxStorage } from "./outbox/memory-storage";
 import { Outbox } from "./outbox/outbox";
 import {
+  applyQueuedStock,
   countStockOffline,
   discardPendingStock,
   effectiveStock,
@@ -316,5 +318,90 @@ describe("syncing stock commands", () => {
     await expect(discardPendingStock(outbox, uuid(999))).rejects.toThrow(
       "not_a_pending_stock_command"
     );
+  });
+});
+
+describe("the shown balance under a queued write-off never goes below zero", () => {
+  const queued = (
+    type: string,
+    quantity: number,
+    overrides: Partial<OutboxCommand> = {}
+  ): OutboxCommand =>
+    ({
+      attempts: 0,
+      baseVersion: null,
+      commandId: uuid(700),
+      createdAt: now.toISOString(),
+      deviceId,
+      lastAttemptAt: null,
+      lease: "x",
+      organizationId,
+      payload:
+        type === "sale.confirm"
+          ? { items: [{ quantity, variantId }] }
+          : { quantity, variantId },
+      rejection: null,
+      seq: 1,
+      status: "pending",
+      type,
+      ...overrides,
+    }) as unknown as OutboxCommand;
+
+  it("stops at 0 and moves the version by one when the base shrinks under a queued write-off", async () => {
+    const { base, stock, writer } = await setup({ quantity: 5, version: 3 });
+    await writeOffStockOffline({ ...base(), quantity: 5, reasonCode: "lost" });
+    expect(await stock()).toEqual({ quantity: 0, version: 4 });
+
+    await writer.upsert("inventory", [
+      {
+        productId,
+        quantity: 2,
+        updatedAt: now.toISOString(),
+        variantId,
+        version: 4,
+      },
+    ]);
+    expect(await stock()).toEqual({ quantity: 0, version: 5 });
+  });
+
+  it("stops at 0 when the receive before the write-off was refused", () => {
+    const refused = queued("stock.receive", 5, {
+      rejection: { at: now.toISOString(), code: "invalid_stock_command" },
+      status: "rejected",
+    });
+    expect(
+      applyQueuedStock(
+        { quantity: 0, version: 1 },
+        [refused, queued("stock.write_off", 5, { seq: 2 })],
+        variantId
+      )
+    ).toEqual({ quantity: 0, version: 2 });
+  });
+
+  it("control: a queued sale line keeps its floor", () => {
+    expect(
+      applyQueuedStock(
+        { quantity: 2, version: 1 },
+        [queued("sale.confirm", 5)],
+        variantId
+      )
+    ).toEqual({ quantity: 0, version: 2 });
+  });
+
+  it("control: a write-off that fits the base is unchanged by the floor", () => {
+    expect(
+      applyQueuedStock(
+        { quantity: 5, version: 1 },
+        [queued("stock.write_off", 5)],
+        variantId
+      )
+    ).toEqual({ quantity: 0, version: 2 });
+    expect(
+      applyQueuedStock(
+        { quantity: 5, version: 1 },
+        [queued("stock.write_off", 3)],
+        variantId
+      )
+    ).toEqual({ quantity: 2, version: 2 });
   });
 });
