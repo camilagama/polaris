@@ -53,15 +53,15 @@ describe("Suas cópias announces the wait to a screen reader", () => {
     expect(hidden).not.toBeNull();
   });
 
-  it("drops the status when the list arrives empty", () => {
+  it("drops the wait status when the list arrives empty, leaving only the empty refresh status", () => {
     const view = renderList([]);
-    expect(view.queryByRole("status")).toBeNull();
+    expect(view.getByRole("status").textContent).toBe("");
     expect(view.getByText(NO_EXPORTS_TEXT)).toBeTruthy();
   });
 
-  it("drops the status when the list arrives with items", () => {
+  it("drops the wait status when the list arrives with items, leaving only the empty refresh status", () => {
     const view = renderList([ITEM]);
-    expect(view.queryByRole("status")).toBeNull();
+    expect(view.getByRole("status").textContent).toBe("");
     expect(view.queryByText(WAIT_TEXT)).toBeNull();
   });
 

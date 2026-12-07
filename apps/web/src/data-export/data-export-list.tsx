@@ -127,11 +127,11 @@ export function DataExportList({
             <LineSkeleton />
           </div>
         ) : null}
-        {exports !== null && refreshing ? (
+        {exports === null ? null : (
           <p className="sr-only" role="status">
-            {LIST_REFRESHING_TEXT}
+            {refreshing ? LIST_REFRESHING_TEXT : ""}
           </p>
-        ) : null}
+        )}
         {exports !== null && exports.length === 0 ? (
           <p className={SUPPORT_CLASS}>{NO_EXPORTS_TEXT}</p>
         ) : null}

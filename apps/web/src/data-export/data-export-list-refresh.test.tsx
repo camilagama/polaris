@@ -85,7 +85,7 @@ describe("Atualizar lista keeps the focus while the list is read again", () => {
 });
 
 describe("Atualizar lista says once that it is updating", () => {
-  it("has one status with the refresh phrase while a list on screen is read again, and none after", () => {
+  it("has one status with the refresh phrase while a list on screen is read again, and an empty one after", () => {
     const view = render(
       <DataExportList {...listProps({ refreshing: true })} />
     );
@@ -96,8 +96,46 @@ describe("Atualizar lista says once that it is updating", () => {
     expect(view.queryByText(WAIT_TEXT)).toBeNull();
 
     view.rerender(<DataExportList {...listProps({ refreshing: false })} />);
-    expect(view.queryByRole("status")).toBeNull();
+    expect(view.getAllByRole("status")).toHaveLength(1);
+    expect(view.getByRole("status").textContent).toBe("");
     expect(view.queryByText(LIST_REFRESHING_TEXT)).toBeNull();
+  });
+
+  it("keeps the status mounted and empty once the list is read, and fills the same node while it is read again", () => {
+    const view = render(<DataExportList {...listProps()} />);
+    const status = view.getByRole("status");
+    expect(status.textContent).toBe("");
+    expect(status.className).toContain("sr-only");
+
+    view.rerender(<DataExportList {...listProps({ refreshing: true })} />);
+    expect(view.getByRole("status")).toBe(status);
+    expect(status.isConnected).toBe(true);
+    expect(status.textContent).toBe(LIST_REFRESHING_TEXT);
+
+    view.rerender(<DataExportList {...listProps({ refreshing: false })} />);
+    expect(view.getByRole("status")).toBe(status);
+    expect(status.isConnected).toBe(true);
+    expect(status.textContent).toBe("");
+  });
+
+  it("keeps the same empty status over an empty list", () => {
+    const view = render(<DataExportList {...listProps({ exports: [] })} />);
+    const status = view.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    view.rerender(
+      <DataExportList {...listProps({ exports: [], refreshing: true })} />
+    );
+    expect(view.getByRole("status")).toBe(status);
+    expect(status.textContent).toBe(LIST_REFRESHING_TEXT);
+  });
+
+  it("has only the wait status before the first read", () => {
+    const view = render(
+      <DataExportList {...listProps({ exports: null, refreshing: false })} />
+    );
+    expect(view.getAllByRole("status")).toHaveLength(1);
+    expect(view.getByRole("status").textContent).toBe(WAIT_TEXT);
   });
 
   it("says it also over an empty list", () => {
