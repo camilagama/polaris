@@ -20,7 +20,7 @@ vi.mock("../lib/orpc", () => ({
   orpcClient: {
     category: {
       create: (input: unknown) => create(input),
-      list: (input: unknown) => list(input),
+      list: (input: unknown, options?: unknown) => list(input, options),
       rename: (input: unknown) => rename(input),
     },
   },
@@ -532,4 +532,16 @@ describe("the read of the categories list after a transient failure", () => {
       expect(screen.queryByRole("alert")).toBeNull();
     }
   );
+});
+
+describe("the read of the categories list", () => {
+  it("hands the abort signal of the try to the list call", async () => {
+    renderPage();
+
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+
+    expect(list.mock.calls[0]?.[1]).toEqual({
+      signal: expect.any(AbortSignal),
+    });
+  });
 });

@@ -22,7 +22,7 @@ const SUM_RULE =
   /A soma das partes precisa ser R\$\s300,00\. Falta R\$\s50,00\./;
 const REVIEW_BUTTON = /^Revisei a prévia da parte/;
 const OWN_DATE_REFUSAL = /tem data própria/;
-const PART_2_PROFILE = /^Parte 2: O perfil de pagamento foi editado/;
+const PART_2_PROFILE = /^Parte 2: A forma de receber foi editada/;
 const SPLIT_MISMATCH =
   "A soma das partes não fecha o total da venda. Confira o valor de cada parte e confirme de novo.";
 
