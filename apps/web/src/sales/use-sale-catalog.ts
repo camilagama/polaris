@@ -145,7 +145,7 @@ export function useSaleCatalog(
         return;
       }
       setProfiles({
-        message: loadErrorMessage(error, "os perfis de pagamento"),
+        message: loadErrorMessage(error, "as formas de receber"),
         status: "error",
       });
     }

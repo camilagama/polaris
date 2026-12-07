@@ -44,7 +44,7 @@ const ruleCardId = "55555555-5555-4555-8555-555555555555";
 const noFee = { fixedAmount: null, mode: "none", percentage: null } as const;
 const NOW = new Date("2026-11-02T15:00:00.000Z");
 const TOTAL_MOVED_ENDING = / O total mudou\. Confira as partes\.$/;
-const PART_2_PREFIX = /^Parte 2: O perfil de pagamento foi editado/;
+const PART_2_PREFIX = /^Parte 2: A forma de receber foi editada/;
 
 function sequentialIds(): () => string {
   let next = 0;
@@ -223,7 +223,7 @@ describe("a sale paid in two parts", () => {
     form = selectSecondProfileChoice(form, profileId, [profile()]);
     const { split } = evaluate(form);
 
-    expect(split?.partPreviews[0]?.profileText).toBe("Sem perfil de pagamento");
+    expect(split?.partPreviews[0]?.profileText).toBe("Não informada");
     expect(split?.partPreviews[1]?.profileText).toBe("Maquininha Aurora");
     expect(split?.partPreviews[1]?.processing.text).toContain("1,79");
   });
@@ -308,7 +308,7 @@ describe("parts that do not close the total", () => {
     let form = splitSale("100,00", "40,00");
     form = selectProfileChoice(form, profileId, [profile()]);
     expect(evaluate(form).profileText).toBe(
-      "Maquininha Aurora + Sem perfil de pagamento (taxas e prazo desconhecidos)"
+      "Maquininha Aurora + Não informada (taxas e prazo desconhecidos)"
     );
     expect(evaluate(form).methodText).toBe("Pix + Dinheiro");
   });
@@ -390,7 +390,7 @@ describe("the validation of each part", () => {
       "payment2:method": "Escolha o método da parte 2.",
       "payment:amount": "Informe o valor da parte 1.",
       "payment:method": "Escolha o método da parte 1.",
-      profile2: "Escolha um perfil de pagamento ou “Sem perfil” na parte 2.",
+      profile2: "Escolha uma forma de receber ou “Não informar” na parte 2.",
     });
   });
 
@@ -400,7 +400,7 @@ describe("the validation of each part", () => {
     const evaluation = evaluate(form);
     expect(evaluation.firstIssueKey).toBe("payment:amount");
     expect(evaluation.errors.profile).toBe(
-      "Escolha um perfil de pagamento ou “Sem perfil” na parte 1."
+      "Escolha uma forma de receber ou “Não informar” na parte 1."
     );
   });
 

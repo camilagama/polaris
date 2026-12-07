@@ -175,4 +175,46 @@ describe("o estado de cada linha da lista de Configurações", () => {
     });
     expect(reads.setup).toHaveBeenCalledTimes(1);
   });
+
+  it("sair da lista aborta o signal da leitura em voo", async () => {
+    vi.useFakeTimers();
+    const signals: AbortSignal[] = [];
+    reads.setup.mockImplementation(
+      (_input: unknown, options: { signal: AbortSignal }) => {
+        signals.push(options.signal);
+        return new Promise(() => undefined);
+      }
+    );
+    const { unmount } = renderHook(() =>
+      useSettingsRowStates("org", ["catalogo-publico"])
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
+
+    unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it("depois das 3 leituras que falham por instabilidade, a linha fica só com o nome", async () => {
+    vi.useFakeTimers();
+    reads.setup.mockRejectedValue(new ORPCError("SERVICE_UNAVAILABLE"));
+    reads.profiles.mockResolvedValue({ profiles: [] });
+    const { result } = renderHook(() =>
+      useSettingsRowStates("org", ["catalogo-publico", "formas-de-receber"])
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(reads.setup).toHaveBeenCalledTimes(3);
+    expect(result.current).toEqual({
+      "formas-de-receber": "Nenhuma forma de receber",
+    });
+  });
 });

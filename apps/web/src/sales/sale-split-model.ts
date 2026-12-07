@@ -240,14 +240,14 @@ const SINGLE_MESSAGES: PartMessages = {
   methodEmpty: "Escolha o método de pagamento.",
   planEmpty: "Escolha quem parcela.",
   profileChanged: (name) =>
-    `O perfil “${name}” mudou desde a última venda. Revise a prévia de taxas e prazo e confirme para continuar.`,
-  profileEmpty: "Escolha um perfil de pagamento ou “Sem perfil”.",
+    `A forma de receber “${name}” mudou desde a última venda. Revise a prévia de taxas e prazo e confirme para continuar.`,
+  profileEmpty: "Escolha uma forma de receber ou “Não informar”.",
   profileGone:
-    "O perfil de pagamento escolhido não está mais ativo. Escolha outro perfil ou “Sem perfil” para continuar.",
+    "A forma de receber escolhida não está mais ativa. Escolha outra ou “Não informar” para continuar.",
   profileInactive:
-    "O perfil escolhido não está na lista de perfis ativos. Escolha novamente.",
+    "A forma de receber escolhida não está na lista de formas de receber ativas. Escolha novamente.",
   profileReview:
-    "Confirme a revisão da prévia do perfil atualizado antes de continuar.",
+    "Confirme a revisão da prévia da forma de receber atualizada antes de continuar.",
 };
 
 function messagesOfPart(ordinal: 1 | 2): PartMessages {
@@ -260,10 +260,10 @@ function messagesOfPart(ordinal: 1 | 2): PartMessages {
     methodEmpty: `Escolha o método da ${part}.`,
     planEmpty: `Escolha quem parcela na ${part}.`,
     profileChanged: (name) =>
-      `O perfil “${name}” da ${part} mudou desde a última venda. Revise a prévia de taxas e prazo da ${part} e confirme para continuar.`,
-    profileEmpty: `Escolha um perfil de pagamento ou “Sem perfil” na ${part}.`,
-    profileGone: `O perfil de pagamento da ${part} não está mais ativo. Escolha outro perfil ou “Sem perfil” para continuar.`,
-    profileInactive: `O perfil da ${part} não está na lista de perfis ativos. Escolha novamente.`,
+      `A forma de receber “${name}” da ${part} mudou desde a última venda. Revise a prévia de taxas e prazo da ${part} e confirme para continuar.`,
+    profileEmpty: `Escolha uma forma de receber ou “Não informar” na ${part}.`,
+    profileGone: `A forma de receber da ${part} não está mais ativa. Escolha outra ou “Não informar” para continuar.`,
+    profileInactive: `A forma de receber da ${part} não está na lista de formas de receber ativas. Escolha novamente.`,
     profileReview: `Confirme a revisão da prévia da ${part} antes de continuar.`,
   };
 }
@@ -295,7 +295,7 @@ export const SINGLE_PAYMENT_HELP =
 
 /** What the (i) of "Pagamento" says while the sale is paid in two parts. */
 export const SPLIT_PAYMENT_HELP =
-  "Cada parte tem método, valor e perfil. As duas somam o total. O método não comprova o recebimento.";
+  "Cada parte tem método, valor e forma de receber. As duas somam o total. O método não comprova o recebimento.";
 
 const SPLIT_EMPTY_REASON = "Adicione um item para dividir o pagamento.";
 

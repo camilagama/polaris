@@ -152,7 +152,7 @@ describe("each state of a copy (AC-3)", () => {
         ordinal: 2,
       },
     ]);
-    expect(view.requested).toBe("Pedida em 30/10/2026, 11:10");
+    expect(view.requested).toBe("Pedida em 30/10/2026,\u00a011:10");
     expect(view.formats).toBe("arquivo completo e planilha");
   });
 
