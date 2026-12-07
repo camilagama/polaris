@@ -156,11 +156,9 @@ test("venda: com o carrinho montado, o 401 diz 'A venda não foi registrada.' e 
     .getByRole("radio", { name: "Pix" })
     .check();
   await page
-    .getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    .getByRole("combobox", { exact: true, name: "Forma de receber" })
     .click();
-  await page
-    .getByRole("option", { exact: true, name: "Sem perfil de pagamento" })
-    .click();
+  await page.getByRole("option", { exact: true, name: "Não informar" }).click();
   await page.getByRole("button", { name: "Confirmar venda" }).click();
 
   const notice = page.locator('[data-notice="session-ended"]');

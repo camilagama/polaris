@@ -225,7 +225,7 @@ const METHODS = [
 ];
 
 const PROFILES = [
-  { label: "Sem perfil", value: "sem-perfil" },
+  { label: "Não informar", value: "sem-perfil" },
   { label: "Maquininha balcão", value: "maquininha" },
 ];
 
@@ -1823,7 +1823,7 @@ export function UiGallery() {
                 <Separator />
                 <Field>
                   <FieldLabel id="galeria-perfil-rotulo">
-                    Perfil de pagamento
+                    Forma de receber
                   </FieldLabel>
                   <Select defaultValue="sem-perfil" items={PROFILES}>
                     <SelectTrigger
@@ -1844,7 +1844,8 @@ export function UiGallery() {
                     </SelectContent>
                   </Select>
                   <FieldDescription id="galeria-perfil-ajuda">
-                    Sem perfil, taxas e prazo ficam como estimativa.
+                    Define taxas e prazo estimados. Sem informar, ficam
+                    desconhecidos.
                   </FieldDescription>
                 </Field>
                 <Separator />

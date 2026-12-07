@@ -392,7 +392,7 @@ test("nome vazio é dito no campo, com o cursor nele, e nada vai ao servidor", a
     },
   });
   await page.getByRole("button", { name: "Nova forma de receber" }).click();
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   const name = page.getByLabel("Nome da forma de receber");
   await expect(
     page.getByText("Informe o nome da forma de receber.")
@@ -420,7 +420,7 @@ test("o crédito pede parcelas inteiras, o prazo só aceita dias inteiros e o va
     page.getByRole("combobox", { name: "Tipo de taxa" }).first(),
     "Valor fixo"
   );
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect(
     page.getByText("Informe o número de parcelas: 1 ou mais, sem vírgula.")
   ).toBeVisible();
@@ -458,7 +458,7 @@ test("o prazo acima do teto é recusado no campo da regra e não vai ao servidor
   await page.getByLabel("Nome da forma de receber").fill("Maquininha");
   const days = page.getByLabel("Cai na conta em quantos dias");
   await days.fill(String(MAX_EXPECTED_SETTLEMENT_DAYS + 1));
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
 
   await expect(page.getByText(SETTLEMENT_MAX_TEXT)).toBeVisible();
   await expect(days).toHaveAttribute("aria-invalid", "true");
@@ -477,7 +477,7 @@ test("o prazo acima do teto é recusado no campo da regra e não vai ao servidor
   expect(sent).toHaveLength(0);
 
   await days.fill(String(MAX_EXPECTED_SETTLEMENT_DAYS));
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(sent).toHaveLength(1);
   expect(sent[0]?.json?.rules?.[0]?.expectedSettlementDays).toBe(
@@ -504,7 +504,7 @@ test("um perfil criado fecha o formulário, é dito no alto, com o foco, e a lis
   await page.getByLabel("Nome da forma de receber").fill("Maquininha da loja");
   await activateByKeyboard(
     page,
-    page.getByRole("button", { name: "Criar perfil" })
+    page.getByRole("button", { name: "Criar forma de receber" })
   );
   const notice = page.getByText(
     "Forma de receber “Maquininha da loja” criada."
@@ -551,7 +551,7 @@ for (const width of FORM_WIDTHS) {
       await expectKeyboardKeepsMainButton(
         page,
         dialog,
-        dialog.getByRole("button", { name: "Criar perfil" })
+        dialog.getByRole("button", { name: "Criar forma de receber" })
       );
     }
 
@@ -577,7 +577,9 @@ for (const width of FORM_WIDTHS) {
     await dialog
       .getByLabel("Nome da forma de receber")
       .fill("Maquininha da loja");
-    await dialog.getByRole("button", { name: "Criar perfil" }).click();
+    await dialog
+      .getByRole("button", { name: "Criar forma de receber" })
+      .click();
     await expect(
       page.getByText("Forma de receber “Maquininha da loja” criada.")
     ).toBeVisible();
@@ -706,7 +708,7 @@ test("salvar com o 503 server_busy diz que pode ter sido salvo, oferece só 'Fec
   });
   await page.getByRole("button", { name: "Nova forma de receber" }).click();
   await page.getByLabel("Nome da forma de receber").fill("Maquininha");
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect(
     page.getByText(
       "A alteração não foi confirmada. Pode ter sido salva: confira antes de repetir."
@@ -739,7 +741,7 @@ test("salvar que o servidor cortou, com o prefixo 'O Polaris está ocupado.', ta
   });
   await page.getByRole("button", { name: "Nova forma de receber" }).click();
   await page.getByLabel("Nome da forma de receber").fill("Maquininha");
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect(page.getByText(CUT_SAVE_DOUBT)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Fechar e conferir" })
@@ -834,7 +836,7 @@ test("a recusa do servidor sai da tela quando a pessoa mexe no formulário (U-56
   });
   await page.getByRole("button", { name: "Nova forma de receber" }).click();
   await page.getByLabel("Nome da forma de receber").fill("Maquininha");
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   const refused = page.getByRole("alert").filter({
     hasText: "Revise o método, as parcelas, o prazo e os valores das taxas.",
   });
@@ -859,7 +861,7 @@ test("duas regras para o mesmo método são recusadas antes de enviar", async ({
   await page.getByRole("button", { name: "Nova forma de receber" }).click();
   await page.getByLabel("Nome da forma de receber").fill("Maquininha");
   await page.getByRole("button", { name: "Adicionar regra" }).click();
-  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByRole("button", { name: "Criar forma de receber" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Remova regras repetidas" })
   ).toBeVisible();

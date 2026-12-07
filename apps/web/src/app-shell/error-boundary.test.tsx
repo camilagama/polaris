@@ -147,7 +147,7 @@ describe("the failure of a screen, said to the screen reader", () => {
     const markup = failedMarkup();
     const alert = ALERT_SECTION.exec(markup);
     expect(alert?.[1]).toContain("Esta tela não abriu");
-    expect(alert?.[1]).toContain("Se continuar, recarregue a página.");
+    expect(alert?.[1]).toContain("Se não abrir de novo, recarregue a página.");
   });
 
   it("the paragraph is not a second alert", () => {

@@ -395,7 +395,7 @@ const exerciseRowMenu = (name: string) => (page: Page) =>
 async function exerciseSalePayment(page: Page) {
   await openAndClose(
     page,
-    { name: "Perfil de pagamento", role: "combobox" },
+    { name: "Forma de receber", role: "combobox" },
     { role: "listbox" }
   );
 }

@@ -129,18 +129,14 @@ async function splitTheExample(page: Page): Promise<void> {
     .check();
   await chooseSelectOption(
     page.locator("form"),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
+    "Forma de receber",
+    "Não informar"
   );
   await splitButton(page).click();
   await expect(part(page, 1).getByLabel("Valor")).toBeFocused();
   await part(page, 1).getByLabel("Valor").fill("100,00");
   await chooseSelectOption(part(page, 2), "Método", "Dinheiro");
-  await chooseSelectOption(
-    part(page, 2),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
-  );
+  await chooseSelectOption(part(page, 2), "Forma de receber", "Não informar");
 }
 
 test("o caso comum não pesa: Dividir pagamento é um botão de texto na linha fechada, uma parada depois do perfil, e nada mais à vista", async ({
@@ -177,7 +173,7 @@ test("o caso comum não pesa: Dividir pagamento é um botão de texto na linha f
   }
   // the Tab order gains one stop, right after the profile
   await page
-    .getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    .getByRole("combobox", { exact: true, name: "Forma de receber" })
     .focus();
   await page.keyboard.press("Tab");
   await expect(start).toBeFocused();
@@ -203,7 +199,7 @@ test('o exemplo do usuário: total 300, Parte 1 = 100, a Parte 2 já mostra 200,
   const profileOf = (ordinal: 1 | 2) =>
     part(page, ordinal).getByRole("combobox", {
       exact: true,
-      name: "Perfil de pagamento",
+      name: "Forma de receber",
     });
   await expect(profileOf(1)).toHaveAccessibleDescription(SPLIT_PROFILE_HINT);
   await expect(profileOf(2)).toHaveAccessibleDescription(SPLIT_PROFILE_HINT);
@@ -343,9 +339,9 @@ test("perfil por parte: cada parte tem o seu no Resumo; a recusa do servidor diz
   await splitButton(page).click();
   await chooseSelectOption(part(page, 1), "Método", "Pix");
   await part(page, 1).getByLabel("Valor").fill("100,00");
-  await chooseSelectOption(part(page, 1), "Perfil de pagamento", LAB_PROFILE);
+  await chooseSelectOption(part(page, 1), "Forma de receber", LAB_PROFILE);
   await chooseSelectOption(part(page, 2), "Método", "Dinheiro");
-  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
   const summary = page.getByRole("region", { exact: true, name: "Resumo" });
   await expect(summary).toContainText("Parte 1 · Pix");
   await expect(summary.getByText("Maquininha do laboratório")).toHaveCount(0);
@@ -373,7 +369,7 @@ for (const viewport of [
     await chooseSelectOption(part(page, 2), "Método", "Crédito");
     await part(page, 2).getByLabel("Número de parcelas").fill("3");
     await chooseSelectOption(part(page, 2), "Quem parcela", "Lojista (eu)");
-    await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+    await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
     const summary = page.getByRole("region", { exact: true, name: "Resumo" });
     const amountOf = (name: Locator) =>
       name.locator("xpath=following-sibling::dd[1]");
@@ -421,9 +417,9 @@ test("o mesmo perfil editado nas duas partes dá um aviso só, com um botão que
   await splitButton(page).click();
   await chooseSelectOption(part(page, 1), "Método", "Pix");
   await part(page, 1).getByLabel("Valor").fill("100,00");
-  await chooseSelectOption(part(page, 1), "Perfil de pagamento", LAB_PROFILE);
+  await chooseSelectOption(part(page, 1), "Forma de receber", LAB_PROFILE);
   await chooseSelectOption(part(page, 2), "Método", "Dinheiro");
-  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
   version.current = 2;
   await page
     .getByRole("button", { name: "Atualizar estoque e perfis" })
@@ -458,17 +454,13 @@ test("sem internet: Dividir pagamento fica ligado, a venda dividida é guardada 
     .check();
   await chooseSelectOption(
     page.locator("form"),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
+    "Forma de receber",
+    "Não informar"
   );
   await start.click();
   await part(page, 1).getByLabel("Valor").fill("100,00");
   await chooseSelectOption(part(page, 2), "Método", "Dinheiro");
-  await chooseSelectOption(
-    part(page, 2),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
-  );
+  await chooseSelectOption(part(page, 2), "Forma de receber", "Não informar");
   await expect(
     page.getByText("Fechou: R$ 300,00", { exact: true }).first()
   ).toBeVisible();
@@ -545,26 +537,22 @@ test("sem internet, cada parte usa os perfis da última leitura: o Resumo mostra
   await sellShirtFor300(page);
   // the profiles were read with the connection: the device keeps them for the sale without one
   await expect(
-    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    page.getByRole("combobox", { exact: true, name: "Forma de receber" })
   ).toBeVisible();
   await page.getByLabel("Rede disponível").uncheck();
   await expect(
-    page.getByText("Estes são os perfis da última leitura")
+    page.getByText("Estas são as formas de receber da última leitura")
   ).toBeVisible();
   await splitButton(page).click();
   await chooseSelectOption(part(page, 1), "Método", "Pix");
   await part(page, 1).getByLabel("Valor").fill("100,00");
-  await chooseSelectOption(
-    part(page, 1),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
-  );
+  await chooseSelectOption(part(page, 1), "Forma de receber", "Não informar");
   await chooseSelectOption(part(page, 2), "Método", "Débito");
-  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
   await expect(
     page
       .getByRole("note")
-      .filter({ hasText: "Estes são os perfis da última leitura" })
+      .filter({ hasText: "Estas são as formas de receber da última leitura" })
   ).toHaveCount(1);
   const summary = page.getByRole("region", { exact: true, name: "Resumo" });
   await expect(summary).toContainText("Parte 1 · Pix");
@@ -611,8 +599,8 @@ test("sem internet, a venda de 1 parte segue como hoje", async ({ page }) => {
     .check();
   await chooseSelectOption(
     page.locator("form"),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
+    "Forma de receber",
+    "Não informar"
   );
   await page
     .getByRole("button", { name: "Guardar venda neste aparelho" })
@@ -644,7 +632,7 @@ test("sem internet, a venda de 1 parte com perfil leva o id e a versão dele at�
   await openSaleLab(page, undefined, { current: chosen.expectedVersion });
   await sellShirtFor300(page);
   await expect(
-    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    page.getByRole("combobox", { exact: true, name: "Forma de receber" })
   ).toBeVisible();
   await page.getByLabel("Rede disponível").uncheck();
   await page
@@ -653,7 +641,7 @@ test("sem internet, a venda de 1 parte com perfil leva o id e a versão dele at�
     .check();
   await chooseSelectOption(
     page.locator("form"),
-    "Perfil de pagamento",
+    "Forma de receber",
     LAB_PROFILE
   );
   await page
@@ -692,7 +680,7 @@ test("sem internet, a venda dividida com 2 perfis leva o id e a versão do perfi
   await openSaleLab(page, undefined, { current: first.expectedVersion }, true);
   await sellShirtFor300(page);
   await expect(
-    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    page.getByRole("combobox", { exact: true, name: "Forma de receber" })
   ).toBeVisible();
   await page.getByLabel("Rede disponível").uncheck();
   await splitButton(page).click();
@@ -700,11 +688,11 @@ test("sem internet, a venda dividida com 2 perfis leva o id e a versão do perfi
   await part(page, 1).getByLabel("Valor").fill("100,00");
   await chooseSelectOption(
     part(page, 1),
-    "Perfil de pagamento",
+    "Forma de receber",
     SECOND_PROFILE.name
   );
   await chooseSelectOption(part(page, 2), "Método", "Débito");
-  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
   await page
     .getByRole("button", { name: "Guardar venda neste aparelho" })
     .click();
@@ -738,19 +726,15 @@ test("sem internet, a venda dividida com o perfil de uma parte numa versão velh
   await openSaleLab(page, undefined, { current: stale });
   await sellShirtFor300(page);
   await expect(
-    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" })
+    page.getByRole("combobox", { exact: true, name: "Forma de receber" })
   ).toBeVisible();
   await page.getByLabel("Rede disponível").uncheck();
   await splitButton(page).click();
   await chooseSelectOption(part(page, 1), "Método", "Pix");
   await part(page, 1).getByLabel("Valor").fill("100,00");
-  await chooseSelectOption(
-    part(page, 1),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
-  );
+  await chooseSelectOption(part(page, 1), "Forma de receber", "Não informar");
   await chooseSelectOption(part(page, 2), "Método", "Débito");
-  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
   await page
     .getByRole("button", { name: "Guardar venda neste aparelho" })
     .click();
@@ -814,13 +798,13 @@ for (const edited of [1, 2] as const) {
     const other = edited === 1 ? 2 : 1;
     await chooseSelectOption(
       part(page, edited),
-      "Perfil de pagamento",
+      "Forma de receber",
       LAB_PROFILE
     );
     await chooseSelectOption(
       part(page, other),
-      "Perfil de pagamento",
-      "Sem perfil de pagamento"
+      "Forma de receber",
+      "Não informar"
     );
     version.current = 2;
     await page
@@ -914,13 +898,9 @@ test("1 venda com 2 partes: travada sem resposta, guardada no aparelho com as pa
   await splitButton(page).click();
   await chooseSelectOption(part(page, 1), "Método", "Pix");
   await part(page, 1).getByLabel("Valor").fill("100,00");
-  await chooseSelectOption(
-    part(page, 1),
-    "Perfil de pagamento",
-    "Sem perfil de pagamento"
-  );
+  await chooseSelectOption(part(page, 1), "Forma de receber", "Não informar");
   await chooseSelectOption(part(page, 2), "Método", "Débito");
-  await chooseSelectOption(part(page, 2), "Perfil de pagamento", LAB_PROFILE);
+  await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
   await page.getByRole("button", { name: "Confirmar venda" }).click();
 
   const keep = page.getByRole("button", {

@@ -283,8 +283,8 @@ async function payPix(page: Page) {
   await chooseMethod(page, "Pix");
   await chooseOption(
     page,
-    page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" }),
-    page.getByRole("option", { exact: true, name: "Sem perfil de pagamento" })
+    page.getByRole("combobox", { exact: true, name: "Forma de receber" }),
+    page.getByRole("option", { exact: true, name: "Não informar" })
   );
 }
 
@@ -440,7 +440,7 @@ export const saleStates = {
     );
     await chooseOption(
       page,
-      page.getByRole("combobox", { exact: true, name: "Perfil de pagamento" }),
+      page.getByRole("combobox", { exact: true, name: "Forma de receber" }),
       page.getByRole("option", { name: PROFILE_OPTION })
     );
     await page.getByRole("button", { name: "Alterar data e ajustes" }).click();
@@ -480,7 +480,7 @@ export const saleStates = {
       page,
       second.getByRole("combobox", {
         exact: true,
-        name: "Perfil de pagamento",
+        name: "Forma de receber",
       }),
       page.getByRole("option", { name: PROFILE_OPTION })
     );

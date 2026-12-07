@@ -172,15 +172,12 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
       <div aria-atomic="true" aria-live="polite" className="grid">
         {preview?.withoutProfile ? (
           <p className={SUPPORT_CLASS}>
-            Sem perfil: taxas e prazo desconhecidos.
+            Forma de receber: não informada. Taxas e prazo desconhecidos.
           </p>
         ) : null}
         {preview && !preview.withoutProfile ? (
           <dl className="grid gap-2 text-support">
-            <DetailRow
-              label="Perfil de pagamento"
-              value={preview.profileText}
-            />
+            <DetailRow label="Forma de receber" value={preview.profileText} />
             <DetailRow
               label="Taxa de processamento"
               value={<FeeValue line={preview.processing} />}
@@ -321,7 +318,7 @@ function PartFeeDetails({
     <div className="grid gap-1">
       <h4 className="font-medium text-support">Parte {ordinal}</h4>
       <dl className="grid gap-1 text-support">
-        <DetailRow label="Perfil de pagamento" value={preview.profileText} />
+        <DetailRow label="Forma de receber" value={preview.profileText} />
         <DetailRow
           label="Taxa de processamento"
           value={<FeeValue line={preview.processing} />}
@@ -587,7 +584,7 @@ export function SummaryPanel({
             !evaluation.profileChosen ||
             evaluation.split ? null : (
               <DetailRow
-                label="Perfil de pagamento"
+                label="Forma de receber"
                 value={evaluation.profileText}
               />
             )}

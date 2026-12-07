@@ -464,6 +464,29 @@ describe("the retry of a failed read", () => {
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
+  it("says the alert again when the new read fails with the same sentence, and keeps the button and its focus", async () => {
+    const read = vi.fn(() => Promise.reject(new Error("falhou")));
+    render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read })}
+        online
+      />
+    );
+    const firstAlert = await screen.findByRole("alert");
+    const retry = screen.getByRole("button", { name: "Tentar novamente" });
+    await user.click(retry);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(retry.getAttribute("aria-busy")).toBe("false"));
+    const secondAlert = screen.getByRole("alert");
+    expect(secondAlert).not.toBe(firstAlert);
+    expect(secondAlert.textContent).toBe(firstAlert.textContent);
+    expect(firstAlert.isConnected).toBe(false);
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBe(
+      retry
+    );
+    expect(document.activeElement).toBe(retry);
+  });
+
   it("announces Carregando… again while the read of the touch runs, and drops it when that read answers or fails", async () => {
     const pending = deferredRead();
     const read = vi
