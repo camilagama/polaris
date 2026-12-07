@@ -7,6 +7,11 @@ const BEFORE_THE_RULE =
   "anterior à checagem; ao mexer neste teste, fixe o relógio e derive as datas dele";
 
 export const TEST_CLOCK_LIST = {
+  "apps/web/e2e-agent/pilha/preparar.ts": {
+    count: 1,
+    reason:
+      "a semeadura do piloto do e2e grava estoque e venda pela /rpc da pilha local, que valida a data contra o relógio real do servidor; o explorador lê a loja no dia de hoje",
+  },
   "apps/web/e2e-real/global-setup.ts": { count: 1, reason: BEFORE_THE_RULE },
   "apps/web/e2e-real/harness/relogio.e2e.ts": {
     count: 2,
