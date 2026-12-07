@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { ORPCError } from "@orpc/client";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({
@@ -43,7 +44,10 @@ beforeEach(() => {
   reads.profiles.mockReset();
   reads.setup.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 describe("o estado de cada linha da lista de Configurações", () => {
   it("diz o plano, se o catálogo está ligado e quantos perfis há", async () => {
@@ -110,5 +114,65 @@ describe("o estado de cada linha da lista de Configurações", () => {
     await waitFor(() => expect(reads.profiles).toHaveBeenCalled());
     expect(reads.plan).not.toHaveBeenCalled();
     expect(reads.setup).not.toHaveBeenCalled();
+  });
+
+  it("a 1ª leitura do catálogo e das formas que falha por instabilidade é repetida e a linha diz o estado", async () => {
+    vi.useFakeTimers();
+    reads.setup
+      .mockRejectedValueOnce(new ORPCError("SERVICE_UNAVAILABLE"))
+      .mockResolvedValue({ enabled: true, profile: { published: true } });
+    reads.profiles
+      .mockRejectedValueOnce(new ORPCError("SERVICE_UNAVAILABLE"))
+      .mockResolvedValue({ profiles: [{}] });
+    const { result } = renderHook(() =>
+      useSettingsRowStates("org", ["catalogo-publico", "formas-de-receber"])
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current).toEqual({});
+    expect(reads.setup).toHaveBeenCalledTimes(1);
+    expect(reads.profiles).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(result.current).toEqual({
+      "catalogo-publico": "Ligado",
+      "formas-de-receber": "1 forma",
+    });
+    expect(reads.setup).toHaveBeenCalledTimes(2);
+    expect(reads.profiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("uma recusa não espera repetição: a linha fica só com o nome", async () => {
+    vi.useFakeTimers();
+    reads.setup.mockRejectedValue(new ORPCError("FORBIDDEN"));
+    reads.profiles.mockRejectedValue(new ORPCError("FORBIDDEN"));
+    const { result } = renderHook(() =>
+      useSettingsRowStates("org", ["catalogo-publico", "formas-de-receber"])
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(result.current).toEqual({});
+    expect(reads.setup).toHaveBeenCalledTimes(1);
+    expect(reads.profiles).toHaveBeenCalledTimes(1);
+  });
+
+  it("sair da lista cancela a repetição em espera", async () => {
+    vi.useFakeTimers();
+    reads.setup.mockRejectedValue(new ORPCError("SERVICE_UNAVAILABLE"));
+    const { unmount } = renderHook(() =>
+      useSettingsRowStates("org", ["catalogo-publico"])
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(reads.setup).toHaveBeenCalledTimes(1);
   });
 });
