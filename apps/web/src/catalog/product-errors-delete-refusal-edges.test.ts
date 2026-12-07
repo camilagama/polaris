@@ -4,6 +4,10 @@ import { productDeleteRefusal, productErrorMessage } from "./product-errors";
 /** What the dialog of Excluir produto says of the refusals that are not about the stock. */
 const NOW = new Date("2026-11-12T15:00:00-03:00");
 const NAME_INVALID = "Informe um nome de produto válido.";
+const NOT_DELETED = "O produto não foi excluído. Tente novamente.";
+const NOT_CHANGED = "O produto não foi alterado. Tente novamente.";
+const LIST_NOT_LOADED =
+  "Não foi possível carregar os produtos. Tente novamente.";
 const CHANGED_ELSEWHERE_GENERIC =
   "O produto mudou em outra solicitação. Atualize a lista e tente novamente.";
 const CHANGE_FAULT_UNKNOWN =
@@ -29,10 +33,10 @@ describe("a refusal of the delete of a product", () => {
 
     expect(productDeleteRefusal(error, "Jaqueta", null, NOW)).toEqual({
       reread: true,
-      text: NAME_INVALID,
+      text: NOT_DELETED,
       toStock: false,
     });
-    expect(productErrorMessage(error, "delete")).toBe(NAME_INVALID);
+    expect(productErrorMessage(error, "delete")).toBe(NOT_DELETED);
   });
 
   it("is not a change in another device when the conflict has a reason nobody named", () => {
@@ -54,7 +58,7 @@ describe("a refusal of the delete of a product", () => {
       NOW
     );
 
-    expect(refused.text).toBe(NAME_INVALID);
+    expect(refused.text).toBe(NOT_DELETED);
   });
 
   it("says daqui a pouco when the wait of the server is not a finite number", () => {
@@ -75,5 +79,27 @@ describe("a refusal of the delete of a product", () => {
         toStock: false,
       });
     }
+  });
+});
+
+describe("a BAD_REQUEST of a product call", () => {
+  it("says the product was not changed on archive and restore, never the name", () => {
+    for (const action of ["archive", "restore"] as const) {
+      expect(productErrorMessage(failure("BAD_REQUEST"), action)).toBe(
+        NOT_CHANGED
+      );
+    }
+  });
+
+  it("blames the name only on the registration and the edit", () => {
+    for (const action of ["create", "update"] as const) {
+      expect(productErrorMessage(failure("BAD_REQUEST"), action)).toBe(
+        NAME_INVALID
+      );
+    }
+  });
+
+  it("says the list could not be read when there is no action", () => {
+    expect(productErrorMessage(failure("BAD_REQUEST"))).toBe(LIST_NOT_LOADED);
   });
 });

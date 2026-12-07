@@ -14,4 +14,13 @@ describe("Cancelar of the Senha tab", () => {
     expect(html).not.toContain("configuracoes");
     expect(html).not.toContain("aba=");
   });
+
+  it("does not force the border color on the link: the outline variant owns it", () => {
+    const html = renderToStaticMarkup(<CancelLink />);
+    const classAttribute = html.split('class="')[1]?.split('"')[0];
+    expect(classAttribute).toBeDefined();
+    const tokens = (classAttribute ?? "").split(" ").filter(Boolean);
+    expect(tokens.length).toBeGreaterThan(0);
+    expect(tokens).not.toContain("border-border!");
+  });
 });
