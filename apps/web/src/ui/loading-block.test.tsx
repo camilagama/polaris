@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SLOW_READ_TEXT } from "@/lib/read-wait-text";
 import { Block } from "./block";
 import { LoadingBlock } from "./loading-block";
 
@@ -63,5 +66,111 @@ describe("LoadingBlock", () => {
       )
     );
     expect(labelIsVisible(visible, "Carregando…")).toBe(true);
+  });
+});
+
+describe("LoadingBlock: the line of a read that takes long", () => {
+  let host: HTMLElement;
+  let root: Root;
+
+  beforeEach(() => {
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    vi.useFakeTimers();
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    vi.useRealTimers();
+  });
+
+  function show(node: React.ReactNode) {
+    act(() => root.render(node));
+  }
+
+  function advance(ms: number) {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  }
+
+  function slowLine(): HTMLElement | null {
+    return host.querySelector('[data-slot="slow-read-line"]');
+  }
+
+  /** What a card says on the screen for the slow read: the text of the status that is not the screen reader's own line. */
+  function phraseOnScreen(): boolean {
+    return (host.querySelector('[role="status"]')?.textContent ?? "").includes(
+      SLOW_READ_TEXT
+    );
+  }
+
+  it("has the line from the first paint, empty, one support line tall", () => {
+    show(<LoadingBlock label="Carregando venda…" />);
+    const line = slowLine();
+    expect(line).not.toBeNull();
+    expect(line?.textContent).toBe("");
+    expect(line?.className).toContain("min-h-4.5");
+    expect(line?.className).toContain("text-support");
+    expect(line?.className).toContain("-mt-(--card-spacing)");
+    expect(line?.closest("[aria-hidden]")).toBeNull();
+  });
+
+  it("stays empty until 3 s and says the phrase at 3 s, in the same line that was there", () => {
+    show(<LoadingBlock label="Carregando venda…" />);
+    const line = slowLine();
+    const classBefore = line?.className;
+    advance(2999);
+    expect(slowLine()).toBe(line);
+    expect(line?.textContent).toBe("");
+    expect(phraseOnScreen()).toBe(false);
+
+    advance(1);
+    expect(slowLine()).toBe(line);
+    expect(line?.textContent).toBe(SLOW_READ_TEXT);
+    expect(line?.className).toBe(classBefore);
+    expect(phraseOnScreen()).toBe(true);
+  });
+
+  it("says the phrase once, by the status of the card, and keeps the line of the screen reader", () => {
+    show(<LoadingBlock label="Carregando venda…" />);
+    advance(3000);
+    const statuses = host.querySelectorAll('[role="status"]');
+    expect(statuses).toHaveLength(1);
+    const [card] = statuses;
+    expect(card?.getAttribute("aria-busy")).toBe("true");
+    expect(card?.contains(slowLine())).toBe(true);
+    expect(slowLine()?.querySelector("[role]")).toBeNull();
+    expect(card?.querySelector("p.sr-only")?.textContent).toBe(
+      "Carregando venda…"
+    );
+    expect(card?.textContent?.split(SLOW_READ_TEXT)).toHaveLength(2);
+  });
+
+  it("counts the 3 s again for the next card that waits", () => {
+    show(<LoadingBlock label="Carregando venda…" />);
+    advance(3000);
+    show(null);
+    show(<LoadingBlock label="Carregando venda…" />);
+    expect(slowLine()?.textContent).toBe("");
+    advance(2999);
+    expect(slowLine()?.textContent).toBe("");
+    advance(1);
+    expect(slowLine()?.textContent).toBe(SLOW_READ_TEXT);
+  });
+
+  it("rejects a card without the note (planted control: the same card, no SlowReadNote, never says it)", () => {
+    show(
+      <Block aria-busy="true" role="status" variant="plain">
+        <p className="sr-only">Carregando venda…</p>
+        <div aria-hidden="true" className="grid gap-1.5" />
+        <div data-slot="slow-read-line" />
+      </Block>
+    );
+    advance(10_000);
+    expect(phraseOnScreen()).toBe(false);
   });
 });

@@ -1,12 +1,20 @@
+import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
 import { Skeleton } from "@/ui/skeleton";
+import { SlowReadNote } from "@/ui/slow-read-note";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 interface LoadingBlockProps {
   label: string;
   rows?: number;
 }
 
-/** A card that waits for a read: skeleton rows for the eye, and the line that says it only for the screen reader. */
+/**
+ * A card that waits for a read: skeleton rows for the eye, and the line that says it only for the screen reader. Under
+ * the rows sits one support line, always there and empty until the read is slow, so the card has the same height
+ * before and after "Demorando mais que o normal…"; the card is already the status, so the note does not announce.
+ * The negative margin takes back the gap the card puts above the line.
+ */
 function LoadingBlock({ label, rows = 3 }: LoadingBlockProps) {
   return (
     <Block aria-busy="true" role="status" variant="plain">
@@ -17,6 +25,12 @@ function LoadingBlock({ label, rows = 3 }: LoadingBlockProps) {
           <Skeleton className="h-3 w-1/3" />
         </div>
       ))}
+      <div
+        className={cn(SUPPORT_CLASS, "-mt-(--card-spacing) min-h-4.5")}
+        data-slot="slow-read-line"
+      >
+        <SlowReadNote announce={false} />
+      </div>
     </Block>
   );
 }

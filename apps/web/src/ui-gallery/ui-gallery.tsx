@@ -183,6 +183,7 @@ import {
 } from "@/ui/sidebar";
 import { RowSkeleton, Skeleton } from "@/ui/skeleton";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
+import { SlowReadNote } from "@/ui/slow-read-note";
 import { StatusLine } from "@/ui/status-line";
 import { StepTile } from "@/ui/step-tile";
 import { Switch } from "@/ui/switch";
@@ -2084,6 +2085,9 @@ export function UiGallery() {
           <Section title="Bloco carregando">
             <LoadingBlock label="Carregando aparelhos" />
             <BlockSkeleton foot label="Carregando o resumo" />
+            <p className={SUPPORT_CLASS}>
+              <SlowReadNote announce={false} />
+            </p>
           </Section>
 
           <Section title="Ritmo da meta">
