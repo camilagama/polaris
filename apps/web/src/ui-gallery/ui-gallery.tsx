@@ -2085,7 +2085,7 @@ export function UiGallery() {
           <Section title="Bloco carregando">
             <LoadingBlock label="Carregando aparelhos" />
             <BlockSkeleton foot label="Carregando o resumo" />
-            <p className={SUPPORT_CLASS}>
+            <p className={cn(SUPPORT_CLASS, "min-h-4.5")}>
               <SlowReadNote announce={false} />
             </p>
           </Section>

@@ -13,7 +13,7 @@ interface LoadingBlockProps {
  * A card that waits for a read: skeleton rows for the eye, and the line that says it only for the screen reader. Under
  * the rows sits one support line, always there and empty until the read is slow, so the card has the same height
  * before and after "Demorando mais que o normal…"; the card is already the status, so the note does not announce.
- * The negative margin takes back the gap the card puts above the line.
+ * The negative margin takes back the `gap-(--card-spacing)` that `Block` puts above the line (`ui/block.tsx`).
  */
 function LoadingBlock({ label, rows = 3 }: LoadingBlockProps) {
   return (

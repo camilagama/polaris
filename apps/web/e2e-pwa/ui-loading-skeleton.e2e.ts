@@ -42,8 +42,19 @@ for (const screen of LOADING) {
     await expect(
       status.locator('[aria-hidden="true"] [data-slot="skeleton"]')
     ).toHaveCount(await drawn.count());
-    // no text of the card is drawn: it is only the skeleton
-    await expect(status).toHaveText(screen.message);
+    // the only text drawn is the line that waits for a slow read: empty at first, "Demorando mais que o normal…" after 3 s
+    const slowLine = status.locator('[data-slot="slow-read-line"]');
+    await expect(slowLine).toHaveCount(1);
+    const heightBefore = (await status.boundingBox())?.height ?? 0;
+    await expect(slowLine).toHaveText("Demorando mais que o normal…", {
+      timeout: 15_000,
+    });
+    await expect(status).toHaveText(
+      `${screen.message}Demorando mais que o normal…`
+    );
+    const heightAfter = (await status.boundingBox())?.height ?? 0;
+    expect(heightBefore).toBeGreaterThan(0);
+    expect(Math.abs(heightAfter - heightBefore)).toBeLessThanOrEqual(1);
   });
 }
 
