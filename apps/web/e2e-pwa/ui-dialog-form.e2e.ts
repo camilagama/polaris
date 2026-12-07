@@ -186,7 +186,7 @@ test.describe("descrição longa no cabeçalho", () => {
     [320, 568],
     [360, 380],
   ] as const) {
-    test(`${width}×${height} a 20 px: o botão principal fica à vista, o cabeçalho tem teto e a descrição rola por teclado`, async ({
+    test(`${width}×${height} a 20 px: o botão principal fica à vista, o cabeçalho tem teto e a descrição rola por teclado e segue sendo a descrição do diálogo`, async ({
       page,
     }) => {
       await page.setViewportSize({ height, width });
@@ -215,11 +215,14 @@ test.describe("descrição longa no cabeçalho", () => {
       const title = dialog.getByRole("heading", LONG_DIALOG);
       await expect(title).toBeInViewport({ ratio: 1 });
 
-      const description = dialog.getByRole("region", {
-        name: "Texto de apoio",
-      });
-      await expect(description).toHaveCount(1);
-      // the region is a stop of the Tab order: it takes the focus on its own or after a Tab, before the first field
+      const description = dialog.locator("[data-slot=dialog-description]");
+      await expect(description).toHaveAttribute("tabindex", "0");
+      expect(await description.getAttribute("role")).toBeNull();
+      expect(await description.getAttribute("aria-label")).toBeNull();
+      await expect(dialog).toHaveAccessibleDescription(
+        (await description.textContent()) ?? ""
+      );
+      // the scroller is a stop of the Tab order: it takes the focus on its own or after a Tab, before the first field
       const isFocused = () =>
         description.evaluate((element) => element === document.activeElement);
       if (!(await isFocused())) {
@@ -249,7 +252,7 @@ test.describe("descrição longa no cabeçalho", () => {
     [360, 740],
     [1280, 800],
   ] as const) {
-    test(`${width}×${height} a 16 px: a descrição cabe, não vira região nem entra na ordem do Tab`, async ({
+    test(`${width}×${height} a 16 px: a descrição cabe e não entra na ordem do Tab`, async ({
       page,
     }) => {
       await page.setViewportSize({ height, width });
@@ -269,11 +272,12 @@ test.describe("descrição longa no cabeçalho", () => {
     });
   }
 
-  test("o formulário curto da galeria a 360 px não ganha região", async ({
+  test("o formulário curto da galeria a 360 px não entra na ordem do Tab", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 740, width: 360 });
     const dialog = await openForm(page);
-    await expect(dialog.getByRole("region")).toHaveCount(0);
+    const description = dialog.locator("[data-slot=dialog-description]");
+    expect(await description.getAttribute("tabindex")).toBeNull();
   });
 });
