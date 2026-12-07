@@ -100,7 +100,7 @@ export class ErrorBoundary extends Component<
         titleId="app-error-title"
       >
         <ResultAlert announce={false} tone="error">
-          {this.props.message ?? "Se continuar, recarregue a página."}
+          {this.props.message ?? "Se não abrir de novo, recarregue a página."}
         </ResultAlert>
       </StatePanel>
     );

@@ -218,7 +218,7 @@ test("sem conexão: a faixa diz que a tela precisa de internet e 'Arquivar' fica
   const dialog = page.getByRole("dialog", { name: "Nova forma de receber" });
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByRole("button", { name: "Criar perfil" })
+    dialog.getByRole("button", { name: "Criar forma de receber" })
   ).toHaveAttribute("aria-disabled", "true");
   expect(scene.writes).toEqual([]);
 });
@@ -242,7 +242,7 @@ test("sem conexão ao abrir: a lista não carregou, não aparece como vazia e a 
   expect(scene.writes).toEqual([]);
 });
 
-test("a rede cai com o formulário preenchido: o que foi digitado fica, 'Criar perfil' não envia e volta a gravar com a rede", async ({
+test("a rede cai com o formulário preenchido: o que foi digitado fica, 'Criar forma de receber' não envia e volta a gravar com a rede", async ({
   page,
 }) => {
   const scene = await openScreen(page);
@@ -250,7 +250,7 @@ test("a rede cai com o formulário preenchido: o que foi digitado fica, 'Criar p
   const dialog = page.getByRole("dialog", { name: "Nova forma de receber" });
   const name = dialog.getByLabel("Nome da forma de receber");
   await name.fill("Link de pagamento");
-  const create = dialog.getByRole("button", { name: "Criar perfil" });
+  const create = dialog.getByRole("button", { name: "Criar forma de receber" });
   await expect(create).not.toHaveAttribute("aria-disabled", "true");
   await expect(dialog.getByText(STRIP_TITLE)).toHaveCount(0);
 

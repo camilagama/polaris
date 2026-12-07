@@ -59,7 +59,9 @@ describe("Cancelar no formulário de forma de receber", () => {
     fireEvent.click(screen.getByRole("button", CANCEL));
     expect(screen.getByText(QUESTION)).toBeTruthy();
     expect(onCancel).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Criar perfil" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Criar forma de receber" })
+    ).toBeNull();
   });
 
   it("Continuar editando volta ao formulário com o foco em Cancelar", async () => {
@@ -68,7 +70,9 @@ describe("Cancelar no formulário de forma de receber", () => {
     fireEvent.click(screen.getByRole("button", CANCEL));
     fireEvent.click(screen.getByRole("button", KEEP_EDITING));
     expect(screen.queryByText(QUESTION)).toBeNull();
-    expect(screen.getByRole("button", { name: "Criar perfil" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Criar forma de receber" })
+    ).toBeTruthy();
     expect(onCancel).not.toHaveBeenCalled();
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", CANCEL))
@@ -93,7 +97,9 @@ describe("Cancelar no formulário de forma de receber", () => {
     });
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.queryByText(QUESTION)).toBeNull();
-    expect(screen.getByRole("button", { name: "Criar perfil" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Criar forma de receber" })
+    ).toBeTruthy();
   });
 
   it("no celular o rodapé invertido mostra a pergunta, Continuar editando e Descartar, de cima para baixo", () => {

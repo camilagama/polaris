@@ -307,7 +307,7 @@ function submitLabel(
   if (confirmDuplicate) {
     return "Criar mesmo assim";
   }
-  return editing ? "Salvar alterações" : "Criar perfil";
+  return editing ? "Salvar alterações" : "Criar forma de receber";
 }
 
 /**
