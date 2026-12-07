@@ -183,6 +183,7 @@ import {
 } from "@/ui/sidebar";
 import { RowSkeleton, Skeleton } from "@/ui/skeleton";
 import { SkeletonArt, type SkeletonArtKind } from "@/ui/skeleton-art";
+import { SlowReadNote } from "@/ui/slow-read-note";
 import { StatusLine } from "@/ui/status-line";
 import { StepTile } from "@/ui/step-tile";
 import { Switch } from "@/ui/switch";
@@ -1696,6 +1697,9 @@ export function UiGallery() {
             <div>
               <RetryButton onClick={noop} />
             </div>
+            <p aria-live="polite" className={`min-h-5 ${SUPPORT_CLASS}`}>
+              <SlowReadNote announce={false} />
+            </p>
             <Alert>
               <AlertDescription>
                 Esta venda ainda não foi enviada.

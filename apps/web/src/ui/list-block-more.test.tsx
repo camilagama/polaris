@@ -3,7 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SLOW_READ_TEXT } from "../lib/read-wait-text";
+import { SLOW_READ_TEXT } from "@/lib/read-wait-text";
 import { ListBlock } from "./list-block";
 
 const frame = (withMore: boolean) =>
@@ -43,6 +43,7 @@ describe("ListBlock.More", () => {
   });
 });
 
+const BORDER_OR_BACKGROUND = /border|bg-/;
 const NOW = new Date("2026-03-04T15:00:00Z");
 
 const mounted: (() => void)[] = [];
@@ -89,7 +90,11 @@ function countText(container: HTMLElement) {
   return container.querySelector("[data-list-count]")?.textContent;
 }
 
-describe("ListBlock: a frase de espera na vaga do total", () => {
+function lineText(container: HTMLElement) {
+  return container.querySelector("[data-list-slow-read]")?.textContent;
+}
+
+describe("ListBlock: a frase de espera", () => {
   beforeEach(() => {
     vi.useFakeTimers({
       now: NOW,
@@ -104,7 +109,7 @@ describe("ListBlock: a frase de espera na vaga do total", () => {
     vi.useRealTimers();
   });
 
-  it("a vaga fica vazia por 3 s em loading e depois diz a frase", () => {
+  it("desktop: a vaga do total fica vazia por 3 s em loading e depois diz a frase", () => {
     const { container } = mount(loading);
     expect(countText(container)).toBe("");
     advance(2999);
@@ -113,36 +118,86 @@ describe("ListBlock: a frase de espera na vaga do total", () => {
     expect(countText(container)).toBe(SLOW_READ_TEXT);
   });
 
-  it("a frase some quando a lista deixa de carregar, e a espera seguinte conta 3 s de novo", () => {
+  it("celular: a linha do corpo existe vazia desde o início, depois do esqueleto, e diz a frase aos 3 s", () => {
+    const { container } = mount(loading);
+    const line = container.querySelector("[data-list-slow-read]");
+    expect(line).not.toBeNull();
+    expect(line?.previousElementSibling?.getAttribute("aria-hidden")).toBe(
+      "true"
+    );
+    expect(lineText(container)).toBe("");
+    advance(2999);
+    expect(lineText(container)).toBe("");
+    advance(1);
+    expect(lineText(container)).toBe(SLOW_READ_TEXT);
+  });
+
+  it("cada posição vale por largura: a da vaga some abaixo de md e a do corpo some de md para cima", () => {
+    const { container } = mount(loading);
+    advance(3000);
+    const inCount = container.querySelector("[data-list-count] span");
+    const inLine = container.querySelector("[data-list-slow-read]");
+    expect(inCount?.className).toContain("max-md:hidden");
+    expect(inLine?.className).toContain("md:hidden");
+    expect(inLine?.className).not.toContain("max-md:hidden");
+  });
+
+  it("a linha do corpo tem a classe de texto de apoio da vaga, sem borda nem fundo", () => {
+    const { container } = mount(loading);
+    const line = container.querySelector("[data-list-slow-read]");
+    const count = container.querySelector("[data-list-count]");
+    expect(line?.className).toContain("min-h-5");
+    expect(line?.className).toContain("text-support");
+    expect(count?.className).toContain("text-support");
+    expect(line?.className).not.toMatch(BORDER_OR_BACKGROUND);
+    expect(line?.parentElement?.className).not.toContain("divide-y");
+  });
+
+  it("a frase some quando a lista deixa de carregar, nas duas posições, e a espera seguinte conta 3 s de novo", () => {
     const view = mount(loading);
     advance(3000);
     expect(countText(view.container)).toBe(SLOW_READ_TEXT);
+    expect(lineText(view.container)).toBe(SLOW_READ_TEXT);
 
     view.rerender(ready);
     expect(countText(view.container)).toBe("2 produtos");
+    expect(view.container.querySelector("[data-list-slow-read]")).toBeNull();
     expect(view.container.textContent).not.toContain(SLOW_READ_TEXT);
 
     view.rerender(loading);
     expect(countText(view.container)).toBe("");
+    expect(lineText(view.container)).toBe("");
     advance(2999);
     expect(countText(view.container)).toBe("");
+    expect(lineText(view.container)).toBe("");
     advance(1);
     expect(countText(view.container)).toBe(SLOW_READ_TEXT);
+    expect(lineText(view.container)).toBe(SLOW_READ_TEXT);
   });
 
-  it("a frase é falada uma vez, pela vaga: o status do painel continua dizendo só Carregando…", () => {
+  it("a lista pronta não ganha linha vazia", () => {
+    const { container } = mount(ready);
+    expect(container.querySelector("[data-list-slow-read]")).toBeNull();
+  });
+
+  it("as duas posições existem no DOM, cada uma numa região ao vivo, e o único status é o do painel, que diz só Carregando… (a visibilidade por largura é do e2e)", () => {
     const { container } = mount(loading);
     advance(3000);
     const statuses = [...container.querySelectorAll('[role="status"]')];
     expect(statuses).toHaveLength(1);
     expect(statuses[0]?.textContent).toBe("Carregando…");
-    const count = container.querySelector("[data-list-count]");
-    expect(count?.getAttribute("aria-live")).toBe("polite");
-    expect(count?.textContent).toBe(SLOW_READ_TEXT);
-    expect(container.textContent?.split(SLOW_READ_TEXT)).toHaveLength(2);
+    expect(
+      container.querySelector("[data-list-count]")?.getAttribute("aria-live")
+    ).toBe("polite");
+    expect(
+      container
+        .querySelector("[data-list-slow-read]")
+        ?.getAttribute("aria-live")
+    ).toBe("polite");
+    expect(container.textContent?.split(SLOW_READ_TEXT)).toHaveLength(3);
   });
 
-  it("sem vaga do total, não há frase", () => {
+  it("sem vaga do total, não há frase em posição nenhuma", () => {
     const { container } = mount(
       <ListBlock
         skeleton={<span>forma</span>}
@@ -152,9 +207,10 @@ describe("ListBlock: a frase de espera na vaga do total", () => {
     );
     advance(3000);
     expect(container.textContent).not.toContain(SLOW_READ_TEXT);
+    expect(container.querySelector("[data-list-slow-read]")).toBeNull();
   });
 
-  it("com ação e sem count, a frase aparece na vaga ao lado da ação", () => {
+  it("com ação e sem count, a frase aparece nas duas posições", () => {
     const { container } = mount(
       <ListBlock
         action={<button type="button">Exportar</button>}
@@ -165,5 +221,6 @@ describe("ListBlock: a frase de espera na vaga do total", () => {
     );
     advance(3000);
     expect(countText(container)).toBe(SLOW_READ_TEXT);
+    expect(lineText(container)).toBe(SLOW_READ_TEXT);
   });
 });
