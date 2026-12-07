@@ -24,7 +24,7 @@ type LinkButtonProps = Omit<
  * class of `buttonVariants` meets an `<a>` outside `ui/` (`scripts/ui-link-button-element-rules.test.ts`).
  * `className` is for layout only. The classes are merged with `cn`, as in `Button`: a class of the size or of the variant
  * that follows a class of the base wins over it (`outline` has `border-border` instead of `border-transparent`, and
- * `sm` has `gap-1` instead of `gap-1.5`), so the link has what the button of that look has.
+ * `sm` and `xs` have `gap-1` instead of `gap-1.5`), so the link has what the button of that look has.
  */
 export function LinkButton({
   children,

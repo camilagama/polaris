@@ -223,6 +223,40 @@ describe("PaymentProfileList, the line of the filter and the (i) in every state"
   });
 });
 
+describe("PaymentProfileList, o carregando", () => {
+  const loadingHtml = () =>
+    renderToStaticMarkup(
+      <PaymentProfileList
+        hasAnyProfile
+        includeArchived={false}
+        loadError={null}
+        loading
+        notLoaded={false}
+        onChangeLifecycle={none}
+        onEdit={none}
+        onIncludeArchivedChange={none}
+        online
+        onRetry={none}
+        pending={false}
+        profiles={[]}
+      />
+    );
+
+  it("desenha a ProfileRowSkeleton as 3 vezes que a ListBlock desenha por padrão", () => {
+    const html = loadingHtml();
+    expect(html.match(/data-slot="profile-row-skeleton"/g) ?? []).toHaveLength(
+      3
+    );
+    expect(html).not.toContain('data-slot="row-skeleton"');
+  });
+
+  it("não desenha contagem no cabeçalho enquanto carrega", () => {
+    const html = loadingHtml();
+    expect(html).not.toContain("data-list-count");
+    expect(html).toContain("Formas de receber cadastradas");
+  });
+});
+
 describe("PaymentProfileList, o prazo de recebimento", () => {
   const withDays = (days: number | null) => {
     const [rule] = PROFILE.rules;
