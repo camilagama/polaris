@@ -38,6 +38,13 @@ export interface ClosedStore {
 export const PANEL_LOADING_TEXT = "Carregando…";
 export const PANEL_LOAD_FAILED_TEXT =
   "Não foi possível carregar os dados da loja. Verifique a conexão e tente novamente.";
+const PANEL_LOAD_FAILED_OFFLINE_TEXT =
+  "Não foi possível carregar os dados da loja.";
+
+/** Offline, the connection notice above already says the rest; here only what did not happen. */
+export function panelLoadFailedText(online: boolean): string {
+  return online ? PANEL_LOAD_FAILED_TEXT : PANEL_LOAD_FAILED_OFFLINE_TEXT;
+}
 export const PANEL_REFRESH_FAILED_TEXT =
   "Não deu para atualizar. O que está na tela é da última leitura.";
 export const PANEL_REFRESH_RETRY = "Tentar novamente";
