@@ -95,6 +95,11 @@ const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "subscription/subscription-parts.tsx": 5,
 };
 
+/**
+ * The route fallback: a skeleton that replaces a whole route while its code or its first read arrives. It lives next
+ * to the screen it stands in for and closes in height with that screen's first render. A new file enters only with
+ * the architecture review, with its exact count and a written reason.
+ */
 const ROUTE_FALLBACK: readonly {
   file: string;
   loose: number;
