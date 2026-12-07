@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import type { CategoryReadModel } from "@polaris/contracts";
+import { ORPCError } from "@orpc/client";
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -35,6 +37,7 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
 }));
 
 import { TabPanelScope } from "../app-shell/screen-title";
+import { NoWorkerAnswerError } from "../lib/connection";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { CategoriesPage } from "./categories-page";
 
@@ -497,4 +500,36 @@ describe("the title of the categories screen", () => {
     expect(title.closest("[data-title-line]")?.className).toBe("contents");
     expect(container.querySelectorAll("h1")).toHaveLength(0);
   });
+});
+
+describe("the read of the categories list after a transient failure", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    list.mockReset();
+  });
+
+  it.each([
+    ["no answer from the Worker", () => new NoWorkerAnswerError("unproven")],
+    ["a 503 with no reason", () => new ORPCError("SERVICE_UNAVAILABLE")],
+  ])(
+    "reads again after %s and shows the rows, with no load error",
+    async (_name, failure) => {
+      vi.useFakeTimers();
+      list
+        .mockRejectedValueOnce(failure())
+        .mockResolvedValueOnce({ categories: [category("Acessórios")] });
+      renderPage();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2500);
+      });
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("Acessórios")).toBeTruthy();
+      expect(
+        screen.queryByRole("button", { name: "Tentar novamente" })
+      ).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+    }
+  );
 });

@@ -252,7 +252,7 @@ function DeleteBody({
           aria-busy={pending}
           aria-describedby={describedBy}
           aria-disabled={blocked || undefined}
-          className="h-auto! min-h-ctl-md whitespace-normal py-1.5 text-center"
+          className="h-auto min-h-ctl-md whitespace-normal py-1.5 text-center"
           type="submit"
           variant="destructive"
         >
