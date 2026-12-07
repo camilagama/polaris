@@ -84,10 +84,7 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
 const LOOSE_SKELETON_DEBT: Record<string, number> = {
-  "catalog/product-media-panel.tsx": 1,
   "expenses/expense-categories-panel.tsx": 2,
-  "payment-profiles/payment-profile-list.tsx": 3,
-  "subscription/subscription-parts.tsx": 5,
 };
 
 /**
@@ -307,6 +304,22 @@ describe("the skeleton", () => {
     });
   });
 
+  it("keeps the migrated Assinatura and product-media files out of the list: a skeleton drawn loose there is counted and fails the exact list", () => {
+    const migrated = [
+      "catalog/product-media-panel.tsx",
+      "subscription/subscription-parts.tsx",
+    ];
+    for (const path of migrated) {
+      expect(LOOSE_SKELETON_DEBT[path]).toBeUndefined();
+      expect(countBy(real, LOOSE_SKELETON, () => false)[path]).toBeUndefined();
+    }
+    const replanted = new Map(migrated.map((path) => [path, "<Skeleton />"]));
+    expect(countBy(replanted, LOOSE_SKELETON, () => false)).toEqual({
+      "catalog/product-media-panel.tsx": 1,
+      "subscription/subscription-parts.tsx": 1,
+    });
+  });
+
   it("keeps the three files of the Resultado chain out of the list, and the old list fails against them", () => {
     const migrated = [
       "dashboard/parts-bar.tsx",
@@ -334,6 +347,23 @@ describe("the skeleton", () => {
       "dashboard/result-chain.tsx": 1,
       "dashboard/result-chart.tsx": 1,
     });
+  });
+
+  it("keeps the payment profile list out of the debt, and the old list fails against it", () => {
+    const path = "payment-profiles/payment-profile-list.tsx";
+    const inPieces = (file: string) =>
+      file.startsWith("ui/") || file.startsWith("ui-gallery/");
+    expect(LOOSE_SKELETON_DEBT[path]).toBeUndefined();
+    expect(countBy(real, LOOSE_SKELETON, inPieces)[path]).toBeUndefined();
+    const found = countBy(real, LOOSE_SKELETON, inPieces);
+    const oldDebt = { ...LOOSE_SKELETON_DEBT, [path]: 3 };
+    expect(sorted(found)).not.toEqual(sorted(oldDebt));
+    const replanted = new Map([[path, "<Skeleton /><Skeleton /><Skeleton />"]]);
+    const loose = countBy(replanted, LOOSE_SKELETON, () => false);
+    expect(loose).toEqual({ [path]: 3 });
+    expect(
+      looseSkeletonFaults(loose, { debt: LOOSE_SKELETON_DEBT, fallback: [] })
+    ).not.toEqual([]);
   });
 
   describe("the route fallback list", () => {

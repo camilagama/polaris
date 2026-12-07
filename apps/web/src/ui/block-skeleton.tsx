@@ -25,8 +25,16 @@ function BlockLineSkeleton() {
 /**
  * The supporting sentence of a card (13 px letter, 18 px line): the box keeps the two lines the sentence takes while the
  * panel is narrower than the sentence's one line (19.875 rem), and one line from there, with the bar of one line at the top.
+ * `oneLine` is for a sentence that always takes one line (the plan's): the box is the 18 px of one line at every width.
  */
-function BlockSentenceSkeleton() {
+function BlockSentenceSkeleton({ oneLine = false }: { oneLine?: boolean }) {
+  if (oneLine) {
+    return (
+      <div className="min-h-4.5">
+        <Skeleton aria-hidden="true" className="h-4 w-56 max-w-full" />
+      </div>
+    );
+  }
   return (
     <div className="@container">
       <div className="@min-[19.875rem]:min-h-4.5 min-h-9">

@@ -24,7 +24,7 @@ import { ListBlock } from "@/ui/list-block";
 import { ListNoResult } from "@/ui/list-notice";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
-import { Skeleton } from "@/ui/skeleton";
+import { ProfileRowSkeleton } from "@/ui/skeleton";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
@@ -290,18 +290,6 @@ interface ListBodyProps extends Omit<ProfileRowProps, "profile"> {
   profiles: PaymentProfileReadModel[];
 }
 
-function RowShape() {
-  return (
-    <div className="flex items-start gap-3">
-      <Skeleton className="size-9 shrink-0 rounded-md" />
-      <div className="grid flex-1 gap-1.5 pt-1">
-        <Skeleton className="h-3.5 w-2/3" />
-        <Skeleton className="h-3 w-1/4" />
-      </div>
-    </div>
-  );
-}
-
 /** The states with no frame (not read, read error, no profile at all) have no panel to hold the (i): the heading row of the block draws the title and the (i) beside it, as the framed states do. */
 function UnframedState({ children }: { children: ReactNode }) {
   const headingId = useId();
@@ -328,9 +316,8 @@ function ListBody({
   if (loading) {
     return (
       <ListBlock
-        count=""
         help={LIST_HELP}
-        skeleton={<RowShape />}
+        skeleton={<ProfileRowSkeleton />}
         state="loading"
         title={LIST_TITLE}
       />
