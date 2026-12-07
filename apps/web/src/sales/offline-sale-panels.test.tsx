@@ -36,7 +36,9 @@ const justSaved: QueuedSaleView = {
   totalDue: "R$ 45,00",
 };
 
-const SHORT_INSTANT = /^\d{2}\/\d{2}\/\d{4},? \d{2}:\d{2}$/;
+const SHOWN_INSTANT = />(\d{2}\/\d{2}\/\d{4}[^<]*)</;
+const SEPARATOR = /,?\s+/;
+const SHORT_INSTANT = /^\d{2}\/\d{2}\/\d{4},?\s\d{2}:\d{2}$/;
 const OFFLINE_ALERT_TITLE = /data-slot="alert-title"[^>]*>Sem conexão\.</;
 const NOTE_OPENING = "Sem conexão. A venda fica com a data e a hora";
 
@@ -140,15 +142,16 @@ describe("SavedSalesCard", () => {
 
   it("a hora da venda guardada sai em dd/mm/aaaa, hh:mm no fuso do aparelho", () => {
     const [line] = savedSaleLines([pending("a")], null);
-    const expected = new Intl.DateTimeFormat("pt-BR", {
-      dateStyle: "short",
-      timeStyle: "short",
-    }).format(new Date("2026-10-23T15:30:00.000Z"));
-    expect(expected).toMatch(SHORT_INSTANT);
+    const at = new Date("2026-10-23T15:30:00.000Z");
+    const two = (n: number) => String(n).padStart(2, "0");
+    const date = `${two(at.getDate())}/${two(at.getMonth() + 1)}/${at.getFullYear()}`;
+    const time = `${two(at.getHours())}:${two(at.getMinutes())}`;
     const html = renderToStaticMarkup(
       <ul>{line ? <SavedSaleRow line={line} /> : null}</ul>
     );
-    expect(html).toContain(`>${expected}<`);
+    const shown = html.match(SHOWN_INSTANT)?.[1] ?? "";
+    expect(shown).toMatch(SHORT_INSTANT);
+    expect(shown.replace(SEPARATOR, " ")).toBe(`${date} ${time}`);
   });
 
   it("uma hora ilegível na fila aparece como veio, sem derrubar o cartão", () => {
