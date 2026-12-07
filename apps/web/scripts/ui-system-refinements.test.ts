@@ -105,9 +105,9 @@ const ROUTE_FALLBACK: readonly {
   },
   {
     file: "catalog/public-catalog-page.tsx",
-    loose: 11,
+    loose: 8,
     reason:
-      "esqueleto da rota pública inteira, com campos, botões e linhas de produto à mão: o número desce quando eles passarem pelas formas de ui/",
+      "esqueleto da rota pública inteira: os 4 campos de uma linha passam por FieldSkeleton e as linhas de apoio por LineSkeleton; ficam à mão a descrição (rótulo e caixa de 3 linhas), o botão, o texto e o interruptor do catálogo, a busca sem rótulo e a linha de produto, que nenhuma forma de ui/ desenha",
   },
   {
     file: "expenses/expenses-loading.tsx",
@@ -460,6 +460,16 @@ describe("the skeleton", () => {
           lists(entry(2))
         )
       ).toEqual([]);
+    });
+
+    it("fails a debt entry that no longer has a loose bar, and passes it while it has the exact number", () => {
+      const debt = { "a/old.tsx": 2 };
+      expect(looseSkeletonFaults({}, lists([], debt))).toEqual([
+        "a/old.tsx: sem barra solta, saia da dívida",
+      ]);
+      expect(looseSkeletonFaults({ "a/old.tsx": 2 }, lists([], debt))).toEqual(
+        []
+      );
     });
 
     it("fails a file that is in the debt and in the list", () => {
