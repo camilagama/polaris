@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
-import { Skeleton } from "@/ui/skeleton";
+import { RowSkeleton, Skeleton } from "@/ui/skeleton";
 
 interface PageLoadingProps {
   /** Outside the shell: the color of the page, so there is no white flash in the dark theme. */
@@ -37,13 +37,7 @@ export function PageLoading({
           <Skeleton className="h-6 w-40" />
           <Block variant="plain">
             {ROWS.map((row) => (
-              <div className="flex items-center gap-3" key={row}>
-                <Skeleton className="size-9 shrink-0 rounded-full" />
-                <div className="grid flex-1 gap-1.5">
-                  <Skeleton className="h-3.5 w-2/3" />
-                  <Skeleton className="h-3 w-1/3" />
-                </div>
-              </div>
+              <RowSkeleton key={row} />
             ))}
           </Block>
         </div>

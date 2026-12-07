@@ -84,19 +84,105 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
 const LOOSE_SKELETON_DEBT: Record<string, number> = {
-  "app-shell/page-loading.tsx": 4,
   "catalog/product-media-panel.tsx": 1,
   "catalog/product-variants-panel.tsx": 4,
-  "catalog/public-catalog-page.tsx": 11,
   "dashboard/parts-bar.tsx": 2,
   "dashboard/result-chain.tsx": 2,
   "dashboard/result-chart.tsx": 1,
   "expenses/expense-categories-panel.tsx": 2,
-  "expenses/expenses-loading.tsx": 5,
   "payment-profiles/payment-profile-list.tsx": 3,
   "settings/email-preference-card.tsx": 1,
   "subscription/subscription-parts.tsx": 5,
 };
+
+const ROUTE_FALLBACK: readonly {
+  file: string;
+  loose: number;
+  reason: string;
+}[] = [
+  {
+    file: "app-shell/page-loading.tsx",
+    loose: 1,
+    reason:
+      "o título da página é uma barra isolada de 24 px de altura e nenhuma forma de ui/ a desenha (LineSkeleton é a linha de apoio de 18 px)",
+  },
+  {
+    file: "catalog/public-catalog-page.tsx",
+    loose: 11,
+    reason:
+      "esqueleto da rota pública inteira, com campos, botões e linhas de produto à mão: o número desce quando eles passarem pelas formas de ui/",
+  },
+  {
+    file: "expenses/expenses-loading.tsx",
+    loose: 5,
+    reason:
+      "as caixas de Despesas (título com o botão, abas, linha de filtros e cartão da lista) têm altura fixa em rem e nenhuma forma de ui/ tem essas medidas",
+  },
+];
+
+const MIN_REASON = 20;
+
+interface SkeletonLists {
+  debt: Readonly<Record<string, number>>;
+  fallback: readonly { file: string; loose: number; reason: string }[];
+}
+
+function looseSkeletonFaults(
+  found: Readonly<Record<string, number>>,
+  { debt, fallback }: SkeletonLists
+): string[] {
+  const faults: string[] = [];
+  const entries = new Map(fallback.map((entry) => [entry.file, entry]));
+  for (const [path, uses] of Object.entries(found)) {
+    const entry = entries.get(path);
+    const owed = debt[path];
+    if (entry && owed !== undefined) {
+      faults.push(
+        `${path}: está na dívida e na categoria de rota ao mesmo tempo`
+      );
+    } else if (entry) {
+      if (uses !== entry.loose) {
+        faults.push(
+          `${path}: ${uses} barras soltas, a categoria de rota diz ${entry.loose}`
+        );
+      }
+    } else if (owed === undefined) {
+      faults.push(`${path}: ${uses} barras soltas fora das duas listas`);
+    } else if (uses !== owed) {
+      faults.push(`${path}: ${uses} barras soltas, a dívida diz ${owed}`);
+    }
+  }
+  const seen = new Set<string>();
+  fallback.forEach((entry, index) => {
+    const before = fallback[index - 1];
+    if (seen.has(entry.file)) {
+      faults.push(`${entry.file}: repetido na categoria de rota`);
+    }
+    seen.add(entry.file);
+    if (before && before.file.localeCompare(entry.file, "en") >= 0) {
+      faults.push(
+        `${entry.file}: fora da ordem alfabética da categoria de rota`
+      );
+    }
+  });
+  for (const entry of fallback) {
+    if (found[entry.file] === undefined && entry.loose > 0) {
+      faults.push(`${entry.file}: sem barra solta, saia da categoria de rota`);
+    }
+    if (entry.reason.trim().length <= MIN_REASON) {
+      faults.push(`${entry.file}: a categoria de rota pede o motivo escrito`);
+    }
+    if (entry.loose === 0) {
+      faults.push(`${entry.file}: sem barra solta, saia da categoria de rota`);
+    }
+  }
+  for (const path of Object.keys(debt)) {
+    if (found[path] === undefined) {
+      faults.push(`${path}: sem barra solta, saia da dívida`);
+    }
+  }
+  return faults;
+}
 
 const real = readSources(SRC);
 
@@ -188,9 +274,21 @@ describe("the skeleton", () => {
   it("is drawn outside ui/ only where the list below says, and only that many times", () => {
     const inPieces = (path: string) =>
       path.startsWith("ui/") || path.startsWith("ui-gallery/");
-    expect(sorted(countBy(real, LOOSE_SKELETON, inPieces))).toEqual(
-      sorted(LOOSE_SKELETON_DEBT)
-    );
+    expect(
+      looseSkeletonFaults(countBy(real, LOOSE_SKELETON, inPieces), {
+        debt: LOOSE_SKELETON_DEBT,
+        fallback: ROUTE_FALLBACK,
+      })
+    ).toEqual([]);
+  });
+
+  it("keeps the route fallback list in alphabetical order, one entry per file, each file in the tree", () => {
+    const files = ROUTE_FALLBACK.map((entry) => entry.file);
+    expect(files).toEqual([...files].sort((a, b) => a.localeCompare(b, "en")));
+    expect(new Set(files).size).toBe(files.length);
+    for (const file of files) {
+      expect(real.has(file), file).toBe(true);
+    }
   });
 
   it("keeps the migrated Despesas files out of the list: a skeleton drawn loose there is counted and fails the exact list", () => {
@@ -206,6 +304,110 @@ describe("the skeleton", () => {
     expect(countBy(replanted, LOOSE_SKELETON, () => false)).toEqual({
       "expenses/expense-by-category.tsx": 1,
       "expenses/expense-fields.tsx": 1,
+    });
+  });
+
+  describe("the route fallback list", () => {
+    const lists = (
+      fallback: SkeletonLists["fallback"] = ROUTE_FALLBACK,
+      debt: SkeletonLists["debt"] = {}
+    ): SkeletonLists => ({ debt, fallback });
+    const entry = (loose: number, reason = "x".repeat(MIN_REASON + 1)) => [
+      { file: "a/route.tsx", loose, reason },
+    ];
+
+    it("fails a file outside both lists", () => {
+      expect(
+        looseSkeletonFaults({ "sales/new.tsx": 1 }, lists(entry(1)))
+      ).toContainEqual(expect.stringContaining("fora das duas listas"));
+    });
+
+    it("fails a listed file with more bars than the list says", () => {
+      expect(
+        looseSkeletonFaults({ "a/route.tsx": 3 }, lists(entry(2)))
+      ).toContainEqual(expect.stringContaining("3 barras soltas"));
+    });
+
+    it("fails a listed file with fewer bars than the list says", () => {
+      expect(
+        looseSkeletonFaults({ "a/route.tsx": 1 }, lists(entry(2)))
+      ).toContainEqual(expect.stringContaining("1 barras soltas"));
+    });
+
+    it("fails an entry without a written reason", () => {
+      expect(
+        looseSkeletonFaults({ "a/route.tsx": 1 }, lists(entry(1, "curto")))
+      ).toContainEqual(expect.stringContaining("pede o motivo escrito"));
+    });
+
+    it("fails an entry that reached zero loose bars", () => {
+      expect(looseSkeletonFaults({}, lists(entry(0)))).toContainEqual(
+        expect.stringContaining("saia da categoria")
+      );
+    });
+
+    it("fails a listed file that no longer has a loose bar, with a number above zero", () => {
+      expect(looseSkeletonFaults({}, lists(entry(2)))).toContainEqual(
+        expect.stringContaining("saia da categoria")
+      );
+    });
+
+    it("fails a repeated file and a list out of alphabetical order", () => {
+      const reason = "x".repeat(MIN_REASON + 1);
+      const found = { "a/route.tsx": 1, "b/route.tsx": 1 };
+      expect(
+        looseSkeletonFaults(
+          found,
+          lists([
+            { file: "a/route.tsx", loose: 1, reason },
+            { file: "a/route.tsx", loose: 1, reason },
+          ])
+        )
+      ).toContainEqual(expect.stringContaining("repetido"));
+      expect(
+        looseSkeletonFaults(
+          found,
+          lists([
+            { file: "b/route.tsx", loose: 1, reason },
+            { file: "a/route.tsx", loose: 1, reason },
+          ])
+        )
+      ).toContainEqual(expect.stringContaining("fora da ordem alfabética"));
+    });
+
+    it("takes a reason of 21 characters and refuses one of 20", () => {
+      const found = { "a/route.tsx": 1 };
+      expect(
+        looseSkeletonFaults(found, lists(entry(1, "x".repeat(MIN_REASON))))
+      ).toContainEqual(expect.stringContaining("pede o motivo escrito"));
+      expect(
+        looseSkeletonFaults(found, lists(entry(1, "x".repeat(MIN_REASON + 1))))
+      ).toEqual([]);
+    });
+
+    it("passes the exact number, and does not count ui/ or the gallery", () => {
+      const planted = new Map([
+        ["a/route.tsx", "<Skeleton /><Skeleton />"],
+        ["ui/block.tsx", "<Skeleton />"],
+        ["ui-gallery/g.tsx", "<Skeleton />"],
+      ]);
+      const inPieces = (path: string) =>
+        path.startsWith("ui/") || path.startsWith("ui-gallery/");
+      expect(
+        looseSkeletonFaults(
+          countBy(planted, LOOSE_SKELETON, inPieces),
+          lists(entry(2))
+        )
+      ).toEqual([]);
+    });
+
+    it("fails a file that is in the debt and in the list", () => {
+      expect(
+        looseSkeletonFaults(
+          { "a/route.tsx": 1 },
+          lists(entry(1), { "a/route.tsx": 1 })
+        )
+      ).toContainEqual(expect.stringContaining("ao mesmo tempo"));
     });
   });
 
