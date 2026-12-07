@@ -118,7 +118,12 @@ export function DataExportList({
       <BlockPanel className="gap-3">
         {loadError ? <ResultAlert tone="error">{loadError}</ResultAlert> : null}
         {/* the list is being read: the line of the empty list keeps its place, the case of a store with no copy */}
-        {exports === null && !loadError ? <LineSkeleton /> : null}
+        {exports === null && !loadError ? (
+          <div role="status">
+            <span className="sr-only">Carregando suas cópias…</span>
+            <LineSkeleton />
+          </div>
+        ) : null}
         {exports !== null && exports.length === 0 ? (
           <p className={SUPPORT_CLASS}>{NO_EXPORTS_TEXT}</p>
         ) : null}
