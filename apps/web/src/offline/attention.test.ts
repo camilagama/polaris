@@ -331,6 +331,34 @@ describe("resolving an item", () => {
     expect((await outbox.snapshot()).commands).toEqual([]);
   });
 
+  it("discards a refused product whose payload cannot be read, and the queue moves on", async () => {
+    const { customer, lease, outbox, refuse, writer } = await setup();
+    const broken = await outbox.enqueue({
+      baseVersion: null,
+      commandId: uuid(990),
+      deviceId,
+      lease,
+      organizationId,
+      payload: null as never,
+      type: "product.create",
+    });
+    const ana = await customer("Ana");
+    await refuse(broken.commandId, "invalid_payload");
+    const item = await itemOf(outbox);
+    expect(item).toMatchObject({
+      commandId: broken.commandId,
+      kind: "product",
+    });
+    expect(await outbox.next()).toBeNull();
+
+    await discardAttentionItem(item, { outbox, writer });
+
+    expect((await outbox.snapshot()).commands.map((c) => c.commandId)).toEqual([
+      ana.commandId,
+    ]);
+    expect((await outbox.next())?.commandId).toBe(ana.commandId);
+  });
+
   it("resubmits a refused sale as a new command and refuses actions the item does not offer", async () => {
     const { lease, outbox, refuse, sale, writer } = await setup();
     const refused = await sale();

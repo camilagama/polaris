@@ -264,7 +264,9 @@ export async function restorePendingProducts(
  * The explicit "throw this product away" action for one that was refused (or
  * that the person no longer wants): removes the command and its local rows.
  * Refused while a later queued command refers to the product or its variant,
- * because discarding would leave that command pointing at nothing.
+ * because discarding would leave that command pointing at nothing. A command
+ * whose payload fails the shape check is not trusted for its ids, so it only
+ * leaves the queue and no local row is touched.
  */
 export async function discardPendingProduct(
   outbox: Outbox,
@@ -273,18 +275,16 @@ export async function discardPendingProduct(
 ): Promise<void> {
   const { commands } = await outbox.snapshot();
   const target = commands.find((command) => command.commandId === commandId);
-  if (
-    !(
-      target &&
-      target.type === PRODUCT_CREATE_COMMAND &&
-      isProductPayload(target.payload)
-    )
-  ) {
+  if (!(target && target.type === PRODUCT_CREATE_COMMAND)) {
     throw new Error("not_a_pending_product");
   }
   if (target.status === "sending") {
     // the server may already have created it: wait for the answer
     throw new Error("product_is_sending");
+  }
+  if (!isProductPayload(target.payload)) {
+    await outbox.discard(commandId);
+    return;
   }
   const { productId, variantId } = target.payload;
   const dependent = commands.some(
