@@ -202,6 +202,7 @@ describe("where the focus goes when the dialog closes", () => {
       hook.result.current.cancel();
     });
 
+    expect(hook.result.current.target).toBeNull();
     expect(hook.result.current.finalFocus()).toBe(
       document.querySelector(`[data-product-id="${all[0]?.id}"] button`)
     );
