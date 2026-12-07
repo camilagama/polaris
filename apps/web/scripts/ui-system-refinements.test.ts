@@ -86,7 +86,6 @@ const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "catalog/product-variants-panel.tsx": 4,
   "expenses/expense-categories-panel.tsx": 2,
-  "payment-profiles/payment-profile-list.tsx": 3,
   "settings/email-preference-card.tsx": 1,
 };
 
@@ -350,6 +349,23 @@ describe("the skeleton", () => {
       "dashboard/result-chain.tsx": 1,
       "dashboard/result-chart.tsx": 1,
     });
+  });
+
+  it("keeps the payment profile list out of the debt, and the old list fails against it", () => {
+    const path = "payment-profiles/payment-profile-list.tsx";
+    const inPieces = (file: string) =>
+      file.startsWith("ui/") || file.startsWith("ui-gallery/");
+    expect(LOOSE_SKELETON_DEBT[path]).toBeUndefined();
+    expect(countBy(real, LOOSE_SKELETON, inPieces)[path]).toBeUndefined();
+    const found = countBy(real, LOOSE_SKELETON, inPieces);
+    const oldDebt = { ...LOOSE_SKELETON_DEBT, [path]: 3 };
+    expect(sorted(found)).not.toEqual(sorted(oldDebt));
+    const replanted = new Map([[path, "<Skeleton /><Skeleton /><Skeleton />"]]);
+    const loose = countBy(replanted, LOOSE_SKELETON, () => false);
+    expect(loose).toEqual({ [path]: 3 });
+    expect(
+      looseSkeletonFaults(loose, { debt: LOOSE_SKELETON_DEBT, fallback: [] })
+    ).not.toEqual([]);
   });
 
   describe("the route fallback list", () => {

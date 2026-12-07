@@ -273,7 +273,7 @@ function ListBlockRoot({
   const { header, more, rows, total } = sortParts(children);
   const { overflows, ref } = useOverflowX();
   const loading = stateProps.state === "loading";
-  const showCount = count !== undefined || action || loading;
+  const showCount = count !== undefined || action;
   const countPlace = useCountPlace(
     Boolean(showCount) && !action,
     rows.length,

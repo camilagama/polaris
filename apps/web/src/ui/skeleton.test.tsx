@@ -6,6 +6,7 @@ import {
   LineSkeleton,
   MeterRowSkeleton,
   NoteLinesSkeleton,
+  ProfileRowSkeleton,
   ShareRowSkeleton,
   TotalValueSkeleton,
 } from "./skeleton";
@@ -49,6 +50,8 @@ const BARS = /<div class="([^"]*)" data-slot="skeleton"><\/div>/g;
 const HIDDEN_BARS =
   /<div class="([^"]*)" data-slot="skeleton" aria-hidden="true"><\/div>/g;
 const WIDTH = /w-\S+/;
+const H3 = /(^|\s)h-3(\s|$)/;
+const SIZED = /(^|\s)(h|size)-/;
 
 describe("NoteLinesSkeleton", () => {
   const html = renderToStaticMarkup(<NoteLinesSkeleton />);
@@ -206,5 +209,37 @@ describe("LegendFiguresSkeleton", () => {
   it("esconde as duas barras do leitor de tela", () => {
     expect(bars.every((bar) => bar.includes('aria-hidden="true"'))).toBe(true);
     expect(html).not.toContain("role=");
+  });
+});
+
+describe("ProfileRowSkeleton", () => {
+  const html = renderToStaticMarkup(<ProfileRowSkeleton />);
+  const bars = [...html.matchAll(BARS)].map((match) => match[1] ?? "");
+
+  it("é escondido do leitor de tela: a lista avisa a espera uma vez", () => {
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('data-slot="profile-row-skeleton"');
+    expect(html).not.toContain("role=");
+  });
+
+  it("desenha a marca quadrada de 36 px, as barras de 14 e 12 px e o selo de 20 px na cabeça", () => {
+    expect(bars[0]).toContain("size-9");
+    expect(bars[0]).toContain("rounded-md");
+    expect(bars[1]).toContain("h-3.5");
+    expect(bars[2]).toMatch(H3);
+    expect(bars[3]).toContain("h-5");
+    expect(bars[3]).toContain("rounded-full");
+  });
+
+  it("guarda uma regra: título de 20 px e três valores de rótulo e valor em caixas de 18 px", () => {
+    expect(bars).toHaveLength(4 + 1 + 6);
+    expect(html).toContain("border-t");
+    expect(html.match(/h-4\.5/g)).toHaveLength(1 + 6);
+    expect(html).toContain("min-[30rem]:grid-cols-3");
+    expect(html).toContain("min-[40rem]:ml-12");
+  });
+
+  it("toda barra tem a altura escrita na forma, nenhuma fica por conta de quem a usa", () => {
+    expect(bars.every((bar) => SIZED.test(bar))).toBe(true);
   });
 });

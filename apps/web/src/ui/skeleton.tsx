@@ -125,6 +125,72 @@ function ShareRowSkeleton() {
   );
 }
 
+const PROFILE_ROW_CLASS = {
+  count:
+    "flex h-4.5 items-center min-[40rem]:col-span-2 min-[40rem]:row-start-2",
+  head: "grid min-w-0 flex-1 gap-0.5 min-[40rem]:grid-cols-[minmax(0,auto)_1fr] min-[40rem]:gap-x-3",
+  mark: "size-9 shrink-0 rounded-md",
+  name: "flex h-5 items-center min-[40rem]:col-start-1 min-[40rem]:row-start-1",
+  root: "flex flex-wrap items-start gap-3",
+  rule: "grid basis-full gap-2 border-t pt-3 min-[40rem]:ml-12",
+  ruleValues: "grid gap-x-3 gap-y-2 min-[30rem]:grid-cols-3",
+  status:
+    "mt-0.5 flex h-5 items-center min-[40rem]:col-start-2 min-[40rem]:row-start-1 min-[40rem]:mt-0 min-[40rem]:self-center",
+  value: "grid min-w-0 content-start gap-0.5",
+} as const;
+
+/**
+ * The ghost of one payment profile row (Formas de receber) in its smallest valid state: the head and one rule. The
+ * head is the 36 px square mark and, beside it, the name (a 20 px box with a bar of 14 px), the count of rules (an
+ * 18 px box with a bar of 12 px) and the status badge (20 px); under 40 rem the three stack, 64 px in all, the badge
+ * on a third line 2 px below the count, and from 40 rem the badge sits beside the name and the head is 40 px. Under
+ * it comes one rule, as the real one: a 1 px rule, 12 px of air, the title (20 px), 8 px, and the three values (an
+ * 18 px label over an 18 px value, 2 px apart), stacked under 30 rem (130 px) and in three columns from it (38 px);
+ * from 40 rem the rule block is indented 48 px, as the real one is. The row is 247 px of content under 40 rem and 131
+ * px from 40 rem, the 12 px gap between the head and the rule included. A profile with more rules grows downwards:
+ * that is not measured. `RowSkeleton` does not serve here: its two bars centered on a 36 px mark are not a
+ * head with a badge and a rule block. The box is `aria-hidden`: the list names the wait once.
+ */
+function ProfileRowSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className={PROFILE_ROW_CLASS.root}
+      data-slot="profile-row-skeleton"
+    >
+      <Skeleton className={PROFILE_ROW_CLASS.mark} />
+      <div className={PROFILE_ROW_CLASS.head}>
+        <div className={PROFILE_ROW_CLASS.name}>
+          <Skeleton className="h-3.5 w-40 max-w-full" />
+        </div>
+        <div className={PROFILE_ROW_CLASS.count}>
+          <Skeleton className="h-3 w-16" />
+        </div>
+        <div className={PROFILE_ROW_CLASS.status}>
+          <Skeleton className="h-5 w-12 rounded-full" />
+        </div>
+      </div>
+      <div className={PROFILE_ROW_CLASS.rule}>
+        <div className="flex h-5 items-center">
+          <Skeleton className="h-3.5 w-48 max-w-full" />
+        </div>
+        <div className={PROFILE_ROW_CLASS.ruleValues}>
+          {["settlement", "processing", "anticipation"].map((slot) => (
+            <div className={PROFILE_ROW_CLASS.value} key={slot}>
+              <div className="flex h-4.5 items-center">
+                <Skeleton className="h-3 w-20" />
+              </div>
+              <div className="flex h-4.5 items-center">
+                <Skeleton className="h-3.5 w-16" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The ghost of a highlighted line with its period under it (the best day, then the span it covers): two bars, the heights of the line and of the period.
  * `reserveTwoLines` keeps the box of a line that takes two lines under 22.5 rem, as the real one does.
@@ -203,8 +269,8 @@ const TOTAL_VALUE_CLASS: Record<
   TotalValueSkeletonSize,
   { bar: string; box: string }
 > = {
-  summary: { bar: "h-5 w-28", box: "h-6" },
   row: { bar: "h-4 w-full", box: "h-5" },
+  summary: { bar: "h-5 w-28", box: "h-6" },
 };
 
 /**
@@ -277,6 +343,7 @@ export {
   LineSkeleton,
   MeterRowSkeleton,
   NoteLinesSkeleton,
+  ProfileRowSkeleton,
   RankingRowSkeleton,
   RowSkeleton,
   ShareRowSkeleton,
