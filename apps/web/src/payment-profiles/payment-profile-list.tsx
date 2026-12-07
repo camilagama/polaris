@@ -316,7 +316,6 @@ function ListBody({
   if (loading) {
     return (
       <ListBlock
-        count=""
         help={LIST_HELP}
         skeleton={<ProfileRowSkeleton />}
         state="loading"
