@@ -92,7 +92,7 @@ export function describeFee(fee: PaymentFeeConfigurationReadModel): FeeText {
     return {
       fixed: null,
       percentage: null,
-      text: "desconhecida (não é zero)",
+      text: "desconhecida, não é zero",
       unknown: true,
     };
   }
