@@ -471,7 +471,7 @@ function SeeStockLink({
   );
   return (
     <LinkButton
-      className="gap-1! md:mr-auto"
+      className="md:mr-auto"
       href={href}
       onClick={handleClick}
       size="sm"

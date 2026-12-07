@@ -38,6 +38,9 @@ describe("o endereço da entrada de estoque", () => {
         `/inventory?entrada=${variantId}&de=venda`
       );
     }
+    expect(stockEntryHref(variantId, 1)).toBe(
+      `/inventory?entrada=${variantId}&de=venda&quantidade=1`
+    );
     expect(stockEntryHref(variantId, MAX)).toBe(
       `/inventory?entrada=${variantId}&de=venda&quantidade=${MAX}`
     );
