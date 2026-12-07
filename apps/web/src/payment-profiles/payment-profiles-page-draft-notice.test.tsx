@@ -58,7 +58,7 @@ const NAME_FIELD = "Nome da forma de receber";
 const CLOSE = { name: "Fechar" };
 const CANCEL = { name: "Cancelar" };
 const DISCARD = { name: "Descartar" };
-const CREATE = { name: "Criar perfil" };
+const CREATE = { name: "Criar forma de receber" };
 const lastDeclared = () => formDeclared.values.at(-1);
 
 async function openAndType(name: string) {

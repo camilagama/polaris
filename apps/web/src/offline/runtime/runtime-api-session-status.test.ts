@@ -24,6 +24,7 @@ function readSignedInSession(status: number) {
 
 describe("a session answer that is not a success and not one the runtime knows", () => {
   it.each([
+    ["an informational answer", 199],
     ["a redirect", 300],
     ["a missing page", 404],
     ["a bad request", 400],

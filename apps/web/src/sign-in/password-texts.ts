@@ -36,8 +36,9 @@ export const EMAIL_INVALID =
   "Digite um e-mail completo, como nome@exemplo.com.";
 export const PASSWORD_REQUIRED = "Digite a senha.";
 export const INCORRECT_CREDENTIALS = "E-mail ou senha incorretos.";
+/** The button name is glued with no-break spaces so the line never splits it ("o Google." alone) at 360 px. */
 export const GOOGLE_ACCOUNT_HELP =
-  "Conta do Google? Use Continuar com o Google.";
+  "Conta do Google? Use Continuar\u00a0com\u00a0o\u00a0Google.";
 
 /** The list under a new password (sign-up, reset, change): each rule, then the hint that is never required. */
 export const PASSWORD_REQUIREMENTS_LABEL = "Requisitos da senha";
