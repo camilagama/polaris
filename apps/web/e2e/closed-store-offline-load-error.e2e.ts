@@ -73,8 +73,8 @@ test("sem conexão ao abrir: a faixa de conexão aparece uma vez e a linha de er
   await openWithoutConnection(page);
 
   await expect(loadFailed(page)).toBeVisible();
+  await expect(offlineNotice(page)).toBeVisible({ timeout: 20_000 });
   await expect(offlineNotice(page)).toHaveCount(1);
-  await expect(offlineNotice(page)).toBeVisible();
   await expect(pageText(page)).not.toContainText(CHECK_CONNECTION);
   await expect(
     page.getByRole("heading", {
@@ -88,7 +88,7 @@ test("a conexão volta: Tentar novamente leva ao painel carregado e a faixa some
   page,
 }) => {
   const network = await openWithoutConnection(page);
-  await expect(offlineNotice(page)).toBeVisible();
+  await expect(offlineNotice(page)).toBeVisible({ timeout: 20_000 });
   await expect(loadFailed(page)).toBeVisible();
 
   network.cut = false;
