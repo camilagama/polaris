@@ -122,7 +122,7 @@ describe("describeFee", () => {
     expect(describeFee(fee("unknown", null, null))).toEqual({
       fixed: null,
       percentage: null,
-      text: "desconhecida (não é zero)",
+      text: "desconhecida, não é zero",
       unknown: true,
     });
     expect(describeFee(fee("none", null, null))).toEqual({
