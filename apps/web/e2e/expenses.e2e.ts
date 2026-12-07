@@ -2826,6 +2826,12 @@ for (const viewport of CATEGORIES_SKELETON_VIEWPORTS) {
     expect(Math.abs((await heightOf()) - reservedHeight)).toBeLessThanOrEqual(
       1
     );
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
     expect(
       await page.evaluate(
         () => (window as unknown as { __shift: number }).__shift
