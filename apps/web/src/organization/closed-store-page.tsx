@@ -74,13 +74,13 @@ import {
   notRecoverableOutcome,
   PANEL_BACK_HOME,
   PANEL_CHOOSE_TEXT,
-  PANEL_LOAD_FAILED_TEXT,
   PANEL_LOADING_TEXT,
   PANEL_NOT_FOUND_TEXT,
   PANEL_OFFLINE_TEXT,
   PANEL_REFRESHING,
   type PanelLoad,
   panelDates,
+  panelLoadFailedText,
   panelLoadFailure,
   panelTitle,
   phaseLines,
@@ -630,7 +630,10 @@ export function PanelBody({
     return (
       <>
         <PanelTitle>{PAGE_TITLE}</PanelTitle>
-        <ReadErrorNotice message={PANEL_LOAD_FAILED_TEXT} onRetry={onRefresh} />
+        <ReadErrorNotice
+          message={panelLoadFailedText(online)}
+          onRetry={onRefresh}
+        />
       </>
     );
   }
