@@ -85,7 +85,7 @@ async function useEveryControl(page: Page) {
   const summary = page.getByRole("region", { exact: true, name: "Resumo" });
   // the summary shows only what was chosen: nothing yet, so no payment, profile or date line
   await expect(summary).not.toContainText("Perfil de pagamento");
-  await expect(summary).not.toContainText("ainda não escolhido");
+  await expect(summary).not.toContainText("não escolhida");
   const item = await pickShirt(page);
   await item.getByRole("button", { name: "Mais uma unidade" }).click();
   await expect(item.getByLabel("Quantidade")).toHaveValue("2");

@@ -77,7 +77,7 @@ const REASON_ROWS: readonly ReasonRow[] = [
     discardAttempt: false,
     kind: "conflict",
     message:
-      "O perfil de pagamento foi editado depois que você o escolheu. Atualize os perfis e revise a prévia de taxas e prazo antes de confirmar.",
+      "A forma de receber foi editada depois que você a escolheu. Atualize as formas de receber e revise a prévia de taxas e prazo antes de confirmar.",
     reason: "payment_profile_version_conflict",
     refreshData: true,
   },
@@ -86,7 +86,7 @@ const REASON_ROWS: readonly ReasonRow[] = [
     discardAttempt: false,
     kind: "conflict",
     message:
-      "O perfil de pagamento escolhido foi arquivado. Atualize os perfis e escolha outro perfil ou “Sem perfil”.",
+      "A forma de receber escolhida foi arquivada. Atualize as formas de receber e escolha outra ou “Não informar”.",
     reason: "payment_profile_lifecycle_conflict",
     refreshData: true,
   },
@@ -95,7 +95,7 @@ const REASON_ROWS: readonly ReasonRow[] = [
     discardAttempt: false,
     kind: "not_found",
     message:
-      "O perfil de pagamento escolhido não existe mais. Atualize os perfis e escolha novamente.",
+      "A forma de receber escolhida não existe mais. Atualize as formas de receber e escolha novamente.",
     reason: "payment_profile_not_found",
     refreshData: true,
   },
@@ -249,7 +249,7 @@ describe("mapSaleSubmitError: o código sem motivo ou com motivo que não vale",
       {
         kind: "not_found",
         message:
-          "Um produto, uma variante ou o perfil de pagamento desta venda não existe mais nesta loja. Atualize os dados e revise a venda.",
+          "Um produto, uma variante ou a forma de receber desta venda não existe mais nesta loja. Atualize os dados e revise a venda.",
         refreshData: true,
       },
     ],
@@ -258,7 +258,7 @@ describe("mapSaleSubmitError: o código sem motivo ou com motivo que não vale",
       {
         kind: "conflict",
         message:
-          "A venda não foi registrada: algo mudou (estoque, produto ou perfil de pagamento). Atualize os dados e revise a venda.",
+          "A venda não foi registrada: algo mudou (estoque, produto ou forma de receber). Atualize os dados e revise a venda.",
         refreshData: true,
       },
     ],
