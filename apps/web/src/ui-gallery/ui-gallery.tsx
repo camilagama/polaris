@@ -1385,6 +1385,43 @@ function GalleryFormDialog() {
   );
 }
 
+const LONG_DESCRIPTION =
+  "A devolução é um registro à parte: a venda não muda. O estoque volta só nas quantidades de “Volta ao estoque”, pelo custo de cada item. O Polaris não faz reembolso nem registra o valor devolvido agora. Devolva o dinheiro pelo mesmo meio de cada parte.";
+
+function GalleryLongDescriptionDialog() {
+  return (
+    <Dialog disablePointerDismissal>
+      <DialogTrigger render={<Button variant="outline" />}>
+        Abrir texto longo
+      </DialogTrigger>
+      <DialogContent layout="form">
+        <DialogForm>
+          <DialogHeader>
+            <DialogTitle>Devolução com texto longo</DialogTitle>
+            <DialogDescription>{LONG_DESCRIPTION}</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {[1, 2, 3].map((number) => (
+              <div className="grid gap-1.5" key={number}>
+                <Label htmlFor={`galeria-longo-${number}`}>
+                  Quantidade {number}
+                </Label>
+                <Input id={`galeria-longo-${number}`} />
+              </div>
+            ))}
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancelar
+            </DialogClose>
+            <Button type="submit">Registrar devolução</Button>
+          </DialogFooter>
+        </DialogForm>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function UiGallery() {
   return (
     <ToastProvider>
@@ -1518,6 +1555,8 @@ export function UiGallery() {
               </Dialog>
 
               <GalleryFormDialog />
+
+              <GalleryLongDescriptionDialog />
 
               <Popover>
                 <PopoverTrigger render={<Button variant="outline" />}>

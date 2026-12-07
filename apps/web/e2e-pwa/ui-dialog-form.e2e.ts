@@ -1,6 +1,11 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import {
+  expectReflowFont,
+  openReflowViewport,
+  skipOutsideChromium,
+} from "../e2e/reflow";
 
 /**
  * The form layout of the Dialog (DESIGN.md, "Diálogo de formulário"), in the gallery: what the primitive promises to
@@ -169,4 +174,93 @@ test("1280 px: diálogo central e largo, com rodapé à direita", async ({
     (popup?.x ?? 0) + (popup?.width ?? 0) - 16,
     0
   );
+});
+
+test.describe("descrição longa no cabeçalho", () => {
+  skipOutsideChromium();
+
+  const LONG = { name: "Abrir texto longo" };
+  const LONG_DIALOG = { name: "Devolução com texto longo" };
+  const HEADER_CEILING = 0.4;
+
+  for (const [width, height] of [
+    [320, 568],
+    [360, 380],
+  ] as const) {
+    test(`${width}×${height} a 20 px: o botão principal fica à vista, o cabeçalho tem teto e a descrição rola por teclado`, async ({
+      page,
+    }) => {
+      await openReflowViewport(page, { height, width });
+      await page.goto("/ui-galeria");
+      await expectReflowFont(page);
+      await page.evaluate(() => document.fonts.ready);
+      await page.getByRole("button", LONG).click();
+      const dialog = page.getByRole("dialog", LONG_DIALOG);
+      await expect(dialog).toBeVisible();
+
+      await expect(
+        dialog.getByRole("button", { name: "Registrar devolução" })
+      ).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(async () => (await box(page, "[data-slot=dialog-header]")).height)
+        .toBeLessThanOrEqual(height * HEADER_CEILING + 1);
+
+      const title = dialog.getByRole("heading", LONG_DIALOG);
+      await expect(title).toBeInViewport({ ratio: 1 });
+
+      const description = dialog.getByRole("region", {
+        name: "Texto de apoio",
+      });
+      await expect(description).toHaveCount(1);
+      // the first thing to take the focus in the order is the region that scrolls, and Tab goes on to the first field
+      await expect(description).toBeFocused();
+      await page.keyboard.press("End");
+      await expect
+        .poll(() => description.evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(0);
+      expect(
+        await description.evaluate(
+          (element) =>
+            Math.abs(
+              element.scrollHeight - element.clientHeight - element.scrollTop
+            ) <= 1
+        )
+      ).toBe(true);
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Tab");
+      await expect(dialog.getByLabel("Quantidade 1")).toBeFocused();
+    });
+  }
+
+  for (const [width, height] of [
+    [360, 740],
+    [1280, 800],
+  ] as const) {
+    test(`${width}×${height} a 16 px: a descrição cabe, não vira região nem entra na ordem do Tab`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ height, width });
+      await page.goto("/ui-galeria");
+      await page.evaluate(() => document.fonts.ready);
+      await page.getByRole("button", LONG).click();
+      const dialog = page.getByRole("dialog", LONG_DIALOG);
+      await expect(dialog).toBeVisible();
+      const description = dialog.locator("[data-slot=dialog-description]");
+      expect(await description.getAttribute("tabindex")).toBeNull();
+      expect(await description.getAttribute("role")).toBeNull();
+      expect(
+        await description.evaluate(
+          (element) => element.scrollHeight - element.clientHeight
+        )
+      ).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test("o formulário curto da galeria a 360 px não ganha região", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 740, width: 360 });
+    const dialog = await openForm(page);
+    await expect(dialog.getByRole("region")).toHaveCount(0);
+  });
 });
