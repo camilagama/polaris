@@ -378,7 +378,7 @@ describe("a leitura das variantes que falha de passagem", () => {
     }
   });
 
-  it("depois das 3 leituras que falham de passagem, cai no estado de falha: sem variantes e sem o aviso de configurar", async () => {
+  it("depois das 3 leituras que falham de passagem, para de ler e não oferece variantes nem o aviso de configurar", async () => {
     vi.useFakeTimers();
     try {
       listProductMedia.mockResolvedValue({ media: [] });

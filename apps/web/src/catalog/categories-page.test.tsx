@@ -535,7 +535,7 @@ describe("the read of the categories list after a transient failure", () => {
 });
 
 describe("the read of the categories list", () => {
-  it("hands the abort signal of the try to the call, so leaving the screen frees its slot", async () => {
+  it("hands the abort signal of the try to the list call", async () => {
     renderPage();
 
     await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
