@@ -195,7 +195,9 @@ function isSplit(value: unknown): boolean {
 }
 
 /** What every version of the form holds: the cart, the date and the first part. */
-function isFormBody(value: Shape): boolean {
+function isFormBody(
+  value: Shape
+): value is Shape & Omit<SaleFormState, "split"> {
   const { adjustments, items, occurredAtLocal, payment, profile } = value;
   return (
     Array.isArray(items) &&
@@ -224,7 +226,7 @@ export function isSaleFormState(value: unknown): value is SaleFormState {
 /** A form of the previous version, which had no split: it is a sale of one part. */
 function formOfLegacy(value: unknown): SaleFormState | null {
   return hasExactKeys(value, LEGACY_FORM_KEYS) && isFormBody(value)
-    ? ({ ...value, split: null } as unknown as SaleFormState)
+    ? { ...value, split: null }
     : null;
 }
 
