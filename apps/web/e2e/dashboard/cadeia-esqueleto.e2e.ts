@@ -65,7 +65,9 @@ const skeletonPlaces = (page: Page) =>
     skeletonCard(page),
     skeletonCard(page).locator("tbody tr"),
     skeletonCard(page).getByText(COSTS_TITLE),
-    skeletonCard(page).locator('[data-slot="skeleton"]').first()
+    skeletonCard(page).locator(
+      '[data-slot="block-header"] [data-slot="skeleton"]'
+    )
   );
 
 const readyPlaces = (page: Page) =>
