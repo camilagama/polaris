@@ -216,6 +216,64 @@ describe("the read of the card", () => {
     expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
   });
 
+  it("announces Carregando… once in the card's status while the read is pending, and not after the state or the error arrives", async () => {
+    const pending = deferredRead();
+    const { container } = render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read: pending.read })}
+        online
+      />
+    );
+    const announcements = () =>
+      screen
+        .queryAllByText("Carregando…")
+        .map((node) => node.closest("[role=status]"));
+    expect(announcements()).toHaveLength(1);
+    expect(announcements()[0]).not.toBeNull();
+    expect(container.querySelectorAll("[role=status]")).toHaveLength(1);
+    expect(screen.getByText("Carregando…").className).toContain("sr-only");
+
+    await answer(() => pending.resolve({ sent: 0, tips: true }));
+    await screen.findByRole("switch", { name: "Dicas para começar" });
+    expect(screen.queryByText("Carregando…")).toBeNull();
+    cleanup();
+
+    render(
+      <EmailPreferenceCard
+        calls={callsOf(
+          { sent: 0, tips: true },
+          { read: () => Promise.reject(new Error("falhou")) }
+        )}
+        online
+      />
+    );
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Carregando…")).toBeNull();
+  });
+
+  it("points no label at an id that does not exist while the read is pending", async () => {
+    const pending = deferredRead();
+    const { container } = render(
+      <EmailPreferenceCard
+        calls={callsOf({ sent: 0, tips: true }, { read: pending.read })}
+        online
+      />
+    );
+    const dangling = () =>
+      [...container.querySelectorAll("label[for]")].filter(
+        (label) =>
+          !container.querySelector(`[id="${label.getAttribute("for")}"]`)
+      );
+    expect(dangling()).toHaveLength(0);
+
+    await answer(() => pending.resolve({ sent: 0, tips: true }));
+    await screen.findByRole("switch", { name: "Dicas para começar" });
+    expect(container.querySelector("label[for]")?.getAttribute("for")).toBe(
+      "email-preference-tips"
+    );
+    expect(dangling()).toHaveLength(0);
+  });
+
   it("reads once with the same calls, however many times online changes and the parent draws again (AC-1.2)", async () => {
     const read = vi.fn(() => Promise.resolve({ sent: 0, tips: true }));
     const calls = callsOf({ sent: 0, tips: true }, { read });
