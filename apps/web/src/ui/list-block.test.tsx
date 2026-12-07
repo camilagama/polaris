@@ -5,7 +5,7 @@ import { ListBlock, type ListBlockProps } from "./list-block";
 
 const HEADING = /<h2[^>]*id="([^"]+)"[^>]*>Produtos<\/h2>/;
 const COUNT =
-  /<p[^>]*aria-live="polite"[^>]*data-list-count=""[^>]*>([^<]*)<\/p>/;
+  /<p[^>]*aria-live="polite"[^>]*data-list-count=""[^>]*>([^<]*)(?:<span[^>]*><\/span>)?<\/p>/;
 const REGION = /<div[^>]*role="region"[^>]*aria-labelledby="([^"]+)"/;
 const STATUS = /<p class="sr-only" role="status">([^<]*)<\/p>/;
 const COUNT_CLASS = /<p[^>]*class="([^"]*)"[^>]*data-list-count=""/;

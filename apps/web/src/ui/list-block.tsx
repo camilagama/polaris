@@ -10,11 +10,12 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { SUPPORT_CLASS } from "./title-class";
+import { SlowReadNote } from "../app-shell/read-wait";
 import { Block, BlockHeader, BlockPanel } from "./block";
 import { ListNoticeBody } from "./list-notice";
 import { ListTotalFooter } from "./list-total-footer";
 import { RowTile } from "./row-tile";
+import { SUPPORT_CLASS } from "./title-class";
 
 /** One node, never a list of them: the block has room for one action. */
 type SingleNode = Exclude<ReactNode, Iterable<ReactNode>>;
@@ -310,7 +311,7 @@ function ListBlockRoot({
               data-list-count=""
               ref={countPlace.ref}
             >
-              {loading ? "" : (count ?? "")}
+              {loading ? <SlowReadNote announce={false} /> : (count ?? "")}
             </p>
           ) : undefined
         }
