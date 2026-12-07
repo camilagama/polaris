@@ -1,3 +1,4 @@
+import type { SaleDetailReadModel } from "@polaris/contracts";
 import { describe, expect, it } from "vitest";
 import {
   restockedSteps,
@@ -6,7 +7,10 @@ import {
 } from "./sale-return-model";
 
 /** The return table and the taps of the quantity fields, with out-of-order lines and spaces. The values are written by hand. */
-function line(position: number, sold: number) {
+function line(
+  position: number,
+  sold: number
+): SaleDetailReadModel["returnSummary"][number] {
   return {
     availableToReturn: sold,
     position,
@@ -19,9 +23,7 @@ function line(position: number, sold: number) {
 describe("the table of what can still be returned", () => {
   it("lists the items by position, whatever order the server sends them in", () => {
     const rows = returnTableRows(
-      [line(2, 5), line(0, 3), line(1, 4)] as unknown as Parameters<
-        typeof returnTableRows
-      >[0],
+      [line(2, 5), line(0, 3), line(1, 4)],
       new Map()
     );
 
