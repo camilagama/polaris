@@ -353,7 +353,6 @@ function ListBody({
   if (profiles.length === 0) {
     return (
       <ListBlock
-        count=""
         emptyNotice={
           <>
             <ListNoResult>Nenhuma forma de receber ativa.</ListNoResult>

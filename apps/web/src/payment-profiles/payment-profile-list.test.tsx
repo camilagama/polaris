@@ -216,6 +216,18 @@ describe("PaymentProfileList, the line of the filter and the (i) in every state"
     }
   );
 
+  it("carregando usa a ProfileRowSkeleton, não a linha genérica", () => {
+    const html = renderState({ loading: true, profiles: [] });
+    expect(html).toContain('data-slot="profile-row-skeleton"');
+    expect(html).not.toContain('data-slot="row-skeleton"');
+  });
+
+  it("sem forma ativa o bloco não reserva a linha da contagem", () => {
+    const html = renderState({ profiles: [] });
+    expect(html).toContain("Nenhuma forma de receber ativa.");
+    expect(html).not.toContain("data-list-count");
+  });
+
   it("sem action (o celular, onde o botão fica sob o título) a linha só tem o filtro", () => {
     const html = renderState({ action: undefined });
     expect(html).not.toContain("Nova forma de receber");
