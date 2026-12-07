@@ -125,6 +125,72 @@ function ShareRowSkeleton() {
   );
 }
 
+const PROFILE_ROW_CLASS = {
+  count:
+    "flex h-4.5 items-center min-[40rem]:col-span-2 min-[40rem]:row-start-2",
+  head: "grid min-w-0 flex-1 gap-0.5 min-[40rem]:grid-cols-[minmax(0,auto)_1fr] min-[40rem]:gap-x-3",
+  mark: "size-9 shrink-0 rounded-md",
+  name: "flex h-5 items-center min-[40rem]:col-start-1 min-[40rem]:row-start-1",
+  root: "flex flex-wrap items-start gap-3",
+  rule: "grid basis-full gap-2 border-t pt-3 min-[40rem]:ml-12",
+  ruleValues: "grid gap-x-3 gap-y-2 min-[30rem]:grid-cols-3",
+  status:
+    "mt-0.5 flex h-5 items-center min-[40rem]:col-start-2 min-[40rem]:row-start-1 min-[40rem]:mt-0 min-[40rem]:self-center",
+  value: "grid min-w-0 content-start gap-0.5",
+} as const;
+
+/**
+ * The ghost of one payment profile row (Formas de receber) in its smallest valid state: the head and one rule. The
+ * head is the 36 px square mark and, beside it, the name (a 20 px box with a bar of 14 px), the count of rules (an
+ * 18 px box with a bar of 12 px) and the status badge (20 px); under 40 rem the three stack, 64 px in all, the badge
+ * on a third line 2 px below the count, and from 40 rem the badge sits beside the name and the head is 40 px. Under
+ * it comes one rule, as the real one: a 1 px rule, 12 px of air, the title (20 px), 8 px, and the three values (an
+ * 18 px label over an 18 px value, 2 px apart), stacked under 30 rem (130 px) and in three columns from it (38 px);
+ * from 40 rem the rule block is indented 48 px, as the real one is. The row is 247 px of content under 40 rem and 131
+ * px from 40 rem, the 12 px gap between the head and the rule included. A profile with more rules grows downwards:
+ * that is not measured. `RowSkeleton` does not serve here: its two bars centered on a 36 px mark are not a
+ * head with a badge and a rule block. The box is `aria-hidden`: the list names the wait once.
+ */
+function ProfileRowSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className={PROFILE_ROW_CLASS.root}
+      data-slot="profile-row-skeleton"
+    >
+      <Skeleton className={PROFILE_ROW_CLASS.mark} />
+      <div className={PROFILE_ROW_CLASS.head}>
+        <div className={PROFILE_ROW_CLASS.name}>
+          <Skeleton className="h-3.5 w-40 max-w-full" />
+        </div>
+        <div className={PROFILE_ROW_CLASS.count}>
+          <Skeleton className="h-3 w-16" />
+        </div>
+        <div className={PROFILE_ROW_CLASS.status}>
+          <Skeleton className="h-5 w-12 rounded-full" />
+        </div>
+      </div>
+      <div className={PROFILE_ROW_CLASS.rule}>
+        <div className="flex h-5 items-center">
+          <Skeleton className="h-3.5 w-48 max-w-full" />
+        </div>
+        <div className={PROFILE_ROW_CLASS.ruleValues}>
+          {["settlement", "processing", "anticipation"].map((slot) => (
+            <div className={PROFILE_ROW_CLASS.value} key={slot}>
+              <div className="flex h-4.5 items-center">
+                <Skeleton className="h-3 w-20" />
+              </div>
+              <div className="flex h-4.5 items-center">
+                <Skeleton className="h-3.5 w-16" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The ghost of one row of a list whose rows end in the "…" menu (the categories): the name as a bar of 14 px and, at the
  * end, the square of the menu, with the size of the menu's button (32 px with a mouse, 36 with touch), which sets the
@@ -187,14 +253,43 @@ function RankingRowSkeleton() {
   );
 }
 
+/**
+ * The ghost of one limit of the plan (the name, how much of it the store uses, and the meter), as the real row is laid
+ * out: under 640 px the name and the figure share a line of 20 px and the meter, 4 px tall, sits 6 px under it (30 px
+ * in all); from 640 px the three share one line of 20 px, the meter in the middle. The box and its bars are
+ * `aria-hidden`: the block names the wait once.
+ */
+function MeterRowSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_7rem]"
+      data-slot="meter-row-skeleton"
+    >
+      <Skeleton
+        aria-hidden="true"
+        className="h-5 w-28 max-w-full sm:col-start-1 sm:row-start-1"
+      />
+      <Skeleton
+        aria-hidden="true"
+        className="h-5 w-16 justify-self-end sm:col-start-3 sm:row-start-1"
+      />
+      <Skeleton
+        aria-hidden="true"
+        className="col-span-2 h-1 rounded-full sm:col-span-1 sm:col-start-2 sm:row-start-1"
+      />
+    </div>
+  );
+}
+
 type TotalValueSkeletonSize = "summary" | "row";
 
 const TOTAL_VALUE_CLASS: Record<
   TotalValueSkeletonSize,
   { bar: string; box: string }
 > = {
-  summary: { bar: "h-5 w-28", box: "h-6" },
   row: { bar: "h-4 w-full", box: "h-5" },
+  summary: { bar: "h-5 w-28", box: "h-6" },
 };
 
 /**
@@ -222,6 +317,32 @@ function TotalValueSkeleton({
 }
 
 /**
+ * The ghost of one image of a product in the list of its images: the miniature of 72 px with the 12 px of breath the
+ * real row has around it (96 px in all), and beside it the bars of the name (20 px) and of the size line (14 px). While
+ * the row is narrower than 21.125 rem the real row's name and its three buttons no longer share a line, and the row is
+ * 104 px: the box keeps that until the line fits. The skeleton is that container (a container query needs one above the
+ * box). It stands for the row of an image with no variant tied to it and with no "Capa" badge, the most common; a row
+ * that says "Associada a N variantes" is 10 px taller, and the list only grows downwards, as the last part of the
+ * panel. The box and its bars are `aria-hidden`: the panel names the wait once.
+ */
+function ImageRowSkeleton() {
+  return (
+    <div className="@container" data-slot="image-row-skeleton">
+      <div
+        aria-hidden="true"
+        className="grid @min-[21.125rem]:min-h-0 min-h-26 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 p-3"
+      >
+        <Skeleton aria-hidden="true" className="size-18" />
+        <div className="grid min-w-0 gap-1.5">
+          <Skeleton aria-hidden="true" className="h-5 w-32 max-w-full" />
+          <Skeleton aria-hidden="true" className="h-3.5 w-48 max-w-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
  * The ghost of the pair a legend item ends with, the value and the share (two bars of 16 px, 64 and 32 px wide), for
  * the item whose dot and name are real. It stands in the item's own line, so the item wraps as the real one does;
  * the bars are `aria-hidden`, the list that holds the item names the wait once.
@@ -236,10 +357,13 @@ function LegendFiguresSkeleton() {
 }
 
 export {
+  ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
   MenuRowSkeleton,
+  MeterRowSkeleton,
   NoteLinesSkeleton,
+  ProfileRowSkeleton,
   RankingRowSkeleton,
   RowSkeleton,
   ShareRowSkeleton,

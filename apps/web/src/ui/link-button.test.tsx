@@ -66,6 +66,21 @@ describe("LinkButton", () => {
     }
   );
 
+  it.each(["sm", "xs"] as const)(
+    "has the gap of the %s size, which wins over the gap of the base",
+    (size) => {
+      const classes = classOf(
+        renderToStaticMarkup(
+          <LinkButton href="/x" size={size}>
+            Ir
+          </LinkButton>
+        )
+      )?.split(" ");
+      expect(classes).toContain("gap-1");
+      expect(classes).not.toContain("gap-1.5");
+    }
+  );
+
   it("lets the class of the place win over the class of the variant, as in Button", () => {
     const html = renderToStaticMarkup(
       <LinkButton

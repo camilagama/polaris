@@ -1,10 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,
   MenuRowSkeleton,
+  MeterRowSkeleton,
   NoteLinesSkeleton,
+  ProfileRowSkeleton,
   ShareRowSkeleton,
   TotalValueSkeleton,
 } from "./skeleton";
@@ -45,7 +48,11 @@ describe("LineSkeleton", () => {
 });
 
 const BARS = /<div class="([^"]*)" data-slot="skeleton"><\/div>/g;
+const HIDDEN_BARS =
+  /<div class="([^"]*)" data-slot="skeleton" aria-hidden="true"><\/div>/g;
 const WIDTH = /w-\S+/;
+const H3 = /(^|\s)h-3(\s|$)/;
+const SIZED = /(^|\s)(h|size)-/;
 
 describe("NoteLinesSkeleton", () => {
   const html = renderToStaticMarkup(<NoteLinesSkeleton />);
@@ -89,6 +96,37 @@ describe("ShareRowSkeleton", () => {
   });
 });
 
+describe("MeterRowSkeleton", () => {
+  const html = renderToStaticMarkup(<MeterRowSkeleton />);
+
+  it("é escondido do leitor de tela, a caixa e cada barra", () => {
+    expect(html).toContain('data-slot="meter-row-skeleton"');
+    const bars = [...html.matchAll(HIDDEN_BARS)];
+    expect(bars).toHaveLength(3);
+    expect(html.match(/aria-hidden="true"/g)).toHaveLength(4);
+  });
+
+  it("tem o nome e a cifra de 20 px e o medidor de 4 px, a 6 px de espaço abaixo de 640 px", () => {
+    const bars = [...html.matchAll(HIDDEN_BARS)].map((match) => match[1] ?? "");
+    expect(bars[0]).toContain("h-5");
+    expect(bars[1]).toContain("h-5");
+    expect(bars[2]).toContain("h-1");
+    expect(bars[2]).toContain("col-span-2");
+    expect(html).toContain("gap-y-1.5");
+  });
+
+  it("a partir de 640 px as três ficam na mesma linha, com o medidor no meio", () => {
+    expect(html).toContain("sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_7rem]");
+    const bars = [...html.matchAll(HIDDEN_BARS)].map((match) => match[1] ?? "");
+    expect(bars[0]).toContain("sm:col-start-1");
+    expect(bars[2]).toContain("sm:col-start-2");
+    expect(bars[1]).toContain("sm:col-start-3");
+    for (const bar of bars) {
+      expect(bar).toContain("sm:row-start-1");
+    }
+  });
+});
+
 describe("TotalValueSkeleton", () => {
   const box = (size?: "summary" | "row") =>
     renderToStaticMarkup(
@@ -126,6 +164,36 @@ describe("TotalValueSkeleton", () => {
   });
 });
 
+describe("ImageRowSkeleton", () => {
+  const html = renderToStaticMarkup(<ImageRowSkeleton />);
+
+  it("é escondido do leitor de tela, a caixa e cada barra", () => {
+    expect(html).toContain('data-slot="image-row-skeleton"');
+    const bars = [...html.matchAll(HIDDEN_BARS)];
+    expect(bars).toHaveLength(3);
+    expect(html.match(/aria-hidden="true"/g)).toHaveLength(4);
+  });
+
+  it("tem a miniatura de 72 px com o respiro de 12 px da linha da imagem, 96 px no total", () => {
+    for (const part of ["grid-cols-[4.5rem_minmax(0,1fr)]", "gap-3", "p-3"]) {
+      expect(html).toContain(part);
+    }
+    const bars = [...html.matchAll(HIDDEN_BARS)].map((match) => match[1] ?? "");
+    expect(bars[0]).toContain("size-18");
+  });
+
+  it("guarda 104 px (min-h-26) até a linha de 21,125 rem, onde o nome e os botões cabem juntos, e 96 px dali em diante", () => {
+    expect(html).toContain("@container");
+    expect(html).toContain("grid @min-[21.125rem]:min-h-0 min-h-26");
+  });
+
+  it("guarda o nome em uma barra de 20 px e a linha do tamanho em uma de 14 px", () => {
+    const bars = [...html.matchAll(HIDDEN_BARS)].map((match) => match[1] ?? "");
+    expect(bars[1]).toContain("h-5");
+    expect(bars[2]).toContain("h-3.5");
+  });
+});
+
 describe("LegendFiguresSkeleton", () => {
   const html = renderToStaticMarkup(<LegendFiguresSkeleton />);
   const bars = [...html.matchAll(/<div[^>]*>/g)].map((match) => match[0]);
@@ -160,5 +228,37 @@ describe("MenuRowSkeleton", () => {
   it("o quadrado do menu tem o tamanho do botão do menu (32 px com mouse, 36 com toque) e não encolhe, e é ele que dá a altura da linha", () => {
     expect(bars[1]).toContain("size-ctl-md");
     expect(bars[1]).toContain("shrink-0");
+  });
+});
+
+describe("ProfileRowSkeleton", () => {
+  const html = renderToStaticMarkup(<ProfileRowSkeleton />);
+  const bars = [...html.matchAll(BARS)].map((match) => match[1] ?? "");
+
+  it("é escondido do leitor de tela: a lista avisa a espera uma vez", () => {
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('data-slot="profile-row-skeleton"');
+    expect(html).not.toContain("role=");
+  });
+
+  it("desenha a marca quadrada de 36 px, as barras de 14 e 12 px e o selo de 20 px na cabeça", () => {
+    expect(bars[0]).toContain("size-9");
+    expect(bars[0]).toContain("rounded-md");
+    expect(bars[1]).toContain("h-3.5");
+    expect(bars[2]).toMatch(H3);
+    expect(bars[3]).toContain("h-5");
+    expect(bars[3]).toContain("rounded-full");
+  });
+
+  it("guarda uma regra: título de 20 px e três valores de rótulo e valor em caixas de 18 px", () => {
+    expect(bars).toHaveLength(4 + 1 + 6);
+    expect(html).toContain("border-t");
+    expect(html.match(/h-4\.5/g)).toHaveLength(1 + 6);
+    expect(html).toContain("min-[30rem]:grid-cols-3");
+    expect(html).toContain("min-[40rem]:ml-12");
+  });
+
+  it("toda barra tem a altura escrita na forma, nenhuma fica por conta de quem a usa", () => {
+    expect(bars.every((bar) => SIZED.test(bar))).toBe(true);
   });
 });
