@@ -89,7 +89,6 @@ const LOOSE_SKELETON_DEBT: Record<string, number> = {
   "dashboard/parts-bar.tsx": 2,
   "dashboard/result-chain.tsx": 2,
   "dashboard/result-chart.tsx": 1,
-  "expenses/expense-categories-panel.tsx": 2,
   "payment-profiles/payment-profile-list.tsx": 3,
   "settings/email-preference-card.tsx": 1,
   "subscription/subscription-parts.tsx": 5,
@@ -294,6 +293,7 @@ describe("the skeleton", () => {
   it("keeps the migrated Despesas files out of the list: a skeleton drawn loose there is counted and fails the exact list", () => {
     const migrated = [
       "expenses/expense-by-category.tsx",
+      "expenses/expense-categories-panel.tsx",
       "expenses/expense-fields.tsx",
     ];
     for (const path of migrated) {
@@ -303,6 +303,7 @@ describe("the skeleton", () => {
     const replanted = new Map(migrated.map((path) => [path, "<Skeleton />"]));
     expect(countBy(replanted, LOOSE_SKELETON, () => false)).toEqual({
       "expenses/expense-by-category.tsx": 1,
+      "expenses/expense-categories-panel.tsx": 1,
       "expenses/expense-fields.tsx": 1,
     });
   });
