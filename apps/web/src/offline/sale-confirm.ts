@@ -360,7 +360,9 @@ export function unitCountOf(
   return units;
 }
 
-function totalDueOf(payload: OfflineSalePayload): string | null {
+export function offlineSaleTotalDue(
+  payload: OfflineSalePayload
+): string | null {
   try {
     return calculateSaleAdjustments({
       adjustments: payload.adjustments,
@@ -381,7 +383,7 @@ export function refusedSaleFacts(
   }
   return {
     occurredAt: command.payload.occurredAt,
-    totalDue: totalDueOf(command.payload),
+    totalDue: offlineSaleTotalDue(command.payload),
   };
 }
 
@@ -410,7 +412,7 @@ export async function pendingSales(outbox: Outbox): Promise<PendingSale[]> {
             occurredAt: command.payload.occurredAt,
             partMethods: partMethodsOf(command.payload),
             state: stateOf(command),
-            totalDue: totalDueOf(command.payload),
+            totalDue: offlineSaleTotalDue(command.payload),
             unitCount: unitCountOf(command.payload.items),
           },
         ]
