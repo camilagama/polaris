@@ -1,13 +1,6 @@
 import type { Dom } from "../dom";
 import { brasiliaMomentText } from "../format";
-
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-/** True for a UUID: the only thing of the server's that a path of the Admin carries (AC-C6). */
-function isUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID.test(value);
-}
+import { isUuid } from "../uuid";
 
 /** The path of a case's screen, or null when the server's ID is not a UUID (no link is made from it). */
 export function casePath(id: unknown): string | null {
