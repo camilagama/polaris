@@ -122,7 +122,7 @@ No primeiro contato, cada elemento diz o número, o nome e no máximo uma linha 
 | Aviso (`Alert`) | título de até 4 palavras e 1 frase | Lista só quando falta mais de um item. |
 | Ajuda (i) | até 2 frases e 160 caracteres, e 1 link opcional | "O que é" e "com o que compara". |
 
-**Palavras da tela (regra de texto).** Quem usa a tela lê "conexão", nunca "internet" nem "offline" ("sem conexão", "uso sem conexão"); "servidor" não aparece: a tela diz "Polaris" ou o que aconteceu ("enviado", "confirmada"); "operação" é "alteração"; o campo da periodicidade da assinatura é "Cobrança", nunca "Ciclo"; "liquidação" não aparece (é "recebimento"). A frase de falha termina em "Tente novamente.", a mesma palavra do botão "Tentar novamente", nunca "Tente de novo". A exceção é a falha de abrir uma página (legal ou de senha) com o botão "Tentar novamente" logo abaixo: ela diz uma frase só, "Não foi possível abrir esta página.".
+**Palavras da tela (regra de texto).** Quem usa a tela lê "conexão", nunca "internet" nem "offline" ("sem conexão", "uso sem conexão"); "servidor" não aparece: a tela diz "Polaris" ou o que aconteceu ("enviado", "confirmada"); "operação" é "alteração"; o campo da periodicidade da assinatura é "Cobrança", nunca "Ciclo"; "liquidação" não aparece (é "recebimento"); "perfil de pagamento" não aparece (é "forma de receber"); "organização" não aparece (é "loja", como diz o CONTEXT.md). A frase de falha termina em "Tente novamente.", a mesma palavra do botão "Tentar novamente", nunca "Tente de novo". A exceção é a falha de abrir uma página (legal ou de senha) com o botão "Tentar novamente" logo abaixo: ela diz uma frase só, "Não foi possível abrir esta página.".
 
 **Nunca vai para a ajuda, e não se encurta a ponto de perder o sentido:**
 
