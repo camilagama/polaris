@@ -35,6 +35,7 @@ import {
   RELEASE_WAIT_CEILING_MS,
   refusalOf,
   runSmoke,
+  securityHeaderChecks,
   STAGING_ACCESS_TEAM,
   STAGING_FIXED_HOST,
   STAGING_TARGET,
@@ -2328,6 +2329,54 @@ describe("the worst case of the smoke against the timeout of its step", () => {
       smokeStepMinutes("jobs:\n  x:\n    steps:\n      - name: Other\n")
     ).toThrow("the step Smoke");
   });
+
+  describe("with the security header checks the smoke also runs", () => {
+    const EXPECTED_HEADERS = {
+      maxAge: "31536000",
+      referrerPolicy: "strict-origin-when-cross-origin",
+    };
+    const allChecks = () =>
+      checkCount() +
+      securityHeaderChecks(origins, EXPECTED_HEADERS, STAGING_TARGET).length;
+    const neededForAll = () =>
+      worstCaseSeconds(allChecks(), smokeTiming()) + STARTUP_SLACK_SECONDS;
+
+    it("counts every check of the run and fits in the timeout-minutes of the step Smoke", () => {
+      expect(allChecks()).toBeGreaterThan(checkCount());
+      expect(neededForAll()).toBeLessThanOrEqual(
+        smokeStepMinutes(DEPLOY_WORKFLOW) * 60
+      );
+      expect(
+        timeoutVerdict(allChecks(), smokeStepMinutes(DEPLOY_WORKFLOW))
+      ).toBeNull();
+    });
+
+    it("control: all the checks in a step Smoke of 16 minutes fail, saying the count and the limit", () => {
+      const verdict = timeoutVerdict(allChecks(), 16);
+      expect(verdict).toContain(`${allChecks()} checks`);
+      expect(verdict).toContain("allows 960 s (timeout-minutes: 16)");
+      expect(verdict).toContain("Raise timeout-minutes");
+    });
+
+    it("control: the first check beyond what the timeout of the workflow holds fails, the one before it fits", () => {
+      const timing = smokeTiming();
+      const limit = smokeStepMinutes(DEPLOY_WORKFLOW) * 60;
+      const perCheck =
+        timing.attempts * timing.requestSeconds +
+        (timing.attempts - 1) * timing.pauseSeconds;
+      const extra = Math.floor((limit - neededForAll()) / perCheck) + 1;
+      expect(extra).toBeGreaterThanOrEqual(1);
+      expect(
+        timeoutVerdict(
+          allChecks() + extra - 1,
+          smokeStepMinutes(DEPLOY_WORKFLOW)
+        )
+      ).toBeNull();
+      expect(
+        timeoutVerdict(allChecks() + extra, smokeStepMinutes(DEPLOY_WORKFLOW))
+      ).toContain(`${allChecks() + extra} checks`);
+    });
+  });
 });
 
 const JOB_NAME = /^ {4}name: Migrate, deploy and smoke$/m;
@@ -2405,20 +2454,20 @@ describe("the worst cases of the smoke and of verify-deployed-sha against the ti
     );
   });
 
-  it("sums the step Smoke at its timeout-minutes (960 s), not at its worst case", () => {
-    expect(smokeSeconds()).toBe(960);
+  it("sums the step Smoke at its timeout-minutes (1320 s), not at its worst case", () => {
+    expect(smokeSeconds()).toBe(1320);
     expect(
       smokeSeconds() +
         verifyWorstCaseSeconds(STAGING_WORKERS.length) +
         REST_OF_THE_JOB_SECONDS
-    ).toBe(1560);
+    ).toBe(1920);
   });
 
   it("control: a step Smoke three minutes longer overflows the job", () => {
     const verdict = budget({
       smokeMinutes: smokeStepMinutes(DEPLOY_WORKFLOW) + 3,
     });
-    expect(verdict).toContain("1140 s of smoke (timeout-minutes: 19");
+    expect(verdict).toContain("1500 s of smoke (timeout-minutes: 25");
   });
 
   it("control: a job of 18 minutes overflows", () => {
