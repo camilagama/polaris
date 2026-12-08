@@ -192,6 +192,31 @@ interface ChoiceProps<T extends number | string> {
   value: T | null;
 }
 
+const UNIT_SEPARATOR = " · ";
+
+/**
+ * "por ano · R$ 20,75 por mês": the part after the separator is one atomic piece, so on a narrow card the line wraps
+ * before "R$ 20,75 por mês" and not between the amount and "por mês", which would leave those two words alone on the
+ * last line (in Chromium `text-pretty` alone leaves them there). `inline-block max-w-full` keeps it whole while it
+ * fits and lets it wrap inside, instead of spilling out of the card, when the text is enlarged past the card's width.
+ * The text is the same.
+ */
+function CycleUnit({ unit }: { unit: string }) {
+  const at = unit.indexOf(UNIT_SEPARATOR);
+  if (at < 0) {
+    return <MoneyText inline text={unit} />;
+  }
+  const head = unit.slice(0, at + UNIT_SEPARATOR.length);
+  return (
+    <>
+      <MoneyText inline text={head} />
+      <span className="inline-block max-w-full">
+        <MoneyText inline text={unit.slice(head.length)} />
+      </span>
+    </>
+  );
+}
+
 /**
  * Radio cards (the choice is the field) under a visible legend that names the group: Base UI radios are spans, so
  * `disabled` goes on each, not on the fieldset.
@@ -427,7 +452,7 @@ export function OfferCard({
                       size="lg"
                       text={item.price}
                     />{" "}
-                    <MoneyText inline text={item.unit} />
+                    <CycleUnit unit={item.unit} />
                   </>
                 ),
                 title: item.name,
