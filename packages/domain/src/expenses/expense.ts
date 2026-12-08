@@ -1,5 +1,6 @@
 import { isValidCalendarDate } from "../inventory/calendar-date";
 import { Money } from "../money/money";
+import { optionalText } from "../text/optional-text";
 
 /**
  * Expenses (plan PR63 and PR64): what the operation cost, by competence. This
@@ -202,11 +203,6 @@ export interface NormalizedExpense {
   competenceOn: string;
   description: string;
   payee: string | null;
-}
-
-function optionalText(value: string | null | undefined): string | null {
-  const normalized = value?.trim() ?? "";
-  return normalized || null;
 }
 
 /** Normalizes what the person typed; the competence window is checked apart (it needs "today"). */
