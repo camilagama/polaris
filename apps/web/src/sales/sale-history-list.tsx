@@ -63,7 +63,7 @@ export function SaleStatusBadges({
  * badges of the sale beside it, and under it one line of support: the date and the time, the method and the count of
  * items. The line wraps instead of cutting, and each piece keeps the "·" that follows it, so a wrapped line never
  * starts with the dot. The date and the time are one piece, joined by a comma and a no-break space, so it has no
- * break inside: with a very wide total (7 digits) the whole piece drops to the next line, never the time alone. Only the
+ * break inside; only when the column cannot hold it (a total of 7 digits) the time drops whole to the next line, after the comma. Only the
  * end of a name wider than the line gets an ellipsis; the badges go under a name that leaves them no room. Narrower
  * than 17.9 rem the row stops being one line of cells: the data take the full width, nothing is cut, and the value goes
  * under them, beside the chevron. The width
@@ -89,6 +89,24 @@ function supportPieces(row: HistoryRow): { text: string; whole: boolean }[] {
     ...piece,
     text: index < pieces.length - 1 ? `${piece.text}\u00A0·` : piece.text,
   }));
+}
+
+const DATE_TIME_JUNCTION = ",\u00A0";
+
+/** The no-break space keeps the date and the time together; the `<wbr>` after it is the one place the piece may break, and only when the column cannot hold it (a total of 7 digits), so the time drops whole and the date is never cut. */
+function breakableAfterComma(text: string): ReactNode {
+  const at = text.indexOf(DATE_TIME_JUNCTION);
+  if (at < 0) {
+    return text;
+  }
+  const cut = at + DATE_TIME_JUNCTION.length;
+  return (
+    <>
+      {text.slice(0, cut)}
+      <wbr />
+      {text.slice(cut)}
+    </>
+  );
 }
 
 function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
@@ -127,7 +145,7 @@ function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
                 className="min-w-0 max-w-full tabular-nums"
                 data-whole={piece.whole ? "" : undefined}
               >
-                {piece.text}
+                {piece.whole ? breakableAfterComma(piece.text) : piece.text}
               </span>{" "}
             </Fragment>
           ))}

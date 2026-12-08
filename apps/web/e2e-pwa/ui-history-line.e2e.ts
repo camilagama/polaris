@@ -146,6 +146,30 @@ for (const width of WIDTHS) {
   });
 }
 
+for (const width of [320, 360]) {
+  test.describe(`total de sete dígitos em ${width} px`, () => {
+    test.use({ viewport: { height: 740, width } });
+
+    test("a data com a hora não perde o fim: se não cabe, a hora desce inteira depois da vírgula", async ({
+      page,
+    }) => {
+      await historyStates.wideTotal(page);
+      const row = page.getByRole("link").filter({ hasText: "Ana Lima" });
+      const date = row.getByText(DATE_AND_TIME);
+      await expect(date).toBeVisible();
+      expect(
+        await date.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true);
+      expect(await date.textContent()).toMatch(DATE_WITH_NBSP);
+      const total = await row.getByText("1.234.567,89").boundingBox();
+      const box = await date.boundingBox();
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+        total?.x ?? 0
+      );
+    });
+  });
+}
+
 test.describe("em 360 px", () => {
   test.use({ viewport: { height: 740, width: 360 } });
 
