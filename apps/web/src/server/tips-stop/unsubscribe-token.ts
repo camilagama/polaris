@@ -1,3 +1,5 @@
+import { fromBase64Url, toBase64Url } from "../../lib/base64url";
+
 /**
  * The token of the link that stops the tips e-mails (ADR 0106, D8): `<user>.<mac>`, the internal ID of the person in
  * base64url and an HMAC-SHA-256 over that ID and the purpose of the token. Nothing else: no address, no name and no
@@ -21,8 +23,6 @@ const MIN_SECRET_LENGTH = 32;
 const MAC_BYTES = 32;
 /** The IDs of the people (Better Auth): letters, digits, `_` and `-`; a longer or other text is not one. */
 const USER_ID = /^[A-Za-z0-9_-]{1,128}$/;
-const TRAILING_PADDING = /[=]+$/;
-const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const encoder = new TextEncoder();
 
 export interface UnsubscribeSecrets {
@@ -66,30 +66,6 @@ export function unsubscribeSecretsOf(
   return previous === undefined || previous === current
     ? { current }
     : { current, previous };
-}
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(TRAILING_PADDING, "");
-}
-
-function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | undefined {
-  if (!BASE64URL.test(text) || text.length % 4 === 1) {
-    return undefined;
-  }
-  const padded = text.replaceAll("-", "+").replaceAll("_", "/");
-  try {
-    const binary = atob(padded + "=".repeat((4 - (padded.length % 4)) % 4));
-    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  } catch {
-    return undefined;
-  }
 }
 
 async function macKey(secret: string, usage: "sign" | "verify") {
