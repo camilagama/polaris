@@ -1,5 +1,6 @@
 import type { PolarisRpcClient, SaleDetailReadModel } from "@polaris/contracts";
 import { formatQuantity } from "../lib/format";
+import { trimmedCodePoints } from "../lib/trimmed-length";
 import {
   MAX_RETURN_NOTE_CODE_POINTS,
   normalizeReturnSaleCommand,
@@ -201,12 +202,8 @@ function parseCount(text: string): number | null {
   return countPattern.test(trimmed) ? Number(trimmed) : null;
 }
 
-function noteLength(note: string): number {
-  return [...note.trim()].length;
-}
-
 export function returnNoteCounterText(draft: ReturnDraft): string {
-  return `${noteLength(draft.reasonNote)}/${MAX_RETURN_NOTE_CODE_POINTS}`;
+  return `${trimmedCodePoints(draft.reasonNote)}/${MAX_RETURN_NOTE_CODE_POINTS}`;
 }
 
 /** What the person can still return: one unit, or a range, whole numbers only. */
@@ -286,7 +283,7 @@ export function validateReturnDraft(draft: ReturnDraft): {
     errors.items = "Informe a quantidade devolvida de pelo menos um item.";
   }
   const note = draft.reasonNote.trim();
-  if (noteLength(note) > MAX_RETURN_NOTE_CODE_POINTS) {
+  if (trimmedCodePoints(note) > MAX_RETURN_NOTE_CODE_POINTS) {
     errors.note = `A observação pode ter até ${MAX_RETURN_NOTE_CODE_POINTS} caracteres.`;
   } else if (draft.reasonCode === "other" && note === "") {
     errors.note = "Descreva o motivo em “Outro”.";
@@ -539,8 +536,8 @@ export function visibleReturnErrors(state: ReturnState): ReturnDraftErrors {
   if (state.showErrors) {
     return errors;
   }
-  return noteLength(state.draft.reasonNote) > MAX_RETURN_NOTE_CODE_POINTS &&
-    errors.note
+  return trimmedCodePoints(state.draft.reasonNote) >
+    MAX_RETURN_NOTE_CODE_POINTS && errors.note
     ? { lines: {}, note: errors.note }
     : { lines: {} };
 }
