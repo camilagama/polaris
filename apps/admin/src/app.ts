@@ -17,6 +17,7 @@ import {
 import { defaultCacheControl, securityHeaders } from "@polaris/http-security";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { type AccessClaims, AccessJwtError } from "./access-jwt";
+import { hasControlCharacter } from "./control-character";
 import {
   type ActivationFunnelDependencies,
   activationFunnelRoutes,
@@ -222,17 +223,6 @@ async function knownPrincipal(
 
 function isRefusal(value: object): value is Refusal {
   return "status" in value && "body" in value;
-}
-
-/** True when the text has a control character (a NUL would be a database error, not a refusal). */
-function hasControlCharacter(text: string): boolean {
-  for (const character of text) {
-    const code = character.codePointAt(0) ?? 0;
-    if (code < 32 || code === 127) {
-      return true;
-    }
-  }
-  return false;
 }
 
 function configured(bindings: AdminBindings): boolean {

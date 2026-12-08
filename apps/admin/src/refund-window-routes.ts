@@ -8,6 +8,7 @@ import {
 import { describeError } from "@polaris/observability/wide-event";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
+import { hasControlCharacter } from "./control-character";
 import { readBody, sameOrigin, UUID } from "./support-routes";
 
 /**
@@ -39,16 +40,6 @@ const PROVIDER_OF_METHOD = {
   card: "asaas",
   pix_automatic: "woovi",
 } as const;
-
-function plainText(text: string): boolean {
-  for (const character of text) {
-    const code = character.codePointAt(0) ?? 0;
-    if (code < 32 || code === 127) {
-      return false;
-    }
-  }
-  return true;
-}
 
 export function refundWindowRoutes(
   dependencies: RefundWindowDependencies,
@@ -88,7 +79,7 @@ export function refundWindowRoutes(
         typeof organizationId !== "string" ||
         organizationId.length === 0 ||
         organizationId.length > MAX_ID_LENGTH ||
-        !plainText(organizationId)
+        hasControlCharacter(organizationId)
       ) {
         return context.json({ error: "invalid_request" }, 400);
       }

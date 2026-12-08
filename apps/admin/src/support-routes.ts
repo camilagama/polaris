@@ -31,6 +31,7 @@ import {
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
 import type { GrantCommand } from "./billing-commands";
+import { hasControlCharacter } from "./control-character";
 
 /**
  * Support cases, temporary tenant access, the masked read and the reveal (plan
@@ -233,16 +234,6 @@ function refusalAnswer(
 
 type Json = Record<string, unknown>;
 
-function controlCharacter(text: string): boolean {
-  for (const character of text) {
-    const code = character.codePointAt(0) ?? 0;
-    if (code < 32 || code === 127) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /** A JSON object body of reasonable size, or null when the request does not carry one. */
 export async function readBody(
   context: Context<AdminEnv>
@@ -393,7 +384,7 @@ export function supportRoutes(
         typeof organizationId !== "string" ||
         organizationId.length === 0 ||
         organizationId.length > MAX_ID_LENGTH ||
-        controlCharacter(organizationId) ||
+        hasControlCharacter(organizationId) ||
         typeof body.kind !== "string" ||
         typeof body.reason !== "string" ||
         optionalString(body.context) === undefined
@@ -433,7 +424,7 @@ export function supportRoutes(
           !(SUPPORT_CASE_KINDS as readonly string[]).includes(kind)) ||
         (organizationId !== null &&
           (organizationId.length > MAX_ID_LENGTH ||
-            controlCharacter(organizationId)))
+            hasControlCharacter(organizationId)))
       ) {
         return invalid(context);
       }
@@ -528,7 +519,7 @@ export function supportRoutes(
       const organizationId = context.req.param("organizationId");
       if (
         organizationId.length > MAX_ID_LENGTH ||
-        controlCharacter(organizationId)
+        hasControlCharacter(organizationId)
       ) {
         return notFound(context);
       }
@@ -590,7 +581,7 @@ export function supportRoutes(
         typeof organizationId !== "string" ||
         organizationId.length === 0 ||
         organizationId.length > MAX_ID_LENGTH ||
-        controlCharacter(organizationId)
+        hasControlCharacter(organizationId)
       ) {
         return invalid(context);
       }
@@ -665,7 +656,7 @@ export function supportRoutes(
           typeof organizationId !== "string" ||
           organizationId.length === 0 ||
           organizationId.length > MAX_ID_LENGTH ||
-          controlCharacter(organizationId) ||
+          hasControlCharacter(organizationId) ||
           (action === "dismiss" && !isClosureNoticeDismissalReason(reason))
         ) {
           return invalid(context);
@@ -702,11 +693,11 @@ export function supportRoutes(
         typeof organizationId !== "string" ||
         organizationId.length === 0 ||
         organizationId.length > MAX_ID_LENGTH ||
-        controlCharacter(organizationId) ||
+        hasControlCharacter(organizationId) ||
         reason === undefined ||
         reason.length === 0 ||
         [...reason].length > MAX_CASE_REASON_LENGTH ||
-        controlCharacter(reason)
+        hasControlCharacter(reason)
       ) {
         return invalid(context);
       }
@@ -738,7 +729,7 @@ export function supportRoutes(
           typeof organizationId !== "string" ||
           organizationId.length === 0 ||
           organizationId.length > MAX_ID_LENGTH ||
-          controlCharacter(organizationId)
+          hasControlCharacter(organizationId)
         ) {
           return invalid(context);
         }
