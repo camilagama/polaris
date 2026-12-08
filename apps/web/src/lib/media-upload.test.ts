@@ -2,7 +2,7 @@ import {
   MediaImageTooLargeError,
   UnsupportedMediaImageError,
 } from "@polaris/domain/catalog/media";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { isMediaSessionEnded } from "../catalog/media-commands-model";
 import { createConnection, NoWorkerAnswerError } from "./connection";
 import { subscribePlanUsageChanges } from "./plan-usage-changes";
@@ -11,6 +11,7 @@ import {
   mediaUploadMasterSize,
   prepareMediaUploadFile,
   prepareMediaUploadMaster,
+  productMediaAssetUrl,
   removeProductMedia,
   reorderProductMedia,
   uploadProductMedia,
@@ -634,5 +635,65 @@ describe("an answer that is not the Worker's", () => {
     await expect(removal).rejects.toBeInstanceOf(NoWorkerAnswerError);
     const error = await removal.catch((cause: unknown) => cause);
     expect(isMediaSessionEnded(error)).toBe(false);
+  });
+});
+
+describe("productMediaAssetUrl", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const organizationId = "0199c2d0-0000-7000-8000-0000000000a1";
+
+  it("encodes the asset id in the path", () => {
+    const url = new URL(
+      productMediaAssetUrl({ assetId: "a/b c" }, organizationId, origin)
+    );
+
+    expect(url.pathname).toBe("/api/media/a%2Fb%20c");
+  });
+
+  it("carries the organization in the query", () => {
+    const url = new URL(
+      productMediaAssetUrl({ assetId: "asset-1" }, organizationId, origin)
+    );
+
+    expect(url.searchParams.get("organizationId")).toBe(organizationId);
+  });
+
+  it("adds the size only when it is given", () => {
+    const withSize = new URL(
+      productMediaAssetUrl({ assetId: "asset-1" }, organizationId, origin, 320)
+    );
+    const withoutSize = new URL(
+      productMediaAssetUrl({ assetId: "asset-1" }, organizationId, origin)
+    );
+
+    expect(withSize.searchParams.get("size")).toBe("320");
+    expect(withoutSize.searchParams.has("size")).toBe(false);
+  });
+
+  it("builds the address on the given origin", () => {
+    expect(
+      productMediaAssetUrl({ assetId: "asset-1" }, organizationId, origin, 640)
+    ).toBe(
+      `${origin}/api/media/asset-1?organizationId=${organizationId}&size=640`
+    );
+  });
+
+  it("falls back to the page origin when no origin is given", () => {
+    vi.stubGlobal("location", { origin: "https://page.example.invalid" });
+
+    expect(productMediaAssetUrl({ assetId: "asset-1" }, organizationId)).toBe(
+      `https://page.example.invalid/api/media/asset-1?organizationId=${organizationId}`
+    );
+  });
+
+  it("falls back to localhost when there is no page", () => {
+    vi.stubGlobal("location", undefined);
+
+    expect(productMediaAssetUrl({ assetId: "asset-1" }, organizationId)).toBe(
+      `http://localhost/api/media/asset-1?organizationId=${organizationId}`
+    );
   });
 });
