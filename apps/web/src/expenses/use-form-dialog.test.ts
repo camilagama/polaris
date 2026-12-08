@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useFormDialog } from "./use-form-dialog";
+import { categoryFormOrigin, useFormDialog } from "./use-form-dialog";
 
 interface Item {
   id: string;
@@ -287,5 +287,47 @@ describe("useFormDialog", () => {
 
     fallback = document.createElement("button");
     expect(mounted.result.current.finalFocus()).toBe(fallback);
+  });
+});
+
+describe("categoryFormOrigin", () => {
+  function addNewButton() {
+    const button = document.createElement("button");
+    button.dataset.categoryNew = "";
+    document.body.append(button);
+    return button;
+  }
+
+  function addRow(id: string) {
+    const row = document.createElement("li");
+    row.dataset.categoryId = id;
+    const menu = document.createElement("button");
+    menu.dataset.categoryMenu = "";
+    row.append(menu);
+    document.body.append(row);
+    return menu;
+  }
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("a new category goes back to the Nova categoria button", () => {
+    const newButton = addNewButton();
+    addRow("c1");
+    expect(categoryFormOrigin<{ id: string }>("new")()).toBe(newButton);
+  });
+
+  it("an existing category goes back to the menu of its row", () => {
+    addNewButton();
+    addRow("c2");
+    const menu = addRow("c1");
+    expect(categoryFormOrigin({ id: "c1" })()).toBe(menu);
+  });
+
+  it("a category whose row left the list goes back to the Nova categoria button", () => {
+    const newButton = addNewButton();
+    addRow("c2");
+    expect(categoryFormOrigin({ id: "c1" })()).toBe(newButton);
   });
 });
