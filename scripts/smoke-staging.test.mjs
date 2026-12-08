@@ -16,12 +16,17 @@ import {
 } from "vitest";
 import { polarisContract } from "../packages/contracts/src/index.ts";
 import {
+  renderStaticHeadersFile,
+  securityHeaders,
+} from "../packages/http-security/src/index.ts";
+import {
   attempt,
   awaitRelease,
   BILLING_WEBHOOK_PROVIDERS,
   COMMIT_REFUSAL,
   CREATE_INITIAL_INPUT,
   environmentOf,
+  expectedSecurityHeaders,
   PRODUCTION_USER_AGENT,
   PRODUCTION_VARIABLES,
   planOf,
@@ -2439,5 +2444,447 @@ describe("the worst cases of the smoke and of verify-deployed-sha against the ti
         "jobs:\n  other:\n    name: Other\n    timeout-minutes: 5\n"
       )
     ).toThrow("the job Migrate, deploy and smoke");
+  });
+});
+
+describe("the security headers read back from the published hosts", () => {
+  const WEB_HOST = STAGING_FIXED_HOST.web;
+  const CATALOG_HOST = STAGING_FIXED_HOST.catalog;
+  const FILE = renderStaticHeadersFile();
+  const ANCESTORS = "frame-ancestors 'none'";
+  const shellHeaders = {
+    ...securityHeaders("app-shell"),
+    "Content-Security-Policy": `${SHELL_CSP_WITH_SENTRY}; ${ANCESTORS}`,
+  };
+  const catalogHeaders = securityHeaders("public-document", {
+    nonce: "abcdefghijklmnopqrstuv",
+  });
+  const NAMES = [
+    "Content-Security-Policy",
+    "X-Content-Type-Options",
+    "Referrer-Policy",
+    "Strict-Transport-Security",
+  ];
+  const LABELS = { catalog: CATALOG_HOST, web: WEB_HOST };
+
+  let securedDir = "";
+  const secured = (extra = {}) => ({
+    buildDir: securedDir,
+    clock: fakeClock(),
+    commit: COMMIT,
+    securityHeaders: true,
+    ...extra,
+  });
+
+  beforeAll(async () => {
+    securedDir = await mkdtemp(join(tmpdir(), "smoke-staging-headers-"));
+    await writeFile(join(securedDir, "index.html"), INDEX);
+    await writeFile(join(securedDir, "sw.js"), SERVICE_WORKER);
+    await writeFile(join(securedDir, "_headers"), FILE);
+  });
+  afterAll(async () => {
+    await rm(securedDir, { force: true, recursive: true });
+  });
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const withoutLine = (file, name) =>
+    file
+      .split("\n")
+      .filter((line) => !line.startsWith(`  ${name}:`))
+      .join("\n");
+  const pairs = (headers) =>
+    Array.isArray(headers) ? headers : Object.entries(headers);
+  const without = (headers, name) =>
+    pairs(headers).filter(([key]) => key !== name);
+  const swapped = (headers, name, value) => [
+    ...without(headers, name),
+    [name, value],
+  ];
+  const twice = (headers, name) => [...pairs(headers), [name, headers[name]]];
+
+  /** The two hosts answer `GET /` with the given headers (a header list keeps a repeated name). */
+  const hosts = ({ catalog = catalogHeaders, web = shellHeaders } = {}) =>
+    fakeStaging({
+      [`${origins.web}/`]: () => answer(200, web, INDEX),
+      [`${origins.catalog}/`]: () => answer(200, catalog),
+    });
+  const onlyAt = (target, replaced) => (url, init) =>
+    url === target ? Promise.resolve(replaced()) : hosts()(url, init);
+  const headerFailures = (failures) =>
+    failures.filter(
+      (failure) =>
+        failure.includes(`(${WEB_HOST}):`) ||
+        failure.includes(`(${CATALOG_HOST}):`)
+    );
+
+  it("passes when both hosts answer with the four headers, with eight more requests after the twenty checks", async () => {
+    const fetchImpl = vi.fn(hosts());
+    expect(await runSmoke(origins, secured(), fetchImpl, noPause)).toEqual([]);
+    expect(fetchImpl).toHaveBeenCalledTimes(30);
+    const urls = fetchImpl.mock.calls.map(([url]) => url);
+    expect(urls.slice(-8)).toEqual([
+      ...new Array(4).fill(`${origins.web}/`),
+      ...new Array(4).fill(`${origins.catalog}/`),
+    ]);
+  });
+
+  it("does not follow a redirect for these requests, and a redirect with the right headers is not a 200", async () => {
+    const requests = [];
+    const redirected = () => answer(301, catalogHeaders);
+    const fetchImpl = (url, init) => {
+      requests.push({ init, url });
+      return hosts()(url, init);
+    };
+    await runSmoke(origins, secured(), fetchImpl, noPause);
+    expect(
+      requests.slice(-8).every(({ init }) => init.redirect === "manual")
+    ).toBe(true);
+    const failures = await runSmoke(
+      origins,
+      secured(),
+      onlyAt(`${origins.catalog}/`, redirected),
+      noPause
+    );
+    expect(headerFailures(failures)).toEqual(
+      NAMES.map((name) => `catalog / ${name} (${CATALOG_HOST}): 301 not 200`)
+    );
+  });
+
+  it("prints each header and ok, the value only of Referrer-Policy and Strict-Transport-Security, and of the CSP only frame-ancestors", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    await runSmoke(origins, secured(), hosts(), noPause);
+    const lines = log.mock.calls.flat().join("\n").split("\n");
+    for (const host of [WEB_HOST, CATALOG_HOST]) {
+      const key = host === WEB_HOST ? "web" : "catalog";
+      expect(lines).toContain(
+        `ok ${key} / Content-Security-Policy (${host}): 200 frame-ancestors ok`
+      );
+      expect(lines).toContain(
+        `ok ${key} / X-Content-Type-Options (${host}): 200`
+      );
+      expect(lines).toContain(
+        `ok ${key} / Referrer-Policy (${host}): 200 strict-origin-when-cross-origin`
+      );
+      expect(lines).toContain(
+        `ok ${key} / Strict-Transport-Security (${host}): 200 max-age=31536000; includeSubDomains`
+      );
+    }
+    const printed = lines.join("\n");
+    expect(printed).not.toContain("nonce-");
+    expect(printed).not.toContain("default-src");
+    expect(
+      lines.findIndex((line) => line.includes("(dash.araute.app)"))
+    ).toBeGreaterThan(
+      lines.findIndex((line) =>
+        line.includes("web POST /rpc/organization/createInitial")
+      )
+    );
+  });
+
+  describe("planted controls: removing or changing a header at either host fails the smoke", () => {
+    const mutations = {
+      "Content-Security-Policy": [
+        ["removed", null],
+        [
+          "frame-ancestors 'self'",
+          (h) => h.replace(ANCESTORS, "frame-ancestors 'self'"),
+        ],
+        [
+          "a list after 'none'",
+          (h) => h.replace(ANCESTORS, `${ANCESTORS} https://x.example`),
+        ],
+        [
+          "frame-ancestors only as a substring",
+          (h) => h.replace(ANCESTORS, "x-frame-ancestors 'none'"),
+        ],
+        ["no frame-ancestors", (h) => h.replace(`; ${ANCESTORS}`, "")],
+      ],
+      "Referrer-Policy": [
+        ["removed", null],
+        ["another policy", () => "no-referrer"],
+      ],
+      "Strict-Transport-Security": [
+        ["removed", null],
+        ["shorter max-age", () => "max-age=300; includeSubDomains"],
+        ["no includeSubDomains", () => "max-age=31536000"],
+      ],
+      "X-Content-Type-Options": [
+        ["removed", null],
+        ["another value", () => "sniff"],
+        ["nosniff with more", () => "nosniff, sniff"],
+      ],
+    };
+
+    for (const key of ["web", "catalog"]) {
+      for (const name of NAMES) {
+        for (const [label, change] of mutations[name]) {
+          it(`${key}: ${name} ${label}`, async () => {
+            const base = key === "web" ? shellHeaders : catalogHeaders;
+            const headers =
+              change === null
+                ? without(base, name)
+                : swapped(base, name, change(base[name]));
+            const failures = await runSmoke(
+              origins,
+              secured(),
+              hosts({ [key]: headers }),
+              noPause
+            );
+            const mine = headerFailures(failures).filter((failure) =>
+              failure.startsWith(`${key} / ${name} (`)
+            );
+            expect(mine).toEqual([
+              `${key} / ${name} (${LABELS[key]}): 200 ${change === null ? "absent" : "different"}`,
+            ]);
+            expect(headerFailures(failures)).toHaveLength(1);
+          });
+        }
+      }
+    }
+  });
+
+  it("fails a header sent twice, at each host", async () => {
+    for (const key of ["web", "catalog"]) {
+      const base = key === "web" ? shellHeaders : catalogHeaders;
+      for (const name of NAMES) {
+        // biome-ignore lint/performance/noAwaitInLoops: each case on its own, for a clear failure
+        const failures = await runSmoke(
+          origins,
+          secured(),
+          hosts({ [key]: twice(base, name) }),
+          noPause
+        );
+        expect(
+          headerFailures(failures).filter((failure) =>
+            failure.startsWith(`${key} / ${name} (`)
+          ),
+          `${key} ${name}`
+        ).toEqual([`${key} / ${name} (${LABELS[key]}): 200 different`]);
+      }
+    }
+  });
+
+  it("fails with the status when the host does not answer 200", async () => {
+    const failures = await runSmoke(
+      origins,
+      secured(),
+      onlyAt(`${origins.web}/`, () => answer(503, shellHeaders)),
+      noPause
+    );
+    expect(headerFailures(failures)).toEqual(
+      NAMES.map((name) => `web / ${name} (${WEB_HOST}): 503 not 200`)
+    );
+  });
+
+  it("compares the host with the _headers of the artifact, not with a literal in the smoke", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "smoke-staging-other-"));
+    try {
+      await writeFile(join(dir, "index.html"), INDEX);
+      await writeFile(join(dir, "sw.js"), SERVICE_WORKER);
+      await writeFile(
+        join(dir, "_headers"),
+        FILE.replace(
+          "Referrer-Policy: strict-origin-when-cross-origin",
+          "Referrer-Policy: same-origin"
+        ).replace("max-age=31536000", "max-age=63072000")
+      );
+      const failures = await runSmoke(
+        origins,
+        secured({ buildDir: dir }),
+        hosts(),
+        noPause
+      );
+      expect(headerFailures(failures)).toEqual(
+        ["web", "catalog"].flatMap((key) => [
+          `${key} / Referrer-Policy (${LABELS[key]}): 200 different`,
+          `${key} / Strict-Transport-Security (${LABELS[key]}): 200 different`,
+        ])
+      );
+    } finally {
+      await rm(dir, { force: true, recursive: true });
+    }
+  });
+
+  it("reads from the module render what the hosts must send, and the catalog profile sends the same four", () => {
+    const expected = expectedSecurityHeaders(FILE);
+    const shell = securityHeaders("app-shell");
+    expect(expected).toEqual({
+      maxAge: "31536000",
+      referrerPolicy: shell["Referrer-Policy"],
+    });
+    expect(shell["Strict-Transport-Security"]).toBe(
+      `max-age=${expected.maxAge}; includeSubDomains`
+    );
+    expect(shell["X-Content-Type-Options"]).toBe("nosniff");
+    expect(shell["Content-Security-Policy"]).toContain(ANCESTORS);
+    for (const name of NAMES.slice(1)) {
+      expect(catalogHeaders[name], name).toBe(shell[name]);
+    }
+    expect(catalogHeaders["Content-Security-Policy"]).toContain(ANCESTORS);
+  });
+
+  it("never logs or reports a header value, a cookie or a body when a header fails", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const planted = (headers) => [
+      ...swapped(headers, "Referrer-Policy", "leak-referrer-value"),
+      ["set-cookie", "session=leak-cookie-value; HttpOnly"],
+      ["x-leak", "leak-header-value"],
+    ];
+    const failures = await runSmoke(
+      origins,
+      secured(),
+      fakeStaging({
+        [`${origins.web}/`]: () =>
+          answer(
+            200,
+            [
+              ...planted(without(shellHeaders, "Strict-Transport-Security")),
+              ["strict-transport-security", "max-age=leak-hsts-value"],
+            ],
+            INDEX
+          ),
+        [`${origins.catalog}/`]: () =>
+          answer(
+            200,
+            [
+              ...planted(
+                swapped(
+                  catalogHeaders,
+                  "X-Content-Type-Options",
+                  "leak-nosniff-value"
+                )
+              ),
+            ],
+            "leak-body-value"
+          ),
+      }),
+      noPause
+    );
+    expect(headerFailures(failures)).toEqual([
+      `web / Referrer-Policy (${WEB_HOST}): 200 different`,
+      `web / Strict-Transport-Security (${WEB_HOST}): 200 different`,
+      `catalog / X-Content-Type-Options (${CATALOG_HOST}): 200 different`,
+      `catalog / Referrer-Policy (${CATALOG_HOST}): 200 different`,
+    ]);
+    const printed = [...log.mock.calls.flat(), ...failures].join("\n");
+    for (const leaked of [
+      "leak-referrer-value",
+      "leak-cookie-value",
+      "leak-header-value",
+      "leak-hsts-value",
+      "leak-nosniff-value",
+      "leak-body-value",
+      "set-cookie",
+      "nonce-",
+    ]) {
+      expect(printed, leaked).not.toContain(leaked);
+    }
+  });
+
+  it("keeps the order and the result of the twenty checks it already ran: its checks come after them", async () => {
+    const failures = await runSmoke(
+      origins,
+      secured(),
+      hosts({ web: without(shellHeaders, "Content-Security-Policy") }),
+      noPause
+    );
+    expect(failures).toEqual([
+      "web / (SPA shell with CSP, equal to the artifact): 200 no CSP",
+      `web / Content-Security-Policy (${WEB_HOST}): 200 absent`,
+    ]);
+  });
+
+  describe("without a usable _headers in the published build", () => {
+    const REFUSAL_TEXT =
+      "web build: _headers of the published build is missing or has no /* block with the four security headers";
+    const refusedWith = async (file) => {
+      const dir = await mkdtemp(join(tmpdir(), "smoke-staging-refused-"));
+      try {
+        await writeFile(join(dir, "index.html"), INDEX);
+        await writeFile(join(dir, "sw.js"), SERVICE_WORKER);
+        if (file !== null) {
+          await writeFile(join(dir, "_headers"), file);
+        }
+        const fetchImpl = vi.fn();
+        const failures = await runSmoke(
+          origins,
+          secured({ buildDir: dir }),
+          fetchImpl,
+          noPause
+        );
+        return { failures, fetchImpl };
+      } finally {
+        await rm(dir, { force: true, recursive: true });
+      }
+    };
+
+    it.each([
+      ["no file", null],
+      ["an empty file", ""],
+      ["no /* block", "/entrar\n  Referrer-Policy: no-referrer\n"],
+      ["no Referrer-Policy", withoutLine(FILE, "Referrer-Policy")],
+      [
+        "no Strict-Transport-Security",
+        withoutLine(FILE, "Strict-Transport-Security"),
+      ],
+      [
+        "HSTS without includeSubDomains",
+        FILE.replace("; includeSubDomains", ""),
+      ],
+      ["no nosniff", FILE.replace("nosniff", "sniff")],
+      [
+        "frame-ancestors that is not 'none'",
+        FILE.replace(ANCESTORS, "frame-ancestors 'self'"),
+      ],
+      [
+        "a header repeated in the block",
+        FILE.replace("/*\n", "/*\n  Referrer-Policy: no-referrer\n"),
+      ],
+    ])("refuses before any request: %s", async (_, file) => {
+      const { failures, fetchImpl } = await refusedWith(file);
+      expect(failures).toEqual([REFUSAL_TEXT]);
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+  });
+
+  it("runs the same checks with --env production, at the production hosts only", async () => {
+    const { target } = productionTarget(productionEnv);
+    const asked = [];
+    const fetchImpl = vi.fn((url, init) => {
+      asked.push(url);
+      const stagingUrl = toStagingUrl(url);
+      if (
+        stagingUrl === `${origins.web}/` ||
+        stagingUrl === `${origins.catalog}/`
+      ) {
+        return Promise.resolve(
+          stagingUrl === `${origins.web}/`
+            ? answer(200, shellHeaders, INDEX)
+            : answer(200, catalogHeaders)
+        );
+      }
+      return Promise.resolve(productionAnswer(url, init));
+    });
+    expect(
+      await runSmoke(productionOrigins, secured({ target }), fetchImpl, noPause)
+    ).toEqual([]);
+    expect(fetchImpl).toHaveBeenCalledTimes(30);
+    const productionHosts = Object.values(productionOrigins).map(
+      (origin) => new URL(origin).host
+    );
+    expect(
+      asked.every((url) => productionHosts.includes(new URL(url).host))
+    ).toBe(true);
+  });
+
+  it("is on in the command the deploy runs, and the existing callers do not ask for it", () => {
+    const source = readFileSync("scripts/smoke-staging.mjs", "utf8");
+    expect(source).toContain("securityHeaders: true,");
+    expect(source).toContain("securityHeaders = false,");
   });
 });
