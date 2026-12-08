@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isValidCalendarDate } from "./calendar-date";
+import {
+  addCalendarDays,
+  calendarDaysBetween,
+  isValidCalendarDate,
+} from "./calendar-date";
 
 const MONTH_LENGTHS: Record<string, readonly number[]> = {
   "2024": [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],
@@ -62,5 +66,29 @@ describe("isValidCalendarDate", () => {
     ["dígitos de largura total", "２０２６-01-05"],
   ])("recusa a forma errada: %s", (_label, value) => {
     expect(isValidCalendarDate(value)).toBe(false);
+  });
+});
+
+describe("addCalendarDays", () => {
+  it.each([
+    ["2026-02-28", 1, "2026-03-01"],
+    ["2028-02-28", 1, "2028-02-29"],
+    ["2026-12-31", 1, "2027-01-01"],
+    ["2026-03-01", -1, "2026-02-28"],
+    ["2027-01-01", -1, "2026-12-31"],
+    ["2026-10-25", 0, "2026-10-25"],
+  ])("%s %i dia(s) dá %s", (date, days, expected) => {
+    expect(addCalendarDays(date, days)).toBe(expected);
+  });
+});
+
+describe("calendarDaysBetween", () => {
+  it.each([
+    ["2026-10-25", "2026-10-25", 0],
+    ["2026-10-25", "2026-10-31", 6],
+    ["2026-01-01", "2027-01-01", 365],
+    ["2026-10-31", "2026-10-25", -6],
+  ])("de %s a %s são %i dias", (from, to, expected) => {
+    expect(calendarDaysBetween(from, to)).toBe(expected);
   });
 });
