@@ -32,9 +32,10 @@ import {
 } from "./sale-history-model";
 
 const organizationId = "org_1";
-const NEXT_YEAR_TEXT = /^\d{2}\/06\/2027 · \d{2}:\d{2}$/;
-const SALE_YEAR_TEXT = /^\d{2}\/06\/2026 · \d{2}:\d{2}$/;
-const timePattern = /\d{2}:\d{2}/;
+const NEXT_YEAR_TEXT = /^\d{2}\/06\/2027,\u00A0\d{2}:\d{2}$/;
+const MAY_FIRST_TEXT = /^01\/05\/2026,\u00A0\d{2}:\d{2}$/;
+const MAY_THIRD_TEXT = /^03\/05\/2026,\u00A0\d{2}:\d{2}$/;
+const SALE_YEAR_TEXT = /^\d{2}\/06\/2026,\u00A0\d{2}:\d{2}$/;
 const ana = "a0000000-0000-4000-8000-000000000001";
 const gone = "d0000000-0000-4000-8000-000000000004";
 
@@ -396,8 +397,7 @@ describe("rows", () => {
         }),
       ])
     );
-    expect(row?.dateText).toBe("01/05/2026");
-    expect(row?.timeText).toMatch(timePattern);
+    expect(row?.dateTimeText).toMatch(MAY_FIRST_TEXT);
     expect(row?.backdated).toBe(false);
   });
 
@@ -411,7 +411,10 @@ describe("rows", () => {
         }),
       ])
     );
-    expect(row).toMatchObject({ backdated: true, dateText: "03/05/2026" });
+    expect(row).toMatchObject({
+      backdated: true,
+      dateTimeText: expect.stringMatching(MAY_THIRD_TEXT),
+    });
   });
 });
 

@@ -62,8 +62,8 @@ export function SaleStatusBadges({
  * The row is the customer (the name is what the shop owner remembers, "Sem cliente" when there is none) with the
  * badges of the sale beside it, and under it one line of support: the date and the time, the method and the count of
  * items. The line wraps instead of cutting, and each piece keeps the "·" that follows it, so a wrapped line never
- * starts with the dot. The date and the time are one piece and stay together with an ordinary total; its only break is
- * the space after the date's dot, so with a very wide total (7 digits) the time drops whole to the next line. Only the
+ * starts with the dot. The date and the time are one piece, joined by a comma and a no-break space, so it has no
+ * break inside: with a very wide total (7 digits) the whole piece drops to the next line, never the time alone. Only the
  * end of a name wider than the line gets an ellipsis; the badges go under a name that leaves them no room. Narrower
  * than 17.9 rem the row stops being one line of cells: the data take the full width, nothing is cut, and the value goes
  * under them, beside the chevron. The width
@@ -81,12 +81,7 @@ const WRAPPED_LINE = `@max-[17.9rem]:block @max-[17.9rem]:[&>span]:inline ${WRAP
 /** The pieces of the support line, each with the dot that separates it from the next, so a wrap never starts with one. */
 function supportPieces(row: HistoryRow): { text: string; whole: boolean }[] {
   const pieces = [
-    {
-      text: row.timeText
-        ? `${row.dateText}\u00A0· ${row.timeText}`
-        : row.dateText,
-      whole: true,
-    },
+    { text: row.dateTimeText, whole: true },
     { text: row.methodText, whole: false },
     { text: row.itemCountText, whole: false },
   ];
