@@ -3,6 +3,7 @@ import {
   type FilterField,
   type FilterRule,
   removeRule,
+  ruleText,
   setRule,
   visibleRules,
 } from "@/ui/filter-bar-model";
@@ -100,5 +101,27 @@ describe("removeRule: todas as ocorrências do campo", () => {
       PAID,
       PERIOD,
     ]);
+  });
+});
+
+describe("ruleText: o texto da regra do campo", () => {
+  it("campo ausente dá texto vazio", () => {
+    expect(ruleText([ANA, PAID], "periodo")).toBe("");
+    expect(ruleText([], "cliente")).toBe("");
+  });
+
+  it("valor de texto volta como está", () => {
+    expect(ruleText([{ fieldId: "cliente", value: "abc" }], "cliente")).toBe(
+      "abc"
+    );
+  });
+
+  it("valor de período não é texto e dá vazio", () => {
+    expect(ruleText([PERIOD], "periodo")).toBe("");
+  });
+
+  it("com regras de campos diferentes pega a do campo pedido", () => {
+    expect(ruleText([PERIOD, PAID, ANA], "situacao")).toBe("paga");
+    expect(ruleText([PERIOD, PAID, ANA], "cliente")).toBe("Ana");
   });
 });
