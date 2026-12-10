@@ -180,6 +180,16 @@ export function customerErrorMessage(
   return "Não foi possível salvar o cliente. Revise os campos e tente novamente.";
 }
 
+const NAME_WORDS = /\s+/u;
+
+/** The circle of a customer: the first letter of the first and of the last word of the name, as the sales history draws it ("Ana Lima" → "AL"); one word gives one letter. */
+export function customerInitials(name: string): string {
+  const words = name.trim().split(NAME_WORDS);
+  const edges = words.length > 1 ? [words[0], words.at(-1)] : [words[0]];
+  const letters = edges.map((word) => Array.from(word ?? "")[0] ?? "").join("");
+  return letters === "" ? "?" : letters.toLocaleUpperCase("pt-BR");
+}
+
 export function customerStatusLabel(customer: CustomerReadModel): string {
   if (customer.anonymizedAt !== null) {
     return "Anonimizado";
