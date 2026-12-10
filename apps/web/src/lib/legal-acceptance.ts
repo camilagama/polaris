@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { normalizePathname } from "./pathname";
 import { parseReturnPath } from "./return-path";
 
 /** The acceptance screen: outside the shell, like the sign-in screen and the legal pages (ADR 0100). */
@@ -7,13 +8,10 @@ const LEGAL_ACCEPTANCE_PATH = "/aceite";
 // Only a base for the URL parser: what comes out is a path, never this host.
 const RETURN_BASE_ORIGIN = "http://polaris.invalid";
 
-const trailingSlashes = /\/+$/;
 const CHANNEL_NAME = "polaris:legal-acceptance";
 
 export function isLegalAcceptancePath(pathname: string): boolean {
-  return (
-    (pathname.replace(trailingSlashes, "") || "/") === LEGAL_ACCEPTANCE_PATH
-  );
+  return normalizePathname(pathname) === LEGAL_ACCEPTANCE_PATH;
 }
 
 /** For the address bar: a slash needs no escape in a query value, and it keeps `voltar=/sales` readable. */
