@@ -7,6 +7,7 @@ import {
 } from "@polaris/domain/offline/offline-grant";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { createDatabase } from "./client";
+import { sqlStateOf } from "./database-refusal";
 import { deviceSessions, devices, offlineGrants } from "./schema/device";
 import { memberships } from "./schema/organization";
 import { recordTenantAuditEvent } from "./tenant-audit";
@@ -387,22 +388,6 @@ export interface RevokeDeviceResult {
 /** The SQLSTATEs end_device_sessions() raises for a lost or a stale acting session. */
 const ACTING_SESSION_ENDED = "PD001";
 const ACTING_SESSION_NOT_FRESH = "PD002";
-
-function sqlStateOf(error: unknown): string | undefined {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return;
-    }
-    visited.add(current);
-    const candidate = current as { cause?: unknown; code?: unknown };
-    if (typeof candidate.code === "string" && candidate.code.length === 5) {
-      return candidate.code;
-    }
-    current = candidate.cause;
-  }
-}
 
 async function endDeviceSessions(
   tx: TenantRequestTransaction,
