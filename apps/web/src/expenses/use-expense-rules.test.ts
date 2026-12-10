@@ -23,6 +23,12 @@ const answer = (...ids: string[]) => ({ rules: ids.map(ruleOf) });
 const idsOf = (rules: readonly ExpenseRuleReadModel[]) =>
   rules.map(({ id }) => id);
 
+const namedRule = (id: string, name: string) =>
+  ({ id, name }) as unknown as ExpenseRuleReadModel;
+
+const namesOf = (rules: readonly ExpenseRuleReadModel[]) =>
+  rules.map((rule) => (rule as unknown as { name: string }).name);
+
 function deferred<T>() {
   let resolve: (value: T) => void = () => undefined;
   let reject: (reason: unknown) => void = () => undefined;
@@ -225,5 +231,57 @@ describe("useExpenseRules", () => {
     });
     expect(idsOf(result.current.state.rules)).toEqual(["new-rule"]);
     expect(result.current.state.isLoading).toBe(false);
+  });
+
+  it("upsert replaces the rule with the same id in place and appends a new one at the end", async () => {
+    listRules.mockResolvedValue({
+      rules: ["rule-1", "rule-2", "rule-3"].map((id) =>
+        namedRule(id, `name of ${id}`)
+      ),
+    });
+    const { result } = renderHook(() => useExpenseRules("org-a", true));
+    await waitFor(() => expect(result.current.state.isLoading).toBe(false));
+
+    act(() => {
+      result.current.upsert(namedRule("rule-2", "renamed"));
+    });
+    expect(idsOf(result.current.state.rules)).toEqual([
+      "rule-1",
+      "rule-2",
+      "rule-3",
+    ]);
+    expect(namesOf(result.current.state.rules)).toEqual([
+      "name of rule-1",
+      "renamed",
+      "name of rule-3",
+    ]);
+
+    act(() => {
+      result.current.upsert(namedRule("rule-4", "brand new"));
+    });
+    expect(idsOf(result.current.state.rules)).toEqual([
+      "rule-1",
+      "rule-2",
+      "rule-3",
+      "rule-4",
+    ]);
+    expect(namesOf(result.current.state.rules)).toEqual([
+      "name of rule-1",
+      "renamed",
+      "name of rule-3",
+      "brand new",
+    ]);
+  });
+
+  it("upsert on an empty list puts the rule in it", async () => {
+    listRules.mockResolvedValue({ rules: [] });
+    const { result } = renderHook(() => useExpenseRules("org-a", true));
+    await waitFor(() => expect(result.current.state.isLoading).toBe(false));
+
+    act(() => {
+      result.current.upsert(namedRule("rule-1", "first"));
+    });
+
+    expect(namesOf(result.current.state.rules)).toEqual(["first"]);
   });
 });
