@@ -32,10 +32,8 @@ import {
 import {
   formatBrlAmount,
   formatBrlCents,
-  formatCalendarDate,
-  formatDottedInstant,
+  formatCalendarDateTime,
   formatInstant,
-  formatLocalTime,
   formatQuantity,
 } from "../lib/format";
 import {
@@ -329,13 +327,13 @@ export function createBlankSaleForm(createId: () => string): SaleFormState {
 
 /**
  * What the screen fills in on a new sale for the person: the method and profile of the last sale on this device, or
- * "Sem perfil" in a store without an active profile, and a remembered "Sem perfil" holds only there
+ * "Não informar" in a store without an active profile, and a remembered "Não informar" holds only there
  * (last-payment-model.ts). Empty fields are no preset.
  */
 export interface SalePreset {
   method: SaleMethod | "";
   profileChoice: string;
-  /** The version the remembered profile was used with; null with no profile or "Sem perfil". */
+  /** The version the remembered profile was used with; null with no profile or "Não informar". */
   profileVersion: number | null;
 }
 
@@ -377,7 +375,7 @@ export function applySalePreset(
 }
 
 /**
- * Takes back what the previous preset filled in when the new one no longer offers it (a remembered "Sem perfil" in a
+ * Takes back what the previous preset filled in when the new one no longer offers it (a remembered "Não informar" in a
  * store that just got an active profile), only while the form is still what that preset made it: anything else the
  * person did stays, and a choice that differs from the preset is theirs.
  */
@@ -1226,7 +1224,7 @@ export interface FeePreview {
   processing: FeeLine;
   profileText: string;
   settlementText: string;
-  /** "Sem perfil de pagamento" chosen: every fee and the term are unknown by choice, not by a missing value. */
+  /** "Não informar" chosen: every fee and the term are unknown by choice, not by a missing value. */
   withoutProfile: boolean;
 }
 
@@ -2021,7 +2019,7 @@ export interface SaleEvaluation {
   methodText: string;
   /** ISO instant chosen by the operator; null means now at attempt creation. */
   occurredAtOverride: string | null;
-  /** Whether a profile (or "Sem perfil") is chosen. */
+  /** Whether a profile (or "Não informar") is chosen. */
   profileChosen: boolean;
   profileText: string;
   /** Present only while the sale is paid in two parts. */
@@ -3318,13 +3316,11 @@ export function saleDateDetails(sale: {
   occurredOn: string;
   recordedAt: string | null;
 }): ConfirmedSaleDetail[] {
-  const time = formatLocalTime(sale.occurredAt);
-  const timeText = time ? ` · ${time}` : "";
   const rows: ConfirmedSaleDetail[] = [
     {
       label: "Data da venda",
       tone: "plain",
-      value: `${formatCalendarDate(sale.occurredOn)}${timeText}`,
+      value: formatCalendarDateTime(sale.occurredOn, sale.occurredAt),
     },
   ];
   if (sale.recordedAt !== null) {
@@ -3332,14 +3328,14 @@ export function saleDateDetails(sale: {
       label: "Registrada no dispositivo",
       quiet: true,
       tone: "plain",
-      value: formatDottedInstant(sale.recordedAt),
+      value: formatInstant(sale.recordedAt),
     });
   }
   rows.push({
     label: "Confirmada no Polaris",
     quiet: true,
     tone: "plain",
-    value: formatDottedInstant(sale.confirmedAt),
+    value: formatInstant(sale.confirmedAt),
   });
   const confirmedDay = localDay(sale.confirmedAt);
   if (confirmedDay !== "" && sale.occurredOn < confirmedDay) {
