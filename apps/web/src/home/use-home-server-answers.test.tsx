@@ -309,6 +309,45 @@ describe("o Início separa a recusa do servidor da falha do servidor", () => {
     expect(result.current.state.copyRefused).toBe(true);
   });
 
+  it("BAD_REQUEST: números com erro sem 'Tentar novamente', e a cópia do aparelho continua valendo", async () => {
+    serve(summary);
+    calls.periodSummary.mockReset();
+    calls.periodSummary.mockRejectedValue(answered("BAD_REQUEST", 400));
+
+    mounted = renderHook(() => useHome(ORG, "owner", ZONE));
+    const { result } = mounted;
+    await waitFor(() =>
+      expect(result.current.state.figures.status).not.toBe("loading")
+    );
+
+    expect(result.current.state.figures).toEqual({
+      retryable: false,
+      status: "error",
+    });
+    expect(result.current.state.copyRefused).toBe(false);
+    expect(result.current.state.sessionRefused).toBe(false);
+  });
+
+  it("FORBIDDEN só na série do mapa: o mapa fica com erro sem 'Tentar novamente', a cópia do aparelho deixa de valer e os números ficam", async () => {
+    serve(summary);
+    calls.dailySales.mockReset();
+    calls.dailySales.mockRejectedValue(answered("FORBIDDEN", 403));
+
+    mounted = renderHook(() => useHome(ORG, "owner", ZONE));
+    const { result } = mounted;
+    await waitFor(() =>
+      expect(result.current.state.rhythm.status).not.toBe("loading")
+    );
+
+    expect(result.current.state.rhythm).toEqual({
+      retryable: false,
+      status: "error",
+    });
+    expect(result.current.state.copyRefused).toBe(true);
+    expect(result.current.state.figures.status).toBe("ready");
+    expect(result.current.state.sessionRefused).toBe(false);
+  });
+
   it("500 do servidor: erro com 'Tentar novamente' e a cópia do aparelho continua valendo", async () => {
     serve(summary);
     calls.periodSummary.mockReset();

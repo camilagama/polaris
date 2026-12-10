@@ -248,6 +248,20 @@ describe("useHistoryPeriodTotal", () => {
     }
   );
 
+  it.each([
+    ["o total é um texto que não é valor", "abc", 2],
+    ["a contagem é NaN", "12.00", Number.NaN],
+    ["a contagem é negativa", "12.00", -1],
+  ])(
+    "lacuna conhecida, cartão com o tipo certo e valor inválido (%s): o hook só confere o tipo e hoje mostra o cartão como veio (inverta quando ele validar o valor)",
+    async (_name, netSales, salesCount) => {
+      periodSummary.mockResolvedValue(summary(netSales, salesCount));
+      show(OCTOBER);
+      await settle();
+      expect(latest).toEqual({ netSales, salesCount, status: "ready" });
+    }
+  );
+
   it("sair do período (filtro novo, sem conexão) volta a ocioso sem nova chamada", async () => {
     periodSummary.mockResolvedValue(summary("10.00", 1));
     show(OCTOBER);
