@@ -1,9 +1,4 @@
-import {
-  PROBLEM_TEXT,
-  type Problem,
-  type StoreCommandOutcome,
-  sendStoreCommand,
-} from "../api";
+import { type StoreCommandOutcome, sendStoreCommand } from "../api";
 import { environmentText, type ScreenTools } from "../app";
 import { facts } from "../blocks";
 import { labelName, storeName } from "../dom";
@@ -43,6 +38,7 @@ import {
   TYPE_THE_NAME,
 } from "../purge-words";
 import { RECORD_LABEL } from "../record-label";
+import { caseProblemText } from "../refusal";
 import type {
   LegalHoldAnswer,
   LegalHoldPage,
@@ -123,13 +119,6 @@ const PURGE_STATUSES: Readonly<Record<string, string>> = {
 
 function statusText(status: string): string {
   return PURGE_STATUSES[status] ?? storeStatusText(status);
-}
-
-function problemText(problem: Problem): string {
-  if (problem === "not_found") {
-    return "Este atendimento não foi encontrado.";
-  }
-  return PROBLEM_TEXT[problem === "invalid" ? "failed" : problem];
 }
 
 function isPurgeAnswer(value: unknown): value is PurgeScheduled {
@@ -930,11 +919,11 @@ export function purgeTab(
       sending = false;
       buttons.confirm.setAttribute("aria-disabled", "false");
       buttons.back.setAttribute("aria-disabled", "false");
-      notice.alert(problemText(problem));
+      notice.alert(caseProblemText(problem));
       return;
     }
     await finish(
-      { kind: "alert", text: problemText(problem) },
+      { kind: "alert", text: caseProblemText(problem) },
       buttons,
       notice
     );
