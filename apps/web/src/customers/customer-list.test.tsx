@@ -357,6 +357,9 @@ describe("the list of customers", () => {
 const ANONYMIZED_BADGE = /data-slot="badge"[^>]*>Anonimizado</;
 
 const INITIALS_CIRCLE = /<span[^>]*data-row-initials=""[^>]*>/;
+const INITIALS_TEXT = /data-row-initials=""[^>]*>([^<]*)</g;
+const initialsOf = (html: string) =>
+  Array.from(html.matchAll(INITIALS_TEXT), (match) => match[1]);
 
 describe("the state badge of a customer row", () => {
   const archived = () =>
@@ -383,6 +386,18 @@ describe("the state badge of a customer row", () => {
     expect(circle?.[0]).toContain("rounded-full");
     expect(circle?.[0]).toContain("bg-muted");
     expect(archived()).not.toContain("data-row-tile");
+  });
+
+  it("draws the circle with the initials the history draws for the same name, in the row of a customer whose name the reader says whole", () => {
+    const html = render({
+      customers: [
+        customer(1, "Ana Lima"),
+        customer(2, "Bruno Carvalho de Albuquerque Montenegro Filho"),
+        customer(3, "Madonna"),
+      ],
+    });
+    expect(initialsOf(html)).toEqual(["AL", "BF", "M"]);
+    expect(html).toContain("Editar </span>Ana Lima");
   });
 
   it("keeps the badge where the others are when the row has no menu: a spacer takes the menu's place", () => {
