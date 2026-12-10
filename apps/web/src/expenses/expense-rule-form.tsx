@@ -32,6 +32,7 @@ import {
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { formatCalendarDate } from "../lib/format";
+import { isOneOf } from "../lib/is-one-of";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { DateField, SelectField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
@@ -87,10 +88,6 @@ function draftFrom(
     payee: editing.payee ?? "",
     startsOn: editing.startsOn,
   };
-}
-
-function isDraftField(name: string): name is RuleDraftField {
-  return (RULE_DRAFT_FIELDS as readonly string[]).includes(name);
 }
 
 function fieldId(field: RuleDraftField): string {
@@ -176,7 +173,7 @@ export function ExpenseRuleForm({
 
   const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.currentTarget;
-    if (!isDraftField(name)) {
+    if (!isOneOf(RULE_DRAFT_FIELDS, name)) {
       return;
     }
     setDraft((current) => ({ ...current, [name]: value }));
