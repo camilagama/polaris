@@ -65,6 +65,7 @@ const VISUAL_STATES = [
   ],
   ["aparelhos lista", "aparelhos-lista"],
   ["pendências vazio", "pendencias-vazio"],
+  ["pendências com itens", "pendencias-com-itens"],
   ["ajuda", "ajuda"],
   ["trocar senha", "trocar-senha"],
   ["seus dados com cópias", "seus-dados"],
@@ -163,13 +164,15 @@ const NARROW_320_CONTEXTS = [
 ] as const;
 
 /**
- * The offer of the Assinatura, the shell's expired offline access and the empty Pendências are also drawn at 320 px, the
- * narrowest width the app promises, where the offer's plan card, the notice and the empty message are tightest.
+ * The offer of the Assinatura, the shell's expired offline access and the Pendências, empty and with refused items, are also
+ * drawn at 320 px, the narrowest width the app promises, where the offer's plan card, the notice, the empty message and
+ * the rows of refused items are tightest.
  */
 const NARROW_320_FILES: readonly string[] = [
   "assinatura-oferta",
   "shell-acesso-vencido",
   "pendencias-vazio",
+  "pendencias-com-itens",
 ];
 
 /** The chart of the Resultado at the widths where the side menu squeezes the content (760 and 1024 px), and its goals at 760 px. */
