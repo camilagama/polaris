@@ -6,6 +6,8 @@
  * registering the first product moves it from one step to two at once, without a read.
  */
 
+import { type SessionStore, sessionStore } from "../lib/session-store";
+
 export const FIRST_STEPS_TOTAL = 3;
 
 /** The id of the block of the steps on the Início, where the foot of the menu links. */
@@ -40,16 +42,6 @@ interface RememberedSteps {
   /** A sale was kept on this device while the steps were open: the next one the server confirms is not the first. */
   deviceSale?: true;
   organizationId: string;
-}
-
-type SessionStore = Pick<Storage, "getItem" | "removeItem" | "setItem">;
-
-function sessionStore(): SessionStore | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
 }
 
 let inMemory: string | null = null;
