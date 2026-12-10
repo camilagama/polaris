@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
 import {
   EARLIEST_EXPENSE_MONTH,
   formatMonthLabel,
+  monthText,
   moveMonthCursor,
 } from "./expense-model";
 
@@ -35,18 +36,6 @@ const LAST_YEAR = 9999;
 
 function capitalized(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function twoDigits(value: number): string {
-  return String(value).padStart(2, "0");
-}
-
-function yearText(year: number): string {
-  return String(year).padStart(4, "0");
-}
-
-function monthOf(year: number, month: number): string {
-  return `${yearText(year)}-${twoDigits(month)}`;
 }
 
 function parts(month: string): { month: number; year: number } {
@@ -160,7 +149,7 @@ function MonthGrid({ currentMonth, month, onChoose }: MonthGridProps) {
           className="font-medium tabular-nums"
           data-slot="month-picker-year"
         >
-          {yearText(year)}
+          {year}
         </span>
         <Button
           aria-label="Próximo ano"
@@ -176,13 +165,13 @@ function MonthGrid({ currentMonth, month, onChoose }: MonthGridProps) {
       {/* the keys are the arrows of the buttons inside: the group only listens (they bubble up to it) */}
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: key handling of the focusable buttons inside */}
       <fieldset
-        aria-label={`Meses de ${yearText(year)}`}
+        aria-label={`Meses de ${year}`}
         className="m-0 grid min-w-0 grid-cols-3 gap-1 border-0 p-0"
         onKeyDown={handleKey}
         ref={grid}
       >
         {MONTH_NUMBERS.map((number) => {
-          const value = monthOf(year, number);
+          const value = monthText(year, number);
           return (
             <MonthCell
               cursor={value === cursor}

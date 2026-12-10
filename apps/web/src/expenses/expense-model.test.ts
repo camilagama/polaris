@@ -26,6 +26,7 @@ import {
   moneyInputText,
   monthBounds,
   monthOfDay,
+  monthText,
   moveMonthCursor,
   parseMoneyInput,
   percentsByLargestRemainder,
@@ -173,6 +174,12 @@ describe("moneyInputText", () => {
 describe("months", () => {
   it("takes the month of a calendar day", () => {
     expect(monthOfDay("2026-10-13")).toBe("2026-10");
+  });
+
+  it("writes a year and a month as YYYY-MM", () => {
+    expect(monthText(2026, 3)).toBe("2026-03");
+    expect(monthText(2026, 12)).toBe("2026-12");
+    expect(monthText(999, 1)).toBe("0999-01");
   });
 
   it("finds the first and last day of a month", () => {
