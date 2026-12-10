@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   deriveProductLifecycle,
+  hasForbiddenProductText,
   InvalidVariantListPriceError,
+  isBlankProductName,
   normalizeProductDescription,
   normalizeProductName,
   normalizeVariantListPrice,
@@ -160,6 +162,49 @@ describe("forbidden characters in product text", () => {
     expect(normalizeProductDescription("linha 1\nlinha 2\tfim")).toBe(
       "linha 1\nlinha 2\tfim"
     );
+  });
+});
+
+describe("hasForbiddenProductText", () => {
+  it.each([
+    ["a control character", "a\u0007b"],
+    ["delete", "\u007F"],
+    ["a right-to-left override", "\u202E"],
+    ["a left-to-right isolate", "\u2066"],
+  ])("refuses %s", (_label, text) => {
+    expect(hasForbiddenProductText(text)).toBe(true);
+  });
+
+  it.each([
+    ["a tab", "a\tb"],
+    ["a line feed", "a\nb"],
+    ["a carriage return", "a\rb"],
+    ["accented letters", "caf\u00E9"],
+    ["an empty text", ""],
+  ])("allows %s", (_label, text) => {
+    expect(hasForbiddenProductText(text)).toBe(false);
+  });
+});
+
+describe("isBlankProductName", () => {
+  it.each([
+    ["an empty name", ""],
+    ["only spaces", "   "],
+    ["only zero-width characters", "\u200B\uFEFF"],
+    ["spaces around a word joiner", " \u2060 "],
+  ])("sees %s as blank", (_label, name) => {
+    expect(isBlankProductName(name)).toBe(true);
+  });
+
+  it.each([
+    ["a letter", "a"],
+    ["a letter after a zero-width space", "\u200Ba"],
+    [
+      "an emoji family joined by zero-width joiners",
+      "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}",
+    ],
+  ])("sees %s as shown", (_label, name) => {
+    expect(isBlankProductName(name)).toBe(false);
   });
 });
 

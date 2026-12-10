@@ -3,7 +3,9 @@ import {
   CANCEL_SALE_COMMAND_VERSION,
   CANCELLATION_REASON_CODES,
   InvalidSaleCancellationError,
+  isCancellationReasonCode,
   MAX_CANCELLATION_NOTE_CODE_POINTS,
+  normalizeCancellationNote,
   normalizeCancelSaleCommand,
   planCancellationRestock,
   UnsupportedSaleCancellationCommandVersionError,
@@ -116,6 +118,69 @@ describe("normalizeCancelSaleCommand", () => {
       normalizeCancelSaleCommand(input({ commandId: "nope" }))
     ).toThrow(InvalidSaleCancellationError);
     expect(() => normalizeCancelSaleCommand(input({ saleId: "nope" }))).toThrow(
+      InvalidSaleCancellationError
+    );
+  });
+});
+
+describe("isCancellationReasonCode", () => {
+  it.each(["customer_request", "entry_error", "payment_issue", "other"])(
+    "accepts %s",
+    (code) => {
+      expect(isCancellationReasonCode(code)).toBe(true);
+    }
+  );
+
+  it.each([
+    ["a return reason code", "defective"],
+    ["a different case", "Other"],
+    ["an empty string", ""],
+    ["undefined", undefined],
+    ["a number", 1],
+  ])("rejects %s", (_label, value) => {
+    expect(isCancellationReasonCode(value)).toBe(false);
+  });
+});
+
+describe("normalizeCancellationNote", () => {
+  it("returns null for null, undefined and blank text", () => {
+    expect(normalizeCancellationNote(null)).toBeNull();
+    expect(normalizeCancellationNote(undefined)).toBeNull();
+    expect(normalizeCancellationNote("   ")).toBeNull();
+  });
+
+  it("trims the note", () => {
+    expect(normalizeCancellationNote("  nota  ")).toBe("nota");
+  });
+
+  it("accepts 500 code points even though they take 1000 UTF-16 units", () => {
+    const note = "😀".repeat(MAX_CANCELLATION_NOTE_CODE_POINTS);
+    expect(note.length).toBe(MAX_CANCELLATION_NOTE_CODE_POINTS * 2);
+    expect(normalizeCancellationNote(note)).toBe(note);
+  });
+
+  it("rejects 501 code points", () => {
+    expect(() =>
+      normalizeCancellationNote(
+        "a".repeat(MAX_CANCELLATION_NOTE_CODE_POINTS + 1)
+      )
+    ).toThrow(InvalidSaleCancellationError);
+  });
+
+  it("rejects a note of 1001 characters", () => {
+    expect(() =>
+      normalizeCancellationNote(
+        "a".repeat(MAX_CANCELLATION_NOTE_CODE_POINTS * 2 + 1)
+      )
+    ).toThrow(InvalidSaleCancellationError);
+  });
+
+  it.each([
+    ["a null character", "a\u0000b"],
+    ["a lone surrogate", "\uD800"],
+    ["a value that is not a string", 42 as unknown as string],
+  ])("rejects %s", (_label, value) => {
+    expect(() => normalizeCancellationNote(value)).toThrow(
       InvalidSaleCancellationError
     );
   });
