@@ -102,7 +102,7 @@ Erros que voltaram de revisão em mais de um PR e que agora reprovam no `bun run
 ## Decisões e integração
 
 - Mudança de ordem de fases, de escopo de gate ou decisão estrutural que contradiga o plano exige um ADR curto e a atualização do plano no mesmo pull request ([ADR 0016](docs/adr/0016-ordem-das-fases-gate-auth-e-gate-2.md)).
-- Não faça merge, não ative auto-merge e não integre branches sem autorização do responsável. Cada PR entra por squash ([ADR 0023](docs/adr/0023-integracao-da-cadeia-de-prs.md)). Com o automerge autorizado, a suíte completa roda no head atualizado com a `main` e o merge só acontece com ela verde ([ADR 0060](docs/adr/0060-ci-economico-em-minutos.md), emenda de 21/11/2026).
+- Não faça merge, não ative auto-merge e não integre branches sem autorização do responsável. Cada PR entra por squash ([ADR 0023](docs/adr/0023-integracao-da-cadeia-de-prs.md), emenda de 07/12/2026). Com o automerge autorizado, a suíte completa roda no head atualizado com a `main` e o merge só acontece com ela verde ([ADR 0060](docs/adr/0060-ci-economico-em-minutos.md), emenda de 21/11/2026).
 - Preencha o [template de pull request](.github/PULL_REQUEST_TEMPLATE.md): problema, resultado esperado, arquivos alterados, risco, testes, critério de aceite, documentação afetada, verificação executada e limites.
 - Regras de negócio não citam números de PR nem comportamento de interface; modelo de dados e fluxos ficam em docs/architecture/, a razão das decisões em docs/adr/ e o estado de entrega em doc/status-implementacao.md.
 
