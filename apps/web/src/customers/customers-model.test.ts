@@ -5,6 +5,7 @@ import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
 import {
   customerErrorMessage,
+  customerInitials,
   customerStatusLabel,
   editedCustomerNotice,
   filterCustomers,
@@ -384,5 +385,30 @@ describe("the search of the customers", () => {
   it("reads a text with letters as a name, not as the digits of a phone", () => {
     expect(names("Loja 2")).toEqual(["Loja 2"]);
     expect(names("nada 1")).toEqual([]);
+  });
+});
+
+describe("customerInitials", () => {
+  it("takes the first letter of the first and of the last word, as the sales history does", () => {
+    expect(customerInitials("Ana Lima")).toBe("AL");
+    expect(
+      customerInitials("Bruno Carvalho de Albuquerque Montenegro Filho")
+    ).toBe("BF");
+  });
+
+  it("gives one letter to a one-word name and ignores the spaces around and between words", () => {
+    expect(customerInitials("Madonna")).toBe("M");
+    expect(customerInitials("  ana   lima  ")).toBe("AL");
+  });
+
+  it("upper-cases in Portuguese and keeps an accented or astral first letter whole", () => {
+    expect(customerInitials("érica ávila")).toBe("ÉÁ");
+    expect(customerInitials("𝒜na")).toBe("𝒜");
+  });
+
+  it("never leaves the circle empty: the anonymized name has letters and a blank name falls back to a mark", () => {
+    expect(customerInitials("Cliente anonimizado")).toBe("CA");
+    expect(customerInitials("")).toBe("?");
+    expect(customerInitials("   ")).toBe("?");
   });
 });

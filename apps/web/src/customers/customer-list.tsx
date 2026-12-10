@@ -11,7 +11,6 @@ import { ListNoResult } from "@/ui/list-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
 import { RowSkeleton } from "@/ui/skeleton";
-import { productInitials } from "../catalog/product-search-model";
 import {
   OPENABLE_ROW_CLASS,
   REGISTRY_LIST_WIDTH,
@@ -25,6 +24,7 @@ import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import {
   type CustomerAction,
   type CustomerListStatus,
+  customerInitials,
   customerStatusLabel,
   formatCustomerPhone,
   lockedReasonFor,
@@ -280,7 +280,7 @@ function CustomerMain({
   const content = (
     <>
       <RowInitials className="self-start">
-        {productInitials(customer.name)}
+        {customerInitials(customer.name)}
       </RowInitials>
       <span className={ROW_BODY_CLASS}>
         <span className={ROW_TEXT_CLASS}>

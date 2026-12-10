@@ -5,6 +5,7 @@ import { type PeriodResult, periodResult } from "../economics/sale-economics";
 import {
   evaluateGoal,
   InvalidGoalError,
+  isGoalKind,
   normalizeGoal,
   normalizeGoalTarget,
   pausedGoalIds,
@@ -289,5 +290,18 @@ describe("the goals a plan pauses", () => {
     ]);
     // once it starts it ranks by age like any other
     expect(pausedGoalIds([december, current], 1, "2026-12-02")).toEqual([]);
+  });
+});
+
+describe("isGoalKind", () => {
+  it.each(["net_sales", "operating_result", "sale_count"])(
+    "accepts %s",
+    (kind) => {
+      expect(isGoalKind(kind)).toBe(true);
+    }
+  );
+
+  it.each(["Net_sales", "net-sales", "", "revenue"])("rejects %j", (kind) => {
+    expect(isGoalKind(kind)).toBe(false);
   });
 });
