@@ -9,6 +9,7 @@ import { JsonNumber } from "../json";
 import {
   type ProviderBillingEvent,
   ProviderResponseMalformedError,
+  providerRecord,
 } from "../provider-port";
 import { isWooviGlobalId } from "./ids";
 
@@ -76,13 +77,6 @@ const isoInstantPattern =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const centsPattern = /^\d{1,15}$/;
 
-function record(value: unknown): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new ProviderResponseMalformedError();
-  }
-  return value as Record<string, unknown>;
-}
-
 function code(value: unknown): string {
   if (typeof value !== "string" || !providerCodePattern.test(value)) {
     throw new ProviderResponseMalformedError();
@@ -116,14 +110,14 @@ function amountFromCents(value: unknown): string {
 
 /** The allowed keys of a subscription. */
 export function pickWooviSubscription(raw: unknown): WooviSubscription {
-  const source = record(raw);
+  const source = providerRecord(raw);
   if (!isWooviGlobalId("subscription", source.globalID)) {
     throw new ProviderResponseMalformedError();
   }
   const pix =
     source.pixRecurring === undefined || source.pixRecurring === null
       ? {}
-      : record(source.pixRecurring);
+      : providerRecord(source.pixRecurring);
   const months = WOOVI_CYCLE_MONTHS[code(source.frequency)];
   return {
     authorization: optionalCode(pix.status),
@@ -138,7 +132,7 @@ export function pickWooviSubscription(raw: unknown): WooviSubscription {
 
 /** The allowed keys of an installment. */
 export function pickWooviInstallment(raw: unknown): WooviInstallment {
-  const source = record(raw);
+  const source = providerRecord(raw);
   if (
     !(
       isWooviGlobalId("installment", source.globalID) &&
@@ -150,7 +144,7 @@ export function pickWooviInstallment(raw: unknown): WooviInstallment {
   const cobr =
     source.cobr === undefined || source.cobr === null
       ? null
-      : record(source.cobr);
+      : providerRecord(source.cobr);
   return {
     amount: amountFromCents(source.value),
     charge: cobr === null ? null : optionalCode(cobr.status),
@@ -788,11 +782,11 @@ const endToEndIdPattern = /^[A-Za-z\d]{32}$/;
  * on a real installment yet (S3.2): another shape throws.
  */
 export function pickWooviEndToEndId(raw: unknown): string {
-  const source = record(raw);
+  const source = providerRecord(raw);
   const cobr =
     source.cobr === undefined || source.cobr === null
       ? {}
-      : record(source.cobr);
+      : providerRecord(source.cobr);
   const value = cobr.endToEndId ?? source.endToEndId;
   if (typeof value !== "string" || !endToEndIdPattern.test(value)) {
     throw new ProviderResponseMalformedError();

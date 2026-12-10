@@ -1,3 +1,5 @@
+import { normalizePathname } from "../lib/pathname";
+
 /** The destinations of the menu (the navigation map, § 1): ten, with Ajuda e contato last, and an eleventh, Pendências, while it has something. */
 export type NavId =
   | "attention"
@@ -435,7 +437,7 @@ export function legacyAddress(
   hash: string,
   phone = false
 ): string | null {
-  const normalized = pathname.replace(trailingSlashes, "") || "/";
+  const normalized = normalizePathname(pathname);
   const moved =
     expensesTabAddress(normalized, search, hash) ??
     accountTabAddress(normalized, search, hash);
@@ -508,8 +510,6 @@ export type ResolvedRoute =
       title: string;
     };
 
-const trailingSlashes = /\/+$/;
-
 function isTabScreen(screen: ScreenId): screen is TabScreenId {
   return Object.hasOwn(SCREEN_TABS, screen);
 }
@@ -524,7 +524,7 @@ export function resolveRoute(
   search = "",
   phone = false
 ): ResolvedRoute {
-  const normalized = pathname.replace(trailingSlashes, "") || "/";
+  const normalized = normalizePathname(pathname);
   const route = Object.hasOwn(ROUTES, normalized)
     ? ROUTES[normalized]
     : undefined;
@@ -565,7 +565,7 @@ export function screenKeyOf(
   search = "",
   phone = false
 ): string | null {
-  const normalized = pathname.replace(trailingSlashes, "") || "/";
+  const normalized = normalizePathname(pathname);
   const route = Object.hasOwn(ROUTES, normalized)
     ? ROUTES[normalized]
     : undefined;
@@ -615,7 +615,7 @@ const ENTRY_PAGES: Readonly<Record<string, EntryPageId>> = {
 
 /** The sign-in page a pathname opens, or null. Exact paths only (a trailing slash is the same page). */
 export function entryPageFor(pathname: string): EntryPageId | null {
-  const normalized = pathname.replace(trailingSlashes, "") || "/";
+  const normalized = normalizePathname(pathname);
   return Object.hasOwn(ENTRY_PAGES, normalized)
     ? (ENTRY_PAGES[normalized] ?? null)
     : null;

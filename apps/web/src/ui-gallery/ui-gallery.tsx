@@ -1697,6 +1697,9 @@ export function UiGallery() {
             <div>
               <RetryButton onClick={noop} />
             </div>
+            <p aria-live="polite" className={`min-h-5 ${SUPPORT_CLASS}`}>
+              <SlowReadNote announce={false} />
+            </p>
             <Alert>
               <AlertDescription>
                 Esta venda ainda não foi enviada.

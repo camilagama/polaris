@@ -1,5 +1,9 @@
 import { OUTBOX_EVENT_TYPES, type OutboxEventType } from "./outbox";
-import { parseQueueEnvelope, QUEUE_ENVELOPE_VERSION } from "./queue-envelope";
+import {
+  isRecord,
+  parseQueueEnvelope,
+  QUEUE_ENVELOPE_VERSION,
+} from "./queue-envelope";
 
 /**
  * The dead-letter queue (plan PR111, ADR 0085): where a queue message goes when the consumer can do
@@ -78,10 +82,6 @@ const REFUSAL_CAUSES: readonly string[] = [
   "unknown_type",
   "wrong_queue",
 ];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isEventType(value: unknown): value is OutboxEventType {
   return (

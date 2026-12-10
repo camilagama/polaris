@@ -4,8 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { STALE_COPY_TITLE } from "../lib/read-wait-text";
 import { RetryButton } from "@/ui/retry-button";
 
-/** @public Importers of this module keep resolving `SlowReadNote` while it lives in `ui/slow-read-note`; knip sees no use in this tree. */
-// biome-ignore lint/performance/noBarrelFile: the single re-export that keeps those importers working
+// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of the Início and the Resultado working while the line lives in `ui/slow-read-note`
 export { SlowReadNote } from "../ui/slow-read-note";
 
 /**

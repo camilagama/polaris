@@ -65,6 +65,7 @@ const VISUAL_STATES = [
   ],
   ["aparelhos lista", "aparelhos-lista"],
   ["pendências vazio", "pendencias-vazio"],
+  ["pendências com itens", "pendencias-com-itens"],
   ["ajuda", "ajuda"],
   ["trocar senha", "trocar-senha"],
   ["seus dados com cópias", "seus-dados"],
@@ -157,10 +158,22 @@ const BLOCK_CONTEXTS = [
 
 /** The Início with sales is the densest screen of the app: it is also drawn at 320 px, where its blocks and tiles are tightest. */
 const HOME_320_FILES: readonly string[] = ["inicio-com-vendas"];
-const HOME_320_CONTEXTS = [
+const NARROW_320_CONTEXTS = [
   { theme: "claro", touch: true, viewport: "320" },
   { theme: "escuro", touch: true, viewport: "320" },
 ] as const;
+
+/**
+ * The offer of the Assinatura, the shell's expired offline access and the Pendências, empty and with refused items, are also
+ * drawn at 320 px, the narrowest width the app promises, where the offer's plan card, the notice, the empty message and
+ * the rows of refused items are tightest.
+ */
+const NARROW_320_FILES: readonly string[] = [
+  "assinatura-oferta",
+  "shell-acesso-vencido",
+  "pendencias-vazio",
+  "pendencias-com-itens",
+];
 
 /** The chart of the Resultado at the widths where the side menu squeezes the content (760 and 1024 px), and its goals at 760 px. */
 const RESULT_CHART_FILES: readonly string[] = ["resultado-grafico"];
@@ -179,7 +192,8 @@ const standardContextsOf = (file: string): readonly UiContext[] => [
   ...CONTEXTS,
   ...(HOME_FILES.includes(file) ? HOME_CONTEXTS : []),
   ...(ENTRY_FILES.includes(file) ? ENTRY_CONTEXTS : []),
-  ...(HOME_320_FILES.includes(file) ? HOME_320_CONTEXTS : []),
+  ...(HOME_320_FILES.includes(file) ? NARROW_320_CONTEXTS : []),
+  ...(NARROW_320_FILES.includes(file) ? NARROW_320_CONTEXTS : []),
   ...(RESULT_CHART_FILES.includes(file) ? RESULT_CHART_CONTEXTS : []),
   ...(RESULT_GOALS_FILES.includes(file) ? RESULT_GOALS_CONTEXTS : []),
   ...(TABS_FILES.includes(file) ? TABS_CONTEXTS : []),

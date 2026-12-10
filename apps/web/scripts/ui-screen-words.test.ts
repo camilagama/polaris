@@ -16,7 +16,9 @@ import { describe, expect, it } from "vitest";
  * log message with one of the words is a sentence too: write it with another word, or list it.
  *
  * Rule A fails a whole word (any case, accents kept) among `internet`, `offline`, `servidor`, `operação`, `operações`,
- * `liquidação`, `liquidações`, `organização`, `organizações`, `alvo`, `alvos`. Rule B fails ` — ` and ` – ` (a long or a
+ * `liquidação`, `liquidações`, `organização`, `organizações`, `alvo`, `alvos`, or the phrase `perfil de pagamento` (also
+ * `perfis de pagamento`, any spacing or line break between the words; DESIGN.md: the screen says "forma de receber"; the
+ * name stays in code, comments and business rules, which the scan does not read). Rule B fails ` — ` and ` – ` (a long or a
  * medium dash between spaces, also as `&mdash;` or `{" — "}`); a lone "—" used as an empty value does not split text.
  *
  * What the scan does NOT see: text assembled at run time from pieces (`"Inter" + "net"`), the e-mails written in
@@ -48,6 +50,7 @@ type Word =
   | "offline"
   | "operação"
   | "organização"
+  | "perfil de pagamento"
   | "servidor"
   | "travessão";
 
@@ -110,7 +113,7 @@ interface Finding {
 const PLACEHOLDER = "\u0001";
 const WORD_CHAR = String.raw`[\p{L}\p{N}_]`;
 const BANNED = new RegExp(
-  `(?<!${WORD_CHAR})(internet|offline|servidor|opera[çc](?:[ãa]o|[õo]es)|liquida[çc](?:[ãa]o|[õo]es)|organiza[çc](?:[ãa]o|[õo]es)|alvos?)(?!${WORD_CHAR})`,
+  `(?<!${WORD_CHAR})(internet|offline|servidor|opera[çc](?:[ãa]o|[õo]es)|liquida[çc](?:[ãa]o|[õo]es)|organiza[çc](?:[ãa]o|[õo]es)|alvos?|perf(?:il|is)\\s+de\\s+pagamento)(?!${WORD_CHAR})`,
   "giu"
 );
 const DASH_BETWEEN_SPACES = /\s[—–]\s|&[mn]dash;|&#(?:x20(?:13|14)|821[12]);/i;
@@ -168,6 +171,9 @@ function wordOf(match: string): Word {
   }
   if (lower.startsWith("organiza")) {
     return "organização";
+  }
+  if (lower.startsWith("perf")) {
+    return "perfil de pagamento";
   }
   return lower.startsWith("alvo") ? "alvo" : (lower as Word);
 }
@@ -673,6 +679,10 @@ describe("o que a trava lê", () => {
     ["alvo", "Defina os alvos do mês."],
     ["operação", "Esta OPERAÇÃO falhou."],
     ["operação", "Esta operacao falhou."],
+    ["perfil de pagamento", "Escolha o perfil de pagamento."],
+    ["perfil de pagamento", "Perfil de pagamento"],
+    ["perfil de pagamento", "Sem PERFIL  DE PAGAMENTO."],
+    ["perfil de pagamento", "Cadastre os perfis de pagamento."],
   ] as const)("a palavra %s num literal reprova: %s", (word, text) => {
     const problems = run(lit(text));
     expect(problems).toEqual([
@@ -693,6 +703,22 @@ describe("o que a trava lê", () => {
     expect(run('const a = "Sem intern\\u0065t";')).toHaveLength(1);
     expect(run("const a = <p>\n  Sem\n  internet\n</p>;")).toHaveLength(1);
     expect(run("const a = <p>{count} operações</p>;")).toHaveLength(1);
+  });
+
+  it("a frase perfil de pagamento reprova em JSX, em atributo e quebrada em linhas; forma de receber e perfil sozinho passam", () => {
+    const at = `${fresh}:1: "perfil de pagamento" (DESIGN.md, Palavras da tela)`;
+    expect(run("const a = <p>Perfil de pagamento</p>;")).toEqual([at]);
+    expect(
+      run('const a = <input aria-label="Perfil de pagamento" />;')
+    ).toEqual([at]);
+    expect(run("const a = <p>\n  Perfil de\n  pagamento\n</p>;")).toHaveLength(
+      1
+    );
+    expect(run(lit("Forma de receber"))).toEqual([]);
+    expect(run(lit("Perfil da loja e pagamento"))).toEqual([]);
+    expect(run("const perfilDePagamento = 1; // perfil de pagamento")).toEqual(
+      []
+    );
   });
 
   it("a palavra dentro de outra palavra não reprova", () => {

@@ -1,5 +1,6 @@
 import type { LocalCustomerReadModel } from "@polaris/contracts";
 import { normalizeCustomerProfile } from "@polaris/domain/customers/customer";
+import { type CustomerPayload, isCustomerPayload } from "./customer-payload";
 import type { OutboxCommand } from "./outbox/command";
 import type { Outbox } from "./outbox/outbox";
 
@@ -21,14 +22,7 @@ import type { Outbox } from "./outbox/outbox";
  */
 const CUSTOMER_UPDATE_COMMAND = "customer.update";
 
-interface CustomerUpdatePayload {
-  customerId: string;
-  email: string | null;
-  name: string;
-  notes: string | null;
-  phone: string | null;
-  [key: string]: string | null;
-}
+type CustomerUpdatePayload = CustomerPayload;
 
 export interface UpdateOfflineCustomerRequest {
   /** What the customer looked like when the person started editing. */
@@ -47,17 +41,10 @@ export interface UpdateOfflineCustomerRequest {
   outbox: Outbox;
 }
 
-function isUpdatePayload(value: unknown): value is CustomerUpdatePayload {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const row = value as Record<string, unknown>;
-  return typeof row.customerId === "string" && typeof row.name === "string";
-}
-
 function updatesOf(commands: OutboxCommand[]) {
   return commands.flatMap((command) =>
-    command.type === CUSTOMER_UPDATE_COMMAND && isUpdatePayload(command.payload)
+    command.type === CUSTOMER_UPDATE_COMMAND &&
+    isCustomerPayload(command.payload)
       ? [{ command, payload: command.payload }]
       : []
   );

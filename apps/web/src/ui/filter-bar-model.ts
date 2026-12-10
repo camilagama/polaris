@@ -166,6 +166,15 @@ export function removeRule(
   return rules.filter((rule) => rule.fieldId !== fieldId);
 }
 
+/** The text the rule of `fieldId` holds; "" when there is no such rule or its value is a period. */
+export function ruleText(
+  rules: readonly FilterRule[],
+  fieldId: string
+): string {
+  const value = rules.find((rule) => rule.fieldId === fieldId)?.value;
+  return typeof value === "string" ? value : "";
+}
+
 /** "Limpar tudo" only with two or more pills: with one, its own X is the same gesture. */
 export function showClearAll(pills: number): boolean {
   return pills >= CLEAR_ALL_FROM;

@@ -3,6 +3,7 @@ import type { PrivacyMaintenanceClient } from "@polaris/db/privacy-maintenance";
 import { outboxIdempotencyKey } from "@polaris/domain/events/outbox";
 import type { QueueEnvelope } from "@polaris/domain/events/queue-envelope";
 import { logger, opaqueId } from "@polaris/observability/logger";
+import { emailAppOrigin } from "../email-app-origin";
 import { PermanentHandlerError } from "../queue/consumer";
 import {
   type ClosureNoticeEmailConfig,
@@ -84,28 +85,12 @@ export function closureNoticeEmailConfig(bindings: {
   }
   const apiKey = bindings.RESEND_API_KEY?.trim();
   const from = bindings.AUTH_EMAIL_FROM?.trim();
-  const origin = appOrigin(bindings.BETTER_AUTH_BASE_URL);
+  const origin = emailAppOrigin(bindings.BETTER_AUTH_BASE_URL);
   if (!(apiKey && from && origin)) {
     return null;
   }
   const replyTo = bindings.AUTH_EMAIL_REPLY_TO?.trim();
   return { apiKey, appOrigin: origin, from, ...(replyTo ? { replyTo } : {}) };
-}
-
-function appOrigin(value: string | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-  try {
-    const url = new URL(value.trim());
-    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-    if (url.protocol === "https:" || (url.protocol === "http:" && local)) {
-      return url.origin;
-    }
-  } catch {
-    // not a URL: the e-mail stays off
-  }
-  return null;
 }
 
 /**

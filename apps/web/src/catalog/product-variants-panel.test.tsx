@@ -155,6 +155,123 @@ describe("a espera das variantes", () => {
   });
 });
 
+describe("a frase de espera longa das variantes", () => {
+  const PHRASE = "Demorando mais que o normal…";
+
+  function renderPanel() {
+    return render(
+      <StaticOrganizationProvider
+        organization={{
+          id: "o1",
+          name: "Loja",
+          role: "owner",
+          timezone: "UTC",
+        }}
+      >
+        <ProductVariantsPanel
+          configurationDraft={null}
+          focusVariantId={null}
+          onConfigurationDraftChange={noop}
+          onProductUpdated={noop}
+          organizationId="o1"
+          product={{ id: "p1" } as ProductReadModel}
+        />
+      </StaticOrganizationProvider>
+    );
+  }
+
+  function reservedLine(status: HTMLElement) {
+    const line = status.querySelector(":scope > p");
+    expect(line).not.toBeNull();
+    return line as HTMLElement;
+  }
+
+  it("reserva a linha vazia, sem papel próprio, e só diz a frase depois de 3 s", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      getVariants.mockReturnValue(new Promise(() => undefined));
+      renderPanel();
+      const status = screen.getByRole("status");
+      const line = reservedLine(status);
+      expect(line.className).toContain("min-h-4.5");
+      expect(line.className).toContain("text-support");
+      expect(line.textContent).toBe("");
+      expect(status.textContent).toBe("Carregando variantes…");
+
+      await act(() => vi.advanceTimersByTimeAsync(2999));
+      expect(line.textContent).toBe("");
+
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(line.textContent).toBe(PHRASE);
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      expect(within(status).getByText("Carregando variantes…").className).toBe(
+        "sr-only"
+      );
+      expect(within(line).queryByRole("status")).toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it("tira a frase quando a leitura termina com sucesso", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let resolve: (value: unknown) => void = noop;
+      getVariants.mockReturnValue(
+        new Promise((done) => {
+          resolve = done;
+        })
+      );
+      renderPanel();
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(screen.getByText(PHRASE)).not.toBeNull();
+
+      await act(async () => {
+        resolve(configured);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(screen.queryByText(PHRASE)).toBeNull();
+      expect(screen.queryByText("Carregando variantes…")).toBeNull();
+      expect(
+        screen.getByRole("list", { name: "Variantes cadastradas" })
+      ).not.toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it("tira a frase quando a leitura falha, e o aviso de erro de leitura fica", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let reject: (reason: unknown) => void = noop;
+      getVariants.mockReturnValue(
+        new Promise((_, fail) => {
+          reject = fail;
+        })
+      );
+      renderPanel();
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(screen.getByText(PHRASE)).not.toBeNull();
+
+      await act(async () => {
+        reject(new Error("recusada"));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(screen.queryByText(PHRASE)).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Tentar novamente" })
+      ).not.toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("o foco depois de configurar as variantes", () => {
   const unconfigured = {
     configured: false,

@@ -1,4 +1,8 @@
-import { isValidCalendarDate } from "../inventory/calendar-date";
+import {
+  addCalendarDays,
+  calendarDaysBetween,
+  isValidCalendarDate,
+} from "../inventory/calendar-date";
 import {
   EARLIEST_EXPENSE_COMPETENCE,
   MAX_EXPENSE_COMPETENCE_DAYS_AHEAD,
@@ -152,13 +156,6 @@ export interface NormalizedExpenseRule {
   startsOn: string;
 }
 
-function addDays(date: string, days: number): string {
-  const [year, month, day] = parts(date);
-  return new Date(Date.UTC(year, month - 1, day + days))
-    .toISOString()
-    .slice(0, 10);
-}
-
 /**
  * Validates what a person typed for a rule: the amount and text with the rules
  * of an expense, a known frequency, real dates, the start date inside the
@@ -172,7 +169,7 @@ export function normalizeExpenseRule(
   if (
     !isValidCalendarDate(input.startsOn) ||
     input.startsOn < EARLIEST_EXPENSE_COMPETENCE ||
-    input.startsOn > addDays(today, MAX_EXPENSE_COMPETENCE_DAYS_AHEAD)
+    input.startsOn > addCalendarDays(today, MAX_EXPENSE_COMPETENCE_DAYS_AHEAD)
   ) {
     throw new InvalidExpenseRuleError();
   }
@@ -221,15 +218,7 @@ export function normalizeExpenseRuleTemplate(
 
 /** The calendar date before `date`. */
 export function dayBefore(date: string): string {
-  return addDays(date, -1);
-}
-
-function daysBetween(earlier: string, later: string): number {
-  const [y1, m1, d1] = parts(earlier);
-  const [y2, m2, d2] = parts(later);
-  return Math.round(
-    (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000
-  );
+  return addCalendarDays(date, -1);
 }
 
 /**
@@ -249,7 +238,7 @@ export function occurrencesThrough(
   const [y2, m2] = parts(date);
   let steps: number;
   if (frequency === "weekly") {
-    steps = Math.floor(daysBetween(startsOn, date) / 7);
+    steps = Math.floor(calendarDaysBetween(startsOn, date) / 7);
   } else if (frequency === "monthly") {
     steps = (y2 - y1) * 12 + (m2 - m1);
   } else {

@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { DateRangePicker } from "@/ui/date-range-picker";
 import type { DateRange } from "@/ui/date-values";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
+import { ruleText } from "@/ui/filter-bar-model";
 import {
   HISTORY_STATUS_FILTERS,
   type HistoryFilters,
@@ -52,19 +53,14 @@ export function historyRules(filters: HistoryFilters): FilterRule[] {
   return rules;
 }
 
-function textOf(rules: readonly FilterRule[], fieldId: string): string {
-  const value = rules.find((rule) => rule.fieldId === fieldId)?.value;
-  return typeof value === "string" ? value : "";
-}
-
 /** The bar's next list as the three filters it holds, every one written (a pill taken out is an empty filter). */
 export function historyFilters(
   rules: readonly FilterRule[]
 ): Pick<HistoryFilters, "customer" | "query" | "status"> {
-  const status = textOf(rules, FIELD_STATUS);
+  const status = ruleText(rules, FIELD_STATUS);
   return {
-    customer: textOf(rules, FIELD_CUSTOMER),
-    query: textOf(rules, FIELD_QUERY),
+    customer: ruleText(rules, FIELD_CUSTOMER),
+    query: ruleText(rules, FIELD_QUERY),
     status: isStatusFilter(status) ? status : "",
   };
 }

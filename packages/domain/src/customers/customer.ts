@@ -1,3 +1,5 @@
+import { optionalText } from "../text/optional-text";
+
 /** Text limits shared by the contract, the domain and the database CHECKs. */
 export const MAX_CUSTOMER_NAME_LENGTH = 200;
 export const MAX_CUSTOMER_PHONE_LENGTH = 40;
@@ -65,11 +67,6 @@ export class CustomerVersionConflictError extends Error {
     super("customer_version_conflict");
     this.name = "CustomerVersionConflictError";
   }
-}
-
-function optionalText(value: string | null | undefined): string | null {
-  const normalized = value?.trim() ?? "";
-  return normalized || null;
 }
 
 export function normalizeCustomerProfile(

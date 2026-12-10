@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useMemo } from "react";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
-import { TOGGLE_ON } from "@/ui/filter-bar-model";
+import { ruleText, TOGGLE_ON } from "@/ui/filter-bar-model";
 import {
   STOCK_FILTERS,
   type StockFilter,
@@ -40,18 +40,13 @@ export function stockRules(filters: StockBarFilters): FilterRule[] {
   return rules;
 }
 
-function chosen(rules: readonly FilterRule[], fieldId: string): string {
-  const value = rules.find((rule) => rule.fieldId === fieldId)?.value;
-  return typeof value === "string" ? value : "";
-}
-
 /** The bar's next list as the three filters the page keeps, every one written (a pill taken out is a filter turned off). */
 export function stockFilters(rules: readonly FilterRule[]): StockBarFilters {
-  const balance = chosen(rules, FIELD_BALANCE);
+  const balance = ruleText(rules, FIELD_BALANCE);
   return {
-    includeArchived: chosen(rules, FIELD_ARCHIVED) === TOGGLE_ON,
+    includeArchived: ruleText(rules, FIELD_ARCHIVED) === TOGGLE_ON,
     stock: isNarrowingBalance(balance) ? balance : "all",
-    unknownCost: chosen(rules, FIELD_UNKNOWN_COST) === TOGGLE_ON,
+    unknownCost: ruleText(rules, FIELD_UNKNOWN_COST) === TOGGLE_ON,
   };
 }
 

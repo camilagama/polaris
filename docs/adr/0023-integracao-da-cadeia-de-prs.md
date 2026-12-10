@@ -31,3 +31,7 @@ Decidido na revisão do checkpoint Gate 4 (13/10/2026):
 - **Merge sequencial de cada PR em `main`.** Preserva o histórico PR a PR, mas exige mais de vinte merges e reexecuções de CI, uma por vez.
 - **Manter tudo empilhado até a Fase 5.** Adia o custo, mas a cadeia continua crescendo e o risco de conflito aumenta.
 - **Rebase de toda a cadeia sobre `main`.** Reescreve histórico publicado e invalida CI e revisões já feitas.
+
+## Emenda (07/12/2026): a integração por fase foi substituída pelo fluxo do ADR 0060
+
+A integração por fase foi cumprida e a cadeia empilhada deixou de existir. Desde então todo pull request parte da `main` e entra por squash, um a um. O merge é do automerge autorizado pelo responsável, que dispara a suíte completa no head atualizado com a `main` e só mescla com ela verde ([ADR 0060](0060-ci-economico-em-minutos.md), emenda de 21/11/2026). A estratégia "integrar por fase" e o prazo "antes da Fase 5" acima não valem mais. Continua valendo: nenhum merge sem autorização do responsável. O texto original fica como estava.

@@ -4,6 +4,7 @@ import {
   FRESH_SESSION_TEXT,
   type RequestRefusal,
 } from "../data-export/data-export-model";
+import { formatLongDate } from "../lib/long-date";
 import type { SaleRefusal } from "../lib/organization-closed";
 import {
   isDefiniteRpcRejection,
@@ -84,21 +85,7 @@ export function renewalText(renewal: Renewal): string {
   return renewal === null ? RENEWAL_UNKNOWN_TEXT : RENEWAL_TEXT[renewal];
 }
 
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
-  day: "numeric",
-  month: "long",
-  timeZone: "UTC",
-  year: "numeric",
-});
-
-const FIRST_OF_MONTH = /^1 de /;
 const DAY_MS = 86_400_000;
-
-function formatCalendarDate(date: string): string {
-  return dateFormatter
-    .format(new Date(`${date}T12:00:00.000Z`))
-    .replace(FIRST_OF_MONTH, "1º de ");
-}
 
 /** Keeps "às" and the time on one line: a break between them leaves the hour alone on the next one. */
 const NO_BREAK_SPACE = "\u00a0";
@@ -113,7 +100,7 @@ function formatTime(instant: string, timeZone: string): string {
 }
 
 function dateOf(instant: string, timeZone: string): string {
-  return formatCalendarDate(localDate(new Date(instant), timeZone));
+  return formatLongDate(localDate(new Date(instant), timeZone));
 }
 
 function daysUntil(date: string, now: number, timeZone: string): number {
@@ -136,7 +123,7 @@ function daysLeftText(days: number): string | null {
 }
 
 function copyLimitText(store: ClosedStore): string {
-  return `${formatCalendarDate(store.deletionDate)}, ${formatTime(store.exportOpenUntil, store.timezone)} (horário da sua loja)`;
+  return `${formatLongDate(store.deletionDate)}, ${formatTime(store.exportOpenUntil, store.timezone)} (horário da sua loja)`;
 }
 
 export function copyClosedText(store: ClosedStore): string {
@@ -194,7 +181,7 @@ export function panelDates(store: ClosedStore, now: number): PanelDate[] {
     {
       left: deletionLeft ?? "já podem ser apagados",
       term: "Dados apagados a partir de",
-      value: formatCalendarDate(store.deletionDate),
+      value: formatLongDate(store.deletionDate),
     },
   ];
 }
@@ -212,7 +199,7 @@ export function panelTitle(store: ClosedStore): string {
  */
 export function phaseLines(store: ClosedStore, now: number): string[] {
   const tz = store.timezone;
-  const deletion = formatCalendarDate(store.deletionDate);
+  const deletion = formatLongDate(store.deletionDate);
   const deletionDays = daysLeftText(daysUntil(store.deletionDate, now, tz));
   const deletionWithDays = deletionDays
     ? `${deletion} (${deletionDays})`

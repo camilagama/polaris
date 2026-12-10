@@ -11,6 +11,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { likePattern } from "./like-pattern";
 import { readConfirmedSale } from "./sale-repository";
 import { customers } from "./schema/customer";
 import type { SaleCancellationRecord } from "./sale-cancellation-repository";
@@ -87,12 +88,6 @@ function groupBy<T>(rows: readonly T[], key: (row: T) => string) {
     grouped.set(key(row), bucket);
   }
   return grouped;
-}
-
-const likeSpecialCharactersPattern = /[\\%_]/g;
-
-function likePattern(text: string): string {
-  return `%${text.replace(likeSpecialCharactersPattern, "\\$&")}%`;
 }
 
 function saleListConditions(

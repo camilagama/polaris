@@ -23,6 +23,7 @@ import {
 } from "@polaris/domain/admin/support-access";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
+import { hasControlCharacter } from "./control-character";
 import { readBody, sameOrigin, UUID } from "./support-routes";
 
 /**
@@ -112,16 +113,6 @@ const UUID_IN_PATH =
 const ISO_INSTANT =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
 
-function controlCharacter(text: string): boolean {
-  for (const character of text) {
-    const code = character.codePointAt(0) ?? 0;
-    if (code < 32 || code === 127) {
-      return true;
-    }
-  }
-  return false;
-}
-
 export function privacyRoutes(
   dependencies: PrivacyDependencies,
   requireCapability: (
@@ -189,7 +180,7 @@ export function privacyRoutes(
       typeof organizationId !== "string" ||
       organizationId.length === 0 ||
       organizationId.length > MAX_ID_LENGTH ||
-      controlCharacter(organizationId) ||
+      hasControlCharacter(organizationId) ||
       typeof body.reason !== "string" ||
       (body.receivedAt !== undefined &&
         (typeof body.receivedAt !== "string" ||

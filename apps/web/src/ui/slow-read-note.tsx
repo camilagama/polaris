@@ -9,7 +9,7 @@ const SLOW_READ_MS = 3000;
  * so it fits in a line of text that is already there): empty for the first ~3 s, then the line. A status (the region
  * is there from the start, so the line is announced) with no button: the tries go on by themselves.
  */
-function SlowReadNote({
+export function SlowReadNote({
   announce = true,
   className,
 }: {
@@ -28,5 +28,3 @@ function SlowReadNote({
     </span>
   );
 }
-
-export { SlowReadNote };
