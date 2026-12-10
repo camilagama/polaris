@@ -1,5 +1,6 @@
 import type { GoalReadModel, PeriodSummaryReadModel } from "@polaris/contracts";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
+import { addCalendarDays } from "@polaris/domain/inventory/calendar-date";
 import { Money } from "@polaris/domain/money/money";
 import {
   formatGoalValue,
@@ -37,12 +38,7 @@ function utcDate(day: string): Date {
   return new Date(`${day}T00:00:00.000Z`);
 }
 
-/** A calendar day `days` away from `day` (YYYY-MM-DD), with no time zone in the way. */
-export function addDays(day: string, days: number): string {
-  return new Date(utcDate(day).getTime() + days * DAY)
-    .toISOString()
-    .slice(0, 10);
-}
+export const addDays = addCalendarDays;
 
 export function firstOfMonth(day: string): string {
   return `${day.slice(0, 7)}-01`;

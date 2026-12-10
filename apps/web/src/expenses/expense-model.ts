@@ -9,6 +9,7 @@ import {
   MAX_EXPENSE_DESCRIPTION_LENGTH,
   MAX_EXPENSE_PAYEE_LENGTH,
 } from "@polaris/domain/expenses/expense";
+import { addCalendarDays } from "@polaris/domain/inventory/calendar-date";
 import { formatDate } from "@/ui/date-values";
 import { isCalendarDate } from "../lib/dates";
 import { isDraftChanged } from "../lib/unsent-work";
@@ -245,12 +246,7 @@ export const EXPENSE_DRAFT_FIELDS: readonly ExpenseDraftField[] = [
   "payee",
 ];
 
-export function addDays(day: string, days: number): string {
-  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, date + days))
-    .toISOString()
-    .slice(0, 10);
-}
+export const addDays = addCalendarDays;
 
 export const COMPETENCE_TOO_FAR_AHEAD_MESSAGE =
   "A data de competência pode ser no máximo um ano à frente.";
