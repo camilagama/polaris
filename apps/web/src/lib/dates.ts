@@ -31,6 +31,14 @@ export function isCalendarDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
+/** The whole calendar days from `from` to `to` (YYYY-MM-DD): 0 on the same day, negative when `to` is before. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) /
+      86_400_000
+  );
+}
+
 export interface ClockParts {
   /** dd/mm/aaaa */
   date: string;

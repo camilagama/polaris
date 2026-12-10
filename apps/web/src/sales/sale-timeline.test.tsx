@@ -12,13 +12,13 @@ const ID = "00000000-0000-4000-8000-000000000070";
 const ITEM_LABEL = "Camiseta · Azul / M";
 const CANCEL_NOTE = "Cliente desistiu da compra";
 const RETURN_NOTE = "Veio rasgada";
-const CANCELLED_LINE = /^Cancelada, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
+const CANCELLED_LINE = /^Cancelada, \d{2}\/06\/2026,\u00A0\d{2}:\d{2}$/;
 const REGISTERED_LINE =
-  /^Confirmada no Polaris, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
-const SALE_LINE = /^Venda feita, \d{2}\/06\/2026 · \d{2}:\d{2}$/;
+  /^Confirmada no Polaris, \d{2}\/06\/2026,\u00A0\d{2}:\d{2}$/;
+const SALE_LINE = /^Venda feita, \d{2}\/06\/2026,\u00A0\d{2}:\d{2}$/;
 const OL = /<ol[\s>]/g;
 const REASON_THEN_DATE =
-  /<p class="[^"]*justify-between[^"]*"><span class="[^"]*font-medium[^"]*">Item com defeito<\/span><span class="sr-only">, <\/span><span class="[^"]*text-muted-foreground[^"]*">\d{2}\/06\/2026 · \d{2}:\d{2}<\/span><\/p>/g;
+  /<p class="[^"]*justify-between[^"]*"><span class="[^"]*font-medium[^"]*">Item com defeito<\/span><span class="sr-only">, <\/span><span class="[^"]*text-muted-foreground[^"]*">\d{2}\/06\/2026,\u00A0\d{2}:\d{2}<\/span><\/p>/g;
 const DOT_BEFORE_REASON = /·(\s|&nbsp;)*Item com defeito/;
 const CANCELLED_NOTE = /<p[^>]*>(O registro original[^<]*)<\/p>/;
 const LI = /<li[\s>]/g;

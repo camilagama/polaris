@@ -424,23 +424,58 @@ function SectionHeadSkeleton({ help }: { help: SectionHelpLength }) {
 /**
  * The ghost of a field with its label (a text field in a form): the label in a box of 19.25 px (14 px over a tight line)
  * with a bar of 14 px, 6 px under it the field, 32 px tall and 44 px on a touch screen, as the input group is. `action`
- * adds the button that saves it, a small one at the right end 12 px below, 28 px tall and 32 px on a touch screen. The box
- * is `aria-hidden`: the panel that holds it names the wait once.
+ * adds the button that saves it, a small one at the right end 12 px below, 28 px tall and 32 px on a touch screen. `hint`
+ * adds the help line the real field has under the control, an 18 px box 6 px below it (`LineSkeleton`). `tall` swaps the
+ * one-line control for the box of a long text, 3 rows: 80 px, 90 px on a touch screen (16 px text). The box is
+ * `aria-hidden`: the panel that holds it names the wait once.
  */
-function FieldSkeleton({ action = false }: { action?: boolean }) {
+function FieldSkeleton({
+  action = false,
+  hint = false,
+  tall = false,
+}: {
+  action?: boolean;
+  hint?: boolean;
+  tall?: boolean;
+}) {
   return (
     <div aria-hidden="true" className="grid gap-3" data-slot="field-skeleton">
       <div className="grid gap-1.5">
         <div className="flex h-[1.203125rem] items-center">
           <Skeleton className="h-3.5 w-28" />
         </div>
-        <Skeleton className="h-ctl-md touch:h-11 w-full rounded-md" />
+        <Skeleton
+          className={
+            tall
+              ? "h-20 touch:h-[5.625rem] w-full rounded-md"
+              : "h-ctl-md touch:h-11 w-full rounded-md"
+          }
+        />
+        {hint ? <LineSkeleton /> : null}
       </div>
       {action ? (
         <div className="flex justify-end">
           <Skeleton className="h-ctl-sm w-24 rounded-lg" />
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The ghost of the legend of a group of fields (`FieldLegend`, a 20 px line): a box of 20 px with a bar of 14 px and
+ * the 6 px of air the real legend keeps under it. It stands at the top of a plain block that also holds the group's
+ * fields in a `grid gap-4`, so the first field comes 26 px below the top, as under the real legend. The box is
+ * `aria-hidden`: the panel that holds it names the wait once.
+ */
+function GroupLegendSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mb-1.5 flex h-5 items-center"
+      data-slot="group-legend-skeleton"
+    >
+      <Skeleton className="h-3.5 w-36" />
     </div>
   );
 }
@@ -462,6 +497,7 @@ function SwitchSkeleton() {
 export {
   CategoryRowSkeleton,
   FieldSkeleton,
+  GroupLegendSkeleton,
   ImageRowSkeleton,
   LegendFiguresSkeleton,
   LineSkeleton,

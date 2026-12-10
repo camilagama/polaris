@@ -1,6 +1,7 @@
 import type { GoalReadModel } from "@polaris/contracts";
 import { Money } from "@polaris/domain/money/money";
 import type { PaceState } from "@/ui/pace-line";
+import { daysBetween } from "../lib/dates";
 import { goalProgressWidth } from "./goal-model";
 
 export type GoalPaceState = PaceState;
@@ -22,16 +23,6 @@ export const GOAL_PACE_LABEL: Readonly<Record<GoalPaceState, string>> = {
 /** Up to this many tenths of a percent of the target below the expected is still "No ritmo". */
 const ON_PACE_TENTHS = 50;
 const TENTHS = 1000;
-
-const DAY = 86_400_000;
-
-function daysBetween(from: string, to: string): number {
-  return Math.round(
-    (new Date(`${to}T00:00:00.000Z`).getTime() -
-      new Date(`${from}T00:00:00.000Z`).getTime()) /
-      DAY
-  );
-}
 
 /**
  * Where the goal should be today if the sales were the same every day: the share of the period already over, against

@@ -6,9 +6,8 @@ import type {
 import { type Period, rangeProblem } from "../dashboard/result-period";
 import {
   formatBrlAmount,
-  formatCalendarDate,
-  formatDottedInstant,
-  formatLocalTime,
+  formatCalendarDateTime,
+  formatInstant,
   formatQuantity,
 } from "../lib/format";
 import { rpcErrorReason } from "../lib/rpc-error";
@@ -274,8 +273,8 @@ export interface HistoryRow {
   /** The two letters of the circle of the row, empty when the sale has no customer name (the circle is left blank). */
   customerInitials: string;
   customerText: string;
-  /** The commercial date (the organization's calendar day), dd/mm/aaaa. */
-  dateText: string;
+  /** The commercial date (the organization's calendar day) and the local time of the sale, joined as `formatInstant` joins them, e.g. `14/10/2026, 09:00`; the date alone when the time is unreadable. */
+  dateTimeText: string;
   detailHref: string;
   id: string;
   itemCountText: string;
@@ -285,8 +284,6 @@ export interface HistoryRow {
   splitPayment: boolean;
   statusLabel: string;
   statusTone: "cancelled" | "confirmed";
-  /** Local time of the sale on this device, or empty when unreadable. */
-  timeText: string;
   totalText: string;
 }
 
@@ -325,7 +322,7 @@ export function historyRows(state: HistoryState): HistoryRow[] {
     backdated: sale.occurredOn < localDay(sale.confirmedAt),
     customerInitials: rowCustomerInitials(sale),
     customerText: rowCustomerText(sale),
-    dateText: formatCalendarDate(sale.occurredOn),
+    dateTimeText: formatCalendarDateTime(sale.occurredOn, sale.occurredAt),
     detailHref: saleDetailHref(sale.id),
     id: sale.id,
     itemCountText: `${formatQuantity(sale.itemCount)} ${sale.itemCount === 1 ? "item" : "itens"}`,
@@ -334,7 +331,6 @@ export function historyRows(state: HistoryState): HistoryRow[] {
     splitPayment: (sale.paymentMethods?.length ?? 0) > 1,
     statusLabel: sale.status === "cancelled" ? "Cancelada" : "Confirmada",
     statusTone: sale.status,
-    timeText: formatLocalTime(sale.occurredAt),
     totalText: formatBrlAmount(sale.totalDue),
   }));
 }
@@ -614,7 +610,7 @@ function cancellationView(
   const rows = [
     {
       label: "Cancelada em",
-      value: formatDottedInstant(cancellation.cancelledAt),
+      value: formatInstant(cancellation.cancelledAt),
     },
     {
       label: "Motivo",
@@ -652,7 +648,7 @@ function returnsHistory(
   return [...detail.returns]
     .sort((left, right) => right.returnedAt.localeCompare(left.returnedAt))
     .map((entry) => ({
-      dateText: formatDottedInstant(entry.returnedAt),
+      dateText: formatInstant(entry.returnedAt),
       id: entry.id,
       lines: entry.items.map((line) => ({
         key: `${entry.id}-${line.position}`,
@@ -766,7 +762,7 @@ export function saleTimelineEvents(
       key: "sale",
       kind: "sale",
       label: "Venda feita",
-      timeText: formatDottedInstant(occurredAt),
+      timeText: formatInstant(occurredAt),
       tone: cancelled ? "muted" : "sale",
     },
   ];
@@ -776,7 +772,7 @@ export function saleTimelineEvents(
       key: "registered",
       kind: "registered",
       label: "Confirmada no Polaris",
-      timeText: formatDottedInstant(confirmedAt),
+      timeText: formatInstant(confirmedAt),
       tone: "muted",
     });
   }
@@ -786,7 +782,7 @@ export function saleTimelineEvents(
       key: `return-${entry.id}`,
       kind: "return",
       label: "Devolução",
-      timeText: formatDottedInstant(entry.returnedAt),
+      timeText: formatInstant(entry.returnedAt),
       tone: "muted",
     });
   }
@@ -796,7 +792,7 @@ export function saleTimelineEvents(
       key: "cancelled",
       kind: "cancelled",
       label: "Cancelada",
-      timeText: formatDottedInstant(detail.cancellation.cancelledAt),
+      timeText: formatInstant(detail.cancellation.cancelledAt),
       tone: "cancelled",
     });
   }

@@ -16,8 +16,18 @@ import { pathToFileURL } from "node:url";
  * anything (a 503 says a provider secret is missing). Before the checks that compare the release or the shell, a
  * Worker that still answers with another release is waited for, up to `RELEASE_WAIT_CEILING_MS`: the edge shows a
  * new version some seconds after the deploy says it is active. Prints the check, the status and a fixed reason,
- * never a body or a header; the one value taken from a header is the release a Worker still serves, and only when
- * it is 12 hex characters.
+ * never a body or a header; the values taken from a header are the release a Worker still serves (only when it is 12
+ * hex characters) and, on the security header checks, `Referrer-Policy` and `Strict-Transport-Security`, printed only
+ * after they equal the ones of the published `_headers` (a fixed vocabulary). The CSP is never printed: it says only
+ * "frame-ancestors ok", because the catalog policy carries a nonce.
+ *
+ * The security header checks (`securityHeaderChecks`) read `GET /` of the web and catalog hosts after every other check:
+ * CSP with the `frame-ancestors 'none'` directive, `X-Content-Type-Options: nosniff`, and `Referrer-Policy` and
+ * `Strict-Transport-Security` equal to the `/*` block of the `_headers` the deploy published, which is the one source
+ * of the expected values (the file is rendered by `@polaris/http-security`, and a test keeps the two equal). A header
+ * that is absent, repeated or different, or an answer other than 200, fails the smoke naming the header and the host.
+ * `main` turns them on; `runSmoke` runs them only when asked, so a caller with a build folder without `_headers` still
+ * gets the checks it always had.
  *
  * `--env production` runs the same checks against the production Workers. The production domain is not defined in the repository,
  * so no host is written in this file: the hosts, the Access team of the Admin, the expected sign-in methods and release header come
@@ -388,6 +398,143 @@ export function smokeChecks(
   ];
 }
 
+const REFERRER_POLICY_VALUE = /^[a-z]+(?:-[a-z]+)*$/;
+const HSTS_MAX_AGE = /^max-age=(\d+)$/;
+const HEADER_LINE = /^\s+([A-Za-z-]+):\s*(.*)$/;
+const INDENTED_LINE = /^\s+\S/;
+const LINE_BREAK = /\r?\n/;
+const INCLUDE_SUBDOMAINS = "includeSubDomains";
+
+/** The max-age of a `Strict-Transport-Security` that is exactly `max-age=N; includeSubDomains`, else null. */
+function hstsMaxAge(value) {
+  if (value === null) {
+    return null;
+  }
+  const directives = value.split(";").map((directive) => directive.trim());
+  const maxAge = directives.map((d) => HSTS_MAX_AGE.exec(d)?.[1]).find(Boolean);
+  return directives.length === 2 &&
+    maxAge !== undefined &&
+    directives.includes(INCLUDE_SUBDOMAINS)
+    ? maxAge
+    : null;
+}
+
+/** True when the policy has one `frame-ancestors` directive and it is exactly `'none'` (not a substring, not a list). */
+function framesNobody(policy) {
+  const found = policy
+    .split(";")
+    .map((directive) => directive.trim().split(WHITESPACE))
+    .filter(([name]) => name?.toLowerCase() === "frame-ancestors");
+  return (
+    found.length === 1 && found[0].length === 2 && found[0][1] === "'none'"
+  );
+}
+
+/** The header lines of the `/*` block of a `_headers` file, by lowercase name; null when a name repeats or there is no block. */
+function starBlock(file) {
+  const lines = file.split(LINE_BREAK);
+  const start = lines.indexOf("/*");
+  if (start === -1) {
+    return null;
+  }
+  const values = new Map();
+  for (const line of lines.slice(start + 1)) {
+    if (!INDENTED_LINE.test(line)) {
+      break;
+    }
+    const match = HEADER_LINE.exec(line);
+    if (match && values.has(match[1].toLowerCase())) {
+      return null;
+    }
+    if (match) {
+      values.set(match[1].toLowerCase(), match[2].trim());
+    }
+  }
+  return values;
+}
+
+/**
+ * What the published `_headers` promises for every page of the shell (its `/*` block), or null when the file is missing
+ * a header the smoke reads back or carries one in a form the smoke does not accept: the smoke then refuses before any
+ * request, because it would have nothing to compare the host with.
+ */
+export function expectedSecurityHeaders(file) {
+  const block = starBlock(file);
+  const referrerPolicy = block?.get("referrer-policy") ?? "";
+  const maxAge = hstsMaxAge(block?.get("strict-transport-security") ?? null);
+  if (
+    !(
+      block &&
+      REFERRER_POLICY_VALUE.test(referrerPolicy) &&
+      maxAge &&
+      block.get("x-content-type-options") === "nosniff" &&
+      framesNobody(block.get("content-security-policy") ?? "")
+    )
+  ) {
+    return null;
+  }
+  return { maxAge, referrerPolicy };
+}
+
+const headerReason = (value, accepts) => {
+  if (value === null) {
+    return "absent";
+  }
+  return accepts(value) || "different";
+};
+
+/** The four headers read back, each with its verdict on the value and what the log may say when it passes. */
+const SECURITY_HEADER_RULES = [
+  {
+    header: "Content-Security-Policy",
+    note: () => "frame-ancestors ok",
+    verdict: (value) => headerReason(value, framesNobody),
+  },
+  {
+    header: "X-Content-Type-Options",
+    note: () => "",
+    verdict: (value) => headerReason(value, (v) => v === "nosniff"),
+  },
+  {
+    header: "Referrer-Policy",
+    note: ({ referrerPolicy }) => referrerPolicy,
+    verdict: (value, { referrerPolicy }) =>
+      headerReason(value, (v) => v === referrerPolicy),
+  },
+  {
+    header: "Strict-Transport-Security",
+    note: ({ maxAge }) => `max-age=${maxAge}; ${INCLUDE_SUBDOMAINS}`,
+    verdict: (value, { maxAge }) =>
+      headerReason(value, (v) => hstsMaxAge(v) === maxAge),
+  },
+];
+
+/**
+ * The security headers of `GET /` on the web and catalog hosts, one check per header and host, so the log names each
+ * header and a failure names the header and the host. `expected` comes from `expectedSecurityHeaders`. The request does
+ * not follow redirects (`send`), and only a 200 counts.
+ */
+export function securityHeaderChecks(
+  { catalog, web },
+  expected,
+  target = STAGING_TARGET
+) {
+  return [
+    ["web", web],
+    ["catalog", catalog],
+  ].flatMap(([key, origin]) =>
+    SECURITY_HEADER_RULES.map((rule) => ({
+      expect: (response) =>
+        response.status === 200
+          ? rule.verdict(response.headers.get(rule.header), expected)
+          : "not 200",
+      name: `${key} / ${rule.header} (${target.hosts[key]})`,
+      passNote: rule.note(expected),
+      url: `${origin}/`,
+    }))
+  );
+}
+
 // the Workers of staging are served at these hosts by Custom Domains (ADR 0097); each Worker accepts its own host
 // only, and the workers.dev hosts are off (`workers_dev: false`)
 export const STAGING_FIXED_HOST = {
@@ -687,7 +834,12 @@ export async function attempt(
       }
       const verdict = await judge(check, response);
       if (verdict === true) {
-        return { outcome: String(response.status), passed: true };
+        return {
+          outcome: check.passNote
+            ? `${response.status} ${check.passNote}`
+            : String(response.status),
+          passed: true,
+        };
       }
       outcome = `${response.status} ${verdict}`;
     } catch (error) {
@@ -778,13 +930,31 @@ async function shellOf(buildDir) {
   return { index: sha256(index), serviceWorker: sha256(serviceWorker) };
 }
 
+/** What the `_headers` of the web build the deploy published promises, or null when it cannot be read or is not usable. */
+async function publishedSecurityHeaders(buildDir) {
+  try {
+    return expectedSecurityHeaders(
+      await readFile(join(buildDir, "_headers"), "utf8")
+    );
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Runs every check (none stops the others) and returns the failures. `commit` is the deployed commit
- * (`HEAD_SHA`) and `buildDir` the client folder of the web build that was published.
+ * (`HEAD_SHA`) and `buildDir` the client folder of the web build that was published. With `securityHeaders`, the `_headers`
+ * of that folder must exist and the security header checks run after the others.
  */
 export async function runSmoke(
   origins,
-  { buildDir, clock = SYSTEM_CLOCK, commit, target = STAGING_TARGET },
+  {
+    buildDir,
+    clock = SYSTEM_CLOCK,
+    commit,
+    securityHeaders = false,
+    target = STAGING_TARGET,
+  },
   fetchImpl = fetch,
   pause = wait
 ) {
@@ -804,11 +974,19 @@ export async function runSmoke(
       "web build: index.html and sw.js of the published build were not found",
     ];
   }
-  const checks = smokeChecks(
-    origins,
-    { release: releaseOf(commit), shell },
-    target
-  );
+  let expected = null;
+  if (securityHeaders) {
+    expected = await publishedSecurityHeaders(buildDir);
+    if (expected === null) {
+      return [
+        "web build: _headers of the published build is missing or has no /* block with the four security headers",
+      ];
+    }
+  }
+  const checks = [
+    ...smokeChecks(origins, { release: releaseOf(commit), shell }, target),
+    ...(expected ? securityHeaderChecks(origins, expected, target) : []),
+  ];
   const failures = [];
   const waits = target.declaresRelease
     ? await Promise.all(
@@ -903,6 +1081,7 @@ async function main() {
   const failures = await runSmoke(origins, {
     buildDir: "apps/web/dist/client",
     commit: process.env.HEAD_SHA,
+    securityHeaders: true,
     target,
   });
   if (failures.length > 0) {

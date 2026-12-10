@@ -17,6 +17,7 @@ import {
   Text,
 } from "react-email";
 import { closedStorePath } from "../../lib/closed-store-path";
+import { formatLongDate } from "../../lib/long-date";
 import { emailColors } from "../email-colors.generated";
 
 /**
@@ -29,21 +30,8 @@ import { emailColors } from "../email-colors.generated";
 
 const DAY_MS = 86_400_000;
 
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
-  day: "numeric",
-  month: "long",
-  timeZone: "UTC",
-  year: "numeric",
-});
-
-const FIRST_OF_MONTH = /^1 de /;
-
-/** A calendar date (YYYY-MM-DD) as "18 de janeiro de 2027"; the first of the month is ordinal in pt-BR, "1º de fevereiro de 2027". */
-export function formatCalendarDate(date: string): string {
-  return dateFormatter
-    .format(new Date(`${date}T12:00:00.000Z`))
-    .replace(FIRST_OF_MONTH, "1º de ");
-}
+// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of this name (the billing e-mails) working while the date lives in `lib/long-date`, shared with the closed-store panel
+export { formatLongDate as formatCalendarDate } from "../../lib/long-date";
 
 function formatTime(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -106,11 +94,11 @@ export function closureNoticeContent(
   const store = delivery.organizationName;
   // a subject is one line: a name with a line break must not break the header
   const oneLineStore = store.replaceAll(/\s+/g, " ").trim();
-  const requested = formatCalendarDate(
+  const requested = formatLongDate(
     localDate(delivery.requestedAt, delivery.timeZone)
   );
-  const deletionDay = formatCalendarDate(delivery.deletionDate);
-  const firstDay = formatCalendarDate(closureNoticeDeletionDate(delivery));
+  const deletionDay = formatLongDate(delivery.deletionDate);
+  const firstDay = formatLongDate(closureNoticeDeletionDate(delivery));
   // The copy can be asked for until the first instant of D (`exportOpenUntil`, as `request_closed_data_export` refuses
   // from it), whatever the milestone: a notice due before D (the request, D minus 30, the `d7` of the job, or one sent
   // again or rescheduled before D) writes that limit, 00:00 of D in the organization's calendar. A notice due on D or
@@ -135,7 +123,7 @@ export function closureNoticeContent(
         heading: "Recebemos o pedido de encerramento da loja",
         paragraphs: [
           `Recebemos em ${requested} o pedido para encerrar a loja ${store}.`,
-          `Você pode desfazer o encerramento nos primeiros ${CLOSURE_RECOVERY_WINDOW_DAYS} dias, até ${formatCalendarDate(localDate(delivery.recoverUntil, delivery.timeZone))}, às ${formatTime(delivery.recoverUntil, delivery.timeZone)}.`,
+          `Você pode desfazer o encerramento nos primeiros ${CLOSURE_RECOVERY_WINDOW_DAYS} dias, até ${formatLongDate(localDate(delivery.recoverUntil, delivery.timeZone))}, às ${formatTime(delivery.recoverUntil, delivery.timeZone)}.`,
           `Os dados da loja ficam guardados por ${CLOSURE_DELETABLE_AFTER_DAYS} dias depois do pedido e podem ser apagados a partir de ${deletionDay}. ${copyLine}`,
           `${signIn} Se você não reconhece este pedido, entre e desfaça o encerramento.`,
         ],

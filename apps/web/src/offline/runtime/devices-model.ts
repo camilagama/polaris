@@ -1,4 +1,5 @@
 import type { DeviceReadModel } from "@polaris/contracts";
+import { countText } from "../../lib/count-text";
 import { formatInstant } from "../../lib/format";
 import {
   isDefiniteRpcRejection,
@@ -268,10 +269,6 @@ const UNCERTAIN_TEXT =
   "Não conseguimos confirmar se o aparelho foi revogado. Feche este aviso e olhe a lista. Se o aparelho ainda aparecer, revogue de novo. Repetir é seguro.";
 export const REVOKING_LABEL = "Revogando…";
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
 /** What a revocation did: one sentence per count that is not zero. */
 export function revokedMessage(counts: {
   grants: number;
@@ -280,12 +277,12 @@ export function revokedMessage(counts: {
   const parts = ["Aparelho revogado."];
   if (counts.grants > 0) {
     parts.push(
-      `${plural(counts.grants, "permissão de uso sem conexão cancelada", "permissões de uso sem conexão canceladas")}.`
+      `${countText(counts.grants, "permissão de uso sem conexão cancelada", "permissões de uso sem conexão canceladas")}.`
     );
   }
   if (counts.sessions > 0) {
     parts.push(
-      `${plural(counts.sessions, "acesso encerrado", "acessos encerrados")}.`
+      `${countText(counts.sessions, "acesso encerrado", "acessos encerrados")}.`
     );
   }
   return parts.join(" ");

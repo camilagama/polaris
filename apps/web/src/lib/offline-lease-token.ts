@@ -6,6 +6,7 @@ import {
   parseOfflineLeaseClaims,
   serializeOfflineLeaseClaims,
 } from "@polaris/domain/offline/offline-lease";
+import { fromBase64Url, toBase64Url } from "./base64url";
 
 /**
  * The signed form of an offline lease: `v1.<keyId>.<payload>.<signature>`,
@@ -30,30 +31,13 @@ export class InvalidOfflineLeaseKeyError extends Error {
 }
 
 const keyIdPattern = /^[A-Za-z0-9_-]{1,32}$/;
-const base64UrlPattern = /^[A-Za-z0-9_-]*$/;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
-}
-
-function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
-  if (!base64UrlPattern.test(text) || text.length % 4 === 1) {
+function decodeBase64Url(text: string): Uint8Array<ArrayBuffer> {
+  const bytes = fromBase64Url(text);
+  if (bytes === undefined) {
     throw new InvalidOfflineLeaseError("malformed");
-  }
-  const padded = text.replaceAll("-", "+").replaceAll("_", "/");
-  const binary = atob(padded.padEnd(Math.ceil(padded.length / 4) * 4, "="));
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
   }
   return bytes;
 }
@@ -120,7 +104,7 @@ function splitToken(token: string): {
 function decodeClaims(payload: string): OfflineLeaseClaims {
   let json: string;
   try {
-    json = decoder.decode(fromBase64Url(payload));
+    json = decoder.decode(decodeBase64Url(payload));
   } catch (error) {
     if (error instanceof InvalidOfflineLeaseError) {
       throw error;
@@ -150,7 +134,7 @@ export async function verifyOfflineLease(
   const verified = await crypto.subtle.verify(
     "HMAC",
     await importKey(key, "verify"),
-    fromBase64Url(signature),
+    decodeBase64Url(signature),
     encoder.encode(head)
   );
   if (!verified) {

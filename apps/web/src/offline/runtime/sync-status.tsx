@@ -2,6 +2,7 @@ import CheckIcon from "lucide-react/dist/esm/icons/check";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
+import { countText } from "@/lib/count-text";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { PLAN_REFUSED_REASON, type RuntimeSnapshot } from "./offline-runtime";
@@ -28,10 +29,6 @@ export interface SyncStatusLabel {
   tone: "attention" | "busy" | "device" | "offline" | "ok" | "plan";
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
 /** The changes still on the device that the server has not accepted (waiting or being sent). */
 export function waitingChanges(snapshot: RuntimeSnapshot): number {
   return snapshot.counts.pending + snapshot.counts.sending;
@@ -47,10 +44,12 @@ function pausedForAcceptance(
 ): SyncStatusLabel {
   const parts = ["Envio pausado até o aceite dos termos"];
   if (waiting > 0) {
-    parts.push(plural(waiting, "alteração guardada", "alterações guardadas"));
+    parts.push(
+      countText(waiting, "alteração guardada", "alterações guardadas")
+    );
   }
   if (rejected > 0) {
-    parts.push(`${plural(rejected, "precisa", "precisam")} de atenção`);
+    parts.push(`${countText(rejected, "precisa", "precisam")} de atenção`);
   }
   return {
     attention: false,
@@ -114,7 +113,7 @@ function failedSyncLabel(
       short: waiting > 0 ? `Ocupado · ${waiting}` : "Ocupado",
       text:
         waiting > 0
-          ? `Envio demorado · ${plural(waiting, "alteração guardada", "alterações guardadas")} neste aparelho`
+          ? `Envio demorado · ${countText(waiting, "alteração guardada", "alterações guardadas")} neste aparelho`
           : "Envio demorado · tentando novamente sozinho",
       tone: "offline",
     };
@@ -125,7 +124,7 @@ function failedSyncLabel(
       short: "Envio falhou",
       text:
         waiting > 0
-          ? `Não foi possível enviar · ${plural(waiting, "alteração guardada", "alterações guardadas")}`
+          ? `Não foi possível enviar · ${countText(waiting, "alteração guardada", "alterações guardadas")}`
           : "Não foi possível sincronizar agora",
       tone: "offline",
     };
@@ -149,7 +148,7 @@ export function syncStatusLabel(
     return {
       attention: true,
       short: `Atenção: ${counts.rejected}`,
-      text: `Atenção: ${plural(counts.rejected, "alteração precisa", "alterações precisam")} de atenção`,
+      text: `Atenção: ${countText(counts.rejected, "alteração precisa", "alterações precisam")} de atenção`,
       tone: "attention",
     };
   }
@@ -171,7 +170,7 @@ export function syncStatusLabel(
       short: waiting > 0 ? `Enviando ${waiting}` : "Atualizando",
       text:
         waiting > 0
-          ? `Enviando ${plural(waiting, "alteração", "alterações")}…`
+          ? `Enviando ${countText(waiting, "alteração", "alterações")}…`
           : "Sincronizando…",
       tone: "busy",
     };
@@ -192,7 +191,7 @@ export function syncStatusLabel(
 function offlineText(waiting: number, onlineOnly: boolean): string {
   const kept =
     waiting > 0
-      ? `${plural(waiting, "alteração guardada", "alterações guardadas")}, ${waiting === 1 ? "envia" : "enviam"} quando voltar`
+      ? `${countText(waiting, "alteração guardada", "alterações guardadas")}, ${waiting === 1 ? "envia" : "enviam"} quando voltar`
       : null;
   return ["Sem conexão", kept, onlineOnly ? NEEDS_INTERNET : null]
     .filter(Boolean)
