@@ -10,6 +10,7 @@ import {
   isOrganizationClosedRefusal,
   isPlatformCut,
   isServerFailureCode,
+  isServerFault,
   isSessionChangedRefusal,
   isTransientReadFailure,
   readErrorMessage,
@@ -395,5 +396,26 @@ describe("isServerFailureCode", () => {
       "SERVICE_UNAVAILABLE",
       "TIMEOUT",
     ]);
+  });
+});
+
+describe("isServerFault", () => {
+  it.each([
+    { status: 500 },
+    { status: 502 },
+    { data: { reason: "server_busy" }, status: 503 },
+  ])("%j is a server fault", (error) => {
+    expect(isServerFault(error)).toBe(true);
+  });
+
+  it.each([
+    { status: 499 },
+    { status: 429 },
+    { status: "500" },
+    {},
+    null,
+    undefined,
+  ])("%j is no server fault", (error) => {
+    expect(isServerFault(error)).toBe(false);
   });
 });

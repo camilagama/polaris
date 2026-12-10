@@ -7,6 +7,7 @@ import {
   isConnectionFailure,
   isDefiniteRpcRejection,
   isPlatformCut,
+  isServerFault,
   legalAcceptanceMessage,
   rpcErrorCode,
   rpcErrorReason,
@@ -159,17 +160,11 @@ export interface CloseRefusal {
   text: string;
 }
 
-/** Any 5xx: the Worker may have failed after the COMMIT, so the closure is in doubt whatever the reason says. */
-function serverFault(error: unknown): boolean {
-  const { status } = (error ?? {}) as { status?: unknown };
-  return typeof status === "number" && status >= 500;
-}
-
 export function closeRefusal(error: unknown): CloseRefusal {
   if (
     isConnectionFailure(error) ||
     isPlatformCut(error) ||
-    serverFault(error)
+    isServerFault(error)
   ) {
     return { panelLink: true, text: CLOSE_UNCONFIRMED_TEXT };
   }
