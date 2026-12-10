@@ -32,6 +32,7 @@ import {
   normalizeWriteOffStockInput,
 } from "@polaris/domain/inventory/write-off-stock";
 import { InvalidSyncPayloadError, type SyncCommandHandler } from "../push";
+import { asRecord, optionalString, requiredUuid } from "./payload-fields";
 
 /**
  * The three offline stock commands (plan PR56): `stock.receive`,
@@ -47,8 +48,6 @@ import { InvalidSyncPayloadError, type SyncCommandHandler } from "../push";
  * The count carries the balance version the device counted against as the
  * command's `baseVersion`.
  */
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const INVENTORY_ADJUST = "inventory:adjust";
 
 const STOCK_REFUSAL = {
@@ -100,24 +99,6 @@ function classifyStockError(error: unknown): string | null {
     : null;
 }
 
-function asRecord(payload: unknown): Record<string, unknown> {
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    Array.isArray(payload)
-  ) {
-    throw new InvalidSyncPayloadError();
-  }
-  return payload as Record<string, unknown>;
-}
-
-function requiredUuid(value: unknown): string {
-  if (typeof value !== "string" || !uuidPattern.test(value)) {
-    throw new InvalidSyncPayloadError();
-  }
-  return value;
-}
-
 function requiredString(value: unknown): string {
   if (typeof value !== "string") {
     throw new InvalidSyncPayloadError();
@@ -130,13 +111,6 @@ function requiredNumber(value: unknown): number {
     throw new InvalidSyncPayloadError();
   }
   return value;
-}
-
-function optionalString(value: unknown): string | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  return requiredString(value);
 }
 
 /** Runs the domain normalizer so a payload the repository would refuse is refused at parse. */
