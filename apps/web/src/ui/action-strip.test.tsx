@@ -39,7 +39,7 @@ describe("ActionStrip", () => {
     );
     const svgClass = SVG_CLASS.exec(html)?.[1] ?? "";
     expect(svgClass.split(" ")).toEqual(
-      expect.arrayContaining(["self-center", "translate-y-0.5"])
+      expect.arrayContaining(["translate-y-0.5"])
     );
   });
 });

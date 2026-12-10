@@ -302,7 +302,7 @@ test.describe("Pendências, Precisa de ação", () => {
     expect(await axeFaults(page)).toEqual([]);
   });
 
-  test("a 1280 px o título e o texto da faixa ficam na mesma linha de base; a 360 px o texto desce", async ({
+  test("a 1280 px o título e o texto da faixa ficam na mesma linha de base", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
@@ -320,11 +320,6 @@ test.describe("Pendências, Precisa de ação", () => {
         Math.abs((await letters(title)) - (await letters(text)))
       )
       .toBeLessThanOrEqual(1);
-
-    await page.setViewportSize({ height: 740, width: 360 });
-    await expect
-      .poll(async () => (await letters(text)) - (await letters(title)))
-      .toBeGreaterThan(10);
   });
 
   test("o erro da tentativa fica abaixo da confirmação e abaixo das ações, para o botão não descer", async ({

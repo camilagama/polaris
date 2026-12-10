@@ -27,7 +27,7 @@ export function ActionStrip({
       <span className="inline-flex items-center gap-1.5 font-semibold">
         <TriangleAlertIcon
           aria-hidden="true"
-          className="size-4 shrink-0 translate-y-0.5 self-center text-warning"
+          className="size-4 shrink-0 translate-y-0.5 text-warning"
         />
         <span className="self-baseline">Precisa de ação</span>
       </span>
