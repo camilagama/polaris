@@ -18,6 +18,7 @@ import type {
   GrantedEntitlement,
   OrganizationDiagnostics,
 } from "../types";
+import { isUuid } from "../uuid";
 import {
   fingerprintOf,
   GRANT_EXPIRES,
@@ -31,8 +32,6 @@ const HOUR_MS = 3_600_000;
 
 const hoursText = (hours: number) =>
   `por ${hours} ${hours === 1 ? "hora" : "horas"}`;
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const GRANT_UNDO =
   "Sim: Encerrar liberação temporária. Uma nova liberação temporária é outra decisão registrada.";
@@ -106,8 +105,7 @@ function listedGrants(report: OrganizationDiagnostics, now: Date) {
       listed.push({
         expiresAt: grant.expiresAt,
         flagValue: grant.flagValue,
-        id:
-          typeof grant.id === "string" && UUID.test(grant.id) ? grant.id : null,
+        id: isUuid(grant.id) ? grant.id : null,
         key: grant.key,
         limitValue: grant.limitValue,
       });

@@ -17,7 +17,7 @@ import type {
   RetryAnswer,
   RetryResult,
 } from "../types";
-import { isUuid } from "./incident-links";
+import { isUuid } from "../uuid";
 
 const PAGE_SIZE = "25";
 const REFERENCE_SHOWN = 200;
