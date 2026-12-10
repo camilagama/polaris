@@ -12,6 +12,9 @@ import { stockStates } from "./ui-stock-states";
  * (`ui-*-states.ts`), the read never answers.
  */
 const SCREEN_READER_ONLY = /sr-only/;
+const SLOW_READ = "Demorando mais que o normal…";
+const EMPTY_OR_SLOW = /^(Demorando mais que o normal…)?$/;
+const SLOW_READ_WAIT = { timeout: 10_000 };
 const LOADING: ReadonlyArray<{
   message: string;
   name: string;
@@ -65,7 +68,45 @@ test("Estoque: carregando mantém a moldura e o título, diz Carregando… só a
   await expect(
     frame.locator('[aria-hidden="true"] [data-slot="skeleton"]')
   ).toHaveCount(await drawn.count());
-  await expect(frame.locator("[data-list-count]")).toHaveText("");
+  await expect(frame.locator("[data-list-count]")).toHaveText(EMPTY_OR_SLOW);
+});
+
+test("Estoque: carregando a 1280 px diz a frase de espera na vaga do total depois de 3 s, e a linha do corpo não existe para a tela", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "a mesma tela");
+  await page.setViewportSize({ height: 800, width: 1280 });
+  await stockStates.loading(page);
+
+  const frame = page.getByRole("region", { name: "Saldos em estoque" });
+  await expect(frame.locator("[data-list-count]")).toHaveText(
+    SLOW_READ,
+    SLOW_READ_WAIT
+  );
+  await expect(frame.locator("[data-list-count] span")).toBeVisible();
+  await expect(frame.locator("[data-list-slow-read]")).toBeHidden();
+  await expect(
+    frame.getByText(SLOW_READ).filter({ visible: true })
+  ).toHaveCount(1);
+});
+
+test("Estoque: carregando a 360 px deixa a vaga do total vazia e diz a frase na linha reservada do corpo depois de 3 s", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "a mesma tela");
+  await page.setViewportSize({ height: 740, width: 360 });
+  await stockStates.loading(page);
+
+  const frame = page.getByRole("region", { name: "Saldos em estoque" });
+  const line = frame.locator("[data-list-slow-read]");
+  await expect(line).toBeVisible();
+  const heightBefore = (await line.boundingBox())?.height;
+  await expect(line).toHaveText(SLOW_READ, SLOW_READ_WAIT);
+  expect((await line.boundingBox())?.height).toBe(heightBefore);
+  await expect(frame.locator("[data-list-count] span")).toBeHidden();
+  await expect(
+    frame.getByText(SLOW_READ).filter({ visible: true })
+  ).toHaveCount(1);
 });
 
 test("Histórico de vendas: carregando é a moldura com o título, a frase só para o leitor de tela e o esqueleto escondido dele", async ({

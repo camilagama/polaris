@@ -10,7 +10,8 @@ import {
   formatBrlAmount,
   formatBrlCents,
   formatCalendarDate,
-  formatDottedInstant,
+  formatCalendarDateTime,
+  formatInstant,
 } from "../lib/format";
 import {
   acknowledgeProfileReview,
@@ -200,7 +201,7 @@ function evaluate(
   return evaluateSaleForm(form, ctx, { now, showRequired });
 }
 
-const DOTTED_DATE_TIME = /^\d{2}\/\d{2}\/\d{4} · \d{2}:\d{2}/;
+const COMMA_DATE_TIME = /^\d{2}\/\d{2}\/\d{4},\u00A0\d{2}:\d{2}$/;
 
 describe("decimal input parsing", () => {
   it("accepts comma or dot and always normalizes money to two decimals", () => {
@@ -2130,24 +2131,27 @@ describe("sale date and time", () => {
     ]);
     expect(rows[0]?.value.startsWith("10/05/2026")).toBe(true);
     expect(rows[0]?.value).not.toContain("dispositivo");
-    expect(rows[0]?.value.split(" · ")).toHaveLength(2);
+    expect(rows[0]?.value.split(",\u00A0")).toHaveLength(2);
     const without = saleDateDetails({ ...dates, recordedAt: null });
     expect(without.map((row) => row.label)).not.toContain(
       "Registrada no dispositivo"
     );
   });
 
-  it("writes the date and time of the three dates in one form, apart by a middle dot, never by a comma", () => {
+  it("writes the date and time of the three dates in one form, apart by a comma and a no-break space, never by a middle dot", () => {
     const values = saleDateDetails(dates)
       .slice(0, 3)
       .map((row) => row.value);
     expect(values).toHaveLength(3);
     for (const value of values) {
-      expect(value).toMatch(DOTTED_DATE_TIME);
-      expect(value).not.toContain(",");
+      expect(value).toMatch(COMMA_DATE_TIME);
+      expect(value).not.toContain("·");
     }
-    expect(values[1]).toBe(formatDottedInstant(dates.recordedAt));
-    expect(values[2]).toBe(formatDottedInstant(dates.confirmedAt));
+    expect(values[0]).toBe(
+      formatCalendarDateTime(dates.occurredOn, dates.occurredAt)
+    );
+    expect(values[1]).toBe(formatInstant(dates.recordedAt));
+    expect(values[2]).toBe(formatInstant(dates.confirmedAt));
   });
 
   it("marks a retroactive sale only when its date is before the confirmation day", () => {

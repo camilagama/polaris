@@ -8,20 +8,20 @@ import { historyStates, WORST_CUSTOMER_NAME } from "./ui-history-states";
  * the row is a link that ends in a chevron. On a phone the support line wraps instead of cutting, every piece keeping
  * the dot that follows it (a line never starts with the dot), and only the end of a name wider than the line is cut
  * with an ellipsis. Nothing reaches the total. The date and the time are one piece in `RowBody`
- * (`sale-history-list.tsx`) whose only break is the space after the date's dot, so a dot never starts a line and the
+ * (`sale-history-list.tsx`) joined by a comma and a no-break space, so a dot never starts a line and the
  * date and the time never split at 320 to 360 px with the usual total. Without a connection the row is plain text, with no link and no
  * chevron. A row without a customer keeps the avatar place with a person icon.
  */
 const LONG_NAME =
   "Maria Aparecida da Conceição Albuquerque de Oliveira Santos Filho";
-const DATE_AND_TIME = /^\d\d\/\d\d\/\d{4}\s·\s\d\d:\d\d\s·$/;
-const DATE_WITH_NBSP = /^\d\d\/\d\d\/\d{4}\u00A0· \d\d:\d\d\u00A0·$/;
+const DATE_AND_TIME = /^\d\d\/\d\d\/\d{4},\s\d\d:\d\d\s·$/;
+const DATE_WITH_NBSP = /^\d\d\/\d\d\/\d{4},\u00A0\d\d:\d\d\u00A0·$/;
 const WIDTHS = [320, 359, 360];
 const ROW_NAMES = [
-  /^Ângela Souza Confirmada 14\/10\/2026 · \d\d:\d\d · Pix · 2 itens/,
-  /^Sem cliente Cancelada 14\/10\/2026 · \d\d:\d\d · Dinheiro · 1 item/,
-  /^Maria Aparecida.* Confirmada Com devoluções 14\/10\/2026 · \d\d:\d\d/,
-  /^Sem cliente Confirmada Retroativa 10\/10\/2026 · \d\d:\d\d/,
+  /^Ângela Souza Confirmada 14\/10\/2026,\s\d\d:\d\d\s·\sPix · 2 itens/,
+  /^Sem cliente Cancelada 14\/10\/2026,\s\d\d:\d\d\s·\sDinheiro · 1 item/,
+  /^Maria Aparecida.* Confirmada Com devoluções 14\/10\/2026,\s\d\d:\d\d/,
+  /^Sem cliente Confirmada Retroativa 10\/10\/2026,\s\d\d:\d\d/,
 ];
 const DASH_ALONE = /(?:^|\s)[–—-](?:\s|$)/u;
 
@@ -142,6 +142,30 @@ for (const width of WIDTHS) {
       for (const text of texts) {
         expect(text).toMatch(DATE_WITH_NBSP);
       }
+    });
+  });
+}
+
+for (const width of [320, 360]) {
+  test.describe(`total de sete dígitos em ${width} px`, () => {
+    test.use({ viewport: { height: 740, width } });
+
+    test("a data com a hora não perde o fim: se não cabe, a hora desce inteira depois da vírgula", async ({
+      page,
+    }) => {
+      await historyStates.wideTotal(page);
+      const row = page.getByRole("link").filter({ hasText: "Ana Lima" });
+      const date = row.getByText(DATE_AND_TIME);
+      await expect(date).toBeVisible();
+      expect(
+        await date.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true);
+      expect(await date.textContent()).toMatch(DATE_WITH_NBSP);
+      const total = await row.getByText("1.234.567,89").boundingBox();
+      const box = await date.boundingBox();
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+        total?.x ?? 0
+      );
     });
   });
 }

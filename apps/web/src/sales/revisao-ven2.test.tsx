@@ -15,7 +15,7 @@ const ROW = {
   backdated: false,
   customerInitials: "AS",
   customerText: "Ângela Souza",
-  dateText: "14/10/2026",
+  dateTimeText: "14/10/2026,\u00A009:00",
   detailHref: "/sales/detail?saleId=1",
   id: "1",
   itemCountText: "1 item",
@@ -24,7 +24,6 @@ const ROW = {
   splitPayment: false,
   statusLabel: "Confirmada",
   statusTone: "confirmed",
-  timeText: "09:00",
   totalText: "R$ 219,90",
 } as unknown as HistoryRow;
 
@@ -137,7 +136,7 @@ describe("devoluções feitas", () => {
   const view = {
     returnsHistory: [
       {
-        dateText: "15/10/2026 · 09:00",
+        dateText: "15/10/2026,\u00A009:00",
         id: "r1",
         lines: [{ key: "l1", text: "Calça jeans · 42: 1 devolvida" }],
         noteText: null,
@@ -149,7 +148,7 @@ describe("devoluções feitas", () => {
   it("o motivo é o título e a data fica na linha de apoio, à direita", () => {
     const html = renderToStaticMarkup(<ReturnsHistory view={view} />);
     const reason = html.indexOf("Item com defeito");
-    const date = html.indexOf("15/10/2026 · 09:00");
+    const date = html.indexOf("15/10/2026,\u00A009:00");
     expect(reason).toBeGreaterThan(-1);
     expect(date).toBeGreaterThan(reason);
     expect(html).toMatch(REASON_TITLE);
@@ -162,7 +161,7 @@ describe("histórico do cliente da venda", () => {
   const link = {
     history: [
       {
-        dateText: "14/10/2026 · 09:05",
+        dateText: "14/10/2026,\u00A009:05",
         key: "h1",
         text: "Cliente associado: Ângela Souza",
         version: 1,

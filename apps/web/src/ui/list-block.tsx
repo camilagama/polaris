@@ -10,11 +10,12 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { SUPPORT_CLASS } from "./title-class";
 import { Block, BlockHeader, BlockPanel } from "./block";
 import { ListNoticeBody } from "./list-notice";
 import { ListTotalFooter } from "./list-total-footer";
 import { RowTile } from "./row-tile";
+import { SlowReadNote } from "./slow-read-note";
+import { SUPPORT_CLASS } from "./title-class";
 
 /** One node, never a list of them: the block has room for one action. */
 type SingleNode = Exclude<ReactNode, Iterable<ReactNode>>;
@@ -217,23 +218,46 @@ function sortParts(children: ReactNode) {
   return { header, more, rows, total };
 }
 
+/**
+ * The slow-read line below 760 px, where the count's slot cannot hold it beside the title: a line of its own after the
+ * last skeleton row, reserved (empty) from the first frame so the line arriving moves nothing. From 760 px it is
+ * `display: none`, so it is neither drawn nor read, and the count's slot says it instead. A live region, because the
+ * skeleton above it is `aria-hidden`.
+ */
+function SlowReadLine() {
+  return (
+    <p
+      aria-live="polite"
+      className={cn("box-content min-h-5 px-2.5 pb-3 md:hidden", SUPPORT_CLASS)}
+      data-list-slow-read=""
+    >
+      <SlowReadNote announce={false} />
+    </p>
+  );
+}
+
 function Body({
   headingId,
   props,
   rows,
+  slowLine,
 }: {
   headingId: string;
   props: ListBlockStateProps & { skeletonRows: number };
   rows: ReactNode[];
+  slowLine: boolean;
 }) {
   if (props.state === "loading") {
     return (
-      <div aria-hidden="true" className="divide-y divide-border">
-        {Array.from(new Array(props.skeletonRows).keys()).map((slot) => (
-          <div className={cn("py-3", EDGE)} key={slot}>
-            {props.skeleton}
-          </div>
-        ))}
+      <div>
+        <div aria-hidden="true" className="divide-y divide-border">
+          {Array.from(new Array(props.skeletonRows).keys()).map((slot) => (
+            <div className={cn("py-3", EDGE)} key={slot}>
+              {props.skeleton}
+            </div>
+          ))}
+        </div>
+        {slowLine ? <SlowReadLine /> : null}
       </div>
     );
   }
@@ -310,7 +334,11 @@ function ListBlockRoot({
               data-list-count=""
               ref={countPlace.ref}
             >
-              {loading ? "" : (count ?? "")}
+              {loading ? (
+                <SlowReadNote announce={false} className="max-md:hidden" />
+              ) : (
+                (count ?? "")
+              )}
             </p>
           ) : undefined
         }
@@ -337,6 +365,7 @@ function ListBlockRoot({
               headingId={headingId}
               props={{ ...stateProps, skeletonRows }}
               rows={rows}
+              slowLine={Boolean(showCount)}
             />
             {more}
             {total}
