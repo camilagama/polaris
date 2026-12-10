@@ -115,7 +115,9 @@ describe("LoadingBlock: the line of a read that takes long", () => {
     expect(line?.textContent).toBe("");
     expect(line?.className).toContain("min-h-4.5");
     expect(line?.className).toContain("text-support");
-    expect(line?.className).toContain("-mt-(--card-spacing)");
+    expect(line?.className).toContain(
+      "-mt-[calc(var(--card-spacing)-0.375rem)]"
+    );
     expect(line?.closest("[aria-hidden]")).toBeNull();
   });
 
