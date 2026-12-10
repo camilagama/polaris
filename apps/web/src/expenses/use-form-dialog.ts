@@ -18,6 +18,18 @@ interface FormDialogOptions<T> {
   originOf: (next: T | "new") => () => HTMLElement | null;
 }
 
+/** What opened the form (or, when its row left the list, the button of a new one): "Nova categoria" or the "…" menu of the category. */
+export function categoryFormOrigin<T extends { id: string }>(
+  next: T | "new"
+): () => HTMLElement | null {
+  return next === "new"
+    ? () => document.querySelector<HTMLElement>("[data-category-new]")
+    : () =>
+        document.querySelector<HTMLElement>(
+          `[data-category-id="${next.id}"] [data-category-menu]`
+        ) ?? document.querySelector<HTMLElement>("[data-category-new]");
+}
+
 /**
  * The form of a part of a screen (Despesas, Categorias) as a dialog (the whole screen on a phone): which form it holds,
  * which key starts it over, where the focus goes back to, and the draft kept between openings.
