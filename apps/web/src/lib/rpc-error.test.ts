@@ -10,6 +10,7 @@ import {
   isOrganizationClosedRefusal,
   isPlatformCut,
   isServerFailureCode,
+  isSessionChangedRefusal,
   isTransientReadFailure,
   readErrorMessage,
   rpcErrorCode,
@@ -100,6 +101,37 @@ describe("the refusal for lack of the legal acceptance", () => {
     expect(message).toContain("Termos de Uso");
     expect(message).toContain("Política de Privacidade");
     expect(message).not.toContain("organização");
+  });
+});
+
+describe("the refusal for a changed session", () => {
+  it("is a FORBIDDEN with the reason session_changed, and nothing else", () => {
+    expect(
+      isSessionChangedRefusal({
+        code: "FORBIDDEN",
+        data: { reason: "session_changed" },
+        status: 403,
+      })
+    ).toBe(true);
+    expect(
+      isSessionChangedRefusal({
+        code: "FORBIDDEN",
+        data: { reason: "organization_closed" },
+      })
+    ).toBe(false);
+    expect(
+      isSessionChangedRefusal({
+        code: "UNAUTHORIZED",
+        data: { reason: "session_changed" },
+      })
+    ).toBe(false);
+    expect(isSessionChangedRefusal({ code: "FORBIDDEN" })).toBe(false);
+    expect(
+      isSessionChangedRefusal({ code: "FORBIDDEN", data: { reason: 1 } })
+    ).toBe(false);
+    expect(isSessionChangedRefusal(new TypeError("Failed to fetch"))).toBe(
+      false
+    );
   });
 });
 
