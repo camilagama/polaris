@@ -239,9 +239,12 @@ export function ProTeaser({ plan }: { plan: BillingPlanView }) {
   }
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-(--card-spacing)">
+      {/* "R$ 24,90 por mês." is one piece: on a narrow card the line wraps before the amount and not between it and "por mês.", which would leave that word alone on the last line; max-w-full lets it wrap inside when the text is enlarged past the card */}
       <p className="m-0 text-support">
-        No plano mensal, o Pro custa <MoneyText inline text={monthly.price} />{" "}
-        por mês.
+        No plano mensal, o Pro custa{" "}
+        <span className="inline-block max-w-full">
+          <MoneyText inline text={monthly.price} /> por mês.
+        </span>
       </p>
       <Button
         className={WRAPS}
