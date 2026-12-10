@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT, type Problem } from "../api";
+import { PROBLEM_TEXT } from "../api";
 import { environmentText, type ScreenTools } from "../app";
 import { facts } from "../blocks";
 import { hasControlCharacter, labelName, storeName } from "../dom";
@@ -11,6 +11,7 @@ import {
 } from "../format";
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
+import { caseProblemText } from "../refusal";
 import type { ClosedSupportCase, SupportCaseDetail } from "../types";
 import { type AccessMessage, type AccessView, accessView } from "./access";
 import { newCaseLink, storePath } from "./case-links";
@@ -43,13 +44,6 @@ function resolutionProblem(text: string): string | null {
     return "A resolução não aceita caracteres de controle nem quebra de linha.";
   }
   return null;
-}
-
-function problemText(problem: Problem): string {
-  if (problem === "not_found") {
-    return "Este atendimento não foi encontrado.";
-  }
-  return PROBLEM_TEXT[problem === "invalid" ? "failed" : problem];
 }
 
 /**
@@ -251,7 +245,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
       return true;
     }
     if (!answer.ok) {
-      notice.alert(problemText(answer.problem));
+      notice.alert(caseProblemText(answer.problem));
       return false;
     }
     if (
@@ -483,7 +477,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
         notice.alert(CLOSE_UNKNOWN);
         return;
       }
-      notice.alert(problemText(answer.problem));
+      notice.alert(caseProblemText(answer.problem));
     };
 
     resolution.addEventListener("input", () => {

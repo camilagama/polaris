@@ -1,9 +1,4 @@
-import {
-  type ClosureNoticeAct,
-  PROBLEM_TEXT,
-  type Problem,
-  sendClosureNotice,
-} from "../api";
+import { type ClosureNoticeAct, sendClosureNotice } from "../api";
 import { environmentText, type ScreenTools } from "../app";
 import { facts } from "../blocks";
 import {
@@ -28,18 +23,12 @@ import {
   labelOf,
 } from "../privacy";
 import { RECORD_LABEL } from "../record-label";
+import { caseProblemText } from "../refusal";
 import type { OrganizationDiagnostics, PrivacyCaseDetail } from "../types";
 import { radioChoice } from "./privacy-form";
 
 const NOTICE_RECORD =
   "Cada ato fica na auditoria, com o seu e-mail e o atendimento.";
-
-function problemText(problem: Problem): string {
-  if (problem === "not_found") {
-    return "Este atendimento não foi encontrado.";
-  }
-  return PROBLEM_TEXT[problem === "invalid" ? "failed" : problem];
-}
 
 type Detail = PrivacyCaseDetail;
 
@@ -396,11 +385,11 @@ export function closureNoticeSection(
       sending = false;
       buttons.confirm.setAttribute("aria-disabled", "false");
       buttons.back.setAttribute("aria-disabled", "false");
-      notice.alert(problemText(problem));
+      notice.alert(caseProblemText(problem));
       return;
     }
     await finish(
-      { kind: "alert", text: problemText(problem) },
+      { kind: "alert", text: caseProblemText(problem) },
       buttons,
       notice
     );

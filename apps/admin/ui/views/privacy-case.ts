@@ -29,6 +29,7 @@ import {
   STAGES,
 } from "../privacy";
 import { RECORD_LABEL } from "../record-label";
+import { caseProblemText } from "../refusal";
 import type { PrivacyCaseDetail, PrivacyStepAnswer } from "../types";
 import { storePath } from "./case-links";
 import { closureNoticeSection, mayShowClosureNotice } from "./closure-notice";
@@ -215,13 +216,6 @@ function stepStates(detail: Detail): Record<StepKey, StepState> {
     role: ordered(1),
     scope: ordered(2),
   };
-}
-
-function problemText(problem: Problem): string {
-  if (problem === "not_found") {
-    return "Este atendimento não foi encontrado.";
-  }
-  return PROBLEM_TEXT[problem === "invalid" ? "failed" : problem];
 }
 
 interface StepForm {
@@ -500,7 +494,7 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
       return true;
     }
     if (!answer.ok) {
-      notice.alert(problemText(answer.problem));
+      notice.alert(caseProblemText(answer.problem));
       return false;
     }
     if (
@@ -963,7 +957,7 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
       }
       buttons.confirm.setAttribute("aria-disabled", "false");
       buttons.back.setAttribute("aria-disabled", "false");
-      stepNotice.alert(problemText(problem));
+      stepNotice.alert(caseProblemText(problem));
     };
 
     /** After a step whose outcome the screen cannot show, the only way on is to read the case again. */
