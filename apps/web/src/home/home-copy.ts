@@ -2,6 +2,7 @@ import type { GoalReadModel } from "@polaris/contracts";
 import { GOAL_KINDS } from "@polaris/domain/goals/goal";
 import type { PreferenceStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
+import { isRecord } from "../lib/is-record";
 import {
   HOME_COPY_KEY_PREFIX,
   isDate,
@@ -46,18 +47,12 @@ export interface HomeCopy {
   goal: { at: string; view: GoalView } | null;
 }
 
-type Dictionary = Record<string, unknown>;
-
 const GOAL_STATUSES: readonly unknown[] = [
   "active",
   "cancelled",
   "completed",
   "missed",
 ];
-
-function isDictionary(value: unknown): value is Dictionary {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 const isText = (value: unknown): value is string => typeof value === "string";
 const isNullableText = (value: unknown) => value === null || isText(value);
@@ -67,7 +62,7 @@ const isInstant = (value: unknown) =>
 function isProgress(value: unknown): boolean {
   return (
     value === null ||
-    (isDictionary(value) &&
+    (isRecord(value) &&
       typeof value.periodEnded === "boolean" &&
       (value.percent === null || isPercent(value.percent)) &&
       typeof value.reached === "boolean" &&
@@ -78,7 +73,7 @@ function isProgress(value: unknown): boolean {
 /** Every field of a goal the card reads, with the right kind of value. */
 function isGoal(value: unknown): value is GoalReadModel {
   return (
-    isDictionary(value) &&
+    isRecord(value) &&
     (value.achievedValue === null || isMoney(value.achievedValue)) &&
     isDate(value.endsOn) &&
     isText(value.id) &&
@@ -94,7 +89,7 @@ function isGoal(value: unknown): value is GoalReadModel {
 }
 
 function isGoalView(value: unknown): value is GoalView {
-  if (!isDictionary(value)) {
+  if (!isRecord(value)) {
     return false;
   }
   switch (value.kind) {
@@ -113,12 +108,12 @@ function isGoalView(value: unknown): value is GoalView {
 }
 
 function isKeptGoal(value: unknown): boolean {
-  return isDictionary(value) && isInstant(value.at) && isGoalView(value.view);
+  return isRecord(value) && isInstant(value.at) && isGoalView(value.view);
 }
 
 function isHomeCopy(value: unknown): value is HomeCopy {
   return (
-    isDictionary(value) &&
+    isRecord(value) &&
     (value.before === null || isPeriodSummary(value.before)) &&
     (value.beforeStale === undefined ||
       typeof value.beforeStale === "boolean") &&
