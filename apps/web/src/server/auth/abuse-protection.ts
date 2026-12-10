@@ -1,11 +1,11 @@
 import { clientIp } from "../client-ip";
 import type { WorkerBindings } from "../environment";
+import { withoutTrailingSlashes } from "./route-path";
 
 const siteverifyURL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const turnstileTokenHeader = "x-turnstile-token";
 const turnstileTokenMaxLength = 2048;
-const trailingSlashPattern = /\/+$/;
 
 type TurnstileAction =
   | "login"
@@ -59,10 +59,7 @@ function actionForRequest(request: Request): TurnstileAction | undefined {
     return undefined;
   }
 
-  const pathname = new URL(request.url).pathname.replace(
-    trailingSlashPattern,
-    ""
-  );
+  const pathname = withoutTrailingSlashes(new URL(request.url).pathname);
   for (const [suffix, action] of protectedActions) {
     if (pathname.endsWith(suffix)) {
       return action;
@@ -177,10 +174,7 @@ function redirectToSignIn(location: string): Response {
 
 function socialAuthStep(request: Request): SocialAuthStep | undefined {
   const method = request.method.toUpperCase();
-  const pathname = new URL(request.url).pathname.replace(
-    trailingSlashPattern,
-    ""
-  );
+  const pathname = withoutTrailingSlashes(new URL(request.url).pathname);
 
   if (method === "POST" && pathname.endsWith(socialStartSuffix)) {
     return "start";

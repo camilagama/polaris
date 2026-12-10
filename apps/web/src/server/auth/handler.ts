@@ -51,6 +51,7 @@ import {
   runInRequestBackground,
   runWithRequestScope,
 } from "./request-database";
+import { withoutTrailingSlashes } from "./route-path";
 import type { BackgroundTaskHandler } from "./security-options";
 import {
   isSessionFresh,
@@ -60,11 +61,9 @@ import {
 type BetterAuthInstance = ReturnType<typeof createBetterAuth>;
 const requestIdPattern = /^[A-Za-z0-9_-]{1,64}$/;
 
-const trailingSlashPattern = /\/+$/;
-
 function isEmailPasswordAuthRoute(request: Request): boolean {
   const url = new URL(request.url);
-  const path = url.pathname.replace(trailingSlashPattern, "");
+  const path = withoutTrailingSlashes(url.pathname);
   const method = request.method.toUpperCase();
 
   if (method === "POST") {
@@ -111,7 +110,7 @@ const resetPasswordCallbackPathPattern = /\/reset-password\/[^/]+$/;
 
 async function isGoogleOAuthRequest(request: Request): Promise<boolean> {
   const url = new URL(request.url);
-  const path = url.pathname.replace(trailingSlashPattern, "");
+  const path = withoutTrailingSlashes(url.pathname);
 
   if (path.endsWith("/callback/google")) {
     return true;
@@ -249,7 +248,7 @@ function isTokenInUrlRoute(request: Request): boolean {
   if (request.method.toUpperCase() !== "GET") {
     return false;
   }
-  const path = new URL(request.url).pathname.replace(trailingSlashPattern, "");
+  const path = withoutTrailingSlashes(new URL(request.url).pathname);
   return (
     path.endsWith("/verify-email") ||
     resetPasswordCallbackPathPattern.test(path)

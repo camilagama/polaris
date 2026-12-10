@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
 import { RefreshButton } from "@/ui/refresh-button";
+import { SlowReadNote } from "@/ui/slow-read-note";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { SlowReadNote, StaleCopyNotice } from "../app-shell/read-wait";
+import { StaleCopyNotice } from "../app-shell/read-wait";
 import { ScreenTitle } from "../app-shell/screen-title";
 import {
   dayCount,
