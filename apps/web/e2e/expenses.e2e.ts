@@ -2746,6 +2746,87 @@ test("por categoria: ao trocar de mês o bloco guarda o lugar em esqueleto com a
   ).toBeLessThanOrEqual(0.01);
 });
 
+const SHARE_SHAPES = [
+  { amounts: ["1500.50", "600.00", "100.00"], shape: "stacked", width: 320 },
+  {
+    amounts: ["1234567.89", "600.00", "100.00"],
+    shape: "stacked",
+    width: 360,
+  },
+  { amounts: ["1234567.89", "600.00", "100.00"], shape: "inline", width: 1280 },
+] as const;
+
+for (const { amounts, shape, width } of SHARE_SHAPES) {
+  test(`por categoria a ${width} px: todas as linhas têm a mesma forma (${shape}) e o esqueleto tem a altura delas`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width });
+    await page.clock.setFixedTime(new Date(NOW));
+    const server = new FakeExpenseServer();
+    server.splitByCategory = true;
+    amounts.forEach((amount, index) => {
+      seedExpense(server, index + 1, amount, index);
+    });
+    await openExpenses(page, server);
+    const lines = byCategory(page).locator("[data-share-line]");
+    await expect(lines).toHaveCount(3);
+    const measures = await lines.evaluateAll((elements) =>
+      elements.map((element) => {
+        const box = element.getBoundingClientRect();
+        const name = element.querySelector("span.font-medium");
+        const money = element.querySelector("[data-money]");
+        if (!(name && money)) {
+          throw new Error("the name or the amount is gone from the line");
+        }
+        const nameBox = name.getBoundingClientRect();
+        const moneyBox = money.getBoundingClientRect();
+        return {
+          height: box.height,
+          inside:
+            moneyBox.left >= box.left - 0.5 &&
+            moneyBox.right <= box.right + 0.5,
+          moneyBelow: moneyBox.top >= nameBox.bottom - 1,
+          rightGap: box.right - moneyBox.right,
+        };
+      })
+    );
+    for (const measure of measures) {
+      expect(measure.inside, "an amount passes the edge of its line").toBe(
+        true
+      );
+      expect(measure.moneyBelow).toBe(shape === "stacked");
+      expect(
+        Math.abs(measure.rightGap - (measures[0]?.rightGap ?? 0))
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(measure.height - (measures[0]?.height ?? 0))
+      ).toBeLessThan(1);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth
+      ),
+      "the page scrolls sideways"
+    ).toBeLessThanOrEqual(0);
+
+    const lineHeight = measures[0]?.height ?? 0;
+    let release: () => void = () => undefined;
+    server.listGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await chooseMonth(page, "setembro de 2026");
+    const ghosts = byCategory(page).locator("[data-slot=share-row-skeleton]");
+    await expect(ghosts).toHaveCount(3);
+    const ghostHeights = await ghosts.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().height)
+    );
+    release();
+    for (const ghostHeight of ghostHeights) {
+      expect(Math.abs(ghostHeight - lineHeight)).toBeLessThanOrEqual(1);
+    }
+  });
+}
+
 const CATEGORIES_SKELETON_VIEWPORTS = [
   { height: 740, width: 360 },
   { height: 800, width: 1280 },

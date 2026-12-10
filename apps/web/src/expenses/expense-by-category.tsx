@@ -77,12 +77,12 @@ function ShareLineBody({
 }) {
   return (
     <>
-      <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <span className="min-w-0 flex-1 basis-32 font-medium [overflow-wrap:anywhere]">
+      <span className="flex @min-[20rem]:flex-row flex-col @min-[20rem]:flex-wrap @min-[20rem]:items-baseline @min-[20rem]:justify-between @min-[20rem]:gap-x-3 gap-y-0.5">
+        <span className="min-w-0 @min-[20rem]:flex-1 @min-[20rem]:basis-32 font-medium [overflow-wrap:anywhere]">
           {action ? <span className="sr-only">{action}</span> : null}
           {row.name}
         </span>
-        <span className="ml-auto flex shrink-0 items-baseline gap-2">
+        <span className="@min-[20rem]:ml-auto flex shrink-0 items-baseline gap-2 @min-[20rem]:self-auto self-end">
           <span className={SUPPORT_CLASS}>
             <Figure>{row.percent}%</Figure>
           </span>
@@ -130,7 +130,11 @@ function ShareLine({ onPick, row }: ShareLineProps) {
 /** As many lines as the last split had, each as tall as a line of the split, so the list does not move. */
 function ShareSkeleton({ lines }: { lines: number }) {
   return (
-    <div aria-hidden="true" className="grid gap-1" data-share-skeleton="">
+    <div
+      aria-hidden="true"
+      className="@container grid gap-1"
+      data-share-skeleton=""
+    >
       {Array.from({ length: lines }, (_, index) => (
         <ShareRowSkeleton key={index} />
       ))}
@@ -189,7 +193,7 @@ export function ExpenseByCategory({
       variant="plain"
     >
       {rows ? (
-        <ul className="grid gap-1">
+        <ul className="@container grid gap-1">
           {rows.map((row) => (
             <ShareLine key={row.key} onPick={onPick} row={row} />
           ))}
