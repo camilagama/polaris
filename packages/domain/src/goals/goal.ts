@@ -1,4 +1,8 @@
-import { isValidCalendarDate } from "../inventory/calendar-date";
+import {
+  addCalendarDays,
+  calendarDaysBetween,
+  isValidCalendarDate,
+} from "../inventory/calendar-date";
 import { Money } from "../money/money";
 import type { PeriodResult } from "../economics/sale-economics";
 import {
@@ -172,20 +176,6 @@ export interface NormalizedGoal {
 
 const wholeNumberPattern = /^\d{1,9}$/;
 
-function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) + days))
-    .toISOString()
-    .slice(0, 10);
-}
-
-function daysBetween(from: string, to: string): number {
-  return Math.round(
-    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-      86_400_000
-  );
-}
-
 /** Text PostgreSQL cannot store (NUL) or that is not valid Unicode (a lone surrogate). */
 export function hasUnstorableCharacter(text: string): boolean {
   for (let index = 0; index < text.length; index += 1) {
@@ -247,9 +237,11 @@ export function normalizeGoal(input: GoalInput, today: string): NormalizedGoal {
       isValidCalendarDate(input.startsOn) && isValidCalendarDate(input.endsOn)
     ) ||
     input.startsOn < EARLIEST_EXPENSE_COMPETENCE ||
-    input.startsOn > addDays(today, MAX_EXPENSE_COMPETENCE_DAYS_AHEAD) ||
+    input.startsOn >
+      addCalendarDays(today, MAX_EXPENSE_COMPETENCE_DAYS_AHEAD) ||
     input.endsOn < input.startsOn ||
-    daysBetween(input.startsOn, input.endsOn) + 1 > MAX_GOAL_PERIOD_DAYS ||
+    calendarDaysBetween(input.startsOn, input.endsOn) + 1 >
+      MAX_GOAL_PERIOD_DAYS ||
     (name !== null &&
       ([...name].length > MAX_GOAL_NAME_LENGTH || hasUnstorableCharacter(name)))
   ) {

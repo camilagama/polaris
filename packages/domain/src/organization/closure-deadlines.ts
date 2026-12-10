@@ -9,6 +9,7 @@
  * database repeats the same rule (`closure_deadlines` and `closure_phase_at`), and a gate compares the two at the
  * edges.
  */
+import { addCalendarDays } from "../inventory/calendar-date";
 import { ORGANIZATION_PURGE_CLOSURE_PERIOD_DAYS } from "../privacy/organization-purge";
 
 /** D is this many calendar days after the local date of the request (the period of the purge, ADR 0081). */
@@ -174,10 +175,6 @@ function utcMidnight(date: string): number {
   return midnight;
 }
 
-function addDays(date: string, days: number): string {
-  return new Date(utcMidnight(date) + days * DAY_MS).toISOString().slice(0, 10);
-}
-
 /**
  * The first instant whose local date is `date`. A local date only moves forward with time, so the first instant
  * is found by halving: it is the day's midnight, or the first instant after a gap when midnight did not exist, or
@@ -203,18 +200,18 @@ export function closureDeadlines(
   requestedAt: Date,
   timeZone: string
 ): ClosureDeadlines {
-  const deletionDate = addDays(
+  const deletionDate = addCalendarDays(
     localDate(requestedAt, timeZone),
     CLOSURE_DELETABLE_AFTER_DAYS
   );
   const deletableFrom = localDayStart(deletionDate, timeZone);
   return {
     d30At: localDayStart(
-      addDays(deletionDate, -CLOSURE_FIRST_NOTICE_LEAD_DAYS),
+      addCalendarDays(deletionDate, -CLOSURE_FIRST_NOTICE_LEAD_DAYS),
       timeZone
     ),
     d7At: localDayStart(
-      addDays(deletionDate, -CLOSURE_PURGE_SCHEDULE_LEAD_DAYS),
+      addCalendarDays(deletionDate, -CLOSURE_PURGE_SCHEDULE_LEAD_DAYS),
       timeZone
     ),
     deletableFrom,
