@@ -233,6 +233,21 @@ describe("useHistoryPeriodTotal", () => {
     expect(latest).toEqual({ status: "failed" });
   });
 
+  it.each([
+    ["o total vem como número", { netSales: 12, salesCount: 2 }],
+    ["a contagem vem como texto", { netSales: "12.00", salesCount: "2" }],
+    ["o total falta", { salesCount: 2 }],
+    ["a contagem falta", { netSales: "12.00" }],
+  ])(
+    "resumo com os cartões fora do formato (%s) vira failed, nunca um cartão errado",
+    async (_name, cards) => {
+      periodSummary.mockResolvedValue({ cards });
+      show(OCTOBER);
+      await settle();
+      expect(latest).toEqual({ status: "failed" });
+    }
+  );
+
   it("sair do período (filtro novo, sem conexão) volta a ocioso sem nova chamada", async () => {
     periodSummary.mockResolvedValue(summary("10.00", 1));
     show(OCTOBER);
