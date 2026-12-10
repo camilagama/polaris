@@ -6,6 +6,7 @@ import {
   MAX_EXPENSE_PAYEE_LENGTH,
 } from "@polaris/domain/expenses/expense";
 import { isCalendarDate } from "../lib/dates";
+import { trimmedCodePoints } from "../lib/trimmed-length";
 import { addDays, moneyInputMessage, parseMoneyInput } from "./expense-model";
 
 /**
@@ -126,7 +127,7 @@ function textErrors(draft: RuleDraft): RuleDraftErrors {
   } else if ([...description].length > MAX_EXPENSE_DESCRIPTION_LENGTH) {
     errors.description = `Use no máximo ${MAX_EXPENSE_DESCRIPTION_LENGTH} caracteres.`;
   }
-  if ([...draft.payee.trim()].length > MAX_EXPENSE_PAYEE_LENGTH) {
+  if (trimmedCodePoints(draft.payee) > MAX_EXPENSE_PAYEE_LENGTH) {
     errors.payee = `Use no máximo ${MAX_EXPENSE_PAYEE_LENGTH} caracteres.`;
   }
   return errors;
