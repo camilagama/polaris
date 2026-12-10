@@ -1,19 +1,6 @@
 import type { SaleListEntryReadModel } from "@polaris/contracts";
+import { foldText } from "../lib/fold-text";
 import type { HistoryFilters, SalePage } from "./sale-history-model";
-
-/**
- * The sale history read from this device (no connection): the most recent sales
- * the server confirmed or cancelled, which the device keeps (the last 100,
- * refreshed on every sync that touches a sale), filtered like the server does.
- * The text search over the items sold is not available here (the local row does
- * not carry item labels), and neither is the detail of a sale.
- */
-function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
 
 function matches(sale: SaleListEntryReadModel, filters: HistoryFilters) {
   if (filters.from !== "" && sale.occurredOn < filters.from) {
@@ -31,10 +18,19 @@ function matches(sale: SaleListEntryReadModel, filters: HistoryFilters) {
   if (filters.status === "with_returns" && !sale.hasReturns) {
     return false;
   }
-  const customer = fold(filters.customer.trim());
-  return customer === "" || fold(sale.customerName ?? "").includes(customer);
+  const customer = foldText(filters.customer.trim());
+  return (
+    customer === "" || foldText(sale.customerName ?? "").includes(customer)
+  );
 }
 
+/**
+ * The sale history read from this device (no connection): the most recent sales
+ * the server confirmed or cancelled, which the device keeps (the last 100,
+ * refreshed on every sync that touches a sale), filtered like the server does.
+ * The text search over the items sold is not available here (the local row does
+ * not carry item labels), and neither is the detail of a sale.
+ */
 export function filterLocalSales(
   rows: readonly SaleListEntryReadModel[],
   filters: HistoryFilters
