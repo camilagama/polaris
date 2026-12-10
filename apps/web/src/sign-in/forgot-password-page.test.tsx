@@ -261,9 +261,15 @@ describe("a página do pedido de nova senha (esqueci a senha)", () => {
     mocks.postAuth.mockReturnValue(pending.promise);
     render(<ForgotPasswordPage />);
     await sendWith("ana@loja.com");
-    expect(
-      await screen.findByRole("button", { name: FORGOT_BUTTON_PENDING })
-    ).toBeTruthy();
+    const button = await screen.findByRole("button", {
+      name: FORGOT_BUTTON_PENDING,
+    });
+    expect(mocks.postAuth).toHaveBeenCalledTimes(1);
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+
+    fireEvent.click(button);
+    expect(mocks.challengeToken).toHaveBeenCalledTimes(1);
     expect(mocks.postAuth).toHaveBeenCalledTimes(1);
 
     const form = emailField().closest("form");
