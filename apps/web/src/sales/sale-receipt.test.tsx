@@ -77,12 +77,12 @@ const sale: ConfirmedSaleView = {
     {
       label: "Registrada no dispositivo",
       tone: "plain",
-      value: "15/10/2026 · 09:01",
+      value: "15/10/2026,\u00A009:01",
     },
     {
       label: "Confirmada no Polaris",
       tone: "plain",
-      value: "15/10/2026 · 09:02",
+      value: "15/10/2026,\u00A009:02",
     },
   ],
   saleId: SALE_ID,
@@ -400,7 +400,7 @@ const row = (overrides: Partial<HistoryRow> = {}): HistoryRow => ({
   backdated: false,
   customerInitials: "AN",
   customerText: "Ana Souza",
-  dateText: "14/10/2026",
+  dateTimeText: "14/10/2026,\u00A009:30",
   detailHref: `/sales/detail?saleId=${SALE_ID}`,
   id: SALE_ID,
   itemCountText: "2 itens",
@@ -409,7 +409,6 @@ const row = (overrides: Partial<HistoryRow> = {}): HistoryRow => ({
   splitPayment: false,
   statusLabel: "Confirmada",
   statusTone: "confirmed",
-  timeText: "09:30",
   totalText: "R$ 219,90",
   ...overrides,
 });
@@ -468,7 +467,7 @@ describe("the history list", () => {
     );
     expect(markup).toContain('<span class="truncate">Ana Souza</span>');
     expect(markup).not.toContain("whitespace-pre");
-    expect(markup).toContain("14/10/2026\u00A0· 09:30\u00A0·</span>");
+    expect(markup).toContain("14/10/2026,\u00A0<wbr/>09:30\u00A0·</span>");
     expect(markup).toContain("Pix\u00A0·</span>");
     expect(markup).toContain(">2 itens</span>");
     expect(markup).toContain("min-w-0 flex-1");

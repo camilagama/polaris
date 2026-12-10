@@ -1,3 +1,4 @@
+import { idbRequest as request } from "../idb-request";
 import type { OutboxCommand } from "./command";
 import type { OutboxStorage, OutboxTransaction } from "./outbox";
 
@@ -17,14 +18,6 @@ class OutboxStorageUnavailableError extends Error {
     super(message);
     this.name = "OutboxStorageUnavailableError";
   }
-}
-
-function request<T>(source: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    source.onsuccess = () => resolve(source.result);
-    source.onerror = () =>
-      reject(source.error ?? new Error("indexeddb_request_failed"));
-  });
 }
 
 export function outboxDatabaseName(namespaceKey: string): string {

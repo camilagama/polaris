@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { countText } from "@/lib/count-text";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
@@ -34,10 +35,6 @@ const REASON_TEXT: Record<LogoutBlockReason, string> = {
     "Ainda há alterações esperando na fila. Tente enviar novamente.",
 };
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
 function sentText(sending: number, total: number): string {
   if (sending < total) {
     return sending === 1
@@ -50,7 +47,7 @@ function sentText(sending: number, total: number): string {
 }
 
 function discardText(sending: number, total: number): string {
-  const apaga = `Isto apaga ${plural(total, "alteração", "alterações")} deste aparelho`;
+  const apaga = `Isto apaga ${countText(total, "alteração", "alterações")} deste aparelho`;
   const encerra = "e depois encerra a sessão.";
   if (sending === 0) {
     return `${apaga}, sem ${total === 1 ? "enviá-la" : "enviá-las"} ao Polaris, ${encerra}`;
@@ -90,7 +87,7 @@ export function LogoutDialog({
       variant="plain"
     >
       <p className="text-muted-foreground" id="logout-description">
-        Este aparelho guarda {plural(total, "alteração", "alterações")} que o
+        Este aparelho guarda {countText(total, "alteração", "alterações")} que o
         Polaris ainda não recebeu. Se você sair agora sem enviar,{" "}
         {total === 1 ? "ela se perde" : "elas se perdem"}.
       </p>
@@ -98,7 +95,7 @@ export function LogoutDialog({
         {blocked.map((item) => (
           <li key={item.label}>
             <strong className="font-semibold">{item.label}</strong>:{" "}
-            {plural(item.total, "alteração", "alterações")}.{" "}
+            {countText(item.total, "alteração", "alterações")}.{" "}
             {REASON_TEXT[item.reason]}
           </li>
         ))}

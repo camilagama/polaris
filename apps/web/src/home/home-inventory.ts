@@ -1,4 +1,5 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
+import { type SessionStore, sessionStore } from "../lib/session-store";
 
 /**
  * The stock reads of the Início come from ONE list of up to 100 variants (`inventory/listBalances`, every product
@@ -91,16 +92,6 @@ export function stockOf(
  * a time: it goes with the session (`leave-browser.ts`) and when another store opens.
  */
 export const LARGE_CATALOG_KEY = "polaris.home.largeCatalog";
-
-type SessionStore = Pick<Storage, "getItem" | "removeItem" | "setItem">;
-
-function sessionStore(): SessionStore | null {
-  try {
-    return window.sessionStorage ?? null;
-  } catch {
-    return null;
-  }
-}
 
 let inMemory: string | null = null;
 

@@ -10,6 +10,7 @@ import {
   organizationPurgeRefusalFromMessage,
   purgeDelayAfterWindowMs,
 } from "@polaris/domain/privacy/organization-purge";
+import { sqlStateOf } from "./database-refusal";
 import type { AdminQueryable } from "./platform-principal-repository";
 
 /**
@@ -88,22 +89,6 @@ const ACCESS_DENIED = "42501";
 const INVALID_PARAMETER = "22023";
 const OBJECT_NOT_IN_STATE = "55000";
 
-function sqlState(error: unknown): string | undefined {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return;
-    }
-    visited.add(current);
-    const candidate = current as { cause?: unknown; code?: unknown };
-    if (typeof candidate.code === "string" && candidate.code.length === 5) {
-      return candidate.code;
-    }
-    current = candidate.cause;
-  }
-}
-
 async function call<T>(
   client: AdminQueryable,
   statement: string,
@@ -118,7 +103,7 @@ async function call<T>(
     );
     return (rows[0]?.result ?? null) as T | null;
   } catch (error: unknown) {
-    const state = sqlState(error);
+    const state = sqlStateOf(error);
     if (state === ACCESS_DENIED) {
       // biome-ignore lint/style/useErrorCause: TenantAccessDeniedError forwards this cause to Error.
       throw new TenantAccessDeniedError({ cause: error });

@@ -10,6 +10,7 @@ import { moneyFromJsonNumber } from "../json";
 import {
   type ProviderBillingEvent,
   ProviderResponseMalformedError,
+  providerRecord,
 } from "../provider-port";
 import { isAsaasId, normalizeCheckoutId } from "./ids";
 
@@ -123,13 +124,6 @@ const CHARGEBACK_STATUSES: ReadonlySet<string> = new Set([
   "CHARGEBACK_REQUESTED",
 ]);
 
-function record(value: unknown): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new ProviderResponseMalformedError();
-  }
-  return value as Record<string, unknown>;
-}
-
 const providerCodePattern = /^[A-Z_]{1,64}$/;
 const uuidPattern =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
@@ -162,7 +156,7 @@ function flag(value: unknown): boolean {
 
 /** The allowed keys of a charge (`GET /v3/payments/{id}`). */
 export function pickAsaasPayment(raw: unknown): AsaasPayment {
-  const source = record(raw);
+  const source = providerRecord(raw);
   const amount = moneyFromJsonNumber(source.value);
   if (!isAsaasId("pay", source.id) || amount === null) {
     throw new ProviderResponseMalformedError();
@@ -186,7 +180,7 @@ export function pickAsaasPayment(raw: unknown): AsaasPayment {
 
 /** The allowed keys of a subscription (`GET /v3/subscriptions/{id}`). */
 export function pickAsaasSubscription(raw: unknown): AsaasSubscription {
-  const source = record(raw);
+  const source = providerRecord(raw);
   if (!isAsaasId("sub", source.id)) {
     throw new ProviderResponseMalformedError();
   }
@@ -217,7 +211,7 @@ export function subscriptionsOfCheckout(
 
 /** The allowed keys of a hosted checkout (`POST /v3/checkouts`): its ID and its link, nothing else. */
 export function pickAsaasCheckout(raw: unknown): { id: string; link: string } {
-  const source = record(raw);
+  const source = providerRecord(raw);
   const { id, link } = source;
   if (
     typeof id !== "string" ||

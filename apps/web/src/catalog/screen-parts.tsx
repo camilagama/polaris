@@ -12,8 +12,10 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   year: "numeric",
 });
 
+/** A value that is no instant is shown as it came, the same rule as `formatInstantDay` of the offline runtime. */
 export function formatDate(value: string): string {
-  return dateFormatter.format(new Date(value));
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
 }
 
 /**

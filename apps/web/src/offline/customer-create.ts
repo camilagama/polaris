@@ -2,6 +2,7 @@ import type { LocalCustomerReadModel } from "@polaris/contracts";
 import { normalizeCustomerProfile } from "@polaris/domain/customers/customer";
 import { uuidv7 } from "../lib/uuidv7";
 import type { LocalWriter } from "./bootstrap";
+import { type CustomerPayload, isCustomerPayload } from "./customer-payload";
 import type { OutboxCommand } from "./outbox/command";
 import type { Outbox } from "./outbox/outbox";
 
@@ -38,14 +39,7 @@ export interface CreateOfflineCustomerRequest {
   writer: LocalWriter;
 }
 
-interface CustomerCreatePayload {
-  customerId: string;
-  email: string | null;
-  name: string;
-  notes: string | null;
-  phone: string | null;
-  [key: string]: string | null;
-}
+type CustomerCreatePayload = CustomerPayload;
 
 function localRow(
   payload: CustomerCreatePayload,
@@ -95,14 +89,6 @@ export async function createOfflineCustomer(
   const customer = localRow(payload, now.toISOString());
   await request.writer.upsert("customers", [customer]);
   return { command, customer };
-}
-
-function isCustomerPayload(value: unknown): value is CustomerCreatePayload {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const row = value as Record<string, unknown>;
-  return typeof row.customerId === "string" && typeof row.name === "string";
 }
 
 /** What the interface shows next to each pending customer. */

@@ -606,7 +606,7 @@ describe("views", () => {
       },
     ];
     const state = linkLoaded(initialLinkPanelState(), link(ana, 1, history));
-    expect(historyRows(state)[0]?.dateText).toBe("14/10/2026 · 09:05");
+    expect(historyRows(state)[0]?.dateText).toBe("14/10/2026,\u00A009:05");
   });
 
   it("says the history is loading the name of a customer who is not the current one, then names it once the list is read", () => {

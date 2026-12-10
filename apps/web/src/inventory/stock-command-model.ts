@@ -25,6 +25,7 @@ import {
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
+import { trimmedCodePoints } from "../lib/trimmed-length";
 import { isDraftChanged } from "../lib/unsent-work";
 import {
   costText,
@@ -256,10 +257,6 @@ export function parseUnitCost(text: string): FieldParse<string> {
     return { kind: "too_large" };
   }
   return { kind: "ok", value: match[2] ? `${whole}.${match[2]}` : whole };
-}
-
-function codePointCount(text: string): number {
-  return [...text.trim()].length;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -582,7 +579,7 @@ function validateWriteOff(
     issue(issues, "reasonCode", "Escolha o motivo da baixa.", true);
   }
   const note = draft.reasonNote.trim();
-  if (codePointCount(note) > MAX_WRITE_OFF_REASON_NOTE_CODE_POINTS) {
+  if (trimmedCodePoints(note) > MAX_WRITE_OFF_REASON_NOTE_CODE_POINTS) {
     issue(
       issues,
       "reasonNote",

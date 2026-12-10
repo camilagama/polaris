@@ -1,7 +1,12 @@
 import { polarisContract } from "@polaris/contracts";
 import { describe, expect, it } from "vitest";
 import { createConnection } from "./connection";
-import { callKind, createReadGate, READ_PROCEDURES } from "./read-gate";
+import {
+  callKind,
+  createReadGate,
+  isRpcCall,
+  READ_PROCEDURES,
+} from "./read-gate";
 import { READ_PROCEDURES as PAGE_READ_PROCEDURES } from "./read-procedures";
 
 const MARK = "0199c2d0-0000-7000-8000-000000000001";
@@ -112,6 +117,17 @@ describe("what a call is", () => {
     expect(callKind("/rpc/sync/push")).toBe("other");
     expect(callKind("/rpc/sale/confirm")).toBe("other");
     expect(callKind("/health")).toBe("other");
+  });
+
+  it("an rpc call is whatever goes to a path under /rpc/, however it is given", () => {
+    expect(isRpcCall("/rpc/x")).toBe(true);
+    expect(isRpcCall("https://h/rpc/a?b")).toBe(true);
+    expect(isRpcCall(new URL("https://h/rpc/a"))).toBe(true);
+    expect(isRpcCall(new Request("https://h/rpc/a"))).toBe(true);
+    expect(isRpcCall("/api/media/1")).toBe(false);
+    expect(isRpcCall("/rpcx")).toBe(false);
+    expect(isRpcCall("/rpc")).toBe(false);
+    expect(isRpcCall("https://h/api/x?next=/rpc/a")).toBe(false);
   });
 
   it("every read of the list is a procedure of the contract", () => {

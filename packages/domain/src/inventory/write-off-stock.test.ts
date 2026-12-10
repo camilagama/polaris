@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   InvalidWriteOffStockInputError,
+  isWriteOffReasonCode,
   normalizeWriteOffStockInput,
   UnsupportedWriteOffStockCommandVersionError,
 } from "./write-off-stock";
@@ -91,5 +92,18 @@ describe("writeOffStock command input", () => {
     expect(() =>
       normalizeWriteOffStockInput({ ...validInput, commandVersion: 2 })
     ).toThrow(UnsupportedWriteOffStockCommandVersionError);
+  });
+});
+
+describe("isWriteOffReasonCode", () => {
+  it.each(["damaged", "expired", "lost", "stolen", "internal_use", "other"])(
+    "accepts %s",
+    (code) => {
+      expect(isWriteOffReasonCode(code)).toBe(true);
+    }
+  );
+
+  it.each(["Damaged", "", "outro"])("refuses %j", (code) => {
+    expect(isWriteOffReasonCode(code)).toBe(false);
   });
 });

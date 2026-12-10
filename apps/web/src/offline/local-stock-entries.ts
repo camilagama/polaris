@@ -4,6 +4,7 @@ import type {
   LocalProductReadModel,
   LocalVariantReadModel,
 } from "@polaris/contracts";
+import { foldText } from "../lib/fold-text";
 import type { LocalWriter } from "./bootstrap";
 import type { OutboxCommand } from "./outbox/command";
 import type { Outbox } from "./outbox/outbox";
@@ -75,13 +76,6 @@ export function localStockEntries(
 
 const WHITESPACE = /\s+/;
 
-function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
-
 export interface LocalStockFilter {
   limit?: number;
   productStatus: "active" | "all";
@@ -98,7 +92,7 @@ export function filterLocalStockEntries(
   filter: LocalStockFilter
 ): { entries: InventoryBalanceEntryReadModel[]; more: boolean } {
   const wanted = filter.variantIds ? new Set(filter.variantIds) : null;
-  const query = fold((filter.query ?? "").trim());
+  const query = foldText((filter.query ?? "").trim());
   const matches = entries.filter((entry) => {
     if (wanted && !wanted.has(entry.variantId)) {
       return false;
@@ -115,7 +109,7 @@ export function filterLocalStockEntries(
     if (query === "") {
       return true;
     }
-    const haystack = fold(
+    const haystack = foldText(
       [
         entry.productName,
         ...entry.values.map((value) => value.optionValueName),

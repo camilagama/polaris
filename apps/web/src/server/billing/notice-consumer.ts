@@ -22,6 +22,7 @@ import type { QueueEnvelope } from "@polaris/domain/events/queue-envelope";
 import { localDate } from "@polaris/domain/organization/closure-deadlines";
 import { logger, opaqueId } from "@polaris/observability/logger";
 import { describeError } from "@polaris/observability/wide-event";
+import { emailAppOrigin } from "../email-app-origin";
 import {
   type ClosureNoticeSender,
   createResendClosureNoticeSender,
@@ -194,7 +195,7 @@ export function billingNoticeEmailConfig(
   const apiKey = bindings.RESEND_API_KEY?.trim();
   const from = bindings.AUTH_EMAIL_FROM?.trim();
   const supportEmail = bindings.BILLING_SUPPORT_EMAIL?.trim();
-  const appOrigin = originOf(bindings.BETTER_AUTH_BASE_URL);
+  const appOrigin = emailAppOrigin(bindings.BETTER_AUTH_BASE_URL);
   // one address, never a list: it is the reply-to and the footer
   if (
     !(
@@ -208,22 +209,6 @@ export function billingNoticeEmailConfig(
     return null;
   }
   return { apiKey, appOrigin, from, supportEmail };
-}
-
-function originOf(value: string | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-  try {
-    const url = new URL(value.trim());
-    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-    if (url.protocol === "https:" || (url.protocol === "http:" && local)) {
-      return url.origin;
-    }
-  } catch {
-    // not a URL: the e-mail stays off
-  }
-  return null;
 }
 
 /** What the consumer and the handover use of the billing store (the billing role). */

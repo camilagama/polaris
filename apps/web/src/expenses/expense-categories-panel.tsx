@@ -20,7 +20,7 @@ import { ListNote } from "./expense-fields";
 import { type ExpenseGroupKey, groupCategories } from "./expense-model";
 import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import type { ExpenseCategoriesState } from "./use-expense-categories";
-import { useFormDialog } from "./use-form-dialog";
+import { categoryFormOrigin, useFormDialog } from "./use-form-dialog";
 import { ResultAlert } from "@/ui/result-notice";
 
 type CategoryView = "active" | "archived";
@@ -186,16 +186,6 @@ function useCategoryCommands({
   );
 
   return { busy, clearFeedback, create, feedback, rename, toggle };
-}
-
-/** What opened the form (or, when its row left the list, the button of a new one): "Nova categoria" or the "…" menu of the category. */
-function categoryFormOrigin(next: ExpenseCategoryReadModel | "new") {
-  return next === "new"
-    ? () => document.querySelector<HTMLElement>("[data-category-new]")
-    : () =>
-        document.querySelector<HTMLElement>(
-          `[data-category-id="${next.id}"] [data-category-menu]`
-        ) ?? document.querySelector<HTMLElement>("[data-category-new]");
 }
 
 /** The Categorias part of the Despesas tab: the categories of the organization, by group. */

@@ -361,6 +361,11 @@ function twoDigits(value: number): string {
   return String(value).padStart(2, "0");
 }
 
+/** "YYYY-MM" of a year and a month number (1 to 12): the year takes 4 digits and the month 2. */
+export function monthText(year: number, month: number): string {
+  return `${String(year).padStart(4, "0")}-${twoDigits(month)}`;
+}
+
 /** "YYYY-MM" of a calendar day written as YYYY-MM-DD. */
 export function monthOfDay(day: string): string {
   return day.slice(0, 7);
@@ -375,7 +380,7 @@ export function monthBounds(
     return null;
   }
   const lastDay = new Date(Date.UTC(parsed.year, parsed.month, 0)).getUTCDate();
-  const prefix = `${String(parsed.year).padStart(4, "0")}-${twoDigits(parsed.month)}`;
+  const prefix = monthText(parsed.year, parsed.month);
   return { from: `${prefix}-01`, to: `${prefix}-${twoDigits(lastDay)}` };
 }
 
@@ -390,7 +395,7 @@ export function shiftMonth(month: string, delta: number): string | null {
   if (year < 0 || year > 9999) {
     return null;
   }
-  return `${String(year).padStart(4, "0")}-${twoDigits((index % 12) + 1)}`;
+  return monthText(year, (index % 12) + 1);
 }
 
 /** The first month the month grid goes to: the one of the first competence date an expense can have. */

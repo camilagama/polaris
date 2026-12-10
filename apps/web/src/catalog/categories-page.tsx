@@ -7,7 +7,7 @@ import { ResultNotice } from "@/ui/result-notice";
 import { HelpTip } from "@/ui/help-tip";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
-import { useFormDialog } from "../expenses/use-form-dialog";
+import { categoryFormOrigin, useFormDialog } from "../expenses/use-form-dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
@@ -22,16 +22,6 @@ import {
 import { type CategoryDraft, CategoryForm } from "./category-form";
 import { CategoryList } from "./category-list";
 import { LoadErrorNotice } from "./products-page-parts";
-
-/** What opened the dialog (or, when its row left the list, the button of a new one): "Nova categoria" or the "…" menu of the category. */
-function categoryFormOrigin(next: CategoryReadModel | "new") {
-  return next === "new"
-    ? () => document.querySelector<HTMLElement>("[data-category-new]")
-    : () =>
-        document.querySelector<HTMLElement>(
-          `[data-category-id="${next.id}"] [data-category-menu]`
-        ) ?? document.querySelector<HTMLElement>("[data-category-new]");
-}
 
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:

@@ -4,6 +4,7 @@ import { tabHref } from "../app-shell/navigation-model";
 import { clockPartsInTimezone } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
 import { subscribePlanUsageChanges } from "../lib/plan-usage-changes";
+import { type SessionStore, sessionStore } from "../lib/session-store";
 
 /**
  * The part of the Assinatura the shell needs on every screen (the notice of grace at the top, AS-35, the trial at the
@@ -175,16 +176,6 @@ export interface RememberedNotice
 
 /** What the shell shows of the plan: what this tab read of it. */
 export type PlanNoticeFacts = RememberedNotice;
-
-type SessionStore = Pick<Storage, "getItem" | "removeItem" | "setItem">;
-
-function sessionStore(): SessionStore | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
 
 /** The copy in the page's memory: the notice works without the storage, for as long as the page lives. */
 let inMemory: string | null = null;

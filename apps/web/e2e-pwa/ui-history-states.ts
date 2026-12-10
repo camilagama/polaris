@@ -81,6 +81,16 @@ const WORST_SALES = [
   SALES[2],
 ];
 
+// a total of seven digits leaves the date and the time less room than the column needs
+const WIDE_TOTAL_SALES = [
+  entry(7, {
+    customerId: id(94),
+    customerName: "Ana Lima",
+    paymentMethod: "bank_transfer",
+    totalDue: "1234567.89",
+  }),
+];
+
 const rpc = (body: unknown) => ({
   body: JSON.stringify({ json: body, meta: [] }),
   contentType: "application/json",
@@ -188,6 +198,13 @@ export const historyStates = {
       .locator("[data-list-count]")
       .getByText("4 vendas, 1 cancelada", { exact: true })
       .waitFor();
+    await showScreenAlone(page);
+  },
+
+  /** One sale whose total has seven digits: the date and the time wrap after the comma, never cut. */
+  async wideTotal(page: Page) {
+    await openHistoryLab(page, true, false, WIDE_TOTAL_SALES);
+    await page.getByText("Ana Lima").waitFor();
     await showScreenAlone(page);
   },
 
