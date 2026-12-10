@@ -2753,6 +2753,11 @@ const SHARE_SHAPES = [
     shape: "stacked",
     width: 360,
   },
+  {
+    amounts: ["12345678.90", "600.00", "100.00"],
+    shape: "inline",
+    width: 376,
+  },
   { amounts: ["1234567.89", "600.00", "100.00"], shape: "inline", width: 1280 },
 ] as const;
 

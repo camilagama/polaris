@@ -123,7 +123,8 @@ describe("ExpenseByCategory", () => {
   it("cuts the shape of the lines by the width of the block (the list is the container), never by the text of a line", () => {
     const html = render();
     expect(html).toContain('<ul class="@container grid gap-1">');
-    expect(html).not.toContain("flex-wrap items-baseline justify-between");
+    expect(html).not.toContain("justify-between flex-wrap");
+    expect(html).not.toContain("basis-32");
   });
 
   it("leaves Outras and Sem categoria as plain lines: there is no category to filter by", () => {

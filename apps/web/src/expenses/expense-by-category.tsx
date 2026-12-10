@@ -77,8 +77,8 @@ function ShareLineBody({
 }) {
   return (
     <>
-      <span className="flex @min-[20rem]:flex-row flex-col @min-[20rem]:flex-wrap @min-[20rem]:items-baseline @min-[20rem]:justify-between @min-[20rem]:gap-x-3 gap-y-0.5">
-        <span className="min-w-0 @min-[20rem]:flex-1 @min-[20rem]:basis-32 font-medium [overflow-wrap:anywhere]">
+      <span className="flex @min-[20rem]:flex-row flex-col @min-[20rem]:items-baseline @min-[20rem]:justify-between @min-[20rem]:gap-x-3 gap-y-0.5">
+        <span className="min-w-0 @min-[20rem]:flex-1 font-medium [overflow-wrap:anywhere]">
           {action ? <span className="sr-only">{action}</span> : null}
           {row.name}
         </span>
