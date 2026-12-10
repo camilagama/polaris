@@ -1,11 +1,15 @@
 import fc from "fast-check";
 import { assertProperty } from "../testing/property";
 import { describe, expect, it } from "vitest";
+import { InvalidExpenseError } from "./expense";
 import {
+  dayBefore,
   dueOccurrences,
   InvalidExpenseRuleError,
+  isRecurrenceFrequency,
   MAX_OCCURRENCES_PER_PASS,
   normalizeExpenseRule,
+  normalizeExpenseRuleTemplate,
   occurrenceDate,
   occurrencesThrough,
   type RecurrenceFrequency,
@@ -214,6 +218,65 @@ describe("normalizeExpenseRule", () => {
         today
       )
     ).not.toThrow();
+  });
+});
+
+describe("isRecurrenceFrequency", () => {
+  it.each(["weekly", "monthly", "yearly"])("accepts %s", (value) => {
+    expect(isRecurrenceFrequency(value)).toBe(true);
+  });
+
+  it.each(["daily", "Monthly", ""])("refuses %j", (value) => {
+    expect(isRecurrenceFrequency(value)).toBe(false);
+  });
+});
+
+describe("normalizeExpenseRuleTemplate", () => {
+  it("accepts a start before the competence window, so an old rule stays editable", () => {
+    const input = { ...base, startsOn: "1990-01-05" };
+    expect(normalizeExpenseRuleTemplate(input).startsOn).toBe("1990-01-05");
+    expect(() => normalizeExpenseRule(input, today)).toThrow(
+      InvalidExpenseRuleError
+    );
+  });
+
+  it("accepts an end equal to the start", () => {
+    expect(
+      normalizeExpenseRuleTemplate({ ...base, endsOn: base.startsOn }).endsOn
+    ).toBe(base.startsOn);
+  });
+
+  it.each([
+    ["an end the day before the start", { endsOn: "2026-01-04" }],
+    ["an impossible end date", { endsOn: "2026-02-30" }],
+    ["an unknown frequency", { frequency: "daily" }],
+  ])("refuses %s", (_label, override) => {
+    expect(() =>
+      normalizeExpenseRuleTemplate({ ...base, ...override })
+    ).toThrow(InvalidExpenseRuleError);
+  });
+
+  it("refuses an invalid expense and keeps the expense error as the cause", () => {
+    let thrown: unknown;
+    try {
+      normalizeExpenseRuleTemplate({ ...base, amount: "abc" });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(InvalidExpenseRuleError);
+    expect((thrown as InvalidExpenseRuleError).cause).toBeInstanceOf(
+      InvalidExpenseError
+    );
+  });
+});
+
+describe("dayBefore", () => {
+  it.each([
+    ["2024-03-01", "2024-02-29"],
+    ["2025-03-01", "2025-02-28"],
+    ["2026-01-01", "2025-12-31"],
+  ])("the day before %s is %s", (date, expected) => {
+    expect(dayBefore(date)).toBe(expected);
   });
 });
 
