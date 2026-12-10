@@ -15,6 +15,7 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { FieldSkeleton, SectionHeadSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { SlowReadNote } from "../app-shell/read-wait";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -236,6 +237,9 @@ export function ProductVariantsPanel({
           <VariantSectionShape help="short" separated={false} />
           <VariantSectionShape help="long" separated />
         </div>
+        <p className={`${SUPPORT_CLASS} min-h-4.5`}>
+          <SlowReadNote announce={false} />
+        </p>
       </div>
     );
   } else if (loadError) {

@@ -260,7 +260,7 @@ describe("o histórico do cliente da venda", () => {
     history: [
       {
         actionLabel: "Cliente associado",
-        dateText: "14/10/2026 · 10:03",
+        dateText: "14/10/2026,\u00A010:03",
         key: "v1",
         text: "Cliente associado: Ângela Souza",
         version: 1,
@@ -271,7 +271,7 @@ describe("o histórico do cliente da venda", () => {
   it("a linha começa pela data, sem o número de versão", () => {
     const html = renderToStaticMarkup(<CustomerHistory framed link={link} />);
     expect(html).not.toMatch(VERSION_MARK);
-    expect(html.indexOf("14/10/2026 · 10:03")).toBeLessThan(
+    expect(html.indexOf("14/10/2026,\u00A010:03")).toBeLessThan(
       html.indexOf("Cliente associado: Ângela Souza")
     );
   });

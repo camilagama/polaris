@@ -31,3 +31,22 @@ export function isValidCalendarDate(value: string): boolean {
   ];
   return day <= (daysInMonth[month - 1] ?? 0);
 }
+
+const DAY_MS = 86_400_000;
+
+function utcMidnightOf(date: string): number {
+  const [year, month, day] = date.split("-").map(Number);
+  return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
+}
+
+/** The calendar date `days` after `date` (before it when negative), both as YYYY-MM-DD. */
+export function addCalendarDays(date: string, days: number): string {
+  return new Date(utcMidnightOf(date) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Whole calendar days from `from` to `to`; negative when `to` is the earlier date. */
+export function calendarDaysBetween(from: string, to: string): number {
+  return Math.round((utcMidnightOf(to) - utcMidnightOf(from)) / DAY_MS);
+}

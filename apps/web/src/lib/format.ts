@@ -86,15 +86,6 @@ export function formatInstant(value: string, timeZone?: string | null): string {
   );
 }
 
-/** An instant the way the sale detail writes it, date and time apart by a middle dot, in the device zone, e.g. `14/10/2026 · 09:00`. */
-export function formatDottedInstant(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return `${deviceDateFormatter.format(date)} · ${deviceTimeFormatter.format(date)}`;
-}
-
 /** The local time of an instant in the device's locale and time zone, e.g. `09:00`. Unlike the other formatters here, an unreadable instant gives `""`, not the input text. */
 export function formatLocalTime(value: string): string {
   const date = new Date(value);
@@ -116,6 +107,13 @@ export function formatShortInstant(value: string): string {
     `${parts.day}/${parts.month}`,
     `${parts.hour}:${parts.minute}`
   );
+}
+
+/** A YYYY-MM-DD calendar day with the local time of an instant, joined the way `formatInstant` joins them, e.g. `14/10/2026, 09:00`. The day and the instant can differ (a sale dated for another day); an unreadable instant leaves the day alone. */
+export function formatCalendarDateTime(day: string, instant: string): string {
+  const time = formatLocalTime(instant);
+  const date = formatCalendarDate(day);
+  return time ? joinDateAndTime(date, time) : date;
 }
 
 /** dd/mm/aaaa from a YYYY-MM-DD calendar date, without any time zone shift. */
