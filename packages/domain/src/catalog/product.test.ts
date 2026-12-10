@@ -171,6 +171,15 @@ describe("hasForbiddenProductText", () => {
     ["delete", "\u007F"],
     ["a right-to-left override", "\u202E"],
     ["a left-to-right isolate", "\u2066"],
+    ["the null character, first of the controls", "\u0000"],
+    [
+      "the vertical tab, between the line feed and the carriage return",
+      "\u000B",
+    ],
+    ["the form feed, between the line feed and the carriage return", "\u000C"],
+    ["the unit separator, last of the C0 controls", "\u001F"],
+    ["the Arabic letter mark", "\u061C"],
+    ["the left-to-right mark", "\u200E"],
   ])("refuses %s", (_label, text) => {
     expect(hasForbiddenProductText(text)).toBe(true);
   });
@@ -181,6 +190,12 @@ describe("hasForbiddenProductText", () => {
     ["a carriage return", "a\rb"],
     ["accented letters", "caf\u00E9"],
     ["an empty text", ""],
+    ["the space, first after the C0 controls", "\u0020"],
+    ["the first C1 control, after delete", "\u0080"],
+    ["the character before the Arabic letter mark", "\u061B"],
+    ["the character after the Arabic letter mark", "\u061D"],
+    ["the zero width joiner, next to the direction marks", "\u200D"],
+    ["the character before the first embedding control", "\u2029"],
   ])("allows %s", (_label, text) => {
     expect(hasForbiddenProductText(text)).toBe(false);
   });

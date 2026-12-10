@@ -472,4 +472,14 @@ describe("isReturnReasonCode", () => {
       expect(isReturnReasonCode(value)).toBe(false);
     }
   );
+
+  it.each([
+    ["a number", 1],
+    ["a code with a trailing space", "other "],
+    ["a code with a leading space", " defective"],
+    ["a list holding a code", ["other"]],
+    ["an object that prints as a code", { toString: () => "other" }],
+  ])("refuses %s", (_label, value) => {
+    expect(isReturnReasonCode(value)).toBe(false);
+  });
 });
