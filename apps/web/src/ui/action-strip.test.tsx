@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ActionStrip } from "./action-strip";
 
 const CLASS = /class="([^"]*)"/;
+const SVG_CLASS = /<svg[^>]*class="([^"]*)"/;
 const SVG_HIDDEN = /<svg[^>]*aria-hidden="true"/;
 
 describe("ActionStrip", () => {
@@ -28,6 +29,17 @@ describe("ActionStrip", () => {
     const classes = (CLASS.exec(html)?.[1] ?? "").split(" ");
     expect(classes).toEqual(
       expect.arrayContaining(["rounded-lg", "border", "bg-card", "mt-3"])
+    );
+  });
+
+  it("põe só o nome na linha de base da faixa, para o triângulo não ditar a base do título", () => {
+    const html = renderToStaticMarkup(<ActionStrip>x</ActionStrip>);
+    expect(html).toContain(
+      '<span class="self-baseline">Precisa de ação</span>'
+    );
+    const svgClass = SVG_CLASS.exec(html)?.[1] ?? "";
+    expect(svgClass.split(" ")).toEqual(
+      expect.arrayContaining(["self-center", "translate-y-0.5"])
     );
   });
 });
