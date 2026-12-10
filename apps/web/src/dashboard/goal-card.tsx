@@ -271,7 +271,7 @@ function SettledResult({
         ) : (
           "Meta não atingida."
         )}{" "}
-        Acabou em {date}.
+        <span className="whitespace-nowrap">Acabou em {date}.</span>
       </p>
     );
   }

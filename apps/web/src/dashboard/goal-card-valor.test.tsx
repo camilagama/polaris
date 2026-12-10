@@ -38,8 +38,11 @@ const BLANKS = /\s+/;
 const text = (html: string) =>
   html.split(TAG).join("").split(BLANKS).join(" ").trim();
 const MONO = /\bfont-mono\b/;
+const NOWRAP_END =
+  /<span class="[^"]*\bwhitespace-nowrap\b[^"]*">((?:(?!<\/span>).)*)<\/span>\s*$/;
+const ENDED_ON = /^Acabou em \d{2}\/\d{2}\/\d{4}\.$/;
 const SENTENCE =
-  /<p class="[^"]*text-support">(Meta batida.*?|Faltou.*?|Valor da meta.*?)<\/p>/;
+  /<p class="[^"]*text-support">(Meta batida.*?|Meta não atingida.*?|Faltou.*?|Valor da meta.*?)<\/p>/;
 
 describe("a frase do resultado de uma meta encerrada", () => {
   it("meta atingida: os dois valores saem em Geist, em peso médio, sem vão", () => {
@@ -65,5 +68,14 @@ describe("a frase do resultado de uma meta encerrada", () => {
     )?.[1];
     expect(text(cancelled ?? "")).toContain("Valor da meta: R$ 1.500,00.");
     expect(cancelled).not.toMatch(MONO);
+  });
+
+  it("'Acabou em {data}.' fica num trecho sem quebra, com e sem o valor atingido", () => {
+    for (const achievedValue of ["900.00", null]) {
+      const html = card({ ...settled, achievedValue, status: "missed" });
+      const sentence = SENTENCE.exec(html)?.[1] ?? "";
+      const nowrap = NOWRAP_END.exec(sentence)?.[1] ?? "";
+      expect(text(nowrap)).toMatch(ENDED_ON);
+    }
   });
 });
