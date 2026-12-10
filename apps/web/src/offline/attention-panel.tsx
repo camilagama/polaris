@@ -341,6 +341,7 @@ function ItemCard({
                 aria-label={`Detalhes de ${
                   hidden ? maskMoney(item.title, MASKED_SPOKEN) : item.title
                 }`}
+                className="-ml-[calc(--spacing(2.5)+1px)] px-2.5"
                 variant="ghost"
               />
             }
@@ -348,7 +349,7 @@ function ItemCard({
             Detalhes
           </CollapsibleTrigger>
           <CollapsiblePanel
-            className="pt-1 pl-2.5 font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]"
+            className="pt-1 font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]"
             keepMounted
           >
             Código: {item.code}
