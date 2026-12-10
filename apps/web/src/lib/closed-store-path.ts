@@ -1,9 +1,9 @@
+import { normalizePathname } from "./pathname";
+
 const CLOSED_STORE_PATH = "/loja-encerrada";
 
-const trailingSlashes = /\/+$/;
-
 export function isClosedStorePath(pathname: string): boolean {
-  return (pathname.replace(trailingSlashes, "") || "/") === CLOSED_STORE_PATH;
+  return normalizePathname(pathname) === CLOSED_STORE_PATH;
 }
 
 export function closedStorePath(
