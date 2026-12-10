@@ -3,7 +3,6 @@ import {
   type OfflineSalePayload,
   offlineSalePayloadSchema,
 } from "@polaris/contracts";
-import { calculateSaleAdjustments } from "@polaris/domain/sales/sale-adjustments";
 import { variantFullLabel } from "../inventory/stock-target";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { priceFieldText } from "../sales/last-prices-model";
@@ -18,6 +17,7 @@ import {
 import type { SplitDraft } from "../sales/sale-split-model";
 import { itemChangesForEntry } from "../sales/sale-variant-picker-model";
 import type { OutboxCommand } from "./outbox/command";
+import { offlineSaleTotalDue } from "./sale-confirm";
 
 /**
  * Redoing a sale the server refused for its authorization, or a sale paid in parts refused for the profile of a part:
@@ -144,17 +144,6 @@ function profileDraft(
     : { choice: NO_PROFILE_CHOICE, reviewNotice: null, seenVersion: null };
 }
 
-function totalDueOf(sale: OfflineSalePayload): string | null {
-  try {
-    return calculateSaleAdjustments({
-      adjustments: sale.adjustments,
-      items: sale.items,
-    }).totalDue;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The payment of the form: a sale of one payment as it always was; a sale paid in parts comes back split, part 1 in the
  * payment of the form and part 2 typed (it does not follow the rest), each with its own profile. Null for a payload
@@ -181,7 +170,7 @@ function paymentOfForm(
       payment: paymentDraft(second),
       profile: profileDraft(second.paymentProfile),
     },
-    totalSeen: totalDueOf(sale),
+    totalSeen: offlineSaleTotalDue(sale),
   };
   return {
     payment: paymentDraft(first),
