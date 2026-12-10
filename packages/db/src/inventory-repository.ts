@@ -35,6 +35,7 @@ import {
 } from "@polaris/domain/inventory/write-off-stock";
 import { calendarDateInTimeZone } from "@polaris/domain/sales/confirm-sale";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { likePattern } from "./like-pattern";
 import { inventoryBalances, stockMovements } from "./schema/inventory";
 import { organizations } from "./schema/organization";
 import { readProductCovers } from "./product-cover";
@@ -1006,7 +1007,6 @@ const base64SlashPattern = /\//g;
 const base64PaddingPattern = /[=]+$/;
 const base64UrlDashPattern = /-/g;
 const base64UrlUnderscorePattern = /_/g;
-const likeSpecialCharactersPattern = /[\\%_]/g;
 
 /** Opaque keyset cursor: name, product, position and variant of the last row. */
 export function encodeInventoryBalanceCursor(
@@ -1071,10 +1071,6 @@ function isVariantOptionName(
   value: string
 ): value is InventoryVariantOptionName {
   return value === "model" || value === "color" || value === "size";
-}
-
-function likePattern(text: string): string {
-  return `%${text.replace(likeSpecialCharactersPattern, "\\$&")}%`;
 }
 
 /**
