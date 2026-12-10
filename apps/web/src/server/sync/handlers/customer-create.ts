@@ -7,6 +7,7 @@ import {
   normalizeCustomerProfile,
 } from "@polaris/domain/customers/customer";
 import { InvalidSyncPayloadError, type SyncCommandHandler } from "../push";
+import { asRecord, optionalString, requiredUuid } from "./payload-fields";
 
 /**
  * `customer.create`, the first real offline write (plan PR54). The device names
@@ -14,9 +15,6 @@ import { InvalidSyncPayloadError, type SyncCommandHandler } from "../push";
  * same entity; the command ID makes the creation idempotent, and the customer ID
  * guards against a second, different command claiming the same customer.
  */
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 interface CustomerCreatePayload {
   customerId: string;
   email: string | null;
@@ -25,33 +23,11 @@ interface CustomerCreatePayload {
   phone: string | null;
 }
 
-function optionalString(value: unknown): string | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  if (typeof value !== "string") {
-    throw new InvalidSyncPayloadError();
-  }
-  return value;
-}
-
 export function parseCustomerPayload(payload: unknown): CustomerCreatePayload {
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    Array.isArray(payload)
-  ) {
-    throw new InvalidSyncPayloadError();
-  }
-  const { customerId, email, name, notes, phone } = payload as Record<
-    string,
-    unknown
-  >;
-  if (
-    typeof customerId !== "string" ||
-    !uuidPattern.test(customerId) ||
-    typeof name !== "string"
-  ) {
+  const raw = asRecord(payload);
+  const { email, name, notes, phone } = raw;
+  const customerId = requiredUuid(raw.customerId);
+  if (typeof name !== "string") {
     throw new InvalidSyncPayloadError();
   }
   const parsed = {

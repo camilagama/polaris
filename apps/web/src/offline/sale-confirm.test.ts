@@ -5,6 +5,7 @@ import {
 } from "@polaris/domain/sales/confirm-sale";
 import { describe, expect, it } from "vitest";
 import { signOfflineLease } from "../lib/offline-lease-token";
+import type { OutboxCommand } from "./outbox/command";
 import { MemoryOutboxStorage } from "./outbox/memory-storage";
 import { Outbox } from "./outbox/outbox";
 import {
@@ -14,6 +15,7 @@ import {
   InvalidOfflinePaymentFormError,
   MissingSalePriceError,
   pendingSales,
+  refusedSaleFacts,
   resubmitRejectedSale,
   UnknownLocalVariantError,
   unitCountOf,
@@ -139,6 +141,33 @@ describe("the units of a sale the device kept", () => {
       ])
     ).toBe(2);
     expect(unitCountOf([])).toBe(0);
+  });
+});
+
+describe("the total of a sale the device kept", () => {
+  const savedSale = (chargedUnitPrice: string): OutboxCommand => ({
+    attempts: 1,
+    baseVersion: null,
+    commandId: "0199c2d0-0000-7000-8000-000000000e01",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    deviceId,
+    lastAttemptAt: null,
+    lease: "lease",
+    organizationId,
+    payload: {
+      adjustments: [],
+      items: [{ chargedUnitPrice, quantity: 2, variantId: shirt }],
+      occurredAt: "2026-01-01T00:00:00.000Z",
+    },
+    rejection: null,
+    seq: 1,
+    status: "rejected",
+    type: "sale.confirm",
+  });
+
+  it("is the total the sale computes, and null when the saved sale cannot be priced, never zero", () => {
+    expect(refusedSaleFacts(savedSale("35.00"))?.totalDue).toBe("70.00");
+    expect(refusedSaleFacts(savedSale("not-money"))?.totalDue).toBeNull();
   });
 });
 

@@ -105,9 +105,9 @@ const ROUTE_FALLBACK: readonly {
   },
   {
     file: "catalog/public-catalog-page.tsx",
-    loose: 8,
+    loose: 4,
     reason:
-      "esqueleto da rota pública inteira: os 4 campos de uma linha passam por FieldSkeleton e as linhas de apoio por LineSkeleton; ficam à mão a descrição (rótulo e caixa de 3 linhas), o botão, o texto e o interruptor do catálogo, a busca sem rótulo e a linha de produto, que nenhuma forma de ui/ desenha",
+      "esqueleto da rota pública inteira: os campos (com dica e a caixa alta da descrição) passam por FieldSkeleton, as legendas por GroupLegendSkeleton, as linhas de apoio por LineSkeleton e a linha de produto por RowSkeleton e SwitchSkeleton; ficam à mão o botão de salvar, o texto do catálogo, os botões do cabeçalho de Produtos e a busca sem rótulo, que nenhuma forma de ui/ desenha",
   },
   {
     file: "expenses/expenses-loading.tsx",

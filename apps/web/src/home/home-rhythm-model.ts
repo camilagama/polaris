@@ -1,5 +1,6 @@
 import type { DailySalesReadModel } from "@polaris/contracts";
 import { Money } from "@polaris/domain/money/money";
+import { daysBetween } from "../lib/dates";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { isDate, isMoney } from "../lib/period-summary-cache";
 import { divideHalfUp } from "./home-kpis";
@@ -33,8 +34,6 @@ const WEEKDAY_WINDOW_WEEKS = 13;
 /** Under this many weeks with a sale the map says it is still filling up, and the weekday sentence waits. */
 const FEW_WEEKS = 4;
 
-const DAY = 86_400_000;
-
 const WEEKDAYS = [
   "Domingo",
   "Segunda",
@@ -50,11 +49,6 @@ const time = (day: string) => Date.parse(`${day}T00:00:00.000Z`);
 /** 0 for Sunday to 6 for Saturday. */
 export function weekdayOf(day: string): number {
   return new Date(time(day)).getUTCDay();
-}
-
-/** The days from `from` to `to` (0 on the same day, negative before). */
-function daysBetween(from: string, to: string): number {
-  return Math.round((time(to) - time(from)) / DAY);
 }
 
 /** The Sunday that opens the first of the `weeks` weeks that end with the week of `today`. */

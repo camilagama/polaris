@@ -1,14 +1,13 @@
 import type { Dom } from "../dom";
 import { hasControlCharacter } from "../dom";
 import type { Choices } from "../privacy";
+import { isUuid } from "../uuid";
 
 /** The server's limit for a privacy note, a decision's note and a resolution (`MAX_PRIVACY_NOTE_LENGTH`). */
 export const MAX_NOTE_LENGTH = 500;
 /** The server's limit and alphabet for the opaque reference to the subject (`MAX_PRIVACY_REFERENCE_LENGTH`). */
 export const MAX_REFERENCE_LENGTH = 64;
 const OPAQUE_REFERENCE = /^[A-Za-z0-9_-]+$/;
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const NO_PERSONAL_DATA =
   "Não escreva nome, e-mail, documento nem valor de registro: o atendimento guarda só códigos e uma nota curta.";
@@ -262,5 +261,5 @@ export function referenceProblem(text: string): string | null {
 }
 
 export function isUuidText(text: string): boolean {
-  return UUID.test(text);
+  return isUuid(text);
 }

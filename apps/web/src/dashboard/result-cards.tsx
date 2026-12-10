@@ -2,7 +2,6 @@ import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
 import { useCallback, useMemo, useState } from "react";
 import { OnDemandSparkline } from "@/ui/charts/on-demand";
 import {
-  DeltaChip,
   HeroPercent,
   HeroValue,
   KPI_STRIP,
@@ -10,24 +9,20 @@ import {
   KpiTile,
 } from "@/ui/kpi-card";
 import type { KpiReading } from "../home/home-kpis";
-import { IncompleteSign, incompleteDetail } from "../home/home-kpi-cards";
-import { salesCountText } from "../home/home-model";
-import { formatBrlAmount } from "../lib/format";
 import {
-  MASKED_SPOKEN,
-  maskMoney,
-  useHiddenValues,
-} from "../lib/hidden-values";
+  chipOf,
+  IncompleteSign,
+  incompleteDetail,
+  spoken,
+} from "../home/home-kpi-cards";
+import { salesCountText } from "../home/home-model";
+import { useHiddenValues } from "../lib/hidden-values";
 import {
   cogsCoverageOf,
   type StoredPeriodSummary,
 } from "../lib/period-summary-cache";
 import { useIsMobile } from "../lib/use-mobile";
-import {
-  formatPercentOrDash,
-  isIncompleteEstimate,
-  NO_SALES_UNTIL_DAY,
-} from "./dashboard-model";
+import { formatPercentOrDash, isIncompleteEstimate } from "./dashboard-model";
 import {
   type MissingDays,
   type MissingInput,
@@ -88,27 +83,10 @@ export function resultWarning({
 /** No day: the same array on every render, so a copy without the series does not redo the memoized cards. */
 const NO_DAYS: readonly never[] = [];
 
-/**
- * What the keyboard control says of a reading: "Até 17/10: R$ 1.926,30", with the amount hidden when asked. A day with
- * no sale yet in a period that has sales says so after the amount, in the words of the support line.
- */
-function spoken(prefix: string, reading: KpiReading, hidden: boolean): string {
-  const amount =
-    reading.value === null ? "sem valor" : formatBrlAmount(reading.value);
-  const noSales =
-    reading.count === NO_SALES_UNTIL_DAY ? `. ${NO_SALES_UNTIL_DAY}` : "";
-  const text = `${prefix}: ${amount}${noSales}`;
-  return hidden ? maskMoney(text, MASKED_SPOKEN) : text;
-}
-
 const SPARK_HEIGHT = 36;
 
 /** A sparkline of fewer points than this says nothing: the tile ends with its text. */
 const MIN_SPARK_POINTS = 3;
-
-function chipOf(reading: KpiReading) {
-  return reading.delta ? <DeltaChip delta={reading.delta} /> : undefined;
-}
 
 type SparkColor =
   | "var(--chart-sales)"

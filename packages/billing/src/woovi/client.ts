@@ -7,6 +7,7 @@ import {
   ProviderRejectedError,
   ProviderResponseMalformedError,
   ProviderUnavailableError,
+  providerRecord,
 } from "../provider-port";
 import {
   isTaxIdDigits,
@@ -159,18 +160,11 @@ function customerNotFound({
   }
 }
 
-function record(value: unknown): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new ProviderResponseMalformedError();
-  }
-  return value as Record<string, unknown>;
-}
-
 /** The object under `key` (`{ subscription: {...} }`), or the answer itself when it is not wrapped. */
 function unwrap(answer: unknown, key: string, required: boolean): unknown {
-  const source = record(answer);
+  const source = providerRecord(answer);
   if (Object.hasOwn(source, key)) {
-    return record(source[key]);
+    return providerRecord(source[key]);
   }
   if (required) {
     throw new ProviderResponseMalformedError();
@@ -254,7 +248,7 @@ export function createWooviClient(config: WooviClientConfig): WooviClient {
     const items: unknown[] = [];
     const separator = path.includes("?") ? "&" : "?";
     for (let page = 0; page < maxPages; page += 1) {
-      const answer = record(
+      const answer = providerRecord(
         // biome-ignore lint/performance/noAwaitInLoops: Pages are read one after the other.
         await call(
           operation,

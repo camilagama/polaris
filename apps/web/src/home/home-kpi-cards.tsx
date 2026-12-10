@@ -73,9 +73,13 @@ const TODAY_HELP = { about: "Vendas hoje", text: TODAY_NOTE };
 
 /**
  * What the keyboard control says of a reading: "Até 17/10: R$ 1.926,30", with the amount hidden when asked. A day with
- * no sale yet in a month that has sales says so after the amount, in the words of the support line.
+ * no sale yet in a period that has sales says so after the amount, in the words of the support line.
  */
-function spoken(prefix: string, reading: KpiReading, hidden: boolean): string {
+export function spoken(
+  prefix: string,
+  reading: KpiReading,
+  hidden: boolean
+): string {
   const amount =
     reading.value === null ? "sem valor" : formatBrlAmount(reading.value);
   const noSales =
@@ -84,7 +88,7 @@ function spoken(prefix: string, reading: KpiReading, hidden: boolean): string {
   return hidden ? maskMoney(text, MASKED_SPOKEN) : text;
 }
 
-function chipOf(reading: KpiReading) {
+export function chipOf(reading: KpiReading) {
   return reading.delta ? <DeltaChip delta={reading.delta} /> : undefined;
 }
 

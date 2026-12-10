@@ -30,6 +30,7 @@ import {
 } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
+import { isOneOf } from "../lib/is-one-of";
 import { useHoldSwap } from "../lib/unsent-work";
 import { DateField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
@@ -87,10 +88,6 @@ function draftFrom(
     description: "",
     payee: "",
   };
-}
-
-function isDraftField(name: string): name is ExpenseDraftField {
-  return (EXPENSE_DRAFT_FIELDS as readonly string[]).includes(name);
 }
 
 function fieldId(field: ExpenseDraftField): string {
@@ -152,7 +149,7 @@ export function ExpenseForm({
 
   const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.currentTarget;
-    if (isDraftField(name)) {
+    if (isOneOf(EXPENSE_DRAFT_FIELDS, name)) {
       setDraft((current) => ({ ...current, [name]: value }));
       setErrors((current) => ({ ...current, [name]: undefined }));
     }

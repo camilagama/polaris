@@ -19,6 +19,7 @@ import {
   formatCalendarDate,
   formatQuantity,
 } from "../lib/format";
+import { trimmedCodePoints } from "../lib/trimmed-length";
 
 /**
  * Pure helpers of the goals panel: labels, how a goal value reads, the width of
@@ -339,7 +340,7 @@ export function newGoalDraft(month: string): GoalDraft {
 }
 
 function nameError(name: string): string | null {
-  return [...name.trim()].length > MAX_GOAL_NAME_LENGTH
+  return trimmedCodePoints(name) > MAX_GOAL_NAME_LENGTH
     ? `Use no máximo ${MAX_GOAL_NAME_LENGTH} caracteres.`
     : null;
 }

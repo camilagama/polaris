@@ -10,6 +10,7 @@ import {
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
+import { trimmedCodePoints } from "../lib/trimmed-length";
 import { isDefiniteRejection } from "./sale-form-model";
 
 type CancelSaleRequest = Parameters<PolarisRpcClient["sale"]["cancel"]>[0];
@@ -73,13 +74,9 @@ interface CancelInput {
   reasonNote: string | null;
 }
 
-function noteLength(note: string): number {
-  return [...note.trim()].length;
-}
-
 /** The note counter shown next to the field, in code points. */
 export function noteCounterText(draft: CancelDraft): string {
-  return `${noteLength(draft.reasonNote)}/${MAX_CANCELLATION_NOTE_CODE_POINTS}`;
+  return `${trimmedCodePoints(draft.reasonNote)}/${MAX_CANCELLATION_NOTE_CODE_POINTS}`;
 }
 
 /**
@@ -92,7 +89,7 @@ export function validateCancelDraft(draft: CancelDraft): {
 } {
   const errors: CancelDraftErrors = {};
   const note = draft.reasonNote.trim();
-  if (noteLength(note) > MAX_CANCELLATION_NOTE_CODE_POINTS) {
+  if (trimmedCodePoints(note) > MAX_CANCELLATION_NOTE_CODE_POINTS) {
     errors.note = `A observação pode ter até ${MAX_CANCELLATION_NOTE_CODE_POINTS} caracteres.`;
   } else if (draft.reasonCode === "other" && note === "") {
     errors.note = "Descreva o motivo em “Outro”.";
@@ -362,7 +359,8 @@ export function visibleCancelErrors(state: CancelState): CancelDraftErrors {
     return errors;
   }
   const tooLong =
-    noteLength(state.draft.reasonNote) > MAX_CANCELLATION_NOTE_CODE_POINTS;
+    trimmedCodePoints(state.draft.reasonNote) >
+    MAX_CANCELLATION_NOTE_CODE_POINTS;
   return tooLong && errors.note ? { note: errors.note } : {};
 }
 

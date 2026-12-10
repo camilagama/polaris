@@ -1,4 +1,5 @@
 import { brasiliaDay } from "./format";
+import { isUuid } from "./uuid";
 
 /**
  * The closed lists of a privacy case (ADR 0077) as the page offers them: each code of the domain's list, in its
@@ -172,14 +173,9 @@ export function dueText(dueAt: string, overdue: boolean, now: Date): DueText {
   return { day, text: `faltam ${days} dias`, warn: false };
 }
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 /** The path of a privacy case's screen, or null when the server's ID is not a UUID (no link is made from it). */
 export function privacyCasePath(id: unknown): string | null {
-  return typeof id === "string" && UUID.test(id)
-    ? `/privacidade/${id.toLowerCase()}`
-    : null;
+  return isUuid(id) ? `/privacidade/${id.toLowerCase()}` : null;
 }
 
 /**

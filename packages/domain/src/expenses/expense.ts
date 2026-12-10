@@ -1,5 +1,9 @@
-import { isValidCalendarDate } from "../inventory/calendar-date";
+import {
+  addCalendarDays,
+  isValidCalendarDate,
+} from "../inventory/calendar-date";
 import { Money } from "../money/money";
+import { optionalText } from "../text/optional-text";
 
 /**
  * Expenses (plan PR63 and PR64): what the operation cost, by competence. This
@@ -204,11 +208,6 @@ export interface NormalizedExpense {
   payee: string | null;
 }
 
-function optionalText(value: string | null | undefined): string | null {
-  const normalized = value?.trim() ?? "";
-  return normalized || null;
-}
-
 /** Normalizes what the person typed; the competence window is checked apart (it needs "today"). */
 export function normalizeExpense(input: ExpenseInput): NormalizedExpense {
   const description = input.description.trim();
@@ -239,13 +238,6 @@ export function normalizeExpense(input: ExpenseInput): NormalizedExpense {
   };
 }
 
-function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-  const shifted = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1));
-  shifted.setUTCDate(shifted.getUTCDate() + days);
-  return shifted.toISOString().slice(0, 10);
-}
-
 /**
  * The competence date must be a plausible period: not before `2000-01-01` and
  * not more than 366 days after `today` (the date in the organization's
@@ -258,7 +250,7 @@ export function assertExpenseCompetenceInRange(
 ): void {
   if (
     competenceOn < EARLIEST_EXPENSE_COMPETENCE ||
-    competenceOn > addDays(today, MAX_EXPENSE_COMPETENCE_DAYS_AHEAD)
+    competenceOn > addCalendarDays(today, MAX_EXPENSE_COMPETENCE_DAYS_AHEAD)
   ) {
     throw new ExpenseCompetenceOutOfRangeError();
   }

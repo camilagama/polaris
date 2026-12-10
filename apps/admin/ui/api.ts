@@ -15,6 +15,7 @@ import type {
   RevealableField,
   RevealedField,
 } from "./types";
+import { isUuid } from "./uuid";
 
 export type Problem =
   | "conflict"
@@ -324,9 +325,6 @@ export async function sendStoreCommand<T>(
 /** The most customers one read asks for: the server's own limit for a page. */
 const CUSTOMERS_PAGE_SIZE = 50;
 
-const UUID_TEXT =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 type Read<T> = { data: T; ok: true } | ApiFailure;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -336,8 +334,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isGrantedAccess(value: unknown): value is GrantedAccess {
   return (
     isRecord(value) &&
-    typeof value.id === "string" &&
-    UUID_TEXT.test(value.id) &&
+    isUuid(value.id) &&
     typeof value.expiresAt === "string" &&
     !Number.isNaN(new Date(value.expiresAt).getTime())
   );
@@ -361,8 +358,7 @@ function isMaskedPage(value: unknown): value is MaskedCustomerPage {
     Array.isArray(value.customers) &&
     value.customers.length <= CUSTOMERS_PAGE_SIZE &&
     value.customers.every(isMaskedCustomer) &&
-    (value.next === null ||
-      (typeof value.next === "string" && UUID_TEXT.test(value.next)))
+    (value.next === null || isUuid(value.next))
   );
 }
 

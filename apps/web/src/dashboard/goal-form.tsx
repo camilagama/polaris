@@ -34,6 +34,7 @@ import { ExpenseTextField } from "../expenses/expense-fields";
 import { formatMonthLabel } from "../expenses/expense-model";
 import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
+import { isOneOf } from "../lib/is-one-of";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { LimitLeaveScope } from "../subscription/limit-help";
 import { DateRangeField, describedBy, FieldTexts } from "../sales/sale-fields";
@@ -168,10 +169,6 @@ interface GoalCreateFormProps {
   today: string;
 }
 
-function isDraftField(name: string): name is GoalDraftField {
-  return (GOAL_DRAFT_FIELDS as readonly string[]).includes(name);
-}
-
 function createId(field: GoalDraftField): string {
   return `goal-create-${field}`;
 }
@@ -252,7 +249,7 @@ function GoalCreateContent({
 
   const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.currentTarget;
-    if (!isDraftField(name)) {
+    if (!isOneOf(GOAL_DRAFT_FIELDS, name)) {
       return;
     }
     setDraft((current) => ({ ...current, [name]: value }));
