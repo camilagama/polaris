@@ -790,7 +790,8 @@ jobs:
     needs: [changes, shard-plan, offline-poc-browser-part]
     if: ${{ !cancelled() && github.event_name != 'push' && needs.shard-plan.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 1
+    # Downloading the shard artifacts and the post-steps passed 1 min twice with every step green, which cancelled the job.
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
