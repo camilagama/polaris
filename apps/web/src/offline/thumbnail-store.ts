@@ -3,6 +3,7 @@ import {
   type ThumbnailUsage,
   thumbnailsToEvict,
 } from "../catalog/thumbnail-cache";
+import { idbRequest as request } from "./idb-request";
 
 /**
  * The thumbnails of one namespace (user + store) on the disk: an IndexedDB database of its own, next to the outbox
@@ -27,14 +28,6 @@ interface ThumbnailRecord {
 
 function thumbnailDatabaseName(namespaceKey: string): string {
   return `polaris-thumbnails-${namespaceKey}`;
-}
-
-function request<T>(source: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    source.onsuccess = () => resolve(source.result);
-    source.onerror = () =>
-      reject(source.error ?? new Error("indexeddb_request_failed"));
-  });
 }
 
 function finished(transaction: IDBTransaction): Promise<void> {
