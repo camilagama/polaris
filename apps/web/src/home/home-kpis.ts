@@ -1,3 +1,4 @@
+import { divideHalfUp } from "@polaris/domain/economics/period-summary";
 import { Money } from "@polaris/domain/money/money";
 import {
   NO_KNOWN_COST_RESULT,
@@ -45,13 +46,8 @@ type Day = Pick<StoredDay, "date" | "netSales" | "salesCount"> &
 
 const cents = (amount: string): bigint => Money.from(amount).minorUnits;
 
-/** round-half-up(numerator / denominator), ties away from zero; denominator > 0 (the rule of the server's ticket). */
-export function divideHalfUp(numerator: bigint, denominator: bigint): bigint {
-  const negative = numerator < 0n;
-  const absolute = negative ? -numerator : numerator;
-  const rounded = (absolute * 2n + denominator) / (denominator * 2n);
-  return negative ? -rounded : rounded;
-}
+// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of `divideHalfUp` in the Início and the Resultado working while the rule lives in the domain
+export { divideHalfUp } from "@polaris/domain/economics/period-summary";
 
 /** The chip of a card: its text, whether it went up (green) or not (neutral: selling less is not an error). */
 export interface Delta {

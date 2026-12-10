@@ -21,7 +21,7 @@ export interface DashboardCards {
 }
 
 /** round-half-up(numerator / denominator), sending ties away from zero; denominator > 0. */
-function divideHalfUp(numerator: bigint, denominator: bigint): bigint {
+export function divideHalfUp(numerator: bigint, denominator: bigint): bigint {
   const negative = numerator < 0n;
   const absolute = negative ? -numerator : numerator;
   const rounded = (absolute * 2n + denominator) / (denominator * 2n);
