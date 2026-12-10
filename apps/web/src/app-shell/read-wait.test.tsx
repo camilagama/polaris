@@ -8,7 +8,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SLOW_READ_TEXT, STALE_COPY_TITLE } from "../lib/read-wait-text";
-import { SlowReadNote, StaleCopyNotice } from "./read-wait";
+import { SlowReadNote } from "@/ui/slow-read-note";
+import { StaleCopyNotice } from "./read-wait";
 
 beforeEach(() => {
   vi.useFakeTimers();
