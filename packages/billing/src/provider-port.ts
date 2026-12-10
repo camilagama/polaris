@@ -328,6 +328,14 @@ export class ProviderResponseMalformedError extends Error {
   }
 }
 
+/** The object under a provider answer, or the malformed-answer error when it is not a plain object. */
+export function providerRecord(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new ProviderResponseMalformedError();
+  }
+  return value as Record<string, unknown>;
+}
+
 /** A secret or a setting is missing, or the API key does not belong to the configured host. */
 export class ProviderNotConfiguredError extends Error {
   readonly code = "billing_provider_not_configured";
