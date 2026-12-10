@@ -41,6 +41,7 @@ const MONO = /\bfont-mono\b/;
 const NOWRAP_END =
   /<span class="[^"]*\bwhitespace-nowrap\b[^"]*">((?:(?!<\/span>).)*)<\/span>\s*$/;
 const ENDED_ON = /^Acabou em \d{2}\/\d{2}\/\d{4}\.$/;
+const CANCELLED_ON = /^Cancelada em \d{2}\/\d{2}\/\d{4}\.$/;
 const SENTENCE =
   /<p class="[^"]*text-support">(Meta batida.*?|Meta não atingida.*?|Faltou.*?|Valor da meta.*?)<\/p>/;
 
@@ -77,5 +78,15 @@ describe("a frase do resultado de uma meta encerrada", () => {
       const nowrap = NOWRAP_END.exec(sentence)?.[1] ?? "";
       expect(text(nowrap)).toMatch(ENDED_ON);
     }
+  });
+
+  it("'Cancelada em {data}.' fica num trecho sem quebra", () => {
+    const html = card({ ...settled, achievedValue: null, status: "cancelled" });
+    const sentence = SENTENCE.exec(html)?.[1] ?? "";
+    const nowrap = NOWRAP_END.exec(sentence)?.[1] ?? "";
+    expect(text(nowrap)).toMatch(CANCELLED_ON);
+    expect(text(sentence)).toContain(
+      "Valor da meta: R$ 1.500,00. Cancelada em "
+    );
   });
 });

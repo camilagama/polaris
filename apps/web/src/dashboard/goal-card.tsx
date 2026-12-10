@@ -278,8 +278,8 @@ function SettledResult({
   return (
     <p className={SUPPORT_CLASS}>
       Valor da meta:{" "}
-      <MoneyText amountClassName="font-medium" inline text={targetText} />.
-      Cancelada em {date}.
+      <MoneyText amountClassName="font-medium" inline text={targetText} />.{" "}
+      <span className="whitespace-nowrap">Cancelada em {date}.</span>
     </p>
   );
 }
