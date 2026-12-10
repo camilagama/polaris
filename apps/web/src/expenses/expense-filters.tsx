@@ -1,6 +1,7 @@
 import type { ExpenseCategoryReadModel } from "@polaris/contracts";
 import { type ReactNode, useCallback, useMemo } from "react";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
+import { ruleText } from "@/ui/filter-bar-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { focusLater } from "../lib/focus";
 import { groupCategories } from "./expense-model";
@@ -29,17 +30,12 @@ export function expenseRules(filters: ExpenseBarFilters): FilterRule[] {
     : [{ fieldId: FIELD_CATEGORY, value: filters.categoryId }];
 }
 
-function chosen(rules: readonly FilterRule[], fieldId: string): string {
-  const value = rules.find((rule) => rule.fieldId === fieldId)?.value;
-  return typeof value === "string" ? value : "";
-}
-
 /** The next filters of the page from the bar's list: the category written (a pill taken out is a filter turned off), the status as it was. */
 export function expenseFilters(
   rules: readonly FilterRule[],
   status: ExpenseStatusFilter
 ): ExpenseBarFilters {
-  return { categoryId: chosen(rules, FIELD_CATEGORY), status };
+  return { categoryId: ruleText(rules, FIELD_CATEGORY), status };
 }
 
 function categoryOptions(categories: readonly ExpenseCategoryReadModel[]) {
