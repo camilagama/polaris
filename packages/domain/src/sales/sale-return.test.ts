@@ -3,6 +3,7 @@ import { assertProperty } from "../testing/property";
 import { describe, expect, it } from "vitest";
 import {
   InvalidSaleReturnError,
+  isReturnReasonCode,
   MAX_RETURN_NOTE_CODE_POINTS,
   normalizeReturnSaleCommand,
   planSaleReturn,
@@ -455,4 +456,20 @@ describe("the quantity limits of a return (every edge)", () => {
       }
     }
   });
+});
+
+describe("isReturnReasonCode", () => {
+  it.each(["customer_request", "defective", "wrong_item", "other"])(
+    "accepts %s",
+    (code) => {
+      expect(isReturnReasonCode(code)).toBe(true);
+    }
+  );
+
+  it.each(["entry_error", "Defective", "", null, undefined])(
+    "refuses %j",
+    (value) => {
+      expect(isReturnReasonCode(value)).toBe(false);
+    }
+  );
 });
