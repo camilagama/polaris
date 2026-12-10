@@ -8,6 +8,7 @@ import {
 } from "@polaris/domain/organization/closure";
 import { eq, sql } from "drizzle-orm";
 import { raised } from "./database-refusal";
+import { rowsOf } from "./query-rows";
 import { organizations } from "./schema/organization";
 import {
   TenantAuthorizationError,
@@ -42,11 +43,6 @@ export interface OrganizationInClosure {
   recoverUntil: Date;
 }
 
-function rows<T>(result: unknown): T[] {
-  const candidate = result as { rows?: T[] } | T[];
-  return Array.isArray(candidate) ? candidate : (candidate.rows ?? []);
-}
-
 /**
  * The owner closes their organization from inside a tenant transaction. The
  * organization stops being active in the same transaction, so nothing after it
@@ -75,7 +71,7 @@ export async function requestOrganizationClosure(
     const result = await transaction.execute(
       sql`SELECT public.request_organization_closure(${CLOSURE_RECOVERY_WINDOW_DAYS}::integer) AS result`
     );
-    const [row] = rows<{
+    const [row] = rowsOf<{
       result: { recoverUntil: string; revokedLeases: number };
     }>(result);
     if (!row) {
@@ -154,7 +150,7 @@ export function listOrganizationsInClosure(
       const result = await transaction.execute(
         sql`SELECT id, name, recover_until FROM public.list_organizations_in_closure()`
       );
-      return rows<{ id: string; name: string; recover_until: Date | string }>(
+      return rowsOf<{ id: string; name: string; recover_until: Date | string }>(
         result
       ).map((row) => ({
         id: row.id,
