@@ -1,3 +1,5 @@
+import { isStorableText } from "./storable-text";
+
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -75,23 +77,6 @@ export function isCancellationReasonCode(
   value: unknown
 ): value is CancellationReasonCode {
   return CANCELLATION_REASON_CODES.some((code) => code === value);
-}
-
-/**
- * PostgreSQL text cannot hold NUL, and a lone surrogate is silently replaced
- * on write, which would make a replay of the same note look like a different
- * payload. Reject both up front.
- */
-function isStorableText(value: string): boolean {
-  if (value.includes("\u0000")) {
-    return false;
-  }
-  try {
-    encodeURIComponent(value);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export function normalizeCancellationNote(
