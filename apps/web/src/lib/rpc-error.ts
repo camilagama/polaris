@@ -205,6 +205,12 @@ export function isPlatformCut(error: unknown): boolean {
   );
 }
 
+/** Any 5xx: a direct write may have been saved before the Worker failed, so it is in doubt whatever the reason says. */
+export function isServerFault(error: unknown): boolean {
+  const { status } = (error ?? {}) as { status?: unknown };
+  return typeof status === "number" && status >= 500;
+}
+
 /**
  * A write sent at once (no queue) that the server cut: it may have been saved, so the text never says it was not, and
  * it blames no network. The screen never sends it again by itself (a write with no idempotency key may double).
