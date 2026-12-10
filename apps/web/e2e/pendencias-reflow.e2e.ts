@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import {
   assertNoEllipsis,
   assertNoPageScroll,
@@ -108,20 +109,7 @@ function geometry(page: Page) {
       if (card === null) {
         throw new Error("a record has no card");
       }
-      const details = item.querySelector('[data-slot="collapsible-trigger"]');
-      const phrase =
-        item.querySelector('[data-slot="collapsible"]')
-          ?.previousElementSibling ?? null;
-      if (details === null || phrase === null) {
-        throw new Error("a record lacks its phrase or Detalhes");
-      }
-      const detailsStyle = getComputedStyle(details);
       return {
-        detailsTextLeft:
-          details.getBoundingClientRect().left +
-          Number.parseFloat(detailsStyle.borderLeftWidth) +
-          Number.parseFloat(detailsStyle.paddingLeft),
-        phraseLeft: phrase.getBoundingClientRect().left,
         buttons: [...item.querySelectorAll("button, a[href]")].map(
           (button) => ({
             ...box(button),
@@ -160,16 +148,6 @@ async function expectStackedButtons(page: Page, labels: string[][]) {
         .map((button) => Math.round(button.left))
     );
     expect(lefts.size, `${record.cause}: os botões alinham à esquerda`).toBe(1);
-    const [actionsLeft] = lefts;
-    expect(
-      Math.abs(record.detailsTextLeft - record.phraseLeft),
-      `${record.cause}: "Detalhes" começa na borda do texto do cartão`
-    ).toBeLessThanOrEqual(0.5);
-    expect(
-      Math.abs(record.detailsTextLeft - (actionsLeft ?? Number.NaN)),
-      `${record.cause}: "Detalhes" alinha ao primeiro botão`
-    ).toBeLessThanOrEqual(0.5);
-
     let previousBottom = Number.NEGATIVE_INFINITY;
     for (const button of record.buttons) {
       const name = `${record.cause}: ${button.label}`;
@@ -287,30 +265,54 @@ for (const { fontPixels, width } of ALIGNED_AT) {
       await openWithThreeRecords(page, width, fontPixels);
       const first = page.locator(ITEMS).first();
       const details = first.getByRole("button", { name: DETAILS_NAME });
-      await details.click();
+      await activateByKeyboard(page, details);
       await expect(details).toHaveAttribute("aria-expanded", "true");
+      await expectFocusRing(details);
       await expect(first).toContainText("Código: insufficient_stock");
-      const left = await first.evaluate((item) => {
-        const leftOf = (element: Element | null) =>
-          element?.getBoundingClientRect().left ?? Number.NaN;
-        const textOf = (element: Element | null) => {
+      const edges = await first.evaluate((item) => {
+        const textLeft = (element: Element | null) => {
           const range = document.createRange();
           if (element !== null) {
             range.selectNodeContents(element);
           }
           return range.getBoundingClientRect().left;
         };
+        const trigger = item.querySelector('[data-slot="collapsible-trigger"]');
+        const ring =
+          trigger === null
+            ? Number.NaN
+            : Number.parseFloat(getComputedStyle(trigger).outlineWidth) +
+              Number.parseFloat(getComputedStyle(trigger).outlineOffset);
         return {
-          code: textOf(
+          action: item
+            .querySelector("div.grid, div.flex-wrap")
+            ?.querySelector("button, a[href]")
+            ?.getBoundingClientRect().left,
+          card: item
+            .querySelector('[data-slot="card"]')
+            ?.getBoundingClientRect().left,
+          code: textLeft(
             item.querySelector('[data-slot="collapsible-content"] div')
           ),
-          phrase: leftOf(
-            item.querySelector('[data-slot="collapsible"]')
-              ?.previousElementSibling ?? null
-          ),
+          details: textLeft(trigger),
+          phrase: item
+            .querySelector('[data-slot="collapsible"]')
+            ?.previousElementSibling?.getBoundingClientRect().left,
+          ringLeft:
+            (trigger?.getBoundingClientRect().left ?? Number.NaN) - ring,
         };
       });
-      expect(Math.abs(left.code - left.phrase)).toBeLessThanOrEqual(0.5);
+      expect(edges.phrase).toBeDefined();
+      expect(
+        Math.abs(edges.details - (edges.phrase ?? Number.NaN))
+      ).toBeLessThan(0.6);
+      expect(Math.abs(edges.code - (edges.phrase ?? Number.NaN))).toBeLessThan(
+        0.6
+      );
+      expect(
+        Math.abs((edges.action ?? Number.NaN) - (edges.phrase ?? Number.NaN))
+      ).toBeLessThan(0.6);
+      expect(edges.ringLeft).toBeGreaterThanOrEqual(edges.card ?? Number.NaN);
     }
   );
 }

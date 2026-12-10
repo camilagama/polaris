@@ -341,7 +341,7 @@ function ItemCard({
                 aria-label={`Detalhes de ${
                   hidden ? maskMoney(item.title, MASKED_SPOKEN) : item.title
                 }`}
-                className="-ml-[calc(--spacing(2.5)+1px)] px-2.5"
+                className="-ml-[calc(--spacing(1)+1px)] px-1"
                 variant="ghost"
               />
             }
