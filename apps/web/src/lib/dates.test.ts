@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calendarDayInTimezone,
   clockPartsInTimezone,
+  daysBetween,
   isCalendarDate,
 } from "./dates";
 
@@ -57,5 +58,29 @@ describe("clockPartsInTimezone", () => {
     expect(clockPartsInTimezone(instant, "Not/AZone").date).toMatch(
       clockDateText
     );
+  });
+});
+
+describe("daysBetween", () => {
+  it("is 0 on the same day", () => {
+    expect(daysBetween("2026-10-25", "2026-10-25")).toBe(0);
+  });
+
+  it("counts the days from one date to a later one", () => {
+    expect(daysBetween("2026-10-25", "2026-10-31")).toBe(6);
+  });
+
+  it("crosses a month and a year", () => {
+    expect(daysBetween("2026-10-31", "2026-11-01")).toBe(1);
+    expect(daysBetween("2026-12-31", "2027-01-01")).toBe(1);
+    expect(daysBetween("2026-01-01", "2027-01-01")).toBe(365);
+  });
+
+  it("counts the leap day", () => {
+    expect(daysBetween("2028-02-28", "2028-03-01")).toBe(2);
+  });
+
+  it("is negative when `to` is before `from`", () => {
+    expect(daysBetween("2026-10-31", "2026-10-25")).toBe(-6);
   });
 });

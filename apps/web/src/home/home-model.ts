@@ -6,7 +6,11 @@ import {
   goalPercentTenths,
   groupGoals,
 } from "../dashboard/goal-model";
-import { calendarDayInTimezone, clockPartsInTimezone } from "../lib/dates";
+import {
+  calendarDayInTimezone,
+  clockPartsInTimezone,
+  daysBetween,
+} from "../lib/dates";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 
 /**
@@ -346,11 +350,6 @@ export function goalPeriodShort(
   goal: Pick<GoalReadModel, "endsOn" | "startsOn">
 ): string {
   return periodShort(goal.startsOn, goal.endsOn);
-}
-
-/** Whole days from `from` to `to` (YYYY-MM-DD), negative when `to` is before. */
-function daysBetween(from: string, to: string): number {
-  return Math.round((utcDate(to).getTime() - utcDate(from).getTime()) / DAY);
 }
 
 /**
