@@ -50,6 +50,13 @@ const PX_EXCEPTIONS: readonly PxException[] = [
     segment: "shadow-[0_0_0_1px_var(--background)]",
   },
   {
+    count: 1,
+    path: "offline/attention-panel.tsx",
+    reason:
+      "borda de 1 px do botão (traço) somada à folga lateral dele, para o texto alinhar à borda do cartão",
+    segment: "-ml-[calc(--spacing(1)+1px)]",
+  },
+  {
     count: 2,
     path: "ui/bklit/charts/tooltip/tooltip-box.tsx",
     reason: "raio interno é o raio do painel menos a borda de 1 px",
