@@ -31,6 +31,7 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { ImageRowSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { SlowReadNote } from "../app-shell/read-wait";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
   listProductMedia,
@@ -795,6 +796,9 @@ export function ProductMediaPanel({
       <div aria-busy="true" role="status">
         <span className="sr-only">Carregando imagens…</span>
         <ImageRowSkeleton />
+        <p className={`${SUPPORT_CLASS} min-h-4.5`}>
+          <SlowReadNote announce={false} />
+        </p>
       </div>
     );
   } else if (loadError) {

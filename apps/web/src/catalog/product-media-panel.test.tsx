@@ -10,6 +10,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -131,6 +132,121 @@ describe("a espera das imagens do produto", () => {
     expect(row?.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
     for (const bar of status.querySelectorAll('[data-slot="skeleton"]')) {
       expect(bar.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
+});
+
+describe("a frase de espera longa das imagens", () => {
+  const PHRASE = "Demorando mais que o normal…";
+
+  function renderPanel() {
+    return render(
+      <StaticOrganizationProvider
+        organization={{
+          id: "o1",
+          name: "Loja",
+          role: "owner",
+          timezone: "UTC",
+        }}
+      >
+        <ProductMediaPanel
+          organizationId="o1"
+          product={{ id: "p1", name: "Camiseta" } as ProductReadModel}
+        />
+      </StaticOrganizationProvider>
+    );
+  }
+
+  function reservedLine(status: HTMLElement) {
+    const line = status.querySelector(":scope > p");
+    expect(line).not.toBeNull();
+    return line as HTMLElement;
+  }
+
+  it("reserva a linha vazia, sem papel próprio, e só diz a frase depois de 3 s", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      listProductMedia.mockReturnValue(new Promise(() => undefined));
+      renderPanel();
+      const status = screen
+        .getByText("Carregando imagens…")
+        .closest("[role='status']") as HTMLElement;
+      const line = reservedLine(status);
+      expect(line.className).toContain("min-h-4.5");
+      expect(line.className).toContain("text-support");
+      expect(line.textContent).toBe("");
+      expect(status.textContent).toBe("Carregando imagens…");
+
+      await act(() => vi.advanceTimersByTimeAsync(2999));
+      expect(line.textContent).toBe("");
+
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(line.textContent).toBe(PHRASE);
+      expect(within(status).getByText("Carregando imagens…").className).toBe(
+        "sr-only"
+      );
+      expect(within(line).queryByRole("status")).toBeNull();
+      expect(status.querySelectorAll("[role='status']")).toHaveLength(0);
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it("tira a frase quando a leitura termina com sucesso", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let resolve: (value: unknown) => void = noop;
+      listProductMedia.mockReturnValue(
+        new Promise((done) => {
+          resolve = done;
+        })
+      );
+      renderPanel();
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(screen.getByText(PHRASE)).not.toBeNull();
+
+      await act(async () => {
+        resolve({ media: [first] });
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(screen.queryByText(PHRASE)).toBeNull();
+      expect(screen.queryByText("Carregando imagens…")).toBeNull();
+      expect(
+        document.querySelector(`[data-asset-id="${first.assetId}"]`)
+      ).not.toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it("tira a frase quando a leitura falha, e o aviso de erro de leitura fica", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let reject: (reason: unknown) => void = noop;
+      listProductMedia.mockReturnValue(
+        new Promise((_, fail) => {
+          reject = fail;
+        })
+      );
+      renderPanel();
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(screen.getByText(PHRASE)).not.toBeNull();
+
+      await act(async () => {
+        reject(new Error("recusada"));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(screen.queryByText(PHRASE)).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Tentar novamente" })
+      ).not.toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
     }
   });
 });

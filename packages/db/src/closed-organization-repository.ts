@@ -11,6 +11,7 @@ import {
 import { sql } from "drizzle-orm";
 import type { DataExportDownload } from "./data-export-repository";
 import { hasConstraint, raised, sqlStateOf } from "./database-refusal";
+import { rowsOf } from "./query-rows";
 import { TenantAuthorizationError } from "./tenant-transaction";
 import { withUserTransaction } from "./user-transaction";
 
@@ -80,11 +81,6 @@ const COLUMNS = sql.raw(
   "id, name, timezone, phase, requested_at, recover_until, can_recover, deletion_date::text AS deletion_date, d30_at, d7_at, deletable_from, export_open_until"
 );
 
-function rows<T>(result: unknown): T[] {
-  const candidate = result as { rows?: T[] } | T[];
-  return Array.isArray(candidate) ? candidate : (candidate.rows ?? []);
-}
-
 function phaseOf(value: string): ClosurePhase {
   const phase = CLOSURE_PHASES.find((candidate) => candidate === value);
   if (!phase) {
@@ -132,7 +128,7 @@ export function listClosedOrganizations(
     database,
     authenticatedUserId,
     async (transaction) =>
-      rows<ClosedOrganizationRow>(
+      rowsOf<ClosedOrganizationRow>(
         await transaction.execute(
           sql`SELECT ${COLUMNS} FROM public.list_my_closed_organizations()`
         )
@@ -150,7 +146,7 @@ export function getClosedOrganizationStatus(
     database,
     authenticatedUserId,
     async (transaction) => {
-      const [row] = rows<ClosedOrganizationRow>(
+      const [row] = rowsOf<ClosedOrganizationRow>(
         await transaction.execute(
           sql`SELECT ${COLUMNS} FROM public.closed_organization_status(${organizationId})`
         )
@@ -178,7 +174,7 @@ export function requestClosedDataExport(
     authenticatedUserId,
     async (transaction) => {
       try {
-        const [row] = rows<{ requested: { id: string } }>(
+        const [row] = rowsOf<{ requested: { id: string } }>(
           await transaction.execute(
             sql`SELECT public.request_closed_data_export(${input.organizationId}, ARRAY[${sql.join(
               formats.map((format) => sql`${format}`),
@@ -227,7 +223,7 @@ export function listClosedDataExports(
     database,
     authenticatedUserId,
     async (transaction) =>
-      rows<{
+      rowsOf<{
         error_code: string | null;
         expires_at: Date | string | null;
         files: { name: string; ordinal: number; sizeBytes: number | string }[];
@@ -286,7 +282,7 @@ export function getClosedDataExportDownload(
     authenticatedUserId,
     async (transaction) => {
       try {
-        const [file] = rows<{
+        const [file] = rowsOf<{
           name: string;
           size_bytes: number | string;
           storage_key: string;

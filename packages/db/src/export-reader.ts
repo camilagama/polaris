@@ -4,6 +4,7 @@ import {
   ORGANIZATION_TABLE,
   quoteIdentifier,
 } from "./export-datasets";
+import { rowsOf } from "./query-rows";
 import type { TenantRequestTransaction } from "./tenant-transaction";
 
 /**
@@ -30,11 +31,6 @@ export type ExportRow = Record<string, unknown>;
 const INSTANT_TYPE = "timestamp with time zone";
 const ISO_UTC = 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"';
 const TYPE_NAME = /^[a-z][a-z0-9 ]*(\([0-9]+(,[0-9]+)?\))?$/;
-
-function rowsOf<T>(result: unknown): T[] {
-  const candidate = result as { rows?: T[] } | T[];
-  return Array.isArray(candidate) ? candidate : (candidate.rows ?? []);
-}
 
 /** The columns of a table the current role may read, and its primary key. */
 export async function describeDataset(
