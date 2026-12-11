@@ -13,6 +13,8 @@ import { planRead } from "../lib/plan-read";
 import { isConnectionFailure } from "../lib/rpc-error";
 import { useIsMobile } from "../lib/use-mobile";
 import { useNow } from "../lib/use-now";
+import { browserKeyValues } from "../offline/runtime/browser-key-values";
+import { forgetPlanRefusals } from "../offline/runtime/offline-runtime";
 import { rememberPlanNotice } from "./plan-notice";
 import {
   abandonedCheckoutText,
@@ -401,6 +403,11 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
   });
 
   const granted = grantsPro(plan);
+  useEffect(() => {
+    if (returned === "concluida" || granted) {
+      forgetPlanRefusals(browserKeyValues);
+    }
+  }, [returned, granted]);
   useEffect(() => {
     if (granted) {
       setPix(null);
