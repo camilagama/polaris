@@ -343,9 +343,9 @@ describe("the timeline inside the detail", () => {
     const own = section(html);
     expect(own).toContain("Confirmada no Polaris");
     expect(own).not.toContain("Registrada");
-    expect(html.split("Registrada no dispositivo")).toHaveLength(2);
+    expect(html.split("Registrada no aparelho")).toHaveLength(2);
     expect(html.split("Confirmada no Polaris")).toHaveLength(3);
-    expect(html.indexOf("Registrada no dispositivo")).toBeLessThan(
+    expect(html.indexOf("Registrada no aparelho")).toBeLessThan(
       html.indexOf('id="sale-timeline-title"')
     );
   });

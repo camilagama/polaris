@@ -3326,7 +3326,7 @@ export function saleDateDetails(sale: {
   ];
   if (sale.recordedAt !== null) {
     rows.push({
-      label: "Registrada no dispositivo",
+      label: "Registrada no aparelho",
       quiet: true,
       tone: "plain",
       value: formatInstant(sale.recordedAt),
