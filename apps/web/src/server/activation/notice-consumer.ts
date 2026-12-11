@@ -15,6 +15,7 @@ import { outboxIdempotencyKey } from "@polaris/domain/events/outbox";
 import type { QueueEnvelope } from "@polaris/domain/events/queue-envelope";
 import { logger, opaqueId } from "@polaris/observability/logger";
 import { activationEmailsEnabled } from "../billing/activation-sweep";
+import { emailAppOrigin } from "../email-app-origin";
 import type { WorkerBindings } from "../environment";
 import {
   type ClosureNoticeSender,
@@ -119,22 +120,6 @@ export interface ActivationNoticeEmailConfig {
 
 const SUPPORT_EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 
-function originOf(value: string | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-  try {
-    const url = new URL(value.trim());
-    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-    if (url.protocol === "https:" || (url.protocol === "http:" && local)) {
-      return url.origin;
-    }
-  } catch {
-    // not a URL: the tips stay off
-  }
-  return null;
-}
-
 type EmailBindings = SecretBindings &
   Pick<
     WorkerBindings,
@@ -161,7 +146,7 @@ export function activationNoticeEmailConfig(
   const apiKey = bindings.RESEND_API_KEY?.trim();
   const from = bindings.ACTIVATION_EMAIL_FROM?.trim();
   const supportEmail = bindings.BILLING_SUPPORT_EMAIL?.trim();
-  const appBaseUrl = originOf(bindings.BETTER_AUTH_BASE_URL);
+  const appBaseUrl = emailAppOrigin(bindings.BETTER_AUTH_BASE_URL);
   const unsubscribe = unsubscribeSecretsOf(bindings);
   const suppression = activationSuppressionSecretsOf(bindings);
   if (
