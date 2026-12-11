@@ -1,3 +1,4 @@
+import { addCalendarDays } from "../inventory/calendar-date";
 import {
   accessInForceUntil,
   type BillingState,
@@ -75,13 +76,6 @@ export function planMethodOf(provider: string | null): PlanMethod | null {
     return "card";
   }
   return provider === "woovi" ? "pix_automatic" : null;
-}
-
-function addCalendarDays(date: string, days: number): string {
-  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days))
-    .toISOString()
-    .slice(0, 10);
 }
 
 function saoPauloDayStart(date: string): Date {
