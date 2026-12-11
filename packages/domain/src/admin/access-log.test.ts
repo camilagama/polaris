@@ -60,6 +60,13 @@ describe("a read of the access log", () => {
     });
   });
 
+  it("accepts one user and trims it, as it does for an IP", () => {
+    expect(
+      normalizeAccessLogRequest({ ...valid, user: "  user-1\n" }).filter
+    ).toEqual({ kind: "user", userId: "user-1" });
+    expect(refusal({ ...valid, user: "   " })).toBe("invalid_filter");
+  });
+
   it("accepts one IP, v4 or v6, and trims it", () => {
     const { user: _user, ...rest } = valid;
     expect(
