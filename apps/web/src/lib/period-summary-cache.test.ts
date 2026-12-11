@@ -476,6 +476,20 @@ describe("the daily series and the ranking in a kept summary", () => {
       },
     ],
     [
+      "a ranked product whose ID is the nil UUID",
+      {
+        topProducts: [
+          {
+            deleted: false,
+            name: "x",
+            netSales: "1.00",
+            productId: "00000000-0000-0000-0000-000000000000",
+            quantity: 1,
+          },
+        ],
+      },
+    ],
+    [
       "a ranked product whose cover is not an ID",
       {
         topProducts: [
