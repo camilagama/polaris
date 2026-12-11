@@ -167,7 +167,7 @@ test.describe("Estoque, Precisa de ação", () => {
     );
     await page.keyboard.press("Escape");
     await expect(
-      page.getByText("Mostrando 4 variantes", { exact: true })
+      page.getByText("4 variantes · há mais", { exact: true })
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Carregar mais" })
@@ -361,7 +361,7 @@ test.describe("Estoque, a lista na moldura", () => {
       frame.getByRole("heading", { level: 2, name: "Saldos em estoque" })
     ).toBeVisible();
     await expect(frame.locator("[data-list-count]")).toHaveText(
-      "Mostrando 4 variantes"
+      "4 variantes · há mais"
     );
     await expect(
       frame.getByRole("list", { name: "Saldos em estoque" })
