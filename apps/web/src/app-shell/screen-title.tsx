@@ -171,6 +171,7 @@ const ACTION_BESIDE_LINE =
 export function TitleLine({
   action,
   actionBeside = false,
+  arrowOnFirstLine = false,
   back,
   canHaveAction = false,
   children,
@@ -185,6 +186,11 @@ export function TitleLine({
    * need the width of the screen to be reached.
    */
   actionBeside?: boolean;
+  /**
+   * With `back`, the arrow stays at the top of the line and the title is centered on a row the height of a control, so a
+   * title that wraps keeps the arrow beside its first line; without it the arrow is centered on the whole title.
+   */
+  arrowOnFirstLine?: boolean;
   back?: TitleBack | undefined;
   /**
    * The screen has an action in some state (Produtos has none on Arquivados): from 760 px the line keeps its box when the
@@ -223,9 +229,21 @@ export function TitleLine({
     lineClass = canHaveAction ? `contents ${WIDE_LINE}` : "contents";
   }
   const titleBox = back ? (
-    <div className="flex min-w-0 items-start gap-1">
+    <div
+      className={cn(
+        "flex min-w-0 gap-1",
+        arrowOnFirstLine ? "items-start" : "items-center"
+      )}
+    >
       <BackButton {...back} />
-      <div className="flex min-h-ctl-md min-w-0 items-center">{children}</div>
+      <div
+        className={cn(
+          "min-w-0",
+          arrowOnFirstLine && "flex min-h-ctl-md items-center"
+        )}
+      >
+        {children}
+      </div>
     </div>
   ) : (
     children

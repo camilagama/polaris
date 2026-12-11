@@ -216,7 +216,7 @@ export function ScreenTabs({
     <div className="grid gap-4">
       {/* the tab's own screen draws its title in the slot after the arrow, on the same line: the list's name stays for a screen reader, not twice */}
       {phoneBack ? (
-        <TitleLine back={phoneBack}>
+        <TitleLine arrowOnFirstLine back={phoneBack}>
           <ScreenTitle className="sr-only">{title}</ScreenTitle>
           <div className="min-w-0" ref={setTitleSlot} />
         </TitleLine>
