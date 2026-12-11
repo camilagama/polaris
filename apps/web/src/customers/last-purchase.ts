@@ -1,19 +1,14 @@
+import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import { formatDate } from "@/ui/date-values";
 
-const DAY_MS = 86_400_000;
 const RELATIVE_LIMIT_DAYS = 30;
-
-function dayNumber(day: string): number {
-  const [year, month, date] = day.split("-").map(Number);
-  return Date.UTC(year ?? 0, (month ?? 1) - 1, date ?? 1) / DAY_MS;
-}
 
 /**
  * Days from the last purchase to the store's today, both calendar days of the store: the device's clock and zone
  * never enter, so the text turns at the store's midnight.
  */
 function daysSince(lastPurchaseOn: string, today: string): number {
-  return dayNumber(today) - dayNumber(lastPurchaseOn);
+  return calendarDaysBetween(lastPurchaseOn, today);
 }
 
 /** "12/08" in the year of `today`, "12/08/2025" in another one. */
