@@ -213,7 +213,7 @@ describe("the attention panel", () => {
           lines: [
             { available: 1, kind: "short", label: "Caneca", requested: 3 },
           ],
-          message: "Não preenchi a venda.",
+          message: "A venda não foi preenchida.",
         },
       }
     );
@@ -221,7 +221,7 @@ describe("the attention panel", () => {
     expect(html.indexOf('role="alert"')).toBeGreaterThan(
       html.indexOf("Refazer esta venda")
     );
-    expect(html).toContain("Não preenchi a venda.");
+    expect(html).toContain("A venda não foi preenchida.");
     expect(html).toContain("Caneca: a venda tinha 3 unidades e o saldo é 1.");
   });
 
@@ -441,7 +441,7 @@ describe("the attention panel, with Esconder valores", () => {
           label: "Item 1 (2 unidades a R$ 20,00)",
         },
       ],
-      message: "Não preenchi a venda.",
+      message: "A venda não foi preenchida.",
     },
   };
 

@@ -300,7 +300,7 @@ test("encerramento no aparelho: a venda guardada sem internet sobrevive ao encer
   });
   await refusedSale.getByRole("button", { name: "Refazer esta venda" }).click();
   const missing = refusedSale.getByRole("alert");
-  await expect(missing).toContainText("Não preenchi a venda em Vender");
+  await expect(missing).toContainText("A venda não foi preenchida em Vender");
   await expect(missing).toContainText(
     `Caneca: a venda tinha ${SOLD} unidades e o saldo é 1.`
   );
