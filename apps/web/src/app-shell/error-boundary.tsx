@@ -15,12 +15,20 @@ interface ErrorBoundaryProps {
   message?: string;
   /** Called on "Tentar novamente" (but a chunk that did not download reloads the page): resets the lazy screen it shows. */
   onRetry?: () => void;
+  /**
+   * For a boundary around a page that has not mounted anything yet: a failed download of that page reloads it once
+   * by itself (the deploy swapped the file; the person did nothing wrong) instead of showing the panel. Leave it off
+   * wherever another mounted screen could hold work not yet sent, which a reload would erase.
+   */
+  reloadOnChunkError?: boolean;
 }
 
 interface ErrorBoundaryState {
   /** The screen failed to download (its `import()`), not to render. */
   chunkFailed: boolean;
   failed: boolean;
+  /** The page is being reloaded for a failed chunk: nothing is drawn, so the panel never shows over it. */
+  reloading?: boolean;
 }
 
 function browserStorage(): Storage | null {
@@ -53,6 +61,18 @@ export class ErrorBoundary extends Component<
       kind: isChunkLoadError(error) ? "chunk" : "boundary",
       renderInfo: info,
     });
+    // Offline a reload would land on the browser's error page instead of this panel.
+    // setState in this phase is rendered before the browser paints, so the panel of the first render is never seen
+    if (
+      this.props.reloadOnChunkError &&
+      isChunkLoadError(error) &&
+      navigator.onLine !== false &&
+      reloadOnceForChunkError(browserStorage(), Date.now(), () =>
+        window.location.reload()
+      )
+    ) {
+      this.setState({ reloading: true });
+    }
   }
 
   readonly handleRetry = () => {
@@ -73,6 +93,9 @@ export class ErrorBoundary extends Component<
   override render(): ReactNode {
     if (!this.state.failed) {
       return this.props.children;
+    }
+    if (this.state.reloading) {
+      return null;
     }
     return (
       <StatePanel

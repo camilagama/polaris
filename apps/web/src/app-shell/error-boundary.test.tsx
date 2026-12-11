@@ -154,3 +154,109 @@ describe("the failure of a screen, said to the screen reader", () => {
     expect(failedMarkup().match(/role="alert"/g)).toHaveLength(1);
   });
 });
+
+describe("a page that did not download, in a boundary that reloads by itself", () => {
+  const info = { componentStack: "\n    at Page" };
+  const PANEL_TITLE = "Esta tela não abriu";
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  function caughtBy(
+    error: unknown,
+    props: { reloadOnChunkError?: boolean } = { reloadOnChunkError: true }
+  ) {
+    const boundary = new ErrorBoundary({ children: null, ...props });
+    boundary.state = ErrorBoundary.getDerivedStateFromError(error);
+    boundary.setState = vi.fn((update) => {
+      boundary.state = { ...boundary.state, ...(update as object) };
+    });
+    boundary.componentDidCatch(error as Error, info);
+    return boundary;
+  }
+
+  function panelOf(boundary: ErrorBoundary) {
+    const rendered = boundary.render();
+    return rendered === null ? null : renderToStaticMarkup(rendered);
+  }
+
+  it("reloads once and draws no panel on the first failure", () => {
+    const reload = stubBrowser();
+    const boundary = caughtBy(CHUNK_ERROR);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(panelOf(boundary)).toBeNull();
+  });
+
+  it("shows the panel with both actions when it reloaded a moment ago, and does not reload again", () => {
+    const reload = stubBrowser();
+    window.sessionStorage.setItem(
+      "polaris:chunk-reload-at",
+      String(Date.now())
+    );
+    const markup = panelOf(caughtBy(CHUNK_ERROR));
+    expect(reload).not.toHaveBeenCalled();
+    expect(markup).toContain(PANEL_TITLE);
+    expect(markup).toContain("Tentar novamente");
+    expect(markup).toContain("Ir para o Início");
+  });
+
+  it("shows the panel, with no loop, when the tab cannot remember it reloaded", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("window", {
+      location: { reload },
+      get sessionStorage(): Storage {
+        throw new Error("storage is blocked");
+      },
+    });
+    expect(panelOf(caughtBy(CHUNK_ERROR))).toContain(PANEL_TITLE);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("shows the panel, with no reload, while the device is offline", () => {
+    const reload = stubBrowser();
+    vi.stubGlobal("navigator", { onLine: false });
+    expect(panelOf(caughtBy(CHUNK_ERROR))).toContain(PANEL_TITLE);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("shows the panel, with no reload, for an error that is not a failed download", () => {
+    const reload = stubBrowser();
+    expect(panelOf(caughtBy(new Error("boom")))).toContain(PANEL_TITLE);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("shows the panel, with no reload, for a failed download in a boundary without the property", () => {
+    const reload = stubBrowser();
+    expect(panelOf(caughtBy(CHUNK_ERROR, {}))).toContain(PANEL_TITLE);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("still reloads once on the button of a boundary without the property", () => {
+    const reload = stubBrowser();
+    const boundary = caughtBy(CHUNK_ERROR, {});
+    boundary.handleRetry();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["reloads", true],
+    ["shows the panel", false],
+  ] as const)("reports the failure once when it %s", (_label, firstTime) => {
+    stubBrowser();
+    if (!firstTime) {
+      window.sessionStorage.setItem(
+        "polaris:chunk-reload-at",
+        String(Date.now())
+      );
+    }
+    caughtBy(CHUNK_ERROR);
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(reportClientError).toHaveBeenCalledWith(CHUNK_ERROR, {
+      boundary: "screen",
+      kind: "chunk",
+      renderInfo: info,
+    });
+  });
+});
