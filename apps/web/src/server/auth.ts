@@ -19,6 +19,7 @@ import {
   LEGAL_DOCUMENTS,
   type LegalDocumentId,
 } from "@polaris/domain/legal/legal-documents";
+import { isRecord } from "../lib/is-record";
 import { isSafeAuthCallbackPath } from "../lib/return-path";
 import {
   createDatabaseLoginLockStore,
@@ -231,11 +232,7 @@ interface AuthAuditHookInput {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
-  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-
-  return undefined;
+  return isRecord(value) ? value : undefined;
 }
 
 function passwordFieldForPath(

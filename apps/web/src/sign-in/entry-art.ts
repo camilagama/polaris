@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { isRecord } from "../lib/is-record";
 
 /**
  * The picture of the right half of the entry pages (ADR 0108; DESIGN.md S-50): one picture per visit, the one of the
@@ -44,10 +45,6 @@ export type EntryArtState =
   | { kind: "waiting" };
 
 const RESERVE: EntryArtState = { kind: "reserve" };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function sizeOf(value: unknown): PictureSize | null {
   if (!isRecord(value)) {

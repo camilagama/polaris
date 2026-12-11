@@ -1,5 +1,6 @@
 import { logger } from "@polaris/observability/logger";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { isRecord } from "../../lib/is-record";
 import { limiterKey } from "../auth/abuse-protection";
 import { clientIp } from "../client-ip";
 import type { PlatformAssetsBinding, ServerEnv } from "../environment";
@@ -64,10 +65,6 @@ export interface EntryArtManifest {
 /** The path of a picture, which the security headers answer with the CSP of image bytes (`sandbox`). */
 export function isEntryArtImagePath(path: string): boolean {
   return IMAGE_PATH_PATTERN.test(path);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function hasExactKeys(

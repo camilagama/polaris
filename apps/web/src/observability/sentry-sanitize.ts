@@ -5,6 +5,7 @@ import type {
   Exception,
   StackFrame,
 } from "@sentry/react";
+import { isRecord } from "../lib/is-record";
 
 /**
  * What leaves the browser for Sentry is sanitized here, with the same policy the server applies to its logs
@@ -79,10 +80,6 @@ export function sanitizeUrl(url: string): string {
     })
     .join("&");
   return query === "" ? path : `${path}?${query}`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 const MAX_FORM_SCAN_DEPTH = 8;
