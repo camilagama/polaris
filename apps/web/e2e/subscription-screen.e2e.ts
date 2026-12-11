@@ -1148,7 +1148,7 @@ test("cada recusa do checkout tem texto próprio, e 'Atualizar' quando o plano p
       "CONFLICT",
       409,
       { reason: "billing_command_rate_limited" },
-      "Muitas tentativas seguidas. Espere um minuto e tente novamente.",
+      "Muitas tentativas seguidas. Espere um pouco e tente novamente.",
     ],
   ];
   let index = 0;
