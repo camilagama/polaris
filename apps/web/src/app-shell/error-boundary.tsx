@@ -44,7 +44,8 @@ const AUTO_RELOAD_MARK = "polaris:page-auto-reload";
 /**
  * The automatic reload has its own brake, apart from the 10 s window of the button: the window was made for a reload
  * the person asks for, and a download that fails only after more than 10 s would otherwise reload the page forever.
- * The mark is written before reloading and never cleared, so a tab reloads by itself once; without usable storage it
+ * The mark is written first, before the window of the button is spent, so a storage that refuses it leaves the first
+ * click of the button its reload. It is never cleared, so a tab reloads by itself at most once; without usable storage it
  * does not reload at all.
  */
 function reloadByItself(): boolean {
@@ -59,17 +60,14 @@ function reloadByItself(): boolean {
   } catch {
     return false;
   }
-  let reloading = false;
-  reloadOnceForChunkError(storage, Date.now(), () => {
-    try {
-      storage.setItem(AUTO_RELOAD_MARK, "1");
-    } catch {
-      return;
-    }
-    reloading = true;
-    window.location.reload();
-  });
-  return reloading;
+  try {
+    storage.setItem(AUTO_RELOAD_MARK, "1");
+  } catch {
+    return false;
+  }
+  return reloadOnceForChunkError(storage, Date.now(), () =>
+    window.location.reload()
+  );
 }
 
 /**

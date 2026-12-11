@@ -240,6 +240,28 @@ describe("a page that did not download, in a boundary that reloads by itself", (
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it("leaves the window of the button intact when the mark of its own cannot be written: the first click reloads", () => {
+    const reload = vi.fn();
+    const storage = memoryStorage();
+    vi.stubGlobal("window", {
+      location: { reload },
+      sessionStorage: {
+        getItem: storage.getItem,
+        setItem: (key: string, value: string) => {
+          if (key === "polaris:page-auto-reload") {
+            throw new Error("quota");
+          }
+          storage.setItem(key, value);
+        },
+      },
+    });
+    const boundary = caughtBy(CHUNK_ERROR);
+    expect(panelOf(boundary)).toContain(PANEL_TITLE);
+    expect(reload).not.toHaveBeenCalled();
+    boundary.handleRetry();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the panel, with no reload, when the tab already reloaded by itself, even if the window of the button is long past", () => {
     const reload = stubBrowser();
     window.sessionStorage.setItem("polaris:page-auto-reload", "1");
