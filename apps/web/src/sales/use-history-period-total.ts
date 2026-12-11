@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Period } from "../dashboard/result-period";
 import { orpcClient } from "../lib/orpc";
+import { isCount, isMoney } from "../lib/period-summary-cache";
 import { readWithRetry } from "../lib/read-with-retry";
 import type { PeriodTotalRead } from "./sale-history-model";
 
@@ -43,7 +44,7 @@ export function useHistoryPeriodTotal(
           return;
         }
         const { netSales, salesCount } = summary.cards;
-        if (typeof netSales !== "string" || typeof salesCount !== "number") {
+        if (!(isMoney(netSales) && isCount(salesCount))) {
           throw new Error("period_summary_malformed");
         }
         setAnswer({
