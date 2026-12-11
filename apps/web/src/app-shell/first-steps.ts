@@ -6,6 +6,7 @@
  * registering the first product moves it from one step to two at once, without a read.
  */
 
+import { createListenerSet } from "../lib/listener-set";
 import { type SessionStore, sessionStore } from "../lib/session-store";
 
 export const FIRST_STEPS_TOTAL = 3;
@@ -46,20 +47,9 @@ interface RememberedSteps {
 
 let inMemory: string | null = null;
 
-const listeners = new Set<() => void>();
+const changes = createListenerSet();
 
-export function subscribeFirstSteps(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function tell(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
+export const subscribeFirstSteps = changes.subscribe;
 
 /** The Início read the steps of the store (`null`: none to show), and the foot of the menu follows at once. */
 export function rememberFirstSteps(
@@ -80,7 +70,7 @@ export function rememberFirstSteps(
   } catch {
     // the page's memory still has it
   }
-  tell();
+  changes.emit();
 }
 
 function storedText(store: SessionStore | null): string | null {
@@ -226,5 +216,5 @@ export function clearFirstSteps(
   } catch {
     // nothing kept, nothing to drop
   }
-  tell();
+  changes.emit();
 }
