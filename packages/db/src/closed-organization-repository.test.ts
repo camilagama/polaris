@@ -2,6 +2,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import {
   getClosedDataExportDownload,
+  listClosedDataExports,
   requestClosedDataExport,
 } from "./closed-organization-repository";
 import { TenantAuthorizationError } from "./tenant-transaction";
@@ -115,5 +116,46 @@ describe("getClosedDataExportDownload", () => {
       })
     ).rejects.toBeInstanceOf(TenantAuthorizationError);
     expect(parameters).toEqual([]);
+  });
+});
+
+describe("listClosedDataExports", () => {
+  const PAST = "2020-01-01T00:00:00.000Z";
+  const FUTURE = "2999-01-01T00:00:00.000Z";
+  const copy = (
+    id: string,
+    status: string,
+    expiresAt: string | null
+  ): Record<string, unknown> => ({
+    error_code: null,
+    expires_at: expiresAt,
+    files: [],
+    formats: ["csv"],
+    id,
+    mode: "closed",
+    ready_at: null,
+    requested_at: "2019-12-01T00:00:00.000Z",
+    status,
+    total_bytes: null,
+  });
+
+  it("lê como expirada a cópia pronta que passou do prazo, e deixa as outras como estão", async () => {
+    const { database } = answering([
+      copy("past-ready", "ready", PAST),
+      copy("future-ready", "ready", FUTURE),
+      copy("no-deadline-ready", "ready", null),
+      copy("past-failed", "failed", PAST),
+      copy("past-running", "running", PAST),
+    ]);
+    const views = await listClosedDataExports(database, USER, ORGANIZATION);
+    expect(views.map((view) => [view.id, view.status])).toEqual([
+      ["past-ready", "expired"],
+      ["future-ready", "ready"],
+      ["no-deadline-ready", "ready"],
+      ["past-failed", "failed"],
+      ["past-running", "running"],
+    ]);
+    expect(views[0]?.expiresAt).toEqual(new Date(PAST));
+    expect(views[2]?.expiresAt).toBeNull();
   });
 });
