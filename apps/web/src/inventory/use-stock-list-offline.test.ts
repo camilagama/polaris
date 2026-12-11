@@ -100,17 +100,22 @@ describe("useStockList sem conexão (cópia do aparelho)", () => {
     const { result } = renderHook(() => useStockList("org", local));
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
+    expect(namesOf(result.current.state.entries)).not.toContain("Boné antigo");
+
     act(() => {
       result.current.setFilters({ includeArchived: true });
     });
 
     await waitFor(() =>
-      expect(namesOf(result.current.state.entries)).toEqual([
-        "Camiseta",
-        "Calça",
-        "Boné antigo",
-      ])
+      expect(result.current.state.listKey).toContain('"includeArchived":true')
     );
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
+    expect(readLocalCatalog).toHaveBeenCalledTimes(2);
+    expect(namesOf(result.current.state.entries)).toEqual([
+      "Camiseta",
+      "Calça",
+      "Boné antigo",
+    ]);
   });
 
   it("lists nothing for «Sem custo»: the device never holds the cost", async () => {
