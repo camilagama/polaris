@@ -1,3 +1,4 @@
+import { isUuid } from "@polaris/domain/ids/uuid";
 import {
   CLOSURE_PHASES,
   type ClosurePhase,
@@ -29,8 +30,6 @@ const NOT_IN_STATE = "55000";
 const LOCK_NOT_AVAILABLE = "55P03";
 const ONE_IN_FLIGHT = "data_exports_one_in_flight_unique";
 const DAILY_LIMIT = "data_exports_daily_limit";
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface ClosedOrganizationView {
   canRecover: boolean;
@@ -168,7 +167,7 @@ export function requestClosedDataExport(
 ): Promise<{ id: string }> {
   const formats = normalizeExportFormats(input.formats);
   const requestId =
-    input.requestId && UUID.test(input.requestId) ? input.requestId : null;
+    input.requestId && isUuid(input.requestId) ? input.requestId : null;
   return withUserTransaction(
     database,
     authenticatedUserId,
@@ -276,7 +275,7 @@ export function getClosedDataExportDownload(
   input: { exportId: string; ordinal: number; requestId?: string | null }
 ): Promise<DataExportDownload> {
   const requestId =
-    input.requestId && UUID.test(input.requestId) ? input.requestId : null;
+    input.requestId && isUuid(input.requestId) ? input.requestId : null;
   return withUserTransaction(
     database,
     authenticatedUserId,

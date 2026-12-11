@@ -14,6 +14,7 @@ import {
   operationalState,
   planSelectionChange,
 } from "@polaris/domain/billing/operational-selection";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import {
   getEffectiveEntitlements,
@@ -45,8 +46,6 @@ import {
 const SELECTION_CAPABILITY = "product:update";
 /** The most variants one request may name: the largest limit a plan has, with room for a grant. */
 const MAX_REQUESTED_VARIANTS = 5000;
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 /** Stands for "no start recorded": the window is then over, and the choice is keyed by this. */
 const UNKNOWN_EPISODE = new Date(0);
 
@@ -426,7 +425,7 @@ export async function selectOperationalVariants(
   requireSelectionCapability(identity);
   if (
     input.variantIds.length > MAX_REQUESTED_VARIANTS ||
-    input.variantIds.some((id) => !uuidPattern.test(id))
+    input.variantIds.some((id) => !isUuid(id))
   ) {
     throw new InvalidOperationalSelectionError();
   }
