@@ -33,6 +33,7 @@ describe("isCalendarDate", () => {
     expect(isCalendarDate("2026-02-29")).toBe(false);
     expect(isCalendarDate("2026-13-01")).toBe(false);
     expect(isCalendarDate("26-02-01")).toBe(false);
+    expect(isCalendarDate("0000-01-01")).toBe(false);
     expect(isCalendarDate("")).toBe(false);
   });
 });
