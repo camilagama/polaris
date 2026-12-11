@@ -1,3 +1,5 @@
+import { createListenerSet } from "./listener-set";
+
 /**
  * Which writes made the result of a period older than the read the Resultado holds. A part of the app that changes
  * what `report.periodSummary` adds up (an expense, a recurring rule) calls `markPeriodSummaryStale()` once the server
@@ -6,22 +8,15 @@
  */
 
 let version = 0;
-const listeners = new Set<() => void>();
+const changes = createListenerSet();
 
 export function markPeriodSummaryStale(): void {
   version += 1;
-  for (const listener of listeners) {
-    listener();
-  }
+  changes.emit();
 }
 
 export function periodSummaryStaleVersion(): number {
   return version;
 }
 
-export function subscribePeriodSummaryStale(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const subscribePeriodSummaryStale = changes.subscribe;

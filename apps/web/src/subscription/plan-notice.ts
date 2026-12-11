@@ -3,6 +3,7 @@ import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { tabHref } from "../app-shell/navigation-model";
 import { clockPartsInTimezone } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
+import { createListenerSet } from "../lib/listener-set";
 import { subscribePlanUsageChanges } from "../lib/plan-usage-changes";
 import { type SessionStore, sessionStore } from "../lib/session-store";
 
@@ -180,21 +181,10 @@ export type PlanNoticeFacts = RememberedNotice;
 /** The copy in the page's memory: the notice works without the storage, for as long as the page lives. */
 let inMemory: string | null = null;
 
-const listeners = new Set<() => void>();
+const changes = createListenerSet();
 
 /** The screens that read the plan tell the notice, which shows or hides at once. */
-export function subscribePlanNotice(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function tell(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
+export const subscribePlanNotice = changes.subscribe;
 
 export function rememberPlanNotice(
   organizationId: string,
@@ -219,7 +209,7 @@ export function rememberPlanNotice(
   } catch {
     // the page's memory still has it
   }
-  tell();
+  changes.emit();
 }
 
 function storedText(store: SessionStore | null): string | null {
@@ -410,7 +400,7 @@ function forgetKeptUse(): void {
   } catch {
     // the page's memory still has what it had
   }
-  tell();
+  changes.emit();
 }
 
 subscribePlanUsageChanges(forgetKeptUse);
@@ -425,5 +415,5 @@ export function clearPlanNotice(
   } catch {
     // nothing kept, nothing to drop
   }
-  tell();
+  changes.emit();
 }
