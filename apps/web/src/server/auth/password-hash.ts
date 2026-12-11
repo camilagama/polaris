@@ -1,3 +1,4 @@
+import { hexOf } from "../../lib/hex";
 import { normalizePassword } from "./password-policy";
 
 /**
@@ -92,9 +93,7 @@ export async function passwordKey(
     await hmacKeyOf(usable),
     encoder.encode(normalizePassword(password))
   );
-  return Array.from(new Uint8Array(signature), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
+  return hexOf(new Uint8Array(signature));
 }
 
 /** Equal strings in a time that depends on their length only, never on where they first differ. */

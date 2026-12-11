@@ -2,6 +2,7 @@ import { logger } from "@polaris/observability/logger";
 import { describeError } from "@polaris/observability/wide-event";
 import type { ReactNode } from "react";
 import { render } from "react-email";
+import { sha256Hex } from "../../lib/canonical-json";
 import type { AuthEmailDelivery } from "../auth";
 import {
   EmailVerificationEmail,
@@ -28,16 +29,6 @@ type AuthEmailKind =
   | "verification";
 const RESEND_EMAILS_ENDPOINT = "https://api.resend.com/emails";
 const RESEND_TIMEOUT_MS = 10_000;
-
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value)
-  );
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
-}
 
 async function tokenIdempotencyKey(
   kind: AuthEmailKind,
