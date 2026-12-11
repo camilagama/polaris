@@ -769,7 +769,7 @@ export function checkoutRefusal(error: unknown): Refusal {
       return {
         reread: false,
         retry: true,
-        text: "Muitas tentativas seguidas. Espere um minuto e tente novamente.",
+        text: "Muitas tentativas seguidas. Espere um pouco e tente novamente.",
       };
     default:
       break;

@@ -930,7 +930,7 @@ describe("checkoutRefusal", () => {
       "billing_command_rate_limited",
       false,
       true,
-      "Muitas tentativas seguidas. Espere um minuto e tente novamente.",
+      "Muitas tentativas seguidas. Espere um pouco e tente novamente.",
     ],
   ];
 
