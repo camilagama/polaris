@@ -1,3 +1,5 @@
+import { createListenerSet } from "./listener-set";
+
 /**
  * The writes that change what the plan counts (products, variants, images) or the plan itself. The procedures are
  * spelled out: a new write that changes the use shows up here, in review, and `plan-usage-changes.test.ts` keeps the
@@ -48,7 +50,7 @@ export const PLAN_USAGE_NEUTRAL_COMMAND_TYPES: readonly string[] = [
 
 const usageWrites = new Set(PLAN_USAGE_WRITES);
 const neutralCommandTypes = new Set(PLAN_USAGE_NEUTRAL_COMMAND_TYPES);
-const listeners = new Set<() => void>();
+const changes = createListenerSet();
 
 function syncBatchChangesPlanUsage(input: unknown): boolean {
   const commands = (input as { commands?: unknown } | null | undefined)
@@ -76,15 +78,10 @@ export function writeChangesPlanUsage(
 
 /** Something that the plan counts, or the plan, may have changed: whoever keeps a reading of it lets it go. */
 export function notifyPlanUsageChanged(): void {
-  for (const listener of listeners) {
-    listener();
-  }
+  changes.emit();
 }
 
-export function subscribePlanUsageChanges(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const subscribePlanUsageChanges = changes.subscribe;
 
 /**
  * Runs a write that changes the use, then tells the readers, whether it answered or failed: a write that failed on the

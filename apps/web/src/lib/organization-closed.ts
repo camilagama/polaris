@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { createListenerSet } from "./listener-set";
 
 const NONE: readonly string[] = [];
 
@@ -12,7 +13,7 @@ let closed: readonly string[] = NONE;
 let saleRefused: readonly string[] = NONE;
 /** Of those, the ones where the command had already been sent once with no answer: the server may hold that sale. */
 let saleMaybeRecorded: readonly string[] = NONE;
-const listeners = new Set<() => void>();
+const changes = createListenerSet();
 
 export type SaleRefusalCause = "sale" | "sale_resent";
 export type SaleRefusal = "maybe_recorded" | "not_recorded";
@@ -41,9 +42,7 @@ export function markOrganizationClosed(
   if (newlyMaybeRecorded) {
     saleMaybeRecorded = [...saleMaybeRecorded, organizationId];
   }
-  for (const listener of listeners) {
-    listener();
-  }
+  changes.emit();
 }
 
 /** Null when no refusal of this store came back to a sale the person had just confirmed. */
@@ -64,19 +63,14 @@ export function clearOrganizationsClosedHere(): void {
   closed = NONE;
   saleRefused = NONE;
   saleMaybeRecorded = NONE;
-  for (const listener of listeners) {
-    listener();
-  }
+  changes.emit();
 }
 
 export function organizationsClosedHere(): readonly string[] {
   return closed;
 }
 
-export function subscribeOrganizationsClosed(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const subscribeOrganizationsClosed = changes.subscribe;
 
 function serverSnapshot(): readonly string[] {
   return NONE;

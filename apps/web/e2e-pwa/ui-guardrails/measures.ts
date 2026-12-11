@@ -306,18 +306,25 @@ function insideOwner(element: Element) {
 /**
  * In page: the box goes past the sides of its parent's. A label centered on a point (the dates of the chart's x axis,
  * Bklit UI) sits in an anchor box with no width: the text is centered on it by construction and is held by the chart's
- * own box, which the check above reads, so a parent of no width inside the chart is not a box to leave.
+ * own box, which the check above reads, so a parent of no width inside the chart is not a box to leave. A negative
+ * margin is a bleed written on purpose (a text button that starts its text on the edge of the text around it, with its
+ * focus and touch fill reaching past it): it may go past by that margin and no more.
  */
 function spillsSideways(
   box: DOMRect,
   outer: DOMRect,
   tolerance: number,
-  parent: Element
+  parent: Element,
+  element: Element
 ) {
   const anchor = parent.closest("[data-chart-area]") !== null;
+  const style = getComputedStyle(element);
+  const bleedLeft = Math.max(0, -(Number.parseFloat(style.marginLeft) || 0));
+  const bleedRight = Math.max(0, -(Number.parseFloat(style.marginRight) || 0));
   return (
     (!anchor || outer.width > 1) &&
-    (box.right > outer.right + tolerance || box.left < outer.left - tolerance)
+    (box.right > outer.right + bleedRight + tolerance ||
+      box.left < outer.left - bleedLeft - tolerance)
   );
 }
 
@@ -348,7 +355,7 @@ function elementsOutside(tolerance: number) {
       );
     } else if (parent && parent !== document.body && inFlow) {
       const outer = parent.getBoundingClientRect();
-      if (spillsSideways(box, outer, tolerance, parent)) {
+      if (spillsSideways(box, outer, tolerance, parent, element)) {
         found.push(
           `${labelOf(element)} sai de ${labelOf(parent)}: ${Math.round(box.right - outer.right)} px à direita, ${Math.round(outer.left - box.left)} px à esquerda`
         );
