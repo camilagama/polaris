@@ -13,6 +13,7 @@ import { RetryButton } from "@/ui/retry-button";
 import { Separator } from "@/ui/separator";
 import { SwitchSkeleton } from "@/ui/skeleton";
 import { Switch } from "@/ui/switch";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 
 const TITLE_ID = "email-preference-title";
@@ -210,7 +211,7 @@ export function EmailPreferenceCard({
       <BlockPanel>
         <div className="grid gap-1">
           <p className="font-medium">{NOTICES_LABEL}</p>
-          <p className="text-muted-foreground">{NOTICES_HELP}</p>
+          <p className={SUPPORT_CLASS}>{NOTICES_HELP}</p>
         </div>
         <Separator />
         {preference || !loadError ? (
@@ -222,7 +223,7 @@ export function EmailPreferenceCard({
               >
                 {TIPS_LABEL}
               </Label>
-              <p className="text-muted-foreground" id={TIPS_HELP_ID}>
+              <p className={SUPPORT_CLASS} id={TIPS_HELP_ID}>
                 {TIPS_HELP}
               </p>
             </div>
