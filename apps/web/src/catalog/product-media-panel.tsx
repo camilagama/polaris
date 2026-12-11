@@ -100,8 +100,9 @@ interface ImageDimensions {
   width: number;
 }
 
-/** Read with "Enviar imagem" while no file is chosen. */
 const UPLOAD_LABEL = "Enviar imagem";
+
+/** Read with "Enviar imagem" while no file is chosen. */
 const UPLOAD_REASON_ID = "product-media-upload-reason";
 
 const fullImageCrop: NormalizedMediaCropRect = {
