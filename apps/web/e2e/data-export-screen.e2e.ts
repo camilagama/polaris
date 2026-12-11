@@ -244,12 +244,15 @@ test("o dono pede uma cópia (um pedido para dois cliques), atualiza e baixa pel
   expect(calls.downloads).toEqual([`/api/data-exports/${EXPORT_ID}/files/1`]);
 });
 
-const measureTitleGrid = (page: Page) => {
-  const grid = title(page).locator("xpath=ancestor::div[@data-title-line]/..");
-  return grid.evaluate((element) => {
+const measureTitleGrid = async (page: Page) => {
+  const cards = list(page).locator("xpath=..");
+  const titleGrid = await title(page)
+    .locator("xpath=ancestor::div[@data-title-line]/..")
+    .elementHandle();
+  return cards.evaluate((screen, element) => {
     const heading = element.querySelector("[data-title-line] h2");
     const box = heading?.getBoundingClientRect();
-    const blocks = [...element.children]
+    const blocks = [...screen.children]
       .filter((child) => !child.matches("[data-title-line]"))
       .map((child) => child.getBoundingClientRect());
     return {
@@ -266,7 +269,7 @@ const measureTitleGrid = (page: Page) => {
       ),
       top: Math.round(blocks[0]?.top ?? 0),
     };
-  });
+  }, titleGrid);
 };
 
 test("o título só fica para o leitor de tela quando a aba nomeia a tela, e os cartões ficam a 16 px uns dos outros", async ({

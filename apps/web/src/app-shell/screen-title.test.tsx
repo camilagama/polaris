@@ -26,6 +26,22 @@ describe("TitleLine with back", () => {
     expect(html).toContain('aria-hidden="true"');
   });
 
+  it("centers the arrow on the title unless the line asks for it on the first line", () => {
+    const centered = renderToStaticMarkup(
+      <TitleLine back={BACK}>
+        <h1>Detalhe da venda</h1>
+      </TitleLine>
+    );
+    expect(centered).toContain("items-center");
+    expect(centered).not.toContain("items-start");
+    const first = renderToStaticMarkup(
+      <TitleLine arrowOnFirstLine back={BACK}>
+        <h1>Detalhe da venda</h1>
+      </TitleLine>
+    );
+    expect(first).toContain("items-start");
+  });
+
   it("draws nothing before the title without it", () => {
     const html = renderToStaticMarkup(
       <TitleLine>
