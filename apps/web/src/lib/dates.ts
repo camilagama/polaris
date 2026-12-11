@@ -1,6 +1,7 @@
-import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
-
-const calendarDatePattern = /^\d{4}-\d{2}-\d{2}$/;
+import {
+  calendarDaysBetween,
+  isValidCalendarDate,
+} from "@polaris/domain/inventory/calendar-date";
 
 /**
  * The calendar day (YYYY-MM-DD) of an instant in an IANA time zone. An unknown
@@ -26,11 +27,7 @@ export function calendarDayInTimezone(
 
 /** True for a real calendar date written as YYYY-MM-DD. */
 export function isCalendarDate(value: string): boolean {
-  if (!calendarDatePattern.test(value)) {
-    return false;
-  }
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  return isValidCalendarDate(value);
 }
 
 /** The whole calendar days from `from` to `to` (YYYY-MM-DD): 0 on the same day, negative when `to` is before. */
