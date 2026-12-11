@@ -1,3 +1,4 @@
+import { addCalendarDays } from "../inventory/calendar-date";
 import { localDate } from "../organization/closure-deadlines";
 import { type BillingState, grantsPro } from "./entitlements";
 import type { BillingFact, BillingRecord } from "./facts";
@@ -254,17 +255,6 @@ function renewalFailedKey(
   milestone: RenewalFailedMilestone
 ): string {
   return `${paidEnd.toISOString()}:${milestone}`;
-}
-
-function addCalendarDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number) as [
-    number,
-    number,
-    number,
-  ];
-  return new Date(Date.UTC(year, month - 1, day) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
 }
 
 const hourFormatters = new Map<string, Intl.DateTimeFormat>();
