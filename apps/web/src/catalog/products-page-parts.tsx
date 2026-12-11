@@ -7,7 +7,6 @@ import { Button } from "@/ui/button";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { SearchField } from "@/ui/search-field";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import type { UnsentTab } from "./product-dialog";
 import type { ProductListStatus } from "./product-list";
 import {
   ScreenTitle,
@@ -47,6 +46,12 @@ export function importedNotice(entered: number): string {
     : `${entered} produtos importados.`;
 }
 
+/** A tab of the product dialog holding work that was not sent, and the labels of the buttons that send it. */
+interface PendingTab {
+  saves: readonly string[];
+  tab: string;
+}
+
 const UNSENT_TAB_NAMES = [
   ["variantes", "Variantes"],
   ["imagens", "Imagens"],
@@ -66,7 +71,7 @@ function unsentTabText(saves: readonly string[], name: string): string {
 export function editNotice(
   product: ProductReadModel,
   changed: boolean,
-  unsent: readonly UnsentTab[]
+  unsent: readonly PendingTab[]
 ): string {
   const where = UNSENT_TAB_NAMES.flatMap(([tab, name]) => {
     const found = unsent.find((entry) => entry.tab === tab);
