@@ -250,6 +250,13 @@ describe("normalizeExpenseRuleTemplate", () => {
     ["an end the day before the start", { endsOn: "2026-01-04" }],
     ["an impossible end date", { endsOn: "2026-02-30" }],
     ["an unknown frequency", { frequency: "daily" }],
+    ["an empty frequency", { frequency: "" }],
+    [
+      "an end date without the zero of the month and the day",
+      { endsOn: "2026-1-5" },
+    ],
+    ["an end date in the day-first order", { endsOn: "05/01/2026" }],
+    ["an empty end date", { endsOn: "" }],
   ])("refuses %s", (_label, override) => {
     expect(() =>
       normalizeExpenseRuleTemplate({ ...base, ...override })
