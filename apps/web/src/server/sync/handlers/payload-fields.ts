@@ -1,7 +1,5 @@
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { InvalidSyncPayloadError } from "../push";
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function asRecord(payload: unknown): Record<string, unknown> {
   if (
@@ -15,7 +13,7 @@ export function asRecord(payload: unknown): Record<string, unknown> {
 }
 
 export function requiredUuid(value: unknown): string {
-  if (typeof value !== "string" || !uuidPattern.test(value)) {
+  if (!isUuid(value)) {
     throw new InvalidSyncPayloadError();
   }
   return value;
