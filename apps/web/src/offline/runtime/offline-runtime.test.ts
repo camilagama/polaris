@@ -19,6 +19,7 @@ import {
   type DataChannel,
   DEVICE_CHECK_BACK_ONLINE_MS,
   DEVICE_CHECK_RETRY_STEPS_MS,
+  forgetPlanRefusals,
   isBrowserFailure,
   type KeyValueStore,
   NoSessionForDiscardError,
@@ -701,6 +702,21 @@ describe("starting", () => {
       });
       await next.start(organizationId);
       expect(shorts).toContain("Preparando");
+      expect(w.calls.issueLease).toBe(2);
+      expect(next.getSnapshot().phase).toBe("ready");
+    });
+
+    it("the payment coming back forgets every remembered refusal: the next start asks for the lease and, granted, is ready", async () => {
+      const w = await refusedOnce();
+      w.keyValues.write(`${PLAN_MEMORY}${uuid(901)}.${uuid(902)}`, "1");
+      forgetPlanRefusals(w.keyValues);
+      expect(
+        [...w.keyValues.data.keys()].some((name) =>
+          name.startsWith(PLAN_MEMORY)
+        )
+      ).toBe(false);
+      const next = w.make();
+      await next.start(organizationId);
       expect(w.calls.issueLease).toBe(2);
       expect(next.getSnapshot().phase).toBe("ready");
     });

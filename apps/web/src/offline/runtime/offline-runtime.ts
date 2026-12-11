@@ -495,6 +495,15 @@ const PLAN_REFUSAL_MEMORY_MS = 5 * 60_000;
 const planRefusalKey = (userId: string, organizationId: string) =>
   `${PLAN_REFUSAL_KEY_PREFIX}${userId}.${organizationId}`;
 
+/** The plan changed under the remembered refusals (the payment came back): the next start asks for the lease again. */
+export function forgetPlanRefusals(keyValues: KeyValueStore) {
+  for (const key of keyValues.keys?.() ?? []) {
+    if (key.startsWith(PLAN_REFUSAL_KEY_PREFIX)) {
+      keyValues.remove(key);
+    }
+  }
+}
+
 /** What `ensureLease` throws for a refusal it remembers: the same shape the server's refusal has for `isPlanRefusal`. */
 class RememberedPlanRefusalError extends Error {
   readonly data = { reason: PLAN_REFUSED_REASON };
