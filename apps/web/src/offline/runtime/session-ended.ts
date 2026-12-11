@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { createListenerSet } from "../../lib/listener-set";
 import { clearSessionCaches } from "./leave-browser";
 
 /**
@@ -17,7 +18,7 @@ export interface SessionEndedHere {
 // so a fresh module starts with nothing marked.
 let ended: SessionEndedHere | null = null;
 let over = false;
-const listeners = new Set<() => void>();
+const changes = createListenerSet();
 
 /** The server said the session is over (a 401 in answer to a screen's own call). */
 export function markSessionOver(): void {
@@ -25,9 +26,7 @@ export function markSessionOver(): void {
     return;
   }
   over = true;
-  for (const listener of listeners) {
-    listener();
-  }
+  changes.emit();
 }
 
 /**
@@ -47,19 +46,14 @@ export function isSessionOver(): boolean {
 export function markSessionEndedHere(state: SessionEndedHere): void {
   over = true;
   ended = state;
-  for (const listener of listeners) {
-    listener();
-  }
+  changes.emit();
 }
 
 function sessionEndedHere(): SessionEndedHere | null {
   return ended;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+const { subscribe } = changes;
 
 export function useSessionEndedHere(): SessionEndedHere | null {
   return useSyncExternalStore(subscribe, sessionEndedHere);

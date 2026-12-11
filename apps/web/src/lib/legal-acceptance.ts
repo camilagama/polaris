@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { createListenerSet } from "./listener-set";
 import { normalizePathname } from "./pathname";
 import { parseReturnPath } from "./return-path";
 
@@ -55,21 +56,15 @@ export function acceptanceReturnPath(search: string): string {
 // Module-level, like "the session is over": a call of this page was refused for lack of acceptance. It
 // only lives in memory, and goes back to false when the acceptance is recorded (here or in another tab).
 let required = false;
-const listeners = new Set<() => void>();
+const changes = createListenerSet();
 let channel: BroadcastChannel | null = null;
-
-function notify(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
 
 function setRequired(value: boolean): void {
   if (required === value) {
     return;
   }
   required = value;
-  notify();
+  changes.emit();
 }
 
 /** Listens, once, for an acceptance recorded in another tab of this browser. */
@@ -112,10 +107,7 @@ export function isLegalAcceptanceRequired(): boolean {
 }
 
 /** Subscribes to the flag (the runtime provider syncs again when it goes back to false). */
-export function subscribeLegalAcceptance(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const subscribeLegalAcceptance = changes.subscribe;
 
 export function useLegalAcceptanceRequired(): boolean {
   return useSyncExternalStore(
