@@ -3,6 +3,7 @@ import {
   EntitlementLimitReachedError,
 } from "@polaris/domain/billing/entitlements";
 import { implement, ORPCError } from "@orpc/server";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { rememberLimitRefusals } from "./limit-refusal-log";
 import {
   EntitlementVariantLockedError,
@@ -369,9 +370,6 @@ interface CustomerLifecycleInput {
   organizationId: string;
 }
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 interface RpcRouterDependencies {
   /** The writer of the record of access over the authentication connection; tests give a fake one. */
   accessLogWriter: (connection: AccessLogQueryable) => AccessLogWriter;
@@ -465,7 +463,7 @@ function organizationStatus(status: string): OrganizationStatus {
   throw new Error("invalid_organization_status");
 }
 function requestAuditId(requestId: string): string | null {
-  return uuidPattern.test(requestId) ? requestId : null;
+  return isUuid(requestId) ? requestId : null;
 }
 
 function categoryReadModel(category: {
