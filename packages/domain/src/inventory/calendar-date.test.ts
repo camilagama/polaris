@@ -116,3 +116,11 @@ describe("lastOfMonth", () => {
     expect(lastOfMonth(date)).toBe(expected);
   });
 });
+
+describe("anos abaixo de 100", () => {
+  it("lê o ano literal em vez de 1900 mais o ano", () => {
+    expect(addCalendarDays("0000-01-01", 0)).toBe("0000-01-01");
+    expect(calendarDaysBetween("0000-01-01", "0001-01-01")).toBe(366);
+    expect(addCalendarDays("0099-12-31", 1)).toBe("0100-01-01");
+  });
+});
