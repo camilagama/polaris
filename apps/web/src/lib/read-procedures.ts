@@ -22,6 +22,7 @@ export const READ_PROCEDURES: readonly string[] = [
   "inventory/getBalance",
   "inventory/listBalances",
   "organization/closedStatus",
+  "organization/closureFacts",
   "organization/listClosed",
   "organization/listClosing",
   "organization/listMine",

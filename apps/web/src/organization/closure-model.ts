@@ -60,22 +60,33 @@ export function confirmationLabel(storeName: string): string {
   return `Para confirmar, digite o nome da loja: ${storeName}`;
 }
 
+/** What the server said about the store's renewal; anything but a positive "none" keeps the line. */
+export type ClosureRenewal = "none" | "unknown_or_present";
+
 /**
- * The fixed warnings, in order (ADR 0081): what stops at once, the days to undo, the days to download, that the data
- * may be deleted, the fiscal records, and the renewal. `billingSelfService` is the global flag `listMine` gives
- * (BILLING_SELF_SERVICE_ENABLED): on, the server asks the provider to cancel the renewal at the closure, and the panel
- * says when it was confirmed (a store whose provider Polaris does not cancel stays `not_handled`), so the text never
- * says it is cancelled already.
+ * The warnings, in order (ADR 0081): what stops at once, the days to undo, the days to download, that the data
+ * may be deleted, the fiscal records, and the renewal. Only the last one is conditional: `renewal` is the server's
+ * positive answer that the store has no subscription and no renewal (`organization.closureFacts`), and only then,
+ * with the flag on, the line is left out. Otherwise (still loading, failed, a renewal that may exist) it stays:
+ * `billingSelfService` is the global flag `listMine` gives (BILLING_SELF_SERVICE_ENABLED); on, the server asks the
+ * provider to cancel the renewal at the closure and the panel says when it was confirmed (a store whose provider
+ * Polaris does not cancel stays `not_handled`), so the text never says it is cancelled already.
  */
-export function closureWarnings(billingSelfService: boolean): string[] {
-  return [
+export function closureWarnings(
+  billingSelfService: boolean,
+  renewal: ClosureRenewal = "unknown_or_present"
+): string[] {
+  const warnings = [
     "Vender, mexer no estoque e cadastrar param na hora. Os aparelhos perdem o acesso sem conexão.",
     `Por ${CLOSURE_RECOVERY_WINDOW_DAYS} dias você pode desfazer o encerramento.`,
     `Por ${CLOSURE_DELETABLE_AFTER_DAYS} dias você ainda entra só para baixar seus dados: vendas, estoque, clientes, despesas, produtos e imagens.`,
     `Depois de ${CLOSURE_DELETABLE_AFTER_DAYS} dias, os dados da loja podem ser apagados e não dá para recuperar.`,
     "Guardar os documentos fiscais é responsabilidade sua. Baixe seus dados antes.",
-    billingSelfService ? BILLING_ON_TEXT : BILLING_OFF_TEXT,
   ];
+  if (billingSelfService && renewal === "none") {
+    return warnings;
+  }
+  return [...warnings, billingSelfService ? BILLING_ON_TEXT : BILLING_OFF_TEXT];
 }
 
 export interface QueueCounts {

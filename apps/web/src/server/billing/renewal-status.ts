@@ -2,6 +2,7 @@ import { createBillingStore } from "@polaris/db/billing-store";
 import {
   billingProviderHandled,
   checkoutOpen,
+  hasNoRenewal,
   type RenewalCancellationStatus,
   renewalCancellationStatus,
 } from "@polaris/domain/billing/renewal-cancellation";
@@ -75,5 +76,43 @@ export function createRenewalStatusReader(
       await store?.close().catch(() => undefined);
     }
     return statuses;
+  };
+}
+
+/**
+ * Whether the store positively has no subscription and no renewal (`hasNoRenewal`), read on the billing role for the
+ * closure dialog. The caller has already proved the session user owns the organization. Anything short of a clear
+ * yes is false: billing not provisioned here, a record that cannot be read now, any error. The dialog then keeps its
+ * text, so a failure never hides a renewal that may be alive.
+ */
+export type NoRenewalReader = (
+  bindings: WorkerBindings,
+  organizationId: string
+) => Promise<boolean>;
+
+export function createNoRenewalReader(
+  createStore: typeof createBillingStore = createBillingStore
+): NoRenewalReader {
+  return async (bindings, organizationId) => {
+    const connectionString = bindings.BILLING_HYPERDRIVE?.connectionString;
+    if (!connectionString) {
+      return false;
+    }
+    let store: ReturnType<typeof createBillingStore> | null = null;
+    try {
+      store = createStore(connectionString);
+      const [record, link] = await Promise.all([
+        store.readRecord(organizationId),
+        store.readProviderLink(organizationId),
+      ]);
+      return hasNoRenewal(record, link);
+    } catch (error: unknown) {
+      logger.warn("billing_renewal_absence_unavailable", {
+        ...describeError(error),
+      });
+      return false;
+    } finally {
+      await store?.close().catch(() => undefined);
+    }
   };
 }

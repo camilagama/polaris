@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { closedStorePath } from "../lib/closed-store-path";
 import { CloseStoreSection } from "./close-store-section";
 import {
+  BILLING_ON_TEXT,
   CLOSE_BACK_BUTTON,
   CLOSE_CONFIRM_BUTTON,
   CLOSE_OPEN_BUTTON,
@@ -26,6 +27,7 @@ import {
 } from "./closure-model";
 
 const idle = vi.hoisted(() => ({
+  closureFacts: vi.fn(),
   online: true,
   organizationId: "org-1",
   queue: {
@@ -37,7 +39,12 @@ const idle = vi.hoisted(() => ({
 }));
 
 vi.mock("../lib/orpc", () => ({
-  orpcClient: { organization: { requestClosure: idle.requestClosure } },
+  orpcClient: {
+    organization: {
+      closureFacts: idle.closureFacts,
+      requestClosure: idle.requestClosure,
+    },
+  },
 }));
 vi.mock("../lib/browser-connection", () => ({
   useConnectionOnline: () => idle.online,
@@ -60,6 +67,7 @@ const EMPTY_QUEUE: QueueState = {
   kind: "counted",
 };
 const SERVER_FAULT = { status: 500 };
+const OFFLINE_SENTENCE = /Os aparelhos perdem o acesso sem conexão\./;
 const TITLE = { name: closeDialogTitle(STORE_NAME) };
 const NAME_FIELD = { name: confirmationLabel(STORE_NAME) };
 
@@ -77,6 +85,8 @@ beforeEach(() => {
   idle.online = true;
   idle.queue = EMPTY_QUEUE;
   idle.requestClosure.mockReset();
+  idle.closureFacts.mockReset();
+  idle.closureFacts.mockResolvedValue({ renewal: "unknown_or_present" });
   replace = vi.fn();
   vi.spyOn(window, "location", "get").mockReturnValue({
     ...window.location,
@@ -332,5 +342,58 @@ describe("CloseStoreSection: fechar o diálogo", () => {
 
     const reopened = await reopen(user);
     expect(within(reopened).queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("CloseStoreSection: a linha da renovação", () => {
+  it("sem renovação dita pelo servidor, o diálogo não traz a última linha e guarda as outras", async () => {
+    idle.closureFacts.mockResolvedValue({ renewal: "none" });
+    const { dialog } = await openDialog();
+
+    await waitFor(() =>
+      expect(within(dialog).queryByText(BILLING_ON_TEXT)).toBeNull()
+    );
+    expect(idle.closureFacts).toHaveBeenCalledWith({
+      organizationId: ORGANIZATION_ID,
+    });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(dialog).getByText(OFFLINE_SENTENCE)).toBeTruthy();
+  });
+
+  it("com renovação ou sem resposta (carregando ou erro), a linha de hoje fica", async () => {
+    idle.closureFacts.mockRejectedValue(new Error("rede"));
+    const { dialog } = await openDialog();
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(within(dialog).getByText(BILLING_ON_TEXT)).toBeTruthy();
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(6);
+  });
+
+  it("enquanto o servidor não respondeu, a linha está lá", async () => {
+    idle.closureFacts.mockReturnValue(new Promise(() => undefined));
+    const { dialog } = await openDialog();
+
+    expect(within(dialog).getByText(BILLING_ON_TEXT)).toBeTruthy();
+  });
+
+  it("ao reabrir, a resposta da abertura anterior não vale: a linha volta até o servidor responder de novo", async () => {
+    idle.closureFacts.mockResolvedValueOnce({ renewal: "none" });
+    const { dialog, user } = await openDialog();
+    await waitFor(() =>
+      expect(within(dialog).queryByText(BILLING_ON_TEXT)).toBeNull()
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: CLOSE_BACK_BUTTON })
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog", TITLE)).toBeNull());
+
+    idle.closureFacts.mockReturnValue(new Promise(() => undefined));
+    await user.click(screen.getByRole("button", { name: CLOSE_OPEN_BUTTON }));
+    const reopened = await screen.findByRole("dialog", TITLE);
+
+    expect(within(reopened).getByText(BILLING_ON_TEXT)).toBeTruthy();
+    expect(idle.closureFacts).toHaveBeenCalledTimes(2);
   });
 });

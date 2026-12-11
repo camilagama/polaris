@@ -4,6 +4,7 @@ import {
   billingProviderHandled,
   checkoutOpen,
   HANDLED_BILLING_PROVIDERS,
+  hasNoRenewal,
   RENEWAL_CANCELLATION_STATUSES,
   renewalAlive,
   renewalBlocksPurge,
@@ -195,5 +196,43 @@ describe("renewalBlocksPurge", () => {
     expect(
       renewalBlocksPurge({ cancelAtPeriodEnd: false, state: "active" }, woovi)
     ).toBe(true);
+  });
+});
+
+describe("hasNoRenewal", () => {
+  const free = { cancelAtPeriodEnd: false, state: "free" } as const;
+
+  it("holds only with no provider linked and no record or a plainly Free one", () => {
+    expect(hasNoRenewal(null, null)).toBe(true);
+    expect(hasNoRenewal(free, null)).toBe(true);
+    expect(
+      hasNoRenewal({ cancelAtPeriodEnd: false, state: "free_over_limit" }, null)
+    ).toBe(true);
+  });
+
+  it.each(["trial_setup", "trialing", "active", "grace"] as const)(
+    "does not hold in %s, linked or not",
+    (state) => {
+      expect(hasNoRenewal({ cancelAtPeriodEnd: false, state }, null)).toBe(
+        false
+      );
+      expect(hasNoRenewal({ cancelAtPeriodEnd: true, state }, asaas)).toBe(
+        false
+      );
+    }
+  );
+
+  it("does not hold with any link, a checkout nobody paid included, even on a Free record", () => {
+    expect(hasNoRenewal(free, asaasCheckout)).toBe(false);
+    expect(hasNoRenewal(free, asaas)).toBe(false);
+    expect(hasNoRenewal(null, woovi)).toBe(false);
+  });
+
+  it("covers every billing state: only free and free_over_limit hold", () => {
+    expect(
+      BILLING_STATES.filter((state) =>
+        hasNoRenewal({ cancelAtPeriodEnd: false, state }, null)
+      )
+    ).toEqual(["free", "free_over_limit"]);
   });
 });

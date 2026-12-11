@@ -5,6 +5,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -42,6 +43,7 @@ import {
   CLOSE_WARNINGS_INTRO,
   type CloseGate,
   type CloseRefusal,
+  type ClosureRenewal,
   closeDialogTitle,
   closeGate,
   closeRefusal,
@@ -60,12 +62,18 @@ const FIELD_ID = "close-store-name";
 const GATE_REASON_ID = "close-store-reason";
 const QUEUE_ID = "close-store-queue";
 
-function Warnings({ billingSelfService }: { billingSelfService: boolean }) {
+function Warnings({
+  billingSelfService,
+  renewal,
+}: {
+  billingSelfService: boolean;
+  renewal: ClosureRenewal;
+}) {
   return (
     <div className="grid gap-2">
       <p className="font-medium">{CLOSE_WARNINGS_INTRO}</p>
       <ul className="m-0 grid list-disc gap-1.5 pl-5">
-        {closureWarnings(billingSelfService).map((line) => (
+        {closureWarnings(billingSelfService, renewal).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
@@ -143,6 +151,42 @@ function confirmProps(gate: CloseGate, sending: boolean) {
   };
 }
 
+/**
+ * The server's positive answer that the store has no renewal, asked each time the dialog opens. Until it answers,
+ * and when it fails, the dialog says what it said before the question existed.
+ */
+function useClosureRenewal(
+  organizationId: string,
+  open: boolean,
+  billingSelfService: boolean
+) {
+  const [renewal, setRenewal] = useState<ClosureRenewal>("unknown_or_present");
+  useEffect(() => {
+    setRenewal("unknown_or_present");
+    if (!(open && billingSelfService)) {
+      return;
+    }
+    let current = true;
+    const ask = async () => {
+      try {
+        const facts = await orpcClient.organization.closureFacts({
+          organizationId,
+        });
+        if (current) {
+          setRenewal(facts.renewal);
+        }
+      } catch {
+        // unknown: the dialog keeps the line
+      }
+    };
+    ask().catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [billingSelfService, open, organizationId]);
+  return renewal;
+}
+
 interface CloseDialogProps {
   billingSelfService: boolean;
   onOpenChange: (open: boolean) => void;
@@ -160,6 +204,7 @@ function CloseDialog({
 }: CloseDialogProps) {
   const online = useConnectionOnline();
   const queue = useDeviceQueue(organizationId, open);
+  const renewal = useClosureRenewal(organizationId, open, billingSelfService);
   const [typed, setTyped] = useState("");
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<CloseRefusal | null>(null);
@@ -229,7 +274,10 @@ function CloseDialog({
             <DialogTitle>{closeDialogTitle(storeName)}</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            <Warnings billingSelfService={billingSelfService} />
+            <Warnings
+              billingSelfService={billingSelfService}
+              renewal={renewal}
+            />
             <QueueLines queue={queue} />
             <Field>
               <FieldLabel htmlFor={FIELD_ID}>

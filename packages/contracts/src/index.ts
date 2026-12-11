@@ -2626,6 +2626,12 @@ export const polarisContract = {
     listClosed: readProcedure.output(
       z.object({ organizations: z.array(closedOrganization) })
     ),
+    // What the closure dialog may say about the renewal, read by the server for the owner only (`organization:close`):
+    // "none" only when the store positively has no subscription and no renewal anywhere; anything else, and any
+    // reading that failed or is off, is "unknown_or_present" and the dialog keeps its text.
+    closureFacts: readProcedure
+      .input(z.object({ organizationId: organizationIdInput }))
+      .output(z.object({ renewal: z.enum(["none", "unknown_or_present"]) })),
     // One of them; null for an organization that is not the user's or does not exist, alike.
     closedStatus: readProcedure
       .input(z.object({ organizationId: organizationIdInput }))
