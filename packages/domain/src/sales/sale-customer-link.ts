@@ -1,5 +1,5 @@
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { isUuid } from "../ids/uuid";
+
 const maxPostgresInteger = 2_147_483_647;
 
 export const SALE_CUSTOMER_LINK_ACTIONS = [
@@ -75,10 +75,6 @@ export class SaleCustomerArchivedError extends Error {
     super("sale_customer_archived");
     this.name = "SaleCustomerArchivedError";
   }
-}
-
-function isUuid(value: unknown): value is string {
-  return typeof value === "string" && uuidPattern.test(value);
 }
 
 /**

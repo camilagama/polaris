@@ -1,3 +1,4 @@
+import { isUuid } from "../ids/uuid";
 import { MAX_INVENTORY_QUANTITY } from "../inventory/inventory";
 import { normalizeUnitCost } from "../inventory/inventory-cost";
 
@@ -45,8 +46,6 @@ export class InvalidSaleSnapshotError extends Error {
 
 const brlAmountPattern = /^(\d+)(?:\.(\d{1,2}))?$/;
 const leadingZeroPattern = /^0+(?=\d)/;
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function normalizeBrlAmount(value: string): string {
   if (typeof value !== "string") {
@@ -79,8 +78,8 @@ function normalizeSaleItemSnapshot(
 ): SaleItemSnapshot {
   if (
     !(
-      uuidPattern.test(input.productId) &&
-      uuidPattern.test(input.variantId) &&
+      isUuid(input.productId) &&
+      isUuid(input.variantId) &&
       Number.isInteger(input.quantity)
     ) ||
     input.quantity < 1 ||

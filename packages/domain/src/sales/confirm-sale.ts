@@ -1,3 +1,4 @@
+import { isUuid } from "../ids/uuid";
 import { MAX_INVENTORY_QUANTITY } from "../inventory/inventory";
 import { Money } from "../money/money";
 import {
@@ -31,8 +32,6 @@ export const MAX_FUTURE_CLOCK_SKEW_MS = 5 * 60 * 1000;
 const MIN_INSTANT_YEAR = 1900;
 const MAX_INSTANT_YEAR = 2200;
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const instantPattern =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 
@@ -213,7 +212,7 @@ function normalizeItem(
   }
   if (
     typeof input.variantId !== "string" ||
-    !uuidPattern.test(input.variantId) ||
+    !isUuid(input.variantId) ||
     !Number.isInteger(input.quantity) ||
     input.quantity < 1 ||
     input.quantity > MAX_INVENTORY_QUANTITY ||
@@ -247,7 +246,7 @@ function normalizeProfileSelection(
     value === undefined ||
     typeof value !== "object" ||
     typeof value.id !== "string" ||
-    !uuidPattern.test(value.id) ||
+    !isUuid(value.id) ||
     !Number.isInteger(value.expectedVersion) ||
     value.expectedVersion < 1
   ) {
@@ -340,7 +339,7 @@ export function normalizeConfirmSaleCommand(
   }
   if (
     typeof input.commandId !== "string" ||
-    !uuidPattern.test(input.commandId) ||
+    !isUuid(input.commandId) ||
     !Array.isArray(input.items) ||
     input.items.length === 0 ||
     !Array.isArray(input.adjustments)
