@@ -41,10 +41,10 @@ interface Mounted {
 }
 
 interface Options {
-  disabled?: boolean;
   editing?: ExpenseCategoryReadModel | null;
   feedback?: { kind: "error" | "success"; text: string } | null;
   keptDraft?: CategoryDraft;
+  saving?: boolean;
 }
 
 function mount(options: Options = {}): Mounted {
@@ -54,13 +54,13 @@ function mount(options: Options = {}): Mounted {
   render(
     <Dialog open>
       <ExpenseCategoryForm
-        disabled={options.disabled ?? false}
         editing={options.editing ?? null}
         feedback={options.feedback ?? null}
         keptDraft={options.keptDraft}
         onCancel={onCancel}
         onDraftChange={onDraftChange}
         onSave={onSave}
+        saving={options.saving ?? false}
       />
     </Dialog>
   );
@@ -225,14 +225,17 @@ describe("ExpenseCategoryForm: retorno do comando e desabilitado", () => {
     );
   });
 
-  it("desabilitado desliga o grupo, o nome, Cancelar e o botão de enviar", () => {
-    mount({ disabled: true });
+  it("salvando desliga o grupo, o nome, Cancelar e o botão de enviar, que diz Salvando…", () => {
+    mount({ saving: true });
     expect(groupField().hasAttribute("disabled")).toBe(true);
     expect(nameField().disabled).toBe(true);
     expect((submitButton("Cancelar") as HTMLButtonElement).disabled).toBe(true);
+    expect((submitButton("Salvando…") as HTMLButtonElement).disabled).toBe(
+      true
+    );
     expect(
-      (submitButton("Adicionar categoria") as HTMLButtonElement).disabled
-    ).toBe(true);
+      screen.queryByRole("button", { name: "Adicionar categoria" })
+    ).toBeNull();
   });
 
   it("habilitado não desliga nenhum deles", () => {
