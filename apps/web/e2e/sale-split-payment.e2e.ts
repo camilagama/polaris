@@ -408,6 +408,48 @@ for (const viewport of [
   });
 }
 
+for (const viewport of [
+  { height: 740, width: 360 },
+  { height: 800, width: 1280 },
+]) {
+  test(`a ${viewport.width} px "Voltar a um pagamento só" e "Ver taxas e prazo" começam na borda do texto vizinho`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openSaleLab(page);
+    await sellShirtFor300(page);
+    await splitButton(page).click();
+    await chooseSelectOption(part(page, 1), "Método", "Pix");
+    await part(page, 1).getByLabel("Valor").fill("100,00");
+    await chooseSelectOption(part(page, 1), "Forma de receber", LAB_PROFILE);
+    await chooseSelectOption(part(page, 2), "Método", "Dinheiro");
+    await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
+    const summary = page.getByRole("region", { exact: true, name: "Resumo" });
+    const end = page.getByRole("button", {
+      exact: true,
+      name: "Voltar a um pagamento só",
+    });
+    const fees = summary.getByRole("button", { name: "Ver taxas e prazo" });
+    await expect(fees).toBeVisible();
+    const textLeft = (target: Locator) =>
+      target.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().left;
+      });
+    const hint = page.getByText(SPLIT_PROFILE_HINT, { exact: true });
+    const feesTotal = summary.getByText("Taxas das duas partes", {
+      exact: true,
+    });
+    expect(
+      Math.abs((await textLeft(end)) - (await textLeft(hint)))
+    ).toBeLessThan(0.6);
+    expect(
+      Math.abs((await textLeft(fees)) - (await textLeft(feesTotal)))
+    ).toBeLessThan(0.6);
+  });
+}
+
 test("o mesmo perfil editado nas duas partes dá um aviso só, com um botão que revisa as duas", async ({
   page,
 }) => {

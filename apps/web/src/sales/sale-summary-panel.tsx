@@ -276,7 +276,7 @@ function SplitPaymentDetails({ split }: { split: SplitEvaluation }) {
             <CollapsibleTrigger
               render={
                 <Button
-                  className="justify-self-start"
+                  className="-ml-1.25 justify-self-start px-1"
                   size="sm"
                   type="button"
                   variant="ghost"
