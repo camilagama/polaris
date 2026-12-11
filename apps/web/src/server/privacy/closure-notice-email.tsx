@@ -1,4 +1,5 @@
 import type { ClosureNoticeDelivery } from "@polaris/db/privacy-maintenance";
+import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import { CLOSURE_RECOVERY_WINDOW_DAYS } from "@polaris/domain/organization/closure";
 import {
   CLOSURE_DELETABLE_AFTER_DAYS,
@@ -40,13 +41,6 @@ function formatTime(instant: Date, timeZone: string): string {
     minute: "2-digit",
     timeZone,
   }).format(instant);
-}
-
-function calendarDaysBetween(from: string, to: string): number {
-  return Math.round(
-    (Date.parse(`${to}T12:00:00.000Z`) - Date.parse(`${from}T12:00:00.000Z`)) /
-      DAY_MS
-  );
 }
 
 /** The panel of the closed store on the app's own origin: a fixed path, with no store, query or token. */
