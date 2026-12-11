@@ -1,3 +1,4 @@
+import { isUuid } from "../ids/uuid";
 import { hasControlCharacters } from "./support-access";
 
 /**
@@ -376,9 +377,6 @@ export function normalizeDecisionStep(input: {
 /** An opaque reference is an identifier, never text a person wrote: no spaces, no @, no punctuation but - and _. */
 const opaqueReferencePattern = /^[A-Za-z0-9_-]+$/;
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 export function normalizeActionStep(input: {
   action: unknown;
   entityId?: unknown;
@@ -387,7 +385,7 @@ export function normalizeActionStep(input: {
   if (input.entityId === undefined || input.entityId === null) {
     return { action, entityId: null };
   }
-  if (typeof input.entityId !== "string" || !uuidPattern.test(input.entityId)) {
+  if (!isUuid(input.entityId)) {
     throw new InvalidPrivacyStepError();
   }
   return { action, entityId: input.entityId.toLowerCase() };
