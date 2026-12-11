@@ -29,6 +29,7 @@ import {
   SaleAdjustmentLimitError,
   SaleDiscountExceedsSubtotalError,
 } from "@polaris/domain/sales/sale-adjustments";
+import { quantityText } from "../lib/count-text";
 import {
   formatBrlAmount,
   formatBrlCents,
@@ -1092,11 +1093,11 @@ export function otherLinesQuantity(
  * "Acima do saldo" warning compares. Undefined when the quantity is not a whole number or nothing is missing.
  */
 export function stockMissing(
-  quantityText: string,
+  quantityField: string,
   view: StockView | null,
   otherLines = 0
 ): number | undefined {
-  const parsed = parsePositiveInteger(quantityText);
+  const parsed = parsePositiveInteger(quantityField);
   const balance = view?.quantity;
   if (parsed.kind !== "ok" || balance === null || balance === undefined) {
     return undefined;
@@ -1148,7 +1149,7 @@ export function stockView(
     costText,
     needsEntry: false,
     quantity,
-    text: `Saldo atual: ${formatQuantity(quantity)} ${quantity === 1 ? "unidade" : "unidades"}.`,
+    text: `Saldo atual: ${quantityText(quantity, "unidade", "unidades")}.`,
     tone: "ok",
   };
 }
