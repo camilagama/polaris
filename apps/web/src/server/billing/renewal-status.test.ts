@@ -68,6 +68,14 @@ function fakeStore() {
       Promise.resolve(link.providerRef === "pol_3")
     ),
     close: vi.fn(() => Promise.resolve()),
+    readOwnerCommandRecord: vi.fn((id: string) =>
+      Promise.resolve({
+        cancelAtPeriodEnd: false,
+        state: "free",
+        ...(records[id]?.record as object | undefined),
+        link: records[id]?.link ?? null,
+      })
+    ),
     readProviderLink: vi.fn((id: string) =>
       Promise.resolve(records[id]?.link ?? null)
     ),
@@ -185,6 +193,21 @@ describe("whether a store positively has no renewal (the closure dialog)", () =>
     }
   );
 
+  it.each(["free", "missing", "alive", "openCheckout"])(
+    "%s: reads the billing row once",
+    async (id) => {
+      const store = fakeStore();
+      const read = createNoRenewalReader((() => store) as never);
+
+      await read(bindings, id);
+
+      expect(store.readOwnerCommandRecord).toHaveBeenCalledTimes(1);
+      expect(store.readOwnerCommandRecord).toHaveBeenCalledWith(id);
+      expect(store.readRecord).not.toHaveBeenCalled();
+      expect(store.readProviderLink).not.toHaveBeenCalled();
+    }
+  );
+
   it("is false without the billing role, and opens nothing", async () => {
     const createStore = vi.fn();
     const read = createNoRenewalReader(createStore as never);
@@ -196,21 +219,11 @@ describe("whether a store positively has no renewal (the closure dialog)", () =>
   it("is false, never a guess, when the record cannot be read, and closes the connection", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const store = fakeStore();
-    store.readRecord.mockRejectedValue(new Error("billing_down"));
+    store.readOwnerCommandRecord.mockRejectedValue(new Error("billing_down"));
     const read = createNoRenewalReader((() => store) as never);
 
     await expect(read(bindings, "free")).resolves.toBe(false);
     expect(store.close).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
-  });
-
-  it("is false when the link cannot be read either", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const store = fakeStore();
-    store.readProviderLink.mockRejectedValue(new Error("billing_down"));
-    const read = createNoRenewalReader((() => store) as never);
-
-    await expect(read(bindings, "free")).resolves.toBe(false);
     warn.mockRestore();
   });
 });
