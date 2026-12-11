@@ -1,3 +1,4 @@
+import { countText } from "../lib/count-text";
 import type { StoredQuality } from "../lib/period-summary-cache";
 import { monthName } from "./result-period";
 
@@ -61,7 +62,7 @@ export function missingDaysText(
     month !== null && opensSentence
       ? `${month.charAt(0).toUpperCase()}${month.slice(1)}`
       : month;
-  return `${named === null ? "" : `${named}: `}${unknown} de ${total} ${total === 1 ? "dia" : "dias"} ${tail}`;
+  return `${named === null ? "" : `${named}: `}${unknown} de ${countText(total, "dia", "dias")} ${tail}`;
 }
 
 /** "novembro" for a month of `thisYear`, "novembro de 2025" for one of another year, so it is never taken for this one. */
