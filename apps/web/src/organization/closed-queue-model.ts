@@ -1,3 +1,4 @@
+import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import type { ClosedStore } from "./closed-store-model";
 import {
@@ -72,7 +73,7 @@ export function discardOpen(store: ClosedStore): boolean {
 }
 
 function operations(count: number): string {
-  return count === 1 ? "1 alteração" : `${formatQuantity(count)} alterações`;
+  return quantityText(count, "alteração", "alterações");
 }
 
 export function windowText(total: number): string {
