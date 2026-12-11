@@ -1,5 +1,6 @@
 import { getClosedDataExportDownload } from "@polaris/db/closed-organization-repository";
 import { TenantAuthorizationError } from "@polaris/db/tenant-transaction";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { DataExportUnavailableError } from "@polaris/domain/privacy/data-export";
 import { type Context, Hono } from "hono";
 import { withAuthenticatedRequestContext } from "../authenticated-request-context";
@@ -14,8 +15,6 @@ import {
   TenantRequestContextError,
 } from "../request-context-error";
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ORDINAL = /^[1-9][0-9]{0,2}$/;
 
 export interface ClosedExportRouteDependencies {
@@ -83,7 +82,7 @@ export function createClosedExportRoutes(
     const exportId = context.req.param("exportId");
     const ordinal = context.req.param("ordinal");
     // A malformed identifier can never name a copy; answer before opening a transaction.
-    if (!(UUID.test(exportId) && ORDINAL.test(ordinal))) {
+    if (!(isUuid(exportId) && ORDINAL.test(ordinal))) {
       return refusal(context, 404, "not_found");
     }
     const bucket = context.env.MEDIA_BUCKET;

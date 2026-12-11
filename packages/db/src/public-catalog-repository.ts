@@ -7,6 +7,7 @@ import {
   PublicCatalogVersionConflictError,
   type PublicProfileInput,
 } from "@polaris/domain/catalog/public-catalog";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getEffectiveEntitlements } from "./billing-repository";
 import { products } from "./schema/product";
@@ -300,15 +301,12 @@ export interface PublicationInput {
   requestId?: string | null;
 }
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 function distinctIds(ids: readonly string[]): string[] {
   const unique = [...new Set(ids)];
   if (
     unique.length === 0 ||
     unique.length > MAX_PRODUCTS_PER_CALL ||
-    !unique.every((id) => uuidPattern.test(id))
+    !unique.every((id) => isUuid(id))
   ) {
     throw new PublicCatalogProductUnavailableError();
   }

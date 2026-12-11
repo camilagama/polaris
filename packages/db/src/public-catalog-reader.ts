@@ -1,3 +1,4 @@
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { Client } from "pg";
 
 /**
@@ -67,8 +68,6 @@ export interface PublicCatalogReader {
 
 export const PUBLIC_CATALOG_MAX_PAGE_SIZE = 60;
 const DEFAULT_PAGE_SIZE = 24;
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** The address is stored in lowercase; anything else is looked up as typed and found nowhere. */
 function addressOf(slug: string): string {
@@ -76,9 +75,7 @@ function addressOf(slug: string): string {
 }
 
 function idOrNull(value: string | null | undefined): string | null {
-  return value !== null && value !== undefined && uuidPattern.test(value)
-    ? value.toLowerCase()
-    : null;
+  return isUuid(value) ? value.toLowerCase() : null;
 }
 
 interface Queryable {

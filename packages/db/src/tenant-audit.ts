@@ -1,3 +1,4 @@
+import { isUuid } from "@polaris/domain/ids/uuid";
 import type { TenantAuditEventType } from "@polaris/domain/privacy/tenant-audit-events";
 import { tenantAuditEvents } from "./schema/tenant-audit";
 import type {
@@ -17,9 +18,6 @@ export interface TenantAuditEventInput {
   eventType: TenantAuditEventType;
   requestId?: string | null;
 }
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const eventTypePattern = /^[a-z][a-z0-9_.-]{0,127}$/;
 const entityTypePattern = /^[a-z][a-z0-9_]{0,63}$/;
@@ -49,10 +47,10 @@ export async function recordTenantAuditEvent(
     identityValues.some((value) => !value.trim() || value !== value.trim()) ||
     !eventTypePattern.test(input.eventType) ||
     !entityTypePattern.test(input.entityType) ||
-    !uuidPattern.test(input.entityId) ||
+    !isUuid(input.entityId) ||
     (input.requestId !== undefined &&
       input.requestId !== null &&
-      !uuidPattern.test(input.requestId))
+      !isUuid(input.requestId))
   ) {
     throw new TenantAuditEventError();
   }
@@ -91,7 +89,7 @@ export async function recordBillingRequestAudit(
   const identityValues = [identity.organizationId, identity.userId];
   if (
     identityValues.some((value) => !value.trim() || value !== value.trim()) ||
-    !uuidPattern.test(input.requestId)
+    !isUuid(input.requestId)
   ) {
     throw new TenantAuditEventError();
   }
