@@ -815,7 +815,9 @@ test.describe("venda sem resposta do servidor", () => {
       page.getByRole("button", { exact: true, name: "Tentar novamente" })
     ).toBeVisible();
     await expect(
-      page.getByText("Pode já ter sido registrada. Tentar de novo não duplica.")
+      page.getByText(
+        "Pode já ter sido registrada. Tentar novamente não duplica."
+      )
     ).toBeVisible();
     // the retry is the button below the notice; the notice ends with the discard (P-13)
     const notice = page.getByRole("alert").filter({

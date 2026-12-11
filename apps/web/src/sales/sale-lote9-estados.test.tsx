@@ -57,7 +57,7 @@ describe("VEN-50: o aviso de venda sem resposta do servidor", () => {
     );
     expect(alert.querySelectorAll("p")).toHaveLength(1);
     expect(alert.querySelector("p")?.textContent).toBe(
-      "Pode já ter sido registrada. Tentar de novo não duplica."
+      "Pode já ter sido registrada. Tentar novamente não duplica."
     );
   });
 
@@ -102,7 +102,7 @@ describe("VEN-50: o aviso de venda sem resposta do servidor", () => {
     const lines = [...alert.querySelectorAll("p")].map((p) => p.textContent);
     expect(lines).toEqual([
       "Não deu para guardar.",
-      "Pode já ter sido registrada. Tentar de novo não duplica.",
+      "Pode já ter sido registrada. Tentar novamente não duplica.",
     ]);
   });
 

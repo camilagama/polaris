@@ -450,7 +450,7 @@ function FailureNotice({
             {submission.failure.keepReason ? (
               <p>{submission.failure.keepReason}</p>
             ) : null}
-            <p>Pode já ter sido registrada. Tentar de novo não duplica.</p>
+            <p>Pode já ter sido registrada. Tentar novamente não duplica.</p>
             <div className="flex min-w-0 flex-wrap gap-2">
               {onKeepOnDevice ? (
                 <Button
