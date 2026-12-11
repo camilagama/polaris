@@ -1,3 +1,4 @@
+import { MAX_EXPENSE_CATEGORY_NAME_LENGTH } from "@polaris/domain/expenses/expense";
 import { describe, expect, it } from "vitest";
 import { type ExpenseAction, expenseErrorMessage } from "./expense-errors";
 
@@ -114,6 +115,15 @@ describe("expenseErrorMessage por ação e por código", () => {
     it.each(BAD_REQUEST_OWN)("%s diz o texto próprio", (action, text) => {
       expect(expenseErrorMessage({ code: "BAD_REQUEST" }, action)).toBe(text);
     });
+
+    it.each(["category-create", "category-rename"] as const)(
+      "%s diz o limite do nome vindo do domínio",
+      (action) => {
+        expect(expenseErrorMessage({ code: "BAD_REQUEST" }, action)).toContain(
+          `${MAX_EXPENSE_CATEGORY_NAME_LENGTH} caracteres`
+        );
+      }
+    );
 
     it("as frases de despesa, de regra e de categoria são distintas entre si", () => {
       const phrases = new Set(

@@ -1,3 +1,4 @@
+import { MAX_EXPENSE_CATEGORY_NAME_LENGTH } from "@polaris/domain/expenses/expense";
 import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
@@ -35,7 +36,7 @@ function badRequestMessage(action: ExpenseAction): string | null {
     return "Confira o valor, a descrição e as datas. O início precisa estar entre 2000 e um ano à frente, e o fim não pode ser antes do início.";
   }
   if (action === "category-create" || action === "category-rename") {
-    return "Informe um nome de categoria com até 100 caracteres.";
+    return `Informe um nome de categoria com até ${MAX_EXPENSE_CATEGORY_NAME_LENGTH} caracteres.`;
   }
   return null;
 }
