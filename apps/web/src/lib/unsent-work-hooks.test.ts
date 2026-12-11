@@ -174,6 +174,24 @@ describe("o escopo diz o botão que envia cada forma suja", () => {
     expect(scope.result.current[2]).toEqual(["Salvar preço"]);
   });
 
+  it("a forma que continua suja e troca o rótulo (um preço virou vários) passa a dizer o novo", () => {
+    const scope = renderHook(() => useUnsentWorkScope());
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(
+        UnsentWorkScope,
+        { value: scope.result.current[0] },
+        children
+      );
+    const form = renderHook(({ label }) => useHoldSwap(true, label), {
+      initialProps: { label: "Salvar preço" },
+      wrapper,
+    });
+    expect(scope.result.current[2]).toEqual(["Salvar preço"]);
+
+    form.rerender({ label: "Salvar preços" });
+    expect(scope.result.current[2]).toEqual(["Salvar preços"]);
+  });
+
   it("sem forma suja não há rótulo", () => {
     const scope = renderHook(() => useUnsentWorkScope());
     expect(scope.result.current[2]).toEqual([]);

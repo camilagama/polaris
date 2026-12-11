@@ -101,6 +101,7 @@ interface ImageDimensions {
 }
 
 /** Read with "Enviar imagem" while no file is chosen. */
+const UPLOAD_LABEL = "Enviar imagem";
 const UPLOAD_REASON_ID = "product-media-upload-reason";
 
 const fullImageCrop: NormalizedMediaCropRect = {
@@ -293,7 +294,7 @@ export function ProductMediaPanel({
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [replacementPending, setReplacementPending] = useState(false);
   // a photo picked and prepared that was not sent yet
-  useHoldSwap(preparedFile !== null, "Enviar imagem");
+  useHoldSwap(preparedFile !== null, UPLOAD_LABEL);
   const fileSelectionGeneration = useRef(0);
   const assetsVersion = useRef(0);
   const commandLock = useRef<boolean>(false);
@@ -782,7 +783,7 @@ export function ProductMediaPanel({
     setNotice(replacementAbandonedText);
   }, []);
 
-  let uploadButtonLabel = "Enviar imagem";
+  let uploadButtonLabel = UPLOAD_LABEL;
   if (isPreparing) {
     uploadButtonLabel = "Preparando…";
   }
