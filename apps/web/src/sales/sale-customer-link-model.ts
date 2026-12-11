@@ -260,7 +260,7 @@ export function linkLoadFailed(
 ): LinkPanelState {
   const message =
     rpcErrorReason(error) === "sale_not_found"
-      ? "Esta venda não foi encontrada nesta loja. Confira o identificador da venda."
+      ? "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico."
       : loadErrorMessage(error, "o cliente da venda");
   return { ...state, link: { message, status: "error" } };
 }
@@ -525,7 +525,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
     "sale_not_found",
     {
       message:
-        "Esta venda não foi encontrada nesta loja. Confira o identificador da venda.",
+        "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico.",
       reloadCustomers: false,
       reloadLink: false,
     },
