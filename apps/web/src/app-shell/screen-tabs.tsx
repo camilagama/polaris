@@ -20,6 +20,7 @@ import { PageLoading } from "./page-loading";
 import {
   ScreenTitle,
   TabPanelScope,
+  TabTitleSlotProvider,
   type TitleBack,
   TitleLine,
 } from "./screen-title";
@@ -205,6 +206,7 @@ export function ScreenTabs({
     idle: phone?.showMenu === true,
   });
   const [kept, hold] = useKeptPanels();
+  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   const tabs = listedTabs(screen, available, reserved);
   const phoneMenu = phone?.showMenu ? phone.menu : null;
   const phoneBack = phone && !phone.showMenu ? phone.back : undefined;
@@ -212,10 +214,11 @@ export function ScreenTabs({
   const showStrip = !phone && tabs.length > 1;
   return (
     <div className="grid gap-4">
-      {/* the tab's own screen draws its title under the arrow: the list's name stays for a screen reader, not twice */}
+      {/* the tab's own screen draws its title in the slot after the arrow, on the same line: the list's name stays for a screen reader, not twice */}
       {phoneBack ? (
         <TitleLine back={phoneBack}>
           <ScreenTitle className="sr-only">{title}</ScreenTitle>
+          <div className="min-w-0" ref={setTitleSlot} />
         </TitleLine>
       ) : (
         <ScreenTitle>{title}</ScreenTitle>
@@ -228,16 +231,18 @@ export function ScreenTabs({
         tabs={tabs}
         value={phone?.showMenu ? "" : value}
       >
-        {panels.map((panel) => (
-          <ScreenTabPanel
-            active={!phone?.showMenu && panel.value === value}
-            className={panel.className}
-            keepMounted={kept.has(panel.value)}
-            key={panel.value}
-            onHold={hold}
-            panel={panel}
-          />
-        ))}
+        <TabTitleSlotProvider value={phoneBack ? titleSlot : undefined}>
+          {panels.map((panel) => (
+            <ScreenTabPanel
+              active={!phone?.showMenu && panel.value === value}
+              className={panel.className}
+              keepMounted={kept.has(panel.value)}
+              key={panel.value}
+              onHold={hold}
+              panel={panel}
+            />
+          ))}
+        </TabTitleSlotProvider>
       </SectionTabs>
     </div>
   );

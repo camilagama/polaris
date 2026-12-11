@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { Block } from "@/ui/block";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { ScreenTitle } from "./screen-title";
+import { ScreenTitle, TabTitleSlotProvider } from "./screen-title";
 
 interface StatePanelProps {
   /** The buttons or links under the text. */
@@ -52,17 +52,22 @@ export function StatePanel({
         <Block variant="plain">
           <div className="grid items-start gap-0.5">
             {eyebrow ? <p className={SUPPORT_CLASS}>{eyebrow}</p> : null}
-            <ScreenTitle
-              className="flex items-start gap-2 outline-none"
-              id={titleId}
-              ref={titleRef}
-              tabIndex={tabIndex}
-            >
-              {icon ? (
-                <span className="mt-1.5 shrink-0 [&>svg]:size-4.5">{icon}</span>
-              ) : null}
-              {title}
-            </ScreenTitle>
+            {/* the panel's title stays in the panel, not on the arrow's line of the tab it fills */}
+            <TabTitleSlotProvider value={undefined}>
+              <ScreenTitle
+                className="flex items-start gap-2 outline-none"
+                id={titleId}
+                ref={titleRef}
+                tabIndex={tabIndex}
+              >
+                {icon ? (
+                  <span className="mt-1.5 shrink-0 [&>svg]:size-4.5">
+                    {icon}
+                  </span>
+                ) : null}
+                {title}
+              </ScreenTitle>
+            </TabTitleSlotProvider>
           </div>
           <div className="grid gap-4">
             {children}

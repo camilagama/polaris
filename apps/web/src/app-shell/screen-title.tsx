@@ -7,6 +7,7 @@ import {
   type Ref,
   useContext,
 } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { LinkButton } from "@/ui/link-button";
 import { H1_CLASS, H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
@@ -47,6 +48,23 @@ export function useInTab(): boolean {
   return useContext(InTabContext);
 }
 
+/**
+ * Where the title of the open tab goes on a phone: the element on the arrow's line, drawn by the screen that holds the
+ * tabs (`null` until it is in the page). `undefined` outside that case, where the title stays where its screen draws it.
+ */
+const TabTitleSlotContext = createContext<HTMLElement | null | undefined>(
+  undefined
+);
+
+export const TabTitleSlotProvider = TabTitleSlotContext.Provider;
+
+/** Whether the title of this tab is drawn on the line of the arrow of the screen that holds it, not where its screen is. */
+function useTitleInArrowLine(): HTMLElement | null | undefined {
+  const slot = useContext(TabTitleSlotContext);
+  const active = useContext(TabActiveContext);
+  return active ? slot : undefined;
+}
+
 /** Set by `TitleLine`: the tab it is drawn in already carries the name of the screen, so the title is not drawn twice. */
 const TabNamesTitleContext = createContext(false);
 
@@ -71,7 +89,9 @@ export function ScreenTitle({
 }) {
   const inTab = useContext(InTabContext);
   const tabNamesIt = useContext(TabNamesTitleContext);
-  let base = inTab ? H2_CLASS : H1_CLASS;
+  const slot = useTitleInArrowLine();
+  const inArrowLine = inTab && !tabNamesIt && slot !== undefined;
+  let base = inTab && !inArrowLine ? H2_CLASS : H1_CLASS;
   if (inTab && tabNamesIt) {
     base = `${base} sr-only`;
   }
@@ -81,15 +101,18 @@ export function ScreenTitle({
   ) : (
     <h1 className={merged} {...props} />
   );
-  if (!help) {
-    return title;
-  }
-  return (
+  const drawn = help ? (
     <div className="flex items-center gap-1">
       {title}
       {help}
     </div>
+  ) : (
+    title
   );
+  if (inArrowLine) {
+    return slot ? createPortal(drawn, slot) : null;
+  }
+  return drawn;
 }
 
 /** The width of the main action of a screen: the whole line under the title on a phone, its own size beside it from 760 px. */
@@ -142,6 +165,8 @@ const ACTION_BESIDE_LINE =
  * right of the title from 760 px. The action is never inside a card and the first control after the title in the tab order.
  * A detail screen passes `back`: the arrow stands before the title, on the same line, and the title wraps before it
  * pushes the arrow.
+ * The title is drawn in the line's own place unless the screen that holds the tabs has a slot for it on its arrow's line
+ * (Configurações on a phone): then the line draws only the action, if any, and takes no box without one.
  */
 export function TitleLine({
   action,
@@ -186,7 +211,9 @@ export function TitleLine({
    */
   tabNamesIt?: boolean;
 }) {
-  const titleHidden = useContext(InTabContext) && tabNamesIt;
+  const inTab = useContext(InTabContext);
+  const inArrowLine = useTitleInArrowLine() !== undefined;
+  const titleHidden = inTab && (tabNamesIt || inArrowLine);
   let lineClass = `grid gap-3 ${WIDE_LINE}`;
   if (refresh) {
     lineClass = REFRESH_LINE;
@@ -196,9 +223,9 @@ export function TitleLine({
     lineClass = canHaveAction ? `contents ${WIDE_LINE}` : "contents";
   }
   const titleBox = back ? (
-    <div className="flex min-w-0 items-center gap-1">
+    <div className="flex min-w-0 items-start gap-1">
       <BackButton {...back} />
-      <div className="min-w-0">{children}</div>
+      <div className="flex min-h-ctl-md min-w-0 items-center">{children}</div>
     </div>
   ) : (
     children
