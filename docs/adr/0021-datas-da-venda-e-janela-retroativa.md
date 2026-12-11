@@ -49,4 +49,4 @@ Registro das decisões do PR47, mais as decisões tomadas na revisão do checkpo
 
 ## Emenda (11/12/2026): a questão do lease offline foi decidida
 
-- O lease não é checado na assinatura e a venda fora da janela é recusada com `sale_occurred_too_old`; ver [ADR 0033](0033-protocolo-sync-push.md) e [ADR 0037](0037-venda-offline.md). O corpo acima fica como foi escrito na época.
+- A janela de validade do lease não é checada na assinatura nem no grant, e a venda fora da janela é recusada com `sale_occurred_too_old`; ver [ADR 0033](0033-protocolo-sync-push.md) e [ADR 0037](0037-venda-offline.md). O corpo acima fica como foi escrito na época.
