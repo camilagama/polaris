@@ -1454,7 +1454,7 @@ describe("server errors", () => {
       []
     );
     expect(future.message).toBe(
-      "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do dispositivo."
+      "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do aparelho."
     );
     expect(future.kind).toBe("bad_request");
     expect(future.discardAttempt).toBe(true);

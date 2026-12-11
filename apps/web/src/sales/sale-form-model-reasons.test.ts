@@ -122,7 +122,7 @@ const REASON_ROWS: readonly ReasonRow[] = [
     discardAttempt: true,
     kind: "bad_request",
     message:
-      "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do dispositivo.",
+      "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do aparelho.",
     reason: "sale_occurred_in_future",
     refreshData: false,
   },
