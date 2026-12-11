@@ -1,4 +1,5 @@
 import type { NormalizedMediaCropRect } from "@polaris/domain/catalog/media";
+import { hexOf } from "../lib/hex";
 
 const uuidV4Pattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -53,7 +54,7 @@ export async function mediaUploadFingerprint(
   payload.set(sourceDigest, metadata.byteLength + 1);
 
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", payload));
-  return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hexOf(digest);
 }
 
 export function mediaObjectKey(
