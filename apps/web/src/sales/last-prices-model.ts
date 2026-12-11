@@ -1,4 +1,5 @@
 import type { PreferenceStorage } from "../lib/current-organization-model";
+import { isCalendarDate } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
 
 /**
@@ -25,7 +26,6 @@ const KEY_PREFIX = "polaris.sale.lastPrices.v1:";
 const priceTextPattern = /^\d{1,18}(?:\.\d{1,6})?$/;
 const priceParts = /^(\d+)(?:\.(\d+))?$/;
 const trailingZeros = /0+$/;
-const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
 
 export function lastPricesKey(organizationId: string): string {
   return `${KEY_PREFIX}${organizationId}`;
@@ -42,7 +42,7 @@ function isRememberedPrice(value: unknown): value is RememberedPrice {
     typeof on === "string" &&
     priceTextPattern.test(charged) &&
     priceTextPattern.test(listed) &&
-    dayPattern.test(on)
+    isCalendarDate(on)
   );
 }
 
