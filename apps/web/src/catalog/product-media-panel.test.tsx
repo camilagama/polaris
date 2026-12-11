@@ -16,8 +16,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { MediaUploadHttpError } from "../lib/media-upload";
+import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import { STORE_IMAGES_LIMIT_REACHED } from "./media-commands-model";
 import { ProductMediaPanel } from "./product-media-panel";
+import { editNotice } from "./products-page-parts";
 
 const listProductMedia = vi.hoisted(() => vi.fn());
 const removeProductMedia = vi.hoisted(() => vi.fn());
@@ -341,6 +343,77 @@ describe("o botão Enviar imagem", () => {
     );
     expect(screen.getByText("Escolha uma imagem para enviar.")).toBeTruthy();
     expect(document.activeElement).not.toBe(notice.closest('[role="status"]'));
+  });
+});
+
+/** The panel under the scope the dialog's tab gives it, with the notice the dialog writes from what the scope reports. */
+function TabNotice() {
+  const [report, unsent, saves] = useUnsentWorkScope();
+  const product = { id: "p1", name: "Camiseta" } as ProductReadModel;
+  return (
+    <UnsentWorkScope value={report}>
+      <StaticOrganizationProvider
+        organization={{
+          id: "o1",
+          name: "Loja",
+          role: "owner",
+          timezone: "UTC",
+        }}
+      >
+        <ProductMediaPanel organizationId="o1" product={product} />
+      </StaticOrganizationProvider>
+      <p data-testid="dialog-notice">{noticeOf(unsent, saves, product)}</p>
+    </UnsentWorkScope>
+  );
+}
+
+function noticeOf(
+  unsent: boolean,
+  saves: readonly string[],
+  product: ProductReadModel
+): string {
+  return unsent ? editNotice(product, false, [{ saves, tab: "imagens" }]) : "";
+}
+
+describe("o aviso do diálogo com uma foto escolhida e não enviada", () => {
+  it("manda ao botão Enviar imagem da aba Imagens", async () => {
+    class DecodedImage {
+      naturalHeight = 800;
+      naturalWidth = 1000;
+      src = "";
+      decode() {
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal("Image", DecodedImage);
+    URL.createObjectURL = () => "blob:foto";
+    URL.revokeObjectURL = noop;
+    prepareMediaUploadFile.mockImplementation((file: File) =>
+      Promise.resolve(file)
+    );
+    listProductMedia.mockResolvedValue({ media: [first] });
+    getVariants.mockResolvedValue({
+      configured: false,
+      options: [],
+      productId: "p1",
+      productVersion: 1,
+      variants: [],
+    });
+    render(<TabNotice />);
+    await screen.findByText("Imagem 1 de 1");
+    expect(screen.getByTestId("dialog-notice").textContent).toBe("");
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(input as HTMLInputElement, {
+      target: {
+        files: [new File(["x"], "foto.webp", { type: "image/webp" })],
+      },
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("dialog-notice").textContent).toBe(
+        "Falta tocar em Enviar imagem na aba Imagens."
+      )
+    );
   });
 });
 

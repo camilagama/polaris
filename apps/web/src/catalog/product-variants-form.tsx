@@ -249,9 +249,9 @@ function refusalIsShown(
   return saveError === VARIANT_LIMIT_REACHED || (notice?.help ?? null) !== null;
 }
 
-/** A read that hangs falls back to the product's limit, as a failed one: the form waits for it with every field off. */
 const SAVE_VARIANTS_LABEL = "Salvar variantes";
 
+/** A read that hangs falls back to the product's limit, as a failed one: the form waits for it with every field off. */
 const PLAN_READ_TIMEOUT_MS = 5000;
 
 /** The label may be longer than the window with a large font: the button grows in height instead of past the box. */

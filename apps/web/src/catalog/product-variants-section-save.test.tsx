@@ -12,8 +12,10 @@ import {
 } from "@testing-library/react";
 import { useCallback, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
+import { editNotice } from "./products-page-parts";
 const noop = () => undefined;
 
 /**
@@ -320,4 +322,49 @@ describe("list price: one button for the section", () => {
     await screen.findByText("Nada mudou.");
     expect(setVariantListPrice).not.toHaveBeenCalled();
   });
+});
+
+/** The section under the scope the dialog's tab gives it, with the notice the dialog writes from what the scope reports. */
+function TabNotice({
+  Component,
+}: {
+  Component: Section | typeof ProductVariantPriceSection;
+}) {
+  const [report, unsent, saves] = useUnsentWorkScope();
+  const product = { id: "p1", name: "Camiseta" } as ProductReadModel;
+  return (
+    <UnsentWorkScope value={report}>
+      <Host Component={Component} initial={configurationOf(1, [{}, {}])} />
+      <p data-testid="dialog-notice">
+        {unsent
+          ? editNotice(product, false, [{ saves, tab: "variantes" }])
+          : ""}
+      </p>
+    </UnsentWorkScope>
+  );
+}
+
+describe("o aviso do diálogo com valores digitados e não salvos", () => {
+  it.each([
+    ["Salvar SKUs", "SKU · Cor: Azul1", ProductVariantSkuSection],
+    [
+      "Salvar preços",
+      "Preço de tabela · Cor: Azul1",
+      ProductVariantPriceSection,
+    ],
+  ] as const)(
+    "com várias variantes, manda ao botão %s",
+    async (label, field, Component) => {
+      render(<TabNotice Component={Component} />);
+      expect(screen.getByTestId("dialog-notice").textContent).toBe("");
+      fireEvent.change(screen.getByLabelText(field), {
+        target: { value: "49,90" },
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId("dialog-notice").textContent).toBe(
+          `Falta tocar em ${label} na aba Variantes.`
+        )
+      );
+    }
+  );
 });
