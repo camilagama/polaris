@@ -1,6 +1,7 @@
 import type { GoalReadModel } from "@polaris/contracts";
 import { Money } from "@polaris/domain/money/money";
 import { EARLIEST_EXPENSE_COMPETENCE } from "@polaris/domain/expenses/expense";
+import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import {
   isGoalKind,
   MAX_GOAL_NAME_LENGTH,
@@ -345,15 +346,6 @@ function nameError(name: string): string | null {
     : null;
 }
 
-function inclusiveDays(from: string, to: string): number {
-  return (
-    Math.round(
-      (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-        86_400_000
-    ) + 1
-  );
-}
-
 function startError(startsOn: string): string | null {
   if (!isCalendarDate(startsOn)) {
     return "Informe uma data de início válida.";
@@ -373,7 +365,7 @@ function endError(startsOn: string, endsOn: string): string | null {
   if (endsOn < startsOn) {
     return "O término não pode ser antes do início.";
   }
-  return inclusiveDays(startsOn, endsOn) > MAX_GOAL_PERIOD_DAYS
+  return calendarDaysBetween(startsOn, endsOn) + 1 > MAX_GOAL_PERIOD_DAYS
     ? `O período não pode passar de ${MAX_GOAL_PERIOD_DAYS} dias.`
     : null;
 }
