@@ -176,7 +176,7 @@ export function ProfileForm(props: ProfileFormProps) {
         <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
           <p className={SUPPORT_CLASS}>
             O que você digitar aqui é o que aparece. Nada é copiado do seu
-            cadastro, do seu login ou do plano.
+            cadastro, da sua conta ou do plano.
           </p>
           <FieldSet>
             <FieldLegend>Como a loja aparece</FieldLegend>
