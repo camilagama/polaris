@@ -588,7 +588,7 @@ export function returnReview(state: ReturnState): ReturnReview | null {
       text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: devolvidas ${formatQuantity(item.returnedQuantity)}, voltam ao estoque ${formatQuantity(item.restockedQuantity)}`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${formatQuantity(returned)} ${returned === 1 ? "devolvida" : "devolvidas"} · ${formatQuantity(restocked)} ${restocked === 1 ? "volta" : "voltam"} ao estoque · ${formatQuantity(notRestocked)} ${notRestocked === 1 ? "não volta" : "não voltam"} (por exemplo, com defeito).`,
+    totalsText: `Total: ${quantityText(returned, "devolvida", "devolvidas")} · ${quantityText(restocked, "volta", "voltam")} ao estoque · ${quantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito).`,
   };
 }
 
