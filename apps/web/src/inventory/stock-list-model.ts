@@ -521,8 +521,8 @@ export function stockMoreView(
 }
 
 /**
- * "12 variantes" caption above the list; with more pages it says "Mostrando 12 variantes", since the number alone
- * would read as the total. Without a connection and with "Sem custo"
+ * "12 variantes" caption above the list; with more pages it says "12 variantes · há mais", since the number alone
+ * would read as the total, as the sales history and the expenses do. Without a connection and with "Sem custo"
  * on there is no count: the device does not know how many variants lack a cost, and a zero would be invented.
  */
 export function stockCountText(
@@ -535,7 +535,7 @@ export function stockCountText(
   }
   const count = state.entries.length;
   const shown = quantityText(count, "variante", "variantes");
-  return state.nextCursor === null ? shown : `Mostrando ${shown}`;
+  return state.nextCursor === null ? shown : `${shown} · há mais`;
 }
 
 /* -------------------------------------------------------------------------- */
