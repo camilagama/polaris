@@ -344,7 +344,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "Este identificador de tentativa já foi usado em outra alteração de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
+        "Esta tentativa já tinha sido usada em outra alteração de estoque. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
     },
   ],
   [
