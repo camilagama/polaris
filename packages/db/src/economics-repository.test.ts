@@ -5,9 +5,14 @@ import {
   dailySalesQuery,
   foldPayments,
   inBlocks,
+  InvalidEconomicsPeriodError,
+  MAX_DAILY_SALES_DAYS,
+  MAX_ECONOMICS_PERIOD_DAYS,
   periodSummaryQuery,
+  readDailySales,
   readPeriodSummary,
 } from "./economics-repository";
+import { TenantAuthorizationError } from "./tenant-transaction";
 import type {
   TenantRequestIdentity,
   TenantRequestTransaction,
@@ -81,14 +86,17 @@ const identity = {
 /** A transaction that answers every statement with these rows, and keeps the statements it was given. */
 function answering(rows: readonly Record<string, unknown>[]) {
   const statements: string[] = [];
+  const parameters: unknown[][] = [];
   const dialect = new PgDialect();
   const transaction = {
     execute: (statement: Parameters<PgDialect["sqlToQuery"]>[0]) => {
-      statements.push(dialect.sqlToQuery(statement).sql);
+      const query = dialect.sqlToQuery(statement);
+      statements.push(query.sql);
+      parameters.push(query.params);
       return Promise.resolve({ rows });
     },
   } as unknown as TenantRequestTransaction;
-  return { statements, transaction };
+  return { parameters, statements, transaction };
 }
 
 const ZERO_ROW = {
@@ -487,5 +495,169 @@ describe("periodSummaryQuery: the payments are added up per sale before they joi
   it("joins the sale to the added-up payments, never to the rows", () => {
     expect(sql).toMatch(PAYMENT_JOIN);
     expect(sql).not.toMatch(LOOSE_PAYMENT_JOIN);
+  });
+});
+
+function addDays(date: string, days: number) {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+function dailySalesRows(from: string, count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    count: index + 1,
+    date: addDays(from, index),
+    net_cents: String(1000 * (index + 1)),
+  }));
+}
+
+describe("readDailySales: the daily series of a period, refused before or after the statement", () => {
+  const period = { from: "2026-09-01", to: "2026-09-05" };
+
+  it("refuses a capability without the report, without running a statement", async () => {
+    const { statements, transaction } = answering(
+      dailySalesRows(period.from, 5)
+    );
+    const denied = {
+      capability: "sale:create",
+      organizationId: "org",
+    } as unknown as TenantRequestIdentity;
+    const refusal = readDailySales(transaction, denied, {
+      from: "2026-09-05",
+      to: "2026-09-01",
+    });
+    await expect(refusal).rejects.toBeInstanceOf(TenantAuthorizationError);
+    await expect(refusal).rejects.toMatchObject({ code: "capability_denied" });
+    expect(statements).toEqual([]);
+  });
+
+  it("reads with the goal capability too, which is also allowed the report", async () => {
+    const { transaction } = answering(dailySalesRows(period.from, 5));
+    const read = await readDailySales(
+      transaction,
+      {
+        capability: "goal:manage",
+        organizationId: "org",
+      } as TenantRequestIdentity,
+      period
+    );
+    expect(read.count).toHaveLength(5);
+  });
+
+  it.each([
+    ["a date badly formed", { from: "2026-1-5", to: "2026-01-10" }],
+    ["a last date badly formed", { from: "2026-01-05", to: "2026-1-10" }],
+    ["a date that does not exist", { from: "2026-02-30", to: "2026-03-05" }],
+    ["the end before the start", { from: "2026-09-05", to: "2026-09-04" }],
+    [
+      "one date above the daily limit",
+      { from: "2026-01-01", to: addDays("2026-01-01", MAX_DAILY_SALES_DAYS) },
+    ],
+  ])(
+    "refuses a period with %s, without running a statement",
+    async (_, bad) => {
+      const { statements, transaction } = answering([]);
+      await expect(
+        readDailySales(transaction, identity, bad)
+      ).rejects.toBeInstanceOf(InvalidEconomicsPeriodError);
+      expect(statements).toEqual([]);
+    }
+  );
+
+  it("reads a period of exactly the daily limit", async () => {
+    const limit = {
+      from: "2026-01-01",
+      to: addDays("2026-01-01", MAX_DAILY_SALES_DAYS - 1),
+    };
+    const { statements, transaction } = answering(
+      dailySalesRows(limit.from, MAX_DAILY_SALES_DAYS)
+    );
+    const read = await readDailySales(transaction, identity, limit);
+    expect(read.count).toHaveLength(MAX_DAILY_SALES_DAYS);
+    expect(read.net).toHaveLength(MAX_DAILY_SALES_DAYS);
+    expect(read.from).toBe(limit.from);
+    expect(statements).toHaveLength(1);
+  });
+
+  it("reads a period of one date", async () => {
+    const { transaction } = answering(dailySalesRows("2026-09-01", 1));
+    const read = await readDailySales(transaction, identity, {
+      from: "2026-09-01",
+      to: "2026-09-01",
+    });
+    expect(read).toEqual({ count: [1], from: "2026-09-01", net: ["10.00"] });
+  });
+
+  it.each([
+    ["fewer rows than dates", dailySalesRows(period.from, 4)],
+    ["more rows than dates", dailySalesRows(period.from, 6)],
+    ["no row", []],
+    ["a first date that is not the start", dailySalesRows("2026-09-02", 5)],
+  ])("refuses an answer with %s", async (_, rows) => {
+    const { transaction } = answering(rows);
+    await expect(
+      readDailySales(transaction, identity, period)
+    ).rejects.toBeInstanceOf(InvalidSaleFactError);
+  });
+
+  it("reads one statement and returns the counts and the net sales in the order of the rows", async () => {
+    const { parameters, statements, transaction } = answering([
+      { count: 2, date: "2026-09-01", net_cents: "12345" },
+      { count: 0, date: "2026-09-02", net_cents: "0" },
+      { count: 7, date: "2026-09-03", net_cents: "99" },
+      { count: 1, date: "2026-09-04", net_cents: "100000" },
+      { count: 3, date: "2026-09-05", net_cents: "5" },
+    ]);
+    const read = await readDailySales(
+      transaction,
+      {
+        capability: "report:read",
+        organizationId: "org-lida",
+      } as TenantRequestIdentity,
+      period
+    );
+    expect(read).toEqual({
+      count: [2, 0, 7, 1, 3],
+      from: "2026-09-01",
+      net: ["123.45", "0.00", "0.99", "1000.00", "0.05"],
+    });
+    const expected = new PgDialect().sqlToQuery(
+      dailySalesQuery("org-lida", period)
+    );
+    expect(statements).toEqual([expected.sql]);
+    expect(parameters).toEqual([expected.params]);
+    expect(expected.params).toContain("org-lida");
+  });
+});
+
+describe("readPeriodSummary: the default limit of the period", () => {
+  it("reads a period of exactly the default limit", async () => {
+    const limit = {
+      from: "2025-01-01",
+      to: addDays("2025-01-01", MAX_ECONOMICS_PERIOD_DAYS - 1),
+    };
+    const { statements, transaction } = answering(
+      monthRows("2026-12-11", [
+        { date: "2025-01-01", days: 31, last_date: "2025-01-31" },
+      ])
+    );
+    const outcome = await readPeriodSummary(transaction, identity, limit).then(
+      () => null,
+      (error: unknown) => error
+    );
+    expect(outcome).not.toBeInstanceOf(InvalidEconomicsPeriodError);
+    expect(statements).toHaveLength(1);
+  });
+
+  it("refuses a period above the default limit, without running a statement", async () => {
+    const { statements, transaction } = answering([]);
+    await expect(
+      readPeriodSummary(transaction, identity, {
+        from: "2025-01-01",
+        to: addDays("2025-01-01", MAX_ECONOMICS_PERIOD_DAYS),
+      })
+    ).rejects.toBeInstanceOf(InvalidEconomicsPeriodError);
+    expect(statements).toEqual([]);
   });
 });

@@ -215,7 +215,7 @@ test("cancelar a renovação: 2 toques, a perda verdadeira, o que fica, o motivo
   );
   for (const line of [
     "O catálogo público sai do ar.",
-    "Gravar sem conexão deixa de funcionar.",
+    "Usar sem conexão deixa de funcionar.",
     "Metas acima do limite do Free ficam pausadas. As mais antigas continuam.",
     "Variantes acima do limite do Free só recebem vendas e entradas nas que você escolher.",
     "Imagens acima do limite ficam guardadas. Só não entram novas.",

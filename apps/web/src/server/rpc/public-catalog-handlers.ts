@@ -8,6 +8,7 @@ import {
   setPublicCatalogPublished,
   unpublishProducts,
 } from "@polaris/db/public-catalog-repository";
+import { withoutTrailingSlashes } from "../../lib/pathname";
 import type { WorkerBindings } from "../environment";
 import type { withTenantRequestContext } from "../tenant-request-context";
 
@@ -36,7 +37,6 @@ interface PublicCatalogRpcDependencies {
 }
 
 const CAPABILITY = "catalog:publish";
-const TRAILING_SLASHES = /\/+$/;
 
 function profileReadModel(profile: PublicCatalogProfileRow) {
   return {
@@ -52,7 +52,7 @@ function profileReadModel(profile: PublicCatalogProfileRow) {
 
 /** The configured public origin without a trailing slash, or null when it is not configured. */
 function publicOrigin(bindings: WorkerBindings): string | null {
-  const origin = bindings.CATALOG_ORIGIN?.trim().replace(TRAILING_SLASHES, "");
+  const origin = withoutTrailingSlashes(bindings.CATALOG_ORIGIN?.trim() ?? "");
   return origin ? origin : null;
 }
 

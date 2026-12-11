@@ -1,7 +1,7 @@
 import { hexOf } from "../../lib/hex";
+import { withoutTrailingSlashes } from "../../lib/pathname";
 import { clientIp } from "../client-ip";
 import type { WorkerBindings } from "../environment";
-import { withoutTrailingSlashes } from "./route-path";
 
 const siteverifyURL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";

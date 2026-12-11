@@ -6,6 +6,7 @@ import { isClosedStorePath } from "../lib/closed-store-path";
 import { OrganizationProvider } from "../lib/current-organization";
 import { useIsMobile } from "../lib/use-mobile";
 import { isLegalAcceptancePath } from "../lib/legal-acceptance";
+import { withoutTrailingSlashes } from "../lib/pathname";
 import { OfflineRuntimeProvider } from "../offline/runtime/runtime-provider";
 import { legacyCheckoutReturnPath } from "../subscription/plan-notice";
 import { ExpensesLoading } from "../expenses/expenses-loading";
@@ -26,8 +27,6 @@ import { NotFoundPage } from "./not-found-page";
 import { PageLoading } from "./page-loading";
 
 type Page = LazyScreen;
-
-const TRAILING_SLASHES = /\/+$/;
 
 /** Each area is its own chunk; a screen only loads when it is opened (and each tab of a screen, when it opens). */
 const pages: Readonly<Record<ScreenId, Page>> = {
@@ -306,11 +305,15 @@ export function App() {
     window.history.replaceState(window.history.state, "", tabAddress);
   }
   const entryPage = entryPageFor(window.location.pathname);
-  if (entryPage && TRAILING_SLASHES.test(window.location.pathname)) {
+  if (
+    entryPage &&
+    withoutTrailingSlashes(window.location.pathname) !==
+      window.location.pathname
+  ) {
     // the CSP of `_headers` matches the exact path: `/entrar/` would get the shell's, without the challenge
     const { hash, pathname, search } = window.location;
     window.location.replace(
-      `${pathname.replace(TRAILING_SLASHES, "")}${search}${hash}`
+      `${withoutTrailingSlashes(pathname)}${search}${hash}`
     );
     return null;
   }
