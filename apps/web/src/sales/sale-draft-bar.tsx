@@ -46,8 +46,10 @@ export function SaleDraftBar({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState<SaleCount>(count);
   const handleClear = useCallback(() => {
     if (count.lines > 0) {
+      setAsked(count);
       setAsking(true);
     } else {
       onClear();
@@ -97,7 +99,7 @@ export function SaleDraftBar({
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>Limpar venda?</DialogTitle>
-            <DialogDescription>{clearSaleConsequence(count)}</DialogDescription>
+            <DialogDescription>{clearSaleConsequence(asked)}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button onClick={handleCancel} type="button" variant="outline">
