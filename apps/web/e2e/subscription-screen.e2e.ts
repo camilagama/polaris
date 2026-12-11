@@ -265,7 +265,9 @@ for (const width of [640, 760, 1280]) {
             height: number;
             right: number;
           },
-          number: rect(element.querySelector("span > span")),
+          number: rect(
+            element.querySelector("p:nth-of-type(2) > span:first-child")
+          ),
         };
       })
     );
