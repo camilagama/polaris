@@ -149,7 +149,7 @@ function RequestFeedback({
   return (
     <>
       {outcome?.kind === "done" ? (
-        <StatusLine>{REQUEST_DONE_TEXT}</StatusLine>
+        <StatusLine id={BLOCKED_REASON_ID}>{REQUEST_DONE_TEXT}</StatusLine>
       ) : null}
       {blockedText ? (
         <p className={SUPPORT_CLASS} id={BLOCKED_REASON_ID}>
@@ -196,8 +196,12 @@ function RequestCard({
   const sendingRef = useRef(false);
   const refused = refusedForNow(outcome);
   // the server keeps one copy in flight: while the list shows one, asking again would only be refused
-  const blockedText = preparing && !refused ? ALREADY_RUNNING_TEXT : null;
-  const blocked = blockedText !== null || refused;
+  const blocked = preparing || refused;
+  // right after the request the confirmation already says why the button is off, and carries the describedby id
+  const blockedText =
+    preparing && !refused && outcome?.kind !== "done"
+      ? ALREADY_RUNNING_TEXT
+      : null;
 
   const toggle = useCallback((value: ExportFormat, checked: boolean) => {
     setFormats((current) => {

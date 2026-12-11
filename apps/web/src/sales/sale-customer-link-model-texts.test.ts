@@ -276,6 +276,20 @@ describe("sale identifier and picker sentences", () => {
     });
   });
 
+  it("does not say 'outro' when the current customer is archived and the store has none active", () => {
+    const archived: CustomerReadModel = {
+      ...customer(ana, "Ana"),
+      archivedAt: "2026-02-01T00:00:00.000Z",
+      status: "archived",
+    };
+    expect(pickerView(ready(link(ana), [archived]))).toEqual({
+      href: "/customers",
+      kind: "empty",
+      message:
+        "Você ainda não tem cliente ativo. Cadastre ou restaure um na tela de clientes.",
+    });
+  });
+
   it("keeps 'outro' when the sale has a customer and there is no alternative", () => {
     expect(pickerView(ready(link(ana), [customer(ana, "Ana")]))).toEqual({
       href: "/customers",

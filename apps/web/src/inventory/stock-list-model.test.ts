@@ -589,10 +589,10 @@ describe("views", () => {
     expect(
       stockCountText(ready([entry(1), entry(2), entry(3), entry(4)]))
     ).toBe("4 variantes");
-    expect(stockCountText(withMore)).toBe("Mostrando 1 variante");
+    expect(stockCountText(withMore)).toBe("1 variante · há mais");
     expect(
       stockCountText(ready([entry(1), entry(2), entry(3), entry(4)], "c"))
-    ).toBe("Mostrando 4 variantes");
+    ).toBe("4 variantes · há mais");
   });
 });
 

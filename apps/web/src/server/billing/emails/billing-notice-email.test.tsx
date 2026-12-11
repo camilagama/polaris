@@ -12,7 +12,7 @@ import {
   billingNoticeContent,
   renderBillingNoticeEmail,
 } from "./billing-notice-email";
-import type { BillingEmailStore } from "./content";
+import { type BillingEmailStore, FREE_CHANGED, FREE_CHANGES } from "./content";
 import { subjectStore } from "./format";
 
 const ORIGIN = "https://dash.exemplo.app";
@@ -49,6 +49,8 @@ const RE_22 = /cartão/;
 const RE_23 = /\bpor \d+ dias?\b/;
 const RE_24 = /-\d|\b0 dias?\b/;
 const RE_25 = /^Falta 1 dia de Pro/;
+const RE_INTERNET = /internet/i;
+const RE_OFFLINE = /offline/i;
 const INVISIBLE = /[\u200B-\u200F\u00AD\u2060\uFEFF\u00A0]/g;
 const LINE_BREAK = /[\r\n]/;
 
@@ -927,5 +929,38 @@ describe("the store's name in the subject, by grapheme", () => {
     const name = `${"a".repeat(23)}👨‍👩‍👧 e mais`;
     const subject = subjectStore(name);
     expect(subject).toBe(`${"a".repeat(23)}👨‍👩‍👧…`);
+  });
+});
+
+describe("the words about using the app without a connection", () => {
+  it("say 'uso sem conexão', never internet or offline, in what changes on Free now and later", () => {
+    for (const text of [FREE_CHANGES, FREE_CHANGED]) {
+      expect(text).toContain("uso sem conexão");
+      expect(text).not.toMatch(RE_INTERNET);
+      expect(text).not.toMatch(RE_OFFLINE);
+    }
+  });
+
+  it("show that sentence, in the tense of each e-mail, in the four e-mails that list what changes on Free", async () => {
+    const expected: [string, string][] = [
+      ["first_charge_failed", FREE_CHANGES],
+      ["renewal_failed dlast", FREE_CHANGES],
+      ["renewal_cancelled pro", FREE_CHANGES],
+      ["access_ended", FREE_CHANGED],
+    ];
+    const rendered = await renderAll(
+      expected.map(([label]) => kindCase(label))
+    );
+    expect(rendered.map((item) => item.label)).toEqual(
+      expected.map(([label]) => label)
+    );
+    for (const [index, item] of rendered.entries()) {
+      const sentence = expected[index]?.[1] ?? "";
+      for (const text of [item.out.text, htmlText(item.out.html)]) {
+        expect(flat(text), item.label).toContain(sentence);
+        expect(text, item.label).not.toMatch(RE_INTERNET);
+        expect(text, item.label).not.toMatch(RE_OFFLINE);
+      }
+    }
   });
 });

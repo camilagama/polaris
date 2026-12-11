@@ -43,6 +43,6 @@ export function openSubscription(store: BillingEmailStore): BillingEmailLink {
 
 /** What changes on Free, as RN:9, RN:14 and the lines after them say (AC-13), in the present and in the past. */
 export const FREE_CHANGES =
-  "o catálogo público sai do ar, a escrita sem internet desliga e as metas acima de 1 ficam pausadas";
+  "o catálogo público sai do ar, o uso sem conexão desliga e as metas acima de 1 ficam pausadas";
 export const FREE_CHANGED =
-  "o catálogo público saiu do ar, a escrita sem internet desligou e as metas acima de 1 ficam pausadas";
+  "o catálogo público saiu do ar, o uso sem conexão desligou e as metas acima de 1 ficam pausadas";
