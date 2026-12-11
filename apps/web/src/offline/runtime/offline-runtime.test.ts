@@ -593,6 +593,131 @@ describe("starting", () => {
     expect(w.keyValues.read("polaris.offline.device")).not.toBeNull();
   });
 
+  describe("a plan refusal remembered across page loads (every screen starts a new runtime)", () => {
+    const PLAN_MEMORY = "polaris.offline.plan-refused.";
+    const planRefusal = () =>
+      Object.assign(new Error("conflict"), {
+        data: { reason: "entitlement_denied" },
+      });
+
+    async function refusedOnce() {
+      const w = world();
+      w.failures.issueLease.push(planRefusal());
+      const first = w.make();
+      await first.start(organizationId);
+      expect(w.calls.issueLease).toBe(1);
+      return w;
+    }
+
+    it("the next start does not ask for the lease again and ends in the same plan refusal", async () => {
+      const w = await refusedOnce();
+      const next = w.make();
+      await next.start(organizationId);
+      expect(w.calls.issueLease).toBe(1);
+      expect(next.getSnapshot()).toMatchObject({
+        phase: "unavailable",
+        reason: PLAN_REFUSED_REASON,
+      });
+    });
+
+    it("the next start is never shown as preparing: from the first snapshot of the start on, the chip says the plan", async () => {
+      const w = await refusedOnce();
+      const next = w.make();
+      const seen: { phase: string; text: string }[] = [];
+      next.subscribe(() => {
+        const snapshot = next.getSnapshot();
+        seen.push({
+          phase: snapshot.phase,
+          text: syncStatusLabel(snapshot).text,
+        });
+      });
+      await next.start(organizationId);
+      const afterReset = seen.filter(({ phase }) => phase !== "off");
+      expect(afterReset.length).toBeGreaterThan(0);
+      for (const { text } of afterReset) {
+        expect(text).toBe("Usar sem conexão faz parte do plano Pro.");
+      }
+    });
+
+    it("asks again after the memory ends, and a granted lease clears it", async () => {
+      const w = await refusedOnce();
+      w.advanceMs(6 * 60_000);
+      const later = w.make();
+      await later.start(organizationId);
+      expect(w.calls.issueLease).toBe(2);
+      expect(later.getSnapshot().phase).toBe("ready");
+      expect(later.getSnapshot().reason).toBeNull();
+      expect(
+        [...w.keyValues.data.keys()].filter((name) =>
+          name.startsWith(PLAN_MEMORY)
+        )
+      ).toEqual([]);
+    });
+
+    it("a store that was never refused is still shown as preparing and asks for its lease", async () => {
+      const w = world();
+      const runtime = w.make();
+      const starting: string[] = [];
+      runtime.subscribe(() => {
+        const snapshot = runtime.getSnapshot();
+        if (snapshot.phase === "starting") {
+          starting.push(syncStatusLabel(snapshot).short);
+        }
+      });
+      await runtime.start(organizationId);
+      expect(starting).toContain("Preparando");
+      expect(w.calls.issueLease).toBe(1);
+      expect(runtime.getSnapshot().phase).toBe("ready");
+    });
+
+    it("another store of the same person is not spared the lease", async () => {
+      const w = await refusedOnce();
+      const other = w.make();
+      await other.start(uuid(555));
+      expect(w.calls.issueLease).toBe(2);
+    });
+
+    it("offline, a remembered refusal is still the plan's, not a failure of the browser", async () => {
+      const w = await refusedOnce();
+      w.network.online = false;
+      const next = w.make();
+      await next.start(organizationId);
+      expect(next.getSnapshot()).toMatchObject({
+        phase: "unavailable",
+        reason: PLAN_REFUSED_REASON,
+      });
+    });
+
+    it("another person on the same browser is not shown the plan of the one remembered: the chip goes back to preparing and the lease is asked", async () => {
+      const w = await refusedOnce();
+      w.session.user = uuid(777);
+      const next = w.make();
+      const shorts: string[] = [];
+      next.subscribe(() => {
+        const snapshot = next.getSnapshot();
+        if (snapshot.phase !== "off") {
+          shorts.push(syncStatusLabel(snapshot).short);
+        }
+      });
+      await next.start(organizationId);
+      expect(shorts).toContain("Preparando");
+      expect(w.calls.issueLease).toBe(2);
+      expect(next.getSnapshot().phase).toBe("ready");
+    });
+
+    it("forgetting the lease of the store forgets the refusal with it", async () => {
+      const w = await refusedOnce();
+      const next = w.make();
+      await next.start(organizationId);
+      await next.discardClosedQueue(organizationId);
+      expect(
+        [...w.keyValues.data.keys()].some((name) =>
+          name.startsWith(PLAN_MEMORY)
+        )
+      ).toBe(false);
+    });
+  });
+
   describe("issueLease at start that the server could not answer, with no usable lease", () => {
     const leaseKeyName = `polaris.offline.lease.${userId}.${organizationId}`;
 

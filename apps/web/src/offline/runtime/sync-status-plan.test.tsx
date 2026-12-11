@@ -75,3 +75,19 @@ describe("the chip when the plan does not include offline", () => {
     expect(fell.short).not.toBe(syncStatusLabel(snapshot()).short);
   });
 });
+
+describe("the chip of a store that is only starting", () => {
+  it("says it is preparing while a store that was never refused starts", () => {
+    expect(
+      syncStatusLabel(snapshot({ phase: "starting", reason: null }))
+    ).toMatchObject({ short: "Preparando", tone: "busy" });
+  });
+
+  it("says the plan, not that it is preparing, once the plan refusal is known", () => {
+    expect(syncStatusLabel(snapshot({ phase: "unavailable" }))).toMatchObject({
+      short: "Só com conexão",
+      text: "Usar sem conexão faz parte do plano Pro.",
+      tone: "plan",
+    });
+  });
+});
