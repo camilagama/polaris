@@ -1,4 +1,5 @@
 import type { ProductVariantOptionName } from "@polaris/contracts";
+import { MAX_PRODUCT_VARIANTS } from "@polaris/domain/catalog/product";
 import { describe, expect, it } from "vitest";
 import { MAX_VARIANTS, validateVariantDrafts } from "./product-variants-model";
 
@@ -20,6 +21,10 @@ describe("the edges of the variants panel", () => {
     );
     expect(result.canSubmit).toBe(true);
     expect(result.saveBlocker).toBeNull();
+  });
+
+  it("takes the ceiling of the panel from the domain, the same one the server enforces", () => {
+    expect(MAX_VARIANTS).toBe(MAX_PRODUCT_VARIANTS);
   });
 
   it("does not let a draft without any option be saved", () => {

@@ -4,6 +4,7 @@ import type {
 } from "@polaris/contracts";
 import {
   MAX_PRODUCT_OPTION_VALUE_LENGTH,
+  MAX_PRODUCT_VARIANTS,
   MAX_PRODUCT_VARIANT_SKU_LENGTH,
 } from "@polaris/domain/catalog/product";
 import { formatQuantity } from "../lib/format";
@@ -18,7 +19,7 @@ import { isLimitReached } from "../subscription/limit-help-model";
 /* What the variants panel decides without drawing: the option names, the values typed one per line, the
    validation of the combinations and the sentences of its errors. */
 
-export const MAX_VARIANTS = 50;
+export const MAX_VARIANTS = MAX_PRODUCT_VARIANTS;
 
 export const optionChoices: ReadonlyArray<
   readonly [ProductVariantOptionName, string]
