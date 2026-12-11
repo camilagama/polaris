@@ -86,7 +86,7 @@ const CODE_FAILURES = [
   {
     code: "media_upload_command_conflict",
     message:
-      "A tentativa de envio mudou. Selecione a imagem novamente para tentar novamente.",
+      "A tentativa de envio mudou. Selecione a imagem de novo e tente novamente.",
     reloadList: false,
     status: 409,
   },
