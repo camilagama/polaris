@@ -4,6 +4,7 @@ import type {
   PolarisRpcClient,
 } from "@polaris/contracts";
 import { productHref, STOCK_QUERY_MAX } from "../catalog/products-link-model";
+import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { readErrorMessage } from "../lib/rpc-error";
 import { canInformCost, type StockAction } from "./stock-command-model";
@@ -533,8 +534,7 @@ export function stockCountText(
     return null;
   }
   const count = state.entries.length;
-  const noun = count === 1 ? "variante" : "variantes";
-  const shown = `${formatQuantity(count)} ${noun}`;
+  const shown = quantityText(count, "variante", "variantes");
   return state.nextCursor === null ? shown : `Mostrando ${shown}`;
 }
 
