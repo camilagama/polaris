@@ -15,12 +15,20 @@ interface ErrorBoundaryProps {
   message?: string;
   /** Called on "Tentar novamente" (but a chunk that did not download reloads the page): resets the lazy screen it shows. */
   onRetry?: () => void;
+  /**
+   * For a boundary around a page that has not mounted anything yet: a failed download of that page reloads it once
+   * by itself (the deploy swapped the file; the person did nothing wrong) instead of showing the panel. Leave it off
+   * wherever another mounted screen could hold work not yet sent, which a reload would erase.
+   */
+  reloadOnChunkError?: boolean;
 }
 
 interface ErrorBoundaryState {
   /** The screen failed to download (its `import()`), not to render. */
   chunkFailed: boolean;
   failed: boolean;
+  /** The page is being reloaded for a failed chunk: nothing is drawn, so the panel never shows over it. */
+  reloading?: boolean;
 }
 
 function browserStorage(): Storage | null {
@@ -29,6 +37,39 @@ function browserStorage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+const AUTO_RELOAD_MARK = "polaris:page-auto-reload";
+
+/**
+ * The automatic reload has its own brake, apart from the 10 s window of the button: the window was made for a reload
+ * the person asks for, and a download that fails only after more than 10 s would otherwise reload the page forever.
+ * The mark is written before reloading and never cleared, so a tab reloads by itself once; without usable storage it
+ * does not reload at all.
+ */
+function reloadByItself(): boolean {
+  const storage = browserStorage();
+  if (!storage) {
+    return false;
+  }
+  try {
+    if (storage.getItem(AUTO_RELOAD_MARK)) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  let reloading = false;
+  reloadOnceForChunkError(storage, Date.now(), () => {
+    try {
+      storage.setItem(AUTO_RELOAD_MARK, "1");
+    } catch {
+      return;
+    }
+    reloading = true;
+    window.location.reload();
+  });
+  return reloading;
 }
 
 /**
@@ -53,6 +94,16 @@ export class ErrorBoundary extends Component<
       kind: isChunkLoadError(error) ? "chunk" : "boundary",
       renderInfo: info,
     });
+    // Offline a reload would land on the browser's error page instead of this panel.
+    // setState in this phase is rendered before the browser paints, so the panel of the first render is never seen
+    if (
+      this.props.reloadOnChunkError &&
+      isChunkLoadError(error) &&
+      navigator.onLine !== false &&
+      reloadByItself()
+    ) {
+      this.setState({ reloading: true });
+    }
   }
 
   readonly handleRetry = () => {
@@ -73,6 +124,9 @@ export class ErrorBoundary extends Component<
   override render(): ReactNode {
     if (!this.state.failed) {
       return this.props.children;
+    }
+    if (this.state.reloading) {
+      return null;
     }
     return (
       <StatePanel
