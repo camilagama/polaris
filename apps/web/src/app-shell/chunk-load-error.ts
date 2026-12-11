@@ -26,10 +26,11 @@ export function isChunkLoadError(error: unknown): boolean {
 
 const RELOAD_MARK = "polaris:chunk-reload-at";
 /**
- * A second chunk failure inside this window is not answered with another reload. The reload is the person's click,
- * so it cannot loop by itself; the window only stops a click on a page that just reloaded and failed the same way
- * from reloading again at once. (The browser keeps a failed module in its module map, so asking `import()` again
- * does not recover it either: only a new page load does.)
+ * A second chunk failure inside this window is not answered with another reload. The reload of the button is the
+ * person's click, so it cannot loop by itself; the window only stops a click on a page that just reloaded and failed
+ * the same way from reloading again at once. The page boundary also reloads by itself at most once per tab, with a brake of
+ * its own (the `polaris:page-auto-reload` mark in sessionStorage, in `error-boundary.tsx`). (The browser keeps a
+ * failed module in its module map, so asking `import()` again does not recover it either: only a new page load does.)
  */
 export const RELOAD_WINDOW_MS = 10_000;
 
