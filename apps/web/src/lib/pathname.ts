@@ -1,6 +1,6 @@
 const trailingSlashes = /\/+$/;
 
-// "/" vira "" de propósito: os chamadores só comparam o fim do caminho com endsWith.
+// "/" vira "" de propósito; quem precisa de "/" usa normalizePathname.
 export function withoutTrailingSlashes(pathname: string): string {
   return pathname.replace(trailingSlashes, "");
 }
