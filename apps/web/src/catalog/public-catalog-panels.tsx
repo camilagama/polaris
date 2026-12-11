@@ -2,6 +2,12 @@ import type {
   ProductReadModel,
   PublicCatalogProfileReadModel,
 } from "@polaris/contracts";
+import {
+  MAX_PUBLIC_DESCRIPTION_LENGTH,
+  MAX_PUBLIC_NAME_LENGTH,
+  MAX_SLUG_LENGTH,
+  MIN_SLUG_LENGTH,
+} from "@polaris/domain/catalog/public-catalog";
 import EyeOffIcon from "lucide-react/dist/esm/icons/eye-off";
 import GlobeIcon from "lucide-react/dist/esm/icons/globe";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
@@ -27,8 +33,6 @@ import { ProductSearch } from "./products-page-parts";
 import type { ProfileField, ProfileFieldError } from "./public-catalog-errors";
 import {
   type CatalogVisibility,
-  MAX_PUBLIC_DESCRIPTION,
-  MAX_PUBLIC_NAME,
   type PublicProfileDraft,
   publicUrl,
   slugFromName,
@@ -184,27 +188,27 @@ export function ProfileForm(props: ProfileFormProps) {
               error={problemOf("publicName", problem)}
               id="public-name"
               label="Nome público"
-              maxLength={MAX_PUBLIC_NAME}
+              maxLength={MAX_PUBLIC_NAME_LENGTH}
               onChange={handleName}
               value={draft.publicName}
             />
             <ProductTextField
               autoCapitalize="none"
               error={problemOf("slug", problem)}
-              hint="3 a 40 letras minúsculas, números ou hífen."
+              hint={`${MIN_SLUG_LENGTH} a ${MAX_SLUG_LENGTH} letras minúsculas, números ou hífen.`}
               id="public-slug"
               label="Endereço"
-              maxLength={40}
+              maxLength={MAX_SLUG_LENGTH}
               onChange={handleSlug}
               spellCheck={false}
               value={draft.slug}
             />
             <ProductTextAreaField
               error={problemOf("description", problem)}
-              hint={`${MAX_PUBLIC_DESCRIPTION - draft.description.length} caracteres restantes.`}
+              hint={`${MAX_PUBLIC_DESCRIPTION_LENGTH - draft.description.length} caracteres restantes.`}
               id="public-description"
               label="Descrição"
-              maxLength={MAX_PUBLIC_DESCRIPTION}
+              maxLength={MAX_PUBLIC_DESCRIPTION_LENGTH}
               onChange={handleDescription}
               optional
               value={draft.description}
