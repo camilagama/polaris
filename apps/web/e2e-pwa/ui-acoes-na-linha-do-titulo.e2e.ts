@@ -444,6 +444,7 @@ const WITHOUT_ACTION: readonly {
 interface LineShape {
   afterHeader: number | null;
   afterLine: number;
+  backHeight: number;
   headingBox: Box;
   headingVisible: boolean;
   headings: number;
@@ -479,6 +480,9 @@ function lineOf(page: Page, heading: string): Promise<LineShape> {
         afterLine:
           next.getBoundingClientRect().top -
           line.getBoundingClientRect().bottom,
+        backHeight:
+          line.querySelector("[data-back]")?.getBoundingClientRect().height ??
+          0,
         headingBox: box(title),
         headingVisible:
           title.getBoundingClientRect().width > srOnlySide &&
@@ -525,7 +529,9 @@ for (const entry of WITHOUT_ACTION) {
         } else {
           expect(shape.lineDisplay).not.toBe("contents");
           expect(shape.line.height, "altura da linha do título").toBeCloseTo(
-            context.touch ? shape.headingBox.height : TITLE_LINE_MIN,
+            context.touch
+              ? Math.max(shape.headingBox.height, shape.backHeight)
+              : TITLE_LINE_MIN,
             0
           );
           expect(shape.afterLine, "depois do título").toBeCloseTo(
