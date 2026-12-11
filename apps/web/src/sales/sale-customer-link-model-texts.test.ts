@@ -267,8 +267,17 @@ describe("sale identifier and picker sentences", () => {
     );
   });
 
-  it("tells to register or restore a customer when none is left to choose", () => {
+  it("does not say 'outro' when the sale has no customer and the store has none active", () => {
     expect(pickerView(ready(link(null), []))).toEqual({
+      href: "/customers",
+      kind: "empty",
+      message:
+        "Você ainda não tem cliente ativo. Cadastre ou restaure um na tela de clientes.",
+    });
+  });
+
+  it("keeps 'outro' when the sale has a customer and there is no alternative", () => {
+    expect(pickerView(ready(link(ana), [customer(ana, "Ana")]))).toEqual({
       href: "/customers",
       kind: "empty",
       message:
