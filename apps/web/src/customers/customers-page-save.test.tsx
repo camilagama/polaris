@@ -29,12 +29,18 @@ vi.mock("../lib/orpc", () => ({
   },
 }));
 
+vi.mock("../lib/browser-connection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/browser-connection")>()),
+  workerAnswers: () => Promise.resolve(true),
+}));
+
 vi.mock("../lib/read-with-retry", () => ({
   readWithRetry: <T,>(read: (signal: AbortSignal) => Promise<T>) =>
     read(new AbortController().signal),
 }));
 
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { CHANGE_OUTCOME_UNKNOWN } from "../lib/rpc-error";
 import {
   CONTACT_REQUIRED_TEXT,
   CUSTOMER_EMAIL_INVALID_TEXT,
@@ -46,6 +52,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 const NOW = new Date("2026-11-15T15:00:00.000Z");
 const organizationId = "org_1";
+const REVISE_FIELDS = /Revise os campos/;
 const NAME_LABEL = /^Nome/;
 const PHONE_LABEL = /^Telefone/;
 const EMAIL_LABEL = /^E-mail/;
@@ -443,6 +450,30 @@ describe("CustomersPage: a save that fails", () => {
     expect(list).toHaveBeenCalledTimes(1);
     expect(within(dialog).getByRole("button", SUBMIT_BUTTON)).toBeTruthy();
     expect(within(dialog).queryByText("Salvando…")).toBeNull();
+  });
+});
+
+describe("CustomersPage: a save whose answer the connection cut", () => {
+  it("keeps the form, says it does not know whether it was saved, never asks to revise the fields and reads the list again", async () => {
+    create.mockImplementation(() =>
+      Promise.reject(new TypeError("Failed to fetch"))
+    );
+    const user = userEvent.setup();
+    await openPage(user);
+    await fillAna(user);
+
+    await submit(user);
+
+    const dialog = screen.getByRole("dialog");
+    expect(
+      await within(dialog).findByText(CHANGE_OUTCOME_UNKNOWN)
+    ).toBeTruthy();
+    expect(within(dialog).queryByText(REVISE_FIELDS)).toBeNull();
+    expect(
+      (within(dialog).getByLabelText(NAME_LABEL) as HTMLInputElement).value
+    ).toBe("Ana Lima");
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });
 

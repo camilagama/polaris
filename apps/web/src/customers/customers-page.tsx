@@ -15,10 +15,12 @@ import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { shownListCount } from "../catalog/list-page-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { useStoreToday } from "../lib/use-store-today";
 import { orpcClient } from "../lib/orpc";
+import { isConnectionFailure } from "../lib/rpc-error";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useHoldSwap } from "../lib/unsent-work";
 import {
@@ -141,7 +143,10 @@ export function CustomersPage() {
   }, [feedbackFocus]);
 
   const loadCustomers = useCallback(
-    async (targetOrganizationId: string, targetStatus: CustomerListStatus) => {
+    async (
+      targetOrganizationId: string,
+      targetStatus: CustomerListStatus
+    ): Promise<boolean> => {
       customerLoadSequence.current += 1;
       const requestSequence = customerLoadSequence.current;
       setIsLoading(true);
@@ -156,14 +161,16 @@ export function CustomersPage() {
             ),
           { isCurrent: () => requestSequence === customerLoadSequence.current }
         );
-        if (requestSequence !== customerLoadSequence.current) {
-          return;
+        if (requestSequence === customerLoadSequence.current) {
+          setCustomers(result.customers);
         }
-        setCustomers(result.customers);
+        return true;
       } catch (caughtError) {
         if (requestSequence === customerLoadSequence.current) {
           setLoadError(customerErrorMessage(caughtError, "load"));
+          return false;
         }
+        return true;
       } finally {
         if (requestSequence === customerLoadSequence.current) {
           setIsLoading(false);
@@ -228,15 +235,52 @@ export function CustomersPage() {
     };
   }, [workspace, organizationId, status]);
 
-  /** Shows the change: the local rows are read again, or the server's list is. */
-  const refreshList = useCallback(async () => {
+  /** Shows the change: the local rows are read again, or the server's list is. False when the server's list could not be read. */
+  const refreshList = useCallback(async (): Promise<boolean> => {
     if (workspace) {
       await workspace.runtime.refreshCounts();
       workspace.runtime.localDataChanged();
+      return true;
+    }
+    return await loadCustomers(organizationId, status);
+  }, [loadCustomers, organizationId, status, workspace]);
+  const latestRefreshList = useRef(refreshList);
+  latestRefreshList.current = refreshList;
+
+  /**
+   * A write whose answer the connection cut may be saved while the list does not show it: the list is read again
+   * at once when the Worker still answers (an isolated cut), or when the connection returns. Never the write itself.
+   * The refresh is the latest one (read after the probe): the tab or the store may have changed meanwhile. With the
+   * offline runtime on, the list is the device's copy, so the copy catches up with the server first.
+   */
+  const [staleAfterCut, setStaleAfterCut] = useState(false);
+  const readAfterCut = useCallback(async (): Promise<boolean> => {
+    try {
+      await workspace?.runtime.syncNow();
+    } catch {
+      return false;
+    }
+    return await latestRefreshList.current();
+  }, [workspace]);
+  const latestReadAfterCut = useRef(readAfterCut);
+  latestReadAfterCut.current = readAfterCut;
+  const rereadAfterCut = useCallback(async (caughtError: unknown) => {
+    if (!isConnectionFailure(caughtError)) {
       return;
     }
-    await loadCustomers(organizationId, status);
-  }, [loadCustomers, organizationId, status, workspace]);
+    const read =
+      (await workerAnswers()) && (await latestReadAfterCut.current());
+    setStaleAfterCut(!read);
+  }, []);
+  useConnectionReturn(() => {
+    if (staleAfterCut) {
+      setStaleAfterCut(false);
+      latestReadAfterCut.current().then(
+        (read) => setStaleAfterCut(!read),
+        () => undefined
+      );
+    }
+  });
 
   const handleDraftChange = useCallback(
     (field: keyof CustomerDraft, value: string) => {
@@ -518,6 +562,9 @@ export function CustomersPage() {
         outcome = "saved";
       } catch (caughtError) {
         setError(customerErrorMessage(caughtError, failureAction));
+        if (failureAction === "save") {
+          rereadAfterCut(caughtError).catch(() => undefined);
+        }
       } finally {
         setPendingAction(null);
         settleFocus(outcome);
@@ -529,6 +576,7 @@ export function CustomersPage() {
       findDraftDuplicates,
       persistCustomer,
       refreshList,
+      rereadAfterCut,
       settleFocus,
     ]
   );
@@ -578,12 +626,20 @@ export function CustomersPage() {
         await refreshList();
       } catch (caughtError) {
         setError(customerErrorMessage(caughtError, action));
+        rereadAfterCut(caughtError).catch(() => undefined);
       } finally {
         setPendingAction(null);
         focusFeedback();
       }
     },
-    [editingCustomer, focusFeedback, organizationId, refreshList, workspace]
+    [
+      editingCustomer,
+      focusFeedback,
+      organizationId,
+      refreshList,
+      rereadAfterCut,
+      workspace,
+    ]
   );
 
   const handleRetry = useCallback(() => {
