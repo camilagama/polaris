@@ -429,6 +429,46 @@ describe("a complaint always stops the series (the shape of the payload cannot d
     await expectStopped(complained({ to: many }), 50);
   });
 
+  it("keeps all 50 HMACs of exactly 50 addresses and does not log the too-many line (the limit is above 50)", async () => {
+    const fifty = Array.from(
+      { length: 50 },
+      (_, index) => `p${index}@exemplo.com`
+    );
+    const text = await expectStopped(complained({ to: fifty }), 50);
+    expect(text).not.toContain("resend_webhook_too_many_addresses");
+  });
+
+  it("logs the too-many line for 51 addresses and still keeps the stop with the first 50 HMACs", async () => {
+    const fiftyOne = Array.from(
+      { length: 51 },
+      (_, index) => `p${index}@exemplo.com`
+    );
+    const text = await expectStopped(complained({ to: fiftyOne }), 50);
+    expect(text).toContain("resend_webhook_too_many_addresses");
+  });
+
+  it("drops the whole list when one entry is not a text, but still keeps the stop with no HMAC", async () => {
+    const text = await expectStopped(
+      complained({ to: [ADDRESS, { email: ADDRESS }] }),
+      0
+    );
+    expect(text).toContain("resend_complaint_unparseable");
+  });
+
+  it("counts the addresses it could not read next to the readable ones in the log", async () => {
+    const spies = spyConsole();
+    const fixture = setup();
+    const response = await fixture.sendSigned(
+      complained({ to: [ADDRESS, "x", "y"] })
+    );
+    expect(response.status).toBe(200);
+    const [call] = fixture.recorder.record.mock.calls as unknown as [
+      [{ hmacs: Uint8Array[] }],
+    ];
+    expect(call[0].hmacs).toHaveLength(1);
+    expect(logged(spies)).toContain('"unusable":2');
+  });
+
   it("answers a repeated delivery 200 with duplicate, and the database decides", async () => {
     const fixture = setup({ recorder: fakeRecorder({ duplicate: true }) });
     const response = await fixture.sendSigned(complained({ to: [ADDRESS] }));
@@ -474,6 +514,26 @@ describe("a bounce suppresses the address unless it is explicitly transient", ()
     const text = logged(spies);
     expect(text).toContain("resend_webhook_recorded");
     expect(text).not.toContain("activation_series_stopped");
+  });
+
+  it("records a bounce with exactly 50 addresses, all 50 HMACs, without the too-many line", async () => {
+    const spies = spyConsole();
+    const fixture = setup();
+    const fifty = Array.from(
+      { length: 50 },
+      (_, index) => `p${index}@exemplo.com`
+    );
+    const response = await fixture.sendSigned(
+      bounced({ bounce: { type: "Permanent" }, to: fifty })
+    );
+    expect(response.status).toBe(200);
+    expect(fixture.recorder.record).toHaveBeenCalledOnce();
+    const [call] = fixture.recorder.record.mock.calls as unknown as [
+      [{ hmacs: Uint8Array[]; kind: string }],
+    ];
+    expect(call[0].kind).toBe("bounce");
+    expect(call[0].hmacs).toHaveLength(50);
+    expect(logged(spies)).not.toContain("resend_webhook_too_many_addresses");
   });
 
   it.each(["Transient", "transient"])(
