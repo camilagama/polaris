@@ -46,3 +46,7 @@ Registro das decisões do PR47, mais as decisões tomadas na revisão do checkpo
 - **Na coluna de hoje.** Com `occurred_at` em `timestamptz`, a expressão equivalente é `(sale.occurred_at AT TIME ZONE organization.timezone)::date`, a mesma que a aplicação usa nas vendas novas (`calendarDateInTimeZone`). As duas dão o mesmo dia para o mesmo instante; usar a forma com `'UTC'` sobre `timestamptz` é que seria o erro.
 - **Conclusão.** Nada a corrigir: não há dado com a data errada nem migration de correção, e a `0038_sale_dates.sql`, já aplicada, não é editada.
 - **O que a verificação 6c prova.** A 6c de `poc:sales:dates:verify` compara a data gravada com `(occurred_at AT TIME ZONE timezone)::date` sobre a coluna `timestamptz` de hoje, em dois fusos (São Paulo e Tóquio), e prova que a role da migration lê `organizations`; ela não executa o `UPDATE` da 0038. A regra que fica: um backfill futuro de data se prova rodando o próprio SQL da migration sobre o tipo que a coluna tem naquele momento, não uma expressão equivalente escrita sobre o tipo de outra época.
+
+## Emenda (11/12/2026): a questão do lease offline foi decidida
+
+- O lease não é checado na assinatura e a venda fora da janela é recusada com `sale_occurred_too_old`; ver [ADR 0033](0033-protocolo-sync-push.md) e [ADR 0037](0037-venda-offline.md). O corpo acima fica como foi escrito na época.
