@@ -48,6 +48,7 @@ import { ACCEPTANCE_OPENING_SCREEN } from "../legal/acceptance/acceptance-texts"
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import { canManageBilling } from "../lib/billing-access";
 import { useConnectionOnline } from "../lib/browser-connection";
+import { pluralWord } from "../lib/count-text";
 import {
   type CurrentOrganization,
   useOrganizationLoad,
@@ -132,7 +133,7 @@ function countText(count: number): string {
 
 /** How a screen reader hears the count beside "Pendências" (the badge is only drawn). */
 function attentionCountText(count: number): string {
-  return count === 1 ? "1 registro recusado" : `${count} registros recusados`;
+  return `${count} ${pluralWord(count, "registro recusado", "registros recusados")}`;
 }
 
 /** A destination of the menu: the current one has `aria-current="page"`, the fill and the weight of the row (no dot), Pendências its count. */
