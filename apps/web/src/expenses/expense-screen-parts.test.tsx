@@ -387,6 +387,12 @@ describe("the total of the rows on the screen", () => {
     expect(last).not.toContain("há mais");
   });
 
+  it('draws no foot and no "há mais" over an empty list without a cursor', () => {
+    const html = list(state({ expenses: [], nextCursor: null }));
+    expect(html).not.toContain("data-list-total");
+    expect(html).not.toContain("há mais");
+  });
+
   it("writes the count with a thousands separator, beside the title and in the foot", () => {
     const rows = Array.from({ length: 1234 }, (_, n) =>
       expense({ id: `e${n}` })
