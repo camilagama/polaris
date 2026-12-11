@@ -1,9 +1,9 @@
 import { integer, property } from "fast-check";
+import { calendarDaysBetween } from "../inventory/calendar-date";
 import { assertProperty } from "../testing/property";
 import { describe, expect, it } from "vitest";
 import {
   assertSaleOccurredWithinWindow,
-  calendarDaysBetween,
   OWNER_MAX_RETROACTIVE_DAYS,
   retroactiveLimitDaysForRole,
   SaleOccurredTooOldError,

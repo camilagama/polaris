@@ -1,9 +1,6 @@
 import { calendarDaysBetween } from "../inventory/calendar-date";
 import { calendarDateInTimeZone } from "./confirm-sale";
 
-// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importer of this file working while the calendar arithmetic lives in `inventory/calendar-date`
-export { calendarDaysBetween } from "../inventory/calendar-date";
-
 /**
  * Retroactive window of a sale for the V1 `owner`: "approximately 30 days"
  * (time and dates rules). It is counted in calendar days of the organization's
