@@ -132,6 +132,26 @@ describe("normalizeReturnSaleCommand", () => {
     }
   });
 
+  it("trims the note before the length bound: 500 emoji between spaces are accepted", () => {
+    const note = "😀".repeat(MAX_RETURN_NOTE_CODE_POINTS);
+    expect(
+      normalizeReturnSaleCommand(
+        command({ reasonCode: "other", reasonNote: `  ${note}  ` })
+      ).reasonNote
+    ).toBe(note);
+  });
+
+  it("still rejects 501 emoji between spaces and a very long note", () => {
+    for (const reasonNote of [
+      `  ${"😀".repeat(MAX_RETURN_NOTE_CODE_POINTS + 1)}  `,
+      "x".repeat(5000),
+    ]) {
+      expect(() =>
+        normalizeReturnSaleCommand(command({ reasonCode: "other", reasonNote }))
+      ).toThrow(InvalidSaleReturnError);
+    }
+  });
+
   it("validates the optional structured reason like a cancellation", () => {
     for (const reasonCode of RETURN_REASON_CODES) {
       if (reasonCode === "other") {

@@ -165,6 +165,25 @@ describe("normalizeCancellationNote", () => {
     expect(normalizeCancellationNote(`\n\t${note} \u00A0`)).toBe(note);
   });
 
+  it("trims before the length bound: 500 emoji between spaces are accepted without the spaces", () => {
+    const note = "😀".repeat(MAX_CANCELLATION_NOTE_CODE_POINTS);
+    expect(normalizeCancellationNote(`  ${note}  `)).toBe(note);
+  });
+
+  it("still rejects 501 emoji between spaces", () => {
+    expect(() =>
+      normalizeCancellationNote(
+        `  ${"😀".repeat(MAX_CANCELLATION_NOTE_CODE_POINTS + 1)}  `
+      )
+    ).toThrow(InvalidSaleCancellationError);
+  });
+
+  it("still rejects a very long note", () => {
+    expect(() => normalizeCancellationNote("x".repeat(5000))).toThrow(
+      InvalidSaleCancellationError
+    );
+  });
+
   it("counts code points, not UTF-16 units: 499 emoji and 2 letters are 501 in 1000 units", () => {
     const note = `${"😀".repeat(MAX_CANCELLATION_NOTE_CODE_POINTS - 1)}ab`;
     expect(note.length).toBe(MAX_CANCELLATION_NOTE_CODE_POINTS * 2);
