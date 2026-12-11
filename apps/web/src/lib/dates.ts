@@ -1,3 +1,5 @@
+import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
+
 const calendarDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -33,10 +35,7 @@ export function isCalendarDate(value: string): boolean {
 
 /** The whole calendar days from `from` to `to` (YYYY-MM-DD): 0 on the same day, negative when `to` is before. */
 export function daysBetween(from: string, to: string): number {
-  return Math.round(
-    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) /
-      86_400_000
-  );
+  return calendarDaysBetween(from, to);
 }
 
 export interface ClockParts {
