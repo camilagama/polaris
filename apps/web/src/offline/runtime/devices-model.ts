@@ -305,7 +305,7 @@ export interface SignInAgainPanel {
 }
 
 export const SESSION_OLD_PANEL: SignInAgainPanel = {
-  body: `Por segurança, para revogar outro aparelho ou encerrar as outras sessões, seu login precisa ter menos de ${RECENT_LOGIN_MINUTES} minutos. Nada foi revogado. Entre de novo e volte aqui para revogar, logo depois de entrar.`,
+  body: `Por segurança, para revogar outro aparelho ou encerrar as outras sessões, é preciso ter entrado há menos de ${RECENT_LOGIN_MINUTES} minutos. Nada foi revogado. Entre de novo e volte aqui para revogar, logo depois de entrar.`,
   kind: "session_old",
   title: "Entre de novo para continuar",
 };
