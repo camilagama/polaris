@@ -1,6 +1,7 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { tabHref } from "../app-shell/navigation-model";
+import { countText } from "../lib/count-text";
 import { clockPartsInTimezone } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
 import { createListenerSet } from "../lib/listener-set";
@@ -46,13 +47,9 @@ export function daysUntil(day: string, today: string): number {
   return Math.max(0, Math.round((at(day) - at(today)) / DAY_MS));
 }
 
-export function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
 /** "(7 dias)" next to the end of the grace; the last day is said as such. */
 export function daysLeftText(days: number): string {
-  return days === 0 ? "último dia" : plural(days, "dia", "dias");
+  return days === 0 ? "último dia" : countText(days, "dia", "dias");
 }
 
 /** `/?assinatura=` of a checkout opened before the return moved to the Assinatura: the same return, on the screen. */
