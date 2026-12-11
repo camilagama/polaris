@@ -181,7 +181,7 @@ describe("the attention summary", () => {
       title: `Venda de R$ 20,00 · ${formatShortInstant(now.toISOString())}`,
     });
     expect(summary.items[0]?.detail).toBe(
-      "O estoque do Polaris não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu."
+      "O estoque do Polaris não cobre esta venda: o saldo mudou enquanto este aparelho estava sem conexão. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu."
     );
   });
 
