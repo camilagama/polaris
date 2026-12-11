@@ -1,5 +1,6 @@
 import type { PlatformCapability } from "@polaris/domain/admin/platform-capabilities";
 import { FLAG_KEYS, LIMIT_KEYS } from "@polaris/domain/billing/entitlements";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { html, raw } from "hono/html";
 import type { HtmlEscapedString } from "hono/utils/html";
 import { ENVIRONMENT_BANNER } from "../../ui/environment-banner";
@@ -264,12 +265,8 @@ function parentOf(screen: ScreenId): { label: string; path: string } | null {
   return null;
 }
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export function isUuid(value: string): boolean {
-  return UUID.test(value);
-}
+// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importer of this name (the Admin app) working while the UUID check lives in the domain
+export { isUuid } from "@polaris/domain/ids/uuid";
 
 /** The screen a path names, with the UUID it carries; null for any other path (it answers 404). */
 export function screenOfPath(
