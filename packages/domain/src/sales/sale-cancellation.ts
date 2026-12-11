@@ -86,11 +86,11 @@ export function normalizeCancellationNote(
   if (typeof value !== "string") {
     throw new InvalidSaleCancellationError();
   }
-  // Bound the work before spreading: a note can never be longer than this many UTF-16 units.
-  if (value.length > MAX_CANCELLATION_NOTE_CODE_POINTS * 2) {
+  const note = value.trim();
+  // Bound the work before spreading: a trimmed note can never be longer than this many UTF-16 units.
+  if (note.length > MAX_CANCELLATION_NOTE_CODE_POINTS * 2) {
     throw new InvalidSaleCancellationError();
   }
-  const note = value.trim();
   if (note === "") {
     return null;
   }
@@ -116,12 +116,7 @@ export function normalizeCancelSaleCommand(
   if (input.commandVersion !== CANCEL_SALE_COMMAND_VERSION) {
     throw new UnsupportedSaleCancellationCommandVersionError();
   }
-  if (
-    typeof input.commandId !== "string" ||
-    !isUuid(input.commandId) ||
-    typeof input.saleId !== "string" ||
-    !isUuid(input.saleId)
-  ) {
+  if (!(isUuid(input.commandId) && isUuid(input.saleId))) {
     throw new InvalidSaleCancellationError();
   }
 

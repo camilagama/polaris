@@ -211,9 +211,7 @@ function normalizeItem(
     throw new InvalidConfirmSaleCommandError();
   }
   if (
-    typeof input.variantId !== "string" ||
-    !isUuid(input.variantId) ||
-    !Number.isInteger(input.quantity) ||
+    !(isUuid(input.variantId) && Number.isInteger(input.quantity)) ||
     input.quantity < 1 ||
     input.quantity > MAX_INVENTORY_QUANTITY ||
     typeof input.listedUnitPrice !== "string" ||
@@ -245,7 +243,6 @@ function normalizeProfileSelection(
   if (
     value === undefined ||
     typeof value !== "object" ||
-    typeof value.id !== "string" ||
     !isUuid(value.id) ||
     !Number.isInteger(value.expectedVersion) ||
     value.expectedVersion < 1
@@ -338,9 +335,7 @@ export function normalizeConfirmSaleCommand(
     throw new UnsupportedConfirmSaleCommandVersionError();
   }
   if (
-    typeof input.commandId !== "string" ||
-    !isUuid(input.commandId) ||
-    !Array.isArray(input.items) ||
+    !(isUuid(input.commandId) && Array.isArray(input.items)) ||
     input.items.length === 0 ||
     !Array.isArray(input.adjustments)
   ) {
