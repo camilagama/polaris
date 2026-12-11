@@ -43,6 +43,7 @@ import {
   outboxEvent,
   outboxIdempotencyKey,
 } from "@polaris/domain/events/outbox";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { logger, opaqueId } from "@polaris/observability/logger";
 import { describeError } from "@polaris/observability/wide-event";
 import { type PoolClient, Pool } from "pg";
@@ -2170,8 +2171,6 @@ const LIMIT_KEYS_SQL =
   "('goals.active.max', 'images.active.max', 'images.per_product.max', 'variants.active.max')";
 /** A grant that ended more than this long ago no longer starts an adaptation window. */
 const GRANT_EXPIRY_LOOKBACK = "90 days";
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** A grant is in force between its start and its end, unless it was revoked before it started. */
 const IN_FORCE_SQL =
@@ -2846,9 +2845,7 @@ export function createBillingStore(
       });
     },
     async anchorRefundRequest(organizationId, input) {
-      if (
-        !(uuidPattern.test(organizationId) && uuidPattern.test(input.requestId))
-      ) {
+      if (!(isUuid(organizationId) && isUuid(input.requestId))) {
         throw new TypeError("invalid_refund_request");
       }
       // one statement, autocommitted on a connection of its own: the anchor stands even if the provider fails next
@@ -2887,7 +2884,7 @@ export function createBillingStore(
         : null;
     },
     async claimProviderCommand(organizationId, now = new Date()) {
-      if (!uuidPattern.test(organizationId)) {
+      if (!isUuid(organizationId)) {
         throw new TypeError("invalid_organization_id");
       }
       return await inTransaction(pool, async (client) => {
@@ -2949,7 +2946,7 @@ export function createBillingStore(
       );
     },
     async findEntitlementGrant(id) {
-      if (!uuidPattern.test(id)) {
+      if (!isUuid(id)) {
         throw new InvalidEntitlementGrantError("invalid_id");
       }
       const found = await pool.query<{
@@ -2983,7 +2980,7 @@ export function createBillingStore(
     async grantEntitlement(input, now = new Date()) {
       const grant = normalizeGrant(input, now);
       const id = input.id ?? randomUUID();
-      if (!uuidPattern.test(id)) {
+      if (!isUuid(id)) {
         throw new InvalidEntitlementGrantError("invalid_id");
       }
       return await inTransaction(pool, async (client) => {
@@ -3075,7 +3072,7 @@ export function createBillingStore(
       });
     },
     async revokeEntitlementGrant(input, now = new Date()) {
-      if (!uuidPattern.test(input.id)) {
+      if (!isUuid(input.id)) {
         throw new InvalidEntitlementGrantError("invalid_id");
       }
       if (!isValidGrantActor(input.actor)) {
@@ -3724,7 +3721,7 @@ export function createBillingStore(
       }));
     },
     async withOrganizationLock(organizationId, operation) {
-      if (!uuidPattern.test(organizationId)) {
+      if (!isUuid(organizationId)) {
         throw new TypeError("invalid_organization_id");
       }
       const locks = options.commandLocks ?? isolateCommandLocks;
@@ -3771,7 +3768,7 @@ export function createBillingStore(
       });
     },
     async settleUnclaimedTrial(eventId, cancel, now = new Date()) {
-      if (!uuidPattern.test(eventId)) {
+      if (!isUuid(eventId)) {
         return "not_pending";
       }
       return await inTransaction(pool, async (client) => {
