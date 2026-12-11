@@ -101,10 +101,12 @@ export function transitionCategoryLifecycle(
     : { changed: false, lifecycle };
 }
 
+export const MAX_CATEGORY_NAME_LENGTH = 100;
+
 export function normalizeCategoryName(name: string): string {
   const normalized = name.trim();
 
-  if (!normalized || [...normalized].length > 100) {
+  if (!normalized || [...normalized].length > MAX_CATEGORY_NAME_LENGTH) {
     throw new CategoryNameError();
   }
 
