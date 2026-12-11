@@ -89,7 +89,7 @@ const reasonRows = [
   {
     code: "NOT_FOUND",
     message:
-      "Esta venda não foi encontrada nesta loja. Confira o identificador da venda.",
+      "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico.",
     reason: "sale_not_found",
     reloadCustomers: false,
     reloadLink: false,

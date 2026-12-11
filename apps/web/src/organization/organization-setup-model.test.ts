@@ -64,7 +64,7 @@ describe("setupErrorMessage", () => {
     expect(setupErrorMessage({ code: "UNAUTHORIZED" })).toBe(
       "A loja não foi aberta."
     );
-    expect(setupErrorMessage({ code: "FORBIDDEN" })).toContain("email");
+    expect(setupErrorMessage({ code: "FORBIDDEN" })).toContain("e-mail");
     expect(setupErrorMessage({ code: "BAD_REQUEST" })).toContain("Revise");
     expect(setupErrorMessage({ code: "CONFLICT" })).toBe(
       `Sua conta já tem uma loja que não abriu sozinha. Escreva para o suporte: ${SUPPORT_EMAIL}.`

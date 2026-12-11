@@ -215,7 +215,7 @@ describe("os dois horários do registro numa linha discreta", () => {
     expect(html.indexOf("Data da venda")).toBeLessThan(
       html.indexOf("data-quiet-rows")
     );
-    expect(quiet).toContain("Registrada no dispositivo");
+    expect(quiet).toContain("Registrada no aparelho");
     expect(quiet).toContain("Confirmada no Polaris");
     expect(quiet).toContain("text-muted-foreground");
     expect(html.match(/data-quiet-rows/g)).toHaveLength(1);
@@ -228,7 +228,7 @@ describe("os dois horários do registro numa linha discreta", () => {
         details={saleDateDetails({ ...dates, recordedAt: null })}
       />
     );
-    expect(html).not.toContain("Registrada no dispositivo");
+    expect(html).not.toContain("Registrada no aparelho");
     expect(html).toContain("Confirmada no Polaris");
   });
 });

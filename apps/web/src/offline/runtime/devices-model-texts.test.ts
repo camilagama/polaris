@@ -131,7 +131,7 @@ describe("the panels that ask to sign in again", () => {
   it("the login is too old", () => {
     expect(SESSION_OLD_PANEL.title).toBe("Entre de novo para continuar");
     expect(SESSION_OLD_PANEL.body).toBe(
-      "Por segurança, para revogar outro aparelho ou encerrar as outras sessões, seu login precisa ter menos de 15 minutos. Nada foi revogado. Entre de novo e volte aqui para revogar, logo depois de entrar."
+      "Por segurança, para revogar outro aparelho ou encerrar as outras sessões, é preciso ter entrado há menos de 15 minutos. Nada foi revogado. Entre de novo e volte aqui para revogar, logo depois de entrar."
     );
   });
 

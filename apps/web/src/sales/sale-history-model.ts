@@ -798,6 +798,6 @@ export function saleTimelineEvents(
 /** Message for a sale that failed to load. */
 export function detailLoadErrorMessage(error: unknown): string {
   return rpcErrorReason(error) === "sale_not_found"
-    ? "Esta venda não foi encontrada nesta loja. Confira o identificador da venda."
+    ? "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico."
     : loadErrorMessage(error, "a venda");
 }

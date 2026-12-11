@@ -1866,7 +1866,7 @@ describe("submission state", () => {
         ? state.sale.saleDetails.map((row) => row.label)
         : [];
     expect(labels).toContain("Data da venda");
-    expect(labels).toContain("Registrada no dispositivo");
+    expect(labels).toContain("Registrada no aparelho");
     expect(labels).toContain("Confirmada no Polaris");
   });
 
@@ -2126,15 +2126,15 @@ describe("sale date and time", () => {
     const rows = saleDateDetails(dates);
     expect(rows.map((row) => row.label).slice(0, 3)).toEqual([
       "Data da venda",
-      "Registrada no dispositivo",
+      "Registrada no aparelho",
       "Confirmada no Polaris",
     ]);
     expect(rows[0]?.value.startsWith("10/05/2026")).toBe(true);
-    expect(rows[0]?.value).not.toContain("dispositivo");
+    expect(rows[0]?.value).not.toContain("aparelho");
     expect(rows[0]?.value.split(",\u00A0")).toHaveLength(2);
     const without = saleDateDetails({ ...dates, recordedAt: null });
     expect(without.map((row) => row.label)).not.toContain(
-      "Registrada no dispositivo"
+      "Registrada no aparelho"
     );
   });
 
