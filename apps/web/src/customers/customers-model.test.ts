@@ -180,7 +180,7 @@ describe("what the screen says when a call fails", () => {
 
   it("asks to check the name and the contact when the server refuses the form", () => {
     expect(customerErrorMessage(refusal("BAD_REQUEST"), "save")).toBe(
-      "Confira o nome e informe ao menos um telefone ou e-mail válido."
+      "Confira o nome e informe ao menos um telefone ou um e-mail completo."
     );
   });
 
@@ -223,7 +223,7 @@ describe("what the screen says when a call fails", () => {
       "duplicate-check"
     );
     expect(badRequest).toBe(
-      "Confira o nome e informe ao menos um telefone ou e-mail válido."
+      "Confira o nome e informe ao menos um telefone ou um e-mail completo."
     );
     expect(badRequest).not.toContain("repetidos");
   });

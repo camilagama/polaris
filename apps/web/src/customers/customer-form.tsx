@@ -48,7 +48,7 @@ import {
 import { formatDate } from "../catalog/screen-parts";
 import { focusLater } from "../lib/focus";
 import type { CustomerDraft } from "./customer-draft";
-import { NAME_REQUIRED_TEXT } from "./customers-model";
+import { type ContactError, NAME_REQUIRED_TEXT } from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
@@ -65,7 +65,7 @@ interface ContactFieldProps {
   value: string;
 }
 
-/** Phone or e-mail: both are marked and read the one message of the form (U-24), which is by the button. */
+/** Phone or e-mail: a marked one reads the one message of the form (U-24), which is by the button. */
 function ContactField({
   id,
   invalid,
@@ -99,14 +99,14 @@ function ContactField({
 }
 
 interface ContactGroupProps {
-  contactError: string | null;
+  contactError: ContactError | null;
   email: string;
   onEmail: (value: string) => void;
   onPhone: (value: string) => void;
   phone: string;
 }
 
-/** One of the two is required, so neither says "Opcional": the legend says it once, over both. */
+/** One of the two is required, so neither says "Opcional": the legend says it once, over both. A malformed e-mail marks only the e-mail. */
 export function ContactGroup({
   contactError,
   email,
@@ -122,7 +122,7 @@ export function ContactGroup({
       <div className="grid gap-4 md:grid-cols-2">
         <ContactField
           id="customer-phone"
-          invalid={contactError !== null}
+          invalid={contactError?.field === "both"}
           label="Telefone"
           maxLength={MAX_CUSTOMER_PHONE_LENGTH}
           onChange={onPhone}
@@ -256,8 +256,8 @@ function PossibleDuplicates({
 }
 
 interface CustomerFormProps {
-  /** Why the form cannot be saved yet: no phone and no e-mail. Shown beside the button, with both fields marked. */
-  contactError: string | null;
+  /** Why the form cannot be saved yet: no phone and no e-mail (both fields marked) or an e-mail that is not one (only it marked). Shown beside the button. */
+  contactError: ContactError | null;
   draft: CustomerDraft;
   duplicateMatches: CustomerDuplicateMatchReadModel[];
   editingCustomer: CustomerReadModel | null;
@@ -448,7 +448,7 @@ export function CustomerForm({
           {contactError ? (
             <div className={FORM_NOTICE_CLASS}>
               <FieldError id="customer-contact-error">
-                {contactError}
+                {contactError.text}
               </FieldError>
             </div>
           ) : null}
