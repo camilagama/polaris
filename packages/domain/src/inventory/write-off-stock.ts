@@ -1,3 +1,4 @@
+import { isUuid } from "../ids/uuid";
 import { isValidCalendarDate } from "./calendar-date";
 import {
   InventoryQuantityLimitError,
@@ -15,9 +16,6 @@ export const WRITE_OFF_REASON_CODES = Object.freeze([
 
 export type WriteOffReasonCode = (typeof WRITE_OFF_REASON_CODES)[number];
 export const MAX_WRITE_OFF_REASON_NOTE_CODE_POINTS = 500;
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface WriteOffStockCommandInput {
   commandId: string;
@@ -75,8 +73,8 @@ export function normalizeWriteOffStockInput(
   }
 
   const hasValidCommandIdentity =
-    uuidPattern.test(input.commandId) &&
-    uuidPattern.test(input.variantId) &&
+    isUuid(input.commandId) &&
+    isUuid(input.variantId) &&
     Number.isInteger(input.quantity);
   if (
     !hasValidCommandIdentity ||

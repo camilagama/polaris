@@ -1,12 +1,10 @@
+import { isUuid } from "../ids/uuid";
 import { isValidCalendarDate } from "./calendar-date";
 import {
   InventoryQuantityLimitError,
   MAX_INVENTORY_QUANTITY,
 } from "./inventory";
 import { normalizeUnitCost } from "./inventory-cost";
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface ReceiveStockCommandInput {
   commandId: string;
@@ -53,8 +51,8 @@ export function normalizeReceiveStockInput(
   }
   if (
     !(
-      uuidPattern.test(input.commandId) &&
-      uuidPattern.test(input.variantId) &&
+      isUuid(input.commandId) &&
+      isUuid(input.variantId) &&
       Number.isInteger(input.quantity)
     ) ||
     input.quantity < 1 ||
