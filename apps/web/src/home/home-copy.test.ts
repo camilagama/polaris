@@ -118,6 +118,7 @@ function summary(
 // October 2026 read on `15/10` at noon of the store, and the September before it
 const READ_A = "2026-10-15T15:00:00.000Z";
 const READ_B = "2026-10-15T14:00:00.000Z";
+const DECEMBER_READ = "2027-01-01T12:00:00.000Z";
 const october = (generatedAt = READ_A, withDaily = true) =>
   summary("2026-10-01", "2026-10-31", generatedAt, withDaily);
 const september = (generatedAt = READ_B, withDaily = true) =>
@@ -471,7 +472,7 @@ describe("the figures of the copy (copiedFigures)", () => {
 
   it("junta o A de janeiro ao B de dezembro na virada do ano", () => {
     const a = summary("2027-01-01", "2027-01-31", "2027-01-10T15:00:00.000Z");
-    const b = summary("2026-12-01", "2026-12-31", READ_B);
+    const b = summary("2026-12-01", "2026-12-31", DECEMBER_READ);
     const { copy, storage } = keep({ a, b });
 
     expect(homePeriods("2027-01-10").before).toEqual({
@@ -480,11 +481,36 @@ describe("the figures of the copy (copiedFigures)", () => {
     });
     expect(copiedFigures(storage, ORG, copy, ZONE)).toEqual({
       before: b,
-      confirmedAt: READ_B,
+      confirmedAt: DECEMBER_READ,
       month: a,
       today: "2027-01-10",
     });
   });
+
+  it.each([
+    ["1º de janeiro", "2027-01-01", "2027-01-01T15:00:00.000Z"],
+    ["31 de janeiro", "2027-01-31", "2027-01-31T15:00:00.000Z"],
+  ])(
+    "em %s o B tem de começar no 1º de dezembro, o mês anterior ao de A",
+    (_label, today, read) => {
+      const a = summary("2027-01-01", "2027-01-31", read);
+      const whole = summary("2026-12-01", "2026-12-31", DECEMBER_READ);
+      const late = summary("2026-12-02", "2026-12-31", DECEMBER_READ);
+
+      expect(homePeriods(today).before.from).toBe("2026-12-01");
+      const kept = keep({ a, b: whole });
+      expect(copiedFigures(kept.storage, ORG, kept.copy, ZONE)).toEqual({
+        before: whole,
+        confirmedAt: DECEMBER_READ,
+        month: a,
+        today,
+      });
+      const missingFirstDay = keep({ a, b: late });
+      expect(
+        copiedFigures(missingFirstDay.storage, ORG, missingFirstDay.copy, ZONE)
+      ).toBeNull();
+    }
+  );
 
   it("sem B não há números", () => {
     const { copy, storage } = keep({ a: october(), b: null });
