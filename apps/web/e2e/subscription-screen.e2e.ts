@@ -231,6 +231,72 @@ test("as três contagens são linhas sem caixa: sem borda nem fundo próprio, co
   expect(number.x).toBeGreaterThanOrEqual(barBox.x + barBox.width - 1);
 });
 
+for (const width of [640, 760, 1280]) {
+  test(`com a linha de metas no limite, "3 de 3" e "no limite" ficam numa linha, as três linhas de uso têm a mesma altura e as barras o mesmo trecho a ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width });
+    await openScreen(page, {
+      plans: [{ ...ACTIVE, usage: { goals: 3, images: 12, variants: 38 } }],
+    });
+    const bar = page.getByRole("progressbar", {
+      name: "Metas em andamento: 3 de 3, no limite",
+    });
+    await expect(bar).toBeVisible();
+    const lines = page.locator("[data-usage-lines] > div");
+    await expect(lines).toHaveCount(3);
+    const boxes = await lines.evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = (node: Element | null) => {
+          const box = node?.getBoundingClientRect();
+          return box
+            ? {
+                height: box.height,
+                left: box.left,
+                right: box.right,
+                top: box.top,
+              }
+            : null;
+        };
+        return {
+          badge: rect(element.querySelector('[data-slot="badge"]')),
+          bar: rect(element.querySelector('[role="progressbar"]')),
+          line: element.getBoundingClientRect().toJSON() as {
+            height: number;
+            right: number;
+          },
+          number: rect(
+            element.querySelector("p:nth-of-type(2) > span:first-child")
+          ),
+        };
+      })
+    );
+    const [first, second, limit] = boxes;
+    if (!(first && second && limit?.badge && limit.number)) {
+      throw new Error("the lines have no box");
+    }
+    expect(Math.abs(limit.badge.top - limit.number.top)).toBeLessThanOrEqual(
+      limit.number.height
+    );
+    expect(limit.badge.left).toBeGreaterThanOrEqual(limit.number.right - 1);
+    expect(Math.abs(limit.line.height - first.line.height)).toBeLessThanOrEqual(
+      1
+    );
+    expect(
+      Math.abs(second.line.height - first.line.height)
+    ).toBeLessThanOrEqual(1);
+    for (const other of [second, limit]) {
+      expect(
+        Math.abs((other.bar?.left ?? 0) - (first.bar?.left ?? 0))
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs((other.bar?.right ?? 0) - (first.bar?.right ?? 0))
+      ).toBeLessThanOrEqual(1);
+    }
+    expect(limit.badge.right).toBeLessThanOrEqual(limit.line.right + 1);
+  });
+}
+
 test("Free com o teste: plano, uso, oferta com o mensal marcado e o anual em destaque, e o preço antes do botão (AS-9, AS-11, AS-12, AS-14)", async ({
   page,
 }) => {

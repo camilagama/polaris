@@ -53,7 +53,7 @@ function UsageLine({ row }: { row: UsageRow }) {
   const status = limitStatus(row);
   const summary = `${row.label}: ${used}${status ? `, ${status}` : ""}`;
   return (
-    <div className="grid grid-cols-[minmax(min-content,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_7rem]">
+    <div className="grid grid-cols-[minmax(min-content,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_9rem]">
       <p className="m-0 font-medium text-muted-foreground text-sm sm:col-start-1 sm:row-start-1">
         {row.label}
       </p>
