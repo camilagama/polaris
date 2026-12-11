@@ -35,7 +35,11 @@ import {
   newProductIds,
 } from "./product-commands";
 import { ProductDeleteDialog } from "./product-delete-dialog";
-import { ProductDialog, type ProductTab } from "./product-dialog";
+import {
+  ProductDialog,
+  type ProductTab,
+  type UnsentTab,
+} from "./product-dialog";
 import type { ProductImportDialogProps } from "./product-import/product-import-dialog";
 import {
   isCategoryUnavailable,
@@ -60,6 +64,7 @@ import {
 import {
   LoadErrorNotice,
   OFFLINE_NOTICE_ID,
+  editNotice,
   importedNotice,
   PRODUCT_STATUS_OPTIONS,
   ProductSearch,
@@ -86,14 +91,6 @@ function draftOf(product: ProductReadModel): ProductDraft {
   };
 }
 
-/** The tabs still holding work, in the order of the dialog, as the notice says them: "Variantes e Imagens". */
-function tabsText(tabs: ProductTab[]): string {
-  return (["variantes", "imagens"] as const)
-    .filter((tab) => tabs.includes(tab))
-    .map((tab) => (tab === "variantes" ? "Variantes" : "Imagens"))
-    .join(" e ");
-}
-
 /** The version an edit is sent with: the list's, or the newer one a save that kept the dialog open answered with. */
 function versionToSend(
   product: ProductReadModel,
@@ -102,21 +99,6 @@ function versionToSend(
   return saved?.id === product.id
     ? Math.max(product.version, saved.version)
     : product.version;
-}
-
-/** What a saved edit says; with work left in another tab (the dialog stays open), it says that too. */
-function editNotice(
-  product: ProductReadModel,
-  changed: boolean,
-  unsent: ProductTab[]
-): string {
-  const saved = changed
-    ? `Produto “${product.name}” atualizado.`
-    : "Nada mudou.";
-  if (unsent.length === 0) {
-    return saved;
-  }
-  return `${saved} ${tabsText(unsent)} ainda têm alterações sem salvar.`;
 }
 
 /**
@@ -341,7 +323,7 @@ export function ProductsPage() {
   // where the focus goes back to when the dialog closes without a message to read: what opened it
   const originRef = useRef<() => HTMLElement | null>(() => null);
   // the tabs of the dialog with work not saved yet: a save of the data does not close the dialog over it
-  const unsentTabsRef = useRef<ProductTab[]>([]);
+  const unsentTabsRef = useRef<UnsentTab[]>([]);
   // the version a save that kept the dialog open answered with, until the list read again brings it
   const savedVersionRef = useRef<{ id: string; version: number } | null>(null);
   const [draft, setDraft] = useState<ProductDraft>(returned.draft);
@@ -731,7 +713,7 @@ export function ProductsPage() {
     []
   );
 
-  const handleUnsentTabs = useCallback((tabs: ProductTab[]) => {
+  const handleUnsentTabs = useCallback((tabs: UnsentTab[]) => {
     unsentTabsRef.current = tabs;
   }, []);
 

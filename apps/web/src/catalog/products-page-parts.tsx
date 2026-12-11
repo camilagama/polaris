@@ -1,5 +1,6 @@
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import UploadIcon from "lucide-react/dist/esm/icons/upload";
+import type { ProductReadModel } from "@polaris/contracts";
 import type { Ref } from "react";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { Button } from "@/ui/button";
@@ -43,6 +44,45 @@ export function importedNotice(entered: number): string {
   return entered === 1
     ? "1 produto importado."
     : `${entered} produtos importados.`;
+}
+
+/** A tab of the product dialog holding work that was not sent, and the labels of the buttons that send it. */
+interface PendingTab {
+  saves: readonly string[];
+  tab: string;
+}
+
+const UNSENT_TAB_NAMES = [
+  ["variantes", "Variantes"],
+  ["imagens", "Imagens"],
+] as const;
+
+/** Where the work typed in a tab is sent from: "em Salvar preço e Salvar SKU na aba Variantes". */
+function unsentTabText(saves: readonly string[], name: string): string {
+  return saves.length > 0
+    ? `em ${saves.join(" e ")} na aba ${name}`
+    : `no botão de salvar da aba ${name}`;
+}
+
+/**
+ * What a saved edit says. With work left in another tab (the dialog stays open) it says which button sends it, and
+ * leaves "Nada mudou." out: the person did change something, only not what this button saves.
+ */
+export function editNotice(
+  product: ProductReadModel,
+  changed: boolean,
+  unsent: readonly PendingTab[]
+): string {
+  const where = UNSENT_TAB_NAMES.flatMap(([tab, name]) => {
+    const found = unsent.find((entry) => entry.tab === tab);
+    return found ? [unsentTabText(found.saves, name)] : [];
+  });
+  const saved = changed ? `Produto “${product.name}” atualizado.` : "";
+  if (where.length === 0) {
+    return changed ? saved : "Nada mudou.";
+  }
+  const missing = `Falta tocar ${where.join(" e ")}.`;
+  return changed ? `${saved} ${missing}` : missing;
 }
 
 /** Read with "Importar planilha" while it is off for lack of connection. */

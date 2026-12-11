@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import {
   productionPolicy,
@@ -2607,13 +2607,72 @@ test("salvar os dados com variantes por salvar na outra aba não fecha o diálog
   await page.getByLabel("Nome do produto").fill("Camiseta nova");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   const notice = page.getByText(
-    "Produto “Camiseta nova” atualizado. Variantes ainda têm alterações sem salvar."
+    "Produto “Camiseta nova” atualizado. Falta tocar em Salvar variantes na aba Variantes."
   );
   await expect(notice).toBeVisible();
   await expect(page.locator(":focus").filter({ has: notice })).toHaveCount(1);
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("tab", { name: "Variantes" }).click();
   await expect(page.getByRole("checkbox", { name: "Cor" })).toBeChecked();
+});
+
+test("preço e SKU digitados na aba Variantes e o botão do rodapé: o aviso diz qual botão salva, e os dois ficam acima do rodapé a 360 px", async ({
+  page,
+}) => {
+  const shirt = product(1, "Camiseta do teste");
+  const updates: unknown[] = [];
+  await page.setViewportSize({ height: 740, width: 360 });
+  await openServerScreen(page, {
+    lists: [answer([shirt])],
+    others: {
+      ...variantsOf,
+      "product/update": (route) => {
+        updates.push(route.request().postDataJSON());
+        return route.fulfill(rpc({ changed: false, product: shirt }));
+      },
+    },
+  });
+  await menuOf(page, "Camiseta do teste").click();
+  await page.getByRole("menuitem", { name: "Variantes" }).click();
+  const priceSection = page.getByRole("region", {
+    name: "Preço de tabela das variantes",
+  });
+  const skuSection = page.getByRole("region", { name: "SKU das variantes" });
+  await priceSection.getByRole("textbox").fill("59,90");
+  await skuSection.getByRole("textbox").fill("CAM-1");
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  const notice = page.getByText(
+    "Falta tocar em Salvar preço e Salvar SKU na aba Variantes."
+  );
+  await expect(notice).toBeVisible();
+  await expect(page.getByText("Nada mudou.")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(updates).toHaveLength(1);
+
+  const footer = page.locator('[data-slot="dialog-footer"]');
+  const expectAboveFooter = async (button: Locator) => {
+    await button.scrollIntoViewIfNeeded();
+    const box = await button.boundingBox();
+    const footerBox = await footer.boundingBox();
+    expect(box).not.toBeNull();
+    expect(footerBox).not.toBeNull();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+      (footerBox?.y ?? 0) + 0.5
+    );
+    expect(
+      await button.evaluate((element) => {
+        const { height, width, x, y } = element.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+        return top !== null && element.contains(top);
+      })
+    ).toBe(true);
+  };
+  await expectAboveFooter(
+    priceSection.getByRole("button", { name: "Salvar preço" })
+  );
+  await expectAboveFooter(
+    skuSection.getByRole("button", { name: "Salvar SKU" })
+  );
 });
 
 test("no celular, o voltar fecha o produto e guarda o rascunho; Cancelar o descarta", async ({

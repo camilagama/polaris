@@ -141,7 +141,9 @@ export function ProductVariantPriceSection({
   }));
   const changed = changedIds(drafts, rows);
   // typed texts that differ from the saved prices are unsent (a save puts the saved text back)
-  useHoldSwap(changed.length > 0);
+  const saveLabel =
+    configuration.variants.length === 1 ? "Salvar preço" : "Salvar preços";
+  useHoldSwap(changed.length > 0, saveLabel);
 
   const handleChange = useCallback(
     (variantId: string, saved: string, text: string) => {
@@ -228,9 +230,7 @@ export function ProductVariantPriceSection({
       title="Preço de tabela das variantes"
     >
       <VariantSaveForm
-        buttonLabel={
-          configuration.variants.length === 1 ? "Salvar preço" : "Salvar preços"
-        }
+        buttonLabel={saveLabel}
         disabled={isPending}
         onSubmit={handleSubmit}
       >
