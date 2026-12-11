@@ -2,6 +2,7 @@ import {
   normalizeVariantListPrice,
   ProductDeletedError,
 } from "@polaris/domain/catalog/product";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import {
   InvalidStockMovementError,
   InventoryOccurredInFutureError,
@@ -1000,8 +1001,6 @@ interface InventoryBalanceCursor {
   variantId: string;
 }
 
-const cursorUuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const base64PlusPattern = /\+/g;
 const base64SlashPattern = /\//g;
 const base64PaddingPattern = /[=]+$/;
@@ -1055,8 +1054,8 @@ export function decodeInventoryBalanceCursor(
     typeof name !== "string" ||
     typeof productId !== "string" ||
     typeof variantId !== "string" ||
-    !cursorUuidPattern.test(productId) ||
-    !cursorUuidPattern.test(variantId) ||
+    !isUuid(productId) ||
+    !isUuid(variantId) ||
     typeof position !== "number" ||
     !Number.isInteger(position) ||
     position < 0 ||

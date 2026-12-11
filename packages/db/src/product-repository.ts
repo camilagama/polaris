@@ -27,6 +27,7 @@ import {
   ProductVersionConflictError,
   transitionProductLifecycle,
 } from "@polaris/domain/catalog/product";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import {
   and,
   asc,
@@ -172,8 +173,6 @@ const productIdConstraints = [
   "product_variants_pkey",
   "product_variants_organization_product_id_unique",
 ];
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function requireActiveCategory(
   transaction: TenantRequestTransaction,
@@ -429,7 +428,7 @@ export async function createProduct(
   const listPrice = normalizeVariantListPrice(input.listPrice);
   const categoryId = input.categoryId ?? null;
   for (const id of [input.id, input.defaultVariantId]) {
-    if (id !== undefined && !uuidPattern.test(id)) {
+    if (id !== undefined && !isUuid(id)) {
       throw new InvalidProductIdError();
     }
   }

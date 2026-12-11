@@ -11,6 +11,7 @@ import {
   normalizeCustomerProfile,
   transitionCustomerLifecycle,
 } from "@polaris/domain/customers/customer";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { and, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { recordDeletionLedgerEntry } from "./deletion-ledger";
 import {
@@ -56,9 +57,6 @@ export class CustomerIdConflictError extends Error {
     this.name = "CustomerIdConflictError";
   }
 }
-
-const customerIdPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isCustomerIdConflict(error: unknown): boolean {
   const seen = new Set<object>();
@@ -381,7 +379,7 @@ export async function createCustomer(
   input: CreateCustomerInput
 ) {
   const profile = normalizeCustomerProfile(input);
-  if (input.id !== undefined && !customerIdPattern.test(input.id)) {
+  if (input.id !== undefined && !isUuid(input.id)) {
     throw new InvalidCustomerProfileError();
   }
   let customer: typeof customers.$inferSelect | undefined;
