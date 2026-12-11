@@ -10,8 +10,6 @@ import { formatCalendarDate } from "../../privacy/closure-notice-email";
  * a clock: the day a notice speaks of is its own (`dueAt`), so a retry renders the same message.
  */
 
-const DAY_MS = 86_400_000;
-
 const SUBJECT_STORE_MAX = 24;
 
 /**
@@ -43,14 +41,6 @@ export function localDay(instant: Date, timeZone: string): string {
 /** The last day an access that ends at `endsAt` still covers, in the store's calendar (it runs up to that instant). */
 export function lastDayOf(endsAt: Date, timeZone: string): string {
   return localDay(new Date(endsAt.getTime() - 1), timeZone);
-}
-
-/** Whole calendar days from one local day to another (YYYY-MM-DD), negative when `to` is earlier. */
-export function daysBetween(from: string, to: string): number {
-  return Math.round(
-    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) /
-      DAY_MS
-  );
 }
 
 /** An amount recorded as exact decimal text ("24.90") as "R$ 24,90". */

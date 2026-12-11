@@ -1,5 +1,6 @@
 import type { BillingCycleMonths } from "@polaris/domain/billing/facts";
 import type { PlanMethod } from "@polaris/domain/billing/plan-view";
+import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import {
   type BillingEmailStore,
   type BillingNoticeContent,
@@ -9,7 +10,6 @@ import {
   amountText,
   calendarDay,
   cycleText,
-  daysBetween,
   daysText,
   methodText,
 } from "./format";
@@ -34,7 +34,7 @@ export function trialStartedContent(
   email: TrialStartedEmail
 ): BillingNoticeContent {
   const { store } = email;
-  const days = daysBetween(email.today, email.firstChargeOn);
+  const days = calendarDaysBetween(email.today, email.firstChargeOn);
   const charge = `${amountText(email.amount)} ${cycleText(email.cycleMonths)}`;
   const date = calendarDay(email.firstChargeOn);
   const method = methodText(email.method);

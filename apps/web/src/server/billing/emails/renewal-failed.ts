@@ -3,6 +3,7 @@ import {
   type RenewalFailedMilestone,
 } from "@polaris/domain/billing/notices";
 import type { PlanMethod } from "@polaris/domain/billing/plan-view";
+import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import {
   type BillingEmailStore,
   type BillingNoticeContent,
@@ -11,7 +12,6 @@ import {
 } from "./content";
 import {
   amountText,
-  daysBetween,
   daysText,
   lastDayOf,
   methodText,
@@ -64,7 +64,7 @@ export function renewalFailedContent(
   if (email.milestone === "d3") {
     const days = Math.max(
       1,
-      daysBetween(
+      calendarDaysBetween(
         email.today,
         lastCoveredDay(email.accessEndsAt, store.timeZone)
       ) + 1
