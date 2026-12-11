@@ -103,6 +103,7 @@ describe("readActivationFunnel, the edges of the weeks it accepts", () => {
         })
       );
 
+      // toEqual only checks that the mocked result is passed through; the argument assertion below is the real proof
       expect(await readActivationFunnel(database, PRINCIPAL, weeks)).toEqual({
         weeks,
       });
@@ -138,6 +139,13 @@ describe("listOrganizations", () => {
       null,
     ]);
   });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "falls back to the maximum page size when the limit is %s",
+    async (limit) => {
+      expect(await asked({ limit })).toEqual([null, ADMIN_MAX_PAGE_SIZE, null]);
+    }
+  );
 
   it("sends the search without the spaces around it, nothing when it is only spaces, and the cursor as it came", async () => {
     expect(await asked({ limit: 10, query: "  loja  " })).toEqual([
