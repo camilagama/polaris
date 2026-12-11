@@ -2,12 +2,6 @@ import type { ReactNode } from "react";
 import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Block } from "@/ui/block";
-import { Button } from "@/ui/button";
-import {
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from "@/ui/collapsible";
 import { MoneyText } from "@/ui/hidden-values";
 import { Money } from "@/ui/money";
 import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
@@ -15,6 +9,8 @@ import {
   ConfirmedDetails,
   ConfirmedItems,
   ConfirmedPaymentParts,
+  datesWithoutSaleId,
+  SaleIdDisclosure,
 } from "./confirmed-sale-parts";
 import type { ConfirmedSaleView } from "./sale-form-model";
 import { LeaderRow, Perforation } from "./sale-summary-panel";
@@ -95,12 +91,7 @@ export function SaleReceipt({
           />
         ))}
       </dl>
-      <ConfirmedDetails
-        block="dates"
-        details={sale.saleDetails.filter(
-          (detail) => detail.value !== sale.saleId
-        )}
-      />
+      <ConfirmedDetails block="dates" details={datesWithoutSaleId(sale)} />
       <div className="-mx-(--card-spacing) grid gap-2 border-border border-t px-(--card-spacing) pt-(--card-spacing)">
         <h3 className={H2_CLASS}>Pagamento</h3>
         {sale.paymentParts ? (
@@ -113,19 +104,7 @@ export function SaleReceipt({
           />
         )}
         <p className={SUPPORT_CLASS}>{sale.note}</p>
-        <Collapsible>
-          <CollapsibleTrigger
-            render={<Button size="sm" type="button" variant="ghost" />}
-          >
-            Mais detalhes
-          </CollapsibleTrigger>
-          <CollapsiblePanel className="grid gap-0.5 pt-2" keepMounted>
-            <span className={SUPPORT_CLASS}>Identificador da venda</span>
-            <span className="font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
-              {sale.saleId}
-            </span>
-          </CollapsiblePanel>
-        </Collapsible>
+        <SaleIdDisclosure saleId={sale.saleId} />
       </div>
     </Block>
   );

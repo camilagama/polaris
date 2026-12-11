@@ -1,4 +1,10 @@
 import { cn } from "@/lib/utils";
+import { Button } from "@/ui/button";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/ui/collapsible";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
@@ -48,6 +54,32 @@ function ReceiptRows({
       </dd>
     </div>
   ));
+}
+
+/** The internal code of the sale, behind "Mais detalhes": for whoever talks to support, not for reading the sale. */
+export function SaleIdDisclosure({ saleId }: { saleId: string }) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger
+        render={<Button size="sm" type="button" variant="ghost" />}
+      >
+        Mais detalhes
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="grid gap-0.5 pt-2" keepMounted>
+        <span className={SUPPORT_CLASS}>Identificador da venda</span>
+        <span className="font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]">
+          {saleId}
+        </span>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
+/** The dates of a sale without the line that carries its code, which `SaleIdDisclosure` shows. */
+export function datesWithoutSaleId(
+  sale: Pick<ConfirmedSaleView, "saleDetails" | "saleId">
+): ConfirmedSaleView["saleDetails"] {
+  return sale.saleDetails.filter((detail) => detail.value !== sale.saleId);
 }
 
 /**
