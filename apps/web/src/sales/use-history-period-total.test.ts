@@ -250,17 +250,31 @@ describe("useHistoryPeriodTotal", () => {
 
   it.each([
     ["o total é um texto que não é valor", "abc", 2],
+    ["o total tem vírgula em vez de ponto", "12,00", 2],
     ["a contagem é NaN", "12.00", Number.NaN],
     ["a contagem é negativa", "12.00", -1],
+    ["a contagem é fracionária", "12.00", 1.5],
+    ["a contagem é infinita", "12.00", Number.POSITIVE_INFINITY],
   ])(
-    "lacuna conhecida, cartão com o tipo certo e valor inválido (%s): o hook só confere o tipo e hoje mostra o cartão como veio (inverta quando ele validar o valor)",
+    "cartão com o tipo certo e valor inválido (%s) vira failed, como o Início",
     async (_name, netSales, salesCount) => {
       periodSummary.mockResolvedValue(summary(netSales, salesCount));
       show(OCTOBER);
       await settle();
-      expect(latest).toEqual({ netSales, salesCount, status: "ready" });
+      expect(latest).toEqual({ status: "failed" });
     }
   );
+
+  it("o valor válido de borda (0.00 e 0) continua pronto", async () => {
+    periodSummary.mockResolvedValueOnce(summary("0.00", 0));
+    show(OCTOBER);
+    await settle();
+    expect(latest).toEqual({
+      netSales: "0.00",
+      salesCount: 0,
+      status: "ready",
+    });
+  });
 
   it("sair do período (filtro novo, sem conexão) volta a ocioso sem nova chamada", async () => {
     periodSummary.mockResolvedValue(summary("10.00", 1));

@@ -139,7 +139,7 @@ export const isMoney = (value: unknown): value is string =>
 /** Percent text, which the screen can write. */
 export const isPercent = (value: unknown): value is string =>
   isText(value) && percentPattern.test(value);
-const isCount = (value: unknown) =>
+export const isCount = (value: unknown) =>
   typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 function hasAll(
