@@ -302,6 +302,26 @@ test.describe("Pendências, Precisa de ação", () => {
     expect(await axeFaults(page)).toEqual([]);
   });
 
+  test("a 1280 px o título e o texto da faixa ficam na mesma linha de base", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width: 1280 });
+    await attentionStates.items(page);
+    const letters = (selector: string) =>
+      page.locator(selector).evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().bottom;
+      });
+    const title = '[data-slot="action-strip"] > span:first-child > span';
+    const text = '[data-slot="action-strip"] > span:last-child';
+    await expect
+      .poll(async () =>
+        Math.abs((await letters(title)) - (await letters(text)))
+      )
+      .toBeLessThanOrEqual(1);
+  });
+
   test("o erro da tentativa fica abaixo da confirmação e abaixo das ações, para o botão não descer", async ({
     page,
   }) => {
