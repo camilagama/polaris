@@ -13,11 +13,8 @@ import { H2_CLASS } from "@/ui/title-class";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
-import {
-  formatBrlAmount,
-  formatCalendarDate,
-  formatQuantity,
-} from "../lib/format";
+import { quantityText } from "../lib/count-text";
+import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { sumBrlAmounts } from "../lib/sum-brl";
 import { LoadError } from "./expense-fields";
 import { formatMonthLabel } from "./expense-model";
@@ -25,7 +22,7 @@ import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
 function countLabel(count: number): string {
-  return count === 1 ? "1 despesa" : `${formatQuantity(count)} despesas`;
+  return quantityText(count, "despesa", "despesas");
 }
 
 function loadedCountLabel(count: number, hasMore: boolean): string {

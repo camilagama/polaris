@@ -3,6 +3,7 @@ import {
   closureConfirmationMatches,
 } from "@polaris/domain/organization/closure";
 import { CLOSURE_DELETABLE_AFTER_DAYS } from "@polaris/domain/organization/closure-deadlines";
+import { pluralWord } from "../lib/count-text";
 import {
   isConnectionFailure,
   isDefiniteRpcRejection,
@@ -93,10 +94,6 @@ export interface QueueNotice {
   lines: string[];
 }
 
-function plural(count: number, one: string, many: string): string {
-  return count === 1 ? one : many;
-}
-
 export function queueNotice(queue: QueueState): QueueNotice {
   if (queue.kind === "unknown") {
     return { blocks: true, lines: [QUEUE_CHECKING_TEXT] };
@@ -109,12 +106,12 @@ export function queueNotice(queue: QueueState): QueueNotice {
   const lines: string[] = [];
   if (waiting > 0) {
     lines.push(
-      `Este aparelho guarda ${waiting} ${plural(waiting, "alteração que o Polaris ainda não recebeu", "alterações que o Polaris ainda não recebeu")}. Envie antes de encerrar.`
+      `Este aparelho guarda ${waiting} ${pluralWord(waiting, "alteração que o Polaris ainda não recebeu", "alterações que o Polaris ainda não recebeu")}. Envie antes de encerrar.`
     );
   }
   if (rejected > 0) {
     lines.push(
-      `Este aparelho tem ${rejected} ${plural(rejected, "registro recusado", "registros recusados")}. Resolva em Precisa de ação antes de encerrar.`
+      `Este aparelho tem ${rejected} ${pluralWord(rejected, "registro recusado", "registros recusados")}. Resolva em Precisa de ação antes de encerrar.`
     );
   }
   return { blocks: lines.length > 0, lines };
