@@ -19,6 +19,7 @@ import { anyOutboxOnDisk } from "../outbox/outbox-on-disk";
 import { localNamespace } from "../namespace";
 import { openBrowserDataChannel } from "./data-channel";
 import { OFFLINE_RUNTIME_ENABLED } from "./enabled";
+import { browserKeyValues } from "./browser-key-values";
 import { OfflineRuntime } from "./offline-runtime";
 import { createRpcRuntimeApi } from "./runtime-api";
 import { RuntimeContext } from "./runtime-context";
@@ -45,32 +46,7 @@ function createBrowserRuntime(): OfflineRuntime {
     deviceLabel: null,
     exclusive: lockInBrowser,
     isOnline: browserConnection.isOnline,
-    keyValues: {
-      keys: () => {
-        try {
-          return Object.keys(window.localStorage);
-        } catch {
-          return [];
-        }
-      },
-      read: (key) => {
-        try {
-          return window.localStorage.getItem(key);
-        } catch {
-          return null;
-        }
-      },
-      remove: (key) => {
-        try {
-          window.localStorage.removeItem(key);
-        } catch {
-          // storage unavailable: nothing to forget
-        }
-      },
-      write: (key, value) => {
-        window.localStorage.setItem(key, value);
-      },
-    },
+    keyValues: browserKeyValues,
     mark: markInBrowser,
     mayTry: () => navigator.onLine,
     namespaceFor: localNamespace,

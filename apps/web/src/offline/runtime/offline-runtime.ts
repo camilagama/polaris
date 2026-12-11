@@ -485,6 +485,33 @@ function isPlanRefusal(error: unknown): boolean {
 /** The `unavailable` reason when the plan of the store does not include offline writes (the device is fine). */
 export const PLAN_REFUSED_REASON = "entitlement_denied";
 
+/**
+ * The refusal of the plan is remembered per user and store: every screen is a page load with a new runtime, and each
+ * one would ask the server again for a lease it keeps refusing. It is short so a plan that was just upgraded is
+ * asked again soon.
+ */
+const PLAN_REFUSAL_KEY_PREFIX = "polaris.offline.plan-refused.";
+const PLAN_REFUSAL_MEMORY_MS = 5 * 60_000;
+const planRefusalKey = (userId: string, organizationId: string) =>
+  `${PLAN_REFUSAL_KEY_PREFIX}${userId}.${organizationId}`;
+
+/** The plan changed under the remembered refusals (the payment came back): the next start asks for the lease again. */
+export function forgetPlanRefusals(keyValues: KeyValueStore) {
+  for (const key of keyValues.keys?.() ?? []) {
+    if (key.startsWith(PLAN_REFUSAL_KEY_PREFIX)) {
+      keyValues.remove(key);
+    }
+  }
+}
+
+/** What `ensureLease` throws for a refusal it remembers: the same shape the server's refusal has for `isPlanRefusal`. */
+class RememberedPlanRefusalError extends Error {
+  readonly data = { reason: PLAN_REFUSED_REASON };
+  constructor() {
+    super("entitlement_denied");
+  }
+}
+
 /** The reason when the legal acceptance of the account is pending: the runtime waits for it, the device is fine. */
 export const LEGAL_ACCEPTANCE_REASON = "legal_acceptance_required";
 
@@ -771,6 +798,9 @@ export class OfflineRuntime {
         this.userId ?? this.dependencies.keyValues.read(SESSION_USER_KEY);
       if (user) {
         this.dependencies.keyValues.remove(leaseKey(user, organizationId));
+        this.dependencies.keyValues.remove(
+          planRefusalKey(user, organizationId)
+        );
       }
       return;
     }
@@ -815,6 +845,7 @@ export class OfflineRuntime {
     await this.dependencies.purge(namespace, { discardPending: true });
     this.forgetNamespace(namespace);
     this.dependencies.keyValues.remove(leaseKey(userId, organizationId));
+    this.dependencies.keyValues.remove(planRefusalKey(userId, organizationId));
     if (wasOpen) {
       this.set({ ...this.snapshot, counts: EMPTY_COUNTS, phase: "off" });
     }
@@ -979,8 +1010,10 @@ export class OfflineRuntime {
         await stores.close();
       }
     };
-    const forgetLease = () =>
+    const forgetLease = () => {
       keyValues.remove(leaseKey(item.userId, item.organizationId));
+      keyValues.remove(planRefusalKey(item.userId, item.organizationId));
+    };
     return {
       label: options.stoppedRuntime
         ? item.organizationId
@@ -1051,7 +1084,7 @@ export class OfflineRuntime {
     const { generation } = this;
     this.organizationId = organizationId;
     if (!reopen) {
-      this.set({ ...this.snapshot, phase: "starting", reason: null });
+      this.set({ ...this.snapshot, ...this.startingState(organizationId) });
     }
     if (this.closedOrganizations.has(organizationId)) {
       await this.dropClosedBeforeBoot(organizationId, generation);
@@ -1082,6 +1115,15 @@ export class OfflineRuntime {
         }
       }
     }
+  }
+
+  /** A store whose plan the server already refused is not "starting" for the person: the chip says the plan from the first paint. */
+  private startingState(
+    organizationId: string
+  ): Pick<RuntimeSnapshot, "phase" | "reason"> {
+    return this.planRefusalRememberedForSessionUser(organizationId)
+      ? { phase: "unavailable", reason: PLAN_REFUSED_REASON }
+      : { phase: "starting", reason: null };
   }
 
   /** The start stopped because the server did not say whose the device is: the only `unavailable` that waits for the network. */
@@ -1313,6 +1355,9 @@ export class OfflineRuntime {
       this.dependencies.keyValues.remove(
         leaseKey(this.userId, this.organizationId)
       );
+      this.dependencies.keyValues.remove(
+        planRefusalKey(this.userId, this.organizationId)
+      );
     }
   }
 
@@ -1357,6 +1402,35 @@ export class OfflineRuntime {
     } catch {
       return null;
     }
+  }
+
+  private rememberPlanRefusal(userId: string, organizationId: string) {
+    this.dependencies.keyValues.write(
+      planRefusalKey(userId, organizationId),
+      String(this.now().getTime())
+    );
+  }
+
+  /** The server refused the lease of this user for this store because of the plan within the last minutes. */
+  private planRefusalRemembered(
+    userId: string,
+    organizationId: string
+  ): boolean {
+    const { keyValues } = this.dependencies;
+    const key = planRefusalKey(userId, organizationId);
+    const at = Number(keyValues.read(key));
+    const age = this.now().getTime() - at;
+    if (Number.isFinite(at) && age >= 0 && age < PLAN_REFUSAL_MEMORY_MS) {
+      return true;
+    }
+    keyValues.remove(key);
+    return false;
+  }
+
+  /** Before the session is read: the user the last start remembered stands in for it. */
+  private planRefusalRememberedForSessionUser(organizationId: string): boolean {
+    const user = this.dependencies.keyValues.read(SESSION_USER_KEY);
+    return user !== null && this.planRefusalRemembered(user, organizationId);
   }
 
   private leaseIsUsable(
@@ -1707,6 +1781,12 @@ export class OfflineRuntime {
         RENEW_BEFORE_MS;
     const expired =
       !usable && this.leaseExpired(cached, userId, organizationId, deviceId);
+    if (
+      !(usable || expired) &&
+      this.planRefusalRemembered(userId, organizationId)
+    ) {
+      throw new RememberedPlanRefusalError();
+    }
     if (due && this.dependencies.isOnline()) {
       const owner = { deviceId, organizationId, userId };
       return await this.issueLease(owner, { expired, usable });
@@ -1736,6 +1816,9 @@ export class OfflineRuntime {
       }
       if (usable) {
         return usable.lease; // renewing failed but the cached lease still works: keep going on it
+      }
+      if (isPlanRefusal(error)) {
+        this.rememberPlanRefusal(userId, organizationId);
       }
       if (cached.expired && !isDefiniteRpcRejection(error)) {
         // no answer (no connection after all, 5xx, 429): the same as offline, never a refusal
@@ -1773,6 +1856,7 @@ export class OfflineRuntime {
       leaseKey(userId, organizationId),
       JSON.stringify(issued)
     );
+    this.dependencies.keyValues.remove(planRefusalKey(userId, organizationId));
     this.renewDeviceCheck(deviceId, userId);
     return issued.lease;
   }
@@ -1783,6 +1867,13 @@ export class OfflineRuntime {
       return;
     }
     this.userId = userId;
+    if (
+      this.snapshot.phase === "unavailable" &&
+      this.snapshot.reason === PLAN_REFUSED_REASON &&
+      !this.planRefusalRemembered(userId, organizationId)
+    ) {
+      this.set({ ...this.snapshot, phase: "starting", reason: null });
+    }
     // only the server's own answer opens the window; a remembered user does not
     this.sessionConfirmedAt = confirmed ? this.now().getTime() : null;
     this.checkedSession = confirmed ? sessionId : null;
@@ -2222,6 +2313,9 @@ export class OfflineRuntime {
     let reason = userId ? "organization_closed" : "purge_failed";
     if (userId) {
       this.dependencies.keyValues.remove(leaseKey(userId, organizationId));
+      this.dependencies.keyValues.remove(
+        planRefusalKey(userId, organizationId)
+      );
       try {
         await this.dependencies.wipeCollections(
           await this.dependencies.namespaceFor(userId, organizationId)

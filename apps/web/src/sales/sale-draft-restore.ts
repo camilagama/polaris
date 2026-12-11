@@ -1,4 +1,5 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
+import { addCalendarDays } from "@polaris/domain/inventory/calendar-date";
 import { calendarDayInTimezone } from "../lib/dates";
 import { formatBrlAmount } from "../lib/format";
 import { priceFieldText } from "./last-prices-model";
@@ -191,11 +192,6 @@ export function clearSaleConsequence(count: SaleCount): string {
   return clearSaleConsequenceText(count);
 }
 
-const dayBefore = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00.000Z`) - 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-
 /**
  * Said while a cart that began on another store day is still on the screen with the date empty: the sale is dated at
  * the moment of confirmation, not at the day it began. Derived from the clock and the form, never stored. Offline
@@ -223,7 +219,7 @@ export function draftNewDayNotice({
     return null;
   }
   const began =
-    startedDay === dayBefore(today)
+    startedDay === addCalendarDays(today, -1)
       ? "Esta venda começou ontem."
       : "Esta venda começou em outro dia.";
   return offline
