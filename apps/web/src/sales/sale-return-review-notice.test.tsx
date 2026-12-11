@@ -17,7 +17,7 @@ describe("ReturnReviewNotice", () => {
           lines: [
             {
               key: "p0",
-              text: "Calça jeans: devolvidas 1, voltam ao estoque 1",
+              text: "Calça jeans: 1 devolvida, 1 volta ao estoque",
             },
           ],
           reasonText: "Sem motivo informado",

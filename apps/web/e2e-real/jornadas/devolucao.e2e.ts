@@ -18,7 +18,7 @@ const BUSINESS_REFUSAL =
   /^(BAD_REQUEST|CONFLICT|UNPROCESSABLE_CONTENT|PRECONDITION_FAILED)$/;
 const BRL_VALUE = /R\$/;
 const RETURN_REGISTERED =
-  /^Devolução registrada: 1 unidade no total; 1 voltaram ao estoque/;
+  /^Devolução registrada: 1 unidade no total; 1 voltou ao estoque/;
 const RETURNED_BOTTLE = /^Devolver agora: Garrafa térmica/;
 const RESTOCKED_BOTTLE = /^Volta ao estoque: Garrafa térmica/;
 const RESTOCKED_MUG = /^Volta ao estoque: Caneca/;
@@ -151,7 +151,7 @@ async function returnThroughDetail(
   await expect(
     page.getByText(
       new RegExp(
-        `^Devolução registrada: .+ no total; ${restockedTotal} voltaram ao estoque`
+        `^Devolução registrada: .+ no total; ${restockedTotal} ${restockedTotal === 1 ? "voltou" : "voltaram"} ao estoque`
       )
     )
   ).toBeVisible();

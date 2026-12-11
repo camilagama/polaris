@@ -336,7 +336,7 @@ describe("confirmation step", () => {
     expect(state.step).toBe("confirming");
     const review = returnReview(state);
     expect(review?.lines[0]?.text).toBe(
-      "Camiseta — Azul: devolvidas 2, voltam ao estoque 1"
+      "Camiseta — Azul: 2 devolvidas, 1 volta ao estoque"
     );
     expect(review?.totalsText).toBe(
       "Total: 2 devolvidas · 1 volta ao estoque · 1 não volta (por exemplo, com defeito)."
@@ -344,6 +344,36 @@ describe("confirmation step", () => {
     expect(review?.totalsText).not.toContain("reembolso");
     expect(review?.reasonText).toBe("Sem motivo informado");
     expect(returnReview(editing())).toBeNull();
+  });
+
+  it("writes the success notice and the item line in the singular for one unit", () => {
+    const message = returnSuccessMessage({
+      ...result(false),
+      lines: [{ position: 0, restockedQuantity: 1, returnedQuantity: 1 }],
+    });
+    expect(message).toBe(
+      "Devolução registrada: 1 unidade no total; 1 voltou ao estoque. O Polaris não processou nenhum reembolso."
+    );
+    const state = confirming((s) =>
+      editReturned(editRestocked(s, 0, "1"), 0, "1")
+    );
+    expect(returnReview(state)?.lines[0]?.text).toBe(
+      "Camiseta — Azul: 1 devolvida, 1 volta ao estoque"
+    );
+  });
+
+  it("keeps the plural when none of the returned units go back to stock", () => {
+    const message = returnSuccessMessage({
+      ...result(false),
+      lines: [{ position: 0, restockedQuantity: 0, returnedQuantity: 1 }],
+    });
+    expect(message).toContain("1 unidade no total; 0 voltaram ao estoque.");
+    const state = confirming((s) =>
+      editReturned(editRestocked(s, 0, "0"), 0, "1")
+    );
+    expect(returnReview(state)?.lines[0]?.text).toBe(
+      "Camiseta — Azul: 1 devolvida, 0 voltam ao estoque"
+    );
   });
 });
 
@@ -380,7 +410,7 @@ describe("quantities of 1.234 or more", () => {
     );
     const review = returnReview(state);
     expect(review?.lines[0]?.text).toBe(
-      "Camiseta — Azul: devolvidas 1.234, voltam ao estoque 1.200"
+      "Camiseta — Azul: 1.234 devolvidas, 1.200 voltam ao estoque"
     );
     expect(review?.totalsText).toContain(
       "Total: 1.234 devolvidas · 1.200 voltam ao estoque · 34 não voltam"
