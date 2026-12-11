@@ -3,6 +3,7 @@ import {
   InvalidPublicCatalogProfileError,
   normalizePublicProfile,
 } from "@polaris/domain/catalog/public-catalog";
+import { withoutTrailingSlashes } from "../lib/pathname";
 import {
   type ProfileFieldError,
   profileRefusalText,
@@ -26,7 +27,6 @@ const MAX_SLUG_LENGTH = 40;
 const DIACRITICS = /\p{Diacritic}/gu;
 const NOT_ALLOWED_IN_SLUG = /[^a-z0-9]+/g;
 const EDGE_HYPHENS = /^-+|-+$/g;
-const TRAILING_SLASHES = /\/+$/;
 // what the server also takes out of a WhatsApp number before it counts the digits (the domain's own list)
 const WHATSAPP_FORMATTING = /[\s()+.-]/g;
 const ONLY_DIGITS = /^\d+$/;
@@ -91,7 +91,7 @@ export function slugFromName(name: string): string {
 
 /** The address a visitor opens, or null while the origin is not configured. */
 export function publicUrl(origin: string | null, slug: string): string | null {
-  return origin ? `${origin.replace(TRAILING_SLASHES, "")}/${slug}` : null;
+  return origin ? `${withoutTrailingSlashes(origin)}/${slug}` : null;
 }
 
 function blankToNull(value: string): string | null {

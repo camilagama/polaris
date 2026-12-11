@@ -2,6 +2,7 @@ import { bumpUserAuthorizationEpoch } from "@polaris/db/authorization-epoch";
 import { createAuthDatabase } from "@polaris/db/client";
 import { logger } from "@polaris/observability/logger";
 import { isAPIError } from "better-auth/api";
+import { withoutTrailingSlashes } from "../../lib/pathname";
 import {
   type AuthSecurityAuditEventWriter,
   createBetterAuth,
@@ -51,7 +52,6 @@ import {
   runInRequestBackground,
   runWithRequestScope,
 } from "./request-database";
-import { withoutTrailingSlashes } from "./route-path";
 import type { BackgroundTaskHandler } from "./security-options";
 import {
   isSessionFresh,
