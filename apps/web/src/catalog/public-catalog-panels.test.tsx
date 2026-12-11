@@ -3,6 +3,12 @@ import type {
   ProductReadModel,
   PublicCatalogProfileReadModel,
 } from "@polaris/contracts";
+import {
+  MAX_PUBLIC_DESCRIPTION_LENGTH,
+  MAX_PUBLIC_NAME_LENGTH,
+  MAX_SLUG_LENGTH,
+  MIN_SLUG_LENGTH,
+} from "@polaris/domain/catalog/public-catalog";
 import { cleanup, render as draw } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -191,6 +197,48 @@ describe("the product list", () => {
 });
 
 describe("the profile form", () => {
+  it("takes the limits of its fields and the rule of the address from the domain", () => {
+    expect([
+      MAX_PUBLIC_NAME_LENGTH,
+      MAX_PUBLIC_DESCRIPTION_LENGTH,
+      MIN_SLUG_LENGTH,
+      MAX_SLUG_LENGTH,
+    ]).toEqual([80, 280, 3, 40]);
+    const html = renderToStaticMarkup(
+      <ProfileForm
+        changed={false}
+        disabled={false}
+        draft={blankProfileDraft}
+        feedback={noFeedback}
+        hasProfile={false}
+        onChange={none}
+        online
+        onSlugEdited={none}
+        onSubmit={none}
+        pending={false}
+        problem={null}
+        slugEdited={false}
+      />
+    );
+    for (const [id, limit] of [
+      ["public-name", MAX_PUBLIC_NAME_LENGTH],
+      ["public-slug", MAX_SLUG_LENGTH],
+      ["public-description", MAX_PUBLIC_DESCRIPTION_LENGTH],
+    ] as const) {
+      expect(html).toMatch(
+        new RegExp(
+          `id="${id}"[^>]*maxLength="${limit}"|maxLength="${limit}"[^>]*id="${id}"`
+        )
+      );
+    }
+    expect(html).toContain(
+      `${MIN_SLUG_LENGTH} a ${MAX_SLUG_LENGTH} letras minúsculas, números ou hífen.`
+    );
+    expect(html).toContain(
+      `${MAX_PUBLIC_DESCRIPTION_LENGTH} caracteres restantes.`
+    );
+  });
+
   it("says only the rule of the address under the field, and keeps saving off until something changes", () => {
     const html = renderToStaticMarkup(
       <ProfileForm
