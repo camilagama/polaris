@@ -1,5 +1,6 @@
 import type { GoalReadModel } from "@polaris/contracts";
 import { GOAL_KINDS } from "@polaris/domain/goals/goal";
+import { addCalendarDays } from "@polaris/domain/inventory/calendar-date";
 import type { PreferenceStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
 import { isRecord } from "../lib/is-record";
@@ -179,13 +180,6 @@ export function writeHomeCopy(
   }
 }
 
-/** A day after `day` (YYYY-MM-DD). */
-function dayAfter(day: string): string {
-  return new Date(Date.parse(`${day}T00:00:00.000Z`) + 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-}
-
 /** The figures of the copy: A of the month that follows B, and B; null when either is missing or they do not match. */
 export interface CopiedFigures {
   before: StoredPeriodSummary;
@@ -206,7 +200,7 @@ export function copiedFigures(
   if (before === null) {
     return null;
   }
-  const monthKey = dayAfter(before.period.to).slice(0, 7);
+  const monthKey = addCalendarDays(before.period.to, 1).slice(0, 7);
   const month = readPeriodSummaryCache(storage, organizationId, monthKey);
   if (month === null) {
     return null;

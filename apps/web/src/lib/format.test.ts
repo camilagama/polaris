@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatFileSize, formatLocalTime } from "./format";
+import {
+  formatBrlAmount,
+  formatBrlCents,
+  formatCalendarDate,
+  formatFileSize,
+  formatLocalTime,
+} from "./format";
 
 const wholeKilobytes = /^\d+ KB$/;
 
@@ -42,5 +48,28 @@ describe("formatLocalTime", () => {
   it("gives an empty text, not the input, when the instant is unreadable", () => {
     expect(formatLocalTime("not-an-instant")).toBe("");
     expect(formatLocalTime("")).toBe("");
+  });
+});
+
+describe("formatCalendarDate", () => {
+  it("writes day, month and year, and gives back a text that is not a full date", () => {
+    expect(formatCalendarDate("2026-12-05")).toBe("05/12/2026");
+    expect(formatCalendarDate("2026-12")).toBe("2026-12");
+    expect(formatCalendarDate("2026--05")).toBe("2026--05");
+    expect(formatCalendarDate("-12-05")).toBe("-12-05");
+    expect(formatCalendarDate("")).toBe("");
+  });
+});
+
+describe("formatBrlAmount and formatBrlCents with spaces around the amount", () => {
+  it("ignores the spaces and still writes the amount", () => {
+    expect(formatBrlAmount(" 12.5 ")).toBe("R$ 12,50");
+    expect(formatBrlAmount("-6.35\n")).toBe("−R$ 6,35");
+    expect(formatBrlCents("\t19.395 ")).toBe("R$ 19,40");
+  });
+
+  it("gives back a text that is not an amount, spaces included", () => {
+    expect(formatBrlAmount(" 1 2 ")).toBe(" 1 2 ");
+    expect(formatBrlCents("12,5")).toBe("12,5");
   });
 });
