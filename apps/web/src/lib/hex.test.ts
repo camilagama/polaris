@@ -8,6 +8,12 @@ describe("hexOf", () => {
     expect(hexOf(new Uint8Array([0x00, 0x0f, 0xa0, 0xff]))).toBe("000fa0ff");
   });
 
+  it("converts only the bytes of a slice, the cut made before the conversion", () => {
+    expect(hexOf(new Uint8Array([0x00, 0x0f, 0xa0, 0xff]).slice(0, 2))).toBe(
+      "000f"
+    );
+  });
+
   it("is empty for no bytes", () => {
     expect(hexOf(new Uint8Array())).toBe("");
   });

@@ -8,6 +8,7 @@ import {
 import { type LogFields, logger } from "@polaris/observability/logger";
 import { redactText } from "@polaris/observability/redaction";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { hexOf } from "../../lib/hex";
 import { limiterKey } from "../auth/abuse-protection";
 import { clientIp } from "../client-ip";
 import type { ServerEnv, WorkerBindings } from "../environment";
@@ -155,9 +156,7 @@ export async function clientErrorSignature(
   const digest = new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(material))
   );
-  return Array.from(digest.slice(0, 8), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
+  return hexOf(digest.slice(0, 8));
 }
 
 /** The line of an event: its fields under the canonical names of the logs (ADR 0091), and nothing else. */
