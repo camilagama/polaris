@@ -22,7 +22,13 @@ describe("o endereço da entrada de estoque", () => {
     });
     expect(readStockEntryRequest("")).toBeNull();
     expect(readStockEntryRequest("?filtro=sem-saldo")).toBeNull();
-    for (const value of ["", "abc", "../x", `${variantId}x`]) {
+    for (const value of [
+      "",
+      "abc",
+      "../x",
+      `${variantId}x`,
+      "00000000-0000-0000-0000-000000000000",
+    ]) {
       expect(
         readStockEntryRequest(`?entrada=${encodeURIComponent(value)}`)
       ).toEqual({ quantity: 1, variantId: null });

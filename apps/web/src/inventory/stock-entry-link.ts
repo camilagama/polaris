@@ -1,6 +1,5 @@
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { MAX_INVENTORY_QUANTITY } from "@polaris/domain/inventory/inventory";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const STOCK_ENTRY_PARAM = "entrada";
 const FROM_PARAM = "de";
@@ -44,7 +43,7 @@ export function readStockEntryRequest(
   }
   return {
     quantity: readOpeningQuantity(params.get(QUANTITY_PARAM)),
-    variantId: UUID.test(value) ? value : null,
+    variantId: isUuid(value) ? value : null,
   };
 }
 
