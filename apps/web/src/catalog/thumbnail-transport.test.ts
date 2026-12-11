@@ -124,11 +124,13 @@ describe("createThumbnailTransport", () => {
           status: 200,
         })
     );
-    const result = await call(transport, ["galeria", A]);
+    const nil = "00000000-0000-0000-0000-000000000000";
+    const result = await call(transport, ["galeria", nil, A]);
     expect(asked[0]?.url.searchParams.get("ids")).toBe(A);
     expect(result.kind).toBe("ok");
     if (result.kind === "ok") {
       expect(result.items.get("galeria")).toBeNull();
+      expect(result.items.get(nil)).toBeNull();
       expect(await tagOf(result.items.get(A))).toBe("aaa");
     }
     expect((await call(transport, ["x"])).kind).toBe("ok");
