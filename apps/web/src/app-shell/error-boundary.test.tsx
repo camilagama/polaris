@@ -205,6 +205,54 @@ describe("a page that did not download, in a boundary that reloads by itself", (
     expect(markup).toContain("Ir para o Início");
   });
 
+  it("writes the mark of its own before it reloads by itself", () => {
+    const markWhenReloading: (string | null)[] = [];
+    vi.stubGlobal("window", {
+      location: {
+        reload: () =>
+          markWhenReloading.push(
+            window.sessionStorage.getItem("polaris:page-auto-reload")
+          ),
+      },
+      sessionStorage: memoryStorage(),
+    });
+    caughtBy(CHUNK_ERROR);
+    expect(markWhenReloading).toHaveLength(1);
+    expect(markWhenReloading[0]).not.toBeNull();
+  });
+
+  it("shows the panel, with no reload, when the mark of its own cannot be written", () => {
+    const reload = vi.fn();
+    const storage = memoryStorage();
+    vi.stubGlobal("window", {
+      location: { reload },
+      sessionStorage: {
+        getItem: storage.getItem,
+        setItem: (key: string, value: string) => {
+          if (key === "polaris:page-auto-reload") {
+            throw new Error("quota");
+          }
+          storage.setItem(key, value);
+        },
+      },
+    });
+    expect(panelOf(caughtBy(CHUNK_ERROR))).toContain(PANEL_TITLE);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("shows the panel, with no reload, when the tab already reloaded by itself, even if the window of the button is long past", () => {
+    const reload = stubBrowser();
+    window.sessionStorage.setItem("polaris:page-auto-reload", "1");
+    window.sessionStorage.setItem(
+      "polaris:chunk-reload-at",
+      String(NOW - 60_000)
+    );
+    const markup = panelOf(caughtBy(CHUNK_ERROR));
+    expect(reload).not.toHaveBeenCalled();
+    expect(markup).toContain(PANEL_TITLE);
+    expect(markup).toContain("Tentar novamente");
+  });
+
   it("shows the panel, with no loop, when the tab cannot remember it reloaded", () => {
     const reload = vi.fn();
     vi.stubGlobal("window", {

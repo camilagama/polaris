@@ -39,6 +39,39 @@ function browserStorage(): Storage | null {
   }
 }
 
+const AUTO_RELOAD_MARK = "polaris:page-auto-reload";
+
+/**
+ * The automatic reload has its own brake, apart from the 10 s window of the button: the window was made for a reload
+ * the person asks for, and a download that fails only after more than 10 s would otherwise reload the page forever.
+ * The mark is written before reloading and never cleared, so a tab reloads by itself once; without usable storage it
+ * does not reload at all.
+ */
+function reloadByItself(): boolean {
+  const storage = browserStorage();
+  if (!storage) {
+    return false;
+  }
+  try {
+    if (storage.getItem(AUTO_RELOAD_MARK)) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  let reloading = false;
+  reloadOnceForChunkError(storage, Date.now(), () => {
+    try {
+      storage.setItem(AUTO_RELOAD_MARK, "1");
+    } catch {
+      return;
+    }
+    reloading = true;
+    window.location.reload();
+  });
+  return reloading;
+}
+
 /**
  * Keeps a failing screen from blanking the whole app. It explains the failure
  * in plain language and offers a retry; it never shows stack traces.
@@ -67,9 +100,7 @@ export class ErrorBoundary extends Component<
       this.props.reloadOnChunkError &&
       isChunkLoadError(error) &&
       navigator.onLine !== false &&
-      reloadOnceForChunkError(browserStorage(), Date.now(), () =>
-        window.location.reload()
-      )
+      reloadByItself()
     ) {
       this.setState({ reloading: true });
     }
