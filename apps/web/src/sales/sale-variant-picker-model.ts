@@ -4,6 +4,7 @@ import type {
   PolarisRpcClient,
 } from "@polaris/contracts";
 import { variantFullLabel } from "../inventory/stock-target";
+import { countText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { readErrorMessage } from "../lib/rpc-error";
 import {
@@ -163,7 +164,7 @@ export function pickerView(
       : null,
     kind: "ready",
     options,
-    status: `${options.length} ${options.length === 1 ? "variante encontrada" : "variantes encontradas"}.`,
+    status: `${countText(options.length, "variante encontrada", "variantes encontradas")}.`,
   };
 }
 

@@ -5,6 +5,7 @@ import {
   MAX_CANCELLATION_NOTE_CODE_POINTS,
   normalizeCancelSaleCommand,
 } from "@polaris/domain/sales/sale-cancellation";
+import { countText } from "../lib/count-text";
 import {
   legalAcceptanceMessage,
   rpcErrorCode,
@@ -489,7 +490,7 @@ export function cancelSuccessMessage(
   if (count < saleItemCount) {
     return `Venda cancelada. O estoque foi devolvido em ${count} de ${saleItemCount} itens. Item de produto removido não volta ao estoque.`;
   }
-  return `Venda cancelada. O estoque foi devolvido item a item (${count} ${count === 1 ? "item" : "itens"}).`;
+  return `Venda cancelada. O estoque foi devolvido item a item (${countText(count, "item", "itens")}).`;
 }
 
 export function cancelSucceeded(
