@@ -6,7 +6,7 @@ status: accepted
 
 ## Contexto
 
-Nome, telefone, email e observações de um cliente são dado pessoal fornecido pelo revendedor (ver [privacidade](../business-rules/privacy.md)). O PR102 do plano pede o comando `customer.anonymizeForPrivacy`, que remove a pessoa e **preserva os fatos econômicos**. O cliente é referenciado por vendas (a atribuição de cliente é uma linha separada, em [vendas](../business-rules/sales.md#atribuição-de-cliente-pr44), e a venda não guarda dado pessoal), pelo log de mudanças que os aparelhos puxam e pela auditoria, e hoje não existe exclusão física de cliente.
+Nome, telefone, email e observações de um cliente são dado pessoal fornecido pelo revendedor (ver [privacidade](../business-rules/privacy.md)). O PR102 do plano pede o comando `customer.anonymizeForPrivacy`, que remove a pessoa e **preserva os fatos econômicos**. O cliente é referenciado por vendas (a atribuição de cliente é uma linha separada, em [vendas](../business-rules/sales.md#atribuição-de-cliente), e a venda não guarda dado pessoal), pelo log de mudanças que os aparelhos puxam e pela auditoria, e hoje não existe exclusão física de cliente.
 
 ## Decisão
 

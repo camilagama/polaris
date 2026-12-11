@@ -25,7 +25,7 @@ Os itens 3, 14, 15 e 16 do [release-checklist](../runbooks/release-checklist.md)
 
 ### Login no staging (decisão)
 
-- Cliente OAuth do Google próprio do staging, em modo **Testing**: só os e-mails da lista de usuários de teste do Google conseguem entrar. O passo a passo da criação está no [runbook do staging](../runbooks/staging.md#cliente-oauth-do-google-responsável). Quem cria é o usuário ou o Arrascaeta.
+- Cliente OAuth do Google próprio do staging, em modo **Testing**: só os e-mails da lista de usuários de teste do Google conseguem entrar. O passo a passo da criação está no [runbook do staging](../runbooks/staging.md#4-cliente-oauth-do-google-responsável). Quem cria é o usuário ou o Arrascaeta.
 - Login por senha **desligado** (`EMAIL_PASSWORD_AUTH_ENABLED: "false"`, conferido pela verificação de isolamento). *Mudou na emenda de 22/10/2026 abaixo: ligado no staging, com o remetente em `@araute.app`.*
 - **Sem Cloudflare Access**, para não exigir cartão no Zero Trust.
 - O **Admin não é exposto** no staging: sem `workers.dev`, sem rota, sem as variáveis `ACCESS_*` (sem elas, o Worker recusa toda requisição à API) e sem binding de banco. O workflow não o implanta. Ele falha fechado. *Superado pela emenda de 03/11/2026 abaixo: o Admin é publicado no staging, só atrás do Access.*
