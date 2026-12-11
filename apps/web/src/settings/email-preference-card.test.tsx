@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   type EmailPreference,
   type EmailPreferenceCalls,
@@ -16,6 +17,7 @@ afterEach(() => {
 
 const SENT_LINE = /Enviados até agora/;
 const SAVE_FAILED = /Não deu para salvar/;
+const TIPS_HELP_START = /^Até 3 e-mails nos primeiros 14 dias/;
 const FORBIDDEN_WORDS =
   /descadastr|cancelar inscri|opt-out|série|ativação|trial/i;
 
@@ -76,6 +78,20 @@ describe("the card of the e-mails the person receives", () => {
     cleanup();
     const on = await opened({ sent: 0, tips: true });
     expect(on.toggle.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("writes both help phrases at the support size, as the rest of the screen", async () => {
+    await opened({ sent: 0, tips: true });
+    const supportTokens = SUPPORT_CLASS.split(" ");
+    for (const text of [
+      "Sempre enviados: fazem parte do serviço.",
+      TIPS_HELP_START,
+    ]) {
+      const phrase = screen.getByText(text);
+      for (const token of supportTokens) {
+        expect(phrase.classList.contains(token)).toBe(true);
+      }
+    }
   });
 
   it("draws the line of what was sent only when something was, from the count alone (AC-8b.3)", async () => {
