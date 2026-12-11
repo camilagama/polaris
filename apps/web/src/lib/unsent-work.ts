@@ -39,36 +39,61 @@ export function hasUnsentWork(): boolean {
  * A part of a screen that wants to know whether the forms inside it hold unsent work (a tab of the product dialog,
  * whose save must not close the dialog over the variants typed in another tab). The page-wide sign is the same.
  */
-type UnsentWorkReport = (source: string, dirty: boolean) => void;
+type UnsentWorkReport = (
+  source: string,
+  dirty: boolean,
+  saveLabel?: string
+) => void;
 const UnsentWorkScopeContext = createContext<UnsentWorkReport | null>(null);
 export const UnsentWorkScope = UnsentWorkScopeContext.Provider;
 
-/** The report a scope gives to the forms inside it, and whether any of them holds unsent work now. */
-export function useUnsentWorkScope(): [UnsentWorkReport, boolean] {
-  const [sources, setSources] = useState<ReadonlySet<string>>(new Set());
-  const report = useCallback((source: string, dirty: boolean) => {
-    setSources((current) => {
-      if (current.has(source) === dirty) {
-        return current;
-      }
-      const next = new Set(current);
-      if (dirty) {
-        next.add(source);
-      } else {
-        next.delete(source);
-      }
-      return next;
-    });
-  }, []);
-  return useMemo(() => [report, sources.size > 0], [report, sources]);
+/**
+ * The report a scope gives to the forms inside it, whether any of them holds unsent work now, and the labels of the
+ * buttons that save that work (sorted, each once), so a notice can say which button to touch.
+ */
+export function useUnsentWorkScope(): [
+  UnsentWorkReport,
+  boolean,
+  readonly string[],
+] {
+  const [sources, setSources] = useState<ReadonlyMap<string, string>>(
+    new Map()
+  );
+  const report = useCallback(
+    (source: string, dirty: boolean, saveLabel = "") => {
+      setSources((current) => {
+        if (!(dirty || current.has(source))) {
+          return current;
+        }
+        if (dirty && current.get(source) === saveLabel) {
+          return current;
+        }
+        const next = new Map(current);
+        if (dirty) {
+          next.set(source, saveLabel);
+        } else {
+          next.delete(source);
+        }
+        return next;
+      });
+    },
+    []
+  );
+  return useMemo(() => {
+    const labels = [...new Set(sources.values())]
+      .filter((label) => label !== "")
+      .sort((a, b) => a.localeCompare(b, "pt-BR"));
+    return [report, sources.size > 0, labels];
+  }, [report, sources]);
 }
 
 /**
  * A screen's own sign that its form was changed and not sent. It clears when the screen leaves. Every screen that
  * edits declares it (a test lists them): it holds the swap of the build (`pwa/swap-guard.ts`), and it is the warning
- * of "Sair" and of the session notice.
+ * of "Sair" and of the session notice. `saveLabel` is the name of the button that sends this form, for a scope that
+ * tells the person which one to touch.
  */
-export function useHoldSwap(dirty: boolean): void {
+export function useHoldSwap(dirty: boolean, saveLabel?: string): void {
   const source = useId();
   const scope = useContext(UnsentWorkScopeContext);
   useEffect(() => {
@@ -76,12 +101,12 @@ export function useHoldSwap(dirty: boolean): void {
       return;
     }
     const clear = markUnsentWork(source);
-    scope?.(source, true);
+    scope?.(source, true, saveLabel);
     return () => {
       clear();
       scope?.(source, false);
     };
-  }, [dirty, scope, source]);
+  }, [dirty, saveLabel, scope, source]);
 }
 
 /** Whether any screen on the page holds work that is not sent (the session notice's warning). */

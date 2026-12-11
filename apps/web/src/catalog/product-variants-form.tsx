@@ -517,7 +517,7 @@ export function ProductVariantConfigurationForm({
     valueLines,
     variants,
   });
-  useHoldSwap(unsaved);
+  useHoldSwap(unsaved, "Salvar variantes");
   // the dialog keeps what was typed while it is closed by Esc, × or the step back, as it keeps the data
   useEffect(() => {
     onDraftChange(

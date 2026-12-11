@@ -293,7 +293,7 @@ export function ProductMediaPanel({
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [replacementPending, setReplacementPending] = useState(false);
   // a photo picked and prepared that was not sent yet
-  useHoldSwap(preparedFile !== null);
+  useHoldSwap(preparedFile !== null, "Enviar imagem");
   const fileSelectionGeneration = useRef(0);
   const assetsVersion = useRef(0);
   const commandLock = useRef<boolean>(false);

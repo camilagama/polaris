@@ -153,3 +153,29 @@ describe("o escopo diz se alguma forma dentro dele está suja", () => {
     expect(scope.result.current[1]).toBe(false);
   });
 });
+
+describe("o escopo diz o botão que envia cada forma suja", () => {
+  it("junta os rótulos sem repetir, em ordem, e os tira quando a forma sai", () => {
+    const scope = renderHook(() => useUnsentWorkScope());
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(
+        UnsentWorkScope,
+        { value: scope.result.current[0] },
+        children
+      );
+
+    const sku = renderHook(() => useHoldSwap(true, "Salvar SKU"), { wrapper });
+    renderHook(() => useHoldSwap(true, "Salvar preço"), { wrapper });
+    renderHook(() => useHoldSwap(true, "Salvar preço"), { wrapper });
+    renderHook(() => useHoldSwap(true), { wrapper });
+    expect(scope.result.current[2]).toEqual(["Salvar preço", "Salvar SKU"]);
+
+    sku.unmount();
+    expect(scope.result.current[2]).toEqual(["Salvar preço"]);
+  });
+
+  it("sem forma suja não há rótulo", () => {
+    const scope = renderHook(() => useUnsentWorkScope());
+    expect(scope.result.current[2]).toEqual([]);
+  });
+});

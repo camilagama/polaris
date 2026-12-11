@@ -127,7 +127,9 @@ export function ProductVariantSkuSection({
   // a SKU saved from elsewhere (the warning's clear button of the default variant) shows in the field: a draft that
   // started from another saved text is stale, so the field shows what is saved
   const texts = rows.map((row) => draftText(drafts, row.id, row.saved));
-  useHoldSwap(changedIds(drafts, rows).length > 0);
+  const saveLabel =
+    configuration.variants.length === 1 ? "Salvar SKU" : "Salvar SKUs";
+  useHoldSwap(changedIds(drafts, rows).length > 0, saveLabel);
   const tooLongRow = rows.find((_, index) =>
     skuLengthError(texts[index] ?? "")
   );
@@ -231,9 +233,7 @@ export function ProductVariantSkuSection({
             ? undefined
             : `${skuFieldId(tooLongRow.id)}-error`
         }
-        buttonLabel={
-          configuration.variants.length === 1 ? "Salvar SKU" : "Salvar SKUs"
-        }
+        buttonLabel={saveLabel}
         disabled={isPending}
         onSubmit={handleSubmit}
       >
