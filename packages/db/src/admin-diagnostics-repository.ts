@@ -31,10 +31,9 @@ export async function listOrganizations(
   client: AdminQueryable,
   input: { after?: string | null; limit: number; query?: string | null }
 ): Promise<AdminOrganizationPage> {
-  const limit = Math.min(
-    Math.max(Math.trunc(input.limit), 1),
-    ADMIN_MAX_PAGE_SIZE
-  );
+  const limit = Number.isFinite(input.limit)
+    ? Math.min(Math.max(Math.trunc(input.limit), 1), ADMIN_MAX_PAGE_SIZE)
+    : ADMIN_MAX_PAGE_SIZE;
   const { rows } = await client.query(
     "SELECT public.admin_organizations_overview($1, $2, $3) AS result",
     [input.query?.trim() || null, limit, input.after ?? null]
