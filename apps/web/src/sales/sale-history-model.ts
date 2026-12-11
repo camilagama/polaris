@@ -10,6 +10,7 @@ import {
   formatInstant,
   formatQuantity,
 } from "../lib/format";
+import { personInitials } from "../lib/person-initials";
 import { rpcErrorReason } from "../lib/rpc-error";
 import { sumBrlAmounts } from "../lib/sum-brl";
 import { cancellationReasonLabel } from "./sale-cancellation-model";
@@ -294,16 +295,6 @@ function rowCustomerText(sale: SaleListEntryReadModel): string {
   return sale.customerName ?? "Cliente indisponível";
 }
 
-const NAME_SPACES = /\s+/u;
-
-function rowCustomerInitials(sale: SaleListEntryReadModel): string {
-  const words = (sale.customerName ?? "").trim().split(NAME_SPACES);
-  const [first] = words;
-  const last = words.length > 1 ? words.at(-1) : undefined;
-  const letters = [first, last].map((word) => Array.from(word ?? "")[0] ?? "");
-  return letters.join("").toLocaleUpperCase("pt-BR");
-}
-
 const methodLabel = (method: string) => methodLabels.get(method) ?? method;
 
 /** One method as before; two or more parts join their methods by position ("Pix + Crédito"), equal methods included. */
@@ -320,7 +311,7 @@ function rowMethodText(sale: SaleListEntryReadModel): string {
 export function historyRows(state: HistoryState): HistoryRow[] {
   return state.sales.map((sale) => ({
     backdated: sale.occurredOn < localDay(sale.confirmedAt),
-    customerInitials: rowCustomerInitials(sale),
+    customerInitials: personInitials(sale.customerName ?? ""),
     customerText: rowCustomerText(sale),
     dateTimeText: formatCalendarDateTime(sale.occurredOn, sale.occurredAt),
     detailHref: saleDetailHref(sale.id),
