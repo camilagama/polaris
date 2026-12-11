@@ -43,12 +43,15 @@ import { CustomerForm } from "./customer-form";
 import { CustomerList } from "./customer-list";
 import {
   CONTACT_REQUIRED_TEXT,
+  type ContactError,
+  CUSTOMER_EMAIL_INVALID_TEXT,
   type CustomerAction,
   type CustomerListStatus,
   customerErrorMessage,
   editedCustomerNotice,
   filterCustomers,
   hasCustomerContact,
+  hasMalformedCustomerEmail,
   lockedReasonFor,
   newCustomerSubject,
   STATUS_OPTIONS,
@@ -105,7 +108,7 @@ export function CustomersPage() {
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [contactError, setContactError] = useState<string | null>(null);
+  const [contactError, setContactError] = useState<ContactError | null>(null);
   // the form is a dialog: it opens for a new customer or for an edit, and the draft is only cleared once it has closed
   const [formOpen, setFormOpen] = useState(false);
   const customerLoadSequence = useRef(0);
@@ -465,10 +468,17 @@ export function CustomersPage() {
     async (allowPossibleDuplicates = false) => {
       if (!hasCustomerContact(draft)) {
         // beside the button and on the fields, not at the top of the page (U-24)
-        setContactError(CONTACT_REQUIRED_TEXT);
+        setContactError({ field: "both", text: CONTACT_REQUIRED_TEXT });
         setError(null);
         setNotice(null);
         focusLater(() => document.getElementById("customer-phone")?.focus());
+        return;
+      }
+      if (hasMalformedCustomerEmail(draft)) {
+        setContactError({ field: "email", text: CUSTOMER_EMAIL_INVALID_TEXT });
+        setError(null);
+        setNotice(null);
+        focusLater(() => document.getElementById("customer-email")?.focus());
         return;
       }
       setContactError(null);

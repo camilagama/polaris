@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import type { CustomerReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
@@ -240,6 +246,50 @@ describe("as ações da página de Clientes", () => {
       phone: "11900000001",
     });
     expect(api.findPossibleDuplicates).not.toHaveBeenCalled();
+  });
+
+  it("editar com e-mail incompleto marca só o e-mail, leva o foco a ele e não chama o servidor", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+    const email = await screen.findByLabelText("E-mail");
+    await user.type(email, "abc@");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(
+      await screen.findByText(
+        "Digite um e-mail completo, como nome@exemplo.com."
+      )
+    ).toBeTruthy();
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByLabelText("Telefone").getAttribute("aria-invalid")).toBe(
+      null
+    );
+    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
+  it("editar só o nome de um cliente que já tem e-mail completo, com espaços nas pontas, salva sem recusar o e-mail", async () => {
+    api.list.mockResolvedValue({
+      customers: [{ ...ana, email: "ana@exemplo.com" }],
+    });
+    api.update.mockResolvedValue({
+      changed: true,
+      customer: { ...ana, name: "Ana Souza", version: 4 },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+    const email = await screen.findByLabelText("E-mail");
+    await user.type(email, " ");
+    const name = screen.getByLabelText("Nome");
+    await user.clear(name);
+    await user.type(name, "Ana Souza");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText(UPDATED_NOTICE)).toBeTruthy();
+    expect(api.update).toHaveBeenCalledTimes(1);
+    expect(email.getAttribute("aria-invalid")).toBeNull();
   });
 
   it("salvar uma edição que não mudou nada diz Nada mudou.", async () => {
