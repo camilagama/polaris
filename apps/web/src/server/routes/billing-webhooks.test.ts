@@ -627,3 +627,71 @@ describe("an unresolved event is held for a retry only while its date is recent"
     expect(entry).not.toHaveProperty("reason");
   });
 });
+
+describe("what is exactly at the limits goes through", () => {
+  const LIMIT = 64 * 1024;
+
+  it("does not refuse a declared Content-Length of exactly 64 KiB, and refuses one byte more", async () => {
+    const t = setup();
+    const atLimit = await t.send("/webhooks/billing/fake", {
+      body: "{}",
+      headers: { ...signed, "content-length": String(LIMIT) },
+    });
+    expect(atLimit.status).toBe(200);
+    const over = await t.send("/webhooks/billing/fake", {
+      body: "{}",
+      headers: { ...signed, "content-length": String(LIMIT + 1) },
+    });
+    expect(over.status).toBe(413);
+  });
+
+  it("reads a body of exactly 64 KiB with no declared length, and refuses one byte more", async () => {
+    const t = setup();
+    const frame = JSON.stringify({ events: [], padding: "" });
+    const exact = JSON.stringify({
+      events: [],
+      padding: "x".repeat(LIMIT - frame.length),
+    });
+    expect(new TextEncoder().encode(exact)).toHaveLength(LIMIT);
+    const atLimit = await t.send("/webhooks/billing/fake", {
+      body: exact,
+      headers: signed,
+    });
+    expect(atLimit.status).toBe(200);
+    const over = await t.send("/webhooks/billing/fake", {
+      body: `${exact} `,
+      headers: signed,
+    });
+    expect(over.status).toBe(413);
+  });
+
+  it("stores the events of a delivery of exactly 50, while 51 are acknowledged and not stored", async () => {
+    const logged = vi
+      .spyOn(console, "info")
+      .mockImplementation(() => undefined);
+    const events = (count: number) =>
+      delivery(
+        ...Array.from({ length: count }, (_, index): [string, BillingFact] => [
+          `evt-${index}`,
+          charged,
+        ])
+      );
+    const t = setup();
+    const fifty = await t.send("/webhooks/billing/fake", {
+      body: events(50),
+      headers: signed,
+    });
+    expect(fifty.status).toBe(200);
+    await expect(fifty.json()).resolves.toMatchObject({ received: 50 });
+    expect(t.recorded).toHaveLength(50);
+    const flood = await setup();
+    const fiftyOne = await flood.send("/webhooks/billing/fake", {
+      body: events(51),
+      headers: signed,
+    });
+    logged.mockRestore();
+    expect(fiftyOne.status).toBe(200);
+    await expect(fiftyOne.json()).resolves.toMatchObject({ received: 0 });
+    expect(flood.recorded).toHaveLength(0);
+  });
+});
