@@ -252,8 +252,11 @@ async function openCatalog(page: Page, setup: unknown) {
   await page.route("**/rpc/product/list", (route) =>
     route.fulfill(rpc({ products: PRODUCTS }))
   );
-  await startLab(page, "public-catalog");
-  await heading(page, "Catálogo público");
+  await startLab(page, "public-catalog&moldura=configuracoes");
+  // on a phone the title is the section title of a tab of Configurações, not the h1 of the page
+  await page
+    .getByRole("heading", { exact: true, name: "Catálogo público" })
+    .waitFor();
   await page.getByLabel("Nome público").waitFor();
 }
 
