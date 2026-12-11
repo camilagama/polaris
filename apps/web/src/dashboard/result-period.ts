@@ -1,4 +1,8 @@
-import { lastOfMonth as lastOfMonthOf } from "@polaris/domain/inventory/calendar-date";
+import {
+  addCalendarDays,
+  calendarDaysBetween,
+  lastOfMonth as lastOfMonthOf,
+} from "@polaris/domain/inventory/calendar-date";
 import { monthBounds, monthOfDay } from "../expenses/expense-model";
 import { isCalendarDate } from "../lib/dates";
 import { shortcutLabel } from "../ui/date-range-shortcuts";
@@ -59,22 +63,13 @@ export const PRESET_LABELS: Readonly<Record<PeriodPreset, string>> = {
   year: shortcutLabel(PRESET_SHORTCUTS.year),
 };
 
-const DAY_MS = 86_400_000;
-
-function utcTime(day: string): number {
-  return Date.parse(`${day}T00:00:00.000Z`);
-}
-
-/** The calendar day `days` away from `day`. */
-export function addDays(day: string, days: number): string {
-  return new Date(utcTime(day) + days * DAY_MS).toISOString().slice(0, 10);
-}
+export const addDays = addCalendarDays;
 
 export const lastOfMonth = lastOfMonthOf;
 
 /** How many calendar days a period has, both ends counted. */
 export function dayCount(period: Period): number {
-  return Math.round((utcTime(period.to) - utcTime(period.from)) / DAY_MS) + 1;
+  return calendarDaysBetween(period.from, period.to) + 1;
 }
 
 /**
