@@ -276,7 +276,19 @@ describe("DataExportCards: pedir a cópia", () => {
     ]);
     const asking = button(REQUEST_BUTTON);
     expect(asking.getAttribute("aria-disabled")).toBe("true");
+    expect(describedBy(asking)?.textContent).toBe(REQUEST_DONE_TEXT);
+    expect(document.body.textContent).not.toContain(ALREADY_RUNNING_TEXT);
+  });
+
+  it("ao voltar com uma cópia preparando, o motivo do botão é a frase de espera, sem a confirmação", async () => {
+    calls.list.mockResolvedValue([item("exp-0", "requested")]);
+    mount();
+    await settle();
+
+    const asking = button(REQUEST_BUTTON);
+    expect(asking.getAttribute("aria-disabled")).toBe("true");
     expect(describedBy(asking)?.textContent).toBe(ALREADY_RUNNING_TEXT);
+    expect(document.body.textContent).not.toContain(REQUEST_DONE_TEXT);
   });
 
   it("o formato sai na ordem do contrato, não na ordem dos cliques", async () => {
