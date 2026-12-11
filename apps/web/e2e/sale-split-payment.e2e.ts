@@ -7,6 +7,7 @@ import {
   LAB_SECOND_PROFILE_SERVER_VERSION,
 } from "../src/offline-poc/sale-lab-server";
 import { SPLIT_PROFILE_HINT } from "../src/sales/sale-payment-hints";
+import { expectFocusRing } from "./focus-ring";
 import { chooseSelectOption } from "./select-option";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -447,6 +448,29 @@ for (const viewport of [
     expect(
       Math.abs((await textLeft(fees)) - (await textLeft(feesTotal)))
     ).toBeLessThan(0.6);
+    const ringBeyondClip = async (button: Locator) => {
+      await button.focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      await expectFocusRing(button);
+      return button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const ring =
+          Number.parseFloat(style.outlineWidth) +
+          Number.parseFloat(style.outlineOffset);
+        let clip = element.parentElement;
+        while (clip && getComputedStyle(clip).overflowX === "visible") {
+          clip = clip.parentElement;
+        }
+        return (
+          element.getBoundingClientRect().left -
+          ring -
+          (clip?.getBoundingClientRect().left ?? 0)
+        );
+      });
+    };
+    expect(await ringBeyondClip(end)).toBeGreaterThanOrEqual(0);
+    expect(await ringBeyondClip(fees)).toBeGreaterThanOrEqual(0);
   });
 }
 
