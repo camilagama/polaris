@@ -1,3 +1,4 @@
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { canonicalJson } from "../../lib/canonical-json";
 
 /**
@@ -65,8 +66,6 @@ export class InvalidOutboxCommandError extends Error {
   }
 }
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const typePattern = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 const rejectionCodePattern = /^[a-z][a-z0-9_]{0,63}$/;
 
@@ -114,13 +113,10 @@ function assertText(value: unknown, reason: string, max: number): void {
 
 /** Throws `InvalidOutboxCommandError` unless the envelope is well formed. */
 export function assertOutboxCommandInput(input: OutboxCommandInput): void {
-  if (
-    typeof input.commandId !== "string" ||
-    !uuidPattern.test(input.commandId)
-  ) {
+  if (!isUuid(input.commandId)) {
     throw new InvalidOutboxCommandError("command_id");
   }
-  if (typeof input.deviceId !== "string" || !uuidPattern.test(input.deviceId)) {
+  if (!isUuid(input.deviceId)) {
     throw new InvalidOutboxCommandError("device_id");
   }
   assertText(input.organizationId, "organization_id", 255);

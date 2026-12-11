@@ -1,5 +1,6 @@
 import type { ProductReadModel } from "@polaris/contracts";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { rpcErrorCode } from "../lib/rpc-error";
 import { productErrorMessage } from "./product-errors";
 
@@ -19,22 +20,19 @@ export type ProductsLink =
   | { kind: "archived" }
   | { kind: "product"; productId: string; variantId: string | null };
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 export function readProductsLink(search: string): ProductsLink {
   const params = new URLSearchParams(search);
   const product = params.get("produto");
   if (product !== null) {
     const productId = product.trim();
-    if (!uuidPattern.test(productId)) {
+    if (!isUuid(productId)) {
       return { kind: "none" };
     }
     const variant = params.get("variante")?.trim() ?? "";
     return {
       kind: "product",
       productId: productId.toLowerCase(),
-      variantId: uuidPattern.test(variant) ? variant.toLowerCase() : null,
+      variantId: isUuid(variant) ? variant.toLowerCase() : null,
     };
   }
   if (params.get("importar") === "1") {
