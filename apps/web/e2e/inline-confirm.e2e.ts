@@ -350,7 +350,11 @@ test("Categorias: enquanto a exclusão corre, a caixa fica, Manter e Excluir fic
 
   release();
   await expect(box).toHaveCount(0);
-  await expect(page.getByText("excluída;")).toBeVisible();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: `Categoria “${LONG_CATEGORY}” excluída.` })
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: `Mais ações para ${LONG_CATEGORY}` })
   ).toHaveCount(0);

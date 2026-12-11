@@ -259,6 +259,18 @@ describe("the secrets of the token", () => {
       ).toEqual({ current: SECRET });
     }
   });
+
+  it("take a secret of exactly 32 characters, as the current one and as the previous one", () => {
+    const current = "c".repeat(32);
+    const previous = "q".repeat(32);
+    expect(
+      unsubscribeSecretsOf({
+        BETTER_AUTH_SECRET: SESSION_SECRET,
+        UNSUBSCRIBE_TOKEN_PREVIOUS_SECRET: previous,
+        UNSUBSCRIBE_TOKEN_SECRET: current,
+      })
+    ).toEqual({ current, previous });
+  });
 });
 
 describe("the link of the e-mail", () => {

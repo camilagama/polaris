@@ -19,8 +19,8 @@ import {
  * Visual regression: one state per screen of `ui-screens.ts`, plus the error and empty states the guardrails already
  * measure, at 360 (phone, touch) and 1280 (mouse) px, in the light and dark themes, against the baselines in
  * `ui-visual.e2e.ts-snapshots/`. The browser is the Chromium of the pinned Playwright image
- * (`scripts/visual-browser.ts`); `bun run test:visual:update` draws the baselines again in that image
- * (docs/runbooks/testes-de-tela.md, "Regressão visual").
+ * (`scripts/visual-browser.ts`); `cd apps/web && bun run test:visual:update` draws the baselines again in
+ * that image (docs/runbooks/testes-de-tela.md, "Regressão visual").
  *
  * What makes two runs draw the same pixels: the image, the app's own fonts awaited, no animation, caret or motion,
  * the network idle plus one frame, the page clock fixed in the São Paulo zone, and the fixed fixtures of the states.

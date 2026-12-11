@@ -512,7 +512,7 @@ test("Categorias: remover pede confirmação na linha, 'Manter categoria' desist
   await menuOf(page, "Camisetas").click();
   await page.getByRole("menuitem", { exact: true, name: "Excluir…" }).click();
   await page.getByRole("button", { name: "Excluir categoria" }).click();
-  await expect(page.getByText("Categoria “Camisetas” excluída;")).toBeVisible();
+  await expect(page.getByText("Categoria “Camisetas” excluída.")).toBeVisible();
   expect(removed).toHaveLength(1);
 
   // a removed category is only read: no menu, and the reason in words

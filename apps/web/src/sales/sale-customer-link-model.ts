@@ -777,7 +777,9 @@ export function pickerView(state: LinkPanelState): PickerView {
       href: "/customers",
       kind: "empty",
       message:
-        "Nenhum outro cliente ativo para escolher. Cadastre ou restaure um cliente na tela de clientes.",
+        currentId === null
+          ? "Você ainda não tem cliente ativo. Cadastre ou restaure um na tela de clientes."
+          : "Nenhum outro cliente ativo para escolher. Cadastre ou restaure um cliente na tela de clientes.",
     };
   }
   return { kind: "ready", options };
