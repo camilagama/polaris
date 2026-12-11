@@ -1,4 +1,5 @@
 import { MAX_INVENTORY_QUANTITY } from "@polaris/domain/inventory/inventory";
+import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { parseUnitCost } from "../inventory/stock-command-model";
 import { parseMoneyText } from "../sales/sale-form-model";
@@ -116,5 +117,5 @@ export function openingUnitsText(input: {
   if (!quantity) {
     return "";
   }
-  return ` com ${formatQuantity(quantity)} ${quantity === 1 ? "unidade" : "unidades"}`;
+  return ` com ${quantityText(quantity, "unidade", "unidades")}`;
 }
