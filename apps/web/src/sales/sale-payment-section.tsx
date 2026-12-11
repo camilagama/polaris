@@ -807,7 +807,7 @@ function SplitEnd({ onEnd }: SplitEndProps) {
   if (!confirming) {
     return (
       <Button
-        className="justify-self-start"
+        className="-ml-1.25 justify-self-start px-1"
         id="sale-split-end"
         onClick={handleAsk}
         size="sm"

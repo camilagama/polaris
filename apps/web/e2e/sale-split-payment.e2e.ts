@@ -7,6 +7,7 @@ import {
   LAB_SECOND_PROFILE_SERVER_VERSION,
 } from "../src/offline-poc/sale-lab-server";
 import { SPLIT_PROFILE_HINT } from "../src/sales/sale-payment-hints";
+import { expectFocusRing } from "./focus-ring";
 import { chooseSelectOption } from "./select-option";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
@@ -405,6 +406,71 @@ for (const viewport of [
     }
     expect(Math.abs(right(amount2) - right(amount1))).toBeLessThan(1);
     expect(Math.abs(right(amount2) - right(subtotal))).toBeLessThan(1);
+  });
+}
+
+for (const viewport of [
+  { height: 740, width: 360 },
+  { height: 800, width: 1280 },
+]) {
+  test(`a ${viewport.width} px "Voltar a um pagamento só" e "Ver taxas e prazo" começam na borda do texto vizinho`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openSaleLab(page);
+    await sellShirtFor300(page);
+    await splitButton(page).click();
+    await chooseSelectOption(part(page, 1), "Método", "Pix");
+    await part(page, 1).getByLabel("Valor").fill("100,00");
+    await chooseSelectOption(part(page, 1), "Forma de receber", LAB_PROFILE);
+    await chooseSelectOption(part(page, 2), "Método", "Dinheiro");
+    await chooseSelectOption(part(page, 2), "Forma de receber", LAB_PROFILE);
+    const summary = page.getByRole("region", { exact: true, name: "Resumo" });
+    const end = page.getByRole("button", {
+      exact: true,
+      name: "Voltar a um pagamento só",
+    });
+    const fees = summary.getByRole("button", { name: "Ver taxas e prazo" });
+    await expect(fees).toBeVisible();
+    const textLeft = (target: Locator) =>
+      target.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().left;
+      });
+    const hint = page.getByText(SPLIT_PROFILE_HINT, { exact: true });
+    const feesTotal = summary.getByText("Taxas das duas partes", {
+      exact: true,
+    });
+    expect(
+      Math.abs((await textLeft(end)) - (await textLeft(hint)))
+    ).toBeLessThan(0.6);
+    expect(
+      Math.abs((await textLeft(fees)) - (await textLeft(feesTotal)))
+    ).toBeLessThan(0.6);
+    const ringBeyondClip = async (button: Locator) => {
+      await button.focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      await expectFocusRing(button);
+      return button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const ring =
+          Number.parseFloat(style.outlineWidth) +
+          Number.parseFloat(style.outlineOffset);
+        let clip = element.parentElement;
+        while (clip && getComputedStyle(clip).overflowX === "visible") {
+          clip = clip.parentElement;
+        }
+        return (
+          element.getBoundingClientRect().left -
+          ring -
+          (clip?.getBoundingClientRect().left ?? 0)
+        );
+      });
+    };
+    expect(await ringBeyondClip(end)).toBeGreaterThanOrEqual(0);
+    expect(await ringBeyondClip(fees)).toBeGreaterThanOrEqual(0);
   });
 }
 

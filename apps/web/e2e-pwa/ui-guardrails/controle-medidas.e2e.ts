@@ -73,6 +73,32 @@ test.describe("controle: cada verificação pega a falha", () => {
     expect(beyondScreen).toContain("a página rola de lado");
   });
 
+  test("1b. uma margem negativa deixa passar do pai só o tamanho dela", async ({
+    page,
+  }) => {
+    await openScreen(gallery, page);
+    expect(await overflowFaults(page)).toEqual([]);
+    await page.evaluate(() => {
+      const box = document.createElement("section");
+      box.setAttribute("aria-label", "sangria");
+      box.style.width = "200px";
+      box.style.marginLeft = "24px";
+      const bleed = document.createElement("div");
+      bleed.textContent = "Sangria de 5 px";
+      bleed.style.marginLeft = "-5px";
+      const past = document.createElement("div");
+      past.textContent = "Passa mais que a margem";
+      past.style.marginLeft = "-5px";
+      past.style.position = "relative";
+      past.style.left = "-12px";
+      box.append(bleed, past);
+      document.querySelector("main")?.append(box);
+    });
+    const faults = (await overflowFaults(page)).join("\n");
+    expect(faults).not.toContain('div "Sangria de 5 px"');
+    expect(faults).toContain('div "Passa mais que a margem" sai de section');
+  });
+
   test("2. um botão pequeno e dois botões com áreas que se encontram", async ({
     page,
   }) => {
