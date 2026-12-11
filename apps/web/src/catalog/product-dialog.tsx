@@ -47,6 +47,18 @@ import { ResultNotice } from "@/ui/result-notice";
 /** The three tabs of a product that exists; a new one has only its data (the product in one step, AC-24). */
 export type ProductTab = "dados" | "imagens" | "variantes";
 
+/** A tab holding work that was not sent, and the buttons that send it (as their labels read). */
+export interface UnsentTab {
+  saves: readonly string[];
+  tab: ProductTab;
+}
+
+type TabUnsentReport = (
+  tab: ProductTab,
+  unsent: boolean,
+  saves: readonly string[]
+) => void;
+
 const TAB_LABELS: Record<ProductTab, string> = {
   dados: "Dados",
   imagens: "Imagens",
@@ -85,7 +97,7 @@ interface ProductDialogProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onTabChange: (tab: ProductTab) => void;
   /** The tabs other than "Dados" that hold work not saved yet (a save of the data must not close over it). */
-  onUnsentTabsChange: (tabs: ProductTab[]) => void;
+  onUnsentTabsChange: (tabs: UnsentTab[]) => void;
   /** Each change of what is typed in the configuration of the variants, kept by the page as the data are. */
   onVariantsDraftChange: (
     productId: string,
@@ -131,13 +143,13 @@ function TabScope({
   tab,
 }: {
   children: ReactNode;
-  onUnsent: (tab: ProductTab, unsent: boolean) => void;
+  onUnsent: TabUnsentReport;
   tab: ProductTab;
 }) {
-  const [report, unsent] = useUnsentWorkScope();
+  const [report, unsent, saves] = useUnsentWorkScope();
   useEffect(() => {
-    onUnsent(tab, unsent);
-  }, [onUnsent, tab, unsent]);
+    onUnsent(tab, unsent, saves);
+  }, [onUnsent, tab, unsent, saves]);
   return <UnsentWorkScope value={report}>{children}</UnsentWorkScope>;
 }
 
@@ -164,7 +176,7 @@ interface ProductTabsProps {
   form: ReactNode;
   onProductUpdated: (product: ProductReadModel) => void;
   onTabChange: (tab: ProductTab) => void;
-  onUnsent: (tab: ProductTab, unsent: boolean) => void;
+  onUnsent: TabUnsentReport;
   onVariantsDraftChange: (
     productId: string,
     draft: VariantConfigurationDraft | null
@@ -300,18 +312,24 @@ function ProductDialogBody({
   const dataInvalid = showRequired && productFormHasErrors(draft, editing);
   const offlineEdit = isOffline && editing;
 
-  const unsentTabs = useRef(new Set<ProductTab>());
-  const handleUnsent = useCallback(
-    (which: ProductTab, unsent: boolean) => {
-      if (unsentTabs.current.has(which) === unsent) {
+  const unsentTabs = useRef(new Map<ProductTab, readonly string[]>());
+  const handleUnsent = useCallback<TabUnsentReport>(
+    (which, unsent, saves) => {
+      const before = unsentTabs.current.get(which);
+      if (unsent ? before?.join("\n") === saves.join("\n") : !before) {
         return;
       }
       if (unsent) {
-        unsentTabs.current.add(which);
+        unsentTabs.current.set(which, saves);
       } else {
         unsentTabs.current.delete(which);
       }
-      onUnsentTabsChange([...unsentTabs.current]);
+      onUnsentTabsChange(
+        [...unsentTabs.current].map(([entryTab, labels]) => ({
+          saves: labels,
+          tab: entryTab,
+        }))
+      );
     },
     [onUnsentTabsChange]
   );

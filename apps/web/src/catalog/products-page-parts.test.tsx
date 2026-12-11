@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { ResultNotice } from "@/ui/result-notice";
+import type { ProductReadModel } from "@polaris/contracts";
 import {
+  editNotice,
   importedNotice,
   OFFLINE_NOTICE_ID,
   ProductsHeader,
@@ -108,5 +110,55 @@ describe("importedNotice (T446-1)", () => {
     expect(importedNotice(12)).toBe("12 produtos importados.");
     expect(importedNotice(1)).toBe("1 produto importado.");
     expect(importedNotice(0)).toBe("Nenhum produto importado.");
+  });
+});
+
+describe("editNotice", () => {
+  const shirt = { name: "Camiseta" } as ProductReadModel;
+  const price = { saves: ["Salvar preço"], tab: "variantes" } as const;
+
+  it("com os dados mudados e nada pendente, diz só que o produto foi atualizado", () => {
+    expect(editNotice(shirt, true, [])).toBe("Produto “Camiseta” atualizado.");
+  });
+
+  it("com nada mudado e nada pendente, diz Nada mudou.", () => {
+    expect(editNotice(shirt, false, [])).toBe("Nada mudou.");
+  });
+
+  it("só a variante mudou: diz qual botão da aba salva e não diz Nada mudou.", () => {
+    expect(editNotice(shirt, false, [price])).toBe(
+      "Falta tocar em Salvar preço na aba Variantes."
+    );
+  });
+
+  it("só os dados mudaram e a variante ficou pendente: diz o que foi salvo e o botão que falta", () => {
+    expect(editNotice(shirt, true, [price])).toBe(
+      "Produto “Camiseta” atualizado. Falta tocar em Salvar preço na aba Variantes."
+    );
+  });
+
+  it("preço e SKU pendentes: os dois botões", () => {
+    expect(
+      editNotice(shirt, false, [
+        { saves: ["Salvar preço", "Salvar SKU"], tab: "variantes" },
+      ])
+    ).toBe("Falta tocar em Salvar preço e Salvar SKU na aba Variantes.");
+  });
+
+  it("variantes e imagens pendentes, na ordem das abas e não na ordem em que chegaram", () => {
+    expect(
+      editNotice(shirt, false, [
+        { saves: ["Enviar imagem"], tab: "imagens" },
+        { saves: ["Salvar variantes"], tab: "variantes" },
+      ])
+    ).toBe(
+      "Falta tocar em Salvar variantes na aba Variantes e em Enviar imagem na aba Imagens."
+    );
+  });
+
+  it("aba pendente sem o nome do botão: manda ao botão de salvar da aba", () => {
+    expect(editNotice(shirt, false, [{ saves: [], tab: "variantes" }])).toBe(
+      "Falta tocar no botão de salvar da aba Variantes."
+    );
   });
 });

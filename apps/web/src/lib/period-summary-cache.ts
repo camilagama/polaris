@@ -3,6 +3,10 @@ import {
   type CogsCoverage,
   cogsCoverage,
 } from "@polaris/domain/economics/period-summary";
+import {
+  addCalendarDays,
+  calendarDaysBetween,
+} from "@polaris/domain/inventory/calendar-date";
 import type { PreferenceStorage } from "./current-organization-model";
 import { isRecord } from "./is-record";
 
@@ -193,15 +197,6 @@ function isInstant(value: unknown): boolean {
   return isText(value) && !Number.isNaN(Date.parse(value));
 }
 
-const DAY_MS = 86_400_000;
-
-/** The date `days` after `date` (both `YYYY-MM-DD`). */
-function dateAfter(date: string, days: number): string {
-  return new Date(Date.parse(`${date}T00:00:00.000Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
-}
-
 /** Absent (an older copy), null (unknown, never zero) or money. */
 function isOptionalMoney(value: unknown): boolean {
   return value === undefined || value === null || isMoney(value);
@@ -229,7 +224,7 @@ function isDailyByDate(value: unknown, period: Dictionary): boolean {
   return (
     value.length > 0 &&
     value.every(
-      (day, index) => isEntry(day) && day.date === dateAfter(from, index)
+      (day, index) => isEntry(day) && day.date === addCalendarDays(from, index)
     ) &&
     (value.at(-1) as Dictionary).date === period.to
   );
@@ -242,13 +237,7 @@ function isBucket(value: unknown, from: string): value is Dictionary {
     value.date === from &&
     isDate(value.to) &&
     value.to >= from &&
-    value.days ===
-      Math.round(
-        (Date.parse(`${value.to}T00:00:00.000Z`) -
-          Date.parse(`${from}T00:00:00.000Z`)) /
-          DAY_MS
-      ) +
-        1 &&
+    value.days === calendarDaysBetween(from, value.to) + 1 &&
     isCount(value.unknownDays) &&
     (value.unknownDays as number) <= (value.days as number)
   );
@@ -274,10 +263,10 @@ function isDailyByMonth(
     ) {
       return false;
     }
-    next = dateAfter(month.to as string, 1);
+    next = addCalendarDays(month.to as string, 1);
   }
   if (afterToday === undefined) {
-    return value.length > 0 && next === dateAfter(period.to, 1);
+    return value.length > 0 && next === addCalendarDays(period.to, 1);
   }
   return isBucket(afterToday, next) && afterToday.to === period.to;
 }

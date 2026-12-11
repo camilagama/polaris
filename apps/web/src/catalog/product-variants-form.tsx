@@ -250,6 +250,8 @@ function refusalIsShown(
 }
 
 /** A read that hangs falls back to the product's limit, as a failed one: the form waits for it with every field off. */
+const SAVE_VARIANTS_LABEL = "Salvar variantes";
+
 const PLAN_READ_TIMEOUT_MS = 5000;
 
 /** The label may be longer than the window with a large font: the button grows in height instead of past the box. */
@@ -517,7 +519,7 @@ export function ProductVariantConfigurationForm({
     valueLines,
     variants,
   });
-  useHoldSwap(unsaved);
+  useHoldSwap(unsaved, SAVE_VARIANTS_LABEL);
   // the dialog keeps what was typed while it is closed by Esc, × or the step back, as it keeps the data
   useEffect(() => {
     onDraftChange(
@@ -958,7 +960,7 @@ export function ProductVariantConfigurationForm({
           size="xl"
           type="submit"
         >
-          {isPending ? "Salvando…" : "Salvar variantes"}
+          {isPending ? "Salvando…" : SAVE_VARIANTS_LABEL}
         </Button>
       </div>
       {saveReason === saveReasonId(product.id) ? (
