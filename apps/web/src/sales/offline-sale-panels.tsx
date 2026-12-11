@@ -8,6 +8,7 @@ import { Money } from "@/ui/money";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { OfflineNotice } from "../app-shell/offline-notice";
+import { countText, pluralWord } from "../lib/count-text";
 import { formatBrlAmount, formatInstant } from "../lib/format";
 import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
@@ -119,10 +120,7 @@ function SavedSaleWhen({
     const lines = line.count?.lines ?? null;
     return (
       <span className="tabular-nums">
-        {[
-          date,
-          lines === null ? null : `${lines} ${lines === 1 ? "item" : "itens"}`,
-        ]
+        {[date, lines === null ? null : countText(lines, "item", "itens")]
           .filter(Boolean)
           .join(" · ")}
       </span>
@@ -186,8 +184,12 @@ export function SavedSaleRow({
             <AlertDescription className="[&_p]:mb-1!">
               <p>
                 O estoque do aparelho parece não cobrir{" "}
-                {line.stockWarnings.length === 1 ? "este item" : "estes itens"}.
-                A venda foi guardada mesmo assim; o Polaris confere e pode
+                {pluralWord(
+                  line.stockWarnings.length,
+                  "este item",
+                  "estes itens"
+                )}
+                . A venda foi guardada mesmo assim; o Polaris confere e pode
                 recusá-la.
               </p>
               <ul className="list-disc pl-4">

@@ -4,11 +4,11 @@ import type {
   SaleListEntryReadModel,
 } from "@polaris/contracts";
 import { type Period, rangeProblem } from "../dashboard/result-period";
+import { quantityText } from "../lib/count-text";
 import {
   formatBrlAmount,
   formatCalendarDateTime,
   formatInstant,
-  formatQuantity,
 } from "../lib/format";
 import { personInitials } from "../lib/person-initials";
 import { rpcErrorReason } from "../lib/rpc-error";
@@ -316,7 +316,7 @@ export function historyRows(state: HistoryState): HistoryRow[] {
     dateTimeText: formatCalendarDateTime(sale.occurredOn, sale.occurredAt),
     detailHref: saleDetailHref(sale.id),
     id: sale.id,
-    itemCountText: `${formatQuantity(sale.itemCount)} ${sale.itemCount === 1 ? "item" : "itens"}`,
+    itemCountText: quantityText(sale.itemCount, "item", "itens"),
     methodText: rowMethodText(sale),
     returnsBadge: sale.hasReturns ? RETURNS_BADGE : null,
     splitPayment: (sale.paymentMethods?.length ?? 0) > 1,
@@ -433,7 +433,7 @@ export function historyFooterView(input: {
     return {
       count:
         read.status === "ready"
-          ? `${formatQuantity(read.salesCount)} ${read.salesCount === 1 ? "venda" : "vendas"}`
+          ? quantityText(read.salesCount, "venda", "vendas")
           : "",
       hasHelp: true,
       label: PERIOD_TOTAL_LABEL,
@@ -515,10 +515,10 @@ export function historyListCount(view: HistoryView, hasMore: boolean): string {
     view.kind === "ready"
       ? view.rows.filter((row) => row.statusTone === "cancelled").length
       : 0;
-  const sales = `${formatQuantity(rows)} ${rows === 1 ? "venda" : "vendas"}`;
+  const sales = quantityText(rows, "venda", "vendas");
   const cancelledText =
     cancelled > 0
-      ? `, ${formatQuantity(cancelled)} ${cancelled === 1 ? "cancelada" : "canceladas"}`
+      ? `, ${quantityText(cancelled, "cancelada", "canceladas")}`
       : "";
   return `${sales}${cancelledText}${hasMore && rows > 0 ? " · há mais" : ""}`;
 }
@@ -624,11 +624,11 @@ function returnedLineText(
   returned: number,
   restocked: number
 ): string {
-  const returnedText = `${formatQuantity(returned)} ${returned === 1 ? "devolvida" : "devolvidas"}`;
+  const returnedText = quantityText(returned, "devolvida", "devolvidas");
   const restockedText =
     restocked === 0
       ? "nenhuma voltou ao estoque"
-      : `${formatQuantity(restocked)} ${restocked === 1 ? "voltou" : "voltaram"} ao estoque`;
+      : `${quantityText(restocked, "voltou", "voltaram")} ao estoque`;
   return `${label}: ${returnedText}, ${restockedText}`;
 }
 

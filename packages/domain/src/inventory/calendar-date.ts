@@ -36,7 +36,9 @@ const DAY_MS = 86_400_000;
 
 function utcMidnightOf(date: string): number {
   const [year, month, day] = date.split("-").map(Number);
-  return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
+  const midnight = new Date(0);
+  midnight.setUTCFullYear(year ?? 0, (month ?? 1) - 1, day ?? 1);
+  return midnight.getTime();
 }
 
 /** The calendar date `days` after `date` (before it when negative), both as YYYY-MM-DD. */
