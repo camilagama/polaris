@@ -155,14 +155,18 @@ function confirmProps(gate: CloseGate, sending: boolean) {
  * The server's positive answer that the store has no renewal, asked each time the dialog opens. Until it answers,
  * and when it fails, the dialog says what it said before the question existed.
  */
-function useClosureRenewal(organizationId: string, open: boolean) {
+function useClosureRenewal(
+  organizationId: string,
+  open: boolean,
+  billingSelfService: boolean
+) {
   const [renewal, setRenewal] = useState<ClosureRenewal>("unknown_or_present");
   useEffect(() => {
-    if (!open) {
+    setRenewal("unknown_or_present");
+    if (!(open && billingSelfService)) {
       return;
     }
     let current = true;
-    setRenewal("unknown_or_present");
     const ask = async () => {
       try {
         const facts = await orpcClient.organization.closureFacts({
@@ -179,7 +183,7 @@ function useClosureRenewal(organizationId: string, open: boolean) {
     return () => {
       current = false;
     };
-  }, [open, organizationId]);
+  }, [billingSelfService, open, organizationId]);
   return renewal;
 }
 
@@ -200,7 +204,7 @@ function CloseDialog({
 }: CloseDialogProps) {
   const online = useConnectionOnline();
   const queue = useDeviceQueue(organizationId, open);
-  const renewal = useClosureRenewal(organizationId, open);
+  const renewal = useClosureRenewal(organizationId, open, billingSelfService);
   const [typed, setTyped] = useState("");
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<CloseRefusal | null>(null);

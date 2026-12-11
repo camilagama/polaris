@@ -199,9 +199,10 @@ export function createOrganizationRpcHandlers(
   );
 
   /**
-   * The only fact the closure dialog may drop a line for. The flag is asked first, so with it off everyone gets the
-   * unknown answer; the tenant transaction proves the owner (`organization:close`) and gives the server's
-   * organization; the billing role reads afterwards, outside it. Never a guess: every doubt is `unknown_or_present`.
+   * The only fact the closure dialog may drop a line for. The tenant transaction proves the owner
+   * (`organization:close`) and gives the server's organization; then the flag, so with it off the answer is the
+   * unknown one; then the billing role reads, outside the transaction. Never a guess: every doubt is
+   * `unknown_or_present`.
    */
   const closureFacts = implementContract.organization.closureFacts.handler(
     async ({ context, input }) => {

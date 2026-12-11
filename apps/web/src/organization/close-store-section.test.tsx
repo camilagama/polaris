@@ -377,4 +377,23 @@ describe("CloseStoreSection: a linha da renovação", () => {
 
     expect(within(dialog).getByText(BILLING_ON_TEXT)).toBeTruthy();
   });
+
+  it("ao reabrir, a resposta da abertura anterior não vale: a linha volta até o servidor responder de novo", async () => {
+    idle.closureFacts.mockResolvedValueOnce({ renewal: "none" });
+    const { dialog, user } = await openDialog();
+    await waitFor(() =>
+      expect(within(dialog).queryByText(BILLING_ON_TEXT)).toBeNull()
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: CLOSE_BACK_BUTTON })
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog", TITLE)).toBeNull());
+
+    idle.closureFacts.mockReturnValue(new Promise(() => undefined));
+    await user.click(screen.getByRole("button", { name: CLOSE_OPEN_BUTTON }));
+    const reopened = await screen.findByRole("dialog", TITLE);
+
+    expect(within(reopened).getByText(BILLING_ON_TEXT)).toBeTruthy();
+    expect(idle.closureFacts).toHaveBeenCalledTimes(2);
+  });
 });
