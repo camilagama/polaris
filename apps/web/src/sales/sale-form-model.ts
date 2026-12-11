@@ -29,7 +29,7 @@ import {
   SaleAdjustmentLimitError,
   SaleDiscountExceedsSubtotalError,
 } from "@polaris/domain/sales/sale-adjustments";
-import { quantityText } from "../lib/count-text";
+import { countText, quantityText } from "../lib/count-text";
 import {
   formatBrlAmount,
   formatBrlCents,
@@ -1215,7 +1215,7 @@ function describeSettlementDays(days: number | null): string {
   if (days === null) {
     return "desconhecido, não é zero";
   }
-  return `${days} ${days === 1 ? "dia" : "dias"} (estimativa, não é a data do recebimento)`;
+  return `${countText(days, "dia", "dias")} (estimativa, não é a data do recebimento)`;
 }
 
 export interface FeePreview {
@@ -1388,9 +1388,7 @@ export function saleExtrasSummary(
           .join(", ");
   const count = form.adjustments.length;
   const adjustmentsText =
-    count === 0
-      ? "Sem ajuste"
-      : `${count} ${count === 1 ? "ajuste" : "ajustes"}`;
+    count === 0 ? "Sem ajuste" : countText(count, "ajuste", "ajustes");
   return `${dateText} · ${adjustmentsText}`;
 }
 
