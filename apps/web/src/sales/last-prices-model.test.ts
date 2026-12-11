@@ -164,6 +164,18 @@ describe("remembered prices", () => {
       blue,
     ]);
   });
+
+  it("drops entries whose day is not a real date", () => {
+    const { storage } = memoryStorage({
+      [lastPricesKey(organizationId)]: JSON.stringify({
+        [blue]: { charged: "49.90", listed: "59.90", on: "2026-10-13" },
+        [green]: { charged: "1.00", listed: "1.00", on: "2026-02-30" },
+      }),
+    });
+    expect(Object.keys(readLastPrices(storage, organizationId))).toEqual([
+      blue,
+    ]);
+  });
 });
 
 describe("price suggestions", () => {
