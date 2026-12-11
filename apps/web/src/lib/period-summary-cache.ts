@@ -4,6 +4,7 @@ import {
   cogsCoverage,
 } from "@polaris/domain/economics/period-summary";
 import type { PreferenceStorage } from "./current-organization-model";
+import { isRecord } from "./is-record";
 
 /**
  * The last confirmed result of a month as of the last time the dashboard read it
@@ -131,10 +132,6 @@ const QUALITY_COUNTS = [
 
 type Dictionary = Record<string, unknown>;
 
-function isDictionary(value: unknown): value is Dictionary {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 const isText = (value: unknown): value is string => typeof value === "string";
 /** Money text, which a sum on screen can read. */
 export const isMoney = (value: unknown): value is string =>
@@ -155,7 +152,7 @@ function hasAll(
 
 function isCards(value: unknown): boolean {
   return (
-    isDictionary(value) &&
+    isRecord(value) &&
     hasAll(value, CARD_COUNTS, isCount) &&
     hasAll(value, CARD_TEXTS, isMoney) &&
     (value.marginPercent === null || isPercent(value.marginPercent)) &&
@@ -166,7 +163,7 @@ function isCards(value: unknown): boolean {
 /** `cogsCoverage` is not checked: absent, unknown or of another type, the screen derives it (`cogsCoverageOf`). */
 function isQuality(value: unknown): boolean {
   return (
-    isDictionary(value) &&
+    isRecord(value) &&
     hasAll(value, QUALITY_COUNTS, isCount) &&
     typeof value.level === "string" &&
     QUALITY_LEVELS.includes(value.level) &&
@@ -189,7 +186,7 @@ export function isDate(value: unknown): value is string {
 }
 
 function isPeriod(value: unknown): boolean {
-  return isDictionary(value) && isDate(value.from) && isDate(value.to);
+  return isRecord(value) && isDate(value.from) && isDate(value.to);
 }
 
 function isInstant(value: unknown): boolean {
@@ -213,7 +210,7 @@ function isOptionalMoney(value: unknown): boolean {
 /** The fields of an entry of the series that every entry has, by date or by month. */
 function isEntry(day: unknown): day is Dictionary {
   return (
-    isDictionary(day) &&
+    isRecord(day) &&
     isDate(day.date) &&
     isMoney(day.netSales) &&
     isCount(day.salesCount) &&
@@ -295,7 +292,7 @@ function isDaily(
   if (value === undefined) {
     return granularity === undefined && afterToday === undefined;
   }
-  if (!isDictionary(period)) {
+  if (!isRecord(period)) {
     return false;
   }
   if (granularity === "month") {
@@ -318,7 +315,7 @@ function isTopProducts(value: unknown): boolean {
     (Array.isArray(value) &&
       value.every(
         (entry) =>
-          isDictionary(entry) &&
+          isRecord(entry) &&
           (entry.coverAssetId === undefined ||
             entry.coverAssetId === null ||
             (isText(entry.coverAssetId) &&
@@ -337,10 +334,10 @@ function isTopProducts(value: unknown): boolean {
 /** True when the value has every field the dashboard reads, with the right kind of value. */
 export function isPeriodSummary(value: unknown): value is StoredPeriodSummary {
   return (
-    isDictionary(value) &&
+    isRecord(value) &&
     isInstant(value.generatedAt) &&
     isCards(value.cards) &&
-    isDictionary(value.chain) &&
+    isRecord(value.chain) &&
     hasAll(value.chain, CHAIN_TEXTS, isMoney) &&
     isPeriod(value.period) &&
     isDaily(value.daily, value.period, value.granularity, value.afterToday) &&
@@ -389,7 +386,7 @@ function readEntry(
 ): StoredPeriodSummary | null {
   const parsed: unknown = JSON.parse(storage.getItem(key) ?? "null");
   if (
-    !isDictionary(parsed) ||
+    !isRecord(parsed) ||
     parsed.month !== month ||
     !isPeriodSummary(parsed.summary) ||
     !parsed.summary.period.from.startsWith(month)

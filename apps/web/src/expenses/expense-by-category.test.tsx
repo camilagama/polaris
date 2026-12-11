@@ -105,16 +105,26 @@ describe("ExpenseByCategory", () => {
     expect(html).toContain("focus-ring");
   });
 
-  it("pushes the share and the amount to the right edge so a wrapped group keeps the column of the other lines", () => {
+  it("pushes the share and the amount to the right edge, under the name in a narrow block and beside it in a wide one, the same on every line", () => {
     const html = render();
     const classLists = (html.match(CLASS_ATTRIBUTE) ?? []).map((attribute) =>
       attribute.slice(7, -1).split(WHITESPACE)
     );
-    const groups = classLists.filter((classes) => classes.includes("ml-auto"));
+    const groups = classLists.filter((classes) =>
+      classes.includes("@min-[20rem]:ml-auto")
+    );
     expect(groups).toHaveLength(2);
     for (const classes of groups) {
       expect(classes).toContain("shrink-0");
+      expect(classes).toContain("self-end");
     }
+  });
+
+  it("cuts the shape of the lines by the width of the block (the list is the container), never by the text of a line", () => {
+    const html = render();
+    expect(html).toContain('<ul class="@container grid gap-1">');
+    expect(html).not.toContain("justify-between flex-wrap");
+    expect(html).not.toContain("basis-32");
   });
 
   it("leaves Outras and Sem categoria as plain lines: there is no category to filter by", () => {

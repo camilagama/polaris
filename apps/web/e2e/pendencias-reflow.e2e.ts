@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { activateByKeyboard, expectFocusRing } from "./focus-ring";
 import {
   assertNoEllipsis,
   assertNoPageScroll,
@@ -12,6 +13,7 @@ import {
 } from "./reflow";
 import { serveLabWorker } from "./worker-mark";
 
+const DETAILS_NAME = /^Detalhes de /;
 const DISCARD_CONFIRMATION = /^Confirmar descarte de /;
 
 /**
@@ -141,7 +143,9 @@ async function expectStackedButtons(page: Page, labels: string[][]) {
   ).toEqual(labels);
   for (const record of records) {
     const lefts = new Set(
-      record.buttons.map((button) => Math.round(button.left))
+      record.buttons
+        .filter((button) => button.label !== "Detalhes")
+        .map((button) => Math.round(button.left))
     );
     expect(lefts.size, `${record.cause}: os botões alinham à esquerda`).toBe(1);
     let previousBottom = Number.NEGATIVE_INFINITY;
@@ -247,6 +251,71 @@ reflowTest(
 );
 
 const WIDE_WINDOW = 1280;
+
+const ALIGNED_AT = [
+  { fontPixels: 20, width: 320 },
+  { fontPixels: 16, width: 360 },
+  { fontPixels: 16, width: 1280 },
+];
+
+for (const { fontPixels, width } of ALIGNED_AT) {
+  reflowTest(
+    `a ${width} px com letra de ${fontPixels} px "Detalhes" e o código aberto começam na borda do texto do cartão`,
+    async ({ page }) => {
+      await openWithThreeRecords(page, width, fontPixels);
+      const first = page.locator(ITEMS).first();
+      const details = first.getByRole("button", { name: DETAILS_NAME });
+      await activateByKeyboard(page, details);
+      await expect(details).toHaveAttribute("aria-expanded", "true");
+      await expectFocusRing(details);
+      await expect(first).toContainText("Código: insufficient_stock");
+      const edges = await first.evaluate((item) => {
+        const textLeft = (element: Element | null) => {
+          const range = document.createRange();
+          if (element !== null) {
+            range.selectNodeContents(element);
+          }
+          return range.getBoundingClientRect().left;
+        };
+        const trigger = item.querySelector('[data-slot="collapsible-trigger"]');
+        const ring =
+          trigger === null
+            ? Number.NaN
+            : Number.parseFloat(getComputedStyle(trigger).outlineWidth) +
+              Number.parseFloat(getComputedStyle(trigger).outlineOffset);
+        return {
+          action: item
+            .querySelector("div.grid, div.flex-wrap")
+            ?.querySelector("button, a[href]")
+            ?.getBoundingClientRect().left,
+          card: item
+            .querySelector('[data-slot="card"]')
+            ?.getBoundingClientRect().left,
+          code: textLeft(
+            item.querySelector('[data-slot="collapsible-content"] div')
+          ),
+          details: textLeft(trigger),
+          phrase: item
+            .querySelector('[data-slot="collapsible"]')
+            ?.previousElementSibling?.getBoundingClientRect().left,
+          ringLeft:
+            (trigger?.getBoundingClientRect().left ?? Number.NaN) - ring,
+        };
+      });
+      expect(edges.phrase).toBeDefined();
+      expect(
+        Math.abs(edges.details - (edges.phrase ?? Number.NaN))
+      ).toBeLessThan(0.6);
+      expect(Math.abs(edges.code - (edges.phrase ?? Number.NaN))).toBeLessThan(
+        0.6
+      );
+      expect(
+        Math.abs((edges.action ?? Number.NaN) - (edges.phrase ?? Number.NaN))
+      ).toBeLessThan(0.6);
+      expect(edges.ringLeft).toBeGreaterThanOrEqual(edges.card ?? Number.NaN);
+    }
+  );
+}
 
 const ROWS_AT_16_PIXELS = [
   { maxRows: [2, 1, 3], width: 360 },

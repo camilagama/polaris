@@ -92,12 +92,20 @@ describe("ShareRowSkeleton", () => {
 
   it("guarda o nome em uma barra de 20 px e a barra de participação em 8 px", () => {
     const bars = [...html.matchAll(BARS)].map((match) => match[1] ?? "");
-    expect(bars).toHaveLength(2);
+    expect(bars).toHaveLength(3);
     expect(bars[0]).toContain("h-5");
     expect(bars[0]).toContain("w-2/3");
-    expect(bars[1]).toContain("h-2");
-    expect(bars[1]).toContain("w-full");
-    expect(bars[1]).toContain("rounded-full");
+    expect(bars[2]).toContain("h-2");
+    expect(bars[2]).toContain("w-full");
+    expect(bars[2]).toContain("rounded-full");
+  });
+
+  it("acrescenta, só no bloco estreito (abaixo de 20 rem do próprio contêiner), a barra do percentual e do valor sob o nome", () => {
+    const bars = [...html.matchAll(BARS)].map((match) => match[1] ?? "");
+    const stacked = bars[1] ?? "";
+    for (const part of ["@min-[20rem]:hidden", "h-5", "ml-auto", "-mt-1"]) {
+      expect(stacked).toContain(part);
+    }
   });
 });
 

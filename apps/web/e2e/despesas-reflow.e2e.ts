@@ -450,7 +450,7 @@ test.describe("a 320 px com letra de 20 px", () => {
       });
       expect(
         gap,
-        "the amount group of the long category did not wrap under its name, so the right edge check below proves nothing about ml-auto"
+        "the amount group of the long category did not wrap under its name, so the right edge check below proves nothing about the right alignment of the group"
       ).toBeGreaterThanOrEqual(-1);
       const rightEdges = await lines.evaluateAll((elements) =>
         elements.map((element) => {

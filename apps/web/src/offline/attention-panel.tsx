@@ -334,13 +334,14 @@ function ItemCard({
           </p>
         ) : null}
         <p className="[overflow-wrap:anywhere]">{item.detail}</p>
-        <Collapsible>
+        <Collapsible className="-ml-1.25">
           <CollapsibleTrigger
             render={
               <Button
                 aria-label={`Detalhes de ${
                   hidden ? maskMoney(item.title, MASKED_SPOKEN) : item.title
                 }`}
+                className="px-1"
                 variant="ghost"
               />
             }
@@ -348,7 +349,7 @@ function ItemCard({
             Detalhes
           </CollapsibleTrigger>
           <CollapsiblePanel
-            className="pt-1 pl-2.5 font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]"
+            className="pt-1 pl-1.25 font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]"
             keepMounted
           >
             Código: {item.code}

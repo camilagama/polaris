@@ -1,8 +1,9 @@
 import { formatFileSize, formatInstant } from "../lib/format";
 import {
   isConnectionFailure,
-  isPlatformCut,
   isLegalAcceptanceRefusal,
+  isPlatformCut,
+  isServerFault,
   legalAcceptanceMessage,
   readErrorMessage,
   rpcErrorCode,
@@ -185,12 +186,6 @@ export function exportFileHref(
   return `/api/data-exports/${encodeURIComponent(exportId)}/files/${ordinal}?${query.toString()}`;
 }
 
-/** Any 5xx: the Worker may have failed after the COMMIT, so the request is in doubt whatever the reason says. */
-function serverFault(error: unknown): boolean {
-  const { status } = (error ?? {}) as { status?: unknown };
-  return typeof status === "number" && status >= 500;
-}
-
 export const FRESH_SESSION_TEXT =
   "Por segurança, para pedir a cópia é preciso ter entrado no Polaris há menos de 15 minutos. Saia, entre de novo e peça a cópia.";
 
@@ -209,7 +204,7 @@ export function requestRefusal(error: unknown): RequestRefusal {
     isConnectionFailure(error) ||
     isPlatformCut(error) ||
     unconfirmedWriteFaultMessage(error) !== undefined ||
-    serverFault(error)
+    isServerFault(error)
   ) {
     return { repeatsNow: false, text: REQUEST_UNCONFIRMED_TEXT };
   }
