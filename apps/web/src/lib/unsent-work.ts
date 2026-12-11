@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { createListenerSet } from "./listener-set";
 
 /**
  * Which screens hold work that was typed or picked and not sent yet. Each screen says so itself, from
@@ -16,26 +17,17 @@ import {
  * only by taps and selections is. Memory only: nothing is written to the browser.
  */
 const dirtySources = new Set<string>();
-const listeners = new Set<() => void>();
+const changes = createListenerSet();
 
-function emit(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-export function subscribeUnsentWork(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const subscribeUnsentWork = changes.subscribe;
 
 /** Marks a source as holding unsent work; the returned function clears it. */
 export function markUnsentWork(source: string): () => void {
   dirtySources.add(source);
-  emit();
+  changes.emit();
   return () => {
     dirtySources.delete(source);
-    emit();
+    changes.emit();
   };
 }
 

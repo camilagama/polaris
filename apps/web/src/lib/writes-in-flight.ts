@@ -1,3 +1,4 @@
+import { createListenerSet } from "./listener-set";
 import { READ_PROCEDURES } from "./read-procedures";
 
 /**
@@ -8,13 +9,7 @@ import { READ_PROCEDURES } from "./read-procedures";
  */
 const reads = new Set(READ_PROCEDURES);
 let inFlight = 0;
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
+const changes = createListenerSet();
 
 export function isWritePath(path: readonly string[]): boolean {
   return !reads.has(path.join("/"));
@@ -29,12 +24,12 @@ export async function trackWrite<T>(
     return call();
   }
   inFlight += 1;
-  emit();
+  changes.emit();
   try {
     return await call();
   } finally {
     inFlight -= 1;
-    emit();
+    changes.emit();
   }
 }
 
@@ -42,7 +37,4 @@ export function writesInFlight(): number {
   return inFlight;
 }
 
-export function subscribeWrites(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const subscribeWrites = changes.subscribe;
