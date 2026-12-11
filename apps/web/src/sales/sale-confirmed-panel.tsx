@@ -10,6 +10,8 @@ import {
   ConfirmedDetails,
   ConfirmedItems,
   ConfirmedPaymentParts,
+  datesWithoutSaleId,
+  SaleIdDisclosure,
 } from "./confirmed-sale-parts";
 import { SaleCustomerPanel } from "./sale-customer-panel";
 import type { ConfirmedSaleView } from "./sale-form-model";
@@ -21,7 +23,7 @@ function ConfirmedReceipt({ sale }: { sale: ConfirmedSaleView }) {
   return (
     <>
       <div className="grid gap-4">
-        <ConfirmedDetails details={sale.saleDetails} />
+        <ConfirmedDetails details={datesWithoutSaleId(sale)} />
         <ConfirmedItems headingId="sale-confirmed-items" items={sale.items} />
       </div>
       <div className="-mx-(--card-spacing)">
@@ -57,6 +59,7 @@ function ConfirmedReceipt({ sale }: { sale: ConfirmedSaleView }) {
           <ConfirmedDetails details={sale.paymentDetails} />
         )}
         <p className={SUPPORT_CLASS}>{sale.note}</p>
+        <SaleIdDisclosure saleId={sale.saleId} />
       </div>
     </>
   );

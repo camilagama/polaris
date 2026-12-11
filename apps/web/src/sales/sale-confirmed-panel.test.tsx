@@ -10,7 +10,10 @@ const MUTED_BLOCK = /<div class="[^"]*bg-muted[^"]*" data-slot="inset-block"/g;
 const BORDERED_BLOCK = /<div class="[^"]*border[^"]*" data-slot="inset-block"/;
 const HOME_LINK = /<a [^>]*aria-label="Ver o Início"[^>]*>Início<\/a>/;
 const RESULT_LINK = /<a [^>]*aria-label="Ver o Resultado"[^>]*>Resultado<\/a>/;
-const SALE_LABEL = /<dt class="([^"]*)">Venda<\/dt>/;
+const SALE_LABEL = /<dt class="([^"]*)">Data da venda<\/dt>/;
+const MORE_DETAILS =
+  /<button[^>]*aria-expanded="false"[^>]*>Mais detalhes<\/button>/;
+const SALE_ROW_LABEL = /<dt[^>]*>Venda<\/dt>/;
 const SALE_ID = "77777777-7777-4777-8777-777777777777";
 
 const SALE: ConfirmedSaleView = {
@@ -19,7 +22,10 @@ const SALE: ConfirmedSaleView = {
   note: "A forma de pagamento não comprova o recebimento.",
   paymentDetails: [],
   replayed: false,
-  saleDetails: [{ label: "Venda", tone: "plain", value: SALE_ID }],
+  saleDetails: [
+    { label: "Venda", tone: "plain", value: SALE_ID },
+    { label: "Data da venda", tone: "plain", value: "15/10/2026" },
+  ],
   saleId: SALE_ID,
   summary: { itemCount: 2 },
   totals: [],
@@ -81,6 +87,17 @@ describe("the panel of a confirmed sale", () => {
       expect.arrayContaining(["text-muted-foreground", "text-support"])
     );
     expect(label).not.toContain("text-xs");
+  });
+
+  it("keeps the code of the sale out of the dates and behind Mais detalhes, as the detail does", () => {
+    const html = render(false);
+    expect(html).not.toMatch(SALE_ROW_LABEL);
+    expect(html).toMatch(MORE_DETAILS);
+    const more = html.indexOf("Mais detalhes");
+    const label = html.indexOf("Identificador da venda");
+    expect(label).toBeGreaterThan(more);
+    expect(html.indexOf("Data da venda")).toBeLessThan(more);
+    expect(html.indexOf(`>${SALE_ID}</span>`)).toBeGreaterThan(label);
   });
 
   it("offers the whole label of the button that opens the customer, with no (opcional)", () => {

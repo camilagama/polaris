@@ -1,11 +1,7 @@
+import type { Locator } from "@playwright/test";
 import { localDate } from "../calendar";
 import { expect, openJourney, testNow, test } from "../fixtures";
-import {
-  confirmSale,
-  fillSale,
-  type SaleLineInput,
-  termValue,
-} from "../pages/venda";
+import { confirmSale, fillSale, type SaleLineInput } from "../pages/venda";
 import { seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
@@ -23,6 +19,21 @@ const LINE: SaleLineInput = {
   quantity: 1,
   search: "Vela",
 };
+
+const SALE_TERM = /^Venda$/;
+const SALE_CODE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The code of the sale, which the card keeps behind "Mais detalhes" instead of among the dates. */
+async function openedSaleCode(panel: Locator): Promise<string> {
+  await expect(
+    panel.getByRole("term").filter({ hasText: SALE_TERM })
+  ).toHaveCount(0);
+  await panel.getByRole("button", { name: "Mais detalhes" }).click();
+  const code = panel.getByText(SALE_CODE);
+  await expect(code).toBeVisible();
+  return code.innerText();
+}
 
 /**
  * Journey of the first sale and the empty Resultado (corte primeira-venda-e-resultado-vazio, AC-1, AC-4, AC-5): the line
@@ -76,11 +87,11 @@ test("primeira venda: a linha com os dois links aparece na 1ª venda confirmada 
   await expect(toResult).toHaveAttribute("href", "/dashboard");
   await expect(toHome).not.toBeFocused();
   await expect(toResult).not.toBeFocused();
-  const firstId = await termValue(first, "Venda").innerText();
+  const firstId = await openedSaleCode(first);
   // the form started over: the second sale, confirmed by the same server, has no line
   await fillSale(page, [LINE], []);
   const second = await confirmSale(page);
-  await expect(termValue(second, "Venda")).not.toHaveText(firstId);
+  expect(await openedSaleCode(second)).not.toBe(firstId);
   await expect(second).not.toContainText("1ª venda registrada");
   await expect(page.getByRole("link", { name: "Ver o Início" })).toHaveCount(0);
 
