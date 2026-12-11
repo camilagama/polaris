@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportClientError } from "../lib/client-errors";
 import { reportRenderError } from "../observability/sentry";
 import { ErrorBoundary } from "./error-boundary";
@@ -158,8 +158,14 @@ describe("the failure of a screen, said to the screen reader", () => {
 describe("a page that did not download, in a boundary that reloads by itself", () => {
   const info = { componentStack: "\n    at Page" };
   const PANEL_TITLE = "Esta tela não abriu";
+  const NOW = Date.UTC(2026, 11, 10, 12, 0, 0);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
@@ -191,10 +197,7 @@ describe("a page that did not download, in a boundary that reloads by itself", (
 
   it("shows the panel with both actions when it reloaded a moment ago, and does not reload again", () => {
     const reload = stubBrowser();
-    window.sessionStorage.setItem(
-      "polaris:chunk-reload-at",
-      String(Date.now())
-    );
+    window.sessionStorage.setItem("polaris:chunk-reload-at", String(NOW));
     const markup = panelOf(caughtBy(CHUNK_ERROR));
     expect(reload).not.toHaveBeenCalled();
     expect(markup).toContain(PANEL_TITLE);
@@ -246,10 +249,7 @@ describe("a page that did not download, in a boundary that reloads by itself", (
   ] as const)("reports the failure once when it %s", (_label, firstTime) => {
     stubBrowser();
     if (!firstTime) {
-      window.sessionStorage.setItem(
-        "polaris:chunk-reload-at",
-        String(Date.now())
-      );
+      window.sessionStorage.setItem("polaris:chunk-reload-at", String(NOW));
     }
     caughtBy(CHUNK_ERROR);
     expect(reportClientError).toHaveBeenCalledTimes(1);
