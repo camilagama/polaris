@@ -2,6 +2,7 @@ import type {
   InventoryBalanceEntryReadModel,
   InventoryBalanceReadModel,
 } from "@polaris/contracts";
+import { quantityText } from "../lib/count-text";
 import { formatBrlCents, formatQuantity } from "../lib/format";
 
 /** The variant a stock command acts on, as the screen last read it. */
@@ -82,7 +83,7 @@ export function retarget(
 }
 
 export function unitsText(quantity: number): string {
-  return `${formatQuantity(quantity)} ${quantity === 1 ? "unidade" : "unidades"}`;
+  return quantityText(quantity, "unidade", "unidades");
 }
 
 const movementDateFormatter = new Intl.DateTimeFormat("pt-BR", {
