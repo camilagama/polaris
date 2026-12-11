@@ -33,6 +33,7 @@ import {
   ProductNotFoundError,
   ProductVariantNotFoundError,
 } from "@polaris/domain/catalog/product";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { type Context, Hono } from "hono";
 import type { MediaBucketBinding, ServerEnv } from "../environment";
 import type { ProcessedMediaImage } from "../media-image-pipeline";
@@ -149,7 +150,7 @@ function parseUploadTarget(context: Context<ServerEnv>): MediaUploadTarget {
     !organizationId.trim() ||
     organizationId !== organizationId.trim() ||
     !productId ||
-    !uuidPattern.test(productId) ||
+    !isUuid(productId) ||
     !serializedCrop ||
     serializedCrop.length > 2048 ||
     serializedVariantIds.length > 4096
@@ -177,10 +178,7 @@ function parseUploadTarget(context: Context<ServerEnv>): MediaUploadTarget {
   if (
     !Array.isArray(variantIdsValue) ||
     variantIdsValue.length > MAX_PRODUCT_VARIANTS ||
-    variantIdsValue.some(
-      (variantId) =>
-        typeof variantId !== "string" || !uuidPattern.test(variantId)
-    ) ||
+    variantIdsValue.some((variantId) => !isUuid(variantId)) ||
     new Set(variantIdsValue).size !== variantIdsValue.length
   ) {
     throw new InvalidMediaUploadRequestError();
@@ -195,8 +193,6 @@ function parseUploadTarget(context: Context<ServerEnv>): MediaUploadTarget {
   };
 }
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const contentLengthPattern = /^\d+$/;
 
 function declaredContentLength(request: Request): number | null {
@@ -948,7 +944,7 @@ async function handleMediaDelivery(
   }
 ): Promise<Response> {
   // A malformed id can never name an asset; answer before opening a database transaction.
-  if (!uuidPattern.test(context.req.param("assetId") ?? "")) {
+  if (!isUuid(context.req.param("assetId") ?? "")) {
     return mediaNotFoundResponse(context);
   }
   const organizationId =
@@ -1127,9 +1123,7 @@ function parseMediaOrderBody(body: unknown): string[] {
   if (
     !Array.isArray(assetIds) ||
     assetIds.length > MAX_PRODUCT_MEDIA ||
-    assetIds.some(
-      (assetId) => typeof assetId !== "string" || !uuidPattern.test(assetId)
-    )
+    assetIds.some((assetId) => !isUuid(assetId))
   ) {
     throw new InvalidMediaUploadRequestError();
   }
@@ -1181,7 +1175,7 @@ export function createMediaRoutes(
       "";
     const productId = context.req.param("productId");
     // A malformed id can never name a product; answer before opening a database transaction.
-    if (!uuidPattern.test(productId)) {
+    if (!isUuid(productId)) {
       return mediaNotFoundResponse(context);
     }
     if (!organizationId.trim() || organizationId !== organizationId.trim()) {
@@ -1207,7 +1201,7 @@ export function createMediaRoutes(
     const organizationId = context.req.header("x-organization-id") ?? "";
     const productId = context.req.param("productId");
     const assetId = context.req.param("assetId");
-    if (!(uuidPattern.test(productId) && uuidPattern.test(assetId))) {
+    if (!(isUuid(productId) && isUuid(assetId))) {
       return mediaNotFoundResponse(context);
     }
     if (!organizationId.trim() || organizationId !== organizationId.trim()) {
@@ -1238,7 +1232,7 @@ export function createMediaRoutes(
   app.put("/api/products/:productId/media/order", async (context) => {
     const organizationId = context.req.header("x-organization-id") ?? "";
     const productId = context.req.param("productId");
-    if (!uuidPattern.test(productId)) {
+    if (!isUuid(productId)) {
       return mediaNotFoundResponse(context);
     }
     if (!organizationId.trim() || organizationId !== organizationId.trim()) {

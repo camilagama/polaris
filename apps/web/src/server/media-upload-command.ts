@@ -1,10 +1,9 @@
 import type { NormalizedMediaCropRect } from "@polaris/domain/catalog/media";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { hexOf } from "../lib/hex";
 
 const uuidV4Pattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const fingerprintPattern = /^[0-9a-f]{64}$/;
 
 export interface MediaUploadFingerprintInput {
@@ -110,7 +109,7 @@ export function isMediaObjectKey(value: string): boolean {
     segments[0] !== "media" ||
     segments[1] !== "v2" ||
     !segments[2] ||
-    !uuidPattern.test(segments[3] ?? "") ||
+    !isUuid(segments[3] ?? "") ||
     !uuidV4Pattern.test(segments[4] ?? "") ||
     !fingerprintPattern.test(segments[5] ?? "")
   ) {

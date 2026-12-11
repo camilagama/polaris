@@ -2,6 +2,7 @@ import type {
   CustomerReadModel,
   SaleCustomerLinkReadModel,
 } from "@polaris/contracts";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { formatInstant } from "../lib/format";
 import {
   isServerFailureCode,
@@ -55,13 +56,10 @@ export const INVALID_SALE_ID_MESSAGE =
 /* Sale identifier (in the URL)                                               */
 /* -------------------------------------------------------------------------- */
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 /** Returns the lowercase sale ID, or null when the text is not a UUID. */
 export function parseSaleId(text: string | null): string | null {
   const trimmed = (text ?? "").trim();
-  return uuidPattern.test(trimmed) ? trimmed.toLowerCase() : null;
+  return isUuid(trimmed) ? trimmed.toLowerCase() : null;
 }
 
 export type SaleIdParam =
