@@ -13,6 +13,7 @@ import {
   type SaleReturnLineFact,
 } from "@polaris/domain/economics/sale-economics";
 import {
+  calendarDaysBetween,
   isValidCalendarDate,
   lastOfMonth,
 } from "@polaris/domain/inventory/calendar-date";
@@ -103,13 +104,6 @@ export interface EconomicsPeriod {
   to: string;
 }
 
-function daysBetween(from: string, to: string): number {
-  return Math.round(
-    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-      86_400_000
-  );
-}
-
 function assertPeriod(
   period: EconomicsPeriod,
   maxDays: number = MAX_ECONOMICS_PERIOD_DAYS
@@ -117,7 +111,7 @@ function assertPeriod(
   if (
     !(isValidCalendarDate(period.from) && isValidCalendarDate(period.to)) ||
     period.to < period.from ||
-    daysBetween(period.from, period.to) + 1 > maxDays
+    calendarDaysBetween(period.from, period.to) + 1 > maxDays
   ) {
     throw new InvalidEconomicsPeriodError();
   }
@@ -1188,7 +1182,8 @@ export async function readPeriodSummary(
   assertPeriod(period);
   const monthly =
     (options.granularity ??
-      (daysBetween(period.from, period.to) + 1 > MONTHLY_SERIES_ABOVE_DAYS
+      (calendarDaysBetween(period.from, period.to) + 1 >
+      MONTHLY_SERIES_ABOVE_DAYS
         ? "month"
         : "day")) === "month";
   const read = await transaction.execute(
@@ -1237,7 +1232,7 @@ export async function readPeriodSummary(
 /** One row per date of the period, from its first, none of them invalid; else the facts cannot be read. */
 function dailySeries(period: EconomicsPeriod, rows: SummaryDayRow[]) {
   if (
-    rows.length !== daysBetween(period.from, period.to) + 1 ||
+    rows.length !== calendarDaysBetween(period.from, period.to) + 1 ||
     rows[0]?.date !== period.from ||
     rows.some((row) => row.invalid > 0)
   ) {
@@ -1315,7 +1310,7 @@ function monthlySeries(period: EconomicsPeriod, rows: SummaryMonthRow[]) {
         row.after_today !== bucket.afterToday ||
         row.date !== bucket.from ||
         row.last_date !== bucket.to ||
-        row.days !== daysBetween(bucket.from, bucket.to) + 1 ||
+        row.days !== calendarDaysBetween(bucket.from, bucket.to) + 1 ||
         row.invalid > 0
       );
     })
@@ -1415,7 +1410,7 @@ export async function readDailySales(
     net_cents: string;
   }[];
   if (
-    rows.length !== daysBetween(period.from, period.to) + 1 ||
+    rows.length !== calendarDaysBetween(period.from, period.to) + 1 ||
     rows[0]?.date !== period.from
   ) {
     throw new InvalidSaleFactError();
