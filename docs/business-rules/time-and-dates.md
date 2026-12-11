@@ -20,7 +20,7 @@ Este arquivo é o **único lugar** onde vivem a janela retroativa, a tolerância
 - **Futuro:** o servidor recusa `occurred_at` mais de **5 minutos** à frente do seu relógio (`sale_occurred_in_future`). A tolerância cobre a diferença de relógio do dispositivo.
 - **Replay antes da janela:** repetir um comando já confirmado é respondido antes da checagem da janela; o replay nunca é recusado por a venda ter saído da janela.
 - **Quem decide:** o limite retroativo é decidido só pelo servidor. O navegador pode validar o formato e o futuro com o relógio do dispositivo, mas não decide o retroativo.
-- **Questão em aberto:** o plano prevê um lease de autorização offline de 72 horas, mas uma venda criada dentro do lease pode demorar mais que a janela para chegar ao servidor e seria recusada. O alinhamento entre lease, tempo máximo de espera de uma venda pendente e janela será decidido na etapa de autorização offline ([ADR 0021](../adr/0021-datas-da-venda-e-janela-retroativa.md)).
+- **Lease e janela:** o lease offline dura até 72 horas, e a janela de 30 dias da venda é medida contra a hora em que o servidor confirma a venda. Uma venda criada dentro do lease que chega depois da janela é recusada com `sale_occurred_too_old`, e a pessoa decide o que fazer com ela. A janela de validade do lease não é checada na assinatura nem no grant: o instante de criação do comando precisa estar em `[iat, exp]` do lease, com 5 minutos de tolerância, e não pode estar no futuro do relógio do servidor ([ADR 0033](../adr/0033-protocolo-sync-push.md)). Um aparelho offline por mais tempo que a janela precisa de decisão explícita da pessoa, descartar ou registrar de outra forma ([ADR 0037](../adr/0037-venda-offline.md)).
 
 ## Outras datas de negócio
 
