@@ -1,5 +1,6 @@
 import { getDataExportDownload } from "@polaris/db/data-export-repository";
 import { TenantAuthorizationError } from "@polaris/db/tenant-transaction";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { DataExportUnavailableError } from "@polaris/domain/privacy/data-export";
 import { type Context, Hono } from "hono";
 import type { ServerEnv } from "../environment";
@@ -14,8 +15,6 @@ import {
 } from "../request-context-error";
 import { withTenantRequestContext } from "../tenant-request-context";
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ORDINAL = /^[1-9][0-9]{0,2}$/;
 
 export interface DataExportRouteDependencies {
@@ -85,7 +84,7 @@ export function createDataExportRoutes(
     const ordinal = context.req.param("ordinal");
     const organizationId = context.req.query("organizationId") ?? "";
     // A malformed identifier can never name an export; answer before opening a transaction.
-    if (!(UUID.test(exportId) && ORDINAL.test(ordinal))) {
+    if (!(isUuid(exportId) && ORDINAL.test(ordinal))) {
       return refusal(context, 404, "not_found");
     }
     if (!organizationId.trim() || organizationId !== organizationId.trim()) {
