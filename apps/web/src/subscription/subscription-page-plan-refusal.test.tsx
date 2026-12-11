@@ -73,7 +73,7 @@ beforeEach(() => {
   readPlan.mockReset();
   planRead.clear();
   window.localStorage.clear();
-  window.localStorage.setItem(REFUSAL_KEY, String(Date.now()));
+  window.localStorage.setItem(REFUSAL_KEY, "1796990000000");
   window.localStorage.setItem(LEASE_KEY, "unrelated");
 });
 
