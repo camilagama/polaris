@@ -50,3 +50,16 @@ export function addCalendarDays(date: string, days: number): string {
 export function calendarDaysBetween(from: string, to: string): number {
   return Math.round((utcMidnightOf(to) - utcMidnightOf(from)) / DAY_MS);
 }
+
+/** The first day of the month of `date`, as YYYY-MM-DD. */
+export function firstOfMonth(date: string): string {
+  return `${date.slice(0, 7)}-01`;
+}
+
+/** The last day of the month of `date`, as YYYY-MM-DD. */
+export function lastOfMonth(date: string): string {
+  return addCalendarDays(
+    firstOfMonth(addCalendarDays(`${date.slice(0, 7)}-28`, 4)),
+    -1
+  );
+}
