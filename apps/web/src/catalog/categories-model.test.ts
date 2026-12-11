@@ -114,8 +114,8 @@ describe("the notice of an action that went through", () => {
     expect(categoryActionNotice("restore", "Camisetas", true)).toBe(
       "Categoria “Camisetas” restaurada."
     );
-    expect(categoryActionNotice("delete", "Camisetas", true)).toContain(
-      "o registro de histórico foi preservado"
+    expect(categoryActionNotice("delete", "Camisetas", true)).toBe(
+      "Categoria “Camisetas” excluída."
     );
   });
 

@@ -110,7 +110,7 @@ export function categoryActionNotice(
     case "archive":
       return `Categoria “${name}” arquivada.`;
     case "delete":
-      return `Categoria “${name}” excluída; o registro de histórico foi preservado.`;
+      return `Categoria “${name}” excluída.`;
     default:
       return `Categoria “${name}” restaurada.`;
   }

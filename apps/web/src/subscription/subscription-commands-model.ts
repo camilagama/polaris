@@ -51,7 +51,7 @@ export const FREE_CHANGES: readonly string[] = [
   // the public catalog is served only with `public_catalog` in the plan in force
   "O catálogo público sai do ar.",
   // offline writing is a feature of the plan: without it there is no lease
-  "Gravar sem conexão deixa de funcionar.",
+  "Usar sem conexão deixa de funcionar.",
   // the oldest goals up to the limit go on, the newer are paused
   "Metas acima do limite do Free ficam pausadas. As mais antigas continuam.",
   // only the chosen variants (or the most recently sold) take sales and stock entries
