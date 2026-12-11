@@ -62,6 +62,10 @@ describe("clientIp", () => {
 
   it("counts an address with ffff in the sixth group by its /64 when an earlier group is not zero", () => {
     expect(identityOf("1:0:0:0:0:ffff:1:2")).toBe("1:0:0:0::/64");
+    expect(identityOf("0:1:0:0:0:ffff:1:2")).toBe("0:1:0:0::/64");
+    expect(identityOf("0:0:1:0:0:ffff:1:2")).toBe("0:0:1:0::/64");
+    expect(identityOf("0:0:0:1:0:ffff:1:2")).toBe("0:0:0:1::/64");
+    expect(identityOf("0:0:0:0:1:ffff:1:2")).toBe("0:0:0:0::/64");
   });
 
   it("takes a double colon for one group or more, and only one of them", () => {
