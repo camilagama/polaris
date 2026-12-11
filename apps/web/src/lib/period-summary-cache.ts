@@ -3,6 +3,7 @@ import {
   type CogsCoverage,
   cogsCoverage,
 } from "@polaris/domain/economics/period-summary";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import {
   addCalendarDays,
   calendarDaysBetween,
@@ -91,8 +92,6 @@ const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const moneyPattern = /^-?\d{1,18}(?:\.\d{1,2})?$/;
 /** A percent as the server writes it (two places for the margin, one for a goal): the same shape. */
 const percentPattern = /^-?\d{1,20}(?:\.\d{1,2})?$/;
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** How many months are kept per organization; the oldest read goes first. */
 const MAX_MONTHS_PER_ORGANIZATION = 6;
@@ -307,13 +306,11 @@ function isTopProducts(value: unknown): boolean {
           isRecord(entry) &&
           (entry.coverAssetId === undefined ||
             entry.coverAssetId === null ||
-            (isText(entry.coverAssetId) &&
-              uuidPattern.test(entry.coverAssetId))) &&
+            isUuid(entry.coverAssetId)) &&
           typeof entry.deleted === "boolean" &&
           isText(entry.name) &&
           isMoney(entry.netSales) &&
-          isText(entry.productId) &&
-          uuidPattern.test(entry.productId) &&
+          isUuid(entry.productId) &&
           isCount(entry.quantity) &&
           (entry.quantity as number) > 0
       ))
