@@ -768,7 +768,8 @@ export function pickerView(state: LinkPanelState): PickerView {
   }
   const currentId =
     state.link.status === "ready" ? state.link.value.current.customerId : null;
-  const options = activeCustomers(state)
+  const active = activeCustomers(state);
+  const options = active
     .filter((customer) => customer.id !== currentId)
     .map((customer) => ({ id: customer.id, label: customer.name }))
     .sort((left, right) => left.label.localeCompare(right.label, "pt-BR"));
@@ -777,7 +778,7 @@ export function pickerView(state: LinkPanelState): PickerView {
       href: "/customers",
       kind: "empty",
       message:
-        currentId === null
+        active.length === 0
           ? "Você ainda não tem cliente ativo. Cadastre ou restaure um na tela de clientes."
           : "Nenhum outro cliente ativo para escolher. Cadastre ou restaure um cliente na tela de clientes.",
     };
