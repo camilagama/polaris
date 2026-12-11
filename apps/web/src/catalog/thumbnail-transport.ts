@@ -1,3 +1,4 @@
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { browserConnection } from "../lib/browser-connection";
 
 /**
@@ -120,9 +121,6 @@ function refusedStatus(status: number): boolean {
   return status === 400 || status === 401 || status === 403;
 }
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function createThumbnailTransport(
   fetcher: Fetcher = browserConnection.fetch,
   origin?: string
@@ -131,7 +129,7 @@ export function createThumbnailTransport(
   return async ({ ids, organizationId, signal }) => {
     // the server refuses the whole batch for one id that is not a UUID: such an id has no thumbnail, and only the
     // others are asked
-    const valid = ids.filter((id) => UUID_PATTERN.test(id));
+    const valid = ids.filter((id) => isUuid(id));
     const answered =
       valid.length === 0
         ? ({ items: new Map(), kind: "ok" } as const)

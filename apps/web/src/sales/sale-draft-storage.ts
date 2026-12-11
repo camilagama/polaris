@@ -1,3 +1,4 @@
+import { isUuid } from "@polaris/domain/ids/uuid";
 import type { PreferenceStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
 import {
@@ -121,12 +122,8 @@ const methods = new Set<string>([
 ]);
 const adjustmentKinds = new Set<string>(ADJUSTMENT_KINDS.map(([kind]) => kind));
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** Empty on a line with nothing chosen yet; otherwise an id the catalog gave. */
-const isCatalogId = (value: unknown): boolean =>
-  value === "" || (typeof value === "string" && uuidPattern.test(value));
+const isCatalogId = (value: unknown): boolean => value === "" || isUuid(value);
 
 function isItem(value: unknown): boolean {
   return (

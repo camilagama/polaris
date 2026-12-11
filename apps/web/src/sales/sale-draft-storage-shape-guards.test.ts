@@ -144,4 +144,17 @@ describe("the sale draft shape check, list by list", () => {
       )
     ).toBe(false);
   });
+
+  it("refuses the nil id and keeps the empty id of a line with nothing chosen", () => {
+    const nil = "00000000-0000-0000-0000-000000000000";
+    expect(
+      isSaleFormState(form({ items: [{ ...item(), productId: nil }] }))
+    ).toBe(false);
+    expect(
+      isSaleFormState(form({ items: [{ ...item(), variantId: nil }] }))
+    ).toBe(false);
+    expect(
+      isSaleFormState(form({ items: [{ ...item(), productId: "" }] }))
+    ).toBe(true);
+  });
 });
