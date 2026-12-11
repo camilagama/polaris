@@ -427,3 +427,130 @@ describe("useProductImport: sair da página e segurar a troca", () => {
     expect(hasUnsentWork()).toBe(false);
   });
 });
+
+describe("useProductImport: pular a linha que travou, terminar e segurar a troca em cada passo", () => {
+  const BUSY_RESUME_AT = 1_800_000_000_000;
+
+  const twoRowsFile = () =>
+    new File([`${importTemplateCsv()}Camiseta\nBoné\n`], "dois.csv", {
+      type: "text/csv",
+    });
+
+  // a corrida parada por falta de conexão: sem corrida de pé, a linha que travou pode ser deixada de fora
+  async function pausedOffline() {
+    runImport.mockResolvedValue({
+      error: new Error("x"),
+      kind: "interrupted",
+    } satisfies ImportStop);
+    const view = mount(false);
+    await readChosen(view, twoRowsFile());
+    await waitFor(() => expect(stateOf(view).plan).not.toBeNull());
+    act(() => actionsOf(view).confirm());
+    await waitFor(() =>
+      expect(stateOf(view).step).toEqual({
+        kind: "paused",
+        pause: { kind: "offline" },
+      })
+    );
+    return view;
+  }
+
+  it("pular sem corrida não faz nada", () => {
+    const view = mount();
+    act(() => actionsOf(view).skip());
+    expect(runImport).not.toHaveBeenCalled();
+    expect(stateOf(view).run).toBeNull();
+  });
+
+  it("pular com a linha a caminho não a deixa de fora", async () => {
+    const pending = deferred<ImportStop>();
+    runImport.mockReturnValue(pending.promise);
+    const view = mount();
+    await readChosen(view, twoRowsFile());
+    await waitFor(() => expect(stateOf(view).plan).not.toBeNull());
+    act(() => actionsOf(view).confirm());
+    await waitFor(() => expect(runImport).toHaveBeenCalledTimes(1));
+
+    act(() => actionsOf(view).skip());
+
+    expect(stateOf(view).run?.skipped.size).toBe(0);
+    expect(stateOf(view).run?.nextIndex).toBe(0);
+    expect(runImport).toHaveBeenCalledTimes(1);
+  });
+
+  it("pular na pausa deixa a linha de fora e segue com a seguinte", async () => {
+    const view = await pausedOffline();
+    expect(runImport).toHaveBeenCalledTimes(1);
+    runImport.mockResolvedValue({ kind: "done" } satisfies ImportStop);
+
+    act(() => actionsOf(view).skip());
+
+    expect(stateOf(view).run?.skipped.size).toBe(1);
+    expect(stateOf(view).run?.nextIndex).toBe(1);
+    await waitFor(() => expect(runImport).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(stateOf(view).step.kind).toBe("result"));
+  });
+
+  it("terminar na pausa mostra o resultado sem o aviso do limite do plano", async () => {
+    const view = await pausedOffline();
+    act(() => actionsOf(view).finish());
+    expect(stateOf(view).step).toEqual({ kind: "result", limit: false });
+  });
+
+  it("a conexão que cai na pausa de espera (a loja ocupada) aborta a corrida", async () => {
+    const pending = deferred<ImportStop>();
+    runImport.mockImplementation(
+      (_run: ImportRun, options: { onPause?: (at: number | null) => void }) => {
+        options.onPause?.(BUSY_RESUME_AT);
+        return pending.promise;
+      }
+    );
+    const view = mount();
+    await readAndConfirm(view);
+    await waitFor(() => expect(stateOf(view).step.kind).toBe("paused_busy"));
+    expect(runSignal().aborted).toBe(false);
+
+    view.rerender({ online: false });
+
+    expect(runSignal().aborted).toBe(true);
+  });
+
+  it("segura a troca de versão na prévia, na corrida, na espera e na pausa, e solta no resultado", async () => {
+    const pending = deferred<ImportStop>();
+    let pauseRun: (at: number | null) => void = () => undefined;
+    runImport.mockImplementation(
+      (_run: ImportRun, options: { onPause?: (at: number | null) => void }) => {
+        pauseRun = options.onPause ?? pauseRun;
+        return pending.promise;
+      }
+    );
+    const view = mount();
+    await readChosen(view);
+    await waitFor(() => expect(stateOf(view).step.kind).toBe("preview"));
+    expect(hasUnsentWork()).toBe(true);
+
+    act(() => actionsOf(view).back());
+    act(() => actionsOf(view).chooseFile(null));
+    expect(stateOf(view).step.kind).toBe("file");
+    expect(hasUnsentWork()).toBe(false);
+
+    await readAndConfirm(view);
+    await waitFor(() => expect(stateOf(view).step.kind).toBe("running"));
+    expect(hasUnsentWork()).toBe(true);
+
+    act(() => pauseRun(BUSY_RESUME_AT));
+    expect(stateOf(view).step.kind).toBe("paused_busy");
+    expect(hasUnsentWork()).toBe(true);
+
+    await act(async () => {
+      pending.resolve({ kind: "aborted" });
+      await pending.promise;
+    });
+    await waitFor(() => expect(stateOf(view).step.kind).toBe("paused"));
+    expect(hasUnsentWork()).toBe(true);
+
+    act(() => actionsOf(view).finish());
+    expect(stateOf(view).step.kind).toBe("result");
+    expect(hasUnsentWork()).toBe(false);
+  });
+});
