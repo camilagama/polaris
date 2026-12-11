@@ -337,7 +337,11 @@ describe("useSaleCatalog: os saldos do aparelho", () => {
       device.stores.outbox
     );
     expect(quantityOf(result, "v-2")).toBe(0);
-    expect(result.current.stock["v-gone"]?.status).toBe("error");
+    expect(result.current.stock["v-gone"]).toEqual({
+      message:
+        "Esta variante não aparece mais entre os produtos ativos. Troque a variante ou remova o item.",
+      status: "error",
+    });
     expect(listBalances).not.toHaveBeenCalled();
   });
 
