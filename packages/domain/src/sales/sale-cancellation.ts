@@ -116,12 +116,7 @@ export function normalizeCancelSaleCommand(
   if (input.commandVersion !== CANCEL_SALE_COMMAND_VERSION) {
     throw new UnsupportedSaleCancellationCommandVersionError();
   }
-  if (
-    typeof input.commandId !== "string" ||
-    !isUuid(input.commandId) ||
-    typeof input.saleId !== "string" ||
-    !isUuid(input.saleId)
-  ) {
+  if (!(isUuid(input.commandId) && isUuid(input.saleId))) {
     throw new InvalidSaleCancellationError();
   }
 

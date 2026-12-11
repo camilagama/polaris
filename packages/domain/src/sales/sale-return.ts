@@ -150,11 +150,11 @@ export function normalizeReturnSaleCommand(
     throw new UnsupportedSaleReturnCommandVersionError();
   }
   if (
-    typeof input.commandId !== "string" ||
-    !isUuid(input.commandId) ||
-    typeof input.saleId !== "string" ||
-    !isUuid(input.saleId) ||
-    !Array.isArray(input.items) ||
+    !(
+      isUuid(input.commandId) &&
+      isUuid(input.saleId) &&
+      Array.isArray(input.items)
+    ) ||
     input.items.length === 0
   ) {
     throw new InvalidSaleReturnError();
