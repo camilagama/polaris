@@ -2,6 +2,7 @@ import type { BetterAuthPlugin } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { testUtils } from "better-auth/plugins";
 import { vi } from "vitest";
+import { hexOf } from "../../lib/hex";
 import type { AuthEmailDelivery, AuthSecurityAuditEvent } from "../auth";
 import { createBetterAuth } from "../auth";
 import { SIGN_UP_LEGAL_ACCEPTANCE } from "./legal-acceptance-test-support";
@@ -195,12 +196,6 @@ interface LockRow {
   tokenExpiresAt: number | null;
   tokenSha: string | null;
   windowStartedAt: number;
-}
-
-function hexOf(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-    ""
-  );
 }
 
 /**

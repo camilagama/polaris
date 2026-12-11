@@ -1,3 +1,4 @@
+import { hexOf } from "../../lib/hex";
 import type { WorkerBindings } from "../environment";
 
 const SUPPRESSION_HMAC_PREFIX = "activation-suppression:v1:";
@@ -114,7 +115,5 @@ export async function activationSuppressionKeyId(
       encoder.encode(SUPPRESSION_KEY_ID_TEXT)
     )
   );
-  return Array.from(signature.slice(0, KEY_ID_BYTES), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
+  return hexOf(signature.slice(0, KEY_ID_BYTES));
 }

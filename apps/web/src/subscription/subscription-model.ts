@@ -2,6 +2,7 @@ import type { BillingPlanView } from "@polaris/contracts";
 import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { Money } from "@polaris/domain/money/money";
+import { countText } from "../lib/count-text";
 import {
   formatBrlAmount,
   formatCalendarDate,
@@ -19,7 +20,6 @@ import {
   daysLeftText,
   daysUntil,
   lastDayOf,
-  plural,
   untilText,
 } from "./plan-notice";
 
@@ -287,10 +287,10 @@ export function usageRows(plan: BillingPlanView): UsageRow[] {
 /** "N vendas, N produtos e N meses de histórico", each part in the singular for 1 and left out at 0; null at 0. */
 export function keptList(kept: BillingPlanView["kept"]): string | null {
   const parts = [
-    kept.sales > 0 ? plural(kept.sales, "venda", "vendas") : null,
-    kept.products > 0 ? plural(kept.products, "produto", "produtos") : null,
+    kept.sales > 0 ? countText(kept.sales, "venda", "vendas") : null,
+    kept.products > 0 ? countText(kept.products, "produto", "produtos") : null,
     kept.historyMonths > 0
-      ? `${plural(kept.historyMonths, "mês", "meses")} de histórico`
+      ? `${countText(kept.historyMonths, "mês", "meses")} de histórico`
       : null,
   ].filter((part): part is string => part !== null);
   if (parts.length === 0) {
@@ -387,7 +387,7 @@ function bonusOf(
   if (free < 1) {
     return null;
   }
-  return `${plural(free, "mês", "meses")} grátis`;
+  return `${countText(free, "mês", "meses")} grátis`;
 }
 
 /** The cycles of the catalog's active prices (AS-5), shortest first, each with its total price (AS-11). */

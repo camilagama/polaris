@@ -12,7 +12,10 @@ import {
   type SaleFact,
   type SaleReturnLineFact,
 } from "@polaris/domain/economics/sale-economics";
-import { isValidCalendarDate } from "@polaris/domain/inventory/calendar-date";
+import {
+  isValidCalendarDate,
+  lastOfMonth,
+} from "@polaris/domain/inventory/calendar-date";
 import { Money } from "@polaris/domain/money/money";
 import {
   and,
@@ -1254,13 +1257,6 @@ function nextDay(day: string): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000)
     .toISOString()
     .slice(0, 10);
-}
-
-/** The last date of the month of `day`. */
-function lastOfMonth(day: string): string {
-  const year = Number(day.slice(0, 4));
-  const month = Number(day.slice(5, 7));
-  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 }
 
 /**

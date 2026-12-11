@@ -1,3 +1,4 @@
+import { hexOf } from "../../lib/hex";
 import { clientIp } from "../client-ip";
 import type { WorkerBindings } from "../environment";
 import { withoutTrailingSlashes } from "./route-path";
@@ -92,9 +93,7 @@ export async function limiterKey(
       new TextEncoder().encode(`${scope}\u0000${identity}`)
     )
   );
-  const digest = Array.from(signature, (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
+  const digest = hexOf(signature);
 
   return `${scope}:${digest}`;
 }

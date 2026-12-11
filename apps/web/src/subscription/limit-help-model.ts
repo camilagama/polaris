@@ -1,4 +1,5 @@
 import type { BillingPlanView } from "@polaris/contracts";
+import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { rpcErrorCode, rpcErrorReason } from "../lib/rpc-error";
 
@@ -177,6 +178,5 @@ export function freeableLineText(view: NearLimitView): string | null {
   if (count <= 0) {
     return null;
   }
-  const what = count === 1 ? "produto arquivado" : "produtos arquivados";
-  return `Você tem ${formatQuantity(count)} ${what} sem estoque. Excluir libera vaga.`;
+  return `Você tem ${quantityText(count, "produto arquivado", "produtos arquivados")} sem estoque. Excluir libera vaga.`;
 }

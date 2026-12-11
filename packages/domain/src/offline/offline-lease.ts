@@ -1,3 +1,4 @@
+import { isUuid } from "../ids/uuid";
 import { OFFLINE_GRANT_MAX_LIFETIME_MS } from "./offline-grant";
 
 /**
@@ -61,9 +62,6 @@ export class OfflineLeaseNotAvailableError extends Error {
   }
 }
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 function isSeconds(candidate: unknown): candidate is number {
   return (
     typeof candidate === "number" &&
@@ -92,10 +90,8 @@ export function isOfflineLeaseClaims(
   >;
   return (
     v === OFFLINE_LEASE_VERSION &&
-    typeof jti === "string" &&
-    uuidPattern.test(jti) &&
-    typeof dev === "string" &&
-    uuidPattern.test(dev) &&
+    isUuid(jti) &&
+    isUuid(dev) &&
     isNonEmptyId(sub) &&
     isNonEmptyId(org) &&
     typeof epoch === "number" &&
