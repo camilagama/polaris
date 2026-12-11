@@ -11,6 +11,7 @@ import {
   goalPercentTenths,
   groupGoals,
 } from "../dashboard/goal-model";
+import { quantityText } from "../lib/count-text";
 import {
   calendarDayInTimezone,
   clockPartsInTimezone,
@@ -218,7 +219,7 @@ export function homeUpdatedLines(
 
 /** "1 venda", "3 vendas". */
 export function salesCountText(count: number): string {
-  return `${formatQuantity(count)} ${count === 1 ? "venda" : "vendas"}`;
+  return quantityText(count, "venda", "vendas");
 }
 
 export type GoalView =
@@ -504,7 +505,7 @@ function variantsText(page: BalancesPage): string {
   if (page.more) {
     return "100 ou mais variantes";
   }
-  return `${formatQuantity(page.count)} ${page.count === 1 ? "variante" : "variantes"}`;
+  return quantityText(page.count, "variante", "variantes");
 }
 
 export interface AttentionLine {

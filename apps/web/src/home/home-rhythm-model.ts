@@ -1,5 +1,6 @@
 import type { DailySalesReadModel } from "@polaris/contracts";
 import { Money } from "@polaris/domain/money/money";
+import { quantityText } from "../lib/count-text";
 import { daysBetween } from "../lib/dates";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { isDate, isMoney } from "../lib/period-summary-cache";
@@ -346,7 +347,7 @@ export function rhythmReadingText(reading: RhythmReading): string {
 }
 
 function soldDaysCount(count: number): string {
-  return `${formatQuantity(count)} ${count === 1 ? "dia" : "dias"} com venda`;
+  return `${quantityText(count, "dia", "dias")} com venda`;
 }
 
 /** The count always names its window: the map and the weekday means do not span the same weeks. */
