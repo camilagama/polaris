@@ -75,7 +75,7 @@ const sale: ConfirmedSaleView = {
     { label: "Venda", tone: "plain", value: SALE_ID },
     { label: "Data da venda", tone: "plain", value: "15/10/2026" },
     {
-      label: "Registrada no dispositivo",
+      label: "Registrada no aparelho",
       tone: "plain",
       value: "15/10/2026,\u00A009:01",
     },
@@ -278,7 +278,7 @@ describe("the sale as a receipt", () => {
     const start = markup.indexOf('data-receipt-block="dates"');
     const dateBlock = markup.slice(start, markup.indexOf("</dl>", start));
     expect(dateBlock).toContain("Data da venda");
-    expect(dateBlock).toContain("Registrada no dispositivo");
+    expect(dateBlock).toContain("Registrada no aparelho");
     expect(dateBlock).toContain("Confirmada no Polaris");
     expect(markup.indexOf("Desconto")).toBeLessThan(start);
     expect(start).toBeLessThan(markup.indexOf("Pagamento"));
