@@ -17,6 +17,7 @@ import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { logger, opaqueId } from "@polaris/observability/logger";
 import { describeError } from "@polaris/observability/wide-event";
+import { hexOf } from "../../lib/hex";
 
 /**
  * The billing commands (ADR 0101): start the checkout, and the operator's
@@ -493,9 +494,6 @@ async function payerTag(
   const derived = await sign(textEncoder.encode(secret), label);
   return new Uint8Array(await sign(derived, taxId));
 }
-
-const hexOf = (bytes: Uint8Array) =>
-  [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /**
  * The key of the payer's lock: 8 hex digits of the payer's tag
