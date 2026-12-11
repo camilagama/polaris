@@ -2,6 +2,7 @@ import {
   MEDIA_THUMBS_MAX_PER_REQUEST,
   mediaDerivativeKey,
 } from "@polaris/domain/catalog/media";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import type { MediaBucketBinding, WorkerBindings } from "./environment";
 
 /** A Worker invocation keeps at most six storage operations open at once; the pool keeps to that however many ids a caller passes. */
@@ -9,8 +10,6 @@ const MEDIA_THUMBS_STORAGE_CONCURRENCY = 6;
 export const MEDIA_THUMBS_HEADER = "X-Polaris-Thumbs";
 const MEDIA_THUMBS_SIZE = 320;
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 /** The capped UUIDs and their commas; anything longer is refused before it is split. */
 const MAX_IDS_PARAMETER_LENGTH = MEDIA_THUMBS_MAX_PER_REQUEST * 37;
 
@@ -48,7 +47,7 @@ export function parseMediaThumbIds(value: string | undefined): string[] {
   }
   const ids: string[] = [];
   for (const part of parts) {
-    if (!uuidPattern.test(part)) {
+    if (!isUuid(part)) {
       throw new InvalidMediaThumbsRequestError();
     }
     const id = part.toLowerCase();
