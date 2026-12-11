@@ -39,4 +39,37 @@ describe("clientIp", () => {
       expect(identityOf(value)).toBeUndefined();
     }
   });
+
+  it("keeps an IPv4 address whose octets reach 255 and refuses one past it", () => {
+    expect(identityOf("203.0.113.255")).toBe("203.0.113.255");
+    expect(identityOf("255.255.255.255")).toBe("255.255.255.255");
+    expect(identityOf("203.0.113.256")).toBeUndefined();
+  });
+
+  it("reads a mapped address by its last two groups, whatever their bytes", () => {
+    expect(identityOf("::ffff:cb01:7111")).toBe("203.1.113.17");
+    expect(identityOf("::ffff:ffff:ffff")).toBe("255.255.255.255");
+  });
+
+  it("counts an address that only starts like a mapped one by its /64", () => {
+    // zero groups up to the one that is not: none of these is the mapped form, which needs five zero groups and ffff
+    expect(identityOf("0:1:2:3:4:5:6:7")).toBe("0:1:2:3::/64");
+    expect(identityOf("0:0:1:2:3:4:5:6")).toBe("0:0:1:2::/64");
+    expect(identityOf("0:0:0:1:2:3:4:5")).toBe("0:0:0:1::/64");
+    expect(identityOf("0:0:0:0:1:2:3:4")).toBe("0:0:0:0::/64");
+    expect(identityOf("0:0:0:0:0:1:2:3")).toBe("0:0:0:0::/64");
+  });
+
+  it("takes a double colon for one group or more, and only one of them", () => {
+    expect(identityOf("1:2:3:4:5:6:7::")).toBe("1:2:3:4::/64");
+    expect(identityOf("1:2:3:4:5:6:7:8::")).toBeUndefined();
+    expect(identityOf("1::2::3")).toBeUndefined();
+  });
+
+  it("reads an address of exactly 64 characters and refuses one more", () => {
+    const sixtyFour = `fe80::1%${"z".repeat(56)}`;
+    expect(sixtyFour).toHaveLength(64);
+    expect(identityOf(sixtyFour)).toBe("fe80:0:0:0::/64");
+    expect(identityOf(`${sixtyFour}z`)).toBeUndefined();
+  });
 });
