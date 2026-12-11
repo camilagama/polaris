@@ -20,6 +20,7 @@ import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { ActionStrip } from "@/ui/action-strip";
 import { tabHref } from "../app-shell/navigation-model";
+import { countText, pluralWord } from "../lib/count-text";
 import {
   ScreenTitle,
   type TitleBack,
@@ -413,9 +414,9 @@ function ItemCard({
 /** "2 registros recusados · 1 na fila atrás deles": the refused, then the ones waiting behind them. */
 export function refusedText(summary: AttentionSummary): string {
   const refused = summary.items.length;
-  const text = `${refused} ${refused === 1 ? "registro recusado" : "registros recusados"}`;
+  const text = countText(refused, "registro recusado", "registros recusados");
   return summary.waitingBehind > 0
-    ? `${text} · ${summary.waitingBehind} na fila atrás ${refused === 1 ? "dele" : "deles"}`
+    ? `${text} · ${summary.waitingBehind} na fila atrás ${pluralWord(refused, "dele", "deles")}`
     : text;
 }
 

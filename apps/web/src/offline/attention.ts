@@ -1,3 +1,4 @@
+import { countText } from "../lib/count-text";
 import {
   formatBrlAmount,
   formatQuantity,
@@ -206,7 +207,7 @@ function saleTitle(command: OutboxCommand): string {
   const count = Array.isArray(items) ? items.length : 0;
   const what = sale?.totalDue
     ? formatBrlAmount(sale.totalDue)
-    : `${count} ${count === 1 ? "item" : "itens"}`;
+    : countText(count, "item", "itens");
   const parts = partMethodsOf(command.payload)
     ?.map((method) => PART_METHOD_LABELS.get(method) ?? "Outro")
     .join(" + ");
