@@ -1,4 +1,3 @@
-import KeyRoundIcon from "lucide-react/dist/esm/icons/key-round";
 import {
   type FormEvent,
   type ReactNode,
@@ -300,15 +299,7 @@ export function ChangePasswordForm() {
             <BlockHeader
               id={titleId}
               level={inTab ? 3 : 2}
-              title={
-                <span className="flex items-center gap-2">
-                  <KeyRoundIcon
-                    aria-hidden="true"
-                    className="size-4 text-muted-foreground"
-                  />
-                  {CHANGE_CARD_TITLE}
-                </span>
-              }
+              title={CHANGE_CARD_TITLE}
             />
             <BlockPanel>
               <form
