@@ -107,7 +107,7 @@ const DETAILS: {
     actions: ["resubmit", "discard"],
     code: "insufficient_stock",
     detail:
-      "O estoque do Polaris não cobre esta venda: o saldo mudou enquanto este aparelho estava sem rede. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu.",
+      "O estoque do Polaris não cobre esta venda: o saldo mudou enquanto este aparelho estava sem conexão. Receba o que falta e toque em Reenviar venda, ou descarte se a venda não aconteceu.",
     label: "insufficient_stock in a sale",
     type: "sale.confirm",
   },
