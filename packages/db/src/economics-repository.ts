@@ -13,6 +13,7 @@ import {
   type SaleReturnLineFact,
 } from "@polaris/domain/economics/sale-economics";
 import {
+  addCalendarDays,
   calendarDaysBetween,
   isValidCalendarDate,
   lastOfMonth,
@@ -1247,13 +1248,6 @@ function dailySeries(period: EconomicsPeriod, rows: SummaryDayRow[]) {
   };
 }
 
-/** The date after `day`. */
-function nextDay(day: string): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-}
-
 /**
  * The rows a monthly series must have, in order: one per calendar month from
  * the first date to today (or to the last date, when it is before today), the
@@ -1267,12 +1261,12 @@ function expectedBuckets(period: EconomicsPeriod, today: string) {
     const monthEnd = lastOfMonth(from);
     const to = monthEnd < end ? monthEnd : end;
     buckets.push({ afterToday: false, from, to });
-    from = nextDay(to);
+    from = addCalendarDays(to, 1);
   }
   if (period.to > today) {
     buckets.push({
       afterToday: true,
-      from: period.from > today ? period.from : nextDay(today),
+      from: period.from > today ? period.from : addCalendarDays(today, 1),
       to: period.to,
     });
   }
