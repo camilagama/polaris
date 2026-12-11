@@ -1,12 +1,10 @@
+import { isUuid } from "../ids/uuid";
 import { isValidCalendarDate } from "./calendar-date";
 import {
   InventoryQuantityLimitError,
   MAX_INVENTORY_QUANTITY,
 } from "./inventory";
 import { normalizeUnitCost } from "./inventory-cost";
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface InventoryCountCommandInput {
   commandId: string;
@@ -53,8 +51,7 @@ export function normalizeInventoryCountInput(
     throw new UnsupportedInventoryCountCommandVersionError();
   }
 
-  const hasValidIdentity =
-    uuidPattern.test(input.commandId) && uuidPattern.test(input.variantId);
+  const hasValidIdentity = isUuid(input.commandId) && isUuid(input.variantId);
   if (
     Number.isInteger(input.physicalQuantity) &&
     input.physicalQuantity > MAX_INVENTORY_QUANTITY
