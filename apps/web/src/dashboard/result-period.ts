@@ -1,3 +1,4 @@
+import { lastOfMonth as lastOfMonthOf } from "@polaris/domain/inventory/calendar-date";
 import { monthBounds, monthOfDay } from "../expenses/expense-model";
 import { isCalendarDate } from "../lib/dates";
 import { shortcutLabel } from "../ui/date-range-shortcuts";
@@ -69,10 +70,7 @@ export function addDays(day: string, days: number): string {
   return new Date(utcTime(day) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** The last day of the month of `day`. */
-export function lastOfMonth(day: string): string {
-  return addDays(`${addDays(`${day.slice(0, 7)}-28`, 4).slice(0, 7)}-01`, -1);
-}
+export const lastOfMonth = lastOfMonthOf;
 
 /** How many calendar days a period has, both ends counted. */
 export function dayCount(period: Period): number {

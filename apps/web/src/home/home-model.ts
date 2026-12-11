@@ -1,6 +1,10 @@
 import type { GoalReadModel, PeriodSummaryReadModel } from "@polaris/contracts";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
-import { addCalendarDays } from "@polaris/domain/inventory/calendar-date";
+import {
+  addCalendarDays,
+  firstOfMonth as firstOfMonthOf,
+  lastOfMonth,
+} from "@polaris/domain/inventory/calendar-date";
 import { Money } from "@polaris/domain/money/money";
 import {
   formatGoalValue,
@@ -40,16 +44,7 @@ function utcDate(day: string): Date {
 
 export const addDays = addCalendarDays;
 
-export function firstOfMonth(day: string): string {
-  return `${day.slice(0, 7)}-01`;
-}
-
-function lastOfMonth(day: string): string {
-  const date = utcDate(firstOfMonth(day));
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0))
-    .toISOString()
-    .slice(0, 10);
-}
+export const firstOfMonth = firstOfMonthOf;
 
 /**
  * A, the month of `today` from its first to its last day (the same read as the Resultado, rotulado com o nome do

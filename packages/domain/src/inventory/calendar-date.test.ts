@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   addCalendarDays,
   calendarDaysBetween,
+  firstOfMonth,
   isValidCalendarDate,
+  lastOfMonth,
 } from "./calendar-date";
 
 const MONTH_LENGTHS: Record<string, readonly number[]> = {
@@ -90,5 +92,27 @@ describe("calendarDaysBetween", () => {
     ["2026-10-31", "2026-10-25", -6],
   ])("de %s a %s são %i dias", (from, to, expected) => {
     expect(calendarDaysBetween(from, to)).toBe(expected);
+  });
+});
+
+describe("firstOfMonth", () => {
+  it.each([
+    ["2026-12-31", "2026-12-01"],
+    ["2026-02-01", "2026-02-01"],
+    ["2024-02-29", "2024-02-01"],
+  ])("%s abre em %s", (date, expected) => {
+    expect(firstOfMonth(date)).toBe(expected);
+  });
+});
+
+describe("lastOfMonth", () => {
+  it.each([
+    ["2024-02-10", "2024-02-29"],
+    ["2026-02-01", "2026-02-28"],
+    ["2026-12-31", "2026-12-31"],
+    ["2026-04-15", "2026-04-30"],
+    ["2026-10-01", "2026-10-31"],
+  ])("%s fecha em %s", (date, expected) => {
+    expect(lastOfMonth(date)).toBe(expected);
   });
 });
