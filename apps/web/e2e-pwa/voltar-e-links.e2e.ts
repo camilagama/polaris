@@ -379,6 +379,44 @@ for (const width of [360, 320]) {
   }
 }
 
+for (const [tab, name] of [
+  ["catalogo-publico", "Catálogo público"],
+  ["formas-de-receber", "Formas de receber"],
+] as const) {
+  test(`Configurações a 320 px com letra de 20 px, ${name}: o título quebra em duas linhas e a seta fica na primeira, sem encolher`, async ({
+    page,
+  }) => {
+    await openReflowViewport(page, { fontPixels: 20, width: 320 });
+    await serve(page);
+    await page.goto("/configuracoes?aba=seus-dados");
+    await expectReflowFont(page, 20);
+    const backName = { name: "Voltar para Configurações" };
+    const singleLine = await boxOf(page.getByRole("link", backName));
+    await page.goto(`/configuracoes?aba=${tab}`);
+    const back = page.getByRole("link", backName);
+    const title = page.getByRole("heading", { exact: true, level: 2, name });
+    await expect(back).toBeVisible();
+    await expect(title).toBeVisible();
+    const arrow = await boxOf(back);
+    const text = await boxOf(title);
+    const lineHeight = await title.evaluate((node) =>
+      Number.parseFloat(getComputedStyle(node).lineHeight)
+    );
+    expect(text.height).toBeGreaterThan(lineHeight * 1.5);
+    expect(arrow.width).toBeCloseTo(singleLine.width, 0);
+    expect(arrow.height).toBeCloseTo(singleLine.height, 0);
+    expect(arrow.x + arrow.width).toBeLessThanOrEqual(text.x + 1);
+    expect(arrow.y).toBeGreaterThanOrEqual(text.y - 1);
+    expect(arrow.y).toBeLessThan(text.y + lineHeight);
+    expect(arrow.y + arrow.height / 2).toBeLessThan(text.y + text.height / 2);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+  });
+}
+
 test("AC-B2.6 · a 320 px com letra de 20 px a seta e o título cabem, e o título quebra sem empurrar a seta", async ({
   page,
 }) => {
