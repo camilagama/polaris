@@ -3,6 +3,7 @@ import {
   MAX_RATE_PERCENTAGE_POINTS,
   Percentage,
 } from "@polaris/domain/money/money";
+import { countText } from "../lib/count-text";
 import { formatBrlAmount } from "../lib/format";
 
 const TRAILING_ZEROS = /0+$/;
@@ -70,7 +71,7 @@ export function settlementText(days: number | null): string {
   if (days === null) {
     return "não informado";
   }
-  return `${days} ${days === 1 ? "dia" : "dias"}`;
+  return countText(days, "dia", "dias");
 }
 
 export interface FeeText {
