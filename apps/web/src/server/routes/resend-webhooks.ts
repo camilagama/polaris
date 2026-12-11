@@ -6,6 +6,7 @@ import {
 import { normalizeActivationAddress } from "@polaris/domain/activation/notices";
 import { logger, opaqueId } from "@polaris/observability/logger";
 import { type Context, Hono } from "hono";
+import { isRecord } from "../../lib/is-record";
 import { svixKeyOf, verifySvixSignature } from "../activation/resend-signature";
 import {
   activationSuppressionHmac,
@@ -78,9 +79,7 @@ async function readBody(context: WebhookContext): Promise<Response | string> {
 }
 
 function recordOf(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  return isRecord(value) ? value : null;
 }
 
 /** The recipients of the event: a text or a list of texts. Anything else (a list of objects, no field) is null. */

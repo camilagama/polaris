@@ -1,3 +1,4 @@
+import { pluralWord } from "../../lib/count-text";
 import { formatQuantity } from "../../lib/format";
 import { legalAcceptanceMessage, rpcErrorCode } from "../../lib/rpc-error";
 import { IMPORT_MAX_BYTES } from "../product-import-csv";
@@ -161,29 +162,26 @@ export function previewTableRows(plan: ImportPlan): TableRow[] {
   return rows.sort((a, b) => a.rowNumber - b.rowNumber);
 }
 
-const plural = (count: number, one: string, many: string) =>
-  count === 1 ? one : many;
-
 /** The three counts of the preview, one line each. */
 export function previewCounts(plan: ImportPlan): string[] {
   const errors = plan.refused.length + plan.duplicates.length;
   const lines = [
-    `${formatQuantity(plan.total)} ${plural(plan.total, "linha", "linhas")} no arquivo`,
-    `${formatQuantity(plan.toSend.length)} ${plural(plan.toSend.length, "vai entrar", "vão entrar")}`,
+    `${formatQuantity(plan.total)} ${pluralWord(plan.total, "linha", "linhas")} no arquivo`,
+    `${formatQuantity(plan.toSend.length)} ${pluralWord(plan.toSend.length, "vai entrar", "vão entrar")}`,
   ];
   if (plan.existing.length > 0) {
     lines.push(
-      `${formatQuantity(plan.existing.length)} ${plural(plan.existing.length, "já existe (fica como está)", "já existem (ficam como estão)")}`
+      `${formatQuantity(plan.existing.length)} ${pluralWord(plan.existing.length, "já existe (fica como está)", "já existem (ficam como estão)")}`
     );
   }
   if (errors > 0) {
     lines.push(
-      `${formatQuantity(errors)} com erro (não ${plural(errors, "entra", "entram")})`
+      `${formatQuantity(errors)} com erro (não ${pluralWord(errors, "entra", "entram")})`
     );
   }
   if (plan.overLimit.length > 0) {
     lines.push(
-      `${formatQuantity(plan.overLimit.length)} além do limite do plano (${plural(plan.overLimit.length, "fica", "ficam")} de fora)`
+      `${formatQuantity(plan.overLimit.length)} além do limite do plano (${pluralWord(plan.overLimit.length, "fica", "ficam")} de fora)`
     );
   }
   return lines;
@@ -195,7 +193,7 @@ export function noCategoryText(plan: ImportPlan): string | null {
   if (count === 0) {
     return null;
   }
-  return `${formatQuantity(count)} ${plural(count, "produto entra", "produtos entram")} sem categoria (a categoria do arquivo não existe na loja).`;
+  return `${formatQuantity(count)} ${pluralWord(count, "produto entra", "produtos entram")} sem categoria (a categoria do arquivo não existe na loja).`;
 }
 
 /** What the preview says when the file passes the room of the plan; `null` when it fits or the plan was not read. */
@@ -211,7 +209,7 @@ export function overLimitText(plan: ImportPlan): string | null {
     plan.room === 1
       ? "Cabe 1 no seu plano. Entra a primeira"
       : `Cabem ${formatQuantity(plan.room)} no seu plano. Entram as ${formatQuantity(plan.room)} primeiras`;
-  return `${fits}; ${formatQuantity(left)} ${plural(left, "fica", "ficam")} de fora.`;
+  return `${fits}; ${formatQuantity(left)} ${pluralWord(left, "fica", "ficam")} de fora.`;
 }
 
 /** "Lemos "Qtd" como Quantidade." and "A coluna "Marca" não é usada.", for the person to check the columns. */
@@ -248,7 +246,7 @@ export function nothingToImportText(plan: ImportPlan): string {
 
 /** "Importar 46 produtos": the number is what will be sent. */
 export function importButtonLabel(count: number): string {
-  return `Importar ${formatQuantity(count)} ${plural(count, "produto", "produtos")}`;
+  return `Importar ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")}`;
 }
 
 /** Whether any row sent has a quantity: the preview says what the opening stock is. */
@@ -257,7 +255,7 @@ export function hasOpeningStock(rows: readonly ImportReadyRow[]): boolean {
 }
 
 export function progressTitle(count: number): string {
-  return `Importando ${formatQuantity(count)} ${plural(count, "produto", "produtos")}…`;
+  return `Importando ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")}…`;
 }
 
 /** The rows of the run with an answer (or left out): the progress, never a time. */
@@ -266,12 +264,12 @@ export function answeredCount(run: ImportRun): number {
 }
 
 export function progressValueText(done: number, count: number): string {
-  return `${formatQuantity(done)} de ${formatQuantity(count)} ${plural(count, "produto", "produtos")}`;
+  return `${formatQuantity(done)} de ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")}`;
 }
 
 /** "23 produtos entraram; 23 faltam." */
 export function enteredAndLeft(entered: number, left: number): string {
-  return `${formatQuantity(entered)} ${plural(entered, "produto entrou", "produtos entraram")}; ${formatQuantity(left)} ${plural(left, "falta", "faltam")}.`;
+  return `${formatQuantity(entered)} ${pluralWord(entered, "produto entrou", "produtos entraram")}; ${formatQuantity(left)} ${pluralWord(left, "falta", "faltam")}.`;
 }
 
 /** What a pause says before "N produtos entraram; M faltam.". */
@@ -308,11 +306,11 @@ const MINUTE_MS = 60_000;
 function durationWords(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const extraMinutes = minutes % 60;
-  const minutePart = `${extraMinutes} ${plural(extraMinutes, "minuto", "minutos")}`;
+  const minutePart = `${extraMinutes} ${pluralWord(extraMinutes, "minuto", "minutos")}`;
   if (hours === 0) {
     return minutePart;
   }
-  const hourPart = `${hours} ${plural(hours, "hora", "horas")}`;
+  const hourPart = `${hours} ${pluralWord(hours, "hora", "horas")}`;
   return extraMinutes === 0 ? hourPart : `${hourPart} e ${minutePart}`;
 }
 
@@ -365,7 +363,7 @@ function rangeEnd(ms: number, round: (hours: number) => number): RangeEnd {
 
 function rangeEndWords({ unit, value }: RangeEnd): string {
   return unit === "horas"
-    ? `${value} ${plural(value, "hora", "horas")}`
+    ? `${value} ${pluralWord(value, "hora", "horas")}`
     : `${value} minutos`;
 }
 
@@ -398,7 +396,7 @@ function rangeWords(low: RangeEnd, high: RangeEnd): string {
 /** What the preview says of the time before "Importar": the range, keep the screen open, and how to continue. */
 export function importDurationText(count: number): string {
   const { high, low } = importDurationRange(count);
-  return `Importar ${formatQuantity(count)} ${plural(count, "produto", "produtos")} leva ${rangeWords(low, high)}. Deixe esta tela aberta. Se fechar, abra a mesma planilha de novo: o que já entrou não é repetido.`;
+  return `Importar ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")} leva ${rangeWords(low, high)}. Deixe esta tela aberta. Se fechar, abra a mesma planilha de novo: o que já entrou não é repetido.`;
 }
 
 /** Above this many rows to send, the preview recommends smaller files (without holding the import). */
@@ -527,7 +525,7 @@ function notEnteredText(count: number, byLimit: number): string | null {
   if (count === 0) {
     return null;
   }
-  const lead = `${formatQuantity(count)} ${plural(count, "linha não entrou", "linhas não entraram")}`;
+  const lead = `${formatQuantity(count)} ${pluralWord(count, "linha não entrou", "linhas não entraram")}`;
   if (byLimit === 0) {
     return `${lead}.`;
   }
@@ -552,7 +550,7 @@ function existingText(count: number): string | null {
   if (count === 0) {
     return null;
   }
-  return `${formatQuantity(count)} ${plural(count, "já estava na loja e ficou como estava", "já estavam na loja e ficaram como estavam")}.`;
+  return `${formatQuantity(count)} ${pluralWord(count, "já estava na loja e ficou como estava", "já estavam na loja e ficaram como estavam")}.`;
 }
 
 export function resultTexts(
@@ -581,11 +579,11 @@ export function resultTexts(
     title:
       summary.entered === 0
         ? "Nenhum produto foi importado."
-        : `Importamos ${formatQuantity(summary.entered)} ${plural(summary.entered, "produto", "produtos")}.`,
+        : `Importamos ${formatQuantity(summary.entered)} ${pluralWord(summary.entered, "produto", "produtos")}.`,
     unconfirmed:
       unconfirmed === 0
         ? null
-        : `${formatQuantity(unconfirmed)} ${plural(unconfirmed, "linha não foi confirmada", "linhas não foram confirmadas")}: confira na lista de produtos antes de enviar de novo.`,
+        : `${formatQuantity(unconfirmed)} ${pluralWord(unconfirmed, "linha não foi confirmada", "linhas não foram confirmadas")}: confira na lista de produtos antes de enviar de novo.`,
   };
 }
 

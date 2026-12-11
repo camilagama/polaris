@@ -1,4 +1,5 @@
 import type { PolarisRpcClient, SaleDetailReadModel } from "@polaris/contracts";
+import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { trimmedCodePoints } from "../lib/trimmed-length";
 import {
@@ -563,10 +564,6 @@ export interface ReturnReview {
   totalsText: string;
 }
 
-function units(count: number): string {
-  return `${formatQuantity(count)} ${count === 1 ? "unidade" : "unidades"}`;
-}
-
 /** What the confirmation step shows: per item, and the stock effect. */
 export function returnReview(state: ReturnState): ReturnReview | null {
   const { input } = validateReturnDraft(state.draft);
@@ -687,7 +684,7 @@ export function returnSuccessMessage(result: ReturnSaleResult): string {
     (total, line) => total + line.restockedQuantity,
     0
   );
-  return `Devolução registrada: ${units(returned)} no total; ${formatQuantity(restocked)} voltaram ao estoque. O Polaris não processou nenhum reembolso.`;
+  return `Devolução registrada: ${quantityText(returned, "unidade", "unidades")} no total; ${formatQuantity(restocked)} voltaram ao estoque. O Polaris não processou nenhum reembolso.`;
 }
 
 export function returnSucceeded(result: ReturnSaleResult): ReturnState {

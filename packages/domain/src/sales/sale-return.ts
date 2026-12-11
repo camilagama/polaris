@@ -1,8 +1,6 @@
+import { isUuid } from "../ids/uuid";
 import { MAX_INVENTORY_QUANTITY } from "../inventory/inventory";
 import { isStorableText } from "./storable-text";
-
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const RETURN_SALE_COMMAND_VERSION = 1;
 export const MAX_RETURN_NOTE_CODE_POINTS = 500;
@@ -153,9 +151,9 @@ export function normalizeReturnSaleCommand(
   }
   if (
     typeof input.commandId !== "string" ||
-    !uuidPattern.test(input.commandId) ||
+    !isUuid(input.commandId) ||
     typeof input.saleId !== "string" ||
-    !uuidPattern.test(input.saleId) ||
+    !isUuid(input.saleId) ||
     !Array.isArray(input.items) ||
     input.items.length === 0
   ) {
