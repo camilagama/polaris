@@ -81,6 +81,27 @@ describe("the organizations kept for opening offline", () => {
     ).toEqual([alpha, beta]);
   });
 
+  it("keeps the good rows when a null or a row with an empty field sits among them", () => {
+    const emptied = (field: keyof Organization): Organization => ({
+      ...beta,
+      [field]: "",
+    });
+    const damaged = JSON.stringify([
+      null,
+      alpha,
+      emptied("id"),
+      emptied("name"),
+      emptied("role"),
+      emptied("timezone"),
+      beta,
+    ]);
+    expect(
+      readOrganizationsCache(
+        memoryStorage({ [ORGANIZATIONS_CACHE_KEY]: damaged }).storage
+      )
+    ).toEqual([alpha, beta]);
+  });
+
   it("clears the copy, and blocked storage never throws", () => {
     const { storage, values } = memoryStorage();
     writeOrganizationsCache(storage, [alpha]);

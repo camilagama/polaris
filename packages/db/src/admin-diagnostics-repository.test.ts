@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  ACTIVATION_FUNNEL_MAX_WEEKS,
   ACTIVATION_FUNNEL_STATEMENT_TIMEOUT_MS,
+  ADMIN_MAX_PAGE_SIZE,
+  listOrganizations,
   readActivationFunnel,
 } from "./admin-diagnostics-repository";
 import type { AdminQueryable } from "./platform-principal-repository";
@@ -88,4 +91,66 @@ describe("readActivationFunnel", () => {
       expect(query).not.toHaveBeenCalled();
     }
   );
+});
+
+describe("readActivationFunnel, the edges of the weeks it accepts", () => {
+  it.each([1, ACTIVATION_FUNNEL_MAX_WEEKS])(
+    "reads %i week(s) through the wrapper",
+    async (weeks) => {
+      const { client: database, query } = client((text) =>
+        Promise.resolve({
+          rows: WRAPPER.test(text) ? [{ at: "now", result: { weeks } }] : [],
+        })
+      );
+
+      expect(await readActivationFunnel(database, PRINCIPAL, weeks)).toEqual({
+        weeks,
+      });
+      expect(query.mock.calls[3]?.[1]).toEqual([PRINCIPAL, weeks]);
+    }
+  );
+});
+
+describe("listOrganizations", () => {
+  const page = { next: null, organizations: [] };
+  const asked = async (input: Parameters<typeof listOrganizations>[1]) => {
+    const { client: database, query } = client(() =>
+      Promise.resolve({ rows: [{ result: page }] })
+    );
+    expect(await listOrganizations(database, input)).toBe(page);
+    expect(query).toHaveBeenCalledTimes(1);
+    return query.mock.calls[0]?.[1];
+  };
+
+  it("keeps the page size it was given inside 1 and the maximum", async () => {
+    expect(await asked({ limit: 10 })).toEqual([null, 10, null]);
+    expect(await asked({ limit: 12.9 })).toEqual([null, 12, null]);
+    expect(await asked({ limit: 0 })).toEqual([null, 1, null]);
+    expect(await asked({ limit: -5 })).toEqual([null, 1, null]);
+    expect(await asked({ limit: ADMIN_MAX_PAGE_SIZE })).toEqual([
+      null,
+      ADMIN_MAX_PAGE_SIZE,
+      null,
+    ]);
+    expect(await asked({ limit: ADMIN_MAX_PAGE_SIZE + 1 })).toEqual([
+      null,
+      ADMIN_MAX_PAGE_SIZE,
+      null,
+    ]);
+  });
+
+  it("sends the search without the spaces around it, nothing when it is only spaces, and the cursor as it came", async () => {
+    expect(await asked({ limit: 10, query: "  loja  " })).toEqual([
+      "loja",
+      10,
+      null,
+    ]);
+    expect(await asked({ limit: 10, query: "   " })).toEqual([null, 10, null]);
+    expect(await asked({ limit: 10, query: null })).toEqual([null, 10, null]);
+    expect(await asked({ after: "cursor-1", limit: 10 })).toEqual([
+      null,
+      10,
+      "cursor-1",
+    ]);
+  });
 });

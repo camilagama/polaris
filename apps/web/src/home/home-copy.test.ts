@@ -13,7 +13,7 @@ import {
   readHomeCopy,
   writeHomeCopy,
 } from "./home-copy";
-import type { GoalView } from "./home-model";
+import { type GoalView, homePeriods } from "./home-model";
 import { writeRhythmCopy } from "./rhythm-copy";
 
 const ORG = "0199c2d0-0000-7000-8000-00000000a001";
@@ -466,6 +466,23 @@ describe("the figures of the copy (copiedFigures)", () => {
       confirmedAt: READ_B,
       month: october(),
       today: "2026-10-15",
+    });
+  });
+
+  it("junta o A de janeiro ao B de dezembro na virada do ano", () => {
+    const a = summary("2027-01-01", "2027-01-31", "2027-01-10T15:00:00.000Z");
+    const b = summary("2026-12-01", "2026-12-31", READ_B);
+    const { copy, storage } = keep({ a, b });
+
+    expect(homePeriods("2027-01-10").before).toEqual({
+      from: b.period.from,
+      to: b.period.to,
+    });
+    expect(copiedFigures(storage, ORG, copy, ZONE)).toEqual({
+      before: b,
+      confirmedAt: READ_B,
+      month: a,
+      today: "2027-01-10",
     });
   });
 
