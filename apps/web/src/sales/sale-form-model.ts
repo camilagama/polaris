@@ -2892,7 +2892,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     {
       discardAttempt: true,
       message:
-        "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do dispositivo.",
+        "O horário da venda está adiantado em relação ao Polaris. Verifique o relógio do aparelho.",
     },
   ],
   [
