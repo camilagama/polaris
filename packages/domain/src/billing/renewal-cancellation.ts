@@ -60,6 +60,24 @@ export function renewalAlive(
 }
 
 /**
+ * Whether the store positively has no subscription and no renewal anywhere: no provider linked (no checkout
+ * either) and a record that is absent or plainly Free. Every other combination (a checkout, a trial, paid access
+ * cancelled but still running, a state in setup) is "present or unknown": the closure dialog says nothing it cannot
+ * back, so it keeps the renewal line unless this holds.
+ */
+export function hasNoRenewal(
+  record: RenewalRecord | null,
+  link: RenewalProviderLink | null
+): boolean {
+  return (
+    link === null &&
+    (record === null ||
+      record.state === "free" ||
+      record.state === "free_over_limit")
+  );
+}
+
+/**
  * Whether a checkout linked before the closure can still be paid: no subscription matched it yet (the link
  * has no `providerSubscriptionId`), the state gives no Pro (`free`, `free_over_limit` or `trial_setup`) and
  * the closure has not given it up at the provider yet (`discarded`, read from the billing ledger). Paid

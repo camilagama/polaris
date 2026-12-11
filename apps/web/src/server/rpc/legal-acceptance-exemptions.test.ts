@@ -66,6 +66,7 @@ const CONTROLLED = [
   "inventory.writeOffStock",
   "offline.issueLease",
   "organization.closedStatus",
+  "organization.closureFacts",
   "organization.createInitial",
   "organization.listClosed",
   "organization.listClosing",

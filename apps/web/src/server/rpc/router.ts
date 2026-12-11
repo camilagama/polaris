@@ -340,7 +340,9 @@ import { createReportRpcHandlers } from "./report-handlers";
 import { createAccountRpcHandlers } from "./account-handlers";
 import { createOfflineRpcHandlers } from "./offline-handlers";
 import {
+  createNoRenewalReader,
   createRenewalStatusReader,
+  type NoRenewalReader,
   type RenewalStatusReader,
 } from "../billing/renewal-status";
 import {
@@ -380,6 +382,8 @@ interface RpcRouterDependencies {
   archiveProduct: typeof archiveProduct;
   billing: BillingRpcOverrides;
   closureRepository: Partial<ClosureRepository>;
+  /** Whether a store positively has no renewal (the closure dialog); tests give a fake one. */
+  readNoRenewal: NoRenewalReader;
   /** The renewal of closed organizations (ADR 0074, L4); tests give a fake one. */
   readRenewalStatuses: RenewalStatusReader;
   cancelSale: typeof cancelSale;
@@ -1538,6 +1542,7 @@ export function createRpcRouter(
     },
     defaultListUserOrganizations: listUserOrganizations,
     listUserOrganizations: overrides.listUserOrganizations,
+    readNoRenewal: overrides.readNoRenewal ?? createNoRenewalReader(),
     readRenewalStatuses:
       overrides.readRenewalStatuses ?? createRenewalStatusReader(),
     toRpcError,
@@ -2223,6 +2228,7 @@ export function createRpcRouter(
       organization: {
         createInitial,
         closedStatus: organizationHandlers.closedStatus,
+        closureFacts: organizationHandlers.closureFacts,
         listClosed: organizationHandlers.listClosed,
         listClosing: organizationHandlers.listClosing,
         listMine: organizationHandlers.listMine,

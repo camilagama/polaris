@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { WorkerBindings } from "../environment";
-import { createRenewalStatusReader } from "./renewal-status";
+import {
+  createNoRenewalReader,
+  createRenewalStatusReader,
+} from "./renewal-status";
 
 const bindings = {
   BILLING_HYPERDRIVE: { connectionString: "postgresql://billing.invalid/db" },
@@ -154,5 +157,60 @@ describe("the renewal status of closed organizations", () => {
       new Map([["alive", null]])
     );
     vi.restoreAllMocks();
+  });
+});
+
+describe("whether a store positively has no renewal (the closure dialog)", () => {
+  it.each([
+    ["free", true],
+    ["missing", true],
+    ["alive", false],
+    ["cancelled", false],
+    ["openCheckout", false],
+    ["discarded", false],
+    ["woovi", false],
+    ["other", false],
+  ])(
+    "%s: %s, read on the billing role, closing the connection",
+    async (id, expected) => {
+      const store = fakeStore();
+      const createStore = vi.fn(() => store);
+      const read = createNoRenewalReader(createStore as never);
+
+      await expect(read(bindings, id)).resolves.toBe(expected);
+      expect(createStore).toHaveBeenCalledWith(
+        "postgresql://billing.invalid/db"
+      );
+      expect(store.close).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("is false without the billing role, and opens nothing", async () => {
+    const createStore = vi.fn();
+    const read = createNoRenewalReader(createStore as never);
+
+    await expect(read({} as WorkerBindings, "free")).resolves.toBe(false);
+    expect(createStore).not.toHaveBeenCalled();
+  });
+
+  it("is false, never a guess, when the record cannot be read, and closes the connection", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const store = fakeStore();
+    store.readRecord.mockRejectedValue(new Error("billing_down"));
+    const read = createNoRenewalReader((() => store) as never);
+
+    await expect(read(bindings, "free")).resolves.toBe(false);
+    expect(store.close).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it("is false when the link cannot be read either", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const store = fakeStore();
+    store.readProviderLink.mockRejectedValue(new Error("billing_down"));
+    const read = createNoRenewalReader((() => store) as never);
+
+    await expect(read(bindings, "free")).resolves.toBe(false);
+    warn.mockRestore();
   });
 });

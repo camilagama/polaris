@@ -13,7 +13,10 @@ import type {
 import { FreshSessionRequiredError } from "@polaris/db/device-repository";
 import type { listUserOrganizations } from "@polaris/db/organization-membership-query";
 import type { RenewalCancellationStatus } from "@polaris/domain/billing/renewal-cancellation";
-import type { RenewalStatusReader } from "../billing/renewal-status";
+import type {
+  NoRenewalReader,
+  RenewalStatusReader,
+} from "../billing/renewal-status";
 import { billingSelfServiceEnabled } from "../billing/self-service";
 import { mediaThumbsEnabled } from "../media-thumbs";
 import { isSessionFresh } from "../auth/session-policy";
@@ -40,6 +43,8 @@ interface OrganizationRpcDependencies {
   closureRepository: ClosureRepository;
   defaultListUserOrganizations: typeof listUserOrganizations;
   listUserOrganizations: typeof listUserOrganizations | undefined;
+  /** Whether the store positively has no renewal, read on the billing role after the owner's capability check. */
+  readNoRenewal: NoRenewalReader;
   /** The renewal of each closed organization, read on the billing role after the ownership check. */
   readRenewalStatuses: RenewalStatusReader;
   toRpcError: (error: unknown) => never;
@@ -193,6 +198,34 @@ export function createOrganizationRpcHandlers(
     }
   );
 
+  /**
+   * The only fact the closure dialog may drop a line for. The flag is asked first, so with it off everyone gets the
+   * unknown answer; the tenant transaction proves the owner (`organization:close`) and gives the server's
+   * organization; the billing role reads afterwards, outside it. Never a guess: every doubt is `unknown_or_present`.
+   */
+  const closureFacts = implementContract.organization.closureFacts.handler(
+    async ({ context, input }) => {
+      try {
+        const organizationId = await dependencies.withTenantRequestContext({
+          bindings: context.bindings,
+          capability: "organization:close",
+          operation: (_transaction, identity) =>
+            Promise.resolve(identity.organizationId),
+          request: context.request,
+          requestedOrganizationId: input.organizationId,
+        });
+        const none =
+          billingSelfServiceEnabled(context.bindings) &&
+          (await dependencies.readNoRenewal(context.bindings, organizationId));
+        return {
+          renewal: none ? ("none" as const) : ("unknown_or_present" as const),
+        };
+      } catch (error: unknown) {
+        return dependencies.toRpcError(error);
+      }
+    }
+  );
+
   const recoverClosure = implementContract.organization.recoverClosure.handler(
     ({ context, input }) =>
       dependencies
@@ -240,6 +273,7 @@ export function createOrganizationRpcHandlers(
 
   return {
     closedStatus,
+    closureFacts,
     listClosed,
     listClosing,
     listMine,

@@ -61,6 +61,7 @@ const inputOf = (route: Route) =>
 interface ScreenOptions {
   billingSelfService?: boolean;
   closure?: (route: Route) => Promise<void>;
+  renewal?: "none" | "unknown_or_present";
   role?: string;
   runtime?: boolean;
 }
@@ -123,6 +124,7 @@ async function openScreen(
       route.fulfill(
         rpc({ recoverUntil: CLOSED.recoverUntil, revokedLeases: 0 })
       ),
+    renewal = "unknown_or_present",
     runtime = false,
     role = "owner",
   }: ScreenOptions = {}
@@ -161,6 +163,9 @@ async function openScreen(
     if (procedure === "organization/requestClosure") {
       calls.closures.push(inputOf(route) as Record<string, unknown>);
       return closure(route);
+    }
+    if (procedure === "organization/closureFacts") {
+      return route.fulfill(rpc({ renewal }));
     }
     if (procedure === "organization/closedStatus") {
       return route.fulfill(rpc({ organization: CLOSED }));
@@ -402,6 +407,18 @@ test("com a cobrança pelo app ligada, o aviso diz que a renovação é cancelad
   );
   await expect(dialog(page)).not.toContainText(
     "A cobrança do plano não é cancelada por aqui."
+  );
+});
+
+test("com o servidor dizendo que a loja não tem renovação, a última linha some e as outras ficam", async ({
+  page,
+}) => {
+  await openScreen(page, { billingSelfService: true, renewal: "none" });
+  await openButton(page).click();
+  await expect(dialog(page).getByRole("listitem")).toHaveCount(5);
+  await expect(dialog(page)).not.toContainText("A renovação do plano");
+  await expect(dialog(page)).toContainText(
+    "Os aparelhos perdem o acesso sem conexão."
   );
 });
 

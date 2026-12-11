@@ -246,3 +246,46 @@ describe("what a refused or unanswered closure says", () => {
     );
   });
 });
+
+describe("the renewal line, by what the server said (only added cases)", () => {
+  const COMMON = closureWarnings(true).slice(0, -1);
+
+  it("leaves out only the last line when the server says there is no renewal, flag on", () => {
+    const warnings = closureWarnings(true, "none");
+    expect(warnings).toEqual(COMMON);
+    expect(warnings).toHaveLength(5);
+    expect(warnings).not.toContain(BILLING_ON_TEXT);
+    expect(warnings).not.toContain(BILLING_OFF_TEXT);
+  });
+
+  it("keeps the text of today for a store that may have a renewal", () => {
+    expect(closureWarnings(true, "unknown_or_present")).toEqual([
+      ...COMMON,
+      BILLING_ON_TEXT,
+    ]);
+    expect(closureWarnings(true, "unknown_or_present")).toEqual(
+      closureWarnings(true)
+    );
+  });
+
+  it("keeps BILLING_OFF_TEXT with the flag off, whatever the answer", () => {
+    expect(closureWarnings(false, "unknown_or_present").at(-1)).toBe(
+      BILLING_OFF_TEXT
+    );
+    expect(closureWarnings(false, "none").at(-1)).toBe(BILLING_OFF_TEXT);
+  });
+
+  it("keeps the first line with its offline sentence, lines 2 to 5 and their order in every state", () => {
+    for (const flag of [true, false]) {
+      for (const renewal of ["none", "unknown_or_present"] as const) {
+        const warnings = closureWarnings(flag, renewal);
+        expect(warnings.slice(0, 5)).toEqual(
+          closureWarnings(false).slice(0, 5)
+        );
+        expect(warnings[0]).toContain(
+          "Os aparelhos perdem o acesso sem conexão."
+        );
+      }
+    }
+  });
+});

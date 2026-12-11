@@ -52,6 +52,7 @@ const READ_PROCEDURES: ReadonlySet<string> = new Set([
   "inventory/getBalance",
   "inventory/listBalances",
   "organization/closedStatus",
+  "organization/closureFacts",
   "organization/listClosed",
   "organization/listClosing",
   "organization/listMine",
