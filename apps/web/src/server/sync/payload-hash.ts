@@ -1,4 +1,5 @@
 import { sha256Hex } from "../../lib/canonical-json";
+import { hexOf } from "../../lib/hex";
 import type { WorkerBindings } from "../environment";
 
 /**
@@ -64,9 +65,7 @@ async function hmacSha256Hex(secret: string, text: string): Promise<string> {
   const signature = new Uint8Array(
     await crypto.subtle.sign("HMAC", key, encoder.encode(text))
   );
-  return [...signature]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+  return hexOf(signature);
 }
 
 export interface CommandPayloadHashes {

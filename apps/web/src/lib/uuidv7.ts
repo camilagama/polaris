@@ -1,3 +1,5 @@
+import { hexOf } from "./hex";
+
 /**
  * A UUIDv7 made in the browser (RFC 9562): 48 bits of Unix milliseconds, the
  * version and variant bits, and random bits for the rest. An offline device
@@ -22,8 +24,6 @@ export function uuidv7(
   // version 7 in the high nibble of byte 6, variant 10 in the top bits of byte 8
   bytes[6] = 0x70 + ((bytes[6] ?? 0) % 16);
   bytes[8] = 0x80 + ((bytes[8] ?? 0) % 64);
-  const hex = [...bytes]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+  const hex = hexOf(bytes);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

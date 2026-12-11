@@ -1,3 +1,5 @@
+import { hexOf } from "./hex";
+
 /**
  * Deterministic text of a JSON value (object keys sorted), so two payloads that
  * differ only in key order are the same command. Used by the outbox to compare
@@ -31,5 +33,5 @@ export async function sha256Hex(text: string): Promise<string> {
   const digest = new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
   );
-  return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hexOf(digest);
 }

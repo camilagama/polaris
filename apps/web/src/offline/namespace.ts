@@ -1,3 +1,5 @@
+import { hexOf } from "../lib/hex";
+
 /**
  * Where one user's data of one organization lives on this device (ADR 0015):
  * its own OPFS database file and its own coordinator, so a second user (or a
@@ -26,10 +28,6 @@ export type NamespaceKey = string & { readonly __namespaceKey: unique symbol };
 
 const NAMESPACE_VERSION = "v1";
 
-function hex(bytes: Uint8Array): string {
-  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 /** The ids are session-derived values; empty or padded ones are a bug, not an input. */
 function assertId(value: string): void {
   if (!value || value !== value.trim()) {
@@ -48,7 +46,7 @@ export async function localNamespace(
   const digest = new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(material))
   );
-  const key = hex(digest).slice(0, 32);
+  const key = hexOf(digest).slice(0, 32);
   return {
     coordinatorName: `polaris-local-${key}`,
     databaseFile: `polaris-local-${key}.sqlite`,
