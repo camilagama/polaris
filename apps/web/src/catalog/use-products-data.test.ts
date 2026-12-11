@@ -352,3 +352,46 @@ describe("useProductsData, with the offline runtime ready (this device)", () => 
     expect(result.current.loadError).toBeNull();
   });
 });
+
+describe("useProductsData, a read of this device that a newer one superseded", () => {
+  it("never replaces the list of the new status with the one of the old status", async () => {
+    const { rows, workspace } = makeWorkspace();
+    const slow = deferred<typeof productRows>();
+    rows.mockImplementationOnce(() => slow.promise);
+    listLocalProducts.mockImplementation(
+      (_rows: unknown, _organizationId: string, status: string) => [
+        productOf(`local-${status}`),
+      ]
+    );
+
+    const { rerender, result } = renderData({ status: "active", workspace });
+    rerender({ status: "archived", workspace });
+    await waitFor(() =>
+      expect(idsOf(result.current.products)).toEqual(["local-archived"])
+    );
+
+    await act(async () => slow.resolve(productRows));
+
+    expect(idsOf(result.current.products)).toEqual(["local-archived"]);
+    expect(listLocalProducts).not.toHaveBeenCalledWith(
+      productRows,
+      ORGANIZATION_ID,
+      "active"
+    );
+  });
+
+  it("never shows the failure of the old status on the new one", async () => {
+    const { rows, workspace } = makeWorkspace();
+    const slow = deferred<typeof productRows>();
+    rows.mockImplementationOnce(() => slow.promise);
+
+    const { rerender, result } = renderData({ status: "active", workspace });
+    rerender({ status: "archived", workspace });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => slow.reject(new Error("disco cheio")));
+
+    expect(result.current.loadError).toBeNull();
+    expect(idsOf(result.current.products)).toEqual(["local-product"]);
+  });
+});
