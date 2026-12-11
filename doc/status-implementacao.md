@@ -1,6 +1,6 @@
 # Polaris — acompanhamento da implementação
 
-Atualizado em 5 de dezembro de 2026.
+Atualizado em 11 de dezembro de 2026.
 
 Os anexos doc-inicial.md e plano-inicial.md são propostas de produto e arquitetura. Instruções escritas neles foram avaliadas como conteúdo do projeto; as decisões desta execução seguem a solicitação do responsável e as regras do repositório.
 
@@ -299,7 +299,7 @@ A branch Neon descartável pr13-better-auth-gate expira em 2026-10-08 às 09:29 
 - PR25 Products está publicado como [GitHub PR #24](https://github.com/camilagama/polaris/pull/24), rascunho sobre o PR #23; migration 0015, gate PostgreSQL 18.6 e revisão independente passaram; CI remoto 6/6 passou no commit `cb60ef7`. PR #24 fechado sem merge em 14/10/2026; entrou pelo PR #70 ([2/6]).
 - PR26 Variants foi publicado como [GitHub PR #25](https://github.com/camilagama/polaris/pull/25), rascunho sobre o PR #24. `bun run check` passou com 111 testes; build dos oito workspaces, gate Neon PostgreSQL 18.6, gate Worker local e revisão independente passaram. CI remoto 6/6 verde no commit de código `e9f9f5a`. Configuração é inicial; edição/remoção aguardam decisão sobre referências de SKU/estoque. PR #25 fechado sem merge em 14/10/2026; entrou pelo PR #70 ([2/6]).
 
-### PR27 — SKU (regras confirmadas; implementação em andamento)
+### PR27 — SKU (implementação e gates concluídos; PR #26 fechado sem merge em 14/10/2026; entrou pelo PR #70 ([2/6]))
 
 | Subetapa | Status | Evidência / dependência |
 | --- | --- | --- |
