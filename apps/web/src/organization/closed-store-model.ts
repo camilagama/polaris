@@ -1,3 +1,4 @@
+import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import { localDate } from "@polaris/domain/organization/closure-deadlines";
 import {
   type DataExportItem,
@@ -85,8 +86,6 @@ export function renewalText(renewal: Renewal): string {
   return renewal === null ? RENEWAL_UNKNOWN_TEXT : RENEWAL_TEXT[renewal];
 }
 
-const DAY_MS = 86_400_000;
-
 /** Keeps "às" and the time on one line: a break between them leaves the hour alone on the next one. */
 const NO_BREAK_SPACE = "\u00a0";
 
@@ -104,12 +103,7 @@ function dateOf(instant: string, timeZone: string): string {
 }
 
 function daysUntil(date: string, now: number, timeZone: string): number {
-  const today = localDate(new Date(now), timeZone);
-  return Math.round(
-    (Date.parse(`${date}T00:00:00.000Z`) -
-      Date.parse(`${today}T00:00:00.000Z`)) /
-      DAY_MS
-  );
+  return calendarDaysBetween(localDate(new Date(now), timeZone), date);
 }
 
 function daysLeftText(days: number): string | null {
