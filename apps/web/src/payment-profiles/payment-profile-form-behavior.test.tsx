@@ -6,6 +6,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { MAX_EXPECTED_SETTLEMENT_DAYS } from "@polaris/domain/sales/payment-profile";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -212,7 +213,9 @@ describe("PF-2: campos por método", () => {
       const settlement = fieldNamed(dialog, SETTLEMENT_LABEL);
       expect(within(dialog).getByText(SETTLEMENT_HINT)).toBeTruthy();
       expect(settlement.getAttribute("inputmode")).toBe("numeric");
-      expect(settlement.maxLength).toBe(10);
+      expect(settlement.maxLength).toBe(
+        String(MAX_EXPECTED_SETTLEMENT_DAYS).length
+      );
       expect(settlement.placeholder).toBe("Não informado");
       cleanup();
     }
