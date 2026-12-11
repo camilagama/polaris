@@ -335,6 +335,34 @@ describe("pushCommands", () => {
     expect(small[0]?.status).toBe("accepted");
   });
 
+  it("takes a payload of exactly 256 KiB in JSON and refuses one character more", async () => {
+    const limit = 256 * 1024;
+    const overhead = JSON.stringify({ name: "" }).length;
+    const exact = { name: "x".repeat(limit - overhead) };
+    const over = { name: "x".repeat(limit - overhead + 1) };
+    expect(JSON.stringify(exact)).toHaveLength(limit);
+    expect(JSON.stringify(over)).toHaveLength(limit + 1);
+    const { execute, value } = handler();
+    const { calls, run } = frame((_n, recorded) =>
+      recorded.input.precheckFailure
+        ? rejected(recorded.input.precheckFailure)
+        : accepted
+    );
+    const results = await pushCommands(
+      [await command(1, { payload: exact })],
+      dependencies(run, [value])
+    );
+    expect(results[0]?.status).toBe("accepted");
+    expect(calls[0]?.input.precheckFailure).toBeNull();
+    expect(execute).toHaveBeenCalledOnce();
+    const refused = await pushCommands(
+      [await command(2, { payload: over })],
+      dependencies(run, [value])
+    );
+    expect(refused[0]?.code).toBe(PUSH_REJECTION.invalidPayload);
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
   it("hashes the content so key order does not matter but any change does", async () => {
     const { value } = handler();
     const hashes: string[] = [];
