@@ -217,16 +217,13 @@ test("o dono pede uma cópia (um pedido para dois cliques), atualiza e baixa pel
   await expect(askButton(page)).toHaveAttribute("aria-disabled", "true");
   await expect(
     page.getByText("Já há uma cópia sendo preparada. Espere ela ficar pronta.")
-  ).toBeVisible();
-  const doneBox = await page
-    .getByRole("status")
-    .filter({ hasText: "Cópia pedida." })
-    .boundingBox();
-  const reasonBox = await page
-    .getByText("Já há uma cópia sendo preparada. Espere ela ficar pronta.")
-    .boundingBox();
-  expect(doneBox?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(
-    reasonBox?.y ?? 0
+  ).toHaveCount(0);
+  await expect(askButton(page)).toHaveAttribute(
+    "aria-describedby",
+    (await page
+      .getByRole("status")
+      .filter({ hasText: "Cópia pedida." })
+      .getAttribute("id")) ?? ""
   );
 
   await list(page).getByRole("button", { name: "Atualizar" }).click();
