@@ -109,7 +109,7 @@ export function setupErrorMessage(error: unknown): string {
     return SETUP_SESSION_ENDED;
   }
   if (code === "FORBIDDEN") {
-    return "Confirme seu email antes de abrir a loja.";
+    return "Confirme seu e-mail antes de abrir a loja.";
   }
   if (code === "BAD_REQUEST") {
     return "O nome ou o horário foram recusados. Revise os campos.";

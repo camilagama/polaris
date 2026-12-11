@@ -26,9 +26,9 @@ describe("the sentences of the first access, word for word", () => {
     ).toEqual({ timezone: "Use no máximo 64 caracteres." });
   });
 
-  it("asks to confirm the email before opening the store", () => {
+  it("asks to confirm the e-mail before opening the store", () => {
     expect(setupErrorMessage({ code: "FORBIDDEN" })).toBe(
-      "Confirme seu email antes de abrir a loja."
+      "Confirme seu e-mail antes de abrir a loja."
     );
   });
 
