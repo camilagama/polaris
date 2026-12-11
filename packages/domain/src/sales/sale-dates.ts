@@ -1,4 +1,8 @@
+import { calendarDaysBetween } from "../inventory/calendar-date";
 import { calendarDateInTimeZone } from "./confirm-sale";
+
+// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importer of this file working while the calendar arithmetic lives in `inventory/calendar-date`
+export { calendarDaysBetween } from "../inventory/calendar-date";
 
 /**
  * Retroactive window of a sale for the V1 `owner`: "approximately 30 days"
@@ -24,18 +28,6 @@ export class SaleOccurredTooOldError extends Error {
     super("sale_occurred_too_old");
     this.name = "SaleOccurredTooOldError";
   }
-}
-
-const millisecondsPerDay = 86_400_000;
-
-function utcDay(localDate: string): number {
-  const [year, month, day] = localDate.split("-").map(Number);
-  return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
-}
-
-/** Whole calendar days between two `YYYY-MM-DD` dates (later minus earlier). */
-export function calendarDaysBetween(earlier: string, later: string): number {
-  return Math.round((utcDay(later) - utcDay(earlier)) / millisecondsPerDay);
 }
 
 export interface SaleCommercialTimeWindow {
