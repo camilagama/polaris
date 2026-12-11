@@ -594,6 +594,17 @@ describe("views", () => {
       stockCountText(ready([entry(1), entry(2), entry(3), entry(4)], "c"))
     ).toBe("4 variantes · há mais");
   });
+
+  it('counts an empty list without "há mais" and keeps the rows when a later page only repeats them', () => {
+    expect(stockCountText(ready([]))).toBe("0 variantes");
+    const started = stockMoreStarted(ready([entry(1)], "c"), KEY);
+    const repeated = stockMoreLoaded(started, {
+      entries: [entry(1)],
+      nextCursor: "d",
+    });
+    expect(repeated.entries).toHaveLength(1);
+    expect(stockCountText(repeated)).toBe("1 variante · há mais");
+  });
 });
 
 const page = (count: number, more = false): VariantCount => ({ count, more });
