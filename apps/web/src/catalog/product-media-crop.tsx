@@ -1,4 +1,7 @@
-import type { NormalizedMediaCropRect } from "@polaris/domain/catalog/media";
+import {
+  MAX_MEDIA_OUTPUT_EDGE,
+  type NormalizedMediaCropRect,
+} from "@polaris/domain/catalog/media";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
@@ -118,8 +121,7 @@ export function ProductMediaCropField({
         {announcement || describeCrop(crop)}
       </p>
       <p className={SUPPORT_CLASS} id="product-media-crop-help">
-        A imagem é guardada com no máximo 1200 px, na mesma proporção, e nunca é
-        ampliada.
+        {`A imagem é guardada com no máximo ${MAX_MEDIA_OUTPUT_EDGE} px, na mesma proporção, e nunca é ampliada.`}
       </p>
     </div>
   );
