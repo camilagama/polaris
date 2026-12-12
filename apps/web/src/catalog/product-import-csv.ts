@@ -11,6 +11,7 @@
  */
 
 export const IMPORT_MAX_BYTES = 1024 * 1024;
+export const IMPORT_MAX_MEGABYTES = IMPORT_MAX_BYTES / (1024 * 1024);
 export const IMPORT_MAX_ROWS = 500;
 export const IMPORT_MAX_COLUMNS = 50;
 

@@ -35,6 +35,34 @@ function fieldMessageFor(unitCost: string): string | undefined {
   )?.message;
 }
 
+describe("the cost refusal texts", () => {
+  it("a thousands separator gets its own sentence, not the decimal places one", () => {
+    const message = fieldMessageFor("1.234,50");
+    expect(message).toBe("Digite sem ponto de milhar. Ex.: 1234,50.");
+    expect(message).not.toContain("casas decimais");
+  });
+
+  it("the other malformed texts keep the format sentence", () => {
+    for (const text of ["1,234.50", "1.2.3", "12,3,4"]) {
+      expect(fieldMessageFor(text)).toBe(FIELD_TEXT);
+    }
+  });
+
+  it("the limit is said in reais with the thousands separator, not in digits", () => {
+    const limit =
+      "O custo de cada unidade pode ir até R$ 999.999.999.999.999.999.";
+    const message = fieldMessageFor("1".repeat(19));
+    expect(message).toBe(limit);
+    expect(message).not.toContain("dígitos");
+    expect(
+      mapStockError("receive", {
+        code: "BAD_REQUEST",
+        data: { reason: "inventory_cost_limit" },
+      }).message
+    ).toBe(limit);
+  });
+});
+
 describe("the cost texts say the decimal places the rule allows", () => {
   it("keeps the rule at 6 places", () => {
     expect(COST_DECIMAL_PLACES).toBe(6);

@@ -4,6 +4,7 @@ import { formatQuantity } from "../lib/format";
 import {
   COST_TEXT_INVALID,
   parseUnitCost,
+  unitCostRefusalText,
 } from "../inventory/stock-command-model";
 import { parseMoneyText } from "../sales/sale-form-model";
 
@@ -87,8 +88,9 @@ export function validateOpening(draft: ProductOpeningDraft): OpeningValidation {
   }
 
   const cost = parseUnitCost(draft.unitCost);
-  if (cost.kind === "invalid" || cost.kind === "too_large") {
-    errors.unitCost = COST_INVALID;
+  const costRefusal = unitCostRefusalText(cost);
+  if (costRefusal) {
+    errors.unitCost = costRefusal;
   } else if (cost.kind === "ok" && quantity.kind === "empty") {
     errors.quantity = QUANTITY_FOR_COST;
   }

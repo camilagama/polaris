@@ -192,17 +192,25 @@ type FieldParse<T> =
   | { kind: "empty" }
   | { kind: "invalid" }
   | { kind: "too_large" }
+  | { kind: "thousands_separator" }
   | { kind: "ok"; value: T };
 
 const wholeNumberPattern = /^\d{1,10}$/;
 const MAX_COST_WHOLE_DIGITS = 18;
 export const COST_DECIMAL_PLACES = 6;
 export const COST_TEXT_INVALID = `Use um valor em reais, com até ${COST_DECIMAL_PLACES} casas decimais. Ex.: 12,34.`;
+const COST_TEXT_THOUSANDS = "Digite sem ponto de milhar. Ex.: 1234,50.";
+const MAX_COST_WHOLE_TEXT = "9"
+  .repeat(MAX_COST_WHOLE_DIGITS)
+  .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+export const COST_TEXT_TOO_LARGE = `O custo de cada unidade pode ir até R$ ${MAX_COST_WHOLE_TEXT}.`;
 // Uma posição acima do maior texto válido (inteiros, vírgula e casas).
 const COST_TEXT_SLACK = 1;
 const unitCostPattern = new RegExp(
   `^(\\d+)(?:\\.(\\d{1,${COST_DECIMAL_PLACES}}))?$`
 );
+const groupedThousandsPattern =
+  /^\d{1,3}(?:\.\d{3})+,\d+$|^\d{1,3}(?:\.\d{3}){2,}$/;
 const leadingZerosPattern = /^0+(?=\d)/;
 
 export const MAX_COST_TEXT_LENGTH =
@@ -246,11 +254,17 @@ export function stepStockQuantity(
   return next < minimum || next > MAX_INVENTORY_QUANTITY ? null : String(next);
 }
 
-/** A BRL unit cost with up to six decimals; a comma or a dot is the separator. */
+/**
+ * A BRL unit cost with up to six decimals; a comma or a dot is the separator. A dot-grouped number ("1.234,50",
+ * "1.234.567") is refused apart: a lone "1.234" stays a decimal, because it is ambiguous with thousands.
+ */
 export function parseUnitCost(text: string): FieldParse<string> {
   const trimmed = text.trim();
   if (trimmed === "") {
     return { kind: "empty" };
+  }
+  if (groupedThousandsPattern.test(trimmed)) {
+    return { kind: "thousands_separator" };
   }
   const normalized =
     trimmed.includes(",") && trimmed.includes(".")
@@ -426,6 +440,20 @@ function quantityIssue(
   return null;
 }
 
+/** The one text of a refused cost, shared by every form that types one; null when the cost is fine or empty. */
+export function unitCostRefusalText(parse: FieldParse<string>): string | null {
+  switch (parse.kind) {
+    case "invalid":
+      return COST_TEXT_INVALID;
+    case "too_large":
+      return COST_TEXT_TOO_LARGE;
+    case "thousands_separator":
+      return COST_TEXT_THOUSANDS;
+    default:
+      return null;
+  }
+}
+
 function costIssue(
   parse: FieldParse<string>,
   field: StockFieldName,
@@ -437,10 +465,8 @@ function costIssue(
   }
   if (parse.kind === "empty") {
     issue(issues, field, emptyMessage, true);
-  } else if (parse.kind === "too_large") {
-    issue(issues, field, "O custo de cada unidade excede 18 dígitos inteiros.");
   } else {
-    issue(issues, field, COST_TEXT_INVALID);
+    issue(issues, field, unitCostRefusalText(parse) ?? COST_TEXT_INVALID);
   }
   return null;
 }
@@ -891,8 +917,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "inventory_cost_limit",
     {
-      message:
-        "O custo de cada unidade excede o limite de 18 dígitos inteiros.",
+      message: COST_TEXT_TOO_LARGE,
     },
   ],
   [
