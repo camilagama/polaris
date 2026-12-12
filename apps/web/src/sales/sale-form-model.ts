@@ -3579,11 +3579,11 @@ function stockRefusalNotice(
   if (canAdjustStock) {
     message = only
       ? `${prefix} falta estoque de ${detailed[0]}.`
-      : `${prefix} faltam ${shortages.length} itens no estoque. ${listShortages(detailed)}.`;
+      : `${prefix} falta estoque em ${countText(shortages.length, "linha", "linhas")}. ${listShortages(detailed)}.`;
   } else {
     message = only
       ? `${prefix} falta estoque de ${first.label}. ${askForEntryText}`
-      : `${prefix} faltam ${shortages.length} itens no estoque. ${listShortages(names)}. ${askForEntryText}`;
+      : `${prefix} falta estoque em ${countText(shortages.length, "linha", "linhas")}. ${listShortages(names)}. ${askForEntryText}`;
   }
   return {
     entry: canAdjustStock
