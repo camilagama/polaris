@@ -4,11 +4,8 @@ import {
   previewImport,
   VALUE_TOO_LONG,
 } from "./product-import-rows";
-import {
-  COST_INVALID,
-  PRICE_INVALID,
-  QUANTITY_INVALID,
-} from "./product-opening-model";
+import { COST_TEXT_TOO_LARGE } from "../inventory/stock-command-model";
+import { PRICE_INVALID, QUANTITY_INVALID } from "./product-opening-model";
 
 const HEADER = "Nome;Preço de tabela;Quantidade;Custo de cada unidade";
 
@@ -30,7 +27,7 @@ describe("how long a price, quantity or cost cell may be", () => {
       [
         { column: "listPrice", message: PRICE_INVALID },
         { column: "quantity", message: QUANTITY_INVALID },
-        { column: "unitCost", message: COST_INVALID },
+        { column: "unitCost", message: COST_TEXT_TOO_LARGE },
       ],
     ]);
     expect(refusedErrors(65)).toEqual([
