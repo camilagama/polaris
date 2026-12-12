@@ -34,6 +34,7 @@
     "cheerio": {
       "undici": "7.30.1"
     },
+    "cross-spawn": "7.1.2",
     "lighthouse": {
       "ws": "7.5.14"
     },
