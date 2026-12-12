@@ -11,6 +11,7 @@ import {
   type SaleAdjustmentInput,
 } from "@polaris/domain/sales/sale-adjustments";
 import type { SalePaymentInput } from "@polaris/domain/sales/sale-payment";
+import { isRecord } from "../lib/is-record";
 import type { OutboxCommand } from "./outbox/command";
 import type { Outbox } from "./outbox/outbox";
 import { effectiveStock, type LocalInventoryReader } from "./stock-commands";
@@ -333,10 +334,7 @@ function isSalePayload(value: unknown): value is OfflineSalePayload {
 
 /** The methods of the parts, in order, when the sale the device kept is paid in parts; null otherwise. */
 export function partMethodsOf(payload: unknown): string[] | null {
-  const payments =
-    typeof payload === "object" && payload !== null
-      ? (payload as { payments?: unknown }).payments
-      : undefined;
+  const payments = isRecord(payload) ? payload.payments : undefined;
   if (!Array.isArray(payments) || payments.length < 2) {
     return null;
   }
