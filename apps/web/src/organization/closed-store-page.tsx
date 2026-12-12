@@ -738,7 +738,11 @@ export function ClosedStorePage() {
           />
           <footer className="mt-4 grid gap-4 border-border border-t pt-4">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-              <LinkButton href={NEW_STORE_PATH} variant="ghost">
+              <LinkButton
+                className="max-md:border-l-0 max-md:pl-0 md:-ml-3.25"
+                href={NEW_STORE_PATH}
+                variant="ghost"
+              >
                 {NEW_STORE_LINK}
               </LinkButton>
               <LogoutControl
