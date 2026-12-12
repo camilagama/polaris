@@ -1,16 +1,14 @@
-import CheckIcon from "lucide-react/dist/esm/icons/check";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { Button, buttonVariants } from "@/ui/button";
+import { CopyButton, type CopyResult } from "@/ui/copy-button";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { WRAPS } from "./subscription-parts";
-
-const COPIED_LABEL_MS = 2000;
 
 /** The Pix authorization just made: the "copia e cola" and Woovi's page, when it gave one (no QR, R-4). */
 export interface PixHandoff {
@@ -48,31 +46,7 @@ export function PixWaiting({
   onReread: () => void;
   waitedOut: boolean;
 }) {
-  const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
-  const [labelCopies, setLabelCopies] = useState(0);
-  const [labelCopied, setLabelCopied] = useState(false);
-  useEffect(() => {
-    if (labelCopies === 0) {
-      return;
-    }
-    const timer = setTimeout(() => setLabelCopied(false), COPIED_LABEL_MS);
-    return () => clearTimeout(timer);
-  }, [labelCopies]);
-  const copy = useCallback(() => {
-    // without the clipboard (an http page, an old browser) the person selects the code
-    if (navigator.clipboard === undefined) {
-      setCopied("failed");
-      return;
-    }
-    navigator.clipboard
-      .writeText(handoff.emv)
-      .then(() => {
-        setCopied("copied");
-        setLabelCopied(true);
-        setLabelCopies((count) => count + 1);
-      })
-      .catch(() => setCopied("failed"));
-  }, [handoff.emv]);
+  const [copied, setCopied] = useState<CopyResult | null>(null);
   const code = (
     <Field className="order-1 md:order-2">
       <FieldLabel htmlFor="subscription-pix-code">
@@ -86,16 +60,7 @@ export function PixWaiting({
           readOnly
           value={handoff.emv}
         />
-        <Button onClick={copy} size="field" type="button" variant="outline">
-          {labelCopied ? (
-            <>
-              <CheckIcon aria-hidden="true" data-icon="inline-start" />
-              Copiado
-            </>
-          ) : (
-            "Copiar"
-          )}
-        </Button>
+        <CopyButton onResult={setCopied} size="field" text={handoff.emv} />
       </div>
       <FieldDescription id="subscription-pix-code-hint">
         No app do banco: Pix › Pix Automático › colar o código.
