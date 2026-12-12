@@ -12,6 +12,7 @@ import { useConnectionNoticeForm } from "../app-shell/connection-required-notice
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
+import { isRecord } from "../lib/is-record";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
@@ -111,10 +112,7 @@ export function errorText(
   if (common !== undefined) {
     return common;
   }
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code?: unknown }).code)
-      : "";
+  const code = isRecord(error) && "code" in error ? String(error.code) : "";
   if (code === "UNAUTHORIZED") {
     return subject === undefined
       ? "Não foi possível alterar a forma de receber."
