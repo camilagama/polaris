@@ -14,6 +14,7 @@ import { Button } from "@/ui/button";
 import { FieldLegend, FieldSet } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
+import { formatBrlCents } from "../lib/format";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -62,12 +63,7 @@ import {
   LockedNotice,
   stockFieldId,
 } from "./stock-panel-fields";
-import {
-  costText,
-  type StockTarget,
-  targetBalanceText,
-  unitsText,
-} from "./stock-target";
+import { type StockTarget, targetBalanceText, unitsText } from "./stock-target";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const newId = () => crypto.randomUUID();
@@ -195,6 +191,22 @@ function PanelOpenReason() {
   return (
     <p className={SUPPORT_CLASS} id={PANEL_OPEN_REASON_ID}>
       {PANEL_OPEN_REASON}
+    </p>
+  );
+}
+
+function StockBalanceLine({ balance }: { balance: InventoryBalanceReadModel }) {
+  return (
+    <p className={SUPPORT_CLASS}>
+      Saldo: {unitsText(balance.quantity)} ·{" "}
+      {balance.movingAverageCost === null ? (
+        "custo médio desconhecido"
+      ) : (
+        <>
+          custo médio:{" "}
+          <MoneyText inline text={formatBrlCents(balance.movingAverageCost)} />
+        </>
+      )}
     </p>
   );
 }
@@ -467,13 +479,7 @@ export function StockCommandPanel({
             <MoneyText inline text={submission.message} />
           </p>
           {submission.queued ? null : (
-            <p className={SUPPORT_CLASS}>
-              Saldo: {unitsText(submission.balance.quantity)} · custo médio:{" "}
-              <MoneyText
-                inline
-                text={costText(submission.balance.movingAverageCost)}
-              />
-            </p>
+            <StockBalanceLine balance={submission.balance} />
           )}
         </div>
         <PanelOpenReason />

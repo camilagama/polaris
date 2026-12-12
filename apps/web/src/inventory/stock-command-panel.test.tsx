@@ -257,3 +257,63 @@ describe("the balance read after a refused movement", () => {
     expect(screen.queryByText(MOVED_BALANCE_TEXT)).toBeNull();
   });
 });
+
+const BALANCE_WORD = /Saldo/g;
+const COST_WORD = /custo/gi;
+const COUNTED_NOTICE = /^Contagem registrada/;
+const UNKNOWN_COST_WORDS = /Custo desconhecido/;
+
+describe("the success notice of a movement", () => {
+  async function countedUntilSuccess(movingAverageCost: string | null) {
+    rpc.inventoryCount.mockResolvedValue({
+      balance: {
+        movingAverageCost,
+        quantity: 5,
+        variantId: COUNT_VARIANT_ID,
+        version: 4,
+      },
+      movement: { createdAt: "2026-11-03T12:00:00.000Z" },
+      replayed: false,
+    });
+    mount(
+      <StockCommandPanel
+        action="count"
+        onBalance={noop}
+        onClose={noop}
+        onReloadList={noop}
+        organizationId={COUNT_ORGANIZATION_ID}
+        standalone={false}
+        target={{ ...target, quantity: 0, variantId: COUNT_VARIANT_ID }}
+        today="2026-11-03"
+      />
+    );
+    fireEvent.change(screen.getByLabelText("Quantidade contada"), {
+      target: { value: "5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar contagem" }));
+    const message = await screen.findByText(COUNTED_NOTICE);
+    const status = message.closest('[role="status"]');
+    if (status === null) {
+      throw new Error("the success notice is not a status region");
+    }
+    return status;
+  }
+
+  it("says the balance and the average cost once, in the support line", async () => {
+    const status = await countedUntilSuccess("7.500000");
+    expect(status.textContent).toContain("Contagem registrada (+5 unidades).");
+    expect(status.textContent).toContain("Saldo: 5 unidades · custo médio:");
+    expect(status.textContent?.match(BALANCE_WORD)).toHaveLength(1);
+    expect(status.textContent?.match(/7,50/g)).toHaveLength(1);
+  });
+
+  it("never writes the word cost twice when the cost is unknown", async () => {
+    const status = await countedUntilSuccess(null);
+    expect(status.textContent).toContain(
+      "Saldo: 5 unidades · custo médio desconhecido"
+    );
+    expect(status.textContent).not.toMatch(UNKNOWN_COST_WORDS);
+    expect(status.textContent?.match(COST_WORD)).toHaveLength(1);
+  });
+});
