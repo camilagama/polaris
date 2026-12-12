@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
-import { FieldLegend, FieldSet } from "@/ui/field";
+import { FieldSet } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { formatBrlCents } from "../lib/format";
@@ -243,6 +243,7 @@ export function StockCommandPanel({
   }, []);
   const statusRef: RefObject<HTMLDivElement | null> = useRef(null);
   const panelRef: RefObject<HTMLDivElement | null> = useRef(null);
+  const summaryRef: RefObject<HTMLElement | null> = useRef(null);
   const prefix = `stock-${target.variantId}-${action}`;
   const focus = useCallback(
     (field: StockFieldName | null) => {
@@ -272,6 +273,14 @@ export function StockCommandPanel({
       panelRef.current?.focus();
     }
   }, [action, focus, target]);
+
+  const reviewing = state.step === "confirming";
+  useEffect(() => {
+    // Revisar disappears when the summary replaces it, so focus would fall to the body
+    if (reviewing) {
+      summaryRef.current?.focus();
+    }
+  }, [reviewing]);
 
   useEffect(() => {
     if (state.submission.phase === "success") {
@@ -548,7 +557,6 @@ export function StockCommandPanel({
         <FieldSet
           disabled={block !== null || locked || confirming || submitting}
         >
-          <FieldLegend className="sr-only">{labels.title}</FieldLegend>
           <EditFields
             disabled={block !== null || locked || confirming || submitting}
             errors={errors}
@@ -557,7 +565,16 @@ export function StockCommandPanel({
             state={state}
           />
         </FieldSet>
-        {confirming ? <Confirmation state={state} /> : null}
+        {confirming ? (
+          <section
+            aria-label="Resumo da revisão"
+            className="focus-ring grid gap-4 rounded-sm"
+            ref={summaryRef}
+            tabIndex={-1}
+          >
+            <Confirmation state={state} />
+          </section>
+        ) : null}
         {submission.phase === "failed" && submission.failure.field === null ? (
           <FailureNotice failure={submission.failure} />
         ) : null}

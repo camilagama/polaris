@@ -96,7 +96,7 @@ const movementYearFormatter = new Intl.DateTimeFormat("pt-BR", {
   year: "numeric",
 });
 
-const NEVER_MOVED = "sem movimentos";
+const NEVER_MOVED = "nenhum ainda";
 
 /** Day, month and time in the device's time zone; the year only when it is not the current one. */
 function movementInstantText(value: string, now: Date): string | null {
@@ -129,7 +129,7 @@ export function targetBalanceText(target: StockTarget): string {
   return `Saldo atual: ${formatQuantity(target.quantity)} · ${cost}`;
 }
 
-/** The instant of the last movement, "sem movimentos" for a variant that never moved, null when the device does not have it. */
+/** The instant of the last movement, "nenhum ainda" for a variant that never moved, null when the device does not have it. */
 export function targetMovementText(
   target: StockTarget,
   now: Date = new Date()
