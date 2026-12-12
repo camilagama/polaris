@@ -1,4 +1,10 @@
 import {
+  MAX_PUBLIC_DESCRIPTION_LENGTH,
+  MAX_PUBLIC_NAME_LENGTH,
+  MAX_SLUG_LENGTH,
+  MIN_SLUG_LENGTH,
+} from "@polaris/domain/catalog/public-catalog";
+import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   rpcErrorCode,
@@ -32,14 +38,11 @@ const FIELD_OF_REASON: Readonly<Record<string, ProfileField>> = {
 };
 
 const REFUSALS: Readonly<Record<string, string>> = {
-  invalid_description:
-    "A descrição pode ter no máximo 280 caracteres e não aceita caracteres ocultos.",
+  invalid_description: `A descrição pode ter no máximo ${MAX_PUBLIC_DESCRIPTION_LENGTH} caracteres e não aceita caracteres ocultos.`,
   invalid_instagram:
     "Use só o nome do Instagram (letras minúsculas, números, ponto e sublinhado, até 30 caracteres), sem o @.",
-  invalid_name:
-    "Informe o nome público (até 80 caracteres, sem caracteres ocultos).",
-  invalid_slug:
-    "O endereço precisa ter de 3 a 40 caracteres: letras minúsculas, números e hífens, sem hífen no começo nem no fim.",
+  invalid_name: `Informe o nome público (até ${MAX_PUBLIC_NAME_LENGTH} caracteres, sem caracteres ocultos).`,
+  invalid_slug: `O endereço precisa ter de ${MIN_SLUG_LENGTH} a ${MAX_SLUG_LENGTH} caracteres: letras minúsculas, números e hífens, sem hífen no começo nem no fim.`,
   invalid_whatsapp:
     "Informe o WhatsApp com DDD (e o código do país, se quiser): de 10 a 15 números.",
   reserved_slug: "Este endereço é reservado. Escolha outro.",

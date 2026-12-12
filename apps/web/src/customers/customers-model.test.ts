@@ -1,6 +1,7 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import { describe, expect, it } from "vitest";
 import { PLATFORM_CUT_REASON } from "../lib/connection";
+import { CHANGE_OUTCOME_UNKNOWN } from "../lib/rpc-error";
 import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
 import {
@@ -180,7 +181,7 @@ describe("what the screen says when a call fails", () => {
 
   it("asks to check the name and the contact when the server refuses the form", () => {
     expect(customerErrorMessage(refusal("BAD_REQUEST"), "save")).toBe(
-      "Confira o nome e informe ao menos um telefone ou e-mail válido."
+      "Confira o nome e informe ao menos um telefone ou um e-mail completo."
     );
   });
 
@@ -223,7 +224,7 @@ describe("what the screen says when a call fails", () => {
       "duplicate-check"
     );
     expect(badRequest).toBe(
-      "Confira o nome e informe ao menos um telefone ou e-mail válido."
+      "Confira o nome e informe ao menos um telefone ou um e-mail completo."
     );
     expect(badRequest).not.toContain("repetidos");
   });
@@ -324,6 +325,51 @@ describe("customerErrorMessage com o 503 de uma escrita", () => {
       )
     ).toBe(
       "A lista de clientes está temporariamente indisponível. Tente novamente."
+    );
+  });
+});
+
+describe("customerErrorMessage com a conexão cortada numa escrita", () => {
+  const WRITES = ["save", "archive", "restore", "anonymize"] as const;
+  const noAnswer = () => new TypeError("Failed to fetch");
+
+  it("salvar, arquivar, restaurar e anonimizar dizem que não sabem se foi salvo, nunca pedem para revisar os campos", () => {
+    for (const action of WRITES) {
+      const message = customerErrorMessage(noAnswer(), action);
+      expect(message).toBe(CHANGE_OUTCOME_UNKNOWN);
+      expect(message).not.toContain("Revise os campos");
+    }
+    expect(customerErrorMessage(noAnswer())).toBe(CHANGE_OUTCOME_UNKNOWN);
+  });
+
+  it("vale para o corte por tempo e para a falta de resposta do Worker", () => {
+    const timeout = Object.assign(new Error("timeout"), {
+      name: "TimeoutError",
+    });
+    const noWorker = Object.assign(new Error("no_worker_answer_offline"), {
+      name: "NoWorkerAnswerError",
+    });
+    expect(customerErrorMessage(timeout, "archive")).toBe(
+      CHANGE_OUTCOME_UNKNOWN
+    );
+    expect(customerErrorMessage(noWorker, "save")).toBe(CHANGE_OUTCOME_UNKNOWN);
+  });
+
+  it("a conferência de repetidos e a leitura da lista são leituras e mantêm o texto delas", () => {
+    expect(customerErrorMessage(noAnswer(), "duplicate-check")).toBe(
+      DUPLICATE_CHECK_FAILED
+    );
+    expect(customerErrorMessage(noAnswer(), "load")).toBe(
+      "Não foi possível carregar os clientes. Tente novamente."
+    );
+  });
+
+  it("uma recusa do servidor continua com o texto dela", () => {
+    expect(customerErrorMessage(refusal("BAD_REQUEST"), "save")).not.toBe(
+      CHANGE_OUTCOME_UNKNOWN
+    );
+    expect(customerErrorMessage(refusal("CONFLICT"), "archive")).not.toBe(
+      CHANGE_OUTCOME_UNKNOWN
     );
   });
 });

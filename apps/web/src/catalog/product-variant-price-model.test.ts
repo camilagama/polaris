@@ -20,7 +20,7 @@ describe("variant list price field", () => {
   });
 
   it("flags text that is not a price", () => {
-    for (const text of ["abc", "-5", "1,234", "R$ 5", "1e3"]) {
+    for (const text of ["abc", "-5", "1,234", "1.234,50", "R$ 5", "1e3"]) {
       expect(listPriceFromField(text)).toBeUndefined();
     }
   });

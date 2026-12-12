@@ -19,6 +19,12 @@ import { GOAL_KINDS } from "@polaris/domain/goals/goal";
 import { LEGAL_DOCUMENT_IDS } from "@polaris/domain/legal/legal-documents";
 import { PAYMENT_FEE_MODES } from "@polaris/domain/sales/payment-profile";
 import { SALE_PAYMENT_METHODS } from "@polaris/domain/sales/sale-payment";
+import {
+  MAX_CUSTOMER_EMAIL_LENGTH,
+  MAX_CUSTOMER_NAME_LENGTH,
+  MAX_CUSTOMER_NOTES_LENGTH,
+  MAX_CUSTOMER_PHONE_LENGTH,
+} from "@polaris/domain/customers/customer";
 import { z } from "zod";
 
 // The pages run under a CSP without 'unsafe-eval'. By default zod probes `new Function("")` to compile its
@@ -248,13 +254,13 @@ const customerProfileFields = z.object({
   email: z
     .union([
       // the ceiling first: the e-mail pattern has a lookahead that walks the whole text
-      z.string().trim().max(254, { abort: true }).email(),
+      z.string().trim().max(MAX_CUSTOMER_EMAIL_LENGTH, { abort: true }).email(),
       z.string().trim().length(0),
     ])
     .nullable(),
-  name: z.string().trim().min(1).max(200),
-  notes: z.string().trim().max(2000).nullable(),
-  phone: z.string().trim().max(40).nullable(),
+  name: z.string().trim().min(1).max(MAX_CUSTOMER_NAME_LENGTH),
+  notes: z.string().trim().max(MAX_CUSTOMER_NOTES_LENGTH).nullable(),
+  phone: z.string().trim().max(MAX_CUSTOMER_PHONE_LENGTH).nullable(),
 });
 
 function requireCustomerContact(

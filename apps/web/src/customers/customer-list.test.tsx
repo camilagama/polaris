@@ -94,6 +94,24 @@ describe("the list of customers", () => {
     expect(html).not.toContain("Ana Lima");
   });
 
+  it.each([
+    ["active", "Clientes cadastrados", "Clientes arquivados"],
+    ["archived", "Clientes arquivados", "Clientes cadastrados"],
+  ] as const)(
+    "titles the %s tab's list %s in the three states",
+    (status, title, other) => {
+      const states = [
+        render({ status, isLoading: true }),
+        render({ status, customers: [], count: "", query: "zzz", total: 3 }),
+        render({ status }),
+      ];
+      for (const html of states) {
+        expect(html).toContain(`>${title}<`);
+        expect(html).not.toContain(other);
+      }
+    }
+  );
+
   it("frames the rows with the title and the count, and the true empty list has no frame", () => {
     const rows = render({ count: "2 de 5 clientes" });
     expect(rows).toContain('data-list-block=""');

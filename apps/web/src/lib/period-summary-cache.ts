@@ -7,6 +7,7 @@ import { isUuid } from "@polaris/domain/ids/uuid";
 import {
   addCalendarDays,
   calendarDaysBetween,
+  isValidCalendarDate,
 } from "@polaris/domain/inventory/calendar-date";
 import type { PreferenceStorage } from "./current-organization-model";
 import { isRecord } from "./is-record";
@@ -87,7 +88,6 @@ export function cogsCoverageOf(
   return cogsCoverage(quality);
 }
 
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 /** Money as the server writes it (`Money.from` reads it): a copy with anything else would break a sum on screen. */
 const moneyPattern = /^-?\d{1,18}(?:\.\d{1,2})?$/;
 /** A percent as the server writes it (two places for the margin, one for a goal): the same shape. */
@@ -177,15 +177,9 @@ function isQuality(value: unknown): boolean {
   );
 }
 
-/** A date that exists: `Date.parse` rolls "2026-02-30" over into March, so the day is read back and compared. */
+/** A date that exists in the calendar, by the same rule as `isValidCalendarDate` in the domain (year zero is not a date). */
 export function isDate(value: unknown): value is string {
-  if (!(isText(value) && datePattern.test(value))) {
-    return false;
-  }
-  const time = Date.parse(`${value}T00:00:00.000Z`);
-  return (
-    !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value
-  );
+  return isText(value) && isValidCalendarDate(value);
 }
 
 function isPeriod(value: unknown): boolean {

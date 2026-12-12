@@ -588,7 +588,7 @@ export function returnReview(state: ReturnState): ReturnReview | null {
       text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: ${quantityText(item.returnedQuantity, "devolvida", "devolvidas")}, ${quantityText(item.restockedQuantity, "volta", "voltam")} ao estoque`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${quantityText(returned, "devolvida", "devolvidas")} · ${quantityText(restocked, "volta", "voltam")} ao estoque · ${quantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito).`,
+    totalsText: `Total: ${quantityText(returned, "devolvida", "devolvidas")} · ${restocked === 0 ? "nenhuma volta" : quantityText(restocked, "volta", "voltam")} ao estoque · ${quantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito).`,
   };
 }
 
@@ -684,7 +684,7 @@ export function returnSuccessMessage(result: ReturnSaleResult): string {
     (total, line) => total + line.restockedQuantity,
     0
   );
-  return `Devolução registrada: ${quantityText(returned, "unidade", "unidades")} no total; ${quantityText(restocked, "voltou", "voltaram")} ao estoque. O Polaris não processou nenhum reembolso.`;
+  return `Devolução registrada: ${quantityText(returned, "unidade", "unidades")} no total; ${restocked === 0 ? "nenhuma voltou" : quantityText(restocked, "voltou", "voltaram")} ao estoque. O Polaris não processou nenhum reembolso.`;
 }
 
 export function returnSucceeded(result: ReturnSaleResult): ReturnState {

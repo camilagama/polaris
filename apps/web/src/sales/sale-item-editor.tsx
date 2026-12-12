@@ -24,6 +24,7 @@ import {
   type ItemDraft,
   itemFieldKey,
   MAX_SALE_ITEMS,
+  MONEY_TEXT_MAX_LENGTH,
   type SaleSummary,
   type StockView,
   stockMissing,
@@ -370,7 +371,7 @@ function ChosenItemFields({
           id={`${prefix}-charged`}
           inputMode="decimal"
           label="Preço cobrado (un.)"
-          maxLength={22}
+          maxLength={MONEY_TEXT_MAX_LENGTH}
           onChange={onCharged}
           placeholder="Ex.: 49,90"
           value={item.chargedUnitPrice}
@@ -381,7 +382,7 @@ function ChosenItemFields({
           id={`${prefix}-listed`}
           inputMode="decimal"
           label="Preço de tabela (un.)"
-          maxLength={22}
+          maxLength={MONEY_TEXT_MAX_LENGTH}
           onChange={onListed}
           placeholder="Ex.: 59,90"
           value={item.listedUnitPrice}

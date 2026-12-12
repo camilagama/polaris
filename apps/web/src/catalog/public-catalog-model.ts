@@ -1,6 +1,7 @@
 import type { PublicCatalogProfileReadModel } from "@polaris/contracts";
 import {
   InvalidPublicCatalogProfileError,
+  MAX_SLUG_LENGTH,
   normalizePublicProfile,
 } from "@polaris/domain/catalog/public-catalog";
 import { withoutTrailingSlashes } from "../lib/pathname";
@@ -18,12 +19,9 @@ export interface PublicProfileDraft {
   whatsapp: string;
 }
 
-export const MAX_PUBLIC_DESCRIPTION = 280;
-export const MAX_PUBLIC_NAME = 80;
 /** The server takes at most this many products in one call. */
 const PUBLICATION_BATCH_SIZE = 200;
 
-const MAX_SLUG_LENGTH = 40;
 const DIACRITICS = /\p{Diacritic}/gu;
 const NOT_ALLOWED_IN_SLUG = /[^a-z0-9]+/g;
 const EDGE_HYPHENS = /^-+|-+$/g;

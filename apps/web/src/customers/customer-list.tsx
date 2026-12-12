@@ -530,7 +530,10 @@ interface CustomerListProps extends RowActions {
   updateStates: ReadonlyMap<string, PendingCustomerUpdate>;
 }
 
-const LIST_TITLE = "Clientes cadastrados";
+const LIST_TITLES: Record<CustomerListStatus, string> = {
+  active: "Clientes cadastrados",
+  archived: "Clientes arquivados",
+};
 
 export function CustomerList({
   count,
@@ -546,6 +549,7 @@ export function CustomerList({
   updateStates,
   ...actions
 }: CustomerListProps) {
+  const listTitle = LIST_TITLES[status];
   if (isLoading) {
     return (
       <ListBlock
@@ -553,7 +557,7 @@ export function CustomerList({
         count=""
         skeleton={<RowSkeleton />}
         state="loading"
-        title={LIST_TITLE}
+        title={listTitle}
       />
     );
   }
@@ -580,7 +584,7 @@ export function CustomerList({
           <ListNoResult>Nenhum cliente com “{query.trim()}”.</ListNoResult>
         }
         state="filtered-empty"
-        title={LIST_TITLE}
+        title={listTitle}
       />
     );
   }
@@ -589,7 +593,7 @@ export function CustomerList({
       className={REGISTRY_LIST_WIDTH}
       count={count}
       state="rows"
-      title={LIST_TITLE}
+      title={listTitle}
     >
       {customers.map((customer) => (
         <CustomerRow

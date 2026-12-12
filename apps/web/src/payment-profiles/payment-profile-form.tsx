@@ -1,3 +1,4 @@
+import { MAX_EXPECTED_SETTLEMENT_DAYS } from "@polaris/domain/sales/payment-profile";
 import Trash2Icon from "lucide-react/dist/esm/icons/trash-2";
 import {
   type FormEvent,
@@ -57,6 +58,7 @@ export const methods: ReadonlyArray<readonly [Method, string]> = [
   ["bank_transfer", "Transferência bancária"],
   ["other", "Outro"],
 ];
+const SETTLEMENT_MAX_LENGTH = String(MAX_EXPECTED_SETTLEMENT_DAYS).length;
 const methodOptions = methods.map(([id, label]) => ({ id, label }));
 const feeModeOptions: ReadonlyArray<{ id: FeeMode; label: string }> = [
   { id: "unknown", label: "Desconhecida" },
@@ -226,7 +228,7 @@ function RuleEditor({
           id={ruleFieldId(rule, "settlement")}
           inputMode="numeric"
           label="Cai na conta em quantos dias"
-          maxLength={10}
+          maxLength={SETTLEMENT_MAX_LENGTH}
           onChange={handleSettlement}
           placeholder="Não informado"
           value={rule.expectedSettlementDays}

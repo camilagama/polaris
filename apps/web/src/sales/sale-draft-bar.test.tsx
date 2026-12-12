@@ -1,5 +1,12 @@
 // @vitest-environment happy-dom
-import { cleanup, render as renderInDom, within } from "@testing-library/react";
+import {
+  cleanup,
+  render as renderInDom,
+  screen,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useCallback, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -110,5 +117,106 @@ describe("the notice of the cart that came back, with Esconder valores", () => {
       "Camiseta do teste · Azul: preço de tabela atualizado para R$ ••••"
     );
     expect(textOf(html)).toContain("o preço cobrado continua R$ ••••");
+  });
+});
+
+const LIVE_SALE = { lines: 3, units: 8 };
+const EMPTY_SALE = { lines: 0, units: 0 };
+const ANY_QUESTION = /Isso tira da venda/;
+const ASKED_TEXT = "Isso tira da venda 3 linhas e 8 unidades.";
+
+function SaleThatEmptiesOnClear({ onClear }: { onClear: () => void }) {
+  const [count, setCount] = useState(LIVE_SALE);
+  const putTogetherAnother = useCallback(
+    () => setCount({ lines: 1, units: 2 }),
+    []
+  );
+  const handleClear = useCallback(() => {
+    onClear();
+    setCount(EMPTY_SALE);
+  }, [onClear]);
+  return (
+    <>
+      <button onClick={putTogetherAnother} type="button">
+        Montar outra venda
+      </button>
+      <SaleDraftBar
+        canClear
+        count={count}
+        newDayNotice={null}
+        notice={null}
+        onClear={handleClear}
+        open
+      />
+    </>
+  );
+}
+
+describe("the question of Limpar venda", () => {
+  afterEach(cleanup);
+
+  it("keeps the counts it asked with while the dialog leaves, never zero lines and zero units", async () => {
+    const user = userEvent.setup();
+    const onClear = vi.fn();
+    renderInDom(<SaleThatEmptiesOnClear onClear={onClear} />);
+    await user.click(screen.getByRole("button", { name: "Limpar venda" }));
+    const description = screen.getByText(ASKED_TEXT);
+    const seen: string[] = [];
+    const watcher = new MutationObserver(() => {
+      seen.push(document.body.textContent ?? "");
+    });
+    watcher.observe(document.body, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    await user.click(
+      within(screen.getByRole("dialog", { hidden: true })).getByRole("button", {
+        name: "Limpar venda",
+      })
+    );
+    watcher.disconnect();
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(description.textContent).toBe(ASKED_TEXT);
+    expect(seen.join("\n")).not.toContain("0 linhas");
+    expect(document.body.textContent).not.toContain("0 linhas e 0 unidades");
+  });
+
+  it("says the new counts when it opens again after another sale is put together", async () => {
+    const user = userEvent.setup();
+    renderInDom(<SaleThatEmptiesOnClear onClear={clear} />);
+    await user.click(screen.getByRole("button", { name: "Limpar venda" }));
+    await user.click(
+      within(screen.getByRole("dialog", { hidden: true })).getByRole("button", {
+        name: "Cancelar",
+      })
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Montar outra venda" })
+    );
+    await user.click(screen.getByRole("button", { name: "Limpar venda" }));
+    expect(
+      screen.getByText("Isso tira da venda 1 linha e 2 unidades.")
+    ).toBeTruthy();
+    expect(screen.queryByText(ASKED_TEXT)).toBeNull();
+  });
+
+  it("clears at once, with no dialog, when the sale has no line", async () => {
+    const user = userEvent.setup();
+    const onClear = vi.fn();
+    renderInDom(
+      <SaleDraftBar
+        canClear
+        count={EMPTY_SALE}
+        newDayNotice={null}
+        notice={null}
+        onClear={onClear}
+        open
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Limpar venda" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+    expect(screen.queryByText(ANY_QUESTION)).toBeNull();
   });
 });
