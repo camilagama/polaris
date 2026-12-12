@@ -10,6 +10,17 @@ import {
 } from "react-email";
 import { emailColors } from "../email-colors.generated";
 import { LOGIN_LOCK_MINUTES } from "./login-lock";
+import {
+  EMAIL_VERIFICATION_TTL_SECONDS,
+  PASSWORD_RESET_TTL_SECONDS,
+} from "./session-policy";
+
+const SECONDS_PER_HOUR = 60 * 60;
+
+function hoursText(seconds: number) {
+  const hours = seconds / SECONDS_PER_HOUR;
+  return hours === 1 ? "1 hora" : `${hours} horas`;
+}
 
 interface AuthActionEmailProps {
   actionLabel: string;
@@ -97,7 +108,7 @@ export function EmailVerificationEmail({ url }: { url: string }) {
       actionLabel="Confirmar e-mail"
       actionURL={url}
       heading="Confirme seu e-mail"
-      notice="Este link expira em 24 horas. Se você não criou uma conta Polaris, pode ignorar esta mensagem."
+      notice={`Este link expira em ${hoursText(EMAIL_VERIFICATION_TTL_SECONDS)}. Se você não criou uma conta Polaris, pode ignorar esta mensagem.`}
       preview="Confirme seu e-mail para continuar no Polaris."
       purpose="Use o link abaixo para confirmar que este endereço de e-mail pertence a você."
     />
@@ -110,7 +121,7 @@ export function PasswordResetEmail({ url }: { url: string }) {
       actionLabel="Redefinir senha"
       actionURL={url}
       heading="Redefina sua senha"
-      notice="Este link expira em 1 hora. Se você não solicitou a redefinição, ignore esta mensagem; sua senha não será alterada."
+      notice={`Este link expira em ${hoursText(PASSWORD_RESET_TTL_SECONDS)}. Se você não solicitou a redefinição, ignore esta mensagem; sua senha não será alterada.`}
       preview="Use o link seguro para redefinir sua senha Polaris."
       purpose="Recebemos uma solicitação para redefinir a senha da sua conta Polaris."
     />

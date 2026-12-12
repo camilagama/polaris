@@ -57,7 +57,9 @@ import {
   betterAuthSecurityOptions,
 } from "./auth/security-options";
 import {
+  EMAIL_VERIFICATION_TTL_SECONDS,
   isSessionPastAbsoluteExpiration,
+  PASSWORD_RESET_TTL_SECONDS,
   SESSION_IDLE_TTL_SECONDS,
   SESSION_REFRESH_INTERVAL_SECONDS,
 } from "./auth/session-policy";
@@ -70,9 +72,6 @@ import { logServerError } from "./observability/server-log";
 type PolarisDatabase = ReturnType<typeof createDatabase>["db"];
 
 const requestIdPattern = /^[A-Za-z0-9_-]{1,64}$/;
-
-/** How long the link of the verification e-mail works; the purge of the unverified users waits for it (ADR 0100, P10). */
-const EMAIL_VERIFICATION_TTL_SECONDS = 24 * 60 * 60;
 
 /**
  * The resend of the verification e-mail works only this long after the sign-up (`created_at`), so the purge of the
@@ -1349,7 +1348,7 @@ export function createBetterAuth({
             verify: (input) => hasher.verify(input),
           },
           requireEmailVerification: true,
-          resetPasswordTokenExpiresIn: 60 * 60,
+          resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_SECONDS,
           revokeSessionsOnPasswordReset: true,
           sendResetPassword: emailDelivery.sendPasswordReset,
         }
