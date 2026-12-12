@@ -1531,7 +1531,7 @@ function moneyIssue(
     case "too_large":
       return {
         empty: false,
-        message: `O valor excede o limite de ${MAX_MONEY_WHOLE_DIGITS} dígitos inteiros.`,
+        message: "O valor é grande demais.",
       };
     case "thousands_separator":
       return {
@@ -1661,7 +1661,7 @@ function parseAdjustmentValue(
     return null;
   }
   const parse = parseMoneyText(adjustment.value);
-  const issue = moneyIssue(parse, "Informe o valor em BRL.");
+  const issue = moneyIssue(parse, "Informe o valor em reais.");
   if (issue) {
     pushIssue(issues, key, issue.message, issue.empty);
     return null;
@@ -1836,7 +1836,7 @@ function calculationIssue(
     return {
       empty: false,
       key: formFieldKeys.totals,
-      message: `Algum valor ou o total da venda excede o limite de ${MAX_MONEY_WHOLE_DIGITS} dígitos inteiros em BRL.`,
+      message: "Algum valor ou o total da venda é grande demais.",
     };
   }
   if (error instanceof InvalidSaleAdjustmentError) {
@@ -2948,7 +2948,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "sale_adjustment_limit",
     {
-      message: `Algum valor ou o total da venda excede o limite de ${MAX_MONEY_WHOLE_DIGITS} dígitos inteiros em BRL.`,
+      message: "Algum valor ou o total da venda é grande demais.",
     },
   ],
 ]);

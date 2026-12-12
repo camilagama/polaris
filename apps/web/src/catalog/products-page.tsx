@@ -772,6 +772,7 @@ export function ProductsPage() {
         setUsageVersion((version) => version + 1);
       } catch (cause: unknown) {
         setError(productErrorMessage(cause, action));
+        workspace?.runtime.syncNow().catch(() => undefined);
         refresh();
       } finally {
         setPendingAction(null);
