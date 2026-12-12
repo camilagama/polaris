@@ -212,8 +212,7 @@ const ORGANIZATION_PURGE_REFUSAL_MESSAGES: Readonly<
   privacy_scope_covers_kept_data: `O escopo do caso inclui dados que o purge mantém (conta, autenticação, cobrança ou registros de auditoria). Registre o escopo exato do que o purge apaga: ${ORGANIZATION_PURGE_REQUIRED_SCOPE_LABEL}.`,
   privacy_scope_incomplete: `O escopo do caso não cobre tudo o que o purge apaga (${ORGANIZATION_PURGE_REQUIRED_SCOPE_LABEL}).`,
   purge_already_done: "O purge já foi concluído e não pode ser desfeito.",
-  purge_in_progress:
-    "Uma execução está segurando o purge agora. Espere a concessão terminar (até 15 minutos): se ela já tiver começado a apagar arquivos no armazenamento, o cancelamento continuará recusado.",
+  purge_in_progress: `Uma execução está segurando o purge agora. Espere a concessão terminar (até ${ORGANIZATION_PURGE_LEASE_SECONDS / 60} minutos): se ela já tiver começado a apagar arquivos no armazenamento, o cancelamento continuará recusado.`,
   purge_not_scheduled: "Não há purge agendado para esta organização.",
   purge_storage_touched:
     "O purge já começou a apagar arquivos no armazenamento e não pode mais ser cancelado.",
