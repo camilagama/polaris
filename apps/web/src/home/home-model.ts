@@ -366,7 +366,7 @@ export function goalDaysLeftText(
 const WHOLE_NUMBER = /^\d+$/;
 
 /** The days the rhythm of a projection is taken from: the 7 whole days before today (today is not over). */
-const RHYTHM_DAYS = 7;
+export const RHYTHM_DAYS = 7;
 
 /** `numerator / denominator` rounded half-up, in whole units (cents, or sales), for a numerator of zero or more. */
 function divideHalfUp(numerator: bigint, denominator: bigint): bigint {
