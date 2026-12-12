@@ -196,7 +196,8 @@ type FieldParse<T> =
 
 const wholeNumberPattern = /^\d{1,10}$/;
 const MAX_COST_WHOLE_DIGITS = 18;
-const COST_DECIMAL_PLACES = 6;
+export const COST_DECIMAL_PLACES = 6;
+export const COST_TEXT_INVALID = `Use um valor em reais, com até ${COST_DECIMAL_PLACES} casas decimais. Ex.: 12,34.`;
 // Uma posição acima do maior texto válido (inteiros, vírgula e casas).
 const COST_TEXT_SLACK = 1;
 const unitCostPattern = new RegExp(
@@ -439,11 +440,7 @@ function costIssue(
   } else if (parse.kind === "too_large") {
     issue(issues, field, "O custo de cada unidade excede 18 dígitos inteiros.");
   } else {
-    issue(
-      issues,
-      field,
-      "Use um valor em reais, com até 6 casas decimais. Ex.: 12,34."
-    );
+    issue(issues, field, COST_TEXT_INVALID);
   }
   return null;
 }
@@ -888,8 +885,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "invalid_unit_cost",
     {
-      message:
-        "Informe o custo de cada unidade em reais, com até 6 casas decimais.",
+      message: `Informe o custo de cada unidade em reais, com até ${COST_DECIMAL_PLACES} casas decimais.`,
     },
   ],
   [
