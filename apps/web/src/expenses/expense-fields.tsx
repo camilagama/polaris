@@ -15,7 +15,6 @@ import {
   SelectValue,
 } from "@/ui/select";
 import { NoteLinesSkeleton } from "@/ui/skeleton";
-import { SUPPORT_CLASS } from "@/ui/title-class";
 import { describedBy, FieldTexts } from "../sales/sale-fields";
 import { groupCategories } from "./expense-model";
 
@@ -172,7 +171,7 @@ export function LoadError({ busy, message, onRetry }: LoadErrorProps) {
 }
 
 /** The height of the loading box of a panel. */
-const LIST_NOTE_MIN_HEIGHT_CLASS = "min-h-[5.25rem] md:min-h-[4.125rem]";
+const LIST_NOTE_MIN_HEIGHT_CLASS = "min-h-[5.5rem] md:min-h-[4.25rem]";
 
 /**
  * A loading box or an empty list inside the card. Loading is said to the screen reader and drawn as three skeleton
@@ -199,13 +198,7 @@ export function ListNote({
   }
   return (
     // two lines kept on a phone: the paused-rules note of the recurring rules wraps to this box, and the box is the height the loading skeleton holds
-    <p
-      className={cn(
-        "min-h-[5.25rem] py-6 text-center",
-        SUPPORT_CLASS,
-        "md:min-h-0"
-      )}
-    >
+    <p className="min-h-[5.5rem] py-6 text-center text-muted-foreground text-sm md:min-h-0">
       {children}
     </p>
   );

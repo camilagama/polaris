@@ -17,6 +17,7 @@ import {
 } from "./expense-fields";
 
 const DESCRIPTION_LABEL = /^Descrição/;
+const MIN_HEIGHT_CLASS = /min-h-/;
 const SLOW_FIND = { timeout: 10_000 };
 const LONG_JOURNEY = 20_000;
 const FIELD_ID = "expense-category";
@@ -349,5 +350,29 @@ describe("ListNote", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
     expect(screen.getByText("Nenhuma regra.").tagName).toBe("P");
+  });
+
+  it("read: the sentence is body text at 14/20, not support text at 13/18", () => {
+    render(<ListNote>Nenhuma regra.</ListNote>);
+    const classes = screen.getByText("Nenhuma regra.").classList;
+    expect(classes.contains("text-sm")).toBe(true);
+    expect(classes.contains("text-support")).toBe(false);
+  });
+
+  it("the loading box and the sentence reserve the same height at each width", () => {
+    const { container } = render(
+      <>
+        <ListNote loading>Carregando as regras…</ListNote>
+        <ListNote>Nenhuma regra.</ListNote>
+      </>
+    );
+    const reserved = (element: Element | null) =>
+      [...(element?.classList ?? [])].filter((name) =>
+        MIN_HEIGHT_CLASS.test(name)
+      );
+    const loading = reserved(container.querySelector('[role="status"]'));
+    const sentence = reserved(screen.getByText("Nenhuma regra."));
+    expect(loading).toEqual(["min-h-[5.5rem]", "md:min-h-[4.25rem]"]);
+    expect(sentence).toEqual(["min-h-[5.5rem]", "md:min-h-0"]);
   });
 });
