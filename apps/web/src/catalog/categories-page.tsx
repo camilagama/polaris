@@ -43,8 +43,8 @@ export function CategoriesPage() {
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
-  // the list read again after a save in the dialog or after a refusal keeps its rows: the row that opened the dialog holds
-  // the focus on return, and the list does not blink into the skeleton under the notice
+  // the list read again after a save keeps its rows (a refusal reads through loadList and never shows the skeleton): the
+  // row that opened the dialog holds the focus on return, and the list does not blink into the skeleton under the notice
   const keepRowsOnRead = useRef(false);
   const online = useConnectionOnline();
 
