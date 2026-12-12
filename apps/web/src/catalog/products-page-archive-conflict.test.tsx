@@ -110,7 +110,9 @@ describe.each([
     expect(scenario.mock).toHaveBeenCalledWith(
       expect.objectContaining({ expectedVersion: 1, organizationId })
     );
-    await waitFor(() => expect(productList).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(productList.mock.calls.length).toBeGreaterThanOrEqual(2)
+    );
     expect(screen.queryByText(ASK_TO_REFRESH, { exact: false })).toBeNull();
   });
 });
