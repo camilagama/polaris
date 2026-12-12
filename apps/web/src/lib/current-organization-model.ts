@@ -1,4 +1,5 @@
 import type { OrganizationMembershipReadModel } from "@polaris/contracts";
+import { isRecord } from "./is-record";
 import { isLegalAcceptanceRefusal, rpcErrorCode } from "./rpc-error";
 
 export type Organization = OrganizationMembershipReadModel;
@@ -86,19 +87,18 @@ export function resolveCurrentOrganization(
 export const ORGANIZATIONS_CACHE_KEY = "polaris.offline.organizations";
 
 function isOrganization(value: unknown): value is Organization {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const row = value as Record<string, unknown>;
   return (
-    typeof row.id === "string" &&
-    row.id.length > 0 &&
-    typeof row.name === "string" &&
-    row.name.length > 0 &&
-    typeof row.role === "string" &&
-    row.role.length > 0 &&
-    typeof row.timezone === "string" &&
-    row.timezone.length > 0
+    typeof value.id === "string" &&
+    value.id.length > 0 &&
+    typeof value.name === "string" &&
+    value.name.length > 0 &&
+    typeof value.role === "string" &&
+    value.role.length > 0 &&
+    typeof value.timezone === "string" &&
+    value.timezone.length > 0
   );
 }
 
