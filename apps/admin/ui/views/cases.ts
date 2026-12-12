@@ -62,8 +62,7 @@ function stateText(item: SupportCaseSummary): string {
 
 const INVALID_FILTER_BY_NAME =
   "O filtro não foi aceito. Escolha a loja de novo pelo nome.";
-const INVALID_FILTER_BY_ID =
-  "O filtro não foi aceito: use o ID da loja, até 128 caracteres.";
+const INVALID_FILTER_BY_ID = `O filtro não foi aceito: use o ID da loja, até ${MAX_STORE_LENGTH} caracteres.`;
 const NO_STORE_NAMED =
   "Nenhuma loja começa com esse nome. Tente menos letras do início do nome ou deixe o campo vazio para ver os atendimentos de todas as lojas.";
 
@@ -369,7 +368,7 @@ export function casesView(tools: ScreenTools): HTMLElement {
     if (byName) {
       if (typed.length > MAX_NAME_LENGTH || hasControlCharacter(typed)) {
         notice.alert(
-          "A busca aceita o nome da loja, até 100 caracteres, sem caracteres de controle."
+          `A busca aceita o nome da loja, até ${MAX_NAME_LENGTH} caracteres, sem caracteres de controle.`
         );
         return;
       }
@@ -384,7 +383,7 @@ export function casesView(tools: ScreenTools): HTMLElement {
     }
     if (typed.length > MAX_STORE_LENGTH || hasControlCharacter(typed)) {
       notice.alert(
-        "O filtro aceita só o ID da loja, até 128 caracteres, sem caracteres de controle."
+        `O filtro aceita só o ID da loja, até ${MAX_STORE_LENGTH} caracteres, sem caracteres de controle.`
       );
       return;
     }
