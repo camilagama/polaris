@@ -21,6 +21,7 @@ import {
   type CheckoutReturn,
   checkoutRefusal,
   checkoutReturnOf,
+  OWNER_ONLY_TEXT,
   planHeadline,
   REREAD_EVERY_MS,
   REREAD_FOR_MS,
@@ -87,9 +88,7 @@ export function SubscriptionPage() {
     return <Unavailable text="A assinatura não está disponível agora." />;
   }
   if (!canManageBilling(billingSelfService, organization.role)) {
-    return (
-      <Unavailable text="Só o dono da loja pode ver e mudar a assinatura." />
-    );
+    return <Unavailable text={OWNER_ONLY_TEXT} />;
   }
   return (
     <SubscriptionScreen key={organizationId} organizationId={organizationId} />

@@ -621,6 +621,10 @@ export function abandonedCheckoutText(
 export const UNCONFIRMED_RETURN_TEXT =
   "Ainda não recebemos a confirmação do pagamento. Se você concluiu na página do Asaas, não assine de novo: avisamos por e-mail quando confirmar. Se desistiu lá, pode começar de novo aqui.";
 
+/** What every surface says when the role cannot see or change the subscription (the server refuses with `billing_manage_required`). */
+export const OWNER_ONLY_TEXT =
+  "Só o dono da loja pode ver e mudar a assinatura.";
+
 // ---- the refusals -----------------------------------------------------------------------------------------------
 
 export interface Refusal {
@@ -757,7 +761,7 @@ export function checkoutRefusal(error: unknown): Refusal {
       return {
         reread: false,
         retry: false,
-        text: "Só o dono da loja pode ver e mudar a assinatura.",
+        text: OWNER_ONLY_TEXT,
       };
     case "command_in_progress":
       return {
@@ -798,7 +802,7 @@ export function readRefusal(error: unknown): Refusal {
       retry: false,
       text:
         reason === "billing_manage_required"
-          ? "Só o dono da loja pode ver e mudar a assinatura."
+          ? OWNER_ONLY_TEXT
           : "A assinatura não está disponível agora.",
     };
   }
