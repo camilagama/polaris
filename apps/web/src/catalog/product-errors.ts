@@ -79,6 +79,24 @@ function badRequestMessage(
   }
 }
 
+/** What a refused archive or restore says while the list was not read again: it never claims a read that did not happen. */
+export const PRODUCT_CHANGED_ASK_REFRESH =
+  "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
+
+function actionRereadsList(
+  action: ProductAction | "create" | "update" | undefined
+): boolean {
+  return action === "archive" || action === "restore";
+}
+
+/** The refusal whose text claims the list was read again: it may say so only once that read is done. */
+export function productErrorClaimsReread(
+  error: unknown,
+  action: ProductAction | "create" | "update" | undefined
+): boolean {
+  return rpcErrorCode(error) === "CONFLICT" && actionRereadsList(action);
+}
+
 /** A CONFLICT says what the screen can claim for the action that met it: archiving and restoring read the list again. */
 function conflictMessage(
   error: unknown,
@@ -92,10 +110,10 @@ function conflictMessage(
   if (action === "update") {
     return "A categoria pode ter sido arquivada ou o produto mudou. Confira os dados e tente novamente.";
   }
-  if (action === "archive" || action === "restore") {
+  if (actionRereadsList(action)) {
     return "O produto mudou em outro lugar. A lista foi atualizada.";
   }
-  return "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
+  return PRODUCT_CHANGED_ASK_REFRESH;
 }
 
 /** What the person is told when a product call fails; no action means the list could not be read. */

@@ -33,6 +33,7 @@ import {
   keepLocalRow,
   type NewProductIds,
   newProductIds,
+  type Workspace,
 } from "./product-commands";
 import { ProductDeleteDialog } from "./product-delete-dialog";
 import {
@@ -44,8 +45,10 @@ import type { ProductImportDialogProps } from "./product-import/product-import-d
 import {
   isCategoryUnavailable,
   isProductAlreadyCreated,
+  PRODUCT_CHANGED_ASK_REFRESH,
   PRODUCT_LIMIT_REACHED,
   type ProductAction,
+  productErrorClaimsReread,
   productErrorMessage,
 } from "./product-errors";
 import { emptyDraft, type ProductDraft } from "./product-form";
@@ -198,6 +201,25 @@ interface ProductsReturn {
   keptKey: string | null;
   names: NewProductIds | null;
   variantsDraft: KeptVariants | null;
+}
+
+/**
+ * Reads the list again after a refusal and brings the server's news; true only when both finished. With the local copy
+ * the rows are read at once and the sync follows (its end bumps the data version, which reads them again); without it,
+ * the read of the server's list is the one that can fail.
+ */
+function rereadList(
+  workspace: Workspace,
+  refresh: () => Promise<boolean>
+): Promise<boolean> {
+  if (!workspace) {
+    return refresh();
+  }
+  refresh();
+  return workspace.runtime.syncNow().then(
+    () => true,
+    () => false
+  );
 }
 
 const returnKey = (organizationId: string) => `products:${organizationId}`;
@@ -739,6 +761,8 @@ export function ProductsPage() {
     [refresh, workspace]
   );
 
+  // a later try owns the notice: the read of an earlier one must not rewrite what the later one said
+  const lastProductAttempt = useRef(0);
   const handleProductAction = useCallback(
     async (
       product: ProductReadModel,
@@ -746,6 +770,8 @@ export function ProductsPage() {
       isUndo = false
     ) => {
       setPendingAction(`${action}:${product.id}`);
+      lastProductAttempt.current += 1;
+      const attempt = lastProductAttempt.current;
       setError(null);
       // the undo keeps the archived notice (and its button) until the restore works: a failure can be tried again
       if (!isUndo) {
@@ -771,9 +797,21 @@ export function ProductsPage() {
         refresh();
         setUsageVersion((version) => version + 1);
       } catch (cause: unknown) {
-        setError(productErrorMessage(cause, action));
-        workspace?.runtime.syncNow().catch(() => undefined);
-        refresh();
+        const claimsReread = productErrorClaimsReread(cause, action);
+        setError(
+          claimsReread
+            ? PRODUCT_CHANGED_ASK_REFRESH
+            : productErrorMessage(cause, action)
+        );
+        rereadList(workspace, refresh).then((read) => {
+          if (read && claimsReread && attempt === lastProductAttempt.current) {
+            setError((shown) =>
+              shown === PRODUCT_CHANGED_ASK_REFRESH
+                ? productErrorMessage(cause, action)
+                : shown
+            );
+          }
+        });
       } finally {
         setPendingAction(null);
         focusFeedback();
