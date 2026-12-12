@@ -1257,8 +1257,11 @@ function markBalanceRead(
     : state;
 }
 
-/** Format errors always show; "not filled in yet" ones only after a review try. */
+/** Format errors always show; "not filled in yet" ones only after a review try. A blocked action shows none: the block notice speaks alone. */
 export function visibleStockIssues(state: StockCommandState): StockIssue[] {
+  if (stockActionBlock(state.action, state.target) !== null) {
+    return [];
+  }
   const { issues } = validateStockDraft(state.draft, state.target, state.today);
   return state.showErrors ? issues : issues.filter((found) => !found.empty);
 }
