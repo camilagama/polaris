@@ -7,8 +7,8 @@ const SCREEN_READER_ONLY = /sr-only/;
 const CUSTOMERS_CHUNK = /customers-page[^/]*\.js/;
 const EXPENSE_LIST = "**/rpc/expense/list";
 const VIEWPORTS = [
-  { height: 740, minNoteHeight: 84, width: 360 },
-  { height: 800, minNoteHeight: 66, width: 1280 },
+  { height: 740, minNoteHeight: 88, width: 360 },
+  { height: 800, minNoteHeight: 68, width: 1280 },
 ] as const;
 
 /** The text a sighted person reads: `innerText` also counts the `sr-only` clip, so a text in a 1 px box is left out. */

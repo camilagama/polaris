@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { type Connection, createConnection, timerSchedule } from "./connection";
 import { createSessionLookup } from "./session-lookup";
+import { sessionStore } from "./session-store";
 
 /**
  * The one connection state of this tab (emenda do ADR 0043): the RPC client classifies every response
@@ -32,14 +33,6 @@ async function lockInBrowser(
   });
 }
 
-function session(): Storage | null {
-  try {
-    return typeof window === "undefined" ? null : window.sessionStorage;
-  } catch {
-    return null; // storage blocked: the reload just starts online and finds out
-  }
-}
-
 function createBrowserConnection(): Connection {
   return createConnection({
     // outside a browser (a test that only renders markup) there is nothing to doubt
@@ -49,10 +42,11 @@ function createBrowserConnection(): Connection {
       typeof document === "undefined" || document.visibilityState !== "hidden",
     lock: lockInBrowser,
     mark: markInBrowser,
+    // storage blocked: the reload just starts online and finds out
     memory: {
-      read: () => session()?.getItem(OFFLINE_SINCE_KEY) ?? null,
-      remove: () => session()?.removeItem(OFFLINE_SINCE_KEY),
-      write: (value) => session()?.setItem(OFFLINE_SINCE_KEY, value),
+      read: () => sessionStore()?.getItem(OFFLINE_SINCE_KEY) ?? null,
+      remove: () => sessionStore()?.removeItem(OFFLINE_SINCE_KEY),
+      write: (value) => sessionStore()?.setItem(OFFLINE_SINCE_KEY, value),
     },
     now: () => Date.now(),
     schedule: timerSchedule,
