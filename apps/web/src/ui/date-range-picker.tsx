@@ -61,6 +61,8 @@ export interface DateRangePickerProps {
   pressed?: RangePreset | null | undefined;
   /** The shortcuts to show (`date-range-shortcuts.ts`): the four of the filters when absent. */
   shortcuts?: readonly RangePreset[] | undefined;
+  /** `"field"` is the trigger of a form field: the height of a text field and its border, for the button that stands where an input would. */
+  size?: "default" | "field" | undefined;
   /** The longest range the screen reads: a day that would make a longer one is off, and says why. */
   span?: RangeSpan | undefined;
   /** The store's day (the screen takes it from the server); the device's day when absent. */
@@ -397,6 +399,7 @@ export function DateRangePicker({
   only,
   pressed,
   shortcuts,
+  size = "default",
   span,
   today: todayProp,
   value: valueProp,
@@ -442,11 +445,15 @@ export function DateRangePicker({
               aria-label={
                 action ? `${label}: ${text}, ${action}` : `${label}, ${text}`
               }
-              className="w-full justify-start font-normal sm:w-fit"
+              className={cn(
+                "w-full justify-start font-normal sm:w-fit",
+                size === "field" && "border-input"
+              )}
               disabled={disabled}
               id={id}
               onFocus={warmCalendar}
               onPointerEnter={warmCalendar}
+              size={size}
               variant="outline"
             />
           }
