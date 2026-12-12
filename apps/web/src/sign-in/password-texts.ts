@@ -4,6 +4,7 @@ import {
   type PasswordRequirement,
   type PasswordStrength,
 } from "@polaris/domain/auth/password-rules";
+import { countText } from "../lib/count-text";
 import type {
   CommonFailure,
   EmailProblem,
@@ -97,7 +98,7 @@ export const TRY_AGAIN = "Tentar novamente";
 export const TRYING_AGAIN = "Tentando novamente…";
 
 const minutesText = (minutes: number) =>
-  minutes === 1 ? "1 minuto" : `${minutes} minutos`;
+  countText(minutes, "minuto", "minutos");
 
 /**
  * The lock of the e-mail (AC-62, V4), v5.2: the minutes rounded up, and neutral, the same whether the e-mail
