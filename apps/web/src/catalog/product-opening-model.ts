@@ -1,7 +1,10 @@
 import { MAX_INVENTORY_QUANTITY } from "@polaris/domain/inventory/inventory";
 import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
-import { parseUnitCost } from "../inventory/stock-command-model";
+import {
+  COST_TEXT_INVALID,
+  parseUnitCost,
+} from "../inventory/stock-command-model";
 import { parseMoneyText } from "../sales/sale-form-model";
 
 /**
@@ -41,8 +44,7 @@ export const QUANTITY_INVALID =
   "Informe quantos você tem, só com números. Ex.: 10.";
 export const QUANTITY_FOR_COST =
   "Informe quantos você tem para guardar o custo, ou apague o custo.";
-export const COST_INVALID =
-  "Use um valor em reais, com até 6 casas decimais. Ex.: 12,34.";
+export const COST_INVALID = COST_TEXT_INVALID;
 const QUANTITY_TOO_LARGE = `O limite é ${formatQuantity(MAX_INVENTORY_QUANTITY)} unidades.`;
 
 const wholeNumberPattern = /^\d{1,10}$/;
