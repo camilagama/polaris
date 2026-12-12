@@ -1,4 +1,5 @@
 import type { PreferenceStorage } from "../lib/current-organization-model";
+import { isRecord } from "../lib/is-record";
 import {
   NO_PROFILE_CHOICE,
   NO_SALE_PRESET,
@@ -28,10 +29,10 @@ export function lastPaymentKey(organizationId: string): string {
 }
 
 function isProfile(value: unknown): value is { id: string; version: number } {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (!isRecord(value)) {
     return false;
   }
-  const { id, version } = value as Record<string, unknown>;
+  const { id, version } = value;
   return (
     typeof id === "string" &&
     id !== "" &&
@@ -44,10 +45,10 @@ function isProfile(value: unknown): value is { id: string; version: number } {
 
 function parseRemembered(text: string): RememberedPayment | null {
   const parsed: unknown = JSON.parse(text);
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+  if (!isRecord(parsed)) {
     return null;
   }
-  const { method, profile } = parsed as Record<string, unknown>;
+  const { method, profile } = parsed;
   if (typeof method !== "string" || !METHODS.has(method)) {
     return null;
   }
