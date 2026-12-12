@@ -275,10 +275,11 @@ function forget(storage: DraftStorage | null, organizationId: string): void {
 }
 
 /**
- * The draft of this store, if it has the shape this build writes and it is of the store's current day or the person
- * changed it in the last six hours.
+ * Reads the draft of this store without dropping anything: a render may run its initializer twice, and a read that
+ * removes the key would make the second one see nothing and lose the notice. A draft of the previous version is moved
+ * to the current key, which gives the same answer when it runs again. `settleSaleDraftRead` drops what was refused.
  */
-export function readSaleDraft(
+export function peekSaleDraft(
   storage: DraftStorage | null,
   organizationId: string,
   now: Date,
@@ -306,7 +307,6 @@ export function readSaleDraft(
   }
   const draft = draftOf(parsed, legacy ? formOfLegacy : currentForm);
   if (draft === null) {
-    forget(storage, organizationId);
     return { kind: "unreadable" };
   }
   const startedDay = calendarDayInTimezone(new Date(draft.startedAt), timezone);
@@ -314,13 +314,38 @@ export function readSaleDraft(
     startedDay !== calendarDayInTimezone(now, timezone) &&
     !changedRecently(draft, now)
   ) {
-    forget(storage, organizationId);
     return { kind: "expired" };
   }
   if (legacy) {
     writeSaleDraft(storage, organizationId, draft);
   }
   return { draft, kind: "restored" };
+}
+
+/** Drops the copy a read refused (expired or unreadable); a draft given back, or none, leaves the storage alone. */
+export function settleSaleDraftRead(
+  storage: DraftStorage | null,
+  organizationId: string,
+  read: SaleDraftRead
+): void {
+  if (read.kind === "expired" || read.kind === "unreadable") {
+    forget(storage, organizationId);
+  }
+}
+
+/**
+ * The draft of this store, if it has the shape this build writes and it is of the store's current day or the person
+ * changed it in the last six hours. What it refuses is dropped on the spot: not for a render (`peekSaleDraft`).
+ */
+export function readSaleDraft(
+  storage: DraftStorage | null,
+  organizationId: string,
+  now: Date,
+  timezone: string | null
+): SaleDraftRead {
+  const read = peekSaleDraft(storage, organizationId, now, timezone);
+  settleSaleDraftRead(storage, organizationId, read);
+  return read;
 }
 
 /** Stores the draft, or forgets it when null. A failure only loses the copy: the cart on the screen stays. */
