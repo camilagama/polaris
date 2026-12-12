@@ -280,7 +280,7 @@ export const stockStates = {
       .fill("12,50");
     await review(page).click();
     await confirm(page).click();
-    await page.getByText("Custo informado: R$ 12,50 por unidade.").waitFor();
+    await page.getByText("Custo informado.", { exact: true }).waitFor();
     await showScreenAlone(page);
   },
 

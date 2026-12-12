@@ -90,6 +90,10 @@ function issuesOf(state: StockCommandState) {
   return validateStockDraft(state.draft, state.target, state.today).issues;
 }
 
+const BALANCE_WORD = /saldo/i;
+const AVERAGE_COST_WORDS = /custo médio/i;
+const BALANCE_NUMBER = /\b15\b/;
+
 describe("stepStockQuantity (the − and + of the quantity)", () => {
   it.each([
     ["5", 1, 1, "6"],
@@ -781,19 +785,20 @@ describe("submission and idempotency", () => {
 
     const received = stockSucceeded(run("receive", receiveFields), result(15));
     expect(received.submission).toMatchObject({
-      message: expect.stringContaining("Saldo atual: 15 unidades"),
+      message: "Recebimento registrado.",
       phase: "success",
       replayed: false,
     });
     expect(received.submission).toMatchObject({
-      message: expect.stringContaining("Custo médio: R$ 11,00."),
+      balance: expect.objectContaining({ movingAverageCost: "11.000000" }),
     });
     const fractional = stockSucceeded(run("receive", receiveFields), {
       ...result(23),
       balance: { ...result(23).balance, movingAverageCost: "19.391304" },
     });
     expect(fractional.submission).toMatchObject({
-      message: expect.stringContaining("Custo médio: R$ 19,39."),
+      balance: expect.objectContaining({ movingAverageCost: "19.391304" }),
+      message: "Recebimento registrado.",
     });
     expect(received.target).toMatchObject({ quantity: 15, version: 4 });
     expect(received.attempt).toBeNull();
@@ -802,20 +807,48 @@ describe("submission and idempotency", () => {
 
     expect(
       stockSucceeded(run("count", countFields), result(7)).submission
-    ).toMatchObject({ message: expect.stringContaining("+2 unidades") });
+    ).toMatchObject({ message: "Contagem registrada (+2 unidades)." });
     expect(
       stockSucceeded(run("count", { physicalQuantity: "5" }), result(5))
         .submission
-    ).toMatchObject({ message: expect.stringContaining("sem diferença") });
+    ).toMatchObject({ message: "Contagem registrada, sem diferença." });
     expect(
       stockSucceeded(run("write_off", writeOffFields), result(3)).submission
-    ).toMatchObject({ message: expect.stringContaining("Baixa registrada") });
+    ).toMatchObject({ message: "Baixa registrada." });
     expect(
       stockSucceeded(run("receive", receiveFields), result(15, true)).submission
     ).toMatchObject({
-      message: expect.stringContaining("Nada foi duplicado"),
+      message:
+        "Este mesmo pedido já tinha sido registrado. Nada foi duplicado.",
       replayed: true,
     });
+  });
+
+  it("says the balance and the average cost once: the message tells only what the action did", () => {
+    const base = filled("receive", receiveFields);
+    const balance = {
+      movingAverageCost: "11.000000",
+      quantity: 15,
+      variantId: target.variantId,
+      version: 4,
+    };
+    const messages = (
+      ["receive", "count", "write_off", "cost"] as const
+    ).flatMap((action) =>
+      [false, true].map(
+        (replayed) =>
+          stockSucceeded({ ...base, action }, { balance, replayed }).submission
+      )
+    );
+    expect(messages).toHaveLength(8);
+    for (const submission of messages) {
+      expect(submission).toMatchObject({ phase: "success" });
+      const message = "message" in submission ? submission.message : "";
+      expect(message).not.toMatch(BALANCE_WORD);
+      expect(message).not.toMatch(AVERAGE_COST_WORDS);
+      expect(message).not.toContain("R$");
+      expect(message).not.toMatch(BALANCE_NUMBER);
+    }
   });
 
   it("applies a fresher balance to the target without losing the draft", () => {
@@ -1056,7 +1089,8 @@ describe("summaries", () => {
         }
       );
       expect(done.submission).toMatchObject({
-        message: `Custo informado: ${shown} por unidade.`,
+        balance: expect.objectContaining({ movingAverageCost: cost }),
+        message: "Custo informado.",
       });
     }
   });
@@ -1283,7 +1317,7 @@ describe("informing the cost of units on hand (the cost panel)", () => {
       replayed: false,
     });
     expect(done.submission).toMatchObject({
-      message: "Custo informado: R$ 12,50 por unidade.",
+      message: "Custo informado.",
       queued: false,
     });
   });

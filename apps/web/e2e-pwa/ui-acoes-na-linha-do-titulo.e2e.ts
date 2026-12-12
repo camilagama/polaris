@@ -304,6 +304,80 @@ for (const closer of FORM_CLOSERS) {
   });
 }
 
+const MENU_CENTER_TOLERANCE = 1;
+const MENU_NAME = /^Mais ações para Outubro forte$/;
+const MENU_TOUCH_AREA = 44;
+const LONG_GOAL_TITLE =
+  "Meta de outubro com um nome bem longo para quebrar em duas linhas no cartão";
+const MENU_ALIGNMENT = [
+  { long: false, name: "título de uma linha" },
+  { long: true, name: "título de várias linhas" },
+] as const;
+
+for (const context of [CONTEXTS[0], CONTEXTS[1]]) {
+  for (const variant of MENU_ALIGNMENT) {
+    test.describe(`resultado metas · o "…" do cartão na primeira linha do título · ${variant.name} · ${context.name}`, () => {
+      test.use({
+        hasTouch: context.touch,
+        isMobile: context.touch,
+        viewport: context.viewport,
+      });
+
+      test("o centro do botão fica a até 1 px do centro da primeira linha, com a área de toque e o nome de antes", async ({
+        page,
+      }) => {
+        await screenOf("resultado metas").open(page, page.context());
+        const menu = page.getByRole("button", {
+          name: MENU_NAME,
+        });
+        await expect(menu).toBeVisible();
+        if (variant.long) {
+          await page.evaluate((text) => {
+            const heading =
+              document.querySelector<HTMLElement>("h3.text-section");
+            if (heading?.textContent?.trim() === "Outubro forte") {
+              heading.textContent = text;
+            }
+          }, LONG_GOAL_TITLE);
+        }
+        const shape = await menu.evaluate((button) => {
+          const heading = button
+            .closest("div.grid")
+            ?.querySelector<HTMLElement>("h3") as HTMLElement;
+          const headingBox = heading.getBoundingClientRect();
+          const lineHeight = Number.parseFloat(
+            getComputedStyle(heading).lineHeight
+          );
+          const buttonBox = button.getBoundingClientRect();
+          const hit = getComputedStyle(button, "::before");
+          return {
+            buttonCenter: buttonBox.top + buttonBox.height / 2,
+            firstLineCenter: headingBox.top + lineHeight / 2,
+            hitHeight: Number.parseFloat(hit.height),
+            lines: Math.round(headingBox.height / lineHeight),
+            name: button.getAttribute("aria-label"),
+          };
+        });
+        if (variant.long) {
+          expect(shape.lines, "linhas do título").toBeGreaterThanOrEqual(2);
+        } else {
+          expect(shape.lines, "linhas do título").toBe(1);
+        }
+        expect(
+          Math.abs(shape.buttonCenter - shape.firstLineCenter),
+          "centro do botão contra o centro da primeira linha"
+        ).toBeLessThanOrEqual(MENU_CENTER_TOLERANCE);
+        expect(shape.name).toBe("Mais ações para Outubro forte");
+        if (context.touch) {
+          expect(shape.hitHeight, "área de toque").toBeGreaterThanOrEqual(
+            MENU_TOUCH_AREA
+          );
+        }
+      });
+    });
+  }
+}
+
 const TAB_JUMP_CONTEXTS = [CONTEXTS[0], CONTEXTS[1]] as const;
 
 for (const context of TAB_JUMP_CONTEXTS) {

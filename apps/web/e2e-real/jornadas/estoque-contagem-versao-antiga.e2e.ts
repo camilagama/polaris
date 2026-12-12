@@ -3,6 +3,7 @@ import { localDate } from "../calendar";
 import { expect, openJourney, testNow, type Sql, test } from "../fixtures";
 import { nextCommandId, seedProduct, seedStock } from "../seed";
 
+const COUNT_ONE_MORE = /Contagem registrada \(\+1 unidade\)\.\s*Saldo: 4/;
 const ZONE = "America/Sao_Paulo";
 
 const COUNT_BALANCE_MOVED =
@@ -132,9 +133,7 @@ test("estoque: contagem aberta sobre saldo que mudou é recusada e só a segunda
   await page.getByRole("button", { name: "Revisar" }).click();
   await page.getByRole("button", { name: "Confirmar contagem" }).click();
   await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Contagem registrada (+1 unidade). Saldo atual: 4" })
+    page.getByRole("status").filter({ hasText: COUNT_ONE_MORE })
   ).toBeVisible();
   await expect
     .poll(() => stored(sql, product.variantId))
@@ -217,9 +216,10 @@ test("estoque: custo informado sobre saldo que mudou é recusado e só o segundo
   await page.getByRole("button", { name: "Revisar" }).click();
   await page.getByRole("button", { name: "Confirmar custo" }).click();
   await expect(
-    page.getByRole("status").filter({
-      hasText: "Custo informado: R$ 12,50 por unidade.",
-    })
+    page
+      .getByRole("status")
+      .filter({ hasText: "Custo informado." })
+      .filter({ hasText: "custo médio: R$ 12,50" })
   ).toBeVisible();
   await expect
     .poll(() => stored(sql, product.variantId))
