@@ -79,6 +79,13 @@ describe("price and opening stock of a new product", () => {
     });
   });
 
+  it("refuses a list price typed with a thousands separator instead of dropping it", () => {
+    expect(validateOpening(draft({ listPrice: "1.234,50" }))).toEqual({
+      errors: { listPrice: PRICE_INVALID },
+      value: null,
+    });
+  });
+
   it("says what is wrong at each field, all at once", () => {
     expect(
       validateOpening(

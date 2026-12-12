@@ -213,11 +213,34 @@ describe("decimal input parsing", () => {
   });
 
   it("rejects more than two decimals, mixed separators, signs and text", () => {
-    for (const text of ["1.234", "1.234,56", "-5", "abc", "1,2,3", "1e3"]) {
-      expect(parseMoneyText(text).kind).toBe("invalid");
+    for (const text of [
+      "1.234",
+      "1,234.50",
+      "1.2.3",
+      "12,3,4",
+      "-5",
+      "abc",
+      "1,2,3",
+      "1e3",
+    ]) {
+      expect(parseMoneyText(text).kind, text).toBe("invalid");
     }
     expect(parseMoneyText("   ").kind).toBe("empty");
     expect(parseMoneyText(`${"9".repeat(19)}.00`).kind).toBe("too_large");
+  });
+
+  it("refuses a dot as thousands separator with its own kind", () => {
+    for (const text of ["1.234,50", " 1.234,5 ", "12.345,00", "1.234.567,89"]) {
+      expect(parseMoneyText(text), text).toEqual({
+        kind: "thousands_separator",
+      });
+    }
+  });
+
+  it("keeps accepting the values without a thousands separator", () => {
+    expect(parseMoneyText("49,90")).toEqual({ kind: "ok", value: "49.90" });
+    expect(parseMoneyText("49.90")).toEqual({ kind: "ok", value: "49.90" });
+    expect(parseMoneyText("1234,50")).toEqual({ kind: "ok", value: "1234.50" });
   });
 
   it("accepts percentages up to six decimals in percentage points", () => {
@@ -546,6 +569,21 @@ describe("exact totals and command body", () => {
         expect(result.errors[formFieldKeys.adjustments], value).toBeUndefined();
         expect(result.body, value).not.toBeNull();
       }
+    });
+
+    it("refuses a fixed value typed with a thousands separator by name, not as a decimals error", () => {
+      const result = evaluate(withAdjustment("discount", "1.234,50", "fixed"));
+      expect(result.errors[adjustmentFieldKey("adj-cap")]).toBe(
+        "Digite sem ponto de milhar. Ex.: 1234,50."
+      );
+      expect(result.body).toBeNull();
+    });
+
+    it("leaves a percentage typed with a thousands separator on the percentage message", () => {
+      const result = evaluate(withAdjustment("discount", "1.234,50"));
+      expect(result.errors[adjustmentFieldKey("adj-cap")]).toBe(
+        "Use até 6 casas decimais, em pontos percentuais (ex.: 2,5 = 2,5%)."
+      );
     });
 
     it("keeps the current message for a negative fixed value", () => {
