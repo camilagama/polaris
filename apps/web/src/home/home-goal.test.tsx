@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { goalPace } from "../dashboard/goal-pace";
 import { helpTipTextProblem } from "../ui/help-tip-text";
 import { GoalBlock, goalHelpText, OfflineGoalBlock } from "./home-goal";
+import { RHYTHM_DAYS } from "./home-model";
 import { HomeRoleProvider } from "./home-parts";
 
 const october: GoalReadModel = {
@@ -286,7 +287,9 @@ describe("o ritmo da Meta (o traço e a palavra)", () => {
     expect(both).toContain(
       "O traço marca onde a meta estaria hoje se as vendas fossem iguais todos os dias."
     );
-    expect(both).toContain("Estimativa: a média dos últimos 7 dias");
+    expect(both).toContain(
+      `Estimativa: a média dos últimos ${RHYTHM_DAYS} dias`
+    );
     expect(helpTipTextProblem(both ?? "")).toBeNull();
     expect(goalHelpText(null, pace)).toMatch(HELP_ONLY_PACE);
     expect(goalHelpText({ kind: "no_sales" }, null)).toMatch(

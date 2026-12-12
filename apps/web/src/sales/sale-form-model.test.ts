@@ -5,6 +5,7 @@ import type {
   ProductReadModel,
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
+import { OWNER_MAX_RETROACTIVE_DAYS } from "@polaris/domain/sales/sale-dates";
 import { describe, expect, it } from "vitest";
 import {
   formatBrlAmount,
@@ -2143,7 +2144,9 @@ describe("sale date and time", () => {
       },
       []
     );
-    expect(failure.message).toContain("limite retroativo de 30 dias");
+    expect(failure.message).toContain(
+      `limite retroativo de ${OWNER_MAX_RETROACTIVE_DAYS} dias`
+    );
     expect(failure.message).toContain("mais recente");
     expect(failure.discardAttempt).toBe(true);
     expect(failure.unknownOutcome).toBe(false);
