@@ -4,7 +4,7 @@ import {
   type ClockParts,
   clockPartsInTimezone,
 } from "../lib/dates";
-import { pluralWord } from "../lib/count-text";
+import { pluralWord, quantityText } from "../lib/count-text";
 import { formatBrlAmount, formatInstant, formatQuantity } from "../lib/format";
 import {
   cogsCoverageOf,
@@ -93,7 +93,7 @@ export function offlineCopyNotice(
   return {
     pending:
       waitingChanges > 0
-        ? `Há ${waitingChanges} ${pluralWord(waitingChanges, "alteração guardada", "alterações guardadas")} neste aparelho que ainda não ${pluralWord(waitingChanges, "entra", "entram")} no resultado.`
+        ? `Há ${quantityText(waitingChanges, "alteração guardada", "alterações guardadas")} neste aparelho que ainda não ${pluralWord(waitingChanges, "entra", "entram")} no resultado.`
         : null,
     summary: `Mostrando o último resultado confirmado, de ${date} às ${time}. Vendas e despesas feitas depois, ou ainda não enviadas deste aparelho, não estão nestes números.`,
   };
@@ -115,15 +115,15 @@ function missingMessage(
       return "Sem vendas neste período.";
     case "unknown_cost": {
       const count = quality.itemLinesWithUnknownCost;
-      return `${count} ${pluralWord(count, "linha de item vendido sem custo conhecido", "linhas de itens vendidos sem custo conhecido")}: o custo ${pluralWord(count, "dela", "delas")} não entrou no CMV.`;
+      return `${quantityText(count, "linha de item vendido sem custo conhecido", "linhas de itens vendidos sem custo conhecido")}: o custo ${pluralWord(count, "dela", "delas")} não entrou no CMV.`;
     }
     case "unknown_processing_fee": {
       const count = quality.processingFeesUnknown;
-      return `${count} ${pluralWord(count, "venda sem taxa de processamento conhecida", "vendas sem taxa de processamento conhecida")}: ${feeLeftOut(count)}`;
+      return `${quantityText(count, "venda sem taxa de processamento conhecida", "vendas sem taxa de processamento conhecida")}: ${feeLeftOut(count)}`;
     }
     case "unknown_anticipation_fee": {
       const count = quality.anticipationFeesUnknown;
-      return `${count} ${pluralWord(count, "venda com antecipação sem taxa conhecida", "vendas com antecipação sem taxa conhecida")}: ${feeLeftOut(count)}`;
+      return `${quantityText(count, "venda com antecipação sem taxa conhecida", "vendas com antecipação sem taxa conhecida")}: ${feeLeftOut(count)}`;
     }
     default:
       return "Nenhuma despesa registrada neste período: o resultado pode estar acima do real.";
@@ -310,15 +310,15 @@ function lineNote(
 ): string | null {
   if (id === "cogs" && quality.itemLinesWithUnknownCost > 0) {
     const count = quality.itemLinesWithUnknownCost;
-    return `Não inclui ${count} ${pluralWord(count, "item sem custo conhecido", "itens sem custo conhecido")}.`;
+    return `Não inclui ${quantityText(count, "item sem custo conhecido", "itens sem custo conhecido")}.`;
   }
   if (id === "processingFees" && quality.processingFeesUnknown > 0) {
     const count = quality.processingFeesUnknown;
-    return `Não inclui ${count} ${pluralWord(count, "venda sem taxa conhecida", "vendas sem taxa conhecida")}.`;
+    return `Não inclui ${quantityText(count, "venda sem taxa conhecida", "vendas sem taxa conhecida")}.`;
   }
   if (id === "anticipationFees" && quality.anticipationFeesUnknown > 0) {
     const count = quality.anticipationFeesUnknown;
-    return `Não inclui ${count} ${pluralWord(count, "venda sem taxa conhecida", "vendas sem taxa conhecida")}.`;
+    return `Não inclui ${quantityText(count, "venda sem taxa conhecida", "vendas sem taxa conhecida")}.`;
   }
   if (id === "operatingExpenses" && quality.operatingExpenses === 0) {
     return "Nenhuma despesa registrada.";
