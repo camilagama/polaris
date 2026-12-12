@@ -83,6 +83,6 @@ describe("the region of ResultNotice that takes the focus", () => {
     act(() => {
       root.render(<ResultNotice regionRef={createRef()} />);
     });
-    expect(host.innerHTML).toBe("");
+    expect(host.childElementCount).toBe(0);
   });
 });
