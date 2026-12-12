@@ -111,7 +111,9 @@ export function planHeadline(plan: BillingPlanView, now: Date): PlanHeadline {
       // the Pix trial counts from the bank's approval: no number of days (AC-12)
       badge: {
         text:
-          plan.method === "pix_automatic" ? "teste grátis" : "7 dias grátis",
+          plan.method === "pix_automatic"
+            ? "teste grátis"
+            : `${TRIAL_DAYS} dias grátis`,
         tone: "secondary",
       },
       support:
@@ -473,7 +475,11 @@ export function offerTerms(input: {
   const charge = `A primeira cobrança, de ${price}, é em ${day}. Cancele antes e nada é cobrado.`;
   return input.method === "pix_automatic"
     ? { action: "Começar o teste grátis", charge, lead: "Teste grátis." }
-    : { action: "Começar os 7 dias grátis", charge, lead: "7 dias grátis." };
+    : {
+        action: `Começar os ${TRIAL_DAYS} dias grátis`,
+        charge,
+        lead: `${TRIAL_DAYS} dias grátis.`,
+      };
 }
 
 /**
