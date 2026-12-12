@@ -408,7 +408,6 @@ export function moveMonthCursor(month: string, key: string): string | null {
   if (!parsed) {
     return null;
   }
-  const prefix = String(parsed.year).padStart(4, "0");
   const within = (target: string | null): string =>
     target === null || (target < EARLIEST_EXPENSE_MONTH && target < month)
       ? month
@@ -426,9 +425,9 @@ export function moveMonthCursor(month: string, key: string): string | null {
     return within(shiftMonth(month, step));
   }
   if (key === "Home") {
-    return within(`${prefix}-01`);
+    return within(monthText(parsed.year, 1));
   }
-  return key === "End" ? `${prefix}-12` : null;
+  return key === "End" ? monthText(parsed.year, 12) : null;
 }
 
 /** "outubro de 2026" for "2026-10". */
