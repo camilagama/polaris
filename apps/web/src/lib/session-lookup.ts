@@ -1,3 +1,5 @@
+import { isRecord } from "./is-record";
+
 /** A lie-fi connection must not hold the start of the app: after this, the lookup is given up. */
 const SESSION_LOOKUP_TIMEOUT_MS = 4000;
 
@@ -52,10 +54,7 @@ function onlyTheUser(body: unknown): unknown {
     return {};
   }
   const { email, id, name } = user as Record<string, unknown>;
-  const sessionId =
-    typeof session === "object" && session !== null
-      ? (session as { id?: unknown }).id
-      : undefined;
+  const sessionId = isRecord(session) ? session.id : undefined;
   const kept = { email, id, name };
   return typeof sessionId === "string"
     ? { session: { id: sessionId }, user: kept }
