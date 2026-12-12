@@ -9,6 +9,9 @@ import {
 /** The limit text has no unit but the variant, no Assinatura, no archiving or deleting, and no number. */
 const NOT_IN_LIMIT_TEXT = /produtos|assinatura|arquiv|exclu|\d/i;
 
+const ARCHIVE_RESTORE_CONFLICT =
+  "O produto mudou em outro lugar. A lista foi atualizada.";
+
 const refusal = (code: string, reason?: string) =>
   Object.assign(new Error(code), {
     code,
@@ -89,11 +92,25 @@ describe("mensagem de erro de produto", () => {
     expect(productErrorMessage(refusal("CONFLICT"), "update")).toContain(
       "categoria pode ter sido arquivada"
     );
-    expect(productErrorMessage(refusal("CONFLICT"), "restore")).toContain(
-      "mudou em outro lugar"
+    expect(productErrorMessage(refusal("CONFLICT"), "restore")).toBe(
+      ARCHIVE_RESTORE_CONFLICT
     );
-    expect(productErrorMessage(refusal("CONFLICT"))).toContain(
-      "mudou em outro lugar"
+    expect(productErrorMessage(refusal("CONFLICT"))).toBe(
+      "O produto mudou em outro lugar. Atualize a lista e tente novamente."
+    );
+  });
+
+  it("arquivar e restaurar com a versão velha dizem que a lista já foi atualizada, sem mandar atualizar", () => {
+    for (const action of ["archive", "restore"] as const) {
+      const text = productErrorMessage(refusal("CONFLICT"), action);
+      expect(text).toBe(ARCHIVE_RESTORE_CONFLICT);
+      expect(text).not.toContain("Atualize a lista");
+    }
+    expect(productErrorMessage(refusal("CONFLICT"), "update")).toBe(
+      "A categoria pode ter sido arquivada ou o produto mudou. Confira os dados e tente novamente."
+    );
+    expect(productErrorMessage(refusal("CONFLICT"), "delete")).toBe(
+      "O produto mudou em outro lugar. Atualize a lista e tente novamente."
     );
   });
 
