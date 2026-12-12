@@ -9,6 +9,7 @@ import { EmptyState } from "@/ui/empty-state";
 import { InlineConfirm } from "@/ui/inline-confirm";
 import { InsetBlock } from "@/ui/inset-block";
 import { RowMenu } from "@/ui/row-menu";
+import { countText } from "../lib/count-text";
 import { formatFileSize } from "../lib/format";
 import { productMediaAssetUrl } from "../lib/media-upload";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
@@ -190,8 +191,7 @@ function ProductMediaItem({
           </span>
           {variantCount > 0 ? (
             <span className={SUPPORT_CLASS}>
-              Associada a {variantCount}{" "}
-              {variantCount === 1 ? "variante" : "variantes"}
+              Associada a {countText(variantCount, "variante", "variantes")}
             </span>
           ) : null}
         </div>
