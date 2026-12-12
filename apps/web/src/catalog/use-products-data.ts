@@ -1,5 +1,5 @@
 import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
@@ -31,6 +31,14 @@ export function useProductsData(
   // the first read is the loading state: an empty list before it would invite a first product that exists
   const [isLoading, setIsLoading] = useState(true);
 
+  const rereadWaiters = useRef<Array<(read: boolean) => void>>([]);
+  const settleRereads = useCallback((read: boolean) => {
+    for (const settle of rereadWaiters.current.splice(0)) {
+      settle(read);
+    }
+  }, []);
+  useEffect(() => () => settleRereads(false), [settleRereads]);
+
   const usesLocalRows = workspace !== null;
   useEffect(() => {
     if (usesLocalRows) {
@@ -60,11 +68,13 @@ export function useProductsData(
           setProducts(productResult.products);
           setCategories(categoryResult.categories);
           setLoadError(null);
+          settleRereads(true);
         }
       })
       .catch((cause: unknown) => {
         if (current) {
           setLoadError(productErrorMessage(cause));
+          settleRereads(false);
         }
       })
       .finally(() => {
@@ -76,7 +86,7 @@ export function useProductsData(
     return () => {
       current = false;
     };
-  }, [organizationId, refreshVersion, status, usesLocalRows]);
+  }, [organizationId, refreshVersion, settleRereads, status, usesLocalRows]);
 
   useEffect(() => {
     if (!workspace) {
@@ -110,14 +120,20 @@ export function useProductsData(
     };
   }, [workspace, organizationId, status]);
 
-  /** Shows the change: the local rows are read again, or the server's list is. */
-  const refresh = useCallback(() => {
+  /**
+   * Shows the change: the local rows are read again, or the server's list is. The answer says whether the server's read
+   * finished; the local read is not waited for, so it answers true.
+   */
+  const refresh = useCallback((): Promise<boolean> => {
     if (workspace) {
       workspace.runtime.refreshCounts().catch(() => undefined);
       workspace.runtime.localDataChanged();
-      return;
+      return Promise.resolve(true);
     }
-    setRefreshVersion((version) => version + 1);
+    return new Promise<boolean>((resolve) => {
+      rereadWaiters.current.push(resolve);
+      setRefreshVersion((version) => version + 1);
+    });
   }, [workspace]);
 
   return { categories, isLoading, loadError, products, refresh, syncStates };
