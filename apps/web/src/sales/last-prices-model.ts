@@ -1,6 +1,7 @@
 import type { PreferenceStorage } from "../lib/current-organization-model";
 import { isCalendarDate } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
+import { isRecord } from "../lib/is-record";
 
 /**
  * The catalog has no list price yet, so the sale form remembers, per variant,
@@ -32,10 +33,10 @@ export function lastPricesKey(organizationId: string): string {
 }
 
 function isRememberedPrice(value: unknown): value is RememberedPrice {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const { charged, listed, on } = value as Record<string, unknown>;
+  const { charged, listed, on } = value;
   return (
     typeof charged === "string" &&
     typeof listed === "string" &&
@@ -57,11 +58,7 @@ export function readLastPrices(
       return {};
     }
     const parsed: unknown = JSON.parse(text);
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      Array.isArray(parsed)
-    ) {
+    if (!isRecord(parsed)) {
       return {};
     }
     const valid: Record<string, RememberedPrice> = {};
