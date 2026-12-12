@@ -7,7 +7,8 @@ import { chooseProfileAction } from "../e2e/payment-profile-actions";
 
 /**
  * The states of the payment profiles screen the interface guardrails measure: the screen in the lab of the screens
- * (`/offline-screens-lab?screen=payment-profiles`), with the profiles answered by the test (`page.route`) and synthetic
+ * (`/offline-screens-lab?screen=payment-profiles&moldura=configuracoes`, which on a phone draws it inside the tabs of
+ * Configurações, with the arrow), with the profiles answered by the test (`page.route`) and synthetic
  * data only. Only three states, as for the products: each one starts the runtime of the lab in every context of the map,
  * and the CI job has a limit of 30 minutes. The empty list, the list that could not be read, the loading and the saves
  * are proved in `e2e/usabilidade-formularios.e2e.ts` and in the captures of the pull request. The lab's own controls
@@ -101,19 +102,18 @@ async function openProfilesLab(page: Page) {
     route.fulfill(rpc({ profiles: PAYMENT_PROFILES }))
   );
   await serveLabWorker(page);
-  await page.goto("/offline-screens-lab?screen=payment-profiles");
+  await page.goto(
+    "/offline-screens-lab?screen=payment-profiles&moldura=configuracoes"
+  );
   await page.getByLabel("Usuário").fill(`guardrails-${crypto.randomUUID()}`);
   await page.getByRole("button", { exact: true, name: "Iniciar" }).click();
   await page
     .getByTestId("message")
     .filter({ hasText: "Iniciar: ok (ready)" })
     .waitFor({ timeout: 20_000 });
+  // on a phone the title is the section title of a tab of Configurações, not the h1 of the page
   await page
-    .getByRole("heading", {
-      exact: true,
-      level: 1,
-      name: "Formas de receber",
-    })
+    .getByRole("heading", { exact: true, name: "Formas de receber" })
     .waitFor();
   await page.getByText("Maquininha da loja").first().waitFor();
 }

@@ -10,6 +10,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ConnectionRequiredSlot } from "../app-shell/connection-required-notice";
+import { lazyScreen } from "../app-shell/lazy-screen";
+import { SETTINGS_TITLE } from "../app-shell/navigation-model";
+import { ScreenTabs, type TabPanel } from "../app-shell/screen-tabs";
 import { CategoriesPage } from "../catalog/categories-page";
 import { ProductsPage } from "../catalog/products-page";
 import { PublicCatalogPage } from "../catalog/public-catalog-page";
@@ -20,6 +23,7 @@ import { ExpensesPage } from "../expenses/expenses-page";
 import { InventoryPage } from "../inventory/inventory-page";
 import { addConnectionTry, browserConnection } from "../lib/browser-connection";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { useIsMobile } from "../lib/use-mobile";
 import { signOfflineLease } from "../lib/offline-lease-token";
 import {
   purgeNamespace,
@@ -194,7 +198,53 @@ const LAB_PAGES: Readonly<Record<LabScreen, ComponentType>> = {
   stock: InventoryPage,
 };
 
+/**
+ * The screens that are tabs of Configurações in the app: on a phone the app draws them inside `ScreenTabs` with the arrow
+ * before the title. `&moldura=configuracoes` asks the lab for that frame (the states of the interface guardrails and the
+ * visual regression do), so their images show the screen the app has; without it the screen stands alone, which is what
+ * the specs of the screen's own content measure.
+ */
+const SETTINGS_TAB_VALUES: Partial<Record<LabScreen, string>> = {
+  "payment-profiles": "formas-de-receber",
+  "public-catalog": "catalogo-publico",
+};
+
+const SETTINGS_TAB_PANELS: Partial<Record<LabScreen, TabPanel>> =
+  Object.fromEntries(
+    Object.entries(SETTINGS_TAB_VALUES).map(([screen, value]) => [
+      screen,
+      {
+        Screen: lazyScreen(() =>
+          Promise.resolve({ default: LAB_PAGES[screen as LabScreen] })
+        ),
+        value,
+      },
+    ])
+  );
+
+const SETTINGS_BACK = {
+  href: "/configuracoes",
+  label: "Voltar para Configurações",
+};
+
+const settingsFrameAsked = () =>
+  new URLSearchParams(window.location.search).get("moldura") ===
+  "configuracoes";
+
 function LabScreenPage({ screen }: { screen: LabScreen }) {
+  const phone = useIsMobile();
+  const panel = SETTINGS_TAB_PANELS[screen];
+  if (phone && panel && settingsFrameAsked()) {
+    return (
+      <ScreenTabs
+        label={SETTINGS_TITLE}
+        panels={[panel]}
+        phone={{ back: SETTINGS_BACK, menu: null, showMenu: false }}
+        screen="settings"
+        title={SETTINGS_TITLE}
+      />
+    );
+  }
   const Page = LAB_PAGES[screen];
   return <Page />;
 }
