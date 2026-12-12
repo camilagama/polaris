@@ -5,6 +5,7 @@ import {
   unmetPasswordRequirements,
 } from "@polaris/domain/auth/password-rules";
 import { LEGAL_DOCUMENTS } from "@polaris/domain/legal/legal-documents";
+import { isRecord } from "../lib/is-record";
 
 /**
  * The password screens talk to the auth server with plain JSON POSTs (ADR 0100). Nothing here is stored:
@@ -71,10 +72,7 @@ export async function postAuth(
     return { body: null, code: null, status: 0 };
   }
   const parsed: unknown = await response.json().catch(() => null);
-  const record =
-    typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
+  const record = isRecord(parsed) ? parsed : null;
   return {
     body: record,
     code: response.ok ? null : errorCode(parsed),
