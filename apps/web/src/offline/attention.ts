@@ -4,6 +4,7 @@ import {
   formatQuantity,
   formatShortInstant,
 } from "../lib/format";
+import { isRecord } from "../lib/is-record";
 import { SUPPORT_EMAIL } from "../lib/support-contact";
 import type { LocalWriter } from "./bootstrap";
 import { discardPendingCustomer } from "./customer-create";
@@ -136,9 +137,7 @@ function kindOf(command: OutboxCommand): AttentionItem["kind"] | null {
 
 function field(command: OutboxCommand, name: string): unknown {
   const { payload } = command;
-  return typeof payload === "object" && payload !== null
-    ? (payload as Record<string, unknown>)[name]
-    : undefined;
+  return isRecord(payload) ? payload[name] : undefined;
 }
 
 /**
