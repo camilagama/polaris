@@ -73,7 +73,7 @@ export function validateOpening(draft: ProductOpeningDraft): OpeningValidation {
   const errors: Partial<Record<OpeningField, string>> = {};
 
   const price = parseMoneyText(draft.listPrice);
-  if (price.kind === "invalid" || price.kind === "too_large") {
+  if (price.kind !== "ok" && price.kind !== "empty") {
     errors.listPrice = PRICE_INVALID;
   }
 
