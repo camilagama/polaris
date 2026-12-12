@@ -383,7 +383,7 @@ test("despesa recorrente vencida: aparece em Lançamentos sem abrir Recorrentes"
 type Sql = Parameters<Parameters<typeof test>[2]>[0]["sql"];
 
 const CATEGORY_CONFLICT =
-  "Já existe uma categoria com esse nome, ou ela mudou em outra solicitação. A lista foi atualizada.";
+  "Já existe uma categoria com esse nome, ou ela mudou em outro lugar. A lista foi atualizada.";
 
 interface CategoryRow {
   archived: boolean;

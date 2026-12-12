@@ -43,25 +43,25 @@ function badRequestMessage(action: ExpenseAction): string | null {
 
 function conflictMessage(action: ExpenseAction): string {
   if (action === "category-create" || action === "category-rename") {
-    return "Já existe uma categoria com esse nome, ou ela mudou em outra solicitação. A lista foi atualizada.";
+    return "Já existe uma categoria com esse nome, ou ela mudou em outro lugar. A lista foi atualizada.";
   }
   if (action === "save") {
-    return "Esta despesa mudou em outra solicitação, foi anulada ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a despesa de novo para editar.";
+    return "Esta despesa mudou em outro lugar, foi anulada ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a despesa de novo para editar.";
   }
   if (action === "rule-save") {
-    return "Esta despesa recorrente mudou em outra solicitação, ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a recorrência de novo para editar.";
+    return "Esta despesa recorrente mudou em outro lugar, ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a recorrência de novo para editar.";
   }
   if (action === "restore") {
-    return "A despesa mudou em outra solicitação. A lista foi atualizada.";
+    return "A despesa mudou em outro lugar. A lista foi atualizada.";
   }
   const subject = subjectOf(action);
   if (subject === "category") {
-    return "A categoria mudou em outra solicitação. A lista foi atualizada.";
+    return "A categoria mudou em outro lugar. A lista foi atualizada.";
   }
   if (subject === "rule") {
-    return "A despesa recorrente mudou em outra solicitação. A lista foi atualizada.";
+    return "A despesa recorrente mudou em outro lugar. A lista foi atualizada.";
   }
-  return "A despesa mudou em outra solicitação. A lista foi atualizada.";
+  return "A despesa mudou em outro lugar. A lista foi atualizada.";
 }
 
 function notFoundMessage(action: ExpenseAction): string {

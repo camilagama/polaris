@@ -19,9 +19,9 @@ const BAD_REQUEST_MESSAGES: Partial<Record<GoalAction, string>> = {
 
 const CONFLICT_MESSAGES: Partial<Record<GoalAction, string>> = {
   cancel:
-    "Esta meta mudou em outra solicitação ou já não está em andamento. A lista foi atualizada.",
+    "Esta meta mudou em outro lugar ou já não está em andamento. A lista foi atualizada.",
   update:
-    "Esta meta mudou em outra solicitação ou já não está em andamento, então não foi alterada. A lista foi atualizada; abra a meta de novo para editar.",
+    "Esta meta mudou em outro lugar ou já não está em andamento, então não foi alterada. A lista foi atualizada; abra a meta de novo para editar.",
 };
 
 /** The plan's limit of goals in progress refused the new one (L5 of the corte 1.6): never "try again". */

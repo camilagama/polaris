@@ -45,7 +45,7 @@ describe("goalErrorMessage", () => {
       "update"
     );
     expect(message).toContain("pausada");
-    expect(message).not.toContain("mudou em outra solicitação");
+    expect(message).not.toContain("mudou em outro lugar");
   });
 
   it("says the plan's limit of goals on create, never 'try again' (L5 of the corte 1.6, AC-4)", () => {
