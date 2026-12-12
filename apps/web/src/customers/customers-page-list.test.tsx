@@ -190,6 +190,8 @@ describe("CustomersPage: the state of the list", () => {
 
     expect(await screen.findByRole("button", { name: CARLA_ROW })).toBeTruthy();
     expect(row(ANA_ROW)).toBeNull();
+    expect(screen.getByText("Clientes arquivados")).toBeTruthy();
+    expect(screen.queryByText("Clientes cadastrados")).toBeNull();
     expect(newButton()).toBeNull();
     expect(inputsRead()).toEqual([
       { organizationId, status: "active" },
