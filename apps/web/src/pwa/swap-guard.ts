@@ -1,3 +1,4 @@
+import { isRecord } from "../lib/is-record";
 import { keptCount, subscribeKept } from "../lib/kept-for-return";
 import { hasUnsentWork, subscribeUnsentWork } from "../lib/unsent-work";
 import { subscribeWrites, writesInFlight } from "../lib/writes-in-flight";
@@ -97,10 +98,10 @@ export interface FieldLike {
 }
 
 function isTextField(target: unknown): target is FieldLike {
-  if (typeof target !== "object" || target === null || !("tagName" in target)) {
+  if (!(isRecord(target) && "tagName" in target)) {
     return false;
   }
-  const field = target as FieldLike;
+  const field = target as unknown as FieldLike;
   if (field.tagName === "TEXTAREA") {
     return true;
   }
