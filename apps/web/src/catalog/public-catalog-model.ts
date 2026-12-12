@@ -4,6 +4,7 @@ import {
   MAX_SLUG_LENGTH,
   normalizePublicProfile,
 } from "@polaris/domain/catalog/public-catalog";
+import { foldText } from "../lib/fold-text";
 import { withoutTrailingSlashes } from "../lib/pathname";
 import {
   type ProfileFieldError,
@@ -22,7 +23,6 @@ export interface PublicProfileDraft {
 /** The server takes at most this many products in one call. */
 const PUBLICATION_BATCH_SIZE = 200;
 
-const DIACRITICS = /\p{Diacritic}/gu;
 const NOT_ALLOWED_IN_SLUG = /[^a-z0-9]+/g;
 const EDGE_HYPHENS = /^-+|-+$/g;
 // what the server also takes out of a WhatsApp number before it counts the digits (the domain's own list)
@@ -77,10 +77,7 @@ export function draftFromProfile(
 
 /** A first suggestion for the address from the public name: lowercase, no accents, hyphens. */
 export function slugFromName(name: string): string {
-  const slug = name
-    .normalize("NFD")
-    .replace(DIACRITICS, "")
-    .toLowerCase()
+  const slug = foldText(name)
     .replace(NOT_ALLOWED_IN_SLUG, "-")
     .replace(EDGE_HYPHENS, "")
     .slice(0, MAX_SLUG_LENGTH);
