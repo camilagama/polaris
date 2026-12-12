@@ -46,11 +46,20 @@ interface CategoryFormProps {
   onDraftChange: (draft: CategoryDraft | null) => void;
   /** Resolves when the command is over; the page closes the dialog when it went through. */
   onSave: (name: string) => Promise<void>;
+  /** The create or rename command of this dialog is in flight: the submit button says so. */
+  saving: boolean;
 }
 
 const NAME_REQUIRED = "Informe o nome da categoria.";
 
 const NAME_FIELD_ID = "category-name";
+
+function submitLabel(saving: boolean, editing: boolean): string {
+  if (saving) {
+    return "Salvando…";
+  }
+  return editing ? "Salvar alterações" : "Adicionar categoria";
+}
 
 function draftFrom(editing: CategoryReadModel | null): CategoryDraft {
   return { name: editing?.name ?? "" };
@@ -65,6 +74,7 @@ export function CategoryForm({
   onCancel,
   onDraftChange,
   onSave,
+  saving,
 }: CategoryFormProps) {
   const [draft, setDraft] = useState<CategoryDraft>(
     () => keptDraft ?? draftFrom(editing)
@@ -149,7 +159,7 @@ export function CategoryForm({
           size="xl"
           type="submit"
         >
-          {editing ? "Salvar alterações" : "Adicionar categoria"}
+          {submitLabel(saving, editing !== null)}
         </Button>
       </DialogFooter>
     </DialogForm>

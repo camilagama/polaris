@@ -9,6 +9,8 @@ import {
 } from "../lib/rpc-error";
 import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
+import { emailProblem } from "../sign-in/password-model";
+import { EMAIL_INVALID } from "../sign-in/password-texts";
 import type { CustomerDraft } from "./customer-draft";
 
 export type CustomerListStatus = "active" | "archived";
@@ -29,6 +31,13 @@ export const STATUS_OPTIONS: ReadonlyArray<
 export const CONTACT_REQUIRED_TEXT =
   "Informe ao menos um telefone ou e-mail para o cliente.";
 export const NAME_REQUIRED_TEXT = "Informe o nome do cliente.";
+export const CUSTOMER_EMAIL_INVALID_TEXT = EMAIL_INVALID;
+
+/** What stops the save before the server: which field is marked ("both" when the whole contact is missing) and the sentence. */
+export interface ContactError {
+  field: "both" | "email";
+  text: string;
+}
 
 const NOTICE_NAME_LIMIT = 30;
 
@@ -102,6 +111,12 @@ export function filterCustomers<
   );
 }
 
+/** A typed e-mail must look like one before the server is asked; an empty one is fine (the phone may be the contact). */
+export function hasMalformedCustomerEmail(draft: CustomerDraft): boolean {
+  const email = draft.email.trim();
+  return email !== "" && emailProblem(email) !== null;
+}
+
 export function hasCustomerContact(draft: CustomerDraft): boolean {
   return Boolean(draft.phone.trim() || draft.email.trim());
 }
@@ -159,7 +174,7 @@ export function customerErrorMessage(
     code === "BAD_REQUEST" &&
     (action === "save" || action === "duplicate-check")
   ) {
-    return "Confira o nome e informe ao menos um telefone ou e-mail válido.";
+    return "Confira o nome e informe ao menos um telefone ou um e-mail completo.";
   }
   if (code === "CONFLICT") {
     return "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente.";

@@ -69,8 +69,10 @@ import {
   formFieldKeys,
   joinSaleDate,
   MAX_SALE_ADJUSTMENTS,
+  MONEY_TEXT_MAX_LENGTH,
   NO_PROFILE_CHOICE,
   OFFLINE_SALE_DATE_NOTE,
+  QUANTITY_TEXT_MAX_LENGTH,
   SALE_DATE_HINT,
   SALE_METHOD_CARDS,
   type PaymentDraft,
@@ -219,7 +221,7 @@ function AdjustmentEditor({
             id={`${prefix}-value`}
             inputMode="decimal"
             label={percentage ? "Percentual" : "Valor"}
-            maxLength={22}
+            maxLength={MONEY_TEXT_MAX_LENGTH}
             onChange={handleValue}
             placeholder={percentage ? "Ex.: 2,5" : "Ex.: 15,00"}
             value={adjustment.value}
@@ -602,7 +604,7 @@ function PartFields({
             id={`${prefix}-amount`}
             inputMode="decimal"
             label="Valor"
-            maxLength={22}
+            maxLength={MONEY_TEXT_MAX_LENGTH}
             onChange={onAmountChange}
             placeholder="Ex.: 50,00"
             value={amount}
@@ -618,7 +620,7 @@ function PartFields({
                 id={`${prefix}-installments`}
                 inputMode="numeric"
                 label="Número de parcelas"
-                maxLength={10}
+                maxLength={QUANTITY_TEXT_MAX_LENGTH}
                 onChange={onInstallmentsChange}
                 value={payment.installments}
               />
@@ -1307,7 +1309,7 @@ function SinglePayment({
               id="sale-installments"
               inputMode="numeric"
               label="Número de parcelas"
-              maxLength={10}
+              maxLength={QUANTITY_TEXT_MAX_LENGTH}
               onChange={onInstallmentsChange}
               value={form.payment.installments}
             />

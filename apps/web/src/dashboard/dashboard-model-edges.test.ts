@@ -91,4 +91,22 @@ describe("chainRows notes with a zero count", () => {
     expect(notes.processingFees).toBe("Não inclui 1 venda sem taxa conhecida.");
     expect(notes.anticipationFees).toBeNull();
   });
+
+  it("groups the thousands in the count of each note", () => {
+    const notes = notesOf(
+      partial({
+        anticipationFeesUnknown: 1272,
+        itemLines: 3000,
+        itemLinesWithUnknownCost: 1272,
+        processingFeesUnknown: 1272,
+      })
+    );
+    expect(notes.cogs).toBe("Não inclui 1.272 itens sem custo conhecido.");
+    expect(notes.processingFees).toBe(
+      "Não inclui 1.272 vendas sem taxa conhecida."
+    );
+    expect(notes.anticipationFees).toBe(
+      "Não inclui 1.272 vendas sem taxa conhecida."
+    );
+  });
 });

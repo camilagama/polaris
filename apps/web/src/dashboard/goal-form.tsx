@@ -361,7 +361,7 @@ function GoalCreateContent({
           Cancelar
         </Button>
         <Button disabled={disabled} size="xl" type="submit">
-          {saving ? "Criando…" : "Criar meta"}
+          {saving ? "Salvando…" : "Criar meta"}
         </Button>
       </DialogFooter>
     </DialogForm>
