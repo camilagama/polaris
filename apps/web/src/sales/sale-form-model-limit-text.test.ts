@@ -18,9 +18,8 @@ import {
 const productId = "11111111-1111-4111-8111-111111111111";
 const variantId = "22222222-2222-4222-8222-222222222222";
 
-const FIELD_LIMIT_TEXT = "O valor excede o limite de 18 dígitos inteiros.";
-const TOTAL_LIMIT_TEXT =
-  "Algum valor ou o total da venda excede o limite de 18 dígitos inteiros em BRL.";
+const FIELD_LIMIT_TEXT = "O valor é grande demais.";
+const TOTAL_LIMIT_TEXT = "Algum valor ou o total da venda é grande demais.";
 
 function validForm(): SaleFormState {
   let form = createBlankSaleForm(() => "line-1");
@@ -45,14 +44,13 @@ function errorsOf(form: SaleFormState) {
   ).errors;
 }
 
-describe("o limite de dígitos inteiros nas mensagens de Vendas segue o do domínio", () => {
+describe("as mensagens de limite de Vendas disparam no limite do domínio e não mostram jargão", () => {
   it("o valor de um campo acima do limite (moneyIssue)", () => {
     const form = updateItem(validForm(), "line-1", {
       listedUnitPrice: `${"9".repeat(MAX_MONEY_INTEGER_DIGITS + 1)},00`,
     });
     const message = errorsOf(form)[itemFieldKey("line-1", "listedUnitPrice")];
 
-    expect(message).toContain(`${MAX_MONEY_INTEGER_DIGITS} dígitos inteiros`);
     expect(message).toBe(FIELD_LIMIT_TEXT);
   });
 
@@ -64,7 +62,6 @@ describe("o limite de dígitos inteiros nas mensagens de Vendas segue o do domí
     });
     const message = errorsOf(form)[formFieldKeys.totals];
 
-    expect(message).toContain(`${MAX_MONEY_INTEGER_DIGITS} dígitos inteiros`);
     expect(message).toBe(TOTAL_LIMIT_TEXT);
   });
 
@@ -74,7 +71,6 @@ describe("o limite de dígitos inteiros nas mensagens de Vendas segue o do domí
       []
     );
 
-    expect(message).toContain(`${MAX_MONEY_INTEGER_DIGITS} dígitos inteiros`);
     expect(message).toBe(TOTAL_LIMIT_TEXT);
   });
 });

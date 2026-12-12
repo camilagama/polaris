@@ -164,7 +164,7 @@ describe("a field that is wrong shows at once, before any attempt", () => {
           listedUnitPrice: `${"9".repeat(19)},00`,
         }),
       itemFieldKey("line-1", "listedUnitPrice"),
-      "O valor excede o limite de 18 dígitos inteiros.",
+      "O valor é grande demais.",
     ],
     [
       "installments that are not a number",
@@ -220,6 +220,22 @@ describe("a field that is wrong shows at once, before any attempt", () => {
     );
   });
 
+  it("asks for the value in reais when a fixed adjustment has no value", () => {
+    const form = updateAdjustment(
+      addAdjustment(validForm(), "adj-1"),
+      "adj-1",
+      {
+        kind: "discount",
+        value: "",
+        valueType: "fixed",
+      }
+    );
+
+    expect(errorsOf(form, true)[adjustmentFieldKey("adj-1")]).toBe(
+      "Informe o valor em reais."
+    );
+  });
+
   it("shows a total above the limit of 18 whole digits", () => {
     const form = updateItem(validForm(), "line-1", {
       chargedUnitPrice: "999999999999999999,00",
@@ -227,7 +243,7 @@ describe("a field that is wrong shows at once, before any attempt", () => {
     });
 
     expect(errorsOf(form, false)[formFieldKeys.totals]).toBe(
-      "Algum valor ou o total da venda excede o limite de 18 dígitos inteiros em BRL."
+      "Algum valor ou o total da venda é grande demais."
     );
   });
 
