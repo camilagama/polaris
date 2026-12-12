@@ -79,6 +79,25 @@ function badRequestMessage(
   }
 }
 
+/** A CONFLICT says what the screen can claim for the action that met it: archiving and restoring read the list again. */
+function conflictMessage(
+  error: unknown,
+  action: ProductAction | "create" | "update" | undefined
+): string {
+  if (action === "create") {
+    return isCategoryUnavailable(error)
+      ? "A categoria selecionada não está mais disponível. Escolha outra em Mais detalhes e tente novamente."
+      : PRODUCT_CREATE_UNKNOWN_CONFLICT;
+  }
+  if (action === "update") {
+    return "A categoria pode ter sido arquivada ou o produto mudou. Confira os dados e tente novamente.";
+  }
+  if (action === "archive" || action === "restore") {
+    return "O produto mudou em outro lugar. A lista foi atualizada.";
+  }
+  return "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
+}
+
 /** What the person is told when a product call fails; no action means the list could not be read. */
 export function productErrorMessage(
   error: unknown,
@@ -113,16 +132,8 @@ export function productErrorMessage(
   if (action === "create" && isLimitReached(error)) {
     return PRODUCT_LIMIT_REACHED;
   }
-  if (code === "CONFLICT" && action === "create") {
-    return isCategoryUnavailable(error)
-      ? "A categoria selecionada não está mais disponível. Escolha outra em Mais detalhes e tente novamente."
-      : PRODUCT_CREATE_UNKNOWN_CONFLICT;
-  }
-  if (code === "CONFLICT" && action === "update") {
-    return "A categoria pode ter sido arquivada ou o produto mudou. Confira os dados e tente novamente.";
-  }
   if (code === "CONFLICT") {
-    return "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
+    return conflictMessage(error, action);
   }
   if (code === "SERVICE_UNAVAILABLE") {
     return unavailableMessage(action);

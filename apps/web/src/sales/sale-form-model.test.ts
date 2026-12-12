@@ -430,7 +430,9 @@ describe("validation errors before calling the server", () => {
       quantity: "99",
     });
     const result = evaluate(huge);
-    expect(result.errors[formFieldKeys.totals]).toContain("limite");
+    expect(result.errors[formFieldKeys.totals]).toBe(
+      "Algum valor ou o total da venda é grande demais."
+    );
     expect(result.body).toBeNull();
   });
 

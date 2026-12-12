@@ -175,8 +175,7 @@ const REASON_ROWS: readonly ReasonRow[] = [
     code: "BAD_REQUEST",
     discardAttempt: false,
     kind: "bad_request",
-    message:
-      "Algum valor ou o total da venda excede o limite de 18 dígitos inteiros em BRL.",
+    message: "Algum valor ou o total da venda é grande demais.",
     reason: "sale_adjustment_limit",
     refreshData: false,
   },
