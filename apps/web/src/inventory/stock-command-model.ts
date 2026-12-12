@@ -28,7 +28,6 @@ import {
 import { trimmedCodePoints } from "../lib/trimmed-length";
 import { isDraftChanged } from "../lib/unsent-work";
 import {
-  costText,
   retarget,
   type StockTarget,
   targetMovementText,
@@ -341,10 +340,6 @@ export function receiveNeedsCost(
   target: StockTarget
 ): boolean {
   return action === "receive" && canInformCost(target);
-}
-
-function informedCostText(cost: string | null): string {
-  return cost === null ? costText(cost) : formatBrlCents(cost);
 }
 
 function costActionBlock(target: StockTarget): string | null {
@@ -1485,23 +1480,22 @@ function stockSuccessMessage(
   if (queued) {
     return queuedStockMessage(action, result, before);
   }
-  const balanceText = `Saldo atual: ${unitsText(result.balance.quantity)}.`;
   if (result.replayed) {
-    return `Este mesmo pedido já tinha sido registrado. Nada foi duplicado. ${balanceText}`;
+    return "Este mesmo pedido já tinha sido registrado. Nada foi duplicado.";
   }
   if (action === "cost") {
-    return `Custo informado: ${informedCostText(result.balance.movingAverageCost)} por unidade.`;
+    return "Custo informado.";
   }
   if (action === "receive") {
-    return `Recebimento registrado. ${balanceText} Custo médio: ${costText(result.balance.movingAverageCost)}.`;
+    return "Recebimento registrado.";
   }
   if (action === "count") {
     const delta = result.balance.quantity - before.quantity;
     return delta === 0
-      ? `Contagem registrada, sem diferença. ${balanceText}`
-      : `Contagem registrada (${signedUnits(delta)}). ${balanceText}`;
+      ? "Contagem registrada, sem diferença."
+      : `Contagem registrada (${signedUnits(delta)}).`;
   }
-  return `Baixa registrada. ${balanceText}`;
+  return "Baixa registrada.";
 }
 
 export function stockSucceeded(

@@ -17,9 +17,13 @@ const CAMISETA_OPTION = /Camiseta básica/;
 
 const OTHER_NEEDS_A_NOTE = "Descreva o motivo em “Outro”.";
 const COUNT_WITH_DIFFERENCE =
-  /Contagem registrada \(\+2 unidades\)\. Saldo atual: 7/;
+  /Contagem registrada \(\+2 unidades\)\.\s*Saldo: 7/;
 const COUNT_WITHOUT_DIFFERENCE =
-  /Contagem registrada, sem diferença\. Saldo atual: 7/;
+  /Contagem registrada, sem diferença\.\s*Saldo: 7/;
+
+const WRITE_OFF_LEAVES_6 = /Baixa registrada\.\s*Saldo: 6/;
+const WRITE_OFF_LEAVES_8 = /Baixa registrada\.\s*Saldo: 8/;
+const RECEIVE_LEAVES_19 = /Recebimento registrado\.\s*Saldo: 19/;
 
 const ZONE = "America/Sao_Paulo";
 
@@ -307,9 +311,10 @@ test("estoque: informar custo do item com saldo muda a linha, a faixa e o Iníci
   ).toBeVisible();
   await page.getByRole("button", { name: "Confirmar custo" }).click();
   await expect(
-    page.getByRole("status").filter({
-      hasText: "Custo informado: R$ 12,50 por unidade.",
-    })
+    page
+      .getByRole("status")
+      .filter({ hasText: "Custo informado." })
+      .filter({ hasText: "custo médio: R$ 12,50" })
   ).toBeVisible();
   await expect
     .poll(candleBalance)
@@ -373,7 +378,7 @@ test("estoque: o custo médio aparece ao centavo na mensagem, na linha e na Vend
   await page.getByRole("button", { name: "Revisar" }).click();
   await page.getByRole("button", { name: "Confirmar recebimento" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Custo médio: R$ 19,39." })
+    page.getByRole("status").filter({ hasText: "custo médio: R$ 19,39" })
   ).toBeVisible();
   await expect
     .poll(
@@ -445,9 +450,7 @@ test("estoque: baixa com motivo grava o movimento, mantém o custo médio e não
   await page.getByLabel("Quantidade a baixar").fill("4");
   await chooseReason(page, "Avariado");
   await reviewAndConfirm(page, "Confirmar baixa");
-  await expect(
-    successMessage(page, "Baixa registrada. Saldo atual: 6")
-  ).toBeVisible();
+  await expect(successMessage(page, WRITE_OFF_LEAVES_6)).toBeVisible();
 
   await expect
     .poll(() => balanceOf(sql, product.variantId))
@@ -513,9 +516,7 @@ test("estoque: baixa por Outro exige a observação e grava a nota aparada", asy
 
   await page.getByLabel("Observação").fill("   Caixa molhada no depósito   ");
   await reviewAndConfirm(page, "Confirmar baixa");
-  await expect(
-    successMessage(page, "Baixa registrada. Saldo atual: 8")
-  ).toBeVisible();
+  await expect(successMessage(page, WRITE_OFF_LEAVES_8)).toBeVisible();
   await expect.poll(() => ledger(sql, product.variantId)).toHaveLength(2);
   const movements = await ledger(sql, product.variantId);
   expect(movements[1]).toMatchObject({
@@ -640,10 +641,8 @@ test("estoque: recebimento com data de ontem não reescreve o custo da venda ant
   await page.getByLabel("Custo de cada unidade", { exact: true }).fill("20,03");
   await pickDate(page, "Data", yesterday);
   await reviewAndConfirm(page, "Confirmar recebimento");
-  await expect(
-    successMessage(page, "Recebimento registrado. Saldo atual: 19")
-  ).toBeVisible();
-  await expect(successMessage(page, "Custo médio: R$ 16,46.")).toBeVisible();
+  await expect(successMessage(page, RECEIVE_LEAVES_19)).toBeVisible();
+  await expect(successMessage(page, "custo médio: R$ 16,46")).toBeVisible();
 
   const expectedAverage = averageCostText(
     { cents: 1250, units: 9 },
