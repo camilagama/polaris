@@ -1,3 +1,4 @@
+import { MAX_CANCELLATION_NOTE_CODE_POINTS } from "@polaris/domain/sales/sale-cancellation";
 import { describe, expect, it } from "vitest";
 import { helpTipTextProblem } from "@/ui/help-tip-text";
 import {
@@ -390,6 +391,10 @@ describe("error mapping", () => {
       data: { reason: "invalid_sale_cancellation" },
     });
     expect(invalid.message).toContain("“Outro” exige uma observação");
+    expect(invalid.message).toBe(
+      `O motivo ou a observação foram recusados. Revise: “Outro” exige uma observação, de até ${MAX_CANCELLATION_NOTE_CODE_POINTS} caracteres.`
+    );
+    expect(invalid.message).toContain("de até 500 caracteres");
     expect(invalid.reason).toBe("invalid_sale_cancellation");
   });
 
