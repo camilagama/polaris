@@ -1,6 +1,7 @@
 import { isUuid } from "@polaris/domain/ids/uuid";
 import type { PreferenceStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
+import { isRecord } from "../lib/is-record";
 import {
   ADJUSTMENT_KINDS,
   MAX_SALE_ADJUSTMENTS,
@@ -63,7 +64,7 @@ function legacyDraftKey(organizationId: string): string {
 type Shape = Record<string, unknown>;
 
 function hasExactKeys(value: unknown, keys: readonly string[]): value is Shape {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (!isRecord(value)) {
     return false;
   }
   const own = Object.keys(value);
