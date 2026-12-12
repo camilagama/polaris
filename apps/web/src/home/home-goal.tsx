@@ -47,6 +47,7 @@ import {
   type OfflineGoal,
   orderGoalsByProximity,
   pastGoalSummary,
+  RHYTHM_DAYS,
 } from "./home-model";
 import { GoalSlides, GoalStepper, useGoalPosition } from "./goal-carousel";
 import { BlockError, BlockSkeleton, HomeBlock } from "./home-parts";
@@ -205,8 +206,7 @@ function goalState(goal: GoalReadModel): string | null {
 }
 
 /** What the (i) of the goal says of its estimate: the rhythm it is made of. */
-const PROJECTION_HELP =
-  "Estimativa: a média dos últimos 7 dias repetida até o fim da meta.";
+const PROJECTION_HELP = `Estimativa: a média dos últimos ${RHYTHM_DAYS} dias repetida até o fim da meta.`;
 
 /** What it says of the mark on the ring. */
 const PACE_HELP =
@@ -229,7 +229,7 @@ function ProjectionLine({ projection }: { projection: GoalProjection }) {
         className={cn(SUPPORT_CLASS, "mt-1.5")}
         data-goal-projection="sem-venda"
       >
-        Sem vendas nos últimos 7 dias para estimar.
+        Sem vendas nos últimos {RHYTHM_DAYS} dias para estimar.
       </p>
     );
   }
