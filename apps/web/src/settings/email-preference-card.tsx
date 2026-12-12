@@ -255,7 +255,7 @@ export function EmailPreferenceCard({
           </div>
         ) : null}
         {preference && preference.sent > 0 ? (
-          <p className="text-muted-foreground">
+          <p className={SUPPORT_CLASS}>
             Enviados até agora: {preference.sent} de 3.
           </p>
         ) : null}
