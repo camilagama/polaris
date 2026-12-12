@@ -125,12 +125,23 @@ export function errorText(
     return "Revise o método, as parcelas, o prazo e os valores das taxas.";
   }
   if (code === "CONFLICT") {
-    return "Esta forma de receber foi alterada em outro lugar. Atualize a lista e tente novamente.";
+    return "Esta forma de receber foi alterada em outro lugar. A lista foi atualizada.";
   }
   if (code === "NOT_FOUND") {
     return "Esta forma de receber não existe mais nesta loja.";
   }
   return fallback;
+}
+
+/** The form keeps the row it was opened on; after a conflict the list is read again and the next save sends that row's version. */
+function currentVersion(
+  profiles: PaymentProfileReadModel[],
+  editing: PaymentProfileReadModel
+): number {
+  return (
+    profiles.find((profile) => profile.id === editing.id)?.version ??
+    editing.version
+  );
 }
 
 export function PaymentProfilesPage() {
@@ -230,6 +241,15 @@ export function PaymentProfilesPage() {
   useEffect(() => {
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
+  // a version conflict means the list on screen is old: it is read now, the server has just answered; a create has no version to be old
+  const readAfterConflict = useCallback(
+    async (cause: unknown, hasVersion: boolean) => {
+      if (hasVersion && rpcErrorCode(cause) === "CONFLICT") {
+        await loadProfiles();
+      }
+    },
+    [loadProfiles]
+  );
   // an isolated cut (the Worker still answers): the list is read now, never the change sent again
   const readAgainIfAnswers = useCallback(() => {
     workerAnswers()
@@ -389,7 +409,7 @@ export function PaymentProfilesPage() {
         const name = draft.name.trim();
         if (editing) {
           await orpcClient.paymentProfile.update({
-            expectedVersion: editing.version,
+            expectedVersion: currentVersion(profiles, editing),
             id: editing.id,
             name,
             organizationId,
@@ -414,6 +434,7 @@ export function PaymentProfilesPage() {
         const notConfirmed = saveNotConfirmedText(cause);
         if (notConfirmed === null) {
           setError(errorText(cause));
+          await readAfterConflict(cause, editing !== null);
         } else {
           setUncertain(notConfirmed);
           setMaybeSaved(true);
@@ -438,6 +459,7 @@ export function PaymentProfilesPage() {
       online,
       organizationId,
       profiles,
+      readAfterConflict,
       readAgainIfAnswers,
     ]
   );
@@ -486,6 +508,7 @@ export function PaymentProfilesPage() {
         const doubt = lifecycleNotConfirmedText(cause);
         if (doubt === null) {
           setError(errorText(cause));
+          await readAfterConflict(cause, true);
         } else {
           setUncertain(doubt);
           readAgainIfAnswers();
@@ -495,7 +518,13 @@ export function PaymentProfilesPage() {
         focusFeedback();
       }
     },
-    [focusFeedback, loadProfiles, organizationId, readAgainIfAnswers]
+    [
+      focusFeedback,
+      loadProfiles,
+      organizationId,
+      readAfterConflict,
+      readAgainIfAnswers,
+    ]
   );
   const handleLifecycle = useCallback(
     (profile: PaymentProfileReadModel) => {
