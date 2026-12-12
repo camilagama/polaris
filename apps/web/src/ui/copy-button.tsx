@@ -15,7 +15,10 @@ export type CopyResult = "copied" | "failed";
 interface CopyButtonProps {
   /** Accessible name while idle, when the visible "Copiar" is not enough (it says what is copied). */
   name?: string;
-  /** Called when the label goes back to "Copiar", after `COPIED_LABEL_MS`. */
+  /**
+   * Called when the "Copiado" label times out back to "Copiar", `COPIED_LABEL_MS` after the last success; not called when
+   * a refusal resets the label early.
+   */
   onRest?: () => void;
   /** Where the screen writes its own sentence ("Endereço copiado.", the refusal); the button only changes its label. */
   onResult: (result: CopyResult) => void;
@@ -25,7 +28,8 @@ interface CopyButtonProps {
 
 /**
  * "Copiar" that becomes "Copiado" with a check for `COPIED_LABEL_MS` and goes back. Without the clipboard (an http page,
- * an old browser) or if it refuses, the label stays and the screen tells the person to select the text.
+ * an old browser) or if it refuses, the label is "Copiar" at once (a refusal right after a success cancels the pending
+ * "Copiado" timer, so `onRest` does not fire) and the screen tells the person to select the text.
  */
 export function CopyButton({
   name,
