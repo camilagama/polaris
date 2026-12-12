@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   costSummaryText,
+  MAX_COST_TEXT_LENGTH,
   type StockAction,
   type StockCommandState,
   type StockDraft,
@@ -145,7 +146,7 @@ describe("os campos de receber", () => {
     expect(quantity.value).toBe("1");
     const cost = screen.getByLabelText<HTMLInputElement>(COST_LABEL);
     expect(cost.getAttribute("inputmode")).toBe("decimal");
-    expect(cost.maxLength).toBe(26);
+    expect(cost.maxLength).toBe(MAX_COST_TEXT_LENGTH);
     expect(cost.placeholder).toBe("Ex.: 12,50");
     expect(
       screen.getByText(

@@ -19,6 +19,7 @@ import {
 import {
   costSummaryText,
   costUnitsText,
+  MAX_COST_TEXT_LENGTH,
   type StockCommandState,
   type StockFailure,
   type StockFieldName,
@@ -172,7 +173,7 @@ export function EditFields({
             id={id("unitCost")}
             inputMode="decimal"
             label="Custo de cada unidade"
-            maxLength={26}
+            maxLength={MAX_COST_TEXT_LENGTH}
             onChange={handleUnitCost}
             placeholder="Ex.: 12,50"
             value={draft.unitCost}
@@ -189,7 +190,7 @@ export function EditFields({
             id={id("valuationUnitCost")}
             inputMode="decimal"
             label="Custo de cada unidade"
-            maxLength={26}
+            maxLength={MAX_COST_TEXT_LENGTH}
             onChange={handleValuation}
             placeholder="Ex.: 12,50"
             value={draft.valuationUnitCost}
@@ -216,7 +217,7 @@ export function EditFields({
               id={id("valuationUnitCost")}
               inputMode="decimal"
               label="Custo de cada unidade"
-              maxLength={26}
+              maxLength={MAX_COST_TEXT_LENGTH}
               onChange={handleValuation}
               optional
               placeholder="Ex.: 12,50"
