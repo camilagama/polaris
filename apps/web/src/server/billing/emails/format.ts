@@ -1,6 +1,7 @@
 import type { BillingCycleMonths } from "@polaris/domain/billing/facts";
 import type { PlanMethod } from "@polaris/domain/billing/plan-view";
 import { localDate } from "@polaris/domain/organization/closure-deadlines";
+import { countText } from "../../../lib/count-text";
 import { formatBrlAmount } from "../../../lib/format";
 import { formatCalendarDate } from "../../privacy/closure-notice-email";
 
@@ -70,5 +71,5 @@ export function meansText(method: PlanMethod): string {
 
 /** "1 dia", "4 dias". */
 export function daysText(days: number): string {
-  return days === 1 ? "1 dia" : `${days} dias`;
+  return countText(days, "dia", "dias");
 }
