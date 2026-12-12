@@ -49,6 +49,7 @@ import {
   CUSTOMER_EMAIL_INVALID_TEXT,
   type CustomerAction,
   type CustomerListStatus,
+  conflictMessage,
   customerErrorMessage,
   editedCustomerNotice,
   filterCustomers,
@@ -291,11 +292,17 @@ export function CustomersPage() {
    * the one the next save sends (any other read of the list may hold a change the person never saw in the form).
    */
   const rereadAfterSaveFailure = useCallback(
-    async (caughtError: unknown, editingId: string | null) => {
+    async (
+      caughtError: unknown,
+      editingId: string | null
+    ): Promise<boolean> => {
+      let read = false;
       if (editingId && (await rereadAfterConflict(caughtError))) {
         rereadVersionOfRef.current = editingId;
+        read = true;
       }
       rereadAfterCut(caughtError).catch(() => undefined);
+      return read;
     },
     [rereadAfterConflict, rereadAfterCut]
   );
@@ -602,13 +609,18 @@ export function CustomersPage() {
         await refreshList();
         outcome = "saved";
       } catch (caughtError) {
-        setError(customerErrorMessage(caughtError, failureAction));
+        let read = false;
         if (failureAction === "save") {
-          await rereadAfterSaveFailure(
+          read = await rereadAfterSaveFailure(
             caughtError,
             editingCustomer?.id ?? null
           );
         }
+        setError(
+          editingCustomer
+            ? conflictMessage(caughtError, failureAction, read)
+            : customerErrorMessage(caughtError, failureAction)
+        );
       } finally {
         setPendingAction(null);
         settleFocus(outcome);
@@ -669,8 +681,8 @@ export function CustomersPage() {
         }
         await refreshList();
       } catch (caughtError) {
-        setError(customerErrorMessage(caughtError, action));
-        await rereadAfterConflict(caughtError);
+        const read = await rereadAfterConflict(caughtError);
+        setError(conflictMessage(caughtError, action, read));
         rereadAfterCut(caughtError).catch(() => undefined);
       } finally {
         setPendingAction(null);

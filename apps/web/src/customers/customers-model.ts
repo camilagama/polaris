@@ -148,6 +148,21 @@ function isWrite(action?: CustomerFailure): boolean {
   return action !== "load" && action !== "duplicate-check";
 }
 
+export const CONFLICT_UNREAD_TEXT =
+  "Os dados do cliente mudaram em outro lugar. Atualize a lista e tente novamente.";
+
+/** The refused version says the list was updated only when it was read again; otherwise it asks the person to update it. */
+export function conflictMessage(
+  error: unknown,
+  action: CustomerAction,
+  read: boolean
+): string {
+  if (rpcErrorCode(error) === "CONFLICT" && !read) {
+    return CONFLICT_UNREAD_TEXT;
+  }
+  return customerErrorMessage(error, action);
+}
+
 export function customerErrorMessage(
   error: unknown,
   action?: CustomerFailure
