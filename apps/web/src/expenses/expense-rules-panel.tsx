@@ -18,11 +18,8 @@ import { SegmentedFilter } from "@/ui/segmented-filter";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
-import {
-  formatBrlAmount,
-  formatCalendarDate,
-  formatQuantity,
-} from "../lib/format";
+import { quantityText } from "../lib/count-text";
+import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { ListNote, LoadError } from "./expense-fields";
 import { ExpenseRuleForm } from "./expense-rule-form";
@@ -62,10 +59,8 @@ function nextOccurrenceText(rule: ExpenseRuleReadModel): string {
   return `Próxima: ${formatCalendarDate(rule.nextOccurrenceOn)}`;
 }
 
-function ruleCountLabel(count: number): string {
-  return count === 1
-    ? "1 despesa recorrente"
-    : `${formatQuantity(count)} despesas recorrentes`;
+export function ruleCountLabel(count: number): string {
+  return quantityText(count, "despesa recorrente", "despesas recorrentes");
 }
 
 interface RuleCardProps {
