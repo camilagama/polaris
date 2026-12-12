@@ -2,13 +2,13 @@ import type { BillingPlanView } from "@polaris/contracts";
 import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { describe, expect, it } from "vitest";
-import { commandRefusal } from "./subscription-commands-model";
+import { commandRefusal } from "../subscription/subscription-commands-model";
 import {
   offerTerms,
   planHeadline,
   REFUND_RULE,
   refundRuleLine,
-} from "./subscription-model";
+} from "../subscription/subscription-model";
 
 const NOW = new Date("2026-10-23T15:00:00Z");
 
