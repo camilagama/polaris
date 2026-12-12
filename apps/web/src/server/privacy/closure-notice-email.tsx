@@ -3,6 +3,7 @@ import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import { CLOSURE_RECOVERY_WINDOW_DAYS } from "@polaris/domain/organization/closure";
 import {
   CLOSURE_DELETABLE_AFTER_DAYS,
+  CLOSURE_FIRST_NOTICE_LEAD_DAYS,
   CLOSURE_PURGE_MIN_NOTICE_DAYS,
   localDate,
 } from "@polaris/domain/organization/closure-deadlines";
@@ -127,14 +128,14 @@ export function closureNoticeContent(
     case "d30":
       return {
         actionLabel: "Abrir o painel",
-        heading: "Faltam 30 dias para os dados da loja poderem ser apagados",
+        heading: `Faltam ${CLOSURE_FIRST_NOTICE_LEAD_DAYS} dias para os dados da loja poderem ser apagados`,
         paragraphs: [
           `Os dados da loja ${store}, encerrada em ${requested}, podem ser apagados a partir de ${deletionDay}.`,
           copyLine,
           ...signInParagraph,
         ],
-        preview: `Faltam 30 dias: os dados da loja ${store} podem ser apagados a partir de ${deletionDay}.`,
-        subject: `Faltam 30 dias: os dados da sua loja ${oneLineStore} no Polaris podem ser apagados a partir de ${deletionDay}`,
+        preview: `Faltam ${CLOSURE_FIRST_NOTICE_LEAD_DAYS} dias: os dados da loja ${store} podem ser apagados a partir de ${deletionDay}.`,
+        subject: `Faltam ${CLOSURE_FIRST_NOTICE_LEAD_DAYS} dias: os dados da sua loja ${oneLineStore} no Polaris podem ser apagados a partir de ${deletionDay}`,
       };
     case "d7": {
       // a d7 sent again counts from the day it is sent, so the number is the real one, not always 7
