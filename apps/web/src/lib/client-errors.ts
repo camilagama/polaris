@@ -19,6 +19,7 @@ import { entryPageFor, screenKeyOf } from "../app-shell/navigation-model";
 import { reportRenderError, sentryActive } from "../observability/sentry";
 import { PHONE_QUERY } from "./breakpoints";
 import { isNoAnswer } from "./connection";
+import { isRecord } from "./is-record";
 import { isLegalAcceptancePath } from "./legal-acceptance";
 
 /**
@@ -105,10 +106,10 @@ function rpcFieldsOf(error: unknown): {
   code?: ClientErrorRpcCode;
   status?: number;
 } {
-  if (typeof error !== "object" || error === null) {
+  if (!isRecord(error)) {
     return {};
   }
-  const { code, status } = error as { code?: unknown; status?: unknown };
+  const { code, status } = error;
   if (typeof code !== "string" || typeof status !== "number") {
     return {};
   }
