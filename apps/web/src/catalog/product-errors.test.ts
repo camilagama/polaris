@@ -90,10 +90,10 @@ describe("mensagem de erro de produto", () => {
       "categoria pode ter sido arquivada"
     );
     expect(productErrorMessage(refusal("CONFLICT"), "restore")).toContain(
-      "mudou em outra solicitação"
+      "mudou em outro lugar"
     );
     expect(productErrorMessage(refusal("CONFLICT"))).toContain(
-      "mudou em outra solicitação"
+      "mudou em outro lugar"
     );
   });
 
@@ -108,7 +108,7 @@ describe("mensagem de erro de produto", () => {
     // only the registration says it; the other actions keep their texts
     expect(productErrorMessage(limit, "update")).toContain("categoria pode");
     expect(productErrorMessage(limit, "restore")).toContain(
-      "mudou em outra solicitação"
+      "mudou em outro lugar"
     );
     // the code decides first: the same reason under another code is not the limit
     expect(

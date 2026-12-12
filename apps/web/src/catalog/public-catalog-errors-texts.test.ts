@@ -71,6 +71,17 @@ describe("publicCatalogErrorMessage: frases por código e motivo", () => {
     ).toBe("Confira os dados informados.");
   });
 
+  it("CONFLICT de versão diz que o perfil mudou em outro lugar e que o digitado foi mantido", () => {
+    const text = publicCatalogErrorMessage(
+      rpcError("CONFLICT", "public_catalog_version_conflict"),
+      "profile"
+    );
+    expect(text).toBe(
+      "O perfil mudou em outro lugar. O que você digitou foi mantido; confira e salve de novo."
+    );
+    expect(text).not.toContain("solicitação");
+  });
+
   it("CONFLICT sem perfil salvo e com produto indisponível dizem a frase de cada um", () => {
     const missing = publicCatalogErrorMessage(
       rpcError("CONFLICT", "public_catalog_profile_missing"),

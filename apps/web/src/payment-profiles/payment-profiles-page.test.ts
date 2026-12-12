@@ -74,6 +74,14 @@ describe("o 503 de Formas de receber", () => {
     );
   });
 
+  it("o conflito de versão diz que a forma de receber mudou em outro lugar", () => {
+    const text = errorText({ code: "CONFLICT" });
+    expect(text).toBe(
+      "Esta forma de receber foi alterada em outro lugar. Atualize a lista e tente novamente."
+    );
+    expect(text).not.toContain("solicitação");
+  });
+
   it("a sessão recusada diz que a forma de receber não foi alterada", () => {
     expect(errorText({ code: "UNAUTHORIZED" })).toBe(
       "Não foi possível alterar a forma de receber."
