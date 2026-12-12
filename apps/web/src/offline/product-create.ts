@@ -10,6 +10,7 @@ import {
   normalizeVariantListPrice,
 } from "@polaris/domain/catalog/product";
 import { normalizeOpeningStockInput } from "@polaris/domain/inventory/opening-stock";
+import { isRecord } from "../lib/is-record";
 import { uuidv7 } from "../lib/uuidv7";
 import type { LocalWriter } from "./bootstrap";
 import type { OutboxCommand } from "./outbox/command";
@@ -195,14 +196,13 @@ export async function createOfflineProduct(
 }
 
 function isProductPayload(value: unknown): value is ProductCreatePayload {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const row = value as Record<string, unknown>;
   return (
-    typeof row.productId === "string" &&
-    typeof row.variantId === "string" &&
-    typeof row.name === "string"
+    typeof value.productId === "string" &&
+    typeof value.variantId === "string" &&
+    typeof value.name === "string"
   );
 }
 
