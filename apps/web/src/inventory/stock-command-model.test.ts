@@ -127,14 +127,29 @@ describe("parseUnitCost", () => {
     ["007", "7"],
     ["1,234567", "1.234567"],
     ["  3 ", "3"],
+    ["1.234", "1.234"],
   ])("accepts %s as %s", (text, value) => {
     expect(parseUnitCost(text)).toEqual({ kind: "ok", value });
   });
 
-  it.each(["1.234,56", "1,2345678", "-1", "abc", "1,", ",5", "1e3"])(
-    "rejects %s",
+  it.each([
+    "1,2345678",
+    "-1",
+    "abc",
+    "1,",
+    ",5",
+    "1e3",
+    "1,234.50",
+    "1.2.3",
+    "12,3,4",
+  ])("rejects %s", (text) => {
+    expect(parseUnitCost(text).kind).toBe("invalid");
+  });
+
+  it.each(["1.234,50", "1.234.567,5", "12.345,678", "1.234.567"])(
+    "names the thousands separator in %s",
     (text) => {
-      expect(parseUnitCost(text).kind).toBe("invalid");
+      expect(parseUnitCost(text).kind).toBe("thousands_separator");
     }
   );
 
@@ -920,7 +935,12 @@ describe("mapStockError", () => {
     ],
     ["NOT_FOUND", "product_not_found", "não existe mais", { reloadList: true }],
     ["BAD_REQUEST", "invalid_unit_cost", "custo de cada unidade em reais", {}],
-    ["BAD_REQUEST", "inventory_cost_limit", "custo de cada unidade excede", {}],
+    [
+      "BAD_REQUEST",
+      "inventory_cost_limit",
+      "custo de cada unidade pode ir até R$ 999.999.999.999.999.999.",
+      {},
+    ],
     ["BAD_REQUEST", "invalid_inventory_count_input", "O custo só vale", {}],
     ["BAD_REQUEST", "invalid_receive_stock_input", "validação", {}],
     ["BAD_REQUEST", "invalid_write_off_stock_input", "validação", {}],
