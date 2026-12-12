@@ -2449,7 +2449,7 @@ describe("the refusal for stock", () => {
       { [first]: 0, [second]: 0 }
     );
     expect(failure.message).toBe(
-      "A venda não foi registrada: faltam 2 itens no estoque. Caneca esmaltada (pediu 2, saldo 0) e Vela aromática (pediu 1, saldo 0)."
+      "A venda não foi registrada: falta estoque em 2 linhas. Caneca esmaltada (pediu 2, saldo 0) e Vela aromática (pediu 1, saldo 0)."
     );
     expect(failure.entry?.variantId).toBe(first);
   });
@@ -2467,7 +2467,7 @@ describe("the refusal for stock", () => {
       [third]: 0,
     });
     expect(failure.message).toBe(
-      "A venda não foi registrada: faltam 5 itens no estoque. Caneca esmaltada (pediu 1, saldo 0), Vela aromática (pediu 1, saldo 0), Sabonete (pediu 1, saldo 0) e mais 2."
+      "A venda não foi registrada: falta estoque em 5 linhas. Caneca esmaltada (pediu 1, saldo 0), Vela aromática (pediu 1, saldo 0), Sabonete (pediu 1, saldo 0) e mais 2."
     );
   });
 
@@ -2490,7 +2490,7 @@ describe("the refusal for stock", () => {
       false
     );
     expect(many.message).toBe(
-      "A venda não foi registrada: faltam 2 itens no estoque. Caneca esmaltada e Vela aromática. Peça a quem cuida do estoque para dar entrada."
+      "A venda não foi registrada: falta estoque em 2 linhas. Caneca esmaltada e Vela aromática. Peça a quem cuida do estoque para dar entrada."
     );
     expect(many.entry).toBeNull();
   });
