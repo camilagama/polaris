@@ -175,7 +175,7 @@ describe("what the screen says when a call fails", () => {
       "O cliente não existe mais nesta loja."
     );
     expect(customerErrorMessage(refusal("CONFLICT"), "save")).toBe(
-      "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente."
+      "Os dados do cliente mudaram em outro lugar. Atualize a lista e tente novamente."
     );
   });
 
@@ -246,7 +246,7 @@ describe("what the screen says when a call fails", () => {
       "duplicate-check"
     );
     expect(conflict).toBe(
-      "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente."
+      "Os dados do cliente mudaram em outro lugar. Atualize a lista e tente novamente."
     );
     expect(conflict).not.toContain("repetidos");
 

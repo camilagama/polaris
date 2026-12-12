@@ -125,7 +125,7 @@ export function errorText(
     return "Revise o método, as parcelas, o prazo e os valores das taxas.";
   }
   if (code === "CONFLICT") {
-    return "Esta forma de receber foi alterada em outra solicitação. Atualize a lista e tente novamente.";
+    return "Esta forma de receber foi alterada em outro lugar. Atualize a lista e tente novamente.";
   }
   if (code === "NOT_FOUND") {
     return "Esta forma de receber não existe mais nesta loja.";

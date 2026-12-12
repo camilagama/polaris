@@ -122,7 +122,7 @@ export function productErrorMessage(
     return "A categoria pode ter sido arquivada ou o produto mudou. Confira os dados e tente novamente.";
   }
   if (code === "CONFLICT") {
-    return "O produto mudou em outra solicitação. Atualize a lista e tente novamente.";
+    return "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
   }
   if (code === "SERVICE_UNAVAILABLE") {
     return unavailableMessage(action);

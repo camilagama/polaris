@@ -9,7 +9,7 @@ const NOT_CHANGED = "O produto não foi alterado. Tente novamente.";
 const LIST_NOT_LOADED =
   "Não foi possível carregar os produtos. Tente novamente.";
 const CHANGED_ELSEWHERE_GENERIC =
-  "O produto mudou em outra solicitação. Atualize a lista e tente novamente.";
+  "O produto mudou em outro lugar. Atualize a lista e tente novamente.";
 const CHANGE_FAULT_UNKNOWN =
   "A alteração não foi confirmada. Pode ter sido salva: confira antes de repetir.";
 

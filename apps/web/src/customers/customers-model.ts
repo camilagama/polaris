@@ -187,7 +187,7 @@ export function customerErrorMessage(
     return "Confira o nome e informe ao menos um telefone ou um e-mail completo.";
   }
   if (code === "CONFLICT") {
-    return "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente.";
+    return "Os dados do cliente mudaram em outro lugar. Atualize a lista e tente novamente.";
   }
   if (code === "NOT_FOUND") {
     return "O cliente não existe mais nesta loja.";

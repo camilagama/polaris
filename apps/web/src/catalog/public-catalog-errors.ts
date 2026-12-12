@@ -123,7 +123,7 @@ function publicCatalogRefusalMessage(
       return "Este endereço já está em uso por outra loja. Escolha outro.";
     }
     if (reason === "public_catalog_version_conflict") {
-      return "O perfil mudou em outra solicitação. O que você digitou foi mantido; confira e salve de novo.";
+      return "O perfil mudou em outro lugar. O que você digitou foi mantido; confira e salve de novo.";
     }
     if (reason === "public_catalog_profile_missing") {
       return "Salve o perfil público antes de ligar o catálogo.";

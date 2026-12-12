@@ -98,7 +98,7 @@ const ANONYMIZED_NOTICE = "Cliente anonimizado. As vendas dele continuam.";
 const REVISE_FIELDS = /Revise os campos/;
 const LOAD_FAILED = /Não foi possível carregar os clientes/;
 const CONFLICT_TEXT =
-  "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente.";
+  "Os dados do cliente mudaram em outro lugar. Atualize a lista e tente novamente.";
 const UNDO_WARNING = /Não dá para desfazer/;
 const EDIT_ROW = /Editar Ana Lima/;
 const UPDATED_NOTICE = /atualizado\./;

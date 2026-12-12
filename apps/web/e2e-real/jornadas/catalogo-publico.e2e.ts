@@ -18,7 +18,7 @@ const TOO_SHORT =
   "O endereço precisa ter de 3 a 40 caracteres: letras minúsculas, números e hífens, sem hífen no começo nem no fim.";
 const TAKEN = "Este endereço já está em uso por outra loja. Escolha outro.";
 const STALE =
-  "O perfil mudou em outra solicitação. O que você digitou foi mantido; confira e salve de novo.";
+  "O perfil mudou em outro lugar. O que você digitou foi mantido; confira e salve de novo.";
 const LIVE = "No ar: qualquer pessoa com o endereço vê os produtos escolhidos.";
 const OFF = "Fora do ar: ninguém vê o catálogo.";
 const WAITING_PLAN = "Fora do ar. Seu plano não inclui o catálogo.";
