@@ -243,6 +243,9 @@ function byDate(days: readonly Day[]): Map<string, Day> {
   return new Map(days.map((day) => [day.date, day]));
 }
 
+/** How many days the "Vendas hoje" sparkline draws, counting today. */
+const TODAY_LINE_DAYS = 30;
+
 /** The 30 days that end on today: the sparkline of "Vendas hoje" (a day the series does not have is a zero). */
 export function todaySeries(
   before: readonly Day[],
@@ -250,8 +253,8 @@ export function todaySeries(
   today: string
 ): Day[] {
   const all = byDate([...before, ...month]);
-  return Array.from({ length: 30 }, (_, index) => {
-    const date = addDays(today, index - 29);
+  return Array.from({ length: TODAY_LINE_DAYS }, (_, index) => {
+    const date = addDays(today, index - (TODAY_LINE_DAYS - 1));
     return all.get(date) ?? { date, netSales: "0.00", salesCount: 0 };
   });
 }
