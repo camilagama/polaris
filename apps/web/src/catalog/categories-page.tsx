@@ -18,6 +18,8 @@ import {
   categoryActionNotice,
   categoryErrorMessage,
   categoryErrorRereadsList,
+  categoryRefusalMessage,
+  type CategoryFailure,
   STATUS_OPTIONS,
 } from "./categories-model";
 import { type CategoryDraft, CategoryForm } from "./category-form";
@@ -62,49 +64,66 @@ export function CategoriesPage() {
     }
   }, [feedbackFocus]);
 
+  const loadList = useCallback(
+    (isCurrent: () => boolean) =>
+      readWithRetry(
+        (signal) =>
+          orpcClient.category.list({ organizationId, status }, { signal }),
+        { isCurrent }
+      ).then(
+        ({ categories: result }) => {
+          if (isCurrent()) {
+            setCategories(result);
+          }
+          return true;
+        },
+        (cause: unknown) => {
+          if (isCurrent()) {
+            setLoadError(categoryErrorMessage(cause));
+          }
+          return false;
+        }
+      ),
+    [organizationId, status]
+  );
+
   useEffect(() => {
     let current = true;
     const keepRows = keepRowsOnRead.current;
     keepRowsOnRead.current = false;
     setIsLoading(!keepRows);
     setLoadError(null);
-    readWithRetry(
-      (signal) =>
-        orpcClient.category.list({ organizationId, status }, { signal }),
-      { isCurrent: () => current }
-    )
-      .then(({ categories: result }) => {
-        if (current) {
-          setCategories(result);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (current) {
-          setLoadError(categoryErrorMessage(cause));
-        }
-      })
-      .finally(() => {
-        if (current) {
-          setIsLoading(false);
-        }
-      });
+    loadList(() => current).finally(() => {
+      if (current) {
+        setIsLoading(false);
+      }
+    });
     return () => {
       current = false;
     };
-  }, [organizationId, refreshVersion, status]);
+  }, [loadList, refreshVersion]);
 
   const refresh = useCallback(
     () => setRefreshVersion((version) => version + 1),
     []
   );
-  const refreshAfterRefusal = useCallback(
-    (cause: unknown) => {
-      if (categoryErrorRereadsList(cause)) {
-        keepRowsOnRead.current = true;
-        refresh();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const refusalMessage = useCallback(
+    async (cause: unknown, action: CategoryFailure) => {
+      if (!categoryErrorRereadsList(cause)) {
+        return categoryErrorMessage(cause, action);
       }
+      setLoadError(null);
+      const listRead = await loadList(() => mounted.current);
+      return categoryRefusalMessage(cause, action, listRead);
     },
-    [refresh]
+    [loadList]
   );
 
   const clearFormError = useCallback(() => setFormError(null), []);
@@ -154,8 +173,7 @@ export function CategoriesPage() {
         keepRowsOnRead.current = true;
         refresh();
       } catch (cause: unknown) {
-        setFormError(categoryErrorMessage(cause, action));
-        refreshAfterRefusal(cause);
+        setFormError(await refusalMessage(cause, action));
       } finally {
         setPendingAction(null);
       }
@@ -167,7 +185,7 @@ export function CategoriesPage() {
       online,
       organizationId,
       refresh,
-      refreshAfterRefusal,
+      refusalMessage,
     ]
   );
 
@@ -190,14 +208,13 @@ export function CategoriesPage() {
         setPendingDeleteId(null);
         refresh();
       } catch (cause: unknown) {
-        setError(categoryErrorMessage(cause, action));
-        refreshAfterRefusal(cause);
+        setError(await refusalMessage(cause, action));
       } finally {
         setPendingAction(null);
         focusFeedback();
       }
     },
-    [focusFeedback, online, organizationId, refresh, refreshAfterRefusal]
+    [focusFeedback, online, organizationId, refresh, refusalMessage]
   );
   const handleArchive = useCallback(
     (category: CategoryReadModel) => runAction(category, "archive"),

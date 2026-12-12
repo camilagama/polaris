@@ -57,10 +57,9 @@ const GONE_REASONS: ReadonlySet<string> = new Set([
   "category_lifecycle_conflict",
 ]);
 
-const GONE_ELSEWHERE_TEXT =
-  "Esta categoria foi excluída em outro lugar. A lista foi atualizada.";
-const NOT_FOUND_TEXT =
-  "A categoria não existe mais nesta loja. A lista foi atualizada.";
+const LIST_REFRESHED_SENTENCE = " A lista foi atualizada.";
+const GONE_ELSEWHERE_TEXT = `Esta categoria foi excluída em outro lugar.${LIST_REFRESHED_SENTENCE}`;
+const NOT_FOUND_TEXT = `A categoria não existe mais nesta loja.${LIST_REFRESHED_SENTENCE}`;
 
 function categoryIsGone(error: unknown): boolean {
   const reason = rpcErrorReason(error);
@@ -131,6 +130,21 @@ export function categoryErrorMessage(
       : CHANGE_FAULT_UNKNOWN;
   }
   return "Não foi possível concluir a alteração. Tente novamente.";
+}
+
+/**
+ * What the screen says when a refusal made it read the list again: "A lista foi atualizada." is said only when that
+ * read finished, otherwise the first sentence stands alone and the read-error notice under it offers to try again.
+ */
+export function categoryRefusalMessage(
+  error: unknown,
+  action: CategoryFailure,
+  listRead: boolean
+): string {
+  const message = categoryErrorMessage(error, action);
+  return !listRead && message.endsWith(LIST_REFRESHED_SENTENCE)
+    ? message.slice(0, -LIST_REFRESHED_SENTENCE.length)
+    : message;
 }
 
 /** The notice of an action that went through. */
