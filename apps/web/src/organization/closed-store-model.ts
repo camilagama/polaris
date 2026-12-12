@@ -13,6 +13,7 @@ import {
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
+import { RECENT_LOGIN_MINUTES } from "../offline/runtime/devices-model";
 
 export type ClosurePhase =
   | "closing"
@@ -333,8 +334,7 @@ export const UNDO_OTHER_ACTIVE_TEXT =
   "Não dá para reabrir: você já tem uma loja ativa. Só uma loja ativa por conta.";
 export const UNDO_REFUSED_TEXT =
   "O encerramento não foi desfeito. Toque em Atualizar para ver a situação da loja.";
-export const UNDO_FRESH_SESSION_TEXT =
-  "Por segurança, para desfazer o encerramento é preciso ter entrado há menos de 15 minutos. Saia, entre de novo e desfaça o encerramento. Nada foi alterado.";
+export const UNDO_FRESH_SESSION_TEXT = `Por segurança, para desfazer o encerramento é preciso ter entrado há menos de ${RECENT_LOGIN_MINUTES} minutos. Saia, entre de novo e desfaça o encerramento. Nada foi alterado.`;
 export const UNDO_UNKNOWN_TEXT =
   "Não deu para confirmar se o encerramento foi desfeito. Toque em Atualizar para conferir.";
 
