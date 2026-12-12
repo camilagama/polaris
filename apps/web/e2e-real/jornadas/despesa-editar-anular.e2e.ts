@@ -226,7 +226,7 @@ test("despesa editada sobre uma versão antiga: a tela avisa e o banco guarda s�
   await expect(
     page
       .getByRole("alert")
-      .filter({ hasText: "Esta despesa mudou em outra solicitação" })
+      .filter({ hasText: "Esta despesa mudou em outro lugar" })
       .first()
   ).toBeVisible();
 

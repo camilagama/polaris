@@ -1258,7 +1258,7 @@ test("uma versão antiga mostra o conflito e atualiza a lista", async ({
   await page.getByRole("button", { name: "Salvar alterações" }).click();
 
   await expect(page.getByRole("alert")).toContainText(
-    "Esta meta mudou em outra solicitação"
+    "Esta meta mudou em outro lugar"
   );
   expect(seeded.target).toBe("1000.00");
   // the form closed and the list was read again

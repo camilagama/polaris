@@ -31,17 +31,17 @@ const CATEGORY_NAME_BAD_REQUEST =
   "Informe um nome de categoria com até 100 caracteres.";
 
 const CATEGORY_NAME_CONFLICT =
-  "Já existe uma categoria com esse nome, ou ela mudou em outra solicitação. A lista foi atualizada.";
+  "Já existe uma categoria com esse nome, ou ela mudou em outro lugar. A lista foi atualizada.";
 const SAVE_CONFLICT =
-  "Esta despesa mudou em outra solicitação, foi anulada ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a despesa de novo para editar.";
+  "Esta despesa mudou em outro lugar, foi anulada ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a despesa de novo para editar.";
 const RULE_SAVE_CONFLICT =
-  "Esta despesa recorrente mudou em outra solicitação, ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a recorrência de novo para editar.";
+  "Esta despesa recorrente mudou em outro lugar, ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a recorrência de novo para editar.";
 const CATEGORY_CONFLICT =
-  "A categoria mudou em outra solicitação. A lista foi atualizada.";
+  "A categoria mudou em outro lugar. A lista foi atualizada.";
 const RULE_CONFLICT =
-  "A despesa recorrente mudou em outra solicitação. A lista foi atualizada.";
+  "A despesa recorrente mudou em outro lugar. A lista foi atualizada.";
 const EXPENSE_CONFLICT =
-  "A despesa mudou em outra solicitação. A lista foi atualizada.";
+  "A despesa mudou em outro lugar. A lista foi atualizada.";
 
 const CATEGORY_NOT_FOUND = "A categoria não existe mais nesta loja.";
 const RULE_NOT_FOUND = "A despesa recorrente não existe mais nesta loja.";

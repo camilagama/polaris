@@ -70,10 +70,10 @@ describe("goalErrorMessage: frases por código e por ação", () => {
     const cancel = goalErrorMessage({ code: "CONFLICT" }, "cancel");
     const update = goalErrorMessage({ code: "CONFLICT" }, "update");
     expect(cancel).toBe(
-      "Esta meta mudou em outra solicitação ou já não está em andamento. A lista foi atualizada."
+      "Esta meta mudou em outro lugar ou já não está em andamento. A lista foi atualizada."
     );
     expect(update).toBe(
-      "Esta meta mudou em outra solicitação ou já não está em andamento, então não foi alterada. A lista foi atualizada; abra a meta de novo para editar."
+      "Esta meta mudou em outro lugar ou já não está em andamento, então não foi alterada. A lista foi atualizada; abra a meta de novo para editar."
     );
     expect(cancel).not.toBe(update);
   });
