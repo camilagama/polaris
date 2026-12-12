@@ -1,4 +1,5 @@
 import type { PreferenceStorage } from "../lib/current-organization-model";
+import { isRecord } from "../lib/is-record";
 
 /**
  * The owner's closed stores this browser last heard of, by name, for the discreet line on the Início of the active
@@ -14,15 +15,14 @@ export interface RememberedClosedStore {
 }
 
 function isRemembered(value: unknown): value is RememberedClosedStore {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const row = value as Record<string, unknown>;
   return (
-    typeof row.id === "string" &&
-    row.id.length > 0 &&
-    typeof row.name === "string" &&
-    row.name.length > 0
+    typeof value.id === "string" &&
+    value.id.length > 0 &&
+    typeof value.name === "string" &&
+    value.name.length > 0
   );
 }
 
