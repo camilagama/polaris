@@ -9,6 +9,7 @@ import { type LogFields, logger } from "@polaris/observability/logger";
 import { redactText } from "@polaris/observability/redaction";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { hexOf } from "../../lib/hex";
+import { isRecord } from "../../lib/is-record";
 import { limiterKey } from "../auth/abuse-protection";
 import { clientIp } from "../client-ip";
 import type { ServerEnv, WorkerBindings } from "../environment";
@@ -87,7 +88,7 @@ const MAX_ITEMS = 3;
  * a number or a list of at most `MAX_ITEMS` strings. Anything else is refused before the redaction net reads it.
  */
 function hasEventShape(body: unknown): body is Record<string, unknown> {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+  if (!isRecord(body)) {
     return false;
   }
   const values = Object.values(body);
