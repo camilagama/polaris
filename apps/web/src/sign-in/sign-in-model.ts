@@ -1,3 +1,4 @@
+import { isRecord } from "../lib/is-record";
 import { buildSocialSignInRequest } from "../lib/sign-in-path";
 
 /** What the person can be told when the start of the Google sign-in does not work. */
@@ -18,13 +19,10 @@ const START_TIMEOUT_MS = 15_000;
 
 /** The answer of `/api/auth-methods`, or null when it is not what the server promises. */
 export function parseAuthMethods(body: unknown): AuthMethodsView | null {
-  if (typeof body !== "object" || body === null) {
+  if (!isRecord(body)) {
     return null;
   }
-  const { emailPassword, google, turnstileSiteKey } = body as Record<
-    string,
-    unknown
-  >;
+  const { emailPassword, google, turnstileSiteKey } = body;
   if (typeof google !== "boolean" || typeof emailPassword !== "boolean") {
     return null;
   }
@@ -83,10 +81,10 @@ export async function hasSession(fetcher: Fetcher = fetch): Promise<boolean> {
 
 /** The address Better Auth says to go to: Google's, over https, and nothing else. */
 export function googleAuthorizationUrl(body: unknown): string | null {
-  if (typeof body !== "object" || body === null) {
+  if (!isRecord(body)) {
     return null;
   }
-  const { url } = body as { url?: unknown };
+  const { url } = body;
   if (typeof url !== "string") {
     return null;
   }
