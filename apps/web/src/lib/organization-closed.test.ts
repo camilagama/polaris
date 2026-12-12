@@ -151,4 +151,11 @@ describe("the organization a call was made for", () => {
     expect(requestedOrganizationId(null)).toBeNull();
     expect(requestedOrganizationId("a")).toBeNull();
   });
+
+  it("reads nothing from an array, even with an organizationId set on it by hand", () => {
+    expect(requestedOrganizationId([])).toBeNull();
+    expect(
+      requestedOrganizationId(Object.assign([], { organizationId: "a" }))
+    ).toBeNull();
+  });
 });

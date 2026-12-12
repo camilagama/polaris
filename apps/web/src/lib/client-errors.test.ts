@@ -196,6 +196,21 @@ describe("the code and the status of an oRPC error", () => {
     expect(body).not.toHaveProperty("code");
     expect(body).not.toHaveProperty("status");
   });
+
+  it("reads nothing from an error shaped as an array, with or without a code", () => {
+    for (const error of [
+      [],
+      Object.assign([], { code: "CONFLICT", status: 409 }),
+      Object.assign([], { code: "CONFLICT" }),
+    ]) {
+      const { report, send } = setup();
+      report(error, { kind: "error" });
+      const body = bodyOf(send);
+      expect(body).not.toHaveProperty("code");
+      expect(body).not.toHaveProperty("status");
+      expect(JSON.stringify(body)).not.toContain("CONFLICT");
+    }
+  });
 });
 
 describe("the class of the error", () => {
