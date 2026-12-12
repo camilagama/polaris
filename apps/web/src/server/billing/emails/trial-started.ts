@@ -1,5 +1,8 @@
 import type { BillingCycleMonths } from "@polaris/domain/billing/facts";
-import type { PlanMethod } from "@polaris/domain/billing/plan-view";
+import {
+  type PlanMethod,
+  REFUND_WINDOW_DAYS,
+} from "@polaris/domain/billing/plan-view";
 import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import {
   type BillingEmailStore,
@@ -48,10 +51,10 @@ export function trialStartedContent(
     heading: title,
     paragraphs: chargeToday
       ? [
-          `O plano Pro começou na loja ${store.name}. A primeira cobrança, de ${charge}, é hoje, ${date}, ${method}. Se não quiser continuar, cancele a renovação em Assinatura antes da cobrança: nada é cobrado. Se continuar, você ainda pode desistir em até 7 dias depois da primeira cobrança e receber o valor de volta.`,
+          `O plano Pro começou na loja ${store.name}. A primeira cobrança, de ${charge}, é hoje, ${date}, ${method}. Se não quiser continuar, cancele a renovação em Assinatura antes da cobrança: nada é cobrado. Se continuar, você ainda pode desistir em até ${REFUND_WINDOW_DAYS} dias depois da primeira cobrança e receber o valor de volta.`,
         ]
       : [
-          `Seu teste grátis do plano Pro começou na loja ${store.name}. Você usa tudo o que o Pro tem por ${daysText(days)}. A primeira cobrança, de ${charge}, é em ${date}, ${method}. Se não quiser continuar, cancele a renovação em Assinatura antes dessa data: nada é cobrado. Se continuar, você ainda pode desistir em até 7 dias depois da primeira cobrança e receber o valor de volta.`,
+          `Seu teste grátis do plano Pro começou na loja ${store.name}. Você usa tudo o que o Pro tem por ${daysText(days)}. A primeira cobrança, de ${charge}, é em ${date}, ${method}. Se não quiser continuar, cancele a renovação em Assinatura antes dessa data: nada é cobrado. Se continuar, você ainda pode desistir em até ${REFUND_WINDOW_DAYS} dias depois da primeira cobrança e receber o valor de volta.`,
         ],
     preview: chargeToday
       ? `A primeira cobrança da loja ${store.name} é hoje.`

@@ -1,4 +1,7 @@
-import type { PlanMethod } from "@polaris/domain/billing/plan-view";
+import {
+  type PlanMethod,
+  REFUND_WINDOW_DAYS,
+} from "@polaris/domain/billing/plan-view";
 import {
   type BillingEmailStore,
   type BillingNoticeContent,
@@ -37,7 +40,7 @@ export function chargeReceiptContent(
         : `Recebemos ${amount} da renovação do plano Pro da loja ${store.name}, ${meansText(email.method)}, em ${paidOn}. Seu Pro está pago até ${paidThrough}.`,
       ...(email.refundUntil
         ? [
-            `Você pode desistir em até 7 dias depois desta cobrança, até ${localDay(email.refundUntil, store.timeZone)}, e receber o valor de volta: abra Assinatura.`,
+            `Você pode desistir em até ${REFUND_WINDOW_DAYS} dias depois desta cobrança, até ${localDay(email.refundUntil, store.timeZone)}, e receber o valor de volta: abra Assinatura.`,
           ]
         : []),
       "Este e-mail é o comprovante do pagamento.",

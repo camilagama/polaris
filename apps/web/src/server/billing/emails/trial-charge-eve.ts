@@ -1,5 +1,8 @@
 import type { BillingCycleMonths } from "@polaris/domain/billing/facts";
-import type { PlanMethod } from "@polaris/domain/billing/plan-view";
+import {
+  type PlanMethod,
+  REFUND_WINDOW_DAYS,
+} from "@polaris/domain/billing/plan-view";
 import {
   type BillingEmailStore,
   type BillingNoticeContent,
@@ -30,7 +33,7 @@ export function trialChargeEveContent(
     paragraphs: [
       `Amanhã, ${calendarDay(email.firstChargeOn)}, fazemos a primeira cobrança do Pro da loja ${store.name}: ${amount} ${cycleText(email.cycleMonths)}, ${methodText(email.method)}.`,
       "Quer continuar? Não precisa fazer nada. Quer parar? Cancele a renovação em Assinatura antes disso e nada será cobrado.",
-      "Depois da cobrança você ainda pode desistir em até 7 dias e receber o valor de volta.",
+      `Depois da cobrança você ainda pode desistir em até ${REFUND_WINDOW_DAYS} dias e receber o valor de volta.`,
     ],
     preview: `A primeira cobrança da loja ${store.name} é amanhã.`,
     subject,
