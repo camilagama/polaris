@@ -2,7 +2,9 @@ import type { ClosureNoticeDelivery } from "@polaris/db/privacy-maintenance";
 import { CLOSURE_RECOVERY_WINDOW_DAYS } from "@polaris/domain/organization/closure";
 import {
   CLOSURE_DELETABLE_AFTER_DAYS,
+  CLOSURE_FIRST_NOTICE_LEAD_DAYS,
   CLOSURE_NOTICE_MILESTONES,
+  CLOSURE_PURGE_SCHEDULE_LEAD_DAYS,
 } from "@polaris/domain/organization/closure-deadlines";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copyClosedText } from "../../organization/closed-store-model";
@@ -135,7 +137,7 @@ describe("the content of a closure notice", () => {
     });
     expect(bodyOf(first)).toContain("a partir de 1º de fevereiro de 2027");
     expect(closureNoticeContent(first).subject).toBe(
-      `Faltam 30 dias: os dados da sua loja ${STORE} no Polaris podem ser apagados a partir de 1º de fevereiro de 2027`
+      `Faltam ${CLOSURE_FIRST_NOTICE_LEAD_DAYS} dias: os dados da sua loja ${STORE} no Polaris podem ser apagados a partir de 1º de fevereiro de 2027`
     );
   });
 
@@ -351,10 +353,10 @@ describe("the content of a closure notice", () => {
 
   it("says in the headings of D minus 30 and minus 7 days what is coming", () => {
     expect(closureNoticeContent(notice({ milestone: "d30" })).heading).toBe(
-      "Faltam 30 dias para os dados da loja poderem ser apagados"
+      `Faltam ${CLOSURE_FIRST_NOTICE_LEAD_DAYS} dias para os dados da loja poderem ser apagados`
     );
     expect(closureNoticeContent(notice({ milestone: "d7" })).heading).toBe(
-      "Faltam 7 dias para os dados da loja poderem ser apagados"
+      `Faltam ${CLOSURE_PURGE_SCHEDULE_LEAD_DAYS} dias para os dados da loja poderem ser apagados`
     );
   });
 });
@@ -364,17 +366,17 @@ describe("the subject and the preview of D minus 30 and minus 7 days", () => {
     const d30 = closureNoticeContent(notice({ milestone: "d30" }));
     const d7 = closureNoticeContent(notice({ milestone: "d7" }));
     expect(d30.subject).toBe(
-      `Faltam 30 dias: os dados da sua loja ${STORE} no Polaris podem ser apagados a partir de 18 de janeiro de 2027`
+      `Faltam ${CLOSURE_FIRST_NOTICE_LEAD_DAYS} dias: os dados da sua loja ${STORE} no Polaris podem ser apagados a partir de 18 de janeiro de 2027`
     );
     expect(d7.subject).toBe(
-      `Faltam 7 dias: os dados da sua loja ${STORE} no Polaris podem ser apagados a partir de 18 de janeiro de 2027`
+      `Faltam ${CLOSURE_PURGE_SCHEDULE_LEAD_DAYS} dias: os dados da sua loja ${STORE} no Polaris podem ser apagados a partir de 18 de janeiro de 2027`
     );
     expect(d30.subject).not.toBe(d7.subject);
     expect(d30.preview).toBe(
-      `Faltam 30 dias: os dados da loja ${STORE} podem ser apagados a partir de 18 de janeiro de 2027.`
+      `Faltam ${CLOSURE_FIRST_NOTICE_LEAD_DAYS} dias: os dados da loja ${STORE} podem ser apagados a partir de 18 de janeiro de 2027.`
     );
     expect(d7.preview).toBe(
-      `Faltam 7 dias: os dados da loja ${STORE} podem ser apagados a partir de 18 de janeiro de 2027.`
+      `Faltam ${CLOSURE_PURGE_SCHEDULE_LEAD_DAYS} dias: os dados da loja ${STORE} podem ser apagados a partir de 18 de janeiro de 2027.`
     );
   });
 
