@@ -88,12 +88,12 @@ function CardFrame({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** The title row of the frame: the title, its (i) and the header action; level with the content of the panel. */
+/** The title row of the frame: the title, its (i) and the header action. The title starts on the vertical of the panel's text (the frame's gap plus the panel's padding); the right edge is 4 px closer to the frame, where the action sits. */
 function CardFrameHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 md:min-h-9 md:flex-nowrap md:px-[calc(var(--card-spacing)-var(--frame-gap))]",
+        "flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 md:min-h-9 md:flex-nowrap md:pr-[calc(var(--card-spacing)-var(--frame-gap))] md:pl-(--card-spacing)",
         className
       )}
       data-slot="card-frame-header"
