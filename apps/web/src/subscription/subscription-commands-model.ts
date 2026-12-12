@@ -7,7 +7,7 @@ import {
 } from "../lib/rpc-error";
 import { SUPPORT_EMAIL } from "../lib/support-contact";
 import { accessDateText, untilText } from "./plan-notice";
-import { keptList, type Refusal } from "./subscription-model";
+import { keptList, OWNER_ONLY_TEXT, type Refusal } from "./subscription-model";
 
 /**
  * What the owner's commands of the Assinatura say (corte assinatura-e-cancelar, AC-21 to AC-34, AC-42 to AC-44;
@@ -343,7 +343,7 @@ export function commandRefusal(command: OwnerCommand, error: unknown): Refusal {
       return {
         reread: false,
         retry: false,
-        text: "Só o dono da loja pode ver e mudar a assinatura.",
+        text: OWNER_ONLY_TEXT,
       };
     case "billing_not_configured":
     case "billing_self_service_off":
