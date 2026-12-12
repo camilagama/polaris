@@ -48,7 +48,7 @@ function paddedOrderBody(byteLength: number): string {
   return json + " ".repeat(byteLength - json.length);
 }
 
-function orderRequest(body: string, contentLength?: number): Request {
+function orderRequest(body: string, contentLength?: number | string): Request {
   const headers: Record<string, string> = {
     "x-organization-id": organizationId,
   };
@@ -97,6 +97,23 @@ describe("media order body cap", () => {
     const response = await app.fetch(orderRequest(body), bindings);
 
     expect(response.status).toBe(400);
+    expect(dependencies.withTenantRequestContext).not.toHaveBeenCalled();
+    expect(dependencies.reorderProductMedia).not.toHaveBeenCalled();
+  });
+
+  it("refuses a non-numeric declared length before reading the body", async () => {
+    const { app, dependencies } = createApp();
+    const request = orderRequest(paddedOrderBody(100), "abc");
+    const readBody = vi.spyOn(request, "text");
+
+    const response = await app.fetch(request, bindings);
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "invalid_media_upload_request" },
+    });
+    expect(readBody).not.toHaveBeenCalled();
+    expect(dependencies.withTenantRequestContext).not.toHaveBeenCalled();
     expect(dependencies.reorderProductMedia).not.toHaveBeenCalled();
   });
 
