@@ -95,6 +95,8 @@ export function offersCheckAndClose(uncertain: string | null): boolean {
 
 const GENERIC_ERROR_TEXT =
   "Não foi possível concluir. Revise os dados e tente novamente.";
+const CONFLICT_NOT_READ_TEXT =
+  "Esta forma de receber foi alterada em outro lugar. Atualize a lista e tente novamente.";
 const LOAD_ERROR_TEXT =
   "Não foi possível carregar as formas de receber. Tente novamente.";
 
@@ -198,8 +200,9 @@ export function PaymentProfilesPage() {
     }
   }, [feedbackFocus]);
 
-  // only a read: a save whose answer was cut is never sent again from here
-  const loadProfiles = useCallback(async () => {
+  // only a read: a save whose answer was cut is never sent again from here; it says whether this read was the one that
+  // put a list on screen
+  const loadProfiles = useCallback(async (): Promise<boolean> => {
     profilesRequest.current += 1;
     const request = profilesRequest.current;
     const isLatest = () => request === profilesRequest.current;
@@ -213,21 +216,23 @@ export function PaymentProfilesPage() {
         { isCurrent: isLatest }
       );
       if (!isLatest()) {
-        return;
+        return false;
       }
       setProfiles(result.profiles);
       setNotLoaded(false);
       readOnce.current = true;
       setListRead(true);
+      return true;
     } catch (cause) {
       if (!isLatest()) {
-        return;
+        return false;
       }
       if (isConnectionFailure(cause) && !(await workerAnswers())) {
         setNotLoaded(true);
       } else {
         setLoadError(errorText(cause, "as formas de receber", LOAD_ERROR_TEXT));
       }
+      return false;
     } finally {
       if (isLatest()) {
         setLoading(false);
@@ -241,12 +246,19 @@ export function PaymentProfilesPage() {
   useEffect(() => {
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
-  // a version conflict means the list on screen is old: it is read now, the server has just answered; a create has no version to be old
-  const readAfterConflict = useCallback(
+  // a version conflict means the list on screen is old: it is read now, the server has just answered; a create has no
+  // version to be old. "The list was updated" is said only after a read that came back; without it the person is told to
+  // update the list
+  const failureTextAfterRead = useCallback(
     async (cause: unknown, hasVersion: boolean) => {
-      if (hasVersion && rpcErrorCode(cause) === "CONFLICT") {
-        await loadProfiles();
+      if (
+        hasVersion &&
+        rpcErrorCode(cause) === "CONFLICT" &&
+        !(await loadProfiles())
+      ) {
+        return CONFLICT_NOT_READ_TEXT;
       }
+      return errorText(cause);
     },
     [loadProfiles]
   );
@@ -433,8 +445,7 @@ export function PaymentProfilesPage() {
       } catch (cause) {
         const notConfirmed = saveNotConfirmedText(cause);
         if (notConfirmed === null) {
-          setError(errorText(cause));
-          await readAfterConflict(cause, editing !== null);
+          setError(await failureTextAfterRead(cause, editing !== null));
         } else {
           setUncertain(notConfirmed);
           setMaybeSaved(true);
@@ -459,7 +470,7 @@ export function PaymentProfilesPage() {
       online,
       organizationId,
       profiles,
-      readAfterConflict,
+      failureTextAfterRead,
       readAgainIfAnswers,
     ]
   );
@@ -507,8 +518,7 @@ export function PaymentProfilesPage() {
       } catch (cause) {
         const doubt = lifecycleNotConfirmedText(cause);
         if (doubt === null) {
-          setError(errorText(cause));
-          await readAfterConflict(cause, true);
+          setError(await failureTextAfterRead(cause, true));
         } else {
           setUncertain(doubt);
           readAgainIfAnswers();
@@ -522,7 +532,7 @@ export function PaymentProfilesPage() {
       focusFeedback,
       loadProfiles,
       organizationId,
-      readAfterConflict,
+      failureTextAfterRead,
       readAgainIfAnswers,
     ]
   );
