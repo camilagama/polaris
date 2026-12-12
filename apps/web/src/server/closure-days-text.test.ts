@@ -24,7 +24,6 @@ function d30Notice(): ClosureNoticeDelivery {
 }
 
 describe("aviso D-30 do encerramento: dias iguais ao prazo do domínio", () => {
-
   it("o título diz os dias da constante", () => {
     expect(closureNoticeContent(d30Notice()).heading).toContain(DAYS_LEFT);
   });
