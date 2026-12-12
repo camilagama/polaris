@@ -35,6 +35,9 @@ describe("o aviso do plano guardado na aba", () => {
 
     rememberPlanNotice("org-1", freePlan(3, null), 1_000_000, null);
     expect(rememberedPlanNotice("org-1", null)?.variants).toBeNull();
+
+    rememberPlanNotice("org-1", freePlan(-1, 50), 1_000_000, null);
+    expect(rememberedPlanNotice("org-1", null)?.variants).toBeNull();
   });
 });
 
