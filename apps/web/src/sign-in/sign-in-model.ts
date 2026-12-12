@@ -68,11 +68,9 @@ export async function hasSession(fetcher: Fetcher = fetch): Promise<boolean> {
     }
     const body: unknown = await response.json();
     return (
-      typeof body === "object" &&
-      body !== null &&
-      "session" in body &&
-      (body as { session: unknown }).session !== null &&
-      typeof (body as { session: unknown }).session === "object"
+      isRecord(body) &&
+      typeof body.session === "object" &&
+      body.session !== null
     );
   } catch {
     return false;
