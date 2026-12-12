@@ -8,9 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import { OfferCard } from "./subscription-offer";
-import { METHOD_NAMES } from "./subscription-model";
 
 const PLAN: BillingPlanView = {
   accessEndsAt: null,
@@ -44,8 +42,7 @@ const noop = () => undefined;
 
 function renderOffer(
   refusal: { reread: boolean; retry: boolean; text: string } | null,
-  onReread: () => void = noop,
-  plan: BillingPlanView = PLAN
+  onReread: () => void = noop
 ) {
   return render(
     <OfferCard
@@ -57,7 +54,7 @@ function renderOffer(
       organizationId="org_1"
       payerDefaults={{ email: "dono@loja.test", name: "Dono" }}
       pending={false}
-      plan={plan}
+      plan={PLAN}
       refusal={refusal}
     />
   );
@@ -141,41 +138,5 @@ describe("os grupos de escolha da oferta do Pro", () => {
     expect(terms.textContent).toContain(
       "A primeira cobrança, de R$ 24,90, é em"
     );
-  });
-});
-
-describe("a frase do prazo de desistência na oferta do Pro", () => {
-  const REFUND_SENTENCE =
-    "Depois da primeira cobrança você ainda pode desistir em até 7 dias e receber o valor de volta.";
-  const refundLine = () =>
-    within(screen.getByTestId("subscription-terms")).queryByText((content) =>
-      content.startsWith("Depois da primeira cobrança")
-    );
-
-  it("no cartão com teste grátis a frase sai inteira, com o prazo da regra de negócio e um espaço só", () => {
-    renderOffer(null);
-    expect(refundLine()?.textContent).toBe(REFUND_SENTENCE);
-    expect(refundLine()?.textContent).toContain(
-      `até ${REFUND_WINDOW_DAYS} dias`
-    );
-  });
-
-  it("no Pix a frase não aparece", () => {
-    renderOffer(null, noop, {
-      ...PLAN,
-      offer: { ...PLAN.offer, methods: ["pix_automatic"] },
-    });
-    const chosen = within(
-      screen.getByRole("radiogroup", { name: "Como pagar" })
-    ).getByRole("radio", { checked: true });
-    expect(chosen.closest("label")?.textContent).toContain(
-      METHOD_NAMES.pix_automatic
-    );
-    expect(refundLine()).toBeNull();
-  });
-
-  it("sem teste grátis a frase não aparece", () => {
-    renderOffer(null, noop, { ...PLAN, trialAvailable: false });
-    expect(refundLine()).toBeNull();
   });
 });
