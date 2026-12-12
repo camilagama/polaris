@@ -1,3 +1,4 @@
+import { toBase64Url } from "../../lib/base64url";
 import { loginLockKey } from "./login-lock-key";
 
 /**
@@ -14,7 +15,6 @@ export const LOGIN_LOCK_MINUTES = 15;
 const LOGIN_LOCK_QUERY_TIMEOUT_MS = 5000;
 /** The unlock token: the user's ID, a dot and 32 bytes of CSPRNG in base64url (43 characters). */
 const unlockTokenPattern = /^([A-Za-z0-9_-]{1,64})\.[A-Za-z0-9_-]{43}$/;
-const base64PaddingPattern = /[=]+$/;
 
 /** The part of a `pg` pool (or client) this module uses. */
 export interface LoginLockQueryable {
@@ -94,24 +94,13 @@ export async function sha256(value: string): Promise<Uint8Array> {
   );
 }
 
-function base64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(base64PaddingPattern, "");
-}
-
 /**
  * A new unlock token for a user. The user's ID goes in the clear so the unlock can say whose account
  * it freed (the audit `login_unlocked`); it cannot be swapped, because the database only knows the
  * SHA-256 of the whole token. The secret part is 32 bytes of CSPRNG.
  */
 export function newUnlockToken(userId: string): string {
-  return `${userId}.${base64Url(crypto.getRandomValues(new Uint8Array(32)))}`;
+  return `${userId}.${toBase64Url(crypto.getRandomValues(new Uint8Array(32)))}`;
 }
 
 /** The user an unlock token was issued for, or undefined for a token of another shape. */

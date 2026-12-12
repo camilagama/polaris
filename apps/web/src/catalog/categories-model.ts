@@ -2,6 +2,7 @@ import {
   type CategoryReadModel,
   categoryNameCodePointLength,
 } from "@polaris/contracts";
+import { MAX_CATEGORY_NAME_LENGTH } from "@polaris/domain/catalog/category";
 import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
@@ -25,8 +26,6 @@ export const STATUS_LABELS: Record<CategoryReadModel["status"], string> = {
   deleted: "Excluída",
 };
 
-const MAX_CATEGORY_NAME = 100;
-
 export const EMPTY_TEXT: Record<
   CategoryListStatus,
   { support?: string; title: string }
@@ -40,14 +39,14 @@ export const EMPTY_TEXT: Record<
 };
 
 export function categoryNameIsTooLong(name: string): boolean {
-  return categoryNameCodePointLength(name) > MAX_CATEGORY_NAME;
+  return categoryNameCodePointLength(name) > MAX_CATEGORY_NAME_LENGTH;
 }
 
 export function categoryNameCountLabel(name: string): string {
   const count = categoryNameCodePointLength(name);
-  return count > MAX_CATEGORY_NAME
-    ? `Limite de ${MAX_CATEGORY_NAME} caracteres excedido (${count}).`
-    : `${count}/${MAX_CATEGORY_NAME} caracteres`;
+  return count > MAX_CATEGORY_NAME_LENGTH
+    ? `Limite de ${MAX_CATEGORY_NAME_LENGTH} caracteres excedido (${count}).`
+    : `${count}/${MAX_CATEGORY_NAME_LENGTH} caracteres`;
 }
 
 export type CategoryFailure = CategoryAction | "create" | "rename";

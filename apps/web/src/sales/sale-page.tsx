@@ -82,8 +82,9 @@ import {
 } from "./sale-draft-restore";
 import {
   announceSaleSettled,
-  readSaleDraft,
+  peekSaleDraft,
   type SaleDraftRead,
+  settleSaleDraftRead,
   subscribeSaleSettled,
   writeSaleDraft,
 } from "./sale-draft-storage";
@@ -289,14 +290,23 @@ export function SalePage() {
   const [lastPayment, setLastPayment] = useState<RememberedPayment | null>(() =>
     readLastPayment(browserStorage(), organizationId)
   );
-  const [draftRead] = useState<SaleDraftRead>(() =>
-    readSaleDraft(
-      sessionStorageOrNull(),
+  const [{ organizationId: draftReadOrganizationId, read: draftRead }] =
+    useState(() => ({
       organizationId,
-      new Date(),
-      organization.timezone
-    )
-  );
+      read: peekSaleDraft(
+        sessionStorageOrNull(),
+        organizationId,
+        new Date(),
+        organization.timezone
+      ),
+    }));
+  useEffect(() => {
+    settleSaleDraftRead(
+      sessionStorageOrNull(),
+      draftReadOrganizationId,
+      draftRead
+    );
+  }, [draftRead, draftReadOrganizationId]);
   const restoredDraft = draftRead.kind === "restored" ? draftRead.draft : null;
   const draftStamps = useSaleDraftStamps(restoredDraft);
   const draftStartedAt = draftStamps.startedAt;
