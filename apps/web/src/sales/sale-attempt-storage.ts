@@ -1,4 +1,5 @@
 import type { PreferenceStorage } from "../lib/current-organization-model";
+import { isRecord } from "../lib/is-record";
 import type { SaleAttempt } from "./sale-form-model";
 
 /**
@@ -26,13 +27,10 @@ type StoredAttempt = SaleAttempt & {
 };
 
 function isAttempt(value: unknown): value is StoredAttempt {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const { commandId, occurredAt, recordedAt, signature } = value as Record<
-    string,
-    unknown
-  >;
+  const { commandId, occurredAt, recordedAt, signature } = value;
   return (
     typeof commandId === "string" &&
     typeof occurredAt === "string" &&
@@ -44,10 +42,10 @@ function isAttempt(value: unknown): value is StoredAttempt {
 }
 
 function sentProfileOf(value: unknown): SaleAttempt["paymentProfile"] {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return undefined;
   }
-  const { expectedVersion, id } = value as Record<string, unknown>;
+  const { expectedVersion, id } = value;
   return typeof id === "string" &&
     id.length > 0 &&
     typeof expectedVersion === "number" &&
