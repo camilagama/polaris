@@ -29,6 +29,7 @@ import {
   SaleAdjustmentLimitError,
   SaleDiscountExceedsSubtotalError,
 } from "@polaris/domain/sales/sale-adjustments";
+import { OWNER_MAX_RETROACTIVE_DAYS } from "@polaris/domain/sales/sale-dates";
 import { countText, quantityText } from "../lib/count-text";
 import {
   formatBrlAmount,
@@ -1350,8 +1351,7 @@ export const itemFieldKey = (
 ) => `item:${draftId}:${field}`;
 export const adjustmentFieldKey = (draftId: string) =>
   `adjustment:${draftId}:value`;
-export const SALE_DATE_HINT =
-  "Vazio é agora. Aceita até 30 dias atrás; nada no futuro.";
+export const SALE_DATE_HINT = `Vazio é agora. Aceita até ${OWNER_MAX_RETROACTIVE_DAYS} dias atrás; nada no futuro.`;
 
 /** Said where the date would be, without a connection: the device records the sale at the moment it is kept. */
 export const OFFLINE_SALE_DATE_NOTE =
@@ -2914,8 +2914,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "sale_occurred_too_old",
     {
       discardAttempt: true,
-      message:
-        "A data da venda é mais antiga que o limite retroativo de 30 dias. Escolha uma data mais recente em “Data e hora da venda” e confirme de novo.",
+      message: `A data da venda é mais antiga que o limite retroativo de ${OWNER_MAX_RETROACTIVE_DAYS} dias. Escolha uma data mais recente em “Data e hora da venda” e confirme de novo.`,
     },
   ],
   [
