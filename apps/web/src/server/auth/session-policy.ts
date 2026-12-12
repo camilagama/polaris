@@ -1,5 +1,8 @@
 export const SESSION_IDLE_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const SESSION_REFRESH_INTERVAL_SECONDS = 24 * 60 * 60;
+/** How long the link of the verification e-mail works; the purge of the unverified users waits for it (ADR 0100, P10). */
+export const EMAIL_VERIFICATION_TTL_SECONDS = 24 * 60 * 60;
+export const PASSWORD_RESET_TTL_SECONDS = 60 * 60;
 const SESSION_ABSOLUTE_TTL_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
 /** A session signed in this recently may revoke another device. */
 export const FRESH_SESSION_MAX_AGE_MILLISECONDS = 15 * 60 * 1000;
