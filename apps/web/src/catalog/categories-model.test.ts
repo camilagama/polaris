@@ -7,11 +7,16 @@ import { describe, expect, it } from "vitest";
 import {
   categoryActionNotice,
   categoryErrorMessage,
+  categoryErrorRereadsList,
   categoryNameCountLabel,
   categoryNameIsTooLong,
 } from "./categories-model";
 
 const refusal = (code: string) => ({ code });
+const refusalWithReason = (code: string, reason: string) => ({
+  code,
+  data: { reason },
+});
 
 describe("the name of a category", () => {
   it("counts code points, so an emoji is one character", () => {
@@ -153,5 +158,74 @@ describe("the notice of an action that went through", () => {
     expect(categoryActionNotice("archive", "Camisetas", false)).toBe(
       "A categoria “Camisetas” já estava nesse estado."
     );
+  });
+});
+
+describe("a category that is gone when the call arrives", () => {
+  const GONE =
+    "Esta categoria foi excluída em outro lugar. A lista foi atualizada.";
+  const ACTIONS = ["create", "rename", "archive", "restore", "delete"] as const;
+
+  it("never says the name is already used when the category was deleted", () => {
+    const error = refusalWithReason("CONFLICT", "category_deleted");
+    expect(categoryErrorMessage(error, "rename")).toBe(GONE);
+    expect(categoryErrorMessage(error, "rename")).not.toContain("Já existe");
+  });
+
+  it("says the same for a lifecycle conflict, whatever the action", () => {
+    const error = refusalWithReason("CONFLICT", "category_lifecycle_conflict");
+    for (const action of ACTIONS) {
+      expect(categoryErrorMessage(error, action)).toBe(GONE);
+    }
+  });
+
+  it("says the category no longer exists and that the list was updated", () => {
+    for (const action of ACTIONS) {
+      expect(categoryErrorMessage(refusal("NOT_FOUND"), action)).toBe(
+        "A categoria não existe mais nesta loja. A lista foi atualizada."
+      );
+    }
+    expect(categoryErrorMessage(refusal("NOT_FOUND"))).toBe(
+      "A categoria não existe mais nesta loja."
+    );
+  });
+
+  it("keeps the texts of a real name conflict and of a category in use", () => {
+    expect(
+      categoryErrorMessage(
+        refusalWithReason("CONFLICT", "category_name_conflict"),
+        "rename"
+      )
+    ).toBe("Já existe uma categoria com esse nome nesta loja.");
+    expect(
+      categoryErrorMessage(
+        refusalWithReason("CONFLICT", "category_in_use"),
+        "delete"
+      )
+    ).toBe("Desvincule os produtos desta categoria antes de excluí-la.");
+  });
+
+  it("asks to read the list again only when the category is gone", () => {
+    expect(
+      categoryErrorRereadsList(
+        refusalWithReason("CONFLICT", "category_deleted")
+      )
+    ).toBe(true);
+    expect(
+      categoryErrorRereadsList(
+        refusalWithReason("CONFLICT", "category_lifecycle_conflict")
+      )
+    ).toBe(true);
+    expect(categoryErrorRereadsList(refusal("NOT_FOUND"))).toBe(true);
+    for (const error of [
+      refusal("CONFLICT"),
+      refusalWithReason("CONFLICT", "category_name_conflict"),
+      refusalWithReason("CONFLICT", "category_in_use"),
+      refusal("SERVICE_UNAVAILABLE"),
+      refusal("FORBIDDEN"),
+      new Error("boom"),
+    ]) {
+      expect(categoryErrorRereadsList(error)).toBe(false);
+    }
   });
 });

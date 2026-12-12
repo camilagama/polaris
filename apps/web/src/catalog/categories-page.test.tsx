@@ -15,13 +15,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const list = vi.fn();
 const create = vi.fn();
 const rename = vi.fn();
+const archive = vi.fn();
+const restore = vi.fn();
+const remove = vi.fn();
 
 vi.mock("../lib/orpc", () => ({
   orpcClient: {
     category: {
+      archive: (input: unknown) => archive(input),
       create: (input: unknown) => create(input),
+      delete: (input: unknown) => remove(input),
       list: (input: unknown, options?: unknown) => list(input, options),
       rename: (input: unknown) => rename(input),
+      restore: (input: unknown) => restore(input),
     },
   },
 }));
@@ -543,5 +549,186 @@ describe("the read of the categories list", () => {
     expect(list.mock.calls[0]?.[1]).toEqual({
       signal: expect.any(AbortSignal),
     });
+  });
+});
+
+const NAME_TAKEN_PREFIX = /Já existe uma categoria/;
+
+describe("a category that changed in another place", () => {
+  const GONE =
+    "Esta categoria foi excluída em outro lugar. A lista foi atualizada.";
+  const refuse = (code: string, reason?: string) =>
+    reason === undefined
+      ? new ORPCError(code)
+      : new ORPCError(code, { data: { reason } });
+
+  async function openRowMenu(user: User, name: string, item: string) {
+    await user.click(
+      await screen.findByRole("button", { name: `Mais ações para ${name}` })
+    );
+    await user.click(await screen.findByRole("menuitem", { name: item }));
+  }
+
+  beforeEach(() => {
+    list.mockImplementation(() =>
+      Promise.resolve({ categories: [category("Camisetas")] })
+    );
+  });
+
+  afterEach(() => {
+    archive.mockReset();
+    restore.mockReset();
+    remove.mockReset();
+    rename.mockReset();
+  });
+
+  async function renameTo(user: User, name: string) {
+    const dialog = await openRenameDialog(user, "Camisetas");
+    const field = within(dialog).getByRole("textbox", { name: NAME_FIELD });
+    await user.clear(field);
+    await user.type(field, name);
+    await user.click(within(dialog).getByRole("button", { name: SAVE_BUTTON }));
+    return { dialog, field };
+  }
+
+  it("renaming a deleted category says so in the dialog, keeps the name typed, and reads the list again", async () => {
+    const user = userEvent.setup();
+    rename.mockRejectedValue(refuse("CONFLICT", "category_deleted"));
+    renderPage();
+
+    const { dialog, field } = await renameTo(user, "Blusas");
+
+    expect(await within(dialog).findByText(GONE)).toBeTruthy();
+    expect(screen.queryByText(NAME_TAKEN_PREFIX)).toBeNull();
+    expect(
+      screen.getByRole("dialog", { name: "Renomear categoria" })
+    ).toBeTruthy();
+    expect((field as HTMLInputElement).value).toBe("Blusas");
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+  });
+
+  it("archiving a category deleted elsewhere says so and the row leaves the list", async () => {
+    const user = userEvent.setup();
+    archive.mockRejectedValue(
+      refuse("CONFLICT", "category_lifecycle_conflict")
+    );
+    let finishRead: (() => void) | undefined;
+    list.mockImplementation(() =>
+      archive.mock.calls.length === 0
+        ? Promise.resolve({ categories: [category("Camisetas")] })
+        : new Promise((resolve) => {
+            finishRead = () => resolve({ categories: [] });
+          })
+    );
+    renderPage();
+    await openRowMenu(user, "Camisetas", "Arquivar");
+
+    expect(await screen.findByText(GONE)).toBeTruthy();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("Camisetas")).toBeTruthy();
+    finishRead?.();
+    await waitFor(() => expect(screen.queryByText("Camisetas")).toBeNull());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it("restoring a category deleted elsewhere says so and reads the list again", async () => {
+    const user = userEvent.setup();
+    restore.mockRejectedValue(
+      refuse("CONFLICT", "category_lifecycle_conflict")
+    );
+    list.mockImplementation((input: { status: string }) =>
+      Promise.resolve({
+        categories:
+          input.status === "archived"
+            ? [{ ...category("Camisetas"), status: "archived" }]
+            : [],
+      })
+    );
+    renderPage();
+    await user.click(await screen.findByRole("tab", { name: "Arquivadas" }));
+    await openRowMenu(user, "Camisetas", "Restaurar");
+
+    expect(await screen.findByText(GONE)).toBeTruthy();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+  });
+
+  it("deleting a category that does not exist any more says so and reads the list again", async () => {
+    const user = userEvent.setup();
+    remove.mockRejectedValue(refuse("NOT_FOUND"));
+    renderPage();
+    await openRowMenu(user, "Camisetas", "Excluir…");
+    await user.click(
+      await screen.findByRole("button", { name: "Excluir categoria" })
+    );
+
+    expect(
+      await screen.findByText(
+        "A categoria não existe mais nesta loja. A lista foi atualizada."
+      )
+    ).toBeTruthy();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+  });
+
+  it("a real name conflict keeps its text and does not read the list again", async () => {
+    const user = userEvent.setup();
+    rename.mockRejectedValue(refuse("CONFLICT", "category_name_conflict"));
+    renderPage();
+
+    const { dialog } = await renameTo(user, "Calçados");
+
+    expect(
+      await within(dialog).findByText(
+        "Já existe uma categoria com esse nome nesta loja."
+      )
+    ).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it("a conflict with no reason keeps its text and does not read the list again", async () => {
+    const user = userEvent.setup();
+    archive.mockRejectedValue(refuse("CONFLICT"));
+    renderPage();
+    await openRowMenu(user, "Camisetas", "Arquivar");
+
+    expect(
+      await screen.findByText(
+        "O estado da categoria mudou. Atualize a lista e tente novamente."
+      )
+    ).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it("deleting a category that products still use says to unlink them and does not read the list again", async () => {
+    const user = userEvent.setup();
+    remove.mockRejectedValue(refuse("CONFLICT", "category_in_use"));
+    renderPage();
+    await openRowMenu(user, "Camisetas", "Excluir…");
+    await user.click(
+      await screen.findByRole("button", { name: "Excluir categoria" })
+    );
+
+    expect(
+      await screen.findByText(
+        "Desvincule os produtos desta categoria antes de excluí-la."
+      )
+    ).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it("another failure keeps its text and does not read the list again", async () => {
+    const user = userEvent.setup();
+    archive.mockRejectedValue(refuse("SERVICE_UNAVAILABLE"));
+    renderPage();
+    await openRowMenu(user, "Camisetas", "Arquivar");
+
+    expect(
+      await screen.findByText(
+        "A alteração não foi confirmada. Pode ter sido salva: confira antes de repetir."
+      )
+    ).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });
