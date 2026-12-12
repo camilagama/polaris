@@ -11,6 +11,8 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
   useConnectionOnline: () => connection.online,
 }));
 
+const DISABLED_ATTRIBUTE = /\sdisabled(=|\s|>)/;
+
 const noop = () => undefined;
 const save = () => Promise.resolve();
 const freight = {
@@ -64,7 +66,7 @@ describe("the submit button of the category form", () => {
     (_, editing) => {
       const button = submitButton(render(editing, true));
       expect(button).toContain(">Salvando…</button>");
-      expect(button).toMatch(/\sdisabled(=|\s|>)/);
+      expect(button).toMatch(DISABLED_ATTRIBUTE);
       expect(button).not.toContain("Adicionar categoria");
       expect(button).not.toContain("Salvar alterações");
     }
