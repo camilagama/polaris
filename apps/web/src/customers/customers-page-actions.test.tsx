@@ -98,7 +98,8 @@ const ANONYMIZED_NOTICE = "Cliente anonimizado. As vendas dele continuam.";
 const REVISE_FIELDS = /Revise os campos/;
 const LOAD_FAILED = /Não foi possível carregar os clientes/;
 const CONFLICT_TEXT =
-  "Os dados do cliente mudaram em outro lugar. Atualize a lista e tente novamente.";
+  "Os dados do cliente mudaram em outro lugar. A lista foi atualizada.";
+const FORBIDDEN_TEXT = "Sua conta não tem acesso a esta loja ou a esta ação.";
 const UNDO_WARNING = /Não dá para desfazer/;
 const EDIT_ROW = /Editar Ana Lima/;
 const UPDATED_NOTICE = /atualizado\./;
@@ -225,13 +226,13 @@ describe("a conexão que cai antes da resposta de uma ação", () => {
   });
 
   it("uma recusa do servidor não lê a lista de novo por conta própria", async () => {
-    api.archive.mockRejectedValue(failure("CONFLICT", "conflict", 409));
+    api.archive.mockRejectedValue(failure("FORBIDDEN", "forbidden", 403));
     const user = userEvent.setup();
     renderPage();
     await openMenu(user);
     await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
     expect((await screen.findByRole("alert")).textContent).toContain(
-      CONFLICT_TEXT
+      FORBIDDEN_TEXT
     );
     expect(api.list).toHaveBeenCalledTimes(1);
     expect(connection.workerAnswers).not.toHaveBeenCalled();
@@ -316,7 +317,7 @@ describe("as ações da página de Clientes", () => {
   });
 
   it("uma falha ao arquivar mostra o texto do erro, não diz arquivado, não lê a lista de novo e libera o menu", async () => {
-    const conflict = failure("CONFLICT", "version_conflict", 409);
+    const conflict = failure("FORBIDDEN", "forbidden", 403);
     api.archive.mockRejectedValue(conflict);
     const user = userEvent.setup();
     renderPage();
@@ -327,7 +328,7 @@ describe("as ações da página de Clientes", () => {
     expect(alert.textContent).toContain(
       customerErrorMessage(conflict, "archive")
     );
-    expect(alert.textContent).toContain(CONFLICT_TEXT);
+    expect(alert.textContent).toContain(FORBIDDEN_TEXT);
     expect(screen.queryByText(ARCHIVED_NOTICE)).toBeNull();
     expect(api.list).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Arquivando…")).toBeNull();
@@ -434,4 +435,140 @@ describe("as ações da página de Clientes", () => {
     expect(api.update).toHaveBeenCalledTimes(1);
     expect(api.findPossibleDuplicates).not.toHaveBeenCalled();
   });
+});
+
+describe("a versão recusada em outra aba (CONFLICT)", () => {
+  const conflict = () => failure("CONFLICT", "version_conflict", 409);
+  const newer: CustomerReadModel = {
+    ...ana,
+    name: "Ana Lima Costa",
+    version: 5,
+  };
+
+  async function openEditAndType(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+    const name = await screen.findByLabelText("Nome");
+    await user.clear(name);
+    await user.type(name, "Ana Lima Souza");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+  }
+
+  it("editar: lê a lista de novo sem perguntar ao Worker, mostra o dado novo e mantém o texto digitado no formulário", async () => {
+    api.update.mockRejectedValue(conflict());
+    api.list
+      .mockResolvedValueOnce({ customers: [ana] })
+      .mockResolvedValue({ customers: [newer] });
+    const user = userEvent.setup();
+    renderPage();
+    await openEditAndType(user);
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      CONFLICT_TEXT
+    );
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    expect(connection.workerAnswers).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Ana Lima Costa", { ignore: "input, [aria-hidden]" })
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Nome") as HTMLInputElement).value).toBe(
+      "Ana Lima Souza"
+    );
+  });
+
+  it("editar: o segundo Salvar manda a versão da linha relida e conclui", async () => {
+    api.update.mockRejectedValueOnce(conflict()).mockResolvedValueOnce({
+      changed: true,
+      customer: { ...newer, name: "Ana Lima Souza", version: 6 },
+    });
+    api.list
+      .mockResolvedValueOnce({ customers: [ana] })
+      .mockResolvedValue({ customers: [newer] });
+    const user = userEvent.setup();
+    renderPage();
+    await openEditAndType(user);
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    await screen.findByRole("alert");
+    const save = screen.getByRole("button", { name: "Salvar alterações" });
+    await waitFor(() => expect(save.hasAttribute("disabled")).toBe(false));
+    await user.click(save);
+
+    expect(
+      await screen.findByText("Cliente “Ana Lima Souza” atualizado.")
+    ).toBeTruthy();
+    expect(api.update).toHaveBeenCalledTimes(2);
+    expect(api.update).toHaveBeenLastCalledWith({
+      email: "",
+      expectedVersion: 5,
+      id: CUSTOMER_ID,
+      name: "Ana Lima Souza",
+      notes: "",
+      organizationId: ORGANIZATION.id,
+      phone: "11900000001",
+    });
+  });
+
+  it("editar: uma releitura da lista que não veio de um CONFLICT não troca a versão que o Salvar manda", async () => {
+    api.update.mockRejectedValueOnce(cut()).mockResolvedValueOnce({
+      changed: true,
+      customer: { ...ana, name: "Ana Lima Souza", version: 6 },
+    });
+    api.list
+      .mockResolvedValueOnce({ customers: [ana] })
+      .mockResolvedValue({ customers: [newer] });
+    const user = userEvent.setup();
+    renderPage();
+    await openEditAndType(user);
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(
+      await screen.findByText("Cliente “Ana Lima Souza” atualizado.")
+    ).toBeTruthy();
+    expect(api.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ expectedVersion: 3 })
+    );
+  });
+
+  const LIFECYCLE = [
+    ["arquivar", api.archive, "menuitem", "Arquivar", ana],
+    ["restaurar", api.restore, "menuitem", "Restaurar", archivedAna],
+    [
+      "anonimizar",
+      api.anonymizeForPrivacy,
+      "button",
+      "Anonimizar definitivamente",
+      ana,
+    ],
+  ] as const;
+
+  for (const [label, mock, role, name, row] of LIFECYCLE) {
+    it(`${label}: lê a lista de novo e diz que ela foi atualizada`, async () => {
+      mock.mockRejectedValue(conflict());
+      api.list.mockResolvedValue({ customers: [row] });
+      const user = userEvent.setup();
+      renderPage();
+      if (label === "restaurar") {
+        await user.click(
+          await screen.findByRole("tab", { name: "Arquivados" })
+        );
+      }
+      await openMenu(user);
+      if (label === "anonimizar") {
+        await user.click(
+          await screen.findByRole("menuitem", { name: "Anonimizar…" })
+        );
+      }
+      const readsBefore = api.list.mock.calls.length;
+      await user.click(await screen.findByRole(role, { name }));
+
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        CONFLICT_TEXT
+      );
+      await waitFor(() =>
+        expect(api.list).toHaveBeenCalledTimes(readsBefore + 1)
+      );
+      expect(connection.workerAnswers).not.toHaveBeenCalled();
+    });
+  }
 });
