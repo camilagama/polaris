@@ -61,7 +61,14 @@ export function SaleIdDisclosure({ saleId }: { saleId: string }) {
   return (
     <Collapsible>
       <CollapsibleTrigger
-        render={<Button size="sm" type="button" variant="ghost" />}
+        render={
+          <Button
+            className="-ml-1.25 px-1"
+            size="sm"
+            type="button"
+            variant="ghost"
+          />
+        }
       >
         Mais detalhes
       </CollapsibleTrigger>
