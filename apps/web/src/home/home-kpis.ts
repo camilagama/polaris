@@ -23,6 +23,7 @@ import {
   monthTitle,
   salesCountText,
   shortDate,
+  TODAY_LINE_DAYS,
 } from "./home-model";
 
 /**
@@ -48,6 +49,8 @@ const cents = (amount: string): bigint => Money.from(amount).minorUnits;
 
 // biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of `divideHalfUp` in the Início and the Resultado working while the rule lives in the domain
 export { divideHalfUp } from "@polaris/domain/economics/period-summary";
+/** @public The sparkline length lives in home-model.ts (the period read needs it); the cards import it from here. */
+export { TODAY_LINE_DAYS } from "./home-model";
 
 /** The chip of a card: its text, whether it went up (green) or not (neutral: selling less is not an error). */
 export interface Delta {
@@ -243,10 +246,7 @@ function byDate(days: readonly Day[]): Map<string, Day> {
   return new Map(days.map((day) => [day.date, day]));
 }
 
-/** How many days the "Vendas hoje" sparkline draws, counting today. */
-const TODAY_LINE_DAYS = 30;
-
-/** The 30 days that end on today: the sparkline of "Vendas hoje" (a day the series does not have is a zero). */
+/** The `TODAY_LINE_DAYS` days that end on today: the sparkline of "Vendas hoje" (a day the series does not have is a zero). */
 export function todaySeries(
   before: readonly Day[],
   month: readonly Day[],
