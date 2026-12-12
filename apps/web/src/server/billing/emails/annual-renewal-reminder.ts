@@ -1,3 +1,4 @@
+import { ANNUAL_RENEWAL_REMINDER_LEAD_DAYS } from "@polaris/domain/billing/notices";
 import type { PlanMethod } from "@polaris/domain/billing/plan-view";
 import {
   type BillingEmailStore,
@@ -22,15 +23,15 @@ export function annualRenewalReminderContent(
   const { store } = email;
   const amount = amountText(email.amount);
   const date = calendarDay(email.chargeOn);
-  const subject = `Em 7 dias o Polaris Pro será renovado: ${amount}`;
+  const subject = `Em ${ANNUAL_RENEWAL_REMINDER_LEAD_DAYS} dias o Polaris Pro será renovado: ${amount}`;
   return {
     action: openSubscription(store),
     heading: subject,
     paragraphs: [
-      `Em 7 dias, ${date}, fazemos a renovação anual do Pro da loja ${store.name}: ${amount} por ano, ${methodText(email.method)}.`,
+      `Em ${ANNUAL_RENEWAL_REMINDER_LEAD_DAYS} dias, ${date}, fazemos a renovação anual do Pro da loja ${store.name}: ${amount} por ano, ${methodText(email.method)}.`,
       "Quer continuar? Não precisa fazer nada. Quer parar? Cancele a renovação em Assinatura antes disso e nada será cobrado.",
     ],
-    preview: `A renovação anual da loja ${store.name} é em 7 dias.`,
+    preview: `A renovação anual da loja ${store.name} é em ${ANNUAL_RENEWAL_REMINDER_LEAD_DAYS} dias.`,
     subject,
     summary: null,
   };
