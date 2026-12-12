@@ -37,7 +37,9 @@ export function CopyButton({
   const [copied, setCopied] = useState(false);
   const [copies, setCopies] = useState(0);
   const onRestRef = useRef(onRest);
-  onRestRef.current = onRest;
+  useEffect(() => {
+    onRestRef.current = onRest;
+  });
   useEffect(() => {
     if (copies === 0) {
       return;
