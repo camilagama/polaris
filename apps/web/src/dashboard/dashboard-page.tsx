@@ -71,9 +71,12 @@ const RESULT_TABS = ["resultado", "metas"] as const;
 
 function Heading({
   action,
+  actionKeepsWidth,
   updated,
 }: {
   action: ReactNode;
+  /** The Resultado's period and "Atualizar" do not shrink: see `TitleLine`. */
+  actionKeepsWidth: boolean;
   /** "às 09:00" of the server's read, or null: beside the title, so the line keeps its height either way. */
   updated: string | null;
 }) {
@@ -81,6 +84,7 @@ function Heading({
     <header>
       <TitleLine
         action={action}
+        actionKeepsWidth={actionKeepsWidth}
         note={updated ? <span>Atualizado {updated}</span> : null}
       >
         <ScreenTitle
@@ -464,6 +468,7 @@ export function DashboardPage() {
   return (
     <div className="grid gap-4">
       <Heading
+        actionKeepsWidth={tab === "resultado"}
         updated={headingUpdated(tab, state, organization.timezone)}
         action={
           tab === "resultado" ? (

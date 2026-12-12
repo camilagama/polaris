@@ -171,6 +171,7 @@ const ACTION_BESIDE_LINE =
 export function TitleLine({
   action,
   actionBeside = false,
+  actionKeepsWidth = false,
   arrowOnFirstLine = false,
   back,
   canHaveAction = false,
@@ -186,6 +187,12 @@ export function TitleLine({
    * need the width of the screen to be reached.
    */
   actionBeside?: boolean;
+  /**
+   * From 760 px the action box keeps the width of its content instead of shrinking with the line: its controls (the
+   * period and "Atualizar" of the Resultado) do not shrink, so a shrunken box sends the last one past the panel's edge.
+   * The title and its text of support give way instead: the text goes under the title.
+   */
+  actionKeepsWidth?: boolean;
   /**
    * With `back`, the arrow stays at the top of the line and the title is centered on a row the height of a control, so a
    * title that wraps keeps the arrow beside its first line; without it the arrow is centered on the whole title.
@@ -266,7 +273,8 @@ export function TitleLine({
           <div
             className={cn(
               "grid gap-3 min-[47.5rem]:ml-auto min-[47.5rem]:flex min-[47.5rem]:min-w-0 min-[47.5rem]:items-start min-[47.5rem]:gap-2",
-              refresh && "col-span-2 min-[47.5rem]:col-span-1"
+              refresh && "col-span-2 min-[47.5rem]:col-span-1",
+              actionKeepsWidth && "min-[47.5rem]:shrink-0"
             )}
             data-title-actions=""
           >

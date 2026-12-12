@@ -5,6 +5,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { countText } from "@/lib/count-text";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
+import { RECOGNIZING_PLAN_TEXT } from "./devices-model";
 import { PLAN_REFUSED_REASON, type RuntimeSnapshot } from "./offline-runtime";
 import { useRuntimeSnapshot } from "./runtime-context";
 
@@ -78,7 +79,7 @@ function notReadyLabel(snapshot: RuntimeSnapshot): SyncStatusLabel {
       attention: false,
       short: "Só com conexão",
       text: byPlan
-        ? "Usar sem conexão faz parte do plano Pro."
+        ? RECOGNIZING_PLAN_TEXT
         : "Este aparelho só funciona com conexão",
       tone: byPlan ? "plan" : "device",
     };
