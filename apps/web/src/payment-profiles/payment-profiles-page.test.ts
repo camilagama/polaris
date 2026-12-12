@@ -74,6 +74,15 @@ describe("o 503 de Formas de receber", () => {
     );
   });
 
+  it("um erro em forma de array com código mostra o texto genérico, não o do código", () => {
+    const generic =
+      "Não foi possível concluir. Revise os dados e tente novamente.";
+    for (const code of ["CONFLICT", "FORBIDDEN", "NOT_FOUND", "BAD_REQUEST"]) {
+      expect(errorText(Object.assign([], { code }))).toBe(generic);
+    }
+    expect(errorText([])).toBe(generic);
+  });
+
   it("o conflito de versão diz que a forma de receber mudou em outro lugar", () => {
     const text = errorText({ code: "CONFLICT" });
     expect(text).toBe(
