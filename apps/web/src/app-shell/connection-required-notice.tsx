@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
 import { useConnectionOnline } from "../lib/browser-connection";
+import { createListenerSet } from "../lib/listener-set";
 import { useTabActive } from "./screen-title";
 import { useTryConnection } from "./use-try-connection";
 
@@ -28,21 +29,14 @@ const CONNECTION_NOTICE_WITHOUT_FORM =
 
 // ---------------------------------------------------- which form the screen shows
 let declaredForm: boolean | null = null;
-const formListeners = new Set<() => void>();
+const formListeners = createListenerSet();
 
 function declareForm(value: boolean | null) {
   declaredForm = value;
-  for (const listener of formListeners) {
-    listener();
-  }
+  formListeners.emit();
 }
 
-function subscribeForm(listener: () => void) {
-  formListeners.add(listener);
-  return () => {
-    formListeners.delete(listener);
-  };
-}
+const subscribeForm = formListeners.subscribe;
 
 /**
  * A screen says whether a form is on it right now (the public catalog has one only after it loaded); the
