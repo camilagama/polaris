@@ -1,4 +1,5 @@
 import type { PreferenceStorage } from "../lib/current-organization-model";
+import { isRecord } from "../lib/is-record";
 import type { NamespaceKey } from "./namespace";
 
 /**
@@ -27,14 +28,13 @@ const isText = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= 64;
 
 function isRedo(value: unknown): value is SaleRedo {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const row = value as Record<string, unknown>;
   return (
-    isText(row.refusedCommandId) &&
-    isText(row.startedAt) &&
-    (row.redoneCommandId === null || isText(row.redoneCommandId))
+    isText(value.refusedCommandId) &&
+    isText(value.startedAt) &&
+    (value.redoneCommandId === null || isText(value.redoneCommandId))
   );
 }
 
