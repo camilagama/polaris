@@ -47,13 +47,13 @@ import {
 } from "../catalog/product-fields";
 import { formatDate } from "../catalog/screen-parts";
 import { focusLater } from "../lib/focus";
+import { formatQuantity } from "../lib/format";
 import type { CustomerDraft } from "./customer-draft";
 import { type ContactError, NAME_REQUIRED_TEXT } from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
-const NOTES_LIMIT_TEXT =
-  "Limite de 2.000 caracteres; o que passar disso não entra.";
+const NOTES_LIMIT_TEXT = `Limite de ${formatQuantity(MAX_CUSTOMER_NOTES_LENGTH)} caracteres; o que passar disso não entra.`;
 
 interface ContactFieldProps {
   id: string;
