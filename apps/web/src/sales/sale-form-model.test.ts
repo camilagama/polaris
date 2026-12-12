@@ -2440,7 +2440,7 @@ describe("the refusal for stock", () => {
     expect(failure.entry?.missing).toBe(1);
   });
 
-  it("says how many lines lack stock, lists them, and links the first", () => {
+  it("says how many variants lack stock, lists them, and links the first", () => {
     const failure = refuse(
       [
         { quantity: 2, variantId: first },
@@ -2449,12 +2449,26 @@ describe("the refusal for stock", () => {
       { [first]: 0, [second]: 0 }
     );
     expect(failure.message).toBe(
-      "A venda não foi registrada: falta estoque em 2 linhas. Caneca esmaltada (pediu 2, saldo 0) e Vela aromática (pediu 1, saldo 0)."
+      "A venda não foi registrada: falta estoque em 2 variantes. Caneca esmaltada (pediu 2, saldo 0) e Vela aromática (pediu 1, saldo 0)."
     );
     expect(failure.entry?.variantId).toBe(first);
   });
 
-  it("lists three lines and says how many more", () => {
+  it("counts the same variant on two lines once, with the requested quantity summed", () => {
+    const failure = refuse(
+      [
+        { quantity: 1, variantId: first },
+        { quantity: 2, variantId: first },
+        { quantity: 1, variantId: second },
+      ],
+      { [first]: 0, [second]: 0 }
+    );
+    expect(failure.message).toBe(
+      "A venda não foi registrada: falta estoque em 2 variantes. Caneca esmaltada (pediu 3, saldo 0) e Vela aromática (pediu 1, saldo 0)."
+    );
+  });
+
+  it("lists three variants and says how many more", () => {
     const items = [first, second, third, fourth, fifth].map((id) => ({
       quantity: 1,
       variantId: id,
@@ -2467,7 +2481,7 @@ describe("the refusal for stock", () => {
       [third]: 0,
     });
     expect(failure.message).toBe(
-      "A venda não foi registrada: falta estoque em 5 linhas. Caneca esmaltada (pediu 1, saldo 0), Vela aromática (pediu 1, saldo 0), Sabonete (pediu 1, saldo 0) e mais 2."
+      "A venda não foi registrada: falta estoque em 5 variantes. Caneca esmaltada (pediu 1, saldo 0), Vela aromática (pediu 1, saldo 0), Sabonete (pediu 1, saldo 0) e mais 2."
     );
   });
 
@@ -2490,7 +2504,7 @@ describe("the refusal for stock", () => {
       false
     );
     expect(many.message).toBe(
-      "A venda não foi registrada: falta estoque em 2 linhas. Caneca esmaltada e Vela aromática. Peça a quem cuida do estoque para dar entrada."
+      "A venda não foi registrada: falta estoque em 2 variantes. Caneca esmaltada e Vela aromática. Peça a quem cuida do estoque para dar entrada."
     );
     expect(many.entry).toBeNull();
   });

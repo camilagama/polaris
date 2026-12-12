@@ -93,7 +93,7 @@ describe("the refusal for stock that names the lines that lack it", () => {
     });
 
     expect(described.phase === "failed" && described.failure.message).toBe(
-      "A venda não foi registrada: falta estoque em 3 linhas. Camiseta (pediu 5, saldo 1), Meia (pediu 5, saldo 2) e Boné (pediu 5, saldo 0)."
+      "A venda não foi registrada: falta estoque em 3 variantes. Camiseta (pediu 5, saldo 1), Meia (pediu 5, saldo 2) e Boné (pediu 5, saldo 0)."
     );
   });
 });
