@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { PASSWORD_RESET_TTL_SECONDS } from "./session-policy";
+import { PASSWORD_RESET_TTL_SECONDS } from "../src/server/auth/session-policy";
 import {
   FORGOT_SENT_AFTER,
   FORGOT_SUPPORT,
   forgotSentText,
-} from "../../sign-in/password-texts";
+} from "../src/sign-in/password-texts";
 
 const SECONDS_PER_HOUR = 60 * 60;
 
