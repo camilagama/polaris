@@ -1,3 +1,4 @@
+import { MAX_MEDIA_INPUT_BYTES } from "@polaris/domain/catalog/media";
 import { MediaUploadHttpError } from "../lib/media-upload";
 
 /** Where a media failure happened; the same server code reads differently in each. */
@@ -237,8 +238,7 @@ function codeMessage(code: string): MediaFailure | null {
       };
     case "media_image_too_large":
       return {
-        message:
-          "A imagem original ultrapassa 20 MB. Escolha um arquivo menor.",
+        message: MEDIA_IMAGE_TOO_LARGE_TEXT,
         reloadList: false,
       };
     case "unsupported_media_image":
@@ -268,6 +268,9 @@ function codeMessage(code: string): MediaFailure | null {
       return null;
   }
 }
+
+/** Shown for the browser's own size refusal and for the Worker's `media_image_too_large`, so the limit reads the same. */
+export const MEDIA_IMAGE_TOO_LARGE_TEXT = `A imagem original ultrapassa ${MAX_MEDIA_INPUT_BYTES / 1_000_000} MB. Escolha um arquivo menor.`;
 
 /** The plan's limit of the images of the store (L2 of the corte 1.6). */
 export const STORE_IMAGES_LIMIT_REACHED =

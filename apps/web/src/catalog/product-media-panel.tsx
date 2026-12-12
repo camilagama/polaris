@@ -56,6 +56,7 @@ import {
   isMediaItemGone,
   isMediaLegalAcceptanceRequired,
   isMediaSessionEnded,
+  MEDIA_IMAGE_TOO_LARGE_TEXT,
   type MediaFailure,
   type MediaFailureContext,
   type MoveDirection,
@@ -146,7 +147,7 @@ function mediaFailure(
 ): MediaFailure {
   if (error instanceof MediaImageTooLargeError) {
     return {
-      message: "A imagem original ultrapassa 20 MB. Escolha um arquivo menor.",
+      message: MEDIA_IMAGE_TOO_LARGE_TEXT,
       reloadList: false,
     };
   }
