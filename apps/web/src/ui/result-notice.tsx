@@ -60,7 +60,7 @@ interface ResultAlertProps {
   action?: { label: string; onClick: () => void } | undefined;
   /** The sentence. */
   children: ReactNode;
-  /** The `id` of the element that holds only the sentence, for a region that takes its name from it. */
+  /** The `id` of the element that holds only the sentence, for a region that takes its name from it: the description when nothing else is in it, a `span` around the sentence otherwise. */
   sentenceId?: string | undefined;
   /** Classes for the alert itself (an entry animation); the focus ring comes with `ref`. */
   className?: string | undefined;
@@ -103,6 +103,7 @@ export function ResultAlert({
 }: ResultAlertProps) {
   const Icon = TONE_ICON[tone];
   const beside = Boolean(action || onUndo);
+  const sentenceAlone = !(beside || extra || stacked);
   let layout = "";
   if (stacked) {
     layout = ` ${STACKED_CLASS}`;
@@ -119,8 +120,15 @@ export function ResultAlert({
       variant={TONE_VARIANT[tone]}
     >
       <Icon aria-hidden="true" />
-      <AlertDescription className={`${WRAP_CLASS}${layout}`}>
-        {sentenceId ? <span id={sentenceId}>{children}</span> : children}
+      <AlertDescription
+        className={`${WRAP_CLASS}${layout}`}
+        id={sentenceAlone ? sentenceId : undefined}
+      >
+        {sentenceId && !sentenceAlone ? (
+          <span id={sentenceId}>{children}</span>
+        ) : (
+          children
+        )}
         {extra}
         {action ? (
           <ResultLink label={action.label} onClick={action.onClick} />
