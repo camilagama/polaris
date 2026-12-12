@@ -263,7 +263,6 @@ export function ExpenseCategoriesPanel({
       <Dialog disablePointerDismissal {...form.dialog}>
         <DialogContent finalFocus={form.finalFocus} layout="form">
           <ExpenseCategoryForm
-            disabled={busy !== null}
             editing={editing}
             feedback={feedback?.kind === "error" ? feedback : null}
             key={form.formKey}
@@ -271,6 +270,7 @@ export function ExpenseCategoriesPanel({
             onCancel={closeForm}
             onDraftChange={form.onDraftChange}
             onSave={handleSave}
+            saving={busy !== null}
           />
         </DialogContent>
       </Dialog>

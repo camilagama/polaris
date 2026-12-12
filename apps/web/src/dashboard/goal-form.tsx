@@ -1,5 +1,8 @@
 import type { GoalReadModel } from "@polaris/contracts";
-import { MAX_GOAL_NAME_LENGTH } from "@polaris/domain/goals/goal";
+import {
+  MAX_GOAL_NAME_LENGTH,
+  MAX_GOAL_PERIOD_DAYS,
+} from "@polaris/domain/goals/goal";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -57,7 +60,7 @@ import {
 } from "./goal-model";
 import { ResultAlert } from "@/ui/result-notice";
 
-const PERIOD_HELP = "O período pode ter no máximo 366 dias.";
+const PERIOD_HELP = `O período pode ter no máximo ${MAX_GOAL_PERIOD_DAYS} dias.`;
 
 /** The amount of a money goal carries its "R$"; a count says what it counts in the label. */
 function targetLabel(kind: GoalKind): string {

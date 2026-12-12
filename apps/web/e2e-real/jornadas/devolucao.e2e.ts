@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { localDate } from "../calendar";
-import { expect, openJourney, refusedWith, testNow, test } from "../fixtures";
+import { expect, openJourney, refusedWith, test, testNow } from "../fixtures";
 import { cents } from "../oracle";
 import { openSaleAction } from "../pages/detalhe-da-venda";
 import { chainValue } from "../pages/resultado";
@@ -128,6 +128,13 @@ interface ReturnLine {
   mug?: { returned: string; restocked: string };
 }
 
+function restockedText(restocked: number): string {
+  if (restocked === 0) {
+    return "nenhuma voltou";
+  }
+  return `${restocked} ${restocked === 1 ? "voltou" : "voltaram"}`;
+}
+
 /** The return of the detail on screen: what is not given stays blank (not returned). */
 async function returnThroughDetail(
   page: Page,
@@ -151,7 +158,7 @@ async function returnThroughDetail(
   await expect(
     page.getByText(
       new RegExp(
-        `^Devolução registrada: .+ no total; ${restockedTotal} ${restockedTotal === 1 ? "voltou" : "voltaram"} ao estoque`
+        `^Devolução registrada: .+ no total; ${restockedText(restockedTotal)} ao estoque`
       )
     )
   ).toBeVisible();
@@ -351,8 +358,8 @@ test("devolução sem reposição: o banco guarda a devolução sem movimento ne
   // the record of the return exists; no return movement, and the balances are the ones after the sale
   await expect.poll(read).toMatchObject({
     bottle: 7,
-    mug: 8,
     movements: 0,
+    mug: 8,
     records: 1,
     restocked: 0,
     returned: 1,
@@ -381,8 +388,8 @@ test("devolução com reposição: a unidade que volta ao estoque sai do CMV", a
   );
   await expect.poll(read).toMatchObject({
     bottle: 7,
-    mug: 9,
     movements: 1,
+    mug: 9,
     records: 1,
     restocked: 1,
     returned: 1,

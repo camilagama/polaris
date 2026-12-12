@@ -3,7 +3,9 @@ import { searchKey } from "../catalog/product-search-model";
 import { personInitials } from "../lib/person-initials";
 import {
   CHANGE_FAULT_UNKNOWN,
+  CHANGE_OUTCOME_UNKNOWN,
   commonFailureMessage,
+  isConnectionFailure,
   legalAcceptanceMessage,
   rpcErrorCode,
 } from "../lib/rpc-error";
@@ -142,6 +144,10 @@ function unauthorizedText(action?: CustomerFailure): string {
 const DUPLICATE_CHECK_FAILED =
   "Não foi possível verificar possíveis clientes repetidos. Tente novamente antes de salvar.";
 
+function isWrite(action?: CustomerFailure): boolean {
+  return action !== "load" && action !== "duplicate-check";
+}
+
 export function customerErrorMessage(
   error: unknown,
   action?: CustomerFailure
@@ -162,6 +168,10 @@ export function customerErrorMessage(
         );
   if (common !== undefined) {
     return common;
+  }
+  // a write whose answer the connection cut may have been saved: never "revise os campos"
+  if (isWrite(action) && isConnectionFailure(error)) {
+    return CHANGE_OUTCOME_UNKNOWN;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {

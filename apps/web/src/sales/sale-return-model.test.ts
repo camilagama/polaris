@@ -362,16 +362,22 @@ describe("confirmation step", () => {
     );
   });
 
-  it("keeps the plural when none of the returned units go back to stock", () => {
+  it("says none went back to stock in the success notice and in the total when zero return", () => {
     const message = returnSuccessMessage({
       ...result(false),
       lines: [{ position: 0, restockedQuantity: 0, returnedQuantity: 1 }],
     });
-    expect(message).toContain("1 unidade no total; 0 voltaram ao estoque.");
+    expect(message).toBe(
+      "Devolução registrada: 1 unidade no total; nenhuma voltou ao estoque. O Polaris não processou nenhum reembolso."
+    );
     const state = confirming((s) =>
       editReturned(editRestocked(s, 0, "0"), 0, "1")
     );
-    expect(returnReview(state)?.lines[0]?.text).toBe(
+    const review = returnReview(state);
+    expect(review?.totalsText).toBe(
+      "Total: 1 devolvida · nenhuma volta ao estoque · 1 não volta (por exemplo, com defeito)."
+    );
+    expect(review?.lines[0]?.text).toBe(
       "Camiseta — Azul: 1 devolvida, 0 voltam ao estoque"
     );
   });
