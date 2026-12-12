@@ -1,4 +1,5 @@
 import { findPendingMarkers } from "@polaris/domain/legal/legal-documents";
+import { foldText } from "../lib/fold-text";
 
 /**
  * The restricted Markdown of the legal texts: headings (`#`, `##`), paragraphs, `-` lists, tables,
@@ -24,7 +25,6 @@ const LINK = /\[([^\]]+)\]\(([^)]*)\)/;
 const internalHref = /^\/(?![\\/])[^\s\\]*$/;
 const heading = /^(#{1,3}) (.+)$/;
 const tableSeparatorCell = /^:?-{3,}:?$/;
-const diacritics = /\p{Diacritic}/gu;
 const notAlphanumeric = /[^a-z0-9]+/g;
 const edgeDashes = /^-+|-+$/g;
 const unsupportedSource = /<|!\[|`/;
@@ -35,12 +35,7 @@ const trailingPipe = /\|$/;
 
 /** The anchor of a heading: lowercase, without accents, words joined by `-`. */
 export function slugify(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(diacritics, "")
-    .toLowerCase()
-    .replace(notAlphanumeric, "-")
-    .replace(edgeDashes, "");
+  return foldText(text).replace(notAlphanumeric, "-").replace(edgeDashes, "");
 }
 
 /** A page of the app: starts with one `/`, no `//` or `/\\` (which a browser reads as another host), no spaces. */
