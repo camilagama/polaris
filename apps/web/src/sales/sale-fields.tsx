@@ -145,6 +145,9 @@ export function TextField({
   );
 }
 
+/** The button of a date in a form is a field control: the 44 px and the border of a text field with touch (the height with a mouse is the button's own 32); bars and title lines use the pickers as they are. */
+const FIELD_TRIGGER_CLASS = "[&>button]:touch:h-11 [&>button]:border-input";
+
 type DateFieldProps = DateLimits & {
   className?: string | undefined;
   disabled?: boolean | undefined;
@@ -196,7 +199,7 @@ export function DateField({
       </FieldLabel>
       <div className="flex flex-wrap items-center gap-2">
         <DatePicker
-          className="min-w-0 flex-1 sm:flex-none"
+          className={cn("min-w-0 flex-1 sm:flex-none", FIELD_TRIGGER_CLASS)}
           describedBy={hint ? `${id}-hint` : undefined}
           disabled={disabled}
           error={error}
@@ -258,6 +261,7 @@ export function DateRangeField({
     <Field className={cn("min-w-0", className)} data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <DateRangePicker
+        className={FIELD_TRIGGER_CLASS}
         describedBy={hint ? `${id}-hint` : undefined}
         disabled={disabled}
         error={error}
