@@ -257,3 +257,58 @@ describe("the balance read after a refused movement", () => {
     expect(screen.queryByText(MOVED_BALANCE_TEXT)).toBeNull();
   });
 });
+
+describe("the title of the movement panel", () => {
+  it.each([
+    ["receive", "Receber estoque"],
+    ["count", "Contar estoque"],
+    ["cost", "Informar custo"],
+    ["write_off", "Baixar estoque"],
+  ] as const)(
+    "is drawn once, as the name of the panel region, in %s",
+    (action, title) => {
+      const from =
+        action === "cost" ? { ...target, movingAverageCost: null } : target;
+      mount(
+        <StockCommandPanel
+          action={action}
+          onBalance={noop}
+          onClose={noop}
+          onReloadList={noop}
+          organizationId="org-1"
+          standalone={false}
+          target={from}
+          today="2026-11-03"
+        />
+      );
+      expect(screen.getAllByText(title)).toHaveLength(1);
+      expect(screen.getAllByRole("region", { name: title })).toHaveLength(1);
+    }
+  );
+});
+
+describe("the focus after Revisar", () => {
+  it("moves to the summary of the review, which has a name", () => {
+    mount(
+      <StockCommandPanel
+        action="count"
+        onBalance={noop}
+        onClose={noop}
+        onReloadList={noop}
+        organizationId="org-1"
+        standalone={false}
+        target={target}
+        today="2026-11-03"
+      />
+    );
+    fireEvent.change(screen.getByLabelText("Quantidade contada"), {
+      target: { value: "5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
+
+    expect(screen.queryByRole("button", { name: "Revisar" })).toBeNull();
+    const summary = screen.getByRole("region", { name: "Resumo da revisão" });
+    expect(document.activeElement).toBe(summary);
+    expect(summary.getAttribute("tabindex")).toBe("-1");
+  });
+});

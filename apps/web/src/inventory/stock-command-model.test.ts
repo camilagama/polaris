@@ -1498,7 +1498,7 @@ describe("informing the cost of units on hand (the cost panel)", () => {
       stockSummary(body, { ...target, updatedAt: null }).find(
         (line) => line.label === "Último movimento"
       )?.value
-    ).toBe("sem movimentos");
+    ).toBe("nenhum ainda");
     expect(labels(undefined)).not.toContain("Último movimento");
   });
 

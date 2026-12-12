@@ -95,9 +95,9 @@ describe("targetMovementText", () => {
     ).toBe("01/01, 00:10");
   });
 
-  it("says a variant that never moved", () => {
+  it("says a variant that never moved had none yet", () => {
     expect(targetMovementText(target({ updatedAt: null }), NOW)).toBe(
-      "sem movimentos"
+      "nenhum ainda"
     );
   });
 

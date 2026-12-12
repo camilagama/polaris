@@ -134,7 +134,7 @@ test("o painel aberto numa linha que a busca tira da lista não deixa os botões
   await expectShirtButtonsOff(page, true);
 });
 
-test("a 360 px a legenda escondida do painel de estoque tem 1 px e a página não rola de lado", async ({
+test("a 360 px o painel de estoque aberto não tem legenda repetida e a página não rola de lado", async ({
   page,
 }, testInfo) => {
   test.skip(
@@ -147,9 +147,7 @@ test("a 360 px a legenda escondida do painel de estoque tem 1 px e a página nã
   await expect(page.getByLabel("Quantidade recebida")).toBeFocused();
 
   const legend = page.locator("form fieldset > legend");
-  await expect(legend).toHaveCount(1);
-  await expect(legend).toHaveCSS("position", "absolute");
-  await expect(legend).toHaveCSS("width", "1px");
+  await expect(legend).toHaveCount(0);
   const overflow = await page.evaluate(
     () =>
       document.documentElement.scrollWidth -
