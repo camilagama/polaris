@@ -145,6 +145,9 @@ export function TextField({
   );
 }
 
+/** The pickers' `className` lands on their root `div`, not on the trigger, so the field look reaches the trigger (a direct child of that div) by selector; the pickers keep the plain outline button that bars and title lines use. */
+const FIELD_TRIGGER_CLASS = "[&>button]:touch:h-11 [&>button]:border-input";
+
 type DateFieldProps = DateLimits & {
   className?: string | undefined;
   disabled?: boolean | undefined;
@@ -196,7 +199,7 @@ export function DateField({
       </FieldLabel>
       <div className="flex flex-wrap items-center gap-2">
         <DatePicker
-          className="min-w-0 flex-1 sm:flex-none"
+          className={cn("min-w-0 flex-1 sm:flex-none", FIELD_TRIGGER_CLASS)}
           describedBy={hint ? `${id}-hint` : undefined}
           disabled={disabled}
           error={error}
@@ -258,6 +261,7 @@ export function DateRangeField({
     <Field className={cn("min-w-0", className)} data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <DateRangePicker
+        className={FIELD_TRIGGER_CLASS}
         describedBy={hint ? `${id}-hint` : undefined}
         disabled={disabled}
         error={error}
