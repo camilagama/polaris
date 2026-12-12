@@ -1,4 +1,5 @@
 import type { BillingPlanView } from "@polaris/contracts";
+import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import { formatBrlAmount } from "../lib/format";
 import {
   isConnectionFailure,
@@ -319,7 +320,7 @@ export function commandRefusal(command: OwnerCommand, error: unknown): Refusal {
       return {
         reread: true,
         retry: false,
-        text: "Não há valor a reembolsar: o prazo de 7 dias terminou ou o reembolso já foi feito. Atualize para ver o plano.",
+        text: `Não há valor a reembolsar: o prazo de ${REFUND_WINDOW_DAYS} dias terminou ou o reembolso já foi feito. Atualize para ver o plano.`,
       };
     case "refund_via_support":
       return {
