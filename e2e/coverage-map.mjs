@@ -915,7 +915,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/closed-store-routing.e2e.ts": ["home", "closed-store"],
   "apps/web/e2e/closed-store-sale.e2e.ts": ["sale"],
   "apps/web/e2e/closed-store.e2e.ts": ["home", "closed-store", "sign-in"],
-  "apps/web/e2e/dashboard/atualizar-760-lateral.e2e.ts": ["dashboard"],
+  "apps/web/e2e/dashboard/atualizar-760-lateral.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/cadeia-esqueleto.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/caixa-do-grafico.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/faixa-de-kpis.e2e.ts": ["home", "dashboard"],
