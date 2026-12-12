@@ -4,6 +4,7 @@ import { tabHref } from "../app-shell/navigation-model";
 import { countText } from "../lib/count-text";
 import { clockPartsInTimezone } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
+import { isRecord } from "../lib/is-record";
 import { createListenerSet } from "../lib/listener-set";
 import { subscribePlanUsageChanges } from "../lib/plan-usage-changes";
 import { type SessionStore, sessionStore } from "../lib/session-store";
@@ -219,10 +220,10 @@ function storedText(store: SessionStore | null): string | null {
 
 /** The kept count of variants when it is two whole numbers with a limit above zero; null otherwise (an older copy has none). */
 function rememberedVariants(value: unknown): RememberedNotice["variants"] {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return null;
   }
-  const { max, used } = value as { max?: unknown; used?: unknown };
+  const { max, used } = value;
   return typeof max === "number" &&
     typeof used === "number" &&
     Number.isSafeInteger(max) &&
