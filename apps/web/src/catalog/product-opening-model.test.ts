@@ -115,6 +115,15 @@ describe("price and opening stock of a new product", () => {
     }
   });
 
+  it("uses the same texts of the stock form for a thousands separator and for a cost over the limit", () => {
+    expect(validateOpening(draft({ unitCost: "1.234,50" })).errors).toEqual({
+      unitCost: "Digite sem ponto de milhar. Ex.: 1234,50.",
+    });
+    expect(
+      validateOpening(draft({ unitCost: "1".repeat(19) })).errors.unitCost
+    ).toBe("O custo de cada unidade pode ir até R$ 999.999.999.999.999.999.");
+  });
+
   it("does not ask for a quantity when the cost itself is the invalid one", () => {
     expect(validateOpening(draft({ unitCost: "abc" })).errors).toEqual({
       unitCost: COST_INVALID,
