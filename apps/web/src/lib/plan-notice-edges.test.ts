@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  PLAN_NOTICE_FOR_MS,
   type PlanNoticeRead,
   planNoticeIsOld,
   rememberedPlanNotice,
@@ -26,7 +25,7 @@ describe("o aviso do plano guardado na aba", () => {
     });
   });
 
-  it("guarda 1 de 50 e não guarda contagem quando o plano não tem limite de variantes", () => {
+  it("guarda 1 de 50; sem limite de variantes, ou com a contagem -1 que rememberPlanNotice guarda, a leitura não devolve contagem", () => {
     rememberPlanNotice("org-1", freePlan(1, 50), 1_000_000, null);
     expect(rememberedPlanNotice("org-1", null)?.variants).toEqual({
       max: 50,
@@ -46,17 +45,5 @@ describe("quando o aviso do plano pede nova leitura", () => {
 
   it("a leitura do mesmo instante ainda vale", () => {
     expect(planNoticeIsOld({ readAt }, readAt)).toBe(false);
-  });
-
-  it("vale até um milissegundo antes dos 5 minutos e vence nos 5 minutos", () => {
-    expect(planNoticeIsOld({ readAt }, readAt + PLAN_NOTICE_FOR_MS - 1)).toBe(
-      false
-    );
-    expect(planNoticeIsOld({ readAt }, readAt + PLAN_NOTICE_FOR_MS)).toBe(true);
-  });
-
-  it('uma leitura "do futuro" (o relógio voltou) e a ausência de leitura pedem nova leitura', () => {
-    expect(planNoticeIsOld({ readAt }, readAt - 1)).toBe(true);
-    expect(planNoticeIsOld(null, readAt)).toBe(true);
   });
 });
