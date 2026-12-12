@@ -325,11 +325,10 @@ export interface PendingSale {
 }
 
 function isSalePayload(value: unknown): value is OfflineSalePayload {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const row = value as Record<string, unknown>;
-  return Array.isArray(row.items) && typeof row.occurredAt === "string";
+  return Array.isArray(value.items) && typeof value.occurredAt === "string";
 }
 
 /** The methods of the parts, in order, when the sale the device kept is paid in parts; null otherwise. */
