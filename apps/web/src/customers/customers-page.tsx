@@ -48,7 +48,9 @@ import {
   type ContactError,
   CUSTOMER_EMAIL_INVALID_TEXT,
   type CustomerAction,
+  type CustomerFailure,
   type CustomerListStatus,
+  conflictMessage,
   customerErrorMessage,
   editedCustomerNotice,
   filterCustomers,
@@ -84,6 +86,19 @@ async function keepLocalRow(
       toLocalCustomerRow(customer),
     ]);
   }
+}
+
+/** Only an edit reads the list again on a conflict, so only an edit can tell whether that read happened. */
+function saveFailureText(
+  caughtError: unknown,
+  action: CustomerFailure,
+  isEdit: boolean,
+  read: boolean
+): string {
+  if (isEdit) {
+    return conflictMessage(caughtError, action, read);
+  }
+  return customerErrorMessage(caughtError, action);
 }
 
 export function CustomersPage() {
@@ -291,11 +306,17 @@ export function CustomersPage() {
    * the one the next save sends (any other read of the list may hold a change the person never saw in the form).
    */
   const rereadAfterSaveFailure = useCallback(
-    async (caughtError: unknown, editingId: string | null) => {
+    async (
+      caughtError: unknown,
+      editingId: string | null
+    ): Promise<boolean> => {
+      let read = false;
       if (editingId && (await rereadAfterConflict(caughtError))) {
         rereadVersionOfRef.current = editingId;
+        read = true;
       }
       rereadAfterCut(caughtError).catch(() => undefined);
+      return read;
     },
     [rereadAfterConflict, rereadAfterCut]
   );
@@ -602,13 +623,16 @@ export function CustomersPage() {
         await refreshList();
         outcome = "saved";
       } catch (caughtError) {
-        setError(customerErrorMessage(caughtError, failureAction));
+        let read = false;
         if (failureAction === "save") {
-          await rereadAfterSaveFailure(
+          read = await rereadAfterSaveFailure(
             caughtError,
             editingCustomer?.id ?? null
           );
         }
+        setError(
+          saveFailureText(caughtError, failureAction, !!editingCustomer, read)
+        );
       } finally {
         setPendingAction(null);
         settleFocus(outcome);
@@ -669,8 +693,8 @@ export function CustomersPage() {
         }
         await refreshList();
       } catch (caughtError) {
-        setError(customerErrorMessage(caughtError, action));
-        await rereadAfterConflict(caughtError);
+        const read = await rereadAfterConflict(caughtError);
+        setError(conflictMessage(caughtError, action, read));
         rereadAfterCut(caughtError).catch(() => undefined);
       } finally {
         setPendingAction(null);
