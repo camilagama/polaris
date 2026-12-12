@@ -53,7 +53,7 @@ describe("QualityBanner", () => {
     expect(html).toContain(
       "262 linhas de itens vendidos sem custo conhecido: o custo delas não entrou no CMV."
     );
-    expect(html).toContain("1272 vendas sem taxa de processamento conhecida");
+    expect(html).toContain("1.272 vendas sem taxa de processamento conhecida");
     expect(html).toContain(
       "O que não é conhecido fica de fora das contas, nunca entra como zero."
     );

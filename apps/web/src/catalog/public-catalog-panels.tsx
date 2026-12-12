@@ -25,6 +25,7 @@ import { Switch } from "@/ui/switch";
 import { TextLink } from "@/ui/text-link";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { tabHref } from "../app-shell/navigation-model";
+import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { listCountText } from "./list-page-model";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
@@ -205,7 +206,11 @@ export function ProfileForm(props: ProfileFormProps) {
             />
             <ProductTextAreaField
               error={problemOf("description", problem)}
-              hint={`${MAX_PUBLIC_DESCRIPTION_LENGTH - draft.description.length} caracteres restantes.`}
+              hint={`${quantityText(
+                MAX_PUBLIC_DESCRIPTION_LENGTH - draft.description.length,
+                "caractere restante",
+                "caracteres restantes"
+              )}.`}
               id="public-description"
               label="Descrição"
               maxLength={MAX_PUBLIC_DESCRIPTION_LENGTH}

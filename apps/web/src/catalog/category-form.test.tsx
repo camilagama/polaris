@@ -34,19 +34,22 @@ const noop = () => undefined;
 function renderForm({
   editing = null,
   onSave = () => Promise.resolve(),
+  saving = false,
 }: {
   editing?: CategoryReadModel | null;
   onSave?: (name: string) => Promise<void>;
+  saving?: boolean;
 } = {}) {
   return render(
     <Dialog open>
       <CategoryForm
-        disabled={false}
+        disabled={saving}
         editing={editing}
         feedback={null}
         onCancel={noop}
         onDraftChange={noop}
         onSave={onSave}
+        saving={saving}
       />
     </Dialog>
   );
@@ -208,5 +211,46 @@ describe("a valid name", () => {
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith("Blusas");
     expect(screen.queryByText(REQUIRED)).toBeNull();
+  });
+});
+
+describe("the submit button while the command runs", () => {
+  it.each([
+    ["a new category", null],
+    ["a rename", camisetas],
+  ])(
+    "says Salvando… and takes no second send for %s",
+    async (_name, editing) => {
+      const onSave = vi.fn(() => Promise.resolve());
+      const user = userEvent.setup();
+      renderForm({ editing, onSave, saving: true });
+      const button = submit("Salvando…") as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      await user.click(button);
+      expect(onSave).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole("button", { name: "Adicionar categoria" })
+      ).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Salvar alterações" })
+      ).toBeNull();
+    }
+  );
+
+  it("keeps the resting label when only the name is too long", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText(FIELD), "a".repeat(101));
+    const button = submit("Adicionar categoria") as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Salvando…" })).toBeNull();
+  });
+
+  it("keeps the resting label without a connection", () => {
+    connection.online = false;
+    renderForm({ editing: camisetas });
+    expect(submit("Salvar alterações").getAttribute("aria-disabled")).toBe(
+      "true"
+    );
   });
 });

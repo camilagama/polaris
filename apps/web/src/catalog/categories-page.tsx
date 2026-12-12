@@ -105,6 +105,9 @@ export function CategoriesPage() {
   const { close: closeForm, editing, openForm } = form;
   const handleNew = useCallback(() => openForm("new"), [openForm]);
 
+  const savingForm =
+    pendingAction === "create" || pendingAction?.startsWith("rename:") === true;
+
   const handleSave = useCallback(
     async (name: string) => {
       // offline nothing leaves and nothing typed is touched: the button says why; a form that is already closing
@@ -262,6 +265,7 @@ export function CategoriesPage() {
             onCancel={closeForm}
             onDraftChange={form.onDraftChange}
             onSave={handleSave}
+            saving={savingForm}
           />
         </DialogContent>
       </Dialog>

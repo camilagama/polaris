@@ -286,6 +286,30 @@ describe("the profile form", () => {
       />
     );
 
+  it("writes the characters left in the singular when one is left, and in the plural at 0 and at the limit", () => {
+    const hintFor = (length: number) =>
+      renderForm({
+        draft: {
+          ...blankProfileDraft,
+          description: "a".repeat(length),
+          publicName: "Loja",
+          slug: "a",
+        },
+      });
+    expect(hintFor(MAX_PUBLIC_DESCRIPTION_LENGTH - 1)).toContain(
+      "1 caractere restante."
+    );
+    expect(hintFor(MAX_PUBLIC_DESCRIPTION_LENGTH - 1)).not.toContain(
+      "1 caracteres"
+    );
+    expect(hintFor(MAX_PUBLIC_DESCRIPTION_LENGTH)).toContain(
+      "0 caracteres restantes."
+    );
+    expect(hintFor(0)).toContain(
+      `${MAX_PUBLIC_DESCRIPTION_LENGTH} caracteres restantes.`
+    );
+  });
+
   it("puts the error of the address under the address and ties it to the field (U-48)", () => {
     const html = renderForm({
       problem: { field: "slug", message: "Endereço inválido." },

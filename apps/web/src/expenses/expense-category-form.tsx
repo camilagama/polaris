@@ -35,7 +35,8 @@ export interface CategoryDraft {
 }
 
 interface ExpenseCategoryFormProps {
-  disabled: boolean;
+  /** A command is running: the fields and buttons are off and the submit button says so. */
+  saving: boolean;
   /** The category being renamed; null creates one. */
   editing: ExpenseCategoryReadModel | null;
   /** What the last command said while the form is open: the dialog covers the top of the screen. */
@@ -56,6 +57,13 @@ const GROUP_OPTIONS = EXPENSE_GROUP_ORDER.map((item) => ({
 
 const NAME_FIELD_ID = "expense-category-name";
 
+function submitLabel(saving: boolean, editing: boolean): string {
+  if (saving) {
+    return "Salvando…";
+  }
+  return editing ? "Salvar alterações" : "Adicionar categoria";
+}
+
 function draftFrom(editing: ExpenseCategoryReadModel | null): CategoryDraft {
   return editing
     ? { group: editing.groupKey, name: editing.name }
@@ -67,13 +75,13 @@ function draftFrom(editing: ExpenseCategoryReadModel | null): CategoryDraft {
  * name for the one given (the group of a category does not change).
  */
 export function ExpenseCategoryForm({
-  disabled,
   editing,
   feedback,
   keptDraft,
   onCancel,
   onDraftChange,
   onSave,
+  saving,
 }: ExpenseCategoryFormProps) {
   const [draft, setDraft] = useState<CategoryDraft>(
     () => keptDraft ?? draftFrom(editing)
@@ -129,7 +137,7 @@ export function ExpenseCategoryForm({
         ) : null}
         {editing ? null : (
           <SelectField
-            disabled={disabled}
+            disabled={saving}
             id="expense-new-category-group"
             label="Grupo"
             onChange={handleGroup}
@@ -139,7 +147,7 @@ export function ExpenseCategoryForm({
           />
         )}
         <ExpenseTextField
-          disabled={disabled}
+          disabled={saving}
           error={error ?? undefined}
           id={NAME_FIELD_ID}
           label="Nome da categoria"
@@ -151,7 +159,7 @@ export function ExpenseCategoryForm({
       <ConnectionRequiredDialogNotice online={online} />
       <DialogFooter>
         <Button
-          disabled={disabled}
+          disabled={saving}
           onClick={onCancel}
           size="xl"
           type="button"
@@ -161,11 +169,11 @@ export function ExpenseCategoryForm({
         </Button>
         <Button
           {...connectionControlProps(online, connectionDialogReasonId)}
-          disabled={disabled}
+          disabled={saving}
           size="xl"
           type="submit"
         >
-          {editing ? "Salvar alterações" : "Adicionar categoria"}
+          {submitLabel(saving, editing !== null)}
         </Button>
       </DialogFooter>
     </DialogForm>
