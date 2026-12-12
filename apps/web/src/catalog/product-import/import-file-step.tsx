@@ -16,7 +16,7 @@ import {
 } from "@/ui/collapsible";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { IMPORT_MAX_ROWS } from "../product-import-csv";
+import { IMPORT_MAX_MEGABYTES, IMPORT_MAX_ROWS } from "../product-import-csv";
 import { downloadCsv, IMPORT_OFFLINE_ID, StepFrame } from "./import-frame";
 import { importTemplateCsv } from "./import-model";
 
@@ -119,7 +119,7 @@ export function ImportFileStep({
           muda ou some.
         </p>
         <p className={SUPPORT_CLASS} id={FILE_HINT_ID}>
-          CSV, até {IMPORT_MAX_ROWS} linhas e 1 MB.
+          CSV, até {IMPORT_MAX_ROWS} linhas e {IMPORT_MAX_MEGABYTES} MB.
         </p>
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">

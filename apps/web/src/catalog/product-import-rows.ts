@@ -8,6 +8,7 @@ import {
 import {
   decodeSpreadsheet,
   IMPORT_MAX_COLUMNS,
+  IMPORT_MAX_MEGABYTES,
   IMPORT_MAX_ROWS,
   parseCsv,
 } from "./product-import-csv";
@@ -169,7 +170,7 @@ export const IMPORT_FILE_PROBLEM_MESSAGES: Record<ImportFileProblem, string> = {
   empty: "O arquivo está vazio.",
   missing_name_column: 'O arquivo precisa de uma coluna "Nome".',
   repeated_column: "Uma coluna aparece duas vezes no arquivo.",
-  too_large: "O arquivo passa de 1 MB. Divida em arquivos menores.",
+  too_large: `O arquivo passa de ${IMPORT_MAX_MEGABYTES} MB. Divida em arquivos menores.`,
   too_many_columns: `Uma linha tem mais de ${IMPORT_MAX_COLUMNS} colunas. Confira se o arquivo foi salvo como CSV.`,
   too_many_rows: `O arquivo passa de ${IMPORT_MAX_ROWS} linhas. Divida em arquivos menores.`,
   unclosed_quote:
