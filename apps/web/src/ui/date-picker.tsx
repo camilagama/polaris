@@ -51,6 +51,8 @@ export type DatePickerProps = DateLimits & {
   /** The name of the field, in the accessible name of the button: "Data de competência, 24/10/2026". */
   label: string;
   onValueChange: (value: IsoDate | null) => void;
+  /** `"field"` is the trigger of a form field: the height of a text field and its border, for the button that stands where an input would. */
+  size?: "default" | "field" | undefined;
   /** The store's day (the screen takes it from the server); the device's day when absent. */
   today?: IsoDate | undefined;
   /** The chosen day, `AAAA-MM-DD`, or null. */
@@ -74,6 +76,7 @@ export function DatePicker({
   max,
   min,
   onValueChange,
+  size = "default",
   today: todayProp,
   value: valueProp,
 }: DatePickerProps) {
@@ -133,11 +136,15 @@ export function DatePicker({
               }
               aria-invalid={errorText ? true : undefined}
               aria-label={`${label}, ${text}`}
-              className="w-full justify-start font-normal sm:w-fit"
+              className={cn(
+                "w-full justify-start font-normal sm:w-fit",
+                size === "field" && "border-input"
+              )}
               disabled={disabled}
               id={id}
               onFocus={warmCalendar}
               onPointerEnter={warmCalendar}
+              size={size}
               variant="outline"
             />
           }
