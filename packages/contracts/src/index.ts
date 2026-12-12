@@ -1,5 +1,6 @@
 import type { ContractRouterClient } from "@orpc/contract";
 import { oc } from "@orpc/contract";
+import { MAX_CATEGORY_NAME_LENGTH } from "@polaris/domain/catalog/category";
 import {
   MAX_PRODUCT_OPTION_VALUE_LENGTH,
   MAX_PRODUCT_VARIANT_SKU_LENGTH,
@@ -54,11 +55,14 @@ function codePointText(maxCodePoints: number) {
     .max(2 * maxCodePoints, { abort: true });
 }
 
-export const categoryNameSchema = codePointText(100)
+export const categoryNameSchema = codePointText(MAX_CATEGORY_NAME_LENGTH)
   .min(1)
-  .refine((name) => categoryNameCodePointLength(name) <= 100, {
-    message: "invalid_category_name",
-  });
+  .refine(
+    (name) => categoryNameCodePointLength(name) <= MAX_CATEGORY_NAME_LENGTH,
+    {
+      message: "invalid_category_name",
+    }
+  );
 
 export const productNameSchema = z.string().trim().min(1).max(200);
 
