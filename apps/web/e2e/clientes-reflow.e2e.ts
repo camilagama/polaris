@@ -228,7 +228,7 @@ reflowTest(
     ).toHaveCount(0);
     const list = page.getByRole("list", {
       exact: true,
-      name: "Clientes cadastrados",
+      name: "Clientes arquivados",
     });
     await assertNothingClipped(list);
     await assertNoEllipsis(list.locator("[data-customer-id]"));
@@ -387,7 +387,7 @@ for (const [width, font] of [
       expectBadgesBelow(await rowGeometries(page, ARCHIVED_ROW), 2);
       const list = page.getByRole("list", {
         exact: true,
-        name: "Clientes cadastrados",
+        name: "Clientes arquivados",
       });
       await assertNothingClipped(list);
       await assertNoEllipsis(list.locator(ARCHIVED_ROW));
