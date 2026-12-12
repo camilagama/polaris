@@ -366,6 +366,21 @@ describe("write-off validation", () => {
     );
   });
 
+  it("shows no field error once the balance drops to 0 after a review try without a reason", () => {
+    const three = { ...target, quantity: 3 };
+    const tried = reviewStock(
+      filled("write_off", { quantity: "1", reasonCode: "" }, three)
+    );
+    expect(tried.showErrors).toBe(true);
+    expect(visibleStockIssues(tried).map((found) => found.message)).toEqual([
+      "Escolha o motivo da baixa.",
+    ]);
+    const emptied = { ...tried, target: { ...three, quantity: 0 } };
+    expect(visibleStockIssues(emptied)).toEqual([]);
+    const noted = editStockField(emptied, "reasonCode", "other");
+    expect(visibleStockIssues(noted)).toEqual([]);
+  });
+
   it("still refuses a write-off bigger than a balance above 0", () => {
     const three = { ...target, quantity: 3 };
     const issues = issuesOf(

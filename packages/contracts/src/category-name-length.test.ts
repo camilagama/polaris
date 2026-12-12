@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryNameCodePointLength } from "./index";
+import { categoryNameCodePointLength, categoryNameSchema } from "./index";
 
 describe("categoryNameCodePointLength", () => {
   it("ignora os espaços das pontas", () => {
@@ -21,5 +21,15 @@ describe("categoryNameCodePointLength", () => {
   it("devolve 0 para texto vazio ou só de espaços", () => {
     expect(categoryNameCodePointLength("")).toBe(0);
     expect(categoryNameCodePointLength("   ")).toBe(0);
+  });
+});
+
+describe("categoryNameSchema", () => {
+  it("aceita o nome no limite de 100 do domínio", () => {
+    expect(categoryNameSchema.safeParse("a".repeat(100)).success).toBe(true);
+  });
+
+  it("recusa o nome um code point acima do limite de 100 do domínio", () => {
+    expect(categoryNameSchema.safeParse("a".repeat(101)).success).toBe(false);
   });
 });
