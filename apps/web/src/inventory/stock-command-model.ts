@@ -568,7 +568,8 @@ function validateWriteOff(
       invalid: "Use um número inteiro maior que zero.",
     }
   );
-  if (quantity !== null && quantity > target.quantity) {
+  const blocked = stockActionBlock("write_off", target) !== null;
+  if (!blocked && quantity !== null && quantity > target.quantity) {
     issue(
       issues,
       "quantity",
@@ -590,6 +591,7 @@ function validateWriteOff(
   }
   const occurredOn = validateDate(draft.occurredOn, today, issues);
   return issues.length === 0 &&
+    !blocked &&
     quantity !== null &&
     draft.reasonCode !== "" &&
     occurredOn !== null

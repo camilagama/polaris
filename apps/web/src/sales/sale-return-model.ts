@@ -564,6 +564,12 @@ export interface ReturnReview {
   totalsText: string;
 }
 
+function restockedToStockText(quantity: number): string {
+  return quantity === 0
+    ? "nenhuma volta"
+    : quantityText(quantity, "volta", "voltam");
+}
+
 /** What the confirmation step shows: per item, and the stock effect. */
 export function returnReview(state: ReturnState): ReturnReview | null {
   const { input } = validateReturnDraft(state.draft);
@@ -585,10 +591,10 @@ export function returnReview(state: ReturnState): ReturnReview | null {
   return {
     lines: input.items.map((item) => ({
       key: `p${item.position}`,
-      text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: ${quantityText(item.returnedQuantity, "devolvida", "devolvidas")}, ${quantityText(item.restockedQuantity, "volta", "voltam")} ao estoque`,
+      text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: ${quantityText(item.returnedQuantity, "devolvida", "devolvidas")}, ${restockedToStockText(item.restockedQuantity)} ao estoque`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${quantityText(returned, "devolvida", "devolvidas")} · ${restocked === 0 ? "nenhuma volta" : quantityText(restocked, "volta", "voltam")} ao estoque · ${quantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito).`,
+    totalsText: `Total: ${quantityText(returned, "devolvida", "devolvidas")} · ${restockedToStockText(restocked)} ao estoque · ${quantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito).`,
   };
 }
 
