@@ -7,6 +7,7 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   rpcErrorCode,
+  rpcErrorReason,
 } from "../lib/rpc-error";
 
 export type CategoryListStatus = "active" | "archived" | "deleted";
@@ -51,6 +52,49 @@ export function categoryNameCountLabel(name: string): string {
 
 export type CategoryFailure = CategoryAction | "create" | "rename";
 
+const GONE_REASONS: ReadonlySet<string> = new Set([
+  "category_deleted",
+  "category_lifecycle_conflict",
+]);
+
+const GONE_ELSEWHERE_TEXT =
+  "Esta categoria foi excluída em outro lugar. A lista foi atualizada.";
+const NOT_FOUND_TEXT =
+  "A categoria não existe mais nesta loja. A lista foi atualizada.";
+
+function categoryIsGone(error: unknown): boolean {
+  const reason = rpcErrorReason(error);
+  return (
+    rpcErrorCode(error) === "CONFLICT" &&
+    reason !== undefined &&
+    GONE_REASONS.has(reason)
+  );
+}
+
+/**
+ * The refusal says the category is not what the list shows (deleted or gone), so the screen reads the list again.
+ * A real name conflict, a category in use and every other failure leave the list as it is.
+ */
+export function categoryErrorRereadsList(error: unknown): boolean {
+  return categoryIsGone(error) || rpcErrorCode(error) === "NOT_FOUND";
+}
+
+function conflictMessage(error: unknown, action?: CategoryFailure): string {
+  if (categoryIsGone(error)) {
+    return GONE_ELSEWHERE_TEXT;
+  }
+  if (action === "create" || action === "rename") {
+    return "Já existe uma categoria com esse nome nesta loja.";
+  }
+  if (action === "restore") {
+    return "Categorias excluídas não podem ser restauradas.";
+  }
+  if (action === "delete") {
+    return "Desvincule os produtos desta categoria antes de excluí-la.";
+  }
+  return "O estado da categoria mudou. Atualize a lista e tente novamente.";
+}
+
 /** What the screen says when a call fails: `undefined` is the failure of reading the list. */
 export function categoryErrorMessage(
   error: unknown,
@@ -73,20 +117,13 @@ export function categoryErrorMessage(
   if (code === "FORBIDDEN") {
     return "Sua conta não tem acesso a esta loja ou a esta ação.";
   }
-  if (code === "CONFLICT" && (action === "create" || action === "rename")) {
-    return "Já existe uma categoria com esse nome nesta loja.";
-  }
-  if (code === "CONFLICT" && action === "restore") {
-    return "Categorias excluídas não podem ser restauradas.";
-  }
-  if (code === "CONFLICT" && action === "delete") {
-    return "Desvincule os produtos desta categoria antes de excluí-la.";
-  }
   if (code === "CONFLICT") {
-    return "O estado da categoria mudou. Atualize a lista e tente novamente.";
+    return conflictMessage(error, action);
   }
   if (code === "NOT_FOUND") {
-    return "A categoria não existe mais nesta loja.";
+    return action === undefined
+      ? "A categoria não existe mais nesta loja."
+      : NOT_FOUND_TEXT;
   }
   if (code === "SERVICE_UNAVAILABLE") {
     return action === undefined

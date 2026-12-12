@@ -17,6 +17,7 @@ import {
   type CategoryListStatus,
   categoryActionNotice,
   categoryErrorMessage,
+  categoryErrorRereadsList,
   STATUS_OPTIONS,
 } from "./categories-model";
 import { type CategoryDraft, CategoryForm } from "./category-form";
@@ -40,7 +41,8 @@ export function CategoriesPage() {
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
-  // the list read again after a save in the dialog keeps its rows: the row that opened it holds the focus on return
+  // the list read again after a save in the dialog or after a refusal keeps its rows: the row that opened the dialog holds
+  // the focus on return, and the list does not blink into the skeleton under the notice
   const keepRowsOnRead = useRef(false);
   const online = useConnectionOnline();
 
@@ -95,6 +97,15 @@ export function CategoriesPage() {
     () => setRefreshVersion((version) => version + 1),
     []
   );
+  const refreshAfterRefusal = useCallback(
+    (cause: unknown) => {
+      if (categoryErrorRereadsList(cause)) {
+        keepRowsOnRead.current = true;
+        refresh();
+      }
+    },
+    [refresh]
+  );
 
   const clearFormError = useCallback(() => setFormError(null), []);
   const form = useFormDialog<CategoryReadModel, CategoryDraft>({
@@ -144,11 +155,20 @@ export function CategoriesPage() {
         refresh();
       } catch (cause: unknown) {
         setFormError(categoryErrorMessage(cause, action));
+        refreshAfterRefusal(cause);
       } finally {
         setPendingAction(null);
       }
     },
-    [closeForm, editing, form.open, online, organizationId, refresh]
+    [
+      closeForm,
+      editing,
+      form.open,
+      online,
+      organizationId,
+      refresh,
+      refreshAfterRefusal,
+    ]
   );
 
   const runAction = useCallback(
@@ -171,12 +191,13 @@ export function CategoriesPage() {
         refresh();
       } catch (cause: unknown) {
         setError(categoryErrorMessage(cause, action));
+        refreshAfterRefusal(cause);
       } finally {
         setPendingAction(null);
         focusFeedback();
       }
     },
-    [focusFeedback, online, organizationId, refresh]
+    [focusFeedback, online, organizationId, refresh, refreshAfterRefusal]
   );
   const handleArchive = useCallback(
     (category: CategoryReadModel) => runAction(category, "archive"),
