@@ -85,6 +85,28 @@ describe("CopyButton", () => {
     expect(onRest).toHaveBeenCalledTimes(1);
   });
 
+  it("falha depois de um sucesso: volta a Copiar e o temporizador do sucesso não chama onRest", async () => {
+    const onRest = vi.fn();
+    const onResult = vi.fn();
+    const { host } = mount(
+      <CopyButton onRest={onRest} onResult={onResult} text="x" />
+    );
+    await press(host);
+    expect(button(host).textContent).toBe("Copiado");
+    writeText.mockRejectedValueOnce(new Error("recusado"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await press(host);
+    expect(onResult).toHaveBeenLastCalledWith("failed");
+    expect(button(host).textContent).toBe("Copiar");
+    expect(button(host).getAttribute("aria-label")).not.toBe("Copiado");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(onRest).not.toHaveBeenCalled();
+  });
+
   it("desmontado antes dos 2 s, não chama onRest", async () => {
     const onRest = vi.fn();
     const { host, unmount } = mount(
