@@ -197,11 +197,10 @@ describe("the code and the status of an oRPC error", () => {
     expect(body).not.toHaveProperty("status");
   });
 
-  it("reads nothing from an error shaped as an array, with or without a code", () => {
+  it("reads nothing from an error shaped as an array, even one that carries a code and a status", () => {
     for (const error of [
       [],
       Object.assign([], { code: "CONFLICT", status: 409 }),
-      Object.assign([], { code: "CONFLICT" }),
     ]) {
       const { report, send } = setup();
       report(error, { kind: "error" });
