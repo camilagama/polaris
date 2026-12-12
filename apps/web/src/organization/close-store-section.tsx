@@ -23,6 +23,7 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ConnectionRequiredDialogNotice,
   connectionControlProps,
@@ -351,7 +352,7 @@ export function CloseStoreSection() {
         title={CLOSE_SECTION_TITLE}
       />
       <BlockPanel className="items-start">
-        <p className="text-muted-foreground">{CLOSE_SECTION_TEXT}</p>
+        <p className={SUPPORT_CLASS}>{CLOSE_SECTION_TEXT}</p>
         <Button
           onClick={handleOpen}
           variant="outline"
