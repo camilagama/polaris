@@ -1,6 +1,8 @@
-import type {
-  PasswordRequirement,
-  PasswordStrength,
+import {
+  PASSWORD_MAX_CHARACTERS,
+  PASSWORD_MIN_CHARACTERS,
+  type PasswordRequirement,
+  type PasswordStrength,
 } from "@polaris/domain/auth/password-rules";
 import type {
   CommonFailure,
@@ -43,7 +45,7 @@ export const GOOGLE_ACCOUNT_HELP =
 /** The list under a new password (sign-up, reset, change): each rule, then the hint that is never required. */
 export const PASSWORD_REQUIREMENTS_LABEL = "Requisitos da senha";
 export const PASSWORD_REQUIREMENT_TEXTS = {
-  length: "Pelo menos 8 caracteres",
+  length: `Pelo menos ${PASSWORD_MIN_CHARACTERS} caracteres`,
   lowercase: "Pelo menos 1 letra minúscula",
   number: "Pelo menos 1 número",
   uppercase: "Pelo menos 1 letra maiúscula",
@@ -60,13 +62,13 @@ export const PASSWORD_STRENGTH_TEXTS = {
   4: "Senha forte",
 } satisfies Record<PasswordStrength, string>;
 
-export const PASSWORD_TOO_SHORT = "Use pelo menos 8 caracteres.";
+export const PASSWORD_TOO_SHORT = `Use pelo menos ${PASSWORD_MIN_CHARACTERS} caracteres.`;
 export const PASSWORD_MISSING_NUMBER = "Inclua pelo menos 1 número.";
 export const PASSWORD_MISSING_UPPERCASE =
   "Inclua pelo menos 1 letra maiúscula.";
 export const PASSWORD_MISSING_LOWERCASE =
   "Inclua pelo menos 1 letra minúscula.";
-export const PASSWORD_TOO_LONG = "A senha pode ter no máximo 128 caracteres.";
+export const PASSWORD_TOO_LONG = `A senha pode ter no máximo ${PASSWORD_MAX_CHARACTERS} caracteres.`;
 export const PASSWORD_INVALID_CHARACTERS =
   "A senha tem um caractere que não pode ser usado. Troque esse caractere.";
 
