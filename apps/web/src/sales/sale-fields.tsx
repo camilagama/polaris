@@ -145,7 +145,7 @@ export function TextField({
   );
 }
 
-/** The button of a date in a form is a field control: the 44 px and the border of a text field with touch (the height with a mouse is the button's own 32); bars and title lines use the pickers as they are. */
+/** The pickers' `className` lands on their root `div`, not on the trigger, so the field look reaches the trigger (a direct child of that div) by selector; the pickers keep the plain outline button that bars and title lines use. */
 const FIELD_TRIGGER_CLASS = "[&>button]:touch:h-11 [&>button]:border-input";
 
 type DateFieldProps = DateLimits & {
