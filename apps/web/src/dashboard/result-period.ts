@@ -5,6 +5,7 @@ import {
 } from "@polaris/domain/inventory/calendar-date";
 import { monthBounds, monthOfDay } from "../expenses/expense-model";
 import { isCalendarDate } from "../lib/dates";
+import { isRecord } from "../lib/is-record";
 import { shortcutLabel } from "../ui/date-range-shortcuts";
 import { formatRange, presetRange, type RangePreset } from "../ui/date-values";
 
@@ -237,11 +238,10 @@ export const RESULT_PERIOD_STATE = "resultPeriod";
 
 /** A period taken from a navigation state: both ends real days in order, within the Resultado's limit; null otherwise. */
 export function periodFromState(value: unknown): Period | null {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return null;
   }
-  const from: unknown = Reflect.get(value, "from");
-  const to: unknown = Reflect.get(value, "to");
+  const { from, to } = value;
   return typeof from === "string" &&
     typeof to === "string" &&
     rangeProblem(from, to) === null
