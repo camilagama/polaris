@@ -1,3 +1,5 @@
+import { isRecord } from "../lib/is-record";
+
 export interface CustomerPayload {
   customerId: string;
   email: string | null;
@@ -8,9 +10,8 @@ export interface CustomerPayload {
 }
 
 export function isCustomerPayload(value: unknown): value is CustomerPayload {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const row = value as Record<string, unknown>;
-  return typeof row.customerId === "string" && typeof row.name === "string";
+  return typeof value.customerId === "string" && typeof value.name === "string";
 }
