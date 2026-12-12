@@ -39,6 +39,9 @@ type Daily = Pick<
 
 const DAY = 86_400_000;
 
+/** How many days the "Vendas hoje" sparkline draws and the Início reads before the month, counting today. */
+export const TODAY_LINE_DAYS = 30;
+
 function utcDate(day: string): Date {
   return new Date(`${day}T00:00:00.000Z`);
 }
@@ -50,13 +53,14 @@ export const firstOfMonth = firstOfMonthOf;
 /**
  * A, the month of `today` from its first to its last day (the same read as the Resultado, rotulado com o nome do
  * mês, AC-6), and B, the days before it that the comparison and the 30 days need: from the first day of the
- * previous month, or from 29 days before today when that is earlier, to the eve of the first day (§ 2.4).
+ * previous month, or from the first day of the `TODAY_LINE_DAYS` window that ends today when that is earlier, to the
+ * eve of the first day (§ 2.4).
  */
 export function homePeriods(today: string): { before: Period; month: Period } {
   const first = firstOfMonth(today);
   const eve = addDays(first, -1);
   const previousFirst = firstOfMonth(eve);
-  const thirtyDays = addDays(today, -29);
+  const thirtyDays = addDays(today, -(TODAY_LINE_DAYS - 1));
   return {
     before: {
       from: thirtyDays < previousFirst ? thirtyDays : previousFirst,
