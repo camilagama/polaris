@@ -3,6 +3,7 @@ import { Money } from "@polaris/domain/money/money";
 import { quantityText } from "../lib/count-text";
 import { daysBetween } from "../lib/dates";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
+import { isRecord } from "../lib/is-record";
 import { isDate, isMoney } from "../lib/period-summary-cache";
 import { divideHalfUp } from "./home-kpis";
 import {
@@ -79,10 +80,10 @@ export function isDailySeries(
   value: unknown,
   period?: Period
 ): value is DailySeries {
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return false;
   }
-  const { count, from, net } = value as Record<string, unknown>;
+  const { count, from, net } = value;
   if (
     !(isDate(from) && Array.isArray(net) && Array.isArray(count)) ||
     net.length !== count.length ||
