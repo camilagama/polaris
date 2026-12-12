@@ -171,8 +171,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "invalid_sale_cancellation",
     {
-      message:
-        "O motivo ou a observação foram recusados. Revise: “Outro” exige uma observação, de até 500 caracteres.",
+      message: `O motivo ou a observação foram recusados. Revise: “Outro” exige uma observação, de até ${MAX_CANCELLATION_NOTE_CODE_POINTS} caracteres.`,
     },
   ],
 ]);
