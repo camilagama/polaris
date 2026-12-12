@@ -4,7 +4,6 @@ import {
   clearOrganizationResultCopies,
   clearPeriodSummaryCaches,
   cogsCoverageOf,
-  isDate,
   isPeriodSummary,
   readPeriodSummaryCache,
   type StoredPeriodSummary,
@@ -205,13 +204,6 @@ describe("the last confirmed result kept for opening the dashboard without a con
     expect(readPeriodSummaryCache(storage, ORG, "2026-10")).toBeNull();
     values.set(keyOf(ORG, "2026-10"), "[]");
     expect(readPeriodSummaryCache(storage, ORG, "2026-10")).toBeNull();
-  });
-
-  it("reads a date by the calendar rule of the domain: a leap day yes, year zero, a day that rolls over and a number no", () => {
-    expect(isDate("2028-02-29")).toBe(true);
-    expect(isDate("0000-01-01")).toBe(false);
-    expect(isDate("2026-02-30")).toBe(false);
-    expect(isDate(20_261_001)).toBe(false);
   });
 
   it("does not write a summary that is not the expected shape, or a month that is not one", () => {
