@@ -78,4 +78,37 @@ describe("Copiar da Ajuda volta depois de 2 s", () => {
     ).toBeTruthy();
     expect(screen.queryByText("E-mail copiado.")).toBeNull();
   });
+
+  it("falha depois de um sucesso: a frase de falha fica e o botão volta a Copiar", async () => {
+    const writeText = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("recusado"));
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const failure = "Não foi possível copiar. Selecione o e-mail e copie.";
+    render(<HelpPage />);
+    await act(async () => {
+      screen.getByRole("button", { name: `Copiar ${SUPPORT_EMAIL}` }).click();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("button", { name: "Copiado" })).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await act(async () => {
+      screen.getByRole("button", { name: "Copiado" }).click();
+      await Promise.resolve();
+    });
+    expect(screen.getByText(failure)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: `Copiar ${SUPPORT_EMAIL}` })
+    ).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(screen.getByText(failure)).toBeTruthy();
+  });
 });

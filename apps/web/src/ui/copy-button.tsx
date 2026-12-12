@@ -50,9 +50,14 @@ export function CopyButton({
     }, COPIED_LABEL_MS);
     return () => clearTimeout(timer);
   }, [copies]);
+  const fail = useCallback(() => {
+    setCopied(false);
+    setCopies(0);
+    onResult("failed");
+  }, [onResult]);
   const copy = useCallback(() => {
     if (navigator.clipboard === undefined) {
-      onResult("failed");
+      fail();
       return;
     }
     navigator.clipboard
@@ -62,8 +67,8 @@ export function CopyButton({
         setCopied(true);
         setCopies((count) => count + 1);
       })
-      .catch(() => onResult("failed"));
-  }, [onResult, text]);
+      .catch(fail);
+  }, [fail, onResult, text]);
   return (
     <Button
       aria-label={copied ? "Copiado" : name}
