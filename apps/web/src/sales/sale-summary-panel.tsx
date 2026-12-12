@@ -19,6 +19,7 @@ import { Money } from "@/ui/money";
 import { ResultAlert } from "@/ui/result-notice";
 import { H2_CLASS } from "@/ui/title-class";
 import { stockEntryHref } from "../inventory/stock-entry-link";
+import { countText } from "../lib/count-text";
 import { focusLater } from "../lib/focus";
 import {
   type FeeLine,
@@ -617,8 +618,7 @@ export function SummaryPanel({
         <div className="-mx-(--card-spacing) grid gap-3 border-border border-t px-(--card-spacing) pt-(--card-spacing)">
           {showRequired && errorCount > 0 ? (
             <ResultAlert tone="error">
-              Corrija {errorCount} {errorCount === 1 ? "campo" : "campos"} para
-              confirmar.
+              Corrija {countText(errorCount, "campo", "campos")} para confirmar.
             </ResultAlert>
           ) : null}
           <div
