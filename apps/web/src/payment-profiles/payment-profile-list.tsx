@@ -28,6 +28,7 @@ import { ProfileRowSkeleton } from "@/ui/skeleton";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { countText } from "../lib/count-text";
 import {
   describeFee,
   FEE_PARTS_SEPARATOR,
@@ -223,7 +224,7 @@ function RestoreButton({
 function ProfileRow(props: ProfileRowProps) {
   const { profile } = props;
   const active = profile.status === "active";
-  const count = `${profile.rules.length} ${profile.rules.length === 1 ? "regra" : "regras"}`;
+  const count = countText(profile.rules.length, "regra", "regras");
   return (
     <ListBlock.Row
       className="flex-wrap items-start"
