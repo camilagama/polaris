@@ -1,4 +1,5 @@
 import type { BillingPlanView } from "@polaris/contracts";
+import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { Money } from "@polaris/domain/money/money";
@@ -516,12 +517,11 @@ export function safeProviderUrl(value: string | null): string | null {
   }
 }
 
-export const REFUND_RULE =
-  "Você pode desistir em até 7 dias depois da primeira cobrança e receber o valor de volta.";
+export const REFUND_RULE = `Você pode desistir em até ${REFUND_WINDOW_DAYS} dias depois da primeira cobrança e receber o valor de volta.`;
 
 /** The rule once the window is over, with the day it ended (AS-14, Emenda 2; the mockup's text). */
 function refundRuleEndedText(endedOn: string): string {
-  return `O reembolso integral vale nos primeiros 7 dias depois da primeira cobrança. Esse prazo terminou em ${formatCalendarDate(endedOn)}.`;
+  return `O reembolso integral vale nos primeiros ${REFUND_WINDOW_DAYS} dias depois da primeira cobrança. Esse prazo terminou em ${formatCalendarDate(endedOn)}.`;
 }
 
 /**
