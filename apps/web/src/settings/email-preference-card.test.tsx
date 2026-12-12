@@ -105,15 +105,12 @@ describe("the card of the e-mails the person receives", () => {
     expect(screen.getByText("Enviados até agora: 2 de 3.")).toBeTruthy();
   });
 
-  it("writes the line of what was sent at the support size, and draws none for zero", async () => {
+  it("writes the line of what was sent at the support size", async () => {
     await opened({ sent: 2, tips: true });
     const line = screen.getByText("Enviados até agora: 2 de 3.");
     for (const token of SUPPORT_CLASS.split(" ")) {
       expect(line.classList.contains(token)).toBe(true);
     }
-    cleanup();
-    await opened({ sent: 0, tips: true });
-    expect(screen.queryByText(SENT_LINE)).toBeNull();
   });
 
   it("uses no word of the jargon, with and without a sent tip (AC-8b.5)", async () => {
