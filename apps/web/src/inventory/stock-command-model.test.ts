@@ -355,6 +355,30 @@ describe("write-off validation", () => {
     expect(issuesOf(limit)).toEqual([]);
   });
 
+  it("says nothing about the quantity when the balance is 0: the block notice speaks alone", () => {
+    const empty = { ...target, quantity: 0 };
+    const state = filled("write_off", writeOffFields, empty);
+    expect(issuesOf(state)).toEqual([]);
+    expect(visibleStockIssues({ ...state, showErrors: true })).toEqual([]);
+    expect(validateStockDraft(state.draft, empty, today).body).toBeNull();
+    expect(stockActionBlock("write_off", empty)).toBe(
+      "Não há saldo para baixar: esta variante está com saldo 0."
+    );
+  });
+
+  it("still refuses a write-off bigger than a balance above 0", () => {
+    const three = { ...target, quantity: 3 };
+    const issues = issuesOf(
+      filled("write_off", { quantity: "4", reasonCode: "damaged" }, three)
+    );
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({
+      field: "quantity",
+      message:
+        "A baixa não pode ser maior que o saldo exibido (3). Se o saldo mudou, atualize a lista.",
+    });
+  });
+
   it("cannot start without balance", () => {
     expect(stockActionBlock("write_off", { ...target, quantity: 0 })).toContain(
       "saldo 0"
