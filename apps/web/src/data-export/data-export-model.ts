@@ -10,6 +10,7 @@ import {
   rpcErrorReason,
   unconfirmedWriteFaultMessage,
 } from "../lib/rpc-error";
+import { RECENT_LOGIN_MINUTES } from "../offline/runtime/devices-model";
 
 export type ExportFormat = "json" | "csv" | "images";
 type ExportStatus = "requested" | "running" | "ready" | "failed" | "expired";
@@ -186,8 +187,7 @@ export function exportFileHref(
   return `/api/data-exports/${encodeURIComponent(exportId)}/files/${ordinal}?${query.toString()}`;
 }
 
-export const FRESH_SESSION_TEXT =
-  "Por segurança, para pedir a cópia é preciso ter entrado no Polaris há menos de 15 minutos. Saia, entre de novo e peça a cópia.";
+export const FRESH_SESSION_TEXT = `Por segurança, para pedir a cópia é preciso ter entrado no Polaris há menos de ${RECENT_LOGIN_MINUTES} minutos. Saia, entre de novo e peça a cópia.`;
 
 export interface RequestRefusal {
   /** Asking again now would only be refused the same way: the button stays off until the list is read again. */
