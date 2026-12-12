@@ -20,7 +20,7 @@ import { focusLater } from "../lib/focus";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { useStoreToday } from "../lib/use-store-today";
 import { orpcClient } from "../lib/orpc";
-import { isConnectionFailure } from "../lib/rpc-error";
+import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useHoldSwap } from "../lib/unsent-work";
 import {
@@ -120,6 +120,8 @@ export function CustomersPage() {
   const originRef = useRef<() => HTMLElement | null>(() => null);
   // the draft kept when the form was closed by Esc or "Fechar": "new", or the id of the customer being edited
   const keptRef = useRef<string | null>(null);
+  // the customer whose list row was read again after a conflict: the next save of it sends the list's version
+  const rereadVersionOfRef = useRef<string | null>(null);
   const noticeRef = useRef<string | null>(null);
   // a customer was just made: the notice offers "Cadastrar outro"
   const [justCreated, setJustCreated] = useState(false);
@@ -272,6 +274,31 @@ export function CustomersPage() {
       (await workerAnswers()) && (await latestReadAfterCut.current());
     setStaleAfterCut(!read);
   }, []);
+  /** A refused version is stale: the list is read again at once, without asking whether the Worker answers (it just did). */
+  const rereadAfterConflict = useCallback(
+    async (caughtError: unknown): Promise<boolean> => {
+      if (rpcErrorCode(caughtError) !== "CONFLICT") {
+        return false;
+      }
+      const read = await latestReadAfterCut.current().catch(() => false);
+      setStaleAfterCut(!read);
+      return read;
+    },
+    []
+  );
+  /**
+   * A creation has no version to be stale: only an edit reads again on a conflict, and only then is the list's version
+   * the one the next save sends (any other read of the list may hold a change the person never saw in the form).
+   */
+  const rereadAfterSaveFailure = useCallback(
+    async (caughtError: unknown, editingId: string | null) => {
+      if (editingId && (await rereadAfterConflict(caughtError))) {
+        rereadVersionOfRef.current = editingId;
+      }
+      rereadAfterCut(caughtError).catch(() => undefined);
+    },
+    [rereadAfterConflict, rereadAfterCut]
+  );
   useConnectionReturn(() => {
     if (staleAfterCut) {
       setStaleAfterCut(false);
@@ -304,6 +331,7 @@ export function CustomersPage() {
       setLoadError(null);
       setStatus(nextStatus);
       keptRef.current = null;
+      rereadVersionOfRef.current = null;
       setEditingCustomer(null);
       setDraft(emptyCustomerDraft);
       setDuplicateMatches([]);
@@ -336,6 +364,7 @@ export function CustomersPage() {
         `[data-customer-id="${customer.id}"] [data-row-open]`
       );
     if (keptRef.current !== customer.id) {
+      rereadVersionOfRef.current = null;
       setEditingCustomer(customer);
       setDraft(draftOfCustomer(customer));
     }
@@ -380,6 +409,7 @@ export function CustomersPage() {
   /** "Cancelar": the form closes and what was typed is thrown away. */
   const handleCancelEdit = useCallback(() => {
     keptRef.current = null;
+    rereadVersionOfRef.current = null;
     setFormOpen(false);
     setDuplicateMatches([]);
     setError(null);
@@ -435,6 +465,16 @@ export function CustomersPage() {
     return result.matches;
   }, [draft.email, draft.phone, organizationId, workspace]);
 
+  /** The version a save sends: the list's after a conflict read it again (the form's stays as the fallback), else the one the form opened with. */
+  const versionOf = useCallback(
+    (customer: CustomerReadModel) =>
+      rereadVersionOfRef.current === customer.id
+        ? (customers.find((row) => row.id === customer.id)?.version ??
+          customer.version)
+        : customer.version,
+    [customers]
+  );
+
   const persistCustomer = useCallback(async () => {
     const madeName = draft.name.trim();
     const profile = {
@@ -463,7 +503,7 @@ export function CustomersPage() {
     if (editingCustomer) {
       const updated = await orpcClient.customer.update({
         ...profile,
-        expectedVersion: editingCustomer.version,
+        expectedVersion: versionOf(editingCustomer),
         id: editingCustomer.id,
       });
       await keepLocalRow(workspace, updated.customer);
@@ -492,7 +532,7 @@ export function CustomersPage() {
     }
     await orpcClient.customer.create(profile);
     return `${newCustomerSubject(madeName)} cadastrado.`;
-  }, [draft, editingCustomer, organizationId, workspace]);
+  }, [draft, editingCustomer, organizationId, versionOf, workspace]);
 
   /**
    * Where the focus goes when a save ends. A failure is said in the form, which is still open, and takes the person to
@@ -557,13 +597,17 @@ export function CustomersPage() {
         setNotice(await persistCustomer());
         setJustCreated(!editingCustomer);
         keptRef.current = null;
+        rereadVersionOfRef.current = null;
         setFormOpen(false);
         await refreshList();
         outcome = "saved";
       } catch (caughtError) {
         setError(customerErrorMessage(caughtError, failureAction));
         if (failureAction === "save") {
-          rereadAfterCut(caughtError).catch(() => undefined);
+          await rereadAfterSaveFailure(
+            caughtError,
+            editingCustomer?.id ?? null
+          );
         }
       } finally {
         setPendingAction(null);
@@ -576,7 +620,7 @@ export function CustomersPage() {
       findDraftDuplicates,
       persistCustomer,
       refreshList,
-      rereadAfterCut,
+      rereadAfterSaveFailure,
       settleFocus,
     ]
   );
@@ -626,6 +670,7 @@ export function CustomersPage() {
         await refreshList();
       } catch (caughtError) {
         setError(customerErrorMessage(caughtError, action));
+        await rereadAfterConflict(caughtError);
         rereadAfterCut(caughtError).catch(() => undefined);
       } finally {
         setPendingAction(null);
@@ -637,6 +682,7 @@ export function CustomersPage() {
       focusFeedback,
       organizationId,
       refreshList,
+      rereadAfterConflict,
       rereadAfterCut,
       workspace,
     ]
