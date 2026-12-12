@@ -12,6 +12,27 @@ import {
 const BACK = { href: "/sales/history", label: "Voltar para o histórico" };
 const WORD_ON_SCREEN = />\s*Voltar/;
 
+const ACTION_BOX = /<div class="([^"]*)" data-title-actions=""/;
+
+describe("TitleLine with an action that keeps its width", () => {
+  const actionBox = (keeps: boolean) => {
+    const html = renderToStaticMarkup(
+      <TitleLine
+        action={<button type="button">Atualizar</button>}
+        actionKeepsWidth={keeps}
+      >
+        <h1>Resultado</h1>
+      </TitleLine>
+    );
+    return ACTION_BOX.exec(html)?.[1] ?? "";
+  };
+
+  it("stops the action box from shrinking only when asked", () => {
+    expect(actionBox(true)).toContain("min-[47.5rem]:shrink-0");
+    expect(actionBox(false)).not.toContain("shrink-0");
+  });
+});
+
 describe("TitleLine with back", () => {
   it("draws the arrow before the title, as a link named for the list, with no word on screen", () => {
     const html = renderToStaticMarkup(
