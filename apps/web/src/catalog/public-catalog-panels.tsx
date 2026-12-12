@@ -25,7 +25,7 @@ import { Switch } from "@/ui/switch";
 import { TextLink } from "@/ui/text-link";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { tabHref } from "../app-shell/navigation-model";
-import { quantityText } from "../lib/count-text";
+import { pluralWord, quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { listCountText } from "./list-page-model";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
@@ -556,7 +556,7 @@ export function ProductsCard(props: ProductsCardProps) {
         <div>
           <p className={SUPPORT_CLASS}>
             {formatQuantity(shownCount)} de {formatQuantity(products.length)}{" "}
-            {products.length === 1 ? "produto" : "produtos"} no catálogo.
+            {pluralWord(products.length, "produto", "produtos")} no catálogo.
           </p>
           <ActionMessages {...props.feedback} />
         </div>
