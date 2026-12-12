@@ -106,7 +106,7 @@ function QueueLines({ queue }: { queue: QueueState }) {
           </AlertDescription>
         </Alert>
       ) : null}
-      <p className="text-muted-foreground">{OTHER_DEVICES_TEXT}</p>
+      <p className={SUPPORT_CLASS}>{OTHER_DEVICES_TEXT}</p>
     </div>
   );
 }
