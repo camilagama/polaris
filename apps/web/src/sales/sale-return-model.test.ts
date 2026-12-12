@@ -378,7 +378,22 @@ describe("confirmation step", () => {
       "Total: 1 devolvida · nenhuma volta ao estoque · 1 não volta (por exemplo, com defeito)."
     );
     expect(review?.lines[0]?.text).toBe(
-      "Camiseta — Azul: 1 devolvida, 0 voltam ao estoque"
+      "Camiseta — Azul: 1 devolvida, nenhuma volta ao estoque"
+    );
+  });
+
+  it("keeps the singular and plural of the item line when some go back to stock", () => {
+    const two = returnReview(
+      confirming((s) => editReturned(editRestocked(s, 0, "2"), 0, "2"))
+    );
+    expect(two?.lines[0]?.text).toBe(
+      "Camiseta — Azul: 2 devolvidas, 2 voltam ao estoque"
+    );
+    const one = returnReview(
+      confirming((s) => editReturned(editRestocked(s, 0, "1"), 0, "2"))
+    );
+    expect(one?.lines[0]?.text).toBe(
+      "Camiseta — Azul: 2 devolvidas, 1 volta ao estoque"
     );
   });
 });
