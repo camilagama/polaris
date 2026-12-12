@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isRecord } from "./is-record";
 import { createListenerSet } from "./listener-set";
 
 const NONE: readonly string[] = [];
@@ -102,9 +103,9 @@ export function closedStoreToShow(
 
 /** The organization a call was made for: the requested context every tenant call carries. */
 export function requestedOrganizationId(input: unknown): string | null {
-  if (typeof input !== "object" || input === null) {
+  if (!isRecord(input)) {
     return null;
   }
-  const { organizationId } = input as { organizationId?: unknown };
+  const { organizationId } = input;
   return typeof organizationId === "string" ? organizationId : null;
 }
