@@ -1,3 +1,4 @@
+import { OWNER_MAX_RETROACTIVE_DAYS } from "@polaris/domain/sales/sale-dates";
 import { describe, expect, it } from "vitest";
 import {
   mapSaleSubmitError,
@@ -130,8 +131,7 @@ const REASON_ROWS: readonly ReasonRow[] = [
     code: "BAD_REQUEST",
     discardAttempt: true,
     kind: "bad_request",
-    message:
-      "A data da venda é mais antiga que o limite retroativo de 30 dias. Escolha uma data mais recente em “Data e hora da venda” e confirme de novo.",
+    message: `A data da venda é mais antiga que o limite retroativo de ${OWNER_MAX_RETROACTIVE_DAYS} dias. Escolha uma data mais recente em “Data e hora da venda” e confirme de novo.`,
     reason: "sale_occurred_too_old",
     refreshData: false,
   },
