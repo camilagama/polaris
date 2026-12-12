@@ -14,6 +14,7 @@ const BAR_TOUCH = 36;
 const BAR_MOUSE = 32;
 const PERIOD_BUTTON = /^Período/;
 const GOAL_PERIOD_BUTTON = /^Período da meta,/;
+const EMPTY_PERIOD_NAME = /Escolher período$/;
 const COMPETENCE_BUTTON = /^Data de competência,/;
 
 const CONTEXTS = [
@@ -75,6 +76,22 @@ const FORMS: readonly FormCase[] = [
   },
 ];
 
+/**
+ * The color a design token resolves to, read the way the browser computes a border: `--input` is what the date button
+ * draws at rest and `--destructive` what `aria-invalid` must win with.
+ */
+function tokenColor(page: Page, token: "--destructive" | "--input") {
+  return page.evaluate((name) => {
+    const probe = document.createElement("div");
+    probe.style.borderColor = `var(${name})`;
+    probe.style.borderStyle = "solid";
+    document.body.append(probe);
+    const color = getComputedStyle(probe).borderTopColor;
+    probe.remove();
+    return color;
+  }, token);
+}
+
 const BARS: readonly {
   button: (page: Page) => Locator;
   name: string;
@@ -126,6 +143,41 @@ for (const context of CONTEXTS) {
         expect(date.borderWidth, "espessura da borda").toBe(field.borderWidth);
       });
     }
+
+    test("resultado nova meta com erro: o período sem escolha mantém a borda vermelha do campo", async ({
+      page,
+    }) => {
+      await screenOf("resultado nova meta com erro").open(page, page.context());
+      const dialog = page.getByRole("dialog");
+      const period = dialog.getByRole("button", { name: GOAL_PERIOD_BUTTON });
+      await expect(period, "o período começa escolhido").not.toHaveAttribute(
+        "aria-invalid",
+        "true"
+      );
+      await period.click();
+      await page.getByRole("button", { exact: true, name: "Limpar" }).click();
+      await expect(period).toHaveAccessibleName(EMPTY_PERIOD_NAME);
+      await dialog.getByRole("button", { name: "Criar meta" }).click();
+      await expect(period, "o período vazio é inválido").toHaveAttribute(
+        "aria-invalid",
+        "true"
+      );
+      const [destructive, rest] = await Promise.all([
+        tokenColor(page, "--destructive"),
+        tokenColor(page, "--input"),
+      ]);
+      expect(destructive, "o vermelho e a borda de repouso diferem").not.toBe(
+        rest
+      );
+      await expect
+        .poll(async () => (await lookOf(period)).borderColor, {
+          message: "cor da borda do período em erro",
+        })
+        .toBe(destructive);
+      const date = await lookOf(period);
+      const field = await lookOf(groupOf(page.locator("#goal-create-name")));
+      expect(date.borderWidth, "espessura da borda").toBe(field.borderWidth);
+    });
 
     for (const bar of BARS) {
       test(`${bar.name}: o período continua o botão comum da barra`, async ({
