@@ -179,7 +179,7 @@ describe("GoalCreateForm: Esc, Cancelar e salvar", () => {
     const user = userEvent.setup();
     renderCreate({ disabled: true, saving: true });
     const creating = screen.getByRole("button", {
-      name: "Criando…",
+      name: "Salvando…",
     }) as HTMLButtonElement;
     const cancel = screen.getByRole("button", {
       name: "Cancelar",
