@@ -46,8 +46,10 @@ import {
   MAX_SALE_ITEMS,
   otherLinesQuantity,
   mapSaleSubmitError,
+  MONEY_TEXT_MAX_LENGTH,
   NO_PROFILE_CHOICE,
   parseLocalDateTime,
+  QUANTITY_TEXT_MAX_LENGTH,
   saleTimeIsWellFormed,
   parseMoneyText,
   parsePercentageText,
@@ -226,6 +228,20 @@ describe("decimal input parsing", () => {
     });
     expect(parsePercentageText("0.1234567").kind).toBe("invalid");
     expect(parsePercentageText("").kind).toBe("empty");
+  });
+});
+
+describe("text field length limits", () => {
+  it("sizes the money and quantity inputs from the model limits", () => {
+    expect(MONEY_TEXT_MAX_LENGTH).toBe(22);
+    expect(QUANTITY_TEXT_MAX_LENGTH).toBe(10);
+  });
+
+  it("fits the largest accepted money text in the field and rejects one more whole digit", () => {
+    const largest = `${"9".repeat(MONEY_TEXT_MAX_LENGTH - 4)},99`;
+    expect(largest.length).toBeLessThanOrEqual(MONEY_TEXT_MAX_LENGTH);
+    expect(parseMoneyText(largest).kind).toBe("ok");
+    expect(parseMoneyText(`9${largest}`).kind).toBe("too_large");
   });
 });
 
