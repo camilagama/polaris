@@ -927,6 +927,7 @@ export const SPEC_SCREENS = {
     "dashboard",
     "expenses",
   ],
+  "apps/web/e2e/dashboard/metas-ritmo-320.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/numero-em-mono.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/padrao-do-inicio.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/periodo-e-controle.e2e.ts": ["home", "dashboard"],
