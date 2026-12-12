@@ -48,3 +48,34 @@ describe("Copiar o e-mail da Ajuda", () => {
     ).toBeTruthy();
   });
 });
+
+describe("Copiar da Ajuda volta depois de 2 s", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it("o botão vira Copiado, a frase para leitor de tela some e o nome volta", async () => {
+    render(<HelpPage />);
+    await act(async () => {
+      screen.getByRole("button", { name: `Copiar ${SUPPORT_EMAIL}` }).click();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("button", { name: "Copiado" })).toBeTruthy();
+    expect(screen.getByText("E-mail copiado.")).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(
+      screen.getByRole("button", { name: `Copiar ${SUPPORT_EMAIL}` })
+    ).toBeTruthy();
+    expect(screen.queryByText("E-mail copiado.")).toBeNull();
+  });
+});

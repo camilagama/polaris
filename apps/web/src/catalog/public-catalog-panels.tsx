@@ -14,6 +14,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type FormEvent, useCallback, useState } from "react";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
+import { CopyButton, type CopyResult } from "@/ui/copy-button";
 import { EmptyState } from "@/ui/empty-state";
 import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
 import { ListBlock } from "@/ui/list-block";
@@ -285,44 +286,33 @@ interface SwitchCardProps {
 const SWITCH_REASON_ID = "public-catalog-switch-reason";
 
 /**
- * The address of the live catalog, written once: the link that opens it, the address itself and "Copiar". Copying
- * needs no connection. Without the clipboard (an http page, an old browser) the person selects the address.
+ * The address of the live catalog, written once: the link that opens it, the address itself and "Copiar" in one row that
+ * breaks when it does not fit, as in Ajuda. Copying needs no connection. Without the clipboard (an http page, an old
+ * browser) the person selects the address.
  */
 function LiveAddress({ address }: { address: string }) {
-  const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
-  const copy = useCallback(() => {
-    if (navigator.clipboard === undefined) {
-      setCopied("failed");
-      return;
-    }
-    navigator.clipboard
-      .writeText(address)
-      .then(() => setCopied("copied"))
-      .catch(() => setCopied("failed"));
-  }, [address]);
+  const [copied, setCopied] = useState<CopyResult | null>(null);
   return (
-    <div className="mt-3 grid gap-6">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <TextLink href={address} rel="noopener noreferrer" target="_blank">
-          Abrir o catálogo
-          <NewTabHint />
-        </TextLink>
-        <span className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
-          {address}
-        </span>
-      </p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Button onClick={copy} size="sm" type="button" variant="outline">
-          Copiar
-        </Button>
-        {/* a sentence that reports the result of an action stays in the foreground, never the muted tone; the copy error shares this paragraph */}
-        <p className="m-0 text-support" role="status">
-          {copied === "copied" ? "Endereço copiado." : null}
-          {copied === "failed"
-            ? "Não foi possível copiar. Selecione o endereço e copie."
-            : null}
+    <div className="mt-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
+        <p className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <TextLink href={address} rel="noopener noreferrer" target="_blank">
+            Abrir o catálogo
+            <NewTabHint />
+          </TextLink>
+          <span className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
+            {address}
+          </span>
         </p>
+        <CopyButton onResult={setCopied} text={address} />
       </div>
+      {/* a sentence that reports the result of an action stays in the foreground, never the muted tone; the copy error shares this paragraph */}
+      <p className="m-0 not-empty:mt-2 text-support" role="status">
+        {copied === "copied" ? "Endereço copiado." : null}
+        {copied === "failed"
+          ? "Não foi possível copiar. Selecione o endereço e copie."
+          : null}
+      </p>
     </div>
   );
 }
