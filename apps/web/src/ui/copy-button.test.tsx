@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, type ReactElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CopyButton } from "./copy-button";
 
 const writeText = vi.fn();
+const mounted: (() => void)[] = [];
 
 function setClipboard(value: unknown) {
   Object.defineProperty(navigator, "clipboard", {
@@ -12,9 +14,38 @@ function setClipboard(value: unknown) {
   });
 }
 
-async function press(name: string) {
+function mount(element: ReactElement) {
+  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  act(() => {
+    root.render(element);
+  });
+  let unmounted = false;
+  const unmount = () => {
+    if (unmounted) {
+      return;
+    }
+    unmounted = true;
+    act(() => root.unmount());
+    host.remove();
+  };
+  mounted.push(unmount);
+  return { host, unmount };
+}
+
+const button = (host: HTMLElement) => {
+  const found = host.querySelector("button");
+  if (!found) {
+    throw new Error("the button was not drawn");
+  }
+  return found;
+};
+
+async function press(host: HTMLElement) {
   await act(async () => {
-    screen.getByRole("button", { name }).click();
+    button(host).click();
     await Promise.resolve();
   });
 }
@@ -26,46 +57,54 @@ describe("CopyButton", () => {
     setClipboard({ writeText });
   });
   afterEach(() => {
-    cleanup();
+    for (const unmount of mounted.splice(0)) {
+      unmount();
+    }
     vi.useRealTimers();
   });
 
   it("um segundo toque recomeça os 2 s do Copiado", async () => {
     const onRest = vi.fn();
-    render(<CopyButton onRest={onRest} onResult={vi.fn()} text="x" />);
-    await press("Copiar");
+    const { host } = mount(
+      <CopyButton onRest={onRest} onResult={vi.fn()} text="x" />
+    );
+    await press(host);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1500);
     });
-    await press("Copiado");
+    await press(host);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1500);
     });
-    expect(screen.getByRole("button", { name: "Copiado" })).toBeTruthy();
+    expect(button(host).textContent).toBe("Copiado");
     expect(onRest).not.toHaveBeenCalled();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(500);
     });
-    expect(screen.getByRole("button", { name: "Copiar" })).toBeTruthy();
+    expect(button(host).textContent).toBe("Copiar");
     expect(onRest).toHaveBeenCalledTimes(1);
   });
 
   it("desmontado antes dos 2 s, não chama onRest", async () => {
     const onRest = vi.fn();
-    const { unmount } = render(
+    const { host, unmount } = mount(
       <CopyButton onRest={onRest} onResult={vi.fn()} text="x" />
     );
-    await press("Copiar");
+    await press(host);
     unmount();
     await vi.advanceTimersByTimeAsync(3000);
     expect(onRest).not.toHaveBeenCalled();
   });
 
-  it("diz o nome pedido enquanto parado e avisa o resultado", async () => {
+  it("diz o nome pedido enquanto parado, copia o texto e avisa o resultado", async () => {
     const onResult = vi.fn();
-    render(<CopyButton name="Copiar a@b.c" onResult={onResult} text="a@b.c" />);
-    await press("Copiar a@b.c");
+    const { host } = mount(
+      <CopyButton name="Copiar a@b.c" onResult={onResult} text="a@b.c" />
+    );
+    expect(button(host).getAttribute("aria-label")).toBe("Copiar a@b.c");
+    await press(host);
     expect(writeText).toHaveBeenCalledWith("a@b.c");
     expect(onResult).toHaveBeenCalledWith("copied");
+    expect(button(host).getAttribute("aria-label")).toBe("Copiado");
   });
 });
