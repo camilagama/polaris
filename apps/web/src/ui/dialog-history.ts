@@ -1,4 +1,4 @@
-import { createListenerSet } from "../lib/listener-set";
+import { createListenerSet } from "@/lib/listener-set";
 
 /**
  * The step back of a phone closes the form dialog (DESIGN.md, "Diálogo de formulário"). Below 760 px the form dialog
