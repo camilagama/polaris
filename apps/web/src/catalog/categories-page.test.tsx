@@ -623,10 +623,10 @@ describe("a category that changed in another place", () => {
     renderPage();
     await openRowMenu(user, "Camisetas", "Arquivar");
 
-    expect(await screen.findByText(GONE)).toBeTruthy();
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
     expect(screen.getByText("Camisetas")).toBeTruthy();
     finishRead?.();
+    expect(await screen.findByText(GONE)).toBeTruthy();
     await waitFor(() => expect(screen.queryByText("Camisetas")).toBeNull());
     await act(async () => {
       await Promise.resolve();
