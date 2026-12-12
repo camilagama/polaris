@@ -564,6 +564,12 @@ export interface ReturnReview {
   totalsText: string;
 }
 
+function restockedToStockText(quantity: number): string {
+  return quantity === 0
+    ? "nenhuma volta"
+    : quantityText(quantity, "volta", "voltam");
+}
+
 /** What the confirmation step shows: per item, and the stock effect. */
 export function returnReview(state: ReturnState): ReturnReview | null {
   const { input } = validateReturnDraft(state.draft);
@@ -585,10 +591,10 @@ export function returnReview(state: ReturnState): ReturnReview | null {
   return {
     lines: input.items.map((item) => ({
       key: `p${item.position}`,
-      text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: ${quantityText(item.returnedQuantity, "devolvida", "devolvidas")}, ${quantityText(item.restockedQuantity, "volta", "voltam")} ao estoque`,
+      text: `${labels.get(item.position) ?? `Item ${item.position + 1}`}: ${quantityText(item.returnedQuantity, "devolvida", "devolvidas")}, ${restockedToStockText(item.restockedQuantity)} ao estoque`,
     })),
     reasonText: returnReasonLabel(input.reasonCode),
-    totalsText: `Total: ${quantityText(returned, "devolvida", "devolvidas")} · ${quantityText(restocked, "volta", "voltam")} ao estoque · ${quantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito).`,
+    totalsText: `Total: ${quantityText(returned, "devolvida", "devolvidas")} · ${restockedToStockText(restocked)} ao estoque · ${quantityText(notRestocked, "não volta", "não voltam")} (por exemplo, com defeito).`,
   };
 }
 
@@ -684,7 +690,7 @@ export function returnSuccessMessage(result: ReturnSaleResult): string {
     (total, line) => total + line.restockedQuantity,
     0
   );
-  return `Devolução registrada: ${quantityText(returned, "unidade", "unidades")} no total; ${quantityText(restocked, "voltou", "voltaram")} ao estoque. O Polaris não processou nenhum reembolso.`;
+  return `Devolução registrada: ${quantityText(returned, "unidade", "unidades")} no total; ${restocked === 0 ? "nenhuma voltou" : quantityText(restocked, "voltou", "voltaram")} ao estoque. O Polaris não processou nenhum reembolso.`;
 }
 
 export function returnSucceeded(result: ReturnSaleResult): ReturnState {

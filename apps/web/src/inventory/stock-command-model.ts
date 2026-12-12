@@ -196,9 +196,17 @@ type FieldParse<T> =
   | { kind: "ok"; value: T };
 
 const wholeNumberPattern = /^\d{1,10}$/;
-const unitCostPattern = /^(\d+)(?:\.(\d{1,6}))?$/;
-const leadingZerosPattern = /^0+(?=\d)/;
 const MAX_COST_WHOLE_DIGITS = 18;
+const COST_DECIMAL_PLACES = 6;
+// Uma posição acima do maior texto válido (inteiros, vírgula e casas).
+const COST_TEXT_SLACK = 1;
+const unitCostPattern = new RegExp(
+  `^(\\d+)(?:\\.(\\d{1,${COST_DECIMAL_PLACES}}))?$`
+);
+const leadingZerosPattern = /^0+(?=\d)/;
+
+export const MAX_COST_TEXT_LENGTH =
+  MAX_COST_WHOLE_DIGITS + 1 + COST_DECIMAL_PLACES + COST_TEXT_SLACK;
 
 function parseWholeNumber(text: string, minimum: number): FieldParse<number> {
   const trimmed = text.trim();
@@ -568,7 +576,8 @@ function validateWriteOff(
       invalid: "Use um número inteiro maior que zero.",
     }
   );
-  if (quantity !== null && quantity > target.quantity) {
+  const blocked = stockActionBlock("write_off", target) !== null;
+  if (!blocked && quantity !== null && quantity > target.quantity) {
     issue(
       issues,
       "quantity",
@@ -590,6 +599,7 @@ function validateWriteOff(
   }
   const occurredOn = validateDate(draft.occurredOn, today, issues);
   return issues.length === 0 &&
+    !blocked &&
     quantity !== null &&
     draft.reasonCode !== "" &&
     occurredOn !== null
@@ -789,10 +799,10 @@ export function stockConsequence(action: StockAction): string {
 /* -------------------------------------------------------------------------- */
 
 export interface StockFailure {
-  /** The balance the field message quotes was read again (until then, and if the read fails, it says so without a number). */
-  balanceRead: boolean;
   /** The quantity read is not the one the panel showed: a version conflict can leave it the same. */
   balanceMoved: boolean;
+  /** The balance the field message quotes was read again (until then, and if the read fails, it says so without a number). */
+  balanceRead: boolean;
   /** The attempt cannot be resent as is: the next confirm gets a fresh one. */
   discardAttempt: boolean;
   /** The field the refusal is about: the message sits there, not in the alert at the foot of the panel. */
@@ -1247,8 +1257,11 @@ function markBalanceRead(
     : state;
 }
 
-/** Format errors always show; "not filled in yet" ones only after a review try. */
+/** Format errors always show; "not filled in yet" ones only after a review try. A blocked action shows none: the block notice speaks alone. */
 export function visibleStockIssues(state: StockCommandState): StockIssue[] {
+  if (stockActionBlock(state.action, state.target) !== null) {
+    return [];
+  }
   const { issues } = validateStockDraft(state.draft, state.target, state.today);
   return state.showErrors ? issues : issues.filter((found) => !found.empty);
 }

@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import { isDate, isMoney, isPercent } from "./period-summary-cache";
 
 describe("a date the Início cache accepts", () => {
-  it.each(["2026-10-18", "2028-02-29", "2026-12-31"])("accepts %s", (value) => {
-    expect(isDate(value)).toBe(true);
-  });
+  it.each(["0001-01-01", "2026-10-18", "2028-02-29", "2026-12-31"])(
+    "accepts %s",
+    (value) => {
+      expect(isDate(value)).toBe(true);
+    }
+  );
 
   it.each([
+    "0000-01-01",
     "2026-02-30",
     "2026-02-29",
     "2026-13-01",
@@ -22,6 +26,10 @@ describe("a date the Início cache accepts", () => {
       expect(isDate(value)).toBe(false);
     }
   );
+
+  it("refuses a number", () => {
+    expect(isDate(20_261_001)).toBe(false);
+  });
 });
 
 describe("money text the Início cache accepts", () => {

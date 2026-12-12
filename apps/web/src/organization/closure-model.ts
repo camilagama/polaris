@@ -14,6 +14,7 @@ import {
   rpcErrorReason,
 } from "../lib/rpc-error";
 import { SESSION_ENDED_TITLE } from "../lib/session-ended-text";
+import { RECENT_LOGIN_MINUTES } from "../offline/runtime/devices-model";
 
 export const CLOSE_SECTION_TITLE = "Encerrar a loja";
 export const CLOSE_SECTION_TEXT =
@@ -44,8 +45,7 @@ export const CLOSE_ALREADY_CLOSED_TEXT =
   "Esta loja já foi encerrada. Veja a loja encerrada.";
 export const CLOSE_FORBIDDEN_TEXT =
   "Só o dono da loja pode encerrá-la. Nada foi encerrado.";
-export const CLOSE_FRESH_SESSION_TEXT =
-  "Por segurança, para encerrar a loja é preciso ter entrado há menos de 15 minutos. Saia, entre de novo e encerre a loja. Nada foi encerrado.";
+export const CLOSE_FRESH_SESSION_TEXT = `Por segurança, para encerrar a loja é preciso ter entrado há menos de ${RECENT_LOGIN_MINUTES} minutos. Saia, entre de novo e encerre a loja. Nada foi encerrado.`;
 export const CLOSE_SESSION_TEXT = `${SESSION_ENDED_TITLE}. Entre de novo para encerrar a loja. Nada foi encerrado.`;
 export const CLOSE_UNCONFIRMED_TEXT =
   "O encerramento não foi confirmado. A loja pode ter sido encerrada: veja a loja encerrada antes de tentar novamente.";

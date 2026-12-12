@@ -24,6 +24,7 @@ import {
   type CatalogView,
   type ChoiceOption,
   NEW_PRODUCT_LABEL,
+  QUANTITY_TEXT_MAX_LENGTH,
 } from "./sale-form-model";
 
 /** The words of the "who splits the installments" field, shared by the payment profiles and the sale. */
@@ -360,7 +361,7 @@ export function QuantityStepper({
             className="px-1 text-center"
             id={id}
             inputMode="numeric"
-            maxLength={10}
+            maxLength={QUANTITY_TEXT_MAX_LENGTH}
             onChange={handleChange}
             value={value}
           />

@@ -2,7 +2,7 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import type { ReactNode, Ref } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "./alert";
@@ -60,6 +60,8 @@ interface ResultAlertProps {
   action?: { label: string; onClick: () => void } | undefined;
   /** The sentence. */
   children: ReactNode;
+  /** The `id` of the element that holds only the sentence, for a region that takes its name from it: the description when nothing else is in it, a `span` around the sentence otherwise. */
+  sentenceId?: string | undefined;
   /** Classes for the alert itself (an entry animation); the focus ring comes with `ref`. */
   className?: string | undefined;
   /** What follows the sentence (the way to the Pro after a plan's limit). */
@@ -93,6 +95,7 @@ export function ResultAlert({
   id,
   onUndo,
   ref,
+  sentenceId,
   stacked,
   tone,
   undoDisabled,
@@ -100,6 +103,7 @@ export function ResultAlert({
 }: ResultAlertProps) {
   const Icon = TONE_ICON[tone];
   const beside = Boolean(action || onUndo);
+  const sentenceAlone = !(beside || extra || stacked);
   let layout = "";
   if (stacked) {
     layout = ` ${STACKED_CLASS}`;
@@ -116,8 +120,15 @@ export function ResultAlert({
       variant={TONE_VARIANT[tone]}
     >
       <Icon aria-hidden="true" />
-      <AlertDescription className={`${WRAP_CLASS}${layout}`}>
-        {children}
+      <AlertDescription
+        className={`${WRAP_CLASS}${layout}`}
+        id={sentenceAlone ? sentenceId : undefined}
+      >
+        {sentenceId && !sentenceAlone ? (
+          <span id={sentenceId}>{children}</span>
+        ) : (
+          children
+        )}
         {extra}
         {action ? (
           <ResultLink label={action.label} onClick={action.onClick} />
@@ -159,7 +170,8 @@ interface ResultNoticeProps {
 
 /**
  * What the last action did, at the top of a screen or a dialog: the region that takes the focus (`focus-ring`, the
- * radius of the alert) with the alerts it holds, error first and success last. Nothing is drawn, not even a gap,
+ * radius of the alert) with the alerts it holds, error first and success last. The region is a `group` named by the
+ * sentences it shows, so the screen reader says the result when the focus lands. Nothing is drawn, not even a gap,
  * without a message.
  */
 export function ResultNotice({
@@ -176,18 +188,36 @@ export function ResultNotice({
   undoReasonId,
   warning,
 }: ResultNoticeProps) {
+  const baseId = useId();
   if (!(error || notice || uncertain || warning)) {
     return null;
   }
+  const errorId = `${baseId}-error`;
+  const uncertainId = `${baseId}-uncertain`;
+  const warningId = `${baseId}-warning`;
+  const noticeId = `${baseId}-notice`;
+  const labelledBy = [
+    error ? errorId : null,
+    uncertain ? uncertainId : null,
+    warning ? warningId : null,
+    notice ? noticeId : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
+    // A named region for the focus to land on, not a form section: no fieldset (it would also switch its controls off).
+    // biome-ignore lint/a11y/useSemanticElements: see above
     <div
+      aria-labelledby={labelledBy}
       className="focus-ring grid gap-2 rounded-lg"
       ref={regionRef}
+      role="group"
       tabIndex={-1}
     >
       {error ? (
         <ResultAlert
           extra={errorExtra}
+          sentenceId={errorId}
           stacked={
             onRetryError ? <RetryButton onClick={onRetryError} /> : undefined
           }
@@ -198,6 +228,7 @@ export function ResultNotice({
       ) : null}
       {uncertain ? (
         <ResultAlert
+          sentenceId={uncertainId}
           stacked={
             uncertainAction ? (
               <Button
@@ -215,11 +246,16 @@ export function ResultNotice({
           {uncertain}
         </ResultAlert>
       ) : null}
-      {warning ? <ResultAlert tone="warning">{warning}</ResultAlert> : null}
+      {warning ? (
+        <ResultAlert sentenceId={warningId} tone="warning">
+          {warning}
+        </ResultAlert>
+      ) : null}
       {notice ? (
         <ResultAlert
           action={noticeAction}
           onUndo={onUndo}
+          sentenceId={noticeId}
           tone="success"
           undoDisabled={undoDisabled}
           undoReasonId={undoReasonId}

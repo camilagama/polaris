@@ -1,3 +1,8 @@
+import {
+  CategoryNameError,
+  MAX_CATEGORY_NAME_LENGTH,
+  normalizeCategoryName,
+} from "@polaris/domain/catalog/category";
 import { describe, expect, it } from "vitest";
 import {
   categoryActionNotice,
@@ -20,6 +25,31 @@ describe("the name of a category", () => {
     expect(categoryNameCountLabel("a".repeat(101))).toBe(
       "Limite de 100 caracteres excedido (101)."
     );
+  });
+});
+
+describe("the limit of the name of a category", () => {
+  const atLimit = "a".repeat(MAX_CATEGORY_NAME_LENGTH);
+  const overLimit = "a".repeat(MAX_CATEGORY_NAME_LENGTH + 1);
+
+  it("is the one the domain enforces: the limit passes, one more fails", () => {
+    expect(normalizeCategoryName(atLimit)).toBe(atLimit);
+    expect(() => normalizeCategoryName(overLimit)).toThrow(CategoryNameError);
+  });
+
+  it("is the one the counter shows: full at the limit, excess one past it", () => {
+    expect(categoryNameIsTooLong(atLimit)).toBe(false);
+    expect(categoryNameCountLabel(atLimit)).toBe(
+      `${MAX_CATEGORY_NAME_LENGTH}/${MAX_CATEGORY_NAME_LENGTH} caracteres`
+    );
+    expect(categoryNameIsTooLong(overLimit)).toBe(true);
+    expect(categoryNameCountLabel(overLimit)).toBe(
+      `Limite de ${MAX_CATEGORY_NAME_LENGTH} caracteres excedido (${MAX_CATEGORY_NAME_LENGTH + 1}).`
+    );
+  });
+
+  it("stays at 100", () => {
+    expect(MAX_CATEGORY_NAME_LENGTH).toBe(100);
   });
 });
 

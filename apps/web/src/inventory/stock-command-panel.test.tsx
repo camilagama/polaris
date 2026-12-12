@@ -59,6 +59,18 @@ function render(
 const TITLE_LINE =
   'Saldo atual: 26 · custo médio <span class="whitespace-nowrap tabular-nums">R$ 12,00</span>';
 
+describe("the write-off panel on a variant with no balance", () => {
+  it("shows the block notice and no field error", () => {
+    const html = render("write_off", false, { ...target, quantity: 0 });
+    expect(html).toContain(
+      "Não há saldo para baixar: esta variante está com saldo 0."
+    );
+    expect(html).not.toContain('aria-invalid="true"');
+    expect(html).not.toContain('data-invalid="true"');
+    expect(html).not.toContain("maior que o saldo");
+  });
+});
+
 describe("the line under the title of the movement panel", () => {
   it("is left out inside the row, which already says the balance and the cost", () => {
     const html = render("write_off", false);

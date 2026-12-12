@@ -1,3 +1,5 @@
+import { createListenerSet } from "@/lib/listener-set";
+
 /**
  * The step back of a phone closes the form dialog (DESIGN.md, "Diálogo de formulário"). Below 760 px the form dialog
  * looks like a screen, and "voltar" is how one leaves a screen: each open form dialog has an entry of its own in the
@@ -175,18 +177,12 @@ export function dialogEntries(): DialogEntries {
  * root says it opened and closed, so no screen has to declare it.
  */
 let openDialogs = 0;
-const openListeners = new Set<() => void>();
-
-function emitOpen(): void {
-  for (const listener of openListeners) {
-    listener();
-  }
-}
+const openListeners = createListenerSet();
 
 /** A dialog opened; the returned function says it closed (once, however many times it is called). */
 export function holdOpenDialog(): () => void {
   openDialogs += 1;
-  emitOpen();
+  openListeners.emit();
   let released = false;
   return () => {
     if (released) {
@@ -194,7 +190,7 @@ export function holdOpenDialog(): () => void {
     }
     released = true;
     openDialogs -= 1;
-    emitOpen();
+    openListeners.emit();
   };
 }
 
@@ -202,7 +198,4 @@ export function openDialogCount(): number {
   return openDialogs;
 }
 
-export function subscribeOpenDialogs(listener: () => void): () => void {
-  openListeners.add(listener);
-  return () => openListeners.delete(listener);
-}
+export const subscribeOpenDialogs = openListeners.subscribe;

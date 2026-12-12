@@ -13,6 +13,9 @@ import { SCREENS, VIEWPORTS } from "./ui-screens";
  */
 const LINE_GAP = 16;
 
+/** A tab's title on a phone is centered in the row of the arrow (the height of a control), taller than the title's own box. */
+const ARROW_ROW_SLACK = 8;
+
 /** The tab already names the screen, so its (i) sits on the header of the list and not on the title line. */
 const ABOUT_ON_THE_LIST = new Set(["Formas de receber"]);
 
@@ -73,6 +76,7 @@ interface Geometry {
   beforeAnyCard: boolean;
   button: { bottom: number; left: number; right: number; top: number };
   inCard: boolean;
+  inTab: boolean;
   title: { bottom: number; left: number; right: number; top: number };
   viewportWidth: number;
 }
@@ -87,7 +91,8 @@ function geometryOf(
       const everything = [...document.querySelectorAll("*")];
       const precedes = (first: Element, second: Element) =>
         everything.indexOf(first) < everything.indexOf(second);
-      const title = [...document.querySelectorAll("h1")].find(
+      // a tab of Configurações on a phone draws its title as an h2 on the arrow's line
+      const title = [...document.querySelectorAll("h1, h2")].find(
         (candidate) => candidate.textContent?.trim() === headingText
       ) as HTMLElement;
       const button = [...document.querySelectorAll("button")].find(
@@ -111,6 +116,7 @@ function geometryOf(
         beforeAnyCard: card === null || precedes(button, card),
         button: box(button),
         inCard: button.closest('[data-slot="card"]') !== null,
+        inTab: button.closest('[role="tabpanel"]') !== null,
         title: box(title),
         viewportWidth: innerWidth,
       };
@@ -216,7 +222,7 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
         expect(shape.afterTitleInTabOrder, "logo depois do título no Tab").toBe(
           true
         );
-        await page.getByRole("heading", { level: 1, name: heading }).click();
+        await page.getByRole("heading", { exact: true, name: heading }).click();
         const aboutButton = page.getByRole("button", {
           exact: true,
           name: `Sobre ${heading}`,
@@ -234,12 +240,20 @@ for (const { action, hasAbout, heading, screen: screenName } of ACTIONS) {
           await expect(aboutButton, "sem (i) no título").toHaveCount(0);
         }
         await page.keyboard.press("Tab");
+        if (shape.inTab) {
+          // a screen drawn as a tab has its panel, focusable, between the title above the tabs and the action
+          await expect(
+            page.getByRole("tabpanel"),
+            "o Tab vai primeiro ao painel"
+          ).toBeFocused();
+          await page.keyboard.press("Tab");
+        }
         await expect(
           page.getByRole("button", { exact: true, name: action }),
           "o primeiro Tab depois do título (e do (i) dele)"
         ).toBeFocused();
         expect(shape.button.top).toBeLessThanOrEqual(
-          shape.title.bottom + LINE_GAP
+          shape.title.bottom + LINE_GAP + (shape.inTab ? ARROW_ROW_SLACK : 0)
         );
         if (context.viewport.width < WIDE_FROM) {
           expect(shape.button.top, "abaixo do título").toBeGreaterThanOrEqual(

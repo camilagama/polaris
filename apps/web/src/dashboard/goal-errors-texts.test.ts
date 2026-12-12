@@ -1,3 +1,7 @@
+import {
+  MAX_GOAL_NAME_LENGTH,
+  MAX_GOAL_PERIOD_DAYS,
+} from "@polaris/domain/goals/goal";
 import { describe, expect, it } from "vitest";
 import { type GoalAction, goalErrorMessage } from "./goal-errors";
 
@@ -42,6 +46,15 @@ describe("goalErrorMessage: frases por código e por ação", () => {
       "Confira o nome e o valor da meta. O valor precisa ser maior que zero e o nome tem no máximo 100 caracteres."
     );
     expect(create).not.toBe(update);
+  });
+
+  it("os limites ditos no BAD_REQUEST de meta vêm do domínio", () => {
+    expect(goalErrorMessage({ code: "BAD_REQUEST" }, "create")).toContain(
+      `${MAX_GOAL_PERIOD_DAYS} dias`
+    );
+    expect(goalErrorMessage({ code: "BAD_REQUEST" }, "update")).toContain(
+      `${MAX_GOAL_NAME_LENGTH} caracteres`
+    );
   });
 
   it.each(["cancel", "history", "load"] as const)(

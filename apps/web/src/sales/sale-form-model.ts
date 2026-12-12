@@ -203,10 +203,14 @@ type FieldParse<T> =
 
 const integerPattern = /^\d{1,10}$/;
 const moneyPattern = /^(\d+)(?:\.(\d{1,2}))?$/;
+const thousandsMoneyPattern = /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/;
 const percentagePattern = /^(\d+)(?:\.(\d{1,6}))?$/;
 const leadingZerosPattern = /^0+(?=\d)/;
 const MAX_MONEY_WHOLE_DIGITS = 18;
 const MAX_PERCENTAGE_WHOLE_DIGITS = 12;
+/** Whole digits, the separator, two decimals and one spare character. */
+export const MONEY_TEXT_MAX_LENGTH = MAX_MONEY_WHOLE_DIGITS + 1 + 2 + 1;
+export const QUANTITY_TEXT_MAX_LENGTH = String(MAX_QUANTITY).length;
 
 /** Accepts a comma or a dot as the decimal separator, like the profile page. */
 function normalizeDecimalText(text: string): string {
@@ -255,11 +259,20 @@ export function stepQuantity(text: string, step: 1 | -1): string | null {
   return next < 1 || next > MAX_QUANTITY ? null : String(next);
 }
 
-/** Returns a normalized non-negative BRL string with exactly two decimals. */
-export function parseMoneyText(text: string): FieldParse<string> {
+type MoneyParse = FieldParse<string> | { kind: "thousands_separator" };
+
+/**
+ * Returns a normalized non-negative BRL string with exactly two decimals.
+ * A dot as thousands separator ("1.234,50") is refused with its own kind,
+ * because "1.234" alone cannot be told apart from a dot decimal.
+ */
+export function parseMoneyText(text: string): MoneyParse {
   const trimmed = text.trim();
   if (trimmed === "") {
     return { kind: "empty" };
+  }
+  if (thousandsMoneyPattern.test(trimmed)) {
+    return { kind: "thousands_separator" };
   }
   const match = moneyPattern.exec(normalizeDecimalText(trimmed));
   if (!match) {
@@ -1507,7 +1520,7 @@ function pushIssue(
 }
 
 function moneyIssue(
-  parse: FieldParse<string>,
+  parse: MoneyParse,
   emptyMessage: string
 ): { empty: boolean; message: string } | null {
   switch (parse.kind) {
@@ -1518,7 +1531,12 @@ function moneyIssue(
     case "too_large":
       return {
         empty: false,
-        message: "O valor excede o limite de 18 dígitos inteiros.",
+        message: `O valor excede o limite de ${MAX_MONEY_WHOLE_DIGITS} dígitos inteiros.`,
+      };
+    case "thousands_separator":
+      return {
+        empty: false,
+        message: "Digite sem ponto de milhar. Ex.: 1234,50.",
       };
     default:
       return {
@@ -1818,8 +1836,7 @@ function calculationIssue(
     return {
       empty: false,
       key: formFieldKeys.totals,
-      message:
-        "Algum valor ou o total da venda excede o limite de 18 dígitos inteiros em BRL.",
+      message: `Algum valor ou o total da venda excede o limite de ${MAX_MONEY_WHOLE_DIGITS} dígitos inteiros em BRL.`,
     };
   }
   if (error instanceof InvalidSaleAdjustmentError) {
@@ -2931,8 +2948,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "sale_adjustment_limit",
     {
-      message:
-        "Algum valor ou o total da venda excede o limite de 18 dígitos inteiros em BRL.",
+      message: `Algum valor ou o total da venda excede o limite de ${MAX_MONEY_WHOLE_DIGITS} dígitos inteiros em BRL.`,
     },
   ],
 ]);
