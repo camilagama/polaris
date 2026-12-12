@@ -35,6 +35,7 @@ import { BlockHeader } from "@/ui/block-header";
 import { BlockSkeleton } from "@/ui/block-skeleton";
 import { Button } from "@/ui/button";
 import { ButtonGroup } from "@/ui/button-group";
+import { CopyButton } from "@/ui/copy-button";
 import { OnDemandCalendar } from "@/ui/calendar-on-demand";
 import {
   Card,
@@ -1427,6 +1428,13 @@ export function UiGallery() {
               <LinkButton external href="/termos" variant="outline">
                 Termos de Uso
               </LinkButton>
+            </div>
+          </Section>
+
+          <Section title="Copiar">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-5">
+              <span className="text-muted-foreground">loja-da-ana</span>
+              <CopyButton onResult={noop} text="loja-da-ana" />
             </div>
           </Section>
 

@@ -1,9 +1,8 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
-import CheckIcon from "lucide-react/dist/esm/icons/check";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { Button } from "@/ui/button";
+import { CopyButton, type CopyResult } from "@/ui/copy-button";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
@@ -21,50 +20,18 @@ export const BEFORE_WRITING = [
   "Anote a versão do app: ela fica no fim de Configurações.",
 ] as const;
 
-const COPIED_LABEL_MS = 2000;
-
 /** A phone with no mail app does nothing on a `mailto:`: the address can be copied beside it. */
 function CopyAddress({ address }: { address: string }) {
-  const [state, setState] = useState<"copied" | "failed" | null>(null);
-  const [copies, setCopies] = useState(0);
-  useEffect(() => {
-    if (copies === 0) {
-      return;
-    }
-    const timer = setTimeout(() => setState(null), COPIED_LABEL_MS);
-    return () => clearTimeout(timer);
-  }, [copies]);
-  const copy = useCallback(() => {
-    if (navigator.clipboard === undefined) {
-      setState("failed");
-      return;
-    }
-    navigator.clipboard
-      .writeText(address)
-      .then(() => {
-        setState("copied");
-        setCopies((count) => count + 1);
-      })
-      .catch(() => setState("failed"));
-  }, [address]);
+  const [state, setState] = useState<CopyResult | null>(null);
+  const rest = useCallback(() => setState(null), []);
   return (
     <>
-      <Button
-        aria-label={state === "copied" ? "Copiado" : `Copiar ${address}`}
-        onClick={copy}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        {state === "copied" ? (
-          <>
-            <CheckIcon aria-hidden="true" data-icon="inline-start" />
-            Copiado
-          </>
-        ) : (
-          "Copiar"
-        )}
-      </Button>
+      <CopyButton
+        name={`Copiar ${address}`}
+        onRest={rest}
+        onResult={setState}
+        text={address}
+      />
       <p className="sr-only" role="status">
         {state === "copied" ? "E-mail copiado." : null}
       </p>
