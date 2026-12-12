@@ -32,5 +32,6 @@ Preconditions:
 ## Gotchas
 
 - Só o nome não basta: sem telefone nem e-mail, o Dialog mostra o `alert` "Informe ao menos um telefone ou e-mail para o cliente."
+- E-mail incompleto (`abc@`) não vai ao servidor: só o campo E-mail fica `aria-invalid`, com "Digite um e-mail completo, como nome@exemplo.com." junto ao botão e o foco nele; vale também em "Salvar alterações". E-mail vazio com telefone salva.
 - Repetir o mesmo telefone abre o aviso de possível duplicado em vez de cadastrar; o drive pronto gera um telefone novo a cada execução.
 - Sem conexão, com escrita offline, a mensagem é outra: "Salvo neste aparelho. Envia quando a conexão voltar." (não acontece na loja Free).

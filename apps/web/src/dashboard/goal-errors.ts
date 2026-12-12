@@ -1,4 +1,8 @@
 import {
+  MAX_GOAL_NAME_LENGTH,
+  MAX_GOAL_PERIOD_DAYS,
+} from "@polaris/domain/goals/goal";
+import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   rpcErrorCode,
@@ -9,10 +13,8 @@ import { isLimitReached } from "../subscription/limit-help-model";
 export type GoalAction = "cancel" | "create" | "history" | "load" | "update";
 
 const BAD_REQUEST_MESSAGES: Partial<Record<GoalAction, string>> = {
-  create:
-    "Confira o que a meta mede, o período e o valor da meta. O valor precisa ser maior que zero, o período tem no máximo 366 dias e o início fica entre 2000 e um ano à frente.",
-  update:
-    "Confira o nome e o valor da meta. O valor precisa ser maior que zero e o nome tem no máximo 100 caracteres.",
+  create: `Confira o que a meta mede, o período e o valor da meta. O valor precisa ser maior que zero, o período tem no máximo ${MAX_GOAL_PERIOD_DAYS} dias e o início fica entre 2000 e um ano à frente.`,
+  update: `Confira o nome e o valor da meta. O valor precisa ser maior que zero e o nome tem no máximo ${MAX_GOAL_NAME_LENGTH} caracteres.`,
 };
 
 const CONFLICT_MESSAGES: Partial<Record<GoalAction, string>> = {

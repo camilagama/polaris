@@ -130,6 +130,9 @@ describe("offlineCopyNotice", () => {
     expect(offlineCopyNotice(readAt, "UTC", 1).pending).toBe(
       "Há 1 alteração guardada neste aparelho que ainda não entra no resultado."
     );
+    expect(offlineCopyNotice(readAt, "UTC", 1272).pending).toBe(
+      "Há 1.272 alterações guardadas neste aparelho que ainda não entram no resultado."
+    );
   });
 });
 
@@ -154,6 +157,27 @@ describe("qualityMessages", () => {
       "2 vendas sem taxa de processamento conhecida: as vendas entram nos totais, mas as taxas delas ficaram fora do cálculo.",
       "1 venda com antecipação sem taxa conhecida: a venda entra nos totais, mas a taxa dela ficou fora do cálculo.",
       "Nenhuma despesa registrada neste período: o resultado pode estar acima do real.",
+    ]);
+  });
+
+  it("groups the thousands in each count", () => {
+    expect(
+      qualityMessages({
+        ...completeQuality,
+        anticipationFeesUnknown: 1272,
+        itemLinesWithUnknownCost: 1272,
+        level: "partial",
+        missing: [
+          "unknown_cost",
+          "unknown_processing_fee",
+          "unknown_anticipation_fee",
+        ],
+        processingFeesUnknown: 1272,
+      })
+    ).toEqual([
+      "1.272 linhas de itens vendidos sem custo conhecido: o custo delas não entrou no CMV.",
+      "1.272 vendas sem taxa de processamento conhecida: as vendas entram nos totais, mas as taxas delas ficaram fora do cálculo.",
+      "1.272 vendas com antecipação sem taxa conhecida: as vendas entram nos totais, mas as taxas delas ficaram fora do cálculo.",
     ]);
   });
 

@@ -29,22 +29,34 @@ vi.mock("../lib/orpc", () => ({
   },
 }));
 
+vi.mock("../lib/browser-connection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/browser-connection")>()),
+  workerAnswers: () => Promise.resolve(true),
+}));
+
 vi.mock("../lib/read-with-retry", () => ({
   readWithRetry: <T,>(read: (signal: AbortSignal) => Promise<T>) =>
     read(new AbortController().signal),
 }));
 
 import { StaticOrganizationProvider } from "../lib/current-organization";
-import { CONTACT_REQUIRED_TEXT, customerErrorMessage } from "./customers-model";
+import { CHANGE_OUTCOME_UNKNOWN } from "../lib/rpc-error";
+import {
+  CONTACT_REQUIRED_TEXT,
+  CUSTOMER_EMAIL_INVALID_TEXT,
+  customerErrorMessage,
+} from "./customers-model";
 import { CustomersPage } from "./customers-page";
 
 type User = ReturnType<typeof userEvent.setup>;
 
 const NOW = new Date("2026-11-15T15:00:00.000Z");
 const organizationId = "org_1";
+const REVISE_FIELDS = /Revise os campos/;
 const NAME_LABEL = /^Nome/;
 const PHONE_LABEL = /^Telefone/;
 const EMAIL_LABEL = /^E-mail/;
+const GENERIC_REFUSAL = /Confira o nome/;
 const ACTIONS_BUTTON = "Mais ações para Ana Lima";
 const NEW_BUTTON = { name: "Novo cliente" };
 const SUBMIT_BUTTON = { name: "Cadastrar cliente" };
@@ -150,6 +162,62 @@ describe("CustomersPage: contact before the server", () => {
     await user.type(screen.getByLabelText(EMAIL_LABEL), "a");
 
     expect(within(dialog).queryByText(CONTACT_REQUIRED_TEXT)).toBeNull();
+  });
+});
+
+describe("CustomersPage: e-mail before the server", () => {
+  it("marks only the e-mail, ties it to the sentence, sends the focus to it and does not call the server for a malformed e-mail", async () => {
+    const user = userEvent.setup();
+    await openPage(user);
+    await fillAna(user);
+    await user.type(screen.getByLabelText(EMAIL_LABEL), "abc@");
+
+    await submit(user);
+
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByText(CUSTOMER_EMAIL_INVALID_TEXT);
+    const sentence = document.getElementById("customer-contact-error");
+    expect(sentence?.textContent).toBe(CUSTOMER_EMAIL_INVALID_TEXT);
+    const email = screen.getByLabelText(EMAIL_LABEL);
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(email.getAttribute("aria-describedby")).toBe(
+      "customer-contact-error"
+    );
+    const phone = screen.getByLabelText(PHONE_LABEL);
+    expect(phone.getAttribute("aria-invalid")).toBeNull();
+    expect(phone.getAttribute("aria-describedby")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(findPossibleDuplicates).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(within(dialog).queryByText(GENERIC_REFUSAL)).toBeNull();
+
+    await user.type(email, "x");
+
+    expect(within(dialog).queryByText(CUSTOMER_EMAIL_INVALID_TEXT)).toBeNull();
+    expect(email.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("saves with a phone and an empty e-mail", async () => {
+    const user = userEvent.setup();
+    await openPage(user);
+    await fillAna(user);
+
+    await submit(user);
+
+    expect(await screen.findByText(ANA_NOTICE)).toBeTruthy();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves once the e-mail is complete", async () => {
+    const user = userEvent.setup();
+    await openPage(user);
+    await fillAna(user);
+    await user.type(screen.getByLabelText(EMAIL_LABEL), "ana@exemplo.com");
+
+    await submit(user);
+
+    expect(await screen.findByText(ANA_NOTICE)).toBeTruthy();
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -382,6 +450,30 @@ describe("CustomersPage: a save that fails", () => {
     expect(list).toHaveBeenCalledTimes(1);
     expect(within(dialog).getByRole("button", SUBMIT_BUTTON)).toBeTruthy();
     expect(within(dialog).queryByText("Salvando…")).toBeNull();
+  });
+});
+
+describe("CustomersPage: a save whose answer the connection cut", () => {
+  it("keeps the form, says it does not know whether it was saved, never asks to revise the fields and reads the list again", async () => {
+    create.mockImplementation(() =>
+      Promise.reject(new TypeError("Failed to fetch"))
+    );
+    const user = userEvent.setup();
+    await openPage(user);
+    await fillAna(user);
+
+    await submit(user);
+
+    const dialog = screen.getByRole("dialog");
+    expect(
+      await within(dialog).findByText(CHANGE_OUTCOME_UNKNOWN)
+    ).toBeTruthy();
+    expect(within(dialog).queryByText(REVISE_FIELDS)).toBeNull();
+    expect(
+      (within(dialog).getByLabelText(NAME_LABEL) as HTMLInputElement).value
+    ).toBe("Ana Lima");
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });
 

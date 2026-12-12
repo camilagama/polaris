@@ -237,6 +237,22 @@ export const FILE_SCREENS = [
     ],
   },
   {
+    files: [
+      "apps/web/src/sign-in/password-model.ts",
+      "apps/web/src/sign-in/password-texts.ts",
+    ],
+    screens: [
+      "acceptance",
+      "closed-store",
+      "customers",
+      "home",
+      "legal",
+      "products",
+      "settings",
+      "sign-in",
+    ],
+  },
+  {
     files: ["apps/web/src/inventory/stock-target.ts"],
     screens: ["attention", "inventory", "products", "sale"],
   },

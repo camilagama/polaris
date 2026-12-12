@@ -1,9 +1,16 @@
 // @vitest-environment happy-dom
 import type { CustomerReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { CHANGE_OUTCOME_UNKNOWN } from "../lib/rpc-error";
 import { customerErrorMessage } from "./customers-model";
 import { CustomersPage } from "./customers-page";
 
@@ -27,6 +34,19 @@ vi.mock("../lib/orpc", () => ({
       update: api.update,
     },
   },
+}));
+const connection = vi.hoisted(() => ({
+  onReturn: { current: (): void => undefined },
+  workerAnswers: vi.fn(),
+}));
+
+vi.mock("../lib/browser-connection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/browser-connection")>()),
+  useConnectionReturn: (onReturn: () => void) => {
+    connection.onReturn.current = onReturn;
+    return true;
+  },
+  workerAnswers: connection.workerAnswers,
 }));
 vi.mock("../lib/read-with-retry", () => ({
   readWithRetry: (read: (signal: AbortSignal) => Promise<unknown>) =>
@@ -75,6 +95,8 @@ const failure = (code: string, reason: string, status: number) =>
 const ARCHIVED_NOTICE = "Cliente “Ana Lima” arquivado.";
 const RESTORED_NOTICE = "Cliente “Ana Lima” restaurado.";
 const ANONYMIZED_NOTICE = "Cliente anonimizado. As vendas dele continuam.";
+const REVISE_FIELDS = /Revise os campos/;
+const LOAD_FAILED = /Não foi possível carregar os clientes/;
 const CONFLICT_TEXT =
   "Os dados do cliente mudaram em outra solicitação. Atualize a lista e tente novamente.";
 const UNDO_WARNING = /Não dá para desfazer/;
@@ -100,9 +122,121 @@ beforeEach(() => {
     mock.mockReset();
   }
   api.list.mockResolvedValue({ customers: [ana] });
+  connection.workerAnswers.mockReset();
+  connection.workerAnswers.mockResolvedValue(true);
 });
 
 afterEach(cleanup);
+
+const cut = () => new TypeError("Failed to fetch");
+
+describe("a conexão que cai antes da resposta de uma ação", () => {
+  const ACTIONS = [
+    ["archive", "Arquivar", api.archive],
+    ["restore", "Restaurar", api.restore],
+    ["anonymize", "Anonimizar…", api.anonymizeForPrivacy],
+  ] as const;
+
+  for (const [action, label, call] of ACTIONS) {
+    it(`${action}: diz que não sabe se foi salvo e lê a lista de novo quando o Worker ainda responde`, async () => {
+      api.list.mockResolvedValue({
+        customers: [action === "restore" ? archivedAna : ana],
+      });
+      call.mockRejectedValue(cut());
+      const user = userEvent.setup();
+      renderPage();
+      if (action === "restore") {
+        await user.click(
+          await screen.findByRole("tab", { name: "Arquivados" })
+        );
+      }
+      await openMenu(user);
+      const readsBefore = api.list.mock.calls.length;
+      await user.click(await screen.findByRole("menuitem", { name: label }));
+      if (action === "anonymize") {
+        await user.click(
+          await screen.findByRole("button", {
+            name: "Anonimizar definitivamente",
+          })
+        );
+      }
+
+      expect(await screen.findByText(CHANGE_OUTCOME_UNKNOWN)).toBeTruthy();
+      expect(screen.queryByText(REVISE_FIELDS)).toBeNull();
+      await waitFor(() =>
+        expect(api.list).toHaveBeenCalledTimes(readsBefore + 1)
+      );
+    });
+  }
+
+  it("com o Worker fora do ar espera a conexão voltar e só então lê a lista", async () => {
+    connection.workerAnswers.mockResolvedValue(false);
+    api.archive.mockRejectedValue(cut());
+    const user = userEvent.setup();
+    renderPage();
+    await openMenu(user);
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+    expect(await screen.findByText(CHANGE_OUTCOME_UNKNOWN)).toBeTruthy();
+    await waitFor(() => expect(connection.workerAnswers).toHaveBeenCalled());
+    expect(api.list).toHaveBeenCalledTimes(1);
+
+    connection.onReturn.current();
+
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    expect(api.archive).toHaveBeenCalledTimes(1);
+  });
+
+  it("se a sonda responde mas a leitura da lista também cai, a lista é lida quando a conexão voltar", async () => {
+    api.archive.mockRejectedValue(cut());
+    const user = userEvent.setup();
+    renderPage();
+    await openMenu(user);
+    api.list.mockRejectedValueOnce(cut());
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByText(LOAD_FAILED)).toBeTruthy());
+
+    connection.onReturn.current();
+
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
+    expect(await screen.findByText("Ana Lima")).toBeTruthy();
+    expect(api.archive).toHaveBeenCalledTimes(1);
+  });
+
+  it("editar: a queda antes da resposta mantém o formulário preenchido, diz que não sabe se foi salvo e lê a lista de novo", async () => {
+    api.update.mockRejectedValue(cut());
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+    const name = await screen.findByLabelText("Nome");
+    await user.clear(name);
+    await user.type(name, "Ana Lima Souza");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      CHANGE_OUTCOME_UNKNOWN
+    );
+    expect(screen.queryByText(REVISE_FIELDS)).toBeNull();
+    expect((screen.getByLabelText("Nome") as HTMLInputElement).value).toBe(
+      "Ana Lima Souza"
+    );
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    expect(api.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("uma recusa do servidor não lê a lista de novo por conta própria", async () => {
+    api.archive.mockRejectedValue(failure("CONFLICT", "conflict", 409));
+    const user = userEvent.setup();
+    renderPage();
+    await openMenu(user);
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      CONFLICT_TEXT
+    );
+    expect(api.list).toHaveBeenCalledTimes(1);
+    expect(connection.workerAnswers).not.toHaveBeenCalled();
+  });
+});
 
 describe("as ações da página de Clientes", () => {
   it("arquivar manda a versão lida, diz que arquivou e lê a lista de novo", async () => {
@@ -240,6 +374,50 @@ describe("as ações da página de Clientes", () => {
       phone: "11900000001",
     });
     expect(api.findPossibleDuplicates).not.toHaveBeenCalled();
+  });
+
+  it("editar com e-mail incompleto marca só o e-mail, leva o foco a ele e não chama o servidor", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+    const email = await screen.findByLabelText("E-mail");
+    await user.type(email, "abc@");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(
+      await screen.findByText(
+        "Digite um e-mail completo, como nome@exemplo.com."
+      )
+    ).toBeTruthy();
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByLabelText("Telefone").getAttribute("aria-invalid")).toBe(
+      null
+    );
+    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
+  it("editar só o nome de um cliente que já tem e-mail completo, com espaços nas pontas, salva sem recusar o e-mail", async () => {
+    api.list.mockResolvedValue({
+      customers: [{ ...ana, email: "ana@exemplo.com" }],
+    });
+    api.update.mockResolvedValue({
+      changed: true,
+      customer: { ...ana, name: "Ana Souza", version: 4 },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+    const email = await screen.findByLabelText("E-mail");
+    await user.type(email, " ");
+    const name = screen.getByLabelText("Nome");
+    await user.clear(name);
+    await user.type(name, "Ana Souza");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText(UPDATED_NOTICE)).toBeTruthy();
+    expect(api.update).toHaveBeenCalledTimes(1);
+    expect(email.getAttribute("aria-invalid")).toBeNull();
   });
 
   it("salvar uma edição que não mudou nada diz Nada mudou.", async () => {

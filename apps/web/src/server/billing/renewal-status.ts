@@ -101,11 +101,9 @@ export function createNoRenewalReader(
     let store: ReturnType<typeof createBillingStore> | null = null;
     try {
       store = createStore(connectionString);
-      const [record, link] = await Promise.all([
-        store.readRecord(organizationId),
-        store.readProviderLink(organizationId),
-      ]);
-      return hasNoRenewal(record, link);
+      const { link, state, cancelAtPeriodEnd } =
+        await store.readOwnerCommandRecord(organizationId);
+      return hasNoRenewal({ cancelAtPeriodEnd, state }, link);
     } catch (error: unknown) {
       logger.warn("billing_renewal_absence_unavailable", {
         ...describeError(error),
