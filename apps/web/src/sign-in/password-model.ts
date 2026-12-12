@@ -29,15 +29,15 @@ export interface AuthAnswer {
 
 /** Better Auth answers `{ code }`; the Worker's own refusals answer `{ error: { code } }`. */
 export function errorCode(body: unknown): string | null {
-  if (typeof body !== "object" || body === null) {
+  if (!isRecord(body)) {
     return null;
   }
-  const { code, error } = body as { code?: unknown; error?: unknown };
+  const { code, error } = body;
   if (typeof code === "string") {
     return code;
   }
-  if (typeof error === "object" && error !== null) {
-    const nested = (error as { code?: unknown }).code;
+  if (isRecord(error)) {
+    const nested = error.code;
     return typeof nested === "string" ? nested : null;
   }
   return null;
