@@ -108,7 +108,12 @@ function GoalHeader({
             </Badge>
           ) : null}
         </div>
-        {action}
+        {/* pulls the button up by half of what it is taller than the title's line (`--text-section--line-height`), so its center is the first line's */}
+        {action ? (
+          <div className="-mt-[calc((var(--spacing-ctl-md)-var(--text-section--line-height))/2)] shrink-0">
+            {action}
+          </div>
+        ) : null}
       </div>
       <p className={SUPPORT_CLASS}>
         {goal.name ? `${goalKindLabel(goal.kind)} ·\u00A0` : ""}
