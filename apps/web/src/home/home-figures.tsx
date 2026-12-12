@@ -33,6 +33,7 @@ import {
   ProductThumbnail,
   useThumbnailSequence,
 } from "../catalog/product-thumbnail";
+import { countText } from "../lib/count-text";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { type ChecklistNext, checklistLink, checklistNext } from "./home-model";
 import { BlockSkeleton, HomeBlock } from "./home-parts";
@@ -74,7 +75,7 @@ const SPREAD_FROM = 3;
 
 /** What fills the room a short ranking leaves under its lines, beside a chart that is taller than it. */
 const fewProductsText = (count: number) =>
-  `Só ${count} ${count === 1 ? "produto vendido" : "produtos vendidos"} no período.`;
+  `Só ${countText(count, "produto vendido", "produtos vendidos")} no período.`;
 
 /**
  * The width of the widest of the formatted texts, in em of the line: the value and the quantity are in Geist Mono, whose
