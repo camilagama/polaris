@@ -3,6 +3,7 @@ import UploadIcon from "lucide-react/dist/esm/icons/upload";
 import type { ProductReadModel } from "@polaris/contracts";
 import type { Ref } from "react";
 import { useConnectionOnline } from "../lib/browser-connection";
+import { countText } from "../lib/count-text";
 import { Button } from "@/ui/button";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { SearchField } from "@/ui/search-field";
@@ -41,9 +42,7 @@ export function importedNotice(entered: number): string {
   if (entered === 0) {
     return "Nenhum produto importado.";
   }
-  return entered === 1
-    ? "1 produto importado."
-    : `${entered} produtos importados.`;
+  return `${countText(entered, "produto importado", "produtos importados")}.`;
 }
 
 /** A tab of the product dialog holding work that was not sent, and the labels of the buttons that send it. */
