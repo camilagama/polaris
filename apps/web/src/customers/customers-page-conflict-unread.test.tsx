@@ -63,6 +63,7 @@ const ana: CustomerReadModel = {
   version: 3,
 };
 
+const EDIT_ROW = /Editar Ana Lima/;
 const UPDATED_LIST = "A lista foi atualizada.";
 const UNREAD_TEXT =
   "Os dados do cliente mudaram em outro lugar. Atualize a lista e tente novamente.";
@@ -107,9 +108,7 @@ describe("o CONFLICT cuja releitura da lista falhou", () => {
       .mockRejectedValue(new Error("leitura falhou"));
     const user = userEvent.setup();
     renderPage();
-    await user.click(
-      await screen.findByRole("button", { name: /Editar Ana Lima/ })
-    );
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
     const name = await screen.findByLabelText("Nome");
     await user.clear(name);
     await user.type(name, "Ana Lima Souza");
@@ -149,4 +148,29 @@ describe("o CONFLICT cuja releitura da lista falhou", () => {
       await expectUnreadText(1);
     });
   }
+
+  it("restaurar: não diz que a lista foi atualizada e pede para atualizar", async () => {
+    const archived = {
+      ...ana,
+      archivedAt: "2026-11-01T12:00:00.000Z",
+      status: "archived" as const,
+    };
+    api.restore.mockRejectedValue(conflict());
+    api.list.mockImplementation(() =>
+      api.restore.mock.calls.length > 0
+        ? Promise.reject(new Error("leitura falhou"))
+        : Promise.resolve({ customers: [archived] })
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("tab", { name: "Arquivados" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Mais ações para Ana Lima" })
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Restaurar" })
+    );
+
+    await expectUnreadText(1);
+  });
 });

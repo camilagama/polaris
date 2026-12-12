@@ -48,6 +48,7 @@ import {
   type ContactError,
   CUSTOMER_EMAIL_INVALID_TEXT,
   type CustomerAction,
+  type CustomerFailure,
   type CustomerListStatus,
   conflictMessage,
   customerErrorMessage,
@@ -85,6 +86,19 @@ async function keepLocalRow(
       toLocalCustomerRow(customer),
     ]);
   }
+}
+
+/** Only an edit reads the list again on a conflict, so only an edit can tell whether that read happened. */
+function saveFailureText(
+  caughtError: unknown,
+  action: CustomerFailure,
+  isEdit: boolean,
+  read: boolean
+): string {
+  if (isEdit) {
+    return conflictMessage(caughtError, action, read);
+  }
+  return customerErrorMessage(caughtError, action);
 }
 
 export function CustomersPage() {
@@ -617,9 +631,7 @@ export function CustomersPage() {
           );
         }
         setError(
-          editingCustomer
-            ? conflictMessage(caughtError, failureAction, read)
-            : customerErrorMessage(caughtError, failureAction)
+          saveFailureText(caughtError, failureAction, !!editingCustomer, read)
         );
       } finally {
         setPendingAction(null);
