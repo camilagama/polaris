@@ -22,6 +22,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.localStorage.clear();
 });
 
@@ -90,5 +91,21 @@ describe("useHiddenValues", () => {
     window.localStorage.clear();
     otherTabWrites(null, null);
     expect(result.current[0]).toBe(false);
+  });
+
+  it("releases the storage listener it added when the component unmounts", async () => {
+    const useHiddenValues = await loadHook();
+    const adding = vi.spyOn(window, "addEventListener");
+    const removing = vi.spyOn(window, "removeEventListener");
+
+    const { unmount } = renderHook(() => useHiddenValues());
+    const added = adding.mock.calls.filter(([type]) => type === "storage");
+    expect(added).toHaveLength(1);
+    expect(removing).not.toHaveBeenCalledWith("storage", expect.any(Function));
+
+    unmount();
+    const removed = removing.mock.calls.filter(([type]) => type === "storage");
+    expect(removed).toHaveLength(1);
+    expect(removed[0]?.[1]).toBe(added[0]?.[1]);
   });
 });
