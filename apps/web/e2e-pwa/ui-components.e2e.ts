@@ -304,6 +304,25 @@ test("campo de texto e seletor: 32 com mouse e 44 com toque; o grupo de várias 
   expect(await heightOf(group)).toBeGreaterThan(60);
 });
 
+test("o valor da caixa de escolha tem o tamanho do texto digitado: 14 px com mouse e 16 px com toque", async ({
+  isMobile,
+  page,
+}) => {
+  await openGallery(page, null);
+  const sale = page.getByRole("region", { name: "Componentes da venda" });
+  const fontOf = (locator: Locator) =>
+    locator.evaluate((element) => getComputedStyle(element).fontSize);
+  const expected = isMobile ? "16px" : "14px";
+  expect(
+    await fontOf(
+      sale.getByRole("combobox", { exact: true, name: "Forma de receber" })
+    )
+  ).toBe(expected);
+  expect(
+    await fontOf(sale.locator("[data-slot=input-group] input").first())
+  ).toBe(expected);
+});
+
 test('o nome do seletor é só o rótulo: o ícone do gatilho sai da leitura e não deixa o "▼" no texto', async ({
   page,
 }) => {
