@@ -31,6 +31,7 @@ import { OfflineNotice } from "../app-shell/offline-notice";
 import { focusLater } from "../lib/focus";
 import { leaveForReturn } from "../lib/kept-for-return";
 import { isPlainClick } from "../lib/plain-click";
+import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import {
   PRODUCT_FORM_ID,
@@ -159,9 +160,9 @@ export function dialogTexts(
   isPending: boolean
 ): { description: string; submitLabel: string } {
   const editing = product !== null;
-  let submitLabel = editing ? "Salvar alterações" : "Cadastrar produto";
+  let submitLabel = editing ? SAVE_CHANGES_TEXT : "Cadastrar produto";
   if (isPending) {
-    submitLabel = "Salvando…";
+    submitLabel = SAVING_TEXT;
   }
   const description = product
     ? `Produto · atualizado em ${formatDate(product.updatedAt)}`
