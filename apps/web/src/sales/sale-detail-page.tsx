@@ -18,7 +18,7 @@ import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RetryButton } from "@/ui/retry-button";
 import { StatusLine } from "@/ui/status-line";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ScreenTitle,
   type TitleBack,
@@ -401,7 +401,7 @@ export function ReturnsHistory({ view }: { view: SaleDetailView }) {
               key={entry.id}
             >
               <p className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                <span className={cn("min-w-0", NAME_CLASS)}>
                   {entry.reasonText}
                 </span>
                 <span className="sr-only">, </span>
