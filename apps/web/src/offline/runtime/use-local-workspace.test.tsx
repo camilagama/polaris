@@ -107,4 +107,25 @@ describe("useLocalWorkspace", () => {
     expect(result.current).not.toBe(first);
     expect(result.current?.dataVersion).toBe(4);
   });
+
+  it("troca de loja na mesma tela: a cópia de uma não serve à outra", () => {
+    const { result, rerender } = renderHook(({ id }) => useLocalWorkspace(id), {
+      initialProps: { id: "loja-a" },
+    });
+    expect(result.current).not.toBeNull();
+
+    rerender({ id: "loja-b" });
+
+    expect(result.current).toBeNull();
+  });
+
+  it("acompanha a mudança de rede", () => {
+    const { result, rerender } = renderHook(() => useLocalWorkspace("loja-a"));
+    expect(result.current?.online).toBe(false);
+
+    state.snapshot = readySnapshot({ online: true });
+    rerender();
+
+    expect(result.current?.online).toBe(true);
+  });
 });
