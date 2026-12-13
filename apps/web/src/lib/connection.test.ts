@@ -1059,3 +1059,75 @@ describe("the breaker and the Worker's own transient 5xx", () => {
     expect(t.connection.isServerFailing()).toBe(false);
   });
 });
+
+describe("what a Retry-After holds back", () => {
+  it.each([
+    ["a 200 of the Worker", () => marked(200, { "retry-after": "7" })],
+    ["a 503 of the Worker", () => marked(503, { "retry-after": "7" })],
+    ["a 429 with no mark", () => reply(429, { "retry-after": "7" })],
+    [
+      "a 502 of the platform",
+      () => reply(502, { "cf-ray": "abc-GRU", "retry-after": "7" }),
+    ],
+  ])(
+    "%s with a Retry-After hands none over and holds no read: only a Worker's 429 does",
+    async (_name, make) => {
+      const t = setup();
+      t.routes.rpc = () => make();
+      await t.connection.fetch("/rpc/x").catch(() => undefined);
+      expect(t.connection.takeRetryAfterMs()).toBeNull();
+
+      const before = t.fetchImpl.mock.calls.length;
+      t.routes.rpc = () => marked();
+      const read = t.connection.fetch("/rpc/product/list");
+      await t.advance(0);
+      expect(t.fetchImpl.mock.calls.length).toBe(before + 1);
+      await read;
+    }
+  );
+
+  it("holds the next read of the tab for the Retry-After of a Worker's 429, and no longer", async () => {
+    const t = setup();
+    t.routes.rpc = () => marked(429, { "retry-after": "7" });
+    await t.connection.fetch("/rpc/x");
+    const before = t.fetchImpl.mock.calls.length;
+    t.routes.rpc = () => marked();
+
+    const read = t.connection.fetch("/rpc/product/list");
+    await t.advance(6999);
+    expect(t.fetchImpl.mock.calls.length).toBe(before);
+    await t.advance(1);
+    await read;
+    expect(t.fetchImpl.mock.calls.length).toBe(before + 1);
+  });
+
+  it("takes a Retry-After of 0 as no Retry-After: nothing handed over", async () => {
+    const t = setup();
+    t.routes.rpc = () => marked(429, { "retry-after": "0" });
+    await t.connection.fetch("/rpc/x");
+    expect(t.connection.takeRetryAfterMs()).toBeNull();
+  });
+});
+
+describe("a call that fails while the tab is already offline", () => {
+  it("asks no probe of its own: the schedule of the offline tab already looks", async () => {
+    const t = setup();
+    t.routes.rpc = () => Promise.reject(new TypeError("Failed to fetch"));
+    t.routes.health = () => Promise.reject(new TypeError("Failed to fetch"));
+    await expect(t.connection.fetch("/rpc/x")).rejects.toBeInstanceOf(
+      TypeError
+    );
+    await flush();
+    expect(t.connection.isOnline()).toBe(false);
+    const probes = t.healthCalls.length;
+
+    await expect(t.connection.fetch("/rpc/y")).rejects.toBeInstanceOf(
+      TypeError
+    );
+    await flush();
+    expect(t.healthCalls).toHaveLength(probes);
+
+    await t.advance(2000);
+    expect(t.healthCalls).toHaveLength(probes + 1);
+  });
+});
