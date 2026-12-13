@@ -68,7 +68,7 @@ import {
 } from "./sale-customer-link-model";
 import { CurrentCustomerSummary } from "./customer-summary";
 import { SelectField } from "./sale-fields";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 function sendCommand(command: LinkCommand): Promise<SaleCustomerLinkChange> {
   switch (command.action) {
@@ -758,7 +758,7 @@ function CustomerPanelBody({
               className={
                 currentView.kind === "customer-error"
                   ? "focus-ring grid justify-items-start gap-2 rounded-sm text-destructive"
-                  : "focus-ring rounded-sm font-medium [overflow-wrap:anywhere]"
+                  : `focus-ring rounded-sm ${NAME_CLASS}`
               }
               ref={link.nameLine}
               tabIndex={-1}
