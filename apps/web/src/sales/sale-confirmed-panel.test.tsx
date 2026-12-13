@@ -19,7 +19,7 @@ const SALE_ID = "77777777-7777-4777-8777-777777777777";
 const SALE: ConfirmedSaleView = {
   headline: "Venda confirmada.",
   items: [],
-  note: "A forma de pagamento não comprova o recebimento.",
+  note: "O método não comprova o recebimento.",
   paymentDetails: [],
   replayed: false,
   saleDetails: [
