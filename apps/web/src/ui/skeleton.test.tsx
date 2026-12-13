@@ -414,6 +414,12 @@ describe("ProfileRowSkeleton", () => {
     expect(html).toContain("min-[40rem]:ml-12");
   });
 
+  it("a cabeça de 40 rem em diante junta as colunas à esquerda: a etiqueta fantasma fica ao lado do nome, como a real", () => {
+    expect(html).toContain(
+      "min-[40rem]:grid-cols-[minmax(0,auto)_max-content] min-[40rem]:justify-start"
+    );
+  });
+
   it("toda barra tem a altura escrita na forma, nenhuma fica por conta de quem a usa", () => {
     expect(bars.every((bar) => SIZED.test(bar))).toBe(true);
   });
