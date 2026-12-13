@@ -457,10 +457,13 @@ const TILE_WARNING = "h-5 flex-nowrap overflow-hidden";
  */
 function WarningDetail({
   afterFlat = false,
+  afterSign = false,
   children,
 }: {
   /** The detail is a count read after a flat sentence of the chip: it takes the dot that separates them. */
   afterFlat?: boolean;
+  /** The detail follows the sign of an estimate that is not whole and opens with its own dot: the box takes back part of the row's gap, so the dot has the same room on both sides without making the line wider. */
+  afterSign?: boolean;
   children: ReactNode;
 }) {
   const box = useRef<HTMLSpanElement>(null);
@@ -489,6 +492,7 @@ function WarningDetail({
       aria-hidden={fits ? undefined : true}
       className={cn(
         "min-w-0 flex-1 overflow-hidden whitespace-nowrap",
+        afterSign && "-ml-[0.15625rem]",
         !fits && "invisible"
       )}
       data-kpi-warning-detail=""
@@ -618,7 +622,10 @@ export function KpiTile({
         {note}
         {action}
         {warningDetail ? (
-          <WarningDetail afterFlat={Boolean(chip) && !(warning || date)}>
+          <WarningDetail
+            afterFlat={Boolean(chip) && !(warning || date)}
+            afterSign={Boolean(warning)}
+          >
             {warningDetail}
           </WarningDetail>
         ) : null}

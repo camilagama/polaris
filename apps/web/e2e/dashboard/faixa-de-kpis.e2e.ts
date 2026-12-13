@@ -481,6 +481,8 @@ interface DotGaps {
   after: number;
   before: number;
   content: string;
+  /** How far the dot starts inside the box that clips the detail: negative is a dot cut by its own box. */
+  inside: number;
 }
 
 /** The room on each side of the "·" of a support line: from the end of the piece before it to the dot, and from the dot to the start of the piece after it. */
@@ -513,6 +515,10 @@ async function dotGaps(
         after: days.getBoundingClientRect().left - box.right,
         before: box.left - sign.getBoundingClientRect().right,
         content: "",
+        inside:
+          box.left -
+          (dot?.closest("[data-kpi-warning-detail]")?.getBoundingClientRect()
+            .left ?? Number.NaN),
       };
     }
     const [, tile] = document.querySelectorAll("[data-kpi-row] [data-kpi]");
@@ -535,6 +541,7 @@ async function dotGaps(
       after: glyph(count, 0, 1).left - start - advance,
       before: start - chip.getBoundingClientRect().right,
       content,
+      inside: 0,
     };
   }, kind);
 }
@@ -597,6 +604,10 @@ test.describe("o ponto da linha de apoio fica à mesma distância dos dois lados
         Math.abs(gaps.before - gaps.after),
         `${width} px: antes ${gaps.before}, depois ${gaps.after}`
       ).toBeLessThanOrEqual(1);
+      expect(
+        gaps.inside,
+        `${width} px: o ponto começa dentro do box que o recorta`
+      ).toBeGreaterThanOrEqual(-0.5);
     }
   });
 });
