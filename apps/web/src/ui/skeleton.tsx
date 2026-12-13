@@ -109,7 +109,8 @@ function NoteLinesSkeleton() {
 
 /**
  * The ghost of one line of a split by share (the name over the bar of its share): a box at least 44 px tall with 8 px
- * of padding above and below and 4 px at the sides, the name as a bar of 20 px, 6 px under it the bar of 8 px. The real
+ * of padding above and below and none at the sides (the real line pulls its 4 px of side padding out with a negative
+ * margin, so its text starts at the same edge), the name as a bar of 20 px, 6 px under it the bar of 8 px. The real
  * line has the same box and a name of one line; a name that wraps makes it taller and the list only grows downwards.
  * Inside a container under 20 rem the real line stacks the share and the amount under the name, so a third bar of 20 px
  * (2 px under the name, to the right) makes the ghost as tall as it. The list that holds the lines is `aria-hidden`, so
@@ -117,10 +118,7 @@ function NoteLinesSkeleton() {
  */
 function ShareRowSkeleton() {
   return (
-    <div
-      className="grid min-h-11 gap-1.5 px-1 py-2"
-      data-slot="share-row-skeleton"
-    >
+    <div className="grid min-h-11 gap-1.5 py-2" data-slot="share-row-skeleton">
       <Skeleton className="h-5 w-2/3" />
       <Skeleton className="-mt-1 ml-auto @min-[20rem]:hidden h-5 w-1/3" />
       <Skeleton className="h-2 w-full rounded-full" />
