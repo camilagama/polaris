@@ -866,3 +866,20 @@ describe("the result of a day below zero, in the table that is shown", () => {
     ).not.toContain("text-destructive");
   });
 });
+
+describe("the period that has not started", () => {
+  const notStarted = () => {
+    const summary = october([]);
+    return { ...summary, daily: (summary.daily ?? []).slice(25) };
+  };
+  const EMPTY_STATE = /<div[^>]*data-empty-state=""[^>]*>/;
+
+  it("says it as a bare empty state with role status, the same sentence and no icon", () => {
+    const markup = chart(notStarted());
+    const box = markup.match(EMPTY_STATE)?.[0] ?? "empty state not found";
+    expect(box).toContain('role="status"');
+    expect(box).not.toContain("<section");
+    expect(markup).toContain(">Este período ainda não começou.</");
+    expect(markup).not.toContain('data-variant="icon"');
+  });
+});
