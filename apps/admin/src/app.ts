@@ -14,6 +14,7 @@ import {
   type PlatformCapability,
   platformCapabilitiesForRole,
 } from "@polaris/domain/admin/platform-capabilities";
+import { isUuid } from "@polaris/domain/ids/uuid";
 import { defaultCacheControl, securityHeaders } from "@polaris/http-security";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { type AccessClaims, AccessJwtError } from "./access-jwt";
@@ -42,7 +43,6 @@ import {
   type AdminPage,
   type AdminPageAssets,
   createAdminPage,
-  isUuid,
   SCREENS,
   screenOfPath,
 } from "./ui/page";

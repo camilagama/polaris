@@ -265,9 +265,6 @@ function parentOf(screen: ScreenId): { label: string; path: string } | null {
   return null;
 }
 
-// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importer of this name (the Admin app) working while the UUID check lives in the domain
-export { isUuid } from "@polaris/domain/ids/uuid";
-
 /** The screen a path names, with the UUID it carries; null for any other path (it answers 404). */
 export function screenOfPath(
   path: string
