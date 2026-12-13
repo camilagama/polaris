@@ -2199,8 +2199,8 @@ describe("a aba de tela mora no ScreenTabs (item 16, AC-B3.1)", () => {
 
 /**
  * "Tentar novamente" (DESIGN.md "Tentar novamente é o RetryButton"): the button of a notice that says a read failed is
- * `RetryButton` (`ui/retry-button.tsx`), the only file with that label, as JSX text or as a string of its own,
- * besides the exact list below, each entry with its reason. `variant="link"` is for a link inside a paragraph
+ * `RetryButton` (`ui/retry-button.tsx`), which imports the phrase from `lib/retry-text.ts`, the one file that writes it
+ * as a string of its own, besides the exact list below, each entry with its reason. `variant="link"` is for a link inside a paragraph
  * (rule 9), so a "Tentar novamente" written by hand fails here in any variant. The button that resends a sale of unknown outcome is another
  * action (listed below), and a sentence that mentions the button is neither the JSX text nor the whole string of one.
  */
