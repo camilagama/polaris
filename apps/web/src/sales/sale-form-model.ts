@@ -83,6 +83,8 @@ type SalePayment = NonNullable<SaleCommandBody["payment"]>;
 export const MAX_SALE_ITEMS = 200;
 export const MAX_SALE_ADJUSTMENTS = 20;
 const MAX_QUANTITY = 2_147_483_647;
+const SALE_IN_FUTURE_TEXT = "A data e hora da venda não podem estar no futuro.";
+const TOTAL_LIMIT_TEXT = "Algum valor ou o total da venda é grande demais.";
 /** Select value meaning "the operator chose to sell without a payment profile". */
 export const NO_PROFILE_CHOICE = "none";
 
@@ -1485,7 +1487,7 @@ export function validateSaleDate(
   }
   if (parsed.date.getTime() > now.getTime() + MAX_FUTURE_CLOCK_SKEW_MS) {
     return {
-      error: "A data e hora da venda não podem estar no futuro.",
+      error: SALE_IN_FUTURE_TEXT,
       occurredAt: null,
     };
   }
@@ -1838,7 +1840,7 @@ function calculationIssue(
     return {
       empty: false,
       key: formFieldKeys.totals,
-      message: "Algum valor ou o total da venda é grande demais.",
+      message: TOTAL_LIMIT_TEXT,
     };
   }
   if (error instanceof InvalidSaleAdjustmentError) {
@@ -2738,7 +2740,7 @@ export function prepareConfirmation(input: {
       input.now.getTime() + MAX_FUTURE_CLOCK_SKEW_MS
   ) {
     return {
-      message: "A data e hora da venda não podem estar no futuro.",
+      message: SALE_IN_FUTURE_TEXT,
       ok: false,
     };
   }
@@ -2949,7 +2951,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "sale_adjustment_limit",
     {
-      message: "Algum valor ou o total da venda é grande demais.",
+      message: TOTAL_LIMIT_TEXT,
     },
   ],
 ]);
