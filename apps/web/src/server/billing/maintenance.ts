@@ -95,8 +95,9 @@ export async function runUnclaimedTrialSettlement(
 
 /**
  * Organizations reconciled with Woovi per hourly run: the trial setups and the
- * links of the last 8 days first, then the others in an order that changes
- * every hour. Two or three calls each, well inside a Worker's subrequests.
+ * links of the last 8 days (`RECONCILE_RECENT_WINDOW` in billing-store.ts)
+ * first, then the others in an order that changes every hour. Two or three
+ * calls each, well inside a Worker's subrequests.
  */
 const WOOVI_RECONCILE_BATCH = 200;
 
@@ -196,7 +197,10 @@ export async function runWooviReconciliation(
 }
 
 export interface RefundSafetyNetReport {
-  /** Stores whose refund is still not completed 24 hours after the owner's request, made an incident now. */
+  /**
+   * Stores whose refund is still not completed 24 hours (`REFUND_PENDING_AFTER` in billing-store.ts) after the
+   * owner's request, made an incident now.
+   */
   pendingRefundIncidents: number;
   /** Providers whose settings are missing here: their stores are not tried (and no try is spent). */
   providersNotConfigured: string[];
@@ -207,9 +211,9 @@ export interface RefundSafetyNetReport {
  * The hourly safety net of refunds and chargebacks (ADR 0104, decision 6). A refund made at the provider's panel, or
  * a chargeback, leaves the subscription alive and its next charge would give Pro back and charge again: the renewal
  * of those stores is cancelled here, at most `REFUND_REARM_BATCH` a pass, with the back-off and the stop of the store
- * (`rearmRefundedRenewals`). Then the owner's refunds still pending 24 hours after the request become an operational
- * incident, one per store and request. Only the providers whose settings exist here are tried; a failure makes the
- * run incomplete, and the next pass goes on.
+ * (`rearmRefundedRenewals`). Then the owner's refunds still pending 24 hours (`REFUND_PENDING_AFTER` in
+ * billing-store.ts) after the request become an operational incident, one per store and request. Only the providers
+ * whose settings exist here are tried; a failure makes the run incomplete, and the next pass goes on.
  */
 export async function runRefundSafetyNet(
   bindings: BillingPortBindings,

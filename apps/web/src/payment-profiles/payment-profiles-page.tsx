@@ -16,6 +16,7 @@ import { isRecord } from "../lib/is-record";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
+  ACCESS_DENIED_TEXT,
   CHANGE_CUT_BY_SERVER,
   CHANGE_FAULT_UNKNOWN,
   CHANGE_OUTCOME_UNKNOWN,
@@ -119,7 +120,7 @@ export function errorText(
       : fallback;
   }
   if (code === "FORBIDDEN") {
-    return "Sua conta não tem acesso a esta loja ou a esta ação.";
+    return ACCESS_DENIED_TEXT;
   }
   if (code === "BAD_REQUEST") {
     return "Revise o método, as parcelas, o prazo e os valores das taxas.";

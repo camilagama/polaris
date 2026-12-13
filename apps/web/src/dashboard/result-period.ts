@@ -6,7 +6,6 @@ import {
 import { monthBounds, monthOfDay } from "../expenses/expense-model";
 import { isCalendarDate } from "../lib/dates";
 import { isRecord } from "../lib/is-record";
-import { shortcutLabel } from "../ui/date-range-shortcuts";
 import { formatRange, presetRange, type RangePreset } from "../ui/date-values";
 
 /**
@@ -55,14 +54,6 @@ export function presetOfShortcut(shortcut: RangePreset): PeriodPreset | null {
     )?.[0] as PeriodPreset | undefined) ?? null
   );
 }
-
-export const PRESET_LABELS: Readonly<Record<PeriodPreset, string>> = {
-  custom: "Período",
-  "last-30": shortcutLabel(PRESET_SHORTCUTS["last-30"]),
-  "last-month": shortcutLabel(PRESET_SHORTCUTS["last-month"]),
-  "this-month": shortcutLabel(PRESET_SHORTCUTS["this-month"]),
-  year: shortcutLabel(PRESET_SHORTCUTS.year),
-};
 
 export const addDays = addCalendarDays;
 
