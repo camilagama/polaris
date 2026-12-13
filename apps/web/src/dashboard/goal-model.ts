@@ -156,13 +156,6 @@ export function formatGoalPercent(percent: string | null): string {
   return `${text.replace(".", ",")}%`;
 }
 
-/** "01/10/2026 a 31/10/2026" */
-export function goalPeriodText(
-  goal: Pick<GoalReadModel, "endsOn" | "startsOn">
-): string {
-  return `${formatCalendarDate(goal.startsOn)} a ${formatCalendarDate(goal.endsOn)}`;
-}
-
 /** True when the period has not begun on the organization's today. */
 export function goalNotStarted(
   goal: Pick<GoalReadModel, "startsOn">,

@@ -1,5 +1,7 @@
 import { MAX_EXPENSE_CATEGORY_NAME_LENGTH } from "@polaris/domain/expenses/expense";
 import {
+  ACCESS_DENIED_TEXT,
+  CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   rpcErrorCode,
@@ -78,7 +80,7 @@ function fallbackMessage(action: ExpenseAction): string {
   if (action === "rule-load") {
     return "Não foi possível carregar as despesas recorrentes. Tente novamente.";
   }
-  return "Não foi possível concluir a alteração. Tente novamente.";
+  return CHANGE_FAILED_TEXT;
 }
 
 const UNAUTHORIZED_TEXTS: Readonly<Record<ExpenseAction, string>> = {
@@ -123,7 +125,7 @@ export function expenseErrorMessage(
     return unauthorizedText(action);
   }
   if (code === "FORBIDDEN") {
-    return "Sua conta não tem acesso a esta loja ou a esta ação.";
+    return ACCESS_DENIED_TEXT;
   }
   if (code === "BAD_REQUEST") {
     return badRequestMessage(action) ?? fallbackMessage(action);

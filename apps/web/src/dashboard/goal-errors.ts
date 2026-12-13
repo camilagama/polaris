@@ -3,6 +3,7 @@ import {
   MAX_GOAL_PERIOD_DAYS,
 } from "@polaris/domain/goals/goal";
 import {
+  CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   rpcErrorCode,
@@ -41,7 +42,7 @@ function fallbackMessage(action: GoalAction): string {
   if (action === "history") {
     return "Não foi possível carregar as mudanças da meta. Tente novamente.";
   }
-  return "Não foi possível concluir a alteração. Tente novamente.";
+  return CHANGE_FAILED_TEXT;
 }
 
 /** What each read action loads, for the text of the missing legal acceptance (the other actions are writes). */

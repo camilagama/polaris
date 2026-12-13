@@ -7,7 +7,6 @@ import {
   hasAnonymizedShape,
   InvalidCustomerDuplicateSearchError,
   InvalidCustomerProfileError,
-  isCustomerAnonymized,
   normalizeCustomerDuplicateSearch,
   normalizeCustomerProfile,
   transitionCustomerLifecycle,
@@ -133,13 +132,6 @@ describe("anonymizing a customer for privacy", () => {
       phone: null,
     });
     expect(ANONYMIZED_CUSTOMER_NAME).toBe("Cliente anonimizado");
-  });
-
-  it("is recognized by the moment it happened", () => {
-    expect(isCustomerAnonymized(null)).toBe(false);
-    expect(isCustomerAnonymized(new Date("2026-10-17T12:00:00.000Z"))).toBe(
-      true
-    );
   });
 
   it("has a refusal with a stable code for edits and restores", () => {
