@@ -229,7 +229,7 @@ export function incompleteDetail({
   if (noCost) {
     return (
       <>
-        <span aria-hidden="true" className="mr-2">
+        <span aria-hidden="true" className="-ml-[0.15625rem] mr-[0.34375rem]">
           ·
         </span>
         <span data-kpi-no-cost="">
@@ -241,7 +241,7 @@ export function incompleteDetail({
   }
   return missing && unknownDaysFit(missing) ? (
     <>
-      <span aria-hidden="true" className="mr-2">
+      <span aria-hidden="true" className="-ml-[0.15625rem] mr-[0.34375rem]">
         ·
       </span>
       <span data-kpi-unknown="">{unknownDaysText(missing)}</span>
