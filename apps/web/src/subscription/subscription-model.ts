@@ -627,6 +627,10 @@ export function abandonedCheckoutText(
 export const UNCONFIRMED_RETURN_TEXT =
   "Ainda não recebemos a confirmação do pagamento. Se você concluiu na página do Asaas, não assine de novo: avisamos por e-mail quando confirmar. Se desistiu lá, pode começar de novo aqui.";
 
+/** The billing commands refuse with `billing_command_rate_limited`: no promise of how long to wait. */
+export const RATE_LIMITED_TEXT =
+  "Muitas tentativas seguidas. Espere um pouco e tente novamente.";
+
 /** What every surface says when the role cannot see or change the subscription (the server refuses with `billing_manage_required`). */
 export const OWNER_ONLY_TEXT =
   "Só o dono da loja pode ver e mudar a assinatura.";
@@ -779,7 +783,7 @@ export function checkoutRefusal(error: unknown): Refusal {
       return {
         reread: false,
         retry: true,
-        text: "Muitas tentativas seguidas. Espere um pouco e tente novamente.",
+        text: RATE_LIMITED_TEXT,
       };
     default:
       break;

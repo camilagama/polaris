@@ -8,7 +8,12 @@ import {
 } from "../lib/rpc-error";
 import { SUPPORT_EMAIL } from "../lib/support-contact";
 import { accessDateText, untilText } from "./plan-notice";
-import { keptList, OWNER_ONLY_TEXT, type Refusal } from "./subscription-model";
+import {
+  keptList,
+  OWNER_ONLY_TEXT,
+  RATE_LIMITED_TEXT,
+  type Refusal,
+} from "./subscription-model";
 
 /**
  * What the owner's commands of the Assinatura say (corte assinatura-e-cancelar, AC-21 to AC-34, AC-42 to AC-44;
@@ -299,7 +304,7 @@ export function commandRefusal(command: OwnerCommand, error: unknown): Refusal {
         reread: false,
         retry: true,
         // 1 every 30 s and 10 an hour (ADR 0104): no promise of how long
-        text: "Muitas tentativas seguidas. Espere um pouco e tente novamente.",
+        text: RATE_LIMITED_TEXT,
       };
     case "billing_audit_unavailable":
       // the act was done: the screen does not say it failed, and the same request ID confirms it
