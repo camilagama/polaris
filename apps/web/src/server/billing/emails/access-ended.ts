@@ -14,7 +14,7 @@ export interface AccessEndedEmail {
   endedAt: Date;
   /** Only with the store over the Free limit (`free_over_limit`, AC-15): the real count, the limit and the window's end. */
   overLimit: {
-    /** The end of the 7 days to choose the variants that go on. */
+    /** The end of the `ADAPTATION_DAYS` days to choose the variants that go on. */
     chooseUntil: Date;
     limit: number;
     variants: number;
