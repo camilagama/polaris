@@ -31,6 +31,7 @@ import {
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
+import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { useHoldSwap } from "../lib/unsent-work";
 import { DateField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
@@ -96,9 +97,9 @@ function fieldId(field: ExpenseDraftField): string {
 
 function submitLabel(saving: boolean, editing: boolean): string {
   if (saving) {
-    return "Salvando…";
+    return SAVING_TEXT;
   }
-  return editing ? "Salvar alterações" : "Registrar despesa";
+  return editing ? SAVE_CHANGES_TEXT : "Registrar despesa";
 }
 
 /**
