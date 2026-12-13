@@ -41,6 +41,7 @@ import {
   formatQuantity,
 } from "../lib/format";
 import {
+  ACCESS_DENIED_TEXT,
   isLegalAcceptanceRefusal,
   isServerFailureCode,
   legalAcceptanceMessage,
@@ -869,6 +870,10 @@ export type CatalogView =
   | { href?: string | undefined; kind: "empty"; message: string }
   | { kind: "ready"; options: ChoiceOption[] };
 
+/** What a sale missing from the open store says, wherever the sale was asked for. */
+export const SALE_NOT_FOUND_TEXT =
+  "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico.";
+
 /** Message for a failed read of products, profiles, variants or stock. */
 export function loadErrorMessage(error: unknown, subject: string): string {
   const unaccepted = legalAcceptanceMessage(error, subject);
@@ -881,7 +886,7 @@ export function loadErrorMessage(error: unknown, subject: string): string {
     return `Não foi possível carregar ${subject}.`;
   }
   if (code === "FORBIDDEN") {
-    return "Sua conta não tem acesso a esta loja ou a esta ação.";
+    return ACCESS_DENIED_TEXT;
   }
   return `Não foi possível carregar ${subject}. Tente novamente.`;
 }

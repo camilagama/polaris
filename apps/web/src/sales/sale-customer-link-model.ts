@@ -5,6 +5,7 @@ import type {
 import { isUuid } from "@polaris/domain/ids/uuid";
 import { formatInstant } from "../lib/format";
 import {
+  ACCESS_DENIED_TEXT,
   isServerFailureCode,
   legalAcceptanceMessage,
   rpcErrorCode,
@@ -14,6 +15,7 @@ import {
   type ChoiceOption,
   type Loadable,
   loadErrorMessage,
+  SALE_NOT_FOUND_TEXT,
 } from "./sale-form-model";
 
 export type LinkAction = SaleCustomerLinkReadModel["history"][number]["action"];
@@ -260,7 +262,7 @@ export function linkLoadFailed(
 ): LinkPanelState {
   const message =
     rpcErrorReason(error) === "sale_not_found"
-      ? "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico."
+      ? SALE_NOT_FOUND_TEXT
       : loadErrorMessage(error, "o cliente da venda");
   return { ...state, link: { message, status: "error" } };
 }
@@ -524,8 +526,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
   [
     "sale_not_found",
     {
-      message:
-        "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico.",
+      message: SALE_NOT_FOUND_TEXT,
       reloadCustomers: false,
       reloadLink: false,
     },
@@ -556,7 +557,7 @@ function codeFailure(code: string | undefined): Omit<LinkFailure, "reason"> {
     case "FORBIDDEN":
       return {
         ...plain,
-        message: "Sua conta não tem acesso a esta loja ou a esta ação.",
+        message: ACCESS_DENIED_TEXT,
       };
     case "BAD_REQUEST":
       return {
