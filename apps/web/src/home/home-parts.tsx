@@ -170,7 +170,7 @@ export function BlockError({
   onRetry: (() => void) | null;
 }) {
   return (
-    <Alert className={className} variant="destructive">
+    <Alert className={cn("max-w-xl", className)} variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
       <AlertTitle>{onRetry ? withoutRetryAsk(message) : message}</AlertTitle>
       {onRetry ? (
