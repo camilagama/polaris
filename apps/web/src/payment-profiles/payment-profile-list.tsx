@@ -29,12 +29,12 @@ import { StatusLine } from "@/ui/status-line";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { countText } from "../lib/count-text";
+import { PAYMENT_METHOD_NAMES } from "../lib/payment-method-names";
 import {
   describeFee,
   FEE_PARTS_SEPARATOR,
   settlementText,
 } from "./payment-fee-model";
-import { methods } from "./payment-profile-form";
 
 /* The list of the profiles on the `ListBlock` (ADR 0103): one row per profile, and in each row a block per rule. A fee
    that is not known is never shown as zero: italic, underlined with a dashed line and in the warning color. */
@@ -97,7 +97,8 @@ function Settlement({ days }: { days: number | null }) {
 function ruleTitleParts(
   rule: PaymentProfileReadModel["rules"][number]
 ): string[] {
-  const method = methods.find(([id]) => id === rule.method)?.[1] ?? "";
+  const method =
+    PAYMENT_METHOD_NAMES.find(([id]) => id === rule.method)?.[1] ?? "";
   if (rule.method !== "credit_card") {
     return [method];
   }
