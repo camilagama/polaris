@@ -867,12 +867,13 @@ describe("the result of a day below zero, in the table that is shown", () => {
   });
 });
 
+const EMPTY_STATE = /<div[^>]*data-empty-state=""[^>]*>/;
+
 describe("the period that has not started", () => {
   const notStarted = () => {
     const summary = october([]);
     return { ...summary, daily: (summary.daily ?? []).slice(25) };
   };
-  const EMPTY_STATE = /<div[^>]*data-empty-state=""[^>]*>/;
 
   it("says it as a bare empty state with role status, the same sentence and no icon", () => {
     const markup = chart(notStarted());
