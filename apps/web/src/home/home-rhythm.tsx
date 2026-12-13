@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { BlockValueSkeleton } from "@/ui/block-skeleton";
+import { BlockSkeleton, BlockValueSkeleton } from "@/ui/block-skeleton";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
   type HeatmapDay,
@@ -29,7 +29,7 @@ import {
 import { useIsMobile } from "../lib/use-mobile";
 import { ChartFailed } from "./home-chart";
 import { salesCountText } from "./home-model";
-import { BlockError, BlockSkeleton, HomeBlock } from "./home-parts";
+import { BlockError, HomeBlock } from "./home-parts";
 import {
   type DailySeries,
   PAST_UNTIL_YESTERDAY,
