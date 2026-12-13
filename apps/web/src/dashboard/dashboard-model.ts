@@ -236,6 +236,12 @@ export const NO_KNOWN_COST_RESULT = "Sem custo informado: não dá para estimar.
 /** Said by the sales and ticket cards, and by the range control, when the day read has no sale yet in a period that has. */
 export const NO_SALES_UNTIL_DAY = "Sem vendas";
 
+/** The name of the sales metric on the Início and the Resultado, in table headers, legends, labels and titles. */
+export const NET_SALES_LABEL = "Vendas líquidas";
+
+/** The name of the result metric on the Início and the Resultado, in card titles and help buttons. */
+export const ESTIMATED_RESULT_LABEL = "Resultado estimado";
+
 /** Said by the sales and ticket cards when the period has no sale at all; the empty states (charts and ranking) say it with a full stop. */
 export const NO_SALES_IN_PERIOD = "Sem vendas no período";
 

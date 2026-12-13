@@ -17,6 +17,7 @@ import {
   type ReasonOutcome,
   resolveOperationAttempt,
 } from "./sale-cancellation-model";
+import { SALE_NOT_FOUND_TEXT } from "./sale-form-model";
 
 type ReturnSaleRequest = Parameters<PolarisRpcClient["sale"]["return"]>[0];
 export type ReturnSaleResult = Awaited<
@@ -366,8 +367,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "sale_not_found",
     {
-      message:
-        "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico.",
+      message: SALE_NOT_FOUND_TEXT,
     },
   ],
 ]);

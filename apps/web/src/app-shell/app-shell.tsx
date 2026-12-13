@@ -49,6 +49,7 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import { canManageBilling } from "../lib/billing-access";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { pluralWord } from "../lib/count-text";
+import { RETRY_TEXT } from "../lib/retry-text";
 import {
   type CurrentOrganization,
   useOrganizationLoad,
@@ -488,7 +489,7 @@ function OrganizationGate({ children }: { children: ReactNode }) {
             size="xl"
             type="button"
           >
-            Tentar novamente
+            {RETRY_TEXT}
           </Button>
         }
         icon={

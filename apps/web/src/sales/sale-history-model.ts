@@ -21,6 +21,7 @@ import {
   loadErrorMessage,
   localDay,
   SALE_METHOD_CARDS,
+  SALE_NOT_FOUND_TEXT,
 } from "./sale-form-model";
 import {
   type ReturnTableRow,
@@ -798,6 +799,6 @@ export function saleTimelineEvents(
 /** Message for a sale that failed to load. */
 export function detailLoadErrorMessage(error: unknown): string {
   return rpcErrorReason(error) === "sale_not_found"
-    ? "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico."
+    ? SALE_NOT_FOUND_TEXT
     : loadErrorMessage(error, "a venda");
 }

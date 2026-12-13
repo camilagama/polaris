@@ -18,6 +18,7 @@ import {
   OnDemandHeatmap,
   useHeatmapFailed,
 } from "@/ui/charts/on-demand";
+import { NET_SALES_LABEL } from "../dashboard/dashboard-model";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import {
   MASKED_SPOKEN,
@@ -176,7 +177,7 @@ function Legend({ view }: { view: RhythmView }) {
 
 const NUMBERS_COLUMNS = [
   { header: "Dia" },
-  { header: "Vendas líquidas", numeric: true },
+  { header: NET_SALES_LABEL, numeric: true },
   { header: "Vendas", numeric: true },
 ] as const;
 

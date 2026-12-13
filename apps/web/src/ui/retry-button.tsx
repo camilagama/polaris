@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { RETRY_TEXT } from "@/lib/retry-text";
 import { Button } from "./button";
 
 type RetryButtonProps = Omit<
@@ -17,7 +18,7 @@ type RetryButtonProps = Omit<
 export function RetryButton(props: RetryButtonProps) {
   return (
     <Button size="sm" type="button" variant="outline" {...props}>
-      Tentar novamente
+      {RETRY_TEXT}
     </Button>
   );
 }
