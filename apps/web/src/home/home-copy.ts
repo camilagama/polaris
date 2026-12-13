@@ -207,7 +207,7 @@ export function copiedFigures(
   }
   const read = storeToday(month.generatedAt, timezone);
   const today = read > month.period.to ? month.period.to : read;
-  // B has to hold every day the comparison and the 30 days need, or a missing day would be drawn as a zero
+  // B has to hold every day the comparison and the `TODAY_LINE_DAYS` days need, or a missing day would be drawn as a zero
   if (
     today < month.period.from ||
     before.period.from > homePeriods(today).before.from ||
