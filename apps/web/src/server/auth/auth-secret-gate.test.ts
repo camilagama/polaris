@@ -181,5 +181,90 @@ describe("the session secret and the base URL gate /api/auth", () => {
       expect(response.status).toBe(404);
       expect(await response.json()).toEqual({ error: { code: "not_found" } });
     });
+
+    const googleCallback = () =>
+      new Request(`${baseURL}/api/auth/callback/google`);
+    const emailSignIn = () =>
+      new Request(`${baseURL}/api/auth/sign-in/email`, {
+        body: JSON.stringify({
+          email: "owner@example.invalid",
+          password: "not-a-real-password",
+        }),
+        headers: { "content-type": "application/json", origin: baseURL },
+        method: "POST",
+      });
+    const withoutGoogle = (bindings: WorkerBindings): WorkerBindings => ({
+      ...bindings,
+      GOOGLE_CLIENT_ID: undefined as never,
+      GOOGLE_CLIENT_SECRET: undefined as never,
+    });
+    const withoutEmailPassword = (
+      bindings: WorkerBindings
+    ): WorkerBindings => ({
+      ...bindings,
+      EMAIL_PASSWORD_AUTH_ENABLED: "false",
+    });
+
+    it.each(closedVariants)(
+      "answers 503 auth_unavailable with %s, ahead of the refusal of Google without credentials",
+      async (_variant, bindings) => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+        const response = await handleBetterAuthRequest(
+          googleCallback(),
+          withoutGoogle(bindings),
+          requestId
+        );
+
+        expect(response.status).toBe(503);
+        expect(await response.json()).toEqual({
+          error: { code: "auth_unavailable" },
+        });
+      }
+    );
+
+    it.each(closedVariants)(
+      "answers 503 auth_unavailable with %s, ahead of the refusal of email and password turned off",
+      async (_variant, bindings) => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+        const response = await handleBetterAuthRequest(
+          emailSignIn(),
+          withoutEmailPassword(bindings),
+          requestId
+        );
+
+        expect(response.status).toBe(503);
+        expect(await response.json()).toEqual({
+          error: { code: "auth_unavailable" },
+        });
+      }
+    );
+
+    it("lets a 32-character secret with a base URL past the gate, to the refusal of Google without credentials", async () => {
+      const response = await handleBetterAuthRequest(
+        googleCallback(),
+        withoutGoogle(validBindings),
+        requestId
+      );
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        error: { code: "auth_provider_unavailable" },
+      });
+    });
+
+    it("lets a 32-character secret with a base URL past the gate, to the refusal of email and password turned off", async () => {
+      const response = await handleBetterAuthRequest(
+        emailSignIn(),
+        withoutEmailPassword(validBindings),
+        requestId
+      );
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        error: { code: "auth_email_unavailable" },
+      });
+    });
   });
 });
