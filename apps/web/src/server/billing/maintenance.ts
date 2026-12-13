@@ -64,7 +64,7 @@ export async function runBillingMaintenance(
 /**
  * The hourly settling of the trials no reservation paid for (ADR 0101): their
  * subscription is cancelled at the provider well before its first charge (the
- * trial's 7 days; the retries end within hours). Without the provider's
+ * trial's `TRIAL_DAYS` days; the retries end within hours). Without the provider's
  * settings it does nothing and says so; a failure makes the run incomplete.
  */
 export async function runUnclaimedTrialSettlement(
