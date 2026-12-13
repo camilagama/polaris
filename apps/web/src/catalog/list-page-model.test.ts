@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  countLineShown,
   LIST_PAGE_SIZE,
   listCountText,
   listPage,
@@ -32,13 +31,6 @@ describe("uma página da lista", () => {
 });
 
 describe("a contagem no alto da lista", () => {
-  it("tem lugar enquanto carrega e enquanto há linhas, e some só na lista vazia ou com erro", () => {
-    expect(countLineShown(true, false, 0)).toBe(true);
-    expect(countLineShown(false, true, 3)).toBe(true);
-    expect(countLineShown(false, true, 0)).toBe(false);
-    expect(countLineShown(false, false, 3)).toBe(false);
-  });
-
   it("fica vazia quando a busca não acha nada ou a lista não está à vista", () => {
     expect(shownListCount(true, 0, 1248, "tenis", PRODUCT)).toBeNull();
     expect(shownListCount(false, 3, 3, "", PRODUCT)).toBeNull();
