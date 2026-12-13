@@ -26,6 +26,7 @@ import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { rpcErrorCode } from "../lib/rpc-error";
+import { SAVING_TEXT } from "../lib/save-text";
 import { useHoldSwap } from "../lib/unsent-work";
 import { SelectField } from "../sales/sale-fields";
 import {
@@ -960,7 +961,7 @@ export function ProductVariantConfigurationForm({
           size="xl"
           type="submit"
         >
-          {isPending ? "Salvando…" : SAVE_VARIANTS_LABEL}
+          {isPending ? SAVING_TEXT : SAVE_VARIANTS_LABEL}
         </Button>
       </div>
       {saveReason === saveReasonId(product.id) ? (
