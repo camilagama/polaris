@@ -28,6 +28,10 @@ import { PageLoading } from "./page-loading";
 
 type Page = LazyScreen;
 
+/** What a full-page error boundary says when the app or an entry page fails to open. */
+const APP_FAILED_TO_OPEN_TEXT =
+  "O Polaris não conseguiu abrir. Recarregue a página para tentar novamente.";
+
 /** Each area is its own chunk; a screen only loads when it is opened (and each tab of a screen, when it opens). */
 const pages: Readonly<Record<ScreenId, Page>> = {
   account: lazyScreen(() =>
@@ -191,7 +195,7 @@ function SignInApp({ page }: { page: EntryPageId }) {
   return (
     <ErrorBoundary
       fullPage
-      message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
+      message={APP_FAILED_TO_OPEN_TEXT}
       onRetry={EntryPage.reset}
     >
       {/* `fullPage`: the color of the page while the chunk loads, so there is no white flash in the dark theme */}
@@ -210,7 +214,7 @@ function AcceptanceApp() {
   return (
     <ErrorBoundary
       fullPage
-      message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
+      message={APP_FAILED_TO_OPEN_TEXT}
       onRetry={AcceptancePage.reset}
     >
       <Suspense fallback={<PageLoading fullPage />}>
@@ -225,7 +229,7 @@ function ClosedStoreApp() {
   return (
     <ErrorBoundary
       fullPage
-      message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
+      message={APP_FAILED_TO_OPEN_TEXT}
       onRetry={ClosedStorePage.reset}
     >
       <Suspense fallback={<PageLoading fullPage />}>
@@ -246,10 +250,7 @@ function StoreApp() {
   }, [title]);
 
   return (
-    <ErrorBoundary
-      fullPage
-      message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
-    >
+    <ErrorBoundary fullPage message={APP_FAILED_TO_OPEN_TEXT}>
       <OrganizationProvider>
         <OfflineRuntimeProvider>
           <RouteContent route={route} />
@@ -269,7 +270,7 @@ export function App() {
     return (
       <ErrorBoundary
         fullPage
-        message="O Polaris não conseguiu abrir. Recarregue a página para tentar novamente."
+        message={APP_FAILED_TO_OPEN_TEXT}
         onRetry={LegalApp.reset}
       >
         <Suspense fallback={<PageLoading fullPage />}>
