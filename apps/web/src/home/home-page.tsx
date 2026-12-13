@@ -8,6 +8,7 @@ import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
 import { RefreshButton } from "@/ui/refresh-button";
 import { SlowReadNote } from "@/ui/slow-read-note";
+import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { StaleCopyNotice } from "../app-shell/read-wait";
 import { ScreenTitle } from "../app-shell/screen-title";
@@ -631,7 +632,7 @@ function pageBlocks({
             id="home-chart"
             title="Vendas por dia"
           >
-            <p className="text-muted-foreground">{NO_CONNECTION_NOTE}</p>
+            <StatusLine>{NO_CONNECTION_NOTE}</StatusLine>
           </HomeBlock>
         ),
         // the ranking's place stays too, with its name, so the blocks under the chart do not climb
@@ -641,7 +642,7 @@ function pageBlocks({
             id="home-top"
             title={chosen?.rankingTitle ?? TOP_PRODUCTS_MONTH_TITLE}
           >
-            <p className="text-muted-foreground">{NO_CONNECTION_NOTE}</p>
+            <StatusLine>{NO_CONNECTION_NOTE}</StatusLine>
           </HomeBlock>
         ),
         main: <NoFiguresCards today={today} />,

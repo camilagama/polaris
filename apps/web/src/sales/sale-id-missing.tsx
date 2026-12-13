@@ -1,4 +1,5 @@
 import { Block } from "@/ui/block";
+import { StatusLine } from "@/ui/status-line";
 import { TextLink } from "@/ui/text-link";
 import {
   INVALID_SALE_ID_MESSAGE,
@@ -15,11 +16,11 @@ export function SaleIdMissing({
   return (
     <Block variant="plain">
       <div className="grid justify-items-center gap-2 text-center">
-        <p className="text-muted-foreground">
+        <StatusLine>
           {param.kind === "invalid"
             ? INVALID_SALE_ID_MESSAGE
             : SALE_ID_MISSING_MESSAGE}
-        </p>
+        </StatusLine>
         <TextLink href="/sales/history">Abrir o histórico de vendas</TextLink>
       </div>
     </Block>

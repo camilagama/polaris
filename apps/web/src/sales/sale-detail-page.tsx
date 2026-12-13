@@ -92,7 +92,7 @@ function historyBack(saleId: string | null): TitleBack {
 function StateCard({ children }: { children: ReactNode }) {
   return (
     <Block className="items-center text-center" variant="plain">
-      <p className="text-muted-foreground">{children}</p>
+      <StatusLine>{children}</StatusLine>
     </Block>
   );
 }

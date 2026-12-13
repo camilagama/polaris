@@ -18,6 +18,7 @@ import {
   OnDemandHeatmap,
   useHeatmapFailed,
 } from "@/ui/charts/on-demand";
+import { StatusLine } from "@/ui/status-line";
 import { NET_SALES_LABEL } from "../dashboard/dashboard-model";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import {
@@ -469,7 +470,7 @@ export function RhythmBlock({
   if (days === null) {
     return source.status === "copy" ? (
       <HomeBlock id="home-rhythm" title="Ritmo de vendas">
-        <p className="text-muted-foreground">O mapa abre com conexão.</p>
+        <StatusLine>O mapa abre com conexão.</StatusLine>
       </HomeBlock>
     ) : (
       <RhythmSkeleton />
