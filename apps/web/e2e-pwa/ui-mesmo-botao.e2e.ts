@@ -116,27 +116,28 @@ for (const context of WRAP_CONTEXTS) {
     test(
       context.wraps
         ? '"Ver o que falta" na linha de baixo começa na borda da frase'
-        : '"Ver o que falta" ao lado da frase mantém o vão'
-    , async ({ page }) => {
-      await openScreen(page, RESULT_SCREEN);
-      await expect(
-        page.getByRole("button", { exact: true, name: "Ver o que falta" })
-      ).toBeVisible();
-      const geometry = await warningGeometry(page);
-      if (context.wraps) {
-        expect(geometry.labelTop).toBeGreaterThanOrEqual(
-          geometry.phraseBottom - EDGE_TOLERANCE_PX
-        );
-        expect(
-          Math.abs(geometry.labelLeft - geometry.phraseLeft)
-        ).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
-      } else {
-        expect(geometry.labelTop).toBeLessThan(geometry.phraseBottom);
-        expect(geometry.labelLeft - geometry.phraseRight).toBeCloseTo(
-          LABEL_GAP_BESIDE_PX,
-          0
-        );
+        : '"Ver o que falta" ao lado da frase mantém o vão',
+      async ({ page }) => {
+        await openScreen(page, RESULT_SCREEN);
+        await expect(
+          page.getByRole("button", { exact: true, name: "Ver o que falta" })
+        ).toBeVisible();
+        const geometry = await warningGeometry(page);
+        if (context.wraps) {
+          expect(geometry.labelTop).toBeGreaterThanOrEqual(
+            geometry.phraseBottom - EDGE_TOLERANCE_PX
+          );
+          expect(
+            Math.abs(geometry.labelLeft - geometry.phraseLeft)
+          ).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
+        } else {
+          expect(geometry.labelTop).toBeLessThan(geometry.phraseBottom);
+          expect(geometry.labelLeft - geometry.phraseRight).toBeCloseTo(
+            LABEL_GAP_BESIDE_PX,
+            0
+          );
+        }
       }
-    });
+    );
   });
 }
