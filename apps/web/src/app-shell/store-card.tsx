@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
-import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import type { CurrentOrganization } from "../lib/current-organization";
 import type { Logout } from "../offline/runtime/logout-control";
 import { useOfflineRuntime } from "../offline/runtime/runtime-context";
@@ -48,7 +48,7 @@ function LegalItem({ href, label }: { href: string; label: string }) {
       target="_blank"
     >
       {label}
-      <span className="sr-only"> ({NEW_TAB_HINT})</span>
+      <NewTabHint />
       <ArrowUpRightIcon
         aria-hidden="true"
         className="ml-auto text-muted-foreground"
