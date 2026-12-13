@@ -30,11 +30,13 @@ export function QualityBanner({ quality }: { quality: PeriodQuality }) {
           {/* the description puts 16 px under every `p` that is not the last child, and the closed panel (`keepMounted`) still follows the first one: without `mb-0` a strip is left under the line; the icon spans two rows, so the `gap-y-0` of the `Alert` keeps its 2 px row gap from adding one more */}
           <AlertDescription className="[&_p:not(:last-child)]:mb-0">
             <Collapsible>
-              {/* the negative margin keeps the button (28 px, 32 px on touch) inside the 20 px line when the text fits beside it; when the button wraps to its own row, `gap-y-3` (12 px) is more than that overhang plus the 5 px of the focus ring (3 px line, 2 px offset), so neither the ring nor a hover fill reaches the line above; the no-break space keeps the width of the space that sat between the text and the button; the turned chevron already says it is open */}
+              {/* the negative margin keeps the button (28 px, 32 px on touch) inside the 20 px line when the text fits beside it; when the button wraps to its own row, `gap-y-3` (12 px) is more than that overhang plus the 5 px of the focus ring (3 px line, 2 px offset), so neither the ring nor a hover fill reaches the line above; the no-break space keeps the width of the space that sat between the text and the button; `-ml-1.25 pl-1` starts the label of a button on its own row at the edge of the text above, and the `pr-2.75` of the text hands back the 11 px that this takes from the gap (6 px less padding and 5 px of negative margin), so beside the text the label stays where it was; the turned chevron already says it is open */}
               <p className="flex flex-wrap items-center gap-y-3">
-                <span>{qualitySummary(quality) ?? view.title}&nbsp;</span>
+                <span className="pr-2.75">
+                  {qualitySummary(quality) ?? view.title}&nbsp;
+                </span>
                 <CollapsibleTrigger
-                  className="group/missing -my-1 touch:-my-1.5 aria-expanded:bg-transparent"
+                  className="group/missing -my-1 -ml-1.25 touch:-my-1.5 pl-1 aria-expanded:bg-transparent"
                   render={<Button size="sm" variant="ghost" />}
                 >
                   Ver o que falta

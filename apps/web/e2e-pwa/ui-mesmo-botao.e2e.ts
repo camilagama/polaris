@@ -66,3 +66,77 @@ for (const context of CONTEXTS) {
     });
   });
 }
+
+const WRAP_CONTEXTS = [
+  { name: "320 com toque", touch: true, width: "320", wraps: true },
+  { name: "360 com toque", touch: true, width: "360", wraps: true },
+  { name: "760 com mouse", touch: false, width: "760", wraps: false },
+  { name: "1280 com mouse", touch: false, width: "1280", wraps: false },
+] as const;
+
+const LABEL_GAP_BESIDE_PX = 14;
+const EDGE_TOLERANCE_PX = 1;
+
+const warningGeometry = (page: Page) =>
+  page.evaluate(() => {
+    const summary = document.querySelector(
+      '[aria-label="Qualidade dos dados"] p > span'
+    );
+    const button = [...document.querySelectorAll("button")].find(
+      (candidate) => candidate.textContent?.trim() === "Ver o que falta"
+    );
+    const textRange = (element: Element | null | undefined) => {
+      const range = document.createRange();
+      const node = element?.firstChild;
+      if (!node) {
+        throw new Error("texto do aviso não encontrado");
+      }
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    };
+    const phrase = textRange(summary);
+    const label = textRange(button);
+    return {
+      labelLeft: label.left,
+      labelTop: label.top,
+      phraseBottom: phrase.bottom,
+      phraseLeft: phrase.left,
+      phraseRight: phrase.right,
+    };
+  });
+
+for (const context of WRAP_CONTEXTS) {
+  test.describe(`recuo do botão do aviso · ${context.name}`, () => {
+    test.use({
+      hasTouch: context.touch,
+      isMobile: context.touch,
+      viewport: VIEWPORTS[context.width],
+    });
+
+    test(
+      context.wraps
+        ? '"Ver o que falta" na linha de baixo começa na borda da frase'
+        : '"Ver o que falta" ao lado da frase mantém o vão'
+    , async ({ page }) => {
+      await openScreen(page, RESULT_SCREEN);
+      await expect(
+        page.getByRole("button", { exact: true, name: "Ver o que falta" })
+      ).toBeVisible();
+      const geometry = await warningGeometry(page);
+      if (context.wraps) {
+        expect(geometry.labelTop).toBeGreaterThanOrEqual(
+          geometry.phraseBottom - EDGE_TOLERANCE_PX
+        );
+        expect(
+          Math.abs(geometry.labelLeft - geometry.phraseLeft)
+        ).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
+      } else {
+        expect(geometry.labelTop).toBeLessThan(geometry.phraseBottom);
+        expect(geometry.labelLeft - geometry.phraseRight).toBeCloseTo(
+          LABEL_GAP_BESIDE_PX,
+          0
+        );
+      }
+    });
+  });
+}
