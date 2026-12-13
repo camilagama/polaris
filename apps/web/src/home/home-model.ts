@@ -52,9 +52,9 @@ export const firstOfMonth = firstOfMonthOf;
 
 /**
  * A, the month of `today` from its first to its last day (the same read as the Resultado, rotulado com o nome do
- * mês, AC-6), and B, the days before it that the comparison and the 30 days need: from the first day of the
- * previous month, or from the first day of the `TODAY_LINE_DAYS` window that ends today when that is earlier, to the
- * eve of the first day (§ 2.4).
+ * mês, AC-6), and B, the days before it that the comparison and the `TODAY_LINE_DAYS` days need: from the first day of
+ * the previous month, or from the first day of the `TODAY_LINE_DAYS` window that ends today when that is earlier, to
+ * the eve of the first day (§ 2.4).
  */
 export function homePeriods(today: string): { before: Period; month: Period } {
   const first = firstOfMonth(today);
