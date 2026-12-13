@@ -256,9 +256,10 @@ const FROZEN_STEP_MS = 48;
 
 /** Stops the page's timers once the loading is on the screen; from then on the clock moves only by `settle`. */
 async function freezeClock(page: Page) {
-  // `setFixedTime` of the state already moved the base of the clock: `pauseAt` counts from the page's own `Date.now()`
-  const now = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(now + FROZEN_STEP_MS);
+  // `pauseAt` counts from the time the clock was last fixed (the state fixed its own date), so the date is fixed here
+  // again, to the one of the spec, and the pause is a few milliseconds after it
+  await page.clock.setFixedTime(CLOCK);
+  await page.clock.pauseAt(CLOCK.getTime() + FROZEN_STEP_MS);
 }
 
 /** Before the capture, the three signs that the screen is still at its skeleton and the slow line has not been born. */
