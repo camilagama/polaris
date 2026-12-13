@@ -58,6 +58,8 @@ const sorted = (counts: Record<string, number>) =>
   );
 
 const SUPPORT_LITERAL = /text-muted-foreground text-support/g;
+const WRAPPING_LINK_RECIPE =
+  /h-auto min-h-ctl-sm max-w-full whitespace-normal py-1\.5 text-left/g;
 const LOOSE_SKELETON = /<Skeleton\b/g;
 const HAND_RING = /(?<![\w\]-])focus-visible:outline-3/g;
 const ERROR_PARAGRAPH = /<p\b[^>]*\brole="alert"/g;
@@ -264,6 +266,37 @@ describe("the support text", () => {
       ["a.tsx", `"text-muted-foreground text-support"`],
     ]);
     expect(countBy(planted, SUPPORT_LITERAL)).toEqual({ "a.tsx": 1 });
+  });
+});
+
+describe("the wrapping link button", () => {
+  it("has its recipe written only in ui/button.tsx, as WRAPPING_LINK_CLASS", () => {
+    const inButton = (path: string) => path === "ui/button.tsx";
+    expect(countBy(real, WRAPPING_LINK_RECIPE, inButton)).toEqual({});
+    expect(countBy(real, WRAPPING_LINK_RECIPE)).toEqual({ "ui/button.tsx": 1 });
+  });
+
+  it("catches the recipe typed out in a screen, in a string or a constant", () => {
+    const inButton = (path: string) => path === "ui/button.tsx";
+    const planted = new Map([
+      [
+        "ui/button.tsx",
+        `"h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"`,
+      ],
+      [
+        "sales/a.tsx",
+        `className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"`,
+      ],
+      [
+        "sales/b.tsx",
+        `const c =\n  "h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left";`,
+      ],
+      ["sales/c.tsx", "className={WRAPPING_LINK_CLASS}"],
+    ]);
+    expect(countBy(planted, WRAPPING_LINK_RECIPE, inButton)).toEqual({
+      "sales/a.tsx": 1,
+      "sales/b.tsx": 1,
+    });
   });
 });
 

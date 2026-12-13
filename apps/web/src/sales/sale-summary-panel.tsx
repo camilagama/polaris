@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -376,7 +376,7 @@ function FailureNotice({
           <p>{submission.failure.message}</p>
           {submission.failure.entry === null ? null : (
             <LinkButton
-              className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+              className={WRAPPING_LINK_CLASS}
               href={stockEntryHref(
                 submission.failure.entry.variantId,
                 submission.failure.entry.missing
@@ -394,7 +394,7 @@ function FailureNotice({
           )}
           {submission.failure.refreshData ? (
             <Button
-              className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+              className={WRAPPING_LINK_CLASS}
               onClick={onRefresh}
               size="sm"
               type="button"
@@ -410,8 +410,6 @@ function FailureNotice({
   if (submission.phase !== "locked") {
     return null;
   }
-  const actionClass =
-    "h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left";
   return (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
@@ -426,7 +424,7 @@ function FailureNotice({
             </p>
             <div className="flex min-w-0 flex-wrap gap-2">
               <Button
-                className={actionClass}
+                className={WRAPPING_LINK_CLASS}
                 onClick={onDiscardConfirm}
                 size="sm"
                 type="button"
@@ -435,7 +433,7 @@ function FailureNotice({
                 Descartar venda
               </Button>
               <Button
-                className={actionClass}
+                className={WRAPPING_LINK_CLASS}
                 onClick={onDiscardCancel}
                 size="sm"
                 type="button"
@@ -455,7 +453,7 @@ function FailureNotice({
             <div className="flex min-w-0 flex-wrap gap-2">
               {onKeepOnDevice ? (
                 <Button
-                  className={actionClass}
+                  className={WRAPPING_LINK_CLASS}
                   onClick={onKeepOnDevice}
                   size="sm"
                   type="button"
@@ -465,7 +463,7 @@ function FailureNotice({
                 </Button>
               ) : null}
               <Button
-                className={actionClass}
+                className={WRAPPING_LINK_CLASS}
                 onClick={onDiscardRequest}
                 size="sm"
                 type="button"

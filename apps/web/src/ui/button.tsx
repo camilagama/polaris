@@ -67,4 +67,8 @@ function Button({
 const WRAPPING_LABEL_CLASS =
   "h-auto! min-h-ctl-md min-w-0 shrink whitespace-normal py-1.5 text-center";
 
-export { Button, buttonVariants, WRAPPING_LABEL_CLASS };
+/** The link-button variant of the same idea: the label wraps and aligns to the start, at the small control height. */
+const WRAPPING_LINK_CLASS =
+  "h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left";
+
+export { Button, buttonVariants, WRAPPING_LABEL_CLASS, WRAPPING_LINK_CLASS };
