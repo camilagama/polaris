@@ -24,10 +24,10 @@ import {
 /**
  * Layout shift of the phone (360 × 800, touch) on the real stack: the four destinations of the bottom bar and the
  * Resultado, loaded in a new context (`frio`) and reached from inside the app (`quente`), the Início of an empty store,
- * the Início with the stock warning ("Precisa de ação"), the Início losing and getting back the network, and the sign-in page. Each measurement is the Cumulative Layout Shift
- * of Web Vitals (the largest burst of shifts, 1 s apart at most and 5 s long at most) from a `PerformanceObserver` of
- * `layout-shift` that the page has before any script of its own; every shift counts, with or without a recent input,
- * since the test makes none. The limit and the exact list of screens still over it are in `layout-shift.list.ts`.
+ * the Início with the stock warning ("Precisa de ação"), the Início losing and getting back the network, and the
+ * sign-in page. Each measurement is the Cumulative Layout Shift of Web Vitals (the largest burst of shifts, 1 s apart
+ * at most and 5 s long at most) from a `PerformanceObserver` of `layout-shift` that the page has before any script of
+ * its own; every shift counts, with or without a recent input, since the test makes none. The limit and the exact list of screens still over it are in `layout-shift.list.ts`.
  *
  * "Settled" is a signal and never a time: the final content of the screen visible, no "Carregando…", no
  * `aria-busy`, the fonts loaded, and two animation frames in a row with no change in the DOM and no new shift.
