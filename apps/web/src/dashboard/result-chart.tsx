@@ -9,6 +9,7 @@ import {
   OnDemandAreaChart,
   useChartsFailed,
 } from "@/ui/charts/on-demand";
+import { EmptyState } from "@/ui/empty-state";
 import { Money } from "@/ui/money";
 import { RetryButton } from "@/ui/retry-button";
 import { TotalValueSkeleton } from "@/ui/skeleton";
@@ -464,7 +465,7 @@ function Body({
 }) {
   if (series.rows.length === 0) {
     return (
-      <p className="text-muted-foreground">Este período ainda não começou.</p>
+      <EmptyState afterRead bare title="Este período ainda não começou." />
     );
   }
   // a period with returns only still has a drawing: "Sem vendas" is for a period with nothing in it
