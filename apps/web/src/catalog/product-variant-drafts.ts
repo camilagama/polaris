@@ -1,3 +1,5 @@
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
+
 /**
  * What was typed in the fields of a section that saves one value per variant (the SKU, the list price), before the
  * one button of the section sends it. A draft remembers the saved text it started from (`base`): if that changed from
@@ -52,7 +54,7 @@ export function savedSectionText(
   several: string
 ): string {
   if (changed === 0) {
-    return "Nada mudou.";
+    return NOTHING_CHANGED_TEXT;
   }
   return changed === 1 ? one : several;
 }

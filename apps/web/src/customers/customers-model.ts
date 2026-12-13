@@ -1,5 +1,6 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import { searchKey } from "../catalog/product-search-model";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { personInitials } from "../lib/person-initials";
 import {
   ACCESS_DENIED_TEXT,
@@ -56,7 +57,7 @@ export function newCustomerSubject(name: string): string {
 
 /** What a saved edit says: the name the server answered with, or the one fixed phrase when it changed nothing. */
 export function editedCustomerNotice(changed: boolean, name: string): string {
-  return changed ? `Cliente “${name}” atualizado.` : "Nada mudou.";
+  return changed ? `Cliente “${name}” atualizado.` : NOTHING_CHANGED_TEXT;
 }
 
 const MOBILE_OR_LANDLINE = /^(\d\d)(\d{4,5})(\d{4})$/;

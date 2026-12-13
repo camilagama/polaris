@@ -1,6 +1,7 @@
 import type { GoalReadModel } from "@polaris/contracts";
 import { useCallback, useState } from "react";
 import type { Feedback } from "../expenses/use-command-runner";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { rpcErrorCode } from "../lib/rpc-error";
 import { isLimitReached } from "../subscription/limit-help-model";
@@ -77,7 +78,7 @@ export function useGoalCommands(
           organizationId,
           target: input.target,
         });
-        return result.changed ? "Meta atualizada." : "Nada mudou.";
+        return result.changed ? "Meta atualizada." : NOTHING_CHANGED_TEXT;
       }),
     [organizationId, run]
   );
