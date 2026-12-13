@@ -29,6 +29,7 @@ import { expectSamePlaces, placesOf } from "./same-place";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 const EDIT_BUTTON = /^Editar meta/;
+const PHRASE = /Meta batida|Faltou/;
 
 /**
  * The goals panel of the result screen in a real browser, over a small
@@ -1194,6 +1195,58 @@ test("as metas finais não têm editar nem cancelar", async ({ page }) => {
   ).toHaveCount(3);
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await expect(goalActions(page)).toHaveCount(0);
+});
+
+test("a 760 px, o botão Mudanças da meta de duas metas encerradas lado a lado fica na mesma altura", async ({
+  page,
+}) => {
+  const server = new FakeGoalServer();
+  server.seed({ kind: "net_sales", name: "Alcançada", target: "450.00" });
+  server.seed({
+    endsOn: "2026-09-30",
+    kind: "net_sales",
+    name: "Setembro",
+    startsOn: "2026-09-01",
+    target: "1000.00",
+  });
+  await page.setViewportSize({ height: 900, width: 760 });
+  await openGoals(page, server);
+
+  const batida = card(page, "Alcançada");
+  const faltou = card(page, "Setembro");
+  await expect(batida).toContainText("Concluída");
+  await expect(faltou).toContainText("Não atingida");
+  const boxOf = async (target: Locator) => {
+    const box = await target.boundingBox();
+    if (!box) {
+      throw new Error("elemento sem caixa na tela");
+    }
+    return box;
+  };
+  const buttonOf = (cardOf: Locator) =>
+    cardOf.getByRole("button", { name: "Mudanças da meta" });
+  const phraseOf = (cardOf: Locator) =>
+    cardOf.locator("p", { hasText: PHRASE }).first();
+
+  const [batidaBox, faltouBox] = [await boxOf(batida), await boxOf(faltou)];
+  expect(batidaBox.y).toBe(faltouBox.y);
+  expect(batidaBox.height).toBe(faltouBox.height);
+  expect((await boxOf(phraseOf(faltou))).height).toBeGreaterThan(
+    (await boxOf(phraseOf(batida))).height
+  );
+  expect((await boxOf(buttonOf(batida))).y).toBe(
+    (await boxOf(buttonOf(faltou))).y
+  );
+
+  await buttonOf(faltou).click();
+  await expect(buttonOf(faltou)).toHaveAttribute("aria-expanded", "true");
+  const stretched = await boxOf(batida);
+  const neighbourButton = await boxOf(buttonOf(batida));
+  expect(
+    stretched.y +
+      stretched.height -
+      (neighbourButton.y + neighbourButton.height)
+  ).toBeLessThanOrEqual(16);
 });
 
 test("a meta que ainda não começou diz quando começa", async ({ page }) => {
