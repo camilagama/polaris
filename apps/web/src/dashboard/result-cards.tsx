@@ -22,7 +22,12 @@ import {
   type StoredPeriodSummary,
 } from "../lib/period-summary-cache";
 import { useIsMobile } from "../lib/use-mobile";
-import { formatPercentOrDash, isIncompleteEstimate } from "./dashboard-model";
+import {
+  ESTIMATED_RESULT_LABEL,
+  formatPercentOrDash,
+  isIncompleteEstimate,
+  NET_SALES_LABEL,
+} from "./dashboard-model";
 import {
   type MissingDays,
   type MissingInput,
@@ -217,7 +222,7 @@ export function ResultCardsView({
   const until = untilText(kpis.days[Math.min(index ?? last, last)], today);
   const date = index === null ? undefined : until;
   const unit = kpis.monthly ? "mês" : "dia";
-  const salesName = kpis.month ? `Vendas em ${kpis.month}` : "Vendas líquidas";
+  const salesName = kpis.month ? `Vendas em ${kpis.month}` : NET_SALES_LABEL;
   const range = (reading: KpiReading, label: string): KpiRange => ({
     label,
     max: last,
@@ -259,7 +264,7 @@ export function ResultCardsView({
         chip={noCost ? undefined : chipOf(read.result)}
         date={date}
         entity="result"
-        help={{ about: "Resultado estimado", text: read.result.help }}
+        help={{ about: ESTIMATED_RESULT_LABEL, text: read.result.help }}
         id="result-kpi-result"
         strip
         {...resultWarning({ incomplete, missing, noCost })}
@@ -276,7 +281,7 @@ export function ResultCardsView({
               ),
             }
           : {})}
-        title="Resultado estimado"
+        title={ESTIMATED_RESULT_LABEL}
         value={
           <HeroValue
             amount={noCost ? null : read.result.value}
