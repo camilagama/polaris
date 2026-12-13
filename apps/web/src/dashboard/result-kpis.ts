@@ -20,7 +20,11 @@ import {
   type StoredDay,
   type StoredPeriodSummary,
 } from "../lib/period-summary-cache";
-import { NO_SALES_UNTIL_DAY, TICKET_UNAVAILABLE } from "./dashboard-model";
+import {
+  NO_SALES_IN_PERIOD,
+  NO_SALES_UNTIL_DAY,
+  TICKET_UNAVAILABLE,
+} from "./dashboard-model";
 import {
   type MissingDays,
   type MissingInput,
@@ -297,7 +301,7 @@ function noSalesText(open: boolean, dayOfPeriodWithSales: boolean): string {
   if (open) {
     return "Nenhuma venda ainda";
   }
-  return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : "Sem vendas no período";
+  return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : NO_SALES_IN_PERIOD;
 }
 
 function salesReading({

@@ -24,6 +24,7 @@ import {
 } from "../lib/hidden-values";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { useIsMobile } from "../lib/use-mobile";
+import { NO_SALES_IN_PERIOD } from "./dashboard-model";
 import { missingInformed, missingInputOf } from "./missing-input";
 import { periodText } from "./result-period";
 import {
@@ -428,7 +429,7 @@ function Drawing({
       data={data}
       details={details}
       failed={<ChartFailed />}
-      {...(empty ? { empty: "Sem vendas no período." } : {})}
+      {...(empty ? { empty: `${NO_SALES_IN_PERIOD}.` } : {})}
       formatAxis={hidden ? noAxis : axisMoney}
       formatSpoken={hidden ? spokenMasked : moneyText}
       formatValue={hidden ? maskedValue : moneyText}
