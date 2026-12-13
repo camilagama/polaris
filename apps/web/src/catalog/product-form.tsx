@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { UNIT_COST_EXAMPLE, UNIT_COST_LABEL } from "@/lib/cost-field-text";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import {
@@ -201,10 +202,10 @@ export function ProductForm({
               error={openingErrors.unitCost}
               id="product-unit-cost"
               inputMode="decimal"
-              label="Custo de cada unidade"
+              label={UNIT_COST_LABEL}
               onChange={handleUnitCost}
               optional
-              placeholder="Ex.: 12,50"
+              placeholder={UNIT_COST_EXAMPLE}
               value={draft.unitCost}
             />
           </FieldSet>
