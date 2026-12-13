@@ -18,7 +18,7 @@ function shortDate(lastPurchaseOn: string, today: string): string {
     : formatDate(lastPurchaseOn);
 }
 
-/** Up to 30 days the purchase is told in days ("hoje", "ontem", "há 3 dias"); past that, null. */
+/** Up to `RELATIVE_LIMIT_DAYS` days the purchase is told in days ("hoje", "ontem", "há 3 dias"); past that, null. */
 function relativeText(lastPurchaseOn: string, today: string): string | null {
   const days = daysSince(lastPurchaseOn, today);
   if (days < 0 || days > RELATIVE_LIMIT_DAYS) {
