@@ -148,6 +148,14 @@ export function isConnectionFailure(error: unknown): boolean {
 export const CHANGE_OUTCOME_UNKNOWN =
   "A conexão caiu antes da resposta. Não sabemos se a alteração foi salva. Quando a conexão voltar, a tela é atualizada: confira antes de tentar novamente.";
 
+/** What a FORBIDDEN answer says: the account lacks access to the store or to the action. */
+export const ACCESS_DENIED_TEXT =
+  "Sua conta não tem acesso a esta loja ou a esta ação.";
+
+/** What a failed write says when the answer has no reason of its own: the change was not made, try again. */
+export const CHANGE_FAILED_TEXT =
+  "Não foi possível concluir a alteração. Tente novamente.";
+
 /** Message for a failed read, by the oRPC code alone. */
 export function readErrorMessage(error: unknown, subject: string): string {
   const code = rpcErrorCode(error);
@@ -160,7 +168,7 @@ export function readErrorMessage(error: unknown, subject: string): string {
     return unaccepted;
   }
   if (code === "FORBIDDEN") {
-    return "Sua conta não tem acesso a esta loja ou a esta ação.";
+    return ACCESS_DENIED_TEXT;
   }
   if (isConnectionFailure(error)) {
     return `Não foi possível carregar ${subject}: a conexão falhou. Tente novamente.`;
