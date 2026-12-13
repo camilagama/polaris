@@ -4,6 +4,7 @@ import type {
 } from "@polaris/contracts";
 import { isUuid } from "@polaris/domain/ids/uuid";
 import { formatInstant } from "../lib/format";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import {
   ACCESS_DENIED_TEXT,
   isServerFailureCode,
@@ -471,7 +472,7 @@ export function linkSubmitted(
     selectedCustomerId: "",
     submission: {
       changed: change.changed,
-      message: change.changed ? successMessages[action] : "Nada mudou.",
+      message: change.changed ? successMessages[action] : NOTHING_CHANGED_TEXT,
       phase: "success",
     },
   };
