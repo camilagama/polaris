@@ -492,20 +492,6 @@ export function cancelSuccessMessage(
   return `Venda cancelada. O estoque foi devolvido item a item (${countText(count, "item", "itens")}).`;
 }
 
-export function cancelSucceeded(
-  result: CancelSaleResult,
-  saleItemCount: number
-): CancelState {
-  return {
-    ...initialCancelState(),
-    submission: {
-      message: cancelSuccessMessage(result, saleItemCount),
-      phase: "success",
-      replayed: result.replayed,
-    },
-  };
-}
-
 /** A definite failure reopens editing; an unknown outcome locks the attempt. */
 export function cancelFailed(state: CancelState, error: unknown): CancelState {
   const failure = mapCancelError(error);
