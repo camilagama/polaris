@@ -7,12 +7,13 @@ import {
 } from "@polaris/domain/sales/sale-cancellation";
 import { countText } from "../lib/count-text";
 import {
+  ACCESS_DENIED_TEXT,
   legalAcceptanceMessage,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
 import { trimmedCodePoints } from "../lib/trimmed-length";
-import { isDefiniteRejection } from "./sale-form-model";
+import { isDefiniteRejection, SALE_NOT_FOUND_TEXT } from "./sale-form-model";
 
 type CancelSaleRequest = Parameters<PolarisRpcClient["sale"]["cancel"]>[0];
 export type CancelSaleResult = Awaited<
@@ -164,8 +165,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "sale_not_found",
     {
-      message:
-        "Esta venda não foi encontrada nesta loja. Abra a venda pelo Histórico.",
+      message: SALE_NOT_FOUND_TEXT,
     },
   ],
   [
@@ -199,9 +199,7 @@ function genericOperationFailure(code: string | undefined): OperationFailure {
     case "UNAUTHORIZED":
       return operationFailure("A alteração da venda não foi feita.");
     case "FORBIDDEN":
-      return operationFailure(
-        "Sua conta não tem acesso a esta loja ou a esta ação."
-      );
+      return operationFailure(ACCESS_DENIED_TEXT);
     case "BAD_REQUEST":
       return operationFailure(
         "O Polaris recusou o pedido. Revise os dados e tente novamente."
