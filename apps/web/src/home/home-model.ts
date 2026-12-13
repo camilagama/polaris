@@ -1,5 +1,6 @@
 import type { GoalReadModel, PeriodSummaryReadModel } from "@polaris/contracts";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
+import { divideHalfUp } from "@polaris/domain/economics/period-summary";
 import {
   addCalendarDays,
   firstOfMonth as firstOfMonthOf,
@@ -371,11 +372,6 @@ const WHOLE_NUMBER = /^\d+$/;
 
 /** The days the rhythm of a projection is taken from: the `RHYTHM_DAYS` whole days before today (today is not over). */
 export const RHYTHM_DAYS = 7;
-
-/** `numerator / denominator` rounded half-up, in whole units (cents, or sales), for a numerator of zero or more. */
-function divideHalfUp(numerator: bigint, denominator: bigint): bigint {
-  return (2n * numerator + denominator) / (2n * denominator);
-}
 
 export type GoalProjection =
   /** The rhythm does not reach the target: "chega a R$ 3.380,00 em 31/10". */
