@@ -382,6 +382,16 @@ describe("validateExpenseDraft", () => {
       check({ ...draft, description: "d".repeat(201) }).errors.description
     ).toContain("200");
     expect(check({ ...draft, payee: "p".repeat(120) }).input).not.toBeNull();
+    expect(check({ ...draft, payee: "p".repeat(121) }).errors.payee).toBe(
+      "Use no máximo 120 caracteres."
+    );
+    expect(
+      check({
+        ...draft,
+        description: "😀".repeat(200),
+        payee: "😀".repeat(120),
+      }).input
+    ).not.toBeNull();
   });
 
   it("takes the competence up to today plus the domain window and refuses the next day", () => {
