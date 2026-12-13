@@ -21,7 +21,7 @@ import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { LinkButton } from "@/ui/link-button";
 import { Brand } from "@/ui/logo";
-import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { ResultAlert } from "@/ui/result-notice";
 import { SkeletonArt } from "@/ui/skeleton-art";
 import { H1_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
@@ -105,7 +105,7 @@ function LegalLinks() {
         target="_blank"
       >
         {TERMS_LINK}
-        <span className="sr-only"> ({NEW_TAB_HINT})</span>
+        <NewTabHint />
       </a>
       <a
         className={TEXT_LINK}
@@ -114,7 +114,7 @@ function LegalLinks() {
         target="_blank"
       >
         {PRIVACY_LINK}
-        <span className="sr-only"> ({NEW_TAB_HINT})</span>
+        <NewTabHint />
       </a>
     </p>
   );

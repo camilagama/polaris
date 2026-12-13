@@ -23,7 +23,7 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
-import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ConnectionRequiredDialogNotice,
@@ -85,7 +85,7 @@ function Warnings({
           target="_blank"
         >
           Leia os Termos de Uso
-          <span className="sr-only"> ({NEW_TAB_HINT})</span>
+          <NewTabHint />
         </TextLink>
       </p>
     </div>
