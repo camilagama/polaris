@@ -33,6 +33,7 @@ import {
 } from "@polaris/domain/sales/sale-adjustments";
 import { OWNER_MAX_RETROACTIVE_DAYS } from "@polaris/domain/sales/sale-dates";
 import { countText, quantityText } from "../lib/count-text";
+import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
 import {
   formatBrlAmount,
   formatBrlCents,
@@ -945,7 +946,7 @@ function variantLabel(variant: {
   values: ReadonlyArray<{ optionValueName: string }>;
 }): string {
   const values = variant.values.map((value) => value.optionValueName);
-  return values.length > 0 ? values.join(" / ") : "Variante padrão";
+  return values.length > 0 ? values.join(" / ") : DEFAULT_VARIANT_TEXT;
 }
 
 export function variantsView(
@@ -982,7 +983,7 @@ export function displayItemLabel(label: string): string {
 
 /** Full line label stored in the draft: product name plus variant when needed. */
 function itemLabel(productName: string, variant: string): string {
-  return variant === "" || variant === "Variante padrão"
+  return variant === "" || variant === DEFAULT_VARIANT_TEXT
     ? productName
     : `${productName}${ITEM_LABEL_SEPARATOR}${variant}`;
 }

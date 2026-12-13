@@ -32,6 +32,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { ImageRowSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { SlowReadNote } from "../app-shell/read-wait";
+import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
   listProductMedia,
@@ -187,7 +188,7 @@ function variantLabel(variant: {
   values: Array<{ optionValueName: string }>;
 }): string {
   const values = variant.values.map((value) => value.optionValueName);
-  return values.length > 0 ? values.join(" / ") : "Variante padrão";
+  return values.length > 0 ? values.join(" / ") : DEFAULT_VARIANT_TEXT;
 }
 
 type FocusRequest =
