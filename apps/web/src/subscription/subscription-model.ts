@@ -3,7 +3,7 @@ import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { Money } from "@polaris/domain/money/money";
-import { countText } from "../lib/count-text";
+import { countText, quantityText } from "../lib/count-text";
 import {
   formatBrlAmount,
   formatCalendarDate,
@@ -290,10 +290,12 @@ export function usageRows(plan: BillingPlanView): UsageRow[] {
 /** "N vendas, N produtos e N meses de histórico", each part in the singular for 1 and left out at 0; null at 0. */
 export function keptList(kept: BillingPlanView["kept"]): string | null {
   const parts = [
-    kept.sales > 0 ? countText(kept.sales, "venda", "vendas") : null,
-    kept.products > 0 ? countText(kept.products, "produto", "produtos") : null,
+    kept.sales > 0 ? quantityText(kept.sales, "venda", "vendas") : null,
+    kept.products > 0
+      ? quantityText(kept.products, "produto", "produtos")
+      : null,
     kept.historyMonths > 0
-      ? `${countText(kept.historyMonths, "mês", "meses")} de histórico`
+      ? `${quantityText(kept.historyMonths, "mês", "meses")} de histórico`
       : null,
   ].filter((part): part is string => part !== null);
   if (parts.length === 0) {
