@@ -238,7 +238,7 @@ function ProfileRow(props: ProfileRowProps) {
           !active && "flex-col min-[40rem]:flex-row"
         )}
       >
-        <div className="grid min-w-0 gap-0.5 min-[40rem]:grid-cols-[minmax(0,auto)_1fr] min-[40rem]:gap-x-3">
+        <div className="grid min-w-0 gap-0.5 min-[40rem]:grid-cols-[minmax(0,auto)_max-content] min-[40rem]:gap-x-3">
           <p
             className={cn(
               NAME_CLASS,
