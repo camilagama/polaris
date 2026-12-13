@@ -2,7 +2,7 @@ import { Fragment, useCallback } from "react";
 import { formatQuantity } from "@/lib/format";
 import { FieldError } from "@/ui/field";
 import { Figure } from "@/ui/figure";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { QuantityStepper } from "./sale-fields";
 import {
   type ReturnDraft,
@@ -61,7 +61,7 @@ function ReturnRow({
   return (
     <li className="grid @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-start gap-3 @xl:gap-x-6 border-b py-3 first:pt-0 last:border-b-0 last:pb-0">
       <div className="grid min-w-0 content-start gap-0.5">
-        <p className="font-medium [overflow-wrap:anywhere]">{row.label}</p>
+        <p className={NAME_CLASS}>{row.label}</p>
         <ReturnReadings row={row} />
       </div>
       {draft && returnedSteppable && restockedSteppable ? (

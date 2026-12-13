@@ -64,7 +64,7 @@ import {
   TERMS_LINK,
 } from "./sign-in-texts";
 import { challengeToken, useChallenge } from "./turnstile";
-import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 
 function SignUpForm({
@@ -294,7 +294,7 @@ function SignUpForm({
                   target="_blank"
                 >
                   {TERMS_LINK}
-                  <span className="sr-only"> ({NEW_TAB_HINT})</span>
+                  <NewTabHint />
                 </TextLink>{" "}
                 {ACCEPT_AND}{" "}
                 <TextLink
@@ -305,7 +305,7 @@ function SignUpForm({
                   target="_blank"
                 >
                   {PRIVACY_LINK}
-                  <span className="sr-only"> ({NEW_TAB_HINT})</span>
+                  <NewTabHint />
                 </TextLink>
                 .
               </FieldLabel>

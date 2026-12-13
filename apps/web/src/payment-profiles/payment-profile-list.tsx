@@ -26,7 +26,7 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { RowMenu } from "@/ui/row-menu";
 import { ProfileRowSkeleton } from "@/ui/skeleton";
 import { StatusLine } from "@/ui/status-line";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { countText } from "../lib/count-text";
 import {
@@ -113,7 +113,7 @@ function RuleTitle({
 }) {
   const parts = ruleTitleParts(rule);
   return (
-    <p className="font-medium [overflow-wrap:anywhere]">
+    <p className={NAME_CLASS}>
       {parts.map((part, index) => (
         <Fragment key={part}>
           {index === 0 ? null : " "}
@@ -238,7 +238,12 @@ function ProfileRow(props: ProfileRowProps) {
         )}
       >
         <div className="grid min-w-0 gap-0.5 min-[40rem]:grid-cols-[minmax(0,auto)_1fr] min-[40rem]:gap-x-3">
-          <p className="font-medium [overflow-wrap:anywhere] min-[40rem]:col-start-1 min-[40rem]:row-start-1">
+          <p
+            className={cn(
+              NAME_CLASS,
+              "min-[40rem]:col-start-1 min-[40rem]:row-start-1"
+            )}
+          >
             {profile.name}
           </p>
           <p

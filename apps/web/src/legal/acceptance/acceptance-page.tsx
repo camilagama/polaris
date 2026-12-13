@@ -12,7 +12,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Checkbox } from "@/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
-import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
+import { NEW_TAB_HINT, NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../../app-shell/navigation-model";
@@ -80,7 +80,7 @@ function ReadLinks() {
             target="_blank"
           >
             {READ_LINK_TEXT[document]}
-            <span className="sr-only"> ({NEW_TAB_HINT})</span>
+            <NewTabHint />
           </TextLink>
         </li>
       ))}
