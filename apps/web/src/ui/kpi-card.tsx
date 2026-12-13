@@ -440,7 +440,11 @@ const FLAT_THEN_NOTE =
   "has-[[data-kpi-delta=flat]]:after:ml-2 has-[[data-kpi-delta=flat]]:after:content-['·']";
 
 const TILE_SUPPORT =
-  "flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 text-muted-foreground text-xs leading-4";
+  "group/support flex min-h-5 min-w-0 flex-wrap items-center gap-x-2 text-muted-foreground text-xs leading-4";
+/* the count that follows a flat sentence as the detail of the row: its own dot is the first thing of the box, so it goes
+   and comes with the count, and the 8 px of the row's gap is on its left as the `mr-2` is on its right */
+const FLAT_THEN_DETAIL =
+  "group-has-[[data-kpi-delta=flat]]/support:before:mr-2 group-has-[[data-kpi-delta=flat]]/support:before:content-['·']";
 /* the warning row is one line: the sign comes first and never shrinks, and the detail (the days) is the last item, which
    `WarningDetail` shows whole or not at all, never wrapped out of sight and never cut with an ellipsis */
 const TILE_WARNING = "h-5 flex-nowrap overflow-hidden";
@@ -451,7 +455,17 @@ const TILE_WARNING = "h-5 flex-nowrap overflow-hidden";
  * what does not fit stays in the layout but invisible and out of the reading, so a resize can bring it back, and the (i)
  * of the tile says it.
  */
-function WarningDetail({ children }: { children: ReactNode }) {
+function WarningDetail({
+  afterFlat = false,
+  afterSign = false,
+  children,
+}: {
+  /** The detail is a count read after a flat sentence of the chip: it takes the dot that separates them. */
+  afterFlat?: boolean;
+  /** The detail follows the sign of an estimate that is not whole and opens with its own dot: the box takes back part of the row's gap, so the dot has the same room on both sides without making the line wider. */
+  afterSign?: boolean;
+  children: ReactNode;
+}) {
   const box = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLSpanElement>(null);
   const [fits, setFits] = useState(true);
@@ -478,12 +492,16 @@ function WarningDetail({ children }: { children: ReactNode }) {
       aria-hidden={fits ? undefined : true}
       className={cn(
         "min-w-0 flex-1 overflow-hidden whitespace-nowrap",
+        afterSign && "-ml-[0.15625rem]",
         !fits && "invisible"
       )}
       data-kpi-warning-detail=""
       ref={box}
     >
-      <span className="inline-block" ref={text}>
+      <span
+        className={cn("inline-block", afterFlat && FLAT_THEN_DETAIL)}
+        ref={text}
+      >
         {children}
       </span>
     </span>
@@ -603,7 +621,14 @@ export function KpiTile({
         ) : null}
         {note}
         {action}
-        {warningDetail ? <WarningDetail>{warningDetail}</WarningDetail> : null}
+        {warningDetail ? (
+          <WarningDetail
+            afterFlat={Boolean(chip) && !(warning || date)}
+            afterSign={Boolean(warning)}
+          >
+            {warningDetail}
+          </WarningDetail>
+        ) : null}
       </div>
     </Card>
   );

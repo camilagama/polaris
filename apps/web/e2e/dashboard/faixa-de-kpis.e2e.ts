@@ -476,3 +476,138 @@ test.describe("ler um dia no minigráfico do Resultado: a data toma o lugar do c
     ).toHaveCount(0);
   });
 });
+
+interface DotGaps {
+  after: number;
+  before: number;
+  content: string;
+  /** How far the dot starts inside the box that clips the detail: negative is a dot cut by its own box. */
+  inside: number;
+}
+
+/** The room on each side of the "·" of a support line: from the end of the piece before it to the dot, and from the dot to the start of the piece after it. */
+async function dotGaps(
+  page: Page,
+  kind: "count-after-flat" | "days-after-sign"
+): Promise<DotGaps> {
+  return await page.evaluate((which) => {
+    const glyph = (node: Node, from: number, to: number) => {
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, to);
+      return range.getBoundingClientRect();
+    };
+    if (which === "days-after-sign") {
+      const [result] = document.querySelectorAll("[data-kpi-row] [data-kpi]");
+      const sign = result?.querySelector("[data-kpi-incomplete]");
+      const dot = result?.querySelector(
+        "[data-kpi-warning-detail] [aria-hidden='true']"
+      );
+      const days = result?.querySelector("[data-kpi-unknown]");
+      const dotText = dot?.firstChild;
+      if (!(sign && dotText && days)) {
+        throw new Error(
+          "a linha de Incompleta não tem o sinal, o ponto e os dias"
+        );
+      }
+      const box = glyph(dotText, 0, 1);
+      return {
+        after: days.getBoundingClientRect().left - box.right,
+        before: box.left - sign.getBoundingClientRect().right,
+        content: "",
+        inside:
+          box.left -
+          (dot?.closest("[data-kpi-warning-detail]")?.getBoundingClientRect()
+            .left ?? Number.NaN),
+      };
+    }
+    const [, tile] = document.querySelectorAll("[data-kpi-row] [data-kpi]");
+    const chip = tile?.querySelector("[data-kpi-chip-row] [data-kpi-delta]");
+    const inner = tile?.querySelector("[data-kpi-warning-detail] > span");
+    const count = inner?.firstChild;
+    if (!(chip && inner && count)) {
+      throw new Error("o cartão de vendas não tem a mudança e a contagem");
+    }
+    const { content } = getComputedStyle(inner, "::before");
+    const probe = document.createElement("span");
+    probe.textContent = "·";
+    probe.style.cssText =
+      "position:absolute;visibility:hidden;white-space:nowrap";
+    inner.append(probe);
+    const { width: advance } = probe.getBoundingClientRect();
+    probe.remove();
+    const start = inner.getBoundingClientRect().left;
+    return {
+      after: glyph(count, 0, 1).left - start - advance,
+      before: start - chip.getBoundingClientRect().right,
+      content,
+      inside: 0,
+    };
+  }, kind);
+}
+
+const GAP_WIDTHS = [360, 760, 1024, 1280] as const;
+
+test.describe("o ponto da linha de apoio fica à mesma distância dos dois lados (cartões do Resultado)", () => {
+  test("vendas com mudança zero e contagem: 'igual a outubro · 3 vendas' em 360, 760, 1024 e 1280 px", async ({
+    page,
+  }) => {
+    const server = new MonthlyReportServer();
+    server.now = NOVEMBER_5;
+    server.fixture = CHART_BOX_FIXTURES.completo;
+    await openDashboard(page, server);
+    await expect(kpiCards(page)).toHaveCount(4);
+    const sales = card(page, CARD.netSales);
+    await expect(sales.locator("[data-kpi-delta='flat']")).toHaveCount(1);
+    for (const width of GAP_WIDTHS) {
+      // biome-ignore lint/performance/noAwaitInLoops: the widths are set one after the other on the same page
+      await page.setViewportSize({ height: 800, width });
+      await expect(sales.locator("[data-kpi-warning-detail]")).toBeVisible();
+      const gaps = await dotGaps(page, "count-after-flat");
+      expect(gaps.content, `${width} px: o ponto desenhado`).toBe('"·"');
+      expect(gaps.before, `${width} px: vão antes do ponto`).toBeGreaterThan(4);
+      expect(
+        Math.abs(gaps.before - gaps.after),
+        `${width} px: antes ${gaps.before}, depois ${gaps.after}`
+      ).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("vendas com o chip em pílula: nenhum ponto entre o chip e a contagem", async ({
+    page,
+  }) => {
+    await openDashboard(page, new FakeReportServer());
+    await expect(kpiCards(page)).toHaveCount(4);
+    const sales = card(page, CARD.netSales);
+    await expect(sales.locator("[data-kpi-delta='up']")).toHaveCount(1);
+    const content = await sales
+      .locator("[data-kpi-warning-detail] > span")
+      .evaluate((inner) => getComputedStyle(inner, "::before").content);
+    expect(content).toBe("none");
+  });
+
+  test("Resultado estimado incompleto: 'Incompleta · N de M dias sem custo' em 360 e 1280 px", async ({
+    page,
+  }) => {
+    const server = new MonthlyReportServer();
+    server.now = NOVEMBER_5;
+    server.fixture = CHART_BOX_FIXTURES.incompleto;
+    await openDashboard(page, server);
+    await expect(kpiCards(page)).toHaveCount(4);
+    for (const width of [360, 1280]) {
+      // biome-ignore lint/performance/noAwaitInLoops: the widths are set one after the other on the same page
+      await page.setViewportSize({ height: 800, width });
+      await expect(page.locator("[data-kpi-unknown]")).toBeVisible();
+      const gaps = await dotGaps(page, "days-after-sign");
+      expect(gaps.before, `${width} px: vão antes do ponto`).toBeGreaterThan(4);
+      expect(
+        Math.abs(gaps.before - gaps.after),
+        `${width} px: antes ${gaps.before}, depois ${gaps.after}`
+      ).toBeLessThanOrEqual(1);
+      expect(
+        gaps.inside,
+        `${width} px: o ponto começa dentro do box que o recorta`
+      ).toBeGreaterThanOrEqual(-0.5);
+    }
+  });
+});
