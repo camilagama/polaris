@@ -41,7 +41,12 @@ import {
   unknownDaysFit,
   unknownDaysText,
 } from "./home-kpis";
-import { chartValue, monthTitle, shortDate } from "./home-model";
+import {
+  chartValue,
+  monthTitle,
+  shortDate,
+  TODAY_LINE_DAYS,
+} from "./home-model";
 import type { HomeFigures } from "./use-home";
 
 /**
@@ -65,7 +70,9 @@ const TODAY_NOTE =
   "Sempre o dia de hoje; os outros cartões seguem o período escolhido.";
 
 /** The first sentence of the (i) of "Vendas hoje": the line is the last 30 days, not the hours of today. */
-const TODAY_LINE_WINDOW = "Linha: os últimos 30 dias.";
+export const TODAY_LINE_WINDOW = `Linha: os últimos ${TODAY_LINE_DAYS} dias.`;
+
+export const TODAY_RANGE_LABEL = `Vendas por dia, últimos ${TODAY_LINE_DAYS} dias`;
 
 const MONTH_LINE_WINDOW = "Linha: o acumulado dia a dia.";
 
@@ -144,7 +151,7 @@ function TodayTile({
   );
   const quiet = todayIsQuiet(series);
   const range: KpiRange = {
-    label: "Vendas por dia, últimos 30 dias",
+    label: TODAY_RANGE_LABEL,
     max: last,
     onBlur: () => {
       setKeyboard(false);

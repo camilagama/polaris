@@ -260,8 +260,8 @@ export function todaySeries(
 }
 
 /**
- * Today has no sale and no return yet: the 30 days of "Vendas hoje" would end in a fall to zero that is only the day
- * not having started, so the card draws no line (the number and "Nenhuma venda ainda" say it).
+ * Today has no sale and no return yet: the `TODAY_LINE_DAYS` days of "Vendas hoje" would end in a fall to zero that is
+ * only the day not having started, so the card draws no line (the number and "Nenhuma venda ainda" say it).
  */
 export function todayIsQuiet(series: readonly Day[]): boolean {
   const last = series.at(-1);
