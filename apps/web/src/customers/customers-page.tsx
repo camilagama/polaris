@@ -70,6 +70,7 @@ import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
 import { ResultNotice } from "@/ui/result-notice";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
+const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
 
 /**
  * After the server changed a customer, the same row goes into the local
@@ -519,7 +520,7 @@ export function CustomersPage() {
         organizationId,
         outbox: stores.outbox,
       });
-      return "Salvo neste aparelho. Envia quando a conexão voltar.";
+      return SAVED_ON_DEVICE;
     }
     if (editingCustomer) {
       const updated = await orpcClient.customer.update({
@@ -549,7 +550,7 @@ export function CustomersPage() {
         workspace.runtime.syncNow().catch(() => undefined);
         return `${newCustomerSubject(madeName)} cadastrado.`;
       }
-      return "Salvo neste aparelho. Envia quando a conexão voltar.";
+      return SAVED_ON_DEVICE;
     }
     await orpcClient.customer.create(profile);
     return `${newCustomerSubject(madeName)} cadastrado.`;
