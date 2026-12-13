@@ -453,7 +453,7 @@ export interface OfferTerms {
 }
 
 /**
- * The box above the button (AC-12): with the trial, "Começar os 7 dias grátis" on the card and
+ * The box above the button (AC-12): with the trial, "Começar os {TRIAL_DAYS} dias grátis" on the card and
  * "Começar o teste grátis" on Pix, which counts from the bank's approval; without it, "Assinar o Pro" and that the
  * trial was used. Never "sem cartão".
  */
