@@ -2,6 +2,7 @@ import type { CustomerReadModel } from "@polaris/contracts";
 import { searchKey } from "../catalog/product-search-model";
 import { personInitials } from "../lib/person-initials";
 import {
+  ACCESS_DENIED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   CHANGE_OUTCOME_UNKNOWN,
   commonFailureMessage,
@@ -193,7 +194,7 @@ export function customerErrorMessage(
     return unauthorizedText(action);
   }
   if (code === "FORBIDDEN") {
-    return "Sua conta não tem acesso a esta loja ou a esta ação.";
+    return ACCESS_DENIED_TEXT;
   }
   if (
     code === "BAD_REQUEST" &&
