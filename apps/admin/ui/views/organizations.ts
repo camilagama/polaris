@@ -14,10 +14,9 @@ import {
   storeStatusText,
 } from "../format";
 import { createNotice } from "../notice";
+import { MAX_QUERY_LENGTH } from "../search-limits";
 import type { OrganizationPage, OrganizationSummary } from "../types";
 
-/** The server's limits for the search (GET /api/organizations): what is typed beyond them is refused here first. */
-const MAX_QUERY_LENGTH = 100;
 const PAGE_SIZE = "25";
 const SKELETON_ROWS = 5;
 

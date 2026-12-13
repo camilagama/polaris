@@ -17,6 +17,7 @@ import {
 import { defaultCacheControl, securityHeaders } from "@polaris/http-security";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { type AccessClaims, AccessJwtError } from "./access-jwt";
+import { MAX_QUERY_LENGTH } from "../ui/search-limits";
 import { hasControlCharacter } from "./control-character";
 import {
   type ActivationFunnelDependencies,
@@ -138,7 +139,6 @@ export const SCREEN_ROUTES = [
 ] as const;
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 50;
-const MAX_QUERY_LENGTH = 100;
 const MAX_ID_LENGTH = 128;
 
 const PROFILE_HEADERS = {
