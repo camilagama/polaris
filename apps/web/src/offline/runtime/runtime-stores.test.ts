@@ -55,6 +55,37 @@ describe("openRuntimeStores", () => {
     expect(localStore.close).toHaveBeenCalledTimes(1);
   });
 
+  it("only finishes close once the local store has finished closing", async () => {
+    let finishLocalClose: () => void = () => undefined;
+    const outboxStore = fakeOutboxStore();
+    const localStore = {
+      close: vi.fn().mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishLocalClose = resolve;
+        })
+      ),
+      writer: { name: "writer" },
+    };
+    openOutboxStore.mockResolvedValue(outboxStore);
+    openLocalStore.mockResolvedValue(localStore);
+    const stores = await openRuntimeStores(NAMESPACE, DEVICE_ID);
+
+    let closed = false;
+    const closing = (async () => {
+      await stores.close();
+      closed = true;
+    })();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(localStore.close).toHaveBeenCalledTimes(1);
+    expect(closed).toBe(false);
+
+    finishLocalClose();
+    await closing;
+
+    expect(closed).toBe(true);
+  });
+
   it("closes the outbox before rethrowing when the local store fails to open", async () => {
     const outboxStore = fakeOutboxStore();
     openOutboxStore.mockResolvedValue(outboxStore);
