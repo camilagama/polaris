@@ -83,11 +83,12 @@ describe("NoteLinesSkeleton", () => {
 describe("ShareRowSkeleton", () => {
   const html = renderToStaticMarkup(<ShareRowSkeleton />);
 
-  it("tem a caixa de 44 px da linha de participação, com o respiro dela", () => {
+  it("tem a caixa de 44 px da linha de participação, sem respiro lateral: o texto começa na vertical do título", () => {
     expect(html).toContain('data-slot="share-row-skeleton"');
-    for (const part of ["min-h-11", "gap-1.5", "px-1", "py-2"]) {
+    for (const part of ["min-h-11", "gap-1.5", "py-2"]) {
       expect(html).toContain(part);
     }
+    expect(html).not.toContain(" px-");
   });
 
   it("guarda o nome em uma barra de 20 px e a barra de participação em 8 px", () => {
