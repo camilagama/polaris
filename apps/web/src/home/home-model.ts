@@ -259,7 +259,7 @@ const SETTLED_SHOWN_DAYS = 7;
 
 /**
  * The goal of the card (AC-10, AC-11, § 5.3): the active one nearest to being reached (`orderGoalsByProximity`), with
- * how many others there are; with none active, the last one that settled (reached or missed, never a cancelled one) in the last 7 days of the store;
+ * how many others there are; with none active, the last one that settled (reached or missed, never a cancelled one) in the last `SETTLED_SHOWN_DAYS` days of the store;
  * otherwise none ("Definir meta"). Reading the goals settles them, so the read is of every status.
  */
 export function pickGoal(
@@ -272,7 +272,7 @@ export function pickGoal(
   if (first) {
     return { goal: first, kind: "active", others: active.length - 1 };
   }
-  // today and the 6 days before it: 7 days of the store's calendar
+  // today and the `SETTLED_SHOWN_DAYS` - 1 days before it: `SETTLED_SHOWN_DAYS` days of the store's calendar
   const since = addDays(today, 1 - SETTLED_SHOWN_DAYS);
   const recent = settled.find(
     (goal) =>
@@ -369,7 +369,7 @@ export function goalDaysLeftText(
 /** A count of sales as the server writes it. */
 const WHOLE_NUMBER = /^\d+$/;
 
-/** The days the rhythm of a projection is taken from: the 7 whole days before today (today is not over). */
+/** The days the rhythm of a projection is taken from: the `RHYTHM_DAYS` whole days before today (today is not over). */
 export const RHYTHM_DAYS = 7;
 
 /** `numerator / denominator` rounded half-up, in whole units (cents, or sales), for a numerator of zero or more. */
@@ -394,22 +394,22 @@ export type GoalProjection =
       /** Whether that day is the last of the goal. */
       onLastDay: boolean;
     }
-  /** Nothing sold in the 7 days: no rhythm to project. */
+  /** Nothing sold in the `RHYTHM_DAYS` days: no rhythm to project. */
   | { kind: "no_sales" };
 
 /**
- * "No ritmo atual, deve chegar a R$ 3.380,00 em 31/10." (the help of the block says it is the mean of the last 7 days
+ * "No ritmo atual, deve chegar a R$ 3.380,00 em 31/10." (the help of the block says it is the mean of the last `RHYTHM_DAYS` days
  * repeated), only from what is known; when the rhythm crosses the target, the day it does ("a meta deve ser batida
- * em" that day), and with nothing sold in the 7 days no figure at all (a "chega a" equal to what was reached is no estimate):
+ * em" that day), and with nothing sold in the `RHYTHM_DAYS` days no figure at all (a "chega a" equal to what was reached is no estimate):
  * the goal's own measure today (the server's `progress.value`) plus, for each day after today up to its last one, the
- * mean of the 7 whole days before today, from the daily series the server sent (`month.daily` and `before.daily`):
+ * mean of the `RHYTHM_DAYS` whole days before today, from the daily series the server sent (`month.daily` and `before.daily`):
  *
- *   projection = value + round_half_up(sum of the 7 days × days left ÷ 7)
+ *   projection = value + round_half_up(sum of the `RHYTHM_DAYS` days × days left ÷ `RHYTHM_DAYS`)
  *
  * in exact cents (net sales) or in sales (number of sales). Only for those two measures: the estimated result needs
  * the costs of each day, and a day with no known cost would turn the rhythm into a guess. None when the goal is
- * paused, reached, not begun, on its last day or over, when the series does not cover the 7 days (a copy kept before
- * the series existed), when the 7 days returned more than they sold (a negative rhythm projects nothing anyone would
+ * paused, reached, not begun, on its last day or over, when the series does not cover the `RHYTHM_DAYS` days (a copy kept before
+ * the series existed), when the `RHYTHM_DAYS` days returned more than they sold (a negative rhythm projects nothing anyone would
  * aim at), or when a value is not one the server writes: never a zero in place of what is not known. `today` is the
  * store's day of the series' read; the goals are another read of the same opening, so at the turn of the day the two
  * may be a day apart, and the estimate then counts one day less: it is an estimate, and says so.
@@ -733,7 +733,7 @@ export function offlineGoal(
     };
   }
   if (view.kind === "settled") {
-    // the same 7 days as with a connection, counted from today
+    // the same `SETTLED_SHOWN_DAYS` days as with a connection, counted from today
     const kept = pickGoal([view.goal], today, timezone);
     if (kept.kind !== "settled") {
       return { kind: "online-only" };

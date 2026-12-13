@@ -270,7 +270,7 @@ function ActiveGoal({
   /** "faltam 6 dias", with a connection only. */
   daysLeft?: string | null;
   goal: GoalReadModel;
-  /** The estimate by the rhythm of the last 7 days, with a connection and the daily series only. */
+  /** The estimate by the rhythm of the last `RHYTHM_DAYS` days, with a connection and the daily series only. */
   projection?: GoalProjection | null;
   /** The store's today, for the mark of the pace; null while the figures are not read (no mark, no word). */
   today?: string | null;
