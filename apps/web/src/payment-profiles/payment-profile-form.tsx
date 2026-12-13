@@ -235,7 +235,7 @@ function RuleEditor({
           value={rule.expectedSettlementDays}
         />
       </div>
-      <div className="grid @xl:grid-cols-2 gap-3">
+      <div className="grid @xl:grid-cols-2 gap-4">
         <FeeFields
           errors={errors}
           id={ruleFieldId(rule, "processing")}

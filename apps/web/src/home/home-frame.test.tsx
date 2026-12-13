@@ -5,11 +5,12 @@ import {
 } from "@polaris/domain/authorization/capabilities";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { BlockSkeleton } from "@/ui/block-skeleton";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { ChartBlock } from "./home-chart";
 import { TopProductsBlock } from "./home-figures";
 import { GoalBlock, OfflineGoalBlock } from "./home-goal";
-import { BlockSkeleton, HomeBlock, HomeRoleProvider } from "./home-parts";
+import { HomeBlock, HomeRoleProvider } from "./home-parts";
 
 const noRetry = () => undefined;
 

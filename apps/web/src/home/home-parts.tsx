@@ -156,9 +156,6 @@ export function KeptHeight({
   );
 }
 
-// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of the Início working while the block lives in `ui/block-skeleton`
-export { BlockSkeleton } from "@/ui/block-skeleton";
-
 /** A read that failed: what did not load and, when trying again can help, the button. */
 export function BlockError({
   className,
