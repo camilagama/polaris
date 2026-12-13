@@ -293,11 +293,12 @@ describe("prepareMediaUploadMaster", () => {
 
     await expect(
       uploadProductMedia(input, fetcher, { renderMaster })
-    ).rejects.toThrow();
+    ).rejects.toBeInstanceOf(TypeError);
     await expect(
       uploadProductMedia(input, fetcher, { renderMaster })
-    ).rejects.toThrow();
+    ).rejects.toBeInstanceOf(TypeError);
 
+    expect(fetcher).toHaveBeenCalledTimes(2);
     const [first, second] = fetcher.mock.calls.map(([, init]) => init?.body);
     expect(second).toBe(first);
     expect(renderMaster).toHaveBeenCalledTimes(1);
