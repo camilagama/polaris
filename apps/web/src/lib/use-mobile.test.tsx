@@ -116,6 +116,24 @@ describe("useMediaQuery", () => {
     expect(query.removeEventListener).toHaveBeenCalledWith("change", added);
     expect(query.listeners.size).toBe(0);
   });
+
+  it("changing the query subscribes to the new one, reads its value and lets go of the old one", () => {
+    const other = "(max-width: 900px)";
+    matching.add(other);
+    const { result, rerender } = renderHook(
+      ({ media }) => useMediaQuery(media),
+      { initialProps: { media: MEDIA } }
+    );
+    const old = queryOf(MEDIA);
+    expect(result.current).toBe(false);
+    expect(old.listeners.size).toBe(1);
+
+    rerender({ media: other });
+    const next = queryOf(other);
+    expect(result.current).toBe(true);
+    expect(old.listeners.size).toBe(0);
+    expect(next.listeners.size).toBe(1);
+  });
 });
 
 describe("useIsMobile", () => {
