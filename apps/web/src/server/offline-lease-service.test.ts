@@ -52,6 +52,17 @@ describe("offlineLeaseKeys", () => {
     ]);
   });
 
+  it("ignores a leftover previous key id when there is no previous secret", () => {
+    const keys = keysFor({
+      OFFLINE_LEASE_KEY_ID: "k2",
+      OFFLINE_LEASE_PREVIOUS_KEY_ID: "k1",
+      OFFLINE_LEASE_SECRET: currentSecret,
+    });
+
+    expect(keys.signing).toEqual({ id: "k2", secret: currentSecret });
+    expect(keys.verification).toEqual([keys.signing]);
+  });
+
   it("fails closed when the previous secret has no key id", () => {
     expect(() =>
       keysFor({
