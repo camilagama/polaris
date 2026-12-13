@@ -1,8 +1,8 @@
 import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
+import { divideHalfUp } from "@polaris/domain/economics/period-summary";
 import { Money } from "@polaris/domain/money/money";
 import {
   type Delta,
-  divideHalfUp,
   type KpiReading,
   moneyDelta,
   percentDelta,

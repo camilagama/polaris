@@ -1,5 +1,6 @@
+import { divideHalfUp } from "@polaris/domain/economics/period-summary";
 import { describe, expect, it } from "vitest";
-import { divideHalfUp, ticketHelp } from "./home-kpis";
+import { ticketHelp } from "./home-kpis";
 
 describe("divideHalfUp", () => {
   it.each([
