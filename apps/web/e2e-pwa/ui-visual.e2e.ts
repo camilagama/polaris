@@ -248,6 +248,16 @@ const STATES = VISUAL_STATES.map(([name, file]) => ({
   screen: screenNamed(name),
 }));
 
+// a name in LIST_760_FILES that is no state would draw nothing and pass
+const UNKNOWN_760_FILES = LIST_760_FILES.filter(
+  (file) => !STATES.some((state) => state.file === file)
+);
+if (UNKNOWN_760_FILES.length > 0) {
+  throw new Error(
+    `LIST_760_FILES names files that are no state of VISUAL_STATES: ${UNKNOWN_760_FILES.join(", ")}`
+  );
+}
+
 /**
  * The states that wait for a read that never answers. The line "Demorando mais que o normal…" is born of a 3 s timer
  * (`ui/slow-read-note.tsx`) and the page clock, installed for the motion of the charts, also runs on its own: these are
