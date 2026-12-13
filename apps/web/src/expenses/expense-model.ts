@@ -184,13 +184,17 @@ export function parseMoneyInput(raw: string): MoneyInputResult {
   return { ok: true, value: `${whole}.${parts.fraction.padEnd(2, "0")}` };
 }
 
+export const MONEY_INVALID_TEXT =
+  "Use apenas números, por exemplo 1500, 1.500,50 ou 1500,5.";
+export const MONEY_DECIMALS_TEXT = "Use no máximo duas casas decimais.";
+
 const moneyInputMessages: Record<MoneyInputError, string> = {
   empty: "Informe o valor da despesa.",
-  invalid: "Use apenas números, por exemplo 1500, 1.500,50 ou 1500,5.",
+  invalid: MONEY_INVALID_TEXT,
   negative: "O valor não pode ser negativo.",
   not_positive: "O valor precisa ser maior que zero.",
   too_large: "O valor é grande demais.",
-  too_many_decimals: "Use no máximo duas casas decimais.",
+  too_many_decimals: MONEY_DECIMALS_TEXT,
 };
 
 export function moneyInputMessage(error: MoneyInputError): string {
