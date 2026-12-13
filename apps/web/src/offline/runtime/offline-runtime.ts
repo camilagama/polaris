@@ -388,7 +388,7 @@ const NAMESPACES_KEY = "polaris.offline.namespaces";
 const MAX_LABEL_CODE_POINTS = 80;
 const controlCharacters = /\p{Cc}/gu;
 
-/** A device label the server accepts: trimmed, no control characters, at most 80 characters, or none. */
+/** A device label the server accepts: trimmed, no control characters, at most `MAX_LABEL_CODE_POINTS` code points, or none. */
 function clampLabel(label: string | null | undefined): string | null {
   const cleaned = (label ?? "").replace(controlCharacters, " ").trim();
   return cleaned
