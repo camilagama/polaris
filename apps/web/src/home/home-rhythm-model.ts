@@ -1,11 +1,11 @@
 import type { DailySalesReadModel } from "@polaris/contracts";
+import { divideHalfUp } from "@polaris/domain/economics/period-summary";
 import { Money } from "@polaris/domain/money/money";
 import { quantityText } from "../lib/count-text";
 import { daysBetween } from "../lib/dates";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { isRecord } from "../lib/is-record";
 import { isDate, isMoney } from "../lib/period-summary-cache";
-import { divideHalfUp } from "./home-kpis";
 import {
   addDays,
   firstOfMonth,
