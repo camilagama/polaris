@@ -242,14 +242,14 @@ const moneyMessages: Record<MoneyInputError, string> = {
 function countTarget(text: string): TargetResult {
   const trimmed = text.trim();
   if (trimmed === "") {
-    return { error: "Informe o valor da meta.", ok: false };
+    return { error: moneyMessages.empty, ok: false };
   }
   if (!wholeNumberPattern.test(trimmed)) {
     return { error: "Use só números inteiros, por exemplo 50.", ok: false };
   }
   const count = Number(trimmed);
   if (count < 1) {
-    return { error: "O valor da meta precisa ser maior que zero.", ok: false };
+    return { error: moneyMessages.not_positive, ok: false };
   }
   if (count > MAX_SALE_COUNT_TARGET) {
     return {
