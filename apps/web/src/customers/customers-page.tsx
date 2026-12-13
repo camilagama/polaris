@@ -788,7 +788,9 @@ export function CustomersPage() {
       <div
         className={`grid gap-4 md:flex md:items-center md:justify-between ${REGISTRY_LIST_WIDTH}`}
       >
-        <CustomerSearch onChange={setQuery} value={query} />
+        <div className="min-w-0 md:flex-1">
+          <CustomerSearch onChange={setQuery} value={query} />
+        </div>
         <SegmentedFilter
           disabled={pendingAction !== null}
           label="Estado dos clientes"

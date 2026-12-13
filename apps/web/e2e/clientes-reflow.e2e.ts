@@ -422,3 +422,81 @@ reflowTest(
     expect(await node?.textContent()).toBe(`${ACTIVE.length} clientes`);
   }
 );
+
+const FILTER_ROW_CASES = [
+  { searchWidth: null, sameLine: false, width: 360 },
+  { searchWidth: null, sameLine: true, width: 760 },
+  { searchWidth: 384, sameLine: true, width: 1024 },
+] as const;
+
+/** The search and the state filter as the page lays them out: boxes, and what clips the active filter tabs. */
+function filterRowBoxes(page: Page) {
+  return page.evaluate(() => {
+    const search = document.querySelector('input[type="search"]');
+    const group = search?.parentElement?.getBoundingClientRect();
+    const tabs = [
+      ...document.querySelectorAll('[role="tablist"] [role="tab"]'),
+    ].map((tab) => ({
+      clipped: (() => {
+        const { left, right } = tab.getBoundingClientRect();
+        for (
+          let node = tab.parentElement;
+          node !== null && node !== document.body;
+          node = node.parentElement
+        ) {
+          if (getComputedStyle(node).overflowX === "visible") {
+            continue;
+          }
+          const box = node.getBoundingClientRect();
+          if (left < box.left - 0.5 || right > box.right + 0.5) {
+            return true;
+          }
+        }
+        return false;
+      })(),
+      text: tab.textContent ?? "",
+    }));
+    const list = document
+      .querySelector('[role="tablist"]')
+      ?.getBoundingClientRect();
+    return {
+      searchBottom: group?.bottom ?? 0,
+      searchWidth: group?.width ?? 0,
+      tabs,
+      tabsTop: list?.top ?? 0,
+    };
+  });
+}
+
+for (const { searchWidth, sameLine, width } of FILTER_ROW_CASES) {
+  reflowTest(
+    `a ${width} px com letra de 16 px o filtro Ativos | Arquivados lê inteiro ${sameLine ? "na linha da busca, que cede largura" : "abaixo da busca"}`,
+    async ({ page }) => {
+      await openCustomers(page, width, 16);
+      const row = await filterRowBoxes(page);
+      expect(row.tabs.map(({ text }) => text)).toEqual([
+        "Ativos",
+        "Arquivados",
+      ]);
+      expect(
+        row.tabs.filter(({ clipped }) => clipped),
+        "nenhuma aba do filtro cortada por um ancestral"
+      ).toEqual([]);
+      if (sameLine) {
+        expect(
+          row.tabsTop,
+          "o filtro não desce para baixo da busca"
+        ).toBeLessThan(row.searchBottom);
+      } else {
+        expect(
+          row.tabsTop,
+          "o filtro empilha abaixo da busca"
+        ).toBeGreaterThanOrEqual(row.searchBottom);
+      }
+      if (searchWidth !== null) {
+        expect(row.searchWidth).toBeCloseTo(searchWidth, 0);
+      }
+      await assertNoPageScroll(page);
+    }
+  );
+}
