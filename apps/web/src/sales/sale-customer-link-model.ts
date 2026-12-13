@@ -11,6 +11,7 @@ import {
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
+import { SAVING_TEXT } from "../lib/save-text";
 import {
   type ChoiceOption,
   type Loadable,
@@ -338,7 +339,7 @@ export function availableActions(state: LinkPanelState): ActionState[] {
   const submitting =
     state.submission.phase === "submitting" ? state.submission.action : null;
   const label = (action: LinkAction) =>
-    submitting === action ? "Salvando…" : actionButtonLabels[action];
+    submitting === action ? SAVING_TEXT : actionButtonLabels[action];
   if (state.link.value.current.customerId === null) {
     return [
       {
@@ -827,7 +828,7 @@ export function submissionView(state: LinkPanelState): SubmissionView {
   const { submission } = state;
   switch (submission.phase) {
     case "submitting":
-      return { kind: "submitting", message: "Salvando…" };
+      return { kind: "submitting", message: SAVING_TEXT };
     case "error":
       return { kind: "error", message: submission.failure.message };
     case "success":

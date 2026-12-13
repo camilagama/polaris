@@ -28,6 +28,7 @@ import { connectionControlProps } from "../app-shell/connection-required-notice"
 import { tabHref } from "../app-shell/navigation-model";
 import { pluralWord, quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
+import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { listCountText } from "./list-page-model";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
 import { filterByName, productInitials } from "./product-search-model";
@@ -153,7 +154,7 @@ export function ProfileForm(props: ProfileFormProps) {
     (instagram: string) => onChange({ ...draft, instagram }),
     [draft, onChange]
   );
-  const saveLabel = props.hasProfile ? "Salvar alterações" : "Criar perfil";
+  const saveLabel = props.hasProfile ? SAVE_CHANGES_TEXT : "Criar perfil";
 
   // offline, nothing to save, or the plan does not allow it: the button says so by aria-disabled and the reason is read with it
   let reasonId = connectionControlProps(props.online)["aria-describedby"];
@@ -254,7 +255,7 @@ export function ProfileForm(props: ProfileFormProps) {
                 size="xl"
                 type="submit"
               >
-                {props.pending ? "Salvando…" : saveLabel}
+                {props.pending ? SAVING_TEXT : saveLabel}
               </Button>
               {reasonId === SAVE_REASON_ID ? (
                 <p className={SUPPORT_CLASS} id={SAVE_REASON_ID}>

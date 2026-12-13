@@ -19,6 +19,7 @@ import {
   useState,
 } from "react";
 import { focusLater } from "@/lib/focus";
+import { SAVING_TEXT } from "@/lib/save-text";
 import { cn } from "@/lib/utils";
 import { ActionStrip } from "@/ui/action-strip";
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -2310,7 +2311,7 @@ export function UiGallery() {
                   <RowInitials>AL</RowInitials>
                 </div>
                 <ListTotalFooter count="3 vendas" value="R$ 111,80" />
-                <StatusLine>Salvando…</StatusLine>
+                <StatusLine>{SAVING_TEXT}</StatusLine>
               </div>
             </div>
           </Section>

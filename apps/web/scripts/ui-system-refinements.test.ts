@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 /**
  * The refinements of the design system that a class string can drift from again: the faded look of a disabled
  * control, the hand-written focus ring, the error paragraph without the `Alert`, the support text typed out in
- * place of `SUPPORT_CLASS`, the wrapping link button recipe typed out outside `ui/button.tsx` and the skeleton drawn
+ * place of `SUPPORT_CLASS`, the wrapping link button recipe typed out outside `ui/button.tsx`, the save phrases typed out outside
+ * `lib/save-text.ts` and the skeleton drawn
  * outside `ui/`. Each scan reads every `.ts` and `.tsx` of `src` as
  * text (tests and the offline lab left out). The two lists of debt are exact by file and number of uses: a use that
  * is new fails, and a file that no longer has the use must leave the list in the same change.
@@ -61,6 +62,7 @@ const sorted = (counts: Record<string, number>) =>
 const SUPPORT_LITERAL = /text-muted-foreground text-support/g;
 const WRAPPING_LINK_RECIPE =
   /h-auto min-h-ctl-sm max-w-full whitespace-normal py-1\.5 text-left/g;
+const SAVE_PHRASES = /Salvando…|Salvar alterações/g;
 const LOOSE_SKELETON = /<Skeleton\b/g;
 const HAND_RING = /(?<![\w\]-])focus-visible:outline-3/g;
 const ERROR_PARAGRAPH = /<p\b[^>]*\brole="alert"/g;
@@ -297,6 +299,31 @@ describe("the wrapping link button", () => {
     expect(countBy(planted, WRAPPING_LINK_RECIPE, inButton)).toEqual({
       "sales/a.tsx": 1,
       "sales/b.tsx": 1,
+    });
+  });
+});
+
+describe("the save phrases", () => {
+  it("are written only in lib/save-text.ts, as SAVING_TEXT and SAVE_CHANGES_TEXT", () => {
+    const inConstants = (path: string) => path === "lib/save-text.ts";
+    expect(countBy(real, SAVE_PHRASES, inConstants)).toEqual({});
+    expect(countBy(real, SAVE_PHRASES)).toEqual({ "lib/save-text.ts": 2 });
+  });
+
+  it("catches a phrase typed out in a screen or a model, and lets the constants pass", () => {
+    const inConstants = (path: string) => path === "lib/save-text.ts";
+    const planted = new Map([
+      [
+        "lib/save-text.ts",
+        `export const SAVING_TEXT = "Salvando…";\nexport const SAVE_CHANGES_TEXT = "Salvar alterações";`,
+      ],
+      ["sales/a.tsx", `{saving ? "Salvando…" : "Cadastrar"}`],
+      ["sales/b.ts", `const label = editing ? "Salvar alterações" : "Criar";`],
+      ["sales/c.tsx", "{saving ? SAVING_TEXT : SAVE_CHANGES_TEXT}"],
+    ]);
+    expect(countBy(planted, SAVE_PHRASES, inConstants)).toEqual({
+      "sales/a.tsx": 1,
+      "sales/b.ts": 1,
     });
   });
 });
