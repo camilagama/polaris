@@ -48,10 +48,6 @@ type Day = Pick<StoredDay, "date" | "netSales" | "salesCount"> &
 
 const cents = (amount: string): bigint => Money.from(amount).minorUnits;
 
-/** @public The sparkline length lives in home-model.ts (the period read needs it); the cards import it from here. */
-// biome-ignore lint/performance/noBarrelFile: one re-export keeps the importers of `TODAY_LINE_DAYS` working while the length lives in home-model.ts
-export { TODAY_LINE_DAYS } from "./home-model";
-
 /** The chip of a card: its text, whether it went up (green) or not (neutral: selling less is not an error). */
 export interface Delta {
   /** What the change is against, said short beside the chip: "vs. setembro". The name of the chip keeps the exact range. */
