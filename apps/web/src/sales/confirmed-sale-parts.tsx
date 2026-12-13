@@ -8,7 +8,7 @@ import {
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { Money } from "@/ui/money";
-import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { H2_CLASS, NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import type { ConfirmedSaleView } from "./sale-form-model";
 import { FeeValue } from "./sale-summary-panel";
 
@@ -179,9 +179,7 @@ export function ConfirmedItems({
       <ul className="grid gap-2">
         {items.map((item) => (
           <li className="grid gap-0.5" key={item.key}>
-            <span className="font-medium [overflow-wrap:anywhere]">
-              {item.label}
-            </span>
+            <span className={NAME_CLASS}>{item.label}</span>
             <p
               className={cn(
                 "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 tabular-nums",

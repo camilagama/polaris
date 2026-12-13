@@ -1,7 +1,7 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import type { ReactNode } from "react";
 import { Money } from "@/ui/money";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { lastPurchaseValueText } from "../customers/last-purchase";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { formatBrlAmount } from "../lib/format";
@@ -20,7 +20,7 @@ function Indicator({
   return (
     <div className="grid min-w-0 content-start gap-0.5 @min-[20rem]:px-3 @min-[20rem]:py-0 py-2 first:pt-0 @min-[20rem]:first:pl-0 @min-[20rem]:last:pr-0 last:pb-0">
       <dt className={SUPPORT_CLASS}>{label}</dt>
-      <dd className="font-medium [overflow-wrap:anywhere]">{children}</dd>
+      <dd className={NAME_CLASS}>{children}</dd>
     </div>
   );
 }

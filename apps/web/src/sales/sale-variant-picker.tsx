@@ -25,6 +25,7 @@ import { EmptyState } from "@/ui/empty-state";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupAddon } from "@/ui/input-group";
 import { RetryButton } from "@/ui/retry-button";
+import { NAME_CLASS } from "@/ui/title-class";
 import { orpcClient } from "../lib/orpc";
 import { useDebouncedValue } from "../lib/use-debounced-value";
 import { NewProductLink } from "./sale-fields";
@@ -128,9 +129,7 @@ function VariantOption({
 export function VariantOptionText({ option }: { option: PickerOption }) {
   return (
     <>
-      <span className="font-medium [overflow-wrap:anywhere]">
-        {option.label}
-      </span>
+      <span className={NAME_CLASS}>{option.label}</span>
       <span
         className={cn(
           "text-support",
