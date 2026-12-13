@@ -30,8 +30,8 @@ import { Field, FieldDescription, FieldLegend, FieldSet } from "@/ui/field";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { ImageRowSkeleton } from "@/ui/skeleton";
+import { SlowReadNote } from "@/ui/slow-read-note";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { SlowReadNote } from "../app-shell/read-wait";
 import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
