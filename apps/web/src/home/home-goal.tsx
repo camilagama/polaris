@@ -5,6 +5,7 @@ import { Badge } from "@/ui/badge";
 import {
   BlockActionSkeleton,
   BlockSentenceSkeleton,
+  BlockSkeleton,
 } from "@/ui/block-skeleton";
 import {
   Empty,
@@ -50,7 +51,7 @@ import {
   RHYTHM_DAYS,
 } from "./home-model";
 import { GoalSlides, GoalStepper, useGoalPosition } from "./goal-carousel";
-import { BlockError, BlockSkeleton, HomeBlock } from "./home-parts";
+import { BlockError, HomeBlock } from "./home-parts";
 import type { Block as ReadBlock } from "./use-home";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 

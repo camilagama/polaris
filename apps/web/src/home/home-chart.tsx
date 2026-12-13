@@ -1,6 +1,7 @@
 import { Money as DomainMoney } from "@polaris/domain/money/money";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { BlockSkeleton } from "@/ui/block-skeleton";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
   EXTRA_HEIGHT,
@@ -35,7 +36,7 @@ import {
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { useIsMobile } from "../lib/use-mobile";
 import { chartValue, periodShort } from "./home-model";
-import { BlockSkeleton, HomeBlock } from "./home-parts";
+import { HomeBlock } from "./home-parts";
 
 /**
  * The chart of net sales of the period the Início looks at (AC-17, AC-18, § 6): in the header the title with its (i);
