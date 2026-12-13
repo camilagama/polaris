@@ -537,9 +537,12 @@ export function clearedDefaultSkuNotice(sku: string): string {
   return `SKU "${sku}" apagado da variante padrão.`;
 }
 
+export const VARIANTS_CHANGED_TEXT =
+  "O produto mudou. Atualize as variantes antes de tentar novamente.";
+
 export function variantSkuErrorMessage(error: unknown): string {
   if (rpcErrorCode(error) === "CONFLICT") {
-    return "O produto mudou. Atualize as variantes antes de tentar novamente.";
+    return VARIANTS_CHANGED_TEXT;
   }
   return variantErrorMessage(error);
 }
