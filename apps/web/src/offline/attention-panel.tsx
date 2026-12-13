@@ -21,6 +21,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { ActionStrip } from "@/ui/action-strip";
 import { tabHref } from "../app-shell/navigation-model";
 import { countText, pluralWord } from "../lib/count-text";
+import { RETRY_TEXT } from "../lib/retry-text";
 import {
   ScreenTitle,
   type TitleBack,
@@ -83,7 +84,7 @@ const ACTION_LABEL: Record<AttentionAction, string> = {
   redo_sale: "Refazer esta venda",
   resubmit: "Reenviar venda",
   resubmit_without_profile: "Reenviar sem forma de receber",
-  retry: "Tentar novamente",
+  retry: RETRY_TEXT,
   open_subscription: "Ver Assinatura",
   sign_in_again: "Sair e entrar de novo",
 };

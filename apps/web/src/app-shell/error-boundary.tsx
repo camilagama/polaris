@@ -4,6 +4,7 @@ import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { reportClientError } from "../lib/client-errors";
+import { RETRY_TEXT } from "../lib/retry-text";
 import { isChunkLoadError, reloadOnceForChunkError } from "./chunk-load-error";
 import { StatePanel } from "./state-panel";
 
@@ -136,7 +137,7 @@ export class ErrorBoundary extends Component<
               size="xl"
               type="button"
             >
-              Tentar novamente
+              {RETRY_TEXT}
             </Button>
             <LinkButton href="/" variant="outline">
               Ir para o Início

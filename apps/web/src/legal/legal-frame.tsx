@@ -1,5 +1,6 @@
 import type { LegalDocumentId } from "@polaris/domain/legal/legal-documents";
 import type { ReactNode } from "react";
+import { RETRY_TEXT } from "@/lib/retry-text";
 import { Button } from "@/ui/button";
 import { EntryAlert, EntryScreen, EntryStatus } from "../sign-in/entry-ui";
 import { LEGAL_PAGE_TITLES } from "./legal-routes";
@@ -65,7 +66,7 @@ export function LegalLoadFailure({
         type="button"
         variant="outline"
       >
-        Tentar novamente
+        {RETRY_TEXT}
       </Button>
     </LegalFrame>
   );
