@@ -347,6 +347,19 @@ export const resultStates = {
       .getByRole("status")
       .getByText("Carregando o resultado…")
       .waitFor({ state: "attached" });
+    // the icon of "Atualizar" turns while the read runs, and the box of a turning icon is wider than the icon: the
+    // state stays at the first frame of the turn, as the capture does with `animations: "disabled"`
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        if (
+          (animation.effect as KeyframeEffect | null)?.target instanceof
+          SVGElement
+        ) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+      }
+    });
     await showScreenAlone(page);
   },
   /** Every cost known: the two lines and their legend, the reading of the day and the invisible table of the days. */
