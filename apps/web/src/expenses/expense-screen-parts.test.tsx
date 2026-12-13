@@ -126,6 +126,8 @@ const expense = (overrides: Partial<ExpenseReadModel>): ExpenseReadModel => ({
   ...overrides,
 });
 
+const HEADER_TOTAL_BAR =
+  /<div[^>]*aria-hidden="true"[^>]*data-list-total-skeleton=""/;
 const CENTERED_LOAD_MORE = /data-list-block-more=""><button[^>]*>Carregar mais/;
 const EMPTY_NOTICE = /<p class="text-muted-foreground" role="status">([^<]*)</;
 
@@ -146,6 +148,8 @@ describe("ExpenseList", () => {
     expect(loading).toContain('data-slot="skeleton"');
     expect(loading).toContain('aria-busy="true"');
     expect(loading).not.toContain("0 despesas");
+    expect(loading).toMatch(HEADER_TOTAL_BAR);
+    expect(loading).toContain('<span class="sr-only">Lendo…</span>');
     const empty = list(state({}));
     expect(empty).not.toContain("Carregando…");
     expect(empty).toContain("data-list-block-notice");
@@ -411,12 +415,17 @@ describe("the total of the rows on the screen", () => {
   });
 
   it("while the first page loads there is no total, since nothing says yet whether a page is pending; once one is, it is a skeleton, and after a failed read there is no total at all, never a zero", () => {
-    expect(list(state({ isLoading: true }))).not.toContain("data-list-total");
-    expect(list(state({ isLoading: true, nextCursor: "c1" }))).toContain(
-      "data-list-total-skeleton"
-    );
+    const bars = (html: string) =>
+      html.split("data-list-total-skeleton").length - 1;
+    const reading = list(state({ isLoading: true }));
+    expect(reading).not.toContain('data-list-total=""');
+    expect(bars(reading)).toBe(1);
+    const pending = list(state({ isLoading: true, nextCursor: "c1" }));
+    expect(pending).toContain('data-list-total=""');
+    expect(bars(pending)).toBe(2);
     const failed = list(state({ error: "Falhou." }));
-    expect(failed).not.toContain("data-list-total");
+    expect(failed).not.toContain('data-list-total=""');
+    expect(bars(failed)).toBe(0);
     expect(failed).not.toContain("R$ 0,00");
   });
 });

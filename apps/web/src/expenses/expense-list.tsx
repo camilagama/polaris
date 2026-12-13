@@ -5,6 +5,7 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
+import { ListTotalFigureSkeleton } from "@/ui/list-total-footer";
 import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
@@ -44,13 +45,21 @@ function PeriodTotal({ filters, state }: PeriodTotalProps) {
           Total do período
           {filters.status === "voided" ? " (anuladas)" : ""}
         </p>
-        <p className="min-h-[2.125rem] touch:min-h-[1.9375rem] font-semibold text-foreground">
+        <div
+          className={cn(
+            "min-h-[2.125rem] touch:min-h-[1.9375rem] font-semibold text-foreground",
+            !showTotal && "flex items-center"
+          )}
+        >
           {showTotal ? (
             <Money size="lg" text={formatBrlAmount(state.total)} />
           ) : (
-            "…"
+            <>
+              <span className="sr-only">Lendo…</span>
+              <ListTotalFigureSkeleton />
+            </>
           )}
-        </p>
+        </div>
       </div>
       <span className="sr-only"> em {formatMonthLabel(filters.month)}</span>
     </>
@@ -82,9 +91,9 @@ function loadedTotal(state: ExpenseListState) {
   }
   const unknown = state.isLoading && state.expenses.length === 0;
   const sum = sumBrlAmounts(state.expenses.map((expense) => expense.amount));
-  let value = "—";
+  let value: string | null = "—";
   if (unknown) {
-    value = "…";
+    value = null;
   } else if (sum !== null) {
     value = formatBrlAmount(sum);
   }
