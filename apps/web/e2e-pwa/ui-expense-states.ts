@@ -153,7 +153,7 @@ const byStatus = <T extends { status: string }>(
 ) =>
   rows.filter((row) => status === "all" || row.status === (status ?? "active"));
 
-async function serveExpenses(page: Page) {
+async function serveExpenses(page: Page, held = false) {
   await page.route("**/rpc/expense/**", (route: Route) => {
     const procedure = new URL(route.request().url()).pathname.split("/").pop();
     const input =
@@ -166,6 +166,9 @@ async function serveExpenses(page: Page) {
     }
     if (procedure === "listRules") {
       return route.fulfill(rpc({ rules: byStatus(RULES, input.status) }));
+    }
+    if (procedure === "list" && held) {
+      return new Promise<void>(() => undefined);
     }
     if (procedure === "list") {
       const rows = input.status === "voided" ? [] : EXPENSES;
@@ -184,10 +187,10 @@ async function serveExpenses(page: Page) {
 }
 
 /** Starts the lab's runtime and waits for the screen with the list read. */
-async function openExpensesLab(page: Page) {
+async function openExpensesLab(page: Page, held = false) {
   // the month the screen opens on is the organization's today: keep it the month of the synthetic expenses
   await page.clock.setFixedTime(NOW);
-  await serveExpenses(page);
+  await serveExpenses(page, held);
   await serveLabWorker(page);
   await page.goto("/offline-screens-lab?screen=expenses");
   await page.getByLabel("Usuário").fill(`guardrails-${crypto.randomUUID()}`);
@@ -199,10 +202,22 @@ async function openExpensesLab(page: Page) {
   await page
     .getByRole("heading", { exact: true, level: 1, name: "Despesas" })
     .waitFor();
-  await page.getByText("DAS do Simples").waitFor();
+  if (!held) {
+    await page.getByText("DAS do Simples").waitFor();
+  }
 }
 
 export const expenseStates = {
+  /** The list of the month never answers: the rows of skeleton in the frame of the list. */
+  async loading(page: Page) {
+    await openExpensesLab(page, true);
+    await page
+      .getByRole("status")
+      .getByText("Carregando…")
+      .waitFor({ state: "attached" });
+    await showScreenAlone(page);
+  },
+
   /** A new expense sent empty, in its dialog: the amount, the category and the description say what is missing. */
   async errors(page: Page) {
     await openExpensesLab(page);

@@ -265,6 +265,8 @@ interface HomeServed {
   failing?: boolean;
   /** A store that never sold and has no product: the checklist. */
   fresh?: boolean;
+  /** The reads of the Início are held and never answered: the figures stay at their skeleton. */
+  held?: boolean;
   /** A store with sales and no goal: the card of the Meta beside the map (a thin strip under 960 px of content). */
   noGoal?: boolean;
   /** The goal's target is passed: the ring above 100 %, "Meta atingida" and the projection "batida". */
@@ -281,6 +283,7 @@ export async function serveHome(
   {
     failing = false,
     fresh = false,
+    held = false,
     noGoal = false,
     reached = false,
     signedIn = false,
@@ -312,14 +315,19 @@ export async function serveHome(
   ]) {
     // biome-ignore lint/performance/noAwaitInLoops: one route at a time, in order
     await page.route(`**/rpc/${procedure}`, (route: Route) =>
-      route.fulfill(
-        answer(
-          new URL(route.request().url()).pathname.replace(RPC_PREFIX, ""),
-          (route.request().postDataJSON() as { json?: Record<string, unknown> })
-            .json ?? {},
-          { failing, fresh, noGoal, reached }
-        )
-      )
+      held
+        ? new Promise<void>(() => undefined)
+        : route.fulfill(
+            answer(
+              new URL(route.request().url()).pathname.replace(RPC_PREFIX, ""),
+              (
+                route.request().postDataJSON() as {
+                  json?: Record<string, unknown>;
+                }
+              ).json ?? {},
+              { failing, fresh, noGoal, reached }
+            )
+          )
     );
   }
 }
@@ -500,6 +508,21 @@ export const homeStates = {
   offlineNoCopy: (page: Page) => openHomeOffline(page, false),
   /** No connection, with the copy: the last confirmed figures, the goal kept, the device's line. */
   offlineWithCopy: (page: Page) => openHomeOffline(page, true),
+  /** The reads never answer: while the figures are unknown the page draws only the skeleton of the four tiles, under "Carregando os números…". */
+  loading: async (page: Page) => {
+    await serveHome(page, { held: true, signedIn: true });
+    await page.goto("/");
+    await page.getByRole("heading", { level: 1, name: "Início" }).waitFor();
+    await page
+      .getByRole("status")
+      .getByText("Carregando os números…")
+      .waitFor({ state: "attached" });
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      window.scrollTo(0, 0);
+    });
+    await page.evaluate(() => document.fonts.ready);
+  },
   /** A store that never sold and has no product: the checklist, Meta and Atenção. */
   fresh: (page: Page) =>
     openHome(page, { fresh: true }, (opened) =>
