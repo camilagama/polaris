@@ -1,4 +1,5 @@
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
+import { SalePaymentSplitMismatchError } from "@polaris/domain/sales/confirm-sale";
 import { describe, expect, it } from "vitest";
 import { signOfflineLease } from "../lib/offline-lease-token";
 import { MemoryOutboxStorage } from "../offline/outbox/memory-storage";
@@ -337,9 +338,9 @@ describe("a sale with a payment profile", () => {
         { ...payment, amount: "40.00", paymentProfile: null },
       ],
     };
-    await expect(
-      queueOfflineSale({ labels, request, stores })
-    ).rejects.toThrow();
+    await expect(queueOfflineSale({ labels, request, stores })).rejects.toThrow(
+      SalePaymentSplitMismatchError
+    );
     expect((await outbox.snapshot()).commands).toHaveLength(0);
   });
 });

@@ -1,12 +1,18 @@
 import { formatQuantity } from "../lib/format";
 import { isLimitReached } from "../subscription/limit-help-model";
 import {
+  ACCESS_DENIED_TEXT,
+  CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
+
+/** What a 503 of a catalog read says: nothing was changed, the read can be tried again. */
+export const CATALOG_UNAVAILABLE_TEXT =
+  "O catálogo está temporariamente indisponível. Tente novamente.";
 
 /**
  * The same product named again with other data than the first try, which was saved: the list (under the veil of the
@@ -54,9 +60,7 @@ export type ProductAction = "archive" | "restore" | "delete";
 
 /** A 503 of a read keeps its text; a direct write may have been saved, so it never invites a second try. */
 function unavailableMessage(action: string | undefined): string {
-  return action === undefined
-    ? "O catálogo está temporariamente indisponível. Tente novamente."
-    : CHANGE_FAULT_UNKNOWN;
+  return action === undefined ? CATALOG_UNAVAILABLE_TEXT : CHANGE_FAULT_UNKNOWN;
 }
 
 /** A refusal before anything is saved: only the registration and the edit can blame the name. */
@@ -136,7 +140,7 @@ export function productErrorMessage(
       : "O produto não foi alterado.";
   }
   if (code === "FORBIDDEN") {
-    return "Sua conta não tem acesso a esta loja ou a esta ação.";
+    return ACCESS_DENIED_TEXT;
   }
   if (code === "BAD_REQUEST") {
     return badRequestMessage(action);
@@ -156,9 +160,7 @@ export function productErrorMessage(
   if (code === "SERVICE_UNAVAILABLE") {
     return unavailableMessage(action);
   }
-  return action === undefined
-    ? PRODUCTS_LOAD_FAILED
-    : "Não foi possível concluir a alteração. Tente novamente.";
+  return action === undefined ? PRODUCTS_LOAD_FAILED : CHANGE_FAILED_TEXT;
 }
 
 /** What the dialog of "Excluir produto" says of a refusal, and what the screen does besides saying it. */

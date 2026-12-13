@@ -4,11 +4,14 @@ import {
 } from "@polaris/contracts";
 import { MAX_CATEGORY_NAME_LENGTH } from "@polaris/domain/catalog/category";
 import {
+  ACCESS_DENIED_TEXT,
+  CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
+import { CATALOG_UNAVAILABLE_TEXT } from "./product-errors";
 
 export type CategoryListStatus = "active" | "archived" | "deleted";
 export type CategoryAction = "archive" | "delete" | "restore";
@@ -114,7 +117,7 @@ export function categoryErrorMessage(
       : "A categoria não foi alterada.";
   }
   if (code === "FORBIDDEN") {
-    return "Sua conta não tem acesso a esta loja ou a esta ação.";
+    return ACCESS_DENIED_TEXT;
   }
   if (code === "CONFLICT") {
     return conflictMessage(error, action);
@@ -126,10 +129,10 @@ export function categoryErrorMessage(
   }
   if (code === "SERVICE_UNAVAILABLE") {
     return action === undefined
-      ? "O catálogo está temporariamente indisponível. Tente novamente."
+      ? CATALOG_UNAVAILABLE_TEXT
       : CHANGE_FAULT_UNKNOWN;
   }
-  return "Não foi possível concluir a alteração. Tente novamente.";
+  return CHANGE_FAILED_TEXT;
 }
 
 /**

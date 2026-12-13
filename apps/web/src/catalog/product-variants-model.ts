@@ -9,12 +9,14 @@ import {
 } from "@polaris/domain/catalog/product";
 import { formatQuantity } from "../lib/format";
 import {
+  ACCESS_DENIED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
 import { isLimitReached } from "../subscription/limit-help-model";
+import { CATALOG_UNAVAILABLE_TEXT } from "./product-errors";
 
 /* What the variants panel decides without drawing: the option names, the values typed one per line, the
    validation of the combinations and the sentences of its errors. */
@@ -492,7 +494,7 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
     return "Não foi possível carregar ou salvar as variantes.";
   }
   if (code === "FORBIDDEN") {
-    return "Sua conta não tem acesso a esta loja ou a esta ação.";
+    return ACCESS_DENIED_TEXT;
   }
   if (code === "BAD_REQUEST") {
     return "Revise os valores e as combinações informadas.";
@@ -509,7 +511,7 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
   if (code === "SERVICE_UNAVAILABLE") {
     return subject === undefined
       ? CHANGE_FAULT_UNKNOWN
-      : "O catálogo está temporariamente indisponível. Tente novamente.";
+      : CATALOG_UNAVAILABLE_TEXT;
   }
   return "Não foi possível carregar ou salvar as variantes. Tente novamente.";
 }

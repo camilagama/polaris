@@ -1,6 +1,10 @@
 import { pluralWord } from "../../lib/count-text";
 import { formatQuantity } from "../../lib/format";
-import { legalAcceptanceMessage, rpcErrorCode } from "../../lib/rpc-error";
+import {
+  ACCESS_DENIED_TEXT,
+  legalAcceptanceMessage,
+  rpcErrorCode,
+} from "../../lib/rpc-error";
 import { IMPORT_MAX_BYTES } from "../product-import-csv";
 import { csvFile } from "@polaris/domain/privacy/csv";
 import {
@@ -665,7 +669,7 @@ function importRefusalMessage(error: unknown): string {
     return unaccepted;
   }
   return rpcErrorCode(error) === "FORBIDDEN"
-    ? "Sua conta não tem acesso a esta loja ou a esta ação."
+    ? ACCESS_DENIED_TEXT
     : "O Polaris recusou o envio.";
 }
 

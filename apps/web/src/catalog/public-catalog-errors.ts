@@ -5,6 +5,7 @@ import {
   MIN_SLUG_LENGTH,
 } from "@polaris/domain/catalog/public-catalog";
 import {
+  CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   rpcErrorCode,
@@ -64,7 +65,7 @@ function fallback(action: PublicCatalogAction): string {
   if (action === "load") {
     return "Não foi possível carregar o catálogo público. Tente novamente.";
   }
-  return "Não foi possível concluir a alteração. Tente novamente.";
+  return CHANGE_FAILED_TEXT;
 }
 
 /**
