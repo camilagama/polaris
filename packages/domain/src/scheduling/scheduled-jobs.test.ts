@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { RETENTION_POLICIES, RETENTION_PURGE_JOBS } from "../privacy/retention";
 import {
-  isScheduledJobId,
   jobsOfLane,
+  SCHEDULED_JOB_IDS,
   SCHEDULED_JOBS,
   SCHEDULER_LANES,
   scheduledJob,
@@ -77,9 +77,8 @@ describe("the registry of scheduled jobs", () => {
     for (const id of ids) {
       expect(id).toMatch(JOB_ID);
       expect(id.length).toBeLessThanOrEqual(64);
-      expect(isScheduledJobId(id)).toBe(true);
     }
-    expect(isScheduledJobId("nothing.here")).toBe(false);
+    expect([...SCHEDULED_JOB_IDS].sort()).toEqual([...ids].sort());
   });
 
   it("holds the jobs the plan lists, and the ones that already existed", () => {

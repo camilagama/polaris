@@ -189,10 +189,6 @@ export const SCHEDULED_JOBS: readonly ScheduledJob[] = Object.freeze([
   },
 ]);
 
-export function isScheduledJobId(value: string): value is ScheduledJobId {
-  return SCHEDULED_JOB_IDS.some((candidate) => candidate === value);
-}
-
 export function scheduledJob(id: ScheduledJobId): ScheduledJob {
   const job = SCHEDULED_JOBS.find((candidate) => candidate.id === id);
   if (!job) {
