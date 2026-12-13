@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "@/lib/save-text";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -286,9 +287,9 @@ function submitLabelFor(
   editingCustomer: CustomerReadModel | null
 ): string {
   if (isPending) {
-    return "Salvando…";
+    return SAVING_TEXT;
   }
-  return editingCustomer ? "Salvar alterações" : "Cadastrar cliente";
+  return editingCustomer ? SAVE_CHANGES_TEXT : "Cadastrar cliente";
 }
 
 /**
