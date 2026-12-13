@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { readdirSync } from "node:fs";
 import { dirname } from "node:path";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import {
   VISUAL_BROWSER_VERSION,
@@ -44,12 +44,15 @@ const VISUAL_STATES = [
   ["estoque erro ao ler", "estoque-erro"],
   ["estoque carregando", "estoque-carregando"],
   ["despesas lista", "despesas-lista"],
+  ["despesas carregando", "despesas-carregando"],
   ["resultado mês incompleto e gráfico de vendas", "resultado-grafico"],
   ["resultado sem dados", "resultado-vazio"],
+  ["resultado carregando", "resultado-carregando"],
   ["início com vendas", "inicio-com-vendas"],
   ["início com vendas e sem meta", "inicio-sem-meta"],
   ["início com a meta batida", "inicio-meta-batida"],
   ["início erro nos números", "inicio-erro"],
+  ["início carregando", "inicio-carregando"],
   ["assinatura oferta com Pix", "assinatura-oferta"],
   ["histórico lista", "historico-lista"],
   ["histórico carregando", "historico-carregando"],
@@ -246,6 +249,9 @@ const STATES = VISUAL_STATES.map(([name, file]) => ({
 const LOADING_FILES: readonly string[] = [
   "estoque-carregando",
   "historico-carregando",
+  "despesas-carregando",
+  "resultado-carregando",
+  "inicio-carregando",
 ];
 
 /** Longer than any animation of the app driven by script, which `animations: "disabled"` does not stop. */
@@ -262,14 +268,23 @@ async function freezeClock(page: Page) {
   await page.clock.pauseAt(CLOCK.getTime() + FROZEN_STEP_MS);
 }
 
+/** The line of the read in progress: "Carregando…" of a list, "Carregando os números…" of the Início, "Carregando o resultado…" of the Resultado. */
+const LOADING_STATUS = /^Carregando/;
+
+/** The loading states whose slow line is a bare `SlowReadNote` with no `data-slot`: only its text, absent above, tells it. */
+const UNMARKED_SLOW_LINE_FILES: readonly string[] = [
+  "inicio-carregando",
+  "resultado-carregando",
+];
+
 /** Before the capture, the three signs that the screen is still at its skeleton and the slow line has not been born. */
-async function expectStillLoading(page: Page) {
+async function expectStillLoading(page: Page, file: string) {
   await expect(
     page.getByText(SLOW_READ_TEXT),
     "a frase de espera apareceu: o relógio passou dos 3 s antes da captura"
   ).toHaveCount(0);
   await expect(
-    page.getByRole("status").getByText("Carregando…").first(),
+    page.getByRole("status").getByText(LOADING_STATUS).first(),
     "o status Carregando… da leitura"
   ).toBeAttached();
   expect(
@@ -279,18 +294,74 @@ async function expectStillLoading(page: Page) {
   const slowLines = await page
     .locator('[data-slot="slow-read-line"], [data-list-slow-read]')
     .allTextContents();
-  expect(slowLines.length, "as linhas de espera lenta na tela").toBeGreaterThan(
-    0
-  );
+  if (!UNMARKED_SLOW_LINE_FILES.includes(file)) {
+    expect(
+      slowLines.length,
+      "as linhas de espera lenta na tela"
+    ).toBeGreaterThan(0);
+  }
   expect(
     slowLines.filter((text) => text.trim() !== ""),
     "as linhas de espera lenta vazias"
   ).toEqual([]);
 }
 
+/**
+ * The loading states whose held read is a request of the page itself: it stays in flight forever, so the network never
+ * idles. The others hold their read in the runtime of the lab, which the network idle does not count.
+ */
+const PAGE_HELD_READ_FILES: readonly string[] = [
+  "inicio-carregando",
+  "resultado-carregando",
+];
+
+const QUIET_SAMPLES = 3;
+
+const pendingRequests = new WeakMap<Page, Set<Request>>();
+
+/** Follows the page's requests from now on, to tell the held reads from the rest. */
+function watchRequests(page: Page) {
+  const pending = new Set<Request>();
+  pendingRequests.set(page, pending);
+  page.on("request", (request) => pending.add(request));
+  page.on("requestfinished", (request) => pending.delete(request));
+  page.on("requestfailed", (request) => pending.delete(request));
+}
+
+/** The network idle of a state that holds a read: nothing but the held `/rpc/` reads in flight for a few samples in a row, and at least one of them. */
+async function expectOnlyHeldReadsPending(page: Page) {
+  const inFlight = () =>
+    [...(pendingRequests.get(page) ?? [])].map(
+      (request) => new URL(request.url()).pathname
+    );
+  let quiet = 0;
+  await expect
+    .poll(
+      () => {
+        quiet = inFlight().every((path) => path.startsWith("/rpc/"))
+          ? quiet + 1
+          : 0;
+        return quiet >= QUIET_SAMPLES;
+      },
+      {
+        intervals: [100],
+        message: "pedidos que não são as leituras seguradas ainda em voo",
+      }
+    )
+    .toBe(true);
+  expect(
+    inFlight().filter((path) => path.startsWith("/rpc/")).length,
+    "a leitura segurada fica em voo: ela não foi respondida"
+  ).toBeGreaterThan(0);
+}
+
 /** The network idle, the app's fonts, the scripted motion run to its end, and one more frame painted after all. */
 async function settle(page: Page, frozen = false) {
-  await page.waitForLoadState("networkidle");
+  if (pendingRequests.has(page)) {
+    await expectOnlyHeldReadsPending(page);
+  } else {
+    await page.waitForLoadState("networkidle");
+  }
   // a family nobody has drawn yet is fetched only on demand, so `fonts.ready` can resolve before the Geist Mono of the
   // figures arrives: ask for the digits of both families first, or the capture shows the fallback face
   await page.evaluate(async () => {
@@ -477,9 +548,12 @@ for (const { file, screen } of STATES) {
       });
 
       test("igual à baseline", async ({ page }) => {
+        const frozen = LOADING_FILES.includes(file);
+        if (PAGE_HELD_READ_FILES.includes(file)) {
+          watchRequests(page);
+        }
         await page.clock.install({ time: CLOCK });
         await screen.open(page, page.context());
-        const frozen = LOADING_FILES.includes(file);
         if (frozen) {
           await freezeClock(page);
         }
@@ -488,7 +562,7 @@ for (const { file, screen } of STATES) {
         await dropShellHeightFloor(page);
         await showWholePage(page, VIEWPORTS[viewport].width, frozen);
         if (frozen) {
-          await expectStillLoading(page);
+          await expectStillLoading(page, file);
         }
         await expect(page).toHaveScreenshot(
           `${file}-${viewport}-${theme}.png`,
