@@ -7,7 +7,7 @@ import {
 } from "./content";
 import { amountText, calendarDay, methodText } from "./format";
 
-/** The yearly renewal, 7 days ahead (Q-E1, ADR 0104, decision 7). */
+/** The yearly renewal, `ANNUAL_RENEWAL_REMINDER_LEAD_DAYS` days ahead (Q-E1, ADR 0104, decision 7). */
 export interface AnnualRenewalReminderEmail {
   amount: string;
   /** The day the renewal is charged (YYYY-MM-DD). */
