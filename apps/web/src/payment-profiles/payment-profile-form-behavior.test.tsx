@@ -329,7 +329,7 @@ describe("PF-4: campos da taxa", () => {
     expect(fieldNamed(group, PERCENTAGE_LABEL)).toBeTruthy();
   });
 
-  it("a porcentagem digitada com vírgula vai com ponto, na chave da taxa de cada bloco", () => {
+  it("a porcentagem digitada com vírgula fica com vírgula no campo, na chave da taxa de cada bloco", () => {
     const current = rule({
       anticipationFee: fee({ mode: "percentage" }),
       processingFee: fee({ mode: "percentage" }),
@@ -342,7 +342,7 @@ describe("PF-4: campos da taxa", () => {
       }
     );
     expect(onUpdateRule).toHaveBeenLastCalledWith(current.draftId, {
-      processingFee: { fixedAmount: "", mode: "percentage", percentage: "2.5" },
+      processingFee: { fixedAmount: "", mode: "percentage", percentage: "2,5" },
     });
     fireEvent.change(
       fieldNamed(feeGroup(dialog, ANTICIPATION), PERCENTAGE_LABEL),
@@ -352,7 +352,7 @@ describe("PF-4: campos da taxa", () => {
       anticipationFee: {
         fixedAmount: "",
         mode: "percentage",
-        percentage: "1.2",
+        percentage: "1,2",
       },
     });
   });
@@ -376,7 +376,7 @@ describe("PF-4: campos da taxa", () => {
       processingFee: fee({
         fixedAmount: "0,50",
         mode: "fixed_and_percentage",
-        percentage: "2.5",
+        percentage: "2,5",
       }),
     });
     const { dialog, onUpdateRule } = drawForm({ rules: [current] });
@@ -389,7 +389,7 @@ describe("PF-4: campos da taxa", () => {
       await screen.findByRole("option", { name: "Nenhuma" }, SLOW_FIND)
     );
     expect(onUpdateRule).toHaveBeenLastCalledWith(current.draftId, {
-      processingFee: { fixedAmount: "0,50", mode: "none", percentage: "2.5" },
+      processingFee: { fixedAmount: "0,50", mode: "none", percentage: "2,5" },
     });
   });
 });
