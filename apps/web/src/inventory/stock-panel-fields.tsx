@@ -1,5 +1,6 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { type ChangeEvent, useCallback } from "react";
+import { UNIT_COST_EXAMPLE, UNIT_COST_LABEL } from "@/lib/cost-field-text";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
@@ -172,10 +173,10 @@ export function EditFields({
             hint="Em reais, por unidade. Obrigatório: alimenta o custo médio."
             id={id("unitCost")}
             inputMode="decimal"
-            label="Custo de cada unidade"
+            label={UNIT_COST_LABEL}
             maxLength={MAX_COST_TEXT_LENGTH}
             onChange={handleUnitCost}
-            placeholder="Ex.: 12,50"
+            placeholder={UNIT_COST_EXAMPLE}
             value={draft.unitCost}
           />
         </>
@@ -189,10 +190,10 @@ export function EditFields({
             hint="Não dá para editar depois."
             id={id("valuationUnitCost")}
             inputMode="decimal"
-            label="Custo de cada unidade"
+            label={UNIT_COST_LABEL}
             maxLength={MAX_COST_TEXT_LENGTH}
             onChange={handleValuation}
-            placeholder="Ex.: 12,50"
+            placeholder={UNIT_COST_EXAMPLE}
             value={draft.valuationUnitCost}
           />
         </>
@@ -216,11 +217,11 @@ export function EditFields({
               hint="Vale só se a quantidade contada for maior que zero."
               id={id("valuationUnitCost")}
               inputMode="decimal"
-              label="Custo de cada unidade"
+              label={UNIT_COST_LABEL}
               maxLength={MAX_COST_TEXT_LENGTH}
               onChange={handleValuation}
               optional
-              placeholder="Ex.: 12,50"
+              placeholder={UNIT_COST_EXAMPLE}
               value={draft.valuationUnitCost}
             />
           ) : null}
