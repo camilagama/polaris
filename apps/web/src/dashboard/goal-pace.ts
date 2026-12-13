@@ -26,7 +26,7 @@ const TENTHS = 1000;
 
 /**
  * Where the goal should be today if the sales were the same every day: the share of the period already over, against
- * what the goal measured so far. It is not the projection (where the rhythm of the last 7 days leads); the two never
+ * what the goal measured so far. It is not the projection (where the rhythm of the last `RHYTHM_DAYS` days leads); the two never
  * share a sentence.
  *
  * The pace of an active goal on the store's `today` (YYYY-MM-DD, the store's time zone), or null where there is

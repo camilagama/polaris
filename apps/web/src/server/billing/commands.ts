@@ -113,7 +113,7 @@ export function checkoutPriceOf(
 }
 
 /**
- * The day of the first charge, in São Paulo: the day the trial ends (7 days
+ * The day of the first charge, in São Paulo: the day the trial ends (`TRIAL_DAYS` days
  * from now; the checkout is finished within the hour), or today without one.
  */
 export function firstChargeDateOf(now: Date, trial: boolean): string {
