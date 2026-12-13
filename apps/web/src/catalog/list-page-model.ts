@@ -13,15 +13,6 @@ export function listPage<T>(items: readonly T[], size: number): ListPage<T> {
   return { hasMore: items.length > size, items: items.slice(0, size) };
 }
 
-/** Whether the count line has its place: while the list loads, and while it has rows (even if a search hides them). */
-export function countLineShown(
-  isLoading: boolean,
-  listIsShown: boolean,
-  total: number
-): boolean {
-  return isLoading || (listIsShown && total > 0);
-}
-
 /** The count of a list that is on screen with rows, or null (loading, error, empty or no result say it themselves). */
 export function shownListCount(
   listIsShown: boolean,
