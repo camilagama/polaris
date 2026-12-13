@@ -7,11 +7,12 @@ import { describe, expect, it } from "vitest";
  * DESIGN.md, "Texto curto": "Aviso (`Alert`): título de até 4 palavras e 1 frase" and "Título de cartão ou de bloco:
  * até 3 palavras; não repete a tela". The scan reads every `.tsx` of `src/` (tests, the gallery, the offline lab and
  * `server/` excluded, comments blanked) and checks two kinds of title: the text written between `<AlertTitle>` and
- * `</AlertTitle>` (rule A, at most 4 words) and the `title="…"` or `title={"…"}` written on the opening tag of
- * `<BlockHeader` (rule B, at most 3 words). Words are the pieces split by a space after the whitespace is
+ * `</AlertTitle>` or written as the `title` of a `<ResultAlert` (rule A, at most 4 words) and the `title="…"` or
+ * `title={"…"}` written on the opening tag of `<BlockHeader` (rule B, at most 3 words). Words are the pieces split by a space after the whitespace is
  * collapsed, as in `button-labels.test.ts`; a final period does not count.
  *
- * A title that is a bare identifier (`<AlertTitle>{SESSION_ENDED_TITLE}</AlertTitle>`, `title={QUEUE_SECTION_TITLE}`)
+ * A title that is a bare identifier (`<AlertTitle>{SESSION_ENDED_TITLE}</AlertTitle>`, `title={QUEUE_SECTION_TITLE}`,
+ * `<ResultAlert title={CONNECTION_NOTICE_TITLE}>`)
  * is read too, when the identifier is a constant of literal text: `const NAME = "…";` (double or single quotes, or a
  * template without `${}`, optionally `as const`) declared at the top level of the same file, or `export const` of a
  * file it imports by a relative path or by the `@/` alias (`import { NAME }` or `import { NAME as OTHER }`, one hop,
@@ -108,6 +109,7 @@ const IMPORT_ALIAS = new RegExp(
 );
 const TITLE_START = /(?<=\s)title=/;
 const BLOCK_HEADER_OPEN = /<BlockHeader\b/g;
+const RESULT_ALERT_OPEN = /<ResultAlert\b/g;
 const TITLE_ATTRIBUTE = /^title=(?:"([^"]*)"|\{\s*"([^"]*)"\s*\})/;
 
 interface Title {
@@ -220,8 +222,8 @@ function resolveConstant(
   return literalConstant(source, name, false);
 }
 
-/** The text of the title of the block header whose opening tag starts at `from`: written there, or a constant resolved by `resolve`; null when it is neither. */
-function blockTitle(
+/** The text of the `title` of the component whose opening tag starts at `from`: written there, or a constant resolved by `resolve`; null when it is neither. */
+function openingTagTitle(
   source: string,
   from: number,
   resolve: (name: string) => string | null
@@ -262,20 +264,23 @@ export function literalTitles(
         : [{ file, rule: "alert" as const, text: normalize(text) }];
     }
   );
-  const blocks = [...clean.matchAll(BLOCK_HEADER_OPEN)].flatMap((match) => {
-    const text = blockTitle(
-      clean,
-      (match.index ?? 0) + match[0].length,
-      resolve
-    );
-    return text === null
-      ? []
-      : [{ file, rule: "block" as const, text: normalize(text) }];
-  });
-  return [...alerts, ...alertConstants, ...blocks].map((title) => ({
-    ...title,
-    words: wordCount(title.text),
-  }));
+  const titlesOf = (open: RegExp, rule: Rule) =>
+    [...clean.matchAll(open)].flatMap((match) => {
+      const text = openingTagTitle(
+        clean,
+        (match.index ?? 0) + match[0].length,
+        resolve
+      );
+      return text === null ? [] : [{ file, rule, text: normalize(text) }];
+    });
+  const resultAlerts = titlesOf(RESULT_ALERT_OPEN, "alert");
+  const blocks = titlesOf(BLOCK_HEADER_OPEN, "block");
+  return [...alerts, ...alertConstants, ...resultAlerts, ...blocks].map(
+    (title) => ({
+      ...title,
+      words: wordCount(title.text),
+    })
+  );
 }
 
 const SOURCE = /\.tsx?$/;
@@ -319,7 +324,7 @@ const sameTitle = (entry: Exception, title: Title) =>
   entry.text === title.text;
 
 const RULE_NAME: Record<Rule, string> = {
-  alert: "título de aviso (<AlertTitle>)",
+  alert: "título de aviso (<AlertTitle> ou <ResultAlert title>)",
   block: "título de bloco (<BlockHeader title>)",
 };
 
@@ -413,6 +418,12 @@ describe("título de aviso até 4 palavras e de bloco até 3 (DESIGN.md)", () =>
       rule: "alert",
       text: "Sem conexão.",
       words: 2,
+    });
+    expect(found).toContainEqual({
+      file: "src/dashboard/offline-copy-notice.tsx",
+      rule: "alert",
+      text: "Sem contato com o Polaris.",
+      words: 5,
     });
     expect(found).toContainEqual({
       file: "src/sales/sale-timeline.tsx",

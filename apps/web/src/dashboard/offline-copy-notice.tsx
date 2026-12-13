@@ -1,5 +1,4 @@
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
+import { ResultAlert } from "@/ui/result-notice";
 import { StaleCopyNotice } from "../app-shell/read-wait";
 import { copyShownText } from "../lib/read-wait-text";
 import { offlineCopyNotice } from "./dashboard-model";
@@ -45,13 +44,9 @@ export function OfflineCopyNotice({
     );
   }
   return (
-    <Alert variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem contato com o Polaris.</AlertTitle>
-      <AlertDescription>
-        <p>{summary}</p>
-        {pending ? <p>{pending}</p> : null}
-      </AlertDescription>
-    </Alert>
+    <ResultAlert title="Sem contato com o Polaris." tone="offline">
+      <p>{summary}</p>
+      {pending ? <p>{pending}</p> : null}
+    </ResultAlert>
   );
 }

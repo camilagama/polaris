@@ -1,8 +1,7 @@
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import { useEffect, useSyncExternalStore } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
+import { ResultAlert } from "@/ui/result-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { createListenerSet } from "../lib/listener-set";
 import { useTabActive } from "./screen-title";
@@ -56,11 +55,10 @@ export function useConnectionNoticeForm(form: boolean) {
 function ConnectionRequiredNotice({ form }: { form: boolean }) {
   const { trying, tryNow } = useTryConnection();
   return (
-    <Alert className="mb-4 font-sans" variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>{CONNECTION_NOTICE_TITLE}</AlertTitle>
-      <AlertDescription id={CONNECTION_NOTICE_TEXT_ID} stacked>
-        {form ? CONNECTION_NOTICE_WITH_FORM : CONNECTION_NOTICE_WITHOUT_FORM}
+    <ResultAlert
+      className="mb-4 font-sans"
+      sentenceId={CONNECTION_NOTICE_TEXT_ID}
+      stacked={
         <Button
           aria-busy={trying}
           onClick={tryNow}
@@ -70,8 +68,12 @@ function ConnectionRequiredNotice({ form }: { form: boolean }) {
         >
           {trying ? "Tentando…" : "Tentar agora"}
         </Button>
-      </AlertDescription>
-    </Alert>
+      }
+      title={CONNECTION_NOTICE_TITLE}
+      tone="offline"
+    >
+      {form ? CONNECTION_NOTICE_WITH_FORM : CONNECTION_NOTICE_WITHOUT_FORM}
+    </ResultAlert>
   );
 }
 
@@ -119,13 +121,14 @@ export function ConnectionRequiredDialogNotice({
   }
   return (
     <div className={FORM_NOTICE_CLASS}>
-      <Alert className="font-sans" variant="warning">
-        <CloudOffIcon aria-hidden="true" />
-        <AlertTitle>{CONNECTION_NOTICE_TITLE}</AlertTitle>
-        <AlertDescription id={CONNECTION_DIALOG_TEXT_ID}>
-          {CONNECTION_NOTICE_WITH_FORM}
-        </AlertDescription>
-      </Alert>
+      <ResultAlert
+        className="font-sans"
+        sentenceId={CONNECTION_DIALOG_TEXT_ID}
+        title={CONNECTION_NOTICE_TITLE}
+        tone="offline"
+      >
+        {CONNECTION_NOTICE_WITH_FORM}
+      </ResultAlert>
     </div>
   );
 }
