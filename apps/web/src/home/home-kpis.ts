@@ -2,6 +2,7 @@ import { divideHalfUp } from "@polaris/domain/economics/period-summary";
 import { Money } from "@polaris/domain/money/money";
 import {
   NO_KNOWN_COST_RESULT,
+  NO_SALES_IN_PERIOD,
   NO_SALES_UNTIL_DAY,
   TICKET_UNAVAILABLE,
 } from "../dashboard/dashboard-model";
@@ -437,7 +438,7 @@ function noSalesText(
   if (open) {
     return "Nenhuma venda ainda";
   }
-  return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : "Sem vendas no período";
+  return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : NO_SALES_IN_PERIOD;
 }
 
 function salesReading({
@@ -536,7 +537,7 @@ function noTicketText(count: number, dayOfPeriodWithSales: boolean): string {
   if (count > 0) {
     return TICKET_UNAVAILABLE;
   }
-  return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : "Sem vendas no período";
+  return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : NO_SALES_IN_PERIOD;
 }
 
 const ticketOf = (sum: Cumulative | undefined): bigint | null =>

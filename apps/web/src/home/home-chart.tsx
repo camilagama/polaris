@@ -12,6 +12,7 @@ import { MoneyText } from "@/ui/hidden-values";
 import { RetryButton } from "@/ui/retry-button";
 import { TotalSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NO_SALES_IN_PERIOD } from "../dashboard/dashboard-model";
 import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
 import {
   axisMoney,
@@ -82,7 +83,7 @@ function useFilledHeight(least: number) {
 const maskedValue = () => MASKED_MONEY;
 const spokenMasked = () => MASKED_SPOKEN;
 const noAxis = () => "";
-const NO_SALE = <EmptyState afterRead bare title="Sem vendas no período." />;
+const NO_SALE = <EmptyState afterRead bare title={`${NO_SALES_IN_PERIOD}.`} />;
 
 /** The Início has no form: loading the page again is the way to ask for the chunk once more. */
 function reloadPage() {
