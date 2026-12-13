@@ -51,9 +51,6 @@ function conflictMessage(action: ExpenseAction): string {
   if (action === "rule-save") {
     return "Esta despesa recorrente mudou em outro lugar, ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a recorrência de novo para editar.";
   }
-  if (action === "restore") {
-    return "A despesa mudou em outro lugar. A lista foi atualizada.";
-  }
   const subject = subjectOf(action);
   if (subject === "category") {
     return "A categoria mudou em outro lugar. A lista foi atualizada.";
