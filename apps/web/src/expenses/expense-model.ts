@@ -251,6 +251,8 @@ export const addDays = addCalendarDays;
 export const COMPETENCE_TOO_FAR_AHEAD_MESSAGE =
   "A data de competência pode ser no máximo um ano à frente.";
 
+export const CATEGORY_REQUIRED_TEXT = "Escolha uma categoria.";
+
 function competenceError(
   competenceOn: string,
   today: string,
@@ -292,7 +294,7 @@ export function validateExpenseDraft(
     errors.amount = moneyInputMessage(amount.error);
   }
   if (draft.categoryId === "") {
-    errors.categoryId = "Escolha uma categoria.";
+    errors.categoryId = CATEGORY_REQUIRED_TEXT;
   }
   const competence = competenceError(
     draft.competenceOn,
