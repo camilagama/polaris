@@ -58,7 +58,7 @@ import type { HomeFigures } from "./use-home";
  * everything goes back to rest. The grid is two columns up to 1279 px and one strip of four from there; on a phone (two
  * columns of about 150 px) the sparkline goes under the number and the name may take two lines, and the sparklines are
  * drawn finished, with no entrance; the reading by the finger stays. "Vendas hoje" draws no line while today has no sale
- * and no return: the 30 days would end in a fall that is only the day not having started.
+ * and no return: the `TODAY_LINE_DAYS` days would end in a fall that is only the day not having started.
  */
 
 /** No day: the same array on every render, so a copy without the series does not redo the memoized series. */
@@ -69,7 +69,7 @@ const SPARK_HEIGHT = 36;
 const TODAY_NOTE =
   "Sempre o dia de hoje; os outros cartões seguem o período escolhido.";
 
-/** The first sentence of the (i) of "Vendas hoje": the line is the last 30 days, not the hours of today. */
+/** The first sentence of the (i) of "Vendas hoje": the line is the last `TODAY_LINE_DAYS` days, not the hours of today. */
 export const TODAY_LINE_WINDOW = `Linha: os últimos ${TODAY_LINE_DAYS} dias.`;
 
 export const TODAY_RANGE_LABEL = `Vendas por dia, últimos ${TODAY_LINE_DAYS} dias`;
