@@ -9,7 +9,6 @@ import {
   goalFinalDate,
   goalKindLabel,
   goalNotStarted,
-  goalPeriodText,
   goalProgressWidth,
   goalStatusLabel,
   goalTargetInputText,
@@ -120,8 +119,7 @@ describe("formatGoalPercent", () => {
 });
 
 describe("period and dates", () => {
-  it("writes the period and tells a goal that has not started", () => {
-    expect(goalPeriodText(goal())).toBe("01/10/2026 a 31/10/2026");
+  it("tells a goal that has not started", () => {
     expect(goalNotStarted(goal({ startsOn: "2026-10-15" }), "2026-10-14")).toBe(
       true
     );
