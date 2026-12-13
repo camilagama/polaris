@@ -7,7 +7,12 @@ import {
 } from "@polaris/domain/expenses/expense";
 import { isCalendarDate } from "../lib/dates";
 import { trimmedCodePoints } from "../lib/trimmed-length";
-import { addDays, moneyInputMessage, parseMoneyInput } from "./expense-model";
+import {
+  addDays,
+  CATEGORY_REQUIRED_TEXT,
+  moneyInputMessage,
+  parseMoneyInput,
+} from "./expense-model";
 
 /**
  * Pure helpers of the recurring expense rules: what a person types to create
@@ -154,7 +159,7 @@ export function validateRuleDraft(
     errors.amount = moneyInputMessage(amount.error);
   }
   if (draft.categoryId === "") {
-    errors.categoryId = "Escolha uma categoria.";
+    errors.categoryId = CATEGORY_REQUIRED_TEXT;
   }
   const startError = options.fixedStart
     ? null
