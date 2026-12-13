@@ -8,10 +8,11 @@ import {
 } from "@/ui/field";
 import { InputGroup, InputGroupTextarea } from "@/ui/input-group";
 import { OptionalMark } from "@/ui/optional-mark";
+import { NO_REASON_TEXT } from "../lib/reason-text";
 import { FieldTexts, SelectField } from "./sale-fields";
 
 /* The optional reason of a cancellation or of a return, on the components of src/ui (ADR 0103): the reason in a
-   Select (with "Sem motivo informado" as a choice, so it can be chosen back) and the note under it, with its
+   Select (with the no-reason text as a choice, so it can be chosen back) and the note under it, with its
    counter. The review of the dialog takes the place of these fields, so they are never shown turned off. */
 
 /** The Select's value for "no reason" (the draft keeps ""). */
@@ -69,10 +70,10 @@ export function ReasonFields({
         onChange={handleReason}
         optional
         options={[
-          { id: NO_REASON, label: "Sem motivo informado" },
+          { id: NO_REASON, label: NO_REASON_TEXT },
           ...reasons.map(([code, label]) => ({ id: code, label })),
         ]}
-        placeholder="Sem motivo informado"
+        placeholder={NO_REASON_TEXT}
         value={reasonCode === "" ? NO_REASON : reasonCode}
       />
       {reasonCode === "" ? null : (

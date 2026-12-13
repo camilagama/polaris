@@ -4,6 +4,7 @@ import type { ProductReadModel } from "@polaris/contracts";
 import type { Ref } from "react";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { countText } from "../lib/count-text";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { Button } from "@/ui/button";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { SearchField } from "@/ui/search-field";
@@ -78,7 +79,7 @@ export function editNotice(
   });
   const saved = changed ? `Produto “${product.name}” atualizado.` : "";
   if (where.length === 0) {
-    return changed ? saved : "Nada mudou.";
+    return changed ? saved : NOTHING_CHANGED_TEXT;
   }
   const missing = `Falta tocar ${where.join(" e ")}.`;
   return changed ? `${saved} ${missing}` : missing;

@@ -10,6 +10,7 @@ import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
 import { categoryFormOrigin, useFormDialog } from "../expenses/use-form-dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
+import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
@@ -160,7 +161,7 @@ export function CategoriesPage() {
           setNotice(
             result.changed
               ? `Categoria “${result.category.name}” renomeada.`
-              : "Nada mudou."
+              : NOTHING_CHANGED_TEXT
           );
         } else {
           const category = await orpcClient.category.create({

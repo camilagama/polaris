@@ -1,6 +1,7 @@
 import type { PolarisRpcClient, SaleDetailReadModel } from "@polaris/contracts";
 import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
+import { NO_REASON_TEXT, UNKNOWN_REASON_TEXT } from "../lib/reason-text";
 import { trimmedCodePoints } from "../lib/trimmed-length";
 import {
   MAX_RETURN_NOTE_CODE_POINTS,
@@ -51,8 +52,8 @@ export function returnExplanation(paymentParts: number): string {
 
 export function returnReasonLabel(code: string | null): string {
   return code === null
-    ? "Sem motivo informado"
-    : (reasonLabels.get(code) ?? "Motivo desconhecido");
+    ? NO_REASON_TEXT
+    : (reasonLabels.get(code) ?? UNKNOWN_REASON_TEXT);
 }
 
 /* -------------------------------------------------------------------------- */

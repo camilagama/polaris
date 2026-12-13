@@ -6,6 +6,7 @@ import {
   normalizeCancelSaleCommand,
 } from "@polaris/domain/sales/sale-cancellation";
 import { countText } from "../lib/count-text";
+import { NO_REASON_TEXT, UNKNOWN_REASON_TEXT } from "../lib/reason-text";
 import {
   ACCESS_DENIED_TEXT,
   legalAcceptanceMessage,
@@ -53,8 +54,8 @@ export const DISCARDED_ATTEMPT_MESSAGE = "Tentativa descartada.";
 /** Label of a stored reason code; a missing code means none was informed. */
 export function cancellationReasonLabel(code: string | null): string {
   return code === null
-    ? "Sem motivo informado"
-    : (reasonLabels.get(code) ?? "Motivo desconhecido");
+    ? NO_REASON_TEXT
+    : (reasonLabels.get(code) ?? UNKNOWN_REASON_TEXT);
 }
 
 /* -------------------------------------------------------------------------- */
