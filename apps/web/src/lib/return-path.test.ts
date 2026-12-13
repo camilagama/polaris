@@ -80,10 +80,16 @@ describe("isSafeAuthCallbackPath", () => {
     const destination = `/${"é".repeat(100)}?x=1`;
     const value = `/entrar?voltar=${encodeURIComponent(destination)}`;
 
-    expect(
-      parseReturnPath(decodeURIComponent(encodeURIComponent(destination)))
-    ).toBeDefined();
+    expect(parseReturnPath(destination)).toBe(destination);
     expect(isSafeAuthCallbackPath(value)).toBe(true);
+  });
+
+  it("accepts exactly 800 characters and refuses 801", () => {
+    const at = `/${"a".repeat(799)}`;
+
+    expect(at).toHaveLength(800);
+    expect(isSafeAuthCallbackPath(at)).toBe(true);
+    expect(isSafeAuthCallbackPath(`${at}a`)).toBe(false);
   });
 
   it("refuses a destination over 200 characters even inside the sign-in page", () => {
