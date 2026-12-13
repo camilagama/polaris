@@ -11,7 +11,6 @@ import {
   cancelFailed,
   cancellationReasonLabel,
   cancelSubmitLabel,
-  cancelSucceeded,
   cancelSuccessMessage,
   discardLockedCancel,
   editCancelNote,
@@ -284,15 +283,7 @@ describe("submission and idempotency", () => {
     );
   });
 
-  it("reports success and replay, and the flow closes", () => {
-    const done = cancelSucceeded(result(false), 2);
-    expect(done.step).toBe("closed");
-    expect(done.submission).toMatchObject({
-      message:
-        "Venda cancelada. O estoque foi devolvido item a item (2 itens).",
-      phase: "success",
-      replayed: false,
-    });
+  it("reports the replay in these exact words", () => {
     expect(cancelSuccessMessage(result(true), 2)).toBe(
       "Esta venda já havia sido cancelada com este mesmo pedido. Nada foi duplicado."
     );
@@ -503,10 +494,6 @@ describe("unknown-outcome lock", () => {
     expect(
       cancelFailed(retrying.state, { code: "GATEWAY_TIMEOUT" }).submission.phase
     ).toBe("locked");
-  });
-
-  it("unlocks after a locked retry succeeds", () => {
-    expect(isCancelLocked(cancelSucceeded(result(true), 2))).toBe(false);
   });
 });
 

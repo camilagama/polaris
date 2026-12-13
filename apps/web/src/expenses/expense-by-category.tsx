@@ -65,7 +65,12 @@ interface ShareLineProps {
   row: CategoryShareRow;
 }
 
-const LINE_CLASS = "grid w-full gap-1.5 rounded-md px-1 py-2 text-left";
+/**
+ * `-mx-1 px-1` with the width widened by the same 8 px: the text and the bar start where the title of the card starts
+ * and end at its useful edge, and the hover background and the focus ring keep 4 px around the text.
+ */
+const LINE_CLASS =
+  "-mx-1 grid w-[calc(100%+0.5rem)] gap-1.5 rounded-md px-1 py-2 text-left";
 
 function ShareLineBody({
   action,
