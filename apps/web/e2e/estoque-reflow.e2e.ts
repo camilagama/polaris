@@ -606,15 +606,15 @@ for (const width of [WIDE_WINDOW, 1024]) {
 
 const LINE_OFFSET_PIXELS = 1;
 
-const CONTAINER_LINE_REM = 42;
+const CONTAINER_LINE_REM = 48;
 
 reflowTest(
-  "a linha de contêiner das três colunas é de 42 rem, como o DESIGN.md diz",
+  "a linha de contêiner das três colunas é de 48 rem, como o DESIGN.md diz",
   async ({ page }) => {
     await openStock(page, WIDE_WINDOW, 16);
     expect(
       await containerLineRem(page),
-      `a regra das três colunas (o md:@2xl: da linha, em inventory-page.tsx) não está em ${CONTAINER_LINE_REM} rem (ou o seletor _18.5rem deixou de achá-la); se a linha mudou de propósito, mude o DESIGN.md (Estoque), o nome dos testes de fronteira e CONTAINER_LINE_REM juntos`
+      `a regra das três colunas (o md:@3xl: da linha, em inventory-page.tsx) não está em ${CONTAINER_LINE_REM} rem (ou o seletor _18.5rem deixou de achá-la); se a linha mudou de propósito, mude o DESIGN.md (Estoque), o nome dos testes de fronteira e CONTAINER_LINE_REM juntos`
     ).toEqual([CONTAINER_LINE_REM]);
   },
   { coarse: false }
@@ -625,7 +625,7 @@ for (const [side, sign] of [
   ["abaixo", -1],
 ] as const) {
   reflowTest(
-    `a linha de contêiner de 42 rem é medida pela largura da linha: logo ${side} dela as colunas ${sign > 0 ? "ficam lado a lado" : "empilham"}, com a janela de 1280 px`,
+    `a linha de contêiner de 48 rem é medida pela largura da linha: logo ${side} dela as colunas ${sign > 0 ? "ficam lado a lado" : "empilham"}, com a janela de 1280 px`,
     async ({ page }) => {
       await openStock(page, WIDE_WINDOW, 16);
       const [lineRem, ...others] = await containerLineRem(page);
@@ -657,7 +657,7 @@ for (const [side, sign] of [
 }
 
 reflowTest(
-  "numa linha de menos de 42 rem (a lateral aberta) o grupo desce para baixo dos valores, sem rolagem lateral",
+  "numa linha de menos de 48 rem (a lateral aberta) o grupo desce para baixo dos valores, sem rolagem lateral",
   async ({ page }) => {
     await openStock(page, 900, 16);
     await page.addStyleTag({
