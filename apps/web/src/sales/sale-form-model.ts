@@ -8,8 +8,10 @@ import type {
 } from "@polaris/contracts";
 import {
   MAX_RATE_PERCENTAGE_POINTS,
+  MONEY_SCALE,
   Money,
   Percentage,
+  PERCENTAGE_SCALE,
 } from "@polaris/domain/money/money";
 import {
   CONFIRM_SALE_COMMAND_VERSION,
@@ -1541,7 +1543,7 @@ function moneyIssue(
     default:
       return {
         empty: false,
-        message: "Use até 2 casas decimais, com vírgula ou ponto (ex.: 49,90).",
+        message: `Use até ${MONEY_SCALE} casas decimais, com vírgula ou ponto (ex.: 49,90).`,
       };
   }
 }
@@ -1655,7 +1657,7 @@ function parseAdjustmentValue(
       key,
       parse.kind === "empty"
         ? "Informe o percentual."
-        : "Use até 6 casas decimais, em pontos percentuais (ex.: 2,5 = 2,5%).",
+        : `Use até ${PERCENTAGE_SCALE} casas decimais, em pontos percentuais (ex.: 2,5 = 2,5%).`,
       parse.kind === "empty"
     );
     return null;

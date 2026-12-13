@@ -231,7 +231,7 @@ export function organizationsView(
     }
     const typed = input.value;
     if (typed.length > MAX_QUERY_LENGTH) {
-      notice.alert("A busca aceita até 100 caracteres.");
+      notice.alert(`A busca aceita até ${MAX_QUERY_LENGTH} caracteres.`);
       return;
     }
     if (hasControlCharacter(typed)) {
