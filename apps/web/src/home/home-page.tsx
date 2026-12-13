@@ -21,6 +21,7 @@ import { browserStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { copyShownText } from "../lib/read-wait-text";
+import { RETRY_TEXT } from "../lib/retry-text";
 import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
 import {
   useOfflineRuntime,
@@ -209,7 +210,7 @@ function periodNote(
           type="button"
           variant="ghost"
         >
-          Tentar novamente
+          {RETRY_TEXT}
         </Button>
       ) : null}
     </p>

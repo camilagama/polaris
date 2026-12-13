@@ -2199,8 +2199,8 @@ describe("a aba de tela mora no ScreenTabs (item 16, AC-B3.1)", () => {
 
 /**
  * "Tentar novamente" (DESIGN.md "Tentar novamente é o RetryButton"): the button of a notice that says a read failed is
- * `RetryButton` (`ui/retry-button.tsx`), the only file with that label, as JSX text or as a string of its own,
- * besides the exact list below, each entry with its reason. `variant="link"` is for a link inside a paragraph
+ * `RetryButton` (`ui/retry-button.tsx`), which imports the phrase from `lib/retry-text.ts`, the one file that writes it
+ * as a string of its own, besides the exact list below, each entry with its reason. `variant="link"` is for a link inside a paragraph
  * (rule 9), so a "Tentar novamente" written by hand fails here in any variant. The button that resends a sale of unknown outcome is another
  * action (listed below), and a sentence that mentions the button is neither the JSX text nor the whole string of one.
  */
@@ -2225,6 +2225,10 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
   {
     file: "src/legal/legal-frame.tsx",
     why: "o texto legal é uma página fora do shell, com o botão de contorno grande da página",
+  },
+  {
+    file: "src/lib/retry-text.ts",
+    why: "a fonte única da frase: o RETRY_TEXT que a peça e as telas importam",
   },
   {
     file: "src/offline-poc/outbox-lab.tsx",
@@ -2260,12 +2264,17 @@ export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
   },
 ];
 
-const RETRY_TEXT = />\s*Tentar novamente\s*</;
+const RETRY_JSX_TEXT = />\s*Tentar novamente\s*</;
 const RETRY_STRING = /(["'`])Tentar novamente\1/;
+const RETRY_IDENTIFIER = /\bRETRY_TEXT\b/;
 const RETRY_SCOPE = sourcesUnder("src").filter((path) => TS_OR_TSX.test(path));
 const writesRetryLabel = (source: string) => {
   const code = withoutComments(source);
-  return RETRY_TEXT.test(code) || RETRY_STRING.test(code);
+  return (
+    RETRY_JSX_TEXT.test(code) ||
+    RETRY_STRING.test(code) ||
+    RETRY_IDENTIFIER.test(code)
+  );
 };
 
 export function retryButtonFaults(
@@ -2299,6 +2308,8 @@ describe('"Tentar novamente" é o RetryButton', () => {
     const code = withoutComments(read(RETRY_COMPONENT));
     expect(code).toContain('size="sm"');
     expect(code).toContain('variant="outline"');
+    expect(code).toContain('from "@/lib/retry-text"');
+    expect(code).toContain("{RETRY_TEXT}");
     expect(writesRetryLabel(code)).toBe(true);
     expect(code).not.toContain("Icon");
     expect(code).not.toContain("link");
@@ -2324,6 +2335,8 @@ describe('"Tentar novamente" é o RetryButton', () => {
     ],
     ['<Button variant="outline">Tentar novamente</Button>', 1],
     ['<Button variant="ghost">{"Tentar novamente"}</Button>', 1],
+    ['<Button variant="ghost">{RETRY_TEXT}</Button>', 1],
+    ["export const labels = { retry: RETRY_TEXT };", 1],
     ["<a href={url}>Tentar novamente</a>", 1],
     ['export const RETRY = "Tentar novamente";', 1],
     ["const retry = { label: 'Tentar novamente' };", 1],

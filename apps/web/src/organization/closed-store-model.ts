@@ -7,6 +7,7 @@ import {
 } from "../data-export/data-export-model";
 import { formatLongDate } from "../lib/long-date";
 import type { SaleRefusal } from "../lib/organization-closed";
+import { RETRY_TEXT } from "../lib/retry-text";
 import {
   isDefiniteRpcRejection,
   isLegalAcceptanceRefusal,
@@ -50,7 +51,7 @@ export function panelLoadFailedText(online: boolean): string {
 }
 export const PANEL_REFRESH_FAILED_TEXT =
   "Não deu para atualizar. O que está na tela é da última leitura.";
-export const PANEL_REFRESH_RETRY = "Tentar novamente";
+export const PANEL_REFRESH_RETRY = RETRY_TEXT;
 export const PANEL_REFRESHING = "Atualizando…";
 export const PANEL_NOT_FOUND_TEXT =
   "Não encontramos uma loja encerrada nesta conta.";
