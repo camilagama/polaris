@@ -44,13 +44,15 @@ export const OFFLINE_ONLY: RangeOnly = {
   shortcuts: ["este-mes", "mes-passado"],
 };
 
+export const TOP_PRODUCTS_MONTH_TITLE = "Mais vendidos do mês";
+
 /** The title of Mais vendidos: "do mês" for this month, "de outubro" for another whole month, "do período" otherwise. */
 export function topProductsTitle(
   selection: HomeSelection,
   period: Period
 ): string {
   if (isThisMonth(selection)) {
-    return "Mais vendidos do mês";
+    return TOP_PRODUCTS_MONTH_TITLE;
   }
   const month = wholeMonthOf(period);
   return month
