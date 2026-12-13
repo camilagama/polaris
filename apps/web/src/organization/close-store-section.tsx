@@ -23,6 +23,7 @@ import {
 } from "@/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
+import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ConnectionRequiredDialogNotice,
@@ -33,7 +34,6 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { closedStorePath } from "../lib/closed-store-path";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
-import { NEW_TAB_HINT } from "../sign-in/sign-in-texts";
 import {
   CLOSE_BACK_BUTTON,
   CLOSE_CONFIRM_BUTTON,

@@ -19,14 +19,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
+import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
 import type { CurrentOrganization } from "../lib/current-organization";
 import type { Logout } from "../offline/runtime/logout-control";
 import { useOfflineRuntime } from "../offline/runtime/runtime-context";
-import {
-  NEW_TAB_HINT,
-  PRIVACY_LINK,
-  TERMS_LINK,
-} from "../sign-in/sign-in-texts";
+import { PRIVACY_LINK, TERMS_LINK } from "../sign-in/sign-in-texts";
 import { useHasAccountScreen } from "../settings/settings-tabs";
 import {
   ACCOUNT_HREF,
