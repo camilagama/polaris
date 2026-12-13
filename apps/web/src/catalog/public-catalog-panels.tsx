@@ -41,7 +41,7 @@ import {
   slugFromName,
 } from "./public-catalog-model";
 import { LoadMoreButton, useListPage } from "./screen-parts";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { cn } from "@/lib/utils";
 
 /** The id of the notice of the plan: the controls it turns off point at it, so they read why. */
@@ -431,9 +431,7 @@ function ProductRow({
   return (
     <ListBlock.Row className="px-0 md:px-0">
       <RowInitials>{productInitials(product.name)}</RowInitials>
-      <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
-        {product.name}
-      </span>
+      <span className={cn("min-w-0 flex-1", NAME_CLASS)}>{product.name}</span>
       <Switch
         aria-describedby={reasonId}
         aria-disabled={reasonId !== undefined || pending || undefined}
