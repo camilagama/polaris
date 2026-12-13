@@ -3,6 +3,7 @@ import type {
   InventoryBalanceReadModel,
 } from "@polaris/contracts";
 import { quantityText } from "../lib/count-text";
+import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
 import { formatBrlCents, formatQuantity } from "../lib/format";
 
 /** The variant a stock command acts on, as the screen last read it. */
@@ -33,13 +34,13 @@ type EntryVariant = Pick<
   "isDefaultVariant" | "values"
 >;
 
-/** "Azul / M", or "Variante padrão" for the product's single default variant. */
+/** "Azul / M", or `DEFAULT_VARIANT_TEXT` for the product's single default variant. */
 export function variantLabelText(entry: EntryVariant): string {
   const values = entry.values.map((value) => value.optionValueName);
   if (values.length > 0) {
     return values.join(" / ");
   }
-  return entry.isDefaultVariant ? "Variante padrão" : "Sem opções";
+  return entry.isDefaultVariant ? DEFAULT_VARIANT_TEXT : "Sem opções";
 }
 
 /** Product and variant on one line: "Camiseta · Azul / M". */
