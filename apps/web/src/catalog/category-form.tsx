@@ -23,6 +23,7 @@ import {
 import { ExpenseTextField } from "../expenses/expense-fields";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
+import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import {
   categoryNameCountLabel,
@@ -56,9 +57,9 @@ const NAME_FIELD_ID = "category-name";
 
 function submitLabel(saving: boolean, editing: boolean): string {
   if (saving) {
-    return "Salvando…";
+    return SAVING_TEXT;
   }
-  return editing ? "Salvar alterações" : "Adicionar categoria";
+  return editing ? SAVE_CHANGES_TEXT : "Adicionar categoria";
 }
 
 function draftFrom(editing: CategoryReadModel | null): CategoryDraft {

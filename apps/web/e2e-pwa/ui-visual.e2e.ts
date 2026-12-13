@@ -216,7 +216,7 @@ const SCREENSHOT = {
   caret: "hide",
   maxDiffPixels: 0,
   scale: "css",
-  threshold: 0.2,
+  threshold: 0.02,
   // two equal screenshots in a row of a tall page take more than the default 5 s on a loaded runner
   timeout: 20_000,
 } as const;

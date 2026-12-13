@@ -21,7 +21,7 @@ import { useStoreToday } from "../lib/use-store-today";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import { FieldGroup } from "@/ui/field-group";
 import { InsetBlock } from "@/ui/inset-block";
 import { Checkbox } from "@/ui/checkbox";
@@ -692,7 +692,7 @@ function ReviewNotice({
         <p>{notice}</p>
         {onAcknowledge === null ? null : (
           <Button
-            className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+            className={WRAPPING_LINK_CLASS}
             onClick={onAcknowledge}
             size="sm"
             type="button"
@@ -770,7 +770,7 @@ function SplitStatus({
           </p>
           {action === null ? null : (
             <Button
-              className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+              className={WRAPPING_LINK_CLASS}
               onClick={handleAction}
               size="sm"
               type="button"
@@ -828,7 +828,7 @@ function SplitEnd({ onEnd }: SplitEndProps) {
       <div className="flex min-w-0 flex-wrap gap-2">
         <Button
           aria-describedby="sale-split-end-question"
-          className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+          className={WRAPPING_LINK_CLASS}
           onClick={onEnd}
           size="sm"
           type="button"
@@ -837,7 +837,7 @@ function SplitEnd({ onEnd }: SplitEndProps) {
           {SPLIT_END_LABEL}
         </Button>
         <Button
-          className="h-auto min-h-ctl-sm max-w-full whitespace-normal py-1.5 text-left"
+          className={WRAPPING_LINK_CLASS}
           id="sale-split-end-keep"
           onClick={handleKeep}
           size="sm"

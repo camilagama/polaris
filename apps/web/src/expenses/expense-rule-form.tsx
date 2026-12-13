@@ -33,6 +33,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { formatCalendarDate } from "../lib/format";
 import { isOneOf } from "../lib/is-one-of";
+import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { DateField, SelectField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
@@ -96,9 +97,9 @@ function fieldId(field: RuleDraftField): string {
 
 function submitLabel(saving: boolean, editing: boolean): string {
   if (saving) {
-    return "Salvando…";
+    return SAVING_TEXT;
   }
-  return editing ? "Salvar alterações" : "Criar despesa recorrente";
+  return editing ? SAVE_CHANGES_TEXT : "Criar despesa recorrente";
 }
 
 interface FixedScheduleProps {
