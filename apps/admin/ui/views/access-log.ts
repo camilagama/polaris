@@ -77,7 +77,7 @@ const PROBLEMS: Readonly<Partial<Record<Problem, string>>> = {
 function problemText(problem: Problem, retryAfterSeconds?: number): string {
   if (problem === "rate_limited") {
     return retryAfterSeconds === undefined
-      ? "Muitas consultas em pouco tempo. Espere e tente de novo."
+      ? PROBLEM_TEXT.rate_limited
       : `Muitas consultas em pouco tempo. Tente de novo em ${minutesText(retryAfterSeconds)}.`;
   }
   return PROBLEMS[problem] ?? PROBLEM_TEXT.failed;
