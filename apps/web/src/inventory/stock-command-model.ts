@@ -19,6 +19,7 @@ import {
   formatCalendarDate,
   formatQuantity,
 } from "../lib/format";
+import { UNKNOWN_REASON_TEXT } from "../lib/reason-text";
 import {
   isDefiniteRpcRejection,
   legalAcceptanceMessage,
@@ -109,7 +110,7 @@ export const WRITE_OFF_REASONS: ReadonlyArray<
 const reasonLabels = new Map<string, string>(WRITE_OFF_REASONS);
 
 export function writeOffReasonLabel(code: string): string {
-  return reasonLabels.get(code) ?? "Motivo desconhecido";
+  return reasonLabels.get(code) ?? UNKNOWN_REASON_TEXT;
 }
 
 /* -------------------------------------------------------------------------- */
