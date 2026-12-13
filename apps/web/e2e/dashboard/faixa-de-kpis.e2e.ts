@@ -496,21 +496,22 @@ async function dotGaps(
       return range.getBoundingClientRect();
     };
     if (which === "days-after-sign") {
-      const sign = document.querySelector("[data-kpi-incomplete]");
-      const dot = document.querySelector(
+      const [result] = document.querySelectorAll("[data-kpi-row] [data-kpi]");
+      const sign = result?.querySelector("[data-kpi-incomplete]");
+      const dot = result?.querySelector(
         "[data-kpi-warning-detail] [aria-hidden='true']"
       );
-      const days = document.querySelector("[data-kpi-unknown]");
+      const days = result?.querySelector("[data-kpi-unknown]");
       const dotText = dot?.firstChild;
       if (!(sign && dotText && days)) {
         throw new Error(
           "a linha de Incompleta não tem o sinal, o ponto e os dias"
         );
       }
-      const ink = glyph(dotText, 0, 1);
+      const box = glyph(dotText, 0, 1);
       return {
-        after: days.getBoundingClientRect().left - ink.right,
-        before: ink.left - sign.getBoundingClientRect().right,
+        after: days.getBoundingClientRect().left - box.right,
+        before: box.left - sign.getBoundingClientRect().right,
         content: "",
       };
     }
