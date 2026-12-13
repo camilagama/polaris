@@ -200,6 +200,7 @@ const MAX_COST_WHOLE_DIGITS = 18;
 export const COST_DECIMAL_PLACES = 6;
 export const COST_TEXT_INVALID = `Use um valor em reais, com até ${COST_DECIMAL_PLACES} casas decimais. Ex.: 12,34.`;
 const COST_TEXT_THOUSANDS = "Digite sem ponto de milhar. Ex.: 1234,50.";
+const POSITIVE_WHOLE_TEXT = "Use um número inteiro maior que zero.";
 const MAX_COST_WHOLE_TEXT = "9"
   .repeat(MAX_COST_WHOLE_DIGITS)
   .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -483,7 +484,7 @@ function validateReceive(
     issues,
     {
       empty: "Informe a quantidade recebida.",
-      invalid: "Use um número inteiro maior que zero.",
+      invalid: POSITIVE_WHOLE_TEXT,
     }
   );
   if (
@@ -591,7 +592,7 @@ function validateWriteOff(
     issues,
     {
       empty: "Informe a quantidade a baixar.",
-      invalid: "Use um número inteiro maior que zero.",
+      invalid: POSITIVE_WHOLE_TEXT,
     }
   );
   const blocked = stockActionBlock("write_off", target) !== null;
