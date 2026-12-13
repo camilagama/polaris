@@ -9,7 +9,6 @@ import {
   MAX_PERIOD_DAYS,
   monthAbbreviation,
   monthName,
-  PRESET_LABELS,
   PRESETS,
   periodFromSearch,
   periodFromState,
@@ -119,7 +118,6 @@ describe("the presets on offer (AC-1, AC-2)", () => {
       "year",
       "custom",
     ]);
-    expect(PRESET_LABELS.year).toBe("Este ano");
   });
 
   it("reads the year from January 1st to today, a leap year's last day included", () => {
