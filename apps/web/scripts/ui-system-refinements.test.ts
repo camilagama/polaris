@@ -87,6 +87,23 @@ const fadesOff = (sources: Sources): string[] => {
 
 const SUPPORT_LITERAL_DEBT: Record<string, number> = {};
 
+const HAND_STATUS_PARAGRAPH = /<p\s+className="text-muted-foreground"/g;
+
+/**
+ * The muted paragraph typed out by hand. The state phrase that is the only content of a block is `StatusLine`; what
+ * stays is closed by file and number of uses.
+ */
+const HAND_STATUS_PARAGRAPH_ALLOWED: Record<string, number> = {
+  "app-shell/not-found-page.tsx": 1,
+  "catalog/product-import/import-preview-step.tsx": 1,
+  "legal/legal-page.tsx": 1,
+  "offline/logout-dialog.tsx": 1,
+  "sales/sale-history-page.tsx": 1,
+  "settings/email-preference-card.tsx": 1,
+  "ui-gallery/ui-gallery.tsx": 7,
+  "ui/status-line.tsx": 1,
+};
+
 // SIS-27: exceção conhecida, só diminui; migrar para a forma passada ao ListBlock mexe nas alturas reservadas e nos testes de CLS.
 const LOOSE_SKELETON_DEBT: Record<string, number> = {};
 
@@ -269,6 +286,27 @@ describe("the support text", () => {
       ["a.tsx", `"text-muted-foreground text-support"`],
     ]);
     expect(countBy(planted, SUPPORT_LITERAL)).toEqual({ "a.tsx": 1 });
+  });
+});
+
+describe("the state phrase that is the whole content of a block", () => {
+  it("is `StatusLine`; the hand-written muted paragraph stays only where the list says, and only that many times", () => {
+    expect(sorted(countBy(real, HAND_STATUS_PARAGRAPH))).toEqual(
+      sorted(HAND_STATUS_PARAGRAPH_ALLOWED)
+    );
+  });
+
+  it("counts a use in any file, on one line or on several, so a new one is not in the list", () => {
+    const planted = new Map([
+      ["a.tsx", `<p className="text-muted-foreground">Sem conexão</p>`],
+      ["b.tsx", `<p\n  className="text-muted-foreground"\n  id="x"\n>`],
+      ["c.tsx", "<StatusLine>Sem conexão</StatusLine>"],
+      ["d.tsx", `<p className="text-muted-foreground text-support">x</p>`],
+    ]);
+    expect(countBy(planted, HAND_STATUS_PARAGRAPH)).toEqual({
+      "a.tsx": 1,
+      "b.tsx": 1,
+    });
   });
 });
 

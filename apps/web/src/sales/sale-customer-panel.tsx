@@ -279,12 +279,12 @@ function CustomerPicker({ disabled, onChange, selectedId, view }: PickerProps) {
   }
   if (view.kind === "empty") {
     return (
-      <p className="text-muted-foreground">
+      <StatusLine>
         {view.message}{" "}
         <TextLink inline className="text-foreground" href={view.href}>
           Abrir clientes
         </TextLink>
-      </p>
+      </StatusLine>
     );
   }
   return (
