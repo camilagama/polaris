@@ -240,6 +240,7 @@ export const FILE_SCREENS = [
     files: [
       "apps/web/src/sign-in/password-model.ts",
       "apps/web/src/sign-in/password-texts.ts",
+      "apps/web/src/sign-in/sign-in-texts.ts",
     ],
     screens: [
       "acceptance",
