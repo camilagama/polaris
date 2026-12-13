@@ -36,7 +36,7 @@ export function QualityBanner({ quality }: { quality: PeriodQuality }) {
                   {qualitySummary(quality) ?? view.title}&nbsp;
                 </span>
                 <CollapsibleTrigger
-                  className="group/missing -my-1 -ml-1.25 touch:-my-1.5 pl-1 aria-expanded:bg-transparent"
+                  className="group/missing -my-1 touch:-my-1.5 -ml-1.25 pl-1 aria-expanded:bg-transparent"
                   render={<Button size="sm" variant="ghost" />}
                 >
                   Ver o que falta
