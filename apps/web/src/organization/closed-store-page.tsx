@@ -24,6 +24,7 @@ import {
 import { LinkButton } from "@/ui/link-button";
 import { LoadingBlock } from "@/ui/loading-block";
 import { Brand } from "@/ui/logo";
+import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { TextLink } from "@/ui/text-link";
@@ -50,7 +51,6 @@ import { orpcClient } from "../lib/orpc";
 import { signInPath } from "../lib/sign-in-path";
 import { LogoutControl } from "../offline/runtime/logout-control";
 import { IdleRuntimeProvider } from "../offline/runtime/runtime-provider";
-import { NEW_TAB_HINT } from "../sign-in/sign-in-texts";
 import { ClosedQueueSection } from "./closed-queue-section";
 import {
   OFFLINE_ID,

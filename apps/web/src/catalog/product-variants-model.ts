@@ -7,6 +7,7 @@ import {
   MAX_PRODUCT_VARIANTS,
   MAX_PRODUCT_VARIANT_SKU_LENGTH,
 } from "@polaris/domain/catalog/product";
+import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
 import { formatQuantity } from "../lib/format";
 import {
   ACCESS_DENIED_TEXT,
@@ -77,13 +78,13 @@ export function optionLabel(name: ProductVariantOptionName): string {
   return optionChoices.find(([optionName]) => optionName === name)?.[1] ?? name;
 }
 
-/** "Cor: Azul · Tamanho: M" for a configured variant; "Variante padrão" for the one every product starts with. */
+/** "Cor: Azul · Tamanho: M" for a configured variant; `DEFAULT_VARIANT_TEXT` for the one every product starts with. */
 export function variantLabel(
   variant: ProductVariantReadModel,
   index: number
 ): string {
   if (variant.isDefault && variant.values.length === 0) {
-    return "Variante padrão";
+    return DEFAULT_VARIANT_TEXT;
   }
   return (
     variant.values

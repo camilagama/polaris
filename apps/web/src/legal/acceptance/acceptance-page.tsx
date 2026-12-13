@@ -12,6 +12,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Checkbox } from "@/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
+import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { documentTitle } from "../../app-shell/navigation-model";
@@ -60,7 +61,6 @@ import {
   ACCEPTANCE_TITLE,
   ACCEPTANCE_VERSION_CHANGED,
   ACCEPTANCE_WHAT_CHANGED,
-  NEW_TAB_HINT,
 } from "./acceptance-texts";
 
 const READ_LINK_TEXT: Readonly<Record<LegalDocumentId, string>> = {
