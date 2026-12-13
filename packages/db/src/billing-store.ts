@@ -66,6 +66,8 @@ import { guardPoolErrors } from "./pool-errors";
 const MAX_BILLING_EVENT_ATTEMPTS = 5;
 /** A received event not processed after this long is picked up again by the retry pass. */
 const RECEIVED_RETRY_AFTER_MS = 60_000;
+/** A billing link written within this window is reconciled with priority, and the filter and the ordering must agree on it. */
+const RECONCILE_RECENT_WINDOW = "8 days";
 
 interface RecordBillingEventInput {
   fact: BillingFact;
@@ -2530,12 +2532,15 @@ const REFUND_REARM_EXHAUSTED_KEY = `'command:refund_rearm_exhausted:' || organiz
 const REFUND_REARM_DUE = `(refund_rearm_at IS NULL
   OR refund_rearm_at + make_interval(hours => LEAST(power(2, refund_rearm_attempts - 1)::integer, 24)) - interval '5 minutes' <= $1::timestamptz)`;
 
+/** How long an owner's refund request may stay incomplete before it becomes an incident. */
+const REFUND_PENDING_AFTER = "24 hours";
+
 /**
  * An owner's refund request of the current link still not completed 24 hours later, read against `$1`. The revocation
  * clause says what `refundPendingOf` says (none, or a won dispute): the screen and the incident never disagree.
  */
 const REFUND_PENDING_CONDITION = `refund_requested_at IS NOT NULL
-  AND refund_requested_at <= $1::timestamptz - interval '24 hours'
+  AND refund_requested_at <= $1::timestamptz - interval '${REFUND_PENDING_AFTER}'
   AND provider IS NOT NULL AND provider_ref IS NOT NULL
   AND (revoked_reason IS NULL OR revoked_reason = 'won')`;
 
@@ -3687,8 +3692,8 @@ export function createBillingStore(
         `SELECT organization_id FROM public.organization_billing
           WHERE provider = $1 AND provider_ref IS NOT NULL
             AND (state IN ('trial_setup', 'trialing', 'active', 'grace')
-              OR updated_at > $2::timestamptz - interval '8 days')
-          ORDER BY (state = 'trial_setup' OR updated_at > $2::timestamptz - interval '8 days') DESC,
+              OR updated_at > $2::timestamptz - interval '${RECONCILE_RECENT_WINDOW}')
+          ORDER BY (state = 'trial_setup' OR updated_at > $2::timestamptz - interval '${RECONCILE_RECENT_WINDOW}') DESC,
                    md5(organization_id || ':' || $4::text), organization_id
           LIMIT $3`,
         [provider, now, limit, String(hour)]
