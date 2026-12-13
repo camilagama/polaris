@@ -2815,6 +2815,12 @@ for (const { amounts, shape, width } of SHARE_SHAPES) {
     ).toBeLessThanOrEqual(0);
 
     const lineHeight = measures[0]?.height ?? 0;
+    const listBox = await byCategory(page)
+      .locator("ul")
+      .evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return { left: box.left, width: box.width };
+      });
     let release: () => void = () => undefined;
     server.listGate = new Promise<void>((resolve) => {
       release = resolve;
@@ -2822,12 +2828,23 @@ for (const { amounts, shape, width } of SHARE_SHAPES) {
     await chooseMonth(page, "setembro de 2026");
     const ghosts = byCategory(page).locator("[data-slot=share-row-skeleton]");
     await expect(ghosts).toHaveCount(3);
-    const ghostHeights = await ghosts.evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().height)
+    const ghostBoxes = await ghosts.evaluateAll((elements) =>
+      elements.map((element) => {
+        const box = element.getBoundingClientRect();
+        return { height: box.height, left: box.left, width: box.width };
+      })
     );
     release();
-    for (const ghostHeight of ghostHeights) {
-      expect(Math.abs(ghostHeight - lineHeight)).toBeLessThanOrEqual(1);
+    for (const ghost of ghostBoxes) {
+      expect(Math.abs(ghost.height - lineHeight)).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(ghost.left - listBox.left),
+        "the ghost line does not start where the lines start"
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(ghost.width - listBox.width),
+        "the ghost line is not as wide as the lines"
+      ).toBeLessThanOrEqual(1);
     }
   });
 }

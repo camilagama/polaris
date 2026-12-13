@@ -392,6 +392,69 @@ test.describe("a 320 px com letra de 20 px", () => {
   );
 
   reflowTest(
+    "o nome e a barra de cada linha de Por categoria começam na vertical do título, e a barra e o valor terminam na borda útil do cartão",
+    async ({ page }) => {
+      await openReflowViewport(page);
+      await openExpenses(page, { split: true });
+      const block = page.getByRole("region", {
+        exact: true,
+        name: "Por categoria",
+      });
+      await expect(block.locator("[data-share-line]")).toHaveCount(3);
+      const edges = await block.evaluate((element) => {
+        const heading = element.querySelector("h2");
+        const list = element.querySelector("ul");
+        if (!(heading && list)) {
+          throw new Error("the title or the list of the block is gone");
+        }
+        const textLeft = (node: Element) => {
+          const text = node.lastChild;
+          if (!text) {
+            throw new Error("a text to measure is gone");
+          }
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          return range.getBoundingClientRect().left;
+        };
+        const lines = [...element.querySelectorAll("[data-share-line]")];
+        return {
+          bars: lines.map((line) => {
+            const bar = line.querySelector("[data-share-bar]")?.parentElement;
+            return bar ? bar.getBoundingClientRect().left : Number.NaN;
+          }),
+          barsRight: lines.map((line) => {
+            const bar = line.querySelector("[data-share-bar]")?.parentElement;
+            return bar ? bar.getBoundingClientRect().right : Number.NaN;
+          }),
+          listRight: list.getBoundingClientRect().right,
+          moneyRights: lines.map((line) => {
+            const money = [...line.querySelectorAll("[data-money]")].at(-1);
+            return money ? money.getBoundingClientRect().right : Number.NaN;
+          }),
+          names: lines.map((line) => {
+            const name = line.firstElementChild?.firstElementChild;
+            return name ? textLeft(name) : Number.NaN;
+          }),
+          title: textLeft(heading),
+        };
+      });
+      for (const left of [...edges.names, ...edges.bars]) {
+        expect(
+          Math.abs(left - edges.title),
+          "a line of Por categoria does not start under the title"
+        ).toBeLessThanOrEqual(1);
+      }
+      for (const right of [...edges.barsRight, ...edges.moneyRights]) {
+        expect(
+          Math.abs(right - edges.listRight),
+          "the bar or the amount of a line does not end at the useful edge of the card"
+        ).toBeLessThanOrEqual(1);
+      }
+      await assertNoPageScroll(page);
+    }
+  );
+
+  reflowTest(
     "o bloco Por categoria quebra o nome comprido, não corta o valor, não rola a página e a linha mantém 44 px de alvo",
     async ({ page }) => {
       await openReflowViewport(page);
