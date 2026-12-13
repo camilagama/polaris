@@ -5,7 +5,7 @@ import CircleHelpIcon from "lucide-react/dist/esm/icons/circle-help";
 import CircleUserIcon from "lucide-react/dist/esm/icons/circle-user";
 import LogOutIcon from "lucide-react/dist/esm/icons/log-out";
 import { type RefObject, useCallback, useId } from "react";
-import { parseTheme, THEMES, type Theme } from "@/lib/theme";
+import { parseTheme, THEME_LABELS, THEMES } from "@/lib/theme";
 import { useTheme } from "@/lib/use-theme";
 import {
   DropdownMenu,
@@ -32,12 +32,6 @@ import {
   HELP_LABEL,
 } from "./navigation-model";
 import { storeInitials } from "./store-initials";
-
-const THEME_LABEL: Record<Theme, string> = {
-  claro: "Claro",
-  escuro: "Escuro",
-  sistema: "Automático",
-};
 
 /**
  * The name of the button: what the menu holds (without "Sair", which is there only with the runtime), then the store,
@@ -189,7 +183,7 @@ export function StoreMenu({
           <DropdownMenuRadioGroup onValueChange={chooseTheme} value={theme}>
             {THEMES.map((option) => (
               <DropdownMenuRadioItem key={option} value={option}>
-                {THEME_LABEL[option]}
+                {THEME_LABELS[option]}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

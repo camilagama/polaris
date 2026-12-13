@@ -2,7 +2,7 @@ import MonitorIcon from "lucide-react/dist/esm/icons/monitor";
 import MoonIcon from "lucide-react/dist/esm/icons/moon";
 import SunIcon from "lucide-react/dist/esm/icons/sun";
 import { useCallback } from "react";
-import { parseTheme, THEMES, type Theme } from "@/lib/theme";
+import { parseTheme, THEME_LABELS, THEMES } from "@/lib/theme";
 import { useTheme } from "@/lib/use-theme";
 import { Button } from "@/ui/button";
 import {
@@ -15,11 +15,6 @@ import {
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
 
-const LABEL: Record<Theme, string> = {
-  claro: "Claro",
-  escuro: "Escuro",
-  sistema: "Automático",
-};
 const ICON = { claro: SunIcon, escuro: MoonIcon, sistema: MonitorIcon };
 
 /** The appearance menu (Automático, Claro, Escuro): an icon button that opens a radio menu. */
@@ -36,7 +31,7 @@ export function ThemeSwitch() {
       <DropdownMenuTrigger
         render={
           <Button
-            aria-label={`Aparência: ${LABEL[theme]}`}
+            aria-label={`Aparência: ${THEME_LABELS[theme]}`}
             size="icon"
             variant="ghost"
           />
@@ -50,7 +45,7 @@ export function ThemeSwitch() {
           <DropdownMenuRadioGroup onValueChange={chooseItem} value={theme}>
             {THEMES.map((option) => (
               <DropdownMenuRadioItem key={option} value={option}>
-                {LABEL[option]}
+                {THEME_LABELS[option]}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

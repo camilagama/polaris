@@ -9,6 +9,12 @@ export const THEME_STORAGE_KEY = "polaris-tema";
 export const THEMES = ["sistema", "claro", "escuro"] as const;
 export type Theme = (typeof THEMES)[number];
 
+export const THEME_LABELS: Record<Theme, string> = {
+  claro: "Claro",
+  escuro: "Escuro",
+  sistema: "Automático",
+};
+
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 export function parseTheme(value: string | null | undefined): Theme {
