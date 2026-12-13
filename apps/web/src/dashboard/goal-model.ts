@@ -9,6 +9,8 @@ import {
   MAX_SALE_COUNT_TARGET,
 } from "@polaris/domain/goals/goal";
 import {
+  MONEY_DECIMALS_TEXT,
+  MONEY_INVALID_TEXT,
   type MoneyInputError,
   moneyInputText,
   monthBounds,
@@ -226,11 +228,11 @@ const wholeNumberPattern = /^\d+$/;
 
 const moneyMessages: Record<MoneyInputError, string> = {
   empty: "Informe o valor da meta.",
-  invalid: "Use apenas números, por exemplo 1500, 1.500,50 ou 1500,5.",
+  invalid: MONEY_INVALID_TEXT,
   negative: "O valor da meta não pode ser negativo.",
   not_positive: "O valor da meta precisa ser maior que zero.",
   too_large: "O valor da meta é grande demais.",
-  too_many_decimals: "Use no máximo duas casas decimais.",
+  too_many_decimals: MONEY_DECIMALS_TEXT,
 };
 
 function countTarget(text: string): TargetResult {

@@ -8,3 +8,6 @@ export const H2_CLASS =
 
 /** The supporting text under a title or a field: muted ink at the support size. One constant, so a change of color or size is one edit and not one per screen. */
 export const SUPPORT_CLASS = "text-muted-foreground text-support";
+
+/** The name a person typed, on one line: it breaks anywhere so a long name never widens the row. */
+export const NAME_CLASS = "font-medium [overflow-wrap:anywhere]";

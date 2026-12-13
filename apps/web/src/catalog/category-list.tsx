@@ -15,7 +15,7 @@ import {
   STATUS_LABELS,
 } from "./categories-model";
 import { formatDate, REGISTRY_LIST_WIDTH } from "./screen-parts";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 const BADGE_VARIANT = {
   active: "outline",
@@ -142,12 +142,9 @@ function DeleteConfirm({
       onKeep={onCancel}
       opener={opener}
     >
-      Excluir{" "}
-      <strong className="font-medium [overflow-wrap:anywhere]">
-        “{category.name}”
-      </strong>
-      ? Ela some da lista e não pode ser restaurada. O histórico de vendas
-      continua igual.
+      Excluir <strong className={NAME_CLASS}>“{category.name}”</strong>? Ela
+      some da lista e não pode ser restaurada. O histórico de vendas continua
+      igual.
     </InlineConfirm>
   );
 }
@@ -183,7 +180,7 @@ function CategoryRow({
   return (
     <ListBlock.Row data-category-id={category.id}>
       <div className="grid min-w-0 flex-1 gap-1">
-        <p className="font-medium [overflow-wrap:anywhere]">{category.name}</p>
+        <p className={NAME_CLASS}>{category.name}</p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Badge variant={BADGE_VARIANT[category.status]}>
             {STATUS_LABELS[category.status]}

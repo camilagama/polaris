@@ -20,7 +20,7 @@ import {
   REGISTRY_LIST_WIDTH,
   RowOpenButton,
 } from "./screen-parts";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { cn } from "@/lib/utils";
 
 export type ProductListStatus = "active" | "archived";
@@ -228,7 +228,7 @@ function ProductRow({
         >
           <RowMark product={product} thumbs={thumbs} />
           <span className="grid min-w-0 flex-1 gap-0.5">
-            <span className="font-medium [overflow-wrap:anywhere]">
+            <span className={NAME_CLASS}>
               <span className="sr-only">Editar </span>
               {product.name}
             </span>

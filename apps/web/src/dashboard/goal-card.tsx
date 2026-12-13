@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
@@ -306,10 +307,10 @@ export function SettledGoalCard({
   const [historyOpen, setHistoryOpen] = useState(false);
   const handleHistory = useCallback(() => setHistoryOpen((open) => !open), []);
   return (
-    <Block className="h-full bg-muted/30 shadow-none" variant="plain">
+    <Block className="h-full bg-muted/30 shadow-none" compact variant="plain">
       <GoalHeader goal={goal} today={today} />
       <SettledResult goal={goal} timezone={timezone} />
-      <div className={ACTIONS}>
+      <div className={cn(ACTIONS, "mt-auto")}>
         <GoalHistoryToggle
           goal={goal}
           onToggle={handleHistory}

@@ -38,6 +38,7 @@ import { formatMonthLabel } from "../expenses/expense-model";
 import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
+import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { LimitLeaveScope } from "../subscription/limit-help";
 import { DateRangeField, describedBy, FieldTexts } from "../sales/sale-fields";
@@ -364,7 +365,7 @@ function GoalCreateContent({
           Cancelar
         </Button>
         <Button disabled={disabled} size="xl" type="submit">
-          {saving ? "Salvando…" : "Criar meta"}
+          {saving ? SAVING_TEXT : "Criar meta"}
         </Button>
       </DialogFooter>
     </DialogForm>
@@ -486,7 +487,7 @@ export function GoalEditForm({
           Cancelar edição
         </Button>
         <Button disabled={disabled} size="xl" type="submit">
-          {saving ? "Salvando…" : "Salvar alterações"}
+          {saving ? SAVING_TEXT : SAVE_CHANGES_TEXT}
         </Button>
       </DialogFooter>
     </DialogForm>
