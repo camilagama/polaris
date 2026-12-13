@@ -452,8 +452,8 @@ export function historyFooterView(input: {
     label: SCREEN_TOTAL_LABEL,
     note: "",
     notice,
-    value: listLoading ? "…" : (total.totalText ?? "—"),
-    valueLoading: false,
+    value: listLoading ? null : (total.totalText ?? "—"),
+    valueLoading: listLoading,
   };
 }
 
