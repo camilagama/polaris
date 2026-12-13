@@ -27,7 +27,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { SearchField } from "@/ui/search-field";
 import { RowSkeleton } from "@/ui/skeleton";
 import { TextLink } from "@/ui/text-link";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import {
@@ -161,7 +161,12 @@ function StockItem({
             </span>
           ) : null}
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium [overflow-wrap:anywhere]">
+            <p
+              className={cn(
+                "flex flex-wrap items-center gap-x-2 gap-y-1",
+                NAME_CLASS
+              )}
+            >
               {canOpenProduct && !rowLocked ? (
                 <TextLink
                   aria-label={`${row.productName}, ${row.variantText}. Abrir o produto`}
