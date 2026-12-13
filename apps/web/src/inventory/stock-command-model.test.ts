@@ -185,6 +185,13 @@ describe("receive validation", () => {
     expect(issues[1]?.message).toContain("obrigatório");
   });
 
+  it("says the exact text for a zero receive quantity", () => {
+    expect(
+      issuesOf(filled("receive", { ...receiveFields, quantity: "0" }))[0]
+        ?.message
+    ).toBe("Use um número inteiro maior que zero.");
+  });
+
   it("rejects zero, fractions and absurd quantities", () => {
     for (const quantity of ["0", "1,5", "-2", "abc"]) {
       expect(
@@ -322,6 +329,13 @@ describe("count validation", () => {
 });
 
 describe("write-off validation", () => {
+  it("says the exact text for a zero write-off quantity", () => {
+    expect(
+      issuesOf(filled("write_off", { ...writeOffFields, quantity: "0" }))[0]
+        ?.message
+    ).toBe("Use um número inteiro maior que zero.");
+  });
+
   it("needs a quantity within the balance and a structured reason", () => {
     expect(
       validateStockDraft(
