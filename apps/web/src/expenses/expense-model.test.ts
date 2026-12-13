@@ -10,8 +10,8 @@ import { describe, expect, it } from "vitest";
 import { formatDate } from "@/ui/date-values";
 import {
   addDays,
-  COMPETENCE_TOO_FAR_AHEAD_MESSAGE,
   categoryFieldsDiffer,
+  COMPETENCE_TOO_FAR_AHEAD_MESSAGE,
   categoryShareRows,
   EARLIEST_COMPETENCE_REASON,
   EARLIEST_EXPENSE_MONTH,
