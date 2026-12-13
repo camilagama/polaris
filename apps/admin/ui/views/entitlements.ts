@@ -9,7 +9,7 @@ import {
   grantValueText,
 } from "../format";
 import { buttonRow, effectLine, recordLine } from "../effect-lines";
-import { MAX_REASON_LENGTH } from "../grant-limits";
+import { MAX_HOURS, MAX_REASON_LENGTH } from "../grant-limits";
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
 import { limitText, writeMayHaveHappened } from "../refusal";
@@ -58,11 +58,10 @@ const GRANT_NOT_ACCEPTED =
   "O atendimento não está aberto ou não é desta loja, ou o pedido não foi aceito. Nada foi mudado. Recarregue o atendimento.";
 
 const REFUSED_GRANT: Readonly<Record<string, string>> = {
-  grant_too_long: "O prazo passa do máximo de 366 dias. Nada foi dado.",
+  grant_too_long: `O prazo passa do máximo de ${MAX_HOURS / 24} dias. Nada foi dado.`,
   invalid_key:
     "Esse recurso ou limite não está no catálogo. Escolha da lista. Nada foi dado.",
-  invalid_period:
-    "O prazo não foi aceito: use horas inteiras, até 366 dias. Nada foi dado.",
+  invalid_period: `O prazo não foi aceito: use horas inteiras, até ${MAX_HOURS / 24} dias. Nada foi dado.`,
   invalid_reason: `O motivo não foi aceito: use de 1 a ${MAX_REASON_LENGTH} caracteres, sem caracteres de controle. Nada foi dado.`,
   invalid_value:
     "O valor não foi aceito para este recurso ou limite. Nada foi dado.",
