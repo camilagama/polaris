@@ -58,13 +58,13 @@ import {
 } from "./password-texts";
 import {
   GOOGLE_NOT_OFFERED,
-  NEW_TAB_HINT,
   PRIVACY_LINK,
   SIGN_IN_LIMIT,
   SIGN_IN_UNAVAILABLE,
   TERMS_LINK,
 } from "./sign-in-texts";
 import { challengeToken, useChallenge } from "./turnstile";
+import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 
 function SignUpForm({

@@ -21,6 +21,7 @@ import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { LinkButton } from "@/ui/link-button";
 import { Brand } from "@/ui/logo";
+import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
 import { ResultAlert } from "@/ui/result-notice";
 import { SkeletonArt } from "@/ui/skeleton-art";
 import { H1_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
@@ -62,7 +63,6 @@ import {
   ENTRY_ART_PHRASE,
   GOOGLE_BUTTON,
   GOOGLE_BUTTON_PENDING,
-  NEW_TAB_HINT,
   PRIVACY_LINK,
   TERMS_LINK,
 } from "./sign-in-texts";
