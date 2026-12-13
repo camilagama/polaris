@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 /**
  * The refinements of the design system that a class string can drift from again: the faded look of a disabled
  * control, the hand-written focus ring, the error paragraph without the `Alert`, the support text typed out in
- * place of `SUPPORT_CLASS` and the skeleton drawn outside `ui/`. Each scan reads every `.ts` and `.tsx` of `src` as
+ * place of `SUPPORT_CLASS`, the wrapping link button recipe typed out outside `ui/button.tsx` and the skeleton drawn
+ * outside `ui/`. Each scan reads every `.ts` and `.tsx` of `src` as
  * text (tests and the offline lab left out). The two lists of debt are exact by file and number of uses: a use that
  * is new fails, and a file that no longer has the use must leave the list in the same change.
  */
