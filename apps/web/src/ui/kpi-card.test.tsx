@@ -39,6 +39,9 @@ const PILL_THEN_AGAINST =
 
 const DOT_AFTER_CHIP = /after:content-\[(?:'|&#x27;)·(?:'|&#x27;)\]/;
 
+const DOT_FOR_DETAIL =
+  /group-has-\[\[data-kpi-delta=flat\]\]\/support:before:content-\[(?:'|&#x27;)·(?:'|&#x27;)\]/;
+
 const tile = (props: Partial<Parameters<typeof KpiTile>[0]>) =>
   renderToStaticMarkup(
     <KpiTile
@@ -79,6 +82,30 @@ describe("KpiTile", () => {
     expect(tile({ chip: flat })).not.toMatch(DOT_AFTER_CHIP);
   });
 
+  it("draws the dot between a flat sentence and a count that is the detail of the row, inside the box that shows the count whole or not at all", () => {
+    const flat = <span data-kpi-delta="flat">igual a setembro</span>;
+    const covered = tile({
+      chip: flat,
+      oneLine: true,
+      warningDetail: "3 vendas",
+    });
+    expect(covered).toMatch(DOT_FOR_DETAIL);
+    expect(covered.indexOf("data-kpi-chip-row")).toBeLessThan(
+      covered.indexOf("data-kpi-warning-detail")
+    );
+    expect(textOf(covered)).toContain("igual a setembro3 vendas");
+    expect(textOf(covered)).not.toContain("·");
+  });
+
+  it("leaves the dot out of the markup of a count read with no chip, a day read or the sign of an estimate that is not whole", () => {
+    const flat = <span data-kpi-delta="flat">igual a setembro</span>;
+    const detail = { oneLine: true, warningDetail: "3 vendas" };
+    expect(tile({ date: "Até 17/10", ...detail })).not.toMatch(DOT_FOR_DETAIL);
+    expect(tile({ chip: flat, warning: "Incompleta", ...detail })).not.toMatch(
+      DOT_FOR_DETAIL
+    );
+    expect(tile(detail)).not.toMatch(DOT_FOR_DETAIL);
+  });
   it("puts the sparkline beside the number, and the date of a day read in the place of the chip", () => {
     const markup = tile({
       date: "Até 17/10",

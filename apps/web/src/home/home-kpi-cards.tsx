@@ -229,7 +229,9 @@ export function incompleteDetail({
   if (noCost) {
     return (
       <>
-        <span aria-hidden="true">· </span>
+        <span aria-hidden="true" className="mr-2">
+          ·
+        </span>
         <span data-kpi-no-cost="">
           Sem custo informado
           <span className="sr-only">: não dá para estimar.</span>
@@ -239,7 +241,9 @@ export function incompleteDetail({
   }
   return missing && unknownDaysFit(missing) ? (
     <>
-      <span aria-hidden="true">· </span>
+      <span aria-hidden="true" className="mr-2">
+        ·
+      </span>
       <span data-kpi-unknown="">{unknownDaysText(missing)}</span>
     </>
   ) : null;
