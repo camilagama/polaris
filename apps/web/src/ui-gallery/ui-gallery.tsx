@@ -21,7 +21,7 @@ import {
 import { focusLater } from "@/lib/focus";
 import { cn } from "@/lib/utils";
 import { ActionStrip } from "@/ui/action-strip";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
+import { Alert, AlertDescription } from "@/ui/alert";
 import { AnimatedFigure } from "@/ui/animated-figure";
 import { Badge } from "@/ui/badge";
 import {
@@ -1686,13 +1686,9 @@ export function UiGallery() {
               </Badge>
             </div>
 
-            <Alert variant="warning">
-              <CloudOffIcon aria-hidden="true" />
-              <AlertTitle>Sem conexão.</AlertTitle>
-              <AlertDescription>
-                Pode vender. 3 vendas aguardam envio.
-              </AlertDescription>
-            </Alert>
+            <ResultAlert title="Sem conexão." tone="offline">
+              Pode vender. 3 vendas aguardam envio.
+            </ResultAlert>
             <ReadErrorNotice
               message="Não foi possível carregar os clientes."
               onRetry={noop}

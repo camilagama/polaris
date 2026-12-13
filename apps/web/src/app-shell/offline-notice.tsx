@@ -1,7 +1,6 @@
-import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import type { ReactNode } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { ResultAlert } from "@/ui/result-notice";
 import { useTryConnection } from "./use-try-connection";
 
 /**
@@ -25,12 +24,10 @@ export function OfflineNotice({
 }) {
   const { trying, tryNow: tryConnection } = useTryConnection();
   return (
-    <Alert id={id} variant="warning">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle>Sem conexão.</AlertTitle>
-      {tryNow ? (
-        <AlertDescription stacked>
-          {children}
+    <ResultAlert
+      id={id}
+      stacked={
+        tryNow ? (
           <Button
             aria-busy={trying}
             onClick={tryConnection}
@@ -40,10 +37,12 @@ export function OfflineNotice({
           >
             {trying ? "Tentando…" : "Tentar agora"}
           </Button>
-        </AlertDescription>
-      ) : (
-        <AlertDescription>{children}</AlertDescription>
-      )}
-    </Alert>
+        ) : undefined
+      }
+      title="Sem conexão."
+      tone="offline"
+    >
+      {children}
+    </ResultAlert>
   );
 }
