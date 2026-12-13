@@ -34,6 +34,7 @@ const tag = (markup: string, pattern: RegExp) =>
   markup.match(pattern)?.[0] ?? "";
 const FIXED_HEIGHT = /(?<![-\w])data-\[size=default\]:(?:touch:)?h-/;
 const TRIGGER = /<button[^>]*data-slot="select-trigger"[^>]*>/;
+const BARE_TOUCH_TEXT = /(?<![-\w:\]])touch:text-base/;
 const VALUE = /<span[^>]*data-slot="select-value"[^>]*>/;
 
 describe("o valor do Select", () => {
@@ -42,6 +43,13 @@ describe("o valor do Select", () => {
     expect(trigger).toContain("data-[size=default]:min-h-ctl-md");
     expect(trigger).toContain("data-[size=default]:touch:min-h-11");
     expect(trigger).not.toMatch(FIXED_HEIGHT);
+  });
+
+  it("o valor tem 14 px no mouse e 16 px com toque, só no tamanho padrão (a classe é presa a data-size=default)", () => {
+    const trigger = tag(field("b"), TRIGGER);
+    expect(trigger).toContain(" text-sm ");
+    expect(trigger).toContain("data-[size=default]:touch:text-base");
+    expect(trigger).not.toMatch(BARE_TOUCH_TEXT);
   });
 
   it("o valor quebra em até duas linhas, em palavra sem espaço também, antes das reticências", () => {
