@@ -2,6 +2,7 @@ import type { LocalInventoryReadModel } from "@polaris/contracts";
 import { normalizeInventoryCountInput } from "@polaris/domain/inventory/inventory-count";
 import { normalizeReceiveStockInput } from "@polaris/domain/inventory/receive-stock";
 import { normalizeWriteOffStockInput } from "@polaris/domain/inventory/write-off-stock";
+import { isRecord } from "../lib/is-record";
 import type { OutboxCommand } from "./outbox/command";
 import type { Outbox } from "./outbox/outbox";
 
@@ -106,10 +107,10 @@ function stockVariantOf(command: OutboxCommand): string | null {
     return null;
   }
   const { payload } = command;
-  if (typeof payload !== "object" || payload === null) {
+  if (!isRecord(payload)) {
     return null;
   }
-  const { variantId } = payload as { variantId?: unknown };
+  const { variantId } = payload;
   return typeof variantId === "string" ? variantId : null;
 }
 
@@ -121,10 +122,10 @@ function saleLinesOf(
     return [];
   }
   const { payload } = command;
-  if (typeof payload !== "object" || payload === null) {
+  if (!isRecord(payload)) {
     return [];
   }
-  const { items } = payload as { items?: unknown };
+  const { items } = payload;
   if (!Array.isArray(items)) {
     return [];
   }
