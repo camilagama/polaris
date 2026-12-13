@@ -156,11 +156,6 @@ export class CustomerAnonymizedError extends Error {
   }
 }
 
-/** Whether a customer record has been anonymized. */
-export function isCustomerAnonymized(anonymizedAt: Date | null): boolean {
-  return anonymizedAt !== null;
-}
-
 /**
  * Whether a customer record is an anonymized one, from the record alone. The database
  * requires every customer that is NOT anonymized to have a phone or an e-mail
