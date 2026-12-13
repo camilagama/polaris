@@ -261,6 +261,8 @@ interface Served {
   noCost?: boolean;
   /** The network is down: nothing is answered. */
   offline?: boolean;
+  /** The reads of the period never answer: the screen stays at its skeleton. */
+  held?: boolean;
 }
 
 /** The summary of the period for what is served: the partial month unless another state is asked for. */
@@ -288,6 +290,9 @@ async function serveResult(page: Page, served: Served) {
     const input =
       (route.request().postDataJSON() as { json?: Record<string, unknown> })
         .json ?? {};
+    if (served.held && procedure.startsWith("report/")) {
+      return new Promise<void>(() => undefined);
+    }
     if (procedure === "report/periodSummary") {
       const from = String(input.from);
       const to = String(input.to);
@@ -335,6 +340,28 @@ async function openResultLab(page: Page, served: Served = {}, extra = "") {
 }
 
 export const resultStates = {
+  /** The period never answers: the skeleton of the cards, the line, the chart and the chain. */
+  async loading(page: Page) {
+    await openResultLab(page, { held: true });
+    await page
+      .getByRole("status")
+      .getByText("Carregando o resultado…")
+      .waitFor({ state: "attached" });
+    // the icon of "Atualizar" turns while the read runs, and the box of a turning icon is wider than the icon: the
+    // state stays at the first frame of the turn, as the capture does with `animations: "disabled"`
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        if (
+          (animation.effect as KeyframeEffect | null)?.target instanceof
+          SVGElement
+        ) {
+          animation.pause();
+          animation.currentTime = 0;
+        }
+      }
+    });
+    await showScreenAlone(page);
+  },
   /** Every cost known: the two lines and their legend, the reading of the day and the invisible table of the days. */
   async chart(page: Page) {
     await openResultLab(page, { complete: true });
