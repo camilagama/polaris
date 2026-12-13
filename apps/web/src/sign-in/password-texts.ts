@@ -10,6 +10,7 @@ import type {
   EmailProblem,
   NewPasswordProblem,
 } from "./password-model";
+import { SIGN_IN_LIMIT, SIGN_IN_UNAVAILABLE } from "./sign-in-texts";
 
 /**
  * Every line of the password screens (corte da tela de entrada, "Textos para o lojista", and the review of
@@ -87,10 +88,7 @@ export const CHALLENGE_BLOCKED_LINK =
 
 export const UNAVAILABLE =
   "Não foi possível agora. Tente novamente em instantes.";
-export const SIGN_IN_UNAVAILABLE =
-  "Não foi possível entrar agora. Tente novamente em instantes.";
-export const TOO_MANY_TRIES =
-  "Muitas tentativas em pouco tempo. Espere alguns minutos e tente novamente.";
+export const TOO_MANY_TRIES = SIGN_IN_LIMIT;
 export const TOO_MANY_EMAILS = "Muitos pedidos. Espere alguns minutos.";
 export const PAGE_LOADING = "Carregando…";
 export const PAGE_UNAVAILABLE = "Não foi possível abrir esta página.";

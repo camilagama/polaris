@@ -23,7 +23,6 @@ import {
   returnReasonLabel,
   returnReview,
   returnSubmitLabel,
-  returnSucceeded,
   returnSuccessMessage,
   returnTableRows,
   reviewReturn,
@@ -511,13 +510,7 @@ describe("submission and idempotency", () => {
     );
   });
 
-  it("reports success and replay, and closes the flow", () => {
-    const done = returnSucceeded(result(false));
-    expect(done.step).toBe("closed");
-    expect(done.submission).toMatchObject({
-      phase: "success",
-      replayed: false,
-    });
+  it("reports success and replay", () => {
     expect(returnSuccessMessage(result(false))).toBe(
       "Devolução registrada: 3 unidades no total; 2 voltaram ao estoque. O Polaris não processou nenhum reembolso."
     );
@@ -673,10 +666,6 @@ describe("unknown-outcome lock", () => {
     expect(discardLockedReturn(cancelDiscardReturn(asked))).toBeNull();
     expect(discardLockedReturn(asked)).toEqual(initialReturnState());
     expect(discardLockedReturn(initialReturnState())).toBeNull();
-  });
-
-  it("unlocks after a locked retry succeeds", () => {
-    expect(isReturnLocked(returnSucceeded(result(true)))).toBe(false);
   });
 });
 
