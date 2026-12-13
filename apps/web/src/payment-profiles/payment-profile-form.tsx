@@ -11,6 +11,7 @@ import {
 } from "react";
 import { AddRowButton } from "@/lib/add-row-button";
 import { focusLater } from "@/lib/focus";
+import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "@/lib/save-text";
 import { Button } from "@/ui/button";
 import {
   Dialog,
@@ -304,12 +305,12 @@ function submitLabel(
   confirmDuplicate: boolean
 ): string {
   if (pending) {
-    return "Salvando…";
+    return SAVING_TEXT;
   }
   if (confirmDuplicate) {
     return "Criar mesmo assim";
   }
-  return editing ? "Salvar alterações" : "Criar forma de receber";
+  return editing ? SAVE_CHANGES_TEXT : "Criar forma de receber";
 }
 
 /**
