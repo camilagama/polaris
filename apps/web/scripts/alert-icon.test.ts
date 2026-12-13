@@ -27,6 +27,19 @@ const SRC = join(web, "src");
 
 export const PENDING: readonly string[] = [];
 
+/**
+ * The only files of `src/` that write `CloudOffIcon`: the piece that draws the connection notice
+ * (`ResultAlert tone="offline"`), the two screens of the offline runtime that are not an `Alert`, and the gallery, which
+ * shows the icon in a `Badge` and in an `Empty`. A connection notice anywhere else passes through the piece.
+ */
+export const CLOUD_OFF_FILES: readonly string[] = [
+  "src/offline/runtime/offline-access-expired.tsx",
+  "src/offline/runtime/sync-status.tsx",
+  "src/ui-gallery/ui-gallery.tsx",
+  "src/ui/result-notice.tsx",
+];
+const CLOUD_OFF_USE = /CloudOffIcon\b/;
+
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
 const ALERT_OPEN = /<Alert(?=[\s>/])/g;
@@ -323,6 +336,76 @@ export function pendingProblems(
       : ["PENDING fora de ordem ou com repetição"]),
   ];
 }
+
+/** What is wrong between the closed list of `CloudOffIcon` files and the sources: a use outside the list, an entry without a use, order and repeats. */
+export function cloudOffProblems(
+  allowed: readonly string[],
+  entries: readonly { file: string; text: string }[]
+): string[] {
+  const listed = new Set(allowed);
+  const using = new Set(
+    entries
+      .filter((entry) => CLOUD_OFF_USE.test(blankComments(entry.text)))
+      .map((entry) => entry.file)
+  );
+  return [
+    ...[...using]
+      .filter((file) => !listed.has(file))
+      .map(
+        (file) =>
+          `${file}: escreve CloudOffIcon; o aviso de conexão é o ResultAlert tone="offline" (ui/result-notice.tsx)`
+      ),
+    ...allowed
+      .filter((file) => !using.has(file))
+      .map(
+        (file) => `${file}: entrada de CLOUD_OFF_FILES sem uso de CloudOffIcon`
+      ),
+    ...(allowed.every(
+      (file, index) => index === 0 || (allowed[index - 1] ?? "") < file
+    )
+      ? []
+      : ["CLOUD_OFF_FILES fora de ordem ou com repetição"]),
+  ];
+}
+
+describe("CloudOffIcon só nas peças que o desenham", () => {
+  it("os arquivos de src/ que o escrevem são os da lista exata", () => {
+    expect(cloudOffProblems(CLOUD_OFF_FILES, sources)).toEqual([]);
+  });
+
+  it("reprova o ícone escrito numa tela qualquer, em qualquer arquivo", () => {
+    expect(
+      cloudOffProblems(CLOUD_OFF_FILES, [
+        ...sources,
+        {
+          file: "src/sales/screen.tsx",
+          text: `<Alert variant="warning"><CloudOffIcon aria-hidden="true" /></Alert>`,
+        },
+      ])
+    ).toHaveLength(1);
+    expect(
+      cloudOffProblems([], [{ file: "a.tsx", text: "<CloudOffIcon />" }])
+    ).toHaveLength(1);
+  });
+
+  it("não conta o nome num comentário e reprova a entrada sem uso", () => {
+    expect(
+      cloudOffProblems(["a.tsx"], [{ file: "a.tsx", text: "// CloudOffIcon" }])
+    ).toHaveLength(1);
+  });
+
+  it("reprova a lista fora de ordem ou com repetição", () => {
+    const entries = [
+      { file: "a.tsx", text: "<CloudOffIcon />" },
+      { file: "b.tsx", text: "<CloudOffIcon />" },
+    ];
+    expect(cloudOffProblems(["b.tsx", "a.tsx"], entries)).toHaveLength(1);
+    expect(cloudOffProblems(["a.tsx", "a.tsx", "b.tsx"], entries)).toHaveLength(
+      1
+    );
+    expect(cloudOffProblems(["a.tsx", "b.tsx"], entries)).toEqual([]);
+  });
+});
 
 describe("ícone do aviso (Alert)", () => {
   it("os arquivos de src/ cumprem a regra e PENDING é exata", () => {

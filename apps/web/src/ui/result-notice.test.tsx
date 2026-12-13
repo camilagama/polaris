@@ -11,6 +11,7 @@ const REGION = /<div[^>]*tabindex="-1"[^>]*>/;
 const ALERT_ROOT = /<div[^>]*data-slot="alert"[^>]*>/;
 const ID_ATTRIBUTE = /\sid=/;
 const ROLE_ATTRIBUTE = /\srole=/;
+const TITLE = /data-slot="alert-title"[^>]*>Sem conexão\.</;
 const LONG_NAME = "a".repeat(100);
 
 describe("ResultAlert with Desfazer", () => {
@@ -306,5 +307,52 @@ describe("the notice about the connection", () => {
     );
     expect(html).toContain("lucide-triangle-alert");
     expect(html).not.toContain("lucide-cloud-off");
+  });
+});
+
+describe("the notice about the connection with a title", () => {
+  const draw = () =>
+    renderToStaticMarkup(
+      <ResultAlert title="Sem conexão." tone="offline">
+        Pode vender.
+      </ResultAlert>
+    );
+
+  it("draws the title between the cloud and the sentence, as a polite status", () => {
+    const html = draw();
+    expect(html).toMatch(ALERT_ROOT);
+    expect(html).toContain('role="status"');
+    const icon = html.indexOf("lucide-cloud-off");
+    const title = html.indexOf('data-slot="alert-title"');
+    const description = html.indexOf('data-slot="alert-description"');
+    expect(icon).toBeGreaterThan(-1);
+    expect(title).toBeGreaterThan(icon);
+    expect(description).toBeGreaterThan(title);
+    expect(html).toMatch(TITLE);
+  });
+
+  it("puts the sentence's id on a span and the stacked button under it", () => {
+    const html = renderToStaticMarkup(
+      <ResultAlert
+        sentenceId="sentence"
+        stacked={<button type="button">Tentar agora</button>}
+        title="Sem conexão."
+        tone="offline"
+      >
+        Pode vender.
+      </ResultAlert>
+    );
+    expect(html).toContain('<span id="sentence">Pode vender.</span>');
+    expect(html.indexOf("Pode vender.")).toBeLessThan(
+      html.indexOf("Tentar agora")
+    );
+    expect(html).not.toContain('<div id="sentence"');
+  });
+
+  it("without a title the markup has no title part", () => {
+    const html = renderToStaticMarkup(
+      <ResultAlert tone="offline">Pode vender.</ResultAlert>
+    );
+    expect(html).not.toContain('data-slot="alert-title"');
   });
 });

@@ -5,7 +5,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ReactNode, type Ref, useId } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "./alert";
+import { Alert, AlertDescription, AlertTitle } from "./alert";
 import { Button } from "./button";
 import { RetryButton } from "./retry-button";
 
@@ -74,6 +74,8 @@ interface ResultAlertProps {
   ref?: Ref<HTMLDivElement> | undefined;
   /** A button on its own line under the sentence ("Tentar novamente", "Fechar e conferir"). */
   stacked?: ReactNode;
+  /** A title line between the icon and the sentence ("Sem conexão."); none without it. */
+  title?: string | undefined;
   tone: ResultTone;
   /** No connection or a command running: "Desfazer" stays reachable and reads why it is off. */
   undoDisabled?: boolean | undefined;
@@ -97,6 +99,7 @@ export function ResultAlert({
   ref,
   sentenceId,
   stacked,
+  title,
   tone,
   undoDisabled,
   undoReasonId,
@@ -120,6 +123,7 @@ export function ResultAlert({
       variant={TONE_VARIANT[tone]}
     >
       <Icon aria-hidden="true" />
+      {title ? <AlertTitle>{title}</AlertTitle> : null}
       <AlertDescription
         className={`${WRAP_CLASS}${layout}`}
         id={sentenceAlone ? sentenceId : undefined}

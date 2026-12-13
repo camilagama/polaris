@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
  * DESIGN.md: the "Sem conexão." notice of the screens that keep working from the device is the `OfflineNotice` piece
  * (`app-shell/offline-notice.tsx`), which fixes the title, the tone and the icon. The rule reads the `.tsx` of `src/`
  * (tests, the gallery, the offline lab and `server/` excluded) and fails on `<AlertTitle>Sem conexão.</AlertTitle>`
- * (line breaks and spaces between the tags allowed) in a file that is neither the piece nor in `PENDENTES`.
+ * (line breaks and spaces between the tags allowed) or on `title="Sem conexão."` (also as `title={"Sem conexão."}`) in
+ * a file that is neither the piece nor in `PENDENTES`.
  *
  * `PENDENTES` is the closed list of the files that still write it by hand, with the count and the reason; it only
  * shrinks. An entry whose file no longer writes it as many times, or is gone, fails too.
@@ -36,7 +37,8 @@ const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx$/;
 const EXCLUDED_DIRS = ["ui-gallery", "offline-poc", "server"];
 const COMMENT = /\/\*[\s\S]*?\*\/|(?:^|\s)\/\/[^\n]*/gm;
-const TITLE = /<AlertTitle\b[^>]*>\s*Sem conexão\.\s*<\/AlertTitle>/g;
+const TITLE =
+  /<AlertTitle\b[^>]*>\s*Sem conexão\.\s*<\/AlertTitle>|\stitle=(?:"Sem conexão\."|\{\s*"Sem conexão\."\s*\})/g;
 
 const blankComments = (text: string) =>
   text.replace(COMMENT, (part) => part.replace(/[^\n]/g, " "));
@@ -201,11 +203,36 @@ describe("controle plantado da regra do aviso", () => {
     expect(noticeProblems([], [{ file: PIECE, text: written }])).toEqual([]);
   });
 
+  it("reprova o título escrito como title= do ResultAlert, com aspas ou entre chaves", () => {
+    for (const text of [
+      '<ResultAlert title="Sem conexão." tone="offline">x</ResultAlert>',
+      '<ResultAlert title={"Sem conexão."} tone="offline">x</ResultAlert>',
+      '<ResultAlert\n  title="Sem conexão."\n  tone="offline"\n>x</ResultAlert>',
+    ]) {
+      expect(noticeProblems([], [{ file: fresh, text }])).toHaveLength(1);
+    }
+    expect(
+      noticeProblems(
+        [],
+        [
+          {
+            file: PIECE,
+            text: '<ResultAlert title="Sem conexão." tone="offline">x</ResultAlert>',
+          },
+        ]
+      )
+    ).toEqual([]);
+  });
+
   it("não lê comentário nem outro título", () => {
     expect(titleCount("// <AlertTitle>Sem conexão.</AlertTitle>")).toBe(0);
+    expect(titleCount('// <ResultAlert title="Sem conexão.">')).toBe(0);
     expect(
       titleCount("<AlertTitle>Sem contato com o Polaris.</AlertTitle>")
     ).toBe(0);
+    expect(titleCount('<ResultAlert title="Sem contato com o Polaris.">')).toBe(
+      0
+    );
   });
 
   it("reprova a entrada sem o título, com outra conta, e a de arquivo que sumiu", () => {

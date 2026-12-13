@@ -3043,6 +3043,51 @@ function isGridNotice(attrs: string): boolean {
   return hasStackedAttr(attrs) || noticeClasses(attrs).includes("grid");
 }
 
+const RESULT_ALERT_OPEN = /<ResultAlert\b/g;
+const STACKED_SLOT_OPEN = /\sstacked=$/;
+
+/** What sits between the braces of `stacked={…}` on the `<ResultAlert` whose attributes start at `from`; null without the prop. */
+function resultAlertStacked(text: string, from: number): string | null {
+  let depth = 0;
+  let quote = "";
+  let slot = -1;
+  let tag = "";
+  for (let index = from; index < text.length; index += 1) {
+    const char = text.charAt(index);
+    if (quote) {
+      quote = char === quote ? "" : quote;
+    } else if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+    } else if (char === "{") {
+      depth += 1;
+      if (depth === 1 && STACKED_SLOT_OPEN.test(tag)) {
+        slot = index + 1;
+      }
+    } else if (char === "}") {
+      depth -= 1;
+      if (depth === 0 && slot >= 0) {
+        return text.slice(slot, index);
+      }
+    } else if (depth === 0 && char === ">") {
+      return null;
+    }
+    tag += char;
+  }
+  return null;
+}
+
+/** The `<ResultAlert` notices whose `stacked` slot holds a button: the ones that carry "Tentar agora" or "Tentar de novo" under the sentence. */
+export function resultAlertsWithButton(text: string): number {
+  const clean = withoutComments(text);
+  return [...clean.matchAll(RESULT_ALERT_OPEN)].filter((match) => {
+    const slot = resultAlertStacked(
+      clean,
+      (match.index ?? 0) + match[0].length
+    );
+    return slot !== null && NOTICE_BUTTON.test(slot);
+  }).length;
+}
+
 export function noticeButtonGapFaults(path: string, text: string): string[] {
   const faults: string[] = [];
   for (const notice of withoutComments(text).matchAll(ALERT_DESCRIPTION)) {
@@ -3100,7 +3145,23 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
     const withButton = notices.filter(
       ({ body, attrs }) => NOTICE_BUTTON.test(body) && isGridNotice(attrs)
     );
-    expect(withButton.length).toBeGreaterThanOrEqual(15);
+    expect(withButton.length).toBeGreaterThanOrEqual(13);
+    const resultAlertPaths = files.filter(
+      (path) => resultAlertsWithButton(read(path)) > 0
+    );
+    expect(
+      withButton.length +
+        files.reduce(
+          (total, path) => total + resultAlertsWithButton(read(path)),
+          0
+        )
+    ).toBeGreaterThanOrEqual(15);
+    expect(resultAlertPaths).toEqual(
+      expect.arrayContaining([
+        "src/app-shell/connection-required-notice.tsx",
+        "src/app-shell/offline-notice.tsx",
+      ])
+    );
     expect(withButton.map(({ path }) => path)).toEqual(
       expect.arrayContaining([
         "src/catalog/product-media-panel.tsx",
@@ -3110,6 +3171,26 @@ describe("o aviso em grid com botão é grid justify-items-start gap-2 e o p sem
         "src/sales/operation-failure-notice.tsx",
       ])
     );
+  });
+
+  it("o botão no stacked do ResultAlert conta; sem botão, sem stacked ou em comentário não", () => {
+    const withIt =
+      '<ResultAlert id="a" stacked={tryNow ? (<Button onClick={f}>{x ? "a" : "b"}</Button>) : undefined} tone="offline">Frase.</ResultAlert>';
+    expect(resultAlertsWithButton(withIt)).toBe(1);
+    expect(
+      resultAlertsWithButton(
+        '<ResultAlert stacked={<span>Frase</span>} tone="offline">Frase.</ResultAlert>'
+      )
+    ).toBe(0);
+    expect(
+      resultAlertsWithButton('<ResultAlert tone="offline">Frase.</ResultAlert>')
+    ).toBe(0);
+    expect(
+      resultAlertsWithButton(
+        '<ResultAlert tone="offline">Frase.<Button>x</Button></ResultAlert>'
+      )
+    ).toBe(0);
+    expect(resultAlertsWithButton(`{/* ${withIt} */}`)).toBe(0);
   });
 
   it("toda abertura de AlertDescription em src é lida pela regra (nenhuma some por causa da sintaxe)", () => {
