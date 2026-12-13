@@ -5,10 +5,11 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
+import { ListTotalFigureSkeleton } from "@/ui/list-total-footer";
 import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
-import { RowSkeleton, Skeleton } from "@/ui/skeleton";
+import { RowSkeleton } from "@/ui/skeleton";
 import { H2_CLASS } from "@/ui/title-class";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
@@ -55,11 +56,7 @@ function PeriodTotal({ filters, state }: PeriodTotalProps) {
           ) : (
             <>
               <span className="sr-only">Lendo…</span>
-              <Skeleton
-                aria-hidden="true"
-                className="h-6 w-28 max-w-full"
-                data-list-total-skeleton=""
-              />
+              <ListTotalFigureSkeleton />
             </>
           )}
         </div>
