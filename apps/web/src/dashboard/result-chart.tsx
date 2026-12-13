@@ -24,7 +24,7 @@ import {
 } from "../lib/hidden-values";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { useIsMobile } from "../lib/use-mobile";
-import { NO_SALES_IN_PERIOD } from "./dashboard-model";
+import { NET_SALES_LABEL, NO_SALES_IN_PERIOD } from "./dashboard-model";
 import { missingInformed, missingInputOf } from "./missing-input";
 import { periodText } from "./result-period";
 import {
@@ -76,7 +76,7 @@ export function ChartFailed() {
 const COLUMNS_WITH_COSTS = (unit: string) =>
   [
     { header: unit === "mês" ? "Mês" : "Dia" },
-    { header: "Vendas líquidas", numeric: true },
+    { header: NET_SALES_LABEL, numeric: true },
     { header: "Custos", numeric: true },
     { header: `Resultado do ${unit}`, numeric: true },
     { header: "Despesas do período", numeric: true },
@@ -109,7 +109,7 @@ export function NumbersTable({
     ? COLUMNS_WITH_COSTS(unit)
     : ([
         { header: unit === "mês" ? "Mês" : "Dia" },
-        { header: "Vendas líquidas", numeric: true },
+        { header: NET_SALES_LABEL, numeric: true },
       ] as const);
   return (
     <ChartDataTable
@@ -249,7 +249,7 @@ function HeaderLegend({ legend }: { legend: LegendModel }) {
     >
       <li className={item(legend.shown)}>
         <LegendLine color="var(--chart-sales)" />
-        Vendas líquidas
+        {NET_SALES_LABEL}
       </li>
       <li className={item(legend.shown && legend.costs)}>
         <LegendLine color="var(--chart-context)" dash={COST_DASH} />
@@ -310,7 +310,7 @@ function Totals({
   return (
     <dl className="flex flex-wrap gap-x-6 gap-y-2">
       <div className="grid gap-0.5">
-        <dt className={SUPPORT_CLASS}>Vendas líquidas</dt>
+        <dt className={SUPPORT_CLASS}>{NET_SALES_LABEL}</dt>
         <dd className="flex h-6 items-center font-semibold text-value-md">
           <Money size="md" split text={formatBrlAmount(salesTotal)} />
         </dd>
@@ -437,7 +437,7 @@ function Drawing({
       axisBottom={!still}
       height={height}
       label={hidden ? maskMoney(label, MASKED_SPOKEN) : label}
-      legend="Vendas líquidas"
+      legend={NET_SALES_LABEL}
       name="Vendas"
       rangeLabel={series.grouped ? "Mês" : "Dia"}
       readingAtRest={false}
@@ -598,7 +598,7 @@ export function ResultChartSkeleton() {
       </CardFrameHeader>
       <CardFramePanel className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <div aria-hidden="true" className="flex flex-wrap gap-x-6 gap-y-2">
-          {["Vendas líquidas", "Custos"].map((name) => (
+          {[NET_SALES_LABEL, "Custos"].map((name) => (
             <div className="grid gap-0.5" key={name}>
               <span className={SUPPORT_CLASS}>{name}</span>
               <TotalValueSkeleton size="summary" />

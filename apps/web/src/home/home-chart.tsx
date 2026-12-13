@@ -12,7 +12,10 @@ import { MoneyText } from "@/ui/hidden-values";
 import { RetryButton } from "@/ui/retry-button";
 import { TotalSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { NO_SALES_IN_PERIOD } from "../dashboard/dashboard-model";
+import {
+  NET_SALES_LABEL,
+  NO_SALES_IN_PERIOD,
+} from "../dashboard/dashboard-model";
 import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
 import {
   axisMoney,
@@ -184,7 +187,7 @@ export function NumbersTable({
       caption={`Vendas líquidas por ${grouped ? "mês" : "dia"}, do período mostrado, do mais antigo ao mais novo.`}
       columns={[
         { header: grouped ? "Mês" : "Dia" },
-        { header: "Vendas líquidas", numeric: true },
+        { header: NET_SALES_LABEL, numeric: true },
       ]}
       id={id}
       rows={rows.map((row) => ({

@@ -15,6 +15,7 @@ import {
   parseMoneyInput,
 } from "../expenses/expense-model";
 import { calendarDayInTimezone, isCalendarDate } from "../lib/dates";
+import { ESTIMATED_RESULT_LABEL, NET_SALES_LABEL } from "./dashboard-model";
 import {
   formatBrlAmount,
   formatCalendarDate,
@@ -43,12 +44,12 @@ export const GOAL_KIND_OPTIONS: readonly GoalKindOption[] = [
   {
     hint: "Soma das vendas confirmadas menos descontos e devoluções, como no cartão “Vendas líquidas”.",
     key: "net_sales",
-    label: "Vendas líquidas",
+    label: NET_SALES_LABEL,
   },
   {
     hint: "Estimativa, como no cartão “Resultado estimado”: não é lucro líquido nem dinheiro já recebido.",
     key: "operating_result",
-    label: "Resultado estimado",
+    label: ESTIMATED_RESULT_LABEL,
   },
   {
     hint: "Quantidade de vendas confirmadas no período, como no cartão “Vendas”.",

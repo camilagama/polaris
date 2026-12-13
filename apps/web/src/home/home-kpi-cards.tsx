@@ -11,6 +11,7 @@ import {
 } from "@/ui/kpi-card";
 import { TextLink } from "@/ui/text-link";
 import {
+  ESTIMATED_RESULT_LABEL,
   isIncompleteEstimate,
   NO_SALES_UNTIL_DAY,
 } from "../dashboard/dashboard-model";
@@ -433,7 +434,7 @@ function MonthTiles({
         date={date}
         entity="result"
         help={{
-          about: "Resultado estimado",
+          about: ESTIMATED_RESULT_LABEL,
           text: withLine(showsResultSpark, read.result.help),
         }}
         id="home-result"
@@ -458,7 +459,7 @@ function MonthTiles({
             className="focus-ring touch:flex touch:min-h-11 touch:items-center rounded-sm after:absolute after:inset-0 after:rounded-xl hover:underline hover:decoration-input hover:underline-offset-4 touch:focus-visible:-outline-offset-3"
             href="/dashboard"
           >
-            Resultado estimado
+            {ESTIMATED_RESULT_LABEL}
           </a>
         }
         value={
@@ -664,7 +665,7 @@ export function NoFiguresCards({ today }: { today: string }) {
         note={NO_CONNECTION_NOTE}
         pairs
         strip
-        title="Resultado estimado"
+        title={ESTIMATED_RESULT_LABEL}
         value={<HeroValue amount={null} />}
       />
       <KpiTile
