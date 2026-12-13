@@ -693,17 +693,6 @@ export function returnSuccessMessage(result: ReturnSaleResult): string {
   return `Devolução registrada: ${quantityText(returned, "unidade", "unidades")} no total; ${restocked === 0 ? "nenhuma voltou" : quantityText(restocked, "voltou", "voltaram")} ao estoque. O Polaris não processou nenhum reembolso.`;
 }
 
-export function returnSucceeded(result: ReturnSaleResult): ReturnState {
-  return {
-    ...initialReturnState(),
-    submission: {
-      message: returnSuccessMessage(result),
-      phase: "success",
-      replayed: result.replayed,
-    },
-  };
-}
-
 /** A definite failure reopens editing; an unknown outcome locks the attempt. */
 export function returnFailed(state: ReturnState, error: unknown): ReturnState {
   const failure = mapReturnError(error);
