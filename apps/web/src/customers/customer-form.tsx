@@ -52,7 +52,7 @@ import { formatQuantity } from "../lib/format";
 import type { CustomerDraft } from "./customer-draft";
 import { type ContactError, NAME_REQUIRED_TEXT } from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 const NOTES_LIMIT_TEXT = `Limite de ${formatQuantity(MAX_CUSTOMER_NOTES_LENGTH)} caracteres; o que passar disso não entra.`;
 
@@ -178,9 +178,7 @@ function DuplicateCandidate({
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       <div className="grid min-w-0 flex-1 gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <strong className="font-medium [overflow-wrap:anywhere]">
-            {customer.name}
-          </strong>
+          <strong className={NAME_CLASS}>{customer.name}</strong>
           {archived ? <Badge variant="secondary">Arquivado</Badge> : null}
         </div>
         <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>

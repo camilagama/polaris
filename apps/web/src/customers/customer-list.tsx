@@ -31,7 +31,7 @@ import {
   syncStateLabel,
 } from "./customers-model";
 import { lastPurchaseRowText } from "./last-purchase";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 interface RowActions {
   onAnonymize: (customer: CustomerReadModel) => void;
@@ -284,7 +284,7 @@ function CustomerMain({
       </RowInitials>
       <span className={ROW_BODY_CLASS}>
         <span className={ROW_TEXT_CLASS}>
-          <span className="font-medium [overflow-wrap:anywhere]">
+          <span className={NAME_CLASS}>
             {isAnonymized ? null : <span className="sr-only">Editar </span>}
             {customer.name}
           </span>

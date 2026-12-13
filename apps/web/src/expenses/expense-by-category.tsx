@@ -9,7 +9,7 @@ import { formatBrlAmount } from "../lib/format";
 import { useMotionLevel } from "../lib/motion-level";
 import { type CategoryShareRow, categoryShareRows } from "./expense-model";
 import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 const TITLE_ID = "expense-by-category-title";
 
@@ -83,7 +83,7 @@ function ShareLineBody({
   return (
     <>
       <span className="flex @min-[20rem]:flex-row flex-col @min-[20rem]:items-baseline @min-[20rem]:justify-between @min-[20rem]:gap-x-3 gap-y-0.5">
-        <span className="min-w-0 @min-[20rem]:flex-1 font-medium [overflow-wrap:anywhere]">
+        <span className={cn("min-w-0 @min-[20rem]:flex-1", NAME_CLASS)}>
           {action ? <span className="sr-only">{action}</span> : null}
           {row.name}
         </span>

@@ -32,7 +32,7 @@ import {
   REVOKE_WARNING_NOTE,
   REVOKING_LABEL,
 } from "./devices-model";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 /** Where the focus goes when the confirmation closes without a cancel: the heading of the screen. */
 export const DEVICES_HEADING_ID = "devices-title";
@@ -229,9 +229,7 @@ export function DeviceItem({
         className={cn(ROW_BODY_CLASS, "max-[40rem]:basis-[calc(100%-3rem)]")}
       >
         <div className={ROW_TEXT_CLASS}>
-          <p className="font-medium [overflow-wrap:anywhere]">
-            {row.labelText}
-          </p>
+          <p className={NAME_CLASS}>{row.labelText}</p>
           {/* below 640 px each fact keeps its own line (a dot would end or start one); from there the dot walks with the fact it opens */}
           <p className={SUPPORT_CLASS}>
             <span className="max-sm:block sm:inline-block">
