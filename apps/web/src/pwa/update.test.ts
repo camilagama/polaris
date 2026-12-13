@@ -736,6 +736,9 @@ describe("the update store", () => {
     expect(listener).not.toHaveBeenCalled();
     await test.deliver(build("B"));
     expect(listener).toHaveBeenCalled();
+    const heard = listener.mock.calls.length;
     stop();
+    await test.deliver(build("C"));
+    expect(listener).toHaveBeenCalledTimes(heard);
   });
 });
