@@ -224,6 +224,19 @@ describe("the fetch of the RPC client", () => {
     expect(t.healthCalls).toHaveLength(0);
   });
 
+  it("the function returned by subscribe takes the listener out: it no longer hears changes", async () => {
+    const t = setup({ browserOnline: false });
+    t.state.browserOnline = true;
+    const gone = vi.fn();
+    const stop = t.connection.subscribe(gone);
+    stop();
+
+    await t.connection.fetch("/rpc/x");
+
+    expect(t.changes).toHaveBeenCalledTimes(1);
+    expect(gone).not.toHaveBeenCalled();
+  });
+
   it("an HTML 200 with no mark is thrown as no answer and starts exactly one probe", async () => {
     const t = setup();
     t.routes.rpc = () => reply(200, { "content-type": "text/html" }, "<html>");
