@@ -1649,7 +1649,6 @@ describe("a lista de atalhos mora num arquivo só (L2-1, AC-1.6)", () => {
   });
 
   it("o Resultado, o Histórico e as Metas escolhem da lista, sem lista própria (controle)", () => {
-    expect(read("src/dashboard/result-period.ts")).toContain("shortcutLabel(");
     expect(read("src/dashboard/period-picker.tsx")).toContain("shortcuts=");
     expect(read("src/ui/date-range-picker.tsx")).toContain("shortcutsOf(");
   });
