@@ -34,6 +34,7 @@ import {
 } from "./product-variant-price-model";
 import {
   type ProductVariantReadModel,
+  VARIANTS_CHANGED_TEXT,
   variantLabel,
 } from "./product-variants-model";
 
@@ -49,7 +50,7 @@ export function priceErrorMessage(error: unknown): string {
     return CHANGE_FAULT_UNKNOWN;
   }
   if (code === "CONFLICT") {
-    return "O produto mudou. Atualize as variantes antes de tentar novamente.";
+    return VARIANTS_CHANGED_TEXT;
   }
   if (code === "BAD_REQUEST") {
     return INVALID_PRICE;
