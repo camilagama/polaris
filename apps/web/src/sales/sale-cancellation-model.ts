@@ -278,8 +278,7 @@ export type OperationSubmission =
   /** A definite failure: nothing was cancelled; editing stays open. */
   | { failure: OperationFailure; phase: "failed" }
   /** Unknown outcome: the form is locked on this attempt. */
-  | { confirmingDiscard: boolean; failure: OperationFailure; phase: "locked" }
-  | { message: string; phase: "success"; replayed: boolean };
+  | { confirmingDiscard: boolean; failure: OperationFailure; phase: "locked" };
 
 export interface CancelState {
   attempt: OperationAttempt | null;

@@ -33,6 +33,7 @@ import {
   ProductThumbnail,
   useThumbnailSequence,
 } from "../catalog/product-thumbnail";
+import { NO_SALES_IN_PERIOD } from "../dashboard/dashboard-model";
 import { countText } from "../lib/count-text";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { type ChecklistNext, checklistLink, checklistNext } from "./home-model";
@@ -148,7 +149,7 @@ export function TopProductsBlock({
             afterRead
             bare
             title={
-              salesCount > 0 ? ALL_RETURNED_TEXT : "Sem vendas no período."
+              salesCount > 0 ? ALL_RETURNED_TEXT : `${NO_SALES_IN_PERIOD}.`
             }
           />
         </div>

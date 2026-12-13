@@ -1,4 +1,5 @@
 import type { LocalCustomerReadModel } from "@polaris/contracts";
+import { InvalidCustomerDuplicateSearchError } from "@polaris/domain/customers/customer";
 import { describe, expect, it } from "vitest";
 import {
   findLocalDuplicates,
@@ -104,6 +105,11 @@ describe("local customers", () => {
       findLocalDuplicates(rows, ORG, { email: "a@b.com", phone: "1" })[0]
         ?.matchedBy
     ).toEqual(["email", "phone"]);
-    expect(() => findLocalDuplicates(rows, ORG, { email: " " })).toThrow();
+    expect(() => findLocalDuplicates(rows, ORG, { email: " " })).toThrow(
+      InvalidCustomerDuplicateSearchError
+    );
+    expect(() =>
+      findLocalDuplicates(rows, ORG, { phone: "1".repeat(41) })
+    ).toThrow(InvalidCustomerDuplicateSearchError);
   });
 });

@@ -28,10 +28,6 @@ import {
   sumNetSales,
 } from "./home-model";
 
-/** The long writing of the line under the title; "" for a time that is not one. */
-const homeUpdatedLine = (instant: string, zone: string | null) =>
-  homeUpdatedLines(instant, zone)?.long ?? "";
-
 const UPDATED_LINE_SHAPE =
   /^[A-Za-zÀ-ú-]+, \d{1,2} de [a-zç]+ · atualizado às\u00a0\d{2}:\d{2}$/;
 
@@ -155,42 +151,42 @@ describe("the store's today and the turn of the day (§ 5.1)", () => {
   });
 });
 
-describe("homeUpdatedLine: the store's day and the time of the read", () => {
+describe("homeUpdatedLines, the long writing: the store's day and the time of the read", () => {
   it("writes the store's day and hour, not the device's, for the same instant", () => {
     const instant = "2026-10-23T02:30:00.000Z";
-    expect(homeUpdatedLine(instant, "America/Sao_Paulo")).toBe(
+    expect(homeUpdatedLines(instant, "America/Sao_Paulo")?.long).toBe(
       "Quinta-feira, 22 de outubro · atualizado às\u00a023:30"
     );
-    expect(homeUpdatedLine(instant, "Pacific/Kiritimati")).toBe(
+    expect(homeUpdatedLines(instant, "Pacific/Kiritimati")?.long).toBe(
       "Sexta-feira, 23 de outubro · atualizado às\u00a016:30"
     );
-    expect(homeUpdatedLine(instant, "Pacific/Pago_Pago")).toBe(
+    expect(homeUpdatedLines(instant, "Pacific/Pago_Pago")?.long).toBe(
       "Quinta-feira, 22 de outubro · atualizado às\u00a015:30"
     );
   });
 
   it("writes the day without a leading zero and the hour with one", () => {
     expect(
-      homeUpdatedLine("2026-03-05T12:05:00.000Z", "America/Sao_Paulo")
+      homeUpdatedLines("2026-03-05T12:05:00.000Z", "America/Sao_Paulo")?.long
     ).toBe("Quinta-feira, 5 de março · atualizado às\u00a009:05");
   });
 
   it("capitalizes the weekday and keeps the month lowercase", () => {
     expect(
-      homeUpdatedLine("2026-03-08T15:00:00.000Z", "America/Sao_Paulo")
+      homeUpdatedLines("2026-03-08T15:00:00.000Z", "America/Sao_Paulo")?.long
     ).toBe("Domingo, 8 de março · atualizado às\u00a012:00");
     expect(
-      homeUpdatedLine("2026-12-14T15:45:00.000Z", "America/Sao_Paulo")
+      homeUpdatedLines("2026-12-14T15:45:00.000Z", "America/Sao_Paulo")?.long
     ).toBe("Segunda-feira, 14 de dezembro · atualizado às\u00a012:45");
   });
 
   it("writes no line for an instant that is not a date, and does not throw without a zone", () => {
-    expect(homeUpdatedLine("não é data", "America/Sao_Paulo")).toBe("");
-    expect(homeUpdatedLine("não é data", null)).toBe("");
+    expect(homeUpdatedLines("não é data", "America/Sao_Paulo")).toBeNull();
+    expect(homeUpdatedLines("não é data", null)).toBeNull();
     expect(() =>
-      homeUpdatedLine("2026-10-23T12:00:00.000Z", null)
+      homeUpdatedLines("2026-10-23T12:00:00.000Z", null)
     ).not.toThrow();
-    expect(homeUpdatedLine("2026-10-23T12:00:00.000Z", null)).toMatch(
+    expect(homeUpdatedLines("2026-10-23T12:00:00.000Z", null)?.long).toMatch(
       UPDATED_LINE_SHAPE
     );
   });
