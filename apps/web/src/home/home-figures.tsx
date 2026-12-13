@@ -38,6 +38,7 @@ import { countText } from "../lib/count-text";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { type ChecklistNext, checklistLink, checklistNext } from "./home-model";
 import { BlockSkeleton, HomeBlock } from "./home-parts";
+import { TOP_PRODUCTS_MONTH_TITLE } from "./home-period";
 import type { HomeChecklist } from "./use-home";
 
 /**
@@ -125,7 +126,7 @@ export function RankingSkeleton() {
 export function TopProductsBlock({
   products,
   salesCount,
-  title = "Mais vendidos do mês",
+  title = TOP_PRODUCTS_MONTH_TITLE,
 }: {
   products: TopProducts;
   /** Sales of the period: with some and no product left in the ranking, every one of them was returned. */

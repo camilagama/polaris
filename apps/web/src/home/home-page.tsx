@@ -70,6 +70,7 @@ import {
 import {
   type HomeSelection,
   THIS_MONTH,
+  TOP_PRODUCTS_MONTH_TITLE,
   topProductsTitle,
 } from "./home-period";
 import { HomePeriodNotes, HomePeriodPicker } from "./home-period-row";
@@ -382,7 +383,7 @@ function rankingBlock(
     <TopProductsBlock
       products={top}
       salesCount={salesCount}
-      title={chosen?.rankingTitle ?? "Mais vendidos do mês"}
+      title={chosen?.rankingTitle ?? TOP_PRODUCTS_MONTH_TITLE}
     />
   );
 }
@@ -638,7 +639,7 @@ function pageBlocks({
           <HomeBlock
             footer={{ ...RANKING_FOOTER, link: false }}
             id="home-top"
-            title={chosen?.rankingTitle ?? "Mais vendidos do mês"}
+            title={chosen?.rankingTitle ?? TOP_PRODUCTS_MONTH_TITLE}
           >
             <p className="text-muted-foreground">{NO_CONNECTION_NOTE}</p>
           </HomeBlock>
