@@ -2208,36 +2208,16 @@ describe("a aba de tela mora no ScreenTabs (item 16, AC-B3.1)", () => {
 const RETRY_COMPONENT = "src/ui/retry-button.tsx";
 export const RETRY_ELSEWHERE: readonly { file: string; why: string }[] = [
   {
-    file: "src/app-shell/app-shell.tsx",
-    why: "a falha do app: botão de tinta, a única ação do painel (DESIGN.md, estado de falha do app)",
-  },
-  {
-    file: "src/app-shell/error-boundary.tsx",
-    why: "a falha da tela: botão de tinta, a única ação do painel (DESIGN.md, estado de falha do app)",
-  },
-  {
-    file: "src/home/home-page.tsx",
-    why: "a linha de apoio ao lado do período, não um aviso: botão só texto (`ghost`), como a regra 9 pede",
-  },
-  {
     file: "src/inventory/stock-command-model.ts",
     why: "o rótulo do botão que reenvia o mesmo comando de estoque de resultado desconhecido: não relê uma tela e a garantia vai na frase do aviso",
   },
   {
-    file: "src/legal/legal-frame.tsx",
-    why: "o texto legal é uma página fora do shell, com o botão de contorno grande da página",
+    file: "src/lib/retry-text.ts",
+    why: "a fonte única da frase: o RETRY_TEXT que a peça e as telas importam",
   },
   {
     file: "src/offline-poc/outbox-lab.tsx",
     why: "laboratório do outbox, feito de `<button>` crus: não é uma tela do produto",
-  },
-  {
-    file: "src/offline/attention-panel.tsx",
-    why: "a ação de um comando guardado na fila de pendências, que o envia de novo: não relê uma tela",
-  },
-  {
-    file: "src/organization/closed-store-model.ts",
-    why: "o rótulo do botão do aviso da Loja encerrada, que vira Atualizando…: o RetryButton tem o rótulo fixo e a tela usa o Button",
   },
   {
     file: "src/sales/sale-cancellation-model.ts",
@@ -2300,7 +2280,9 @@ describe('"Tentar novamente" é o RetryButton', () => {
     const code = withoutComments(read(RETRY_COMPONENT));
     expect(code).toContain('size="sm"');
     expect(code).toContain('variant="outline"');
-    expect(writesRetryLabel(code)).toBe(true);
+    expect(code).toContain('from "@/lib/retry-text"');
+    expect(code).toContain("{RETRY_TEXT}");
+    expect(writesRetryLabel(code)).toBe(false);
     expect(code).not.toContain("Icon");
     expect(code).not.toContain("link");
   });
@@ -2341,13 +2323,13 @@ describe('"Tentar novamente" é o RetryButton', () => {
       []
     );
     expect(
-      retryButtonFaults(["src/legal/legal-frame.tsx"], () => plant)
+      retryButtonFaults(["src/sign-in/password-texts.ts"], () => plant)
     ).toEqual([]);
     expect(
-      retryButtonFaults(["src/x/legal-frame.tsx"], () => plant)
+      retryButtonFaults(["src/x/password-texts.ts"], () => plant)
     ).toHaveLength(1);
     expect(
-      retryButtonFaults(["src/legal/legal-frame.tsx.bak"], () => plant)
+      retryButtonFaults(["src/sign-in/password-texts.ts.bak"], () => plant)
     ).toHaveLength(1);
   });
 
