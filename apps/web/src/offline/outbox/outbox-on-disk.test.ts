@@ -31,6 +31,7 @@ describe("anyOutboxOnDisk", () => {
   it("só conta bases do outbox e trata nome ausente como vazio", async () => {
     databases.mockResolvedValue([
       { name: "polaris-thumbs-x" },
+      { name: "x-polaris-outbox-y" },
       { name: undefined },
       { name: "polaris-outbox-a" },
     ]);
