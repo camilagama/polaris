@@ -4,6 +4,7 @@ import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
+import { BlockSkeleton } from "@/ui/block-skeleton";
 import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
 import { RefreshButton } from "@/ui/refresh-button";
@@ -63,7 +64,6 @@ import {
 } from "./home-model";
 import {
   BlockError,
-  BlockSkeleton,
   HomeBlock,
   HomeRoleProvider,
   KeptHeight,

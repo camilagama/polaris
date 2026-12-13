@@ -13,6 +13,7 @@ import {
 import { COLLAPSIBLE_QUERY } from "@/lib/breakpoints";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/use-mobile";
+import { BlockSkeleton } from "@/ui/block-skeleton";
 import { EmptyState } from "@/ui/empty-state";
 import { Figure } from "@/ui/figure";
 import { MoneyText } from "@/ui/hidden-values";
@@ -37,7 +38,7 @@ import { NO_SALES_IN_PERIOD } from "../dashboard/dashboard-model";
 import { countText } from "../lib/count-text";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { type ChecklistNext, checklistLink, checklistNext } from "./home-model";
-import { BlockSkeleton, HomeBlock } from "./home-parts";
+import { HomeBlock } from "./home-parts";
 import { TOP_PRODUCTS_MONTH_TITLE } from "./home-period";
 import type { HomeChecklist } from "./use-home";
 
