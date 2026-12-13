@@ -24,7 +24,7 @@ import {
 import { LinkButton } from "@/ui/link-button";
 import { LoadingBlock } from "@/ui/loading-block";
 import { Brand } from "@/ui/logo";
-import { NEW_TAB_HINT } from "@/ui/new-tab-hint";
+import { NewTabHint } from "@/ui/new-tab-hint";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { TextLink } from "@/ui/text-link";
@@ -758,7 +758,7 @@ export function ClosedStorePage() {
               target="_blank"
             >
               Termos de Uso
-              <span className="sr-only"> ({NEW_TAB_HINT})</span>
+              <NewTabHint />
             </TextLink>
           </footer>
         </IdleRuntimeProvider>
