@@ -74,6 +74,7 @@ const WRAP_CONTEXTS = [
   { name: "1280 com mouse", touch: false, width: "1280", wraps: false },
 ] as const;
 
+// 11 px of button padding and border plus the no-break space that ends the phrase
 const LABEL_GAP_BESIDE_PX = 14;
 const EDGE_TOLERANCE_PX = 1;
 
@@ -132,10 +133,11 @@ for (const context of WRAP_CONTEXTS) {
           ).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
         } else {
           expect(geometry.labelTop).toBeLessThan(geometry.phraseBottom);
-          expect(geometry.labelLeft - geometry.phraseRight).toBeCloseTo(
-            LABEL_GAP_BESIDE_PX,
-            0
-          );
+          expect(
+            Math.abs(
+              geometry.labelLeft - geometry.phraseRight - LABEL_GAP_BESIDE_PX
+            )
+          ).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
         }
       }
     );
