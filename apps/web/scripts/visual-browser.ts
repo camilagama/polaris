@@ -29,6 +29,27 @@ export const VISUAL_WS_ENV = "POLARIS_VISUAL_WS";
 /** The project of `playwright.pwa.config.ts` that runs the visual spec, and only it. */
 export const VISUAL_PROJECT = "chromium-visual";
 
+/** The visual spec: a file filter of Playwright is a regex matched anywhere in the path, so a fragment of this one selects it. */
+const VISUAL_SPEC = "e2e-pwa/ui-visual.e2e.ts";
+
+/**
+ * Whether a run of the pwa suite may include the visual spec, from the arguments given to Playwright. Only a list of
+ * spec files that is sure to leave it out answers `false`: a flag value (`--grep x`) or no file at all can still
+ * select it, so the image is started.
+ */
+export function visualSpecMayRun(args: string[]) {
+  const positionals = args.filter(
+    (arg, index) => !arg.startsWith("-") && args[index - 1] !== "--project"
+  );
+  return !(
+    positionals.length > 0 &&
+    positionals.every((arg) => arg.endsWith(".e2e.ts")) &&
+    !positionals.some(
+      (arg) => arg.endsWith(VISUAL_SPEC) || VISUAL_SPEC.includes(arg)
+    )
+  );
+}
+
 /** `use.connectOptions` of the visual project: the server of the image, or nothing (and the spec fails). */
 export function visualConnectOptions() {
   const wsEndpoint = process.env[VISUAL_WS_ENV];
