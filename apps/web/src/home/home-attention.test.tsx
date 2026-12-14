@@ -18,6 +18,9 @@ const ready = (cost: number, empty: number): Stock => ({
   status: "ready",
 });
 
+const LINK_TAG = /<a [^>]*>/;
+const LINK_TAGS = /<a [^>]*>/g;
+
 const block = (props: {
   refused?: number;
   soldWithoutCost?: number | null;
@@ -87,6 +90,26 @@ describe("Precisa de ação", () => {
     ).toHaveLength(3);
     expect(markup).not.toContain("color-mix");
     expect(markup).not.toContain("size-[1.125rem]");
+  });
+
+  it("a linha única devolve o recuo do cartão ao link, para o realce ir de borda a borda", () => {
+    const single = block({ refused: 1, stock: { status: "hidden" } });
+    const link = single.match(LINK_TAG)?.[0] ?? "";
+    expect(link).toContain("-mx-(--card-spacing)");
+    expect(link).toContain("px-(--card-spacing)");
+    expect(link).toContain("focus-ring-inset");
+    expect(link).not.toContain("rounded-sm");
+  });
+
+  it("as linhas do bloco de duas ou três mantêm o anel por fora e o canto do link", () => {
+    const list = block({ refused: 1, stock: ready(0, 2) });
+    const links = list.match(LINK_TAGS) ?? [];
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toContain("focus-ring ");
+      expect(link).toContain("rounded-sm");
+      expect(link).not.toContain("-mx-(--card-spacing)");
+    }
   });
 
   it("no plural diz 'registros recusados'", () => {
