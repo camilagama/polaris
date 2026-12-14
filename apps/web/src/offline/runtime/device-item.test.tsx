@@ -266,12 +266,13 @@ describe("a device row, its tile and its badge", () => {
     }
   });
 
-  it("keeps each date fact whole: stacked below 640 px with no dot, one line with the dot from there", () => {
+  it("keeps each date fact whole: stacked below 640 px with no dot, from there a wrapped fact loses its dot to the clip", () => {
     const html = render();
-    const block = "max-sm:block sm:inline-block";
-    const registered = `<span class="${block}">Registrado em <span class="whitespace-nowrap" title="01/10/2026, 09:00">01/10/2026</span></span>`;
-    const seen = `<span class="${block}"><span class="max-sm:hidden">· </span>Visto por último <span class="whitespace-nowrap" title="13/10/2026, 07:00">hoje, 07:00</span></span>`;
+    const registered = `<span class="sm:pl-3">Registrado em <span class="whitespace-nowrap" title="01/10/2026, 09:00">01/10/2026</span></span>`;
+    const seen = `<span class="relative sm:pl-3"><span class="absolute left-0 w-3 text-center max-sm:hidden">·</span> Visto por último <span class="whitespace-nowrap" title="13/10/2026, 07:00">hoje, 07:00</span></span>`;
     expect(html).toContain(`${registered} ${seen}`);
+    expect(html).toContain("overflow-hidden");
+    expect(html).toContain("flex flex-col sm:-ml-3 sm:flex-row sm:flex-wrap");
   });
 
   it("reads name, support, state and then the action, and the state is a word in the badge", () => {

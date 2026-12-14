@@ -367,7 +367,6 @@ interface DateLines {
   sameLine: boolean;
   secondBelowFirst: boolean;
   separatorShown: boolean;
-  separatorWithFact: boolean;
 }
 
 /** A `Range` over a stretch of the paragraph's text counts how many rendered lines it covers: 1 means the stretch is not broken. */
@@ -433,11 +432,7 @@ function measureDateLines(
       const factStart = whole
         .toLowerCase()
         .indexOf("visto", separator < 0 ? 0 : separator);
-      const separatorWithFact =
-        separator >= 0 &&
-        factStart > separator &&
-        firstTop(separatorRects) ===
-          firstTop([...rangeOf(factStart, factStart + 5).getClientRects()]);
+      const paragraphLeft = paragraph.getBoundingClientRect().left;
       const registeredRects = [
         ...rangeOf(registered.from, registered.to).getClientRects(),
       ];
@@ -459,8 +454,9 @@ function measureDateLines(
         secondBelowFirst:
           firstTop([...rangeOf(factStart, factStart + 5).getClientRects()]) >
           firstTop(registeredRects),
-        separatorShown: separatorRects.some((rect) => rect.width > 0),
-        separatorWithFact,
+        separatorShown: separatorRects.some(
+          (rect) => rect.width > 0 && rect.left >= paragraphLeft - 0.5
+        ),
       };
     },
     { dates, index, lead: DATES_LEAD }
@@ -543,7 +539,6 @@ test.describe("as datas da linha de cada aparelho", () => {
         dateLines: [1, 1],
         sameLine: true,
         separatorShown: true,
-        separatorWithFact: true,
       });
       expect(lines.overflow).toBeLessThanOrEqual(0);
     }
@@ -557,8 +552,8 @@ test.describe("as datas da linha de cada aparelho", () => {
     ],
     [
       640,
-      "a frase leva o ponto, e o ponto vai com o fato que ele abre",
-      { separatorShown: true, separatorWithFact: true },
+      "a frase leva o ponto só quando os dois fatos cabem na mesma linha",
+      {},
     ],
   ] as const) {
     test(`a ${width} px, de um lado e do outro do ponto de 640 px do DESIGN.md: ${mode}`, async ({
@@ -576,11 +571,17 @@ test.describe("as datas da linha de cada aparelho", () => {
           lines,
           `aparelho ${index + 1}: a troca de modo da frase está em 640 px (DESIGN.md, Aparelhos, e o sm de device-item.tsx); se ela mudar de propósito, mude os dois e este teste`
         ).toMatchObject(expected);
+        if (width >= 640) {
+          expect(
+            lines.separatorShown,
+            `aparelho ${index + 1}: o ponto aparece só com os dois fatos na mesma linha`
+          ).toBe(lines.sameLine);
+        }
       }
     });
   }
 
-  test("de 640 a 900 px a frase quebra sem partir data e o ponto vai com o fato que ele abre", async ({
+  test("de 640 a 900 px a frase quebra sem partir data e o ponto só aparece com os dois fatos na mesma linha", async ({
     page,
   }) => {
     await openDevicesWithDates(page, 640, 16);
@@ -593,9 +594,11 @@ test.describe("as datas da linha de cada aparelho", () => {
         const lines = await measureDateLines(page, dates, index);
         expect(lines, `${width} px, aparelho ${index + 1}`).toMatchObject({
           dateLines: [1, 1],
-          separatorShown: true,
-          separatorWithFact: true,
         });
+        expect(
+          lines.separatorShown,
+          `${width} px, aparelho ${index + 1}: ponto só com os dois fatos na mesma linha`
+        ).toBe(lines.sameLine);
         expect(lines.overflow).toBeLessThanOrEqual(0);
         if (lines.secondBelowFirst) {
           brokenAt.push(width);
