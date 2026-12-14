@@ -46,11 +46,10 @@ const KPI_STRIP_CELL =
 /** The entity of a card: its color in the charts (theme.css, v7 § 5). */
 export type KpiEntity = "result" | "sales" | "ticket";
 
-const SIGN = /^[+-]/;
+const SIGN = /^[-+\u2212]/;
 /** A percent is negative when it opens with the hyphen or the minus sign (U+2212) the screen writes for amounts. */
 const NEGATIVE_PERCENT = /^[-\u2212]/;
 
-/**
 /**
  * The box of the number: one line of a fixed height, so "R$ 129,90" (with the "R$" and the cents smaller), "R$ ••••"
  * (whose dots may come from another font) and "—" take the same height, and nothing under them moves when the values
@@ -202,7 +201,10 @@ export interface KpiDelta {
   trend: "down" | "flat" | "up";
 }
 
-/** An amount of a chip: its sign stays in sight when the amount is hidden ("+R$ ••••"), so the direction is not lost. */
+/**
+ * An amount of a chip: its sign ("+", the hyphen or the minus sign U+2212 of `formatBrlAmount`) stays in sight when the
+ * amount is hidden ("+R$ ••••", "−R$ ••••"), so the direction is not lost.
+ */
 function MoneyChipText({ text }: { text: string }) {
   const sign = SIGN.exec(text)?.[0] ?? "";
   // one box: the gap of the chip would come between the sign and a hidden amount ("+ R$ ••••")

@@ -37,7 +37,6 @@ import {
   TextField,
 } from "../sales/sale-fields";
 import {
-  decimalInputValue,
   type FeeDraft,
   type FeeMode,
   hasFixed,
@@ -84,8 +83,7 @@ function FeeFields({ errors, id, label, onChange, value }: FeeFieldsProps) {
     [onChange, value]
   );
   const handlePercentage = useCallback(
-    (text: string) =>
-      onChange({ ...value, percentage: decimalInputValue(text) }),
+    (percentage: string) => onChange({ ...value, percentage }),
     [onChange, value]
   );
   return (

@@ -56,8 +56,10 @@ export function closeDialogTitle(storeName: string): string {
   return `Encerrar a loja ${storeName}`;
 }
 
+export const CONFIRMATION_LABEL_LEAD = "Para confirmar, digite o nome da loja:";
+
 export function confirmationLabel(storeName: string): string {
-  return `Para confirmar, digite o nome da loja: ${storeName}`;
+  return `${CONFIRMATION_LABEL_LEAD} ${storeName}`;
 }
 
 /** What the server said about the store's renewal; anything but a positive "none" keeps the line. */
