@@ -4,7 +4,7 @@ import { Money } from "@/ui/money";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { lastPurchaseValueText } from "../customers/last-purchase";
 import { useCurrentOrganization } from "../lib/current-organization";
-import { formatBrlAmount } from "../lib/format";
+import { formatBrlAmount, formatQuantity } from "../lib/format";
 import { useStoreToday } from "../lib/use-store-today";
 import type { LinkPanelState } from "./sale-customer-link-model";
 
@@ -43,7 +43,9 @@ function CustomerSummary({ summary }: { summary: Summary }) {
   return (
     <div className="@container" data-customer-summary="">
       <dl className="grid @min-[20rem]:grid-cols-3 @min-[20rem]:divide-x divide-y @min-[20rem]:divide-y-0 divide-border">
-        <Indicator label="Compras">{summary.purchaseCount}</Indicator>
+        <Indicator label="Compras">
+          {formatQuantity(summary.purchaseCount)}
+        </Indicator>
         <Indicator label="Total gasto">
           <Money size="md" text={formatBrlAmount(summary.totalSpent)} />
         </Indicator>
