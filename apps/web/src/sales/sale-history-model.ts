@@ -245,14 +245,17 @@ export function activeFilterCount(filters: HistoryFilters): number {
 
 type ListInput = Parameters<PolarisRpcClient["sale"]["list"]>[0];
 
+/** Server limit for `customerQuery` and `query` of `sale.list`: a longer text is refused. */
+export const HISTORY_QUERY_MAX = 100;
+
 /** The list request: only the filters in use are sent. */
 export function historyListRequest(
   organizationId: string,
   filters: HistoryFilters,
   offset: number
 ): ListInput {
-  const customerQuery = filters.customer.trim();
-  const query = filters.query.trim();
+  const customerQuery = filters.customer.trim().slice(0, HISTORY_QUERY_MAX);
+  const query = filters.query.trim().slice(0, HISTORY_QUERY_MAX);
   return {
     limit: SALES_PAGE_SIZE,
     offset,
