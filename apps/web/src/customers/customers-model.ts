@@ -13,7 +13,6 @@ import {
 } from "../lib/rpc-error";
 import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
-import { emailProblem } from "../sign-in/password-model";
 import { EMAIL_INVALID } from "../sign-in/password-texts";
 import type { CustomerDraft } from "./customer-draft";
 
@@ -115,10 +114,14 @@ export function filterCustomers<
   );
 }
 
-/** A typed e-mail must look like one before the server is asked; an empty one is fine (the phone may be the contact). */
+// same pattern as the `.email()` of the customer contract (zod): the form must refuse exactly what the server refuses
+const CUSTOMER_EMAIL_PATTERN =
+  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
+
+/** A typed e-mail must be one the server accepts; an empty one is fine (the phone may be the contact). */
 export function hasMalformedCustomerEmail(draft: CustomerDraft): boolean {
   const email = draft.email.trim();
-  return email !== "" && emailProblem(email) !== null;
+  return email !== "" && !CUSTOMER_EMAIL_PATTERN.test(email);
 }
 
 export function hasCustomerContact(draft: CustomerDraft): boolean {

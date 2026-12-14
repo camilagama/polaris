@@ -10,7 +10,6 @@ import {
 } from "@polaris/domain/customers/customer";
 import {
   type ChangeEvent,
-  Fragment,
   type FormEvent,
   type Ref,
   useCallback,
@@ -33,6 +32,7 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
+import { FactLine } from "@/ui/fact-line";
 import { FieldGroup } from "@/ui/field-group";
 import {
   Field,
@@ -176,9 +176,9 @@ function DuplicateCandidate({
   );
   const archived = customer.status === "archived";
   const contacts = [
-    { key: "phone", text: customer.phone },
-    { key: "email", text: customer.email },
-  ].filter((contact) => Boolean(contact.text));
+    { key: "phone", content: customer.phone },
+    { key: "email", content: customer.email },
+  ].filter((contact) => Boolean(contact.content));
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       <div className="grid min-w-0 flex-1 gap-0.5">
@@ -192,23 +192,7 @@ function DuplicateCandidate({
             "overflow-hidden [overflow-wrap:anywhere]"
           )}
         >
-          <span className="-ml-3 flex flex-wrap">
-            {contacts.map(({ key, text }, index) => (
-              <Fragment key={key}>
-                {index > 0 ? " " : null}
-                <span className="relative pl-3">
-                  {index > 0 ? (
-                    <>
-                      <span className="absolute left-0 w-3 text-center">
-                        ·
-                      </span>{" "}
-                    </>
-                  ) : null}
-                  {text}
-                </span>
-              </Fragment>
-            ))}
-          </span>
+          <FactLine facts={contacts} />
         </p>
         <p className={SUPPORT_CLASS}>{matchLabel(matchedBy)}</p>
         {archived ? (

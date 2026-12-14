@@ -47,6 +47,8 @@ function draft(overrides: Partial<GoalDraft> = {}): GoalDraft {
   return { ...newGoalDraft("2026-10"), target: "1.500,50", ...overrides };
 }
 
+const TODAY = "2028-12-31";
+
 describe("labels", () => {
   it("names each measure and each status", () => {
     expect(goalKindLabel("net_sales")).toBe("Vendas líquidas");
@@ -277,7 +279,9 @@ describe("validateGoalDraft", () => {
   });
 
   it("builds the input for a valid goal, with the name trimmed or absent", () => {
-    expect(validateGoalDraft(draft({ name: "  Meta de outubro  " }))).toEqual({
+    expect(
+      validateGoalDraft(draft({ name: "  Meta de outubro  " }), TODAY)
+    ).toEqual({
       errors: {},
       input: {
         endsOn: "2026-10-31",
@@ -287,54 +291,64 @@ describe("validateGoalDraft", () => {
         target: "1500.50",
       },
     });
-    expect(validateGoalDraft(draft({ name: "   " })).input?.name).toBeNull();
     expect(
-      validateGoalDraft(draft({ kind: "sale_count", target: "40" })).input
+      validateGoalDraft(draft({ name: "   " }), TODAY).input?.name
+    ).toBeNull();
+    expect(
+      validateGoalDraft(draft({ kind: "sale_count", target: "40" }), TODAY)
+        .input
     ).toMatchObject({ kind: "sale_count", target: "40" });
   });
 
   it("refuses a name longer than 100 characters, counted by code point", () => {
     expect(
-      validateGoalDraft(draft({ name: "😀".repeat(100) })).input
+      validateGoalDraft(draft({ name: "😀".repeat(100) }), TODAY).input
     ).not.toBeNull();
-    const result = validateGoalDraft(draft({ name: "😀".repeat(101) }));
+    const result = validateGoalDraft(draft({ name: "😀".repeat(101) }), TODAY);
     expect(result.input).toBeNull();
     expect(result.errors.name).toContain("100");
   });
 
   it("refuses a bad target", () => {
-    const result = validateGoalDraft(draft({ target: "" }));
+    const result = validateGoalDraft(draft({ target: "" }), TODAY);
     expect(result.input).toBeNull();
     expect(result.errors.target).toBeDefined();
   });
 
   it("asks for the period, by the control's name, when both ends are empty", () => {
-    const empty = validateGoalDraft(draft({ endsOn: "", startsOn: "" }));
+    const empty = validateGoalDraft(draft({ endsOn: "", startsOn: "" }), TODAY);
     expect(empty.errors).toEqual({ startsOn: "Escolha o período da meta." });
     expect(empty.input).toBeNull();
     expect(
-      validateGoalDraft(draft({ endsOn: "2026-10-31", startsOn: "1999-12-31" }))
-        .errors.startsOn
+      validateGoalDraft(
+        draft({ endsOn: "2026-10-31", startsOn: "1999-12-31" }),
+        TODAY
+      ).errors.startsOn
     ).toBe("O início não pode ser anterior a 2000.");
     expect(
-      validateGoalDraft(draft({ endsOn: "2027-12-31", startsOn: "2026-10-01" }))
-        .errors.endsOn
+      validateGoalDraft(
+        draft({ endsOn: "2027-12-31", startsOn: "2026-10-01" }),
+        TODAY
+      ).errors.endsOn
     ).toBe("O período não pode passar de 366 dias.");
   });
 
   it("refuses dates that are not dates, before 2000, or reversed", () => {
     expect(
-      validateGoalDraft(draft({ startsOn: "" })).errors.startsOn
+      validateGoalDraft(draft({ startsOn: "" }), TODAY).errors.startsOn
     ).toBeDefined();
     expect(
-      validateGoalDraft(draft({ endsOn: "2026-02-30" })).errors.endsOn
+      validateGoalDraft(draft({ endsOn: "2026-02-30" }), TODAY).errors.endsOn
     ).toBeDefined();
     expect(
-      validateGoalDraft(draft({ endsOn: "1999-12-31", startsOn: "1999-12-01" }))
-        .errors.startsOn
+      validateGoalDraft(
+        draft({ endsOn: "1999-12-31", startsOn: "1999-12-01" }),
+        TODAY
+      ).errors.startsOn
     ).toContain("2000");
     const reversed = validateGoalDraft(
-      draft({ endsOn: "2026-10-01", startsOn: "2026-10-31" })
+      draft({ endsOn: "2026-10-01", startsOn: "2026-10-31" }),
+      TODAY
     );
     expect(reversed.errors.endsOn).toContain("antes do início");
     expect(reversed.input).toBeNull();
@@ -342,20 +356,27 @@ describe("validateGoalDraft", () => {
 
   it("allows a single day and 366 days, and refuses 367", () => {
     expect(
-      validateGoalDraft(draft({ endsOn: "2026-10-01", startsOn: "2026-10-01" }))
-        .input
+      validateGoalDraft(
+        draft({ endsOn: "2026-10-01", startsOn: "2026-10-01" }),
+        TODAY
+      ).input
     ).not.toBeNull();
     expect(
-      validateGoalDraft(draft({ endsOn: "2027-12-31", startsOn: "2027-01-01" }))
-        .input
+      validateGoalDraft(
+        draft({ endsOn: "2027-12-31", startsOn: "2027-01-01" }),
+        TODAY
+      ).input
     ).not.toBeNull();
     // 2028 is a leap year: 366 days
     expect(
-      validateGoalDraft(draft({ endsOn: "2028-12-31", startsOn: "2028-01-01" }))
-        .input
+      validateGoalDraft(
+        draft({ endsOn: "2028-12-31", startsOn: "2028-01-01" }),
+        TODAY
+      ).input
     ).not.toBeNull();
     const tooLong = validateGoalDraft(
-      draft({ endsOn: "2029-01-01", startsOn: "2028-01-01" })
+      draft({ endsOn: "2029-01-01", startsOn: "2028-01-01" }),
+      TODAY
     );
     expect(tooLong.errors.endsOn).toContain("366");
     expect(tooLong.input).toBeNull();
