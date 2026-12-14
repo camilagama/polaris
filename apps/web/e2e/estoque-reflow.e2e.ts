@@ -822,6 +822,9 @@ for (const width of SKU_WIDTHS) {
       expect(rows).toHaveLength(SWEEP_ROWS);
       for (const row of rows) {
         expect(row.text, "o texto lido não muda").toMatch(SKU_AT_THE_END);
+        expect(row.boxBlock, `a caixa do SKU é inline-block: ${row.text}`).toBe(
+          "inline-block"
+        );
         expect(row.skuLines, `SKU numa linha só: ${row.text}`).toBe(1);
         expect(row.skuRight).toBeLessThanOrEqual(row.lineRight + 0.5);
       }
