@@ -99,11 +99,24 @@ export function profileDraft(profile: PaymentProfileReadModel): ProfileDraft {
   };
 }
 
+/** The same rate typed with a comma or a point is the same rate, so it is not a change. */
+function normalizedFeeDraft(fee: FeeDraft): FeeDraft {
+  return {
+    ...fee,
+    fixedAmount: decimalInputValue(fee.fixedAmount.trim()),
+    percentage: decimalInputValue(fee.percentage.trim()),
+  };
+}
+
 /** The draft without the ids the form makes up for its rows, to tell whether it was changed. */
 export function profileDraftKey(draft: ProfileDraft): string {
   return JSON.stringify({
     name: draft.name,
-    rules: draft.rules.map(({ draftId: _draftId, ...rule }) => rule),
+    rules: draft.rules.map(({ draftId: _draftId, ...rule }) => ({
+      ...rule,
+      anticipationFee: normalizedFeeDraft(rule.anticipationFee),
+      processingFee: normalizedFeeDraft(rule.processingFee),
+    })),
   });
 }
 

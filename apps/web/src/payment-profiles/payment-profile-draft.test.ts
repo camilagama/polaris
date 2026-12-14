@@ -419,6 +419,48 @@ describe("profileDraftKey and decimalInputValue", () => {
     );
   });
 
+  it("reads a rate typed with a comma and the same rate typed with a point as one value", () => {
+    const withFee = (
+      field: "fixedAmount" | "percentage",
+      value: string,
+      slot: "processingFee" | "anticipationFee" = "processingFee"
+    ) =>
+      named("Maquininha", {
+        [slot]: { ...blankFee(), mode: "fixed_and_percentage", [field]: value },
+      });
+    for (const slot of ["processingFee", "anticipationFee"] as const) {
+      expect(profileDraftKey(withFee("percentage", "2,5", slot))).toBe(
+        profileDraftKey(withFee("percentage", "2.5", slot))
+      );
+      expect(profileDraftKey(withFee("percentage", "2,5", slot))).not.toBe(
+        profileDraftKey(withFee("percentage", "2,6", slot))
+      );
+      expect(profileDraftKey(withFee("fixedAmount", "10,00", slot))).toBe(
+        profileDraftKey(withFee("fixedAmount", "10.00", slot))
+      );
+      expect(profileDraftKey(withFee("fixedAmount", "10,00", slot))).not.toBe(
+        profileDraftKey(withFee("fixedAmount", "10,01", slot))
+      );
+    }
+  });
+
+  it("ignores spaces around a rate and keeps a text with both separators apart from the plain number", () => {
+    const withPercentage = (value: string) =>
+      named("Maquininha", {
+        processingFee: {
+          ...blankFee(),
+          mode: "percentage",
+          percentage: value,
+        },
+      });
+    expect(profileDraftKey(withPercentage(" 2,5 "))).toBe(
+      profileDraftKey(withPercentage("2.5"))
+    );
+    expect(profileDraftKey(withPercentage("1.000,50"))).not.toBe(
+      profileDraftKey(withPercentage("1000.50"))
+    );
+  });
+
   it("turns the comma of the keyboard into the point, unless the text has both", () => {
     expect(decimalInputValue("2,5")).toBe("2.5");
     expect(decimalInputValue("1.000,50")).toBe("1.000,50");
