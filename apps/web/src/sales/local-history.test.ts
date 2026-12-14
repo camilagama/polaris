@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { filterLocalSales } from "./local-history";
 import {
   emptyHistoryFilters,
+  HISTORY_QUERY_MAX,
   historyRows,
   initialHistoryState,
 } from "./sale-history-model";
@@ -108,5 +109,31 @@ describe("a sale paid in parts in the history read from the device", () => {
       splitPayment: true,
     });
     expect(lines[1]).toMatchObject({ methodText: "Pix", splitPayment: false });
+  });
+
+  it("searches the customer by the first 100 characters only, like the request", () => {
+    const longName = "a".repeat(HISTORY_QUERY_MAX);
+    const named = [sale(1, { customerName: longName })];
+    const typed = `${longName}${"b".repeat(50)}`;
+    expect(
+      ids(filterLocalSales(named, { ...emptyHistoryFilters, customer: typed }))
+    ).toEqual([uuid(1)]);
+  });
+
+  it("keeps a customer search of 100 characters or less whole", () => {
+    const named = [sale(1, { customerName: "Ângela Souza" })];
+    expect(
+      ids(
+        filterLocalSales(named, {
+          ...emptyHistoryFilters,
+          customer: " angela ",
+        })
+      )
+    ).toEqual([uuid(1)]);
+    expect(
+      ids(
+        filterLocalSales(named, { ...emptyHistoryFilters, customer: "angelo" })
+      )
+    ).toEqual([]);
   });
 });

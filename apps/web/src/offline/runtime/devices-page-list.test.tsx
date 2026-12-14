@@ -1,6 +1,7 @@
 import type { DeviceReadModel } from "@polaris/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { REGISTRY_LIST_WIDTH } from "../../catalog/screen-parts";
 import { deviceRows } from "./devices-model";
 import { ListSection } from "./devices-page";
 
@@ -46,6 +47,13 @@ describe("the list of devices", () => {
     expect(html).toContain(">Aparelhos desta conta</h2>");
     expect(html).not.toContain("data-list-count");
     expect(html).not.toContain("min-w-28");
+  });
+
+  it("limits the framed list to the width of the other registry lists", () => {
+    const html = render();
+    const at = html.indexOf('data-list-block=""');
+    const tag = html.slice(html.lastIndexOf("<", at), html.indexOf(">", at));
+    expect(tag).toContain(REGISTRY_LIST_WIDTH);
   });
 
   it("draws Revogar on the row as an outline button, with the red kept for the confirmation", () => {

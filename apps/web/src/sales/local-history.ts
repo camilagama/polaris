@@ -1,6 +1,10 @@
 import type { SaleListEntryReadModel } from "@polaris/contracts";
 import { foldText } from "../lib/fold-text";
-import type { HistoryFilters, SalePage } from "./sale-history-model";
+import {
+  HISTORY_QUERY_MAX,
+  type HistoryFilters,
+  type SalePage,
+} from "./sale-history-model";
 
 function matches(sale: SaleListEntryReadModel, filters: HistoryFilters) {
   if (filters.from !== "" && sale.occurredOn < filters.from) {
@@ -18,7 +22,9 @@ function matches(sale: SaleListEntryReadModel, filters: HistoryFilters) {
   if (filters.status === "with_returns" && !sale.hasReturns) {
     return false;
   }
-  const customer = foldText(filters.customer.trim());
+  const customer = foldText(
+    filters.customer.trim().slice(0, HISTORY_QUERY_MAX)
+  );
   return (
     customer === "" || foldText(sale.customerName ?? "").includes(customer)
   );

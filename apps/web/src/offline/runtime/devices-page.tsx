@@ -46,6 +46,7 @@ import {
 } from "./session-ended";
 import { leaveSessionOver } from "./session-over";
 import { tabHref } from "../../app-shell/navigation-model";
+import { REGISTRY_LIST_WIDTH } from "../../catalog/screen-parts";
 import { ScreenTitle, TitleLine } from "../../app-shell/screen-title";
 
 const DEVICES_PATH = tabHref("account", "aparelhos");
@@ -288,7 +289,11 @@ export function ListSection({
         <StatusLine id={SESSION_GONE_ID}>{SESSION_GONE_LIST_TEXT}</StatusLine>
       ) : null}
       {devices && rows.length > 0 ? (
-        <ListBlock state="rows" title="Aparelhos desta conta">
+        <ListBlock
+          className={REGISTRY_LIST_WIDTH}
+          state="rows"
+          title="Aparelhos desta conta"
+        >
           {rows.map((row) => (
             <DeviceItem
               actionError={confirming === row.id ? actionError : null}
