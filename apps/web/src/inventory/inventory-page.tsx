@@ -182,12 +182,16 @@ function StockItem({
                 <Badge variant="secondary">Arquivado</Badge>
               ) : null}
             </p>
+            {/* "SKU <code>" is one box: a code that does not fit moves to the next line whole instead of breaking at its hyphen, and only a code wider than the line itself breaks inside */}
             <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
               {row.variantText}
               {row.skuText ? (
                 <>
                   {" "}
-                  · SKU <span className="font-mono">{row.skuText}</span>
+                  ·{" "}
+                  <span className="inline-block max-w-full">
+                    SKU <span className="font-mono">{row.skuText}</span>
+                  </span>
                 </>
               ) : null}
             </p>
