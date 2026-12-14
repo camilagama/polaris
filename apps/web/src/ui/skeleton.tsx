@@ -34,12 +34,15 @@ const GAP_CLASS: Record<RowSkeletonMark, string> = {
  * container narrower than 17.9 rem, as the history row does. The skeleton row is that container (a container query
  * needs one above the circle); it sits inside the list's side padding, so it measures that padding less than the
  * real `li`; "none" for a row with no mark.
- * `value` is the bar of the figure that closes the row on the right.
+ * `value` is the bar of the figure that closes the row on the right. `chevron` keeps the room of the 16 px arrow the real
+ * row draws after its figure (and the gap before it), so the bar ends where the figure will.
  */
 function RowSkeleton({
+  chevron = false,
   mark = "circle",
   value = false,
 }: {
+  chevron?: boolean;
   mark?: RowSkeletonMark;
   value?: boolean;
 }) {
@@ -58,6 +61,9 @@ function RowSkeleton({
         <Skeleton className="h-3.5 w-56 max-w-full" />
       </div>
       {value ? <Skeleton className="h-4 w-16 shrink-0" /> : null}
+      {value && chevron ? (
+        <span aria-hidden="true" className="size-4 shrink-0" />
+      ) : null}
     </div>
   );
 }
