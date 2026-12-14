@@ -24,6 +24,7 @@ import {
   stockMoreFailed,
   stockMoreLoaded,
   stockMoreStarted,
+  stockSearchText,
 } from "./stock-list-model";
 
 const SEARCH_DELAY_MS = 300;
@@ -97,7 +98,7 @@ export function useStockList(
             ? { entries: [] }
             : filterLocalStockEntries(localStockEntries(rows), {
                 productStatus: effective.includeArchived ? "all" : "active",
-                query: effective.query,
+                query: stockSearchText(effective.query),
                 stock: effective.stock,
               });
           setState((current) =>
