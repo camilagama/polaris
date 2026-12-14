@@ -839,7 +839,9 @@ test.describe("loja com venda", () => {
           cardClips: card
             ? getComputedStyle(card).overflow === "hidden"
             : false,
+          cardRadius: card ? getComputedStyle(card).borderTopLeftRadius : "",
           offset: Number.parseFloat(style.outlineOffset),
+          radius: style.borderTopLeftRadius,
           visible:
             style.outlineStyle !== "none" && style.outlineWidth !== "0px",
           width: Number.parseFloat(style.outlineWidth),
@@ -847,6 +849,7 @@ test.describe("loja com venda", () => {
       });
       expect(ring.visible).toBe(true);
       expect(ring.cardClips).toBe(true);
+      expect(ring.radius).toBe(ring.cardRadius);
       expect(ring.offset).toBeLessThanOrEqual(-ring.width);
     });
   }

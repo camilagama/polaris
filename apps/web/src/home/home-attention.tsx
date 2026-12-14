@@ -73,8 +73,8 @@ const LINE_BASE_CLASS =
 
 const LINE_CLASS = `focus-ring rounded-sm ${LINE_BASE_CLASS}`;
 
-/** The row alone takes the card's side padding back (`-mx`) so the hover runs edge to edge and the card clips its corner; the ring goes inside, since the card clips what falls outside. */
-const ROW_LINK_CLASS = `focus-ring-inset -mx-(--card-spacing) px-(--card-spacing) ${LINE_BASE_CLASS}`;
+/** The row alone takes the card's side padding back (`-mx`) so the hover runs edge to edge and the card clips its corner; the ring goes inside and follows the card's own radius, since the card clips what falls outside. */
+const ROW_LINK_CLASS = `focus-ring-inset -mx-(--card-spacing) rounded-xl px-(--card-spacing) ${LINE_BASE_CLASS}`;
 
 /**
  * One line alone is a row of navigation, not a block: no frame, no panel and no title, since the line already says what

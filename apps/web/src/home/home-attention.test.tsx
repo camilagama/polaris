@@ -98,6 +98,7 @@ describe("Precisa de ação", () => {
     expect(link).toContain("-mx-(--card-spacing)");
     expect(link).toContain("px-(--card-spacing)");
     expect(link).toContain("focus-ring-inset");
+    expect(link).toContain("rounded-xl");
     expect(link).not.toContain("rounded-sm");
   });
 
