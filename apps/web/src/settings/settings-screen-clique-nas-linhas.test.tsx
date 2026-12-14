@@ -2,15 +2,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const world = vi.hoisted(() => ({
-  role: "owner",
-  selfService: true,
-}));
+const world = vi.hoisted(() => ({ role: "owner" }));
 
 vi.mock("../lib/use-mobile", () => ({ useIsMobile: () => true }));
 vi.mock("../lib/current-organization", () => ({
   useCurrentOrganization: () => ({
-    billingSelfService: world.selfService,
+    billingSelfService: true,
     organization: { id: "org-1", role: world.role },
     organizationId: "org-1",
     organizations: [],
@@ -53,7 +50,6 @@ const onClick = (event: Event) => {
 
 beforeEach(() => {
   world.role = "owner";
-  world.selfService = true;
   taken = [];
   window.history.replaceState(null, "", LIST);
   document.addEventListener("click", onClick);
@@ -115,6 +111,8 @@ describe("a seta Voltar de uma aba no celular", () => {
     render(<SettingsScreen />);
     fireEvent.click(screen.getByRole("link", { name: BACK }));
     expect(taken).toEqual([true]);
+    expect(where()).toBe(LIST);
+    expect(rowValues()).toContain("formas-de-receber");
   });
 
   it.each([
