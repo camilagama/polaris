@@ -466,6 +466,7 @@ const LONG_NAME = "Loja de Roupas Infantis Maria Aparecida Souza Ferreira";
 const LONG_WORD_NAME = "A".repeat(80);
 
 async function measureConfirmationName(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
   return await page.evaluate((storeName) => {
     const root = document.querySelector('[role="dialog"]');
     if (!root) {
