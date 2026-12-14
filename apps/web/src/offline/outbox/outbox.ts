@@ -44,7 +44,7 @@ export class OutboxCommandConflictError extends Error {
   }
 }
 
-class OutboxFullError extends Error {
+export class OutboxFullError extends Error {
   constructor() {
     super("outbox_full");
     this.name = "OutboxFullError";

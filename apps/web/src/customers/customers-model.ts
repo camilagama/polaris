@@ -13,6 +13,7 @@ import {
 } from "../lib/rpc-error";
 import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
+import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import { EMAIL_INVALID } from "../sign-in/password-texts";
 import type { CustomerDraft } from "./customer-draft";
 
@@ -168,15 +169,26 @@ export function conflictMessage(
   return customerErrorMessage(error, action);
 }
 
-export function customerErrorMessage(
-  error: unknown,
-  action?: CustomerFailure
-): string {
+function deviceQueueMessage(error: unknown): string | undefined {
+  if (isOutboxFull(error)) {
+    return OUTBOX_FULL_TEXT;
+  }
   if (
     error instanceof Error &&
     error.message === "customer_has_pending_command"
   ) {
     return "Este cliente já tem uma alteração ou um cadastro aguardando envio. Espere o envio ou resolva em Pendências.";
+  }
+  return undefined;
+}
+
+export function customerErrorMessage(
+  error: unknown,
+  action?: CustomerFailure
+): string {
+  const onDevice = deviceQueueMessage(error);
+  if (onDevice !== undefined) {
+    return onDevice;
   }
   // the duplicate check is a read: a cut of it is no write that may have been saved
   const common =
