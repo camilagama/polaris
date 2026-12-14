@@ -13,7 +13,10 @@ import { cleanup, render as draw } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { blankProfileDraft } from "./public-catalog-model";
+import {
+  blankProfileDraft,
+  MAX_PUBLIC_CONTACT_LENGTH,
+} from "./public-catalog-model";
 import { ProductsCard, ProfileForm, SwitchCard } from "./public-catalog-panels";
 
 const none = () => undefined;
@@ -224,6 +227,8 @@ describe("the profile form", () => {
       ["public-name", MAX_PUBLIC_NAME_LENGTH],
       ["public-slug", MAX_SLUG_LENGTH],
       ["public-description", MAX_PUBLIC_DESCRIPTION_LENGTH],
+      ["public-whatsapp", MAX_PUBLIC_CONTACT_LENGTH],
+      ["public-instagram", MAX_PUBLIC_CONTACT_LENGTH],
     ] as const) {
       expect(html).toMatch(
         new RegExp(
