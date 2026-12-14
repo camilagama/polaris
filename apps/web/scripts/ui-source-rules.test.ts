@@ -2936,14 +2936,14 @@ export function searchWidthFaults(path: string, text: string): string[] {
       widths.length !== 1
     ) {
       faults.push(
-        `${path}: SearchField sem a largura da lista (md:max-w-sm, 24 rem, 384 px) escrita à vista na className e sem outro max-w-: as três listas com busca têm a mesma largura (DESIGN.md)`
+        `${path}: SearchField sem a largura da lista (md:max-w-sm, 24 rem, 384 px) escrita à vista na className e sem outro max-w-: as listas usam md:max-w-sm; a única exceção é a busca com fill na largura do painel do Catálogo público (ProductSearch, DESIGN.md)`
       );
     }
   }
   return faults;
 }
 
-describe("a busca das listas tem a mesma largura, 384 px (DESIGN.md)", () => {
+describe("a busca das listas usa md:max-w-sm, 384 px; só o fill do Catálogo público ocupa o painel (DESIGN.md)", () => {
   const withSearch = SEARCH_SCOPE.filter((path) =>
     withoutComments(read(path)).includes("<SearchField")
   );

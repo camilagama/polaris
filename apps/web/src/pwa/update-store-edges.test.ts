@@ -260,4 +260,89 @@ describe("a versão da página sem worker no controle", () => {
     await store.attach(new FakeRegistration());
     expect(store.getSnapshot().current).toEqual(PAGE);
   });
+
+  describe("com um worker esperando", () => {
+    const deliverOver = async (waitingBuild: BuildInfo) => {
+      const container = new FakeContainer();
+      const registration = new FakeRegistration();
+      const waiting = new FakeWorker();
+      const store = storeOver(container, (asked) =>
+        asked === waiting ? waitingBuild : null
+      );
+      await store.attach(registration);
+      registration.deliver(waiting);
+      await flush();
+      return { store, waiting };
+    };
+
+    it("da mesma build da página, assume sem aviso nem recarga", async () => {
+      const { store, waiting } = await deliverOver(
+        build(PAGE.id, NOW, { workerId: "w1" })
+      );
+      expect(waiting.messages).toEqual([{ type: "SKIP_WAITING" }]);
+      expect(store.getSnapshot().pending).toBeNull();
+    });
+
+    it("de outra build, avisa como sempre e não assume", async () => {
+      const { store, waiting } = await deliverOver(
+        build("otherbuild456", NOW, { workerId: "w1" })
+      );
+      expect(waiting.messages).toEqual([]);
+      expect(store.getSnapshot().pending).toMatchObject({ kind: "waiting" });
+    });
+  });
+
+  describe("com a versão vinda de um worker sem código de worker", () => {
+    it("um worker esperando da mesma build mas com outro código ainda avisa", async () => {
+      const container = new FakeContainer();
+      const registration = new FakeRegistration();
+      const waiting = new FakeWorker();
+      const reported = build(PAGE.id, NOW, { workerId: null });
+      const store = createUpdateStore({
+        buildInfoOf: (worker) =>
+          Promise.resolve(
+            worker === waiting
+              ? build(PAGE.id, NOW, { workerId: "w2" })
+              : reported
+          ),
+        container,
+        pageBuild: () => PAGE,
+        readGuard: (work) => ({ ...QUIET, work }),
+        reload: vi.fn(),
+      });
+      await store.attach(registration);
+      registration.deliver(waiting);
+      await flush();
+      expect(waiting.messages).toEqual([]);
+      expect(store.getSnapshot().pending).toMatchObject({ kind: "waiting" });
+    });
+  });
+
+  describe("quando um worker passa a controlar a página", () => {
+    const takeControl = async (taken: BuildInfo) => {
+      const container = new FakeContainer();
+      container.controller = null;
+      const worker = new FakeWorker();
+      const store = storeOver(container, (asked) =>
+        asked === worker ? taken : null
+      );
+      await store.attach(new FakeRegistration());
+      container.controller = worker;
+      container.emit();
+      await flush();
+      return store;
+    };
+
+    it("da mesma build da página, não marca a página como atrasada", async () => {
+      const store = await takeControl(build(PAGE.id, NOW, { workerId: "w1" }));
+      expect(store.getSnapshot().pending).toBeNull();
+    });
+
+    it("de outra build, a página fica atrasada como sempre", async () => {
+      const store = await takeControl(
+        build("otherbuild456", NOW, { workerId: "w1" })
+      );
+      expect(store.getSnapshot().pending).toMatchObject({ kind: "stale" });
+    });
+  });
 });

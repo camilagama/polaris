@@ -61,6 +61,7 @@ const inputOf = (route: Route) =>
 interface ScreenOptions {
   billingSelfService?: boolean;
   closure?: (route: Route) => Promise<void>;
+  name?: string;
   renewal?: "none" | "unknown_or_present";
   role?: string;
   runtime?: boolean;
@@ -124,6 +125,7 @@ async function openScreen(
       route.fulfill(
         rpc({ recoverUntil: CLOSED.recoverUntil, revokedLeases: 0 })
       ),
+    name = ORGANIZATION.name,
     renewal = "unknown_or_present",
     runtime = false,
     role = "owner",
@@ -147,7 +149,7 @@ async function openScreen(
       return route.fulfill(
         rpc({
           billingSelfService,
-          organizations: [{ ...ORGANIZATION, role }],
+          organizations: [{ ...ORGANIZATION, name, role }],
         })
       );
     }
@@ -168,7 +170,7 @@ async function openScreen(
       return route.fulfill(rpc({ renewal }));
     }
     if (procedure === "organization/closedStatus") {
-      return route.fulfill(rpc({ organization: CLOSED }));
+      return route.fulfill(rpc({ organization: { ...CLOSED, name } }));
     }
     return route.abort("internetdisconnected");
   });
@@ -458,4 +460,108 @@ test("quem não é dono não vê a seção de encerrar (AC-1)", async ({ page })
     page.getByText("Só o dono da loja pode pedir e baixar a cópia dos dados.")
   ).toBeVisible();
   await expect(page.getByText("Encerrar a loja")).toHaveCount(0);
+});
+
+const LONG_NAME = "Loja de Roupas Infantis Maria Aparecida Souza Ferreira";
+const LONG_WORD_NAME = "A".repeat(80);
+
+async function measureConfirmationName(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  return await page.evaluate((storeName) => {
+    const root = document.querySelector('[role="dialog"]');
+    if (!root) {
+      throw new Error("sem diálogo");
+    }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node && node.nodeValue !== storeName) {
+      node = walker.nextNode();
+    }
+    if (!node) {
+      throw new Error("sem o nome da loja no rótulo");
+    }
+    const lineRects = (from: number, to: number) => {
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, to);
+      return Array.from(range.getClientRects()).filter((rect) => rect.width > 0)
+        .length;
+    };
+    const words: { lines: number; word: string }[] = [];
+    for (const match of storeName.matchAll(/\S+/g)) {
+      const from = match.index ?? 0;
+      words.push({
+        lines: lineRects(from, from + match[0].length),
+        word: match[0],
+      });
+    }
+    const scrollable = [root, ...Array.from(root.querySelectorAll("*"))]
+      .filter(
+        (element) =>
+          ["auto", "scroll"].includes(getComputedStyle(element).overflowX) &&
+          element.scrollWidth > element.clientWidth + 0.5
+      )
+      .map((element) => element.tagName.toLowerCase());
+    const box = root.getBoundingClientRect();
+    const nameBox = node.parentElement?.getBoundingClientRect();
+    const outside = Boolean(
+      nameBox &&
+        (nameBox.left < box.left - 0.5 || nameBox.right > box.right + 0.5)
+    );
+    return {
+      allLines: lineRects(0, storeName.length),
+      documentOverflow:
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+      outside,
+      scrollable,
+      words,
+    };
+  }, name);
+}
+
+for (const width of [360, 320]) {
+  test(`nome longo da loja a ${width} px: quebra nos espaços, cada palavra numa linha só, sem rolagem lateral`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 740, width });
+    await openScreen(page, { name: LONG_NAME });
+    await openButton(page).click();
+    const longDialog = page.getByRole("dialog", {
+      name: `Encerrar a loja ${LONG_NAME}`,
+    });
+    await expect(longDialog).toBeVisible();
+    await expect(
+      longDialog.getByLabel(
+        `Para confirmar, digite o nome da loja: ${LONG_NAME}`
+      )
+    ).toBeVisible();
+
+    const measured = await measureConfirmationName(page, LONG_NAME);
+    expect(measured.allLines).toBeGreaterThan(1);
+    expect(measured.words.filter(({ lines }) => lines !== 1)).toEqual([]);
+    expect(measured.documentOverflow).toBe(false);
+    expect(measured.scrollable).toEqual([]);
+    expect(measured.outside).toBe(false);
+  });
+}
+
+test("nome de 80 letras sem espaço a 320 px quebra por dentro, sem rolagem lateral", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 740, width: 320 });
+  await openScreen(page, { name: LONG_WORD_NAME });
+  await openButton(page).click();
+  await expect(
+    page.getByRole("dialog", { name: `Encerrar a loja ${LONG_WORD_NAME}` })
+  ).toBeVisible();
+  await expect(
+    page.getByLabel(`Para confirmar, digite o nome da loja: ${LONG_WORD_NAME}`)
+  ).toBeVisible();
+
+  const measured = await measureConfirmationName(page, LONG_WORD_NAME);
+  expect(measured.words[0]?.lines).toBeGreaterThan(1);
+  expect(measured.documentOverflow).toBe(false);
+  expect(measured.scrollable).toEqual([]);
+  expect(measured.outside).toBe(false);
 });

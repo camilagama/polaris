@@ -63,7 +63,11 @@ export function listFiles(root: string, directory = root): string[] {
   });
 }
 
-/** A short id that changes whenever anything a user would download changes. */
+/**
+ * A short id that changes whenever the content a user would download changes, except the `polaris-build` meta of
+ * `index.html`: it is hashed empty because it carries the id itself and the publication time, which vary without
+ * the content varying.
+ */
 export function buildId(
   files: readonly string[],
   readFile: (file: string) => Uint8Array

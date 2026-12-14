@@ -197,6 +197,7 @@ function SignInApp({ page }: { page: EntryPageId }) {
       fullPage
       message={APP_FAILED_TO_OPEN_TEXT}
       onRetry={EntryPage.reset}
+      reloadOnChunkError
     >
       {/* `fullPage`: the color of the page while the chunk loads, so there is no white flash in the dark theme */}
       <Suspense fallback={<PageLoading fullPage />}>

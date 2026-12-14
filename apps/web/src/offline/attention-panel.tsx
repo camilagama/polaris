@@ -152,7 +152,7 @@ export function AttentionFrame({
     </ScreenTitle>
   );
   return (
-    <div className="grid gap-4">
+    <div className="grid max-w-read gap-4">
       <header className="grid gap-1">
         {back ? <TitleLine back={back}>{title}</TitleLine> : title}
       </header>

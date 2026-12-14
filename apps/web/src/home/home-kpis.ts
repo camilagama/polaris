@@ -12,7 +12,7 @@ import {
   missingDaysText,
   missingInputOf,
 } from "../dashboard/missing-input";
-import { formatBrlAmount } from "../lib/format";
+import { formatBrlAmount, MINUS_SIGN } from "../lib/format";
 import {
   cogsCoverageOf,
   type StoredDay,
@@ -81,12 +81,12 @@ function spokenChange(trend: Delta["trend"], size: string): string {
 const grouped = (whole: bigint): string =>
   whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
-/** "+52,9%", "-12,0%", "0,0%" from tenths of a percent. */
+/** "+52,9%", "−12,0%" (minus sign, U+2212, like the amounts in reais), "0,0%" from tenths of a percent. */
 function percentText(tenths: bigint): string {
   const absolute = tenths < 0n ? -tenths : tenths;
   let sign = "";
   if (tenths !== 0n) {
-    sign = tenths > 0n ? "+" : "-";
+    sign = tenths > 0n ? "+" : MINUS_SIGN;
   }
   return `${sign}${percentNumber(absolute)}%`;
 }

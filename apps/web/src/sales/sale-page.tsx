@@ -589,6 +589,7 @@ export function SalePage() {
     [catalog.profiles]
   );
   const profilesReady = catalog.profiles.status === "ready";
+  const profilesFailed = catalog.profiles.status === "error";
   const profilesState = profilesView(catalog.profiles);
   const activeProfileCount = activeCount(catalog.profiles);
   activeProfileCountRef.current = activeProfileCount;
@@ -603,12 +604,21 @@ export function SalePage() {
         form,
         {
           profiles: activeProfiles,
+          profilesFailed,
           profilesReady,
           stock: catalog.stock,
         },
         { now, showRequired }
       ),
-    [activeProfiles, catalog.stock, form, now, profilesReady, showRequired]
+    [
+      activeProfiles,
+      catalog.stock,
+      form,
+      now,
+      profilesFailed,
+      profilesReady,
+      showRequired,
+    ]
   );
 
   useEffect(() => {
@@ -974,6 +984,7 @@ export function SalePage() {
         form,
         {
           profiles: activeProfiles,
+          profilesFailed,
           profilesReady,
           stock: catalog.stock,
         },
@@ -1015,6 +1026,7 @@ export function SalePage() {
       catalog.stock,
       form,
       organizationId,
+      profilesFailed,
       profilesReady,
       rememberAttempt,
       settleConfirmation,
@@ -1039,6 +1051,7 @@ export function SalePage() {
       form,
       {
         profiles: activeProfiles,
+        profilesFailed,
         profilesReady,
         stock: catalog.stock,
       },
@@ -1090,6 +1103,7 @@ export function SalePage() {
     catalog.stock,
     form,
     organizationId,
+    profilesFailed,
     profilesReady,
     submission,
     workspace,
