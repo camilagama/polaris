@@ -922,6 +922,10 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/dashboard/caixa-do-grafico.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/faixa-de-kpis.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/grafico-e-periodos.e2e.ts": ["home", "dashboard"],
+  "apps/web/e2e/dashboard/margem-percentual-encolhe.e2e.ts": [
+    "home",
+    "dashboard",
+  ],
   "apps/web/e2e/dashboard/mes-e-copia.e2e.ts": [
     "home",
     "sale",
