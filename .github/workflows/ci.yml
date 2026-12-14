@@ -701,6 +701,7 @@ jobs:
             echo "no pwa file in this shard"
             exit 0
           fi
+          grep -q 'ui-visual' "$RUNNER_TEMP/shard/pwa.txt" || { echo "no visual spec in this shard"; exit 0; }
           mapfile -t ref < <(bun -e 'import { VISUAL_IMAGE, VISUAL_PLATFORM } from "./scripts/visual-browser"; console.log(VISUAL_IMAGE); console.log(VISUAL_PLATFORM)')
           image="${ref[0]}"
           platform="${ref[1]}"
