@@ -32,6 +32,7 @@ interface FilterFieldBase {
 }
 
 export interface TextFilterField extends FilterFieldBase {
+  maxLength?: number | undefined;
   placeholder?: string | undefined;
   type: "text";
 }
