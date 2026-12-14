@@ -79,7 +79,7 @@ describe("percentDelta", () => {
     expect(percentDelta(8800n, 10_000n)).toEqual({
       money: false,
       spoken: "caiu 12,0 por cento",
-      text: "-12,0%",
+      text: "−12,0%",
       trend: "down",
     });
   });
@@ -87,7 +87,7 @@ describe("percentDelta", () => {
   it("rounds half-up, ties away from zero", () => {
     // 1 / 2000 = 0,05% = 0,5 tenth
     expect(percentDelta(2001n, 2000n)?.text).toBe("+0,1%");
-    expect(percentDelta(1999n, 2000n)?.text).toBe("-0,1%");
+    expect(percentDelta(1999n, 2000n)?.text).toBe("−0,1%");
     // 1 / 1600 = 0,0625% = 0,625 tenth
     expect(percentDelta(1601n, 1600n)?.text).toBe("+0,1%");
   });
@@ -1157,7 +1157,7 @@ describe("a period still open with no sale draws no chip", () => {
       "2026-11-01",
       MONDAY
     );
-    expect(reading.delta).toMatchObject({ text: "-100,0%", trend: "down" });
+    expect(reading.delta).toMatchObject({ text: "−100,0%", trend: "down" });
     expect(reading.count).toBe("Nenhuma venda");
   });
 
@@ -1186,7 +1186,7 @@ describe("a period still open with no sale draws no chip", () => {
       costs
     );
     expect(kpis.read(null).sales.delta?.trend).toBe("down");
-    expect(kpis.read(0).sales.delta?.text).toBe("-100,0%");
+    expect(kpis.read(0).sales.delta?.text).toBe("−100,0%");
     expect(kpis.read(0).sales.count).toBe("Sem vendas");
   });
 });

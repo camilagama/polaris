@@ -284,7 +284,7 @@ function CloseDialog({
               <FieldLabel htmlFor={FIELD_ID}>
                 <span>
                   {CONFIRMATION_LABEL_LEAD}{" "}
-                  <span className="inline-block max-w-full break-all">
+                  <span className="inline-block max-w-full [overflow-wrap:anywhere]">
                     {storeName}
                   </span>
                 </span>
