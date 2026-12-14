@@ -105,6 +105,7 @@ import {
   EmptyTitle,
 } from "@/ui/empty";
 import { EmptyState } from "@/ui/empty-state";
+import { FactLine } from "@/ui/fact-line";
 import {
   Field,
   FieldContent,
@@ -2364,6 +2365,31 @@ export function UiGallery() {
                 </Field>
               </FieldGroup>
             </div>
+          </Section>
+
+          <Section title="Fatos de uma linha de apoio">
+            <p className={cn(SUPPORT_CLASS, "max-w-prose")}>
+              A linha de fatos (<code>FactLine</code>) separa os fatos de uma
+              linha de apoio com um ponto que nunca começa nem termina linha.
+            </p>
+            <p className={cn(SUPPORT_CLASS, "overflow-hidden")}>
+              <FactLine
+                facts={[
+                  { key: "frequency", content: "Todo mês" },
+                  { key: "category", content: "Aluguel" },
+                  { key: "next", content: "Próxima: 5 de janeiro" },
+                ]}
+              />
+            </p>
+            <p className={cn(SUPPORT_CLASS, "overflow-hidden")}>
+              <FactLine
+                facts={[
+                  { key: "registered", content: "Registrado em 10/10/2026" },
+                  { key: "last-seen", content: "Visto por último hoje" },
+                ]}
+                stackBelowSm
+              />
+            </p>
           </Section>
 
           <Section title="Opção marcável e caixa do passo">

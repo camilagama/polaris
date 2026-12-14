@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { FactLine } from "@/ui/fact-line";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/ui/field";
 import { ListBlock } from "@/ui/list-block";
 import { ResultAlert } from "@/ui/result-notice";
@@ -230,25 +231,40 @@ export function DeviceItem({
       >
         <div className={ROW_TEXT_CLASS}>
           <p className={NAME_CLASS}>{row.labelText}</p>
-          {/* the dot lives in the left padding of the second fact and the row is pulled 0.75rem past the clip: when that fact wraps to the start of a line its dot falls outside the box and is cut, so a dot never begins or ends a line; below 640 px the facts stack with no dot */}
           <p className={cn(SUPPORT_CLASS, "overflow-hidden")}>
-            <span className="flex flex-col sm:-ml-3 sm:flex-row sm:flex-wrap">
-              <span className="sm:pl-3">
-                Registrado em{" "}
-                <span className="whitespace-nowrap" title={row.registeredText}>
-                  {row.registeredDay}
-                </span>
-              </span>{" "}
-              <span className="relative sm:pl-3">
-                <span className="absolute left-0 w-3 text-center max-sm:hidden">
-                  ·
-                </span>{" "}
-                Visto por último{" "}
-                <span className="whitespace-nowrap" title={row.lastSeenText}>
-                  {row.lastSeenRecent}
-                </span>
-              </span>
-            </span>
+            <FactLine
+              facts={[
+                {
+                  key: "registered",
+                  content: (
+                    <>
+                      Registrado em{" "}
+                      <span
+                        className="whitespace-nowrap"
+                        title={row.registeredText}
+                      >
+                        {row.registeredDay}
+                      </span>
+                    </>
+                  ),
+                },
+                {
+                  key: "last-seen",
+                  content: (
+                    <>
+                      Visto por último{" "}
+                      <span
+                        className="whitespace-nowrap"
+                        title={row.lastSeenText}
+                      >
+                        {row.lastSeenRecent}
+                      </span>
+                    </>
+                  ),
+                },
+              ]}
+              stackBelowSm
+            />
           </p>
           {row.isCurrent && !sessionGone ? (
             <p className={SUPPORT_CLASS}>
