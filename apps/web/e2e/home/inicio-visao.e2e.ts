@@ -33,6 +33,9 @@ import {
 /** `--breakpoint-md` in `packages/ui/src/theme.css`: 47.5 rem. */
 const MD_MIN_WIDTH = 760;
 
+/** The background of a link with no hover. */
+const TRANSPARENT = "rgba(0, 0, 0, 0)";
+
 /** `md:min-h-50` of `ERROR_PANEL_CLASS` in `home-goal.tsx`: 12.5 rem. */
 const ERROR_PANEL_MIN_HEIGHT = 200;
 
@@ -777,6 +780,82 @@ test.describe("loja com venda", () => {
       expect(measure.lines).toBeGreaterThanOrEqual(2);
       expect(measure.arrowOffset).toBeLessThanOrEqual(1);
       expect(measure.overflowsPage).toBe(false);
+    });
+  }
+
+  const ONE_LINE: Scenario = {
+    ...SOLD,
+    soldWithoutCost: 0,
+    stock: { all: 3, unknownCost: 0, withoutStock: 3, withStock: 0 },
+  };
+
+  for (const width of [1280, 360]) {
+    test(`a linha única da atenção realça de borda a borda do cartão, com o conteúdo no lugar (${width} px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ height: 800, width });
+      await openHome(page, new FakeServer(ONE_LINE));
+      const attention = region(page, "Precisa de ação");
+      const link = attention.getByRole("link");
+      await expect(link).toHaveText("3 variantes sem saldo");
+      const measure = () =>
+        link.evaluate((anchor) => {
+          const card = anchor.closest<HTMLElement>("[data-slot=card]");
+          const icon = anchor.querySelector("span");
+          const arrow = [...anchor.querySelectorAll("svg")].at(-1);
+          if (!(card && icon && arrow)) {
+            throw new Error("a linha sem cartão, ícone ou seta");
+          }
+          const box = anchor.getBoundingClientRect();
+          const frame = card.getBoundingClientRect();
+          return {
+            arrowEnd: arrow.getBoundingClientRect().right,
+            frameLeft: frame.left,
+            frameRight: frame.right,
+            height: box.height,
+            iconStart: icon.getBoundingClientRect().left,
+            left: box.left - frame.left,
+            right: frame.right - box.right,
+            spacing: Number.parseFloat(
+              getComputedStyle(anchor.parentElement as HTMLElement).paddingLeft
+            ),
+          };
+        });
+      await link.hover();
+      const hovered = await measure();
+      expect(hovered.left).toBe(0);
+      expect(hovered.right).toBe(0);
+      expect(hovered.height).toBeGreaterThanOrEqual(52);
+      expect(hovered.iconStart).toBe(hovered.frameLeft + hovered.spacing);
+      expect(hovered.arrowEnd).toBe(hovered.frameRight - hovered.spacing);
+      const canHover = await page.evaluate(
+        () => window.matchMedia("(hover: hover)").matches
+      );
+      if (canHover) {
+        await expect(link).not.toHaveCSS("background-color", TRANSPARENT);
+      }
+      await page.keyboard.press("Tab");
+      await link.focus();
+      await expect(link).toBeFocused();
+      const ring = await link.evaluate((anchor) => {
+        const style = getComputedStyle(anchor);
+        const card = anchor.closest<HTMLElement>("[data-slot=card]");
+        return {
+          cardClips: card
+            ? getComputedStyle(card).overflow === "hidden"
+            : false,
+          cardRadius: card ? getComputedStyle(card).borderTopLeftRadius : "",
+          offset: Number.parseFloat(style.outlineOffset),
+          radius: style.borderTopLeftRadius,
+          visible:
+            style.outlineStyle !== "none" && style.outlineWidth !== "0px",
+          width: Number.parseFloat(style.outlineWidth),
+        };
+      });
+      expect(ring.visible).toBe(true);
+      expect(ring.cardClips).toBe(true);
+      expect(ring.radius).toBe(ring.cardRadius);
+      expect(ring.offset).toBeLessThanOrEqual(-ring.width);
     });
   }
 
