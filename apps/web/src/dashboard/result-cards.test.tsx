@@ -324,16 +324,16 @@ describe("the strip of tiles and its (i)", () => {
     expect(markup.match(/xl:bg-transparent/g)).toHaveLength(4);
   });
 
-  it("sizes the three amounts by the width of their own area, as the tiles of the Início do", () => {
+  it("sizes the three amounts and the percent of the Margem by the width of their own area, as the tiles of the Início do", () => {
     const markup = cards(october([]));
     for (const id of [
       "result-kpi-result",
       "result-kpi-sales",
       "result-kpi-ticket",
+      "result-kpi-margin",
     ]) {
       expect(card(markup, id)).toMatch(TILE_FIGURE);
     }
-    expect(card(markup, "result-kpi-margin")).not.toContain("cqw");
   });
 
   it("puts the chip on the support line under the number, with its sign and the name of what it compares with", () => {

@@ -15,10 +15,15 @@ import { cn } from "@/lib/utils";
 import { SUPPORT_CLASS } from "./title-class";
 import { AnimatedFigure } from "./animated-figure";
 import { Card } from "./card";
-import { TightDecimal } from "./figure";
+import { decimalCommaPullEm, TightDecimal } from "./figure";
 import { HelpTip } from "./help-tip";
 import { MoneyText } from "./hidden-values";
-import { maskedAmountWidthEm, Money, splitAmountWidthEm } from "./money";
+import {
+  maskedAmountWidthEm,
+  Money,
+  monoWidthEm,
+  splitAmountWidthEm,
+} from "./money";
 import { Skeleton } from "./skeleton";
 
 /** From 1280 px the strip is one card: no gap, a 1 px line between the cells, the corners clipping the sparklines. */
@@ -92,6 +97,18 @@ function writtenWidthEm(amount: string, hidden: boolean): number {
     : splitAmountWidthEm(formatBrlAmount(amount));
 }
 
+/** The "%" of a percent is this much of the figure's size, as `text-[0.56em]` says below. */
+const PERCENT_SIGN_EM = 0.56;
+
+/** The sign, the digits, the separators and the smaller "%" of a percent, in em of the figure; the comma is pulled in as `TightDecimal` does. */
+function percentWidthEm(figure: string): number {
+  return (
+    monoWidthEm(figure) +
+    monoWidthEm("%") * PERCENT_SIGN_EM -
+    decimalCommaPullEm(figure)
+  );
+}
+
 export function HeroValue({
   amount,
   emptyText,
@@ -162,9 +179,12 @@ export function HeroValue({
  */
 export function HeroPercent({
   text,
+  tile = false,
 }: {
   /** The percent as the app writes it ("41,2%"), or null when there is none. */
   text: string | null;
+  /** The value of a `KpiTile`: its size follows the width of its own area, as the amount's does. */
+  tile?: boolean;
 }) {
   if (text === null) {
     return (
@@ -174,6 +194,7 @@ export function HeroPercent({
       </p>
     );
   }
+  const figure = text.replace("%", "");
   return (
     <p
       className={cn(
@@ -181,8 +202,9 @@ export function HeroPercent({
         NEGATIVE_PERCENT.test(text.trim()) && "text-destructive"
       )}
       data-kpi-value=""
+      style={tile ? tileFigureSize(percentWidthEm(figure), "lg") : undefined}
     >
-      <TightDecimal text={text.replace("%", "")} />
+      <TightDecimal text={figure} />
       <span className="font-medium text-[0.56em] tracking-normal">%</span>
     </p>
   );
