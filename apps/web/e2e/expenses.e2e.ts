@@ -2091,15 +2091,24 @@ test("a troca de carregando para vazio mantém a moldura da lista no mesmo lugar
     const box = await card.boundingBox();
     const heading = await title.boundingBox();
     const total = await periodTotal.boundingBox();
+    const figure = await periodTotal
+      .locator("xpath=following-sibling::*[1]")
+      .boundingBox();
     return {
+      figureHeight: figure?.height ?? 0,
       heading: heading?.y ?? 0,
       top: box?.y ?? 0,
       total: total?.y ?? 0,
     };
   };
   const reading = await measure();
+  const bar = card.locator("[data-list-total-skeleton]");
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute("aria-hidden", "true");
+  await expect(card.getByText("Lendo…")).toHaveCount(1);
   await expect(card.locator("[data-list-total]")).toHaveCount(0);
   release?.();
+  await expect(bar).toHaveCount(0);
   await expect(card.getByText("Nenhuma despesa neste período.")).toBeVisible();
   await expect(card.locator("[data-list-total]")).toHaveCount(0);
   const empty = await measure();
@@ -2107,6 +2116,10 @@ test("a troca de carregando para vazio mantém a moldura da lista no mesmo lugar
   expect(Math.abs(empty.heading - reading.heading)).toBeLessThanOrEqual(1);
   expect(reading.total).toBeGreaterThan(reading.heading);
   expect(Math.abs(empty.total - reading.total)).toBeLessThanOrEqual(1);
+  expect(reading.figureHeight).toBeGreaterThan(0);
+  expect(
+    Math.abs(empty.figureHeight - reading.figureHeight)
+  ).toBeLessThanOrEqual(1);
 });
 
 const VER_RECURRING = /[?&]ver=recorrentes(&|$)/;

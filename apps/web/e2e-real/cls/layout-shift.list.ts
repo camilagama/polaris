@@ -16,6 +16,7 @@ export const CLS_LIMIT = 0.05;
 export const CLS_SCENARIOS = [
   "/ vazia frio",
   "/ com-vendas frio",
+  "/ com-aviso frio",
   "/ com-vendas quente",
   "/ com-vendas sem-conexao",
   "/ com-vendas volta-a-conexao",

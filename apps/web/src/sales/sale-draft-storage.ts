@@ -2,11 +2,11 @@ import { isUuid } from "@polaris/domain/ids/uuid";
 import type { PreferenceStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
 import { isRecord } from "../lib/is-record";
+import { PAYMENT_METHOD_NAMES } from "../lib/payment-method-names";
 import {
   ADJUSTMENT_KINDS,
   MAX_SALE_ADJUSTMENTS,
   MAX_SALE_ITEMS,
-  SALE_METHODS,
   type SaleFormState,
 } from "./sale-form-model";
 
@@ -119,7 +119,7 @@ const LEGACY_FORM_KEYS = [
 
 const methods = new Set<string>([
   "",
-  ...SALE_METHODS.map(([method]) => method),
+  ...PAYMENT_METHOD_NAMES.map(([method]) => method),
 ]);
 const adjustmentKinds = new Set<string>(ADJUSTMENT_KINDS.map(([kind]) => kind));
 

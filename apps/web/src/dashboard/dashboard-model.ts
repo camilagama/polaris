@@ -5,7 +5,12 @@ import {
   clockPartsInTimezone,
 } from "../lib/dates";
 import { pluralWord, quantityText } from "../lib/count-text";
-import { formatBrlAmount, formatInstant, formatQuantity } from "../lib/format";
+import {
+  formatBrlAmount,
+  formatInstant,
+  formatQuantity,
+  MINUS_SIGN,
+} from "../lib/format";
 import {
   cogsCoverageOf,
   type StoredQuality,
@@ -26,7 +31,7 @@ export const EMPTY_VALUE = "—";
 
 const percentTextPattern = /^(-?)(\d+)(?:\.(\d+))?$/;
 
-/** A percent text with two places ("72.50") as "72,50%", or the dash for no value. */
+/** A percent text with two places ("72.50") as "72,50%", or the dash for no value; a negative one starts with "−" (U+2212), the sign of the amounts beside it. */
 export function formatPercentOrDash(value: string | null): string {
   if (value === null) {
     return EMPTY_VALUE;
@@ -35,7 +40,7 @@ export function formatPercentOrDash(value: string | null): string {
   if (!match) {
     return value;
   }
-  const sign = match[1] ?? "";
+  const sign = match[1] ? MINUS_SIGN : "";
   const whole = formatQuantity(Number(match[2] ?? "0"));
   const fraction = (match[3] ?? "").padEnd(2, "0");
   return `${sign}${whole},${fraction}%`;

@@ -65,9 +65,16 @@ describe("formatPercentOrDash", () => {
   it("formats a percent with a decimal comma", () => {
     expect(formatPercentOrDash("72.50")).toBe("72,50%");
     expect(formatPercentOrDash("100.00")).toBe("100,00%");
-    expect(formatPercentOrDash("-3.20")).toBe("-3,20%");
+    expect(formatPercentOrDash("-3.20")).toBe("\u22123,20%");
     expect(formatPercentOrDash("5")).toBe("5,00%");
     expect(formatPercentOrDash("1234.50")).toBe("1.234,50%");
+  });
+
+  it("writes a negative percent with the minus sign of the amounts, never the hyphen", () => {
+    expect(formatPercentOrDash("-19.28")).toBe("\u221219,28%");
+    expect(formatPercentOrDash("-1234.5")).toBe("\u22121.234,50%");
+    expect(formatPercentOrDash("-19.28")).not.toContain("-");
+    expect(formatPercentOrDash("0.00")).toBe("0,00%");
   });
 
   it("shows a dash for no value and keeps text that is not a number", () => {

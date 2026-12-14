@@ -11,6 +11,7 @@ import {
 } from "react";
 import { AddRowButton } from "@/lib/add-row-button";
 import { focusLater } from "@/lib/focus";
+import { PAYMENT_METHOD_NAMES } from "@/lib/payment-method-names";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "@/lib/save-text";
 import { Button } from "@/ui/button";
 import {
@@ -51,16 +52,11 @@ import {
 /* The form of a payment profile on the components of src/ui (ADR 0103): the name, then one block per rule (method,
    installments, settlement) with a borderless `bg-muted` block for each fee; the problems are said at the field. */
 
-export const methods: ReadonlyArray<readonly [Method, string]> = [
-  ["pix", "Pix"],
-  ["cash", "Dinheiro"],
-  ["credit_card", "Cartão de crédito"],
-  ["debit_card", "Cartão de débito"],
-  ["bank_transfer", "Transferência bancária"],
-  ["other", "Outro"],
-];
 const SETTLEMENT_MAX_LENGTH = String(MAX_EXPECTED_SETTLEMENT_DAYS).length;
-const methodOptions = methods.map(([id, label]) => ({ id, label }));
+const methodOptions = PAYMENT_METHOD_NAMES.map(([id, label]) => ({
+  id,
+  label,
+}));
 const feeModeOptions: ReadonlyArray<{ id: FeeMode; label: string }> = [
   { id: "unknown", label: "Desconhecida" },
   { id: "none", label: "Nenhuma" },

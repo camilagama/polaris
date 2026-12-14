@@ -160,11 +160,15 @@ for (const viewport of VIEWPORTS) {
         release = resolve;
       });
       const footer = await openHistory(page, SALES, { gate, hasMore: true });
-      await expect(footer).toContainText("…");
+      const bar = footer.locator("[data-list-total-skeleton]");
+      await expect(bar).toBeVisible();
+      await expect(bar).toHaveAttribute("aria-hidden", "true");
+      await expect(footer.locator("[data-money]")).toHaveCount(0);
       const loading = await heightOf(footer);
 
       release?.();
       await expect(footer).toContainText("R$ 12.565,57");
+      await expect(bar).toHaveCount(0);
       await expect(footer).toContainText("Total na tela");
       await expect(page.locator("[data-list-count]")).toHaveText(
         "3 vendas, 1 cancelada · há mais"

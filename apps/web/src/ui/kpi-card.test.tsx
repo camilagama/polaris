@@ -401,6 +401,12 @@ describe("HeroPercent", () => {
     expect(renderToStaticMarkup(<HeroPercent text="-3,0%" />)).toContain(
       "text-destructive"
     );
+    expect(renderToStaticMarkup(<HeroPercent text={"\u22123,0%"} />)).toContain(
+      "text-destructive"
+    );
+    expect(renderToStaticMarkup(<HeroPercent text="3,0%" />)).not.toContain(
+      "text-destructive"
+    );
   });
 });
 

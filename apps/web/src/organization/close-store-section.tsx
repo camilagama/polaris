@@ -49,7 +49,7 @@ import {
   closeGate,
   closeRefusal,
   closureWarnings,
-  confirmationLabel,
+  CONFIRMATION_LABEL_LEAD,
   NAME_MISSING_TEXT,
   OTHER_DEVICES_TEXT,
   type QueueState,
@@ -282,7 +282,12 @@ function CloseDialog({
             <QueueLines queue={queue} />
             <Field>
               <FieldLabel htmlFor={FIELD_ID}>
-                {confirmationLabel(storeName)}
+                <span>
+                  {CONFIRMATION_LABEL_LEAD}{" "}
+                  <span className="inline-block max-w-full break-all">
+                    {storeName}
+                  </span>
+                </span>
               </FieldLabel>
               <Input
                 aria-describedby={
