@@ -3,6 +3,7 @@ import type {
   PaymentProfileReadModel,
   PaymentProfileRuleInput,
 } from "@polaris/contracts";
+import { Money } from "@polaris/domain/money/money";
 import { MAX_EXPECTED_SETTLEMENT_DAYS } from "@polaris/domain/sales/payment-profile";
 import { moneyInputText } from "../expenses/expense-model";
 import { formatQuantity } from "../lib/format";
@@ -166,9 +167,17 @@ function settlementProblem(days: string): string | null {
   return wholeNumberProblem(days, 0) ? SETTLEMENT_RULE_TEXT : null;
 }
 
+/**
+ * The server reads a fixed fee with `Money.from` and refuses a negative one, so the field is checked by the same
+ * parser: what `Number()` accepts (3 decimals, exponent, sign, hex) is not what the server accepts.
+ * `payment-profile-fixed-fee-server-rule.test.ts` holds this to `normalizePaymentProfile`.
+ */
 function fixedProblem(text: string): boolean {
-  const value = decimalInputValue(text.trim());
-  return value === "" || !Number.isFinite(Number(value)) || Number(value) < 0;
+  try {
+    return Money.from(decimalInputValue(text.trim())).minorUnits < 0n;
+  } catch {
+    return true;
+  }
 }
 
 function feeProblems(

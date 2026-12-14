@@ -22,13 +22,18 @@ type ListBalancesInput = Parameters<
   PolarisRpcClient["inventory"]["listBalances"]
 >[0];
 
+/** The search text both the server read and this device's search use: trimmed, at most what the server accepts. */
+export function variantSearchText(query: string): string {
+  return query.trim().slice(0, STOCK_QUERY_MAX);
+}
+
 /** One read of sellable variants (active products only), searched by text. */
 export function variantSearchRequest(
   organizationId: string,
   query: string,
   withCover = false
 ): ListBalancesInput {
-  const text = query.trim().slice(0, STOCK_QUERY_MAX);
+  const text = variantSearchText(query);
   return {
     limit: PICKER_RESULT_LIMIT,
     organizationId,
