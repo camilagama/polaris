@@ -132,10 +132,55 @@ function commitSecondsOfHead(): string | null {
   }
 }
 
+/**
+ * The page learns its own build from a meta tag of `index.html`, so the line of Configurações does not wait for a
+ * worker to control the page. The id hashes `index.html`, so the tag is hashed empty (`transformIndexHtml`) and
+ * filled in once the id is known (`withPageBuild`): the id never depends on itself.
+ */
+export const PAGE_BUILD_META_NAME = "polaris-build";
+
+const PAGE_BUILD_META = new RegExp(
+  `<meta\\b[^>]*\\bname="${PAGE_BUILD_META_NAME}"[^>]*>`
+);
+
+/** The tag with the id and, when the build knows it, the time of publication in ms. */
+export function pageBuildTag(manifest: {
+  id: string;
+  publishedAt?: number | null;
+}): string {
+  const published =
+    manifest.publishedAt === null || manifest.publishedAt === undefined
+      ? ""
+      : ` data-published-at="${manifest.publishedAt}"`;
+  return `<meta name="${PAGE_BUILD_META_NAME}" content="${manifest.id}"${published}>`;
+}
+
+/** `index.html` with the tag of the build filled in; fails the build when the tag is not there. */
+export function withPageBuild(
+  html: string,
+  manifest: { id: string; publishedAt?: number | null }
+): string {
+  if (!PAGE_BUILD_META.test(html)) {
+    throw new Error(
+      `index.html has no <meta name="${PAGE_BUILD_META_NAME}">, which serviceWorkerPlugin adds in transformIndexHtml of the client build: another HTML plugin removed it, or this is not the client build. Without it the page cannot tell its own version.`
+    );
+  }
+  return html.replace(PAGE_BUILD_META, () => pageBuildTag(manifest));
+}
+
 export function serviceWorkerPlugin(options: { source: string }): Plugin {
   return {
     apply: "build",
     name: "polaris:service-worker",
+    transformIndexHtml() {
+      return [
+        {
+          attrs: { content: "", name: PAGE_BUILD_META_NAME },
+          injectTo: "head",
+          tag: "meta",
+        },
+      ];
+    },
     async writeBundle(output) {
       // Only the browser build ships a shell; the Worker build does not.
       if (this.environment && this.environment.name !== "client") {
@@ -157,6 +202,11 @@ export function serviceWorkerPlugin(options: { source: string }): Plugin {
         urgent: isUrgent(process.env),
         workerId: workerIdOf(compiled.code),
       };
+      const shell = join(directory, "index.html");
+      writeFileSync(
+        shell,
+        withPageBuild(readFileSync(shell, "utf8"), manifest)
+      );
       writeFileSync(
         join(directory, "sw.js"),
         `const POLARIS_BUILD=${JSON.stringify(manifest)};\n${compiled.code}`

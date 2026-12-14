@@ -47,7 +47,11 @@ export interface PendingBuild {
 }
 
 export interface UpdateSnapshot {
-  /** The build this page runs, as its worker said when the page opened; null without an answer. */
+  /**
+   * The build this page runs: as its worker said when the page opened, or, with no worker in control of the page (a first
+   * visit, a reload with Shift) or none that answers, as the build wrote it in the page itself, with no `activatedAt`.
+   * Null where the page has no build at all.
+   */
   current: BuildInfo | null;
   pending: PendingBuild | null;
   swapping: boolean;
@@ -78,6 +82,8 @@ export interface UpdateStoreOptions {
   /** Runs right before the reload of a swap (the idle swap keeps the scroll). */
   keepScreen?: (moment: SwapMoment) => void;
   now?: () => number;
+  /** The build the page was loaded from, known without a worker (`page-build.ts`). */
+  pageBuild?: () => BuildInfo | null;
   /** What the page holds now, with the queue just read (`swap-guard.ts`). */
   readGuard: (work: PendingWork) => SwapState;
   reload: () => void;
@@ -90,6 +96,7 @@ export function createUpdateStore({
   container,
   keepScreen = () => undefined,
   now = Date.now,
+  pageBuild = () => null,
   readGuard,
   reload,
   workSource = idleWorkSource,
@@ -97,7 +104,8 @@ export function createUpdateStore({
   let registration: RegistrationLike | null = null;
   let source = workSource;
   let snapshot: UpdateSnapshot = {
-    current: null,
+    // a page under a worker asks it (`attach`); one without needs no wait to know its build
+    current: container.controller ? null : pageBuild(),
     pending: null,
     swapping: false,
     work: NO_PENDING_WORK,
@@ -220,7 +228,9 @@ export function createUpdateStore({
   return {
     async attach(next) {
       registration = next;
-      set({ current: await buildInfoOf(container.controller) });
+      set({
+        current: (await buildInfoOf(container.controller)) ?? pageBuild(),
+      });
       container.addEventListener("controllerchange", () => {
         onControllerChange().catch(() => undefined);
       });

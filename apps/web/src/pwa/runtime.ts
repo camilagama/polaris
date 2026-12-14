@@ -1,5 +1,6 @@
 import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
 import { keepScrollForReload, startAutoSwap } from "./auto-swap";
+import { readPageBuild } from "./page-build";
 import { readPageSwapState, subscribePageSwapState } from "./swap-guard";
 import type { RegistrationLike } from "./update-controller";
 import { workSourceBeforeRuntime } from "./update-model";
@@ -24,6 +25,7 @@ export function getUpdateStore(): UpdateStore | null {
                 keepScrollForReload();
               }
             },
+            pageBuild: readPageBuild,
             readGuard: readPageSwapState,
             reload: () => window.location.reload(),
             workSource: workSourceBeforeRuntime(OFFLINE_RUNTIME_ENABLED),

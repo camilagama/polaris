@@ -3,6 +3,7 @@ import type {
   InventoryBalanceReadModel,
   PolarisRpcClient,
 } from "@polaris/contracts";
+import { STOCK_QUERY_MAX } from "../catalog/products-link-model";
 import { variantFullLabel } from "../inventory/stock-target";
 import { countText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
@@ -27,7 +28,7 @@ export function variantSearchRequest(
   query: string,
   withCover = false
 ): ListBalancesInput {
-  const text = query.trim();
+  const text = query.trim().slice(0, STOCK_QUERY_MAX);
   return {
     limit: PICKER_RESULT_LIMIT,
     organizationId,

@@ -56,7 +56,7 @@ describe("the name of the chip says the direction in words", () => {
       "percent down",
       percentDelta(8800n, 10_000n, BASIS),
       "caiu 12,0 por cento",
-      "-12,0%",
+      "−12,0%",
     ],
     ["percent flat", percentDelta(500n, 500n, BASIS), "ficou igual", "0,0%"],
     [

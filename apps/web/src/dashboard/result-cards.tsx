@@ -374,6 +374,7 @@ function MarginCard({
           text={
             noCost || percent === null ? null : formatPercentOrDash(percent)
           }
+          tile
         />
       }
       warning={incomplete ? <IncompleteSign /> : null}

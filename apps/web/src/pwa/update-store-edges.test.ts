@@ -206,3 +206,58 @@ describe("a moment with no build waiting", () => {
     expect(test.read).toHaveBeenCalledTimes(reads);
   });
 });
+
+describe("a versão da página sem worker no controle", () => {
+  const PAGE: BuildInfo = {
+    activatedAt: null,
+    id: "pagebuild123",
+    publishedAt: NOW - HOUR,
+    seenAt: null,
+    urgent: false,
+    workerId: null,
+  };
+  const storeOver = (
+    container: FakeContainer,
+    answers: (worker: unknown) => BuildInfo | null
+  ) =>
+    createUpdateStore({
+      buildInfoOf: (worker) => Promise.resolve(answers(worker)),
+      container,
+      pageBuild: () => PAGE,
+      readGuard: (work) => ({ ...QUIET, work }),
+      reload: vi.fn(),
+    });
+
+  it("sem controlador, a página já sabe a própria versão, antes de qualquer registro", () => {
+    const container = new FakeContainer();
+    container.controller = null;
+    const store = storeOver(container, () => null);
+    expect(store.getSnapshot().current).toEqual(PAGE);
+  });
+
+  it("sem controlador, o attach mantém a versão da página", async () => {
+    const container = new FakeContainer();
+    container.controller = null;
+    const store = storeOver(container, () => null);
+    await store.attach(new FakeRegistration());
+    expect(store.getSnapshot().current).toEqual(PAGE);
+  });
+
+  it("com o worker no controle, vale o que ele diz, não a página", async () => {
+    const container = new FakeContainer();
+    const worker = build("workerbuild1", NOW, { activatedAt: NOW });
+    const store = storeOver(container, (asked) =>
+      asked === container.controller ? worker : null
+    );
+    expect(store.getSnapshot().current).toBeNull();
+    await store.attach(new FakeRegistration());
+    expect(store.getSnapshot().current).toEqual(worker);
+  });
+
+  it("com o worker no controle que não responde, vale a versão da página", async () => {
+    const container = new FakeContainer();
+    const store = storeOver(container, () => null);
+    await store.attach(new FakeRegistration());
+    expect(store.getSnapshot().current).toEqual(PAGE);
+  });
+});

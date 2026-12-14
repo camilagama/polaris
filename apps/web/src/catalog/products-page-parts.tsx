@@ -183,14 +183,15 @@ export function LoadErrorNotice({ message, onRetry }: LoadErrorProps) {
 }
 
 interface SearchProps {
+  fill?: boolean;
   onChange: (value: string) => void;
   value: string;
 }
 
-export function ProductSearch({ onChange, value }: SearchProps) {
+export function ProductSearch({ fill = false, onChange, value }: SearchProps) {
   return (
     <SearchField
-      className="md:max-w-sm"
+      className={fill ? "" : "md:max-w-sm"}
       label="Buscar produto"
       onValueChange={onChange}
       placeholder="Nome do produto"

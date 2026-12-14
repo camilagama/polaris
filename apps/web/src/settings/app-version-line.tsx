@@ -6,7 +6,9 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { calendarDayInTimezone, clockPartsInTimezone } from "../lib/dates";
+import { readPageBuild } from "../pwa/page-build";
 import { getUpdateStore } from "../pwa/runtime";
+import { NO_PENDING_WORK } from "../pwa/update-model";
 import type { UpdateSnapshot, UpdateStore } from "../pwa/update-store";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
@@ -21,7 +23,8 @@ const PUBLISHED_ZONE = "America/Sao_Paulo";
  * "Versão de 28/10, 14:30 · atualizado em 29/10": the day and the time of the publication in São Paulo and when it
  * went in on this device. A build that carries no time is named by the start of its id, visible on the line because
  * Ajuda asks the person to note the version and a touch screen has no hover ("Versão a1b2c3 · atualizado em 29/10");
- * it is null when it also has no date of entry. The same code is in `versionTitle` for the dated line and for the line that says the version is unknown. Null without a worker.
+ * the page itself tells its build before any worker controls it, so with no date of entry either it is the code alone
+ * ("Versão a1b2c3"). The code is also in `versionTitle` for the dated line. Null when the page has no build.
  */
 export function versionText(current: UpdateSnapshot["current"]): string | null {
   if (!current) {
@@ -36,7 +39,7 @@ export function versionText(current: UpdateSnapshot["current"]): string | null {
         );
   if (current.publishedAt === null) {
     return activated === null
-      ? null
+      ? `Versão ${shortBuildId(current.id)}`
       : `Versão ${shortBuildId(current.id)} · atualizado em ${activated}`;
   }
   const published = publishedText(new Date(current.publishedAt));
@@ -58,14 +61,12 @@ function shortBuildId(id: string): string {
   return id.slice(0, BUILD_ID_LENGTH);
 }
 
-/** The start of the build id for the dated line and for the line that says the version is unknown; the line named by the code already shows it. */
+/** The start of the build id for the dated line; the line named by the code already shows it. */
 function versionTitle(current: UpdateSnapshot["current"]): string | undefined {
-  if (!current) {
+  if (!current || current.publishedAt === null) {
     return undefined;
   }
-  const namedByCode =
-    current.publishedAt === null && current.activatedAt !== null;
-  return namedByCode ? undefined : `Código ${shortBuildId(current.id)}`;
+  return `Código ${shortBuildId(current.id)}`;
 }
 
 const VERSION_UNKNOWN_TEXT = "Versão não identificada";
@@ -151,14 +152,23 @@ function ConnectedVersionLine({ store }: { store: UpdateStore }) {
   return <AppVersionLineView reading={reading} snapshot={snapshot} />;
 }
 
-/** The line of this page's update store; where there is no service worker, the line that says the version is unknown. */
+/**
+ * The line of this page's update store; where there is no service worker, the version the page was built with, and
+ * only where the page has no build either, the line that says the version is unknown.
+ */
 export function AppVersionLine() {
   const store = getUpdateStore();
-  return store ? (
-    <ConnectedVersionLine store={store} />
-  ) : (
-    <VersionBox>
-      <p className="m-0">{VERSION_UNKNOWN_TEXT}</p>
-    </VersionBox>
+  if (store) {
+    return <ConnectedVersionLine store={store} />;
+  }
+  return (
+    <AppVersionLineView
+      snapshot={{
+        current: readPageBuild(),
+        pending: null,
+        swapping: false,
+        work: NO_PENDING_WORK,
+      }}
+    />
   );
 }
