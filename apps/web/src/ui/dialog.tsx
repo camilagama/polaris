@@ -29,7 +29,7 @@ import {
   SMALL_FOOTER_CLASS,
   SMALL_POPUP_CLASS,
 } from "@/ui/dialog-layout";
-import { SUPPORT_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 /**
  * The two layouts of the content: the small centred dialog (a question, a confirmation) and the form, which is the
@@ -282,7 +282,7 @@ function DialogFooter({
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
-      className={cn("text-section", className)}
+      className={cn(H2_CLASS, className)}
       data-slot="dialog-title"
       {...props}
     />
