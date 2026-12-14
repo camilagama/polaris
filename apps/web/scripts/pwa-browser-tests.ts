@@ -3,11 +3,12 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 import config from "../playwright.pwa.config";
 import {
+  playwrightCoreDir,
   VISUAL_IMAGE,
   VISUAL_PLATFORM,
   VISUAL_PROJECT,
   VISUAL_WS_ENV,
-  playwrightCoreDir,
+  visualSpecMayRun,
 } from "./visual-browser";
 
 /**
@@ -40,7 +41,8 @@ function namedProjects(list: string[]) {
 
 const named = namedProjects(args);
 const visualAsked = named.includes(VISUAL_PROJECT);
-const visualRuns = named.length === 0 || visualAsked;
+const visualRuns =
+  visualAsked || (named.length === 0 && visualSpecMayRun(args));
 
 function run(command: string, commandArgs: string[], env = process.env) {
   return spawnSync(command, commandArgs, { env, stdio: "inherit" }).status;
@@ -182,6 +184,9 @@ function playwright(extra: string[], env = process.env, container?: string) {
 
 async function main() {
   if (!visualRuns) {
+    if (named.length === 0) {
+      console.log("visual: no visual spec in the files, image not started");
+    }
     return playwright([]);
   }
   if (!hasDocker()) {
