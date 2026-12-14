@@ -21,7 +21,7 @@ const TOKEN_MAX_LENGTH = 2048;
 // sign-in (400 INVALID_EMAIL). The screen refuses exactly what that check refuses; password-model-email-server-rule.test.ts
 // compares the two on a list of samples. Copied because apps/web does not import zod: update it with the zod version.
 const EMAIL_PATTERN =
-  /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
+  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
 
 /** What came back: the status and the code of the error, if any. `status: 0` is "no answer". */
 export interface AuthAnswer {
