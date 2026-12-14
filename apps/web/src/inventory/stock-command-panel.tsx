@@ -553,7 +553,11 @@ export function StockCommandPanel({
           </AlertDescription>
         </Alert>
       ) : null}
-      <form className="grid gap-4" noValidate onSubmit={handleSubmitForm}>
+      <form
+        className="grid max-w-read gap-4"
+        noValidate
+        onSubmit={handleSubmitForm}
+      >
         <FieldSet
           disabled={block !== null || locked || confirming || submitting}
         >
