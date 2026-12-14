@@ -3,7 +3,7 @@ import type {
   ExpenseRuleReadModel,
 } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -64,6 +64,35 @@ export function ruleCountLabel(count: number): string {
   return quantityText(count, "despesa recorrente", "despesas recorrentes");
 }
 
+/**
+ * Each fact keeps its own box and the "·" lives in the left padding of the fact it precedes, with the row pulled
+ * 0.75rem past the clip of the paragraph: when that fact wraps to the start of a line its dot falls outside the box
+ * and is cut, so a dot never begins or ends a line. The text read is the same, "Todo mês · Aluguel · Próxima: …".
+ */
+function RuleFacts({
+  facts,
+}: {
+  facts: readonly { key: string; text: string }[];
+}) {
+  return (
+    <span className="-ml-3 flex flex-wrap">
+      {facts.map(({ key, text }, index) => (
+        <Fragment key={key}>
+          {index > 0 ? " " : null}
+          <span className="relative pl-3">
+            {index > 0 ? (
+              <>
+                <span className="absolute left-0 w-3 text-center">·</span>{" "}
+              </>
+            ) : null}
+            {text}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 interface RuleCardProps {
   busyKey: string | null;
   onEdit: (rule: ExpenseRuleReadModel) => void;
@@ -94,9 +123,19 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
           <h3 className={H2_CLASS}>{rule.description}</h3>
           {paused ? <Badge variant="secondary">Pausada</Badge> : null}
         </div>
-        <p className={cn(SUPPORT_CLASS, "[overflow-wrap:anywhere]")}>
-          {ruleFrequencyLabel(rule.frequency)} · {rule.categoryName} ·{" "}
-          {nextOccurrenceText(rule)}
+        <p
+          className={cn(
+            SUPPORT_CLASS,
+            "overflow-hidden [overflow-wrap:anywhere]"
+          )}
+        >
+          <RuleFacts
+            facts={[
+              { key: "frequency", text: ruleFrequencyLabel(rule.frequency) },
+              { key: "category", text: rule.categoryName },
+              { key: "next", text: nextOccurrenceText(rule) },
+            ]}
+          />
         </p>
         {thisBusy ? (
           <p className={SUPPORT_CLASS} role="status">
