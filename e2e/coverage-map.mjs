@@ -1011,6 +1011,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/parar-dicas-reflow.e2e.ts": ["inventory"],
   "apps/web/e2e/password-screens.e2e.ts": ["home", "settings", "sign-in"],
   "apps/web/e2e/payment-profiles-screen.e2e.ts": ["settings"],
+  "apps/web/e2e/pendencias-largura.e2e.ts": ["home", "inventory", "attention"],
   "apps/web/e2e/pendencias-reflow.e2e.ts": ["home", "inventory", "attention"],
   "apps/web/e2e/plan-card.e2e.ts": "all",
   "apps/web/e2e/plan-limits.e2e.ts": ["products", "dashboard", "settings"],
