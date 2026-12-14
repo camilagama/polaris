@@ -19,6 +19,8 @@ describe("BAD_REQUEST do cadastro e da edição de produto", () => {
       );
       expect(text).toContain("descrição");
       expect(text).toContain("5.000");
+      expect(text).toContain("sem símbolos invisíveis");
+      expect(text).not.toContain("caracteres de controle");
       expect(text).not.toMatch(NAME_WORD);
     }
   });
@@ -28,6 +30,8 @@ describe("BAD_REQUEST do cadastro e da edição de produto", () => {
       const text = productErrorMessage(refusal("invalid_product_name"), action);
       expect(text).toContain("nome");
       expect(text).toContain("200");
+      expect(text).toContain("sem símbolos invisíveis");
+      expect(text).not.toContain("caracteres de controle");
       expect(text).not.toMatch(DESCRIPTION_WORD);
     }
   });
