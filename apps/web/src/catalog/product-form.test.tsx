@@ -75,6 +75,14 @@ describe("form of a new product", () => {
     expect(markup).toContain("Descrição");
   });
 
+  it("limits the name to 200 and the description to 5,000 characters and says the limit of the description", () => {
+    expect(tagWith(markup, 'id="product-name"')).toContain('maxLength="200"');
+    expect(tagWith(markup, 'id="product-description"')).toContain(
+      'maxLength="5000"'
+    );
+    expect(markup).toContain("Até 5.000 caracteres.");
+  });
+
   it("asks for numbers with the right keyboard, with R$ on the two amounts", () => {
     expect(tagWith(markup, 'id="product-quantity"')).toContain(
       'inputMode="numeric"'

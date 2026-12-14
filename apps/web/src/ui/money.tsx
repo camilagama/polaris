@@ -37,7 +37,7 @@ const INLINE_CLASS = "tabular-nums";
 const MONO_TIGHT_CLASS = "tracking-tight [word-spacing:-0.35em]";
 
 /** What Geist Mono advances per character, in em: the same for every glyph the figure writes (measured at 1000 px: 600). */
-const MONO_ADVANCE_EM = 0.6;
+export const MONO_ADVANCE_EM = 0.6;
 /** The "R$" and the cents of a split amount, in em of the figure: the two classes below say it, and `money.test.tsx` holds them together. */
 const CURRENCY_EM = 0.56;
 const CENTS_EM = 0.72;

@@ -35,6 +35,7 @@ import {
   useThumbnailSequence,
 } from "../catalog/product-thumbnail";
 import { stockProductLinks } from "../catalog/products-link-model";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
 import {
@@ -567,6 +568,7 @@ export function InventoryPage() {
       ) : null}
       {framedState === null ? null : (
         <ListBlock
+          className={REGISTRY_LIST_WIDTH}
           count={countText ?? ""}
           emptyNotice={frameNotice(view)}
           skeleton={<RowSkeleton mark="none" />}

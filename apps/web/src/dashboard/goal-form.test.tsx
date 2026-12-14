@@ -215,10 +215,13 @@ describe("GoalCreateForm: o envio inválido", () => {
   it("o envio inválido leva o foco ao primeiro campo com erro e digitar no alvo limpa só o erro do alvo", async () => {
     renderCreate();
     typeInto(NAME_FIELD.name, "x".repeat(MAX_GOAL_NAME_LENGTH + 1));
-    const expected = validateGoalDraft({
-      ...newGoalDraft(MONTH),
-      name: "x".repeat(MAX_GOAL_NAME_LENGTH + 1),
-    }).errors;
+    const expected = validateGoalDraft(
+      {
+        ...newGoalDraft(MONTH),
+        name: "x".repeat(MAX_GOAL_NAME_LENGTH + 1),
+      },
+      TODAY
+    ).errors;
     submitCreate();
 
     expect(onSave).not.toHaveBeenCalled();
@@ -234,7 +237,7 @@ describe("GoalCreateForm: o envio inválido", () => {
   it("com o alvo vazio o erro do alvo aparece e o foco vai ao alvo", async () => {
     renderCreate();
     submitCreate();
-    const expected = validateGoalDraft(newGoalDraft(MONTH)).errors;
+    const expected = validateGoalDraft(newGoalDraft(MONTH), TODAY).errors;
 
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText(mustHave(expected.target))).toBeTruthy();
@@ -264,14 +267,37 @@ describe("GoalCreateForm: o envio inválido", () => {
     (document.activeElement as HTMLElement | null)?.blur();
     submitCreate();
 
-    const expected = validateGoalDraft({
-      ...newGoalDraft(MONTH),
-      endsOn: "",
-      startsOn: "",
-      target: "5000,00",
-    }).errors;
+    const expected = validateGoalDraft(
+      {
+        ...newGoalDraft(MONTH),
+        endsOn: "",
+        startsOn: "",
+        target: "5000,00",
+      },
+      TODAY
+    ).errors;
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText(mustHave(expected.startsOn))).toBeTruthy();
+    await waitFor(() => expect(focusedId()).toBe("goal-create-period"));
+  });
+});
+
+describe("GoalCreateForm: o início além de um ano à frente", () => {
+  it("mostra o erro no Período, leva o foco a ele e não chama onSave", async () => {
+    const kept: GoalDraft = {
+      ...newGoalDraft(MONTH),
+      endsOn: "2028-01-31",
+      startsOn: "2028-01-01",
+      target: "5000,00",
+    };
+    renderCreate({ keptDraft: kept });
+    (document.activeElement as HTMLElement | null)?.blur();
+    submitCreate();
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("O início pode ser no máximo um ano à frente.")
+    ).toBeTruthy();
     await waitFor(() => expect(focusedId()).toBe("goal-create-period"));
   });
 });
@@ -283,7 +309,7 @@ describe("GoalCreateForm: o erro do fim do período", () => {
       endsOn: "",
       target: "5000,00",
     };
-    const expected = validateGoalDraft(kept).errors;
+    const expected = validateGoalDraft(kept, TODAY).errors;
     expect(expected.startsOn).toBeUndefined();
     expect(expected.endsOn).toBeDefined();
     renderCreate({ keptDraft: kept });
@@ -305,11 +331,14 @@ describe("GoalCreateForm: o envio válido", () => {
     submitCreate();
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    const expected = validateGoalDraft({
-      ...newGoalDraft(MONTH),
-      name: "Meta de dezembro",
-      target: "5000,00",
-    }).input;
+    const expected = validateGoalDraft(
+      {
+        ...newGoalDraft(MONTH),
+        name: "Meta de dezembro",
+        target: "5000,00",
+      },
+      TODAY
+    ).input;
     expect(expected).not.toBeNull();
     expect(onSave).toHaveBeenCalledWith(expected);
   });

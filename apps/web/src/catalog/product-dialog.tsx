@@ -378,9 +378,7 @@ function ProductDialogBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="[overflow-wrap:anywhere]">
-          {product ? product.name : "Novo produto"}
-        </DialogTitle>
+        <DialogTitle>{product ? product.name : "Novo produto"}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       <div className={FORM_ELEMENT_CLASS}>

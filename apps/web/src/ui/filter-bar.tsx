@@ -248,6 +248,7 @@ function TextEditor({
         aria-label={field.label}
         autoComplete="off"
         enterKeyHint="done"
+        maxLength={field.maxLength}
         onChange={type}
         placeholder={field.placeholder}
         value={text}
@@ -354,6 +355,7 @@ function TextDraftEditor({
         aria-label={field.label}
         autoComplete="off"
         enterKeyHint="done"
+        maxLength={field.maxLength}
         onChange={type}
         placeholder={field.placeholder}
         value={value}

@@ -406,7 +406,8 @@ test("categoria: remover com produto é recusado; sem produto vira tombstone e r
 const QUANTITY_FOR_COST =
   "Informe quantos você tem para guardar o custo, ou apague o custo.";
 const PRICE_INVALID = "Informe um valor em reais, como 59,90.";
-const NAME_INVALID = "Informe um nome de produto válido.";
+const NAME_INVALID =
+  "Informe um nome de produto válido, com até 200 caracteres e sem caracteres de controle.";
 const BELL = String.fromCodePoint(0x00_07);
 const RIGHT_TO_LEFT_OVERRIDE = String.fromCodePoint(0x20_2e);
 
