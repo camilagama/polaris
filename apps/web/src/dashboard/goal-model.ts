@@ -1,6 +1,9 @@
 import type { GoalReadModel } from "@polaris/contracts";
 import { Money } from "@polaris/domain/money/money";
-import { EARLIEST_EXPENSE_COMPETENCE } from "@polaris/domain/expenses/expense";
+import {
+  EARLIEST_EXPENSE_COMPETENCE,
+  MAX_EXPENSE_COMPETENCE_DAYS_AHEAD,
+} from "@polaris/domain/expenses/expense";
 import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
 import {
   isGoalKind,
@@ -9,6 +12,7 @@ import {
   MAX_SALE_COUNT_TARGET,
 } from "@polaris/domain/goals/goal";
 import {
+  addDays,
   MONEY_DECIMALS_TEXT,
   MONEY_INVALID_TEXT,
   type MoneyInputError,
@@ -342,12 +346,15 @@ function nameError(name: string): string | null {
     : null;
 }
 
-function startError(startsOn: string): string | null {
+function startError(startsOn: string, today: string): string | null {
   if (!isCalendarDate(startsOn)) {
     return "Informe uma data de início válida.";
   }
-  return startsOn < EARLIEST_EXPENSE_COMPETENCE
-    ? "O início não pode ser anterior a 2000."
+  if (startsOn < EARLIEST_EXPENSE_COMPETENCE) {
+    return "O início não pode ser anterior a 2000.";
+  }
+  return startsOn > addDays(today, MAX_EXPENSE_COMPETENCE_DAYS_AHEAD)
+    ? "O início pode ser no máximo um ano à frente."
     : null;
 }
 
@@ -370,7 +377,10 @@ function endError(startsOn: string, endsOn: string): string | null {
  * Checks a new goal the way the server will, so mistakes show next to the field
  * before anything is sent. `input` is set only when nothing is wrong.
  */
-export function validateGoalDraft(draft: GoalDraft): {
+export function validateGoalDraft(
+  draft: GoalDraft,
+  today: string
+): {
   errors: GoalDraftErrors;
   input: GoalCreateInput | null;
 } {
@@ -386,7 +396,7 @@ export function validateGoalDraft(draft: GoalDraft): {
     // the two ends are one control on the form ("Período da meta"): an empty one is named as such
     errors.startsOn = "Escolha o período da meta.";
   } else {
-    const start = startError(draft.startsOn);
+    const start = startError(draft.startsOn, today);
     if (start) {
       errors.startsOn = start;
     }
