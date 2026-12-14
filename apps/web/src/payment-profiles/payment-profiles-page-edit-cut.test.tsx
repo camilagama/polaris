@@ -78,6 +78,11 @@ const existing: PaymentProfileReadModel = {
   updatedAt: AT,
   version: 1,
 };
+const other: PaymentProfileReadModel = {
+  ...existing,
+  id: "0199c2d0-0000-7000-8000-000000000003",
+  name: "Link de pagamento",
+};
 
 describe("Formas de receber ao editar depois de resposta cortada", () => {
   beforeEach(() => {
@@ -87,9 +92,9 @@ describe("Formas de receber ao editar depois de resposta cortada", () => {
   });
   afterEach(cleanup);
 
-  it("reenviar a edição com o mesmo nome não pergunta Já existe e salva normalmente", async () => {
+  it("reenviar a edição com o nome de outra forma da lista não pergunta Já existe e salva normalmente", async () => {
     const user = userEvent.setup();
-    server.list.mockResolvedValue({ profiles: [existing] });
+    server.list.mockResolvedValue({ profiles: [existing, other] });
     server.update.mockRejectedValueOnce(CUT).mockResolvedValueOnce({});
     render(<PaymentProfilesPage />);
     await user.click(
@@ -100,16 +105,15 @@ describe("Formas de receber ao editar depois de resposta cortada", () => {
         name: "Editar forma de receber Maquininha",
       })
     );
-    const field = (await screen.findByLabelText(
-      NAME_FIELD
-    )) as HTMLInputElement;
-    fireEvent.change(field, { target: { value: "Maquininha da loja" } });
+    fireEvent.change(await screen.findByLabelText(NAME_FIELD), {
+      target: { value: "Maquininha da loja" },
+    });
     fireEvent.click(screen.getByRole("button", SAVE));
     await screen.findByRole("button", { name: "Fechar e conferir" });
     await waitFor(() => expect(server.update).toHaveBeenCalledTimes(1));
 
     fireEvent.change(screen.getByLabelText(NAME_FIELD), {
-      target: { value: "Maquininha" },
+      target: { value: "link de pagamento" },
     });
     fireEvent.click(screen.getByRole("button", SAVE));
 
@@ -120,7 +124,7 @@ describe("Formas de receber ao editar depois de resposta cortada", () => {
     ).toBeNull();
     expect(server.update.mock.calls[1]?.[0]).toMatchObject({
       id: existing.id,
-      name: "Maquininha",
+      name: "link de pagamento",
     });
     expect(server.create).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByLabelText(NAME_FIELD)).toBeNull());
