@@ -308,6 +308,7 @@ export const FILE_SCREENS = [
     screens: [
       "customers",
       "expenses",
+      "inventory",
       "products",
       "sale",
       "sale-history",
@@ -946,6 +947,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/despesas-reflow.e2e.ts": ["inventory", "expenses"],
   "apps/web/e2e/email-preference-reflow.e2e.ts": ["inventory", "settings"],
   "apps/web/e2e/email-preference.e2e.ts": ["settings"],
+  "apps/web/e2e/estoque-largura.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/estoque-reflow.e2e.ts": ["inventory", "products"],
   "apps/web/e2e/expenses.e2e.ts": ["inventory", "expenses"],
   "apps/web/e2e/formas-de-receber-sem-conexao.e2e.ts": ["settings"],
