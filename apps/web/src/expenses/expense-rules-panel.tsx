@@ -17,6 +17,7 @@ import { RowMenu } from "@/ui/row-menu";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { quantityText } from "../lib/count-text";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
@@ -373,7 +374,7 @@ export function ExpenseRulesPanel({
     busy === "rule-create" || (busy?.startsWith("rule-save:") ?? false);
 
   return (
-    <Block variant="plain">
+    <Block className={REGISTRY_LIST_WIDTH} variant="plain">
       <RulesIntro />
       {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
       {form.open || !feedback ? null : (

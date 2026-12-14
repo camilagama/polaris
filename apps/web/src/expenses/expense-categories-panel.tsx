@@ -10,6 +10,7 @@ import { RowMenu } from "@/ui/row-menu";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { MenuRowSkeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { orpcClient } from "../lib/orpc";
 import {
@@ -236,7 +237,9 @@ export function ExpenseCategoriesPanel({
   );
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 md:gap-4">
+    <div
+      className={`flex min-w-0 flex-col gap-3 md:gap-4 ${REGISTRY_LIST_WIDTH}`}
+    >
       {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
       {form.open || !feedback ? null : (
         <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
