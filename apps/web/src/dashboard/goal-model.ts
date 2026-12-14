@@ -12,8 +12,8 @@ import {
   MAX_SALE_COUNT_TARGET,
 } from "@polaris/domain/goals/goal";
 import {
-  MONEY_DECIMALS_TEXT,
   addDays,
+  MONEY_DECIMALS_TEXT,
   MONEY_INVALID_TEXT,
   type MoneyInputError,
   moneyInputText,
