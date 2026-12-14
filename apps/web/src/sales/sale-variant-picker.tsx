@@ -11,7 +11,7 @@ import {
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { ProductThumbnail } from "../catalog/product-thumbnail";
-import { stockSearchText } from "../inventory/stock-list-model";
+import { STOCK_QUERY_MAX } from "../catalog/products-link-model";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import {
   Combobox,
@@ -71,7 +71,7 @@ function useVariantSearch(
       previous.status === "ready" ? previous : { status: "loading" }
     );
     const search: Promise<SearchResult> = localSearch
-      ? localSearch(stockSearchText(query))
+      ? localSearch(query.trim().slice(0, STOCK_QUERY_MAX))
       : orpcClient.inventory
           .listBalances(variantSearchRequest(organizationId, query, withCover))
           .then((page) => ({
