@@ -1,7 +1,11 @@
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { describe, expect, it } from "vitest";
 import { signOfflineLease } from "../../lib/offline-lease-token";
-import type { OutboxCommand, OutboxCommandInput } from "./command";
+import {
+  OUTBOX_MAX_PENDING,
+  type OutboxCommand,
+  type OutboxCommandInput,
+} from "./command";
 import { MemoryOutboxStorage } from "./memory-storage";
 import {
   OfflineLeaseUnusableError,
@@ -9,6 +13,7 @@ import {
   OutboxCommandConflictError,
   OutboxCommandNotFoundError,
   OutboxCommandStateError,
+  OutboxFullError,
   type OutboxStorage,
   type OutboxTransaction,
 } from "./outbox";
@@ -179,4 +184,34 @@ describe("Outbox.replace", () => {
       expect(await outbox.snapshot()).toEqual(before);
     }
   );
+
+  it("refuses when the queue would still be over the limit after the swap", async () => {
+    const storage = new MemoryOutboxStorage();
+    const outbox = outboxOn(storage);
+    await refuse(outbox, 1);
+    const base = await input(0);
+    await storage.transaction(async (tx) => {
+      for (let n = 1; n <= OUTBOX_MAX_PENDING; n += 1) {
+        const filler: OutboxCommand = {
+          ...base,
+          commandId: uuid(1000 + n),
+          attempts: 0,
+          createdAt: during.toISOString(),
+          lastAttemptAt: null,
+          rejection: null,
+          seq: 1000 + n,
+          status: "pending",
+        };
+        // biome-ignore lint/performance/noAwaitInLoops: the in-memory put is synchronous staging
+        await tx.put(filler);
+      }
+    });
+    const before = await outbox.snapshot();
+
+    await expect(
+      outbox.replace(uuid(1), await input(2))
+    ).rejects.toBeInstanceOf(OutboxFullError);
+
+    expect(await outbox.snapshot()).toEqual(before);
+  });
 });

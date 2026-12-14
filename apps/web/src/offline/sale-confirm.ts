@@ -495,8 +495,9 @@ function withoutRefusedProfile<P extends OfflineSalePayload>(payload: P): P {
  * Sends the same sale again as a NEW command, after what made the server refuse
  * it was fixed (the missing stock was received, the product restored). The old
  * command leaves in the same transaction in which the new one enters: a crash
- * leaves either the refusal intact or only the new command, never both. The sale keeps its commercial
- * time and its `recordedAt` evidence; only the command ID and the lease change.
+ * leaves either the refusal intact or only the new command, never both. The
+ * sale keeps its commercial time and its `recordedAt` evidence; only the command
+ * ID and the lease change.
  * A refusal about the account is not resubmittable from here.
  */
 export async function resubmitRejectedSale(
