@@ -64,6 +64,36 @@ describe("visualSpecMayRun", () => {
     expect(visualSpecMayRun(["--grep", "x", "a.e2e.ts"])).toBe(true);
   });
 
+  // the strings are what `filtersOf` (scripts/ci-shard-plan.mjs) builds for a shard: the CI passes these, not paths
+  it("reads the escaped filters the CI passes", () => {
+    expect(visualSpecMayRun(["//e2e-pwa/home\\.e2e\\.ts$/"])).toBe(false);
+    expect(
+      visualSpecMayRun([
+        "//e2e-pwa/home\\.e2e\\.ts$/",
+        "//e2e-pwa/sale-columns\\.e2e\\.ts$/",
+      ])
+    ).toBe(false);
+    expect(visualSpecMayRun(["//e2e-pwa/ui-visual\\.e2e\\.ts$/"])).toBe(true);
+    expect(
+      visualSpecMayRun([
+        "//e2e-pwa/home\\.e2e\\.ts$/",
+        "//e2e-pwa/ui-visual\\.e2e\\.ts$/",
+      ])
+    ).toBe(true);
+  });
+
+  it("reads a folder and an escaped bracket in the path", () => {
+    expect(visualSpecMayRun(["//e2e-pwa/sub/p-2\\[id\\]\\.e2e\\.ts$/"])).toBe(
+      false
+    );
+  });
+
+  it("starts the image for a regex it does not read", () => {
+    expect(visualSpecMayRun(["/e2e-pwa/ui\\Wvisual\\.e2e\\.ts$/"])).toBe(true);
+    expect(visualSpecMayRun(["/e2e-pwa/.*\\.e2e\\.ts$/"])).toBe(true);
+    expect(visualSpecMayRun(["//e2e-pwa/(a|b)\\.e2e\\.ts$/"])).toBe(true);
+  });
+
   it("does not count the value of --project as a file", () => {
     expect(
       visualSpecMayRun(["--project", "chromium-desktop", "a.e2e.ts"])
