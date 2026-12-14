@@ -129,7 +129,7 @@ function ShareRowSkeleton() {
 const PROFILE_ROW_CLASS = {
   count:
     "flex h-4.5 items-center min-[40rem]:col-span-2 min-[40rem]:row-start-2",
-  head: "grid min-w-0 flex-1 gap-0.5 min-[40rem]:grid-cols-[minmax(0,auto)_1fr] min-[40rem]:gap-x-3",
+  head: "grid min-w-0 flex-1 gap-0.5 min-[40rem]:grid-cols-[minmax(0,auto)_max-content] min-[40rem]:justify-start min-[40rem]:gap-x-3",
   mark: "size-9 shrink-0 rounded-md",
   name: "flex h-5 items-center min-[40rem]:col-start-1 min-[40rem]:row-start-1",
   root: "flex flex-wrap items-start gap-3",
