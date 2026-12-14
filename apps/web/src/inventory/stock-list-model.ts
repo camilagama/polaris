@@ -72,6 +72,11 @@ type ListBalancesInput = Parameters<
   PolarisRpcClient["inventory"]["listBalances"]
 >[0];
 
+/** The search text both the server and this device's search use: trimmed, at most what the server accepts. */
+export function stockSearchText(query: string): string {
+  return query.trim().slice(0, STOCK_QUERY_MAX);
+}
+
 /** The single read behind the screen; an empty search is simply left out. */
 export function stockListRequest(
   organizationId: string,
@@ -79,7 +84,7 @@ export function stockListRequest(
   cursor: string | null,
   withCover = false
 ): ListBalancesInput {
-  const query = filters.query.trim().slice(0, STOCK_QUERY_MAX);
+  const query = stockSearchText(filters.query);
   return {
     limit: STOCK_PAGE_SIZE,
     organizationId,

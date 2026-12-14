@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { STOCK_QUERY_MAX } from "../catalog/products-link-model";
-import { defaultStockFilters, stockListRequest } from "./stock-list-model";
+import {
+  defaultStockFilters,
+  stockListRequest,
+  stockSearchText,
+} from "./stock-list-model";
 
 const organizationId = "org-1";
 
@@ -32,5 +36,13 @@ describe("stockListRequest search length", () => {
 
   it("leaves the search out when only spaces are typed", () => {
     expect(requestFor("     ")).not.toHaveProperty("query");
+  });
+});
+
+describe("stockSearchText", () => {
+  it("is what the device search gets: trimmed and at most 100 characters", () => {
+    const typed = `  ${"a".repeat(STOCK_QUERY_MAX)}${"b".repeat(50)}`;
+    expect(stockSearchText(typed)).toBe("a".repeat(STOCK_QUERY_MAX));
+    expect(stockSearchText("  azul ")).toBe("azul");
   });
 });
