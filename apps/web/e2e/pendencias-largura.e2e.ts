@@ -66,7 +66,9 @@ function measure(page: Page) {
       const refused = document.querySelector(
         `${selector}[data-cause="${cause}"]`
       );
-      const reason = refused?.querySelector("p");
+      const [reason] = [...(refused?.querySelectorAll("p") ?? [])].sort(
+        (a, b) => (b.textContent?.length ?? 0) - (a.textContent?.length ?? 0)
+      );
       if (!reason) {
         throw new Error("the refused sale has no reason");
       }
