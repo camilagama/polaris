@@ -40,6 +40,8 @@ const SETTINGS_ADDRESS = /\/configuracoes$/;
 const SETTINGS_PHONE_ADDRESS = /\/configuracoes\?aba=formas-de-receber$/;
 const VERSION_LINE =
   /Versão de \d{2}\/\d{2}, \d{2}:\d{2} · atualizado em \d{2}\/\d{2}/;
+const FIRST_VISIT_LINE = /^Versão de \d{2}\/\d{2}, \d{2}:\d{2}$/;
+const BUILD_ID = /^[0-9a-f]{12}$/;
 const HOUR = 60 * 60 * 1000;
 const HOLD_MS = 2500;
 
@@ -321,6 +323,29 @@ test("Configurações diz a versão e, com uma build esperando, que ela entra qu
   );
   await expect(line.getByRole("button")).toHaveCount(0);
   await expect(line.getByRole("link")).toHaveCount(0);
+});
+
+test("na primeira visita, sem worker no controle, Configurações já diz a versão do build da página, sem 'atualizado em'", async ({
+  buildVersion,
+  page,
+}) => {
+  buildVersion("1");
+  await serveApp(page);
+  await page.goto("/configuracoes");
+  expect(
+    await page.evaluate(() => navigator.serviceWorker.controller)
+  ).toBeNull();
+  const line = page.locator("#versao-do-app");
+  await expect(line.locator("p").first()).toHaveText(FIRST_VISIT_LINE);
+  await expect(line).not.toContainText("não identificada");
+  const pageId = await page
+    .locator('meta[name="polaris-build"]')
+    .getAttribute("content");
+  const worker = await page.evaluate(async () =>
+    (await fetch("/sw.js", { cache: "no-store" })).text()
+  );
+  expect(pageId).toMatch(BUILD_ID);
+  expect(worker).toContain(`"id":"${pageId}"`);
 });
 
 /** Version 2 went in over version 1; then the revert: a new commit with the content of version 1 again. */
