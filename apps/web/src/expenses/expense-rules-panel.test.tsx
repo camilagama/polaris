@@ -95,6 +95,7 @@ vi.mock("./expense-rule-form", () => ({
 import { ExpenseRulesPanel, emptyRulesText } from "./expense-rules-panel";
 
 const NEXT_TEXT = /Próxima:/;
+const WHITESPACE = /\s+/g;
 const organizationId = "org_1";
 const onChanged = vi.fn();
 
@@ -172,6 +173,12 @@ const cardOf = (id: string) => {
   return card;
 };
 
+/** The support line is read as one text: the facts sit in boxes of their own and the "·" in the padding of the next one. */
+const supportLines = (id: string) =>
+  Array.from(cardOf(id).querySelectorAll("p")).map((line) =>
+    (line.textContent ?? "").replace(WHITESPACE, " ").trim()
+  );
+
 const menuButton = (name: string, options: { hidden?: boolean } = {}) =>
   screen.getByRole("button", { name: `Mais ações para ${name}`, ...options });
 const ruleItem = (verb: "Pausar" | "Retomar", name: string) =>
@@ -248,22 +255,22 @@ describe("the cards of the rules", () => {
 
     const identity = `${ruleFrequencyLabel("monthly")} · Aluguel e contas`;
     const ativa = within(cardOf("ativa"));
-    expect(
-      ativa.getByText(
-        `${identity} · Próxima: ${formatCalendarDate("2026-12-05")}`
-      )
-    ).toBeTruthy();
+    expect(supportLines("ativa")).toContain(
+      `${identity} · Próxima: ${formatCalendarDate("2026-12-05")}`
+    );
     expect(ativa.queryByText("Pausada")).toBeNull();
 
     const encerrada = within(cardOf("encerrada"));
-    expect(encerrada.getByText(`${identity} · Série encerrada`)).toBeTruthy();
+    expect(supportLines("encerrada")).toContain(
+      `${identity} · Série encerrada`
+    );
     expect(encerrada.queryByText(NEXT_TEXT)).toBeNull();
 
     await user.click(screen.getByRole("tab", { name: "Pausadas" }));
     const pausada = within(cardOf("pausada"));
-    expect(
-      pausada.getByText(`${identity} · Geração suspensa até retomar`)
-    ).toBeTruthy();
+    expect(supportLines("pausada")).toContain(
+      `${identity} · Geração suspensa até retomar`
+    );
     expect(pausada.getByText("Pausada")).toBeTruthy();
 
     expect(cardOf("pausada").textContent).not.toContain("Termina em");
@@ -290,12 +297,9 @@ describe("the cards of the rules", () => {
       .setup()
       .click(screen.getByRole("tab", { name: "Pausadas" }));
 
-    const card = within(cardOf("pausada"));
-    expect(
-      card.getByText(
-        `${ruleFrequencyLabel("monthly")} · Aluguel e contas · Série encerrada`
-      )
-    ).toBeTruthy();
+    expect(supportLines("pausada")).toContain(
+      `${ruleFrequencyLabel("monthly")} · Aluguel e contas · Série encerrada`
+    );
     expect(cardOf("pausada").textContent).not.toContain("Geração suspensa");
   });
 });

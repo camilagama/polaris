@@ -1010,6 +1010,7 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/pendencias-reflow.e2e.ts": ["home", "inventory", "attention"],
   "apps/web/e2e/plan-card.e2e.ts": "all",
   "apps/web/e2e/plan-limits.e2e.ts": ["products", "dashboard", "settings"],
+  "apps/web/e2e/ponto-linhas-apoio.e2e.ts": ["customers", "expenses"],
   "apps/web/e2e/product-import.e2e.ts": ["products"],
   "apps/web/e2e/product-limit-plan.e2e.ts": ["products", "settings"],
   "apps/web/e2e/product-media-screen.e2e.ts": ["products"],
