@@ -17,7 +17,8 @@ const item: ItemDraft = {
 };
 const noop = () => undefined;
 const COST_AFTER_SEPARATOR = /Custo médio: <span[^>]*>R\$\s5,00<\/span>/;
-const SEPARATOR = '<span aria-hidden="true">· </span>';
+const NBSP = String.fromCharCode(160);
+const SEPARATOR = `<span aria-hidden="true">·${NBSP}</span>`;
 
 function render(movingAverageCost: string | null): string {
   return renderToStaticMarkup(
