@@ -97,6 +97,25 @@ describe("the summary of the customer of a sale", () => {
     expect(html).toContain("Há 3 dias");
   });
 
+  it("writes the count with the thousands dot from 1.000 on and bare below it", () => {
+    const withCount = (purchaseCount: number) =>
+      render(
+        ready(
+          customer({
+            summary: {
+              lastPurchaseOn: "2026-11-18",
+              purchaseCount,
+              totalSpent: "1234.5",
+            },
+          })
+        )
+      );
+    expect(withCount(1050)).toContain(">1.050</dd>");
+    expect(withCount(1000)).toContain(">1.000</dd>");
+    expect(withCount(999)).toContain(">999</dd>");
+    expect(withCount(3)).toContain(">3</dd>");
+  });
+
   it("says Ainda sem compras. alone, with none of the three", () => {
     const html = render(
       ready(
