@@ -2623,7 +2623,7 @@ export function UiGallery() {
                   against: "vs. setembro",
                   money: false,
                   spoken: "caiu 4,5 por cento",
-                  text: "-4,5%",
+                  text: "−4,5%",
                   trend: "down",
                 }}
               />
