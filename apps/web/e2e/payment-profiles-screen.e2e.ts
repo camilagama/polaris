@@ -970,6 +970,103 @@ test("o valor fixo aparece com vírgula na lista e no campo, e vai ao servidor c
     .toBe("0.50");
 });
 
+for (const width of [760, 1280]) {
+  test(`a ${width} px a porcentagem da taxa vem e fica com vírgula no campo, cabe na caixa e vai ao servidor com ponto`, async ({
+    page,
+  }, testInfo) => {
+    onlyDesktop(testInfo.project.name);
+    await page.setViewportSize({ height: 800, width });
+    const card = {
+      ...MACHINE,
+      rules: [
+        {
+          ...MACHINE.rules[0],
+          processingFee: fee("percentage", "12.500000"),
+        },
+      ],
+    };
+    let sent: {
+      json?: { rules?: { processingFee?: { percentage?: string } }[] };
+    } = {};
+    await openServerScreen(page, {
+      lists: [answer([card])],
+      others: {
+        "paymentProfile/update": (route) => {
+          sent = route.request().postDataJSON();
+          return route.fulfill(rpc(card));
+        },
+      },
+    });
+    await expect(page.locator("li[data-profile-id]")).toContainText("12,5%");
+
+    await chooseProfileAction(page, "Editar", "Maquininha da loja");
+    const dialog = page.getByRole("dialog", {
+      name: "Editar forma de receber",
+    });
+    const percentage = dialog
+      .getByRole("group", { name: "Taxa de processamento" })
+      .getByLabel("Porcentagem sobre a venda");
+    await expect(percentage).toHaveValue("12,5");
+    const box = await percentage.boundingBox();
+    const dialogBox = await dialog.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(48);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+      (dialogBox?.x ?? 0) + (dialogBox?.width ?? 0)
+    );
+
+    await percentage.fill("2,5");
+    await expect(percentage).toHaveValue("2,5");
+    await percentage.fill("");
+    await percentage.pressSequentially("2,5");
+    await expect(percentage).toHaveValue("2,5");
+    await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect
+      .poll(() => sent.json?.rules?.[0]?.processingFee?.percentage)
+      .toBe("2.5");
+  });
+}
+
+test("a porcentagem digitada com ponto segue aceita e a que vem do servidor salva sem mudar a taxa", async ({
+  page,
+}, testInfo) => {
+  onlyDesktop(testInfo.project.name);
+  const card = {
+    ...MACHINE,
+    rules: [
+      {
+        ...MACHINE.rules[0],
+        processingFee: fee("percentage", "12.500000"),
+      },
+    ],
+  };
+  const sent: string[] = [];
+  await openServerScreen(page, {
+    lists: [answer([card])],
+    others: {
+      "paymentProfile/update": (route) => {
+        const body = route.request().postDataJSON() as {
+          json?: { rules?: { processingFee?: { percentage?: string } }[] };
+        };
+        sent.push(body.json?.rules?.[0]?.processingFee?.percentage ?? "");
+        return route.fulfill(rpc(card));
+      },
+    },
+  });
+  await chooseProfileAction(page, "Editar", "Maquininha da loja");
+  const dialog = page.getByRole("dialog", { name: "Editar forma de receber" });
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(Number(sent[0])).toBe(12.5);
+  await chooseProfileAction(page, "Editar", "Maquininha da loja");
+  const percentage = dialog
+    .getByRole("group", { name: "Taxa de processamento" })
+    .getByLabel("Porcentagem sobre a venda");
+  await percentage.fill("2.5");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toBe("2.5");
+});
+
 test("Regra 1 pesa 500, o peso do rótulo do campo", async ({ page }) => {
   await openServerScreen(page, { lists: [answer([])] });
   await page.getByRole("button", { name: "Nova forma de receber" }).click();

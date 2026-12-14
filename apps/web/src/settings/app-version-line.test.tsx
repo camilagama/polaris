@@ -63,21 +63,22 @@ describe("a linha da versão em Configurações", () => {
     expect(versionText(CURRENT)).not.toContain("a1b2c3");
   });
 
-  it("com publishedAt nulo e sem data de entrada, a linha diz que a versão não foi identificada", () => {
+  it("com publishedAt nulo e sem data de entrada, a linha diz o código curto, sem 'atualizado em'", () => {
     const current = { ...CURRENT, activatedAt: null, publishedAt: null };
-    expect(versionText(current)).toBeNull();
+    expect(versionText(current)).toBe("Versão a1b2c3");
     const html = render(snapshot({ current }));
-    expect(html).toContain("Versão não identificada");
-    expect(html).toContain('title="Código a1b2c3"');
+    expect(html).toContain(">Versão a1b2c3</p>");
+    expect(html).not.toContain("não identificada");
+    expect(html).not.toContain("title=");
     expect(html).not.toContain("a1b2c3d4e5f6");
   });
 
-  it("com publishedAt e activatedAt nulos, a linha já diz que a versão não foi identificada, sem esperar a leitura", () => {
+  it("com publishedAt e activatedAt nulos, a linha já diz o código, sem esperar a leitura", () => {
     const current = { ...CURRENT, activatedAt: null, publishedAt: null };
     const html = renderToStaticMarkup(
       <AppVersionLineView reading snapshot={snapshot({ current })} />
     );
-    expect(html).toContain("Versão não identificada");
+    expect(html).toContain(">Versão a1b2c3</p>");
     expect(html).not.toContain("invisible");
     expect(html).not.toContain("aria-hidden");
   });

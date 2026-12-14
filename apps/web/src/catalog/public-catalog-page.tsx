@@ -184,7 +184,7 @@ function CatalogSkeleton() {
         <BlockPanel>
           <div className="grid gap-(--card-spacing)">
             <LineSkeleton width="two-thirds" />
-            <Skeleton className="h-ctl-md touch:h-11 w-full rounded-md md:max-w-sm" />
+            <Skeleton className="h-ctl-md touch:h-11 w-full rounded-md" />
             <div>
               <ProductRowShape />
               <ProductRowShape />

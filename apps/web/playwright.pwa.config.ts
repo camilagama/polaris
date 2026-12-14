@@ -81,6 +81,9 @@ export default defineConfig({
   },
   webServer: {
     command: `bunx vite build --config vite.pwa.config.ts --mode pwa-e2e && node scripts/serve-static.mjs dist/pwa-e2e ${PWA_PORT}`,
+    // the line of version of Configurações names the build by its time of publication, which is the commit's unless
+    // given: fixed, the baselines that show the line do not change with each commit
+    env: { POLARIS_BUILD_TIME: "2026-10-23T15:00:00.000Z" },
     reuseExistingServer,
     timeout: 120_000,
     url: PWA_ORIGIN,

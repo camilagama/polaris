@@ -11,6 +11,7 @@ import {
   END_OTHER_SESSIONS_WARNING,
   RECOGNIZING_ACCOUNT_TEXT,
   RECOGNIZING_LEGAL_TEXT,
+  RECOGNIZING_PLAN_REVOKE_TEXT,
   RECOGNIZING_PLAN_TEXT,
   RECOGNIZING_SLOW_TEXT,
   RECOGNIZING_TEXT,
@@ -294,7 +295,7 @@ describe("the sentence for each cause while this device is not known", () => {
       "the plan refused",
       "unavailable",
       PLAN_REFUSED_REASON,
-      RECOGNIZING_PLAN_TEXT,
+      RECOGNIZING_PLAN_REVOKE_TEXT,
     ],
     [
       "the acceptance is pending",
@@ -377,6 +378,20 @@ describe("the sentence for each cause while this device is not known", () => {
       expect(text.match(SENTENCE_END)).toHaveLength(1);
       expect(text.length).toBeLessThanOrEqual(90);
     }
+  });
+
+  it("the plan sentence on this screen keeps the shared one and says revoking is out, in a short line with no blame", () => {
+    expect(RECOGNIZING_PLAN_REVOKE_TEXT.startsWith(RECOGNIZING_PLAN_TEXT)).toBe(
+      true
+    );
+    expect(
+      RECOGNIZING_PLAN_REVOKE_TEXT.endsWith(
+        "não dá para revogar aparelhos por aqui."
+      )
+    ).toBe(true);
+    expect(RECOGNIZING_PLAN_REVOKE_TEXT).not.toMatch(NETWORK_BLAME_WORD);
+    expect(RECOGNIZING_PLAN_REVOKE_TEXT).not.toMatch(ERROR_OR_CODE);
+    expect(RECOGNIZING_PLAN_REVOKE_TEXT.length).toBeLessThanOrEqual(100);
   });
 
   it("the plan sentence is the one Pendências uses for the same cause", () => {
