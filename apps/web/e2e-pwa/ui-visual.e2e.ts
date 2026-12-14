@@ -188,12 +188,14 @@ const RESULT_GOALS_CONTEXTS = [
   { theme: "claro", touch: false, viewport: "760" },
   { theme: "escuro", touch: false, viewport: "760" },
 ] as const;
-/** The lists of the Estoque, of Aparelhos, of Clientes and of Produtos at 760 px, where the side menu squeezes the content and the lists have their own line. */
+/** The lists of the Estoque, of Aparelhos, of Clientes, of Produtos, of the Histórico and of Formas de receber at 760 px, where the side menu squeezes the content and the lists have their own line. */
 const LIST_760_FILES: readonly string[] = [
   "estoque-lista",
   "aparelhos-lista",
   "clientes-lista",
   "produtos-lista",
+  "historico-lista",
+  "pagamento-lista",
 ];
 const LIST_760_CONTEXTS = [
   { theme: "claro", touch: false, viewport: "760" },
