@@ -828,7 +828,12 @@ test.describe("loja com venda", () => {
       expect(hovered.height).toBeGreaterThanOrEqual(52);
       expect(hovered.iconStart).toBe(hovered.frameLeft + hovered.spacing);
       expect(hovered.arrowEnd).toBe(hovered.frameRight - hovered.spacing);
-      await expect(link).not.toHaveCSS("background-color", TRANSPARENT);
+      const canHover = await page.evaluate(
+        () => window.matchMedia("(hover: hover)").matches
+      );
+      if (canHover) {
+        await expect(link).not.toHaveCSS("background-color", TRANSPARENT);
+      }
       await page.keyboard.press("Tab");
       await link.focus();
       await expect(link).toBeFocused();
