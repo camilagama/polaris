@@ -188,6 +188,12 @@ const RESULT_GOALS_CONTEXTS = [
   { theme: "claro", touch: false, viewport: "760" },
   { theme: "escuro", touch: false, viewport: "760" },
 ] as const;
+/** The lists of the Estoque and of Aparelhos at 760 px, where the side menu squeezes the content and the lists have their own line. */
+const LIST_760_FILES: readonly string[] = ["estoque-lista", "aparelhos-lista"];
+const LIST_760_CONTEXTS = [
+  { theme: "claro", touch: false, viewport: "760" },
+  { theme: "escuro", touch: false, viewport: "760" },
+] as const;
 const RESULT_CHART_CONTEXTS = [
   ...RESULT_GOALS_CONTEXTS,
   { theme: "claro", touch: false, viewport: "1024" },
@@ -202,6 +208,7 @@ const standardContextsOf = (file: string): readonly UiContext[] => [
   ...(NARROW_320_FILES.includes(file) ? NARROW_320_CONTEXTS : []),
   ...(RESULT_CHART_FILES.includes(file) ? RESULT_CHART_CONTEXTS : []),
   ...(RESULT_GOALS_FILES.includes(file) ? RESULT_GOALS_CONTEXTS : []),
+  ...(LIST_760_FILES.includes(file) ? LIST_760_CONTEXTS : []),
   ...(TABS_FILES.includes(file) ? TABS_CONTEXTS : []),
   ...(EXPENSES_FILES.includes(file) ? EXPENSES_CONTEXTS : []),
 ];
@@ -240,6 +247,16 @@ const STATES = VISUAL_STATES.map(([name, file]) => ({
   file,
   screen: screenNamed(name),
 }));
+
+// a name in LIST_760_FILES that is no state would draw nothing and pass
+const UNKNOWN_760_FILES = LIST_760_FILES.filter(
+  (file) => !STATES.some((state) => state.file === file)
+);
+if (UNKNOWN_760_FILES.length > 0) {
+  throw new Error(
+    `LIST_760_FILES names files that are no state of VISUAL_STATES: ${UNKNOWN_760_FILES.join(", ")}`
+  );
+}
 
 /**
  * The states that wait for a read that never answers. The line "Demorando mais que o normal…" is born of a 3 s timer

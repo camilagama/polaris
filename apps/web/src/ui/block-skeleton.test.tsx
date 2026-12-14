@@ -270,6 +270,10 @@ describe("the height class of each bar", () => {
     expect(barHeights(<BlockActionSkeleton kind="link" />)).toEqual([
       ["h-ctl-sm"],
     ]);
+    expect(html(<BlockActionSkeleton kind="link" />)).toContain(
+      "md:bg-border dark:md:bg-muted"
+    );
+    expect(html(<BlockActionSkeleton />)).not.toContain("md:bg-border");
     expect(html(<BlockActionSkeleton kind="button" />)).toBe(
       html(<BlockActionSkeleton />)
     );

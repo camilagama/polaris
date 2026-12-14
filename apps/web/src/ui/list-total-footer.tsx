@@ -45,6 +45,17 @@ function FooterNotes({
   );
 }
 
+/** The bar that stands for a total not read yet; the line that holds it keeps the height of the figure. `aria-hidden`: the screen that reads says "Lendo…" once. */
+export function ListTotalFigureSkeleton({ className }: { className?: string }) {
+  return (
+    <Skeleton
+      aria-hidden="true"
+      className={cn("h-6 w-28 max-w-full", className)}
+      data-list-total-skeleton=""
+    />
+  );
+}
+
 /** Holds the last word and the (i) together, so a broken label never leaves the (i) alone on a line. */
 function FooterLabel({
   help,
@@ -119,11 +130,7 @@ export function ListTotalFooter({
           <div className="@max-[18.999rem]:ml-0 ml-auto @max-[18.999rem]:whitespace-normal whitespace-nowrap text-right font-semibold text-value-md tabular-nums @max-[18.999rem]:[overflow-wrap:anywhere]">
             {valueLoading ? <span className="sr-only">Lendo…</span> : null}
             {valueLoading ? (
-              <Skeleton
-                aria-hidden="true"
-                className="ml-auto h-6 w-28 max-w-full"
-                data-list-total-skeleton=""
-              />
+              <ListTotalFigureSkeleton className="ml-auto" />
             ) : null}
             {value === null || valueLoading ? null : <MoneyText text={value} />}
           </div>

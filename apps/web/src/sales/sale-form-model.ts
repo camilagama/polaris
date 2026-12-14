@@ -34,6 +34,7 @@ import {
 import { OWNER_MAX_RETROACTIVE_DAYS } from "@polaris/domain/sales/sale-dates";
 import { countText, quantityText } from "../lib/count-text";
 import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
+import { PAYMENT_METHOD_NAMES } from "../lib/payment-method-names";
 import {
   formatBrlAmount,
   formatBrlCents,
@@ -90,16 +91,7 @@ const TOTAL_LIMIT_TEXT = "Algum valor ou o total da venda é grande demais.";
 /** Select value meaning "the operator chose to sell without a payment profile". */
 export const NO_PROFILE_CHOICE = "none";
 
-export const SALE_METHODS: ReadonlyArray<readonly [SaleMethod, string]> = [
-  ["pix", "Pix"],
-  ["cash", "Dinheiro"],
-  ["credit_card", "Cartão de crédito"],
-  ["debit_card", "Cartão de débito"],
-  ["bank_transfer", "Transferência bancária"],
-  ["other", "Outro"],
-];
-
-/** The short names of the choice cards of the sale and of the line of the history; the summary and the receipt keep the full ones of SALE_METHODS. */
+/** The short names of the choice cards of the sale and of the line of the history; the summary and the receipt keep the full ones of PAYMENT_METHOD_NAMES. */
 export const SALE_METHOD_CARDS: ReadonlyArray<readonly [SaleMethod, string]> = [
   ["pix", "Pix"],
   ["cash", "Dinheiro"],
@@ -118,7 +110,7 @@ export const ADJUSTMENT_KINDS: ReadonlyArray<
   ["payment_surcharge", "Sobretaxa de pagamento"],
 ];
 
-const methodLabels = new Map<string, string>(SALE_METHODS);
+const methodLabels = new Map<string, string>(PAYMENT_METHOD_NAMES);
 /** The receipt and summary phrase of each plan; the form field uses the shorter words of INSTALLMENT_PLAN_* in sale-fields.tsx. */
 const planLabels: Readonly<Record<string, string>> = {
   issuer: "Parcelado pelo emissor",
@@ -3381,7 +3373,7 @@ export function confirmedSaleView(
       ? "Esta venda já estava confirmada. Nada foi duplicado."
       : "Venda registrada.",
     items: confirmedItems(sale),
-    note: "A forma de pagamento não comprova o recebimento. Taxas e prazo são estimativas.",
+    note: "O método não comprova o recebimento. Taxas e prazo são estimativas.",
     paymentDetails: confirmedPaymentDetails(sale),
     ...paymentPartsField(sale),
     replayed: sale.replayed,

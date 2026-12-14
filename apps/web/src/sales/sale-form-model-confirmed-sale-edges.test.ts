@@ -131,6 +131,14 @@ describe("the adjustment rows of a confirmed sale", () => {
   });
 });
 
+describe("the note of a confirmed sale", () => {
+  it("starts with the payment hint sentence that names the field Método", () => {
+    expect(confirmedSaleView(saleWith()).note).toBe(
+      "O método não comprova o recebimento. Taxas e prazo são estimativas."
+    );
+  });
+});
+
 describe("the payment block of a confirmed sale", () => {
   it("says the profile and the rule are missing, and the term unknown, for a sale with no profile", () => {
     const { paymentDetails } = confirmedSaleView(saleWith());

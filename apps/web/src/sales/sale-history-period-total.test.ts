@@ -92,6 +92,8 @@ const READS: PeriodTotalRead[] = [
   { status: "failed" },
 ];
 
+const MONEY_TEXT = /^R\$ /;
+
 describe("historyFooterView", () => {
   const view = (
     overrides: Partial<Parameters<typeof historyFooterView>[0]> = {}
@@ -235,15 +237,19 @@ describe("historyFooterView", () => {
     expect(view({ filters: longer, listLoading: true }).notice).toBe("");
   });
 
-  it("enquanto a primeira página carrega, o total na tela é o traço de sempre", () => {
+  it("enquanto a primeira página carrega, o total na tela é a barra; com a página lida, o texto de sempre", () => {
     expect(
       view({ filters: emptyHistoryFilters, listLoading: true })
     ).toMatchObject({
       count: "",
       note: "",
       notice: "",
-      value: "…",
+      value: null,
+      valueLoading: true,
     });
+    const read = view({ filters: emptyHistoryFilters });
+    expect(read.valueLoading).toBe(false);
+    expect(read.value).toMatch(MONEY_TEXT);
   });
 
   it("'Total na tela' nunca fica sobre o número líquido, nem 'Vendas líquidas do período' sobre a soma das linhas, em nenhum estado", () => {

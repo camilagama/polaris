@@ -12,9 +12,10 @@ import { Skeleton } from "@/ui/skeleton";
  * The title bar and the bar of the foot sit on the frame from 760 px, and the frame is `--frame`, which in the light theme
  * is the same color as `--muted`, so both bars take `--border` there (the same 16 px by 96 px); the dark frame is the page color,
  * where `--muted` already stands out. Under 760 px the title bar is on the `--card` of the simple card and stays `--muted`;
- * the foot is not there.
+ * the foot is not there. The link of the header (`BlockActionSkeleton` kind "link") sits on the frame too and takes the same fill.
  */
-const FRAME_BAR_CLASS = "h-4 w-24 md:bg-border dark:md:bg-muted";
+const FRAME_FILL_CLASS = "md:bg-border dark:md:bg-muted";
+const FRAME_BAR_CLASS = `h-4 w-24 ${FRAME_FILL_CLASS}`;
 
 /**
  * The big figure of a block (the line of 32 px that carries the sum or the count): a 32 px bar, 160 px wide.
@@ -56,13 +57,14 @@ type BlockActionSkeletonKind = "button" | "link";
 
 const ACTION_CLASS: Record<BlockActionSkeletonKind, string> = {
   button: "h-ctl-lg w-32 md:h-ctl-md",
-  link: "h-ctl-sm w-32",
+  link: `h-ctl-sm w-32 ${FRAME_FILL_CLASS}`,
 };
 
 /**
  * The line that closes a panel with its action. "button" is the button of the card, 40 px tall under `md` and 32 px (a
  * medium control) from it, 128 px wide. "link" is the link that looks like a small button in the header of a card
- * (`LinkButton` size `sm`): the height of that control (`h-ctl-sm`), 128 px wide.
+ * (`LinkButton` size `sm`): the height of that control (`h-ctl-sm`), 128 px wide, with the fill of the bars on the frame.
+ * "button" stays in the panel, on the `--card`, and keeps `bg-muted`.
  */
 function BlockActionSkeleton({
   kind = "button",

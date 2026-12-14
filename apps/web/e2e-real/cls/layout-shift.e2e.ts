@@ -24,10 +24,10 @@ import {
 /**
  * Layout shift of the phone (360 × 800, touch) on the real stack: the four destinations of the bottom bar and the
  * Resultado, loaded in a new context (`frio`) and reached from inside the app (`quente`), the Início of an empty store,
- * the Início losing and getting back the network, and the sign-in page. Each measurement is the Cumulative Layout Shift
- * of Web Vitals (the largest burst of shifts, 1 s apart at most and 5 s long at most) from a `PerformanceObserver` of
- * `layout-shift` that the page has before any script of its own; every shift counts, with or without a recent input,
- * since the test makes none. The limit and the exact list of screens still over it are in `layout-shift.list.ts`.
+ * the Início with the stock warning ("Precisa de ação"), the Início losing and getting back the network, and the
+ * sign-in page. Each measurement is the Cumulative Layout Shift of Web Vitals (the largest burst of shifts, 1 s apart
+ * at most and 5 s long at most) from a `PerformanceObserver` of `layout-shift` that the page has before any script of
+ * its own; every shift counts, with or without a recent input, since the test makes none. The limit and the exact list of screens still over it are in `layout-shift.list.ts`.
  *
  * "Settled" is a signal and never a time: the final content of the screen visible, no "Carregando…", no
  * `aria-busy`, the fonts loaded, and two animation frames in a row with no change in the DOM and no new shift.
@@ -513,6 +513,35 @@ test("layout shift no celular: os destinos da barra, Produtos, Resultado e Confi
   await page.context().setOffline(false);
   await settle(page, SCREENS["/"](page));
   measurements.record("/ com-vendas volta-a-conexao", await since(page, mark));
+
+  expect(measurements.problems.join("\n\n")).toBe("");
+});
+
+test("layout shift no celular: o Início com o aviso de estoque", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const measurements = new Measurements();
+  const journey = await openJourney(browser, testInfo, "layout-shift-aviso", {
+    device: PHONE,
+    organization: { timezone: ZONE },
+  });
+  await seedSales(journey);
+  // a variant that never received stock is the "sem saldo" line of "Precisa de ação"
+  await seedProduct(
+    journey.user.rpc,
+    journey.organizationId as string,
+    "Garrafa térmica",
+    "80.00"
+  );
+  const { page } = journey;
+  await page.context().addInitScript(recordLayoutShifts);
+  await page.goto("/");
+  await settle(page, [
+    ...SCREENS["/"](page),
+    page.getByRole("region", { name: "Precisa de ação" }),
+  ]);
+  measurements.record("/ com-aviso frio", await since(page));
 
   expect(measurements.problems.join("\n\n")).toBe("");
 });
