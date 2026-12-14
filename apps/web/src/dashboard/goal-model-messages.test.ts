@@ -12,6 +12,8 @@ function draft(overrides: Partial<GoalDraft> = {}): GoalDraft {
   return { ...newGoalDraft("2026-10"), target: "1.500,50", ...overrides };
 }
 
+const TODAY = "2028-12-31";
+
 const moneyKinds = ["net_sales", "operating_result"] as const;
 
 const moneyErrors = [
@@ -78,20 +80,21 @@ describe("parseGoalTarget: sale count", () => {
 
 describe("validateGoalDraft: field messages", () => {
   it("says the start date is not valid", () => {
-    const result = validateGoalDraft(draft({ startsOn: "2026-02-30" }));
+    const result = validateGoalDraft(draft({ startsOn: "2026-02-30" }), TODAY);
     expect(result.errors.startsOn).toBe("Informe uma data de início válida.");
     expect(result.input).toBeNull();
   });
 
   it("says the end date is not valid", () => {
-    const result = validateGoalDraft(draft({ endsOn: "2026-02-30" }));
+    const result = validateGoalDraft(draft({ endsOn: "2026-02-30" }), TODAY);
     expect(result.errors.endsOn).toBe("Informe uma data de término válida.");
     expect(result.input).toBeNull();
   });
 
   it("asks to choose what the goal measures", () => {
     const result = validateGoalDraft(
-      draft({ kind: "revenue" as unknown as GoalDraft["kind"] })
+      draft({ kind: "revenue" as unknown as GoalDraft["kind"] }),
+      TODAY
     );
     expect(result.errors.kind).toBe("Escolha o que a meta mede.");
     expect(result.input).toBeNull();
