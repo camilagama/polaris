@@ -22,9 +22,11 @@ const web = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(web, "src");
 
 export const ARQUIVOS_DE_CONTAGEM: readonly string[] = [
+  "src/app-shell/app-shell.tsx",
   "src/catalog/product-delete-dialog.tsx",
   "src/catalog/product-import/import-model.ts",
   "src/catalog/product-variants-model.ts",
+  "src/lib/count-text.ts",
   "src/offline/runtime/offline-access-expired.tsx",
   "src/organization/closed-queue-model.ts",
 ];
