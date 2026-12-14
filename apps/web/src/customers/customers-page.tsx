@@ -761,6 +761,7 @@ export function CustomersPage() {
       ) : null}
       {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}
       <ResultNotice
+        className={REGISTRY_LIST_WIDTH}
         error={formOpen ? null : error}
         notice={formOpen ? null : notice}
         noticeAction={formOpen ? undefined : noticeAction}
