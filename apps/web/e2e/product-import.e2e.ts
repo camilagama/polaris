@@ -603,6 +603,75 @@ test("o selo Não confirmada quebra em duas linhas a 320 px, sem ser cortado", a
   expect(fit).toEqual({ cut: false, lines: true, outside: false });
 });
 
+for (const width of [1280, 760]) {
+  test(`o rodapé do passo 1 junta Cancelar e Ver a prévia a 12 px a ${width} px, e a frase não alarga a coluna do botão`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width });
+    await openProducts(page);
+    await page.getByRole("button", { name: "Importar planilha" }).click();
+    const dialog = dialogOf(page);
+    const cancel = dialog.getByRole("button", { name: "Cancelar" });
+    const preview = dialog.getByRole("button", { name: "Ver a prévia" });
+    const reason = dialog.getByText("Escolha um arquivo primeiro.");
+    const boxes = async () => {
+      const [c, p, r, d] = await Promise.all([
+        cancel.boundingBox(),
+        preview.boundingBox(),
+        reason.isVisible().then((on) => (on ? reason.boundingBox() : null)),
+        dialog.boundingBox(),
+      ]);
+      return { c, d, p, r };
+    };
+    await expect(reason).toBeVisible();
+    await expect(preview).toHaveAttribute("aria-disabled", "true");
+    await expect(preview).toHaveAttribute(
+      "aria-describedby",
+      "product-import-preview-reason"
+    );
+    const empty = await boxes();
+    if (!(empty.c && empty.p && empty.r && empty.d)) {
+      throw new Error("faltam as caixas do rodapé");
+    }
+    expect(empty.p.x - (empty.c.x + empty.c.width)).toBeCloseTo(12, 0);
+    expect(empty.r.x + empty.r.width).toBeCloseTo(empty.p.x + empty.p.width, 0);
+    expect(empty.r.height).toBeLessThan(empty.p.height);
+    expect(empty.r.x).toBeGreaterThanOrEqual(empty.d.x);
+    expect(empty.r.y).toBeGreaterThanOrEqual(empty.c.y + empty.c.height);
+
+    await chooseFile(page, ["Nome", "Alfa"]);
+    await expect(reason).toHaveCount(0);
+    const chosen = await boxes();
+    if (!(chosen.c && chosen.p && chosen.d)) {
+      throw new Error("faltam as caixas do rodapé");
+    }
+    expect(chosen.p.x - (chosen.c.x + chosen.c.width)).toBeCloseTo(12, 0);
+    expect(chosen.c.x).toBeCloseTo(empty.c.x, 0);
+    expect(chosen.p.x).toBeCloseTo(empty.p.x, 0);
+    expect(chosen.p.width).toBeCloseTo(empty.p.width, 0);
+    expect(chosen.d.width).toBeCloseTo(empty.d.width, 0);
+  });
+}
+
+test("o rodapé do passo 1 a 360 px segue empilhado, com Ver a prévia no alto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 740, width: 360 });
+  await openProducts(page);
+  await page.getByRole("button", { name: "Importar planilha" }).click();
+  const dialog = dialogOf(page);
+  const cancel = await dialog
+    .getByRole("button", { name: "Cancelar" })
+    .boundingBox();
+  const preview = await dialog
+    .getByRole("button", { name: "Ver a prévia" })
+    .boundingBox();
+  if (!(cancel && preview)) {
+    throw new Error("faltam as caixas do rodapé");
+  }
+  expect(preview.y).toBeLessThan(cancel.y);
+});
+
 for (const viewport of [
   { height: 740, width: 360 },
   { height: 800, width: 1280 },
