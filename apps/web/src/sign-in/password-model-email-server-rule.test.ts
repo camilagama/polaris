@@ -6,7 +6,9 @@ const requireFromContracts = createRequire(
   new URL("../../../../packages/contracts/package.json", import.meta.url)
 );
 const { z } = requireFromContracts("zod") as {
-  z: { email(): { safeParse(text: string): { success: boolean } } };
+  z: {
+    email: () => { safeParse: (text: string) => { success: boolean } };
+  };
 };
 
 const REFUSED = [
