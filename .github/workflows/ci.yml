@@ -690,6 +690,34 @@ jobs:
             exit 0
           fi
           bun run test:offline-poc --project=chromium-desktop --project=chromium-mobile-emulated "${files[@]}"
+      # The pull of the visual image inside test:pwa has no deadline of its own: two runs spent 13 and 15 minutes on it
+      # and the job timeout cancelled the shard with no red test. Pulling it here, per attempt with a deadline,
+      # leaves the pull of the script a no-op. Image and platform come from scripts/visual-browser.ts.
+      - name: Visual image (pull with a deadline)
+        timeout-minutes: 12
+        working-directory: apps/web
+        run: |
+          if [ ! -s "$RUNNER_TEMP/shard/pwa.txt" ]; then
+            echo "no pwa file in this shard"
+            exit 0
+          fi
+          mapfile -t ref < <(bun -e 'import { VISUAL_IMAGE, VISUAL_PLATFORM } from "./scripts/visual-browser"; console.log(VISUAL_IMAGE); console.log(VISUAL_PLATFORM)')
+          image="${ref[0]}"
+          platform="${ref[1]}"
+          if [ -z "$image" ] || [ -z "$platform" ]; then
+            echo "::error::could not read the visual image from scripts/visual-browser.ts"
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            started=$SECONDS
+            if timeout 180 docker pull --quiet --platform "$platform" "$image" > /dev/null; then
+              echo "visual image pulled in $((SECONDS - started)) s (attempt $attempt)"
+              exit 0
+            fi
+            echo "::warning::visual image pull attempt $attempt failed or passed 180 s"
+          done
+          echo "::error::imagem visual não baixou em 3 tentativas"
+          exit 1
       - working-directory: apps/web
         run: |
           mapfile -t files < "$RUNNER_TEMP/shard/pwa.txt"
