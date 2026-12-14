@@ -98,7 +98,7 @@ function writtenWidthEm(amount: string, hidden: boolean): number {
 }
 
 /** The "%" of a percent is this much of the figure's size, as `text-[0.56em]` says below. */
-const PERCENT_SIGN_EM = 0.56;
+export const PERCENT_SIGN_EM = 0.56;
 
 /** The sign, the digits, the separators and the smaller "%" of a percent, in em of the figure; the comma is pulled in as `TightDecimal` does. */
 function percentWidthEm(figure: string): number {

@@ -1,3 +1,7 @@
+import {
+  MAX_PRODUCT_DESCRIPTION_LENGTH,
+  MAX_PRODUCT_NAME_LENGTH,
+} from "@polaris/domain/catalog/product";
 import { formatQuantity } from "../lib/format";
 import { isLimitReached } from "../subscription/limit-help-model";
 import {
@@ -63,8 +67,25 @@ function unavailableMessage(action: string | undefined): string {
   return action === undefined ? CATALOG_UNAVAILABLE_TEXT : CHANGE_FAULT_UNKNOWN;
 }
 
-/** A refusal before anything is saved: only the registration and the edit can blame the name. */
+const PRODUCT_NAME_INVALID = `Informe um nome de produto válido, com até ${formatQuantity(MAX_PRODUCT_NAME_LENGTH)} caracteres e sem caracteres de controle.`;
+const PRODUCT_DESCRIPTION_INVALID = `A descrição não é válida. Use até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)} caracteres, sem caracteres de controle.`;
+const PRODUCT_TEXT_INVALID = `Confira o nome (até ${formatQuantity(MAX_PRODUCT_NAME_LENGTH)} caracteres) e a descrição (até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)}): um deles não é válido.`;
+
+/** Only the registration and the edit send a name and a description; the reason says which of the two was refused. */
+function productTextMessage(error: unknown): string {
+  switch (rpcErrorReason(error)) {
+    case "invalid_product_name":
+      return PRODUCT_NAME_INVALID;
+    case "invalid_product_description":
+      return PRODUCT_DESCRIPTION_INVALID;
+    default:
+      return PRODUCT_TEXT_INVALID;
+  }
+}
+
+/** A refusal before anything is saved. */
 function badRequestMessage(
+  error: unknown,
   action: ProductAction | "create" | "update" | undefined
 ): string {
   switch (action) {
@@ -72,7 +93,7 @@ function badRequestMessage(
       return PRODUCTS_LOAD_FAILED;
     case "create":
     case "update":
-      return "Informe um nome de produto válido.";
+      return productTextMessage(error);
     case "delete":
       return "O produto não foi excluído. Tente novamente.";
     case "archive":
@@ -143,7 +164,7 @@ export function productErrorMessage(
     return ACCESS_DENIED_TEXT;
   }
   if (code === "BAD_REQUEST") {
-    return badRequestMessage(action);
+    return badRequestMessage(error, action);
   }
   if (code === "NOT_FOUND") {
     return "O produto não existe mais nesta loja.";

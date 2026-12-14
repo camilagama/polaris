@@ -1,14 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HeroPercent } from "./kpi-card";
+import { decimalCommaPullEm } from "./figure";
+import { HeroPercent, PERCENT_SIGN_EM } from "./kpi-card";
+import { MONO_ADVANCE_EM } from "./money";
 
 const FIT_IN_CQW = /min\(var\(--text-value-lg\), ([\d.]+)cqw\)/;
 const AREA_PX = 136;
 const LARGE_PX = 26;
 const FLOOR_PX = 14;
-const MONO_ADVANCE_EM = 0.6;
-const PERCENT_SIGN_EM = 0.56;
-const COMMA_PULL_EM = 0.3;
 
 const sized = (text: string) =>
   renderToStaticMarkup(<HeroPercent text={text} tile />);
@@ -21,7 +20,7 @@ const widthAt = (text: string, areaPx: number) => {
   const figure = text.replace("%", "");
   const em =
     (figure.length + PERCENT_SIGN_EM) * MONO_ADVANCE_EM -
-    (figure.includes(",") ? COMMA_PULL_EM : 0);
+    decimalCommaPullEm(figure);
   return em * sizeIn(text, areaPx);
 };
 

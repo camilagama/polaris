@@ -30,6 +30,9 @@ const WHATSAPP_FORMATTING = /[\s()+.-]/g;
 const ONLY_DIGITS = /^\d+$/;
 const BRAZIL_CODE = "55";
 
+/** The server refuses a WhatsApp or Instagram longer than this when it saves the profile. */
+export const MAX_PUBLIC_CONTACT_LENGTH = 100;
+
 export const blankProfileDraft: PublicProfileDraft = {
   description: "",
   instagram: "",
