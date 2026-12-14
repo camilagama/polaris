@@ -1765,6 +1765,7 @@ type ProfileResolution =
 function resolveProfile(
   selection: ProfileSelectionDraft,
   profiles: readonly PaymentProfileReadModel[],
+  profilesReady: boolean,
   issues: Issue[],
   key: string,
   messages: PartMessages
@@ -1780,7 +1781,9 @@ function resolveProfile(
     (candidate) => candidate.id === selection.choice
   );
   if (!profile) {
-    pushIssue(issues, key, messages.profileInactive, false);
+    if (profilesReady) {
+      pushIssue(issues, key, messages.profileInactive, false);
+    }
     return { kind: "blocked" };
   }
   if (selection.reviewNotice !== null) {
@@ -1993,6 +1996,8 @@ function stockWarnings(
 
 export interface EvaluationContext {
   profiles: readonly PaymentProfileReadModel[];
+  /** False while the payment profiles are still being read: a chosen profile cannot be called inactive before the list is there. Absent means read. */
+  profilesReady?: boolean;
   stock: Readonly<Record<string, Loadable<InventoryBalanceReadModel>>>;
 }
 
@@ -2194,6 +2199,7 @@ function evaluatePart(
     resolution: resolveProfile(
       draft.profile,
       context.profiles,
+      context.profilesReady ?? true,
       issues,
       keys.profile,
       messages

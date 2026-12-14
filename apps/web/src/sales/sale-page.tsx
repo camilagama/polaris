@@ -588,6 +588,7 @@ export function SalePage() {
     () => (catalog.profiles.status === "ready" ? catalog.profiles.value : []),
     [catalog.profiles]
   );
+  const profilesReady = catalog.profiles.status === "ready";
   const profilesState = profilesView(catalog.profiles);
   const activeProfileCount = activeCount(catalog.profiles);
   activeProfileCountRef.current = activeProfileCount;
@@ -600,10 +601,14 @@ export function SalePage() {
     () =>
       evaluateSaleForm(
         form,
-        { profiles: activeProfiles, stock: catalog.stock },
+        {
+          profiles: activeProfiles,
+          profilesReady,
+          stock: catalog.stock,
+        },
         { now, showRequired }
       ),
-    [activeProfiles, catalog.stock, form, now, showRequired]
+    [activeProfiles, catalog.stock, form, now, profilesReady, showRequired]
   );
 
   useEffect(() => {
@@ -967,7 +972,11 @@ export function SalePage() {
       const submittedAt = new Date();
       const fresh = evaluateSaleForm(
         form,
-        { profiles: activeProfiles, stock: catalog.stock },
+        {
+          profiles: activeProfiles,
+          profilesReady,
+          stock: catalog.stock,
+        },
         { now: submittedAt, showRequired: true }
       );
       const { body } = fresh;
@@ -1006,6 +1015,7 @@ export function SalePage() {
       catalog.stock,
       form,
       organizationId,
+      profilesReady,
       rememberAttempt,
       settleConfirmation,
       submission,
@@ -1027,7 +1037,11 @@ export function SalePage() {
     const clickedAt = new Date();
     const fresh = evaluateSaleForm(
       form,
-      { profiles: activeProfiles, stock: catalog.stock },
+      {
+        profiles: activeProfiles,
+        profilesReady,
+        stock: catalog.stock,
+      },
       { now: clickedAt, showRequired: true }
     );
     const { body } = fresh;
@@ -1076,6 +1090,7 @@ export function SalePage() {
     catalog.stock,
     form,
     organizationId,
+    profilesReady,
     submission,
     workspace,
   ]);
