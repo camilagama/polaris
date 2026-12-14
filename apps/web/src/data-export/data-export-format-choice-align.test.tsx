@@ -32,8 +32,8 @@ describe("FormatChoice alignment", () => {
       const field = label.closest<HTMLElement>('[data-slot="field"]');
       const box = field?.querySelector<HTMLElement>('[data-slot="checkbox"]');
       expect(field?.classList.contains("items-start")).toBe(true);
-      expect(box?.classList.contains("mt-[1.625px]")).toBe(true);
-      expect(box?.classList.contains("touch:mt-[0.625px]")).toBe(true);
+      expect(box?.classList.contains("mt-[0.1015625rem]")).toBe(true);
+      expect(box?.classList.contains("touch:mt-[0.0390625rem]")).toBe(true);
       expect(box?.parentElement).toBe(field);
     }
   });
