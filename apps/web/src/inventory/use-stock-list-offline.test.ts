@@ -118,6 +118,21 @@ describe("useStockList sem conexão (cópia do aparelho)", () => {
     ]);
   });
 
+  it("searches the device by the first 100 characters only, like the server request", async () => {
+    const longName = "a".repeat(100);
+    localStockEntries.mockReturnValue([entry(longName), entry("Calça")]);
+    const { result } = renderHook(() => useStockList("org", local));
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
+
+    act(() => {
+      result.current.setFilters({ query: `${longName}${"b".repeat(50)}` });
+    });
+
+    await waitFor(() =>
+      expect(namesOf(result.current.state.entries)).toEqual([longName])
+    );
+  });
+
   it("lists nothing for «Sem custo»: the device never holds the cost", async () => {
     const { result } = renderHook(() => useStockList("org", local));
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
