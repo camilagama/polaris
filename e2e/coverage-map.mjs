@@ -387,7 +387,7 @@ export const FILE_SCREENS = [
       "apps/web/src/catalog/products-link-model.ts",
       "apps/web/src/subscription/limit-help-model.ts",
     ],
-    screens: ["dashboard", "home", "inventory", "products", "settings"],
+    screens: ["dashboard", "home", "inventory", "products", "sale", "settings"],
   },
   {
     files: ["apps/web/src/subscription/limit-help.tsx"],
