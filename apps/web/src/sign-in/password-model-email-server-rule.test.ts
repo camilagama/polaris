@@ -5,7 +5,9 @@ import { emailProblem } from "./password-model";
 const requireFromContracts = createRequire(
   new URL("../../../../packages/contracts/package.json", import.meta.url)
 );
-const { z } = requireFromContracts("zod") as typeof import("zod");
+const { z } = requireFromContracts("zod") as {
+  z: { email(): { safeParse(text: string): { success: boolean } } };
+};
 
 const REFUSED = [
   "maria@gmail,com.br",
@@ -25,7 +27,8 @@ const ACCEPTED = [
 ];
 const EMPTY = ["", "  "];
 
-const serverAccepts = (text: string) => z.email().safeParse(text.trim()).success;
+const serverAccepts = (text: string) =>
+  z.email().safeParse(text.trim()).success;
 
 describe("the e-mail field refuses what the auth server refuses", () => {
   it.each(REFUSED)("%s is invalid", (text) => {
@@ -40,9 +43,12 @@ describe("the e-mail field refuses what the auth server refuses", () => {
     expect(emailProblem(text)).toBe("required");
   });
 
-  it.each([...REFUSED, ...ACCEPTED])("%j gets the verdict of z.email()", (text) => {
-    expect(emailProblem(text) === null).toBe(serverAccepts(text));
-  });
+  it.each([...REFUSED, ...ACCEPTED])(
+    "%j gets the verdict of z.email()",
+    (text) => {
+      expect(emailProblem(text) === null).toBe(serverAccepts(text));
+    }
+  );
 
   it("the lists above are not vacuous", () => {
     expect(REFUSED.filter(serverAccepts)).toEqual([]);
