@@ -43,7 +43,6 @@ describe("the first access refused by the ceiling of closed stores", () => {
     expect(alert.textContent).toBe(
       `Sua conta já tem duas lojas encerradas e não pode abrir outra agora. Uma vaga abre quando uma delas for apagada de vez. Dúvidas: ${SUPPORT_EMAIL}.`
     );
-    expect(alert.textContent).not.toContain("não abriu sozinha");
     expect(onOpened).not.toHaveBeenCalled();
   });
 });

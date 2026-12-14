@@ -15,7 +15,7 @@ describe("the refusal of the ceiling of closed stores", () => {
     ).toBe(LIMIT_TEXT);
   });
 
-  it("decides by the reason, whatever the code", () => {
+  it("decides by the reason for a code that is not UNAUTHORIZED, FORBIDDEN or BAD_REQUEST", () => {
     expect(
       setupErrorMessage({
         code: "INTERNAL_SERVER_ERROR",
@@ -44,9 +44,13 @@ describe("the refusal of the ceiling of closed stores", () => {
   });
 
   it("shows no technical word and points to the support e-mail", () => {
-    expect(LIMIT_TEXT).not.toContain("organization_limit_reached");
-    expect(LIMIT_TEXT).not.toContain("CONFLICT");
-    expect(LIMIT_TEXT).not.toContain("não abriu sozinha");
-    expect(LIMIT_TEXT).toContain(SUPPORT_EMAIL);
+    const text = setupErrorMessage({
+      code: "CONFLICT",
+      data: { reason: "organization_limit_reached" },
+    });
+    expect(text).not.toContain("organization_limit_reached");
+    expect(text).not.toContain("CONFLICT");
+    expect(text).not.toContain("não abriu sozinha");
+    expect(text).toContain(SUPPORT_EMAIL);
   });
 });
