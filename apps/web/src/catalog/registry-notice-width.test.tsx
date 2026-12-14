@@ -6,7 +6,7 @@ import { ResultNotice } from "@/ui/result-notice";
 import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 
 const REGION = /<div[^>]*role="group"[^>]*>/;
-const NOTICE_ELEMENT = /<ResultNotice\b[\s\S]*?\/>/g;
+const NOTICE_START = /<ResultNotice\b/g;
 const WIDTH_PROP = "className={REGISTRY_LIST_WIDTH}";
 
 const SCREENS = [
@@ -15,7 +15,24 @@ const SCREENS = [
   "./categories-page.tsx",
 ] as const;
 
-const noticesOf = (source: string) => source.match(NOTICE_ELEMENT) ?? [];
+function noticesOf(source: string): string[] {
+  const found: string[] = [];
+  for (const start of source.matchAll(NOTICE_START)) {
+    let depth = 0;
+    for (let at = start.index; at < source.length; at += 1) {
+      const char = source[at];
+      if (char === "{") {
+        depth += 1;
+      } else if (char === "}") {
+        depth -= 1;
+      } else if (depth === 0 && char === "/" && source[at + 1] === ">") {
+        found.push(source.slice(start.index, at + 2));
+        break;
+      }
+    }
+  }
+  return found;
+}
 const withoutWidth = (source: string) =>
   noticesOf(source).filter((element) => !element.includes(WIDTH_PROP));
 
@@ -45,6 +62,13 @@ describe("o aviso das listas de cadastro acompanha a moldura da lista", () => {
       expect(withoutWidth(source)).toEqual([]);
     });
   }
+
+  it("lê o elemento inteiro, mesmo com `/>` dentro de uma propriedade", () => {
+    const nested = `<ResultNotice errorExtra={<Help />} ${WIDTH_PROP} regionRef={ref} />`;
+    const lost = "<ResultNotice errorExtra={<Help />} regionRef={ref} />";
+    expect(withoutWidth(nested)).toEqual([]);
+    expect(withoutWidth(lost)).toEqual([lost]);
+  });
 
   it("reprova o aviso que perdeu a classe (caso de controle)", () => {
     const lost = "<ResultNotice error={error} regionRef={ref} />";
