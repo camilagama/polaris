@@ -6,8 +6,8 @@ import { MASKED_DOTS } from "@/lib/hidden-values";
 const hiddenValues = vi.hoisted(() => ({ hidden: false }));
 
 // the server snapshot of the hook says "shown": the choice of the device is set here
-vi.mock("../lib/hidden-values", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../lib/hidden-values")>()),
+vi.mock("@/lib/hidden-values", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/hidden-values")>()),
   useHiddenValues: () => [hiddenValues.hidden, () => undefined],
 }));
 
