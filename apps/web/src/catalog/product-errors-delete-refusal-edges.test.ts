@@ -3,7 +3,8 @@ import { productDeleteRefusal, productErrorMessage } from "./product-errors";
 
 /** What the dialog of Excluir produto says of the refusals that are not about the stock. */
 const NOW = new Date("2026-11-12T15:00:00-03:00");
-const NAME_INVALID = "Informe um nome de produto válido.";
+const TEXT_INVALID =
+  "Confira o nome (até 200 caracteres) e a descrição (até 5.000): um deles não é válido.";
 const NOT_DELETED = "O produto não foi excluído. Tente novamente.";
 const NOT_CHANGED = "O produto não foi alterado. Tente novamente.";
 const LIST_NOT_LOADED =
@@ -91,10 +92,10 @@ describe("a BAD_REQUEST of a product call", () => {
     }
   });
 
-  it("blames the name only on the registration and the edit", () => {
+  it("blames the name and the description, without a reason, only on the registration and the edit", () => {
     for (const action of ["create", "update"] as const) {
       expect(productErrorMessage(failure("BAD_REQUEST"), action)).toBe(
-        NAME_INVALID
+        TEXT_INVALID
       );
     }
   });

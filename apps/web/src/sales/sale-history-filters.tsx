@@ -4,6 +4,7 @@ import type { DateRange } from "@/ui/date-values";
 import { FilterBar, type FilterField, type FilterRule } from "@/ui/filter-bar";
 import { ruleText } from "@/ui/filter-bar-model";
 import {
+  HISTORY_QUERY_MAX,
   HISTORY_STATUS_FILTERS,
   type HistoryFilters,
   type HistoryStatusFilter,
@@ -77,6 +78,7 @@ export function historyFields(offline: boolean): FilterField[] {
     {
       id: FIELD_CUSTOMER,
       label: "Cliente",
+      maxLength: HISTORY_QUERY_MAX,
       placeholder: "Nome do cliente",
       type: "text",
     },
@@ -84,6 +86,7 @@ export function historyFields(offline: boolean): FilterField[] {
       disabledReason: offline ? "Precisa de conexão" : undefined,
       id: FIELD_QUERY,
       label: "Produto vendido",
+      maxLength: HISTORY_QUERY_MAX,
       placeholder: "Nome do produto",
       type: "text",
     },

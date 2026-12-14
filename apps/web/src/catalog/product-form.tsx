@@ -1,5 +1,9 @@
 import type { CategoryReadModel } from "@polaris/contracts";
-import { isBlankProductName } from "@polaris/domain/catalog/product";
+import {
+  isBlankProductName,
+  MAX_PRODUCT_DESCRIPTION_LENGTH,
+  MAX_PRODUCT_NAME_LENGTH,
+} from "@polaris/domain/catalog/product";
 import ChevronDownIcon from "lucide-react/dist/esm/icons/chevron-down";
 import ChevronUpIcon from "lucide-react/dist/esm/icons/chevron-up";
 import {
@@ -21,6 +25,7 @@ import { FieldLegend, FieldSeparator, FieldSet } from "@/ui/field";
 import { FieldGroup } from "@/ui/field-group";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { focusLater } from "../lib/focus";
+import { formatQuantity } from "../lib/format";
 import { SelectField } from "../sales/sale-fields";
 import { ProductTextAreaField, ProductTextField } from "./product-fields";
 import {
@@ -45,6 +50,8 @@ export const emptyDraft: ProductDraft = {
 
 /** The `<form>` of the product's data: the footer's button of the dialog submits it from any tab (`form=`). */
 export const PRODUCT_FORM_ID = "product-form";
+
+const DESCRIPTION_LIMIT_TEXT = `Até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)} caracteres.`;
 
 const SECTION_CLASS = "col-span-full grid gap-4 md:grid-cols-2";
 
@@ -167,6 +174,7 @@ export function ProductForm({
           error={nameError}
           id="product-name"
           label="Nome do produto"
+          maxLength={MAX_PRODUCT_NAME_LENGTH}
           onChange={handleName}
           value={draft.name}
         />
@@ -242,8 +250,10 @@ export function ProductForm({
             />
             <ProductTextAreaField
               className="col-span-full"
+              hint={DESCRIPTION_LIMIT_TEXT}
               id="product-description"
               label="Descrição"
+              maxLength={MAX_PRODUCT_DESCRIPTION_LENGTH}
               onChange={handleDescription}
               optional
               value={draft.description}

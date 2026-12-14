@@ -36,6 +36,7 @@ import { ProductSearch } from "./products-page-parts";
 import type { ProfileField, ProfileFieldError } from "./public-catalog-errors";
 import {
   type CatalogVisibility,
+  MAX_PUBLIC_CONTACT_LENGTH,
   type PublicProfileDraft,
   publicUrl,
   slugFromName,
@@ -229,6 +230,7 @@ export function ProfileForm(props: ProfileFormProps) {
               id="public-whatsapp"
               inputMode="tel"
               label="WhatsApp"
+              maxLength={MAX_PUBLIC_CONTACT_LENGTH}
               onChange={handleWhatsapp}
               optional
               placeholder="(11) 91234-5678"
@@ -239,6 +241,7 @@ export function ProfileForm(props: ProfileFormProps) {
               error={problemOf("instagram", problem)}
               id="public-instagram"
               label="Instagram"
+              maxLength={MAX_PUBLIC_CONTACT_LENGTH}
               onChange={handleInstagram}
               optional
               placeholder="minhaloja"

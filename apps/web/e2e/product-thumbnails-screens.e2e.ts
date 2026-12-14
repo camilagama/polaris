@@ -441,8 +441,8 @@ const STOCK_ENTRIES = [
   entry(1, "Camiseta com foto", "Azul", COVER_A),
   entry(1, "Camiseta com foto", "Preta", COVER_A),
   entry(2, "Calça sem imagem", "Azul", null),
-  entry(3, "Boné com capa ausente", "Azul", COVER_MISSING),
-  entry(4, "Bolsa sem a capa na resposta", "Azul", undefined),
+  entry(3, "Boné sem capa", "Azul", COVER_MISSING),
+  entry(4, "Bolsa sem capa", "Azul", undefined),
 ].map((each) => ({ ...each, movingAverageCost: "12.000000" }));
 
 const CLOSE_PANEL = /^(Cancelar|Fechar)$/;

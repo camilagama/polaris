@@ -173,7 +173,7 @@ describe("mensagem de erro de produto", () => {
       "Sua conta não tem acesso a esta loja ou a esta ação."
     );
     expect(productErrorMessage(refusal("BAD_REQUEST"), "create")).toBe(
-      "Informe um nome de produto válido."
+      "Confira o nome (até 200 caracteres) e a descrição (até 5.000): um deles não é válido."
     );
     expect(productErrorMessage(refusal("NOT_FOUND"), "update")).toBe(
       "O produto não existe mais nesta loja."
