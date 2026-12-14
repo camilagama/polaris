@@ -68,11 +68,15 @@ export function ruleCountLabel(count: number): string {
  * 0.75rem past the clip of the paragraph: when that fact wraps to the start of a line its dot falls outside the box
  * and is cut, so a dot never begins or ends a line. The text read is the same, "Todo mês · Aluguel · Próxima: …".
  */
-function RuleFacts({ facts }: { facts: readonly string[] }) {
+function RuleFacts({
+  facts,
+}: {
+  facts: readonly { key: string; text: string }[];
+}) {
   return (
     <span className="-ml-3 flex flex-wrap">
-      {facts.map((fact, index) => (
-        <Fragment key={fact}>
+      {facts.map(({ key, text }, index) => (
+        <Fragment key={key}>
           {index > 0 ? " " : null}
           <span className="relative pl-3">
             {index > 0 ? (
@@ -80,7 +84,7 @@ function RuleFacts({ facts }: { facts: readonly string[] }) {
                 <span className="absolute left-0 w-3 text-center">·</span>{" "}
               </>
             ) : null}
-            {fact}
+            {text}
           </span>
         </Fragment>
       ))}
@@ -126,9 +130,9 @@ function RuleCard({ busyKey, onEdit, onToggle, rule }: RuleCardProps) {
         >
           <RuleFacts
             facts={[
-              ruleFrequencyLabel(rule.frequency),
-              rule.categoryName,
-              nextOccurrenceText(rule),
+              { key: "frequency", text: ruleFrequencyLabel(rule.frequency) },
+              { key: "category", text: rule.categoryName },
+              { key: "next", text: nextOccurrenceText(rule) },
             ]}
           />
         </p>

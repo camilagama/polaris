@@ -18,6 +18,7 @@ const ORGANIZATION = {
 };
 const NOW = new Date("2026-10-14T12:00:00-03:00");
 const DAY = NOW.toISOString();
+const NARROW = 760;
 const WIDTHS = [320, 360, 760, 1024, 1280] as const;
 const uuid = (n: number) =>
   `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
@@ -162,6 +163,12 @@ function expectNoDotAtTheEdge(
     broken.map((reading) => `${reading.dots.join(" e ")}: ${reading.text}`),
     `${label} a ${width} px: o "·" começa ou termina linha`
   ).toEqual([]);
+  if (width < NARROW) {
+    expect(
+      readings.some((reading) => reading.lines > 1),
+      `${label} a ${width} px: nenhuma linha quebrou, a medida não prova nada`
+    ).toBe(true);
+  }
   const missing = readings.filter(
     (reading) =>
       reading.lines === 1 &&
@@ -281,7 +288,7 @@ for (const width of WIDTHS) {
     expect(readings.every((reading) => reading.lines > 0)).toBe(true);
     expect(
       readings.map((reading) => reading.text),
-      "o texto lido é o mesmo de antes, com os pontos"
+      "o texto lido traz os pontos entre os fatos, como o leitor de tela o recebe"
     ).toEqual(ruleTexts);
     report("regras recorrentes", width, readings);
     expectNoDotAtTheEdge("regras recorrentes", width, readings);
@@ -344,7 +351,7 @@ for (const width of WIDTHS) {
     expect(readings.every((reading) => reading.lines > 0)).toBe(true);
     expect(
       readings.map((reading) => reading.text),
-      "o texto lido é o mesmo de antes, com os pontos"
+      "o texto lido traz os pontos entre os fatos, como o leitor de tela o recebe"
     ).toEqual(
       candidates.map(({ customer }) => `${customer.phone} · ${customer.email}`)
     );

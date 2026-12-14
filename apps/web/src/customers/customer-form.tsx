@@ -175,9 +175,10 @@ function DuplicateCandidate({
     [customer, onUseExisting]
   );
   const archived = customer.status === "archived";
-  const contacts = [customer.phone, customer.email].filter(
-    (contact): contact is string => Boolean(contact)
-  );
+  const contacts = [
+    { key: "phone", text: customer.phone },
+    { key: "email", text: customer.email },
+  ].filter((contact) => Boolean(contact.text));
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       <div className="grid min-w-0 flex-1 gap-0.5">
@@ -192,8 +193,8 @@ function DuplicateCandidate({
           )}
         >
           <span className="-ml-3 flex flex-wrap">
-            {contacts.map((contact, index) => (
-              <Fragment key={contact}>
+            {contacts.map(({ key, text }, index) => (
+              <Fragment key={key}>
                 {index > 0 ? " " : null}
                 <span className="relative pl-3">
                   {index > 0 ? (
@@ -203,7 +204,7 @@ function DuplicateCandidate({
                       </span>{" "}
                     </>
                   ) : null}
-                  {contact}
+                  {text}
                 </span>
               </Fragment>
             ))}
