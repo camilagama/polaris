@@ -46,6 +46,7 @@ describe("HeroPercent of a tile", () => {
 
   it("puts a floor of 14 px under the size, and no one-line break", () => {
     const markup = sized("−5.540,38%");
+    expect(markup).toContain(`text-[${PERCENT_SIGN_EM}em]`);
     expect(markup).toContain("max(0.875rem");
     expect(markup).toContain("whitespace-nowrap");
   });

@@ -62,6 +62,7 @@ test.describe("o percentual da Margem encolhe a letra para caber, como o dinheir
       const server = new FakeReportServer();
       server.fixture = { "2026-10": EXTREME_LOSS };
       await openDashboard(page, server);
+      await page.evaluate(() => document.fonts.ready);
       const margin = card(page, CARD.margin);
       await expect(margin.locator("[data-kpi-value]")).toHaveText(LONG_MARGIN);
       const figure = await marginFigure(page);
