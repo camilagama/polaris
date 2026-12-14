@@ -47,6 +47,8 @@ const KPI_STRIP_CELL =
 export type KpiEntity = "result" | "sales" | "ticket";
 
 const SIGN = /^[+-]/;
+/** A percent is negative when it opens with the hyphen or the minus sign (U+2212) the screen writes for amounts. */
+const NEGATIVE_PERCENT = /^[-\u2212]/;
 
 /**
 /**
@@ -177,7 +179,7 @@ export function HeroPercent({
     <p
       className={cn(
         HERO_BOX_LG,
-        text.trim().startsWith("-") && "text-destructive"
+        NEGATIVE_PERCENT.test(text.trim()) && "text-destructive"
       )}
       data-kpi-value=""
     >
