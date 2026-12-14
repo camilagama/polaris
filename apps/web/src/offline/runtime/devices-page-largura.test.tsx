@@ -52,7 +52,7 @@ describe("a largura dos blocos da tela de aparelhos", () => {
     expect(status.textContent).toContain("Carregando seus aparelhos…");
   });
 
-  it("segura o bloco Segurança na largura da lista, com "Trocar senha" à esquerda", async () => {
+  it("segura o bloco Segurança na largura da lista, com Trocar senha à esquerda", async () => {
     mocks.list.mockResolvedValue({ devices: [DEVICE] });
     mocks.loadAuthMethods.mockResolvedValue({ emailPassword: true });
     render(<DevicesPage />);
