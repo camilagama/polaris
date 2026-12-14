@@ -25,7 +25,7 @@ const noop = () => undefined;
 const REMOVE_BUTTON = /^Remover Camiseta/;
 const CONFIRM_GROUP = /Confirmar remoção/;
 
-function editor(canRemove: boolean) {
+function editor(canRemove: boolean, onRemove = noop) {
   return (
     <ItemEditor
       canAdjustStock={false}
@@ -36,7 +36,7 @@ function editor(canRemove: boolean) {
       localSearch={undefined}
       onChange={noop}
       onPick={noop}
-      onRemove={noop}
+      onRemove={onRemove}
       organizationId="org"
       priceHint={null}
       stock={{}}
@@ -50,20 +50,24 @@ afterEach(cleanup);
 
 describe("a confirmação de remover o item", () => {
   it("não aparece antes de a lojista tocar na lixeira", () => {
-    render(editor(true));
+    const onRemove = vi.fn();
+    render(editor(true, onRemove));
     expect(screen.getByRole("button", { name: REMOVE_BUTTON })).toBeTruthy();
     expect(screen.queryByRole("group", { name: CONFIRM_GROUP })).toBeNull();
     expect(screen.queryByRole("button", { name: "Remover item" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Manter item" })).toBeNull();
+    expect(onRemove).not.toHaveBeenCalled();
   });
 
   it("abre ao tocar na lixeira e fecha com 'Manter item', deixando a lixeira", () => {
-    render(editor(true));
+    const onRemove = vi.fn();
+    render(editor(true, onRemove));
     fireEvent.click(screen.getByRole("button", { name: REMOVE_BUTTON }));
     expect(screen.getByRole("group", { name: CONFIRM_GROUP })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Manter item" }));
     expect(screen.queryByRole("group", { name: CONFIRM_GROUP })).toBeNull();
     expect(screen.getByRole("button", { name: REMOVE_BUTTON })).toBeTruthy();
+    expect(onRemove).not.toHaveBeenCalled();
   });
 
   it("some junto com a lixeira quando a linha deixa de poder ser removida", () => {
