@@ -332,6 +332,80 @@ describe("hasRepeatedRules", () => {
   });
 });
 
+describe("the percentage of a fee", () => {
+  const savedWith = (percentage: string): PaymentProfileReadModel => ({
+    archivedAt: null,
+    createdAt: "2026-10-01T12:00:00.000Z",
+    id: "0199c2d0-0000-7000-8000-0000000000c2",
+    name: "Maquininha",
+    organizationId: "0199c2d0-0000-7000-8000-00000000a001",
+    rules: [
+      {
+        anticipationFee: { fixedAmount: null, mode: "none", percentage: null },
+        expectedSettlementDays: 1,
+        id: "rule-1",
+        installmentPlan: null,
+        installments: null,
+        method: "pix",
+        processingFee: { fixedAmount: null, mode: "percentage", percentage },
+      },
+    ],
+    status: "active",
+    updatedAt: "2026-10-01T12:00:00.000Z",
+    version: 1,
+  });
+  const typing = (text: string) => ({
+    ...blankRule(),
+    processingFee: {
+      ...blankFee(),
+      mode: "percentage" as const,
+      percentage: text,
+    },
+  });
+
+  it("fills the field with the comma when a saved profile is edited, and saving it untouched sends the same rate", () => {
+    for (const [stored, shown] of [
+      ["12.500000", "12,5"],
+      ["2.990000", "2,99"],
+      ["3.000000", "3"],
+      ["0.000001", "0,000001"],
+    ] as const) {
+      const [rule] = profileDraft(savedWith(stored)).rules;
+      expect(rule?.processingFee.percentage).toBe(shown);
+      expect(rule && Number(ruleInput(rule).processingFee.percentage)).toBe(
+        Number(stored)
+      );
+    }
+  });
+
+  it("keeps the comma in the field and sends the point", () => {
+    const typed = typing("2,5");
+    expect(draftProblems(named("A", typed))).toEqual({});
+    expect(ruleInput(typed).processingFee.percentage).toBe("2.5");
+  });
+
+  it("still accepts the point, and sends it as typed", () => {
+    const typed = typing("2.5");
+    expect(draftProblems(named("A", typed))).toEqual({});
+    expect(ruleInput(typed).processingFee.percentage).toBe("2.5");
+  });
+
+  it("refuses a comma with nothing on one side or more than one", () => {
+    for (const text of ["2,", ",5", "2,5,3", "2, 5"]) {
+      expect(Object.values(draftProblems(named("A", typing(text))))).toEqual([
+        "Informe um percentual de 0 a 100, por exemplo 2,5.",
+      ]);
+    }
+  });
+
+  it("does not take the thousands separator as the comma", () => {
+    const typed = typing("1.000,5");
+    expect(Object.values(draftProblems(named("A", typed)))).toEqual([
+      "Informe um percentual de 0 a 100, por exemplo 2,5.",
+    ]);
+  });
+});
+
 describe("profileDraftKey and decimalInputValue", () => {
   it("ignores the ids the form makes up, so a copy of the same draft is not a change", () => {
     const draft = blankDraft();

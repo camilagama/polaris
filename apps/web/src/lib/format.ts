@@ -22,7 +22,7 @@ function joinDateAndTime(date: string, time: string): string {
   return `${date},${NO_BREAK_SPACE}${time}`;
 }
 
-const MINUS_SIGN = "\u2212";
+export const MINUS_SIGN = "\u2212";
 
 /** The typographic minus (U+2212) in place of the hyphen of a decimal text: one sign for every negative amount on screen. */
 function signText(sign: string): string {

@@ -230,19 +230,23 @@ export function DeviceItem({
       >
         <div className={ROW_TEXT_CLASS}>
           <p className={NAME_CLASS}>{row.labelText}</p>
-          {/* below 640 px each fact keeps its own line (a dot would end or start one); from there the dot walks with the fact it opens */}
-          <p className={SUPPORT_CLASS}>
-            <span className="max-sm:block sm:inline-block">
-              Registrado em{" "}
-              <span className="whitespace-nowrap" title={row.registeredText}>
-                {row.registeredDay}
-              </span>
-            </span>{" "}
-            <span className="max-sm:block sm:inline-block">
-              <span className="max-sm:hidden">{"· "}</span>
-              Visto por último{" "}
-              <span className="whitespace-nowrap" title={row.lastSeenText}>
-                {row.lastSeenRecent}
+          {/* the dot lives in the left padding of the second fact and the row is pulled 0.75rem past the clip: when that fact wraps to the start of a line its dot falls outside the box and is cut, so a dot never begins or ends a line; below 640 px the facts stack with no dot */}
+          <p className={cn(SUPPORT_CLASS, "overflow-hidden")}>
+            <span className="flex flex-col sm:-ml-3 sm:flex-row sm:flex-wrap">
+              <span className="sm:pl-3">
+                Registrado em{" "}
+                <span className="whitespace-nowrap" title={row.registeredText}>
+                  {row.registeredDay}
+                </span>
+              </span>{" "}
+              <span className="relative sm:pl-3">
+                <span className="absolute left-0 w-3 text-center max-sm:hidden">
+                  ·
+                </span>{" "}
+                Visto por último{" "}
+                <span className="whitespace-nowrap" title={row.lastSeenText}>
+                  {row.lastSeenRecent}
+                </span>
               </span>
             </span>
           </p>

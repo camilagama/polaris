@@ -103,6 +103,16 @@ describe("o SKU na linha da variante do Estoque", () => {
     expect(line.classList.contains("font-mono")).toBe(false);
   });
 
+  it("guarda a palavra SKU e o código numa caixa só, que desce inteira em vez de quebrar no hífen", () => {
+    pageWith([entry({ sku: "CAN-BR-04" })]);
+    const code = variantLine().querySelector(".font-mono");
+    const box = code?.parentElement;
+    expect(box?.tagName).toBe("SPAN");
+    expect(box?.textContent).toBe("SKU CAN-BR-04");
+    expect(box?.classList.contains("inline-block")).toBe(true);
+    expect(box?.classList.contains("max-w-full")).toBe(true);
+  });
+
   it("sem SKU não escreve a palavra nem usa mono na linha da variante", () => {
     pageWith([entry({ sku: null })]);
     const line = variantLine();

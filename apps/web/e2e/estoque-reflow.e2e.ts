@@ -85,10 +85,15 @@ const rpc = (body: unknown) => ({
   headers: { ...WORKER_MARK },
 });
 
-async function openStock(page: Page, width: number, fontPixels: number) {
+async function openStock(
+  page: Page,
+  width: number,
+  fontPixels: number,
+  entries: readonly unknown[] = ENTRIES
+) {
   await openReflowViewport(page, { fontPixels, width });
   await page.route("**/rpc/inventory/listBalances", (route) =>
-    route.fulfill(rpc({ entries: ENTRIES, nextCursor: null }))
+    route.fulfill(rpc({ entries, nextCursor: null }))
   );
   await serveLabWorker(page);
   await page.clock.setFixedTime(NOW);
@@ -103,7 +108,7 @@ async function openStock(page: Page, width: number, fontPixels: number) {
     page.getByRole("heading", { exact: true, name: "Estoque" })
   ).toBeVisible();
   await expect(page.getByRole("listitem").first()).toBeVisible();
-  await expect(page.locator(ACTIONS)).toHaveCount(ENTRIES.length * 3);
+  await expect(page.locator(ACTIONS)).toHaveCount(entries.length * 3);
   await expectReflowFont(page, fontPixels);
 }
 
@@ -606,15 +611,15 @@ for (const width of [WIDE_WINDOW, 1024]) {
 
 const LINE_OFFSET_PIXELS = 1;
 
-const CONTAINER_LINE_REM = 42;
+const CONTAINER_LINE_REM = 48;
 
 reflowTest(
-  "a linha de contêiner das três colunas é de 42 rem, como o DESIGN.md diz",
+  "a linha de contêiner das três colunas é de 48 rem, como o DESIGN.md diz",
   async ({ page }) => {
     await openStock(page, WIDE_WINDOW, 16);
     expect(
       await containerLineRem(page),
-      `a regra das três colunas (o md:@2xl: da linha, em inventory-page.tsx) não está em ${CONTAINER_LINE_REM} rem (ou o seletor _18.5rem deixou de achá-la); se a linha mudou de propósito, mude o DESIGN.md (Estoque), o nome dos testes de fronteira e CONTAINER_LINE_REM juntos`
+      `a regra das três colunas (o md:@3xl: da linha, em inventory-page.tsx) não está em ${CONTAINER_LINE_REM} rem (ou o seletor _18.5rem deixou de achá-la); se a linha mudou de propósito, mude o DESIGN.md (Estoque), o nome dos testes de fronteira e CONTAINER_LINE_REM juntos`
     ).toEqual([CONTAINER_LINE_REM]);
   },
   { coarse: false }
@@ -625,7 +630,7 @@ for (const [side, sign] of [
   ["abaixo", -1],
 ] as const) {
   reflowTest(
-    `a linha de contêiner de 42 rem é medida pela largura da linha: logo ${side} dela as colunas ${sign > 0 ? "ficam lado a lado" : "empilham"}, com a janela de 1280 px`,
+    `a linha de contêiner de 48 rem é medida pela largura da linha: logo ${side} dela as colunas ${sign > 0 ? "ficam lado a lado" : "empilham"}, com a janela de 1280 px`,
     async ({ page }) => {
       await openStock(page, WIDE_WINDOW, 16);
       const [lineRem, ...others] = await containerLineRem(page);
@@ -657,7 +662,7 @@ for (const [side, sign] of [
 }
 
 reflowTest(
-  "numa linha de menos de 42 rem (a lateral aberta) o grupo desce para baixo dos valores, sem rolagem lateral",
+  "numa linha de menos de 48 rem (a lateral aberta) o grupo desce para baixo dos valores, sem rolagem lateral",
   async ({ page }) => {
     await openStock(page, 900, 16);
     await page.addStyleTag({
@@ -751,4 +756,122 @@ reflowTest(
     ).toBeLessThanOrEqual(320);
     expect(menu?.x ?? -1).toBeGreaterThanOrEqual(0);
   }
+);
+
+const SKU = "CAN-BR-04";
+const SKU_AT_THE_END = / · SKU CAN-BR-04$/;
+const SKU_WIDTHS = [360, 760, 1024, WIDE_WINDOW];
+const SWEEP_ROWS = 80;
+
+const variantOfLength = (length: number) =>
+  Array.from({ length }, (_, index) => (index % 5 === 4 ? " " : "a"))
+    .join("")
+    .trim();
+
+/** One variant per length, two characters apart, so that at every width one of them ends its first line inside the SKU. */
+const SKU_ENTRIES = Array.from({ length: SWEEP_ROWS }, (_, index) => ({
+  ...BASE,
+  movingAverageCost: null,
+  productId: id(100 + index),
+  productName: `Caneca esmaltada ${index + 1}`,
+  sku: SKU,
+  values: [
+    { optionName: "cor", optionValueName: variantOfLength(2 * index + 2) },
+  ],
+  variantId: id(200 + index),
+}));
+
+/** Per row, the lines the variant paragraph takes and the lines the "SKU <code>" box takes, read from the text as the screen lays it out. */
+function skuLines(page: Page) {
+  return page.evaluate(() => {
+    const lines = (range: Range) =>
+      new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)))
+        .size;
+    return [...document.querySelectorAll("li p")]
+      .filter((line) => line.textContent?.includes("SKU"))
+      .map((line) => {
+        const whole = document.createRange();
+        whole.selectNodeContents(line);
+        const code = line.querySelector(".font-mono");
+        const box = code?.parentElement;
+        if (!(code && box)) {
+          throw new Error("a SKU line lost its code or its box");
+        }
+        const sku = document.createRange();
+        sku.selectNodeContents(box);
+        const { left } = line.getBoundingClientRect();
+        return {
+          boxBlock: getComputedStyle(box).display,
+          boxLeft: box.getBoundingClientRect().left - left,
+          lineRight: line.getBoundingClientRect().right,
+          lines: lines(whole),
+          skuLines: lines(sku),
+          skuRight: sku.getBoundingClientRect().right,
+          text: line.textContent ?? "",
+        };
+      });
+  });
+}
+
+for (const width of SKU_WIDTHS) {
+  reflowTest(
+    `a ${width} px o SKU da variante fica inteiro numa linha, com a palavra SKU, e a linha quebra antes dele`,
+    async ({ page }) => {
+      await openStock(page, width, 16, SKU_ENTRIES);
+      const rows = await skuLines(page);
+      expect(rows).toHaveLength(SWEEP_ROWS);
+      for (const row of rows) {
+        expect(row.text, "o texto lido não muda").toMatch(SKU_AT_THE_END);
+        expect(row.skuLines, `SKU numa linha só: ${row.text}`).toBe(1);
+        expect(row.skuRight).toBeLessThanOrEqual(row.lineRight + 0.5);
+      }
+      expect(
+        rows.some((row) => row.lines > 1),
+        "alguma variante é comprida o bastante para quebrar a linha: sem isso o teste não prova nada"
+      ).toBe(true);
+      expect(
+        rows.some((row) => row.lines > 1 && row.boxLeft < 1),
+        "quando quebra, o SKU desce inteiro para o começo da linha de baixo"
+      ).toBe(true);
+    },
+    { coarse: false }
+  );
+}
+
+const SKU_UNKNOWN_WIDTH = 760;
+
+reflowTest(
+  `a ${SKU_UNKNOWN_WIDTH} px Custo desconhecido fica numa linha só, também na linha de Informar custo`,
+  async ({ page }) => {
+    await openStock(page, SKU_UNKNOWN_WIDTH, 16);
+    const unknown = page.getByText("Custo desconhecido", { exact: true });
+    await expect(unknown).toHaveCount(2);
+    const lines = await unknown.evaluateAll((elements) =>
+      elements.map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top))
+        ).size;
+      })
+    );
+    expect(lines).toEqual([1, 1]);
+    await assertNoPageScroll(page);
+  },
+  { coarse: false }
+);
+
+reflowTest(
+  "a 360 px um SKU mais largo que a própria linha quebra por dentro e não passa do cartão",
+  async ({ page }) => {
+    const long = "X".repeat(70);
+    await openStock(page, 360, 16, [
+      { ...SKU_ENTRIES[0], sku: long, variantId: id(300) },
+    ]);
+    const [row] = await skuLines(page);
+    expect(row?.skuRight).toBeLessThanOrEqual((row?.lineRight ?? 0) + 0.5);
+    expect(row?.skuLines).toBeGreaterThan(1);
+    await assertNoPageScroll(page);
+  },
+  { coarse: false }
 );

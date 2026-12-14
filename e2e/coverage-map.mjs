@@ -387,7 +387,7 @@ export const FILE_SCREENS = [
       "apps/web/src/catalog/products-link-model.ts",
       "apps/web/src/subscription/limit-help-model.ts",
     ],
-    screens: ["dashboard", "home", "inventory", "products", "settings"],
+    screens: ["dashboard", "home", "inventory", "products", "sale", "settings"],
   },
   {
     files: ["apps/web/src/subscription/limit-help.tsx"],
@@ -922,6 +922,10 @@ export const SPEC_SCREENS = {
   "apps/web/e2e/dashboard/caixa-do-grafico.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/faixa-de-kpis.e2e.ts": ["home", "dashboard"],
   "apps/web/e2e/dashboard/grafico-e-periodos.e2e.ts": ["home", "dashboard"],
+  "apps/web/e2e/dashboard/margem-percentual-encolhe.e2e.ts": [
+    "home",
+    "dashboard",
+  ],
   "apps/web/e2e/dashboard/mes-e-copia.e2e.ts": [
     "home",
     "sale",

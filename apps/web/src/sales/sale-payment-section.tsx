@@ -114,6 +114,14 @@ const adjustmentTypeOptions: ChoiceOption[] = [
   { id: "fixed", label: "Valor fixo (R$)" },
   { id: "percentage", label: "Percentual (%)" },
 ];
+/** A choice that is not in the list yet (the profiles are still loading, or it was archived) shows the placeholder, never its raw id. */
+function listedChoice(
+  options: readonly ChoiceOption[],
+  choice: string
+): string {
+  return options.some((option) => option.id === choice) ? choice : "";
+}
+
 const noProfileOption: ChoiceOption = {
   id: NO_PROFILE_CHOICE,
   label: "Não informar",
@@ -576,6 +584,7 @@ function PartFields({
 }: PartFieldsProps) {
   const prefix = `sale-part-${ordinal}`;
   const card = payment.method === "credit_card";
+  const partProfileOptions = [noProfileOption, ...profileOptions];
   return (
     <InsetBlock
       aria-labelledby={`${prefix}-title`}
@@ -661,9 +670,9 @@ function PartFields({
         id={`${prefix}-profile`}
         label="Forma de receber"
         onChange={onProfileChange}
-        options={[noProfileOption, ...profileOptions]}
+        options={partProfileOptions}
         placeholder="Escolha uma forma de receber"
-        value={profile.choice}
+        value={listedChoice(partProfileOptions, profile.choice)}
       />
       {showReview && profile.reviewNotice ? (
         <ReviewNotice
@@ -1355,7 +1364,7 @@ function SinglePayment({
         onChange={onProfileChange}
         options={options}
         placeholder="Escolha uma forma de receber"
-        value={form.profile.choice}
+        value={listedChoice(options, form.profile.choice)}
       />
     </>
   );

@@ -557,7 +557,7 @@ export function ProductsCard(props: ProductsCardProps) {
           />
         ) : (
           <>
-            <ProductSearch onChange={setQuery} value={query} />
+            <ProductSearch fill onChange={setQuery} value={query} />
             {/* "Mostrar todos" and "Tirar todos" keep acting on every active product, not on the search */}
             {query.trim() !== "" && found.length > 0 ? (
               <p aria-live="polite" className={SUPPORT_CLASS}>

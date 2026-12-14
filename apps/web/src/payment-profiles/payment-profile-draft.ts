@@ -68,7 +68,7 @@ export const hasFixed = (fee: FeeDraft) =>
 export const hasPercentage = (fee: FeeDraft) =>
   fee.mode === "percentage" || fee.mode === "fixed_and_percentage";
 
-/** The keyboard types a comma; the server wants a point (unless the text has both, which is left to be refused). */
+/** The person types and reads a comma; the server wants a point (unless the text has both, which is left to be refused). */
 export function decimalInputValue(value: string): string {
   if (value.includes(",") && value.includes(".")) {
     return value;
@@ -116,7 +116,7 @@ function feeInput(fee: FeeDraft): PaymentFeeConfigurationReadModel {
     mode: fee.mode,
     percentage:
       hasPercentage(fee) && fee.percentage.trim()
-        ? fee.percentage.trim()
+        ? decimalInputValue(fee.percentage.trim())
         : null,
   };
 }
@@ -168,7 +168,7 @@ function feeProblems(
     problems[ruleFieldId(rule, `${part}-fixed`)] = FIXED_RULE_TEXT;
   }
   const percentage = hasPercentage(fee)
-    ? percentageProblem(fee.percentage)
+    ? percentageProblem(decimalInputValue(fee.percentage))
     : null;
   if (percentage) {
     problems[ruleFieldId(rule, `${part}-percentage`)] = percentage;

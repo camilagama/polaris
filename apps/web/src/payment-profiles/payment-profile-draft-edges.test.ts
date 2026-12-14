@@ -12,7 +12,7 @@ import {
 const typedFee = (mode: RuleDraft["processingFee"]["mode"]) => ({
   fixedAmount: "0,50",
   mode,
-  percentage: "2.5",
+  percentage: "2,5",
 });
 
 const named = (changes: Partial<RuleDraft>): ProfileDraft => ({

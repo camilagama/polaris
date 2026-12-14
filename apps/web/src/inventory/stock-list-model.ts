@@ -79,7 +79,7 @@ export function stockListRequest(
   cursor: string | null,
   withCover = false
 ): ListBalancesInput {
-  const query = filters.query.trim();
+  const query = filters.query.trim().slice(0, STOCK_QUERY_MAX);
   return {
     limit: STOCK_PAGE_SIZE,
     organizationId,
