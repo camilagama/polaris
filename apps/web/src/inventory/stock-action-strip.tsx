@@ -1,5 +1,6 @@
 import { type MouseEvent, useCallback } from "react";
 import { ActionStrip } from "@/ui/action-strip";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import type { StockAttentionLink } from "./stock-list-model";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
@@ -57,7 +58,9 @@ export function StockActionStrip({
     return null;
   }
   return (
-    <ActionStrip className="items-center [&_svg]:translate-y-0">
+    <ActionStrip
+      className={`${REGISTRY_LIST_WIDTH} items-center [&_svg]:translate-y-0`}
+    >
       {links.map((link, position) => (
         <AttentionLink
           first={position === 0}

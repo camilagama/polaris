@@ -3,6 +3,7 @@ import type {
   PaymentProfileReadModel,
   PaymentProfileRuleInput,
 } from "@polaris/contracts";
+import { Money } from "@polaris/domain/money/money";
 import { MAX_EXPECTED_SETTLEMENT_DAYS } from "@polaris/domain/sales/payment-profile";
 import { moneyInputText } from "../expenses/expense-model";
 import { formatQuantity } from "../lib/format";
@@ -99,12 +100,38 @@ export function profileDraft(profile: PaymentProfileReadModel): ProfileDraft {
   };
 }
 
-/** The same rate typed with a comma or a point is the same rate, so it is not a change. */
+const PLAIN_DECIMAL = /^(\d+)(?:\.(\d+))?$/;
+const LEADING_ZEROS = /^0+(?=\d)/;
+
+/**
+ * The same rate typed with a comma or a point, or with trailing zeros, is the same rate, so it is not a change.
+ * Trimmed on the digits, not through Number, so a long decimal is not rounded into another one; text that is not
+ * a plain decimal stays as typed, so a real change is never hidden.
+ */
+function withoutTrailingZeros(digits: string): string {
+  let end = digits.length;
+  while (end > 0 && digits[end - 1] === "0") {
+    end -= 1;
+  }
+  return digits.slice(0, end);
+}
+
+function decimalDraftValue(text: string): string {
+  const value = decimalInputValue(text.trim());
+  const match = PLAIN_DECIMAL.exec(value);
+  if (!match) {
+    return value;
+  }
+  const whole = (match[1] ?? "").replace(LEADING_ZEROS, "");
+  const fraction = withoutTrailingZeros(match[2] ?? "");
+  return fraction === "" ? whole : `${whole}.${fraction}`;
+}
+
 function normalizedFeeDraft(fee: FeeDraft): FeeDraft {
   return {
     ...fee,
-    fixedAmount: decimalInputValue(fee.fixedAmount.trim()),
-    percentage: decimalInputValue(fee.percentage.trim()),
+    fixedAmount: decimalDraftValue(fee.fixedAmount),
+    percentage: decimalDraftValue(fee.percentage),
   };
 }
 
@@ -166,9 +193,17 @@ function settlementProblem(days: string): string | null {
   return wholeNumberProblem(days, 0) ? SETTLEMENT_RULE_TEXT : null;
 }
 
+/**
+ * The server reads a fixed fee with `Money.from` and refuses a negative one, so the field is checked by the same
+ * parser: what `Number()` accepts (3 decimals, exponent, sign, hex) is not what the server accepts.
+ * `payment-profile-fixed-fee-server-rule.test.ts` holds this to `normalizePaymentProfile`.
+ */
 function fixedProblem(text: string): boolean {
-  const value = decimalInputValue(text.trim());
-  return value === "" || !Number.isFinite(Number(value)) || Number(value) < 0;
+  try {
+    return Money.from(decimalInputValue(text.trim())).minorUnits < 0n;
+  } catch {
+    return true;
+  }
 }
 
 function feeProblems(

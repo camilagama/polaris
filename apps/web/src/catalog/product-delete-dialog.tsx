@@ -190,9 +190,7 @@ function DeleteBody({
   return (
     <form className="-m-4 grid gap-4 p-4" noValidate onSubmit={handleSubmit}>
       <DialogHeader>
-        <DialogTitle className="[overflow-wrap:anywhere]">
-          Excluir produto “{product.name}”?
-        </DialogTitle>
+        <DialogTitle>Excluir produto “{product.name}”?</DialogTitle>
         <DialogDescription render={<div />}>
           <p>
             Não dá para desfazer. As vendas antigas continuam no histórico, com

@@ -17,6 +17,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { quantityText } from "../lib/count-text";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { sumBrlAmounts } from "../lib/sum-brl";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { LoadError } from "./expense-fields";
 import { formatMonthLabel } from "./expense-model";
 import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
@@ -358,7 +359,13 @@ export function ExpenseList({
   const total = loadedTotal(state);
   const count = showTotal ? countLabel(state.count) : "";
   let block = (
-    <ListBlock count={count} id={LIST_TITLE_ID} state="rows" title={LIST_TITLE}>
+    <ListBlock
+      className={REGISTRY_LIST_WIDTH}
+      count={count}
+      id={LIST_TITLE_ID}
+      state="rows"
+      title={LIST_TITLE}
+    >
       {period}
       {expenses.map((expense) => (
         <ExpenseRow
@@ -389,6 +396,7 @@ export function ExpenseList({
   if (unknown) {
     block = (
       <ListBlock
+        className={REGISTRY_LIST_WIDTH}
         count={count}
         id={LIST_TITLE_ID}
         skeleton={<RowSkeleton mark="none" value />}
@@ -402,6 +410,7 @@ export function ExpenseList({
   } else if (expenses.length === 0) {
     block = (
       <ListBlock
+        className={REGISTRY_LIST_WIDTH}
         count={count}
         emptyNotice={
           <EmptyExpenses filters={filters} onClearFilters={onClearFilters} />

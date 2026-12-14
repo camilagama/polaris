@@ -57,6 +57,9 @@ export function initialTimezone(device: string = defaultTimezone()): string {
 /** When the session is over the card says only what failed; the shell notice carries the sentence and "Entrar de novo". */
 export const SETUP_SESSION_ENDED = "A loja não foi aberta.";
 
+/** The server counts closing, closed and purge-pending stores; a purged store has no membership left, so it frees the slot. */
+const SETUP_LIMIT_REACHED = `Sua conta já tem duas lojas encerradas e não pode abrir outra agora. Uma vaga abre quando uma delas for apagada de vez. Dúvidas: ${SUPPORT_EMAIL}.`;
+
 export function isValidTimezone(timezone: string): boolean {
   try {
     return (
@@ -113,6 +116,9 @@ export function setupErrorMessage(error: unknown): string {
   }
   if (code === "BAD_REQUEST") {
     return "O nome ou o horário foram recusados. Revise os campos.";
+  }
+  if (reason === "organization_limit_reached") {
+    return SETUP_LIMIT_REACHED;
   }
   if (code === "CONFLICT" || reason === "multiple_existing_organizations") {
     return `Sua conta já tem uma loja que não abriu sozinha. Escreva para o suporte: ${SUPPORT_EMAIL}.`;
