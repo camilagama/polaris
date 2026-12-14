@@ -152,6 +152,8 @@ export function ResultAlert({
 }
 
 interface ResultNoticeProps {
+  /** Extra classes of the region, such as the width of the frame the message talks about. */
+  className?: string | undefined;
   error?: string | null | undefined;
   errorExtra?: ReactNode;
   /** The success sentence, with the links that may go with it. */
@@ -179,6 +181,7 @@ interface ResultNoticeProps {
  * without a message.
  */
 export function ResultNotice({
+  className,
   error,
   errorExtra,
   notice,
@@ -213,7 +216,7 @@ export function ResultNotice({
     // biome-ignore lint/a11y/useSemanticElements: see above
     <div
       aria-labelledby={labelledBy}
-      className="focus-ring grid gap-2 rounded-lg"
+      className={cn("focus-ring grid gap-2 rounded-lg", className)}
       ref={regionRef}
       role="group"
       tabIndex={-1}

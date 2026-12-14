@@ -13,6 +13,10 @@ describe("countText", () => {
   it("usa o plural acima de um", () => {
     expect(countText(2, "alteração", "alterações")).toBe("2 alterações");
   });
+
+  it("separa o milhar", () => {
+    expect(countText(1000, "alteração", "alterações")).toBe("1.000 alterações");
+  });
 });
 
 describe("pluralWord", () => {

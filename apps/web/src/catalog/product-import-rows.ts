@@ -5,6 +5,7 @@ import {
   MAX_PRODUCT_DESCRIPTION_LENGTH,
   MAX_PRODUCT_NAME_LENGTH,
 } from "@polaris/domain/catalog/product";
+import { formatQuantity } from "../lib/format";
 import {
   decodeSpreadsheet,
   IMPORT_MAX_COLUMNS,
@@ -177,8 +178,8 @@ export const IMPORT_FILE_PROBLEM_MESSAGES: Record<ImportFileProblem, string> = {
     "Uma aspa abre e não fecha no arquivo. Confira se ele foi salvo como CSV.",
 };
 
-export const NAME_TOO_LONG = `O nome pode ter até ${MAX_PRODUCT_NAME_LENGTH} caracteres.`;
-export const DESCRIPTION_TOO_LONG = `A descrição pode ter até ${MAX_PRODUCT_DESCRIPTION_LENGTH} caracteres.`;
+export const NAME_TOO_LONG = `O nome pode ter até ${formatQuantity(MAX_PRODUCT_NAME_LENGTH)} caracteres.`;
+export const DESCRIPTION_TOO_LONG = `A descrição pode ter até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)} caracteres.`;
 export const FORBIDDEN_CHARACTER =
   "Tem um caractere que não pode ser usado (de controle ou que inverte o texto).";
 export const NAME_LINE_BREAK =

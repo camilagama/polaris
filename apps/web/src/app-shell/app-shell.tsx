@@ -49,6 +49,7 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import { canManageBilling } from "../lib/billing-access";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { pluralWord } from "../lib/count-text";
+import { formatQuantity } from "../lib/format";
 import { RETRY_TEXT } from "../lib/retry-text";
 import {
   type CurrentOrganization,
@@ -133,8 +134,8 @@ function countText(count: number): string {
 }
 
 /** How a screen reader hears the count beside "Pendências" (the badge is only drawn). */
-function attentionCountText(count: number): string {
-  return `${count} ${pluralWord(count, "registro recusado", "registros recusados")}`;
+export function attentionCountText(count: number): string {
+  return `${formatQuantity(count)} ${pluralWord(count, "registro recusado", "registros recusados")}`;
 }
 
 /** A destination of the menu: the current one has `aria-current="page"`, the fill and the weight of the row (no dot), Pendências its count. */

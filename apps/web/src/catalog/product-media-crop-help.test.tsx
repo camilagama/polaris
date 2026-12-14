@@ -1,6 +1,7 @@
 import { MAX_MEDIA_OUTPUT_EDGE } from "@polaris/domain/catalog/media";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { formatQuantity } from "@/lib/format";
 import { ProductMediaCropField } from "./product-media-crop";
 
 const HELP_PARAGRAPH = /<p[^>]*id="product-media-crop-help"[^>]*>(.*?)<\/p>/;
@@ -34,11 +35,13 @@ function renderHelp(): string {
 describe("ajuda do recorte", () => {
   it("mostra a frase de sempre", () => {
     expect(renderHelp()).toBe(
-      "A imagem é guardada com no máximo 1200 px, na mesma proporção, e nunca é ampliada."
+      "A imagem é guardada com no máximo 1.200 px, na mesma proporção, e nunca é ampliada."
     );
   });
 
   it("lê o limite do domínio", () => {
-    expect(renderHelp()).toContain(`${MAX_MEDIA_OUTPUT_EDGE} px`);
+    expect(renderHelp()).toContain(
+      `${formatQuantity(MAX_MEDIA_OUTPUT_EDGE)} px`
+    );
   });
 });

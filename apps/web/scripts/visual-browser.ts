@@ -29,6 +29,49 @@ export const VISUAL_WS_ENV = "POLARIS_VISUAL_WS";
 /** The project of `playwright.pwa.config.ts` that runs the visual spec, and only it. */
 export const VISUAL_PROJECT = "chromium-visual";
 
+/** The visual spec: a file filter of Playwright is a regex matched anywhere in the path, so a fragment of this one selects it. */
+const VISUAL_SPEC = "e2e-pwa/ui-visual.e2e.ts";
+
+const REGEX_METACHARACTER = /[.*+?^${}()|[\]\\]/;
+const TRAILING_END_ANCHOR = /\$$/;
+const ESCAPED_CHARACTER = /\\([.*+?^${}()|[\]\\])/g;
+
+/**
+ * The CI hands Playwright each spec as the filter `filtersOf` builds (`scripts/ci-shard-plan.mjs`): `/`, the path
+ * with its regex characters escaped, `$/`. This turns that form back into the plain path. Any other argument comes
+ * back as it was, and so does a regex with an unescaped metacharacter, which then names no spec file.
+ */
+function filterPath(arg: string) {
+  if (arg.length < 2 || !arg.startsWith("/") || !arg.endsWith("/")) {
+    return arg;
+  }
+  const body = arg.slice(1, -1).replace(TRAILING_END_ANCHOR, "");
+  if (REGEX_METACHARACTER.test(body.replace(ESCAPED_CHARACTER, ""))) {
+    return arg;
+  }
+  return body.replace(ESCAPED_CHARACTER, "$1");
+}
+
+/**
+ * Whether a run of the pwa suite may include the visual spec, from the arguments given to Playwright. Only a list of
+ * spec files that is sure to leave it out answers `false`: a flag value (`--grep x`), no file at all or a regex that
+ * is not read can still select it, so the image is started.
+ */
+export function visualSpecMayRun(args: string[]) {
+  const positionals = args
+    .filter(
+      (arg, index) => !arg.startsWith("-") && args[index - 1] !== "--project"
+    )
+    .map(filterPath);
+  return !(
+    positionals.length > 0 &&
+    positionals.every((arg) => arg.endsWith(".e2e.ts")) &&
+    !positionals.some(
+      (arg) => arg.endsWith(VISUAL_SPEC) || VISUAL_SPEC.includes(arg)
+    )
+  );
+}
+
 /** `use.connectOptions` of the visual project: the server of the image, or nothing (and the spec fails). */
 export function visualConnectOptions() {
   const wsEndpoint = process.env[VISUAL_WS_ENV];
