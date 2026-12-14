@@ -34,6 +34,18 @@ const SIZES = [
   { height: 740, width: 360 },
 ] as const;
 
+/** The size the card gives a figure that fits: the token itself, which is smaller under a coarse pointer. */
+function tokenSize(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement("p");
+    probe.style.fontSize = "var(--text-value-lg)";
+    document.body.append(probe);
+    const size = Number.parseFloat(getComputedStyle(probe).fontSize);
+    probe.remove();
+    return size;
+  });
+}
+
 function marginFigure(page: Page) {
   const value = card(page, CARD.margin).locator("[data-kpi-value]");
   return value.evaluate((element) => {
@@ -70,13 +82,13 @@ test.describe("o percentual da Margem encolhe a letra para caber, como o dinheir
       expect(figure.overBox).toBeLessThan(figure.fontSize / 2);
       expect(figure.fontSize).toBeGreaterThanOrEqual(14);
       expect(figure.scrollOverflow).toBeLessThanOrEqual(0);
-      if (width >= 1280) {
-        expect(figure.fontSize).toBeLessThan(26);
+      if (width >= 1280 && !test.info().project.name.includes("mobile")) {
+        expect(figure.fontSize).toBeLessThan(await tokenSize(page));
       }
     });
   }
 
-  test("a 1280 px o percentual que já cabia fica no tamanho de hoje, de 26 px", async ({
+  test("a 1280 px o percentual que já cabia fica no tamanho do token do cartão", async ({
     page,
   }) => {
     await page.setViewportSize({ height: 800, width: 1280 });
@@ -85,7 +97,7 @@ test.describe("o percentual da Margem encolhe a letra para caber, como o dinheir
     await openDashboard(page, server);
     await expect(card(page, CARD.margin)).toContainText("52,69%");
     const figure = await marginFigure(page);
-    expect(figure.fontSize).toBe(26);
+    expect(figure.fontSize).toBe(await tokenSize(page));
     expect(figure.right).toBeLessThanOrEqual(figure.areaRight);
   });
 });
