@@ -615,6 +615,54 @@ for (const width of FORM_WIDTHS) {
   });
 }
 
+const LONG_NAME =
+  "qa-perfil-taxa-alta (teste QA com um nome comprido que ocupa mais de uma linha, nao e seed)";
+const BADGE_TO_ACTION_MIN_GAP = 12;
+
+for (const state of [
+  { action: "Mais ações para", badge: "Ativo", status: "active" },
+  {
+    action: "Restaurar forma de receber",
+    badge: "Arquivado",
+    status: "archived",
+  },
+] as const) {
+  test(`a 760 px, com o nome em mais de uma linha, a etiqueta ${state.badge} fica ao menos ${BADGE_TO_ACTION_MIN_GAP} px antes do controle da ponta`, async ({
+    page,
+  }, testInfo) => {
+    onlyDesktop(testInfo.project.name);
+    await page.setViewportSize({ height: 800, width: 760 });
+    await openServerScreen(page, {
+      lists: [answer([profile(7, LONG_NAME, state.status)])],
+    });
+
+    if (state.status === "archived") {
+      await page.getByRole("checkbox", { name: "Incluir arquivados" }).check();
+    }
+    const row = page.locator("[data-profile-id]").first();
+    const name = row.getByText(LONG_NAME, { exact: true });
+    const badge = row.getByText(state.badge, { exact: true });
+    const action = row.getByRole("button", {
+      name: new RegExp(`^${state.action}`),
+    });
+    const [nameBox, badgeBox, actionBox] = await Promise.all([
+      name.boundingBox(),
+      badge.boundingBox(),
+      action.boundingBox(),
+    ]);
+    if (!(nameBox && badgeBox && actionBox)) {
+      throw new Error("the name, the badge or the action has no box");
+    }
+    const lineHeight = await name.evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).lineHeight)
+    );
+    expect(nameBox.height).toBeGreaterThan(lineHeight * 1.5);
+    expect(actionBox.x - (badgeBox.x + badgeBox.width)).toBeGreaterThanOrEqual(
+      BADGE_TO_ACTION_MIN_GAP
+    );
+  });
+}
+
 function boxOf(locator: ReturnType<Page["locator"]>) {
   return locator.evaluate((element) => {
     const style = getComputedStyle(element);
