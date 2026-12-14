@@ -103,6 +103,8 @@ export function createUpdateStore({
 }: UpdateStoreOptions): UpdateStore {
   let registration: RegistrationLike | null = null;
   let source = workSource;
+  // true while `current` came from the page itself, which carries no worker code to compare
+  let currentFromPage = !container.controller;
   let snapshot: UpdateSnapshot = {
     // a page under a worker asks it (`attach`); one without needs no wait to know its build
     current: container.controller ? null : pageBuild(),
@@ -140,12 +142,16 @@ export function createUpdateStore({
       return null;
     }
   }
-  /** The same files and the same worker: a worker whose code changed is a build like any other. */
+  /**
+   * The same files and the same worker: a worker whose code changed is a build like any other. A build the page read
+   * from itself (the meta tag carries no worker code) is compared by id alone; one a worker reported, by id and code.
+   */
   const sameContent = (build: BuildInfo | null) =>
     build !== null &&
-    build.workerId !== null &&
     snapshot.current?.id === build.id &&
-    snapshot.current.workerId === build.workerId;
+    (currentFromPage ||
+      (build.workerId !== null &&
+        snapshot.current.workerId === build.workerId));
   const firstSeenOf = (build: BuildInfo | null) => {
     const at = now();
     const seenAt = build?.seenAt ?? null;
@@ -228,9 +234,9 @@ export function createUpdateStore({
   return {
     async attach(next) {
       registration = next;
-      set({
-        current: (await buildInfoOf(container.controller)) ?? pageBuild(),
-      });
+      const answered = await buildInfoOf(container.controller);
+      currentFromPage = answered === null;
+      set({ current: answered ?? pageBuild() });
       container.addEventListener("controllerchange", () => {
         onControllerChange().catch(() => undefined);
       });
