@@ -3373,7 +3373,7 @@ export function confirmedSaleView(
       ? "Esta venda já estava confirmada. Nada foi duplicado."
       : "Venda registrada.",
     items: confirmedItems(sale),
-    note: "A forma de pagamento não comprova o recebimento. Taxas e prazo são estimativas.",
+    note: "O método não comprova o recebimento. Taxas e prazo são estimativas.",
     paymentDetails: confirmedPaymentDetails(sale),
     ...paymentPartsField(sale),
     replayed: sale.replayed,
