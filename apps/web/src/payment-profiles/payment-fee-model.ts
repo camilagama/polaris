@@ -54,7 +54,8 @@ export function formatFeePercentage(value: string): string {
 
 /**
  * A stored percentage as the field is filled when a profile is edited: without the trailing zeros the server
- * adds ("3.000000" becomes "3"), keeping every digit that means something so saving does not change the rate.
+ * adds ("3.000000" becomes "3") and with the comma the person types ("2.500000" becomes "2,5"), keeping every
+ * digit that means something so saving does not change the rate.
  */
 export function percentageFieldText(value: string | null): string {
   if (value === null) {
@@ -63,7 +64,10 @@ export function percentageFieldText(value: string | null): string {
   if (!value.includes(".")) {
     return value;
   }
-  return value.replace(TRAILING_ZEROS, "").replace(TRAILING_DOT, "");
+  return value
+    .replace(TRAILING_ZEROS, "")
+    .replace(TRAILING_DOT, "")
+    .replace(".", ",");
 }
 
 /** The settlement of a rule as the list says it: "1 dia", "30 dias", or "não informado" when it was left empty. */

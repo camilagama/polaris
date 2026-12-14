@@ -36,8 +36,9 @@ describe("formatFeePercentage (U-30)", () => {
 describe("percentageFieldText (U-30)", () => {
   it("fills the field without the zeros the server adds, keeping the digits that count", () => {
     expect(percentageFieldText("3.000000")).toBe("3");
-    expect(percentageFieldText("2.500000")).toBe("2.5");
-    expect(percentageFieldText("2.123456")).toBe("2.123456");
+    expect(percentageFieldText("2.500000")).toBe("2,5");
+    expect(percentageFieldText("2.123456")).toBe("2,123456");
+    expect(percentageFieldText("0.500000")).toBe("0,5");
     expect(percentageFieldText("100")).toBe("100");
     expect(percentageFieldText(null)).toBe("");
   });
