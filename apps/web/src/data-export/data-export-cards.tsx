@@ -117,7 +117,7 @@ function FormatChoice({
     <Field className="items-start" orientation="horizontal">
       <Checkbox
         checked={checked}
-        className="mt-0.5"
+        className="mt-[1.625px] touch:mt-[0.625px]"
         disabled={disabled}
         id={id}
         onCheckedChange={handleChange}
