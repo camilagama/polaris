@@ -279,7 +279,7 @@ function GoalCreateContent({
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const result = validateGoalDraft(draft);
+      const result = validateGoalDraft(draft, today);
       if (result.input === null) {
         setErrors(result.errors);
         const first = GOAL_DRAFT_FIELDS.find((field) => result.errors[field]);
@@ -290,7 +290,7 @@ function GoalCreateContent({
       }
       await onSave(result.input);
     },
-    [draft, onSave]
+    [draft, onSave, today]
   );
 
   return (
