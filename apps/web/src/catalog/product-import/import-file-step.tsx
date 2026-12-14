@@ -101,8 +101,14 @@ export function ImportFileStep({
               {reading ? "Lendo o arquivo…" : "Ver a prévia"}
             </Button>
             {needsFile ? (
+              // from md up the margin cancels the phrase's own width in the column: the column stays the button's, so
+              // the footer's gap-3 is the distance to "Cancelar", and the phrase grows to the left, right edges
+              // aligned (it must fit in 20rem plus the button)
               <p
-                className={cn(SUPPORT_CLASS, "md:text-right")}
+                className={cn(
+                  SUPPORT_CLASS,
+                  "md:-ms-80 md:w-max md:whitespace-nowrap"
+                )}
                 id={IMPORT_PREVIEW_REASON_ID}
               >
                 Escolha um arquivo primeiro.
