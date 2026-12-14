@@ -178,6 +178,8 @@ export const RECOGNIZING_SLOW_TEXT =
   "Não foi possível reconhecer este aparelho agora. Recarregue a página ou tente novamente com uma conexão melhor.";
 /** The plan of the store does not include the offline mode: the sentence the Pendências screen uses for the same cause. */
 export const RECOGNIZING_PLAN_TEXT = "Usar sem conexão faz parte do plano Pro.";
+/** The Aparelhos line for the same cause: the shared plan sentence plus what it costs here, since without the runtime the screen cannot tell which row is this browser. */
+export const RECOGNIZING_PLAN_REVOKE_TEXT = `${RECOGNIZING_PLAN_TEXT} Sem o plano, não dá para revogar aparelhos por aqui.`;
 /** The legal acceptance is pending: accepting is the way out. */
 export const RECOGNIZING_LEGAL_TEXT =
   "Aceite os Termos de Uso e a Política de Privacidade para reconhecer este aparelho.";
@@ -233,7 +235,7 @@ export function recognitionText(
     return RECOGNIZING_SLOW_TEXT;
   }
   if (reason === PLAN_REFUSED_REASON) {
-    return RECOGNIZING_PLAN_TEXT;
+    return RECOGNIZING_PLAN_REVOKE_TEXT;
   }
   if (reason === LEGAL_ACCEPTANCE_REASON) {
     return RECOGNIZING_LEGAL_TEXT;

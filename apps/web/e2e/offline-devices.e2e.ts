@@ -1721,12 +1721,14 @@ const RECOGNIZING_BY_CAUSE = [
     name: "o plano não inclui o modo offline",
     reason: "entitlement_denied",
     sentence: "Usar sem conexão faz parte do plano Pro.",
+    revokeNote: "não dá para revogar aparelhos por aqui",
   },
   {
     name: "o aceite dos termos está pendente",
     reason: "legal_acceptance_required",
     sentence:
       "Aceite os Termos de Uso e a Política de Privacidade para reconhecer este aparelho.",
+    revokeNote: null,
   },
 ] as const;
 
@@ -1748,6 +1750,11 @@ for (const cause of RECOGNIZING_BY_CAUSE) {
     await expect(page.getByText(RECOGNIZING_SLOW)).toHaveCount(0);
     await expect(page.getByText(RECOGNIZING_UNAVAILABLE)).toHaveCount(0);
     await expect(recognition).not.toContainText(INTERNET_WORD);
+    if (cause.revokeNote === null) {
+      await expect(recognition).not.toContainText("revogar aparelhos");
+    } else {
+      await expect(recognition).toContainText(cause.revokeNote);
+    }
     await expect(askRevoke(page, "Celular da Ana")).toBeDisabled();
   });
 }

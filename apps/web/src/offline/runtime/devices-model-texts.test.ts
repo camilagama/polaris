@@ -105,7 +105,7 @@ describe("the words while this device is not known", () => {
       "Entre de novo para reconhecer este aparelho."
     );
     expect(recognitionText("slow", "unavailable", "entitlement_denied")).toBe(
-      "Usar sem conexão faz parte do plano Pro."
+      "Usar sem conexão faz parte do plano Pro. Sem o plano, não dá para revogar aparelhos por aqui."
     );
     expect(
       recognitionText("slow", "unavailable", "legal_acceptance_required")
