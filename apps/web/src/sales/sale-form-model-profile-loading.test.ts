@@ -4,6 +4,7 @@ import {
   createBlankSaleForm,
   evaluateSaleForm,
   formFieldKeys,
+  NO_PROFILE_CHOICE,
   type SaleFormState,
   selectItemProduct,
   selectItemVariant,
@@ -18,6 +19,8 @@ import {
 } from "./sale-form-model";
 
 const profileId = "44444444-4444-4444-8444-444444444444";
+const READ_FAILED_MESSAGE =
+  "Não foi possível ler as formas de receber. Tente novamente ou escolha “Não informar”.";
 const STALE_MESSAGE =
   "A forma de receber escolhida não está na lista de formas de receber ativas. Escolha novamente.";
 
@@ -66,12 +69,13 @@ function splitFormWithSecondProfileChosen(): SaleFormState {
 function evaluate(
   form: SaleFormState,
   profiles: readonly PaymentProfileReadModel[],
-  profilesReady: boolean
+  profilesReady: boolean,
+  { profilesFailed = false, showRequired = true } = {}
 ) {
   return evaluateSaleForm(
     form,
-    { profiles, profilesReady, stock: {} },
-    { showRequired: true }
+    { profiles, profilesFailed, profilesReady, stock: {} },
+    { showRequired }
   );
 }
 
@@ -101,5 +105,55 @@ describe("a profile chosen before the profile list is read", () => {
     expect(read.errors[formFieldKeys.secondProfile]).toBe(
       "A forma de receber da parte 2 não está na lista de formas de receber ativas. Escolha novamente."
     );
+  });
+});
+
+describe("a profile chosen while reading the profile list failed", () => {
+  const failed = { profilesFailed: true };
+
+  it("says the read failed, and only once the person tries to confirm", () => {
+    const touched = evaluate(formWithProfileChosen(), [], false, failed);
+    expect(touched.errors[formFieldKeys.profile]).toBe(READ_FAILED_MESSAGE);
+    expect(touched.firstIssueKey).toBe(formFieldKeys.profile);
+    expect(touched.body).toBeNull();
+    const untouched = evaluate(formWithProfileChosen(), [], false, {
+      profilesFailed: true,
+      showRequired: false,
+    });
+    expect(untouched.errors[formFieldKeys.profile]).toBeUndefined();
+    expect(untouched.body).toBeNull();
+  });
+
+  it("says it for the second part of a split too", () => {
+    const touched = evaluate(
+      splitFormWithSecondProfileChosen(),
+      [],
+      false,
+      failed
+    );
+    expect(touched.errors[formFieldKeys.secondProfile]).toBe(
+      READ_FAILED_MESSAGE
+    );
+    const untouched = evaluate(splitFormWithSecondProfileChosen(), [], false, {
+      profilesFailed: true,
+      showRequired: false,
+    });
+    expect(untouched.errors[formFieldKeys.secondProfile]).toBeUndefined();
+  });
+
+  it('leaves "Não informar" free to go on', () => {
+    const form = selectProfileChoice(
+      formWithProfileChosen(),
+      NO_PROFILE_CHOICE,
+      []
+    );
+    const evaluation = evaluate(form, [], false, failed);
+    expect(evaluation.errors[formFieldKeys.profile]).toBeUndefined();
+    expect(evaluation.body).not.toBeNull();
+  });
+
+  it("does not speak while the list is only loading", () => {
+    const loading = evaluate(formWithProfileChosen(), [], false);
+    expect(loading.errors[formFieldKeys.profile]).toBeUndefined();
   });
 });

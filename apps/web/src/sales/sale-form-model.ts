@@ -1762,10 +1762,14 @@ type ProfileResolution =
   | { kind: "none" }
   | { kind: "profile"; profile: PaymentProfileReadModel };
 
+const PROFILES_READ_FAILED_MESSAGE =
+  "Não foi possível ler as formas de receber. Tente novamente ou escolha “Não informar”.";
+
 function resolveProfile(
   selection: ProfileSelectionDraft,
   profiles: readonly PaymentProfileReadModel[],
   profilesReady: boolean,
+  profilesFailed: boolean,
   issues: Issue[],
   key: string,
   messages: PartMessages
@@ -1783,6 +1787,8 @@ function resolveProfile(
   if (!profile) {
     if (profilesReady) {
       pushIssue(issues, key, messages.profileInactive, false);
+    } else if (profilesFailed) {
+      pushIssue(issues, key, PROFILES_READ_FAILED_MESSAGE, true);
     }
     return { kind: "blocked" };
   }
@@ -1998,6 +2004,8 @@ export interface EvaluationContext {
   profiles: readonly PaymentProfileReadModel[];
   /** False while the payment profiles are still being read: a chosen profile cannot be called inactive before the list is there. Absent means read. */
   profilesReady?: boolean;
+  /** True when reading the payment profiles failed: a chosen profile cannot be checked, which is said only once the person tries to confirm. */
+  profilesFailed?: boolean;
   stock: Readonly<Record<string, Loadable<InventoryBalanceReadModel>>>;
 }
 
@@ -2200,6 +2208,7 @@ function evaluatePart(
       draft.profile,
       context.profiles,
       context.profilesReady ?? true,
+      context.profilesFailed ?? false,
       issues,
       keys.profile,
       messages
