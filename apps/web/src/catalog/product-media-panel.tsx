@@ -336,10 +336,15 @@ export function ProductMediaPanel({
         setIsLoading(true);
       }
       try {
-        const result = await listProductMedia({
-          organizationId,
-          productId: product.id,
-        });
+        const result = await readWithRetry(
+          (signal) =>
+            listProductMedia({
+              organizationId,
+              productId: product.id,
+              signal,
+            }),
+          { isCurrent: () => version === assetsVersion.current }
+        );
         // A newer list, or the answer of a command, already replaced this one.
         if (version === assetsVersion.current) {
           setAssets(result.media);
@@ -363,6 +368,10 @@ export function ProductMediaPanel({
 
   useEffect(() => {
     loadAssets();
+    return () => {
+      // leaving the screen makes the read in progress, and its retries, no longer current
+      assetsVersion.current += 1;
+    };
   }, [loadAssets, reloadVersion]);
 
   // Moves focus after a command or a confirmation step, once the buttons it

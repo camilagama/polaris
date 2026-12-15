@@ -158,6 +158,8 @@ export async function listProductMedia(
     organizationId: string;
     origin?: string;
     productId: string;
+    /** Cancels the call: a read that is tried again frees its slot when the screen leaves. */
+    signal?: AbortSignal;
   },
   fetcher: Fetcher = browserConnection.fetch
 ): Promise<ProductMediaListResponse> {
@@ -170,6 +172,7 @@ export async function listProductMedia(
     credentials: "same-origin",
     headers: { "X-Organization-Id": input.organizationId },
     method: "GET",
+    ...(input.signal === undefined ? {} : { signal: input.signal }),
   });
 
   let payload: unknown;
