@@ -73,6 +73,10 @@ export async function serve(page: Page, organizations = ORGANIZATIONS) {
   await page.route("**/rpc/organization/listMine", (route) =>
     route.fulfill(json({ organizations }))
   );
+  // an account with no store asks for its closed ones, and a cut read is tried again for ~6 s before the form
+  await page.route("**/rpc/organization/listClosed", (route) =>
+    route.fulfill(json({ organizations: [] }))
+  );
   // the password is off unless a test says otherwise: Senha is not a tab of Configurações then
   await authMethods(page, false);
   await page.route("**/api/auth/get-session", (route) =>
