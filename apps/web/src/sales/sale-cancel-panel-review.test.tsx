@@ -64,7 +64,9 @@ describe("o painel de cancelar venda, da revisão de volta aos campos", () => {
     await screen.findByRole("dialog", { name: "Cancelar venda" });
     fireEvent.click(screen.getByRole("button", { name: REVIEW_BUTTON }));
     await waitFor(() => {
-      expect(document.activeElement?.textContent).toContain(REVIEW_TITLE);
+      const notice = screen.getByText(REVIEW_TITLE).closest('[tabindex="-1"]');
+      expect(notice).not.toBeNull();
+      expect(document.activeElement).toBe(notice);
     });
   });
 

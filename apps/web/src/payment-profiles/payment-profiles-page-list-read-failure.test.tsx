@@ -53,7 +53,7 @@ describe("Formas de receber, a lista que não foi lida", () => {
   });
   afterEach(cleanup);
 
-  it("sem conexão e sem o Worker responder, diz que a lista não carregou e volta com a conexão", async () => {
+  it("sem conexão e sem o Worker responder, diz que a lista não carregou", async () => {
     server.list.mockRejectedValue(noAnswer());
     server.workerAnswers.mockResolvedValue(false);
     render(<PaymentProfilesPage />);
