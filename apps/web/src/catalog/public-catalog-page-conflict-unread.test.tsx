@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const server = vi.hoisted(() => ({
   list: vi.fn(),
+  saveProfile: vi.fn(),
   setup: vi.fn(),
   unpublishProducts: vi.fn(),
 }));
@@ -33,6 +35,7 @@ vi.mock("../lib/orpc", () => ({
   orpcClient: {
     product: { list: server.list },
     publicCatalog: {
+      saveProfile: server.saveProfile,
       setup: server.setup,
       unpublishProducts: server.unpublishProducts,
     },
@@ -98,6 +101,7 @@ describe("a recusa de produto indisponível e a releitura da lista", () => {
     connection.workerAnswers.mockResolvedValue(true);
     server.list.mockResolvedValue({ products: [{ id: MUG, name: "Caneca" }] });
     server.unpublishProducts.mockRejectedValue(unavailable());
+    server.saveProfile.mockResolvedValue({});
   });
   afterEach(cleanup);
 
@@ -155,6 +159,43 @@ describe("a recusa de produto indisponível e a releitura da lista", () => {
 
     await waitFor(() => expect(screen.queryByText(LOAD_FAILED)).not.toBeNull());
     expect(bodyText()).not.toContain(UPDATED_LIST);
+    expect(bodyText()).not.toContain(SHORT_TEXT);
+  });
+
+  it("perfil salvo durante a releitura: o aviso adiado de produto não sobrescreve a confirmação", async () => {
+    let finishRead: (value: unknown) => void = () => undefined;
+    server.setup
+      .mockResolvedValueOnce(setupResponse())
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishRead = resolve;
+        })
+      )
+      .mockResolvedValue(setupResponse());
+
+    await refuseProduct();
+    await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
+
+    fireEvent.change(screen.getByLabelText("Nome público"), {
+      target: { value: "Loja da Ana" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await screen.findByText("Perfil salvo.");
+    await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(3));
+
+    const mug = () =>
+      screen.getByRole("switch", { name: "Mostrar Caneca no catálogo" });
+    expect(mug().getAttribute("aria-checked")).toBe("true");
+    await act(() => {
+      finishRead({ ...setupResponse(), publishedProductIds: [] });
+      return Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(mug().getAttribute("aria-checked")).toBe("false")
+    );
+    await act(() => Promise.resolve());
+
+    expect(screen.queryByText("Perfil salvo.")).not.toBeNull();
     expect(bodyText()).not.toContain(SHORT_TEXT);
   });
 });

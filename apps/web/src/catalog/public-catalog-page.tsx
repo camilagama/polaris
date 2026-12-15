@@ -11,6 +11,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
@@ -231,13 +232,17 @@ function describeRefusal(
   };
 }
 
-/** "The list was updated" only after it was read; a read that failed for another reason keeps its own load notice. */
+/** "The list was updated" only after it was read; a read that failed for another reason keeps its own load notice; a later command keeps the feedback it set. */
 function showUnavailable(
   setFeedback: Dispatch<SetStateAction<Feedback | null>>,
   error: unknown,
   action: Action,
-  read: boolean
+  read: boolean,
+  superseded: boolean
 ) {
+  if (superseded) {
+    return;
+  }
   setFeedback((current) =>
     current?.where === "load" && !read
       ? current
@@ -263,6 +268,8 @@ export function PublicCatalogPage() {
   const [problem, setProblem] = useState<ProfileFieldError | null>(null);
   // read again when the connection returns: the page that did not load, or what a cut command changed
   const [stale, setStale] = useState(false);
+  // the command still holding its text for the read: a command that began after it owns the feedback
+  const lastRun = useRef(0);
   useHoldSwap(
     loaded !== null && hasProfileChanges(draft, loaded.setup.profile)
   );
@@ -336,6 +343,8 @@ export function PublicCatalogPage() {
       if (!online) {
         return; // nothing leaves offline; the button says why
       }
+      lastRun.current += 1;
+      const thisRun = lastRun.current;
       setPending(true);
       setFeedback(null);
       setProblem(null);
@@ -372,7 +381,13 @@ export function PublicCatalogPage() {
       // a refused command never takes the typed form back to what the server holds (U-48)
       const read = await load(keepDraft || failed).catch(() => false);
       if (unavailable) {
-        showUnavailable(setFeedback, unavailable, action, read);
+        showUnavailable(
+          setFeedback,
+          unavailable,
+          action,
+          read,
+          lastRun.current !== thisRun
+        );
       }
     },
     [load, online]
@@ -419,6 +434,7 @@ export function PublicCatalogPage() {
       // the same check the server runs, before the trip: the address is refused under its own field
       const refused = profileDraftProblem(draft);
       if (refused) {
+        lastRun.current += 1;
         setProblem(refused);
         setFeedback({
           error: FIELD_PROBLEM_SUMMARY,
