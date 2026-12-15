@@ -21,24 +21,20 @@ const FULL_IMAGE: NormalizedMediaCropRect = {
 
 function CropHarness() {
   const [crop, setCrop] = useState(FULL_IMAGE);
-  const [announcement, setAnnouncement] = useState("");
   const handleKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-      setCrop((current) => {
-        const next = adjustCropWithKey(current, event.key, {
+      setCrop((current) =>
+        adjustCropWithKey(current, event.key, {
           alt: event.altKey,
           shift: event.shiftKey,
-        });
-        setAnnouncement(describeCrop(next));
-        return next;
-      });
+        })
+      );
     },
     []
   );
   return (
     <ProductMediaCropField
       adjusting={false}
-      announcement={announcement}
       crop={crop}
       dimensions={{ height: 800, width: 1000 }}
       disabled={false}
