@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
+import { ORPCError } from "@orpc/client";
 import type { BillingPlanView } from "@polaris/contracts";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { planRead } from "../lib/plan-read";
 import { SubscriptionPage } from "./subscription-page";
+import { OWNER_ONLY_TEXT } from "./subscription-model";
 
 const readPlan = vi.fn();
 
@@ -58,8 +60,7 @@ const PLAN = {
 
 const noAnswer = () => new TypeError("Failed to fetch");
 const refused = () =>
-  Object.assign(new Error("forbidden"), {
-    code: "FORBIDDEN",
+  new ORPCError("FORBIDDEN", {
     data: { reason: "billing_manage_required" },
     status: 403,
   });
@@ -135,6 +136,10 @@ describe("a Assinatura tenta de novo a leitura do plano antes de mostrar erro", 
 
     expect(readPlan).toHaveBeenCalledTimes(1);
     expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
+    expect(screen.getByText(OWNER_ONLY_TEXT)).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Tentar novamente" })
+    ).toBeNull();
 
     await advance(20_000);
     expect(readPlan).toHaveBeenCalledTimes(1);
