@@ -130,9 +130,10 @@ export function CustomersPage() {
   // the form is a dialog: it opens for a new customer or for an edit, and the draft is only cleared once it has closed
   const [formOpen, setFormOpen] = useState(false);
   const customerLoadSequence = useRef(0);
-  const newestLoad = useRef<{ read: Promise<boolean>; sequence: number } | null>(
-    null
-  );
+  const newestLoad = useRef<{
+    read: Promise<boolean>;
+    sequence: number;
+  } | null>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const newButtonRef = useRef<HTMLButtonElement>(null);
   // where the focus goes back to when the form closes without a message to read: what opened it
@@ -275,7 +276,7 @@ export function CustomersPage() {
     };
   }, [workspace, organizationId, status]);
 
-  /** Shows the change: the local rows are read again, or the server's list is. False when the server's list could not be read. */
+  /** Shows the change: the local rows are read again, or the server's list is. False when no read of the server's list concluded for the screen. */
   const refreshList = useCallback(async (): Promise<boolean> => {
     if (workspace) {
       await workspace.runtime.refreshCounts();

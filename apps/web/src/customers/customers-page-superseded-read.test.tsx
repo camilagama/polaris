@@ -226,7 +226,10 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     });
   });
 
-  it("a página desmontada com a releitura pendente não deixa erro solto", async () => {
+  it("a página desmontada com a releitura pendente termina sem erro solto nem outra leitura", async () => {
+    const logged = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     api.list.mockResolvedValueOnce({ customers: [ana] });
     const user = userEvent.setup();
     const view = renderPage();
@@ -239,6 +242,7 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     await inAct(() => undefined);
 
     expect(api.list).toHaveBeenCalledTimes(2);
-    expect(document.body.textContent).not.toContain(UPDATED_LIST);
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 });
