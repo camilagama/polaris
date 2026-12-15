@@ -185,7 +185,8 @@ export function ExpensesPage() {
     }),
     [choices, today]
   );
-  const { busy, clearFeedback, feedback, run } = useCommandRunner();
+  const { busy, clearFeedback, confirmReread, feedback, run } =
+    useCommandRunner({ announcesReread: true });
   const online = useConnectionOnline();
   const noticeRef = useRef<HTMLDivElement>(null);
   const categories = useExpenseCategories(organizationId);
@@ -263,17 +264,18 @@ export function ExpensesPage() {
         );
       }
       closeForm();
-      await refresh();
+      const listRead = await refresh();
       // the dialog may have finished closing before the list was read again: the focus went back to the "Editar" of a
       // row the save took out of the list (another month), and fell to the page with it
       focusLater(focusNewWhenLost);
-      if (outcome === "conflict") {
-        await reloadCategories();
+      if (outcome === "conflict" && (await reloadCategories()) && listRead) {
+        confirmReread();
       }
       return outcome === "ok";
     },
     [
       closeForm,
+      confirmReread,
       editing,
       filters.month,
       organizationId,
@@ -316,14 +318,24 @@ export function ExpensesPage() {
         if (editing?.id === expense.id) {
           closeForm();
         }
-        await refresh();
+        if ((await refresh()) && outcome === "conflict") {
+          confirmReread();
+        }
       }
       if (outcome === "ok" || fromUndo) {
         // the button that was pressed left the list with the row, or "Desfazer" was drawn again: the notice takes the focus
         focusLater(() => noticeRef.current?.focus());
       }
     },
-    [closeForm, editing?.id, filters.month, organizationId, refresh, run]
+    [
+      closeForm,
+      confirmReread,
+      editing?.id,
+      filters.month,
+      organizationId,
+      refresh,
+      run,
+    ]
   );
 
   const undo = feedback?.undo;

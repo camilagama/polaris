@@ -21,13 +21,14 @@ const category: ExpenseCategoryReadModel = {
 };
 
 const noopAsync = () => Promise.resolve();
+const noopRead = () => Promise.resolve(true);
 const noop = () => undefined;
 const ROOT_CLASS = /^<[a-z]+[^>]*? class="([^"]*)"/;
 
 function categoriesHtml(isLoading: boolean): string {
   return renderToStaticMarkup(
     <ExpenseCategoriesPanel
-      onReload={noopAsync}
+      onReload={noopRead}
       onUpsert={noop}
       organizationId={category.organizationId}
       state={{
