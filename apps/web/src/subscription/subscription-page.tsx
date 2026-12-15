@@ -1,5 +1,12 @@
 import type { BillingPlanView } from "@polaris/contracts";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type Ref,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
@@ -13,6 +20,7 @@ import { orpcClient } from "../lib/orpc";
 import { planRead } from "../lib/plan-read";
 import { readWithRetry } from "../lib/read-with-retry";
 import { isConnectionFailure } from "../lib/rpc-error";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useIsMobile } from "../lib/use-mobile";
 import { useNow } from "../lib/use-now";
 import { browserKeyValues } from "../offline/runtime/browser-key-values";
@@ -56,11 +64,13 @@ import {
 } from "./subscription-waiting";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 
-function Title() {
+function Title({ titleRef }: { titleRef?: Ref<HTMLHeadingElement> }) {
   const phone = useIsMobile();
   return (
     <TitleLine tabNamesIt={!phone}>
-      <ScreenTitle>Assinatura</ScreenTitle>
+      <ScreenTitle ref={titleRef} tabIndex={-1}>
+        Assinatura
+      </ScreenTitle>
     </TitleLine>
   );
 }
@@ -468,6 +478,9 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     clearRefusal();
     load().catch(() => undefined);
   }, [clearRefusal, load, restart]);
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadError?.retry === true
+  );
   const retryRead = useCallback(() => {
     restart();
     clearRefusal();
@@ -491,13 +504,15 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
   useConnectionNoticeForm(showOffer && !stale);
   return (
     <div className="grid gap-4">
-      <Title />
+      <Title titleRef={retryFocus.title} />
       {/* offline the shell's notice is the whole screen: never a plan of before (AS-8); hidden, not taken away, so
           what was typed in the offer stays */}
       <div className="grid gap-4" hidden={!online}>
         {loadError ? (
           <PlanLoadError
             busy={loading}
+            onBlur={retryFocus.onBlur}
+            onFocus={retryFocus.onFocus}
             onRetry={retryRead}
             refusal={loadError}
           />
