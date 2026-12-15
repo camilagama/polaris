@@ -435,6 +435,7 @@ const READ_PROCEDURES = [
   "paymentProfile.list",
   "product.getVariants",
   "product.list",
+  "product.namesExisting",
   "publicCatalog.setup",
   "report.dailySales",
   "report.periodSummary",
