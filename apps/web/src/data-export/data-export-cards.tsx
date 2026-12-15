@@ -28,7 +28,7 @@ const FORMATS_ERROR_ID = "data-export-formats-error";
 const BLOCKED_REASON_ID = "data-export-blocked-reason";
 
 export interface DataExportCalls {
-  list: () => Promise<readonly DataExportItem[]>;
+  list: (isCurrent: () => boolean) => Promise<readonly DataExportItem[]>;
   listRefusal: (error: unknown) => string;
   request: (formats: ExportFormat[]) => Promise<{ id: string }>;
   requestRefusal: (error: unknown) => RequestRefusal;
@@ -51,7 +51,7 @@ function useExportList(calls: DataExportCalls) {
     const read = latestRead.current;
     setRefreshing(true);
     try {
-      const answer = await calls.list();
+      const answer = await calls.list(() => read === latestRead.current);
       if (read !== latestRead.current) {
         return false;
       }
