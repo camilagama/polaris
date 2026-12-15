@@ -158,10 +158,7 @@ export function syncStatusLabel(
   screen: SyncStatusScreen = {}
 ): SyncStatusLabel {
   const label = baseStatusLabel(snapshot, screen);
-  const queueShown =
-    snapshot.phase === "ready" ||
-    (snapshot.legalAcceptanceRequired && snapshot.online);
-  const notice = queueShown ? limitNotice(snapshot) : "";
+  const notice = snapshot.phase === "ready" ? limitNotice(snapshot) : "";
   return notice ? { ...label, text: `${label.text}${notice}` } : label;
 }
 

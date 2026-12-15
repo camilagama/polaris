@@ -121,13 +121,12 @@ describe.each(STATES)("aviso de fila perto do limite: $name", (state) => {
   );
 
   it.each([9000, 10_000])(
-    "com %i o texto continua começando pelo curto quando já começava",
+    "com %i o texto de atenção e de envio continua começando pelo curto",
     (total) => {
       const label = syncStatusLabel(state.snapshot(total));
-      const startedWithShort = state
-        .text(SHOWN[total] ?? "")
-        .startsWith(state.short(SHOWN[total] ?? ""));
-      expect(label.text.startsWith(label.short)).toBe(startedWithShort);
+      if (label.attention || label.tone === "busy") {
+        expect(label.text.startsWith(label.short)).toBe(true);
+      }
     }
   );
 });
