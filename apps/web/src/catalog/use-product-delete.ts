@@ -12,25 +12,35 @@ const MENU_OF = (productId: string) =>
 const STATUS_TAB =
   '[aria-label="Estado dos produtos"] [role="tab"][aria-selected="true"]';
 
-/** The quantity the product holds in stock, read after the server refused for the balance; `null` when it cannot be read. */
+/** One deadline for both reads: the refusal is already known, and the dialog keeps "Excluindo…" without Cancelar until they end. */
+const BALANCE_READ_TIMEOUT_MS = 5000;
+
+/**
+ * The quantity the product holds in stock, read after the server refused for the balance; `null` when it cannot be read
+ * or the deadline passed. No `readWithRetry`: a new attempt would only delay a refusal the person already has.
+ */
 async function readBalance(
   organizationId: string,
   productId: string
 ): Promise<number | null> {
   try {
-    const { variants } = await orpcClient.product.getVariants({
-      id: productId,
-      organizationId,
-    });
+    const options = { signal: AbortSignal.timeout(BALANCE_READ_TIMEOUT_MS) };
+    const { variants } = await orpcClient.product.getVariants(
+      { id: productId, organizationId },
+      options
+    );
     if (variants.length === 0) {
       return null;
     }
-    const { entries } = await orpcClient.inventory.listBalances({
-      limit: 100,
-      organizationId,
-      productStatus: "all",
-      variantIds: variants.map((variant) => variant.id),
-    });
+    const { entries } = await orpcClient.inventory.listBalances(
+      {
+        limit: 100,
+        organizationId,
+        productStatus: "all",
+        variantIds: variants.map((variant) => variant.id),
+      },
+      options
+    );
     const total = entries.reduce((sum, entry) => sum + entry.quantity, 0);
     return total > 0 ? total : null;
   } catch {
@@ -41,12 +51,12 @@ async function readBalance(
 interface ProductDeleteOptions {
   /** The list of the status on screen, read again after a refusal: the asked product follows it. */
   isLoading: boolean;
-  products: ProductReadModel[];
   /** The product is gone: the page says it, reads its plan use again and shows the list. */
   onDeleted: (product: ProductReadModel) => void;
   /** What the last action said goes away when this one starts. */
   onStart: () => void;
   organizationId: string;
+  products: ProductReadModel[];
   /** Reads the list again (a refusal says the list may be old). */
   refresh: () => void;
   workspace: Workspace;
