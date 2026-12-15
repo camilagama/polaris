@@ -1,8 +1,10 @@
 import type { PublicCatalogProfileReadModel } from "@polaris/contracts";
 import {
   InvalidPublicCatalogProfileError,
+  instagramHandle,
   MAX_SLUG_LENGTH,
   normalizePublicProfile,
+  whatsappDigits,
 } from "@polaris/domain/catalog/public-catalog";
 import { foldText } from "../lib/fold-text";
 import { withoutTrailingSlashes } from "../lib/pathname";
@@ -25,11 +27,7 @@ const PUBLICATION_BATCH_SIZE = 200;
 
 const NOT_ALLOWED_IN_SLUG = /[^a-z0-9]+/g;
 const EDGE_HYPHENS = /^-+|-+$/g;
-// what the server also takes out of a WhatsApp number before it counts the digits (the domain's own list)
-const WHATSAPP_FORMATTING = /[\s()+.-]/g;
 const ONLY_DIGITS = /^\d+$/;
-// the server drops one "@" from the start of an Instagram and lowercases it before checking
-const LEADING_AT = /^@/;
 const BRAZIL_CODE = "55";
 
 /** The server refuses a WhatsApp or Instagram longer than this when it saves the profile. */
@@ -49,7 +47,7 @@ export const blankProfileDraft: PublicProfileDraft = {
  * (10 or 11 digits after the code) is shown as it was saved.
  */
 export function formatWhatsapp(saved: string): string {
-  const digits = saved.replace(WHATSAPP_FORMATTING, "");
+  const digits = whatsappDigits(saved);
   if (!ONLY_DIGITS.test(digits)) {
     return saved;
   }
@@ -120,9 +118,7 @@ export function profileRequest(
  */
 function instagramValue(text: string): string {
   const trimmed = text.trim();
-  return trimmed === "@"
-    ? trimmed
-    : trimmed.replace(LEADING_AT, "").toLowerCase();
+  return trimmed === "@" ? trimmed : instagramHandle(trimmed);
 }
 
 /** True when the draft differs from what is saved (a blank draft against no profile is not a change). */
@@ -137,8 +133,7 @@ export function hasProfileChanges(
     draft.publicName.trim() !== saved.publicName ||
     draft.slug.trim().toLowerCase() !== saved.slug ||
     // the same number with other marks (spaces, dashes) is not a change: the server drops them
-    draft.whatsapp.trim().replace(WHATSAPP_FORMATTING, "") !==
-      saved.whatsapp.replace(WHATSAPP_FORMATTING, "")
+    whatsappDigits(draft.whatsapp) !== whatsappDigits(saved.whatsapp)
   );
 }
 

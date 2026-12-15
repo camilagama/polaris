@@ -3,6 +3,7 @@ import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { countText } from "@/lib/count-text";
+import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { RECOGNIZING_PLAN_TEXT } from "./devices-model";
@@ -111,7 +112,7 @@ function failedSyncLabel(
   if (reason === "server_busy") {
     return {
       attention: false,
-      short: waiting > 0 ? `Ocupado · ${waiting}` : "Ocupado",
+      short: waiting > 0 ? `Ocupado · ${formatQuantity(waiting)}` : "Ocupado",
       text:
         waiting > 0
           ? `Envio demorado · ${countText(waiting, "alteração guardada", "alterações guardadas")} neste aparelho`
@@ -148,7 +149,7 @@ export function syncStatusLabel(
   if (counts.rejected > 0) {
     return {
       attention: true,
-      short: `Atenção: ${counts.rejected}`,
+      short: `Atenção: ${formatQuantity(counts.rejected)}`,
       text: `Atenção: ${countText(counts.rejected, "alteração precisa", "alterações precisam")} de atenção`,
       tone: "attention",
     };
@@ -156,7 +157,7 @@ export function syncStatusLabel(
   if (!snapshot.online) {
     return {
       attention: false,
-      short: waiting > 0 ? `Offline · ${waiting}` : "Offline",
+      short: waiting > 0 ? `Offline · ${formatQuantity(waiting)}` : "Offline",
       text: offlineText(waiting, screen.onlineOnly === true),
       tone: "offline",
     };
@@ -168,7 +169,8 @@ export function syncStatusLabel(
   if (snapshot.syncing || waiting > 0) {
     return {
       attention: false,
-      short: waiting > 0 ? `Enviando ${waiting}` : "Atualizando",
+      short:
+        waiting > 0 ? `Enviando ${formatQuantity(waiting)}` : "Atualizando",
       text:
         waiting > 0
           ? `Enviando ${countText(waiting, "alteração", "alterações")}…`

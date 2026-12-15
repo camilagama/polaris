@@ -16,7 +16,7 @@ export function NotFoundPage({ pathname }: NotFoundPageProps) {
           <LinkButton className="max-md:w-full" href="/" size="xl">
             Ir para o Início
           </LinkButton>
-          <LinkButton href="/sales/history" variant="outline">
+          <LinkButton href="/sales/history" size="xl" variant="outline">
             Ver o histórico
           </LinkButton>
         </>

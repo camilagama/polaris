@@ -274,7 +274,7 @@ export function CategoriesPage() {
         regionRef={feedbackRef}
       />
       <div
-        className="flex min-w-0 flex-wrap items-center gap-3"
+        className={`flex min-w-0 flex-wrap items-center gap-3 ${REGISTRY_LIST_WIDTH}`}
         data-status-line=""
       >
         <SegmentedFilter
