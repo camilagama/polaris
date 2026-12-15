@@ -212,7 +212,11 @@ function RecognitionLine({ view }: { view: RecognitionView }) {
     return <StatusLine id={RECOGNITION_ID}>{view.text}</StatusLine>;
   }
   return (
-    <ResultAlert id={RECOGNITION_ID} tone="warning">
+    <ResultAlert
+      className={REGISTRY_LIST_WIDTH}
+      id={RECOGNITION_ID}
+      tone="warning"
+    >
       {view.text}
     </ResultAlert>
   );

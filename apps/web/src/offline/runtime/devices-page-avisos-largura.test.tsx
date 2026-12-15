@@ -47,7 +47,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function renderList(extra: { actionError?: string; notice?: string }) {
+function renderList(extra: {
+  actionError?: string;
+  notice?: string;
+  recognition?: { state: "slow"; text: string };
+}) {
   return render(
     <ListSection
       actionError={extra.actionError ?? null}
@@ -67,7 +71,7 @@ function renderList(extra: { actionError?: string; notice?: string }) {
       onRetry={vi.fn()}
       onRevoke={vi.fn()}
       panel={null}
-      recognition={null}
+      recognition={extra.recognition ?? null}
       rows={deviceRows([DEVICE], null)}
     />
   );
@@ -86,6 +90,15 @@ describe("a largura dos avisos de resultado de Aparelhos", () => {
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("Não deu para revogar.");
     expect(alert.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
+  });
+
+  it("segura o aviso de reconhecimento lento na largura da lista", () => {
+    renderList({
+      recognition: { state: "slow", text: "Demorando a reconhecer." },
+    });
+    const alert = screen.getByText("Demorando a reconhecer.").closest("[role]");
+    expect(alert?.getAttribute("role")).toBe("status");
+    expect(alert?.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
   });
 
   it("segura o aviso de Sem conexão na largura da lista", async () => {
