@@ -136,6 +136,8 @@ describe("the alert of a redo that could not start", () => {
       { kind: "unavailable", label: "Item 1 (2 unidades a R$ 20,00)" },
     ]);
 
-    expect(alert.querySelectorAll("li")).toHaveLength(1);
+    const items = alert.querySelectorAll("li");
+    expect(items).toHaveLength(1);
+    expect(items[0]?.textContent).toContain("Item 1 (2 unidades a R$ 20,00)");
   });
 });
