@@ -53,6 +53,9 @@ const json = (body: unknown, status = 200) => ({
   headers: { ...WORKER_MARK },
   status,
 });
+/** A read that gets no answer is tried three times (~6 s) before the error shows. */
+const AFTER_THREE_TRIES = { timeout: 15_000 };
+
 const rpcError = (status: number, code: string, reason?: string) =>
   json(
     {
@@ -922,7 +925,7 @@ test("sem aparelhos mostra o vazio com o próximo passo, e nunca depois de um er
   await openDevices(page, state);
   await expect(
     page.getByText("Não foi possível carregar os aparelhos")
-  ).toBeVisible();
+  ).toBeVisible(AFTER_THREE_TRIES);
   await expect(page.getByText("Nenhum aparelho registrado")).toHaveCount(0);
 
   state.down = false;
@@ -947,14 +950,14 @@ test("erro de carga: alerta com Tentar novamente, a tentativa recarrega e o avis
   const alert = page.getByRole("alert").filter({
     hasText: "Não foi possível carregar os aparelhos",
   });
-  await expect(alert).toBeVisible();
+  await expect(alert).toBeVisible(AFTER_THREE_TRIES);
   await expect(page.getByRole("button", { name: REVOKE_BUTTON })).toHaveCount(
     0
   );
 
   // still down: the alert comes back
   await page.getByRole("button", { name: "Tentar novamente" }).click();
-  await expect(alert).toBeVisible();
+  await expect(alert).toBeVisible(AFTER_THREE_TRIES);
 
   state.down = false;
   await page.getByRole("button", { name: "Tentar novamente" }).click();
