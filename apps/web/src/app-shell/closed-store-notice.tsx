@@ -14,6 +14,7 @@ import {
 import { orpcClient } from "../lib/orpc";
 import { clearPaymentProfileCaches } from "../lib/payment-profile-cache";
 import { clearPeriodSummaryCaches } from "../lib/period-summary-cache";
+import { readWithRetry } from "../lib/read-with-retry";
 import {
   useOfflineRuntime,
   useRuntimeSnapshot,
@@ -73,8 +74,11 @@ export function ClosedStoreNotice({
     clearOrganizationsCache(storage);
     clearPaymentProfileCaches(storage);
     clearPeriodSummaryCaches(storage);
-    orpcClient.organization
-      .closedStatus({ organizationId })
+    readWithRetry(
+      (signal) =>
+        orpcClient.organization.closedStatus({ organizationId }, { signal }),
+      { isCurrent: () => current }
+    )
       .then(({ organization }) => {
         rememberClosedStore(storage, organizationId, organization);
         if (current) {

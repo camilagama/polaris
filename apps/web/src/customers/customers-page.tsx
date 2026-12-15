@@ -130,6 +130,10 @@ export function CustomersPage() {
   // the form is a dialog: it opens for a new customer or for an edit, and the draft is only cleared once it has closed
   const [formOpen, setFormOpen] = useState(false);
   const customerLoadSequence = useRef(0);
+  const newestLoad = useRef<{
+    read: Promise<boolean>;
+    sequence: number;
+  } | null>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const newButtonRef = useRef<HTMLButtonElement>(null);
   // where the focus goes back to when the form closes without a message to read: what opened it
@@ -160,7 +164,11 @@ export function CustomersPage() {
     }
   }, [feedbackFocus]);
 
-  const loadCustomers = useCallback(
+  /**
+   * False only when no read of the list concluded for the screen: a read overtaken by a newer one answers with the
+   * newer one's result, and with false when nothing took its place (the screen left or the tab changed meanwhile).
+   */
+  const readCustomers = useCallback(
     async (
       targetOrganizationId: string,
       targetStatus: CustomerListStatus
@@ -181,21 +189,35 @@ export function CustomersPage() {
         );
         if (requestSequence === customerLoadSequence.current) {
           setCustomers(result.customers);
+          return true;
         }
-        return true;
       } catch (caughtError) {
         if (requestSequence === customerLoadSequence.current) {
           setLoadError(customerErrorMessage(caughtError, "load"));
           return false;
         }
-        return true;
       } finally {
         if (requestSequence === customerLoadSequence.current) {
           setIsLoading(false);
         }
       }
+      const newest = newestLoad.current;
+      return newest !== null && newest.sequence !== requestSequence
+        ? newest.read
+        : false;
     },
     []
+  );
+  const loadCustomers = useCallback(
+    (
+      targetOrganizationId: string,
+      targetStatus: CustomerListStatus
+    ): Promise<boolean> => {
+      const read = readCustomers(targetOrganizationId, targetStatus);
+      newestLoad.current = { read, sequence: customerLoadSequence.current };
+      return read;
+    },
+    [readCustomers]
   );
 
   const usesLocalRows = workspace !== null;
@@ -206,6 +228,7 @@ export function CustomersPage() {
     loadCustomers(organizationId, status);
     return () => {
       customerLoadSequence.current += 1;
+      newestLoad.current = null;
     };
   }, [loadCustomers, organizationId, status, usesLocalRows]);
 
@@ -253,7 +276,7 @@ export function CustomersPage() {
     };
   }, [workspace, organizationId, status]);
 
-  /** Shows the change: the local rows are read again, or the server's list is. False when the server's list could not be read. */
+  /** Shows the change: the local rows are read again, or the server's list is. False when no read of the server's list concluded for the screen. */
   const refreshList = useCallback(async (): Promise<boolean> => {
     if (workspace) {
       await workspace.runtime.refreshCounts();
