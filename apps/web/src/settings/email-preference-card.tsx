@@ -251,6 +251,7 @@ export function EmailPreferenceCard({
               onClick={handleRetry}
               ref={retryButton}
               {...connectionControlProps(online)}
+              {...(readingNow ? { "aria-disabled": true } : {})}
             />
           </div>
         ) : null}

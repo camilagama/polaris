@@ -465,11 +465,15 @@ describe("the smoke waits for the edge to serve the files of the deploy", () => 
     it.each([
       [
         "a status other than 200",
+        "sw",
+        1,
         () => answer(502),
         `${SW_CHECK}: 502 not 200`,
       ],
       [
         "a network error",
+        "sw",
+        1,
         () => {
           throw Object.assign(new TypeError("fetch failed"), {
             cause: { code: "ECONNRESET" },
@@ -477,19 +481,47 @@ describe("the smoke waits for the edge to serve the files of the deploy", () => 
         },
         `${SW_CHECK}: TypeError ECONNRESET`,
       ],
-    ])("%s", async (_name, extra, expected) => {
+      [
+        "a shell without CSP",
+        "shell",
+        1,
+        () => answer(200, {}, INDEX),
+        `${SHELL_CHECK}: 200 no CSP`,
+      ],
+      [
+        "a shell whose CSP does not open the Sentry ingest",
+        "shell",
+        1,
+        () =>
+          answer(
+            200,
+            { "content-security-policy": "default-src 'self'" },
+            INDEX
+          ),
+        `${SHELL_CHECK}: 200 sentry ingest host missing in CSP`,
+      ],
+      [
+        "a release that is absent",
+        "robots",
+        2,
+        () => answer(200, {}, "User-agent: *\n"),
+        `${ROBOTS_CHECK}: 200 release absent`,
+      ],
+    ])("%s", async (_name, key, fromCall, extra, expected) => {
       const clock = fakeClock();
       let calls = 0;
       const fetchImpl = vi.fn(
         fakeStaging({
-          [PAGES.sw.url]: () => {
+          [PAGES[key].url]: () => {
             calls += 1;
-            return calls <= 4 ? PAGES.sw.answer(true) : extra();
+            return calls <= 3 + fromCall
+              ? PAGES[key].answer(calls >= fromCall)
+              : extra();
           },
         })
       );
       expect(await run(clock, fetchImpl)).toEqual([expected]);
-      expect(calls).toBe(5);
+      expect(calls).toBe(4 + fromCall);
       expect(clock.sleeps).toEqual([2000, 4000]);
     });
   });

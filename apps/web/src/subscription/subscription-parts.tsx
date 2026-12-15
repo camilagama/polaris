@@ -179,9 +179,11 @@ export function PlanLoading() {
 
 /** The plan could not be read: what happened, and "Tentar novamente" when it may help. */
 export function PlanLoadError({
+  busy,
   onRetry,
   refusal,
 }: {
+  busy?: boolean;
   onRetry: () => void;
   refusal: Refusal;
 }) {
@@ -191,7 +193,13 @@ export function PlanLoadError({
       <AlertTitle>A assinatura não carregou.</AlertTitle>
       <AlertDescription stacked>
         {refusal.text}
-        {refusal.retry ? <RetryButton onClick={onRetry} /> : null}
+        {refusal.retry ? (
+          <RetryButton
+            aria-busy={busy}
+            aria-disabled={busy ? true : undefined}
+            onClick={onRetry}
+          />
+        ) : null}
       </AlertDescription>
     </Alert>
   );
