@@ -160,6 +160,7 @@ export function useSaleCatalog(
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
 
+  // leaving the screen makes every read in flight stale: it is cancelled and its answer is dropped
   useEffect(
     () => () => {
       profilesRequest.current += 1;

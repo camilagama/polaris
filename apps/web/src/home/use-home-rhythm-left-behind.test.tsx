@@ -13,6 +13,8 @@ const ZONE = "America/Sao_Paulo";
 const NOW = new Date("2026-10-23T15:00:00.000Z");
 const DAY = 86_400_000;
 
+const workerAnswers = vi.hoisted(() => vi.fn());
+
 const calls = {
   balances: vi.fn(),
   dailySales: vi.fn(),
@@ -24,7 +26,7 @@ const calls = {
 vi.mock("../lib/browser-connection", () => ({
   browserConnection: { isOnline: () => true, mayRetryRead: () => true },
   useConnectionReturn: () => true,
-  workerAnswers: async () => true,
+  workerAnswers: () => workerAnswers(),
 }));
 vi.mock("../lib/orpc", () => ({
   orpcClient: {
@@ -140,6 +142,8 @@ beforeEach(() => {
   for (const call of Object.values(calls)) {
     call.mockReset();
   }
+  workerAnswers.mockReset();
+  workerAnswers.mockResolvedValue(true);
   forgetLargeCatalog();
   window.sessionStorage.clear();
   clearPeriodSummaryCaches(window.localStorage);
@@ -203,6 +207,7 @@ describe("o Início: a leitura do mapa deixada para trás não tenta de novo", (
     await settle(300);
 
     expect(left.aborted).toBe(true);
+    expect(workerAnswers).not.toHaveBeenCalled();
     expect(mounted.result.current.state.rhythm.status).toBe("ready");
   });
 

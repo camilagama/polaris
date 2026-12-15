@@ -767,7 +767,10 @@ export function useHome(
         }
         settle(ticket, "rhythm", { block: { data: series, status: "ready" } });
       } catch (error) {
-        if (!(await noConnection(error))) {
+        if (
+          ticket === sequence.current.numbers &&
+          !(await noConnection(error))
+        ) {
           settle(ticket, "rhythm", { error }, keep);
         }
       }
