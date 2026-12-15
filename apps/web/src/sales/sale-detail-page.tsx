@@ -30,6 +30,7 @@ import { focusLater } from "../lib/focus";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserStorage } from "../lib/current-organization-model";
 import { orpcClient } from "../lib/orpc";
+import { isPlainClick } from "../lib/plain-click";
 import { readWithRetry } from "../lib/read-with-retry";
 import { armHistoryReturn } from "./history-return";
 import {
@@ -40,7 +41,11 @@ import {
 import { sessionStorageOrNull } from "./sale-attempt-storage";
 import { CurrentCustomerSummary } from "./customer-summary";
 import { SaleCancelPanel } from "./sale-cancel-panel";
-import type { SaleNotice } from "./sale-cancellation-model";
+import {
+  noticeAfterUnreadRead,
+  type SaleChange,
+  type SaleNotice,
+} from "./sale-cancellation-model";
 import {
   isLatestRequest,
   nextRequestToken,
@@ -79,10 +84,7 @@ function historyBack(saleId: string | null): TitleBack {
     href: "/sales/history",
     label: "Voltar para o histórico",
     onClick: (event) => {
-      const plain =
-        !(event.metaKey || event.ctrlKey || event.shiftKey) &&
-        event.button === 0;
-      if (plain && saleId !== null) {
+      if (isPlainClick(event) && saleId !== null) {
         armHistoryReturn(sessionStorageOrNull(), saleId);
       }
     },
@@ -260,36 +262,43 @@ function SaleDetailContent({
     readSaleState.current = saleState;
   }, [saleState]);
 
-  const loadDetail = useCallback(async () => {
+  /** False only when the read that is still wanted failed; one a newer read took the place of is not a failure. */
+  const loadDetail = useCallback(async (): Promise<boolean> => {
     const token = nextRequestToken(sequence.current);
     setLoad((current) =>
       current.status === "ready" ? current : { status: "loading" }
     );
     try {
       const value = await readWithRetry(
-        () => orpcClient.sale.get({ organizationId, saleId }),
+        (signal) => orpcClient.sale.get({ organizationId, saleId }, { signal }),
         { isCurrent: () => isLatestRequest(sequence.current, token) }
       );
       if (isLatestRequest(sequence.current, token)) {
         occurredOn.current = value.sale.sale.occurredOn;
         setLoad({ status: "ready", value });
       }
+      return true;
     } catch (error) {
       if (isLatestRequest(sequence.current, token)) {
         setLoad({ message: detailLoadErrorMessage(error), status: "error" });
+        return false;
       }
+      return true;
     }
   }, [organizationId, saleId]);
 
   useEffect(() => {
     loadDetail().catch(() => undefined);
+    return () => {
+      nextRequestToken(sequence.current);
+    };
   }, [loadDetail]);
 
   const handleRetry = useCallback(() => {
     loadDetail().catch(() => undefined);
   }, [loadDetail]);
   const handleSaleChanged = useCallback(
-    (next: SaleNotice) => {
+    ({ unreadMessage, ...change }: SaleChange) => {
       // also after a failure that asks to reload: the server may have taken the attempt, and a copy that may be old is
       // worse than one more read
       invalidatePreviousWindow(
@@ -297,12 +306,20 @@ function SaleDetailContent({
         organizationId,
         occurredOn.current
       );
-      announce(next);
+      announce(change);
       // only after a success, whose dialog is done: a failure keeps the dialog open, with its locked attempt
-      setRefreshing(next.ok);
+      setRefreshing(change.ok);
       loadDetail()
-        .catch(() => undefined)
-        .then(() => setRefreshing(false));
+        .catch(() => true)
+        .then((read) => {
+          setRefreshing(false);
+          if (!read && unreadMessage !== undefined) {
+            // the notice says the data was reloaded; it only gives way if no other notice took its place meanwhile
+            setNotice((current) =>
+              noticeAfterUnreadRead(current, change, unreadMessage)
+            );
+          }
+        });
     },
     [announce, loadDetail, organizationId]
   );
@@ -515,7 +532,7 @@ interface ReadyDetailDialogsProps {
   detail: SaleDetailReadModel;
   finalFocus: DialogFinalFocus;
   onClose: () => void;
-  onSaleChanged: (notice: SaleNotice) => void;
+  onSaleChanged: (change: SaleChange) => void;
   open: ReturnType<typeof openDialogs>;
   organizationId: string;
   saleId: string;

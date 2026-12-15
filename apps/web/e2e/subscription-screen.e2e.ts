@@ -1241,21 +1241,23 @@ test("sem conexão, o que foi digitado na oferta fica; com a volta, está lá", 
 test("a leitura que falha diz o motivo e oferece 'Tentar novamente'; sem a capacidade, nem pede", async ({
   page,
 }) => {
+  const failure = (route: Route) =>
+    route.fulfill(refusal("INTERNAL_SERVER_ERROR", 500, undefined));
   const calls = await openScreen(page, {
-    plans: [
-      (route) =>
-        route.fulfill(refusal("INTERNAL_SERVER_ERROR", 500, undefined)),
-      plan(),
-    ],
+    plans: [failure, failure, failure, plan()],
   });
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("A assinatura não carregou.");
+  // three tries (the wait between them is ~1.5 s and ~4 s) before the screen gives up
+  await expect(alert).toContainText("A assinatura não carregou.", {
+    timeout: 15_000,
+  });
   await expect(alert).toContainText(
     "O Polaris não respondeu. Nada mudou no seu plano."
   );
+  expect(calls.reads).toBe(3);
   await alert.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(planTitle(page)).toHaveText("Plano Free");
-  expect(calls.reads).toBe(2);
+  expect(calls.reads).toBe(4);
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   const other = await openScreen(page, { role: "cashier" });

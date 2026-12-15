@@ -63,14 +63,18 @@ const newId = () => crypto.randomUUID();
 /** The catalog and balance of each variant of the refused sale, as the server has them now. */
 async function readLineEntries(
   organizationId: string,
-  variantIds: readonly string[]
+  variantIds: readonly string[],
+  isCurrent: () => boolean
 ): Promise<InventoryBalanceEntryReadModel[]> {
   const pages = await Promise.all(
     chunkIds(variantIds).map((chunk) =>
-      readWithRetry(() =>
-        orpcClient.inventory.listBalances(
-          lineBalancesRequest(organizationId, chunk)
-        )
+      readWithRetry(
+        (signal) =>
+          orpcClient.inventory.listBalances(
+            lineBalancesRequest(organizationId, chunk),
+            { signal }
+          ),
+        { isCurrent }
       )
     )
   );
@@ -102,18 +106,23 @@ function openDraftOf(
   return mine ? "mine" : "other";
 }
 
-type RedoOutcome = "opened" | { lines?: RedoProblem["lines"]; message: string };
+type RedoOutcome =
+  | "abandoned"
+  | "opened"
+  | { lines?: RedoProblem["lines"]; message: string };
 
 /**
  * Fills the draft of Vender with a refused sale, once the server confirms that every line can be sold as it was.
- * Nothing is removed from the queue; "opened" says Vender may be shown.
+ * Nothing is removed from the queue; "opened" says Vender may be shown. "abandoned" says the screen no longer wants
+ * the answer (the person left, or changed store, while the server was read): nothing was written.
  */
 export async function redoSale(
   refusedCommandId: string,
   outbox: Outbox,
   organizationId: string,
   namespaceKey: NamespaceKey,
-  timezone: string | null
+  timezone: string | null,
+  isCurrent: () => boolean = () => true
 ): Promise<RedoOutcome> {
   const { commands } = await outbox.snapshot();
   const command = commands.find(
@@ -133,9 +142,26 @@ export async function redoSale(
   }
   let entries: InventoryBalanceEntryReadModel[];
   try {
-    entries = await readLineEntries(organizationId, variantIdsOf(command));
+    entries = await readLineEntries(
+      organizationId,
+      variantIdsOf(command),
+      isCurrent
+    );
   } catch {
-    return { message: REDO_OFFLINE_MESSAGE };
+    return isCurrent() ? { message: REDO_OFFLINE_MESSAGE } : "abandoned";
+  }
+  if (!isCurrent()) {
+    return "abandoned";
+  }
+  // the read can take seconds: the person may have started another sale meanwhile
+  const openNow = openDraftOf(
+    refusedCommandId,
+    organizationId,
+    namespaceKey,
+    timezone
+  );
+  if (openNow !== "none") {
+    return openNow === "mine" ? "opened" : { message: REDO_BUSY_MESSAGE };
   }
   const built = buildRedoDraft(command, entries, newId);
   if (built.kind === "unreadable") {
@@ -183,6 +209,14 @@ export function AttentionPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<AttentionError | null>(null);
   const logout = useLogout(SIGN_IN_AGAIN);
+  const screen = useRef<{ left: boolean }>({ left: false });
+  useEffect(() => {
+    const mine = { left: false };
+    screen.current = mine;
+    return () => {
+      mine.left = true;
+    };
+  }, [organizationId]);
 
   const counts = snapshot?.counts;
   useEffect(() => {
@@ -274,15 +308,20 @@ export function AttentionPage() {
       setRedoProblem(null);
       setError(null);
       setBusy(item.commandId);
+      const scope = screen.current;
       redoSale(
         item.commandId,
         context.outbox,
         organizationId,
         namespaceKey,
-        organization.timezone
+        organization.timezone,
+        () => !scope.left
       )
         .catch((): RedoOutcome => ({ message: REDO_FAILED_MESSAGE }))
         .then((outcome) => {
+          if (outcome === "abandoned") {
+            return;
+          }
           if (outcome === "opened") {
             navigateInApp(SALE_PATH);
           } else {

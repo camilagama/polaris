@@ -179,6 +179,7 @@ export function PaymentProfilesPage() {
   const readOnce = useRef<boolean>(false);
   const [listRead, setListRead] = useState(false);
   const profilesRequest = useRef(0);
+  const onScreen = useRef<boolean>(false);
   const draftTyped =
     profileDraftKey(draft) !==
     profileDraftKey(editing ? profileDraft(editing) : blankDraft());
@@ -202,6 +203,9 @@ export function PaymentProfilesPage() {
   // only a read: a save whose answer was cut is never sent again from here; it says whether this read was the one that
   // put a list on screen
   const loadProfiles = useCallback(async (): Promise<boolean> => {
+    if (!onScreen.current) {
+      return false;
+    }
     profilesRequest.current += 1;
     const request = profilesRequest.current;
     const isLatest = () => request === profilesRequest.current;
@@ -211,7 +215,11 @@ export function PaymentProfilesPage() {
     setLoadError(null);
     try {
       const result = await readWithRetry(
-        () => orpcClient.paymentProfile.list({ organizationId, status: "all" }),
+        (signal) =>
+          orpcClient.paymentProfile.list(
+            { organizationId, status: "all" },
+            { signal }
+          ),
         { isCurrent: isLatest }
       );
       if (!isLatest()) {
@@ -242,6 +250,16 @@ export function PaymentProfilesPage() {
   useEffect(() => {
     setListRead(false);
   }, [organizationId]);
+  // declared before the read below, so each mount (StrictMode mounts twice) has the screen marked before it reads;
+  // leaving the screen makes the read in progress a stale one: its call is cancelled and never tried again, and the
+  // answer of a save or an archive that arrives later reads nothing (the change itself is not cancelled)
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+      profilesRequest.current += 1;
+    };
+  }, []);
   useEffect(() => {
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
@@ -263,6 +281,9 @@ export function PaymentProfilesPage() {
   );
   // an isolated cut (the Worker still answers): the list is read now, never the change sent again
   const readAgainIfAnswers = useCallback(() => {
+    if (!onScreen.current) {
+      return;
+    }
     workerAnswers()
       .then((answers) => (answers ? loadProfiles() : undefined))
       .catch(() => undefined);

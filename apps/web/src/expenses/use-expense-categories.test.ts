@@ -125,7 +125,7 @@ describe("useExpenseCategories", () => {
 
     const next = deferred<Answer>();
     listCategories.mockReturnValueOnce(next.promise);
-    let reloading: Promise<void> = Promise.resolve();
+    let reloading: Promise<boolean> = Promise.resolve(true);
     act(() => {
       reloading = result.current.reload();
     });

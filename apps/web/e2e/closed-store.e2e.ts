@@ -155,6 +155,11 @@ const askButton = (page: Page) =>
 const copies = (page: Page) =>
   page.getByRole("region", { name: "Suas cópias" });
 
+/** A read of the panel is tried three times before the error: ~1.5 s and ~4 s of waits, each ±20%. */
+const THREE_TRIES = [0, 1, 2];
+const RETRY_PATIENCE = 15_000;
+const noAnswer = (route: Route) => route.abort("internetdisconnected");
+
 test.beforeEach(async ({ page }) => {
   await fixClosedStoreClock(page);
 });
@@ -298,6 +303,7 @@ test("carregando, sem botão de ação; a leitura que falha dá Tentar novamente
         await held;
         await route.abort("internetdisconnected");
       },
+      ...THREE_TRIES.slice(1).map(() => noAnswer),
       store(),
     ],
   });
@@ -309,12 +315,13 @@ test("carregando, sem botão de ação; a leitura que falha dá Tentar novamente
   await expect(undoButton(page)).toHaveCount(0);
   release();
   await expect(page.getByRole("alert")).toHaveText(
-    "Não foi possível carregar os dados da loja. Verifique a conexão e tente novamente.Tentar novamente"
+    "Não foi possível carregar os dados da loja. Verifique a conexão e tente novamente.Tentar novamente",
+    { timeout: RETRY_PATIENCE }
   );
   await expect(page.getByRole("main")).not.toContainText("está encerrada");
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(title(page)).toBeVisible();
-  expect(calls.statuses).toBe(2);
+  expect(calls.statuses).toBe(4);
 });
 
 for (const [label, failure] of [
@@ -334,7 +341,7 @@ for (const [label, failure] of [
     const calls = await openPanel(page, {
       statuses: [
         store(),
-        failure,
+        ...THREE_TRIES.map(() => failure),
         async (route) => {
           await held;
           await route.fulfill(
@@ -350,7 +357,8 @@ for (const [label, failure] of [
       .click();
     const notice = page.getByRole("alert");
     await expect(notice).toContainText(
-      "Não deu para atualizar. O que está na tela é da última leitura."
+      "Não deu para atualizar. O que está na tela é da última leitura.",
+      { timeout: RETRY_PATIENCE }
     );
     await expect(notice).not.toContainText(CLAIMS_STATE);
     await expect(title(page)).toBeVisible();
@@ -368,12 +376,12 @@ for (const [label, failure] of [
     await expect(notice).toContainText(
       "Não deu para atualizar. O que está na tela é da última leitura."
     );
-    await expect.poll(() => calls.statuses).toBe(3);
+    await expect.poll(() => calls.statuses).toBe(5);
     await reading.dispatchEvent("click");
     release();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(title(page)).toBeFocused();
-    expect(calls.statuses).toBe(3);
+    expect(calls.statuses).toBe(5);
   });
 }
 
@@ -381,7 +389,13 @@ test("Tentar novamente que falha de novo mantém o aviso e o foco no botão", as
   page,
 }) => {
   const fail = (route: Route) => route.abort("internetdisconnected");
-  const calls = await openPanel(page, { statuses: [store(), fail, fail] });
+  const calls = await openPanel(page, {
+    statuses: [
+      store(),
+      ...THREE_TRIES.map(() => fail),
+      ...THREE_TRIES.map(() => fail),
+    ],
+  });
   await expect(title(page)).toBeVisible();
   await page
     .getByRole("button", { exact: true, name: "Atualizar situação" })
@@ -389,10 +403,10 @@ test("Tentar novamente que falha de novo mantém o aviso e o foco no botão", as
     .click();
   const notice = page.getByRole("alert");
   const retry = notice.getByRole("button", { name: "Tentar novamente" });
-  await expect(retry).toBeFocused();
+  await expect(retry).toBeFocused({ timeout: RETRY_PATIENCE });
   await retry.click();
-  await expect.poll(() => calls.statuses).toBe(3);
-  await expect(retry).toBeVisible();
+  await expect.poll(() => calls.statuses, { timeout: RETRY_PATIENCE }).toBe(7);
+  await expect(retry).toBeVisible({ timeout: RETRY_PATIENCE });
   await expect(retry).toBeFocused();
   await expect(notice).toContainText("Não deu para atualizar.");
 });
@@ -407,7 +421,7 @@ test("Atualizar do cartão diz Atualizando… travado e com o foco nele, um pedi
   const calls = await openPanel(page, {
     statuses: [
       store(),
-      (route) => route.abort("internetdisconnected"),
+      ...THREE_TRIES.map(() => noAnswer),
       async (route) => {
         await held;
         await route.fulfill(rpc({ organization: store({ phase: "closed" }) }));
@@ -421,9 +435,9 @@ test("Atualizar do cartão diz Atualizando… travado e com o foco nele, um pedi
   await refresh.focus();
   await refresh.click();
   const notice = page.getByRole("alert");
-  await expect(notice).toBeVisible();
+  await expect(notice).toBeVisible({ timeout: RETRY_PATIENCE });
   await notice.getByRole("button", { name: "Tentar novamente" }).click();
-  await expect.poll(() => calls.statuses).toBe(3);
+  await expect.poll(() => calls.statuses).toBe(5);
   const reading = page.getByRole("button", {
     exact: true,
     name: "Atualizando…",
@@ -435,7 +449,7 @@ test("Atualizar do cartão diz Atualizando… travado e com o foco nele, um pedi
   release();
   await expect(notice).toHaveCount(0);
   await expect(reading).toHaveCount(0);
-  expect(calls.statuses).toBe(3);
+  expect(calls.statuses).toBe(5);
 });
 
 test("Atualizar do cartão sozinho: Atualizando… com o foco nele até a resposta, depois volta a Atualizar", async ({
@@ -476,11 +490,10 @@ test("Atualizar do cartão sozinho: Atualizando… com o foco nele até a respos
 test("a primeira leitura que falha continua mostrando só o erro, sem painel (AC-4)", async ({
   page,
 }) => {
-  await openPanel(page, {
-    statuses: [(route) => route.abort("internetdisconnected")],
-  });
+  await openPanel(page, { statuses: [noAnswer] });
   await expect(page.getByRole("alert")).toHaveText(
-    "Não foi possível carregar os dados da loja. Verifique a conexão e tente novamente.Tentar novamente"
+    "Não foi possível carregar os dados da loja. Verifique a conexão e tente novamente.Tentar novamente",
+    { timeout: RETRY_PATIENCE }
   );
   await expect(
     page.getByText(

@@ -4,6 +4,7 @@ import {
   conflictMessage,
   customerErrorMessage,
 } from "../../customers/customers-model";
+import { productErrorMessage } from "../../catalog/product-errors";
 import { queueOfflineStock } from "../../inventory/queue-offline-stock";
 import {
   editStockField,
@@ -20,6 +21,7 @@ import type {
   SaleAttempt,
 } from "../../sales/sale-form-model";
 import { createOfflineCustomer } from "../customer-create";
+import { createOfflineProduct } from "../product-create";
 import type { RuntimeContext } from "../runtime/offline-runtime";
 import { InsufficientLocalStockError } from "../stock-commands";
 import { FakeWriter } from "../test-support";
@@ -43,7 +45,12 @@ const uuid = (n: number) =>
 async function setup() {
   const lease = await signOfflineLease(
     buildOfflineLeaseClaims({
-      capabilities: ["sale:create", "inventory:adjust", "customer:update"],
+      capabilities: [
+        "sale:create",
+        "inventory:adjust",
+        "customer:update",
+        "product:create",
+      ],
       deviceId,
       epoch: 0,
       expiresAt: new Date(now.getTime() + 24 * HOUR),
@@ -211,8 +218,10 @@ function receiveCall() {
 }
 
 describe("a full device queue, as each screen reads it", () => {
-  it("writes the draft text with the limit's thousands dot", () => {
-    expect(OUTBOX_FULL_TEXT).toContain("10.000 envios pendentes");
+  it("says the final text word for word, with the limit's thousands dot", () => {
+    expect(OUTBOX_FULL_TEXT).toBe(
+      "Este aparelho já tem 10.000 alterações esperando envio, o máximo. Elas seguem quando houver conexão; se houver recusadas em Pendências, resolva-as. Depois, tente novamente. Nada foi guardado."
+    );
   });
 
   it("recognizes only the full-queue error", () => {
@@ -276,6 +285,27 @@ describe("a full device queue, as each screen reads it", () => {
     expect(await queued(outbox)).toBe(OUTBOX_MAX_PENDING);
     expect(customerErrorMessage(error, "save")).toBe(OUTBOX_FULL_TEXT);
     expect(conflictMessage(error, "save", false)).toBe(OUTBOX_FULL_TEXT);
+  });
+
+  it("Produtos: the registration is refused, no product row is kept and the message reads the full-queue text", async () => {
+    const { outbox, stores, writer } = await fullDevice();
+    const before = rowCounts(writer);
+
+    const error = await failure(
+      createOfflineProduct({
+        deviceId,
+        input: { listPrice: "49.90", name: "Camiseta" },
+        lease: stores.lease,
+        organizationId,
+        outbox,
+        writer,
+      })
+    );
+
+    expect(isOutboxFull(error)).toBe(true);
+    expect(rowCounts(writer)).toEqual(before);
+    expect(await queued(outbox)).toBe(OUTBOX_MAX_PENDING);
+    expect(productErrorMessage(error, "create")).toBe(OUTBOX_FULL_TEXT);
   });
 
   it("keeps the other failures with today's text", async () => {

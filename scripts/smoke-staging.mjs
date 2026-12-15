@@ -15,8 +15,9 @@ import { pathToFileURL } from "node:url";
  * Asaas and Woovi get a POST without a token or a signature, which the Worker must refuse with 401 before storing
  * anything (a 503 says a provider secret is missing). Before the checks that compare the release or the shell, a
  * Worker that still answers with another release is waited for, up to `RELEASE_WAIT_CEILING_MS`: the edge shows a
- * new version some seconds after the deploy says it is active. Prints the check, the status and a fixed reason,
- * never a body or a header; the values taken from a header are the release a Worker still serves (only when it is 12
+ * new version some seconds after the deploy says it is active. A check that still sees a 200 with the previous
+ * version after its attempts keeps trying until that same ceiling (one for the whole smoke). Prints the check, the
+ * status and a fixed reason, never a body or a header; the values taken from a header are the release a Worker still serves (only when it is 12
  * hex characters) and, on the security header checks, `Referrer-Policy` and `Strict-Transport-Security`, printed only
  * after they equal the ones of the published `_headers` (a fixed vocabulary). The CSP is never printed: it says only
  * "frame-ancestors ok", because the catalog policy carries a nonce.
@@ -88,6 +89,13 @@ function parsed(body) {
   }
 }
 
+/**
+ * The verdict of a check that saw a 200 from the edge with the version before the deploy (the old shell, the old
+ * service worker, the old release). Only this kind of failure is retried until the release wait ceiling; the reason
+ * is what the log prints.
+ */
+const previousVersion = (reason) => ({ previousVersion: reason });
+
 function releaseReason(response, release, declares = true) {
   const declared = response.headers.get(RELEASE_HEADER);
   if (!declares) {
@@ -96,7 +104,12 @@ function releaseReason(response, release, declares = true) {
   if (declared === null) {
     return "release absent";
   }
-  return declared === release ? true : "release different";
+  if (declared === release) {
+    return true;
+  }
+  return RELEASE_VALUE.test(declared)
+    ? previousVersion("release different")
+    : "release different";
 }
 
 const WHITESPACE = /\s+/;
@@ -221,7 +234,7 @@ export function smokeChecks(
           return "no CSP";
         }
         if (sha256(body) !== shell.index) {
-          return "shell different";
+          return previousVersion("shell different");
         }
         return (
           !expectsSentryIngest ||
@@ -236,7 +249,8 @@ export function smokeChecks(
     {
       expect: (response, body) =>
         response.status === 200
-          ? sha256(body) === shell.serviceWorker || "service worker different"
+          ? sha256(body) === shell.serviceWorker ||
+            previousVersion("service worker different")
           : "not 200",
       name: "web /sw.js (equal to the artifact)",
       readBody: "bytes",
@@ -245,7 +259,7 @@ export function smokeChecks(
     {
       expect: (response, body) =>
         response.status === 200
-          ? sha256(body) === shell.index || "shell different"
+          ? sha256(body) === shell.index || previousVersion("shell different")
           : "not 200",
       name: "web /entrar (the shell, equal to the artifact)",
       readBody: "bytes",
@@ -812,46 +826,111 @@ async function judge(check, response) {
 const isPlatformFailure = (response) =>
   response.status === 503 || !response.headers.get("x-request-id");
 
+/** What one request of a check came to; `stop` says the check must not be repeated (a failure of the platform). */
+async function tryOnce(check, fetchImpl, target) {
+  let response;
+  try {
+    response = await send(check, fetchImpl, target);
+    if (check.platform && isPlatformFailure(response)) {
+      return {
+        outcome: `cpu/plataforma ${response.status}`,
+        passed: false,
+        stop: true,
+      };
+    }
+    const verdict = await judge(check, response);
+    if (verdict === true) {
+      return {
+        outcome: check.passNote
+          ? `${response.status} ${check.passNote}`
+          : String(response.status),
+        passed: true,
+      };
+    }
+    const previous = typeof verdict === "object" && verdict !== null;
+    return {
+      outcome: `${response.status} ${previous ? verdict.previousVersion : verdict}`,
+      passed: false,
+      previous,
+    };
+  } catch (error) {
+    return { outcome: reasonOf(error), passed: false };
+  } finally {
+    await discardBody(response);
+  }
+}
+
+/**
+ * After the ATTEMPTS, a check whose last answer was a 200 with the previous version keeps trying until it passes or
+ * `deadline` (the one of the release wait, shared by every check) arrives, with the pause of the release wait
+ * (doubling up to `RELEASE_WAIT_LAST_PAUSE_MS`, never past the deadline). Another reason ends it with that reason.
+ * The deadline is taken before the release wait starts and the last try is made at the deadline, so the wait and the
+ * extra tries together end within `RELEASE_WAIT_CEILING_MS` plus one request, which the worst case of the step already
+ * counts for the wait alone.
+ */
+async function untilPreviousVersionGoes(
+  last,
+  check,
+  fetchImpl,
+  patience,
+  target
+) {
+  let result = last;
+  for (let step = 0; result.previous; step += 1) {
+    const remaining = patience.deadline - patience.clock.now();
+    if (remaining <= 0) {
+      break;
+    }
+    // biome-ignore lint/performance/noAwaitInLoops: the extra tries are sequential, each one after its pause
+    await patience.clock.sleep(
+      Math.min(
+        RELEASE_WAIT_FIRST_PAUSE_MS * 2 ** step,
+        RELEASE_WAIT_LAST_PAUSE_MS,
+        remaining
+      )
+    );
+    result = await tryOnce(check, fetchImpl, target);
+    if (result.passed) {
+      break;
+    }
+  }
+  return result;
+}
+
 /**
  * One check, tried up to ATTEMPTS times with a pause: right after a deploy, a version may still be
  * propagating. Each request gives up after TIMEOUT_MS. A check marked `platform` is not repeated after a failure
- * of the platform.
+ * of the platform. With `patience` (`{ clock, deadline }`), a check that ends on a 200 with the previous version
+ * goes on trying, see `untilPreviousVersionGoes`.
  */
 export async function attempt(
   check,
   fetchImpl,
   pause,
-  target = STAGING_TARGET
+  target = STAGING_TARGET,
+  patience = null
 ) {
-  let outcome = "";
+  let result = { outcome: "", passed: false };
   for (let tries = 1; tries <= ATTEMPTS; tries += 1) {
-    let response;
-    try {
-      // biome-ignore lint/performance/noAwaitInLoops: the attempts are sequential by design
-      response = await send(check, fetchImpl, target);
-      if (check.platform && isPlatformFailure(response)) {
-        return { outcome: `cpu/plataforma ${response.status}`, passed: false };
-      }
-      const verdict = await judge(check, response);
-      if (verdict === true) {
-        return {
-          outcome: check.passNote
-            ? `${response.status} ${check.passNote}`
-            : String(response.status),
-          passed: true,
-        };
-      }
-      outcome = `${response.status} ${verdict}`;
-    } catch (error) {
-      outcome = reasonOf(error);
-    } finally {
-      await discardBody(response);
+    // biome-ignore lint/performance/noAwaitInLoops: the attempts are sequential by design
+    result = await tryOnce(check, fetchImpl, target);
+    if (result.passed || result.stop) {
+      break;
     }
     if (tries < ATTEMPTS) {
       await pause();
     }
   }
-  return { outcome, passed: false };
+  if (patience && !result.passed && result.previous) {
+    result = await untilPreviousVersionGoes(
+      result,
+      check,
+      fetchImpl,
+      patience,
+      target
+    );
+  }
+  return { outcome: result.outcome, passed: result.passed };
 }
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 5000));
@@ -988,6 +1067,10 @@ export async function runSmoke(
     ...(expected ? securityHeaderChecks(origins, expected, target) : []),
   ];
   const failures = [];
+  const patience = {
+    clock,
+    deadline: clock.now() + RELEASE_WAIT_CEILING_MS,
+  };
   const waits = target.declaresRelease
     ? await Promise.all(
         checks
@@ -1003,7 +1086,13 @@ export async function runSmoke(
   }
   for (const check of checks) {
     // biome-ignore lint/performance/noAwaitInLoops: one check at a time, for a readable log
-    const { passed, outcome } = await attempt(check, fetchImpl, pause, target);
+    const { passed, outcome } = await attempt(
+      check,
+      fetchImpl,
+      pause,
+      target,
+      patience
+    );
     console.log(`${passed ? "ok" : "FAIL"} ${check.name}: ${outcome}`);
     if (!passed) {
       failures.push(`${check.name}: ${outcome}`);

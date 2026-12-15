@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PHONE_QUERY } from "@/lib/breakpoints";
 import { CustomerForm } from "./customer-form";
 
 const noop = () => undefined;
@@ -31,9 +32,40 @@ function form(isPending: boolean, onDismiss: () => void) {
   );
 }
 
-afterEach(cleanup);
+function stubPhone() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    addEventListener: noop,
+    addListener: noop,
+    matches: query === PHONE_QUERY,
+    media: query,
+    removeEventListener: noop,
+    removeListener: noop,
+  }));
+}
 
-describe("Esc no formulário de cliente: fecha, menos com o envio a caminho", () => {
+function dialogEntryDepth(): number | null {
+  const state = window.history.state as {
+    polarisDialog?: { depth: number };
+  } | null;
+  return state?.polarisDialog?.depth ?? null;
+}
+
+function stepBack() {
+  window.history.replaceState(null, "");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+beforeEach(() => {
+  window.history.replaceState(null, "");
+});
+
+afterEach(() => {
+  window.history.replaceState(null, "");
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Formulário de cliente: Esc, Fechar e o voltar do celular fecham, menos com o envio a caminho", () => {
   it("Esc fecha o formulário parado (chama onDismiss uma vez)", async () => {
     const onDismiss = vi.fn();
     render(form(false, onDismiss));
@@ -63,5 +95,28 @@ describe("Esc no formulário de cliente: fecha, menos com o envio a caminho", ()
     rerender(form(true, noEnvio));
     await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(noEnvio).not.toHaveBeenCalled();
+  });
+
+  it("o voltar do celular fecha o formulário parado (controle)", async () => {
+    stubPhone();
+    const onDismiss = vi.fn();
+    render(form(false, onDismiss));
+    await screen.findByRole("heading", { name: "Novo cliente" });
+    await waitFor(() => expect(dialogEntryDepth()).toBe(1));
+    stepBack();
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
+  });
+
+  it("o voltar do celular não fecha nada com o cadastro a caminho e devolve a entrada", async () => {
+    stubPhone();
+    const onDismiss = vi.fn();
+    render(form(true, onDismiss));
+    await screen.findByRole("heading", { name: "Novo cliente" });
+    await waitFor(() => expect(dialogEntryDepth()).toBe(1));
+    stepBack();
+    await waitFor(() => expect(dialogEntryDepth()).toBe(1));
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Novo cliente" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Salvando…" })).toBeTruthy();
   });
 });

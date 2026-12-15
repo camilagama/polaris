@@ -12,7 +12,6 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 
 interface ProductMediaCropFieldProps {
   adjusting: boolean;
-  announcement: string;
   crop: NormalizedMediaCropRect;
   dimensions: { height: number; width: number } | null;
   disabled: boolean;
@@ -29,7 +28,6 @@ interface ProductMediaCropFieldProps {
 /** The picked image and the area to keep: drawn with the pointer, or moved with the arrow keys. */
 export function ProductMediaCropField({
   adjusting,
-  announcement,
   crop,
   dimensions,
   disabled,
@@ -119,7 +117,7 @@ export function ProductMediaCropField({
         id="product-media-crop-state"
         role="status"
       >
-        {announcement || describeCrop(crop)}
+        {describeCrop(crop)}
       </p>
       <p className={SUPPORT_CLASS} id="product-media-crop-help">
         {`A imagem é guardada com no máximo ${formatQuantity(MAX_MEDIA_OUTPUT_EDGE)} px, na mesma proporção, e nunca é ampliada.`}

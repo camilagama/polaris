@@ -23,6 +23,7 @@ import type { LocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { queueOfflineStock } from "./queue-offline-stock";
 import { PANEL_OPEN_REASON, PANEL_OPEN_REASON_ID } from "./stock-row-actions";
 import {
+  applyStockFailure,
   backToStockEditing,
   canCloseStock,
   cancelDiscardStock,
@@ -32,6 +33,8 @@ import {
   firstInvalidStockField,
   isStockDraftChanged,
   mapStockError,
+  markBalanceUnread,
+  markListRead,
   prepareStockSubmission,
   receiveNeedsCost,
   requestDiscardStock,
@@ -48,7 +51,6 @@ import {
   startStockCommand,
   stockActionBlock,
   stockConfirmRoute,
-  stockFailed,
   stockFieldRefusal,
   stockQueueFailed,
   stockSubmitLabel,
@@ -80,8 +82,8 @@ interface StockCommandPanelProps {
     balance: InventoryBalanceReadModel,
     updatedAt: string | null
   ) => void;
-  /** The variant or its product changed under the screen. */
-  onReloadList: () => void;
+  /** The variant or its product changed under the screen: reads the list again, and the answer says whether that read worked. */
+  onReloadList: () => Promise<boolean> | undefined;
   /** The receive panel is blocked by the unknown cost of the units on hand: open the cost panel in its place. */
   onInformCost?: ((target: StockTarget) => void) | undefined;
   /** Opened above the list (the link from the sale): no row above says the variant or its balance, so the line under the title does. Inside a row the row already says both and the line is left out. */
@@ -327,22 +329,30 @@ export function StockCommandPanel({
     }
   }, [state]);
 
-  const refreshBalance = useCallback(async () => {
-    try {
-      const balance = await readWithRetry(
-        (signal) =>
-          orpcClient.inventory.getBalance(
-            { organizationId, variantId: target.variantId },
-            { signal }
-          ),
-        { isCurrent: () => mounted.current }
-      );
+  const refreshBalance = useCallback(
+    async (failure: StockFailure) => {
+      let balance: InventoryBalanceReadModel;
+      try {
+        balance = await readWithRetry(
+          (signal) =>
+            orpcClient.inventory.getBalance(
+              { organizationId, variantId: target.variantId },
+              { signal }
+            ),
+          { isCurrent: () => mounted.current }
+        );
+      } catch {
+        // the list keeps its last read; the refusal on screen stops saying the balance was updated
+        if (mounted.current) {
+          setState((current) => markBalanceUnread(current, failure));
+        }
+        return;
+      }
       setState((current) => retargetStock(current, balance));
       onBalance(balance, null);
-    } catch {
-      // The field keeps saying to revise, without a number; the list keeps its last read.
-    }
-  }, [onBalance, organizationId, target.variantId]);
+    },
+    [onBalance, organizationId, target.variantId]
+  );
 
   /** Keeps the movement on this device; nothing is sent, so a failure here is definite. */
   const confirmOnDevice = useCallback(
@@ -368,10 +378,16 @@ export function StockCommandPanel({
   const afterFailure = useCallback(
     (failure: StockFailure) => {
       if (failure.refreshBalance) {
-        refreshBalance().catch(() => undefined);
+        refreshBalance(failure).catch(() => undefined);
       }
       if (failure.reloadList) {
-        onReloadList();
+        onReloadList()
+          ?.then((read) => {
+            if (read && mounted.current) {
+              setState((current) => markListRead(current, failure));
+            }
+          })
+          .catch(() => undefined);
       }
     },
     [onReloadList, refreshBalance]
@@ -416,8 +432,9 @@ export function StockCommandPanel({
         result.replayed ? null : result.movement.createdAt
       );
     } catch (error) {
-      setState((current) => stockFailed(current, error));
-      afterFailure(mapStockError(state.action, error));
+      const failure = mapStockError(state.action, error);
+      setState((current) => applyStockFailure(current, failure));
+      afterFailure(failure);
     } finally {
       inFlight.current = false;
     }
