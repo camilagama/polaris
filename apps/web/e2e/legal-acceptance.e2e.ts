@@ -252,11 +252,14 @@ test("uma falha ao carregar diz o que houve e oferece 'Tentar novamente'", async
   page,
 }) => {
   const server = await serve(page);
-  server.legalStatus.push(() => rpcError("INTERNAL_SERVER_ERROR", 500));
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    server.legalStatus.push(() => rpcError("INTERNAL_SERVER_ERROR", 500));
+  }
   await page.goto("/aceite");
 
   await expect(page.getByRole("alert")).toContainText(
-    "Não foi possível carregar os termos. Tente novamente."
+    "Não foi possível carregar os termos. Tente novamente.",
+    { timeout: 15_000 }
   );
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(checkbox(page)).toBeVisible();

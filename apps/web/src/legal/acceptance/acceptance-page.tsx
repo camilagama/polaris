@@ -21,6 +21,7 @@ import {
   announceLegalAcceptance,
 } from "../../lib/legal-acceptance";
 import { orpcClient } from "../../lib/orpc";
+import { readWithRetry } from "../../lib/read-with-retry";
 import { signInPath } from "../../lib/sign-in-path";
 import { SignedInAs } from "../../offline/runtime/logout-control";
 import { IdleRuntimeProvider } from "../../offline/runtime/runtime-provider";
@@ -335,8 +336,12 @@ export function AcceptancePage() {
   useEffect(() => {
     let current = true;
     setLoad({ status: "loading" });
-    orpcClient.account
-      .legalStatus()
+    readWithRetry(
+      (signal) => orpcClient.account.legalStatus(undefined, { signal }),
+      {
+        isCurrent: () => current,
+      }
+    )
       .then((status) => {
         if (current) {
           setLoad(acceptanceLoadFrom(status.pending));
