@@ -1,7 +1,7 @@
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import UploadIcon from "lucide-react/dist/esm/icons/upload";
 import type { ProductReadModel } from "@polaris/contracts";
-import type { Ref } from "react";
+import type { ComponentProps, Ref } from "react";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { countText } from "../lib/count-text";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
@@ -35,6 +35,8 @@ interface HeaderProps {
   onNew: () => void;
   /** A new product is made in the active list only (and imported there too). */
   showNew: boolean;
+  /** Gets the focus when "Tentar novamente" of the list removes the button that had it. */
+  titleRef?: Ref<HTMLHeadingElement>;
 }
 
 /**
@@ -139,6 +141,7 @@ export function ProductsHeader({
   onImport,
   onNew,
   showNew,
+  titleRef,
 }: HeaderProps) {
   return (
     <TitleLine
@@ -167,7 +170,9 @@ export function ProductsHeader({
         ) : null
       }
     >
-      <ScreenTitle>Produtos</ScreenTitle>
+      <ScreenTitle ref={titleRef} tabIndex={-1}>
+        Produtos
+      </ScreenTitle>
     </TitleLine>
   );
 }
@@ -175,13 +180,26 @@ export function ProductsHeader({
 /** The id of the offline notice: the archived notice's "Desfazer" points at it while it is off for lack of connection. */
 export const OFFLINE_NOTICE_ID = "products-offline-notice";
 
-interface LoadErrorProps {
+interface LoadErrorProps
+  extends Pick<ComponentProps<typeof ReadErrorNotice>, "onBlur" | "onFocus"> {
   message: string;
   onRetry: () => void;
 }
 
-export function LoadErrorNotice({ message, onRetry }: LoadErrorProps) {
-  return <ReadErrorNotice message={message} onRetry={onRetry} />;
+export function LoadErrorNotice({
+  message,
+  onBlur,
+  onFocus,
+  onRetry,
+}: LoadErrorProps) {
+  return (
+    <ReadErrorNotice
+      message={message}
+      onBlur={onBlur}
+      onFocus={onFocus}
+      onRetry={onRetry}
+    />
+  );
 }
 
 interface SearchProps {
