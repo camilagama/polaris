@@ -276,18 +276,45 @@ export function PublicCatalogPage() {
   // offline the notice says the typed text stays only when there is a form (it shows once the page loaded)
   useConnectionNoticeForm(loaded !== null);
 
+  const mounted = useRef(true);
+  const readSequence = useRef(0);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  /**
+   * Every read of the page takes a number: only the newest writes the data, the error and the loading flag, and one
+   * overtaken (or left behind by the screen) is cancelled and stops trying. It resolves to true only when the read
+   * that answers for the screen concluded; an overtaken one did not.
+   */
   const load = useCallback(
     async (keepDraft: boolean): Promise<boolean> => {
+      readSequence.current += 1;
+      const token = readSequence.current;
+      const isCurrent = () => mounted.current && readSequence.current === token;
       setLoading(true);
       try {
         const [setup, products] = await Promise.all([
-          readWithRetry(() =>
-            orpcClient.publicCatalog.setup({ organizationId })
+          readWithRetry(
+            (signal) =>
+              orpcClient.publicCatalog.setup({ organizationId }, { signal }),
+            { isCurrent }
           ),
-          readWithRetry(() =>
-            orpcClient.product.list({ organizationId, status: "active" })
+          readWithRetry(
+            (signal) =>
+              orpcClient.product.list(
+                { organizationId, status: "active" },
+                { signal }
+              ),
+            { isCurrent }
           ),
         ]);
+        if (!isCurrent()) {
+          return false;
+        }
         setLoaded({ products: products.products, setup });
         setStale(false);
         if (!keepDraft) {
@@ -296,9 +323,14 @@ export function PublicCatalogPage() {
         }
         return true;
       } catch (loadError) {
+        if (!isCurrent()) {
+          return false;
+        }
         if (isConnectionFailure(loadError) && !(await workerAnswers())) {
-          setStale(true); // the connection notice says it; the page loads by itself on the return
-        } else {
+          if (isCurrent()) {
+            setStale(true); // the connection notice says it; the page loads by itself on the return
+          }
+        } else if (isCurrent()) {
           setFeedback({
             error: publicCatalogErrorMessage(loadError, "load"),
             notice: null,
@@ -307,7 +339,9 @@ export function PublicCatalogPage() {
         }
         return false;
       } finally {
-        setLoading(false);
+        if (isCurrent()) {
+          setLoading(false);
+        }
       }
     },
     [organizationId]
