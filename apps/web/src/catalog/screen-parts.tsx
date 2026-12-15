@@ -57,7 +57,9 @@ type LoadMoreButtonProps = LoadMoreListProps & {
 };
 
 /**
- * Below a list with more rows than drawn: the same button as the Estoque, here with no wait (the rows are on hand).
+ * A list with more rows than drawn: the same button as the Estoque, here with no wait (the rows are on hand). Inside a
+ * `ListBlock` (`listHeadingId`) it is the frame's `ghost` button, to be placed in `ListBlock.More`; a list with no
+ * frame (`listLabel`) keeps the outlined button below it.
  * The focus moves to the first control of the first new row: the keyboard goes on reading where the list grew, and
  * on the last page, when the button leaves the page, the focus does not fall to the body.
  */
@@ -67,6 +69,7 @@ export function LoadMoreButton({
   onClick,
   shown,
 }: LoadMoreButtonProps) {
+  const framed = listHeadingId !== undefined;
   const handleClick = useCallback(() => {
     onClick();
     focusLater(() => {
@@ -82,10 +85,10 @@ export function LoadMoreButton({
   }, [listHeadingId, listLabel, onClick, shown]);
   return (
     <Button
-      className="justify-self-start"
+      className={framed ? undefined : "justify-self-start"}
       onClick={handleClick}
       type="button"
-      variant="outline"
+      variant={framed ? "ghost" : "outline"}
     >
       Carregar mais
     </Button>
