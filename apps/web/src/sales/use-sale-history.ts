@@ -81,8 +81,10 @@ export function useSaleHistory(
       };
     }
     readWithRetry(
-      () =>
-        orpcClient.sale.list(historyListRequest(organizationId, filters, 0)),
+      (signal) =>
+        orpcClient.sale.list(historyListRequest(organizationId, filters, 0), {
+          signal,
+        }),
       { isCurrent: () => request === latest.current }
     )
       .then((page) => {
@@ -115,9 +117,10 @@ export function useSaleHistory(
     const request = latest.current;
     setState((current) => loadMoreStarted(current, listKey));
     readWithRetry(
-      () =>
+      (signal) =>
         orpcClient.sale.list(
-          historyListRequest(organizationId, filters, nextOffset(state))
+          historyListRequest(organizationId, filters, nextOffset(state)),
+          { signal }
         ),
       { isCurrent: () => request === latest.current }
     )
