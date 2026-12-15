@@ -15,6 +15,13 @@ const rpc = vi.hoisted(() => ({
   inventoryCount: vi.fn(),
 }));
 
+const model = vi.hoisted(() => ({ markListRead: vi.fn() }));
+
+vi.mock("./stock-command-model", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./stock-command-model")>();
+  model.markListRead.mockImplementation(actual.markListRead);
+  return { ...actual, markListRead: model.markListRead };
+});
 vi.mock("../lib/orpc", () => ({ orpcClient: { inventory: rpc } }));
 vi.mock("../lib/browser-connection", () => ({
   browserConnection: { isOnline: () => true, mayRetryRead: () => true },
@@ -37,6 +44,7 @@ afterEach(() => {
   cleanup();
   rpc.getBalance.mockReset();
   rpc.inventoryCount.mockReset();
+  model.markListRead.mockClear();
 });
 
 const cases = [
@@ -114,6 +122,7 @@ describe.each(cases)("$title", ({ reason, refusal }) => {
     await flush();
 
     expect(screen.getByText(`${refusal} Atualizamos a lista.`)).toBeTruthy();
+    expect(model.markListRead).toHaveBeenCalledTimes(1);
   });
 
   it("enquanto a releitura corre, a recusa já está na tela e não diz que atualizou", async () => {
@@ -147,5 +156,6 @@ describe.each(cases)("$title", ({ reason, refusal }) => {
     await flush();
 
     expect(screen.queryByText(LIST_UPDATED)).toBeNull();
+    expect(model.markListRead).not.toHaveBeenCalled();
   });
 });
