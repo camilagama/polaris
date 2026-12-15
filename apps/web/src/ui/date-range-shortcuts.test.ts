@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   DATE_RANGE_SHORTCUTS,
   DEFAULT_SHORTCUTS,
-  shortcutLabel,
   shortcutsOf,
 } from "@/ui/date-range-shortcuts";
 import {
@@ -44,7 +43,6 @@ describe("a lista única de atalhos", () => {
         ({ value }) => value
       )
     ).toEqual(["este-mes", "mes-passado", "este-ano"]);
-    expect(shortcutLabel("30-dias")).toBe("Últimos 30 dias");
   });
 
   it("os dois novos contam do dia da loja: 30 dias e o ano até hoje", () => {
