@@ -145,9 +145,10 @@ export function useStockList(
       };
     }
     readWithRetry(
-      () =>
+      (signal) =>
         orpcClient.inventory.listBalances(
-          stockListRequest(organizationId, effective, null, withCover)
+          stockListRequest(organizationId, effective, null, withCover),
+          { signal }
         ),
       { isCurrent: () => request === latest.current }
     )
@@ -186,9 +187,10 @@ export function useStockList(
     const request = latest.current;
     setState((current) => stockMoreStarted(current, listKey));
     readWithRetry(
-      () =>
+      (signal) =>
         orpcClient.inventory.listBalances(
-          stockListRequest(organizationId, effective, cursor, withCover)
+          stockListRequest(organizationId, effective, cursor, withCover),
+          { signal }
         ),
       { isCurrent: () => request === latest.current }
     )

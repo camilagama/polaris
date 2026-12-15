@@ -30,6 +30,7 @@ import { gitEnvironment } from "./exact-count-list.mjs";
 export const OPERATIONS_FILES = [
   "scripts/smoke-staging.mjs",
   "scripts/smoke-staging.test.mjs",
+  "scripts/smoke-staging-propagation.test.mjs",
   "scripts/verify-staging-isolation.mjs",
   "scripts/verify-staging-isolation.test.mjs",
   "scripts/verify-no-lab-in-build.mjs",
