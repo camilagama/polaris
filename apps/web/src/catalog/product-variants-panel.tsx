@@ -19,6 +19,7 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
 import { ProductVariantConfigurationForm } from "./product-variants-form";
@@ -30,10 +31,10 @@ import {
 } from "./product-variants-model";
 
 interface ProductVariantsPanelProps {
-  /** The variant the address named: its SKU field takes the focus once the variants are shown. */
-  focusVariantId: string | null;
   /** What was typed in the configuration before the dialog closed by Esc, × or the step back. */
   configurationDraft: VariantConfigurationDraft | null;
+  /** The variant the address named: its SKU field takes the focus once the variants are shown. */
+  focusVariantId: string | null;
   onConfigurationDraftChange: (
     productId: string,
     draft: VariantConfigurationDraft | null
@@ -122,46 +123,75 @@ export function ProductVariantsPanel({
   organizationId,
   product,
 }: ProductVariantsPanelProps) {
-  const [configuration, setConfiguration] =
-    useState<ProductVariantConfigurationReadModel | null>(null);
+  const readKey = `${organizationId}:${product.id}`;
+  const [loaded, setLoaded] = useState<{
+    configuration: ProductVariantConfigurationReadModel;
+    key: string;
+  } | null>(null);
+  // the variants of another product or store are never shown: they belong to the read that brought them
+  const configuration = loaded?.key === readKey ? loaded.configuration : null;
   const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{
+    key: string;
+    message: string;
+  } | null>(null);
+  const loadError = failure?.key === readKey ? failure.message : null;
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
-  const [reloadVersion, setReloadVersion] = useState(0);
+  const requestId = useRef(0);
 
-  useEffect(() => {
-    let current = true;
+  const load = useCallback((): Promise<boolean> => {
+    requestId.current += 1;
+    const id = requestId.current;
+    const isCurrent = () => requestId.current === id;
     setIsLoading(true);
-    setLoadError(null);
-    readWithRetry(
+    return readWithRetry(
       (signal) =>
         orpcClient.product.getVariants(
           { id: product.id, organizationId },
           { signal }
         ),
-      { isCurrent: () => current }
-    )
-      .then((result) => {
-        if (current) {
-          setConfiguration(result);
+      { isCurrent }
+    ).then(
+      (result) => {
+        if (!isCurrent()) {
+          return false;
         }
-      })
-      .catch((error: unknown) => {
-        if (current) {
-          setLoadError(variantErrorMessage(error, "as variantes"));
-        }
-      })
-      .finally(() => {
-        if (current) {
+        setLoaded({ configuration: result, key: readKey });
+        setFailure(null);
+        setIsLoading(false);
+        return true;
+      },
+      (error: unknown) => {
+        if (isCurrent()) {
+          setFailure({
+            key: readKey,
+            message: variantErrorMessage(error, "as variantes"),
+          });
           setIsLoading(false);
         }
-      });
+        return false;
+      }
+    );
+  }, [organizationId, product.id, readKey]);
 
+  useEffect(() => {
+    load();
     return () => {
-      current = false;
+      requestId.current += 1;
     };
-  }, [organizationId, product.id, reloadVersion]);
+  }, [load]);
+
+  // a save brings the newest version: a read still in the air may carry an older one and must not take its place
+  const acceptSaved = useCallback(
+    (result: ProductVariantConfigurationReadModel) => {
+      requestId.current += 1;
+      setLoaded({ configuration: result, key: readKey });
+      setFailure(null);
+      setIsLoading(false);
+    },
+    [readKey]
+  );
 
   // configured meanwhile (another device, or the read after a conflict): a draft of the first configuration is moot
   const configured = configuration?.configured === true;
@@ -195,25 +225,27 @@ export function ProductVariantsPanel({
     }
   }, [notice]);
 
-  const handleReload = useCallback(() => {
-    setReloadVersion((version) => version + 1);
-  }, []);
-
   const handleConflict = useCallback(() => {
-    handleReload();
+    load();
     onProductUpdated(product);
-  }, [handleReload, onProductUpdated, product]);
+  }, [load, onProductUpdated, product]);
+
+  const handleSectionReload = useCallback(() => {
+    const read = load();
+    onProductUpdated(product);
+    return read;
+  }, [load, onProductUpdated, product]);
 
   const handleConfigured = useCallback(
     (
       resultConfiguration: ProductVariantConfigurationReadModel,
       updatedProduct: ProductReadModel
     ) => {
-      setConfiguration(resultConfiguration);
+      acceptSaved(resultConfiguration);
       setNotice("Variantes configuradas e salvas.");
       onProductUpdated(updatedProduct);
     },
-    [onProductUpdated]
+    [acceptSaved, onProductUpdated]
   );
 
   const handleSkuUpdated = useCallback(
@@ -221,15 +253,17 @@ export function ProductVariantsPanel({
       resultConfiguration: ProductVariantConfigurationReadModel,
       updatedProduct: ProductReadModel
     ) => {
-      setConfiguration(resultConfiguration);
+      acceptSaved(resultConfiguration);
       onProductUpdated(updatedProduct);
     },
-    [onProductUpdated]
+    [acceptSaved, onProductUpdated]
   );
 
-  const ready = !(isLoading || loadError) && configuration;
+  const firstRead = !configuration && (isLoading || loadError === null);
+  const retryShown = loadError !== null && !firstRead;
+  const focus = useFocusTitleWhenGone<HTMLDivElement>(retryShown);
   let content: ReactNode = null;
-  if (isLoading) {
+  if (firstRead) {
     content = (
       <div aria-busy="true" role="status">
         <span className="sr-only">Carregando variantes…</span>
@@ -242,8 +276,6 @@ export function ProductVariantsPanel({
         </p>
       </div>
     );
-  } else if (loadError) {
-    content = <ReadErrorNotice message={loadError} onRetry={handleReload} />;
   } else if (configuration?.configured) {
     content = <ConfiguredVariants configuration={configuration} />;
   } else if (configuration) {
@@ -251,6 +283,7 @@ export function ProductVariantsPanel({
       <ProductVariantConfigurationForm
         configuration={configuration}
         draft={configurationDraft}
+        key={readKey}
         onConfigured={handleConfigured}
         onConflict={handleConflict}
         onDraftChange={onConfigurationDraftChange}
@@ -259,28 +292,53 @@ export function ProductVariantsPanel({
         product={product}
       />
     );
+  } else if (loadError) {
+    content = (
+      <ReadErrorNotice
+        message={loadError}
+        onBlur={focus.onBlur}
+        onFocus={focus.onFocus}
+        onRetry={load}
+      />
+    );
   }
 
   // no card around it: the sections keep their rules between them, without the side spacing of a card
   return (
-    <div className="grid gap-4 [--card-spacing:0px] [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
+    <div
+      className="focus-ring grid gap-4 rounded-sm [--card-spacing:0px] [&>:first-child]:border-t-0 [&>:first-child]:pt-0"
+      ref={focus.title}
+      tabIndex={-1}
+    >
       {notice ? (
         <ResultAlert ref={noticeRef} tone="success">
           {notice}
         </ResultAlert>
       ) : null}
-      {ready ? (
+      {configuration && loadError ? (
+        <ReadErrorNotice
+          busy={isLoading}
+          message={loadError}
+          onBlur={focus.onBlur}
+          onFocus={focus.onFocus}
+          onRetry={load}
+          tone="warning"
+        />
+      ) : null}
+      {configuration ? (
         <>
           <ProductVariantSkuSection
             configuration={configuration}
-            onConflict={handleConflict}
+            key={`sku:${readKey}`}
+            onReload={handleSectionReload}
             onUpdated={handleSkuUpdated}
             organizationId={organizationId}
             productId={product.id}
           />
           <ProductVariantPriceSection
             configuration={configuration}
-            onConflict={handleConflict}
+            key={`price:${readKey}`}
+            onReload={handleSectionReload}
             onUpdated={handleSkuUpdated}
             organizationId={organizationId}
             productId={product.id}
