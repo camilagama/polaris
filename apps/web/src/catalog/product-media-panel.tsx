@@ -301,6 +301,7 @@ export function ProductMediaPanel({
   useHoldSwap(preparedFile !== null, UPLOAD_LABEL);
   const fileSelectionGeneration = useRef(0);
   const assetsVersion = useRef(0);
+  const listLoaded = useRef(false);
   const commandLock = useRef<boolean>(false);
   const focusRequest = useRef<FocusRequest | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -320,8 +321,9 @@ export function ProductMediaPanel({
         setError((shown) => (shown === refusal.shown ? refusal.unread : shown));
       } else if (quiet) {
         setError(message);
-      } else {
-        // the first read that fails is not an empty list: it says why and offers "Tentar novamente"
+      }
+      if (!(quiet && listLoaded.current)) {
+        // a list that never loaded is not an empty list: it says why and offers "Tentar novamente"
         setLoadError(message);
       }
     },
@@ -347,10 +349,11 @@ export function ProductMediaPanel({
         );
         // A newer list, or the answer of a command, already replaced this one.
         if (version === assetsVersion.current) {
+          listLoaded.current = true;
           setAssets(result.media);
+          setLoadError(null);
           if (!quiet) {
             setError(null);
-            setLoadError(null);
           }
         }
       } catch (cause: unknown) {
@@ -358,7 +361,8 @@ export function ProductMediaPanel({
           showReadFailure(mediaFailure("list", cause).message, quiet, refusal);
         }
       } finally {
-        if (!quiet) {
+        // only the read that is current ends the skeleton: a replaced one must not show an empty list for the next
+        if (version === assetsVersion.current) {
           setIsLoading(false);
         }
       }
@@ -367,6 +371,7 @@ export function ProductMediaPanel({
   );
 
   useEffect(() => {
+    listLoaded.current = false;
     loadAssets();
     return () => {
       // leaving the screen makes the read in progress, and its retries, no longer current
@@ -718,6 +723,8 @@ export function ProductMediaPanel({
           productId: product.id,
         });
         assetsVersion.current += 1;
+        listLoaded.current = true;
+        setIsLoading(false);
         setAssets(result.media);
         const to = result.media.findIndex((asset) => asset.assetId === assetId);
         setNotice(movedNotice({ from: index + 1, to: to + 1 }));
@@ -768,6 +775,8 @@ export function ProductMediaPanel({
         });
         // Removing is idempotent: "already gone" leaves the same list.
         assetsVersion.current += 1;
+        listLoaded.current = true;
+        setIsLoading(false);
         setAssets((current) =>
           current.filter((asset) => asset.assetId !== assetId)
         );

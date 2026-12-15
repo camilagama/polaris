@@ -158,7 +158,7 @@ export async function listProductMedia(
     organizationId: string;
     origin?: string;
     productId: string;
-    /** Cancels the call: a read that is tried again frees its slot when the screen leaves. */
+    /** Cancels the call when the screen leaves or a newer read replaces this one. */
     signal?: AbortSignal;
   },
   fetcher: Fetcher = browserConnection.fetch
