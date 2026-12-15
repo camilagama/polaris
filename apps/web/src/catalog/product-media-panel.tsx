@@ -571,11 +571,10 @@ export function ProductMediaPanel({
       }
       event.preventDefault();
       setCrop((current) => {
-        const next = adjustCropWithKey(current, event.key, {
+        return adjustCropWithKey(current, event.key, {
           alt: event.altKey,
           shift: event.shiftKey,
         });
-        return next;
       });
       setUploadCommandId(crypto.randomUUID());
     },

@@ -24,11 +24,10 @@ function CropHarness() {
   const handleKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLButtonElement>) => {
       setCrop((current) => {
-        const next = adjustCropWithKey(current, event.key, {
+        return adjustCropWithKey(current, event.key, {
           alt: event.altKey,
           shift: event.shiftKey,
         });
-        return next;
       });
     },
     []
