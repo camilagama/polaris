@@ -144,6 +144,33 @@ describe("a leitura compartilhada do plano tenta de novo antes de tirar o aviso"
     expect(readPlan).toHaveBeenCalledTimes(3);
   });
 
+  it("a leitura antiga que termina depois de um clear() não tira do ar a leitura própria que ainda corre", async () => {
+    let answerOwn: (plan: unknown) => void = () => undefined;
+    readPlan
+      .mockRejectedValueOnce(unavailable())
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answerOwn = resolve;
+          })
+      )
+      .mockResolvedValue(planWith(48));
+
+    const old = planRead.get("org-a");
+    await advance(0);
+    planRead.clear();
+    const own = planRead.get("org-a");
+    await advance(LONGEST_WAITS_MS);
+    await expect(old).resolves.toMatchObject({ usage: { variants: 48 } });
+    expect(readPlan).toHaveBeenCalledTimes(3);
+
+    const joined = planRead.get("org-a");
+    expect(readPlan).toHaveBeenCalledTimes(3);
+    answerOwn(planWith(10));
+    await expect(own).resolves.toMatchObject({ usage: { variants: 10 } });
+    await expect(joined).resolves.toMatchObject({ usage: { variants: 10 } });
+  });
+
   it("três falhas passageiras: sem aviso e com o espaço solto, depois de exatamente três chamadas", async () => {
     readPlan.mockRejectedValue(unavailable());
 
