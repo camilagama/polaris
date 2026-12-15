@@ -62,7 +62,7 @@ describe("o toque em Tentar novamente no cartão Seus e-mails mostra que está l
     await screen.findByRole("switch", { name: "Dicas para começar" });
   });
 
-  it("três falhas de novo: o erro volta com o botão ligado e o foco nele", async () => {
+  it("falhando de novo, o erro volta com o botão ligado e o foco nele", async () => {
     const { calls, read } = failingThen(() => Promise.reject(new Error("x")));
     render(<EmailPreferenceCard calls={calls} online />);
     await screen.findByRole("alert");

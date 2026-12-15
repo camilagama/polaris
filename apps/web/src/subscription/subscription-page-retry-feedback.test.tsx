@@ -78,9 +78,14 @@ async function openWithThreeFailures() {
   readPlan.mockClear();
 }
 
+const START = new Date("2026-12-15T15:00:00.000Z").getTime();
+let started = 0;
+
 beforeEach(() => {
+  // the retry budget of the tab (8 in 10 s) is module state: each test starts a minute after the one before
+  started += 1;
   vi.useFakeTimers({
-    now: new Date("2026-12-15T15:00:00.000Z"),
+    now: new Date(START + started * 60_000),
     toFake: [
       "Date",
       "setTimeout",
@@ -163,5 +168,39 @@ describe("o toque em Tentar novamente na Assinatura mostra que está lendo", () 
 
     expect(readPlan.mock.calls.length).toBeGreaterThan(before);
     expect(screen.queryByText(LOADING)).toBeNull();
+  });
+
+  it("com o plano já lido e o erro na tela, o erro fica e o botão diz que está lendo", async () => {
+    const waiting = { ...PLAN, state: "trial_setup" } as BillingPlanView;
+    readPlan.mockResolvedValueOnce(waiting).mockRejectedValue(noAnswer());
+    render(
+      <StaticOrganizationProvider
+        billingSelfService
+        organization={ORGANIZATION}
+      >
+        <SubscriptionPage />
+      </StaticOrganizationProvider>
+    );
+    await advance(0);
+    await advance(5000);
+    await advance(1900);
+    await advance(5000);
+    await advance(10_000);
+    expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
+    readPlan.mockClear();
+    readPlan.mockReturnValue(new Promise(() => undefined));
+    const retry = screen.getByRole("button", RETRY);
+
+    act(() => {
+      retry.click();
+    });
+    act(() => {
+      retry.click();
+    });
+
+    expect(screen.getByText(LOAD_ERROR)).toBeTruthy();
+    expect(retry.getAttribute("aria-busy")).toBe("true");
+    expect(retry.getAttribute("aria-disabled")).toBe("true");
+    expect(readPlan).toHaveBeenCalledTimes(1);
   });
 });

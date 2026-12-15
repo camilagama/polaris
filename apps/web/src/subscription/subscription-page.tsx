@@ -156,9 +156,12 @@ function usePlan(organizationId: string) {
     if (reading.current) {
       return;
     }
-    setLoadError(null);
+    // with no plan to show, the loading takes the error's place; with one, the error stays and its button says it reads
+    if (plan === null) {
+      setLoadError(null);
+    }
     load().catch(() => undefined);
-  }, [load]);
+  }, [load, plan]);
 
   return { load, loadError, loading, plan, retry, stale };
 }
@@ -493,7 +496,11 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
           what was typed in the offer stays */}
       <div className="grid gap-4" hidden={!online}>
         {loadError ? (
-          <PlanLoadError onRetry={retryRead} refusal={loadError} />
+          <PlanLoadError
+            busy={loading}
+            onRetry={retryRead}
+            refusal={loadError}
+          />
         ) : null}
         {loading && plan === null && loadError === null && !stale ? (
           <PlanLoading />
