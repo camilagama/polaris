@@ -479,7 +479,10 @@ export function InventoryPage() {
   return (
     <div className="grid gap-4">
       <header className="grid gap-1">
-        <TitleLine refresh={<RefreshButton onClick={handleReload} />}>
+        <TitleLine
+          className={REGISTRY_LIST_WIDTH}
+          refresh={<RefreshButton onClick={handleReload} />}
+        >
           <ScreenTitle
             help={
               <HelpTip about="Estoque">
