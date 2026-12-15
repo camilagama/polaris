@@ -17,7 +17,7 @@ const BALANCE_READ_TIMEOUT_MS = 5000;
 
 /**
  * The quantity the product holds in stock, read after the server refused for the balance; `null` when it cannot be read
- * or the deadline passed. No `readWithRetry`: a new attempt would only delay a refusal the person already has.
+ * or the deadline passed. No retry on purpose: a new attempt would only delay a refusal the person already has.
  */
 async function readBalance(
   organizationId: string,
