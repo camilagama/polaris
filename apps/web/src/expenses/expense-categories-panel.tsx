@@ -116,17 +116,18 @@ function useCategoryCommands({
   onUpsert,
   organizationId,
 }: Omit<ExpenseCategoriesPanelProps, "state">) {
-  const { busy, clearFeedback, confirmReread, feedback, run } =
+  const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner({ announcesReread: true });
 
   const settle = useCallback(
     async (outcome: CommandOutcome) => {
+      const confirmReread = rereadConfirmer();
       if (outcome === "conflict" && (await onReload())) {
         confirmReread();
       }
       return outcome;
     },
-    [confirmReread, onReload]
+    [onReload, rereadConfirmer]
   );
 
   const create = useCallback(

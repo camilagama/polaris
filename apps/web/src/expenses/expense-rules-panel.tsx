@@ -241,12 +241,13 @@ function useRuleCommands({
   reload,
   upsert,
 }: RuleCommandsInput) {
-  const { busy, clearFeedback, confirmReread, feedback, run } =
+  const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner({ announcesReread: true });
 
   /** Anything but a plain failure may have changed what the list shows. */
   const settle = useCallback(
     async (outcome: CommandOutcome) => {
+      const confirmReread = rereadConfirmer();
       if (outcome !== "failed") {
         await onChanged();
         const read = await reload();
@@ -256,7 +257,7 @@ function useRuleCommands({
       }
       return outcome;
     },
-    [confirmReread, onChanged, reload]
+    [onChanged, reload, rereadConfirmer]
   );
 
   const save = useCallback(

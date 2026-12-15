@@ -185,7 +185,7 @@ export function ExpensesPage() {
     }),
     [choices, today]
   );
-  const { busy, clearFeedback, confirmReread, feedback, run } =
+  const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner({ announcesReread: true });
   const online = useConnectionOnline();
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -251,6 +251,7 @@ export function ExpensesPage() {
           );
         }
       );
+      const confirmReread = rereadConfirmer();
       if (outcome === "failed") {
         return false;
       }
@@ -275,12 +276,12 @@ export function ExpensesPage() {
     },
     [
       closeForm,
-      confirmReread,
       editing,
       filters.month,
       organizationId,
       refresh,
       reloadCategories,
+      rereadConfirmer,
       run,
     ]
   );
@@ -310,6 +311,7 @@ export function ExpensesPage() {
         },
         fromUndo ? expense : undefined
       );
+      const confirmReread = rereadConfirmer();
       if (outcome === "ok") {
         markPeriodSummaryStale();
         dropPreviousWindow(organizationId, [expense.competenceOn]);
@@ -329,11 +331,11 @@ export function ExpensesPage() {
     },
     [
       closeForm,
-      confirmReread,
       editing?.id,
       filters.month,
       organizationId,
       refresh,
+      rereadConfirmer,
       run,
     ]
   );

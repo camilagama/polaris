@@ -39,18 +39,25 @@ export function useCommandRunner({
   }, []);
 
   /**
-   * The list the conflict sentence talks about was read again: the notice gets the whole sentence. Nothing happens if
-   * the person started another command or cleared the notice meanwhile.
+   * Called right after `run` returns, before any read: gives back what to call once the list the conflict sentence
+   * talks about was read again, and the notice gets the whole sentence. It does nothing if the person started another
+   * command or cleared the notice meanwhile, so a late read never completes the sentence of a newer command.
    */
-  const confirmReread = useCallback(() => {
-    const pending = rereadText.current;
-    rereadText.current = null;
-    if (pending === null || pending.generation !== generation.current) {
-      return;
-    }
-    setFeedback((current) =>
-      current?.kind === "error" ? { ...current, text: pending.text } : current
-    );
+  const rereadConfirmer = useCallback(() => {
+    const mine = generation.current;
+    return () => {
+      const pending = rereadText.current;
+      if (pending === null || pending.generation !== mine) {
+        return;
+      }
+      rereadText.current = null;
+      if (mine !== generation.current) {
+        return;
+      }
+      setFeedback((current) =>
+        current?.kind === "error" ? { ...current, text: pending.text } : current
+      );
+    };
   }, []);
 
   const run = useCallback(
@@ -98,5 +105,5 @@ export function useCommandRunner({
     [announcesReread]
   );
 
-  return { busy, clearFeedback, confirmReread, feedback, run, setFeedback };
+  return { busy, clearFeedback, feedback, rereadConfirmer, run, setFeedback };
 }

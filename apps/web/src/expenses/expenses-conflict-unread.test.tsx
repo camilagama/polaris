@@ -4,7 +4,7 @@ import type {
   ExpenseReadModel,
   ExpenseRuleReadModel,
 } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -403,5 +403,43 @@ describe("o CONFLICT cuja releitura concluiu", () => {
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
     expect(text()).toContain("Despesa “Despesa 2” anulada.");
     expect(text()).not.toContain(EXPENSE_CUT);
+  });
+
+  it("dois conflitos seguidos: a releitura do primeiro não completa a frase do segundo", async () => {
+    api.void.mockRejectedValue(conflict());
+    const first = deferred<ReturnType<typeof listAnswer>>();
+    const second = deferred<ReturnType<typeof listAnswer>>();
+    let reads = 0;
+    api.list.mockImplementation(() => {
+      reads += 1;
+      if (reads === 2) {
+        return first.promise;
+      }
+      return reads === 3 ? second.promise : Promise.resolve(listAnswer());
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await voidFirst(user);
+    await expectCut(EXPENSE_CUT);
+
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Despesa 2" })
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Anular despesa Despesa 2" })
+    );
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
+
+    await act(() => {
+      first.resolve(listAnswer());
+      return Promise.resolve();
+    });
+    await expectCut(EXPENSE_CUT);
+
+    await act(() => {
+      second.resolve(listAnswer());
+      return Promise.resolve();
+    });
+    await expectWhole(EXPENSE_CUT, UPDATED_LIST);
   });
 });
