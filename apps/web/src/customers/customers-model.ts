@@ -1,5 +1,6 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import { searchKey } from "../catalog/product-search-model";
+import { SERVER_EMAIL_PATTERN } from "../lib/email-pattern";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { personInitials } from "../lib/person-initials";
 import {
@@ -115,14 +116,10 @@ export function filterCustomers<
   );
 }
 
-// same pattern as the `.email()` of the customer contract (zod): the form must refuse exactly what the server refuses
-const CUSTOMER_EMAIL_PATTERN =
-  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
-
 /** A typed e-mail must be one the server accepts; an empty one is fine (the phone may be the contact). */
 export function hasMalformedCustomerEmail(draft: CustomerDraft): boolean {
   const email = draft.email.trim();
-  return email !== "" && !CUSTOMER_EMAIL_PATTERN.test(email);
+  return email !== "" && !SERVER_EMAIL_PATTERN.test(email);
 }
 
 export function hasCustomerContact(draft: CustomerDraft): boolean {

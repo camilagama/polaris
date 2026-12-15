@@ -1,12 +1,14 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   playwrightCoreDir,
   VISUAL_BROWSER_VERSION,
   VISUAL_IMAGE,
   VISUAL_PLAYWRIGHT_VERSION,
+  VISUAL_SPEC,
   visualSpecMayRun,
 } from "./visual-browser";
 
@@ -102,5 +104,91 @@ describe("visualSpecMayRun", () => {
       false
     );
     expect(visualSpecMayRun(["--project", "chromium-desktop"])).toBe(true);
+  });
+});
+
+const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+const webRoot = fileURLToPath(new URL("..", import.meta.url));
+const CI_WORKFLOW = ".github/workflows/ci.yml";
+const IMAGE_STEP_NAME = "Visual image (pull with a deadline)";
+const STEP_ITEM = /^ {6}- /m;
+const YAML_COMMENT_LINE = /^\s*#.*$/gm;
+const GREP_METACHARACTER = /[\\^$.*+?()[\]{}|]/;
+const SHARD_LIST_GREP = /grep -q '([^']*)' "\$RUNNER_TEMP\/shard\/pwa\.txt"/;
+
+function imageStepOf(workflow: string) {
+  const start = workflow.indexOf(`- name: ${IMAGE_STEP_NAME}`);
+  if (start === -1) {
+    throw new Error(
+      `${CI_WORKFLOW} has no step named "${IMAGE_STEP_NAME}"; if it was renamed, update IMAGE_STEP_NAME in apps/web/scripts/visual-browser.test.ts`
+    );
+  }
+  const afterName = workflow.indexOf("\n", start) + 1;
+  const rest = workflow.slice(afterName);
+  const next = rest.search(STEP_ITEM);
+  return (next === -1 ? rest : rest.slice(0, next)).replace(
+    YAML_COMMENT_LINE,
+    ""
+  );
+}
+
+function shardGrepPatternOf(workflow: string) {
+  const match = SHARD_LIST_GREP.exec(imageStepOf(workflow));
+  if (!match) {
+    throw new Error(
+      `the step "${IMAGE_STEP_NAME}" of ${CI_WORKFLOW} no longer decides with grep -q '<pattern>' "$RUNNER_TEMP/shard/pwa.txt"; without that line the step never skips the shards with no visual spec, or the image is pulled with no deadline inside test:pwa. Restore the line, or update SHARD_LIST_GREP in apps/web/scripts/visual-browser.test.ts`
+    );
+  }
+  return match[1] ?? "";
+}
+
+describe("the CI step that pulls the visual image", () => {
+  const workflow = readFileSync(join(repoRoot, CI_WORKFLOW), "utf8");
+
+  it("decides with a pattern that matches the visual spec", () => {
+    const pattern = shardGrepPatternOf(workflow);
+    expect(
+      pattern,
+      `the grep of "${IMAGE_STEP_NAME}" in ${CI_WORKFLOW} is empty`
+    ).not.toBe("");
+    expect(
+      GREP_METACHARACTER.test(pattern),
+      `the grep '${pattern}' of "${IMAGE_STEP_NAME}" in ${CI_WORKFLOW} has a regular expression character, which grep -q and RegExp read differently; keep it a plain fragment of VISUAL_SPEC`
+    ).toBe(false);
+    expect(
+      VISUAL_SPEC.includes(pattern),
+      `the grep '${pattern}' of "${IMAGE_STEP_NAME}" in ${CI_WORKFLOW} does not match VISUAL_SPEC ("${VISUAL_SPEC}"); update the pattern there, or VISUAL_SPEC in apps/web/scripts/visual-browser.ts, so both name the same spec`
+    ).toBe(true);
+  });
+
+  it("names a spec file that exists", () => {
+    expect(
+      existsSync(join(webRoot, VISUAL_SPEC)),
+      `VISUAL_SPEC ("${VISUAL_SPEC}") in apps/web/scripts/visual-browser.ts is not a file under apps/web; point it at the visual spec`
+    ).toBe(true);
+  });
+
+  it("fails with the fix when the step or its grep is missing", () => {
+    expect(() => shardGrepPatternOf("steps:\n      - name: Other\n")).toThrow(
+      IMAGE_STEP_NAME
+    );
+    const grepLine = `grep -q 'ui-visual' "$RUNNER_TEMP/shard/pwa.txt"`;
+    const step = (body: string, next: string) =>
+      `      - name: ${IMAGE_STEP_NAME}\n        run: |\n${body}\n${next}\n        run: |\n          ${grepLine}\n`;
+    const decides = "no longer decides with grep -q";
+    expect(() =>
+      shardGrepPatternOf(step("          echo hi", "      - name: Next"))
+    ).toThrow(decides);
+    expect(() =>
+      shardGrepPatternOf(
+        step("          echo hi", "      - working-directory: apps/web")
+      )
+    ).toThrow(decides);
+    expect(() =>
+      shardGrepPatternOf(step(`          # ${grepLine}`, "      - uses: x"))
+    ).toThrow(decides);
+    expect(
+      shardGrepPatternOf(step(`          ${grepLine}`, "      - uses: x"))
+    ).toBe("ui-visual");
   });
 });

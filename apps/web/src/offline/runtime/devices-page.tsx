@@ -281,9 +281,15 @@ export function ListSection({
         <ReadErrorNotice message={loadFailed} onRetry={onRetry} />
       ) : null}
       {actionError && !errorInsideRow ? (
-        <ResultAlert tone="error">{actionError}</ResultAlert>
+        <ResultAlert className={REGISTRY_LIST_WIDTH} tone="error">
+          {actionError}
+        </ResultAlert>
       ) : null}
-      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
+      {notice ? (
+        <ResultAlert className={REGISTRY_LIST_WIDTH} tone="success">
+          {notice}
+        </ResultAlert>
+      ) : null}
       {devices && rows.length === 0 && !loadFailed ? (
         <EmptyState afterRead support={EMPTY_SUPPORT} title={EMPTY_TITLE} />
       ) : null}
@@ -511,7 +517,11 @@ export function DevicesPage() {
         </TitleLine>
       </header>
       {online ? null : (
-        <ResultAlert id={OFFLINE_NOTICE_ID} tone="offline">
+        <ResultAlert
+          className={REGISTRY_LIST_WIDTH}
+          id={OFFLINE_NOTICE_ID}
+          tone="offline"
+        >
           {OFFLINE_TEXT}
         </ResultAlert>
       )}

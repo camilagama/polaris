@@ -15,6 +15,7 @@ import {
   TITLE_ACTION_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
+import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 
 /* The small parts of the products screen: the title with its button, the notices, the search and the two lists. */
 
@@ -142,6 +143,7 @@ export function ProductsHeader({
   return (
     <TitleLine
       canHaveAction
+      className={REGISTRY_LIST_WIDTH}
       tabNamesIt
       action={
         showNew ? (
