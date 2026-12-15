@@ -220,17 +220,25 @@ type HistoryNoRows =
  * one of its direct children.
  */
 export function SaleHistoryNoRows({
+  chevron = false,
   count,
   title = "Vendas",
   total,
   ...body
-}: HistoryNoRows & { count: string; title?: string; total: ReactElement }) {
+}: HistoryNoRows & {
+  chevron?: boolean;
+  count: string;
+  title?: string;
+  total: ReactElement;
+}) {
   if (body.state === "loading") {
     return (
       <ListBlock
         className={HISTORY_LIST_WIDTH}
         count={count}
-        skeleton={<RowSkeleton mark="circle-from-360" value />}
+        skeleton={
+          <RowSkeleton chevron={chevron} mark="circle-from-360" value />
+        }
         state="loading"
         title={title}
       >
