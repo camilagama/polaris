@@ -3,6 +3,7 @@ import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import TargetIcon from "lucide-react/dist/esm/icons/target";
 import { createPortal } from "react-dom";
 import {
+  type ComponentProps,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -44,6 +45,8 @@ interface GoalsPanelProps {
   /** The store's current month (YYYY-MM): a new goal starts as that whole month. The tab does not follow the period of the Resultado (AC-15). */
   month: string;
   organizationId: string;
+  /** The title's focus handlers for "Tentar novamente": the title is the screen's, so the screen owns the hook. */
+  retryFocus?: RetryFocus | undefined;
   /** The organization's IANA time zone, for the dates of what happened. */
   timezone: string | null;
   /** The organization's today, YYYY-MM-DD. */
@@ -52,6 +55,8 @@ interface GoalsPanelProps {
 
 const returnKey = (organizationId: string) => `goals:${organizationId}`;
 
+type RetryFocus = Pick<ComponentProps<typeof LoadError>, "onBlur" | "onFocus">;
+
 interface GoalListProps {
   busyKey: string | null;
   onDismissFailure: () => void;
@@ -59,6 +64,7 @@ interface GoalListProps {
   goals: readonly GoalReadModel[];
   onCancel: (goal: GoalReadModel) => Promise<GoalOutcome>;
   onRetry: () => void;
+  retryFocus?: RetryFocus | undefined;
   /** What goes with a goal paused by the plan: the way to the Pro (corte 1.6). */
   pausedHelp: LimitHelpView | null;
   onSave: (goal: GoalReadModel, input: GoalEditInput) => Promise<GoalOutcome>;
@@ -87,6 +93,7 @@ function GoalList({
   onSave,
   organizationId,
   pausedHelp,
+  retryFocus,
   state,
   timezone,
   today,
@@ -98,6 +105,8 @@ function GoalList({
         <LoadError
           busy={state.isLoading}
           message={state.error}
+          onBlur={retryFocus?.onBlur}
+          onFocus={retryFocus?.onFocus}
           onRetry={onRetry}
         />
       ) : null}
@@ -188,6 +197,7 @@ export function GoalsPanel({
   goals: { reload, state },
   month,
   organizationId,
+  retryFocus,
   timezone,
   today,
 }: GoalsPanelProps) {
@@ -379,6 +389,7 @@ export function GoalsPanel({
         onSave={handleUpdate}
         organizationId={organizationId}
         pausedHelp={pausedHelp}
+        retryFocus={retryFocus}
         state={state}
         timezone={timezone}
         today={today}

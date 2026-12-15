@@ -10,7 +10,7 @@ interface OfflineCopyNoticeProps {
    * The tab has a connection, and every try of the read failed (paliativo dos 1102): "Não foi possível atualizar
    * agora", with what the copy shows and "Tentar novamente".
    */
-  online?: { onRetry: () => void } | undefined;
+  online?: { busy?: boolean | undefined; onRetry: () => void } | undefined;
   timezone: string | null;
   /** Changes kept on this device that are not in the figures. */
   waitingChanges: number;
@@ -36,6 +36,7 @@ export function OfflineCopyNotice({
   if (online) {
     return (
       <StaleCopyNotice
+        busy={online.busy}
         onRetry={online.onRetry}
         shown={copyShownText(generatedAt, timezone, new Date())}
       >

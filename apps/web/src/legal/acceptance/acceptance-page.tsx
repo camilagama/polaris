@@ -3,6 +3,7 @@ import {
   type LegalDocumentId,
 } from "@polaris/domain/legal/legal-documents";
 import {
+  type FocusEvent,
   type FormEvent,
   useCallback,
   useEffect,
@@ -23,6 +24,7 @@ import {
 import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
 import { signInPath } from "../../lib/sign-in-path";
+import { useFocusTitleWhenGone } from "../../lib/use-focus-title-when-gone";
 import { SignedInAs } from "../../offline/runtime/logout-control";
 import { IdleRuntimeProvider } from "../../offline/runtime/runtime-provider";
 import {
@@ -255,12 +257,18 @@ function AcceptanceForm({
   );
 }
 
+interface RetryFocus {
+  onBlur: (event: FocusEvent<HTMLElement>) => void;
+  onFocus: () => void;
+}
+
 function AcceptanceBody({
   load,
   onAccepted,
   onRetry,
   onSessionRequired,
   onVersionChanged,
+  retryFocus,
   returnTo,
   round,
   versionChanged,
@@ -270,6 +278,7 @@ function AcceptanceBody({
   onRetry: () => void;
   onSessionRequired: () => void;
   onVersionChanged: () => void;
+  retryFocus: RetryFocus;
   returnTo: string;
   round: number;
   versionChanged: boolean;
@@ -286,7 +295,11 @@ function AcceptanceBody({
         <EntryAlert>
           {load.offline ? ACCEPTANCE_OFFLINE : ACCEPTANCE_LOAD_FAILED}
         </EntryAlert>
-        <EntryRetry onClick={onRetry} />
+        <EntryRetry
+          onBlur={retryFocus.onBlur}
+          onClick={onRetry}
+          onFocus={retryFocus.onFocus}
+        />
       </>
     );
   }
@@ -328,6 +341,9 @@ export function AcceptancePage() {
   const [round, setRound] = useState(0);
   const [versionChanged, setVersionChanged] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    load.status === "error"
+  );
 
   useEffect(() => {
     document.title = documentTitle(ACCEPTANCE_TITLE);
@@ -404,6 +420,7 @@ export function AcceptancePage() {
         load.status === "pending" ? acceptanceIntro(load.pending) : undefined
       }
       title={ACCEPTANCE_TITLE}
+      titleRef={focus.title}
       width="wide"
     >
       {leaving ? (
@@ -415,6 +432,7 @@ export function AcceptancePage() {
           onRetry={handleRetry}
           onSessionRequired={handleSessionRequired}
           onVersionChanged={handleVersionChanged}
+          retryFocus={focus}
           returnTo={returnTo}
           round={round}
           versionChanged={versionChanged}

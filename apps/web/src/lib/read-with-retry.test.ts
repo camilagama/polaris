@@ -462,6 +462,7 @@ const READ_PROCEDURES = [
   "inventory.getBalance",
   "inventory.listBalances",
   "organization.closedStatus",
+  "organization.closureFacts",
   "organization.listClosed",
   "paymentProfile.list",
   "product.getVariants",

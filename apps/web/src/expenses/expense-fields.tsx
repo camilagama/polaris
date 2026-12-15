@@ -159,15 +159,30 @@ export function ExpenseCategorySelect({
   );
 }
 
-interface LoadErrorProps {
+interface LoadErrorProps
+  extends Pick<ComponentProps<typeof ReadErrorNotice>, "onBlur" | "onFocus"> {
   busy?: boolean | undefined;
   message: string;
   onRetry: () => void;
 }
 
 /** A read that failed: the reason and "Tentar novamente"; never an empty list. */
-export function LoadError({ busy, message, onRetry }: LoadErrorProps) {
-  return <ReadErrorNotice busy={busy} message={message} onRetry={onRetry} />;
+export function LoadError({
+  busy,
+  message,
+  onBlur,
+  onFocus,
+  onRetry,
+}: LoadErrorProps) {
+  return (
+    <ReadErrorNotice
+      busy={busy}
+      message={message}
+      onBlur={onBlur}
+      onFocus={onFocus}
+      onRetry={onRetry}
+    />
+  );
 }
 
 /** The height of the loading box of a panel. */

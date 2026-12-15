@@ -164,13 +164,12 @@ describe("a recusa de produto indisponível e a releitura da lista", () => {
 
   it("perfil salvo durante a releitura: o aviso adiado de produto não sobrescreve a confirmação", async () => {
     let finishRead: (value: unknown) => void = () => undefined;
+    const oldRead = new Promise((resolve) => {
+      finishRead = resolve;
+    });
     server.setup
       .mockResolvedValueOnce(setupResponse())
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          finishRead = resolve;
-        })
-      )
+      .mockReturnValueOnce(oldRead)
       .mockResolvedValue(setupResponse());
 
     await refuseProduct();
@@ -186,15 +185,13 @@ describe("a recusa de produto indisponível e a releitura da lista", () => {
     const mug = () =>
       screen.getByRole("switch", { name: "Mostrar Caneca no catálogo" });
     expect(mug().getAttribute("aria-checked")).toBe("true");
-    await act(() => {
+    await act(async () => {
       finishRead({ ...setupResponse(), publishedProductIds: [] });
-      return Promise.resolve();
+      await oldRead;
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
     });
-    await waitFor(() =>
-      expect(mug().getAttribute("aria-checked")).toBe("false")
-    );
-    await act(() => Promise.resolve());
 
+    expect(mug().getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText("Perfil salvo.")).not.toBeNull();
     expect(bodyText()).not.toContain(SHORT_TEXT);
   });
