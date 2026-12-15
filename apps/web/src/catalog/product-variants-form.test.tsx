@@ -32,7 +32,7 @@ vi.mock("../lib/orpc", () => ({
 }));
 
 const noop = () => undefined;
-const reloaded = () => Promise.resolve(true);
+const reloaded = () => Promise.resolve({ ok: true as const });
 const configuration = (sku: string | null) => ({
   configured: false as const,
   options: [],
