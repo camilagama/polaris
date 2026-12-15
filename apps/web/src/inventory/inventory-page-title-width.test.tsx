@@ -39,6 +39,8 @@ const ORGANIZATION = {
   timezone: "America/Sao_Paulo",
 };
 
+const REFRESH_NAME = /atualizar/i;
+
 beforeEach(() => {
   stock.state = initialStockListState();
 });
@@ -55,7 +57,7 @@ describe("a linha do título do Estoque", () => {
     const line = container.querySelector("[data-title-line]");
     expect(line?.classList.contains(REGISTRY_LIST_WIDTH)).toBe(true);
     expect(
-      within(line as HTMLElement).getByRole("button", { name: /atualizar/i })
+      within(line as HTMLElement).getByRole("button", { name: REFRESH_NAME })
     ).toBeDefined();
   });
 });
