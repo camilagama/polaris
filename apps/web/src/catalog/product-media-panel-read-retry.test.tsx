@@ -329,6 +329,14 @@ describe("a leitura trocada durante a espera não apaga o esqueleto da nova", ()
     expect(
       screen.getByRole("button", { name: "Tentar novamente" })
     ).toBeTruthy();
+    expect(screen.getAllByText(LOAD_ERROR, { exact: false })).toHaveLength(1);
+
+    listProductMedia.mockResolvedValue({ media: [first] });
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    await pass(0);
+
+    expect(document.body.textContent).not.toContain(LOAD_ERROR);
+    expect(screen.getByText("Imagem 1 de 1")).toBeTruthy();
   });
 
   it("envio recusado pelo limite e a releitura responde: o esqueleto fica até ela e o texto da recusa continua", async () => {

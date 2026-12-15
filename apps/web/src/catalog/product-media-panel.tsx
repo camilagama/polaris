@@ -319,7 +319,7 @@ export function ProductMediaPanel({
       if (refusal) {
         // the refusal's reason stays; only a text still on screen from it changes, never a newer message
         setError((shown) => (shown === refusal.shown ? refusal.unread : shown));
-      } else if (quiet) {
+      } else if (quiet && listLoaded.current) {
         setError(message);
       }
       if (!(quiet && listLoaded.current)) {
@@ -723,8 +723,6 @@ export function ProductMediaPanel({
           productId: product.id,
         });
         assetsVersion.current += 1;
-        listLoaded.current = true;
-        setIsLoading(false);
         setAssets(result.media);
         const to = result.media.findIndex((asset) => asset.assetId === assetId);
         setNotice(movedNotice({ from: index + 1, to: to + 1 }));
@@ -775,8 +773,6 @@ export function ProductMediaPanel({
         });
         // Removing is idempotent: "already gone" leaves the same list.
         assetsVersion.current += 1;
-        listLoaded.current = true;
-        setIsLoading(false);
         setAssets((current) =>
           current.filter((asset) => asset.assetId !== assetId)
         );
