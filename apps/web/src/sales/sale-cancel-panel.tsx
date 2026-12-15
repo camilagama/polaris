@@ -37,6 +37,7 @@ import {
   editCancelReason,
   initialCancelState,
   isCancelDraftChanged,
+  cancelUnreadMessage,
   isCancelLocked,
   mapCancelError,
   noteCounterText,
@@ -44,7 +45,7 @@ import {
   prepareCancelSubmission,
   requestDiscardCancel,
   reviewCancel,
-  type SaleNotice,
+  type SaleChange,
   visibleCancelErrors,
 } from "./sale-cancellation-model";
 import { OperationActions } from "./sale-operation-actions";
@@ -61,7 +62,7 @@ interface CancelPanelProps {
   /** Asks the screen to close the dialog (it never closes by itself, and not while an attempt is in flight). */
   onClose: () => void;
   /** Called when the sale changed on the server: reload it and show the notice. */
-  onSaleChanged: (notice: SaleNotice) => void;
+  onSaleChanged: (change: SaleChange) => void;
   open: boolean;
   organizationId: string;
   saleId: string;
@@ -240,7 +241,11 @@ export function SaleCancelPanel({
       setState((current) => cancelFailed(current, error));
       const failure = mapCancelError(error);
       if (failure.reloadDetail) {
-        onSaleChanged({ message: failure.message, ok: false });
+        onSaleChanged({
+          message: failure.message,
+          ok: false,
+          unreadMessage: cancelUnreadMessage(failure) ?? undefined,
+        });
       }
     } finally {
       inFlight.current = false;

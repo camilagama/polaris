@@ -30,7 +30,8 @@ interface ProductsLinkHandlers {
 /** Every product of the store, active or archived: from this device when the runtime is ready, else from the server. */
 async function readProducts(
   workspace: Workspace,
-  organizationId: string
+  organizationId: string,
+  isCurrent: () => boolean
 ): Promise<ProductReadModel[]> {
   if (workspace) {
     const rows = await workspace.stores.writer.rows("products");
@@ -39,8 +40,10 @@ async function readProducts(
       ...listLocalProducts(rows, organizationId, "archived"),
     ];
   }
-  const { products } = await readWithRetry(() =>
-    orpcClient.product.list({ organizationId, status: "all" })
+  const { products } = await readWithRetry(
+    (signal) =>
+      orpcClient.product.list({ organizationId, status: "all" }, { signal }),
+    { isCurrent }
   );
   return products;
 }
@@ -83,7 +86,7 @@ export function useProductsLink(
       return;
     }
     let current = true;
-    readProducts(workspace, organizationId)
+    readProducts(workspace, organizationId, () => current)
       .then((products) => {
         if (!current) {
           return;

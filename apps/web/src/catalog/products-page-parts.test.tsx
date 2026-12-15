@@ -10,6 +10,7 @@ import {
   OFFLINE_NOTICE_ID,
   ProductsHeader,
 } from "./products-page-parts";
+import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 
 /** The notice of the last action (drawn without a browser): "Desfazer" only where the screen hands an undo. */
 const regionRef = createRef<HTMLDivElement>();
@@ -17,6 +18,7 @@ const noop = () => undefined;
 const ANY_DISABLED_BUTTON = /<button[^>]*aria-disabled="true"/;
 const DISABLED_UNDO = /<button[^>]*aria-disabled="true"[^>]*>Desfazer/;
 const NATIVE_DISABLED = /<button[^>]*\sdisabled(?:=|\s|>)/;
+const TITLE_LINE = /<div class="([^"]*)" data-title-line=""/;
 const POINTS_AT_REASON =
   /<button[^>]*aria-describedby="products-offline-notice"/;
 
@@ -103,6 +105,24 @@ describe("ProductsHeader (T446-5)", () => {
     // the reason shares the box of its button, nothing between them
     expect(markup.slice(importAt, reasonAt)).not.toContain("<button");
   });
+
+  it.each([true, false])(
+    "draws the title line in the width of the list, with the action (%s) or without it",
+    (showNew) => {
+      const markup = renderToStaticMarkup(
+        <ProductsHeader
+          buttonRef={createRef()}
+          importButtonRef={createRef()}
+          isOffline={false}
+          onImport={noop}
+          onNew={noop}
+          showNew={showNew}
+        />
+      );
+      const line = TITLE_LINE.exec(markup);
+      expect(line?.[1]?.split(" ")).toContain(REGISTRY_LIST_WIDTH);
+    }
+  );
 });
 
 describe("importedNotice (T446-1)", () => {

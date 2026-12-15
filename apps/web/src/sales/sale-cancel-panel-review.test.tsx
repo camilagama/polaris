@@ -18,6 +18,7 @@ const REVIEW_BUTTON = "Revisar cancelamento";
 const CONFIRM_BUTTON = "Confirmar cancelamento";
 const REVIEW_TITLE = "Confirme o cancelamento";
 const REASON_GROUP = "Motivo do cancelamento";
+const NOTICE_SELECTOR = '[role="status"], [role="alert"]';
 
 const renderPanel = () =>
   render(
@@ -64,7 +65,10 @@ describe("o painel de cancelar venda, da revisão de volta aos campos", () => {
     await screen.findByRole("dialog", { name: "Cancelar venda" });
     fireEvent.click(screen.getByRole("button", { name: REVIEW_BUTTON }));
     await waitFor(() => {
-      expect(document.activeElement?.textContent).toContain(REVIEW_TITLE);
+      const notice = screen.getByText(REVIEW_TITLE).closest(NOTICE_SELECTOR);
+      expect(notice).not.toBeNull();
+      expect(notice?.getAttribute("tabindex")).toBe("-1");
+      expect(document.activeElement).toBe(notice);
     });
   });
 
@@ -78,5 +82,17 @@ describe("o painel de cancelar venda, da revisão de volta aos campos", () => {
     expect(screen.getByRole("group", { name: REASON_GROUP })).toBeTruthy();
     expect(screen.getByRole("button", { name: REVIEW_BUTTON })).toBeTruthy();
     expect(dialog.textContent).not.toContain(REVIEW_TITLE);
+  });
+
+  it("'Voltar' leva o foco ao primeiro campo do motivo", async () => {
+    renderPanel();
+    await screen.findByRole("dialog", { name: "Cancelar venda" });
+    fireEvent.click(screen.getByRole("button", { name: REVIEW_BUTTON }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    const group = screen.getByRole("group", { name: REASON_GROUP });
+    await waitFor(() => {
+      expect(group.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement?.id).toBe("sale-cancel-reason");
+    });
   });
 });

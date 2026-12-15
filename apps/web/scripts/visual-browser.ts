@@ -30,7 +30,7 @@ export const VISUAL_WS_ENV = "POLARIS_VISUAL_WS";
 export const VISUAL_PROJECT = "chromium-visual";
 
 /** The visual spec: a file filter of Playwright is a regex matched anywhere in the path, so a fragment of this one selects it. */
-const VISUAL_SPEC = "e2e-pwa/ui-visual.e2e.ts";
+export const VISUAL_SPEC = "e2e-pwa/ui-visual.e2e.ts";
 
 const REGEX_METACHARACTER = /[.*+?^${}()|[\]\\]/;
 const TRAILING_END_ANCHOR = /\$$/;

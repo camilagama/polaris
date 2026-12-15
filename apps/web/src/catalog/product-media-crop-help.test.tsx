@@ -11,7 +11,6 @@ function renderHelp(): string {
   const markup = renderToStaticMarkup(
     <ProductMediaCropField
       adjusting={false}
-      announcement=""
       crop={{ height: 1, width: 1, x: 0, y: 0 }}
       dimensions={{ height: 800, width: 1000 }}
       disabled={false}

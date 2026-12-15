@@ -25,13 +25,6 @@ export const DEFAULT_SHORTCUTS: readonly RangePreset[] = [
   "mes-passado",
 ];
 
-export function shortcutLabel(value: RangePreset): string {
-  return (
-    DATE_RANGE_SHORTCUTS.find((shortcut) => shortcut.value === value)?.label ??
-    value
-  );
-}
-
 /** The shortcuts of `values`, in the order of the list (never the order a screen wrote them in). */
 export function shortcutsOf(values: readonly RangePreset[]) {
   return DATE_RANGE_SHORTCUTS.filter(({ value }) => values.includes(value));

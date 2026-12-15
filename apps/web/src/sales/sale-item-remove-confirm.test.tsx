@@ -71,11 +71,30 @@ describe("a confirmação de remover o item", () => {
   });
 
   it("some junto com a lixeira quando a linha deixa de poder ser removida", () => {
-    const { rerender } = render(editor(true));
+    const onRemove = vi.fn();
+    const { rerender } = render(editor(true, onRemove));
     fireEvent.click(screen.getByRole("button", { name: REMOVE_BUTTON }));
     expect(screen.getByRole("group", { name: CONFIRM_GROUP })).toBeTruthy();
-    rerender(editor(false));
+    rerender(editor(false, onRemove));
     expect(screen.queryByRole("group", { name: CONFIRM_GROUP })).toBeNull();
     expect(screen.queryByRole("button", { name: REMOVE_BUTTON })).toBeNull();
+    expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it("não reabre sozinha quando a linha volta a poder ser removida", () => {
+    const onRemove = vi.fn();
+    const { rerender } = render(editor(true, onRemove));
+    fireEvent.click(screen.getByRole("button", { name: REMOVE_BUTTON }));
+    rerender(editor(false, onRemove));
+    rerender(editor(true, onRemove));
+    expect(screen.getByRole("button", { name: REMOVE_BUTTON })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: CONFIRM_GROUP })).toBeNull();
+    expect(onRemove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: REMOVE_BUTTON }));
+    expect(screen.getByRole("group", { name: CONFIRM_GROUP })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remover item" }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(onRemove).toHaveBeenCalledWith("d1");
   });
 });

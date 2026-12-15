@@ -132,7 +132,6 @@ describe("the pieces of the dialog of a product", () => {
     const markup = renderToStaticMarkup(
       <ProductMediaCropField
         adjusting={false}
-        announcement=""
         crop={{ height: 1, width: 1, x: 0, y: 0 }}
         dimensions={{ height: 100, width: 100 }}
         disabled={false}

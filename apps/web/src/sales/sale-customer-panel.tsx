@@ -44,6 +44,7 @@ import {
   customersLoaded,
   customersLoadFailed,
   customersLoading,
+  failureAfterReads,
   historyNeedsCustomerList,
   historyRows,
   initialLinkPanelState,
@@ -53,7 +54,7 @@ import {
   linkLoaded,
   linkLoadFailed,
   linkLoading,
-  linkSubmitFailed,
+  linkSubmitRefused,
   linkSubmitted,
   mapLinkError,
   nextRequestToken,
@@ -306,6 +307,22 @@ interface LinkDataInput {
   saleId: string;
 }
 
+interface NewestRead {
+  promise: Promise<boolean>;
+  token: number;
+}
+
+/** Ends quietly (true) once the panel is gone or when no newer read took over (a saved command also invalidates reads). */
+function overtakenResult(
+  newest: NewestRead | null,
+  token: number,
+  mounted: boolean
+): Promise<boolean> | boolean {
+  return mounted && newest !== null && newest.token !== token
+    ? newest.promise
+    : true;
+}
+
 /** Reads the link of the sale, the customers and the current customer, and sends the three commands. */
 function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
   const [state, setState] = useState(initialLinkPanelState);
@@ -315,41 +332,82 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
   const linkSequence = useRef<RequestSequence>({ current: 0 });
   const customersSequence = useRef<RequestSequence>({ current: 0 });
   const currentCustomerSequence = useRef<RequestSequence>({ current: 0 });
+  const newestLink = useRef<NewestRead | null>(null);
+  const newestCustomers = useRef<NewestRead | null>(null);
+  const mounted = useRef<boolean>(true);
+  useEffect(() => {
+    mounted.current = true;
+    const sequences = [
+      linkSequence,
+      customersSequence,
+      currentCustomerSequence,
+    ];
+    return () => {
+      mounted.current = false;
+      for (const sequence of sequences) {
+        nextRequestToken(sequence.current);
+      }
+    };
+  }, []);
 
-  const loadLink = useCallback(async () => {
+  /** False only when the newest read failed; a read overtaken by a newer one answers with the newer one's result. */
+  const loadLink = useCallback((): Promise<boolean> => {
     const token = nextRequestToken(linkSequence.current);
     setState(linkLoading);
-    try {
-      const link = await readWithRetry(
-        () => orpcClient.sale.getCustomerLink({ organizationId, saleId }),
-        { isCurrent: () => isLatestRequest(linkSequence.current, token) }
-      );
-      if (isLatestRequest(linkSequence.current, token)) {
-        setState((current) => linkLoaded(current, link));
+    const read = (async (): Promise<boolean> => {
+      try {
+        const link = await readWithRetry(
+          (signal) =>
+            orpcClient.sale.getCustomerLink(
+              { organizationId, saleId },
+              { signal }
+            ),
+          { isCurrent: () => isLatestRequest(linkSequence.current, token) }
+        );
+        if (isLatestRequest(linkSequence.current, token)) {
+          setState((current) => linkLoaded(current, link));
+          return true;
+        }
+      } catch (error) {
+        if (isLatestRequest(linkSequence.current, token)) {
+          setState((current) => linkLoadFailed(current, error));
+          return false;
+        }
       }
-    } catch (error) {
-      if (isLatestRequest(linkSequence.current, token)) {
-        setState((current) => linkLoadFailed(current, error));
-      }
-    }
+      return overtakenResult(newestLink.current, token, mounted.current);
+    })();
+    newestLink.current = { promise: read, token };
+    return read;
   }, [organizationId, saleId]);
 
-  const loadCustomers = useCallback(async () => {
+  /** Same contract as loadLink, for the customer list. */
+  const loadCustomers = useCallback((): Promise<boolean> => {
     const token = nextRequestToken(customersSequence.current);
     setState(customersLoading);
-    try {
-      const result = await readWithRetry(
-        () => orpcClient.customer.list({ organizationId, status: "all" }),
-        { isCurrent: () => isLatestRequest(customersSequence.current, token) }
-      );
-      if (isLatestRequest(customersSequence.current, token)) {
-        setState((current) => customersLoaded(current, result.customers));
+    const read = (async (): Promise<boolean> => {
+      try {
+        const result = await readWithRetry(
+          (signal) =>
+            orpcClient.customer.list(
+              { organizationId, status: "all" },
+              { signal }
+            ),
+          { isCurrent: () => isLatestRequest(customersSequence.current, token) }
+        );
+        if (isLatestRequest(customersSequence.current, token)) {
+          setState((current) => customersLoaded(current, result.customers));
+          return true;
+        }
+      } catch (error) {
+        if (isLatestRequest(customersSequence.current, token)) {
+          setState((current) => customersLoadFailed(current, error));
+          return false;
+        }
       }
-    } catch (error) {
-      if (isLatestRequest(customersSequence.current, token)) {
-        setState((current) => customersLoadFailed(current, error));
-      }
-    }
+      return overtakenResult(newestCustomers.current, token, mounted.current);
+    })();
+    newestCustomers.current = { promise: read, token };
+    return read;
   }, [organizationId]);
 
   const loadCurrentCustomer = useCallback(
@@ -358,7 +416,11 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
       setState((current) => currentCustomerLoading(current, customerId));
       try {
         const customer = await readWithRetry(
-          () => orpcClient.customer.get({ id: customerId, organizationId }),
+          (signal) =>
+            orpcClient.customer.get(
+              { id: customerId, organizationId },
+              { signal }
+            ),
           {
             isCurrent: () =>
               isLatestRequest(currentCustomerSequence.current, token),
@@ -424,13 +486,20 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
         return true;
       } catch (error) {
         const failure = mapLinkError(error);
-        setState((current) => linkSubmitFailed(current, error));
+        const reads: Promise<boolean>[] = [];
         if (failure.reloadLink) {
-          loadLink().catch(() => undefined);
+          reads.push(loadLink());
         }
         if (failure.reloadCustomers) {
-          loadCustomers().catch(() => undefined);
+          reads.push(loadCustomers());
         }
+        const results = await Promise.all(reads);
+        setState((current) =>
+          linkSubmitRefused(
+            current,
+            failureAfterReads(failure, results.every(Boolean))
+          )
+        );
         return false;
       } finally {
         inFlight.current = false;
@@ -584,9 +653,9 @@ export type SaleCustomerLink = ReturnType<typeof useSaleCustomerLink>;
 
 type DialogFinalFocus = ComponentProps<typeof DialogContent>["finalFocus"];
 
-/** What the last attempt said, when it did not go through and no dialog is open to say it. */
+/** What the last attempt said, when it did not go through and no dialog is drawn to say it (the dialog goes with the link that could not be read again). */
 export function CustomerSaveError({ link }: { link: SaleCustomerLink }) {
-  if (link.status.kind !== "error" || link.choosing) {
+  if (link.status.kind !== "error" || (link.choosing && link.chooseAction)) {
     return null;
   }
   return <ResultAlert tone="error">{link.status.message}</ResultAlert>;
@@ -789,9 +858,9 @@ function CustomerPanelBody({
         <>
           <CustomerButtons link={link} />
           <CustomerDialogs link={link} />
-          <CustomerSaveError link={link} />
         </>
       ) : null}
+      <CustomerSaveError link={link} />
       <div aria-live="polite" role="status">
         {status.kind === "success" || status.kind === "submitting" ? (
           <p

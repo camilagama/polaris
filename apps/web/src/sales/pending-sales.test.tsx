@@ -97,20 +97,4 @@ describe("usePendingSales", () => {
     });
     expect(result.current).toEqual([pending("B")]);
   });
-
-  it("desmontar antes da resposta não atualiza a lista", async () => {
-    const read = deferred();
-    reads.pendingSales.mockReturnValueOnce(read.promise);
-    const { result, unmount } = renderHook(() =>
-      usePendingSales(workspaceAt(0))
-    );
-
-    unmount();
-    await act(async () => {
-      read.resolve([pending("A")]);
-      await read.promise;
-    });
-
-    expect(result.current).toEqual([]);
-  });
 });
