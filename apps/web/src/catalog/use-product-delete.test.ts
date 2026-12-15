@@ -107,8 +107,10 @@ function offlineWords(source: string): string[] {
   return liveCode(source).match(OFFLINE_WORDS) ?? [];
 }
 
-/** What the hook may reach under `offline/`: the session-ended signal the server client raises and the cache cleanup it triggers. Any other module there (a command builder, the outbox, the sync runner, the stores) is a way into the queue. */
+/** What the hook may reach under `offline/`: the session-ended signal the server client raises and the cache cleanup it triggers, and the full-queue text (the limit constant and a name check, with no import of the queue) that the refusal texts of Produtos read. Any other module there (a command builder, the outbox, the sync runner, the stores) is a way into the queue. */
 const REACHABLE_OFFLINE_FILES = [
+  "offline/outbox/command.ts",
+  "offline/outbox/outbox-full.ts",
   "offline/runtime/leave-browser.ts",
   "offline/runtime/session-ended.ts",
 ];
@@ -193,8 +195,8 @@ function queueReach(
     .map((file) => relative(SRC, file))
     .filter(
       (file) =>
-        QUEUE_PATH.test(file) ||
-        (file.startsWith("offline/") && !REACHABLE_OFFLINE_FILES.includes(file))
+        !REACHABLE_OFFLINE_FILES.includes(file) &&
+        (QUEUE_PATH.test(file) || file.startsWith("offline/"))
     );
   return [...reached, ...unresolved].sort();
 }
@@ -428,6 +430,41 @@ describe("o grafo de imports do hook de Excluir não chega à fila guardada no a
           "lib/aliased.ts": 'import "../offline/outbox/outbox";',
         }),
         join(SRC, GRAPH_BOUNDARY)
+      )
+    ).toContain("offline/outbox/outbox.ts");
+  });
+
+  it("os dois módulos do texto da fila cheia valem por arquivo: se um deles passar a importar a fila, reprova", () => {
+    const boundary = join(SRC, GRAPH_BOUNDARY);
+    const fullText = readFileSync(
+      join(SRC, "offline/outbox/outbox-full.ts"),
+      "utf8"
+    );
+    const command = readFileSync(
+      join(SRC, "offline/outbox/command.ts"),
+      "utf8"
+    );
+    const untouched = withHook("");
+    expect(queueReach(HOOK_PATH, untouched, boundary)).toEqual([]);
+    const plantedFullText = fullText.replace(
+      "import type { OutboxFullError }",
+      "import { OutboxFullError }"
+    );
+    expect(plantedFullText).not.toBe(fullText);
+    expect(
+      queueReach(
+        HOOK_PATH,
+        withHook("", { "offline/outbox/outbox-full.ts": plantedFullText }),
+        boundary
+      )
+    ).toContain("offline/outbox/outbox.ts");
+    expect(
+      queueReach(
+        HOOK_PATH,
+        withHook("", {
+          "offline/outbox/command.ts": `import "./outbox";\n${command}`,
+        }),
+        boundary
       )
     ).toContain("offline/outbox/outbox.ts");
   });

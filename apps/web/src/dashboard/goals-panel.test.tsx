@@ -186,7 +186,7 @@ const loaded = (goals: GoalReadModel[] = []): GoalsState => ({
   isLoading: false,
 });
 
-const reload = vi.fn(() => Promise.resolve());
+const reload = vi.fn(() => Promise.resolve(true));
 let host: HTMLDivElement;
 
 function panel(state: GoalsState, actionsHost: HTMLElement | null = host) {

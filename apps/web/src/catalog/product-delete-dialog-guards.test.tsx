@@ -122,14 +122,15 @@ describe("Excluir produto: Ver estoque na recusa por saldo", () => {
     await screen.findByText(ONE_VARIANT);
   });
 
+  // O clique do meio real chega como `auxclick`, que não passa pelo onClick; este caso prova só a guarda de botão do `isPlainClick`.
   it.each([
-    ["botão do meio", { button: 1 }],
+    ["click com button 1", { button: 1 }],
     ["Ctrl", { ctrlKey: true }],
     ["Cmd", { metaKey: true }],
     ["Shift", { shiftKey: true }],
     ["Alt", { altKey: true }],
   ])(
-    "com %s o toque é do navegador (nova aba ou janela): o app não navega",
+    "%s: o toque é do navegador (nova aba ou janela) e o app não navega",
     async (_name, init) => {
       render(dialog({ refusal: BALANCE_REFUSAL }));
       const proceeded = fireEvent.click(

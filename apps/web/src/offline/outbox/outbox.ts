@@ -150,16 +150,63 @@ export class Outbox {
       if ((await tx.all()).length >= OUTBOX_MAX_PENDING) {
         throw new OutboxFullError();
       }
-      const command: OutboxCommand = {
-        ...input,
-        attempts: 0,
-        createdAt: this.now().toISOString(),
-        lastAttemptAt: null,
-        rejection: null,
-        seq: await tx.nextSeq(),
-        status: "pending",
-      };
-      await tx.put(command);
+      return await this.append(tx, input);
+    });
+  }
+
+  private async append(
+    tx: OutboxTransaction,
+    input: OutboxCommandInput
+  ): Promise<OutboxCommand> {
+    const command: OutboxCommand = {
+      ...input,
+      attempts: 0,
+      createdAt: this.now().toISOString(),
+      lastAttemptAt: null,
+      rejection: null,
+      seq: await tx.nextSeq(),
+      status: "pending",
+    };
+    await tx.put(command);
+    return command;
+  }
+
+  /**
+   * Swaps a rejected command for a new one in a single transaction: the new one
+   * enters at the end of the queue and the old one leaves, or nothing changes.
+   * The queue never holds both copies and never grows, so the swap is valid at
+   * the limit. The old command is checked again inside the transaction, so a
+   * tab that sent it again in the meantime makes this refuse instead of
+   * dropping a command in flight.
+   */
+  async replace(
+    previousCommandId: string,
+    input: OutboxCommandInput
+  ): Promise<OutboxCommand> {
+    assertOutboxCommandInput(input);
+    if (
+      input.organizationId !== this.context.organizationId ||
+      input.deviceId !== this.context.deviceId
+    ) {
+      throw new InvalidOutboxCommandError("wrong_namespace");
+    }
+    return await this.context.storage.transaction(async (tx) => {
+      const previous = await tx.get(previousCommandId);
+      if (!previous) {
+        throw new OutboxCommandNotFoundError();
+      }
+      if (previous.status !== "rejected") {
+        throw new OutboxCommandStateError("rejected", previous.status);
+      }
+      if (await tx.get(input.commandId)) {
+        throw new OutboxCommandConflictError();
+      }
+      this.assertLeaseUsable(input.lease);
+      if ((await tx.all()).length - 1 >= OUTBOX_MAX_PENDING) {
+        throw new OutboxFullError();
+      }
+      const command = await this.append(tx, input);
+      await tx.delete(previousCommandId);
       return command;
     });
   }

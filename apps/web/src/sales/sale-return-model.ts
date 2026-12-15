@@ -17,6 +17,7 @@ import {
   operationFailure,
   type ReasonOutcome,
   resolveOperationAttempt,
+  unreadFailureMessage,
 } from "./sale-cancellation-model";
 import { SALE_NOT_FOUND_TEXT } from "./sale-form-model";
 
@@ -323,6 +324,8 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
       message:
         "Uma das quantidades está acima do disponível para devolução. Recarregamos os dados; ajuste as quantidades e tente novamente.",
       reloadDetail: true,
+      unreadMessage:
+        "Uma das quantidades está acima do disponível para devolução. Ajuste as quantidades e tente novamente.",
     },
   ],
   [
@@ -331,6 +334,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
       message:
         "Esta venda foi cancelada e não pode receber devoluções. Recarregamos os dados.",
       reloadDetail: true,
+      unreadMessage: "Esta venda foi cancelada e não pode receber devoluções.",
     },
   ],
   [
@@ -385,6 +389,10 @@ export function mapReturnError(error: unknown): OperationFailure {
     reasonOutcomes,
     "Não foi possível confirmar se a devolução foi registrada. A devolução ficou bloqueada para edição. Use “Tentar novamente”: o mesmo pedido é reenviado e o Polaris não registra nem devolve o estoque duas vezes."
   );
+}
+
+export function returnUnreadMessage(failure: OperationFailure): string | null {
+  return unreadFailureMessage(failure, reasonOutcomes);
 }
 
 /* -------------------------------------------------------------------------- */
