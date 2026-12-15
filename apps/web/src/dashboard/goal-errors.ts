@@ -18,11 +18,20 @@ const BAD_REQUEST_MESSAGES: Partial<Record<GoalAction, string>> = {
   update: `Confira o nome e o valor da meta. O valor precisa ser maior que zero e o nome tem no máximo ${MAX_GOAL_NAME_LENGTH} caracteres.`,
 };
 
-const CONFLICT_MESSAGES: Partial<Record<GoalAction, string>> = {
-  cancel:
-    "Esta meta mudou em outro lugar ou já não está em andamento. A lista foi atualizada.",
-  update:
-    "Esta meta mudou em outro lugar ou já não está em andamento, então não foi alterada. A lista foi atualizada; abra a meta de novo para editar.",
+const CONFLICT_MESSAGES: Partial<
+  Record<GoalAction, { listRead: string; listUnread: string }>
+> = {
+  cancel: {
+    listRead:
+      "Esta meta mudou em outro lugar ou já não está em andamento. A lista foi atualizada.",
+    listUnread: "Esta meta mudou em outro lugar ou já não está em andamento.",
+  },
+  update: {
+    listRead:
+      "Esta meta mudou em outro lugar ou já não está em andamento, então não foi alterada. A lista foi atualizada; abra a meta de novo para editar.",
+    listUnread:
+      "Esta meta mudou em outro lugar ou já não está em andamento, então não foi alterada.",
+  },
 };
 
 /** The plan's limit of goals in progress refused the new one (L5 of the corte 1.6): never "try again". */
@@ -51,8 +60,30 @@ const READ_SUBJECTS: Partial<Record<GoalAction, string>> = {
   load: "as metas",
 };
 
-/** Portuguese text for a failed goal request. */
-export function goalErrorMessage(error: unknown, action: GoalAction): string {
+function conflictMessage(
+  error: unknown,
+  action: GoalAction,
+  listRead: boolean
+): string {
+  if (rpcErrorReason(error) === "goal_paused_by_plan") {
+    return "Seu plano permite menos metas em andamento do que você tem, então esta meta está pausada e não pode ser editada. Cancele-a ou aguarde o plano permitir.";
+  }
+  const messages = CONFLICT_MESSAGES[action];
+  if (messages === undefined) {
+    return fallbackMessage(action);
+  }
+  return listRead ? messages.listRead : messages.listUnread;
+}
+
+/**
+ * Portuguese text for a failed goal request. `listRead` is false when the read that follows a conflict failed: the
+ * sentence that says the list was updated is then left out, and the read-error notice under it offers to try again.
+ */
+export function goalErrorMessage(
+  error: unknown,
+  action: GoalAction,
+  listRead = true
+): string {
   const common = commonFailureMessage(error, READ_SUBJECTS[action], {
     directWrite: READ_SUBJECTS[action] === undefined,
   });
@@ -78,10 +109,7 @@ export function goalErrorMessage(error: unknown, action: GoalAction): string {
     return GOAL_LIMIT_REACHED;
   }
   if (code === "CONFLICT") {
-    if (rpcErrorReason(error) === "goal_paused_by_plan") {
-      return "Seu plano permite menos metas em andamento do que você tem, então esta meta está pausada e não pode ser editada. Cancele-a ou aguarde o plano permitir.";
-    }
-    return CONFLICT_MESSAGES[action] ?? fallbackMessage(action);
+    return conflictMessage(error, action, listRead);
   }
   if (code === "NOT_FOUND") {
     return "A meta não existe mais nesta loja.";
