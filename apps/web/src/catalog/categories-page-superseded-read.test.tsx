@@ -265,7 +265,7 @@ describe("a refusal reread that a newer read of the list overtakes", () => {
 interface OpeningOvertaker {
   name: string;
   overtake: (user: User, view: ReturnType<typeof render>) => Promise<void>;
-  /** The save keeps the rows on the screen, so no skeleton is drawn while the two reads wait. */
+  /** The read after a save never draws the skeleton, so the screen does not show it while the two reads wait. */
   skeletonWhileWaiting: boolean;
 }
 
@@ -353,9 +353,7 @@ describe.each(OPENING_OVERTAKERS)(
         opening.resolve({ categories: [shirts] });
       });
       expect(screen.queryByText("Camisetas")).toBeNull();
-      if (skeletonWhileWaiting) {
-        expect(skeleton(view.container)).not.toBeNull();
-      }
+      expect(skeleton(view.container) !== null).toBe(skeletonWhileWaiting);
 
       await settle(() => {
         newer.resolve({ categories: [hats] });
