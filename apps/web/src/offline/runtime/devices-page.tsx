@@ -11,6 +11,7 @@ import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { StatusLine } from "@/ui/status-line";
 import { orpcClient } from "../../lib/orpc";
+import { readWithRetry } from "../../lib/read-with-retry";
 import { signInPath } from "../../lib/sign-in-path";
 import { loadAuthMethods } from "../../sign-in/sign-in-model";
 import { LogoutDialog } from "../logout-dialog";
@@ -379,8 +380,9 @@ export function DevicesPage() {
     };
     let current = true;
     // reloadVersion re-reads the list after a revocation or a retry
-    orpcClient.device
-      .list()
+    readWithRetry((signal) => orpcClient.device.list(undefined, { signal }), {
+      isCurrent: () => current,
+    })
       .then(({ devices: found }) => {
         if (current && reloadVersion >= 0) {
           setDevices(found);
@@ -514,6 +516,7 @@ export function DevicesPage() {
   }, []);
   const handleRetry = useCallback(() => {
     setLoadFailed(null);
+    setDevices(null);
     setReloadVersion((version) => version + 1);
   }, []);
   const handleDismiss = useCallback(() => setPanel(null), []);
