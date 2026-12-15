@@ -846,8 +846,7 @@ interface ReasonOutcome {
   reloadList?: boolean;
 }
 
-const variantGoneMessage =
-  "Esta variante não existe mais nesta loja. Atualizamos a lista.";
+const variantGoneMessage = "Esta variante não existe mais nesta loja.";
 const invalidDataMessage =
   "O Polaris recusou os dados na validação. Revise quantidade, data e demais campos.";
 const incompatibleMessage =
@@ -898,7 +897,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "product_deleted",
     {
       message:
-        "O produto desta variante foi removido; o estoque não pode mais ser alterado. Atualizamos a lista.",
+        "O produto desta variante foi removido; o estoque não pode mais ser alterado.",
       reloadList: true,
     },
   ],
@@ -1287,6 +1286,33 @@ export function markBalanceUnread(
         ...state,
         submission: { ...submission, failure: { ...failure, message } },
       };
+}
+
+const LIST_UPDATED_SENTENCE = " Atualizamos a lista.";
+
+/**
+ * The list was read again after the refusal: only now the refusal on screen says it was updated. One the
+ * person already replaced or retired is left alone.
+ */
+export function markListRead(
+  state: StockCommandState,
+  failure: StockFailure
+): StockCommandState {
+  const { submission } = state;
+  if (
+    submission.phase !== "failed" ||
+    submission.failure !== failure ||
+    !failure.reloadList
+  ) {
+    return state;
+  }
+  return {
+    ...state,
+    submission: {
+      ...submission,
+      failure: { ...failure, message: failure.message + LIST_UPDATED_SENTENCE },
+    },
+  };
 }
 
 /** The balance came back: a refusal about a field quotes it from now on. */

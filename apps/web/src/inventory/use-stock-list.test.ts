@@ -242,3 +242,95 @@ describe("useStockList: Carregar mais", () => {
     });
   });
 });
+
+describe("useStockList: o resultado do reload", () => {
+  beforeEach(() => {
+    runtime.slots = [];
+    runtime.cleanup = undefined;
+    runtime.effect = undefined;
+    listBalances.mockReset();
+  });
+
+  const state = { settled: undefined as boolean | undefined };
+  const track = (read: Promise<boolean>) => {
+    state.settled = undefined;
+    read.then((value) => {
+      state.settled = value;
+    });
+  };
+
+  it("diz que deu certo quando a releitura trouxe a lista", async () => {
+    listBalances.mockResolvedValue(page(null, 1));
+    const { render, runEffect } = mount();
+    runEffect();
+    await vi.waitFor(() => expect(render().state.status).toBe("ready"));
+
+    track(render().reload());
+    render();
+    runEffect();
+    await vi.waitFor(() => expect(state.settled).toBe(true));
+  });
+
+  it("diz que falhou quando a releitura falha", async () => {
+    listBalances.mockResolvedValueOnce(page(null, 1));
+    const { render, runEffect } = mount();
+    runEffect();
+    await vi.waitFor(() => expect(render().state.status).toBe("ready"));
+
+    listBalances.mockRejectedValueOnce(new Error("sem rede"));
+    track(render().reload());
+    render();
+    runEffect();
+    await vi.waitFor(() => expect(state.settled).toBe(false));
+  });
+
+  it("a releitura ultrapassada vale pelo resultado da mais nova", async () => {
+    const older = deferred<StockPage>();
+    const newer = deferred<StockPage>();
+    listBalances
+      .mockResolvedValueOnce(page(null, 1))
+      .mockReturnValueOnce(older.promise)
+      .mockReturnValueOnce(newer.promise);
+    const { render, runEffect } = mount();
+    runEffect();
+    await vi.waitFor(() => expect(render().state.status).toBe("ready"));
+
+    track(render().reload());
+    render();
+    runEffect();
+    render()
+      .reload()
+      .catch(() => undefined);
+    render();
+    runEffect();
+
+    older.resolve(page(null, 2));
+    await older.promise;
+    await Promise.resolve();
+    expect(state.settled).toBeUndefined();
+
+    newer.reject(new Error("sem rede"));
+    await vi.waitFor(() => expect(state.settled).toBe(false));
+  });
+
+  it("uma leitura antiga que termina antes da releitura pedida começar não responde por ela", async () => {
+    const inFlight = deferred<StockPage>();
+    const asked = deferred<StockPage>();
+    listBalances
+      .mockReturnValueOnce(inFlight.promise)
+      .mockReturnValueOnce(asked.promise);
+    const { render, runEffect } = mount();
+    runEffect();
+
+    track(render().reload());
+    inFlight.resolve(page(null, 1));
+    await inFlight.promise;
+    await Promise.resolve();
+    expect(state.settled).toBeUndefined();
+
+    render();
+    runEffect();
+    asked.resolve(page(null, 2));
+    await vi.waitFor(() => expect(state.settled).toBe(true));
+  });
+});
