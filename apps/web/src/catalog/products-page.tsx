@@ -1036,6 +1036,15 @@ export function ProductsPage() {
                 )}
                 isLoading={isLoading}
                 isOffline={isOffline}
+                loadMore={
+                  page.hasMore ? (
+                    <LoadMoreButton
+                      listHeadingId={PRODUCT_LIST_TITLE_ID}
+                      onClick={page.loadMore}
+                      shown={page.items.length}
+                    />
+                  ) : null
+                }
                 onArchive={handleArchiveProduct}
                 onDelete={handleDeleteProduct}
                 onEdit={handleEdit}
@@ -1050,13 +1059,6 @@ export function ProductsPage() {
                 total={products.length}
               />
             )}
-            {listIsShown && page.hasMore ? (
-              <LoadMoreButton
-                listHeadingId={PRODUCT_LIST_TITLE_ID}
-                onClick={page.loadMore}
-                shown={page.items.length}
-              />
-            ) : null}
             <NearLimitNotice
               freeable={FREEABLE_LINE[status]}
               hidden={feedbackError.message === PRODUCT_LIMIT_REACHED}

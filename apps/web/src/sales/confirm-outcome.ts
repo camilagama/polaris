@@ -1,3 +1,4 @@
+import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import type { RuntimeContext } from "../offline/runtime/offline-runtime";
 import type { ConfirmedLinePrices } from "./last-prices-model";
 import {
@@ -32,6 +33,15 @@ const NOT_CARRIABLE =
 const QUEUE_FAILURE =
   "Não foi possível guardar a venda neste aparelho. Confira se este aparelho ainda pode usar sem conexão e se há espaço nele, e tente novamente. Nada foi guardado.";
 
+function queueFailureText(error: unknown): string {
+  if (isOutboxFull(error)) {
+    return OUTBOX_FULL_TEXT;
+  }
+  return error instanceof DeviceSaleNotCarriableError
+    ? NOT_CARRIABLE
+    : QUEUE_FAILURE;
+}
+
 /**
  * Keeps the sale on this device (no connection). A failure here is definite:
  * nothing was queued, so editing stays allowed and the same attempt can be tried again.
@@ -61,11 +71,7 @@ export async function confirmOnDevice(
       attempt: prepared.attempt,
       completed: false,
       prices: null,
-      submission: rejectSubmission(
-        error instanceof DeviceSaleNotCarriableError
-          ? NOT_CARRIABLE
-          : QUEUE_FAILURE
-      ),
+      submission: rejectSubmission(queueFailureText(error)),
     };
   }
 }

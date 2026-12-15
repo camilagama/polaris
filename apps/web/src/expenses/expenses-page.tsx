@@ -51,6 +51,7 @@ import { useCommandRunner } from "./use-command-runner";
 import { useExpenseCategories } from "./use-expense-categories";
 import { type ExpenseFilters, useExpenseList } from "./use-expense-list";
 import { useFormDialog } from "./use-form-dialog";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useStoreToday } from "../lib/use-store-today";
 import { ResultAlert } from "@/ui/result-notice";
 
@@ -92,7 +93,7 @@ function dropPreviousWindow(organizationId: string, competences: string[]) {
   }
 }
 
-function Heading({
+export function Heading({
   busy,
   onNew,
 }: {
@@ -100,7 +101,7 @@ function Heading({
   onNew: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
-    <header className="grid gap-1">
+    <header className={`grid gap-1 ${REGISTRY_LIST_WIDTH}`}>
       <TitleLine
         action={
           <Button

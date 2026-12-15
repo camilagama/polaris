@@ -28,6 +28,7 @@ import {
 } from "../lib/rpc-error";
 import { trimmedCodePoints } from "../lib/trimmed-length";
 import { isDraftChanged } from "../lib/unsent-work";
+import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import {
   retarget,
   type StockTarget,
@@ -1580,6 +1581,8 @@ export function stockQueueFailed(
   } else if (name === "StaleLocalCountError") {
     message =
       "O saldo deste aparelho mudou depois que você abriu a contagem. Feche e abra a contagem de novo para revisar a quantidade.";
+  } else if (isOutboxFull(error)) {
+    message = OUTBOX_FULL_TEXT;
   }
   return {
     ...state,

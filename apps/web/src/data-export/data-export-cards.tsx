@@ -114,9 +114,10 @@ function FormatChoice({
     [onToggle, value]
   );
   return (
-    <Field orientation="horizontal">
+    <Field className="items-start" orientation="horizontal">
       <Checkbox
         checked={checked}
+        className="mt-[0.1015625rem] touch:mt-[0.0390625rem]"
         disabled={disabled}
         id={id}
         onCheckedChange={handleChange}

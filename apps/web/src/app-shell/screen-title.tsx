@@ -176,6 +176,7 @@ export function TitleLine({
   back,
   canHaveAction = false,
   children,
+  className,
   note,
   refresh,
   tabNamesIt = false,
@@ -206,6 +207,11 @@ export function TitleLine({
    */
   canHaveAction?: boolean;
   children: ReactNode;
+  /**
+   * A width for the line itself (`REGISTRY_LIST_WIDTH` on a registry list): the action then ends at the edge of the
+   * list's frame instead of the edge of the page.
+   */
+  className?: string;
   /**
    * The text of support beside the title ("Atualizado às 09:00"), at the end of the title's own row: the time of the
    * Resultado's read. It takes no row of its own, so what is under the line does not move when the text comes and goes;
@@ -257,7 +263,7 @@ export function TitleLine({
   );
   return (
     <TabNamesTitleContext.Provider value={tabNamesIt}>
-      <div className={lineClass} data-title-line="">
+      <div className={cn(lineClass, className)} data-title-line="">
         {note ? (
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
             {titleBox}
