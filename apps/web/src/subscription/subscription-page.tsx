@@ -109,10 +109,13 @@ function usePlan(organizationId: string) {
   // the plan that did not load because the tab is offline: the return of the connection reads it
   const [stale, setStale] = useState(false);
   const latestRead = useRef(0);
+  // a second touch lands before React draws the loading state
+  const reading = useRef<boolean>(false);
 
   const load = useCallback(async () => {
     latestRead.current += 1;
     const read = latestRead.current;
+    reading.current = true;
     setLoading(true);
     try {
       const token = planRead.begin();
@@ -136,6 +139,7 @@ function usePlan(organizationId: string) {
       }
     } finally {
       if (read === latestRead.current) {
+        reading.current = false;
         setLoading(false);
       }
     }
@@ -148,7 +152,15 @@ function usePlan(organizationId: string) {
     };
   }, [load]);
 
-  return { load, loadError, loading, plan, stale };
+  const retry = useCallback(() => {
+    if (reading.current) {
+      return;
+    }
+    setLoadError(null);
+    load().catch(() => undefined);
+  }, [load]);
+
+  return { load, loadError, loading, plan, retry, stale };
 }
 
 /**
@@ -398,7 +410,8 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     () => ({ email: user.email ?? "", name: user.name ?? "" }),
     [user.email, user.name]
   );
-  const { load, loadError, loading, plan, stale } = usePlan(organizationId);
+  const { load, loadError, loading, plan, retry, stale } =
+    usePlan(organizationId);
   const [pix, setPix] = useState<PixHandoff | null>(null);
   // a store waiting for the method may start again (abandoning spends nothing, RN:6)
   const [choosingAgain, setChoosingAgain] = useState(false);
@@ -452,6 +465,11 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     clearRefusal();
     load().catch(() => undefined);
   }, [clearRefusal, load, restart]);
+  const retryRead = useCallback(() => {
+    restart();
+    clearRefusal();
+    retry();
+  }, [clearRefusal, restart, retry]);
   const chooseAgain = useCallback(() => {
     setPix(null);
     setChoosingAgain(true);
@@ -475,7 +493,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
           what was typed in the offer stays */}
       <div className="grid gap-4" hidden={!online}>
         {loadError ? (
-          <PlanLoadError onRetry={reread} refusal={loadError} />
+          <PlanLoadError onRetry={retryRead} refusal={loadError} />
         ) : null}
         {loading && plan === null && loadError === null && !stale ? (
           <PlanLoading />
