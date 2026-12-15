@@ -8,13 +8,7 @@ import {
   useState,
 } from "react";
 import { Button } from "@/ui/button";
-import { ResultNotice } from "@/ui/result-notice";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
-import {
-  ScreenTitle,
-  TITLE_ACTION_CLASS,
-  TitleLine,
-} from "../app-shell/screen-title";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
@@ -47,6 +41,12 @@ import {
 } from "./payment-profile-draft";
 import { PaymentProfileForm } from "./payment-profile-form";
 import { PaymentProfileList } from "./payment-profile-list";
+import {
+  ScreenTitle,
+  TITLE_ACTION_CLASS,
+  TitleLine,
+} from "../app-shell/screen-title";
+import { ResultNotice } from "@/ui/result-notice";
 
 const REPEATED_RULES_TEXT =
   "Remova regras repetidas para o mesmo método e combinação de parcelas.";
@@ -599,7 +599,6 @@ export function PaymentProfilesPage() {
           />
         )}
         <PaymentProfileForm
-          confirmDuplicate={duplicateAsk}
           dirty={draftTyped}
           draft={draft}
           editingName={editing ? editing.name : null}
@@ -628,6 +627,7 @@ export function PaymentProfilesPage() {
           onAddRule={handleAddRule}
           onCancel={handleCancelEdit}
           onClosed={handleFormClosed}
+          confirmDuplicate={duplicateAsk}
           onDismiss={handleDismiss}
           online={online}
           onNameChange={handleNameChange}
