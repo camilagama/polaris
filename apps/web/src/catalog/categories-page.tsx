@@ -25,6 +25,7 @@ import {
 } from "./categories-model";
 import { type CategoryDraft, CategoryForm } from "./category-form";
 import { CategoryList } from "./category-list";
+import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { LoadErrorNotice } from "./products-page-parts";
 
 /**
@@ -266,7 +267,12 @@ export function CategoriesPage() {
           <ScreenTitle help={inTab ? undefined : help}>Categorias</ScreenTitle>
         </TitleLine>
       </header>
-      <ResultNotice error={error} notice={notice} regionRef={feedbackRef} />
+      <ResultNotice
+        className={REGISTRY_LIST_WIDTH}
+        error={error}
+        notice={notice}
+        regionRef={feedbackRef}
+      />
       <div
         className="flex min-w-0 flex-wrap items-center gap-3"
         data-status-line=""

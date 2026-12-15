@@ -264,7 +264,7 @@ const COST_SUBTOTALS: ReadonlySet<keyof PeriodChain> = new Set([
 function noKnownCostCogsNote(itemLines: number): string {
   return itemLines === 1
     ? "O item vendido não tem custo conhecido."
-    : `Nenhum dos ${itemLines} itens vendidos tem custo conhecido.`;
+    : `Nenhum dos ${formatQuantity(itemLines)} itens vendidos tem custo conhecido.`;
 }
 
 interface ChainLine {

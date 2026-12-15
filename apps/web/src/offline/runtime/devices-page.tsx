@@ -81,7 +81,10 @@ function SecuritySection() {
     };
   }, []);
   return passwordOn ? (
-    <Block aria-labelledby="device-security-title">
+    <Block
+      aria-labelledby="device-security-title"
+      className={REGISTRY_LIST_WIDTH}
+    >
       <BlockHeader id="device-security-title" title="Segurança" />
       <BlockPanel>
         <LinkButton
@@ -271,7 +274,9 @@ export function ListSection({
   return (
     <>
       {panel ? <SignInAgain onDismiss={onDismiss} panel={panel} /> : null}
-      {loading ? <LoadingBlock label={LOADING_TEXT} /> : null}
+      {loading ? (
+        <LoadingBlock className={REGISTRY_LIST_WIDTH} label={LOADING_TEXT} />
+      ) : null}
       {loadFailed && online && !panel ? (
         <ReadErrorNotice message={loadFailed} onRetry={onRetry} />
       ) : null}

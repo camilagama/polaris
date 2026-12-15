@@ -28,6 +28,8 @@ const EDGE_HYPHENS = /^-+|-+$/g;
 // what the server also takes out of a WhatsApp number before it counts the digits (the domain's own list)
 const WHATSAPP_FORMATTING = /[\s()+.-]/g;
 const ONLY_DIGITS = /^\d+$/;
+// the server drops one "@" from the start of an Instagram and lowercases it before checking
+const LEADING_AT = /^@/;
 const BRAZIL_CODE = "55";
 
 /** The server refuses a WhatsApp or Instagram longer than this when it saves the profile. */
@@ -112,6 +114,17 @@ export function profileRequest(
   };
 }
 
+/**
+ * The Instagram the server would keep: trimmed, one leading "@" dropped, lowercase. A lone "@" stays as typed: the server
+ * refuses it, so the screen lets it be sent so the refusal can say why, instead of looking like nothing changed.
+ */
+function instagramValue(text: string): string {
+  const trimmed = text.trim();
+  return trimmed === "@"
+    ? trimmed
+    : trimmed.replace(LEADING_AT, "").toLowerCase();
+}
+
 /** True when the draft differs from what is saved (a blank draft against no profile is not a change). */
 export function hasProfileChanges(
   draft: PublicProfileDraft,
@@ -120,7 +133,7 @@ export function hasProfileChanges(
   const saved = draftFromProfile(profile);
   return (
     draft.description.trim() !== saved.description ||
-    draft.instagram.trim() !== saved.instagram ||
+    instagramValue(draft.instagram) !== saved.instagram ||
     draft.publicName.trim() !== saved.publicName ||
     draft.slug.trim().toLowerCase() !== saved.slug ||
     // the same number with other marks (spaces, dashes) is not a change: the server drops them

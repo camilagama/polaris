@@ -67,8 +67,8 @@ function unavailableMessage(action: string | undefined): string {
   return action === undefined ? CATALOG_UNAVAILABLE_TEXT : CHANGE_FAULT_UNKNOWN;
 }
 
-const PRODUCT_NAME_INVALID = `Informe um nome de produto válido, com até ${formatQuantity(MAX_PRODUCT_NAME_LENGTH)} caracteres e sem caracteres de controle.`;
-const PRODUCT_DESCRIPTION_INVALID = `A descrição não é válida. Use até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)} caracteres, sem caracteres de controle.`;
+const PRODUCT_NAME_INVALID = `Informe um nome de produto válido, com até ${formatQuantity(MAX_PRODUCT_NAME_LENGTH)} caracteres e sem símbolos invisíveis.`;
+const PRODUCT_DESCRIPTION_INVALID = `A descrição não é válida. Use até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)} caracteres, sem símbolos invisíveis.`;
 const PRODUCT_TEXT_INVALID = `Confira o nome (até ${formatQuantity(MAX_PRODUCT_NAME_LENGTH)} caracteres) e a descrição (até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)}): um deles não é válido.`;
 
 /** Only the registration and the edit send a name and a description; the reason says which of the two was refused. */

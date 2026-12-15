@@ -1,7 +1,8 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { Button } from "@/ui/button";
+import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { useSignedInUser } from "../app-shell/signed-in-email";
@@ -45,7 +46,6 @@ import {
   PlanLoading,
   ProTeaser,
   SubscriptionFooter,
-  WRAPS,
 } from "./subscription-parts";
 import {
   CardConfirming,
@@ -277,8 +277,9 @@ function WaitingPart({
       />
       <div>
         <Button
-          className={WRAPS}
+          className={cn(WRAPPING_LINK_CLASS, "-ml-1.25 px-1")}
           onClick={onChooseAgain}
+          size="sm"
           type="button"
           variant="ghost"
         >
