@@ -125,8 +125,13 @@ export function useSaleCatalog(
     }
     setProfiles(keepReady);
     try {
-      const result = await readWithRetry(() =>
-        orpcClient.paymentProfile.list({ organizationId, status: "active" })
+      const result = await readWithRetry(
+        (signal) =>
+          orpcClient.paymentProfile.list(
+            { organizationId, status: "active" },
+            { signal }
+          ),
+        { isCurrent: () => request === profilesRequest.current }
       );
       if (request !== profilesRequest.current) {
         return;
@@ -154,6 +159,14 @@ export function useSaleCatalog(
   useEffect(() => {
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
+
+  useEffect(
+    () => () => {
+      profilesRequest.current += 1;
+      generation.current += 1;
+    },
+    []
+  );
 
   const seedStock = useCallback(
     (entries: readonly InventoryBalanceEntryReadModel[]) => {
@@ -223,10 +236,13 @@ export function useSaleCatalog(
         return next;
       });
       for (const chunk of chunkIds(variantIds)) {
-        readWithRetry(() =>
-          orpcClient.inventory.listBalances(
-            lineBalancesRequest(organizationId, chunk, withCoverRef.current)
-          )
+        readWithRetry(
+          (signal) =>
+            orpcClient.inventory.listBalances(
+              lineBalancesRequest(organizationId, chunk, withCoverRef.current),
+              { signal }
+            ),
+          { isCurrent: () => generation.current === current }
         )
           .then(({ entries }) => {
             rememberListPrices(entries);

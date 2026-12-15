@@ -750,8 +750,13 @@ export function useHome(
         settle(ticket, "rhythm", { block: { status: "loading" } });
       }
       try {
-        const series = await readWithRetry(() =>
-          orpcClient.report.dailySales({ organizationId, ...period })
+        const series = await readWithRetry(
+          (signal) =>
+            orpcClient.report.dailySales(
+              { organizationId, ...period },
+              { signal }
+            ),
+          { isCurrent: () => ticket === sequence.current.numbers }
         );
         if (!isDailySeries(series, period)) {
           // not what the server sends (a captive portal page, a proxy): as if it had not answered
