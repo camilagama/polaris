@@ -52,6 +52,7 @@ export const emptyDraft: ProductDraft = {
 export const PRODUCT_FORM_ID = "product-form";
 
 const DESCRIPTION_LIMIT_TEXT = `Até ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)} caracteres.`;
+const DESCRIPTION_AT_LIMIT_TEXT = `Limite de ${formatQuantity(MAX_PRODUCT_DESCRIPTION_LENGTH)} caracteres; o que passar disso não entra.`;
 
 const SECTION_CLASS = "col-span-full grid gap-4 md:grid-cols-2";
 
@@ -136,6 +137,8 @@ export function ProductForm({
     (value: string) => onChange("unitCost", value),
     [onChange]
   );
+  const descriptionAtLimit =
+    draft.description.length >= MAX_PRODUCT_DESCRIPTION_LENGTH;
   const handleDescription = useCallback(
     (value: string) => onChange("description", value),
     [onChange]
@@ -248,9 +251,17 @@ export function ProductForm({
               placeholder="Sem categoria"
               value={draft.categoryId === "" ? NO_CATEGORY : draft.categoryId}
             />
+            {/* always in the tree, so the limit is read once when it appears */}
+            <p className="sr-only" role="status">
+              {descriptionAtLimit ? DESCRIPTION_AT_LIMIT_TEXT : ""}
+            </p>
             <ProductTextAreaField
               className="col-span-full"
-              hint={DESCRIPTION_LIMIT_TEXT}
+              hint={
+                descriptionAtLimit
+                  ? DESCRIPTION_AT_LIMIT_TEXT
+                  : DESCRIPTION_LIMIT_TEXT
+              }
               id="product-description"
               label="Descrição"
               maxLength={MAX_PRODUCT_DESCRIPTION_LENGTH}
