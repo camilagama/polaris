@@ -38,6 +38,14 @@ export interface SaleNotice {
   ok: boolean;
 }
 
+/**
+ * What a panel hands the page after the sale changed (or may have): the notice, plus the sentence to show in its place
+ * if the sale cannot be read again, when the notice says the data was reloaded.
+ */
+export interface SaleChange extends SaleNotice {
+  unreadMessage?: string | undefined;
+}
+
 export const CANCELLATION_EXPLANATION =
   "A venda fica marcada como cancelada e o estoque volta. Não dá para desfazer.";
 
@@ -131,7 +139,14 @@ export interface ReasonOutcome {
   discardAttempt?: boolean;
   message: string;
   reloadDetail?: boolean;
+  /** The message without the part that says the data was reloaded, for when the read that follows fails. */
+  unreadMessage?: string | undefined;
 }
+
+const STATE_CHANGED_MESSAGE =
+  "O estado da venda mudou. Recarregamos os dados; revise e tente novamente.";
+const STATE_CHANGED_UNREAD_MESSAGE =
+  "O estado da venda mudou. Revise e tente novamente.";
 
 const productGoneMessage =
   "Um produto desta venda foi removido; o estoque não pode ser devolvido. Nada foi alterado.";
@@ -143,6 +158,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
       message:
         "Esta venda já foi cancelada. Recarregamos os dados para mostrar o cancelamento registrado.",
       reloadDetail: true,
+      unreadMessage: "Esta venda já foi cancelada.",
     },
   ],
   [
@@ -159,6 +175,8 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
       message:
         "Esta venda já tem devoluções e não pode ser cancelada por inteiro. Recarregamos os dados para mostrar as devoluções.",
       reloadDetail: true,
+      unreadMessage:
+        "Esta venda já tem devoluções e não pode ser cancelada por inteiro.",
     },
   ],
   ["sale_product_unavailable", { message: productGoneMessage }],
@@ -211,10 +229,7 @@ function genericOperationFailure(code: string | undefined): OperationFailure {
         { reloadDetail: true }
       );
     default:
-      return operationFailure(
-        "O estado da venda mudou. Recarregamos os dados; revise e tente novamente.",
-        { reloadDetail: true }
-      );
+      return operationFailure(STATE_CHANGED_MESSAGE, { reloadDetail: true });
   }
 }
 
@@ -250,6 +265,42 @@ export function mapOperationError(
     });
   }
   return { ...genericOperationFailure(code), reason };
+}
+
+/**
+ * The sentence for the page when the failure asked for a reload and the read failed: the message of the failure
+ * without the part that says the data was reloaded. Null when the message never says so.
+ */
+export function unreadFailureMessage(
+  failure: OperationFailure,
+  outcomes: ReadonlyMap<string, ReasonOutcome>
+): string | null {
+  const outcome =
+    failure.reason === null ? undefined : outcomes.get(failure.reason);
+  if (outcome?.unreadMessage !== undefined) {
+    return outcome.unreadMessage;
+  }
+  return failure.message === STATE_CHANGED_MESSAGE
+    ? STATE_CHANGED_UNREAD_MESSAGE
+    : null;
+}
+
+/**
+ * The notice the page shows once the read that followed a refusal failed: the short sentence takes the place of the
+ * announced notice, but never of another one that came in meanwhile.
+ */
+export function noticeAfterUnreadRead(
+  current: SaleNotice | null,
+  announced: SaleNotice,
+  unreadMessage: string
+): SaleNotice | null {
+  return current === announced
+    ? { message: unreadMessage, ok: false }
+    : current;
+}
+
+export function cancelUnreadMessage(failure: OperationFailure): string | null {
+  return unreadFailureMessage(failure, reasonOutcomes);
 }
 
 export function mapCancelError(error: unknown): OperationFailure {

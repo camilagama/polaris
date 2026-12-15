@@ -11,3 +11,8 @@ export function isOutboxFull(error: unknown): error is OutboxFullError {
 }
 
 export const OUTBOX_FULL_TEXT = `Este aparelho já tem ${formatQuantity(OUTBOX_MAX_PENDING)} alterações esperando envio, o máximo. Elas seguem quando houver conexão; se houver recusadas em Pendências, resolva-as. Depois, tente novamente. Nada foi guardado.`;
+
+/**
+ * From here the chip warns that the queue is close to the limit: nine tenths of it, so it follows the limit if it changes.
+ */
+export const OUTBOX_NEAR_LIMIT = (OUTBOX_MAX_PENDING * 9) / 10;
