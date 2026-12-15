@@ -30,6 +30,7 @@ import { focusLater } from "../lib/focus";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { browserStorage } from "../lib/current-organization-model";
 import { orpcClient } from "../lib/orpc";
+import { isPlainClick } from "../lib/plain-click";
 import { readWithRetry } from "../lib/read-with-retry";
 import { armHistoryReturn } from "./history-return";
 import {
@@ -79,10 +80,7 @@ function historyBack(saleId: string | null): TitleBack {
     href: "/sales/history",
     label: "Voltar para o histórico",
     onClick: (event) => {
-      const plain =
-        !(event.metaKey || event.ctrlKey || event.shiftKey) &&
-        event.button === 0;
-      if (plain && saleId !== null) {
+      if (isPlainClick(event) && saleId !== null) {
         armHistoryReturn(sessionStorageOrNull(), saleId);
       }
     },
