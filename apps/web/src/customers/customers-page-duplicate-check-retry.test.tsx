@@ -157,7 +157,7 @@ describe("CustomersPage: a conferência de repetidos tenta de novo", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("três falhas passageiras: o aviso de hoje aparece, o que foi digitado fica e create não é chamado", async () => {
+  it("três falhas passageiras: aparece o aviso de que não foi possível verificar, o que foi digitado fica e create não é chamado", async () => {
     findPossibleDuplicates.mockRejectedValue(noAnswer());
     const user = userEvent.setup();
     await openForm(user);
@@ -177,7 +177,7 @@ describe("CustomersPage: a conferência de repetidos tenta de novo", () => {
     expect(screen.getByRole("button", SUBMIT_BUTTON)).toBeTruthy();
   });
 
-  it("uma recusa definitiva (401) é uma chamada só, com o aviso de hoje", async () => {
+  it("uma recusa definitiva (401) é uma chamada só, com o aviso de sessão", async () => {
     findPossibleDuplicates.mockRejectedValue(unauthorized());
     const user = userEvent.setup();
     await openForm(user);
