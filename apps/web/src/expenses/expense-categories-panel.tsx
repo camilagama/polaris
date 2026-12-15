@@ -117,7 +117,7 @@ function useCategoryCommands({
   organizationId,
 }: Omit<ExpenseCategoriesPanelProps, "state">) {
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
-    useCommandRunner({ announcesReread: true });
+    useCommandRunner();
 
   const settle = useCallback(
     async (outcome: CommandOutcome) => {

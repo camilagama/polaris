@@ -76,5 +76,6 @@ describe("wipeOutboxStore", () => {
     await expect(
       wipeOutboxStore(NAMESPACE, { discardPending: false })
     ).resolves.toEqual({ discarded: 0 });
+    expect(wipeThumbnails).toHaveBeenCalledWith("key");
   });
 });
