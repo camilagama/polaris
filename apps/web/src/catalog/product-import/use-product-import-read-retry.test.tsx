@@ -56,6 +56,14 @@ function deferred() {
   return { promise, resolve };
 }
 
+function hangUntilAborted(_input: unknown, options: { signal: AbortSignal }) {
+  return new Promise<never>((_, reject) => {
+    options.signal.addEventListener("abort", () =>
+      reject(options.signal.reason)
+    );
+  });
+}
+
 function csvFile(name = "produtos.csv"): File {
   return new File([`${importTemplateCsv()}Camiseta\n`], name, {
     type: "text/csv",
@@ -191,6 +199,46 @@ describe("useProductImport: a conferência dos nomes tenta de novo", () => {
     view.unmount();
     await waitFor(() => expect(signal.aborted).toBe(true), { timeout: 2000 });
     expect(namesExisting).toHaveBeenCalledTimes(1);
+  });
+
+  it("escolher outro arquivo com a conferência no ar cancela o sinal dela, sem nova tentativa nem problema", async () => {
+    namesExisting.mockImplementation(hangUntilAborted);
+    const view = mount();
+    await readChosen(view);
+    await waitFor(() => expect(namesExisting).toHaveBeenCalledTimes(1));
+    const signal = namesExisting.mock.calls[0]?.[1].signal as AbortSignal;
+    expect(signal.aborted).toBe(false);
+    act(() => actionsOf(view).chooseFile(csvFile("outro.csv")));
+    await waitFor(() => expect(signal.aborted).toBe(true), { timeout: 2000 });
+    expect(signal.reason).toMatchObject({ name: "AbortError" });
+    await settle();
+    expect(namesExisting).toHaveBeenCalledTimes(1);
+    expect(pause).not.toHaveBeenCalled();
+    expect(stateOf(view)).toMatchObject({ plan: null, reading: false });
+    expect(stateOf(view).fileProblem).toBeNull();
+    expect(stateOf(view).step).toEqual({ kind: "file" });
+  });
+
+  it("recomeçar (fechar o diálogo) com a conferência no ar cancela o sinal dela e volta ao início", async () => {
+    namesExisting.mockImplementation(hangUntilAborted);
+    const view = mount();
+    await readChosen(view);
+    await waitFor(() => expect(namesExisting).toHaveBeenCalledTimes(1));
+    const signal = namesExisting.mock.calls[0]?.[1].signal as AbortSignal;
+    expect(signal.aborted).toBe(false);
+    act(() => actionsOf(view).reset());
+    await waitFor(() => expect(signal.aborted).toBe(true), { timeout: 2000 });
+    expect(signal.reason).toMatchObject({ name: "AbortError" });
+    await settle();
+    expect(namesExisting).toHaveBeenCalledTimes(1);
+    expect(pause).not.toHaveBeenCalled();
+    expect(stateOf(view)).toMatchObject({
+      file: null,
+      fileProblem: null,
+      plan: null,
+      reading: false,
+    });
+    expect(stateOf(view).step).toEqual({ kind: "file" });
   });
 
   it("sair da página durante a espera: a leitura antiga não chama de novo", async () => {
