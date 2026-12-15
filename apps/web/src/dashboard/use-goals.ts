@@ -15,8 +15,9 @@ export interface GoalsState {
  * the goals (one that reached its target becomes completed, one whose period
  * ended without it is missed), so what comes back is always current. Every
  * request takes a sequence number, so a late answer never replaces a newer one.
- * `reload` resolves to false only when its own read failed: a read overtaken by
- * a newer one is not a failure.
+ * `reload` resolves to false only when the read that is still the current one
+ * failed: a read overtaken by a newer one counts as read, since the newer one
+ * answers for the screen.
  */
 export function useGoals(organizationId: string) {
   const [state, setState] = useState<GoalsState>({

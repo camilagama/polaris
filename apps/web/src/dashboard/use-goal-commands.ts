@@ -15,8 +15,8 @@ export type GoalOutcome = "conflict" | "failed" | "limit" | "ok";
  * The commands of the goals panel, one at a time: the busy key disables the
  * buttons, and the result becomes a message. After anything but a plain failure
  * the list is read again, because the server settles goals when it reads them
- * and the answers of update and cancel carry no progress. A conflict says what
- * it says only after that read, because its text claims the list was updated
+ * and the answers of update and cancel carry no progress. The message of a
+ * conflict is set only after that read, because it may say the list was updated
  * only when the read finished. Never throws.
  */
 export function useGoalCommands(
