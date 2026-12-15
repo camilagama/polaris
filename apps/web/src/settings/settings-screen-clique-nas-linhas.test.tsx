@@ -56,6 +56,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.removeEventListener("click", onClick);
+  vi.restoreAllMocks();
   cleanup();
 });
 
@@ -113,6 +114,38 @@ describe("a seta Voltar de uma aba no celular", () => {
     expect(taken).toEqual([true]);
     expect(where()).toBe(LIST);
     expect(rowValues()).toContain("formas-de-receber");
+  });
+
+  it("a aba aberta pela linha da lista volta com history.back(), sem empilhar nem trocar o endereço à mão", () => {
+    render(<SettingsScreen />);
+    fireEvent.click(rowOf("formas-de-receber"));
+    expect(where()).toBe(`${LIST}?aba=formas-de-receber`);
+    const back = vi
+      .spyOn(window.history, "back")
+      .mockImplementation(() => undefined);
+    const push = vi.spyOn(window.history, "pushState");
+    const replace = vi.spyOn(window.history, "replaceState");
+    fireEvent.click(screen.getByRole("link", { name: BACK }));
+    expect(taken).toEqual([true, true]);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("a aba aberta direto pelo endereço troca o endereço pela lista, sem history.back()", () => {
+    window.history.replaceState(null, "", `${LIST}?aba=formas-de-receber`);
+    render(<SettingsScreen />);
+    const back = vi
+      .spyOn(window.history, "back")
+      .mockImplementation(() => undefined);
+    const push = vi.spyOn(window.history, "pushState");
+    const replace = vi.spyOn(window.history, "replaceState");
+    fireEvent.click(screen.getByRole("link", { name: BACK }));
+    expect(taken).toEqual([true]);
+    expect(back).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(where()).toBe(LIST);
   });
 
   it.each([
