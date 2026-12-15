@@ -11,6 +11,7 @@ import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
 import { planRead } from "../lib/plan-read";
+import { readWithRetry } from "../lib/read-with-retry";
 import { isConnectionFailure } from "../lib/rpc-error";
 import { useIsMobile } from "../lib/use-mobile";
 import { useNow } from "../lib/use-now";
@@ -115,7 +116,10 @@ function usePlan(organizationId: string) {
     setLoading(true);
     try {
       const token = planRead.begin();
-      const next = await orpcClient.billing.readPlan({ organizationId });
+      const next = await readWithRetry(
+        (signal) => orpcClient.billing.readPlan({ organizationId }, { signal }),
+        { isCurrent: () => read === latestRead.current }
+      );
       if (read === latestRead.current) {
         planRead.remember(organizationId, next, token);
         setPlan(next);

@@ -32,6 +32,7 @@ import type { TitleBack } from "../app-shell/screen-title";
 import { canManageBilling } from "../lib/billing-access";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { quantityText } from "../lib/count-text";
+import { isPlainClick } from "../lib/plain-click";
 import { orpcClient } from "../lib/orpc";
 import { planRead } from "../lib/plan-read";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -173,7 +174,7 @@ interface PhoneFocus {
 
 /** A plain click on a link of the phone is handled by the screen; a click to open elsewhere goes on as a link. */
 function opensInPlace(event: MouseEvent<HTMLAnchorElement>): boolean {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
+  if (!isPlainClick(event)) {
     return false;
   }
   event.preventDefault();

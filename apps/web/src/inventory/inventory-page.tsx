@@ -46,6 +46,7 @@ import {
   LIST_REFRESHING_TEXT,
 } from "../lib/list-refresh-text";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
+import { isPlainClick } from "../lib/plain-click";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useStoreToday } from "../lib/use-store-today";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
@@ -433,13 +434,7 @@ export function InventoryPage() {
   const handleReload = useCallback(() => reload(), [reload]);
   const handleAttentionLink = useCallback(
     (event: MouseEvent<HTMLAnchorElement>, link: StockAttentionLink) => {
-      if (
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
+      if (!isPlainClick(event)) {
         return;
       }
       event.preventDefault();
@@ -484,7 +479,10 @@ export function InventoryPage() {
   return (
     <div className="grid gap-4">
       <header className="grid gap-1">
-        <TitleLine refresh={<RefreshButton onClick={handleReload} />}>
+        <TitleLine
+          className={REGISTRY_LIST_WIDTH}
+          refresh={<RefreshButton onClick={handleReload} />}
+        >
           <ScreenTitle
             help={
               <HelpTip about="Estoque">

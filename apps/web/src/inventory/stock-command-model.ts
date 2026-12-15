@@ -1255,6 +1255,40 @@ function balanceReadMessage(
   return null;
 }
 
+const BALANCE_UPDATE_BEFORE_ADVICE = / Atualizamos o saldo[:;] (\p{L})/u;
+const BALANCE_UPDATE_AT_END = / Atualizamos o saldo\.$/;
+
+/** The refusal text without the sentence that says the balance was updated. */
+function withoutBalanceUpdate(message: string): string {
+  return message
+    .replace(
+      BALANCE_UPDATE_BEFORE_ADVICE,
+      (_found, letter: string) => ` ${letter.toUpperCase()}`
+    )
+    .replace(BALANCE_UPDATE_AT_END, "");
+}
+
+/**
+ * The balance could not be read again: the refusal on screen stops saying it was updated. Only the refusal
+ * that asked for the read changes; one the person already replaced or retired is left alone.
+ */
+export function markBalanceUnread(
+  state: StockCommandState,
+  failure: StockFailure
+): StockCommandState {
+  const { submission } = state;
+  if (submission.phase !== "failed" || submission.failure !== failure) {
+    return state;
+  }
+  const message = withoutBalanceUpdate(failure.message);
+  return message === failure.message
+    ? state
+    : {
+        ...state,
+        submission: { ...submission, failure: { ...failure, message } },
+      };
+}
+
 /** The balance came back: a refusal about a field quotes it from now on. */
 function markBalanceRead(
   state: StockCommandState,
@@ -1546,7 +1580,14 @@ export function stockFailed(
   state: StockCommandState,
   error: unknown
 ): StockCommandState {
-  const failure = mapStockError(state.action, error);
+  return applyStockFailure(state, mapStockError(state.action, error));
+}
+
+/** The same as `stockFailed` for a failure already mapped: the screen keeps this very object, so a later step can tell it is still the refusal on screen. */
+export function applyStockFailure(
+  state: StockCommandState,
+  failure: StockFailure
+): StockCommandState {
   if (failure.unknownOutcome) {
     return {
       ...state,

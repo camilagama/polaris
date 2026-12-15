@@ -422,6 +422,7 @@ const CONTRACT_READS = readProceduresOfTheContract();
 
 /** The reads `readWithRetry` wraps today, as `router.procedure`: a new one is added here on purpose, and the contract has to call it a read. */
 const READ_PROCEDURES = [
+  "billing.readPlan",
   "category.list",
   "customer.get",
   "customer.list",
@@ -435,6 +436,7 @@ const READ_PROCEDURES = [
   "paymentProfile.list",
   "product.getVariants",
   "product.list",
+  "product.namesExisting",
   "publicCatalog.setup",
   "report.dailySales",
   "report.periodSummary",

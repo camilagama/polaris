@@ -15,11 +15,13 @@ export type GoalOutcome = "conflict" | "failed" | "limit" | "ok";
  * The commands of the goals panel, one at a time: the busy key disables the
  * buttons, and the result becomes a message. After anything but a plain failure
  * the list is read again, because the server settles goals when it reads them
- * and the answers of update and cancel carry no progress. Never throws.
+ * and the answers of update and cancel carry no progress. The message of a
+ * conflict is set only after that read, because it may say the list was updated
+ * only when the read finished. Never throws.
  */
 export function useGoalCommands(
   organizationId: string,
-  reload: () => Promise<void>
+  reload: () => Promise<boolean>
 ) {
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -35,23 +37,33 @@ export function useGoalCommands(
       setBusy(key);
       setFeedback(null);
       let outcome: GoalOutcome;
+      let refusal: unknown;
       try {
         setFeedback({ kind: "success", text: await command() });
         outcome = "ok";
       } catch (caughtError) {
-        setFeedback({
-          kind: "error",
-          text: goalErrorMessage(caughtError, action),
-        });
+        refusal = caughtError;
         if (isLimitReached(caughtError)) {
           outcome = "limit";
         } else {
           outcome =
             rpcErrorCode(caughtError) === "CONFLICT" ? "conflict" : "failed";
         }
+        if (outcome !== "conflict") {
+          setFeedback({
+            kind: "error",
+            text: goalErrorMessage(caughtError, action),
+          });
+        }
       }
       if (outcome !== "failed") {
-        await reload();
+        const listRead = (await reload()) !== false;
+        if (outcome === "conflict") {
+          setFeedback({
+            kind: "error",
+            text: goalErrorMessage(refusal, action, listRead),
+          });
+        }
       }
       setBusy(null);
       return outcome;
