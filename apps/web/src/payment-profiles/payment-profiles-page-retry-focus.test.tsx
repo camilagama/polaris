@@ -50,6 +50,8 @@ vi.mock("../app-shell/screen-title", async (importOriginal) => ({
 const { PaymentProfilesPage } = await import("./payment-profiles-page");
 
 const LOAD_ERROR = /Não foi possível carregar as formas de receber/;
+const NOT_LOADED_TEXT =
+  "As formas de receber não carregaram. Elas aparecem quando a conexão voltar.";
 const RETRY = { name: "Tentar novamente" };
 const serverError = () => ({ code: "INTERNAL_SERVER_ERROR" });
 
@@ -129,7 +131,6 @@ describe("Formas de receber, Tentar novamente da lista", () => {
       name: "Incluir arquivados",
     });
     archived.focus();
-    fireEvent.blur(retry);
     fireEvent.focus(archived);
     fireEvent.click(retry);
     expect(screen.queryByRole("button", RETRY)).toBeNull();
@@ -138,12 +139,23 @@ describe("Formas de receber, Tentar novamente da lista", () => {
     expect(document.activeElement).toBe(archived);
   });
 
-  it("abrir a tela com a lista em erro, ou a releitura na volta da conexão, não leva o foco ao título", async () => {
+  it("abrir a tela com a lista em erro não leva o foco ao título", async () => {
     await renderFailed();
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it("a releitura na volta da conexão não leva o foco ao título", async () => {
+    server.list.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    server.workerAnswers.mockResolvedValue(false);
+    render(<PaymentProfilesPage />);
+    await screen.findByText(NOT_LOADED_TEXT);
     const read = pendingRead();
     act(() => server.onReturn?.());
+    expect(server.list).toHaveBeenCalledTimes(2);
     await act(async () => read.resolve({ profiles: [] }));
+    expect(
+      await screen.findByText("Nenhuma forma de receber cadastrada.")
+    ).toBeTruthy();
     expect(document.activeElement).toBe(document.body);
   });
 
