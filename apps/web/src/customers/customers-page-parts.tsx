@@ -5,6 +5,7 @@ import {
   TITLE_ACTION_CLASS,
   TitleLine,
 } from "../app-shell/screen-title";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { Button } from "@/ui/button";
 import { SearchField } from "@/ui/search-field";
 
@@ -22,6 +23,7 @@ interface CustomersHeaderProps {
 export function CustomersHeader({ newButton }: CustomersHeaderProps) {
   return (
     <TitleLine
+      className={REGISTRY_LIST_WIDTH}
       action={
         newButton ? (
           <Button

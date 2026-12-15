@@ -1,5 +1,6 @@
 import type { CustomerReadModel } from "@polaris/contracts";
 import { searchKey } from "../catalog/product-search-model";
+import { SERVER_EMAIL_PATTERN } from "../lib/email-pattern";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { personInitials } from "../lib/person-initials";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../lib/rpc-error";
 import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
+import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import { EMAIL_INVALID } from "../sign-in/password-texts";
 import type { CustomerDraft } from "./customer-draft";
 
@@ -114,14 +116,10 @@ export function filterCustomers<
   );
 }
 
-// same pattern as the `.email()` of the customer contract (zod): the form must refuse exactly what the server refuses
-const CUSTOMER_EMAIL_PATTERN =
-  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
-
 /** A typed e-mail must be one the server accepts; an empty one is fine (the phone may be the contact). */
 export function hasMalformedCustomerEmail(draft: CustomerDraft): boolean {
   const email = draft.email.trim();
-  return email !== "" && !CUSTOMER_EMAIL_PATTERN.test(email);
+  return email !== "" && !SERVER_EMAIL_PATTERN.test(email);
 }
 
 export function hasCustomerContact(draft: CustomerDraft): boolean {
@@ -168,15 +166,26 @@ export function conflictMessage(
   return customerErrorMessage(error, action);
 }
 
-export function customerErrorMessage(
-  error: unknown,
-  action?: CustomerFailure
-): string {
+function deviceQueueMessage(error: unknown): string | undefined {
+  if (isOutboxFull(error)) {
+    return OUTBOX_FULL_TEXT;
+  }
   if (
     error instanceof Error &&
     error.message === "customer_has_pending_command"
   ) {
     return "Este cliente já tem uma alteração ou um cadastro aguardando envio. Espere o envio ou resolva em Pendências.";
+  }
+  return undefined;
+}
+
+export function customerErrorMessage(
+  error: unknown,
+  action?: CustomerFailure
+): string {
+  const onDevice = deviceQueueMessage(error);
+  if (onDevice !== undefined) {
+    return onDevice;
   }
   // the duplicate check is a read: a cut of it is no write that may have been saved
   const common =

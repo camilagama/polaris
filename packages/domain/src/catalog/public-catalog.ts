@@ -166,6 +166,16 @@ function optionalText(
   return text;
 }
 
+/** The WhatsApp with spaces, parentheses, "+", "." and "-" taken out; it cleans and does not validate. */
+export function whatsappDigits(raw: string): string {
+  return raw.replace(WHATSAPP_FORMATTING, "");
+}
+
+/** The Instagram trimmed, with one leading "@" dropped and in lowercase; it cleans and does not validate. */
+export function instagramHandle(raw: string): string {
+  return raw.trim().replace(LEADING_AT, "").toLowerCase();
+}
+
 /**
  * Checks what an organization typed for its public profile. The WhatsApp number
  * is kept as digits only (country code included, 10 to 15 digits) and the
@@ -183,16 +193,12 @@ export function normalizePublicProfile(
     throw new InvalidPublicCatalogProfileError("invalid_name");
   }
   const rawWhatsapp = input.whatsapp?.trim() ?? "";
-  const whatsapp =
-    rawWhatsapp === "" ? null : rawWhatsapp.replace(WHATSAPP_FORMATTING, "");
+  const whatsapp = rawWhatsapp === "" ? null : whatsappDigits(rawWhatsapp);
   if (whatsapp !== null && !WHATSAPP_PATTERN.test(whatsapp)) {
     throw new InvalidPublicCatalogProfileError("invalid_whatsapp");
   }
   const rawInstagram = input.instagram?.trim() ?? "";
-  const instagram =
-    rawInstagram === ""
-      ? null
-      : rawInstagram.replace(LEADING_AT, "").toLowerCase();
+  const instagram = rawInstagram === "" ? null : instagramHandle(rawInstagram);
   if (instagram !== null && !INSTAGRAM_PATTERN.test(instagram)) {
     throw new InvalidPublicCatalogProfileError("invalid_instagram");
   }

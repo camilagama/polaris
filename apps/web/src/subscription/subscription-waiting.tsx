@@ -2,7 +2,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button, buttonVariants, WRAPPING_LINK_CLASS } from "@/ui/button";
 import { CopyButton, type CopyResult } from "@/ui/copy-button";
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
@@ -119,8 +119,9 @@ export function PixWaiting({
       />
       <div>
         <Button
-          className={WRAPS}
+          className={cn(WRAPPING_LINK_CLASS, "-ml-1.25 px-1")}
           onClick={onChooseAgain}
+          size="sm"
           type="button"
           variant="ghost"
         >

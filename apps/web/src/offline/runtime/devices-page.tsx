@@ -81,7 +81,10 @@ function SecuritySection() {
     };
   }, []);
   return passwordOn ? (
-    <Block aria-labelledby="device-security-title">
+    <Block
+      aria-labelledby="device-security-title"
+      className={REGISTRY_LIST_WIDTH}
+    >
       <BlockHeader id="device-security-title" title="Segurança" />
       <BlockPanel>
         <LinkButton
@@ -271,14 +274,22 @@ export function ListSection({
   return (
     <>
       {panel ? <SignInAgain onDismiss={onDismiss} panel={panel} /> : null}
-      {loading ? <LoadingBlock label={LOADING_TEXT} /> : null}
+      {loading ? (
+        <LoadingBlock className={REGISTRY_LIST_WIDTH} label={LOADING_TEXT} />
+      ) : null}
       {loadFailed && online && !panel ? (
         <ReadErrorNotice message={loadFailed} onRetry={onRetry} />
       ) : null}
       {actionError && !errorInsideRow ? (
-        <ResultAlert tone="error">{actionError}</ResultAlert>
+        <ResultAlert className={REGISTRY_LIST_WIDTH} tone="error">
+          {actionError}
+        </ResultAlert>
       ) : null}
-      {notice ? <ResultAlert tone="success">{notice}</ResultAlert> : null}
+      {notice ? (
+        <ResultAlert className={REGISTRY_LIST_WIDTH} tone="success">
+          {notice}
+        </ResultAlert>
+      ) : null}
       {devices && rows.length === 0 && !loadFailed ? (
         <EmptyState afterRead support={EMPTY_SUPPORT} title={EMPTY_TITLE} />
       ) : null}
@@ -506,7 +517,11 @@ export function DevicesPage() {
         </TitleLine>
       </header>
       {online ? null : (
-        <ResultAlert id={OFFLINE_NOTICE_ID} tone="offline">
+        <ResultAlert
+          className={REGISTRY_LIST_WIDTH}
+          id={OFFLINE_NOTICE_ID}
+          tone="offline"
+        >
           {OFFLINE_TEXT}
         </ResultAlert>
       )}
