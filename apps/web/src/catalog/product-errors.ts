@@ -3,6 +3,7 @@ import {
   MAX_PRODUCT_NAME_LENGTH,
 } from "@polaris/domain/catalog/product";
 import { formatQuantity } from "../lib/format";
+import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import { isLimitReached } from "../subscription/limit-help-model";
 import {
   ACCESS_DENIED_TEXT,
@@ -146,6 +147,9 @@ export function productErrorMessage(
   error: unknown,
   action?: ProductAction | "create" | "update"
 ): string {
+  if (isOutboxFull(error)) {
+    return OUTBOX_FULL_TEXT;
+  }
   const common = commonFailureMessage(
     error,
     action === undefined ? "os produtos" : undefined,
