@@ -22,11 +22,13 @@ export function useExpenseCategories(organizationId: string) {
     isLoading: true,
   });
   const sequence = useRef(0);
+  const reading = useRef<boolean>(false);
 
   /** False only when this read failed; one a newer read overtook is not a failure. */
   const reload = useCallback(async (): Promise<boolean> => {
     sequence.current += 1;
     const requestSequence = sequence.current;
+    reading.current = true;
     setState((current) => ({ ...current, error: null, isLoading: true }));
     try {
       const result = await readWithRetry(
@@ -38,6 +40,7 @@ export function useExpenseCategories(organizationId: string) {
         { isCurrent: () => requestSequence === sequence.current }
       );
       if (requestSequence === sequence.current) {
+        reading.current = false;
         setState({
           categories: result.categories,
           error: null,
@@ -49,6 +52,7 @@ export function useExpenseCategories(organizationId: string) {
       if (requestSequence !== sequence.current) {
         return true;
       }
+      reading.current = false;
       setState((current) => ({
         ...current,
         error: expenseErrorMessage(caughtError, "load"),
@@ -62,23 +66,34 @@ export function useExpenseCategories(organizationId: string) {
     reload();
     return () => {
       sequence.current += 1;
+      reading.current = false;
     };
   }, [reload]);
 
-  /** Puts a category the server just returned into the list, replacing its older version. */
-  const upsert = useCallback((category: ExpenseCategoryReadModel) => {
-    setState((current) => {
-      const exists = current.categories.some(({ id }) => id === category.id);
-      return {
-        ...current,
-        categories: exists
-          ? current.categories.map((item) =>
-              item.id === category.id ? category : item
-            )
-          : [...current.categories, category],
-      };
-    });
-  }, []);
+  /**
+   * Puts a category the server just returned into the list, replacing its older version. A read still in flight
+   * may have left before the save and would bring the old list back: it is overtaken by a new one, and the saved
+   * category stays in the list meanwhile (and if the new read fails).
+   */
+  const upsert = useCallback(
+    (category: ExpenseCategoryReadModel) => {
+      setState((current) => {
+        const exists = current.categories.some(({ id }) => id === category.id);
+        return {
+          ...current,
+          categories: exists
+            ? current.categories.map((item) =>
+                item.id === category.id ? category : item
+              )
+            : [...current.categories, category],
+        };
+      });
+      if (reading.current) {
+        reload();
+      }
+    },
+    [reload]
+  );
 
   return { reload, state, upsert };
 }
