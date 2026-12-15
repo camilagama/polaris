@@ -69,6 +69,7 @@ import {
   replacementDoneText,
   replacementPendingText,
   STORE_IMAGES_LIMIT_REACHED,
+  unreadRefusalMessage,
 } from "./media-commands-model";
 import { adjustCropWithKey, cropArrowKeys } from "./media-crop-model";
 import { ProductMediaCropField } from "./product-media-crop";
@@ -136,6 +137,11 @@ function cropFromDrag(
     x,
     y,
   };
+}
+
+interface ListRefusal {
+  shown: string;
+  unread: string;
 }
 
 function mediaFailure(
@@ -307,8 +313,23 @@ export function ProductMediaPanel({
   const availableVariants =
     variants?.variants.filter((variant) => !variant.isDefault) ?? [];
 
+  const showReadFailure = useCallback(
+    (message: string, quiet: boolean, refusal?: ListRefusal) => {
+      if (refusal) {
+        // the refusal's reason stays; only a text still on screen from it changes, never a newer message
+        setError((shown) => (shown === refusal.shown ? refusal.unread : shown));
+      } else if (quiet) {
+        setError(message);
+      } else {
+        // the first read that fails is not an empty list: it says why and offers "Tentar novamente"
+        setLoadError(message);
+      }
+    },
+    []
+  );
+
   const loadAssets = useCallback(
-    async (quiet = false) => {
+    async (quiet = false, refusal?: ListRefusal) => {
       assetsVersion.current += 1;
       const version = assetsVersion.current;
       if (!quiet) {
@@ -329,13 +350,7 @@ export function ProductMediaPanel({
         }
       } catch (cause: unknown) {
         if (version === assetsVersion.current) {
-          const { message } = mediaFailure("list", cause);
-          // the first read that fails is not an empty list: it says why and offers "Tentar novamente"
-          if (quiet) {
-            setError(message);
-          } else {
-            setLoadError(message);
-          }
+          showReadFailure(mediaFailure("list", cause).message, quiet, refusal);
         }
       } finally {
         if (!quiet) {
@@ -343,7 +358,7 @@ export function ProductMediaPanel({
         }
       }
     },
-    [organizationId, product.id]
+    [organizationId, product.id, showReadFailure]
   );
 
   useEffect(() => {
@@ -387,7 +402,10 @@ export function ProductMediaPanel({
         focusLimit();
       }
       if (failure.reloadList) {
-        loadAssets(true);
+        loadAssets(true, {
+          shown: failure.message,
+          unread: unreadRefusalMessage(cause) ?? failure.message,
+        });
       }
       return failure;
     },

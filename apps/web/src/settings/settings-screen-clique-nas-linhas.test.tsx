@@ -92,6 +92,7 @@ describe("a lista de Configurações no celular: o clique numa linha", () => {
     ["Ctrl", { ctrlKey: true }],
     ["Cmd (Meta)", { metaKey: true }],
     ["Shift", { shiftKey: true }],
+    ["Alt", { altKey: true }],
     ["o botão do meio", { button: 1 }],
   ])(
     "%s e clique deixa o navegador tratar a linha como link: a tela não toma o clique e a lista fica onde está",
@@ -152,6 +153,7 @@ describe("a seta Voltar de uma aba no celular", () => {
     ["Ctrl", { ctrlKey: true }],
     ["Cmd (Meta)", { metaKey: true }],
     ["Shift", { shiftKey: true }],
+    ["Alt", { altKey: true }],
     ["o botão do meio", { button: 1 }],
   ])(
     "%s e clique deixa o navegador abrir a lista em outra aba: a aba aberta continua aqui",
