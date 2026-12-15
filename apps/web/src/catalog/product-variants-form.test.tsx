@@ -32,6 +32,7 @@ vi.mock("../lib/orpc", () => ({
 }));
 
 const noop = () => undefined;
+const reloaded = () => Promise.resolve(true);
 const configuration = (sku: string | null) => ({
   configured: false as const,
   options: [],
@@ -153,7 +154,7 @@ describe("the error of the SKU over the limit", () => {
     const markup = renderToStaticMarkup(
       <ProductVariantSkuSection
         configuration={configuration("A".repeat(71))}
-        onConflict={noop}
+        onReload={reloaded}
         onUpdated={noop}
         organizationId="o1"
         productId="p1"

@@ -22,6 +22,7 @@ import {
   withoutDraft,
 } from "./product-variant-drafts";
 import {
+  useSectionReload,
   VariantFieldRow,
   VariantSaveForm,
   VariantSaveNotice,
@@ -110,7 +111,7 @@ function PriceRow({
 
 interface PriceSectionProps {
   configuration: ProductVariantConfigurationReadModel;
-  onConflict: () => void;
+  onReload: () => Promise<boolean>;
   onUpdated: (
     configuration: ProductVariantConfigurationReadModel,
     product: ProductReadModel
@@ -127,13 +128,14 @@ interface PriceSectionProps {
  */
 export function ProductVariantPriceSection({
   configuration,
-  onConflict,
+  onReload,
   onUpdated,
   organizationId,
   productId,
 }: PriceSectionProps) {
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
+  const sectionReload = useSectionReload(onReload, outcome, setOutcome);
   const [drafts, setDrafts] = useState<FieldDrafts>({});
   const [invalidIds, setInvalidIds] = useState<string[]>([]);
   const rows = configuration.variants.map((variant) => ({
@@ -229,6 +231,7 @@ export function ProductVariantPriceSection({
       help="Opcional. Sugere o valor na venda. Deixe vazio para tirar."
       id="product-variant-price"
       title="Preço de tabela das variantes"
+      titleRef={sectionReload.focus.title}
     >
       <VariantSaveForm
         buttonLabel={saveLabel}
@@ -254,7 +257,13 @@ export function ProductVariantPriceSection({
           })}
         </ul>
       </VariantSaveForm>
-      <VariantSaveNotice onReload={onConflict} outcome={outcome} />
+      <VariantSaveNotice
+        busy={sectionReload.reloading}
+        onBlur={sectionReload.focus.onBlur}
+        onFocus={sectionReload.focus.onFocus}
+        onReload={sectionReload.reload}
+        outcome={outcome}
+      />
     </VariantSection>
   );
 }
