@@ -119,6 +119,45 @@ function describedPhrase(button: HTMLElement): string {
     ?.textContent as string;
 }
 
+function giveAreaABox(area: HTMLElement) {
+  area.getBoundingClientRect = () =>
+    ({
+      bottom: 160,
+      height: 160,
+      left: 0,
+      right: 200,
+      top: 0,
+      width: 200,
+      x: 0,
+      y: 0,
+    }) as DOMRect;
+  area.setPointerCapture = vi.fn();
+}
+
+function drag(
+  area: HTMLElement,
+  from: { x: number; y: number },
+  to: { x: number; y: number }
+) {
+  fireEvent.pointerDown(area, {
+    button: 0,
+    clientX: from.x,
+    clientY: from.y,
+    pointerId: 1,
+  });
+  fireEvent.pointerMove(area, {
+    clientX: to.x,
+    clientY: to.y,
+    pointerId: 1,
+  });
+  fireEvent.pointerUp(area, {
+    button: 0,
+    clientX: to.x,
+    clientY: to.y,
+    pointerId: 1,
+  });
+}
+
 describe("a frase do recorte no painel de imagens", () => {
   it("depois de uma seta, a frase e a descrição do botão dizem o recorte novo", async () => {
     const area = await openPanelWithPhoto();
@@ -150,5 +189,31 @@ describe("a frase do recorte no painel de imagens", () => {
     pickPhoto("outra.webp");
 
     await waitFor(() => expect(phrase()).toBe(FULL_IMAGE_PHRASE));
+  });
+
+  it("depois de arrastar uma área sobre a imagem, a frase e a descrição do botão dizem o recorte novo", async () => {
+    const area = await openPanelWithPhoto();
+    giveAreaABox(area);
+    expect(phrase()).toBe(FULL_IMAGE_PHRASE);
+
+    drag(area, { x: 20, y: 16 }, { x: 120, y: 96 });
+
+    await waitFor(() => expect(phrase()).not.toBe(FULL_IMAGE_PHRASE));
+    expect(phrase()).toBe(
+      "Recorte: 50% da largura por 50% da altura, a 10% da borda esquerda e 10% do topo."
+    );
+    expect(describedPhrase(area)).toBe(phrase());
+  });
+
+  it("um arrasto menor que 4 px volta à frase da imagem inteira", async () => {
+    const area = await openPanelWithPhoto();
+    giveAreaABox(area);
+    drag(area, { x: 20, y: 16 }, { x: 120, y: 96 });
+    await waitFor(() => expect(phrase()).not.toBe(FULL_IMAGE_PHRASE));
+
+    drag(area, { x: 50, y: 50 }, { x: 52, y: 51 });
+
+    await waitFor(() => expect(phrase()).toBe(FULL_IMAGE_PHRASE));
+    expect(describedPhrase(area)).toBe(FULL_IMAGE_PHRASE);
   });
 });
