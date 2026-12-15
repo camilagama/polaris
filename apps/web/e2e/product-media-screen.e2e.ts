@@ -356,18 +356,18 @@ test("remover sem internet anuncia o resultado incerto como alerta, mantém a li
 test("a lista de imagens que não carrega diz o motivo e oferece 'Tentar novamente', nunca o vazio", async ({
   page,
 }) => {
+  const unavailable = (route: Route) =>
+    route.fulfill(
+      api({ error: { code: "media_processing_unavailable" } }, 503)
+    );
   await openMediaPanel(page, {
-    lists: [
-      (route) =>
-        route.fulfill(
-          api({ error: { code: "media_processing_unavailable" } }, 503)
-        ),
-      list(1),
-    ],
+    lists: [unavailable, unavailable, unavailable, list(1)],
   });
   const alert = page.getByRole("alert");
+  // the read is tried three times (~1.5 s and ~4 s apart) before the screen says why it failed
   await expect(alert).toContainText(
-    "O processamento de imagens está indisponível."
+    "O processamento de imagens está indisponível.",
+    { timeout: 15_000 }
   );
   await expect(
     page.getByText("Ainda não há imagens neste produto.")
