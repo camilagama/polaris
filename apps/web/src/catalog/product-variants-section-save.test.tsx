@@ -16,7 +16,7 @@ import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
 import { editNotice } from "./products-page-parts";
-const reloaded = () => Promise.resolve(true);
+const reloaded = () => Promise.resolve({ ok: true as const });
 
 /**
  * Each section of the variants that saves one value per variant (the SKU, the list price) has one button at the end of

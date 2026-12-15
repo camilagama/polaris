@@ -20,6 +20,7 @@ import {
 import {
   useSectionReload,
   VariantFieldRow,
+  type VariantReread,
   VariantSaveForm,
   VariantSaveNotice,
   type VariantSaveOutcome,
@@ -97,7 +98,7 @@ function SkuRow({
 
 interface SkuSectionProps {
   configuration: ProductVariantConfigurationReadModel;
-  onReload: () => Promise<boolean>;
+  onReload: () => Promise<VariantReread>;
   onUpdated: (
     configuration: ProductVariantConfigurationReadModel,
     product: ProductReadModel

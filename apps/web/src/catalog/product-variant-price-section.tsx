@@ -24,6 +24,7 @@ import {
 import {
   useSectionReload,
   VariantFieldRow,
+  type VariantReread,
   VariantSaveForm,
   VariantSaveNotice,
   type VariantSaveOutcome,
@@ -111,7 +112,7 @@ function PriceRow({
 
 interface PriceSectionProps {
   configuration: ProductVariantConfigurationReadModel;
-  onReload: () => Promise<boolean>;
+  onReload: () => Promise<VariantReread>;
   onUpdated: (
     configuration: ProductVariantConfigurationReadModel,
     product: ProductReadModel
