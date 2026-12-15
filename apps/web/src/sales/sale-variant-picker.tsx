@@ -28,6 +28,7 @@ import { InputGroup, InputGroupAddon } from "@/ui/input-group";
 import { RetryButton } from "@/ui/retry-button";
 import { NAME_CLASS } from "@/ui/title-class";
 import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
 import { useDebouncedValue } from "../lib/use-debounced-value";
 import { NewProductLink } from "./sale-fields";
 import type { Loadable } from "./sale-form-model";
@@ -73,12 +74,17 @@ function useVariantSearch(
     );
     const search: Promise<SearchResult> = localSearch
       ? localSearch(variantSearchText(query))
-      : orpcClient.inventory
-          .listBalances(variantSearchRequest(organizationId, query, withCover))
-          .then((page) => ({
-            entries: page.entries,
-            more: page.nextCursor !== null,
-          }));
+      : readWithRetry(
+          (signal) =>
+            orpcClient.inventory.listBalances(
+              variantSearchRequest(organizationId, query, withCover),
+              { signal }
+            ),
+          { isCurrent: () => current }
+        ).then((page) => ({
+          entries: page.entries,
+          more: page.nextCursor !== null,
+        }));
     search
       .then((value) => {
         if (current) {
