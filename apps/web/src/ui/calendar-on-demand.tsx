@@ -135,11 +135,11 @@ export function whenBackOnline(back: () => void): () => void {
 /**
  * The box is about to give its place to the calendar. A popover answers the focus-out of a removed node by taking the
  * focus itself, and can do it after the calendar's day has taken it (the period's popover does), so the box hands the
- * focus to the popover first: the calendar then mounts with the focus there, as it did before the box held it, and its
- * day takes it.
+ * focus to the popover first: the calendar then mounts with the focus on the popover, as when it opens with the
+ * calendar there, and its day takes it.
  */
 function handOffFocus(box: HTMLElement | null) {
-  if (box && document.activeElement === box) {
+  if (box?.contains(document.activeElement)) {
     box.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
   }
 }

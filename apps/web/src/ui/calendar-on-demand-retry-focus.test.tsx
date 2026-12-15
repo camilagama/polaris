@@ -153,6 +153,42 @@ async function focusOn(element: HTMLElement | undefined): Promise<HTMLElement> {
 
 const popupOpen = () => document.querySelector('[role="dialog"]') !== null;
 
+/**
+ * What Chromium does when the node that holds the focus leaves (happy-dom does nothing): a `focusout` that the popover
+ * answers by taking the focus itself, a frame later. Here, for the box that leaves with the focus on it.
+ */
+function popoverTakesFocusOfBoxThatLeaves() {
+  let last: Node | null = document.activeElement;
+  let waiting = 0;
+  const remember = (event: Event) => {
+    last = event.target as Node;
+  };
+  document.addEventListener("focusin", remember, true);
+  const observer = new MutationObserver((records) => {
+    const left = records.some((record) =>
+      [...record.removedNodes].some(
+        (node) => last !== null && node.contains(last)
+      )
+    );
+    const popup = document.querySelector<HTMLElement>('[role="dialog"]');
+    if (left && popup) {
+      waiting += 1;
+      requestAnimationFrame(() => {
+        popup.focus();
+        waiting -= 1;
+      });
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  return {
+    settled: () => waiting === 0,
+    stop: () => {
+      observer.disconnect();
+      document.removeEventListener("focusin", remember, true);
+    },
+  };
+}
+
 async function openFailed(app: Fresh, picker: (typeof PICKERS)[number]) {
   picker.mount(app);
   const trigger = buttons().find((button) =>
@@ -206,8 +242,10 @@ describe.each(PICKERS)(
         expect(document.activeElement).toBe(box("status"));
         expect(popupOpen()).toBe(true);
 
+        const chromium = popoverTakesFocusOfBoxThatLeaves();
         (await takeAttempt(app)).pass();
-        await until(app, onDay);
+        await until(app, () => onDay() && chromium.settled());
+        chromium.stop();
         expect(onDay()).toBe(TODAY);
       },
       TEST_TIMEOUT
