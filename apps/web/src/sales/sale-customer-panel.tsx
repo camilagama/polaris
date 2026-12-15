@@ -41,10 +41,10 @@ import {
   currentCustomerLoadFailed,
   currentCustomerLoading,
   currentCustomerView,
-  failureAfterReads,
   customersLoaded,
   customersLoadFailed,
   customersLoading,
+  failureAfterReads,
   historyNeedsCustomerList,
   historyRows,
   initialLinkPanelState,
@@ -600,9 +600,9 @@ export type SaleCustomerLink = ReturnType<typeof useSaleCustomerLink>;
 
 type DialogFinalFocus = ComponentProps<typeof DialogContent>["finalFocus"];
 
-/** What the last attempt said, when it did not go through and no dialog is open to say it. */
+/** What the last attempt said, when it did not go through and no dialog is drawn to say it (the dialog goes with the link that could not be read again). */
 export function CustomerSaveError({ link }: { link: SaleCustomerLink }) {
-  if (link.status.kind !== "error" || link.choosing) {
+  if (link.status.kind !== "error" || (link.choosing && link.chooseAction)) {
     return null;
   }
   return <ResultAlert tone="error">{link.status.message}</ResultAlert>;
@@ -801,16 +801,13 @@ function CustomerPanelBody({
         customerId={link.linkedCustomerId}
         load={link.state.currentCustomer}
       />
-      {link.ready || status.kind !== "error" ? null : (
-        <ResultAlert tone="error">{status.message}</ResultAlert>
-      )}
       {link.ready ? (
         <>
           <CustomerButtons link={link} />
           <CustomerDialogs link={link} />
-          <CustomerSaveError link={link} />
         </>
       ) : null}
+      <CustomerSaveError link={link} />
       <div aria-live="polite" role="status">
         {status.kind === "success" || status.kind === "submitting" ? (
           <p

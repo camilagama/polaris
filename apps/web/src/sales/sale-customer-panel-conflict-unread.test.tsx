@@ -270,7 +270,7 @@ describe("enquanto a releitura não acabou", () => {
 
     await waitFor(() => expect(getCustomerLink).toHaveBeenCalledTimes(2));
     const sending = within(dialog).getByRole("button", { name: SAVING_BUTTON });
-    expect(sending.getAttribute("aria-disabled") ?? "true").toBe("true");
+    expect(sending.getAttribute("aria-disabled")).toBe("true");
     await userEvent.click(sending);
     expect(pageText()).not.toContain(RELOADED_LINK);
     expect(pageText()).not.toContain(RELOADED_LIST);
