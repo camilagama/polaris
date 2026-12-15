@@ -35,7 +35,7 @@ export interface EmailPreference {
 }
 
 export interface EmailPreferenceCalls {
-  read: () => Promise<EmailPreference>;
+  read: (isCurrent: () => boolean) => Promise<EmailPreference>;
   readRefusal: (error: unknown) => string;
   setTips: (on: boolean) => Promise<EmailPreference>;
 }
@@ -79,7 +79,7 @@ function useEmailPreference(
     reading.current = true;
     setReadingNow(true);
     calls
-      .read()
+      .read(() => read === latestRead.current)
       .then((answer) => {
         if (read === latestRead.current) {
           focusSwitchOnDraw.current =

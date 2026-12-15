@@ -6,6 +6,7 @@ import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
 import { readErrorMessage } from "../lib/rpc-error";
 import { useIsMobile } from "../lib/use-mobile";
 import { CloseStoreSection } from "../organization/close-store-section";
@@ -70,8 +71,14 @@ function DataExportScreen({
 
   const calls = useMemo<DataExportCalls>(
     () => ({
-      list: async () =>
-        (await orpcClient.dataExport.list({ organizationId })).exports,
+      list: async (isCurrent) =>
+        (
+          await readWithRetry(
+            (signal) =>
+              orpcClient.dataExport.list({ organizationId }, { signal }),
+            { isCurrent }
+          )
+        ).exports,
       listRefusal,
       request: (formats) =>
         orpcClient.dataExport.request({ formats, organizationId }),
@@ -82,7 +89,12 @@ function DataExportScreen({
 
   const emailCalls = useMemo<EmailPreferenceCalls>(
     () => ({
-      read: () => orpcClient.account.emailPreference({ organizationId }),
+      read: (isCurrent) =>
+        readWithRetry(
+          (signal) =>
+            orpcClient.account.emailPreference({ organizationId }, { signal }),
+          { isCurrent }
+        ),
       readRefusal: (error) =>
         readErrorMessage(error, "as preferências de e-mail"),
       setTips: (on) => orpcClient.account.setTips({ on, organizationId }),
