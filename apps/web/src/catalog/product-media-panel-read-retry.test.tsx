@@ -32,9 +32,8 @@ vi.mock("../lib/media-upload", async (importOriginal) => ({
 }));
 
 vi.mock("../lib/browser-connection", async (importOriginal) => {
-  const original = await importOriginal<
-    typeof import("../lib/browser-connection")
-  >();
+  const original =
+    await importOriginal<typeof import("../lib/browser-connection")>();
   return {
     ...original,
     browserConnection: {
@@ -237,9 +236,9 @@ const LIMIT_REFUSAL = () =>
     "images.active.max"
   );
 
-type ReplacedRead = {
+interface ReplacedRead {
   answer: (outcome: "images" | "busy") => Promise<void>;
-};
+}
 
 // The first read waits to try again; the photo is sent while it waits, so a second read starts and stays in the air
 // until `answer`; the first one's wait ends (1.8 s at most) while the second is still unanswered.
@@ -261,7 +260,7 @@ async function replaceTheReadWhileItWaits(
     Promise.resolve(file)
   );
   let settle: (outcome: "images" | "busy") => void = () => undefined;
-  const second = new Promise<{ media: ProductMediaAssetReadModel[] }>(
+  const secondRead = new Promise<{ media: ProductMediaAssetReadModel[] }>(
     (resolve, reject) => {
       settle = (outcome) =>
         outcome === "images" ? resolve({ media: [first] }) : reject(busy());
@@ -269,7 +268,7 @@ async function replaceTheReadWhileItWaits(
   );
   listProductMedia
     .mockRejectedValueOnce(busy())
-    .mockReturnValueOnce(second)
+    .mockReturnValueOnce(secondRead)
     .mockImplementation(() =>
       afterTheWait === "images"
         ? Promise.resolve({ media: [first] })
