@@ -151,7 +151,12 @@ function CustomerLine({ link }: { link: SaleCustomerLink }) {
         </span>
       </p>
       {failed ? (
-        <RetryButton className="justify-self-start" onClick={retry} />
+        <RetryButton
+          className="justify-self-start"
+          onBlur={link.linkRetryFocus.onBlur}
+          onClick={retry}
+          onFocus={link.linkRetryFocus.onFocus}
+        />
       ) : null}
       <CurrentCustomerSummary
         customerId={link.linkedCustomerId}
