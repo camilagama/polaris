@@ -6,6 +6,7 @@ import { LoadError } from "../expenses/expense-fields";
 import { formatGoalDate, formatGoalValue } from "./goal-model";
 import { useGoalHistory } from "./use-goal-history";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 
 interface GoalHistoryProps {
   goal: GoalReadModel;
@@ -46,12 +47,24 @@ export function GoalHistoryToggle({
 
 function HistoryList({ goal, organizationId, timezone }: GoalHistoryProps) {
   const { load, state } = useGoalHistory(organizationId, goal.id, goal.version);
+  const focus = useFocusTitleWhenGone<HTMLDivElement>(state.error !== null);
   return (
-    <div aria-busy={state.isLoading} className="grid gap-2">
+    // A named box for the focus to land on, not a form section: no fieldset (it would also switch the retry button off).
+    // biome-ignore lint/a11y/useSemanticElements: see above
+    <div
+      aria-busy={state.isLoading}
+      aria-label="Mudanças da meta"
+      className="focus-ring grid gap-2 rounded-sm"
+      ref={focus.title}
+      role="group"
+      tabIndex={-1}
+    >
       {state.error ? (
         <LoadError
           busy={state.isLoading}
           message={state.error}
+          onBlur={focus.onBlur}
+          onFocus={focus.onFocus}
           onRetry={load}
         />
       ) : null}
