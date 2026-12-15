@@ -1,6 +1,11 @@
 import MinusIcon from "lucide-react/dist/esm/icons/minus";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import { type ChangeEvent, type ReactNode, useCallback } from "react";
+import {
+  type ChangeEvent,
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { ButtonGroup } from "@/ui/button-group";
@@ -470,13 +475,19 @@ export function SelectField({
   );
 }
 
-interface CatalogNoticeProps {
+interface CatalogNoticeProps
+  extends Pick<ComponentProps<typeof ReadErrorNotice>, "onBlur" | "onFocus"> {
   onRetry: () => void;
   view: CatalogView | null;
 }
 
 /** Loading, error and empty states of a catalog read; renders nothing when ready. */
-export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
+export function CatalogNotice({
+  onBlur,
+  onFocus,
+  onRetry,
+  view,
+}: CatalogNoticeProps) {
   if (view === null || view.kind === "ready") {
     return null;
   }
@@ -488,7 +499,14 @@ export function CatalogNotice({ onRetry, view }: CatalogNoticeProps) {
     );
   }
   if (view.kind === "error") {
-    return <ReadErrorNotice message={view.message} onRetry={onRetry} />;
+    return (
+      <ReadErrorNotice
+        message={view.message}
+        onBlur={onBlur}
+        onFocus={onFocus}
+        onRetry={onRetry}
+      />
+    );
   }
   return (
     <div className="grid justify-items-start gap-3">
