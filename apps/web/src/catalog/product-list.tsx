@@ -1,6 +1,6 @@
 import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
-import { useCallback, useMemo } from "react";
+import { type ReactNode, useCallback, useMemo } from "react";
 import { Badge } from "@/ui/badge";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
@@ -299,6 +299,8 @@ interface ProductListProps extends RowActions {
   /** Working from this device's collections while the connection is down. */
   isOffline: boolean;
   pendingAction: string | null;
+  /** What loads the next page: the last line of the frame, before the end of the list. */
+  loadMore?: ReactNode;
   /** The products that match the search. */
   products: ProductReadModel[];
   /** The typed search; empty when none. */
@@ -315,6 +317,7 @@ export function ProductList({
   count,
   isLoading,
   isOffline,
+  loadMore,
   pendingAction,
   products,
   query,
@@ -401,6 +404,7 @@ export function ProductList({
           />
         );
       })}
+      {loadMore ? <ListBlock.More>{loadMore}</ListBlock.More> : null}
     </ListBlock>
   );
 }

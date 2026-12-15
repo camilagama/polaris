@@ -5,6 +5,8 @@ import { SlowReadNote } from "@/ui/slow-read-note";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
 interface LoadingBlockProps {
+  /** Width of the screen the card stands in for, so the card and the content that replaces it have the same one. */
+  className?: string;
   label: string;
   rows?: number;
 }
@@ -16,9 +18,9 @@ interface LoadingBlockProps {
  * The negative margin takes back the `gap-(--card-spacing)` that `Block` puts above the line (`ui/block.tsx`) except 6 px
  * (`0.375rem`, the `gap-1.5` of the skeleton bars), so the phrase does not touch the last bar.
  */
-function LoadingBlock({ label, rows = 3 }: LoadingBlockProps) {
+function LoadingBlock({ className, label, rows = 3 }: LoadingBlockProps) {
   return (
-    <Block aria-busy="true" role="status" variant="plain">
+    <Block aria-busy="true" className={className} role="status" variant="plain">
       <p className="sr-only">{label}</p>
       {Array.from({ length: rows }, (_, row) => (
         <div aria-hidden="true" className="grid gap-1.5" key={row}>

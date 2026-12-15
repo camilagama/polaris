@@ -34,7 +34,10 @@ import {
   ProductThumbnail,
   useThumbnailSequence,
 } from "../catalog/product-thumbnail";
-import { stockProductLinks } from "../catalog/products-link-model";
+import {
+  STOCK_QUERY_MAX,
+  stockProductLinks,
+} from "../catalog/products-link-model";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
@@ -268,6 +271,7 @@ function StockSearchBar({
           className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-sm"
           hintClassName="order-last basis-full"
           label="Buscar no estoque"
+          maxLength={STOCK_QUERY_MAX}
           onValueChange={onQuery}
           placeholder="Produto, variante ou SKU"
           readOnly={disabled}

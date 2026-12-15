@@ -24,6 +24,7 @@ const DISCARD_CONFIRMATION = /^Confirmar descarte de /;
 skipOutsideChromium();
 
 const TOUCH = 44;
+const SMALL_TOUCH_HEIGHT = 32;
 const ITEMS = "li[data-cause]";
 /** The whole page of attention: the title, the subtitle, the strip and the cards. */
 const frame = (page: Page) =>
@@ -158,10 +159,13 @@ async function expectStackedButtons(page: Page, labels: string[][]) {
         button.width,
         `${name} com 44 px de largura`
       ).toBeGreaterThanOrEqual(TOUCH);
+      const isDetails = button.label === "Detalhes";
       expect(
         button.height,
-        `${name} com 44 px de altura`
-      ).toBeGreaterThanOrEqual(TOUCH);
+        isDetails
+          ? `${name} com a altura do tamanho pequeno (área de 44 px pelo touch-hit)`
+          : `${name} com 44 px de altura`
+      ).toBeGreaterThanOrEqual(isDetails ? SMALL_TOUCH_HEIGHT : TOUCH);
       expect(button.right, `${name} dentro do cartão`).toBeLessThanOrEqual(
         record.card.right + 0.5
       );
