@@ -15,6 +15,9 @@ export interface GoalsState {
  * the goals (one that reached its target becomes completed, one whose period
  * ended without it is missed), so what comes back is always current. Every
  * request takes a sequence number, so a late answer never replaces a newer one.
+ * `reload` resolves to false only when the read that is still the current one
+ * failed: a read overtaken by a newer one counts as read, since the newer one
+ * answers for the screen.
  */
 export function useGoals(organizationId: string) {
   const [state, setState] = useState<GoalsState>({
@@ -24,7 +27,7 @@ export function useGoals(organizationId: string) {
   });
   const sequence = useRef(0);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<boolean> => {
     sequence.current += 1;
     const requestSequence = sequence.current;
     setState((current) => ({ ...current, error: null, isLoading: true }));
@@ -37,6 +40,7 @@ export function useGoals(organizationId: string) {
       if (requestSequence === sequence.current) {
         setState({ error: null, goals: result.goals, isLoading: false });
       }
+      return true;
     } catch (caughtError) {
       if (requestSequence === sequence.current) {
         setState((current) => ({
@@ -44,7 +48,9 @@ export function useGoals(organizationId: string) {
           error: goalErrorMessage(caughtError, "load"),
           isLoading: false,
         }));
+        return false;
       }
+      return true;
     }
   }, [organizationId]);
 
