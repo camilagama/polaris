@@ -14,7 +14,7 @@ export function StaleCopyNotice({
   onRetry,
   shown,
 }: {
-  /** The read the button asks for is under way: the button is off, so a second touch does not start another read. */
+  /** The read the button asks for is under way: the button is marked off but is not `disabled`, so it keeps the focus the touch gave it, and a second touch does not start another read. */
   busy?: boolean | undefined;
   children?: ReactNode;
   onRetry: () => void;
@@ -27,7 +27,11 @@ export function StaleCopyNotice({
       <AlertDescription>
         <p>{shown}</p>
         {children}
-        <RetryButton className="mt-1.5" disabled={busy} onClick={onRetry} />
+        <RetryButton
+          className="mt-1.5"
+          aria-disabled={busy ? true : undefined}
+          onClick={busy ? undefined : onRetry}
+        />
       </AlertDescription>
     </Alert>
   );

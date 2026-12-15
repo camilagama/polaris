@@ -284,12 +284,14 @@ describe("the retry button of the notice over the device's copy", () => {
       ...over,
     }) satisfies Partial<PeriodSummaryState>;
 
-  it("is off while the read is under way, and a second touch does not read again", () => {
+  it("is marked off but keeps the focus while the read is under way, and a second touch does not read again", () => {
     show(stale());
+    act(() => retry().focus());
     fireEvent.click(retry());
     expect(h.refresh).toHaveBeenCalledTimes(1);
     setResult(stale({ isLoading: true }));
-    expect(retry().hasAttribute("disabled")).toBe(true);
+    expect(retry().getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(retry());
     fireEvent.click(retry());
     expect(h.refresh).toHaveBeenCalledTimes(1);
   });
@@ -297,7 +299,7 @@ describe("the retry button of the notice over the device's copy", () => {
   it("works again after the read fails again", () => {
     show(stale({ isLoading: true }));
     setResult(stale());
-    expect(retry().hasAttribute("disabled")).toBe(false);
+    expect(retry().hasAttribute("aria-disabled")).toBe(false);
     fireEvent.click(retry());
     expect(h.refresh).toHaveBeenCalledTimes(1);
   });
