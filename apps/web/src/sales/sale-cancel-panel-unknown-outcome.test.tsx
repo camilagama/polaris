@@ -16,6 +16,7 @@ vi.mock("../lib/orpc", () => ({
 }));
 
 const { SaleCancelPanel } = await import("./sale-cancel-panel");
+const { DISCARDED_ATTEMPT_MESSAGE } = await import("./sale-cancellation-model");
 
 const SALE_ID = "00000000-0000-4000-8000-000000000071";
 const DIALOG = { name: "Cancelar venda" };
@@ -28,7 +29,8 @@ const DISCARD_REQUEST = { name: "Descartar esta tentativa" };
 const DISCARD_CONFIRM = { name: "Descartar tentativa" };
 const KEEP_ATTEMPT = { name: "Manter tentativa" };
 const REASON_FIELD = { name: /Motivo/ };
-const UUID_PATTERN = /^[0-9a-f-]{36}$/;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LOCKED_MESSAGE_PATTERN = /Não foi possível confirmar/;
 
 const ACCEPTED = {
@@ -81,6 +83,8 @@ async function lockOnUnknownOutcome(user: ReturnType<typeof userEvent.setup>) {
     await screen.findByRole("option", { name: "Erro de lançamento" })
   );
   await user.click(screen.getByRole("button", REVIEW_BUTTON));
+  expect(screen.getByRole("button", BACK_BUTTON)).toBeTruthy();
+  expect(screen.getByRole("button", CLOSE_BUTTON)).toBeTruthy();
   await user.click(screen.getByRole("button", CONFIRM_BUTTON));
   await screen.findByRole("button", RETRY_BUTTON);
 }
@@ -151,7 +155,7 @@ describe("o painel de cancelar venda sem resposta do servidor", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSaleChanged).toHaveBeenCalledTimes(1);
     expect(onSaleChanged).toHaveBeenCalledWith({
-      message: expect.any(String),
+      message: DISCARDED_ATTEMPT_MESSAGE,
       ok: false,
     });
     expect(cancelSale).toHaveBeenCalledTimes(1);
