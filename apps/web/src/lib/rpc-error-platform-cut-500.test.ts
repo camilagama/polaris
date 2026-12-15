@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PLATFORM_CUT_REASON } from "./connection";
 import {
   CHANGE_CUT_BY_SERVER,
   commonFailureMessage,
@@ -12,9 +13,9 @@ import {
  * cut like the 503 one: a direct write told so says it may have been saved, instead of a plain failure. A 499 is none.
  */
 const cutWith = (code: string, status: number) =>
-  Object.assign(new Error("platform_cut"), {
+  Object.assign(new Error(PLATFORM_CUT_REASON), {
     code,
-    data: { reason: "platform_cut" },
+    data: { reason: PLATFORM_CUT_REASON },
     status,
   });
 

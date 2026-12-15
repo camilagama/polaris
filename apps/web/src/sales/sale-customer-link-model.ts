@@ -482,18 +482,74 @@ export function linkSubmitFailed(
   state: LinkPanelState,
   error: unknown
 ): LinkPanelState {
-  return {
-    ...state,
-    submission: { failure: mapLinkError(error), phase: "error" },
-  };
+  return linkSubmitRefused(state, mapLinkError(error));
+}
+
+export function linkSubmitRefused(
+  state: LinkPanelState,
+  failure: LinkFailure
+): LinkPanelState {
+  return { ...state, submission: { failure, phase: "error" } };
+}
+
+/** The refusals that say the screen was read again; the text is picked once the reads are over. */
+const RELOADED_VERSION_CONFLICT =
+  "Outra pessoa alterou o cliente desta venda. Recarregamos o estado atual; nada foi alterado agora. Revise e tente novamente.";
+const RELOADED_STATE_CONFLICT =
+  "Essa ação não serve para o estado atual da venda (por exemplo, ela já tem cliente). Recarregamos o estado atual; nada foi alterado.";
+const RELOADED_ARCHIVED =
+  "O cliente escolhido foi arquivado e não pode receber vendas. Atualizamos a lista; escolha outro cliente.";
+const RELOADED_CUSTOMER_GONE =
+  "O cliente escolhido não existe mais nesta loja. Atualizamos a lista; escolha outro cliente.";
+const RELOADED_CONFLICT =
+  "O estado da venda ou do cliente mudou. Recarregamos os dados; revise e tente novamente.";
+const RELOADED_UNKNOWN =
+  "Não foi possível concluir agora. Recarregamos o estado da venda para você conferir antes de tentar novamente.";
+
+const UNREAD_TEXTS: ReadonlyMap<string, string> = new Map([
+  [
+    RELOADED_VERSION_CONFLICT,
+    "Outra pessoa alterou o cliente desta venda. Nada foi alterado agora. Revise e tente novamente.",
+  ],
+  [
+    RELOADED_STATE_CONFLICT,
+    "Essa ação não serve para o estado atual da venda (por exemplo, ela já tem cliente). Nada foi alterado.",
+  ],
+  [
+    RELOADED_ARCHIVED,
+    "O cliente escolhido foi arquivado e não pode receber vendas. Escolha outro cliente.",
+  ],
+  [
+    RELOADED_CUSTOMER_GONE,
+    "O cliente escolhido não existe mais nesta loja. Escolha outro cliente.",
+  ],
+  [
+    RELOADED_CONFLICT,
+    "O estado da venda ou do cliente mudou. Revise e tente novamente.",
+  ],
+  [
+    RELOADED_UNKNOWN,
+    "Não foi possível concluir agora. Confira o estado da venda antes de tentar novamente.",
+  ],
+]);
+
+/**
+ * The failure to show once the reads it asked for are over: when one of them failed, the text that says the screen was
+ * read again would be false, so the shorter sentence of the same refusal takes its place.
+ */
+export function failureAfterReads(
+  failure: LinkFailure,
+  readsSucceeded: boolean
+): LinkFailure {
+  const unread = readsSucceeded ? undefined : UNREAD_TEXTS.get(failure.message);
+  return unread === undefined ? failure : { ...failure, message: unread };
 }
 
 const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
   [
     "sale_customer_link_version_conflict",
     {
-      message:
-        "Outra pessoa alterou o cliente desta venda. Recarregamos o estado atual; nada foi alterado agora. Revise e tente novamente.",
+      message: RELOADED_VERSION_CONFLICT,
       reloadCustomers: false,
       reloadLink: true,
     },
@@ -501,8 +557,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
   [
     "sale_customer_link_state_conflict",
     {
-      message:
-        "Essa ação não serve para o estado atual da venda (por exemplo, ela já tem cliente). Recarregamos o estado atual; nada foi alterado.",
+      message: RELOADED_STATE_CONFLICT,
       reloadCustomers: false,
       reloadLink: true,
     },
@@ -510,8 +565,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
   [
     "sale_customer_archived",
     {
-      message:
-        "O cliente escolhido foi arquivado e não pode receber vendas. Atualizamos a lista; escolha outro cliente.",
+      message: RELOADED_ARCHIVED,
       reloadCustomers: true,
       reloadLink: false,
     },
@@ -519,8 +573,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
   [
     "customer_not_found",
     {
-      message:
-        "O cliente escolhido não existe mais nesta loja. Atualizamos a lista; escolha outro cliente.",
+      message: RELOADED_CUSTOMER_GONE,
       reloadCustomers: true,
       reloadLink: false,
     },
@@ -578,16 +631,14 @@ function codeFailure(code: string | undefined): Omit<LinkFailure, "reason"> {
     case "CONFLICT":
       return {
         ...plain,
-        message:
-          "O estado da venda ou do cliente mudou. Recarregamos os dados; revise e tente novamente.",
+        message: RELOADED_CONFLICT,
         reloadCustomers: true,
         reloadLink: true,
       };
     default:
       return {
         ...plain,
-        message:
-          "Não foi possível concluir agora. Recarregamos o estado da venda para você conferir antes de tentar novamente.",
+        message: RELOADED_UNKNOWN,
         reloadLink: true,
       };
   }

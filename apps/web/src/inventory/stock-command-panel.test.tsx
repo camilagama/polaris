@@ -151,6 +151,8 @@ const freshBalance = {
 
 const WITHOUT_NUMBER_TEXT =
   "O saldo mudou depois que você abriu a contagem. Atualizamos o saldo: revise a quantidade contada e confirme de novo.";
+const UNREAD_BALANCE_TEXT =
+  "O saldo mudou depois que você abriu a contagem. Revise a quantidade contada e confirme de novo.";
 const MOVED_BALANCE_TEXT =
   "O saldo no sistema mudou para 31. Confira a quantidade contada e confirme de novo.";
 
@@ -253,7 +255,8 @@ describe("the balance read after a refused movement", () => {
 
     expect(rpc.getBalance).toHaveBeenCalledTimes(3);
     expect(onBalance).not.toHaveBeenCalled();
-    expect(screen.getByText(WITHOUT_NUMBER_TEXT)).toBeTruthy();
+    expect(screen.getByText(UNREAD_BALANCE_TEXT)).toBeTruthy();
+    expect(screen.queryByText(WITHOUT_NUMBER_TEXT)).toBeNull();
     expect(screen.queryByText(MOVED_BALANCE_TEXT)).toBeNull();
   });
 });

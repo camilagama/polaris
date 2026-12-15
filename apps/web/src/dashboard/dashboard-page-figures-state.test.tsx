@@ -156,7 +156,8 @@ describe("the dimming of the figures while another period loads", () => {
     show({ isLoading: true, summary: september() });
     expect(document.querySelector("[data-stale]")).not.toBeNull();
     expect(cardsArea()?.getAttribute("class")).toContain("opacity-60");
-    expect(statusText()).toContain("Mostrando ");
-    expect(statusText()).toContain("até o novo período carregar.");
+    expect(statusText()).toBe(
+      "Mostrando 1 a 30 de setembro até o novo período carregar."
+    );
   });
 });

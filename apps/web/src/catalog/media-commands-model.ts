@@ -269,6 +269,24 @@ function codeMessage(code: string): MediaFailure | null {
   }
 }
 
+/**
+ * What the refusal says when the list could not be read again: the two texts that promise a reloaded list drop that
+ * promise. Null for the refusals whose text does not mention the reading.
+ */
+export function unreadRefusalMessage(error: unknown): string | null {
+  if (!(error instanceof MediaUploadHttpError)) {
+    return null;
+  }
+  switch (error.code) {
+    case "invalid_media_order":
+      return "A lista de imagens mudou em outro lugar. Confira a ordem e tente novamente.";
+    case "not_found":
+      return "Este produto ou esta imagem não foi encontrado.";
+    default:
+      return null;
+  }
+}
+
 /** Shown for the browser's own size refusal and for the Worker's `media_image_too_large`, so the limit reads the same. */
 export const MEDIA_IMAGE_TOO_LARGE_TEXT = `A imagem original ultrapassa ${MAX_MEDIA_INPUT_BYTES / 1_000_000} MB. Escolha um arquivo menor.`;
 
