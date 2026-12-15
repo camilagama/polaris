@@ -64,6 +64,7 @@ function track(promise: Promise<boolean>) {
   return seen;
 }
 
+// the async `act` renders and runs effects only on leaving its scope, which lets the old read answer before the new effect starts
 const flush = () =>
   Array.from({ length: 10 }).reduce<Promise<void>>(
     (chain) => chain.then(() => undefined),
