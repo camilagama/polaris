@@ -51,12 +51,12 @@ async function readBalance(
 interface ProductDeleteOptions {
   /** The list of the status on screen, read again after a refusal: the asked product follows it. */
   isLoading: boolean;
+  products: ProductReadModel[];
   /** The product is gone: the page says it, reads its plan use again and shows the list. */
   onDeleted: (product: ProductReadModel) => void;
   /** What the last action said goes away when this one starts. */
   onStart: () => void;
   organizationId: string;
-  products: ProductReadModel[];
   /** Reads the list again (a refusal says the list may be old). */
   refresh: () => void;
   workspace: Workspace;

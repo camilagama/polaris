@@ -57,6 +57,10 @@ function hangUntilAborted(
   options: { signal: AbortSignal }
 ): Promise<never> {
   return new Promise((_resolve, reject) => {
+    if (options.signal.aborted) {
+      reject(options.signal.reason);
+      return;
+    }
     options.signal.addEventListener("abort", () =>
       reject(options.signal.reason)
     );
