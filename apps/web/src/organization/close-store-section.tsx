@@ -34,6 +34,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { closedStorePath } from "../lib/closed-store-path";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
 import {
   CLOSE_BACK_BUTTON,
   CLOSE_CONFIRM_BUTTON,
@@ -170,9 +171,10 @@ function useClosureRenewal(
     let current = true;
     const ask = async () => {
       try {
-        const facts = await orpcClient.organization.closureFacts({
-          organizationId,
-        });
+        const facts = await readWithRetry(
+          () => orpcClient.organization.closureFacts({ organizationId }),
+          { isCurrent: () => current }
+        );
         if (current) {
           setRenewal(facts.renewal);
         }
