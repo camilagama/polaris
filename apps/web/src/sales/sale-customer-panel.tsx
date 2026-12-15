@@ -588,6 +588,14 @@ export function useSaleCustomerLink(input: {
     setChoosing(false);
   }, []);
   const dismissChoice = useCallback(() => setChoosing(false), []);
+  // the dialog is not drawn without an action (the link could not be read again): without this it would open by itself
+  // when a later read works; the customer picked stays, as in Esc and "Fechar"
+  const dialogDrawn = chooseAction !== undefined;
+  useEffect(() => {
+    if (!dialogDrawn) {
+      setChoosing(false);
+    }
+  }, [dialogDrawn]);
   const choiceClosed = useCallback(() => {
     if (discard.current) {
       discard.current = false;
