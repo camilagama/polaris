@@ -79,18 +79,23 @@ export function useExpenseList(
   }, []);
 
   const fetchPage = useCallback(
-    (cursor: string | null) => {
+    (cursor: string | null, requestSequence: number) => {
       const bounds = monthBounds(month);
-      return readWithRetry(() =>
-        orpcClient.expense.list({
-          categoryId: categoryId === "" ? null : categoryId,
-          cursor,
-          from: bounds?.from,
-          limit: PAGE_SIZE,
-          organizationId,
-          status,
-          to: bounds?.to,
-        })
+      return readWithRetry(
+        (signal) =>
+          orpcClient.expense.list(
+            {
+              categoryId: categoryId === "" ? null : categoryId,
+              cursor,
+              from: bounds?.from,
+              limit: PAGE_SIZE,
+              organizationId,
+              status,
+              to: bounds?.to,
+            },
+            { signal }
+          ),
+        { isCurrent: () => requestSequence === sequence.current }
       );
     },
     [categoryId, month, organizationId, status]
@@ -113,7 +118,7 @@ export function useExpenseList(
         isLoadingMore: false,
       }));
       try {
-        const result = await fetchPage(null);
+        const result = await fetchPage(null, requestSequence);
         if (requestSequence !== sequence.current) {
           return true;
         }
@@ -176,7 +181,7 @@ export function useExpenseList(
         isLoadingMore: true,
       }));
       try {
-        const result = await fetchPage(from);
+        const result = await fetchPage(from, requestSequence);
         if (requestSequence !== sequence.current) {
           return;
         }
@@ -220,7 +225,7 @@ export function useExpenseList(
         pages: number,
         rows: ExpenseReadModel[]
       ): Promise<{ page: ExpenseListPage; pages: number } | null> => {
-        const result = await fetchPage(from);
+        const result = await fetchPage(from, requestSequence);
         if (requestSequence !== sequence.current) {
           return null;
         }
