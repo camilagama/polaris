@@ -4,7 +4,9 @@ import type {
 } from "@polaris/contracts";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
+  type Dispatch,
   type FormEvent,
+  type SetStateAction,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -35,6 +37,7 @@ import { useHoldSwap } from "../lib/unsent-work";
 import { LimitHelp, useLimitHelp } from "../subscription/limit-help";
 import { LoadErrorNotice } from "./products-page-parts";
 import {
+  isProductUnavailableRefusal,
   type ProfileFieldError,
   profileFieldError,
   publicCatalogErrorMessage,
@@ -202,6 +205,50 @@ function feedbackOf(feedback: Feedback | null, where: Action) {
   return feedback?.where === where ? feedback : NO_FEEDBACK;
 }
 
+/** The feedback of a refused command, or none when its text waits for the read of the list. */
+function describeRefusal(
+  error: unknown,
+  action: Action
+): { feedback: Feedback | null; problem: ProfileFieldError | null } {
+  const problem = action === "profile" ? profileFieldError(error) : null;
+  if (problem) {
+    // under its field, with the summary beside the button; what was typed stays as it is
+    return {
+      feedback: { error: FIELD_PROBLEM_SUMMARY, notice: null, where: action },
+      problem,
+    };
+  }
+  if (isProductUnavailableRefusal(error)) {
+    return { feedback: null, problem: null };
+  }
+  return {
+    feedback: {
+      error: publicCatalogErrorMessage(error, action),
+      notice: null,
+      where: action,
+    },
+    problem: null,
+  };
+}
+
+/** "The list was updated" only after it was read; a read that failed for another reason keeps its own load notice. */
+function showUnavailable(
+  setFeedback: Dispatch<SetStateAction<Feedback | null>>,
+  error: unknown,
+  action: Action,
+  read: boolean
+) {
+  setFeedback((current) =>
+    current?.where === "load" && !read
+      ? current
+      : {
+          error: publicCatalogErrorMessage(error, action, read),
+          notice: null,
+          where: action,
+        }
+  );
+}
+
 export function PublicCatalogPage() {
   const { billingSelfService, organization, organizationId } =
     useCurrentOrganization();
@@ -223,7 +270,7 @@ export function PublicCatalogPage() {
   useConnectionNoticeForm(loaded !== null);
 
   const load = useCallback(
-    async (keepDraft: boolean) => {
+    async (keepDraft: boolean): Promise<boolean> => {
       setLoading(true);
       try {
         const [setup, products] = await Promise.all([
@@ -240,6 +287,7 @@ export function PublicCatalogPage() {
           setDraft(draftFromProfile(setup.profile));
           setSlugEdited(setup.profile !== null);
         }
+        return true;
       } catch (loadError) {
         if (isConnectionFailure(loadError) && !(await workerAnswers())) {
           setStale(true); // the connection notice says it; the page loads by itself on the return
@@ -250,6 +298,7 @@ export function PublicCatalogPage() {
             where: "load",
           });
         }
+        return false;
       } finally {
         setLoading(false);
       }
@@ -291,13 +340,12 @@ export function PublicCatalogPage() {
       setFeedback(null);
       setProblem(null);
       let failed = false;
+      let unavailable: unknown = null;
       try {
         await command();
         setFeedback({ error: null, notice: success, where: action });
       } catch (commandError) {
         failed = true;
-        const fieldError =
-          action === "profile" ? profileFieldError(commandError) : null;
         if (isConnectionFailure(commandError)) {
           setFeedback({
             error: CHANGE_OUTCOME_UNKNOWN,
@@ -309,26 +357,23 @@ export function PublicCatalogPage() {
             return;
           }
           // an isolated cut (the Worker still answers): the page is read again below, the change never sent again
-        } else if (fieldError) {
-          // under its field, with the summary beside the button; what was typed stays as it is
-          setProblem(fieldError);
-          setFeedback({
-            error: FIELD_PROBLEM_SUMMARY,
-            notice: null,
-            where: action,
-          });
         } else {
-          setFeedback({
-            error: publicCatalogErrorMessage(commandError, action),
-            notice: null,
-            where: action,
-          });
+          const refusal = describeRefusal(commandError, action);
+          setProblem(refusal.problem);
+          if (refusal.feedback) {
+            setFeedback(refusal.feedback);
+          } else {
+            unavailable = commandError; // its text depends on the read below
+          }
         }
       } finally {
         setPending(false);
       }
       // a refused command never takes the typed form back to what the server holds (U-48)
-      await load(keepDraft || failed).catch(() => undefined);
+      const read = await load(keepDraft || failed).catch(() => false);
+      if (unavailable) {
+        showUnavailable(setFeedback, unavailable, action, read);
+      }
     },
     [load, online]
   );

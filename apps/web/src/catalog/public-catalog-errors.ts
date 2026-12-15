@@ -85,23 +85,58 @@ export function profileFieldError(error: unknown): ProfileFieldError | null {
   return { field, message: publicCatalogErrorMessage(error, "profile") };
 }
 
-/** Portuguese text for a failed public catalog request. */
+const PRODUCT_UNAVAILABLE_TEXT =
+  "Algum produto já não está disponível (arquivado ou removido).";
+
+/** The refusal that says the list changed under the person: the text depends on whether the list was read again. */
+export function isProductUnavailableRefusal(error: unknown): boolean {
+  return (
+    rpcErrorCode(error) === "CONFLICT" &&
+    rpcErrorReason(error) === "public_catalog_product_unavailable"
+  );
+}
+
+/**
+ * Portuguese text for a failed public catalog request. `read` tells whether the list was read again after the
+ * refusal: only then may the text say it was updated.
+ */
 export function publicCatalogErrorMessage(
   error: unknown,
-  action: PublicCatalogAction
+  action: PublicCatalogAction,
+  read = true
 ): string {
   return (
     commonFailureMessage(
       error,
       action === "load" ? "o catálogo público" : undefined,
       { directWrite: action !== "load" }
-    ) ?? publicCatalogRefusalMessage(error, action)
+    ) ?? publicCatalogRefusalMessage(error, action, read)
   );
+}
+
+function conflictText(reason: string, read: boolean): string | undefined {
+  switch (reason) {
+    case "entitlement_denied":
+      return "O catálogo público não está incluído no plano atual. Seus dados ficam guardados e voltam a valer quando o plano incluir.";
+    case "public_catalog_slug_taken":
+      return "Este endereço já está em uso por outra loja. Escolha outro.";
+    case "public_catalog_version_conflict":
+      return "O perfil mudou em outro lugar. O que você digitou foi mantido; confira e salve de novo.";
+    case "public_catalog_profile_missing":
+      return "Salve o perfil público antes de ligar o catálogo.";
+    case "public_catalog_product_unavailable":
+      return read
+        ? `${PRODUCT_UNAVAILABLE_TEXT} A lista foi atualizada.`
+        : PRODUCT_UNAVAILABLE_TEXT;
+    default:
+      return undefined;
+  }
 }
 
 function publicCatalogRefusalMessage(
   error: unknown,
-  action: PublicCatalogAction
+  action: PublicCatalogAction,
+  read: boolean
 ): string {
   const code = rpcErrorCode(error);
   const reason = rpcErrorReason(error);
@@ -116,21 +151,10 @@ function publicCatalogRefusalMessage(
   if (code === "BAD_REQUEST") {
     return (reason && REFUSALS[reason]) ?? "Confira os dados informados.";
   }
-  if (code === "CONFLICT") {
-    if (reason === "entitlement_denied") {
-      return "O catálogo público não está incluído no plano atual. Seus dados ficam guardados e voltam a valer quando o plano incluir.";
-    }
-    if (reason === "public_catalog_slug_taken") {
-      return "Este endereço já está em uso por outra loja. Escolha outro.";
-    }
-    if (reason === "public_catalog_version_conflict") {
-      return "O perfil mudou em outro lugar. O que você digitou foi mantido; confira e salve de novo.";
-    }
-    if (reason === "public_catalog_profile_missing") {
-      return "Salve o perfil público antes de ligar o catálogo.";
-    }
-    if (reason === "public_catalog_product_unavailable") {
-      return "Algum produto já não está disponível (arquivado ou removido). A lista foi atualizada.";
+  if (code === "CONFLICT" && reason) {
+    const text = conflictText(reason, read);
+    if (text) {
+      return text;
     }
   }
   if (code === "SERVICE_UNAVAILABLE") {
