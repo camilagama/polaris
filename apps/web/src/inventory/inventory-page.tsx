@@ -354,8 +354,9 @@ export function InventoryPage() {
     [applyListBalance]
   );
   const reload = useCallback(() => {
-    reloadList();
+    const read = reloadList();
     setAttentionVersion((version) => version + 1);
+    return read;
   }, [reloadList]);
   const [open, setOpen] = useState<OpenCommand | null>(null);
   const entryLink = useStockEntryLink(organizationId, offlineWorkspace);
@@ -431,7 +432,9 @@ export function InventoryPage() {
       current === null ? current : { ...current, action: "cost", target }
     );
   }, []);
-  const handleReload = useCallback(() => reload(), [reload]);
+  const handleReload = useCallback(() => {
+    reload().catch(() => undefined);
+  }, [reload]);
   const handleAttentionLink = useCallback(
     (event: MouseEvent<HTMLAnchorElement>, link: StockAttentionLink) => {
       if (!isPlainClick(event)) {

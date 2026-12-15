@@ -337,8 +337,16 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
   const mounted = useRef<boolean>(true);
   useEffect(() => {
     mounted.current = true;
+    const sequences = [
+      linkSequence,
+      customersSequence,
+      currentCustomerSequence,
+    ];
     return () => {
       mounted.current = false;
+      for (const sequence of sequences) {
+        nextRequestToken(sequence.current);
+      }
     };
   }, []);
 
@@ -349,7 +357,11 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
     const read = (async (): Promise<boolean> => {
       try {
         const link = await readWithRetry(
-          () => orpcClient.sale.getCustomerLink({ organizationId, saleId }),
+          (signal) =>
+            orpcClient.sale.getCustomerLink(
+              { organizationId, saleId },
+              { signal }
+            ),
           { isCurrent: () => isLatestRequest(linkSequence.current, token) }
         );
         if (isLatestRequest(linkSequence.current, token)) {
@@ -375,7 +387,11 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
     const read = (async (): Promise<boolean> => {
       try {
         const result = await readWithRetry(
-          () => orpcClient.customer.list({ organizationId, status: "all" }),
+          (signal) =>
+            orpcClient.customer.list(
+              { organizationId, status: "all" },
+              { signal }
+            ),
           { isCurrent: () => isLatestRequest(customersSequence.current, token) }
         );
         if (isLatestRequest(customersSequence.current, token)) {
@@ -400,7 +416,11 @@ function useLinkData({ onSaved, organizationId, saleId }: LinkDataInput) {
       setState((current) => currentCustomerLoading(current, customerId));
       try {
         const customer = await readWithRetry(
-          () => orpcClient.customer.get({ id: customerId, organizationId }),
+          (signal) =>
+            orpcClient.customer.get(
+              { id: customerId, organizationId },
+              { signal }
+            ),
           {
             isCurrent: () =>
               isLatestRequest(currentCustomerSequence.current, token),

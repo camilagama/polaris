@@ -5,6 +5,7 @@ import { browserConnection } from "../../lib/browser-connection";
 import { useCurrentOrganization } from "../../lib/current-organization";
 import { calendarDayInTimezone } from "../../lib/dates";
 import { orpcClient } from "../../lib/orpc";
+import { readWithRetry } from "../../lib/read-with-retry";
 import { readErrorMessage } from "../../lib/rpc-error";
 import { useHoldSwap } from "../../lib/unsent-work";
 import type { OfflineRuntime } from "../../offline/runtime/offline-runtime";
@@ -128,7 +129,7 @@ export function useProductImport({
   enteredRef.current = onEntered;
   const runtimeRef = useRef<OfflineRuntime | null>(null);
   runtimeRef.current = useOfflineRuntime();
-  // a read of the file answered after another file was chosen, or after the dialog started over, is dropped
+  // a read of the file answered after another file was chosen, after the dialog started over, or after the page left, is dropped
   const readingRef = useRef(0);
 
   const chooseFile = useCallback((file: File | null) => {
@@ -159,6 +160,7 @@ export function useProductImport({
       billingSelfService,
       categories,
       file,
+      isCurrent: () => ask === readingRef.current,
       organizationId,
       role: organization.role,
     })
@@ -288,6 +290,7 @@ export function useProductImport({
   // the page left: nothing goes on sending without a screen to say it
   useEffect(
     () => () => {
+      readingRef.current += 1;
       const controller = controllerRef.current;
       controllerRef.current = null;
       controller?.abort();
@@ -371,6 +374,7 @@ async function readPlan(input: {
   billingSelfService: boolean;
   categories: readonly CategoryReadModel[];
   file: File;
+  isCurrent: () => boolean;
   organizationId: string;
   role: string;
 }): Promise<PlanRead> {
@@ -387,10 +391,14 @@ async function readPlan(input: {
   const [existing, plan] = await Promise.all([
     names.length === 0
       ? Promise.resolve({ names: [] })
-      : orpcClient.product.namesExisting({
-          names,
-          organizationId: input.organizationId,
-        }),
+      : readWithRetry(
+          (signal) =>
+            orpcClient.product.namesExisting(
+              { names, organizationId: input.organizationId },
+              { signal }
+            ),
+          { isCurrent: input.isCurrent }
+        ),
     // only who may see the plan reads it; the others meet the limit on the server, which stops there
     canManage
       ? orpcClient.billing

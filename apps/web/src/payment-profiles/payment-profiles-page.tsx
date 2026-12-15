@@ -211,7 +211,11 @@ export function PaymentProfilesPage() {
     setLoadError(null);
     try {
       const result = await readWithRetry(
-        () => orpcClient.paymentProfile.list({ organizationId, status: "all" }),
+        (signal) =>
+          orpcClient.paymentProfile.list(
+            { organizationId, status: "all" },
+            { signal }
+          ),
         { isCurrent: isLatest }
       );
       if (!isLatest()) {
@@ -245,6 +249,13 @@ export function PaymentProfilesPage() {
   useEffect(() => {
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
+  // leaving the screen makes the read in progress a stale one: its call is cancelled and never tried again
+  useEffect(
+    () => () => {
+      profilesRequest.current += 1;
+    },
+    []
+  );
   // a version conflict means the list on screen is old: it is read now, the server has just answered; a create has no
   // version to be old. "The list was updated" is said only after a read that came back; without it the person is told to
   // update the list

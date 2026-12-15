@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -132,6 +132,12 @@ function imageStepOf(workflow: string) {
   );
 }
 
+function e2eSpecsOf(directory: string): string[] {
+  return readdirSync(join(webRoot, directory), { recursive: true })
+    .map((entry) => `${directory}/${String(entry).replaceAll("\\", "/")}`)
+    .filter((path) => path.endsWith(".e2e.ts"));
+}
+
 function shardGrepPatternOf(workflow: string) {
   const match = SHARD_LIST_GREP.exec(imageStepOf(workflow));
   if (!match) {
@@ -159,6 +165,13 @@ describe("the CI step that pulls the visual image", () => {
       VISUAL_SPEC.includes(pattern),
       `the grep '${pattern}' of "${IMAGE_STEP_NAME}" in ${CI_WORKFLOW} does not match VISUAL_SPEC ("${VISUAL_SPEC}"); update the pattern there, or VISUAL_SPEC in apps/web/scripts/visual-browser.ts, so both name the same spec`
     ).toBe(true);
+    const alsoMatched = e2eSpecsOf("e2e-pwa").filter(
+      (path) => path !== VISUAL_SPEC && path.includes(pattern)
+    );
+    expect(
+      alsoMatched,
+      `the grep '${pattern}' of "${IMAGE_STEP_NAME}" in ${CI_WORKFLOW} also matches ${alsoMatched.join(", ")}, so a shard with no visual spec would pull the image; make the pattern longer, a fragment that only ${VISUAL_SPEC} has`
+    ).toEqual([]);
   });
 
   it("names a spec file that exists", () => {

@@ -48,6 +48,7 @@ import {
 } from "../lib/current-organization-model";
 import { legalAcceptancePath } from "../lib/legal-acceptance";
 import { orpcClient } from "../lib/orpc";
+import { readWithRetry } from "../lib/read-with-retry";
 import { signInPath } from "../lib/sign-in-path";
 import { LogoutControl } from "../offline/runtime/logout-control";
 import { IdleRuntimeProvider } from "../offline/runtime/runtime-provider";
@@ -113,16 +114,35 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `setTimeout` takes no longer delay: a later end of the window is caught by the next read. */
 const MAX_TIMER_MS = 2_147_483_647;
 
+/** The reread that confirms a phase after a refusal is one call: a failed read there says nothing, and a repeat would only delay the answer. */
+const NO_RETRY: StoreReadOptions = { mayRetry: () => false };
+
+interface StoreReadOptions {
+  isCurrent?: () => boolean;
+  mayRetry?: () => boolean;
+}
+
 /** Each read also refreshes what the Início of an active store remembers of the closed ones (no read of its own). */
-async function readStores(storeId: string | null): Promise<ClosedStore[]> {
+async function readStores(
+  storeId: string | null,
+  options: StoreReadOptions
+): Promise<ClosedStore[]> {
   if (storeId !== null && UUID.test(storeId)) {
-    const { organization } = await orpcClient.organization.closedStatus({
-      organizationId: storeId,
-    });
+    const { organization } = await readWithRetry(
+      (signal) =>
+        orpcClient.organization.closedStatus(
+          { organizationId: storeId },
+          { signal }
+        ),
+      options
+    );
     rememberClosedStore(browserStorage(), storeId, organization);
     return organization ? [organization] : [];
   }
-  const { organizations } = await orpcClient.organization.listClosed();
+  const { organizations } = await readWithRetry(
+    (signal) => orpcClient.organization.listClosed(undefined, { signal }),
+    options
+  );
   rememberClosedStores(browserStorage(), organizations);
   return organizations;
 }
@@ -140,7 +160,7 @@ function useClosedStores(storeId: string | null) {
     let current = true;
     setLoad((previous) => loadWhenReading(previous, round));
     setReading(round > 0);
-    readStores(storeId)
+    readStores(storeId, { isCurrent: () => current })
       .then((stores) => {
         if (current) {
           setLoad({ refreshFailed: false, status: "loaded", stores });
@@ -276,12 +296,17 @@ function CopySection({
 }) {
   const calls = useMemo<DataExportCalls>(
     () => ({
-      list: async () =>
+      list: async (isCurrent) =>
         closedStoreExports(
           (
-            await orpcClient.dataExport.listClosed({
-              organizationId: store.id,
-            })
+            await readWithRetry(
+              (signal) =>
+                orpcClient.dataExport.listClosed(
+                  { organizationId: store.id },
+                  { signal }
+                ),
+              { isCurrent }
+            )
           ).exports
         ),
       listRefusal,
@@ -390,7 +415,7 @@ async function rereadAfterRefusal(
   storeId: string
 ): Promise<ClosedStore | null | undefined | "acceptance" | "session"> {
   try {
-    const [fresh] = await readStores(storeId);
+    const [fresh] = await readStores(storeId, NO_RETRY);
     return fresh ?? null;
   } catch (error: unknown) {
     const failure = panelLoadFailure(error);
