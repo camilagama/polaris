@@ -18,6 +18,7 @@ import {
   withoutDraft,
 } from "./product-variant-drafts";
 import {
+  useSectionReload,
   VariantFieldRow,
   VariantSaveForm,
   VariantSaveNotice,
@@ -96,7 +97,7 @@ function SkuRow({
 
 interface SkuSectionProps {
   configuration: ProductVariantConfigurationReadModel;
-  onConflict: () => void;
+  onReload: () => Promise<boolean>;
   onUpdated: (
     configuration: ProductVariantConfigurationReadModel,
     product: ProductReadModel
@@ -111,13 +112,14 @@ interface SkuSectionProps {
  */
 export function ProductVariantSkuSection({
   configuration,
-  onConflict,
+  onReload,
   onUpdated,
   organizationId,
   productId,
 }: SkuSectionProps) {
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
+  const sectionReload = useSectionReload(onReload, outcome, setOutcome);
   const [fieldError, setFieldError] = useState<SkuFieldError | null>(null);
   const [drafts, setDrafts] = useState<FieldDrafts>({});
   const rows = configuration.variants.map((variant) => ({
@@ -226,6 +228,7 @@ export function ProductVariantSkuSection({
       help="Opcional. Não pode repetir. Deixe vazio para tirar."
       id="product-variant-sku"
       title="SKU das variantes"
+      titleRef={sectionReload.focus.title}
     >
       <VariantSaveForm
         blockedBy={
@@ -257,7 +260,13 @@ export function ProductVariantSkuSection({
           ))}
         </ul>
       </VariantSaveForm>
-      <VariantSaveNotice onReload={onConflict} outcome={outcome} />
+      <VariantSaveNotice
+        busy={sectionReload.reloading}
+        onBlur={sectionReload.focus.onBlur}
+        onFocus={sectionReload.focus.onFocus}
+        onReload={sectionReload.reload}
+        outcome={outcome}
+      />
     </VariantSection>
   );
 }

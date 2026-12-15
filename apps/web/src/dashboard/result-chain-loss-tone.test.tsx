@@ -67,7 +67,11 @@ function valueTone(chain: Chain, label: string): string {
   const start = markup.indexOf(label);
   expect(start).toBeGreaterThan(-1);
   const rowMarkup = markup.slice(start, markup.indexOf("</tr>", start));
-  return VALUE_CELL.exec(rowMarkup)?.[1] ?? "value cell not found";
+  const classes = VALUE_CELL.exec(rowMarkup)?.[1];
+  if (classes === undefined) {
+    throw new Error(`value cell not found for "${label}"`);
+  }
+  return classes;
 }
 
 const LOSS_ROWS = [

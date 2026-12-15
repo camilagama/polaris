@@ -242,7 +242,7 @@ function useRuleCommands({
   upsert,
 }: RuleCommandsInput) {
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
-    useCommandRunner({ announcesReread: true });
+    useCommandRunner();
 
   /** Anything but a plain failure may have changed what the list shows. */
   const settle = useCallback(

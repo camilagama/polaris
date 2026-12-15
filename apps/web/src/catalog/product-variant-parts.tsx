@@ -1,8 +1,19 @@
-import type { FormEvent, ReactNode } from "react";
+import {
+  type Dispatch,
+  type FocusEvent,
+  type FormEvent,
+  type ReactNode,
+  type Ref,
+  type SetStateAction,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 
 /* The two sections of the variants panel that save one value per variant (the SKU and the list price) draw the
    same three things: a block with a title and a sentence, a form of one field per variant with the one button
@@ -14,6 +25,8 @@ interface VariantSectionProps {
   help: string;
   id: string;
   title: string;
+  /** The title takes the focus when the control that held it leaves the section. */
+  titleRef?: Ref<HTMLHeadingElement>;
 }
 
 export function VariantSection({
@@ -21,6 +34,7 @@ export function VariantSection({
   help,
   id,
   title,
+  titleRef,
 }: VariantSectionProps) {
   return (
     <section
@@ -28,7 +42,12 @@ export function VariantSection({
       className="grid gap-3 border-border border-t px-(--card-spacing) pt-4"
     >
       <div className="grid gap-0.5">
-        <h3 className="text-section" id={`${id}-title`}>
+        <h3
+          className="focus-ring rounded-sm text-section"
+          id={`${id}-title`}
+          ref={titleRef}
+          tabIndex={-1}
+        >
           {title}
         </h3>
         <p className={SUPPORT_CLASS}>{help}</p>
@@ -106,6 +125,10 @@ export interface VariantSaveOutcome {
 }
 
 interface VariantSaveNoticeProps {
+  /** The variants are being read again: the way out stays on screen, busy, and keeps the focus. */
+  busy?: boolean;
+  onBlur?: (event: FocusEvent<HTMLElement>) => void;
+  onFocus?: () => void;
   onReload: () => void;
   outcome: VariantSaveOutcome | null;
 }
@@ -113,6 +136,9 @@ interface VariantSaveNoticeProps {
 /** How the save went: a conflict is an error with the way out (read the variants again); any other error is an
     alert with text and icon; success is a status. */
 export function VariantSaveNotice({
+  busy = false,
+  onBlur,
+  onFocus,
   onReload,
   outcome,
 }: VariantSaveNoticeProps) {
@@ -123,7 +149,15 @@ export function VariantSaveNotice({
     return (
       <ResultAlert
         stacked={
-          <Button onClick={onReload} size="sm" type="button" variant="outline">
+          <Button
+            aria-disabled={busy ? true : undefined}
+            onBlur={onBlur}
+            onClick={onReload}
+            onFocus={onFocus}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
             Atualizar variantes
           </Button>
         }
@@ -141,4 +175,35 @@ export function VariantSaveNotice({
       {outcome.text}
     </p>
   );
+}
+
+/**
+ * "Atualizar variantes" of a section: one read at a time (a second tap while it runs does nothing), and when the new
+ * answer is in, the conflict notice leaves and the focus the button held goes to the title of the section. A read
+ * that fails leaves the notice, and the focus, where they are.
+ */
+export function useSectionReload(
+  onReload: () => Promise<boolean>,
+  outcome: VariantSaveOutcome | null,
+  setOutcome: Dispatch<SetStateAction<VariantSaveOutcome | null>>
+) {
+  const [reloading, setReloading] = useState(false);
+  const inFlight = useRef<boolean>(false);
+  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    outcome?.kind === "conflict"
+  );
+  const reload = useCallback(async () => {
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
+    setReloading(true);
+    const done = await onReload();
+    inFlight.current = false;
+    setReloading(false);
+    if (done) {
+      setOutcome((current) => (current?.kind === "conflict" ? null : current));
+    }
+  }, [onReload, setOutcome]);
+  return { focus, reload, reloading };
 }

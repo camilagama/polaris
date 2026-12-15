@@ -186,7 +186,7 @@ export function ExpensesPage() {
     [choices, today]
   );
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
-    useCommandRunner({ announcesReread: true });
+    useCommandRunner();
   const online = useConnectionOnline();
   const noticeRef = useRef<HTMLDivElement>(null);
   const categories = useExpenseCategories(organizationId);

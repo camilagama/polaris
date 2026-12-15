@@ -16,7 +16,7 @@ import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
 import { editNotice } from "./products-page-parts";
-const noop = () => undefined;
+const reloaded = () => Promise.resolve(true);
 
 /**
  * Each section of the variants that saves one value per variant (the SKU, the list price) has one button at the end of
@@ -87,7 +87,7 @@ function Host({
   return (
     <Component
       configuration={configuration}
-      onConflict={noop}
+      onReload={reloaded}
       onUpdated={handleUpdated}
       organizationId="o1"
       productId="p1"

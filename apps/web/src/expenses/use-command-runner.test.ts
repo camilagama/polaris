@@ -123,7 +123,16 @@ describe("useCommandRunner", () => {
     expect(outcome).toBe("conflict");
     expect(result.current.feedback).toEqual({
       kind: "error",
-      text: expenseErrorMessage(conflict, "restore"),
+      text: "A despesa mudou em outro lugar.",
+    });
+    expect(result.current.feedback).not.toHaveProperty("undo");
+
+    act(() => {
+      result.current.rereadConfirmer()();
+    });
+    expect(result.current.feedback).toEqual({
+      kind: "error",
+      text: "A despesa mudou em outro lugar. A lista foi atualizada.",
     });
     expect(result.current.feedback).not.toHaveProperty("undo");
   });
