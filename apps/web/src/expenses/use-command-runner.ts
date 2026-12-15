@@ -21,12 +21,7 @@ export type CommandOutcome = "conflict" | "failed" | "ok";
  * the buttons, and the result becomes a message. Never throws. Offline nothing leaves: the buttons say why (the
  * notice of the shell), so a press that still gets here, by the keyboard, sends nothing.
  */
-export function useCommandRunner({
-  announcesReread = false,
-}: {
-  /** The caller reads the list again after a conflict and then calls `confirmReread`: until then the sentence stops before saying so. */
-  announcesReread?: boolean;
-} = {}) {
+export function useCommandRunner() {
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   // the command (or the clearing of the notice) the notice belongs to, and the sentence a conflict gets once the read ended
@@ -84,8 +79,7 @@ export function useCommandRunner({
         return "ok";
       } catch (caughtError) {
         const conflict = rpcErrorCode(caughtError) === "CONFLICT";
-        const waitsForReread = conflict && announcesReread;
-        if (waitsForReread) {
+        if (conflict) {
           rereadText.current = {
             generation: generation.current,
             text: expenseErrorMessage(caughtError, action),
@@ -94,7 +88,7 @@ export function useCommandRunner({
         // a conflict means the version of the notice is old: giving back again would only conflict again
         setFeedback({
           kind: "error",
-          text: expenseErrorMessage(caughtError, action, !waitsForReread),
+          text: expenseErrorMessage(caughtError, action, !conflict),
           ...(retryUndo && !conflict ? { undo: retryUndo } : {}),
         });
         return conflict ? "conflict" : "failed";
@@ -102,7 +96,7 @@ export function useCommandRunner({
         setBusy(null);
       }
     },
-    [announcesReread]
+    []
   );
 
   return { busy, clearFeedback, feedback, rereadConfirmer, run, setFeedback };
