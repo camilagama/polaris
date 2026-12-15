@@ -97,13 +97,21 @@ function untouchable(page: Page) {
   }, BUTTONS);
 }
 
-/** Per record: the box of its card and of each button, in the order of the screen. */
+/** Per record: the box of its card and of each button, and the size of the `touch-hit` `::before` of each button. */
 function geometry(page: Page) {
   return page.evaluate((selector) => {
     const box = (element: Element): Box => {
       const { bottom, height, left, right, top, width } =
         element.getBoundingClientRect();
       return { bottom, height, left, right, top, width };
+    };
+    const hitOf = (element: Element) => {
+      const style = getComputedStyle(element, "::before");
+      const active = style.content === '""' && style.position === "absolute";
+      return {
+        height: active ? Number.parseFloat(style.height) : 0,
+        width: active ? Number.parseFloat(style.width) : 0,
+      };
     };
     return [...document.querySelectorAll(selector)].map((item) => {
       const card = item.querySelector('[data-slot="card"]');
@@ -115,6 +123,7 @@ function geometry(page: Page) {
           (button) => ({
             ...box(button),
             clientWidth: button.clientWidth,
+            hit: hitOf(button),
             label: (button.textContent ?? "").trim(),
             scrollWidth: button.scrollWidth,
           })
@@ -166,6 +175,16 @@ async function expectStackedButtons(page: Page, labels: string[][]) {
           ? `${name} com a altura do tamanho pequeno (área de 44 px pelo touch-hit)`
           : `${name} com 44 px de altura`
       ).toBeGreaterThanOrEqual(isDetails ? SMALL_TOUCH_HEIGHT : TOUCH);
+      if (isDetails) {
+        expect(
+          button.hit.height,
+          `${name} com área de toque de 44 px de altura (::before do touch-hit)`
+        ).toBeGreaterThanOrEqual(TOUCH);
+        expect(
+          button.hit.width,
+          `${name} com área de toque de 44 px de largura (::before do touch-hit)`
+        ).toBeGreaterThanOrEqual(TOUCH);
+      }
       expect(button.right, `${name} dentro do cartão`).toBeLessThanOrEqual(
         record.card.right + 0.5
       );

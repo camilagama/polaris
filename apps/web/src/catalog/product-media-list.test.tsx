@@ -83,6 +83,18 @@ describe("the list of images of a product", () => {
     );
   });
 
+  it("only the image with a variant has the 'Associada a' line, and it never says 0", () => {
+    const html = render();
+    expect(html.match(/Associada a/g)).toHaveLength(1);
+    expect(html).not.toContain("Associada a 0");
+  });
+
+  it("with no variant linked to any image, no image says 'Associada a'", () => {
+    expect(render({ assets: [asset(0), asset(1)] })).not.toContain(
+      "Associada a"
+    );
+  });
+
   it("turns off the move that leads nowhere, at each end of the list", () => {
     const html = render();
     expect(button(html, "Mover imagem 1 para antes")).toContain(OFF);
