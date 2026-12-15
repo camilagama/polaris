@@ -196,7 +196,7 @@ describe("VariantSearch read retry", () => {
     expect(hasText(RETRY)).toBe(false);
   });
 
-  it("aborts the call in progress and shows no error when the search is left", async () => {
+  it("aborts the call in progress and never calls again when the search is left", async () => {
     serve(() => new Promise(() => undefined));
     const input = mountSearch();
     await type(input, "cinza");
