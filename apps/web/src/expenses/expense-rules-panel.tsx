@@ -231,7 +231,7 @@ function RuleList({
 interface RuleCommandsInput {
   onChanged: () => Promise<void>;
   organizationId: string;
-  reload: () => Promise<void>;
+  reload: () => Promise<boolean>;
   upsert: (rule: ExpenseRuleReadModel) => void;
 }
 
@@ -241,18 +241,23 @@ function useRuleCommands({
   reload,
   upsert,
 }: RuleCommandsInput) {
-  const { busy, clearFeedback, feedback, run } = useCommandRunner();
+  const { busy, clearFeedback, feedback, rereadConfirmer, run } =
+    useCommandRunner({ announcesReread: true });
 
   /** Anything but a plain failure may have changed what the list shows. */
   const settle = useCallback(
     async (outcome: CommandOutcome) => {
+      const confirmReread = rereadConfirmer();
       if (outcome !== "failed") {
         await onChanged();
-        await reload();
+        const read = await reload();
+        if (outcome === "conflict" && read) {
+          confirmReread();
+        }
       }
       return outcome;
     },
-    [onChanged, reload]
+    [onChanged, reload, rereadConfirmer]
   );
 
   const save = useCallback(

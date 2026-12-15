@@ -98,6 +98,16 @@ describe("publicCatalogErrorMessage: frases por código e motivo", () => {
     expect(missing).not.toBe(unavailable);
   });
 
+  it("produto indisponível sem a lista lida de novo não diz que ela foi atualizada", () => {
+    expect(
+      publicCatalogErrorMessage(
+        rpcError("CONFLICT", "public_catalog_product_unavailable"),
+        "products",
+        false
+      )
+    ).toBe("Algum produto já não está disponível (arquivado ou removido).");
+  });
+
   it.each(ACTIONS)("FORBIDDEN diz a mesma frase em %s", (action) => {
     expect(publicCatalogErrorMessage(rpcError("FORBIDDEN"), action)).toBe(
       "Sua conta não pode mexer no catálogo público desta loja."

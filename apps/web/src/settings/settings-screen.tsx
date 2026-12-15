@@ -127,7 +127,7 @@ const READERS: Readonly<Record<string, Reader>> = {
 
 /**
  * The state each row of the list of Configurações says (Plano Free, Ligado, 2 perfis), read once when the list is
- * drawn. The two reads that only need the connection try again on a transient failure; a read that
+ * drawn. The three reads try again on a transient failure (the plan one through the shared `planRead`); a read that
  * fails for good (offline, refused) leaves its row with the name alone: a state said wrong is worse than
  * none, and the tab itself says what is the matter.
  */

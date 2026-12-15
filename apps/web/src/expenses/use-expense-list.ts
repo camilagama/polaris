@@ -96,9 +96,9 @@ export function useExpenseList(
     [categoryId, month, organizationId, status]
   );
 
-  /** `keepRows` keeps what is shown while the same filter is read again. */
+  /** `keepRows` keeps what is shown while the same filter is read again. False only when this read failed; one a newer read overtook is not a failure. */
   const load = useCallback(
-    async (keepRows: boolean) => {
+    async (keepRows: boolean): Promise<boolean> => {
       sequence.current += 1;
       const requestSequence = sequence.current;
       pagesLoaded.current = 1;
@@ -115,7 +115,7 @@ export function useExpenseList(
       try {
         const result = await fetchPage(null);
         if (requestSequence !== sequence.current) {
-          return;
+          return true;
         }
         commit(1, result.nextCursor);
         setState({
@@ -128,16 +128,19 @@ export function useExpenseList(
           total: result.total,
           totalsByCategory: result.totalsByCategory,
         });
+        return true;
       } catch (caughtError) {
-        if (requestSequence === sequence.current) {
-          pagesLoaded.current = committed.current.pages;
-          nextCursorRef.current = committed.current.cursor;
-          setState((current) => ({
-            ...current,
-            error: expenseErrorMessage(caughtError, "load"),
-            isLoading: false,
-          }));
+        if (requestSequence !== sequence.current) {
+          return true;
         }
+        pagesLoaded.current = committed.current.pages;
+        nextCursorRef.current = committed.current.cursor;
+        setState((current) => ({
+          ...current,
+          error: expenseErrorMessage(caughtError, "load"),
+          isLoading: false,
+        }));
+        return false;
       }
     },
     [commit, fetchPage]
