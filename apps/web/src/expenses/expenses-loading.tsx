@@ -1,4 +1,5 @@
 import { Skeleton } from "@/ui/skeleton";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 
 /**
  * The Despesas screen while its chunk loads: the boxes of the screen the moment it mounts, with the list still being
@@ -12,7 +13,7 @@ export function ExpensesLoading() {
       <span className="sr-only">Carregando as despesas…</span>
       <div
         aria-hidden="true"
-        className="grid h-[4.75rem] content-between md:flex md:h-8 md:items-center md:justify-between"
+        className={`grid h-[4.75rem] content-between md:flex md:h-8 md:items-center md:justify-between ${REGISTRY_LIST_WIDTH}`}
       >
         <Skeleton className="h-6 w-32" />
         <Skeleton className="h-8 w-full md:w-36" />
