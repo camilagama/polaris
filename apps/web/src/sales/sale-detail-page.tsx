@@ -41,7 +41,11 @@ import {
 import { sessionStorageOrNull } from "./sale-attempt-storage";
 import { CurrentCustomerSummary } from "./customer-summary";
 import { SaleCancelPanel } from "./sale-cancel-panel";
-import type { SaleNotice } from "./sale-cancellation-model";
+import {
+  noticeAfterUnreadRead,
+  type SaleChange,
+  type SaleNotice,
+} from "./sale-cancellation-model";
 import {
   isLatestRequest,
   nextRequestToken,
@@ -258,7 +262,8 @@ function SaleDetailContent({
     readSaleState.current = saleState;
   }, [saleState]);
 
-  const loadDetail = useCallback(async () => {
+  /** False only when the read that is still wanted failed; one a newer read took the place of is not a failure. */
+  const loadDetail = useCallback(async (): Promise<boolean> => {
     const token = nextRequestToken(sequence.current);
     setLoad((current) =>
       current.status === "ready" ? current : { status: "loading" }
@@ -272,10 +277,13 @@ function SaleDetailContent({
         occurredOn.current = value.sale.sale.occurredOn;
         setLoad({ status: "ready", value });
       }
+      return true;
     } catch (error) {
       if (isLatestRequest(sequence.current, token)) {
         setLoad({ message: detailLoadErrorMessage(error), status: "error" });
+        return false;
       }
+      return true;
     }
   }, [organizationId, saleId]);
 
@@ -287,7 +295,7 @@ function SaleDetailContent({
     loadDetail().catch(() => undefined);
   }, [loadDetail]);
   const handleSaleChanged = useCallback(
-    (next: SaleNotice) => {
+    ({ unreadMessage, ...change }: SaleChange) => {
       // also after a failure that asks to reload: the server may have taken the attempt, and a copy that may be old is
       // worse than one more read
       invalidatePreviousWindow(
@@ -295,12 +303,20 @@ function SaleDetailContent({
         organizationId,
         occurredOn.current
       );
-      announce(next);
+      announce(change);
       // only after a success, whose dialog is done: a failure keeps the dialog open, with its locked attempt
-      setRefreshing(next.ok);
+      setRefreshing(change.ok);
       loadDetail()
-        .catch(() => undefined)
-        .then(() => setRefreshing(false));
+        .catch(() => true)
+        .then((read) => {
+          setRefreshing(false);
+          if (!read && unreadMessage !== undefined) {
+            // the notice says the data was reloaded; it only gives way if no other notice took its place meanwhile
+            setNotice((current) =>
+              noticeAfterUnreadRead(current, change, unreadMessage)
+            );
+          }
+        });
     },
     [announce, loadDetail, organizationId]
   );
@@ -513,7 +529,7 @@ interface ReadyDetailDialogsProps {
   detail: SaleDetailReadModel;
   finalFocus: DialogFinalFocus;
   onClose: () => void;
-  onSaleChanged: (notice: SaleNotice) => void;
+  onSaleChanged: (change: SaleChange) => void;
   open: ReturnType<typeof openDialogs>;
   organizationId: string;
   saleId: string;

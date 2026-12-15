@@ -6,6 +6,7 @@
  * sentence; no code, status or message of the server reaches the screen (AC-14).
  */
 
+import { MAX_QUERY_LENGTH } from "./search-limits";
 import type {
   EndedAccess,
   GrantedAccess,
@@ -47,8 +48,7 @@ export const PROBLEM_TEXT: Readonly<Record<Problem, string>> = {
     "Esta ação já não se aplica ao estado atual. Releia e confira antes de tentar de novo.",
   failed: "Erro no Admin. Tente de novo; se continuar, avise a engenharia.",
   forbidden: "Sem permissão para isto.",
-  invalid:
-    "A busca não foi aceita: use até 100 caracteres, sem caracteres de controle.",
+  invalid: `A busca não foi aceita: use até ${MAX_QUERY_LENGTH} caracteres, sem caracteres de controle.`,
   network: "Não foi possível falar com o Admin. Tente de novo.",
   not_allowed:
     "O atendimento não permite esta escolha. Confira as regras desta etapa e escolha de novo.",
