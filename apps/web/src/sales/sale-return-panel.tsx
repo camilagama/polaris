@@ -22,7 +22,7 @@ import { useHoldSwap } from "../lib/unsent-work";
 import { OperationFailureNotice } from "./operation-failure-notice";
 import {
   DISCARDED_ATTEMPT_MESSAGE,
-  type SaleNotice,
+  type SaleChange,
 } from "./sale-cancellation-model";
 import { OperationActions } from "./sale-operation-actions";
 import { ReasonFields } from "./sale-reason-fields";
@@ -38,6 +38,7 @@ import {
   isReturnDraftChanged,
   isReturnLocked,
   mapReturnError,
+  returnUnreadMessage,
   openReturn,
   prepareReturnSubmission,
   RETURN_REASONS,
@@ -92,7 +93,7 @@ interface ReturnPanelProps {
   finalFocus: ComponentProps<typeof DialogContent>["finalFocus"];
   /** Asks the screen to close the dialog (it never closes by itself, and not while an attempt is in flight). */
   onClose: () => void;
-  onSaleChanged: (notice: SaleNotice) => void;
+  onSaleChanged: (change: SaleChange) => void;
   open: boolean;
   organizationId: string;
   /** How many parts the sale was paid in; the explanation adds a line when there is more than one. */
@@ -245,7 +246,11 @@ export function SaleReturnPanel({
       setState((current) => returnFailed(current, error));
       const failure = mapReturnError(error);
       if (failure.reloadDetail) {
-        onSaleChanged({ message: failure.message, ok: false });
+        onSaleChanged({
+          message: failure.message,
+          ok: false,
+          unreadMessage: returnUnreadMessage(failure) ?? undefined,
+        });
       }
     } finally {
       inFlight.current = false;
