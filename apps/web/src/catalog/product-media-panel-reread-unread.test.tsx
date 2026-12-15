@@ -16,6 +16,7 @@ import { StaticOrganizationProvider } from "../lib/current-organization";
 import { MediaUploadHttpError } from "../lib/media-upload";
 import {
   describeMediaFailure,
+  PRODUCT_IMAGES_LIMIT_REACHED,
   STORE_IMAGES_LIMIT_REACHED,
   unreadRefusalMessage,
 } from "./media-commands-model";
@@ -232,6 +233,25 @@ describe("a recusa cuja releitura da lista falhou", () => {
     );
     expect(screen.getByText(STORE_IMAGES_LIMIT_REACHED)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Conhecer o Pro" })).toBeTruthy();
+  });
+
+  it("limite de imagens do produto no envio: o texto desse limite continua", async () => {
+    listProductMedia
+      .mockResolvedValueOnce({ media: [first, second] })
+      .mockRejectedValue(new Error("leitura falhou"));
+    uploadProductMedia.mockRejectedValue(
+      http("entitlement_limit_reached", 403, "images.per_product.max")
+    );
+    const send = await prepareImageToSend();
+    fireEvent.click(send);
+
+    await screen.findByText(PRODUCT_IMAGES_LIMIT_REACHED);
+    await waitFor(() => expect(listProductMedia).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(document.body.textContent).not.toContain(LOAD_ERROR)
+    );
+    expect(document.body.textContent).not.toContain("Recarregamos");
+    expect(screen.getByText(PRODUCT_IMAGES_LIMIT_REACHED)).toBeTruthy();
   });
 });
 
