@@ -362,10 +362,14 @@ export function SaleHistoryPage() {
       ) : null}
       {view.kind === "loading" ? (
         <SaleHistoryNoRows
+          chevron={!offline}
           count={historyListCount(view, false)}
           state="loading"
           title={listTitle}
-          total={historyTotalLine(footer)}
+          total={historyTotalLine(
+            footer,
+            offline ? undefined : TOTAL_UNDER_VALUES
+          )}
         />
       ) : null}
       {view.kind === "error" ? (
