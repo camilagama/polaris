@@ -19,9 +19,17 @@ import { ProductVariantsPanel } from "./product-variants-panel";
 const getVariants = vi.hoisted(() => vi.fn());
 const configureVariants = vi.hoisted(() => vi.fn());
 const setVariantSku = vi.hoisted(() => vi.fn());
+const setVariantListPrice = vi.hoisted(() => vi.fn());
 
 vi.mock("../lib/orpc", () => ({
-  orpcClient: { product: { configureVariants, getVariants, setVariantSku } },
+  orpcClient: {
+    product: {
+      configureVariants,
+      getVariants,
+      setVariantListPrice,
+      setVariantSku,
+    },
+  },
 }));
 
 const SKU_FIELD = /SKU ·/;
@@ -153,6 +161,7 @@ afterEach(() => {
   getVariants.mockReset();
   configureVariants.mockReset();
   setVariantSku.mockReset();
+  setVariantListPrice.mockReset();
 });
 
 describe("Atualizar variantes depois de um conflito", () => {
@@ -247,6 +256,34 @@ describe("Atualizar variantes depois de um conflito", () => {
       screen.queryByRole("button", { name: "Tentar novamente" })
     ).toBeNull();
     expect((priceFields()[0] as HTMLInputElement).value).toBe("61,00");
+  });
+
+  it("duas seções em conflito pedem a leitura juntas: uma só leitura, e os dois avisos saem", async () => {
+    const { reload } = await showWithSkuConflict();
+    setVariantListPrice.mockRejectedValueOnce(conflict);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar preços" }));
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", { name: "Atualizar variantes" })
+      ).toHaveLength(2)
+    );
+    const [, priceReload] = screen.getAllByRole("button", {
+      name: "Atualizar variantes",
+    }) as [HTMLElement, HTMLElement];
+    const second = deferred<ProductVariantConfigurationReadModel>();
+    getVariants.mockReturnValueOnce(second.promise);
+
+    fireEvent.click(reload);
+    fireEvent.click(priceReload);
+    expect(getVariants).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      second.resolve(configuredWith(["50.00", "50.00"], 4));
+      await second.promise;
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "Atualizar variantes" })
+    ).toBeNull();
   });
 });
 

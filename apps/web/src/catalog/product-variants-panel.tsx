@@ -31,10 +31,10 @@ import {
 } from "./product-variants-model";
 
 interface ProductVariantsPanelProps {
-  /** What was typed in the configuration before the dialog closed by Esc, × or the step back. */
-  configurationDraft: VariantConfigurationDraft | null;
   /** The variant the address named: its SKU field takes the focus once the variants are shown. */
   focusVariantId: string | null;
+  /** What was typed in the configuration before the dialog closed by Esc, × or the step back. */
+  configurationDraft: VariantConfigurationDraft | null;
   onConfigurationDraftChange: (
     productId: string,
     draft: VariantConfigurationDraft | null
@@ -139,13 +139,18 @@ export function ProductVariantsPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const requestId = useRef(0);
+  const inFlight = useRef<Promise<boolean> | null>(null);
 
+  // two sections asking at once share the read in the air: the second ask would cancel the first and leave its notice
   const load = useCallback((): Promise<boolean> => {
+    if (inFlight.current) {
+      return inFlight.current;
+    }
     requestId.current += 1;
     const id = requestId.current;
     const isCurrent = () => requestId.current === id;
     setIsLoading(true);
-    return readWithRetry(
+    const read = readWithRetry(
       (signal) =>
         orpcClient.product.getVariants(
           { id: product.id, organizationId },
@@ -173,12 +178,20 @@ export function ProductVariantsPanel({
         return false;
       }
     );
+    inFlight.current = read;
+    read.finally(() => {
+      if (inFlight.current === read) {
+        inFlight.current = null;
+      }
+    });
+    return read;
   }, [organizationId, product.id, readKey]);
 
   useEffect(() => {
     load();
     return () => {
       requestId.current += 1;
+      inFlight.current = null;
     };
   }, [load]);
 
@@ -186,6 +199,7 @@ export function ProductVariantsPanel({
   const acceptSaved = useCallback(
     (result: ProductVariantConfigurationReadModel) => {
       requestId.current += 1;
+      inFlight.current = null;
       setLoaded({ configuration: result, key: readKey });
       setFailure(null);
       setIsLoading(false);

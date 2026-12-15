@@ -779,7 +779,7 @@ export function ProductVariantConfigurationForm({
       );
     } catch (error: unknown) {
       setClearError(variantSkuErrorMessage(error));
-      // the variants are read again (and this form drawn again, from the kept draft): the warning comes back to try
+      // the variants are read again and this form stays as it is: the message stays, and the warning is there to try again
       if (rpcErrorCode(error) === "CONFLICT") {
         onConflict();
       }
