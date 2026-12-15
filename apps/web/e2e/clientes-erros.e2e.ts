@@ -5,8 +5,8 @@ import { MAX_CUSTOMER_PHONE_LENGTH } from "@polaris/domain/customers/customer";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
 /**
- * The two reads of Clientes that fail with a text of their own: the list (`customer/list`, read with up to three
- * tries) and the check of possible duplicates that runs before a save. The real route, with the API answered by the
+ * The two reads of Clientes that fail with a text of their own: the list (`customer/list`) and the check of possible
+ * duplicates that runs before a save, both read with up to three tries. The real route, with the API answered by the
  * test (the server mode, no offline runtime).
  */
 const ORGANIZATION = {
@@ -140,16 +140,22 @@ test("Clientes: a primeira leitura da lista com um 503 repete sozinha e abre sem
 const CHECK_UNAVAILABLE =
   "Não foi possível verificar possíveis clientes repetidos. Tente novamente antes de salvar.";
 
+// a 401 is the server's answer (one call); a 503 is tried three times (~1.5 s and ~4 s apart) before the screen gives up
+const CHECK_GIVES_UP_MS = 15_000;
 const FAILING_CHECKS = [
   {
     answer: refusal("UNAUTHORIZED", 401),
+    failures: 1,
     label: "a sessão que acabou (401)",
     text: CHECK_FAILED,
+    timeout: 5000,
   },
   {
     answer: refusal("SERVICE_UNAVAILABLE", 503),
+    failures: 3,
     label: "o servidor indisponível (503)",
     text: CHECK_UNAVAILABLE,
+    timeout: CHECK_GIVES_UP_MS,
   },
 ];
 
@@ -168,9 +174,10 @@ async function fillNewCustomer(page: Page) {
 async function expectRefusedAndKept(
   page: Page,
   text: string,
-  kept: { name: Locator; phone: Locator }
+  kept: { name: Locator; phone: Locator },
+  timeout = 5000
 ) {
-  await expect(page.getByRole("alert")).toContainText(text);
+  await expect(page.getByRole("alert")).toContainText(text, { timeout });
   await expect(
     page.getByRole("dialog", { name: "Novo cliente" })
   ).toBeVisible();
@@ -200,12 +207,12 @@ for (const failing of FAILING_CHECKS) {
   test(`Clientes: a conferência de repetidos que falha com ${failing.label} diz que não conferiu, não salva e o que foi digitado fica`, async ({
     page,
   }) => {
-    const { answers, calls } = saveAnswers(failing.answer, 1);
+    const { answers, calls } = saveAnswers(failing.answer, failing.failures);
     await openCustomers(page, answers);
     const kept = await fillNewCustomer(page);
 
-    await expectRefusedAndKept(page, failing.text, kept);
-    expect(calls.checks).toBe(1);
+    await expectRefusedAndKept(page, failing.text, kept, failing.timeout);
+    expect(calls.checks).toBe(failing.failures);
     expect(calls.creates).toBe(0);
 
     // the form is still open and the same button checks again; once the check answers, the customer is saved
@@ -213,7 +220,7 @@ for (const failing of FAILING_CHECKS) {
     await expect(
       page.getByRole("status").filter({ hasText: SAVED })
     ).toBeVisible();
-    expect(calls.checks).toBe(2);
+    expect(calls.checks).toBe(failing.failures + 1);
     expect(calls.creates).toBe(1);
   });
 }
@@ -223,27 +230,27 @@ test("Clientes: a conferência de repetidos que segue em 503 no segundo clique v
 }) => {
   const { answers, calls } = saveAnswers(
     refusal("SERVICE_UNAVAILABLE", 503),
-    2
+    6
   );
   await openCustomers(page, answers);
   const kept = await fillNewCustomer(page);
   const save = page.getByRole("button", { name: "Cadastrar cliente" });
 
-  await expectRefusedAndKept(page, CHECK_UNAVAILABLE, kept);
-  expect(calls.checks).toBe(1);
+  await expectRefusedAndKept(page, CHECK_UNAVAILABLE, kept, CHECK_GIVES_UP_MS);
+  expect(calls.checks).toBe(3);
   expect(calls.creates).toBe(0);
 
   await save.click();
-  await expect.poll(() => calls.checks).toBe(2);
+  await expect.poll(() => calls.checks, { timeout: CHECK_GIVES_UP_MS }).toBe(6);
   await expect(save).toBeEnabled();
-  await expectRefusedAndKept(page, CHECK_UNAVAILABLE, kept);
+  await expectRefusedAndKept(page, CHECK_UNAVAILABLE, kept, CHECK_GIVES_UP_MS);
   expect(calls.creates).toBe(0);
 
   await save.click();
   await expect(
     page.getByRole("status").filter({ hasText: SAVED })
   ).toBeVisible();
-  expect(calls.checks).toBe(3);
+  expect(calls.checks).toBe(7);
   expect(calls.creates).toBe(1);
 });
 

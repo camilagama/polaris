@@ -20,6 +20,7 @@ import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import type { VariantReread } from "./product-variant-parts";
 import { ProductVariantPriceSection } from "./product-variant-price-section";
 import { ProductVariantSkuSection } from "./product-variant-sku-section";
 import { ProductVariantConfigurationForm } from "./product-variants-form";
@@ -139,53 +140,65 @@ export function ProductVariantsPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const requestId = useRef(0);
-  const inFlight = useRef<Promise<boolean> | null>(null);
+  const inFlight = useRef<Promise<VariantReread> | null>(null);
+  const askedOutsideSection = useRef<boolean>(false);
 
   // two sections asking at once share the read in the air: the second ask would cancel the first and leave its notice
-  const load = useCallback((): Promise<boolean> => {
-    if (inFlight.current) {
-      return inFlight.current;
-    }
-    requestId.current += 1;
-    const id = requestId.current;
-    const isCurrent = () => requestId.current === id;
-    setIsLoading(true);
-    const read = readWithRetry(
-      (signal) =>
-        orpcClient.product.getVariants(
-          { id: product.id, organizationId },
-          { signal }
-        ),
-      { isCurrent }
-    ).then(
-      (result) => {
-        if (!isCurrent()) {
-          return false;
-        }
-        setLoaded({ configuration: result, key: readKey });
-        setFailure(null);
-        setIsLoading(false);
-        return true;
-      },
-      (error: unknown) => {
-        if (isCurrent()) {
-          setFailure({
-            key: readKey,
-            message: variantErrorMessage(error, "as variantes"),
-          });
+  const readVariants = useCallback(
+    (fromSection: boolean): Promise<VariantReread> => {
+      if (!fromSection) {
+        askedOutsideSection.current = true;
+      }
+      if (inFlight.current) {
+        return inFlight.current;
+      }
+      askedOutsideSection.current = !fromSection;
+      requestId.current += 1;
+      const id = requestId.current;
+      const isCurrent = () => requestId.current === id;
+      setIsLoading(true);
+      const read = readWithRetry(
+        (signal) =>
+          orpcClient.product.getVariants(
+            { id: product.id, organizationId },
+            { signal }
+          ),
+        { isCurrent }
+      ).then(
+        (result): VariantReread => {
+          if (!isCurrent()) {
+            return { message: null, ok: false };
+          }
+          setLoaded({ configuration: result, key: readKey });
+          setFailure(null);
           setIsLoading(false);
+          return { ok: true };
+        },
+        (error: unknown): VariantReread => {
+          const message = variantErrorMessage(error, "as variantes");
+          if (!isCurrent()) {
+            return { message: null, ok: false };
+          }
+          // a read only the sections asked for says why inside them, beside the button that asked: one reason, one place
+          setFailure(
+            askedOutsideSection.current ? { key: readKey, message } : null
+          );
+          setIsLoading(false);
+          return { message, ok: false };
         }
-        return false;
-      }
-    );
-    inFlight.current = read;
-    read.finally(() => {
-      if (inFlight.current === read) {
-        inFlight.current = null;
-      }
-    });
-    return read;
-  }, [organizationId, product.id, readKey]);
+      );
+      inFlight.current = read;
+      read.finally(() => {
+        if (inFlight.current === read) {
+          inFlight.current = null;
+        }
+      });
+      return read;
+    },
+    [organizationId, product.id, readKey]
+  );
+  const load = useCallback(() => readVariants(false), [readVariants]);
+  const loadForSection = useCallback(() => readVariants(true), [readVariants]);
 
   useEffect(() => {
     load();
@@ -245,10 +258,10 @@ export function ProductVariantsPanel({
   }, [load, onProductUpdated, product]);
 
   const handleSectionReload = useCallback(() => {
-    const read = load();
+    const read = loadForSection();
     onProductUpdated(product);
     return read;
-  }, [load, onProductUpdated, product]);
+  }, [loadForSection, onProductUpdated, product]);
 
   const handleConfigured = useCallback(
     (

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { withoutRetryAsk } from "@/lib/retry-notice";
 import { Button } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
@@ -121,8 +122,15 @@ export function VariantFieldRow({ children, error }: VariantFieldRowProps) {
 /** How a save went: `saved` is a status, `error` an alert, `conflict` an alert with the way out. */
 export interface VariantSaveOutcome {
   kind: "conflict" | "error" | "saved";
+  /** Why the last read the conflict's button asked for failed; it goes when the next one starts. */
+  readFailure?: string | undefined;
   text: string;
 }
+
+/** The answer of a read of the variants a section asked for: it came, or it did not (`message` is why, `null` when a newer read took its place). */
+export type VariantReread =
+  | { ok: true }
+  | { message: string | null; ok: false };
 
 interface VariantSaveNoticeProps {
   /** The variants are being read again: the way out stays on screen, busy, and keeps the focus. */
@@ -148,6 +156,11 @@ export function VariantSaveNotice({
   if (outcome.kind === "conflict") {
     return (
       <ResultAlert
+        extra={
+          outcome.readFailure ? (
+            <span>{withoutRetryAsk(outcome.readFailure)}</span>
+          ) : null
+        }
         stacked={
           <Button
             aria-disabled={busy ? true : undefined}
@@ -180,10 +193,10 @@ export function VariantSaveNotice({
 /**
  * "Atualizar variantes" of a section: one read at a time (a second tap while it runs does nothing), and when the new
  * answer is in, the conflict notice leaves and the focus the button held goes to the title of the section. A read
- * that fails leaves the notice, and the focus, where they are.
+ * that fails leaves the notice, and the focus, where they are, and says why inside the notice.
  */
 export function useSectionReload(
-  onReload: () => Promise<boolean>,
+  onReload: () => Promise<VariantReread>,
   outcome: VariantSaveOutcome | null,
   setOutcome: Dispatch<SetStateAction<VariantSaveOutcome | null>>
 ) {
@@ -198,12 +211,25 @@ export function useSectionReload(
     }
     inFlight.current = true;
     setReloading(true);
-    const done = await onReload();
+    const asked: VariantSaveOutcome | null =
+      outcome?.kind === "conflict"
+        ? { ...outcome, readFailure: undefined }
+        : outcome;
+    setOutcome(asked);
+    const result = await onReload();
     inFlight.current = false;
     setReloading(false);
-    if (done) {
+    if (result.ok) {
       setOutcome((current) => (current?.kind === "conflict" ? null : current));
+    } else if (result.message !== null) {
+      const { message } = result;
+      // only the conflict that asked: a newer one, from a save made meanwhile, has not asked for this read
+      setOutcome((current) =>
+        current === asked && current?.kind === "conflict"
+          ? { ...current, readFailure: message }
+          : current
+      );
     }
-  }, [onReload, setOutcome]);
+  }, [onReload, outcome, setOutcome]);
   return { focus, reload, reloading };
 }
