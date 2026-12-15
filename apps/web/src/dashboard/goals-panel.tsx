@@ -40,7 +40,7 @@ interface GoalsPanelProps {
   /** The title line's slot for "Atualizar metas" and "Nova meta": null while the Metas tab is not the open one. */
   actionsHost: HTMLElement | null;
   /** The read of the goals, owned by the screen so that the tab can say how many are in progress (AC-13, AC-15). */
-  goals: { reload: () => Promise<void>; state: GoalsState };
+  goals: { reload: () => Promise<boolean>; state: GoalsState };
   /** The store's current month (YYYY-MM): a new goal starts as that whole month. The tab does not follow the period of the Resultado (AC-15). */
   month: string;
   organizationId: string;

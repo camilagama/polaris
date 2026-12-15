@@ -25,7 +25,7 @@ describe("the Metas tab with no goal", () => {
       <GoalsPanel
         actionsHost={null}
         goals={{
-          reload: () => Promise.resolve(),
+          reload: () => Promise.resolve(true),
           state: { error: null, goals: [], isLoading: false },
         }}
         month="2026-10"
