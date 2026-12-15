@@ -51,7 +51,7 @@ import {
   RHYTHM_DAYS,
 } from "./home-model";
 import { GoalSlides, GoalStepper, useGoalPosition } from "./goal-carousel";
-import { BlockError, HomeBlock } from "./home-parts";
+import { BlockError, HomeBlock, type RetryFocus } from "./home-parts";
 import type { Block as ReadBlock } from "./use-home";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
@@ -534,6 +534,7 @@ export function GoalBlock({
   onRetry,
   projection,
   projections,
+  retryFocus,
   today,
   view,
 }: {
@@ -543,6 +544,8 @@ export function GoalBlock({
   projection: GoalProjection | null;
   /** The estimate of each goal of the card by its id, by the same rule; without it only the one that opens has one. */
   projections?: Readonly<Record<string, GoalProjection | null>>;
+  /** The focus events of the error's "Tentar novamente", so the page can keep the focus when the button leaves. */
+  retryFocus?: RetryFocus | undefined;
   /** The store's today by the server's clock, for the days left; null when it is not known (no figures read). */
   today: string | null;
   view: GoalView | null;
@@ -563,6 +566,8 @@ export function GoalBlock({
       >
         <BlockError
           message="Não foi possível carregar a meta."
+          onBlur={retryFocus?.onBlur}
+          onFocus={retryFocus?.onFocus}
           onRetry={block.status === "error" && block.retryable ? onRetry : null}
         />
       </HomeBlock>

@@ -29,7 +29,7 @@ import {
 import { useIsMobile } from "../lib/use-mobile";
 import { ChartFailed } from "./home-chart";
 import { salesCountText } from "./home-model";
-import { BlockError, HomeBlock } from "./home-parts";
+import { BlockError, HomeBlock, type RetryFocus } from "./home-parts";
 import {
   type DailySeries,
   PAST_UNTIL_YESTERDAY,
@@ -441,10 +441,13 @@ function RhythmSkeleton() {
 export function RhythmBlock({
   figures,
   onRetry,
+  retryFocus,
   source,
 }: {
   figures: HomeFigures;
   onRetry: () => void;
+  /** The focus events of the error's "Tentar novamente", so the page can keep the focus when the button leaves. */
+  retryFocus?: RetryFocus | undefined;
   source: RhythmSource;
 }) {
   const series =
@@ -463,6 +466,8 @@ export function RhythmBlock({
     return (
       <BlockError
         message="Não foi possível carregar o ritmo de vendas."
+        onBlur={retryFocus?.onBlur}
+        onFocus={retryFocus?.onFocus}
         onRetry={source.retryable ? onRetry : null}
       />
     );
