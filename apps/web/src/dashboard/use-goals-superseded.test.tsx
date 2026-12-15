@@ -173,7 +173,7 @@ describe("a releitura do CONFLICT ultrapassada por outra", () => {
     expect(view.result.current.commands.feedback?.text).toBe(UPDATE_FULL);
   });
 
-  it("a página desmonta no meio: a espera termina sem a frase da lista e sem erro solto", async () => {
+  it("a página desmonta no meio: a espera termina com o conflito e sem erro solto", async () => {
     const view = await mountReady();
     const { finished, rereadOfConflict } = await startConflictedUpdate(view);
     const unhandled = vi.fn();
