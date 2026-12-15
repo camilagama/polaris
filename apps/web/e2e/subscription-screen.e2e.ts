@@ -1386,7 +1386,10 @@ test("carência: a leitura que falha é tentada de novo cada vez mais devagar, n
   const calls = await openScreen(page, {
     path: "/expenses",
     plans: [
-      (route) => route.fulfill(refusal("INTERNAL_SERVER_ERROR", 500, {})),
+      (route) =>
+        route.fulfill(
+          refusal("INTERNAL_SERVER_ERROR", 500, { reason: "plan_unreadable" })
+        ),
     ],
   });
   await expect.poll(() => calls.reads).toBe(1);
@@ -1394,7 +1397,7 @@ test("carência: a leitura que falha é tentada de novo cada vez mais devagar, n
     // biome-ignore lint/performance/noAwaitInLoops: the minutes pass one after the other
     await page.clock.runFor(60_000);
   }
-  // each wait doubles from the minute that started the read: reads at minutes 0, 1, 3 and 7 (one per minute would be 13)
+  // a 500 with a reason of its own is not transient, so the shared read makes one call and does not try again; each wait doubles from the minute that started the read: reads at minutes 0, 1, 3 and 7 (one per minute would be 13)
   expect(calls.reads).toBe(4);
   await expect(page.locator("[data-grace-notice]")).toHaveCount(0);
 });

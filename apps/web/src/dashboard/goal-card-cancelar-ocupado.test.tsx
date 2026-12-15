@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 import type { GoalReadModel } from "@polaris/contracts";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActiveGoalCard } from "./goal-card";
@@ -33,7 +40,10 @@ const goal: GoalReadModel = {
 const done = () => Promise.resolve("ok" as const);
 const CANCEL_TITLE = /Cancelar a meta/;
 
-afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 function card(busyKey: string | null, onCancel = done) {
   return (
@@ -61,6 +71,13 @@ async function openDialog(onCancel = done) {
   );
   await screen.findByRole("heading", { name: CANCEL_TITLE });
   return { user, view };
+}
+
+/** Dispatches Esc straight to the focused element: the keyboard of user-event waits on a timer that the fake clock of the test holds back. */
+function pressEscape() {
+  fireEvent.keyDown(document.activeElement ?? document.body, {
+    key: "Escape",
+  });
 }
 
 const keep = () => screen.getByRole("button", { name: "Manter meta" });
@@ -98,15 +115,22 @@ describe("o diálogo de cancelar a meta", () => {
     expect(screen.getByRole("heading", { name: CANCEL_TITLE })).toBeTruthy();
   });
 
-  it("com o cancelamento desta meta a caminho, Esc não fecha o diálogo", async () => {
-    const { user, view } = await openDialog();
+  it("com o cancelamento desta meta a caminho, Esc não fecha o diálogo, e sem ele o mesmo Esc fecha", async () => {
+    const { view } = await openDialog();
     view.rerender(card(`cancel:${goal.id}`));
     await screen.findByRole("button", { name: "Cancelando…" });
-    await user.keyboard("{Escape}");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    pressEscape();
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      await vi.advanceTimersByTimeAsync(1000);
     });
     expect(screen.getByRole("heading", { name: CANCEL_TITLE })).toBeTruthy();
+    view.rerender(card(null));
+    pressEscape();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.queryByRole("heading", { name: CANCEL_TITLE })).toBeNull();
   });
 
   it("com outro comando a caminho (a meta editada, por exemplo), os dois botões ficam desligados e o rótulo continua Cancelar meta", async () => {

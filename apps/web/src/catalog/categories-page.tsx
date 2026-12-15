@@ -28,6 +28,22 @@ import { CategoryList } from "./category-list";
 import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { LoadErrorNotice } from "./products-page-parts";
 
+interface NewestRead {
+  promise: Promise<boolean>;
+  token: number;
+}
+
+/** Ends quietly (true) once the page is gone; a read overtaken by a newer one answers with the newer one's result. */
+function overtakenResult(
+  newest: NewestRead | null,
+  token: number,
+  mounted: boolean
+): Promise<boolean> | boolean {
+  return mounted && newest !== null && newest.token !== token
+    ? newest.promise
+    : true;
+}
+
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:
  * it reads and writes on the server, so the strip of the offline notice says so (U-54).
@@ -66,63 +82,71 @@ export function CategoriesPage() {
     }
   }, [feedbackFocus]);
 
-  const loadList = useCallback(
-    (isCurrent: () => boolean) =>
-      readWithRetry(
-        (signal) =>
-          orpcClient.category.list({ organizationId, status }, { signal }),
-        { isCurrent }
-      ).then(
-        ({ categories: result }) => {
-          if (isCurrent()) {
-            setCategories(result);
-          }
-          return true;
-        },
-        (cause: unknown) => {
-          if (isCurrent()) {
-            setLoadError(categoryErrorMessage(cause));
-          }
-          return false;
-        }
-      ),
-    [organizationId, status]
-  );
-
-  useEffect(() => {
-    let current = true;
-    const keepRows = keepRowsOnRead.current;
-    keepRowsOnRead.current = false;
-    setIsLoading(!keepRows);
-    setLoadError(null);
-    loadList(() => current).finally(() => {
-      if (current) {
-        setIsLoading(false);
-      }
-    });
-    return () => {
-      current = false;
-    };
-  }, [loadList, refreshVersion]);
-
-  const refresh = useCallback(
-    () => setRefreshVersion((version) => version + 1),
-    []
-  );
-  const mounted = useRef(true);
+  const mounted = useRef<boolean>(true);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
+
+  const readSequence = useRef(0);
+  const newestRead = useRef<NewestRead | null>(null);
+
+  /**
+   * Every read of the list, from the effect or from a refusal, takes a number: only the newest writes the rows and the
+   * load error, and one overtaken stops trying. It resolves to false only when the read that answers for the screen
+   * failed; an overtaken one resolves to what the newer one resolves to.
+   */
+  const loadList = useCallback((): Promise<boolean> => {
+    readSequence.current += 1;
+    const token = readSequence.current;
+    const isCurrent = () => mounted.current && readSequence.current === token;
+    const read = readWithRetry(
+      (signal) =>
+        orpcClient.category.list({ organizationId, status }, { signal }),
+      { isCurrent }
+    ).then(
+      ({ categories: result }) => {
+        if (isCurrent()) {
+          setCategories(result);
+          setIsLoading(false);
+          return true;
+        }
+        return overtakenResult(newestRead.current, token, mounted.current);
+      },
+      (cause: unknown) => {
+        if (isCurrent()) {
+          setLoadError(categoryErrorMessage(cause));
+          setIsLoading(false);
+          return false;
+        }
+        return overtakenResult(newestRead.current, token, mounted.current);
+      }
+    );
+    newestRead.current = { promise: read, token };
+    return read;
+  }, [organizationId, status]);
+
+  useEffect(() => {
+    const keepRows = keepRowsOnRead.current;
+    keepRowsOnRead.current = false;
+    setIsLoading(!keepRows);
+    setLoadError(null);
+    loadList();
+  }, [loadList, refreshVersion]);
+
+  const refresh = useCallback(
+    () => setRefreshVersion((version) => version + 1),
+    []
+  );
   const refusalMessage = useCallback(
     async (cause: unknown, action: CategoryFailure) => {
       if (!categoryErrorRereadsList(cause)) {
         return categoryErrorMessage(cause, action);
       }
       setLoadError(null);
-      const listRead = await loadList(() => mounted.current);
+      const listRead = await loadList();
       return categoryRefusalMessage(cause, action, listRead);
     },
     [loadList]
