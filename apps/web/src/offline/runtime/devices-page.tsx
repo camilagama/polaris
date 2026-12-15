@@ -365,12 +365,18 @@ export function DevicesPage() {
   }, []);
 
   useEffect(() => {
-    // the read that starts now is the one a refusal promised, if one did
+    // the promise belongs to the first read that finishes while still wanted, so a retry that
+    // overtakes the one a refusal asked for carries it on
     const asked = promisedUpdate.current;
-    promisedUpdate.current = null;
     if (sessionOver) {
+      promisedUpdate.current = null;
       return; // the session is gone: the list would only come back as a refusal
     }
+    const settle = () => {
+      if (promisedUpdate.current === asked) {
+        promisedUpdate.current = null;
+      }
+    };
     let current = true;
     // reloadVersion re-reads the list after a revocation or a retry
     orpcClient.device
@@ -379,6 +385,7 @@ export function DevicesPage() {
         if (current && reloadVersion >= 0) {
           setDevices(found);
           setLoadFailed(null);
+          settle();
         }
       })
       .catch((cause: unknown) => {
@@ -395,6 +402,7 @@ export function DevicesPage() {
           }
         }
         setLoadFailed(devicesLoadError(cause));
+        settle();
         if (asked) {
           // only the message that made the promise is taken back: another one stays
           setActionError((shown) =>
@@ -431,6 +439,7 @@ export function DevicesPage() {
       setActionError(null);
       setNotice(null);
       setPanel(null);
+      promisedUpdate.current = null;
       let reload = true;
       let closed = true;
       try {

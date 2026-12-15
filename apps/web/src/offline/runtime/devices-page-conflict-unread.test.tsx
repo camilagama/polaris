@@ -129,7 +129,35 @@ describe("o aparelho que já não existe ao revogar", () => {
     await revoke(user, "Celular da Ana");
 
     expect(await screen.findByText(FULL_TEXT)).toBeTruthy();
+    expect(screen.queryByText(LOAD_ERROR)).toBeNull();
     second.resolve({ devices: [CURRENT] });
+    await waitFor(() =>
+      expect(screen.queryByText("Celular da Ana")).toBeNull()
+    );
+    expect(screen.getByText(FULL_TEXT)).toBeTruthy();
+  });
+
+  it("a releitura ultrapassada por Tentar novamente passa a promessa à que vale", async () => {
+    api.revoke.mockRejectedValue(refusal("NOT_FOUND"));
+    const overtaken = deferred<{ devices: DeviceReadModel[] }>();
+    api.list
+      .mockResolvedValueOnce({ devices: [CURRENT, PHONE, TABLET] })
+      .mockRejectedValueOnce(new Error("leitura falhou"))
+      .mockReturnValueOnce(overtaken.promise)
+      .mockRejectedValue(new Error("leitura falhou"));
+    const user = userEvent.setup();
+    render(<DevicesPage />);
+    await revoke(user, "Celular da Ana");
+    await waitFor(() => expect(screen.getByText(LOAD_ERROR)).toBeTruthy());
+    await revoke(user, "Tablet da Ana");
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
+    await user.click(
+      await screen.findByRole("button", { name: "Tentar novamente" })
+    );
+
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(screen.getByText(SHORT_TEXT)).toBeTruthy());
+    expect(document.body.textContent).not.toContain(UPDATED_SENTENCE);
   });
 
   it("a releitura que falha depois de a pessoa começar outra revogação não muda a mensagem da nova", async () => {
