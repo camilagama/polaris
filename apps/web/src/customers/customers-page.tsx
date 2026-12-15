@@ -502,11 +502,16 @@ export function CustomersPage() {
         { email: draft.email, phone: draft.phone }
       );
     }
-    const result = await orpcClient.customer.findPossibleDuplicates({
-      email: draft.email,
-      organizationId,
-      phone: draft.phone,
-    });
+    const result = await readWithRetry((signal) =>
+      orpcClient.customer.findPossibleDuplicates(
+        {
+          email: draft.email,
+          organizationId,
+          phone: draft.phone,
+        },
+        { signal }
+      )
+    );
     return result.matches;
   }, [draft.email, draft.phone, organizationId, workspace]);
 

@@ -10,10 +10,15 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
-import { emptyConfigurationDraft } from "./product-variants-model";
+import { withoutRetryAsk } from "../lib/retry-notice";
+import {
+  emptyConfigurationDraft,
+  variantErrorMessage,
+} from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
 
 const getVariants = vi.hoisted(() => vi.fn());
@@ -38,6 +43,12 @@ const CHANGED_OR_CONFIGURED = /O produto mudou ou as variantes já foram/;
 const CLEAR_SKU = /Limpar SKU/;
 
 const noop = () => undefined;
+const REREAD_REASON = withoutRetryAsk(
+  variantErrorMessage(
+    { code: "FORBIDDEN", defined: true, message: "x" },
+    "as variantes"
+  )
+);
 
 const conflict = { code: "CONFLICT", data: {}, defined: true, message: "x" };
 const forbidden = { code: "FORBIDDEN", defined: true, message: "x" };
@@ -128,6 +139,7 @@ function panel(
   );
 }
 
+const sectionOf = (name: string) => screen.getByRole("region", { name });
 const priceFields = () => screen.getAllByRole("textbox", { name: PRICE_FIELD });
 const skuFields = () => screen.getAllByRole("textbox", { name: SKU_FIELD });
 const loadedStatus = () => screen.queryByText("Carregando variantes…");
@@ -218,7 +230,7 @@ describe("Atualizar variantes depois de um conflito", () => {
     expect(document.activeElement).toBe(price);
   });
 
-  it("se a leitura falha, o aviso de conflito fica, com as variantes e o texto digitado, e o aviso de atenção avisa", async () => {
+  it("se a leitura falha, o aviso de conflito fica com o motivo dentro da seção, com as variantes e o texto digitado, e o topo não avisa", async () => {
     const { reload } = await showWithSkuConflict();
     const second = deferred<ProductVariantConfigurationReadModel>();
     getVariants.mockReturnValueOnce(second.promise);
@@ -228,34 +240,119 @@ describe("Atualizar variantes depois de um conflito", () => {
       await second.promise.catch(noop);
     });
 
+    const sku = sectionOf("SKU das variantes");
+    expect(await within(sku).findByText(REREAD_REASON)).not.toBeNull();
     expect(
-      await screen.findByRole("button", { name: "Tentar novamente" })
+      within(sku).getByRole("button", { name: "Atualizar variantes" })
     ).not.toBeNull();
     expect(
-      screen.getByRole("button", { name: "Atualizar variantes" })
+      screen.queryByText(REREAD_REASON, { selector: "span" })
     ).not.toBeNull();
+    expect(screen.getAllByText(REREAD_REASON)).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Tentar novamente" })
+    ).toBeNull();
     expect((priceFields()[0] as HTMLInputElement).value).toBe("61,00");
     expect((skuFields()[0] as HTMLInputElement).value).toBe("NOVO");
 
     const third = deferred<ProductVariantConfigurationReadModel>();
     getVariants.mockReturnValueOnce(third.promise);
-    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
-    await waitFor(() =>
-      expect(
-        screen
-          .getByRole("button", { name: "Tentar novamente" })
-          .hasAttribute("disabled")
-      ).toBe(true)
+    fireEvent.click(
+      within(sku).getByRole("button", { name: "Atualizar variantes" })
     );
+    await waitFor(() => expect(screen.queryByText(REREAD_REASON)).toBeNull());
     expect((priceFields()[0] as HTMLInputElement).value).toBe("61,00");
     await act(async () => {
       third.resolve(configuredWith(["50.00", "50.00"], 4));
       await third.promise;
     });
+    expect(screen.queryByText(REREAD_REASON)).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Atualizar variantes" })
+    ).toBeNull();
+    expect((priceFields()[0] as HTMLInputElement).value).toBe("61,00");
+    expect((skuFields()[0] as HTMLInputElement).value).toBe("NOVO");
+  });
+
+  it("o motivo da leitura que falhou aparece na seção de preço, junto do botão tocado, e não na de SKU nem no topo", async () => {
+    await showWithSkuConflict();
+    setVariantListPrice.mockRejectedValueOnce(conflict);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar preços" }));
+    const price = sectionOf("Preço de tabela das variantes");
+    const priceReload = await within(price).findByRole("button", {
+      name: "Atualizar variantes",
+    });
+    getVariants.mockRejectedValueOnce(forbidden);
+    fireEvent.click(priceReload);
+
+    expect(await within(price).findByText(REREAD_REASON)).not.toBeNull();
+    expect(
+      within(sectionOf("SKU das variantes")).queryByText(REREAD_REASON)
+    ).toBeNull();
+    expect(screen.getAllByText(REREAD_REASON)).toHaveLength(1);
     expect(
       screen.queryByRole("button", { name: "Tentar novamente" })
     ).toBeNull();
     expect((priceFields()[0] as HTMLInputElement).value).toBe("61,00");
+  });
+
+  it("na segunda falha seguida o motivo some durante a leitura e volta depois dela", async () => {
+    const { reload } = await showWithSkuConflict();
+    getVariants.mockRejectedValueOnce(forbidden);
+    fireEvent.click(reload);
+    expect(await screen.findByText(REREAD_REASON)).not.toBeNull();
+
+    const again = deferred<ProductVariantConfigurationReadModel>();
+    getVariants.mockReturnValueOnce(again.promise);
+    holdFocus(reload);
+    fireEvent.click(reload);
+    await waitFor(() => expect(screen.queryByText(REREAD_REASON)).toBeNull());
+    expect(reload.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(reload);
+
+    await act(async () => {
+      again.reject(forbidden);
+      await again.promise.catch(noop);
+    });
+    expect(await screen.findByText(REREAD_REASON)).not.toBeNull();
+    expect(reload.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(reload);
+  });
+
+  it("duas seções que pediram a mesma leitura mostram, cada uma, o motivo; o topo não avisa", async () => {
+    const { reload } = await showWithSkuConflict();
+    setVariantListPrice.mockRejectedValueOnce(conflict);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar preços" }));
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", { name: "Atualizar variantes" })
+      ).toHaveLength(2)
+    );
+    const [, priceReload] = screen.getAllByRole("button", {
+      name: "Atualizar variantes",
+    }) as [HTMLElement, HTMLElement];
+    const second = deferred<ProductVariantConfigurationReadModel>();
+    getVariants.mockReturnValueOnce(second.promise);
+    fireEvent.click(reload);
+    fireEvent.click(priceReload);
+    expect(getVariants).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      second.reject(forbidden);
+      await second.promise.catch(noop);
+    });
+
+    expect(
+      await within(sectionOf("SKU das variantes")).findByText(REREAD_REASON)
+    ).not.toBeNull();
+    expect(
+      within(sectionOf("Preço de tabela das variantes")).getByText(
+        REREAD_REASON
+      )
+    ).not.toBeNull();
+    expect(screen.getAllByText(REREAD_REASON)).toHaveLength(2);
+    expect(
+      screen.queryByRole("button", { name: "Tentar novamente" })
+    ).toBeNull();
   });
 
   it("duas seções em conflito pedem a leitura juntas: uma só leitura, e os dois avisos saem", async () => {
@@ -330,6 +427,22 @@ describe("conflito ao salvar a primeira configuração", () => {
     expect(
       screen.queryByRole("button", { name: "Salvar variantes" })
     ).toBeNull();
+  });
+
+  it("se a releitura que o formulário pediu falha, o aviso do topo diz o motivo com o botão de tentar de novo", async () => {
+    getVariants.mockResolvedValueOnce(unconfiguredWith(null));
+    render(panel("p1", draft));
+    const save = await screen.findByRole("button", {
+      name: "Salvar variantes",
+    });
+    getVariants.mockRejectedValueOnce(forbidden);
+    configureVariants.mockRejectedValueOnce(conflict);
+    fireEvent.click(save);
+
+    expect(await screen.findByText(REREAD_REASON)).not.toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Tentar novamente" })
+    ).not.toBeNull();
   });
 
   it("o erro de limpar o SKU da variante padrão também fica", async () => {

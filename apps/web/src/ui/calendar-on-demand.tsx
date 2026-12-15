@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  type ComponentProps,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { useHasUnsentWork } from "@/lib/unsent-work";
 import { RetryButton } from "./retry-button";
 import { cn } from "@/lib/utils";
@@ -124,7 +132,19 @@ export function whenBackOnline(back: () => void): () => void {
   return () => window.removeEventListener("online", back);
 }
 
-function useCalendarModule(): {
+/**
+ * The box is about to give its place to the calendar. A popover answers the focus-out of a removed node by taking the
+ * focus itself, and can do it after the calendar's day has taken it (the period's popover does), so the box hands the
+ * focus to the popover first: the calendar then mounts with the focus on the popover, as when it opens with the
+ * calendar there, and its day takes it.
+ */
+function handOffFocus(box: HTMLElement | null) {
+  if (box?.contains(document.activeElement)) {
+    box.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
+  }
+}
+
+function useCalendarModule(box: RefObject<HTMLElement | null>): {
   reload: () => void;
   retry: () => void;
   state: State;
@@ -148,7 +168,12 @@ function useCalendarModule(): {
     }
     let current = true;
     preloadCalendar().then(
-      (module) => current && setState({ module, status: "ready" }),
+      (module) => {
+        if (current) {
+          handOffFocus(box.current);
+          setState({ module, status: "ready" });
+        }
+      },
       () =>
         current &&
         setState({
@@ -160,20 +185,24 @@ function useCalendarModule(): {
     return () => {
       current = false;
     };
-  }, [waiting]);
+  }, [box, waiting]);
   useEffect(() => {
     // another calendar (or a warm-up) got the chunk while this one shows the failure
     if (!failed) {
       return;
     }
-    const arrived = () =>
-      loaded && setState({ module: loaded, status: "ready" });
+    const arrived = () => {
+      if (loaded) {
+        handOffFocus(box.current);
+        setState({ module: loaded, status: "ready" });
+      }
+    };
     arrived();
     waitingForTheChunk.add(arrived);
     return () => {
       waitingForTheChunk.delete(arrived);
     };
-  }, [failed]);
+  }, [box, failed]);
   useEffect(() => {
     // "abre quando a conexão voltar": with no connection the calendar asks again by itself when it is back (never by
     // reloading the page, which would take what the person typed: only when the chunk can be asked for again)
@@ -208,6 +237,9 @@ interface FailureProps {
   offline: boolean;
   onReload: () => void;
   onRetry: () => void;
+  /** The focus handlers of "Tentar novamente", so the box can take the focus when the button leaves under it. */
+  onRetryBlur?: ComponentProps<typeof RetryButton>["onBlur"];
+  onRetryFocus?: ComponentProps<typeof RetryButton>["onFocus"];
   /** Whether a screen holds work that is typed and not sent (a reload would take it). */
   unsent: boolean;
 }
@@ -218,13 +250,21 @@ export function CalendarFailure({
   offline,
   onReload,
   onRetry,
+  onRetryBlur,
+  onRetryFocus,
   unsent,
 }: FailureProps) {
   if (inPlace) {
     return (
       <>
         <p>{offline ? OFFLINE_TEXT : FAILED_TEXT}</p>
-        {offline ? null : <RetryButton onClick={onRetry} />}
+        {offline ? null : (
+          <RetryButton
+            onBlur={onRetryBlur}
+            onClick={onRetry}
+            onFocus={onRetryFocus}
+          />
+        )}
       </>
     );
   }
@@ -248,7 +288,19 @@ function FailedBox(props: Omit<FailureProps, "unsent">) {
 }
 
 export function OnDemandCalendar(props: CalendarProps) {
-  const { reload, retry, state } = useCalendarModule();
+  const box = useRef<HTMLDivElement | null>(null);
+  const { reload, retry, state } = useCalendarModule(box);
+  const retryFocus = useFocusTitleWhenGone<HTMLDivElement>(
+    state.status === "failed"
+  );
+  const { title } = retryFocus;
+  const holdBox = useCallback(
+    (node: HTMLDivElement | null) => {
+      box.current = node;
+      title.current = node;
+    },
+    [title]
+  );
   if (state.status === "ready") {
     return <state.module.Calendar {...props} />;
   }
@@ -257,7 +309,7 @@ export function OnDemandCalendar(props: CalendarProps) {
   return (
     <div
       className={cn(
-        "grid w-[calc(var(--cell-size)*7)] place-items-center content-center justify-items-center gap-3 p-2 text-center",
+        "focus-ring grid w-[calc(var(--cell-size)*7)] place-items-center content-center justify-items-center gap-3 p-2 text-center",
         SUPPORT_CLASS,
         "[--cell-size:2.25rem] touch:[--cell-size:min(2.75rem,calc((100vw_-_3rem)/7))]",
         // the month, plus the line of the reason that the calendar reserves under it when it has one and the footer does not write it
@@ -268,7 +320,9 @@ export function OnDemandCalendar(props: CalendarProps) {
         props.className
       )}
       data-calendar-loading={state.status === "loading" ? "" : undefined}
+      ref={holdBox}
       role={state.status === "loading" ? "status" : "alert"}
+      tabIndex={-1}
     >
       {state.status === "loading" ? (
         <span className="sr-only">{LOADING_TEXT}</span>
@@ -278,6 +332,8 @@ export function OnDemandCalendar(props: CalendarProps) {
           offline={state.offline}
           onReload={reload}
           onRetry={retry}
+          onRetryBlur={retryFocus.onBlur}
+          onRetryFocus={retryFocus.onFocus}
         />
       )}
     </div>

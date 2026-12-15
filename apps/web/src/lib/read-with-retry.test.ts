@@ -450,6 +450,7 @@ const READ_PROCEDURES = [
   "account.legalStatus",
   "billing.readPlan",
   "category.list",
+  "customer.findPossibleDuplicates",
   "customer.get",
   "customer.list",
   "dataExport.list",
