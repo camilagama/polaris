@@ -122,6 +122,7 @@ describe.each(cases)("$title", ({ reason, refusal }) => {
     await flush();
 
     expect(screen.getByText(`${refusal} Atualizamos a lista.`)).toBeTruthy();
+    expect(model.markListRead).toHaveBeenCalledTimes(1);
   });
 
   it("enquanto a releitura corre, a recusa já está na tela e não diz que atualizou", async () => {
