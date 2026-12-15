@@ -6,6 +6,8 @@ import { countText } from "@/lib/count-text";
 import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
+import { OUTBOX_MAX_PENDING } from "../outbox/command";
+import { OUTBOX_NEAR_LIMIT } from "../outbox/outbox-full";
 import { RECOGNIZING_PLAN_TEXT } from "./devices-model";
 import { PLAN_REFUSED_REASON, type RuntimeSnapshot } from "./offline-runtime";
 import { useRuntimeSnapshot } from "./runtime-context";
@@ -134,9 +136,38 @@ function failedSyncLabel(
   return null;
 }
 
+/**
+ * What the queue holds against its limit, as a suffix of the sentence only: the short text, the tone and the
+ * attention stay as they were, and the sentence still starts with the short text. The refused count too: they take a
+ * slot, as the queue counts them when it refuses a new command.
+ */
+function limitNotice(snapshot: RuntimeSnapshot): string {
+  const { pending, rejected, sending } = snapshot.counts;
+  const held = pending + sending + rejected;
+  if (held >= OUTBOX_MAX_PENDING) {
+    return ` · limite de ${formatQuantity(OUTBOX_MAX_PENDING)} atingido`;
+  }
+  if (held >= OUTBOX_NEAR_LIMIT) {
+    return ` · perto do limite de ${formatQuantity(OUTBOX_MAX_PENDING)} neste aparelho`;
+  }
+  return "";
+}
+
 export function syncStatusLabel(
   snapshot: RuntimeSnapshot,
   screen: SyncStatusScreen = {}
+): SyncStatusLabel {
+  const label = baseStatusLabel(snapshot, screen);
+  const queueShown =
+    snapshot.phase === "ready" ||
+    (snapshot.legalAcceptanceRequired && snapshot.online);
+  const notice = queueShown ? limitNotice(snapshot) : "";
+  return notice ? { ...label, text: `${label.text}${notice}` } : label;
+}
+
+function baseStatusLabel(
+  snapshot: RuntimeSnapshot,
+  screen: SyncStatusScreen
 ): SyncStatusLabel {
   const { counts } = snapshot;
   const waiting = waitingChanges(snapshot);
