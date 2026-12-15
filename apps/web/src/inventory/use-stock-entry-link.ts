@@ -94,9 +94,10 @@ export function useStockEntryLink(
               }).entries[0]
           )
         : readWithRetry(
-            () =>
+            (signal) =>
               orpcClient.inventory.listBalances(
-                stockEntryRequest(organizationId, variantId)
+                stockEntryRequest(organizationId, variantId),
+                { signal }
               ),
             { isCurrent: () => current }
           ).then((page) => page.entries[0]);

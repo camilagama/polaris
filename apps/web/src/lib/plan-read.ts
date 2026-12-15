@@ -1,6 +1,7 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import { orpcClient } from "./orpc";
 import { subscribePlanUsageChanges } from "./plan-usage-changes";
+import { readWithRetry } from "./read-with-retry";
 
 /** How long a reading of the plan answers whoever asks (the warning is informative: the server is who refuses). */
 export const PLAN_READ_TTL_MS = 10_000;
@@ -151,9 +152,16 @@ export function createPlanRead(deps: {
   };
 }
 
+/**
+ * The read tries again on a transient failure with no `isCurrent`: it is shared by every screen, so one that leaves must
+ * not cancel the read the others joined. A `clear()` drops the read from the memory, not the tries already running.
+ */
 export const planRead = createPlanRead({
   now: () => Date.now(),
-  read: (organizationId) => orpcClient.billing.readPlan({ organizationId }),
+  read: (organizationId) =>
+    readWithRetry((signal) =>
+      orpcClient.billing.readPlan({ organizationId }, { signal })
+    ),
 });
 
 subscribePlanUsageChanges(() => planRead.clear());
