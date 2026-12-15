@@ -89,6 +89,9 @@ export function ItemEditor({
   const changeId = `${prefix}-change`;
   const [changing, setChanging] = useState(false);
   const [removing, setRemoving] = useState(false);
+  if (removing && !canRemove) {
+    setRemoving(false);
+  }
   const removeId = `${prefix}-remove`;
   const chosen = item.variantId !== "";
   const searching = !chosen || changing;
