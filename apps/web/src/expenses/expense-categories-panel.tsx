@@ -40,7 +40,7 @@ function emptyCategoriesText(view: CategoryView): string {
 export type CategoryChange = "create" | "update";
 
 interface ExpenseCategoriesPanelProps {
-  onReload: () => Promise<void>;
+  onReload: () => Promise<boolean>;
   onUpsert: (
     category: ExpenseCategoryReadModel,
     change: CategoryChange
@@ -116,16 +116,18 @@ function useCategoryCommands({
   onUpsert,
   organizationId,
 }: Omit<ExpenseCategoriesPanelProps, "state">) {
-  const { busy, clearFeedback, feedback, run } = useCommandRunner();
+  const { busy, clearFeedback, feedback, rereadConfirmer, run } =
+    useCommandRunner({ announcesReread: true });
 
   const settle = useCallback(
     async (outcome: CommandOutcome) => {
-      if (outcome === "conflict") {
-        await onReload();
+      const confirmReread = rereadConfirmer();
+      if (outcome === "conflict" && (await onReload())) {
+        confirmReread();
       }
       return outcome;
     },
-    [onReload]
+    [onReload, rereadConfirmer]
   );
 
   const create = useCallback(
