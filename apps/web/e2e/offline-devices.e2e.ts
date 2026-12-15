@@ -128,7 +128,7 @@ const inputOf = (route: { request: () => { postDataJSON: () => unknown } }) =>
 async function serve(page: Page, state: Scenario) {
   await page.clock.setFixedTime(NOW);
   const refused = () => rpcError(401, "UNAUTHORIZED");
-  await serveHealth(page, () => state.down);
+  await serveHealth(page);
   // everything else the offline runtime asks for is unreachable here
   await page.route("**/rpc/**", (route) => route.abort("internetdisconnected"));
   await page.route("**/rpc/organization/listMine", (route) =>
