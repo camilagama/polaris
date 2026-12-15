@@ -2,6 +2,7 @@ import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type ChangeEvent,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   type Ref,
@@ -231,6 +232,7 @@ export function EntryScreen({
   settling = false,
   support,
   title,
+  titleRef,
   width = "narrow",
 }: {
   /** A page that is public to every visitor, signed in or not, takes the brand back to the start. */
@@ -250,6 +252,8 @@ export function EntryScreen({
   /** The one line under the title, when the screen has one. */
   support?: string | undefined;
   title: string;
+  /** The title takes the focus when the screen sends it there (a read that replaces the control that had it). */
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   width?: EntryWidth;
 }) {
   const reading = width === "reading";
@@ -280,7 +284,10 @@ export function EntryScreen({
             <div className="flex flex-col gap-4 py-1">
               <Brand href={brandHref} variant="large" />
               <div className="mt-2 grid gap-1">
-                <h1 className={cn("text-balance", H1_CLASS)}>
+                <h1
+                  className={cn("text-balance", H1_CLASS)}
+                  {...(titleRef ? { ref: titleRef, tabIndex: -1 } : {})}
+                >
                   {withoutBreakInEmail(title)}
                 </h1>
                 {support ? (
@@ -395,11 +402,21 @@ export function BackToSignIn() {
 }
 
 /** "Tentar novamente" under an alert of the page: an outline button, since the alert is what the person must read. */
-export function EntryRetry({ onClick }: { onClick: () => void }) {
+export function EntryRetry({
+  onBlur,
+  onClick,
+  onFocus,
+}: {
+  onBlur?: (event: FocusEvent<HTMLElement>) => void;
+  onClick: () => void;
+  onFocus?: () => void;
+}) {
   return (
     <Button
       className="w-full"
+      onBlur={onBlur}
       onClick={onClick}
+      onFocus={onFocus}
       size="lg"
       type="button"
       variant="outline"
