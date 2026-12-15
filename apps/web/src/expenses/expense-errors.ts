@@ -43,24 +43,40 @@ function badRequestMessage(action: ExpenseAction): string | null {
   return null;
 }
 
-function conflictMessage(action: ExpenseAction): string {
+/** What a conflict says happened, and what the screen did about it: the second sentence is true only once the read ended. */
+function conflictParts(action: ExpenseAction): { head: string; tail: string } {
   if (action === "category-create" || action === "category-rename") {
-    return "Já existe uma categoria com esse nome, ou ela mudou em outro lugar. A lista foi atualizada.";
+    return {
+      head: "Já existe uma categoria com esse nome, ou ela mudou em outro lugar.",
+      tail: "A lista foi atualizada.",
+    };
   }
   if (action === "save") {
-    return "Esta despesa mudou em outro lugar, foi anulada ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a despesa de novo para editar.";
+    return {
+      head: "Esta despesa mudou em outro lugar, foi anulada ou a categoria escolhida não está mais disponível.",
+      tail: "Os dados foram recarregados; abra a despesa de novo para editar.",
+    };
   }
   if (action === "rule-save") {
-    return "Esta despesa recorrente mudou em outro lugar, ou a categoria escolhida não está mais disponível. Os dados foram recarregados; abra a recorrência de novo para editar.";
+    return {
+      head: "Esta despesa recorrente mudou em outro lugar, ou a categoria escolhida não está mais disponível.",
+      tail: "Os dados foram recarregados; abra a recorrência de novo para editar.",
+    };
   }
   const subject = subjectOf(action);
+  const tail = "A lista foi atualizada.";
   if (subject === "category") {
-    return "A categoria mudou em outro lugar. A lista foi atualizada.";
+    return { head: "A categoria mudou em outro lugar.", tail };
   }
   if (subject === "rule") {
-    return "A despesa recorrente mudou em outro lugar. A lista foi atualizada.";
+    return { head: "A despesa recorrente mudou em outro lugar.", tail };
   }
-  return "A despesa mudou em outro lugar. A lista foi atualizada.";
+  return { head: "A despesa mudou em outro lugar.", tail };
+}
+
+function conflictMessage(action: ExpenseAction, read: boolean): string {
+  const { head, tail } = conflictParts(action);
+  return read ? `${head} ${tail}` : head;
 }
 
 function notFoundMessage(action: ExpenseAction): string {
@@ -109,10 +125,14 @@ const READ_SUBJECTS: Partial<Record<ExpenseAction, string>> = {
   "rule-load": "as regras",
 };
 
-/** Portuguese text for a failed expense, expense rule or expense category request. */
+/**
+ * Portuguese text for a failed expense, expense rule or expense category request. `read` is whether the list the
+ * conflict sentence talks about was read again: without it the sentence stops before saying the screen was updated.
+ */
 export function expenseErrorMessage(
   error: unknown,
-  action: ExpenseAction
+  action: ExpenseAction,
+  read = true
 ): string {
   const common = commonFailureMessage(error, READ_SUBJECTS[action], {
     directWrite: READ_SUBJECTS[action] === undefined,
@@ -131,7 +151,7 @@ export function expenseErrorMessage(
     return badRequestMessage(action) ?? fallbackMessage(action);
   }
   if (code === "CONFLICT") {
-    return conflictMessage(action);
+    return conflictMessage(action, read);
   }
   if (code === "NOT_FOUND") {
     return notFoundMessage(action);
