@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { GoalReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActiveGoalCard } from "./goal-card";
@@ -103,6 +103,9 @@ describe("o diálogo de cancelar a meta", () => {
     view.rerender(card(`cancel:${goal.id}`));
     await screen.findByRole("button", { name: "Cancelando…" });
     await user.keyboard("{Escape}");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
     expect(screen.getByRole("heading", { name: CANCEL_TITLE })).toBeTruthy();
   });
 
