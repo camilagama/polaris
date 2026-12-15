@@ -26,7 +26,8 @@ export function useExpenseRules(organizationId: string, enabled: boolean) {
   });
   const sequence = useRef(0);
 
-  const reload = useCallback(async () => {
+  /** False only when this read failed; one a newer read overtook is not a failure. */
+  const reload = useCallback(async (): Promise<boolean> => {
     sequence.current += 1;
     const requestSequence = sequence.current;
     setState((current) => ({ ...current, error: null, isLoading: true }));
@@ -42,14 +43,17 @@ export function useExpenseRules(organizationId: string, enabled: boolean) {
       if (requestSequence === sequence.current) {
         setState({ error: null, isLoading: false, rules: result.rules });
       }
+      return true;
     } catch (caughtError) {
-      if (requestSequence === sequence.current) {
-        setState((current) => ({
-          ...current,
-          error: expenseErrorMessage(caughtError, "rule-load"),
-          isLoading: false,
-        }));
+      if (requestSequence !== sequence.current) {
+        return true;
       }
+      setState((current) => ({
+        ...current,
+        error: expenseErrorMessage(caughtError, "rule-load"),
+        isLoading: false,
+      }));
+      return false;
     }
   }, [organizationId]);
 
