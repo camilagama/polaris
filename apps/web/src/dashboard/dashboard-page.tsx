@@ -3,6 +3,7 @@ import { RefreshButton } from "@/ui/refresh-button";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import {
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -28,6 +29,7 @@ import { LoadError } from "../expenses/expense-fields";
 import { monthOfDay } from "../expenses/expense-model";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { calendarDayInTimezone } from "../lib/dates";
 import { useRuntimeSnapshot } from "../offline/runtime/runtime-context";
 import { waitingChanges } from "../offline/runtime/sync-status";
@@ -72,11 +74,14 @@ const RESULT_TABS = ["resultado", "metas"] as const;
 function Heading({
   action,
   actionKeepsWidth,
+  titleRef,
   updated,
 }: {
   action: ReactNode;
   /** The Resultado's period and "Atualizar" do not shrink: see `TitleLine`. */
   actionKeepsWidth: boolean;
+  /** The title takes the focus when a "Tentar novamente" leaves the page under it. */
+  titleRef: Ref<HTMLHeadingElement>;
   /** "às 09:00" of the server's read, or null: beside the title, so the line keeps its height either way. */
   updated: string | null;
 }) {
@@ -88,12 +93,15 @@ function Heading({
         note={updated ? <span>Atualizado {updated}</span> : null}
       >
         <ScreenTitle
+          className="focus-ring"
           help={
             <HelpTip about="Resultado">
               Estimativa com as vendas confirmadas e as despesas do período. Não
               é lucro líquido nem dinheiro recebido.
             </HelpTip>
           }
+          ref={titleRef}
+          tabIndex={-1}
         >
           Resultado
         </ScreenTitle>
@@ -434,6 +442,22 @@ export function DashboardPage() {
   const snapshot = useRuntimeSnapshot();
   const online = useConnectionOnline();
   const goals = useGoals(organizationId);
+  // both tabs share the one title: each hook moves the focus only for the retry button of its own tab
+  const resultFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    state.error !== null
+  );
+  const goalsFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    goals.state.error !== null
+  );
+  const resultTitle = resultFocus.title;
+  const goalsTitle = goalsFocus.title;
+  const handleTitle = useCallback(
+    (title: HTMLHeadingElement | null) => {
+      resultTitle.current = title;
+      goalsTitle.current = title;
+    },
+    [goalsTitle, resultTitle]
+  );
   // the Metas draw their buttons into the title line: the panel owns the state they act on, the line owns the place
   const [goalsActionsHost, setGoalsActionsHost] = useState<HTMLElement | null>(
     null
@@ -469,6 +493,7 @@ export function DashboardPage() {
     <div className="grid gap-4">
       <Heading
         actionKeepsWidth={tab === "resultado"}
+        titleRef={handleTitle}
         updated={headingUpdated(tab, state, organization.timezone)}
         action={
           tab === "resultado" ? (
@@ -519,7 +544,9 @@ export function DashboardPage() {
             <OfflineCopyNotice
               generatedAt={state.summary.generatedAt}
               online={
-                online && state.serverFailed ? { onRetry: refresh } : undefined
+                online && state.serverFailed
+                  ? { busy: state.isLoading, onRetry: refresh }
+                  : undefined
               }
               timezone={organization.timezone}
               waitingChanges={snapshot ? waitingChanges(snapshot) : 0}
@@ -529,6 +556,8 @@ export function DashboardPage() {
             <LoadError
               busy={state.isLoading}
               message={state.error}
+              onBlur={resultFocus.onBlur}
+              onFocus={resultFocus.onFocus}
               onRetry={refresh}
             />
           ) : null}
@@ -554,6 +583,7 @@ export function DashboardPage() {
             goals={goals}
             month={monthOfDay(today)}
             organizationId={organizationId}
+            retryFocus={goalsFocus}
             timezone={organization.timezone}
             today={today}
           />

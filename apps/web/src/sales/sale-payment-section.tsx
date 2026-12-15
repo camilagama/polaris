@@ -12,6 +12,7 @@ import {
 import { AddRowButton } from "@/lib/add-row-button";
 import { cn } from "@/lib/utils";
 import { focusLater } from "../lib/focus";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   SPLIT_PROFILE_HINT,
   SPLIT_PROFILE_HINT_ID,
@@ -1117,6 +1118,9 @@ export function PaymentSection({
     (checked: boolean) => onAnticipationChange(checked),
     [onAnticipationChange]
   );
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    profilesState.kind === "error"
+  );
   return (
     <Block aria-labelledby="sale-payment-title" className="gap-4">
       {/* outside the fieldset: a locked sale disables its controls, not the (i) that explains them */}
@@ -1127,6 +1131,7 @@ export function PaymentSection({
         }}
         id="sale-payment-title"
         title="Pagamento"
+        titleRef={retryFocus.title}
       />
       <BlockPanel>
         <fieldset className="grid min-w-0 gap-4" disabled={disabled}>
@@ -1171,6 +1176,8 @@ export function PaymentSection({
             </p>
           ) : null}
           <CatalogNotice
+            onBlur={retryFocus.onBlur}
+            onFocus={retryFocus.onFocus}
             onRetry={onRetry}
             view={
               // "Não informar" already chosen in a store without profiles: the field says it, no paragraph

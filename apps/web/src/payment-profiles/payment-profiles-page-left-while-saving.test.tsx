@@ -18,12 +18,13 @@ const server = vi.hoisted(() => ({
   list: vi.fn(),
   restore: vi.fn(),
   update: vi.fn(),
+  workerAnswers: vi.fn(),
 }));
 
 vi.mock("../lib/browser-connection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/browser-connection")>()),
   useConnectionReturn: () => true,
-  workerAnswers: () => Promise.resolve(true),
+  workerAnswers: server.workerAnswers,
 }));
 vi.mock("../lib/current-organization", () => ({
   useCurrentOrganization: () => ({
@@ -56,6 +57,8 @@ const AT = "2026-10-30T12:00:00.000Z";
 const NO_FEE = { fixedAmount: null, mode: "none", percentage: null } as const;
 const NAME_FIELD = "Nome da forma de receber";
 const LOADING = /Carregando/;
+const CONFLICT = { code: "CONFLICT" };
+const noAnswer = () => new TypeError("Failed to fetch");
 
 const maquininha: PaymentProfileReadModel = {
   archivedAt: null,
@@ -82,10 +85,22 @@ const maquininha: PaymentProfileReadModel = {
 /** A command whose answer the test holds, to deliver it when the screen is already gone. */
 function deferred() {
   let resolve: (value: unknown) => void = () => undefined;
-  const promise = new Promise((done) => {
+  let reject: (reason: unknown) => void = () => undefined;
+  const promise = new Promise((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, reject, resolve };
+}
+
+/** Empties the queue of promises: a read that a late step would still start has started by now. */
+async function drainPromises() {
+  await act(() =>
+    Array.from({ length: 10 }).reduce<Promise<void>>(
+      (chain) => chain.then(() => undefined),
+      Promise.resolve()
+    )
+  );
 }
 
 async function openEdit(user: ReturnType<typeof userEvent.setup>) {
@@ -108,6 +123,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
       mock.mockReset();
     }
     server.list.mockResolvedValue({ profiles: [maquininha] });
+    server.workerAnswers.mockResolvedValue(true);
   });
   afterEach(cleanup);
 
@@ -193,6 +209,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
 
     await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByLabelText(NAME_FIELD)).toBeNull());
+    await drainPromises();
     expect(server.list).toHaveBeenCalledTimes(2);
   });
 
@@ -210,8 +227,87 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     );
 
     await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
-    await act(() => Promise.resolve());
+    await drainPromises();
     expect(server.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("com a tela aberta, restaurar relê a lista uma vez", async () => {
+    const user = userEvent.setup();
+    const archived = { ...maquininha, archivedAt: AT, status: "archived" };
+    server.list.mockResolvedValue({ profiles: [archived] });
+    server.restore.mockResolvedValue({});
+    render(<PaymentProfilesPage />);
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Incluir arquivados" })
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Restaurar forma de receber Maquininha",
+      })
+    );
+
+    await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
+    await drainPromises();
+    expect(server.restore).toHaveBeenCalledTimes(1);
+    expect(server.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("salvar, sair e a resposta vir cortada pela conexão: não pergunta ao servidor nem lê a lista", async () => {
+    const user = userEvent.setup();
+    const answer = deferred();
+    server.update.mockReturnValue(answer.promise);
+    const { unmount } = render(<PaymentProfilesPage />);
+    await openEdit(user);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(server.update).toHaveBeenCalledTimes(1));
+    expect(server.list).toHaveBeenCalledTimes(1);
+
+    unmount();
+    await act(async () => {
+      answer.reject(noAnswer());
+      await answer.promise.catch(() => undefined);
+    });
+    await drainPromises();
+
+    expect(server.update).toHaveBeenCalledTimes(1);
+    expect(server.workerAnswers).not.toHaveBeenCalled();
+    expect(server.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("com a tela aberta, a mesma resposta cortada pergunta ao servidor e relê a lista uma vez", async () => {
+    const user = userEvent.setup();
+    server.update.mockRejectedValue(noAnswer());
+    render(<PaymentProfilesPage />);
+    await openEdit(user);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
+    await drainPromises();
+    expect(server.update).toHaveBeenCalledTimes(1);
+    expect(server.workerAnswers).toHaveBeenCalledTimes(1);
+    expect(server.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("salvar, sair e o conflito de versão chegar depois: nenhuma leitura a mais", async () => {
+    const user = userEvent.setup();
+    const answer = deferred();
+    server.update.mockReturnValue(answer.promise);
+    const { unmount } = render(<PaymentProfilesPage />);
+    await openEdit(user);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(server.update).toHaveBeenCalledTimes(1));
+    expect(server.list).toHaveBeenCalledTimes(1);
+
+    unmount();
+    await act(async () => {
+      answer.reject(CONFLICT);
+      await answer.promise.catch(() => undefined);
+    });
+    await drainPromises();
+
+    expect(server.update).toHaveBeenCalledTimes(1);
+    expect(server.workerAnswers).not.toHaveBeenCalled();
+    expect(server.list).toHaveBeenCalledTimes(1);
   });
 
   it("dentro de StrictMode (montagem dupla) a lista aparece e não fica em carregando", async () => {

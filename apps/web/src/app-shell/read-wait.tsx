@@ -9,10 +9,13 @@ import { RetryButton } from "@/ui/retry-button";
  * (`shown`) and "Tentar novamente". `children`: what else the screen says about the copy (work still on the device).
  */
 export function StaleCopyNotice({
+  busy,
   children,
   onRetry,
   shown,
 }: {
+  /** The read the button asks for is under way: the button is marked off but is not `disabled`, so it keeps the focus the touch gave it, and a second touch does not start another read. */
+  busy?: boolean | undefined;
   children?: ReactNode;
   onRetry: () => void;
   shown: string;
@@ -24,7 +27,11 @@ export function StaleCopyNotice({
       <AlertDescription>
         <p>{shown}</p>
         {children}
-        <RetryButton className="mt-1.5" onClick={onRetry} />
+        <RetryButton
+          className="mt-1.5"
+          aria-disabled={busy ? true : undefined}
+          onClick={busy ? undefined : onRetry}
+        />
       </AlertDescription>
     </Alert>
   );

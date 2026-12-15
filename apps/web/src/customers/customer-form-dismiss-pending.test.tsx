@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PHONE_QUERY } from "@/lib/breakpoints";
 import { CustomerForm } from "./customer-form";
@@ -8,7 +9,7 @@ import { CustomerForm } from "./customer-form";
 const noop = () => undefined;
 const keepFocus = () => true;
 
-function form(isPending: boolean, onDismiss: () => void) {
+function form(isPending: boolean, onDismiss: () => void, open = true) {
   return (
     <CustomerForm
       contactError={null}
@@ -27,8 +28,26 @@ function form(isPending: boolean, onDismiss: () => void) {
       onDismiss={onDismiss}
       onSubmit={noop}
       onUseExisting={noop}
-      open
+      open={open}
     />
+  );
+}
+
+function ClosingForm({
+  isPending,
+  onDismiss,
+}: {
+  isPending: boolean;
+  onDismiss: () => void;
+}) {
+  const [open, setOpen] = useState(true);
+  return form(
+    isPending,
+    () => {
+      onDismiss();
+      setOpen(false);
+    },
+    open
   );
 }
 
@@ -100,22 +119,27 @@ describe("Formulário de cliente: Esc, Fechar e o voltar do celular fecham, meno
   it("o voltar do celular fecha o formulário parado (controle)", async () => {
     stubPhone();
     const onDismiss = vi.fn();
-    render(form(false, onDismiss));
+    render(<ClosingForm isPending={false} onDismiss={onDismiss} />);
     await screen.findByRole("heading", { name: "Novo cliente" });
     await waitFor(() => expect(dialogEntryDepth()).toBe(1));
     stepBack();
     await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: "Novo cliente" })).toBeNull()
+    );
+    expect(dialogEntryDepth()).toBeNull();
   });
 
   it("o voltar do celular não fecha nada com o cadastro a caminho e devolve a entrada", async () => {
     stubPhone();
     const onDismiss = vi.fn();
-    render(form(true, onDismiss));
+    render(<ClosingForm isPending onDismiss={onDismiss} />);
     await screen.findByRole("heading", { name: "Novo cliente" });
     await waitFor(() => expect(dialogEntryDepth()).toBe(1));
     stepBack();
     await waitFor(() => expect(dialogEntryDepth()).toBe(1));
     expect(onDismiss).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog").hasAttribute("data-closed")).toBe(false);
     expect(screen.getByRole("heading", { name: "Novo cliente" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Salvando…" })).toBeTruthy();
   });

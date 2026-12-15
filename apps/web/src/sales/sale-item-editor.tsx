@@ -201,7 +201,7 @@ export function ItemEditor({
           </Button>
         ) : null}
       </div>
-      {removing && chosen && canRemove ? (
+      {removing && chosen ? (
         <InlineConfirm
           action="remoção"
           confirmLabel="Remover item"

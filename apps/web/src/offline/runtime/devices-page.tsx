@@ -22,6 +22,7 @@ import {
   EMPTY_SUPPORT,
   EMPTY_TITLE,
   LOADING_TEXT,
+  listUpdatePromise,
   OFFLINE_TEXT,
   RECOGNIZING_PATIENCE_MS,
   type Recognition,
@@ -342,6 +343,7 @@ export function DevicesPage() {
   const [endOtherSessions, setEndOtherSessions] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
+  const promisedUpdate = useRef<{ full: string; unread: string } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [focusTick, setFocusTick] = useState(0);
   const currentDeviceId = runtime?.context()?.deviceId ?? null;
@@ -363,9 +365,18 @@ export function DevicesPage() {
   }, []);
 
   useEffect(() => {
+    // the promise belongs to the first read that finishes while still wanted, so a retry that
+    // overtakes the one a refusal asked for carries it on
+    const asked = promisedUpdate.current;
     if (sessionOver) {
+      promisedUpdate.current = null;
       return; // the session is gone: the list would only come back as a refusal
     }
+    const settle = () => {
+      if (promisedUpdate.current === asked) {
+        promisedUpdate.current = null;
+      }
+    };
     let current = true;
     // reloadVersion re-reads the list after a revocation or a retry
     orpcClient.device
@@ -374,6 +385,7 @@ export function DevicesPage() {
         if (current && reloadVersion >= 0) {
           setDevices(found);
           setLoadFailed(null);
+          settle();
         }
       })
       .catch((cause: unknown) => {
@@ -390,6 +402,13 @@ export function DevicesPage() {
           }
         }
         setLoadFailed(devicesLoadError(cause));
+        settle();
+        if (asked) {
+          // only the message that made the promise is taken back: another one stays
+          setActionError((shown) =>
+            shown === asked.full ? asked.unread : shown
+          );
+        }
       });
     return () => {
       current = false;
@@ -420,6 +439,7 @@ export function DevicesPage() {
       setActionError(null);
       setNotice(null);
       setPanel(null);
+      promisedUpdate.current = null;
       let reload = true;
       let closed = true;
       try {
@@ -456,6 +476,7 @@ export function DevicesPage() {
           }
         } else {
           setActionError(failure.text);
+          promisedUpdate.current = listUpdatePromise(failure.text);
           if (failure.uncertain) {
             closed = false;
           } else {

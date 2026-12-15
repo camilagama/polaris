@@ -345,6 +345,9 @@ export function signInAgainPanel(error: unknown): SignInAgainPanel | null {
   return null;
 }
 
+const REVOKE_GONE_TEXT = "Este aparelho já não existe ou já foi revogado.";
+const LIST_UPDATED_SENTENCE = " Atualizamos a lista.";
+
 export type RevokeFailure =
   | { kind: "message"; text: string; uncertain: boolean }
   | { kind: "sign_in_again"; panel: SignInAgainPanel };
@@ -371,8 +374,17 @@ export function revokeFailure(error: unknown): RevokeFailure {
     kind: "message",
     text:
       rpcErrorCode(error) === "NOT_FOUND"
-        ? "Este aparelho já não existe ou já foi revogado. Atualizamos a lista."
+        ? `${REVOKE_GONE_TEXT}${LIST_UPDATED_SENTENCE}`
         : "Não foi possível revogar este aparelho. Nada foi alterado.",
     uncertain: false,
   };
+}
+
+/** What a refusal that promised "Atualizamos a lista." says once the read it promised failed. Null if it promised none. */
+export function listUpdatePromise(
+  text: string
+): { full: string; unread: string } | null {
+  return text.endsWith(LIST_UPDATED_SENTENCE)
+    ? { full: text, unread: text.slice(0, -LIST_UPDATED_SENTENCE.length) }
+    : null;
 }

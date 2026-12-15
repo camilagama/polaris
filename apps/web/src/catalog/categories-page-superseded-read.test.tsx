@@ -262,67 +262,129 @@ describe("a refusal reread that a newer read of the list overtakes", () => {
   });
 });
 
-describe("the opening read that a newer read overtakes", () => {
-  async function startOpeningThenNewer() {
-    const opening = deferred<{ categories: CategoryReadModel[] }>();
-    const newer = deferred<{ categories: CategoryReadModel[] }>();
-    list
-      .mockReturnValueOnce(opening.promise)
-      .mockReturnValueOnce(newer.promise);
-    const view = render(page("org_1"));
-    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
-    expect(skeleton(view.container)).not.toBeNull();
-    view.rerender(page("org_2"));
-    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
-    return { newer, opening, view };
+interface OpeningOvertaker {
+  name: string;
+  overtake: (user: User, view: ReturnType<typeof render>) => Promise<void>;
+  /** The read after a save never draws the skeleton, so the screen does not show it while the two reads wait. */
+  skeletonWhileWaiting: boolean;
+}
+
+const OPENING_OVERTAKERS: OpeningOvertaker[] = [
+  {
+    name: "the organization changes",
+    overtake: (_user, view) => {
+      view.rerender(page("org_2"));
+      return Promise.resolve();
+    },
+    skeletonWhileWaiting: true,
+  },
+  {
+    name: "the state filter changes",
+    overtake: async (user) => {
+      await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
+    },
+    skeletonWhileWaiting: true,
+  },
+  {
+    name: "a saved category makes the list be read again",
+    overtake: async (user) => {
+      create.mockResolvedValue(hats);
+      await saveNewCategory(user);
+    },
+    skeletonWhileWaiting: false,
+  },
+];
+
+describe.each(OPENING_OVERTAKERS)(
+  "the opening read that a newer read overtakes: $name",
+  ({ overtake, skeletonWhileWaiting }) => {
+    async function startOpeningThenNewer() {
+      const user = userEvent.setup();
+      const opening = deferred<{ categories: CategoryReadModel[] }>();
+      const newer = deferred<{ categories: CategoryReadModel[] }>();
+      list
+        .mockReturnValueOnce(opening.promise)
+        .mockReturnValueOnce(newer.promise);
+      const view = render(page("org_1"));
+      await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+      expect(skeleton(view.container)).not.toBeNull();
+      await overtake(user, view);
+      await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+      return { newer, opening, view };
+    }
+
+    it("the screen leaves the loading state when the read that counts ends, whatever the old one does later", async () => {
+      const { newer, opening, view } = await startOpeningThenNewer();
+
+      await settle(() => {
+        newer.resolve({ categories: [hats] });
+      });
+      expect(await screen.findByText("Chapéus")).toBeTruthy();
+      expect(skeleton(view.container)).toBeNull();
+
+      await settle(() => {
+        opening.resolve({ categories: [shirts] });
+      });
+      expect(screen.queryByText("Camisetas")).toBeNull();
+      expect(screen.getByText("Chapéus")).toBeTruthy();
+      expect(skeleton(view.container)).toBeNull();
+    });
+
+    it("the newer read ends first with an error: the old one, arriving later, does not clear it", async () => {
+      const { newer, opening, view } = await startOpeningThenNewer();
+
+      await settle(() => {
+        newer.reject(new ORPCError("FORBIDDEN"));
+      });
+      expect(await screen.findByText(LOAD_FAILED)).toBeTruthy();
+      expect(skeleton(view.container)).toBeNull();
+
+      await settle(() => {
+        opening.resolve({ categories: [shirts] });
+      });
+      expect(screen.getByText(LOAD_FAILED)).toBeTruthy();
+      expect(screen.queryByText("Camisetas")).toBeNull();
+    });
+
+    it("the old read ends first: the screen keeps waiting for the newer one", async () => {
+      const { newer, opening, view } = await startOpeningThenNewer();
+
+      await settle(() => {
+        opening.resolve({ categories: [shirts] });
+      });
+      expect(screen.queryByText("Camisetas")).toBeNull();
+      expect(skeleton(view.container) !== null).toBe(skeletonWhileWaiting);
+
+      await settle(() => {
+        newer.resolve({ categories: [hats] });
+      });
+      expect(await screen.findByText("Chapéus")).toBeTruthy();
+      expect(skeleton(view.container)).toBeNull();
+    });
   }
+);
 
-  it("the screen leaves the loading state when the read that counts ends, whatever the old one does later", async () => {
-    const { newer, opening, view } = await startOpeningThenNewer();
+describe("the refusal reread, while the screen is busy with an action", () => {
+  it("the state filter is off, so no other read of the list can overtake the refusal reread", async () => {
+    const user = userEvent.setup();
+    const rereadOfRefusal = deferred<{ categories: CategoryReadModel[] }>();
+    list
+      .mockResolvedValueOnce({ categories: [shirts, blouses] })
+      .mockReturnValueOnce(rereadOfRefusal.promise);
+    archive.mockRejectedValue(new ORPCError("NOT_FOUND"));
+    render(page("org_1"));
+    await screen.findByText("Camisetas");
+    await archiveShirts(user);
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
 
+    const archivedTab = screen.getByRole("tab", { name: "Arquivadas" });
+    expect(archivedTab.getAttribute("aria-disabled")).toBe("true");
+    await user.click(archivedTab);
+
+    expect(list).toHaveBeenCalledTimes(2);
     await settle(() => {
-      newer.resolve({ categories: [hats] });
+      rereadOfRefusal.resolve({ categories: [blouses] });
     });
-    expect(await screen.findByText("Chapéus")).toBeTruthy();
-    expect(skeleton(view.container)).toBeNull();
-
-    await settle(() => {
-      opening.resolve({ categories: [shirts] });
-    });
-    expect(screen.queryByText("Camisetas")).toBeNull();
-    expect(screen.getByText("Chapéus")).toBeTruthy();
-    expect(skeleton(view.container)).toBeNull();
-  });
-
-  it("the newer read ends first with an error: the old one, arriving later, does not clear it", async () => {
-    const { newer, opening, view } = await startOpeningThenNewer();
-
-    await settle(() => {
-      newer.reject(new ORPCError("FORBIDDEN"));
-    });
-    expect(await screen.findByText(LOAD_FAILED)).toBeTruthy();
-    expect(skeleton(view.container)).toBeNull();
-
-    await settle(() => {
-      opening.resolve({ categories: [shirts] });
-    });
-    expect(screen.getByText(LOAD_FAILED)).toBeTruthy();
-    expect(screen.queryByText("Camisetas")).toBeNull();
-  });
-
-  it("the old read ends first: the screen keeps waiting for the newer one", async () => {
-    const { newer, opening, view } = await startOpeningThenNewer();
-
-    await settle(() => {
-      opening.resolve({ categories: [shirts] });
-    });
-    expect(screen.queryByText("Camisetas")).toBeNull();
-    expect(skeleton(view.container)).not.toBeNull();
-
-    await settle(() => {
-      newer.resolve({ categories: [hats] });
-    });
-    expect(await screen.findByText("Chapéus")).toBeTruthy();
-    expect(skeleton(view.container)).toBeNull();
+    expect(await screen.findByText(new RegExp(LIST_REFRESHED))).toBeTruthy();
   });
 });

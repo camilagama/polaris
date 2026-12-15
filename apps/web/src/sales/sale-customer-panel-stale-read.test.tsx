@@ -137,6 +137,19 @@ function shown(hook: Hook) {
   };
 }
 
+/** Settles the old read and drains every promise step it triggers, however many the read gains. */
+async function settleLateRead(settle: () => void) {
+  vi.useFakeTimers();
+  try {
+    await act(async () => {
+      settle();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 const SAVED_TO_BRUNO: SaleCustomerLinkChange = {
   changed: true,
   link: linkOf(firstSale, bruno, 2),
@@ -179,10 +192,7 @@ describe("a leitura do vínculo pedida antes de o comando ser salvo", () => {
     expect(shown(hook).linked).toBe(bruno);
     await waitFor(() => expect(shown(hook).label).toBe("Bruno"));
 
-    await act(async () => {
-      oldRead.resolve(linkOf(firstSale, ana, 1));
-      await Promise.resolve();
-    });
+    await settleLateRead(() => oldRead.resolve(linkOf(firstSale, ana, 1)));
 
     expect(shown(hook)).toEqual({
       error: false,
@@ -208,10 +218,7 @@ describe("a leitura do vínculo pedida antes de o comando ser salvo", () => {
     });
     await waitFor(() => expect(shown(hook).label).toBe("Bruno"));
 
-    await act(async () => {
-      oldRead.reject(new Error("leitura falhou"));
-      await Promise.resolve();
-    });
+    await settleLateRead(() => oldRead.reject(new Error("leitura falhou")));
 
     expect(shown(hook)).toEqual({
       error: false,
@@ -237,10 +244,7 @@ describe("a leitura do vínculo da venda anterior", () => {
     await waitFor(() => expect(shown(hook).linked).toBe(bruno));
     await waitFor(() => expect(shown(hook).label).toBe("Bruno"));
 
-    await act(async () => {
-      firstRead.resolve(linkOf(firstSale, ana, 1));
-      await Promise.resolve();
-    });
+    await settleLateRead(() => firstRead.resolve(linkOf(firstSale, ana, 1)));
 
     expect(shown(hook)).toMatchObject({
       error: false,

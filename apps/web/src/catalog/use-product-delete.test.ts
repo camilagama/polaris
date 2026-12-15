@@ -9,7 +9,7 @@ vi.mock("../lib/orpc", () => ({ orpcClient: {} }));
 import { keepLocalRow } from "./product-commands";
 
 const LIST_BALANCES_LIMIT =
-  /inventory\.listBalances\(\{[^}]*?\blimit:\s*(\d+)/s;
+  /inventory\.listBalances\(\s*\{[^}]*?\blimit:\s*(\d+)/s;
 
 const HOOK = new URL("./use-product-delete.ts", import.meta.url);
 

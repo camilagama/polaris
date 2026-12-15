@@ -150,6 +150,11 @@ function connectionReturns() {
   act(() => connection.onReturn.current());
 }
 
+async function dismissWithEscape(user: ReturnType<typeof userEvent.setup>) {
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByLabelText("Nome")).toBeNull());
+}
+
 describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
   it("a mais nova falha e a primeira responde bem: não diz que a lista foi atualizada e pede para atualizar", async () => {
     api.list.mockResolvedValueOnce({ customers: [ana] });
@@ -185,6 +190,39 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     await inAct(() => first.resolve({ customers: [anaNewer] }));
     await waitFor(() =>
       expect(document.body.textContent).toContain(UNREAD_TEXT)
+    );
+
+    api.update.mockRejectedValueOnce(conflict());
+    api.list.mockRejectedValue(new Error("leitura falhou"));
+    await user.click(screen.getByRole("button", { name: SAVE }));
+
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(3));
+    expect(api.update.mock.calls[2]?.[0]).toMatchObject({
+      expectedVersion: ana.version,
+    });
+  });
+
+  it("depois dela, uma lista lida de novo com outra versão do cliente não passa a ser a versão enviada ao salvar o mesmo formulário", async () => {
+    api.list.mockResolvedValueOnce({ customers: [ana] });
+    const user = userEvent.setup();
+    renderPage();
+    await openEdit(user);
+    await saveCut(user);
+    const first = deferred<{ customers: CustomerReadModel[] }>();
+    await saveConflict(user, first);
+    api.list.mockRejectedValueOnce(new Error("leitura falhou"));
+    connectionReturns();
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
+    await inAct(() => first.resolve({ customers: [anaNewer] }));
+    await waitFor(() =>
+      expect(document.body.textContent).toContain(UNREAD_TEXT)
+    );
+    await dismissWithEscape(user);
+    api.list.mockResolvedValueOnce({ customers: [anaNewer] });
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    await user.click(await screen.findByRole("button", { name: EDIT_ROW }));
+    expect((await screen.findByLabelText<HTMLInputElement>("Nome")).value).toBe(
+      "Ana Lima Souza"
     );
 
     api.update.mockRejectedValueOnce(conflict());
@@ -244,5 +282,45 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     expect(api.list).toHaveBeenCalledTimes(2);
     expect(logged).not.toHaveBeenCalled();
     logged.mockRestore();
+  });
+});
+
+describe("a releitura da lista depois de um corte, ultrapassada pela troca de aba", () => {
+  /** The save is cut, the Worker still answers and the list is read again: that read stays pending (the form is closed, the tabs are free). */
+  async function startRereadAfterCut() {
+    api.list.mockResolvedValueOnce({ customers: [ana] });
+    const user = userEvent.setup();
+    renderPage();
+    await openEdit(user);
+    const afterCut = deferred<{ customers: CustomerReadModel[] }>();
+    api.update.mockRejectedValueOnce(cut());
+    connection.workerAnswers.mockResolvedValueOnce(true);
+    api.list.mockReturnValueOnce(afterCut.promise);
+    await user.click(screen.getByRole("button", { name: SAVE }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(CUT_TEXT);
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByLabelText("Nome")).toBeNull());
+    return { afterCut, user };
+  }
+
+  async function settleReturnedConnection() {
+    connectionReturns();
+    await inAct(() => undefined);
+    await inAct(() => undefined);
+  }
+
+  it("a leitura da nova aba já começou: a antiga espera por ela e a lista não fica marcada como desatualizada", async () => {
+    const { afterCut, user } = await startRereadAfterCut();
+    const archived = deferred<{ customers: CustomerReadModel[] }>();
+    api.list.mockReturnValueOnce(archived.promise);
+    await user.click(screen.getByRole("tab", { name: "Arquivados" }));
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
+
+    await inAct(() => afterCut.resolve({ customers: [ana] }));
+    await inAct(() => archived.resolve({ customers: [] }));
+    await settleReturnedConnection();
+
+    expect(api.list).toHaveBeenCalledTimes(3);
   });
 });
