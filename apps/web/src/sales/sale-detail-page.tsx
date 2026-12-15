@@ -2,6 +2,7 @@ import type { SaleDetailReadModel } from "@polaris/contracts";
 import {
   type ComponentProps,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useRef,
@@ -32,6 +33,7 @@ import { browserStorage } from "../lib/current-organization-model";
 import { orpcClient } from "../lib/orpc";
 import { isPlainClick } from "../lib/plain-click";
 import { readWithRetry } from "../lib/read-with-retry";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { armHistoryReturn } from "./history-return";
 import {
   type SaleAction,
@@ -105,8 +107,8 @@ interface DetailContentProps {
   saleId: string;
 }
 
-/** The title of the screen, and its one `h1`. */
-function DetailTitle() {
+/** The title of the screen, and its one `h1`; `titleRef` is where the focus goes when the retry button leaves. */
+function DetailTitle({ titleRef }: { titleRef?: Ref<HTMLHeadingElement> }) {
   return (
     <ScreenTitle
       help={
@@ -115,6 +117,8 @@ function DetailTitle() {
           são registros à parte.
         </HelpTip>
       }
+      ref={titleRef}
+      tabIndex={-1}
     >
       Detalhe da venda
     </ScreenTitle>
@@ -204,6 +208,9 @@ function SaleDetailContent({
   // where the focus goes when a dialog closes: the button that opened the menu, or the notice of a result
   const afterClose = useRef<"notice" | "trigger">("trigger");
   const online = useConnectionOnline();
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    load.status === "error"
+  );
 
   const announce = useCallback((next: SaleNotice) => {
     afterClose.current = "notice";
@@ -364,7 +371,7 @@ function SaleDetailContent({
           actionBeside
           back={back}
         >
-          <DetailTitle />
+          <DetailTitle titleRef={retryFocus.title} />
         </TitleLine>
       </header>
       <SaleNoticeRegion notice={notice} noticeRef={noticeRef} />
@@ -376,7 +383,12 @@ function SaleDetailContent({
         <LoadingBlock label="Carregando venda…" />
       ) : null}
       {load.status === "error" ? (
-        <ReadErrorNotice message={load.message} onRetry={handleRetry} />
+        <ReadErrorNotice
+          message={load.message}
+          onBlur={retryFocus.onBlur}
+          onFocus={retryFocus.onFocus}
+          onRetry={handleRetry}
+        />
       ) : null}
       {detail ? (
         <>
