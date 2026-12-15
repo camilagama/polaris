@@ -3,6 +3,7 @@ import { readSaleDraft, writeSaleDraft } from "../../sales/sale-draft-storage";
 import type { NamespaceKey } from "../namespace";
 import type { OutboxCommand } from "../outbox/command";
 import type { Outbox } from "../outbox/outbox";
+import { finishSaleRedo } from "../sale-redo-storage";
 
 const listBalances = vi.hoisted(() => vi.fn());
 
@@ -118,6 +119,7 @@ describe("redoing a refused sale while Vender already holds a draft", () => {
     expect(await redo(REFUSED)).toBe("opened");
 
     expect(await redo(REFUSED)).toBe("opened");
+    expect(listBalances).toHaveBeenCalledTimes(1);
   });
 
   it("tells the person to finish the sale in progress when the draft is the redo of another refused sale", async () => {
@@ -143,6 +145,29 @@ describe("redoing a refused sale while Vender already holds a draft", () => {
       startedAt: A_MINUTE_LATER.toISOString(),
       updatedAt: A_MINUTE_LATER.toISOString(),
     });
+
+    expect(await redo(REFUSED)).toEqual({ message: REDO_BUSY_MESSAGE });
+  });
+
+  it("tells the person to finish the sale in progress when the draft is the redo of this refused sale but the new sale was already recorded", async () => {
+    expect(await redo(REFUSED)).toBe("opened");
+    const draft = readSaleDraft(
+      window.sessionStorage,
+      ORG,
+      REDONE_AT,
+      SAO_PAULO
+    );
+    if (draft.kind !== "restored") {
+      throw new Error("the redo should have left a draft");
+    }
+    expect(
+      finishSaleRedo(
+        window.localStorage,
+        NAMESPACE,
+        draft.draft.startedAt,
+        uuid(600)
+      )
+    ).toBe(true);
 
     expect(await redo(REFUSED)).toEqual({ message: REDO_BUSY_MESSAGE });
   });
