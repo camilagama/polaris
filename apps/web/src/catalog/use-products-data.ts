@@ -11,6 +11,11 @@ import type { Workspace } from "./product-commands";
 import { productErrorMessage } from "./product-errors";
 import type { ProductListStatus } from "./product-list";
 
+interface RereadWaiter {
+  armed: boolean;
+  settle: (read: boolean) => void;
+}
+
 /**
  * The products and the categories of the screen, for one status. With the offline runtime ready they come from
  * this device and are read again whenever the runtime says the local rows may have changed; without it, from the
@@ -31,20 +36,35 @@ export function useProductsData(
   // the first read is the loading state: an empty list before it would invite a first product that exists
   const [isLoading, setIsLoading] = useState(true);
 
-  const rereadWaiters = useRef<Array<(read: boolean) => void>>([]);
-  const settleRereads = useCallback((read: boolean) => {
-    for (const settle of rereadWaiters.current.splice(0)) {
-      settle(read);
+  // a read answers only for the requests made before it started: one already in the air when `refresh` was called may
+  // have read the list before the change
+  const rereadWaiters = useRef<RereadWaiter[]>([]);
+  const armRereads = useCallback(() => {
+    for (const waiter of rereadWaiters.current) {
+      waiter.armed = true;
     }
   }, []);
-  useEffect(() => () => settleRereads(false), [settleRereads]);
+  const settleRereads = useCallback((read: boolean, everyone = false) => {
+    const waiting: RereadWaiter[] = [];
+    for (const waiter of rereadWaiters.current.splice(0)) {
+      if (everyone || waiter.armed) {
+        waiter.settle(read);
+      } else {
+        waiting.push(waiter);
+      }
+    }
+    rereadWaiters.current.push(...waiting);
+  }, []);
+  useEffect(() => () => settleRereads(false, true), [settleRereads]);
 
   const usesLocalRows = workspace !== null;
   useEffect(() => {
     if (usesLocalRows) {
+      settleRereads(false, true);
       return;
     }
     let current = true;
+    armRereads();
     setIsLoading(true);
     // a new try shows the loading again instead of the old message
     setLoadError(null);
@@ -86,7 +106,14 @@ export function useProductsData(
     return () => {
       current = false;
     };
-  }, [organizationId, refreshVersion, settleRereads, status, usesLocalRows]);
+  }, [
+    armRereads,
+    organizationId,
+    refreshVersion,
+    settleRereads,
+    status,
+    usesLocalRows,
+  ]);
 
   useEffect(() => {
     if (!workspace) {
@@ -121,8 +148,8 @@ export function useProductsData(
   }, [workspace, organizationId, status]);
 
   /**
-   * Shows the change: the local rows are read again, or the server's list is. The answer says whether the server's read
-   * finished; the local read is not waited for, so it answers true.
+   * Shows the change: the local rows are read again, or the server's list is. The answer says whether a server read that
+   * started after the call finished; the local read is not waited for, so it answers true.
    */
   const refresh = useCallback((): Promise<boolean> => {
     if (workspace) {
@@ -131,7 +158,7 @@ export function useProductsData(
       return Promise.resolve(true);
     }
     return new Promise<boolean>((resolve) => {
-      rereadWaiters.current.push(resolve);
+      rereadWaiters.current.push({ armed: false, settle: resolve });
       setRefreshVersion((version) => version + 1);
     });
   }, [workspace]);
