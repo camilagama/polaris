@@ -254,6 +254,25 @@ function showUnavailable(
   );
 }
 
+async function showLoadFailure(
+  loadError: unknown,
+  isCurrent: () => boolean,
+  setStale: Dispatch<SetStateAction<boolean>>,
+  setFeedback: Dispatch<SetStateAction<Feedback | null>>
+) {
+  if (isConnectionFailure(loadError) && !(await workerAnswers())) {
+    if (isCurrent()) {
+      setStale(true); // the connection notice says it; the page loads by itself on the return
+    }
+  } else if (isCurrent()) {
+    setFeedback({
+      error: publicCatalogErrorMessage(loadError, "load"),
+      notice: null,
+      where: "load",
+    });
+  }
+}
+
 export function PublicCatalogPage() {
   const { billingSelfService, organization, organizationId } =
     useCurrentOrganization();
@@ -276,7 +295,7 @@ export function PublicCatalogPage() {
   // offline the notice says the typed text stays only when there is a form (it shows once the page loaded)
   useConnectionNoticeForm(loaded !== null);
 
-  const mounted = useRef(true);
+  const mounted = useRef<boolean>(true);
   const readSequence = useRef(0);
   useEffect(() => {
     mounted.current = true;
@@ -323,19 +342,8 @@ export function PublicCatalogPage() {
         }
         return true;
       } catch (loadError) {
-        if (!isCurrent()) {
-          return false;
-        }
-        if (isConnectionFailure(loadError) && !(await workerAnswers())) {
-          if (isCurrent()) {
-            setStale(true); // the connection notice says it; the page loads by itself on the return
-          }
-        } else if (isCurrent()) {
-          setFeedback({
-            error: publicCatalogErrorMessage(loadError, "load"),
-            notice: null,
-            where: "load",
-          });
+        if (isCurrent()) {
+          await showLoadFailure(loadError, isCurrent, setStale, setFeedback);
         }
         return false;
       } finally {

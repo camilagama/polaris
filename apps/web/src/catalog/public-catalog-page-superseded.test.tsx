@@ -143,18 +143,22 @@ describe("a leitura antiga do catálogo público não troca a mais nova", () => 
       ).toBe("true")
     );
 
-    await act(() => {
+    await act(async () => {
       lateSetup.resolve(setupResponse([]));
       lateList.resolve(productsNamed("Caneca antiga"));
-      return Promise.resolve();
+      await Promise.all([lateSetup.promise, lateList.promise]);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
     });
-    await act(() => Promise.resolve());
 
     const mug = screen.getByRole("switch", {
       name: "Mostrar Caneca no catálogo",
     });
     expect(mug.getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByRole("switch", { name: "Mostrar Caneca antiga no catálogo" })).toBeNull();
+    expect(
+      screen.queryByRole("switch", {
+        name: "Mostrar Caneca antiga no catálogo",
+      })
+    ).toBeNull();
   });
 
   it("sair da tela durante a espera cancela as duas leituras e não chama mais nada", async () => {
@@ -194,13 +198,12 @@ describe("a leitura antiga do catálogo público não troca a mais nova", () => 
     await screen.findByText(FIELD_SUMMARY);
     expect(server.saveProfile).not.toHaveBeenCalled();
 
-    await act(() => {
+    await act(async () => {
       lateSetup.resolve(setupResponse([MUG]));
-      return Promise.resolve();
+      await lateSetup.promise;
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
     });
-    await waitFor(() => expect(server.setup).toHaveBeenCalledTimes(2));
-    await act(() => Promise.resolve());
-    await act(() => Promise.resolve());
+    expect(server.setup).toHaveBeenCalledTimes(2);
 
     expect(screen.queryByText(FIELD_SUMMARY)).not.toBeNull();
     expect(bodyText()).not.toContain(SHORT_TEXT);
