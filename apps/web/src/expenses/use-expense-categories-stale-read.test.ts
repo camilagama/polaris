@@ -257,6 +257,20 @@ describe("useExpenseCategories: a save while a read is in flight", () => {
   });
 });
 
+describe("useExpenseCategories: a save after leaving the screen", () => {
+  it("does not start a read when the read in flight was dropped by leaving", () => {
+    holdRead();
+    const { result, unmount } = renderHook(() => useExpenseCategories("org-a"));
+    const { upsert } = result.current;
+    unmount();
+
+    act(() => {
+      upsert(categoryOf("cat-new"));
+    });
+    expect(listCategories).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("useExpenseCategories: a save with no read in flight", () => {
   it("makes no further call, after a read that answered and after one that failed", async () => {
     listCategories.mockResolvedValueOnce(answerOf(categoryOf("cat-1")));
