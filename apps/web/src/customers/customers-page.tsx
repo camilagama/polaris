@@ -11,18 +11,20 @@ import {
   useRef,
   useState,
 } from "react";
-import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
-import { LoadErrorNotice } from "../catalog/products-page-parts";
-import { shownListCount } from "../catalog/list-page-model";
+import { ResultNotice } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { OfflineNotice } from "../app-shell/offline-notice";
+import { shownListCount } from "../catalog/list-page-model";
+import { LoadErrorNotice } from "../catalog/products-page-parts";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
-import { focusLater } from "../lib/focus";
 import { useCurrentOrganization } from "../lib/current-organization";
-import { useStoreToday } from "../lib/use-store-today";
+import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
-import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
 import { readWithRetry } from "../lib/read-with-retry";
+import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useStoreToday } from "../lib/use-store-today";
 import {
   createOfflineCustomer,
   type PendingCustomer,
@@ -60,14 +62,12 @@ import {
   newCustomerSubject,
   STATUS_OPTIONS,
 } from "./customers-model";
+import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
 import {
   findLocalDuplicates,
   listLocalCustomers,
   toLocalCustomerRow,
 } from "./local-customers";
-import { OfflineNotice } from "../app-shell/offline-notice";
-import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
-import { ResultNotice } from "@/ui/result-notice";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
@@ -130,6 +130,9 @@ export function CustomersPage() {
   // the form is a dialog: it opens for a new customer or for an edit, and the draft is only cleared once it has closed
   const [formOpen, setFormOpen] = useState(false);
   const customerLoadSequence = useRef(0);
+  const newestLoad = useRef<{ read: Promise<boolean>; sequence: number } | null>(
+    null
+  );
   const feedbackRef = useRef<HTMLDivElement>(null);
   const newButtonRef = useRef<HTMLButtonElement>(null);
   // where the focus goes back to when the form closes without a message to read: what opened it
@@ -160,7 +163,11 @@ export function CustomersPage() {
     }
   }, [feedbackFocus]);
 
-  const loadCustomers = useCallback(
+  /**
+   * False only when no read of the list concluded for the screen: a read overtaken by a newer one answers with the
+   * newer one's result, and with false when nothing took its place (the screen left or the tab changed meanwhile).
+   */
+  const readCustomers = useCallback(
     async (
       targetOrganizationId: string,
       targetStatus: CustomerListStatus
@@ -181,21 +188,35 @@ export function CustomersPage() {
         );
         if (requestSequence === customerLoadSequence.current) {
           setCustomers(result.customers);
+          return true;
         }
-        return true;
       } catch (caughtError) {
         if (requestSequence === customerLoadSequence.current) {
           setLoadError(customerErrorMessage(caughtError, "load"));
           return false;
         }
-        return true;
       } finally {
         if (requestSequence === customerLoadSequence.current) {
           setIsLoading(false);
         }
       }
+      const newest = newestLoad.current;
+      return newest !== null && newest.sequence !== requestSequence
+        ? newest.read
+        : false;
     },
     []
+  );
+  const loadCustomers = useCallback(
+    (
+      targetOrganizationId: string,
+      targetStatus: CustomerListStatus
+    ): Promise<boolean> => {
+      const read = readCustomers(targetOrganizationId, targetStatus);
+      newestLoad.current = { read, sequence: customerLoadSequence.current };
+      return read;
+    },
+    [readCustomers]
   );
 
   const usesLocalRows = workspace !== null;
@@ -206,6 +227,7 @@ export function CustomersPage() {
     loadCustomers(organizationId, status);
     return () => {
       customerLoadSequence.current += 1;
+      newestLoad.current = null;
     };
   }, [loadCustomers, organizationId, status, usesLocalRows]);
 
