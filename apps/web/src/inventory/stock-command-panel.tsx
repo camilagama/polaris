@@ -34,6 +34,7 @@ import {
   isStockDraftChanged,
   mapStockError,
   markBalanceUnread,
+  markListRead,
   prepareStockSubmission,
   receiveNeedsCost,
   requestDiscardStock,
@@ -81,8 +82,8 @@ interface StockCommandPanelProps {
     balance: InventoryBalanceReadModel,
     updatedAt: string | null
   ) => void;
-  /** The variant or its product changed under the screen. */
-  onReloadList: () => void;
+  /** The variant or its product changed under the screen: reads the list again, and the answer says whether that read worked. */
+  onReloadList: () => Promise<boolean> | undefined;
   /** The receive panel is blocked by the unknown cost of the units on hand: open the cost panel in its place. */
   onInformCost?: ((target: StockTarget) => void) | undefined;
   /** Opened above the list (the link from the sale): no row above says the variant or its balance, so the line under the title does. Inside a row the row already says both and the line is left out. */
@@ -380,7 +381,13 @@ export function StockCommandPanel({
         refreshBalance(failure).catch(() => undefined);
       }
       if (failure.reloadList) {
-        onReloadList();
+        onReloadList()
+          ?.then((read) => {
+            if (read && mounted.current) {
+              setState((current) => markListRead(current, failure));
+            }
+          })
+          .catch(() => undefined);
       }
     },
     [onReloadList, refreshBalance]

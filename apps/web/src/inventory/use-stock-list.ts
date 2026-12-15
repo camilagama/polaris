@@ -29,6 +29,13 @@ import {
 
 const SEARCH_DELAY_MS = 300;
 
+interface ReloadWaiter {
+  /** Set once the read that was asked for has started, so an older read finishing first does not answer for it. */
+  armed: boolean;
+  organizationId: string;
+  settle: (read: boolean) => void;
+}
+
 interface StockList {
   /** Applies a balance a command returned to its row. */
   applyBalance: (
@@ -40,7 +47,8 @@ interface StockList {
   /** The filter the list is being read for; the rows on screen are "load more"-able only when read for the same one. */
   listKey: string;
   loadMore: () => void;
-  reload: () => void;
+  /** Reads the list again; the answer says whether the read that settled it succeeded (a newer read replaces an older one). */
+  reload: () => Promise<boolean>;
   setFilters: (changes: Partial<StockFilters>) => void;
   state: StockListState;
 }
@@ -66,6 +74,7 @@ export function useStockList(
   const [reloadVersion, setReloadVersion] = useState(0);
   const withCover = useMediaThumbsEnabled();
   const latest = useRef(0);
+  const waiters = useRef<ReloadWaiter[]>([]);
   const debouncedQuery = useDebouncedValue(filters.query, SEARCH_DELAY_MS);
   const { includeArchived, stock, unknownCost } = filters;
   const effective = useMemo<StockFilters>(
@@ -86,6 +95,20 @@ export function useStockList(
     // A new search, filter, organization or explicit reload starts over.
     latest.current += 1;
     const request = latest.current;
+    // a read asked for another organization is never answered: nothing is said about it
+    waiters.current = waiters.current.filter(
+      (waiter) => waiter.organizationId === organizationId
+    );
+    for (const waiter of waiters.current) {
+      waiter.armed = true;
+    }
+    const settleWaiters = (read: boolean) => {
+      const settled = waiters.current.filter((waiter) => waiter.armed);
+      waiters.current = waiters.current.filter((waiter) => !waiter.armed);
+      for (const waiter of settled) {
+        waiter.settle(read);
+      }
+    };
     setState(stockLoading);
     if (localWriter && localOutbox && localVersion >= 0) {
       readLocalCatalog(localWriter, localOutbox)
@@ -109,10 +132,12 @@ export function useStockList(
               effective
             )
           );
+          settleWaiters(true);
         })
         .catch((error: unknown) => {
           if (request === latest.current) {
             setState((current) => stockLoadFailed(current, error, listKey));
+            settleWaiters(false);
           }
         });
       return () => {
@@ -129,11 +154,13 @@ export function useStockList(
       .then((page) => {
         if (request === latest.current) {
           setState((current) => stockLoaded(current, page, listKey, effective));
+          settleWaiters(true);
         }
       })
       .catch((error: unknown) => {
         if (request === latest.current) {
           setState((current) => stockLoadFailed(current, error, listKey));
+          settleWaiters(false);
         }
       });
     return () => {
@@ -178,8 +205,12 @@ export function useStockList(
   }, [effective, listKey, organizationId, state, withCover]);
 
   const reload = useCallback(
-    () => setReloadVersion((version) => version + 1),
-    []
+    () =>
+      new Promise<boolean>((settle) => {
+        waiters.current.push({ armed: false, organizationId, settle });
+        setReloadVersion((version) => version + 1);
+      }),
+    [organizationId]
   );
   const setFilters = useCallback(
     (changes: Partial<StockFilters>) =>
