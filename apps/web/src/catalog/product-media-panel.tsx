@@ -570,12 +570,12 @@ export function ProductMediaPanel({
         return;
       }
       event.preventDefault();
-      setCrop((current) => {
-        return adjustCropWithKey(current, event.key, {
+      setCrop((current) =>
+        adjustCropWithKey(current, event.key, {
           alt: event.altKey,
           shift: event.shiftKey,
-        });
-      });
+        })
+      );
       setUploadCommandId(crypto.randomUUID());
     },
     [isUploading]
