@@ -22,6 +22,7 @@ import {
   EMPTY_SUPPORT,
   EMPTY_TITLE,
   LOADING_TEXT,
+  listUpdatePromise,
   OFFLINE_TEXT,
   RECOGNIZING_PATIENCE_MS,
   type Recognition,
@@ -342,6 +343,7 @@ export function DevicesPage() {
   const [endOtherSessions, setEndOtherSessions] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
+  const promisedUpdate = useRef<{ full: string; unread: string } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [focusTick, setFocusTick] = useState(0);
   const currentDeviceId = runtime?.context()?.deviceId ?? null;
@@ -363,6 +365,9 @@ export function DevicesPage() {
   }, []);
 
   useEffect(() => {
+    // the read that starts now is the one a refusal promised, if one did
+    const asked = promisedUpdate.current;
+    promisedUpdate.current = null;
     if (sessionOver) {
       return; // the session is gone: the list would only come back as a refusal
     }
@@ -390,6 +395,12 @@ export function DevicesPage() {
           }
         }
         setLoadFailed(devicesLoadError(cause));
+        if (asked) {
+          // only the message that made the promise is taken back: another one stays
+          setActionError((shown) =>
+            shown === asked.full ? asked.unread : shown
+          );
+        }
       });
     return () => {
       current = false;
@@ -456,6 +467,7 @@ export function DevicesPage() {
           }
         } else {
           setActionError(failure.text);
+          promisedUpdate.current = listUpdatePromise(failure.text);
           if (failure.uncertain) {
             closed = false;
           } else {
