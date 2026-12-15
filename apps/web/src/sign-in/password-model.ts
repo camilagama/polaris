@@ -17,8 +17,11 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const TURNSTILE_HEADER = "x-turnstile-token";
 const TOKEN_FRAGMENT = /^#token=([^&]+)$/;
 const TOKEN_MAX_LENGTH = 2048;
-// one @, something before it, a dot after it, no space: the server checks the rest
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The pattern of zod's `z.email()` (zod/v4/core/regexes, 4.6.7), which Better Auth runs on the e-mail of sign-up and
+// sign-in (400 INVALID_EMAIL). The screen refuses exactly what that check refuses; password-model-email-server-rule.test.ts
+// compares the two on a list of samples. Copied because apps/web does not import zod: update it with the zod version.
+const EMAIL_PATTERN =
+  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
 
 /** What came back: the status and the code of the error, if any. `status: 0` is "no answer". */
 export interface AuthAnswer {
@@ -110,13 +113,13 @@ export function takeFragmentToken(
 
 export type EmailProblem = "invalid" | "required";
 
-/** Only the shape: whether the address has an account is never said here. */
+/** Whether the address is one the auth server accepts; whether it has an account is never said here. */
 export function emailProblem(value: string): EmailProblem | null {
   const trimmed = value.trim();
   if (trimmed.length === 0) {
     return "required";
   }
-  return EMAIL_SHAPE.test(trimmed) ? null : "invalid";
+  return EMAIL_PATTERN.test(trimmed) ? null : "invalid";
 }
 
 export type NewPasswordProblem =

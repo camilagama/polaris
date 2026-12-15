@@ -293,7 +293,8 @@ describe("the fixed amount of a fee", () => {
     };
     // the same value typed by the person, with the comma, is what the field already showed
     expect(typed("0,50")).toBe(base);
-    expect(typed("0,5")).not.toBe(base);
+    expect(typed("0,5")).toBe(base);
+    expect(typed("0,6")).not.toBe(base);
   });
 });
 
@@ -459,6 +460,43 @@ describe("profileDraftKey and decimalInputValue", () => {
     expect(profileDraftKey(withPercentage("1.000,50"))).not.toBe(
       profileDraftKey(withPercentage("1000.50"))
     );
+  });
+
+  it("reads a rate by its value, so trailing zeros are not a change and a different value or invalid text is", () => {
+    const withRate = (
+      value: string,
+      slot: "processingFee" | "anticipationFee" = "processingFee"
+    ) =>
+      named("Maquininha", {
+        [slot]: {
+          ...blankFee(),
+          fixedAmount: value,
+          mode: "fixed_and_percentage",
+          percentage: value,
+        },
+      });
+    for (const slot of ["processingFee", "anticipationFee"] as const) {
+      const same = (a: string, b: string) =>
+        expect(profileDraftKey(withRate(a, slot))).toBe(
+          profileDraftKey(withRate(b, slot))
+        );
+      const different = (a: string, b: string) =>
+        expect(profileDraftKey(withRate(a, slot))).not.toBe(
+          profileDraftKey(withRate(b, slot))
+        );
+      same("2,50", "2,5");
+      same("2.5", "2,5");
+      same("10", "10,00");
+      same("0,50", "0,5");
+      same("02,5", "2,5");
+      different("2,5", "2,6");
+      different("10", "100");
+      different("0,10", "0,01");
+      different("2,5", "2,5x");
+      different("abc", "2,5");
+      different("", "0");
+      different("0,1000000000000000000001", "0,1");
+    }
   });
 
   it("turns the comma of the keyboard into the point, unless the text has both", () => {

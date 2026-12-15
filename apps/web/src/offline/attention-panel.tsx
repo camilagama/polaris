@@ -344,6 +344,7 @@ function ItemCard({
                   hidden ? maskMoney(item.title, MASKED_SPOKEN) : item.title
                 }`}
                 className="px-1"
+                size="sm"
                 variant="ghost"
               />
             }

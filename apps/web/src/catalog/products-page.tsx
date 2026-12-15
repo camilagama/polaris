@@ -938,6 +938,7 @@ export function ProductsPage() {
             ) : null}
             {/* while the dialog is open it covers this part of the screen: what the actions say is said inside it */}
             <ResultNotice
+              className={REGISTRY_LIST_WIDTH}
               error={dialogShown ? null : feedbackError.message}
               errorExtra={<LimitHelp help={shownLimitHelp} />}
               notice={dialogShown ? null : notice}
