@@ -452,7 +452,7 @@ test("as recusas do pedido: limite de 3, já em preparo e o 503 que não se repe
     lists: [
       [],
       (route) =>
-        route.fulfill(refusal("SERVICE_UNAVAILABLE", 503, "server_busy")),
+        route.fulfill(refusal("INTERNAL_SERVER_ERROR", 500, "list_failed")),
       [copy()],
     ],
     requests: [
@@ -515,10 +515,13 @@ test("a lista que responde depois do pedido não tira da tela a cópia recém-pe
     lists: [
       async (route) => {
         await held;
-        await route.fulfill(rpc({ exports: [] }));
+        await route.fulfill(rpc({ exports: [] })).catch(() => undefined);
       },
     ],
   });
+  const cancelledList = page.waitForEvent("requestfailed", (request) =>
+    request.url().includes("/rpc/dataExport/list")
+  );
   await askButton(page).click();
   await expect(list(page)).toContainText("Preparando sua cópia.");
   await expect(
@@ -526,10 +529,9 @@ test("a lista que responde depois do pedido não tira da tela a cópia recém-pe
       "Cópia pedida. Preparando: pode levar até uma hora. Você pode sair e voltar."
     )
   ).toBeVisible();
-  const lateList = page.waitForResponse("**/rpc/dataExport/list");
+  // the read sent before the request is cancelled by the screen, and what it would have answered never lands
+  await cancelledList;
   release();
-  await lateList;
-  // the late answer of the read sent before the request is dropped
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(resolve))
   );

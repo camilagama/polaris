@@ -323,6 +323,51 @@ describe("a recusa de cancelar ou devolver cuja releitura da venda falhou", () =
     LONG_JOURNEY
   );
 
+  it.each([
+    [
+      "cancelar: já tem devoluções",
+      "cancel",
+      "sale_has_returns",
+      HAS_RETURNS_SHORT,
+      HAS_RETURNS_FULL,
+    ],
+    [
+      "cancelar: motivo desconhecido",
+      "cancel",
+      "outro_motivo",
+      STATE_CHANGED_SHORT,
+      STATE_CHANGED_FULL,
+    ],
+    [
+      "devolver: venda cancelada",
+      "return",
+      "sale_not_returnable",
+      NOT_RETURNABLE_SHORT,
+      NOT_RETURNABLE_FULL,
+    ],
+  ] as const)(
+    "%s: com a releitura rejeitada, a página diz a frase curta e o erro de carga segue",
+    async (_label, action, reason, short, full) => {
+      getSale
+        .mockResolvedValueOnce(detail())
+        .mockRejectedValue(new Error(READ_FAILED));
+      if (action === "cancel") {
+        cancelSale.mockRejectedValue(refusal("CONFLICT", reason));
+      } else {
+        returnSale.mockRejectedValue(refusal("CONFLICT", reason));
+      }
+      renderPage();
+      await (action === "cancel" ? confirmCancel() : confirmReturn());
+
+      await screen.findByText(LOAD_ERROR, { exact: false });
+      await waitFor(() => expect(pageText()).toContain(short));
+      expect(pageText()).not.toContain(full);
+      expect(pageText()).not.toContain(RELOADED);
+      expect(pageText()).toContain(LOAD_ERROR);
+    },
+    LONG_JOURNEY
+  );
+
   it(
     "a releitura ultrapassada que falha não derruba a mais nova que leu: o aviso segue completo",
     async () => {
