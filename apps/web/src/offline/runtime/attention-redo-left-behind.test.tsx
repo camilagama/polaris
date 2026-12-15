@@ -29,7 +29,7 @@ vi.mock("./logout-control", () => ({
 }));
 
 import { REDO_BUSY_MESSAGE } from "../sale-redo";
-import { readSaleRedos } from "../sale-redo-storage";
+import { readSaleRedos, startSaleRedo } from "../sale-redo-storage";
 import { AttentionPage, redoSale } from "./attention-page";
 import { RuntimeContext } from "./runtime-context";
 
@@ -148,6 +148,24 @@ describe("redoSale with the server read still on its way", () => {
     expect(await redoing).toEqual({ message: REDO_BUSY_MESSAGE });
     expect(draftOf()).toEqual(before);
     expect(redosOf()).toEqual([]);
+  });
+
+  it("opens Vender and writes no second draft when the draft opened meanwhile is this same sale", async () => {
+    const read = deferred<typeof answer>();
+    listBalances.mockReturnValue(read.promise);
+    const redoing = redoSale(REFUSED, outbox, ORG, NAMESPACE, SAO_PAULO);
+    await waitFor(() => expect(listBalances).toHaveBeenCalledTimes(1));
+    writeSaleDraft(sessionStorageOrNull(), ORG, otherSaleDraft());
+    startSaleRedo(browserStorage(), NAMESPACE, REFUSED, A_MINUTE_LATER);
+    const before = draftOf();
+    const redosBefore = redosOf();
+
+    read.resolve(answer);
+
+    expect(await redoing).toBe("opened");
+    expect(draftOf()).toEqual(before);
+    expect(redosOf()).toEqual(redosBefore);
+    expect(redosOf()).toHaveLength(1);
   });
 
   it("opens Vender as before when nothing happened while the server answered", async () => {

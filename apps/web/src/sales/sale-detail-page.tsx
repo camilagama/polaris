@@ -270,7 +270,7 @@ function SaleDetailContent({
     );
     try {
       const value = await readWithRetry(
-        () => orpcClient.sale.get({ organizationId, saleId }),
+        (signal) => orpcClient.sale.get({ organizationId, saleId }, { signal }),
         { isCurrent: () => isLatestRequest(sequence.current, token) }
       );
       if (isLatestRequest(sequence.current, token)) {
@@ -289,6 +289,9 @@ function SaleDetailContent({
 
   useEffect(() => {
     loadDetail().catch(() => undefined);
+    return () => {
+      nextRequestToken(sequence.current);
+    };
   }, [loadDetail]);
 
   const handleRetry = useCallback(() => {
