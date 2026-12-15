@@ -11,20 +11,18 @@ import {
   useRef,
   useState,
 } from "react";
-import { ResultNotice } from "@/ui/result-notice";
-import { SegmentedFilter } from "@/ui/segmented-filter";
-import { OfflineNotice } from "../app-shell/offline-notice";
-import { shownListCount } from "../catalog/list-page-model";
-import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
+import { LoadErrorNotice } from "../catalog/products-page-parts";
+import { shownListCount } from "../catalog/list-page-model";
+import { SegmentedFilter } from "@/ui/segmented-filter";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
-import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
-import { orpcClient } from "../lib/orpc";
-import { readWithRetry } from "../lib/read-with-retry";
-import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
-import { useHoldSwap } from "../lib/unsent-work";
+import { useCurrentOrganization } from "../lib/current-organization";
 import { useStoreToday } from "../lib/use-store-today";
+import { orpcClient } from "../lib/orpc";
+import { isConnectionFailure, rpcErrorCode } from "../lib/rpc-error";
+import { readWithRetry } from "../lib/read-with-retry";
+import { useHoldSwap } from "../lib/unsent-work";
 import {
   createOfflineCustomer,
   type PendingCustomer,
@@ -62,12 +60,14 @@ import {
   newCustomerSubject,
   STATUS_OPTIONS,
 } from "./customers-model";
-import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
 import {
   findLocalDuplicates,
   listLocalCustomers,
   toLocalCustomerRow,
 } from "./local-customers";
+import { OfflineNotice } from "../app-shell/offline-notice";
+import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
+import { ResultNotice } from "@/ui/result-notice";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
