@@ -9,6 +9,9 @@ import { StatePanel } from "./state-panel";
 /** The way back of the 404 and of the failure of a screen is the Início (`/`), not the sale. */
 const HOME_LINK = /<a[^>]*href="\/"[^>]*>Ir para o Início<\/a>/;
 
+const CONTROL_CLASSES = /<(?:a|button)[^>]*class="([^"]*)"/g;
+const HEIGHT_CLASS = /(?:^|\s)h-ctl-[a-z]+(?=\s|$)/;
+
 const H1_WITH_ID = /<h1[^>]*id="t"[^>]*>/;
 const H2_WITH_ID = /<h2[^>]*id="t"[^>]*>/;
 
@@ -27,6 +30,21 @@ describe("the panels of the 404 and of the failure of a screen", () => {
     expect(html).toContain("Esta tela não abriu");
     expect(html).toMatch(HOME_LINK);
     expect(html).not.toContain("Ir para Vender");
+  });
+
+  it("give the outline button the height of the main one beside it", () => {
+    const boundary = new ErrorBoundary({ children: null });
+    boundary.state = { chunkFailed: false, failed: true };
+    const panels = [
+      renderToStaticMarkup(<NotFoundPage pathname="/nada" />),
+      renderToStaticMarkup(boundary.render() as ReactElement),
+    ];
+    for (const html of panels) {
+      const heights = [...html.matchAll(CONTROL_CLASSES)]
+        .map((match) => match[1]?.match(HEIGHT_CLASS)?.[0]?.trim())
+        .filter(Boolean);
+      expect(heights).toEqual(["h-ctl-xl", "h-ctl-xl"]);
+    }
   });
 
   it("draw the heading as the h1 of the page, and as an h2 inside a tab", () => {

@@ -11,6 +11,7 @@ import {
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { ProductThumbnail } from "../catalog/product-thumbnail";
+import { STOCK_QUERY_MAX } from "../catalog/products-link-model";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import {
   Combobox,
@@ -273,6 +274,7 @@ export function VariantSearch({
             // the search is cheap to type again: it does not hold the swap of the build (pwa/swap-guard.ts)
             data-swap-ignore=""
             id={searchId}
+            maxLength={STOCK_QUERY_MAX}
             onKeyDown={handleKeyDown}
             placeholder="Produto, variante ou SKU"
             type="search"

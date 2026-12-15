@@ -139,7 +139,7 @@ export class ErrorBoundary extends Component<
             >
               {RETRY_TEXT}
             </Button>
-            <LinkButton href="/" variant="outline">
+            <LinkButton href="/" size="xl" variant="outline">
               Ir para o Início
             </LinkButton>
           </>
