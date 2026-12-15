@@ -1,7 +1,7 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { type ReactNode, useCallback } from "react";
+import { type FocusEventHandler, type ReactNode, useCallback } from "react";
 import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
@@ -180,10 +180,14 @@ export function PlanLoading() {
 /** The plan could not be read: what happened, and "Tentar novamente" when it may help. */
 export function PlanLoadError({
   busy,
+  onBlur,
+  onFocus,
   onRetry,
   refusal,
 }: {
   busy?: boolean;
+  onBlur?: FocusEventHandler<HTMLButtonElement>;
+  onFocus?: FocusEventHandler<HTMLButtonElement>;
   onRetry: () => void;
   refusal: Refusal;
 }) {
@@ -197,7 +201,9 @@ export function PlanLoadError({
           <RetryButton
             aria-busy={busy}
             aria-disabled={busy ? true : undefined}
+            onBlur={onBlur}
             onClick={onRetry}
+            onFocus={onFocus}
           />
         ) : null}
       </AlertDescription>
