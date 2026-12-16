@@ -16,7 +16,7 @@ import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { shownListCount } from "../catalog/list-page-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
-import { focusLater } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { useStoreToday } from "../lib/use-store-today";
@@ -97,9 +97,8 @@ async function keepLocalRow(
 function focusDuplicatesHeadingIfLost(): void {
   const active = document.activeElement;
   const lost =
-    !active ||
-    active === document.body ||
-    active.getAttribute("role") === "dialog" ||
+    focusIsLost() ||
+    active?.getAttribute("role") === "dialog" ||
     (active instanceof HTMLButtonElement && active.type === "submit");
   if (lost) {
     document.getElementById("customer-duplicate-heading")?.focus();

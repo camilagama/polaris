@@ -15,7 +15,7 @@ import { FieldSet } from "@/ui/field";
 import { MoneyText } from "@/ui/hidden-values";
 import { InsetBlock } from "@/ui/inset-block";
 import { formatBrlCents } from "../lib/format";
-import { focusLater } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useHoldSwap } from "../lib/unsent-work";
@@ -200,13 +200,10 @@ function useFocusRefusedField(
  * The focus fell with the control that went off (or is on the page itself), or sits where the panel leaves it on its
  * own: no control of the person's choosing has it.
  */
-function focusIsLost(...resting: Array<HTMLElement | null>): boolean {
+function focusIsLostOrResting(...resting: Array<HTMLElement | null>): boolean {
   const active = document.activeElement;
   return (
-    !(active instanceof HTMLElement) ||
-    active === document.body ||
-    resting.includes(active) ||
-    active.matches(":disabled")
+    focusIsLost() || (active instanceof HTMLElement && resting.includes(active))
   );
 }
 
@@ -320,7 +317,7 @@ export function StockCommandPanel({
     if (
       noticeAsked > 0 &&
       notice &&
-      focusIsLost(panelRef.current, summaryRef.current)
+      focusIsLostOrResting(panelRef.current, summaryRef.current)
     ) {
       notice.focus();
     }
