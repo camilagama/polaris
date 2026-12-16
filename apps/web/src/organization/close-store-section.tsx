@@ -172,7 +172,11 @@ function useClosureRenewal(
     const ask = async () => {
       try {
         const facts = await readWithRetry(
-          () => orpcClient.organization.closureFacts({ organizationId }),
+          (signal) =>
+            orpcClient.organization.closureFacts(
+              { organizationId },
+              { signal }
+            ),
           { isCurrent: () => current }
         );
         if (current) {

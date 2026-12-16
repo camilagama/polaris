@@ -6,7 +6,7 @@ import { RPCLink } from "@orpc/client/fetch";
 import { traverseContractProcedures } from "@orpc/server";
 import type { ProcedureMeta } from "@polaris/contracts";
 import { polarisContract } from "@polaris/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NoWorkerAnswerError } from "./connection";
 import { MediaUploadHttpError } from "./media-upload";
 import { readWithRetry } from "./read-with-retry";
@@ -290,6 +290,123 @@ describe("readWithRetry", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("readWithRetry: the screen leaves during the wait between tries", () => {
+  const options = (isCurrent: () => boolean) => ({
+    isCurrent,
+    isOnline: () => true,
+    mayRetry: () => true,
+    random: () => 0.5,
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-15T15:00:00.000Z") });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ends the wait before the first retry within 250 ms, with the failure of the try and no other call", async () => {
+    let current = true;
+    const failure = unavailable();
+    const read = vi.fn<() => Promise<string>>().mockRejectedValue(failure);
+    const reading = readWithRetry(
+      read,
+      options(() => current)
+    );
+    const settled = vi.fn();
+    reading.then(settled, settled);
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(read).toHaveBeenCalledTimes(1);
+    current = false;
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(settled).toHaveBeenCalledWith(failure);
+    await expect(reading).rejects.toBe(failure);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("ends the wait before the last retry within 250 ms: two calls in all", async () => {
+    let current = true;
+    const failure = unavailable();
+    const read = vi.fn<() => Promise<string>>().mockRejectedValue(failure);
+    const reading = readWithRetry(
+      read,
+      options(() => current)
+    );
+    const settled = vi.fn();
+    reading.then(settled, settled);
+
+    await vi.advanceTimersByTimeAsync(1500 + 100);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(settled).not.toHaveBeenCalled();
+    current = false;
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(settled).toHaveBeenCalledWith(failure);
+    await expect(reading).rejects.toBe(failure);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("a wait that runs to its end leaves no timer behind and the retry still happens", async () => {
+    const read = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(unavailable())
+      .mockResolvedValue("ok");
+    const reading = readWithRetry(
+      read,
+      options(() => true)
+    );
+
+    await vi.advanceTimersByTimeAsync(1500);
+
+    await expect(reading).resolves.toBe("ok");
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("also cuts short a wait passed by the caller", async () => {
+    let current = true;
+    const failure = unavailable();
+    const read = vi.fn<() => Promise<string>>().mockRejectedValue(failure);
+    const reading = readWithRetry(read, {
+      ...options(() => current),
+      wait: () => new Promise<void>(() => undefined),
+    });
+    const settled = vi.fn();
+    reading.then(settled, settled);
+
+    await vi.advanceTimersByTimeAsync(100);
+    current = false;
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(settled).toHaveBeenCalledWith(failure);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("without isCurrent the wait is the whole wait", async () => {
+    const read = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(unavailable())
+      .mockResolvedValue("ok");
+    const reading = readWithRetry(read, {
+      isOnline: () => true,
+      mayRetry: () => true,
+      random: () => 0.5,
+    });
+
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(read).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(reading).resolves.toBe("ok");
   });
 });
 
