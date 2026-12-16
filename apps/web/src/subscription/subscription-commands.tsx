@@ -40,6 +40,7 @@ import {
   type OwnerCommand,
   overdueText,
   REASON_HINT,
+  REASON_LIMIT_TEXT,
   REASON_MAX,
   reasonOf,
   refundDialogText,
@@ -252,6 +253,7 @@ function CancelRenewalDialog({
     onReread();
   }, [onOpenChange, onReread]);
   const text = cancelDialogText(plan);
+  const atLimit = reason.length >= REASON_MAX;
   return (
     <Dialog onOpenChange={guarded} open={open}>
       <DialogContent showCloseButton={false}>
@@ -260,12 +262,19 @@ function CancelRenewalDialog({
           <DialogDescription>{text.description}</DialogDescription>
         </DialogHeader>
         <WhatChanges plan={plan} />
+        <p className="sr-only" role="status">
+          {atLimit ? REASON_LIMIT_TEXT : ""}
+        </p>
         <Field>
           <FieldLabel htmlFor="subscription-cancel-reason">
             Por que está cancelando? <OptionalMark />
           </FieldLabel>
           <Textarea
-            aria-describedby="subscription-cancel-reason-hint"
+            aria-describedby={
+              atLimit
+                ? "subscription-cancel-reason-hint subscription-cancel-reason-limit"
+                : "subscription-cancel-reason-hint"
+            }
             id="subscription-cancel-reason"
             maxLength={REASON_MAX}
             onChange={typeReason}
@@ -276,6 +285,11 @@ function CancelRenewalDialog({
           <FieldDescription id="subscription-cancel-reason-hint">
             {REASON_HINT}
           </FieldDescription>
+          {atLimit ? (
+            <FieldDescription id="subscription-cancel-reason-limit">
+              {REASON_LIMIT_TEXT}
+            </FieldDescription>
+          ) : null}
         </Field>
         {refusal ? (
           <RefusalAlert focusOnShow onReread={reread} refusal={refusal} />
