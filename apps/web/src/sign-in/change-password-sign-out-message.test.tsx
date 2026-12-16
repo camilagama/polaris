@@ -115,6 +115,8 @@ describe("Trocar senha: a falha ao sair", () => {
     const alerts = failureAlerts();
     expect(alerts).toHaveLength(1);
     expect(FAILURE_TEXTS).toContain(alerts[0]?.textContent);
+    expect(alerts[0]?.getAttribute("data-slot")).toBe("alert");
+    expect(alerts[0]?.tagName).not.toBe("P");
   });
 
   it("devolve o foco ao botão de sair", async () => {
