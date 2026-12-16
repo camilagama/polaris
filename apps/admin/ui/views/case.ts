@@ -12,6 +12,7 @@ import {
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
 import { caseProblemText } from "../refusal";
+import { textCount } from "../text-count";
 import type { ClosedSupportCase, SupportCaseDetail } from "../types";
 import { type AccessMessage, type AccessView, accessView } from "./access";
 import { newCaseLink, storePath } from "./case-links";
@@ -293,10 +294,11 @@ export function caseView(tools: ScreenTools): HTMLElement {
       class: "field-error",
       id: "resolucao-erro",
     });
-    const counter = dom.el(
-      "p",
-      { class: "hint", id: "resolucao-contador" },
-      `0 de ${MAX_RESOLUTION_LENGTH} caracteres`
+    const { counter, count, warning } = textCount(
+      dom,
+      "resolucao",
+      "Resolução",
+      MAX_RESOLUTION_LENGTH
     );
     let sending = false;
     let typed = "";
@@ -343,6 +345,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
         resolution,
         resolutionError,
         counter,
+        warning,
         dom.el(
           "p",
           { class: "hint", id: "resolucao-dica" },
@@ -493,7 +496,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
     resolution.addEventListener("input", () => {
       resolutionError.textContent = "";
       resolution.removeAttribute("aria-invalid");
-      counter.textContent = `${[...resolution.value.trim()].length} de ${MAX_RESOLUTION_LENGTH} caracteres`;
+      count(resolution.value);
     });
     start();
     return panel;

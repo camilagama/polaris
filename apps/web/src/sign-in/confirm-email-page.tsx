@@ -9,6 +9,7 @@ import {
 } from "react";
 import { documentTitle } from "../app-shell/navigation-model";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { isCompleteEmail } from "./entry-progressive";
 import {
   BackToSignIn,
   ChallengeArea,
@@ -69,6 +70,13 @@ function ConfirmEmailForm({
   const [resent, setResent] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 
+  const handleTyped = useCallback((value: string) => {
+    setTyped(value);
+    if (isCompleteEmail(value)) {
+      setEmailError(null);
+    }
+  }, []);
+
   const submit = useCallback(
     async (event: FormEvent) => {
       event.preventDefault();
@@ -125,7 +133,7 @@ function ConfirmEmailForm({
             id={`${formId}-email`}
             label={EMAIL_LABEL}
             name="email"
-            onChange={setTyped}
+            onChange={handleTyped}
             value={typed}
           />
         ) : null}
