@@ -186,7 +186,10 @@ export function storeActionsView(
       [RECORD_LABEL, text.audit],
     ]);
 
-  const readState = async (focusResult = false): Promise<boolean> => {
+  const readState = async (
+    focusResult = false,
+    fail: (text: string) => void = stateNotice.alert
+  ): Promise<boolean> => {
     reading += 1;
     const mine = reading;
     status = null;
@@ -204,7 +207,7 @@ export function storeActionsView(
       read?.id !== item.organizationId ||
       typeof read.status !== "string"
     ) {
-      stateNotice.alert(
+      fail(
         answer.ok
           ? PROBLEM_TEXT.failed
           : PROBLEM_TEXT[
@@ -443,7 +446,7 @@ export function storeActionsView(
   renderSuspension();
   renderInternal();
   if (maySuspend && mayRead) {
-    readState();
+    readState(false, stateNotice.readFailed);
   }
   return {
     internal: mayClassify

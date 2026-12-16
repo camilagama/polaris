@@ -94,7 +94,10 @@ export function incidentsView(tools: ScreenTools): HTMLElement {
     ]);
   };
 
-  const load = async (after: string | null) => {
+  const load = async (
+    after: string | null,
+    fail: (text: string) => void = notice.alert
+  ) => {
     const parameters = new URLSearchParams({ limit: PAGE_SIZE });
     if (after === null) {
       rows.replaceChildren();
@@ -112,11 +115,11 @@ export function incidentsView(tools: ScreenTools): HTMLElement {
     );
     busy(false);
     if (!answer.ok) {
-      notice.alert(PROBLEM_TEXT[answer.problem]);
+      fail(PROBLEM_TEXT[answer.problem]);
       return;
     }
     if (!Array.isArray(answer.data?.incidents)) {
-      notice.alert(PROBLEM_TEXT.failed);
+      fail(PROBLEM_TEXT.failed);
       return;
     }
     const added = answer.data.incidents.map(row);
@@ -152,7 +155,7 @@ export function incidentsView(tools: ScreenTools): HTMLElement {
     }
   });
 
-  load(null);
+  load(null, notice.readFailed);
   return dom.el(
     "section",
     { "aria-labelledby": "incidentes-titulo", class: "area" },
