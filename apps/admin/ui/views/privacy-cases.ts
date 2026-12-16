@@ -3,6 +3,7 @@ import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import type { Dom } from "../dom";
 import { storeNameInList } from "../dom";
+import { focusAdded } from "../focus-added";
 import { brasiliaMomentText } from "../format";
 import { createNotice } from "../notice";
 import {
@@ -243,9 +244,11 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     } else {
       moreButton.removeAttribute("hidden");
     }
-    notice.status(countText(shown, next !== null, state.empty));
-    if (after !== null) {
-      added[0]?.querySelector("a")?.focus();
+    const count = countText(shown, next !== null, state.empty);
+    if (after === null) {
+      notice.status(count);
+    } else {
+      focusAdded({ added, moreButton, notice, text: count });
     }
   };
 

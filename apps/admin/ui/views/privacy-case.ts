@@ -234,6 +234,11 @@ interface StepForm {
 export function privacyCaseView(tools: ScreenTools): HTMLElement {
   const { api, can, context, dom, now, who } = tools;
   const notice = createNotice(dom);
+  const screenTitle = dom.el(
+    "h2",
+    { id: "privacidade-caso-titulo", tabindex: "-1" },
+    "Atendimento de privacidade"
+  );
   const body = dom.el("div", { class: "case privacy-case" });
   const caseId = context.id;
   let turn = 0;
@@ -478,7 +483,10 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
       : dom.el("p", {}, PROBLEM_TEXT.forbidden);
 
   /** Reads the case; `after` says how the step before ended once the steps are shown again. */
-  const load = async (after?: () => void): Promise<boolean> => {
+  const load = async (
+    after?: () => void,
+    focusTitle = false
+  ): Promise<boolean> => {
     if (left) {
       return true;
     }
@@ -511,6 +519,9 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
       notice.clear();
     } else {
       after();
+    }
+    if (focusTitle) {
+      screenTitle.focus();
     }
     return true;
   };
@@ -855,7 +866,7 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
         }
       });
       reload.addEventListener("click", () => {
-        load();
+        load(undefined, true);
       });
       confirm.addEventListener("click", () => {
         if (!sending) {
@@ -992,11 +1003,7 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
   return dom.el(
     "section",
     { "aria-labelledby": "privacidade-caso-titulo", class: "area" },
-    dom.el(
-      "h2",
-      { id: "privacidade-caso-titulo" },
-      "Atendimento de privacidade"
-    ),
+    screenTitle,
     notice.element,
     body
   );
