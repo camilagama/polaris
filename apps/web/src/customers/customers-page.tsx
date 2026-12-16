@@ -90,6 +90,22 @@ async function keepLocalRow(
   }
 }
 
+/**
+ * The submit button is disabled while the check runs, and the browser lets the focus go (to the body or to the dialog
+ * itself). Someone who has already moved to another field keeps it there.
+ */
+function focusDuplicatesHeadingIfLost(): void {
+  const active = document.activeElement;
+  const lost =
+    !active ||
+    active === document.body ||
+    active.getAttribute("role") === "dialog" ||
+    (active instanceof HTMLButtonElement && active.type === "submit");
+  if (lost) {
+    document.getElementById("customer-duplicate-heading")?.focus();
+  }
+}
+
 /** Only an edit reads the list again on a conflict, so only an edit can tell whether that read happened. */
 function saveFailureText(
   caughtError: unknown,
@@ -588,12 +604,15 @@ export function CustomersPage() {
   /**
    * Where the focus goes when a save ends. A failure is said in the form, which is still open, and takes the person to
    * the alert; a save closes the form, and the focus goes to the notice when it has closed (`finalFocus`); a panel of
-   * possible duplicates keeps the focus where it was.
+   * possible duplicates takes the focus to its heading only when the check let it go (the disabled submit button
+   * drops it), and never to a button that would choose for the person.
    */
   const settleFocus = useCallback(
     (outcome: "duplicates" | "failed" | "saved") => {
       if (outcome === "failed") {
         focusFeedback();
+      } else if (outcome === "duplicates") {
+        focusLater(focusDuplicatesHeadingIfLost);
       }
     },
     [focusFeedback]
@@ -633,7 +652,7 @@ export function CustomersPage() {
       if (needsDuplicateCheck) {
         failureAction = "duplicate-check";
       }
-      // the panel of the possible duplicates is read by its own live region and the focus stays where it was (U-25)
+      // the panel of the possible duplicates is read by its own live region (U-25); the focus goes to its heading only if lost
       let outcome: "duplicates" | "failed" | "saved" = "failed";
       try {
         if (needsDuplicateCheck) {

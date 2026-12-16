@@ -223,7 +223,8 @@ interface DuplicatesProps {
 /**
  * The customers that look like the one being made (U-25). "Usar existente" is the main action; making another one is
  * the way out, in outline. The sentence for the screen reader is the live region of the form, which was there before
- * this appeared: a region that arrives already full is not read.
+ * this appeared: a region that arrives already full is not read. The heading takes the focus by code (never a button
+ * of the panel) when the check ends and the focus was lost.
  */
 function PossibleDuplicates({
   disabled,
@@ -233,7 +234,11 @@ function PossibleDuplicates({
 }: DuplicatesProps) {
   return (
     <FieldGroup aria-labelledby="customer-duplicate-heading" className="gap-1">
-      <h3 className="text-section" id="customer-duplicate-heading">
+      <h3
+        className="focus-ring rounded-sm text-section"
+        id="customer-duplicate-heading"
+        tabIndex={-1}
+      >
         Já existe cliente parecido
       </h3>
       <p className={SUPPORT_CLASS}>
