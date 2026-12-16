@@ -424,6 +424,5 @@ describe("a leitura das variantes que falha de vez", () => {
     expect(
       screen.getAllByRole("button", { name: "Tentar novamente" })
     ).toHaveLength(1);
-    cleanup();
   });
 });
