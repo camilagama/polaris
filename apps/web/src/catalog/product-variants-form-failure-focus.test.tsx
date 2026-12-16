@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import {
   emptyConfigurationDraft,
+  VARIANT_LIMIT_REACHED,
   variantErrorMessage,
   variantSkuErrorMessage,
 } from "./product-variants-model";
@@ -180,6 +181,34 @@ describe("a falha ao salvar as variantes leva o foco ao aviso", () => {
   });
 });
 
+const limitReached = {
+  code: "CONFLICT",
+  data: { reason: "entitlement_limit_reached" },
+  defined: true,
+  message: "x",
+};
+
+describe("a recusa pelo limite do plano ao salvar", () => {
+  it("leva o foco ao aviso, e o que foi escolhido continua na tela", async () => {
+    getVariants.mockResolvedValue(unconfigured(null));
+    await show();
+    const values = screen.getByLabelText("Valores de Cor");
+
+    await fail(
+      screen.getByRole("button", SAVE_BUTTON),
+      limitReached,
+      configureVariants
+    );
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(alertWith(VARIANT_LIMIT_REACHED))
+    );
+    expect(screen.getByRole("button", SAVE_BUTTON)).toBeTruthy();
+    expect(screen.getByLabelText("Valores de Cor")).toBe(values);
+    expect((values as HTMLTextAreaElement).value).toBe("Azul");
+  });
+});
+
 describe("a falha ao limpar o SKU leva o foco ao aviso", () => {
   it.each([
     ["comum", serverDown],
@@ -233,6 +262,41 @@ describe("o conflito cuja releitura volta já configurada", () => {
       expect(document.activeElement).toBe(container.firstElementChild);
     }
   );
+});
+
+describe("o conflito cuja releitura volta já configurada, com o foco em outro controle", () => {
+  it.each([
+    ["ao salvar", null, SAVE_BUTTON, configureVariants],
+    ["ao limpar o SKU", "ABC", CLEAR_SKU, setVariantSku],
+  ])("%s: o foco não se move", async (_name, sku, button, call) => {
+    getVariants.mockResolvedValueOnce(unconfigured(sku));
+    render(panel());
+    await screen.findByRole("button", SAVE_BUTTON);
+    const reread = deferred();
+    getVariants.mockReturnValueOnce(reread.promise);
+    const other = document.createElement("button");
+    other.textContent = "Outro controle";
+    document.body.append(other);
+
+    await fail(screen.getByRole("button", button), conflict, call);
+    const notice = alertWith(
+      sku === null
+        ? variantErrorMessage(conflict)
+        : variantSkuErrorMessage(conflict)
+    );
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+    act(() => other.focus());
+
+    await act(async () => {
+      reread.resolve(configured());
+      await reread.promise;
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", SAVE_BUTTON)).toBeNull()
+    );
+    expect(document.activeElement).toBe(other);
+    other.remove();
+  });
 });
 
 describe("o sucesso ao salvar", () => {

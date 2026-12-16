@@ -241,6 +241,24 @@ describe.each([devicesScreen, passwordScreen])(
       expect(document.activeElement).toBe(trigger);
     });
 
+    it("falha ao sair que chega com o foco em outro controle não o move", async () => {
+      await target.mount();
+      const trigger = button(target.trigger);
+      const other = document.createElement("button");
+      other.textContent = "Outro controle";
+      document.body.append(other);
+      const asking = deferred();
+      askLettingGo(asking);
+      await click(trigger);
+      expect(document.activeElement).toBe(document.body);
+      act(() => other.focus());
+      await answer(asking, { status: "sign_out_failed" });
+
+      expect(document.activeElement).toBe(other);
+      expect(document.activeElement).not.toBe(trigger);
+      other.remove();
+    });
+
     it("Ficar conectado devolve o foco ao botão que pediu a saída", async () => {
       const trigger = await openPanel(target);
       await click(button("Ficar conectado"));
