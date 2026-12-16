@@ -123,9 +123,7 @@ function RecentLoginRequired() {
           <div className="grid gap-3">
             <EntryAlert>{CHANGE_RECENT_REQUIRED}</EntryAlert>
             {logout.message ? (
-              <p className={SUPPORT_CLASS} role="alert">
-                {logout.message}
-              </p>
+              <EntryAlert focus={false}>{logout.message}</EntryAlert>
             ) : null}
             <Button
               className="w-full md:w-fit"
