@@ -13,9 +13,10 @@ vi.mock("../lib/current-organization", async () => {
   const react = await import("react");
   return {
     useOrganizationLoad: () => {
-      const [load, setLoad] = react.useState<OrganizationLoad>(
-        { message: "Sem conexão.", status: "error" }
-      );
+      const [load, setLoad] = react.useState<OrganizationLoad>({
+        message: "Sem conexão.",
+        status: "error",
+      });
       gate.setLoad = setLoad;
       return {
         billingSelfService: false,
