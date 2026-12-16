@@ -1,5 +1,5 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import type { ReactNode } from "react";
+import type { FocusEventHandler, ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { STALE_COPY_TITLE } from "../lib/read-wait-text";
 import { RetryButton } from "@/ui/retry-button";
@@ -11,12 +11,17 @@ import { RetryButton } from "@/ui/retry-button";
 export function StaleCopyNotice({
   busy,
   children,
+  onBlur,
+  onFocus,
   onRetry,
   shown,
 }: {
   /** The read the button asks for is under way: the button is marked off but is not `disabled`, so it keeps the focus the touch gave it, and a second touch does not start another read. */
   busy?: boolean | undefined;
   children?: ReactNode;
+  /** With `onFocus`, lets the screen send the focus somewhere when the button leaves with it. */
+  onBlur?: FocusEventHandler<HTMLButtonElement> | undefined;
+  onFocus?: FocusEventHandler<HTMLButtonElement> | undefined;
   onRetry: () => void;
   shown: string;
 }) {
@@ -30,7 +35,9 @@ export function StaleCopyNotice({
         <RetryButton
           className="mt-1.5"
           aria-disabled={busy ? true : undefined}
+          onBlur={onBlur}
           onClick={busy ? undefined : onRetry}
+          onFocus={onFocus}
         />
       </AlertDescription>
     </Alert>
