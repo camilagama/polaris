@@ -955,7 +955,7 @@ export function purgeTab(
       return;
     }
     onlyReload(buttons);
-    notice.status(
+    notice[outcome.kind === "alert" ? "alert" : "success"](
       `${outcome.text} Não deu para mostrar o atendimento de novo: use Reler o atendimento.`
     );
   };
