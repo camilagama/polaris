@@ -246,7 +246,7 @@ export function homeView(tools: ScreenTools): HTMLElement {
     const [first] = unread;
     if (first !== undefined) {
       const names = unread.map((item) => item.what).join(" e ");
-      notice.alert(`Não foi possível contar ${names}. ${first.text}`);
+      notice.readFailed(`Não foi possível contar ${names}. ${first.text}`);
     }
     if (found.length === 0) {
       if (first === undefined) {

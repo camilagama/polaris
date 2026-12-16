@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -259,6 +259,35 @@ describe("quem foi a outro controle do diálogo durante o envio", () => {
     });
 
     expect(document.activeElement).toBe(help);
+  });
+});
+
+describe("Registrar devolução: quem foi a outro controle durante o envio", () => {
+  const scenario = SCENARIOS["Registrar devolução"] as Scenario;
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("o resultado incerto não tira o foco do aviso de revisão em que a pessoa clicou (a devolução não tem outro controle durante o envio)", async () => {
+    const user = userEvent.setup();
+    const failure = deferred();
+    await startSending(scenario, user, failure);
+    const review = screen
+      .getByText("Confirme a devolução")
+      .closest<HTMLElement>("[tabindex]");
+    if (!review) {
+      throw new Error("review notice not found");
+    }
+    review.focus();
+    expect(document.activeElement).toBe(review);
+
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    await act(async () => failure.reject(new TypeError("network")));
+    await act(async () => vi.runAllTimersAsync());
+
+    expect(alertOf(NETWORK_TEXT)).toBeTruthy();
+    expect(document.activeElement).toBe(review);
   });
 });
 
