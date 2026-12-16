@@ -11,12 +11,8 @@ import { READ_PROCEDURES as PAGE_READ_PROCEDURES } from "./read-procedures";
 
 const MARK = "0199c2d0-0000-7000-8000-000000000001";
 
-async function flush() {
-  for (let i = 0; i < 40; i += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: each turn lets the next microtask run
-    await Promise.resolve();
-  }
-}
+/** A real turn of the event loop runs only after the whole microtask queue, however long the chain. */
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /** A fake clock with timers that run only when the test moves it. */
 function clock() {
