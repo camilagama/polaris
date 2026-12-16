@@ -26,7 +26,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { invalidatePreviousWindow } from "../home/previous-window-copy";
 import { browserStorage } from "../lib/current-organization-model";
-import { focusLater } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { orpcClient } from "../lib/orpc";
 import { markPeriodSummaryStale } from "../lib/period-summary-stale";
@@ -160,7 +160,7 @@ function expenseFormOrigin(next: ExpenseReadModel | "new") {
 
 /** The focus fell to the page (what had it left the list): "Nova despesa" takes it. */
 function focusNewWhenLost() {
-  if (document.activeElement === document.body) {
+  if (focusIsLost()) {
     document.querySelector<HTMLElement>("[data-expense-new]")?.focus();
   }
 }
