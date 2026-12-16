@@ -40,6 +40,7 @@ const ORGANIZATION = {
 const NOW = new Date("2026-11-03T15:00:00.000Z");
 const QUANTITY_ID = /^sale-item-.+-quantity$/;
 const PICKER_NAME = /Produto ou variante/;
+const PRODUCT_NAME = /Camiseta/;
 
 const evaluation = {
   dateText: "agora",
@@ -188,7 +189,7 @@ describe("escolher um produto na venda", () => {
     await user.click(
       await screen.findByRole("combobox", { name: PICKER_NAME })
     );
-    await user.click(await screen.findByRole("option", { name: /Camiseta/ }));
+    await user.click(await screen.findByRole("option", { name: PRODUCT_NAME }));
     await waitFor(() =>
       expect(document.activeElement?.id ?? "").toMatch(QUANTITY_ID)
     );
