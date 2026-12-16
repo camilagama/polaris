@@ -207,4 +207,68 @@ describe("useProductImport: a leitura do plano tenta de novo", () => {
     );
     expect(readPlan).not.toHaveBeenCalled();
   });
+
+  it("as duas leituras saem juntas: com os nomes sem resposta o plano já foi pedido", async () => {
+    const names = deferred();
+    namesExisting.mockReturnValue(names.promise.then(() => ({ names: [] })));
+    const view = mount();
+    await readChosen(view);
+    await waitFor(() => expect(namesExisting).toHaveBeenCalledTimes(1));
+    expect(readPlan).toHaveBeenCalledTimes(1);
+    names.resolve();
+    await waitFor(() =>
+      expect(stateOf(view).step).toEqual({ kind: "preview" })
+    );
+  });
+
+  describe("os nomes falham de vez", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("o plano entre tentativas não chama de novo e ler o arquivo outra vez lê os dois", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "setInterval"] });
+      pause.mockImplementation(
+        (ms) =>
+          new Promise<void>((done) => {
+            setTimeout(done, ms);
+          })
+      );
+      let failNames: () => void = () => undefined;
+      namesExisting.mockReturnValueOnce(
+        new Promise((_, reject) => {
+          failNames = () => reject(refused());
+        })
+      );
+      readPlan.mockRejectedValue(noAnswer());
+      const view = mount();
+      await readChosen(view);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(readPlan).toHaveBeenCalledTimes(1);
+      expect(pause).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        failNames();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(stateOf(view).fileProblem).toEqual(expect.any(String));
+      expect(stateOf(view)).toMatchObject({ plan: null, reading: false });
+      const problem = stateOf(view).fileProblem;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(readPlan).toHaveBeenCalledTimes(1);
+      expect(pause).toHaveBeenCalledTimes(1);
+      expect(stateOf(view).fileProblem).toBe(problem);
+
+      namesExisting.mockResolvedValue({ names: [] });
+      readPlan.mockResolvedValue(freePlan);
+      await act(async () => {
+        actionsOf(view).readFile();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(namesExisting).toHaveBeenCalledTimes(2);
+      expect(readPlan).toHaveBeenCalledTimes(2);
+      expect(stateOf(view).step).toEqual({ kind: "preview" });
+    });
+  });
 });

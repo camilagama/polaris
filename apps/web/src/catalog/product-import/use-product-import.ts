@@ -388,6 +388,8 @@ async function readPlan(input: {
   }
   const names = preview.ready.map((row) => row.name);
   const canManage = canManageBilling(input.billingSelfService, input.role);
+  // the names failing for good ends the read: the plan then stops trying, nobody uses its answer
+  let namesFailed = false;
   const [existing, plan] = await Promise.all([
     names.length === 0
       ? Promise.resolve({ names: [] })
@@ -398,7 +400,10 @@ async function readPlan(input: {
               { signal }
             ),
           { isCurrent: input.isCurrent }
-        ),
+        ).catch((cause: unknown) => {
+          namesFailed = true;
+          throw cause;
+        }),
     // only who may see the plan reads it; the others meet the limit on the server, which stops there
     canManage
       ? readWithRetry(
@@ -407,7 +412,7 @@ async function readPlan(input: {
               { organizationId: input.organizationId },
               { signal }
             ),
-          { isCurrent: input.isCurrent }
+          { isCurrent: () => !namesFailed && input.isCurrent() }
         ).catch(() => null)
       : Promise.resolve(null),
   ]);
