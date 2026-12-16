@@ -39,6 +39,10 @@ import { useHoldSwap } from "../lib/unsent-work";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { LimitHelp, useLimitHelp } from "../subscription/limit-help";
 import {
+  controlPressed,
+  restoreCommandFocus,
+} from "./public-catalog-command-focus";
+import {
   isProductUnavailableRefusal,
   type ProfileFieldError,
   profileFieldError,
@@ -290,6 +294,9 @@ export function PublicCatalogPage() {
   const [stale, setStale] = useState(false);
   // the command still holding its text for the read: a command that began after it owns the feedback
   const lastRun = useRef(0);
+  // the focus goes back once the controls are enabled again, which is a commit after the command, not a timer
+  const restoreRequest = useRef<{ pressed: HTMLElement | null } | null>(null);
+  const [restoreTick, setRestoreTick] = useState(0);
   useHoldSwap(
     loaded !== null && hasProfileChanges(draft, loaded.setup.profile)
   );
@@ -375,19 +382,22 @@ export function PublicCatalogPage() {
     }
   }, [problem, pending]);
 
+  const loadFailure =
+    feedback?.where === "load" ? (feedback.error ?? null) : null;
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadFailure !== null
+  );
+  const titleRef = retryFocus.title;
+
   /** Runs a command, then reloads so the screen shows what the server holds. */
-  const run = useCallback(
+  const execute = useCallback(
     async (
       action: Action,
       command: () => Promise<unknown>,
       success: string,
-      keepDraft: boolean
+      keepDraft: boolean,
+      thisRun: number
     ) => {
-      if (!online) {
-        return; // nothing leaves offline; the button says why
-      }
-      lastRun.current += 1;
-      const thisRun = lastRun.current;
       setPending(true);
       setFeedback(null);
       setProblem(null);
@@ -433,11 +443,42 @@ export function PublicCatalogPage() {
         );
       }
     },
-    [load, online]
+    [load]
+  );
+
+  const run = useCallback(
+    async (
+      action: Action,
+      command: () => Promise<unknown>,
+      success: string,
+      keepDraft: boolean
+    ) => {
+      if (!online) {
+        return; // nothing leaves offline; the button says why
+      }
+      lastRun.current += 1;
+      const thisRun = lastRun.current;
+      const pressed = controlPressed();
+      await execute(action, command, success, keepDraft, thisRun);
+      if (lastRun.current === thisRun) {
+        // a command that began meanwhile asks for its own restore
+        restoreRequest.current = { pressed };
+        setRestoreTick((tick) => tick + 1);
+      }
+    },
+    [execute, online]
   );
 
   // until the page is read again the switches still show (and send the version of) the state before the command
   const settling = pending || loading;
+  useEffect(() => {
+    if (settling || !restoreRequest.current) {
+      return;
+    }
+    const { pressed } = restoreRequest.current;
+    restoreRequest.current = null;
+    restoreCommandFocus(pressed, titleRef.current);
+  }, [restoreTick, settling, titleRef]);
   const setup = loaded?.setup ?? null;
   const profile = setup?.profile ?? null;
   const planBlocks = setup !== null && !setup.enabled;
@@ -541,11 +582,6 @@ export function PublicCatalogPage() {
     [organizationId, run]
   );
 
-  const loadFailure =
-    feedback?.where === "load" ? (feedback.error ?? null) : null;
-  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    loadFailure !== null
-  );
   const handleRetry = useCallback(() => {
     setFeedback(null);
     load(false).catch(() => undefined);
