@@ -85,7 +85,8 @@ function showConfirmation(state: StockCommandState) {
 
 const button = (name: string) => screen.getByRole("button", { name });
 const isOff = (element: HTMLElement) =>
-  element instanceof HTMLButtonElement && element.disabled;
+  element instanceof HTMLButtonElement &&
+  (element.disabled || element.getAttribute("aria-disabled") === "true");
 const dateButton = () => screen.getByRole("button", { name: DATE_NAME });
 const queryDateButton = () => screen.queryByRole("button", { name: DATE_NAME });
 

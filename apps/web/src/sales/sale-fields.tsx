@@ -314,6 +314,8 @@ interface QuantityStepperProps {
  * − field +. The field is 64 px wide: with touch each button has a 44 px area, 4 px past each
  * side, and 56 px of the field stay free between the two areas, so a thumb on the number never hits − or +.
  * The buttons are named without the word "quantidade", so the label of the field names the field only.
+ * A button at its limit is `aria-disabled`, not `disabled`: the browser drops the focus from a disabled button, so the keyboard
+ * user who taps the last step would lose their place.
  */
 export function QuantityStepper({
   accessibleName,
@@ -351,7 +353,7 @@ export function QuantityStepper({
         <Button
           aria-label={`Menos uma unidade${of}`}
           className="touch:size-11"
-          disabled={less === null}
+          aria-disabled={less === null || undefined}
           onClick={handleLess}
           size="icon"
           type="button"
@@ -376,7 +378,7 @@ export function QuantityStepper({
         <Button
           aria-label={`Mais uma unidade${of}`}
           className="touch:size-11"
-          disabled={more === null}
+          aria-disabled={more === null || undefined}
           onClick={handleMore}
           size="icon"
           type="button"

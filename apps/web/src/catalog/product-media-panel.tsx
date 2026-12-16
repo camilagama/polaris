@@ -33,6 +33,7 @@ import { ImageRowSkeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "@/ui/slow-read-note";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
+import { focusIsLost } from "../lib/focus";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
   listProductMedia,
@@ -195,19 +196,18 @@ function variantLabel(variant: {
   return values.length > 0 ? values.join(" / ") : DEFAULT_VARIANT_TEXT;
 }
 
-// the picker button is off while a photo is prepared: a browser may leave it as the active element or drop the focus to the page
-function focusIsLost(picker: HTMLElement | null): boolean {
+// the picker button is off while a photo is prepared: a browser may leave it as the active element, drop the focus to the page, or leave it on the dialog that holds the panel
+function focusIsLostOnPicker(picker: HTMLElement | null): boolean {
   const active = document.activeElement;
   return (
-    active === null ||
-    active === document.body ||
-    active === document.documentElement ||
-    active === picker
+    focusIsLost() ||
+    active === picker ||
+    (active !== null && active === picker?.closest("[role='dialog']"))
   );
 }
 
 function focusPicker(picker: HTMLButtonElement | null, onlyIfLost: boolean) {
-  if (!onlyIfLost || focusIsLost(picker)) {
+  if (!onlyIfLost || focusIsLostOnPicker(picker)) {
     picker?.focus({ preventScroll: true });
   }
 }

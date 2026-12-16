@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
-import { focusLater } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 import type {
   OperationFailure,
   OperationSubmission,
@@ -16,17 +16,13 @@ function failureOf(submission: OperationSubmission): OperationFailure | null {
 }
 
 /** The focus fell with a control that went off, or sits on the dialog itself: no other control of the dialog has it. */
-function focusIsLost(notice: HTMLElement): boolean {
+function focusIsLostInDialog(notice: HTMLElement): boolean {
   const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || active === document.body) {
+  if (focusIsLost() || !active) {
     return true;
   }
   const dialog = notice.closest("[role='dialog']");
-  return (
-    active === dialog ||
-    !dialog?.contains(active) ||
-    active.matches(":disabled")
-  );
+  return active === dialog || !dialog?.contains(active);
 }
 
 interface OperationFailureNoticeProps {
@@ -64,7 +60,7 @@ export function OperationFailureNotice({
     taken.current = failure;
     focusLater(() => {
       const alert = noticeRef.current;
-      if (alert && focusIsLost(alert)) {
+      if (alert && focusIsLostInDialog(alert)) {
         alert.focus();
       }
     });
