@@ -25,10 +25,6 @@ function card(products: ProductReadModel[]) {
   );
 }
 
-function emptyCard() {
-  return card([]);
-}
-
 function renderTwo() {
   return render(card([product("a", "Calça jeans"), product("b", "Camiseta")]));
 }
@@ -64,7 +60,7 @@ describe("a contagem da busca do bloco Produtos do catálogo", () => {
     expect(countRegion(container)).toBe(region);
     expect(region.textContent).toBe("");
 
-    rerender(emptyCard());
+    rerender(card([]));
     expect(container.querySelector("p[aria-live]")).toBeNull();
   });
 
@@ -87,7 +83,10 @@ describe("a contagem da busca do bloco Produtos do catálogo", () => {
     const { container } = renderTwo();
     search("tenis");
     expect(countRegion(container).textContent).toBe("");
-    expect(screen.getAllByRole("status")).toHaveLength(2);
+    const spoken = screen
+      .getAllByRole("status")
+      .filter((node) => node.textContent !== "");
+    expect(spoken).toHaveLength(1);
     expect(
       screen.getByText("Nenhum produto com “tenis”.").getAttribute("role")
     ).toBe("status");
