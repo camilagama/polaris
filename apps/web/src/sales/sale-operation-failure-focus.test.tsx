@@ -36,6 +36,15 @@ const QUESTION_TEXT = /Descartar esta tentativa não desfaz/;
 const onClose = vi.fn();
 const onSaleChanged = vi.fn();
 
+const CANCEL_PROPS = {
+  finalFocus: undefined,
+  onClose,
+  onSaleChanged,
+  organizationId: "loja-a",
+  saleId: SALE_ID,
+  saleItemCount: 2,
+};
+
 interface Scenario {
   confirm: { name: string };
   mock: typeof cancelSale;
@@ -47,17 +56,7 @@ const SCENARIOS: Record<string, Scenario> = {
   "Cancelar venda": {
     confirm: { name: "Confirmar cancelamento" },
     mock: cancelSale,
-    panel: () => (
-      <SaleCancelPanel
-        finalFocus={undefined}
-        onClose={onClose}
-        onSaleChanged={onSaleChanged}
-        open
-        organizationId="loja-a"
-        saleId={SALE_ID}
-        saleItemCount={2}
-      />
-    ),
+    panel: () => <SaleCancelPanel {...CANCEL_PROPS} open />,
     async prepare(user) {
       await user.click(
         await screen.findByRole("combobox", { name: REASON_FIELD })
@@ -140,11 +139,12 @@ async function startSending(
   failure: ReturnType<typeof deferred>
 ) {
   holdCommand(scenario.mock, failure);
-  render(scenario.panel());
+  const view = render(scenario.panel());
   await scenario.prepare(user);
   const confirm = screen.getByRole("button", scenario.confirm);
   await user.click(confirm);
   await waitFor(() => expect(confirm.hasAttribute("disabled")).toBe(true));
+  return view;
 }
 
 async function settle(
@@ -259,5 +259,29 @@ describe("quem foi a outro controle do diálogo durante o envio", () => {
     });
 
     expect(document.activeElement).toBe(help);
+  });
+});
+
+describe("o diálogo aberto de novo sobre a mesma falha", () => {
+  it("mantém o foco inicial no motivo, sem ir ao aviso que já foi lido", async () => {
+    const user = userEvent.setup();
+    const scenario = SCENARIOS["Cancelar venda"] as Scenario;
+    const failure = deferred();
+    const view = await startSending(scenario, user, failure);
+    await settle(failure, refusal(), REFUSAL_TEXT);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(alertOf(REFUSAL_TEXT))
+    );
+
+    view.rerender(<SaleCancelPanel {...CANCEL_PROPS} open={false} />);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    view.rerender(<SaleCancelPanel {...CANCEL_PROPS} open />);
+
+    const reason = await screen.findByRole("combobox", { name: REASON_FIELD });
+    await waitFor(() => expect(document.activeElement).toBe(reason));
+    await new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 0);
+    });
+    expect(document.activeElement).toBe(reason);
   });
 });

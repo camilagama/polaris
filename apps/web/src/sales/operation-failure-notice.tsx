@@ -29,9 +29,6 @@ function focusIsLost(notice: HTMLElement): boolean {
   );
 }
 
-/* A failure the notice already took the focus for: a dialog opened again over the same failure keeps its initial focus. */
-const focused = new WeakSet<OperationFailure>();
-
 interface OperationFailureNoticeProps {
   onDiscardCancel: () => void;
   onDiscardConfirm: () => void;
@@ -55,17 +52,19 @@ export function OperationFailureNotice({
   const noticeRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef<HTMLButtonElement>(null);
   const failure = failureOf(submission);
+  // a dialog opened again over a failure that was already there is not a new failure: its initial focus stays
+  const taken = useRef(failure);
   // The confirm button is off while the command runs, so the focus falls to the page. A refusal or a doubt takes it
   // here, unless the person already went to another control; each new failure moves it, the same sentence twice
   // included, and the toggles of the discard (same failure) do not.
   useEffect(() => {
-    if (failure === null || focused.has(failure)) {
+    if (failure === null || failure === taken.current) {
       return;
     }
-    focused.add(failure);
+    taken.current = failure;
     focusLater(() => {
       const alert = noticeRef.current;
-      if (alert && !alert.closest("[data-closed]") && focusIsLost(alert)) {
+      if (alert && focusIsLost(alert)) {
         alert.focus();
       }
     });
