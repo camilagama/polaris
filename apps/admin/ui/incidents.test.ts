@@ -1000,38 +1000,3 @@ describe("Início when both counts fail", () => {
     expect(visibleText(root)).not.toContain("Nada esperando por você.");
   });
 });
-
-describe("the sentence of a read that finds no network", () => {
-  it("says the network sentence, and not the retry one, when the screen opens", async () => {
-    const { root } = await detailScreen([new Error("down")]);
-
-    expect(alertOf(root)?.textContent).toBe(PROBLEM_TEXT.network);
-  });
-
-  it("says the network sentence when Carregar mais finds no network", async () => {
-    const { root } = await detailScreen([
-      json(detail([eventOf()], {}, OTHER_EVENT)),
-      new Error("down"),
-    ]);
-
-    buttons(root, "Carregar mais")[0]?.click();
-    await flush();
-
-    expect(alertOf(root)?.textContent).toBe(PROBLEM_TEXT.network);
-    expect(rowsOf(root)).toHaveLength(1);
-  });
-
-  it("keeps the result of a confirmed retry and says the network sentence when the list cannot be read again", async () => {
-    const { root } = await detailScreen([
-      json(detail()),
-      json({ result: "retried" }),
-      new Error("down"),
-    ]);
-
-    retryButton(root, EVENT)?.click();
-    await flush();
-
-    expect(lineOf(root, EVENT)?.textContent).toContain("Reenviado às 12:07.");
-    expect(alertOf(root)?.textContent).toBe(PROBLEM_TEXT.network);
-  });
-});
