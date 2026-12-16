@@ -3,7 +3,7 @@ import type {
   CustomerDuplicateMatchReadModel,
   CustomerReadModel,
 } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -143,6 +143,22 @@ describe("CustomersPage: focus when the duplicates check finds a match", () => {
     expect(heading.className).toContain("focus-ring");
   });
 
+  it("puts the focus on the heading when it fell on the dialog itself", async () => {
+    const user = userEvent.setup();
+    await openForm(user);
+    const held = holdCheck();
+
+    await user.click(screen.getByRole("button", SUBMIT_BUTTON));
+    await screen.findByRole("button", { name: "Salvando…" });
+    const dialog = screen.getByRole("dialog");
+    dialog.focus();
+    expect(document.activeElement).toBe(dialog);
+    releaseWithMatch(held);
+
+    const heading = await screen.findByText(HEADING, { selector: "h3" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
   it("puts the focus on the heading when it is still on the submit button", async () => {
     const user = userEvent.setup();
     await openForm(user);
@@ -168,9 +184,9 @@ describe("CustomersPage: focus when the duplicates check finds a match", () => {
     expect(document.activeElement).toBe(notes);
     releaseWithMatch(held);
 
-    const heading = await screen.findByText(HEADING, { selector: "h3" });
-    await waitFor(() => expect(heading).toBeTruthy());
-    await waitFor(() => expect(document.activeElement).toBe(notes));
+    await screen.findByText(HEADING, { selector: "h3" });
+    await act(() => new Promise<void>((done) => window.setTimeout(done, 0)));
+    expect(document.activeElement).toBe(notes);
   });
 
   it("never lands on a button that chooses for the person", async () => {
