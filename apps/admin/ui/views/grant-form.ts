@@ -169,7 +169,7 @@ export function grantForm(
     );
   };
   const count = () => {
-    counter.textContent = `${[...reason.value].length} de ${MAX_REASON_LENGTH} caracteres`;
+    counter.textContent = `${[...reason.value.trim()].length} de ${MAX_REASON_LENGTH} caracteres`;
   };
   key.addEventListener("change", renderValue);
   reason.addEventListener("input", count);
