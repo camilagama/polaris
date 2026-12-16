@@ -50,7 +50,7 @@ describe("useExpenseRules", () => {
   it("reads nothing while disabled and stays loading", async () => {
     const { result } = renderHook(() => useExpenseRules("org-a", false));
     await act(async () => {
-      await Promise.resolve();
+      await new Promise<void>((done) => setImmediate(done));
     });
     expect(listRules).not.toHaveBeenCalled();
     expect(result.current.state).toEqual({
@@ -84,7 +84,7 @@ describe("useExpenseRules", () => {
     await waitFor(() => expect(result.current.state.isLoading).toBe(false));
     rerender({ enabled: false });
     await act(async () => {
-      await Promise.resolve();
+      await new Promise<void>((done) => setImmediate(done));
     });
     expect(listRules).toHaveBeenCalledTimes(1);
     expect(idsOf(result.current.state.rules)).toEqual(["rule-1"]);

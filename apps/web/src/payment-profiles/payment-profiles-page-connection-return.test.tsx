@@ -156,7 +156,7 @@ describe("Formas de receber lê a lista de novo quando a conexão volta", () => 
     connectionComesBack();
 
     await act(async () => {
-      await Promise.resolve();
+      await new Promise<void>((done) => setImmediate(done));
     });
     expect(server.list).toHaveBeenCalledTimes(1);
   });

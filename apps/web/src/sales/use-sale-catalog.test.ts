@@ -93,6 +93,10 @@ function coverOf(render: ReturnType<typeof mount>): string | undefined {
     : undefined;
 }
 
+function turnOfTheEventLoop() {
+  return new Promise<void>((done) => setImmediate(done));
+}
+
 describe("useSaleCatalog: respostas fora de ordem", () => {
   beforeEach(() => {
     runtime.slots = [];
@@ -114,7 +118,7 @@ describe("useSaleCatalog: respostas fora de ordem", () => {
     await read;
     refreshAnswer.resolve({ entries: [entry()] });
     await refreshAnswer.promise;
-    await Promise.resolve();
+    await turnOfTheEventLoop();
 
     expect(coverOf(render)).toBe("asset-1");
   });
@@ -144,7 +148,7 @@ describe("useSaleCatalog: respostas fora de ordem", () => {
     expect(await readLines([variantId])).toBeNull();
     refreshAnswer.resolve({ entries: [entry()] });
     await refreshAnswer.promise;
-    await Promise.resolve();
+    await turnOfTheEventLoop();
 
     expect(render().stock[variantId]?.status).toBe("error");
   });
