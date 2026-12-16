@@ -492,7 +492,9 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {
-    return "Não foi possível carregar ou salvar as variantes.";
+    return subject === undefined
+      ? "Não foi possível carregar ou salvar as variantes."
+      : "Não foi possível carregar as variantes.";
   }
   if (code === "FORBIDDEN") {
     return ACCESS_DENIED_TEXT;
@@ -514,7 +516,9 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
       ? CHANGE_FAULT_UNKNOWN
       : CATALOG_UNAVAILABLE_TEXT;
   }
-  return "Não foi possível carregar ou salvar as variantes. Tente novamente.";
+  return subject === undefined
+    ? "Não foi possível carregar ou salvar as variantes. Tente novamente."
+    : "Não foi possível carregar as variantes. Tente novamente.";
 }
 
 /** The server's reason for a SKU that another variant of the organization already has (`duplicate_sku`). */
