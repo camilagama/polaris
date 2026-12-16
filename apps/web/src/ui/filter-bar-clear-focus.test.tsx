@@ -15,10 +15,13 @@ const mounted: (() => void)[] = [];
 let applied: FilterRule[][] = [];
 const originalMatchMedia = window.matchMedia;
 
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
 function stubMedia(phone: boolean) {
   Reflect.set(window, "matchMedia", (query: string) => ({
     addEventListener: () => undefined,
-    matches: query === PHONE_QUERY ? phone : false,
+    // movimento reduzido: a camada animada das pílulas nunca é pedida, e a saída da pílula não depende de animação
+    matches: query === PHONE_QUERY ? phone : query === REDUCED_MOTION_QUERY,
     media: query,
     removeEventListener: () => undefined,
   }));
