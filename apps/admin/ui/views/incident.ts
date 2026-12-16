@@ -2,6 +2,7 @@ import { type ApiFailure, PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { facts, tableRow } from "../blocks";
 import { labelName } from "../dom";
+import { focusAdded } from "../focus-added";
 import {
   brasiliaMomentText,
   brasiliaTime,
@@ -365,9 +366,11 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     setHidden(table, shown === 0);
     setHidden(effect, shown === 0 || !canRetry);
     setHidden(moreButton, next === null);
-    notice.status(countText(shown, next !== null));
-    if (after !== null) {
-      added[0]?.querySelector("button")?.focus();
+    const count = countText(shown, next !== null);
+    if (after === null) {
+      notice.status(count);
+    } else {
+      focusAdded({ added, moreButton, notice, text: count });
     }
     return true;
   }
