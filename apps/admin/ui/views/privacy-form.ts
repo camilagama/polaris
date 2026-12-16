@@ -181,7 +181,10 @@ export function textField(
   label: string,
   max: number,
   hint?: string
-): Field<HTMLInputElement> & { clear: () => void } {
+): Field<HTMLInputElement> & {
+  clear: () => void;
+  set: (value: string) => void;
+} {
   const input = dom.el("input", {
     autocomplete: "off",
     id,
@@ -211,17 +214,20 @@ export function textField(
       : "";
   };
   input.addEventListener("input", count);
+  const set = (value: string) => {
+    input.value = value;
+    count();
+  };
   const hints = [counter, overLimit];
   if (hint !== undefined) {
     hints.push(dom.el("p", { class: "hint", id: `${id}-dica` }, hint));
   }
   return {
     ...wrap(dom, id, label, input, hints),
-    /** Empties the field and its counter: setting the value by script fires no `input`. */
-    clear: () => {
-      input.value = "";
-      count();
-    },
+    /** Puts a value in the field and counts it again: setting the value by script fires no `input`. */
+    set,
+    /** Empties the field and its counter. */
+    clear: () => set(""),
   };
 }
 
