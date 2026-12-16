@@ -38,6 +38,7 @@ import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
 import { DateField, SelectField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
 import { EARLIEST_COMPETENCE_REASON, moneyInputText } from "./expense-model";
+import { useFeedbackFocus } from "./feedback-focus";
 import type { Feedback } from "./use-command-runner";
 import {
   isRuleFrequency,
@@ -158,6 +159,7 @@ export function ExpenseRuleForm({
     [changed, draft, onDraftChange]
   );
   useHoldSwap(changed);
+  const noticeRef = useFeedbackFocus(feedback);
   const online = useConnectionOnline();
 
   // Active categories only; the one the edited rule already has stays
@@ -233,7 +235,9 @@ export function ExpenseRuleForm({
       <DialogBody className="md:grid-cols-2">
         {feedback ? (
           <div className="md:col-span-2">
-            <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
+            <ResultAlert ref={noticeRef} tone={feedback.kind}>
+              {feedback.text}
+            </ResultAlert>
           </div>
         ) : null}
         <ExpenseTextField

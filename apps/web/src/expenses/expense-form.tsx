@@ -46,6 +46,7 @@ import {
   moneyInputText,
   validateExpenseDraft,
 } from "./expense-model";
+import { useFeedbackFocus } from "./feedback-focus";
 import type { Feedback } from "./use-command-runner";
 import { ResultAlert } from "@/ui/result-notice";
 
@@ -134,6 +135,7 @@ export function ExpenseForm({
     [changed, draft, onDraftChange]
   );
   useHoldSwap(changed);
+  const noticeRef = useFeedbackFocus(feedback);
   const online = useConnectionOnline();
 
   // Active categories only; the one the edited expense already has stays
@@ -197,7 +199,9 @@ export function ExpenseForm({
       <DialogBody className="md:grid-cols-2">
         {feedback ? (
           <div className="md:col-span-2">
-            <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
+            <ResultAlert ref={noticeRef} tone={feedback.kind}>
+              {feedback.text}
+            </ResultAlert>
           </div>
         ) : null}
         <ExpenseTextField
