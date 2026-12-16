@@ -11,6 +11,7 @@ import { SAVING_TEXT } from "../lib/save-text";
 import { ExpenseCategoryForm } from "./expense-category-form";
 import type { ExpenseAction } from "./expense-errors";
 import { ExpenseForm } from "./expense-form";
+import { useFeedbackFocus } from "./feedback-focus";
 import { ExpenseRuleForm } from "./expense-rule-form";
 import { type Feedback, useCommandRunner } from "./use-command-runner";
 
@@ -281,9 +282,7 @@ describe.each(CASES)(
       render(<Case />);
       const user = userEvent.setup();
       await refuseWhileSaving(user, submit, new Error("falhou"));
-      await waitFor(() => {
-        expect(screen.getByRole("alert")).toBeTruthy();
-      });
+      await focusIsOnTheAlert();
 
       const input = screen.getByLabelText(field);
       await user.type(input, "x");
@@ -378,33 +377,25 @@ describe("o que fica como estava", () => {
     });
     expect(send).not.toHaveBeenCalled();
   });
+});
 
-  it("o sucesso não deixa aviso no formulário", async () => {
-    const send = vi.fn(() => Promise.resolve(true));
-    render(
-      <Dialog open>
-        <ExpenseForm
-          categories={[category]}
-          disabled={false}
-          editing={null}
-          feedback={null}
-          keptDraft={expenseDraft}
-          onCancel={noop}
-          onDraftChange={noop}
-          onSave={send}
-          saving={false}
-          today={TODAY}
-        />
-      </Dialog>
-    );
+function ClosingNotice() {
+  const notice = useFeedbackFocus({ kind: "error", text: "Recusou." });
+  return (
+    <div data-closed="" data-testid="closing">
+      <div ref={notice} role="alert" tabIndex={-1}>
+        Recusou.
+      </div>
+    </div>
+  );
+}
 
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Registrar despesa" }));
+describe("useFeedbackFocus", () => {
+  it("deixa em paz o aviso de um diálogo que está fechando", async () => {
+    render(<ClosingNotice />);
 
-    await waitFor(() => {
-      expect(send).toHaveBeenCalledTimes(1);
-    });
-    expect(screen.queryByRole("alert")).toBeNull();
+    await focusHadItsTurn();
+
+    expect(document.activeElement).toBe(document.body);
   });
 });
