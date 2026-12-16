@@ -62,6 +62,7 @@ const ANA = "a0000000-0000-4000-8000-000000000001";
 const BRUNO = "b0000000-0000-4000-8000-000000000002";
 const RETRY = { name: "Tentar novamente" };
 const LIST_BOX = { name: "Lista de clientes" };
+const CUSTOMER_BOX = { name: "Cliente da venda" };
 
 const NO_CUSTOMER_LINK: SaleCustomerLinkReadModel = {
   current: { customerId: null, version: 0 },
@@ -418,6 +419,39 @@ describe("o painel do cliente da venda cuja leitura falhou", () => {
     expect(box?.getAttribute("tabindex")).toBe("-1");
     expect(box?.contains(again)).toBe(true);
     expectNoWrites();
+  });
+
+  it("na segunda falha o foco está no grupo Cliente da venda, o único do painel", async () => {
+    getCustomerLink.mockReset();
+    getCustomerLink.mockRejectedValueOnce(new Error("rede"));
+    renderPanel();
+    const retry = await screen.findByRole("button", RETRY);
+    const read = hold<SaleCustomerLinkReadModel>(getCustomerLink);
+    holdFocus(retry);
+
+    fireEvent.click(retry);
+    await screen.findByText("Carregando…");
+    const loading = screen.getByRole("group", CUSTOMER_BOX);
+    expect(screen.getAllByRole("group", CUSTOMER_BOX)).toHaveLength(1);
+
+    await release(() => read.reject(new Error("rede")));
+    await screen.findByRole("button", RETRY);
+    const failed = screen.getByRole("group", CUSTOMER_BOX);
+    expect(screen.getAllByRole("group", CUSTOMER_BOX)).toHaveLength(1);
+    expect(document.activeElement).toBe(failed);
+    expect(failed).toBe(loading);
+  });
+
+  it("o grupo tem o mesmo nome com o cliente lido, e um só por painel", async () => {
+    getCustomerLink.mockResolvedValue({
+      ...NO_CUSTOMER_LINK,
+      current: { customerId: ANA, version: 1 },
+    });
+    renderPanel();
+    await screen.findByText("Ana");
+    const group = screen.getByRole("group", CUSTOMER_BOX);
+    expect(screen.getAllByRole("group", CUSTOMER_BOX)).toHaveLength(1);
+    expect(group.textContent).toContain("Ana");
   });
 
   it("não mexe no foco de quem foi a outro controle antes de o aviso sair", async () => {
