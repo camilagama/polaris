@@ -44,12 +44,13 @@ const plan = (state: string, variants = 47) => ({
   usage: { goals: 0, images: 0, variants },
 });
 
+// One real event-loop turn drains every pending promise step, however many the read takes.
+// Fake timers here never fake setImmediate, so it also works under vi.useFakeTimers.
 const flush = () =>
   act(async () => {
-    for (let tick = 0; tick < 6; tick += 1) {
-      // biome-ignore lint/performance/noAwaitInLoops: each microtask turn must finish before the next
-      await Promise.resolve();
-    }
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
   });
 
 function Both() {
