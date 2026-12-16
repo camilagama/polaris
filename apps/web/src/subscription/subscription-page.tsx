@@ -1,12 +1,14 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import {
   type Ref,
+  type RefObject,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { focusIsLost } from "@/lib/focus";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, WRAPPING_LINK_CLASS } from "@/ui/button";
@@ -50,6 +52,9 @@ import {
 } from "./subscription-commands";
 import { type CheckoutRequest, OfferCard } from "./subscription-offer";
 import {
+  focusHeading,
+  OFFER_TITLE_ID,
+  PIX_TITLE_ID,
   PlanCard,
   PlanLoadError,
   PlanLoading,
@@ -60,7 +65,9 @@ import {
   CardConfirming,
   type PixHandoff,
   PixWaiting,
+  WAITING_MARK,
   WaitingLine,
+  useFocusHeldWhileWaiting,
 } from "./subscription-waiting";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 
@@ -298,7 +305,10 @@ function WaitingPart({
     return null;
   }
   return (
-    <div className="grid gap-2 border-t pt-(--card-spacing)">
+    <div
+      className="grid gap-2 border-t pt-(--card-spacing)"
+      {...WAITING_MARK}
+    >
       <WaitingLine
         onReread={onReread}
         text="Esta tela atualiza sozinha quando o banco aprovar."
@@ -415,6 +425,41 @@ function useRereadAtRefundEnd(
   }, [load, until]);
 }
 
+/**
+ * The three moves that take away the control that had the focus: the Pix code made (the offer leaves, the Pix block
+ * comes), the method chosen again (the button leaves, the offer comes), and the plan granted (the waiting leaves).
+ * The focus moves only if it was lost, and for the grant only if it was inside the waiting before.
+ */
+function useFocusAfterWaitingChange(input: {
+  choosingAgain: boolean;
+  focusAfterChange: RefObject<string | null>;
+  granted: boolean;
+  pix: PixHandoff | null;
+  title: RefObject<HTMLHeadingElement | null>;
+  waitingShown: boolean;
+}) {
+  const { choosingAgain, focusAfterChange, granted, pix, title, waitingShown } =
+    input;
+  const heldInWaiting = useFocusHeldWhileWaiting();
+  useEffect(() => {
+    const target = focusAfterChange.current;
+    focusAfterChange.current = null;
+    if (target !== null && focusIsLost()) {
+      focusHeading(target, { scroll: false });
+    }
+    // the change is `pix` or `choosingAgain`; the ref only says which move it was
+  }, [choosingAgain, focusAfterChange, pix]);
+  useEffect(() => {
+    if (waitingShown || !granted) {
+      return;
+    }
+    if (heldInWaiting.current && focusIsLost()) {
+      title.current?.focus();
+    }
+    heldInWaiting.current = false;
+  }, [granted, heldInWaiting, title, waitingShown]);
+}
+
 function SubscriptionScreen({ organizationId }: { organizationId: string }) {
   const returned = useCheckoutReturn();
   const now = useNow(60_000);
@@ -459,8 +504,10 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     plan,
     waiting: waiting || refundAwaited,
   });
+  const focusAfterChange = useRef<string | null>(null);
   const afterPix = useCallback(
     (handoff: PixHandoff) => {
+      focusAfterChange.current = PIX_TITLE_ID;
       setPix(handoff);
       setChoosingAgain(false);
       restart();
@@ -487,6 +534,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     retry();
   }, [clearRefusal, restart, retry]);
   const chooseAgain = useCallback(() => {
+    focusAfterChange.current = OFFER_TITLE_ID;
     setPix(null);
     setChoosingAgain(true);
   }, []);
@@ -498,6 +546,18 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     returned,
     waitedOut,
     waiting,
+  });
+  const waitingShown =
+    confirming ||
+    pix !== null ||
+    (plan?.state === "trial_setup" && !choosing);
+  useFocusAfterWaitingChange({
+    focusAfterChange,
+    granted,
+    pix,
+    choosingAgain,
+    title: retryFocus.title,
+    waitingShown,
   });
   useRereadAtRefundEnd(plan, load);
   // the payer's fields are a form while they show: offline, the notice says what was typed stays

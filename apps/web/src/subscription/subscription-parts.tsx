@@ -38,6 +38,32 @@ export const WRAPS = "h-auto min-h-ctl-md whitespace-normal py-1.5";
 /* The main action of the tab: the same wrapping, with the floor of the `xl` size (36 with a mouse, 44 with touch). */
 export const WRAPS_XL = "h-auto min-h-ctl-xl whitespace-normal py-1.5";
 
+/** The id of the title of the Pix Automático block, where the focus goes when the code is made. */
+export const PIX_TITLE_ID = "subscription-pix-title";
+
+/**
+ * Sends the focus to a heading of the screen. A heading is no stop of the keyboard: it takes the focus for this one move,
+ * and gives the tabindex back when the focus leaves. Answers whether the heading was there.
+ */
+export function focusHeading(id: string, options: { scroll: boolean }): boolean {
+  const title = document.getElementById(id);
+  if (!title) {
+    return false;
+  }
+  const hadTabIndex = title.hasAttribute("tabindex");
+  if (!hadTabIndex) {
+    title.setAttribute("tabindex", "-1");
+    title.addEventListener("blur", () => title.removeAttribute("tabindex"), {
+      once: true,
+    });
+  }
+  if (options.scroll) {
+    title.scrollIntoView({ block: "start" });
+  }
+  title.focus();
+  return true;
+}
+
 function limitStatus(row: UsageRow): string | null {
   if (row.over) {
     return "acima do limite";
@@ -232,20 +258,7 @@ export function SubscriptionFooter({ plan }: { plan: BillingPlanView }) {
 export function ProTeaser({ plan }: { plan: BillingPlanView }) {
   const monthly = offerCycles(plan).find((cycle) => cycle.cycleMonths === 1);
   const show = useCallback(() => {
-    const title = document.getElementById(OFFER_TITLE_ID);
-    if (!title) {
-      return;
-    }
-    // a heading is no stop of the keyboard: it takes the focus for this one move, and gives the tabindex back when the focus leaves
-    const hadTabIndex = title.hasAttribute("tabindex");
-    if (!hadTabIndex) {
-      title.setAttribute("tabindex", "-1");
-      title.addEventListener("blur", () => title.removeAttribute("tabindex"), {
-        once: true,
-      });
-    }
-    title.scrollIntoView({ block: "start" });
-    title.focus();
+    focusHeading(OFFER_TITLE_ID, { scroll: true });
   }, []);
   // the offer draws a notice and no block when the catalog has no price or the server no method: there is nothing to go to
   if (!monthly || offerMethods(plan).length === 0) {

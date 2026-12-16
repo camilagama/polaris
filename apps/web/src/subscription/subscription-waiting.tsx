@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
@@ -9,10 +9,48 @@ import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
-import { WRAPS } from "./subscription-parts";
+import { PIX_TITLE_ID, WRAPS } from "./subscription-parts";
 
 const UNCONFIRMED_LINE =
   "Ainda não recebemos a confirmação. Ela pode demorar alguns minutos.";
+
+/** Marks what waits for the provider's fact: the focus inside it is what the grant of the plan takes from the page. */
+export const WAITING_MARK = { "data-provider-waiting": "" } as const;
+
+/**
+ * Whether the focus sits inside what waits for the provider. Kept by the focus events of the document, because the
+ * waiting leaves the page in the same render that grants the plan, and by then the focus is already on the body: the
+ * body from before and the body after the removal look the same. A blur that is only the window losing the focus, or
+ * the control going off under it, is not the person leaving it.
+ */
+export function useFocusHeldWhileWaiting(): RefObject<boolean> {
+  const held = useRef(false);
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      held.current =
+        event.target instanceof Element &&
+        event.target.closest("[data-provider-waiting]") !== null;
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.isConnected &&
+        !target.matches(":disabled") &&
+        document.activeElement !== target
+      ) {
+        held.current = false;
+      }
+    };
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+  return held;
+}
 
 /** The Pix authorization just made: the "copia e cola" and Woovi's page, when it gave one (no QR, R-4). */
 export interface PixHandoff {
@@ -78,9 +116,14 @@ export function PixWaiting({
     </Field>
   );
   return (
-    <div className="grid grid-cols-1 gap-3 border-t pt-(--card-spacing)">
+    <div
+      className="grid grid-cols-1 gap-3 border-t pt-(--card-spacing)"
+      {...WAITING_MARK}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className={cn("m-0", H2_CLASS)}>Pix Automático</h3>
+        <h3 className={cn("m-0", H2_CLASS)} id={PIX_TITLE_ID}>
+          Pix Automático
+        </h3>
         <Badge variant="warning" wrap>
           Aguardando a aprovação no app do banco
         </Badge>
@@ -203,7 +246,7 @@ export function CardConfirming({
 }) {
   const lead = useRef<HTMLParagraphElement>(null);
   return (
-    <Block variant="plain">
+    <Block variant="plain" {...WAITING_MARK}>
       <div className="grid gap-2">
         <p className="m-0 font-medium" ref={lead} role="status" tabIndex={-1}>
           Confirmando o pagamento…
