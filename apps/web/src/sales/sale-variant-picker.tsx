@@ -210,6 +210,7 @@ export function VariantSearch({
   const nothingToSell = storeHasNothingToSell(view);
   const open = requested && !nothingToSell;
   const groupRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const searchId = `${id}-search`;
   const errorId = `${id}-error`;
 
@@ -238,6 +239,11 @@ export function VariantSearch({
     },
     [onCancel]
   );
+  // The button leaves the list when the read starts, which would drop the focus to the page: the field takes it first.
+  const handleRetry = useCallback(() => {
+    inputRef.current?.focus();
+    retry();
+  }, [retry]);
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "Enter") {
@@ -283,6 +289,7 @@ export function VariantSearch({
             maxLength={STOCK_QUERY_MAX}
             onKeyDown={handleKeyDown}
             placeholder="Produto, variante ou SKU"
+            ref={inputRef}
             type="search"
           />
         </InputGroup>
@@ -298,7 +305,7 @@ export function VariantSearch({
                 <FieldError live="polite">
                   {withoutRetryAsk(view.message)}
                 </FieldError>
-                <RetryButton onClick={retry} />
+                <RetryButton onClick={handleRetry} />
               </div>
             ) : null}
           </ComboboxEmpty>
