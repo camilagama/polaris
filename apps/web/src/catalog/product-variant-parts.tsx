@@ -4,8 +4,11 @@ import {
   type FormEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
   type SetStateAction,
   useCallback,
+  useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -15,6 +18,10 @@ import { FieldError } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import {
+  controlPressed,
+  restoreCommandFocus,
+} from "./public-catalog-command-focus";
 
 /* The two sections of the variants panel that save one value per variant (the SKU and the list price) draw the
    same three things: a block with a title and a sentence, a form of one field per variant with the one button
@@ -232,4 +239,33 @@ export function useSectionReload(
     }
   }, [onReload, outcome, setOutcome]);
   return { focus, reload, reloading };
+}
+
+/**
+ * The fields and the button of a section are off while its save is in flight, and the browser drops the focus on the
+ * body. `remember` keeps the control that had the focus when the save began (the button, or the field Enter was
+ * pressed in); once the save is over and the controls are on again, the focus goes back to it, or to the title of the
+ * section if it left the page. A person who already went to another control keeps it, and `forget` leaves the focus to
+ * whoever asked for it (the field of a refused SKU).
+ */
+export function useSaveFocus(
+  pending: boolean,
+  title: RefObject<HTMLHeadingElement | null>
+) {
+  const pressed = useRef<{ control: HTMLElement | null } | null>(null);
+  const remember = useCallback(() => {
+    pressed.current = { control: controlPressed() };
+  }, []);
+  const forget = useCallback(() => {
+    pressed.current = null;
+  }, []);
+  useEffect(() => {
+    if (pending || pressed.current === null) {
+      return;
+    }
+    const { control } = pressed.current;
+    pressed.current = null;
+    restoreCommandFocus(control, title.current);
+  }, [pending, title]);
+  return useMemo(() => ({ forget, remember }), [forget, remember]);
 }

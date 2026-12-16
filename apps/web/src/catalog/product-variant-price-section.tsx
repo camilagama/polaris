@@ -22,6 +22,7 @@ import {
   withoutDraft,
 } from "./product-variant-drafts";
 import {
+  useSaveFocus,
   useSectionReload,
   VariantFieldRow,
   type VariantReread,
@@ -137,6 +138,7 @@ export function ProductVariantPriceSection({
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
   const sectionReload = useSectionReload(onReload, outcome, setOutcome);
+  const saveFocus = useSaveFocus(isPending, sectionReload.focus.title);
   const [drafts, setDrafts] = useState<FieldDrafts>({});
   const [invalidIds, setInvalidIds] = useState<string[]>([]);
   const rows = configuration.variants.map((variant) => ({
@@ -183,6 +185,7 @@ export function ProductVariantPriceSection({
       }
       setInvalidIds([]);
       setOutcome(null);
+      saveFocus.remember();
       setIsPending(true);
       const run = await saveOneAfterAnother(
         toSave,
@@ -224,6 +227,7 @@ export function ProductVariantPriceSection({
       onUpdated,
       organizationId,
       productId,
+      saveFocus,
     ]
   );
 
