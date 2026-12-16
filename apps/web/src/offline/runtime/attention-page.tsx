@@ -25,8 +25,10 @@ import {
   type AttentionError,
   AttentionFrame,
   AttentionPanel,
+  type AttentionSettled,
   AttentionStateCard,
   AttentionUnavailable,
+  commandButtonId,
   type RedoProblem,
   signInAgainButtonId,
 } from "../attention-panel";
@@ -208,6 +210,8 @@ export function AttentionPage() {
   const [summary, setSummary] = useState<AttentionSummary>(EMPTY);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<AttentionError | null>(null);
+  const [settled, setSettled] = useState<AttentionSettled | null>(null);
+  const clearSettled = useCallback(() => setSettled(null), []);
   const logout = useLogout(SIGN_IN_AGAIN);
   const screen = useRef<{ left: boolean }>({ left: false });
   useEffect(() => {
@@ -219,33 +223,34 @@ export function AttentionPage() {
   }, [organizationId]);
 
   const counts = snapshot?.counts;
+  const readSummary =
+    useCallback(async (): Promise<AttentionSummary | null> => {
+      const context = runtime?.context();
+      const namespaceKey = runtime?.namespaceKey(organizationId) ?? null;
+      if (!(context && namespaceKey)) {
+        return null;
+      }
+      const queue = await context.outbox.snapshot();
+      pruneSaleRedos(
+        browserStorage(),
+        namespaceKey,
+        new Set(queue.commands.map((command) => command.commandId))
+      );
+      return buildAttention(
+        queue,
+        redoneCommandIds(
+          readSaleRedos(browserStorage(), namespaceKey),
+          queue.commands
+        ),
+        { subscriptionAvailable }
+      );
+    }, [runtime, organizationId, subscriptionAvailable]);
   useEffect(() => {
-    const context = runtime?.context();
-    const namespaceKey = runtime?.namespaceKey(organizationId) ?? null;
-    if (!(context && namespaceKey)) {
-      setSummary(EMPTY);
-      return;
-    }
     let current = true;
-    context.outbox
-      .snapshot()
-      .then((queue) => {
+    readSummary()
+      .then((next) => {
         if (current) {
-          pruneSaleRedos(
-            browserStorage(),
-            namespaceKey,
-            new Set(queue.commands.map((command) => command.commandId))
-          );
-          setSummary(
-            buildAttention(
-              queue,
-              redoneCommandIds(
-                readSaleRedos(browserStorage(), namespaceKey),
-                queue.commands
-              ),
-              { subscriptionAvailable }
-            )
-          );
+          setSummary(next ?? EMPTY);
         }
       })
       .catch(() => undefined);
@@ -253,23 +258,42 @@ export function AttentionPage() {
       current = false;
     };
     // the figures change whenever the queue does
-  }, [runtime, counts, organizationId, subscriptionAvailable]);
+  }, [readSummary, counts]);
 
   const resolve = useCallback(
-    async (item: AttentionItem, work: () => Promise<void>, message: string) => {
+    async (
+      item: AttentionItem,
+      work: () => Promise<void>,
+      message: string,
+      kind: "discard" | "resubmit"
+    ) => {
       setBusy(item.commandId);
       setError(null);
+      let failed = false;
       try {
         await work();
         await runtime?.refreshCounts();
         runtime?.syncNow().catch(() => undefined);
       } catch {
+        failed = true;
         setError({ commandId: item.commandId, message });
-      } finally {
-        setBusy(null);
       }
+      // the card leaves with this read, so the focus is put back after it, not when the command ends
+      const fresh = failed ? null : await readSummary().catch(() => null);
+      setBusy(null);
+      if (fresh) {
+        setSummary(fresh);
+      } else if (!failed) {
+        // without the read there is no telling whether the card left, and the button it would go back to may be gone
+        return;
+      }
+      setSettled({
+        buttonId: commandButtonId(item, kind),
+        commandId: item.commandId,
+        failed,
+      });
     },
-    [runtime]
+    [readSummary, runtime]
   );
 
   const handleDiscard = useCallback(
@@ -279,7 +303,8 @@ export function AttentionPage() {
         resolve(
           item,
           () => discardAttentionItem(item, context),
-          "Não foi possível descartar. Tente novamente."
+          "Não foi possível descartar. Tente novamente.",
+          "discard"
         ).catch(() => undefined);
       }
     },
@@ -292,7 +317,8 @@ export function AttentionPage() {
         resolve(
           item,
           () => resubmitAttentionItem(item, context),
-          "Não foi possível reenviar. Tente novamente."
+          "Não foi possível reenviar. Tente novamente.",
+          "resubmit"
         ).catch(() => undefined);
       }
     },
@@ -324,13 +350,18 @@ export function AttentionPage() {
           }
           if (outcome === "opened") {
             navigateInApp(SALE_PATH);
-          } else {
-            setRedoProblem({
-              commandId: item.commandId,
-              lines: outcome.lines ?? [],
-              message: outcome.message,
-            });
+            return;
           }
+          setRedoProblem({
+            commandId: item.commandId,
+            lines: outcome.lines ?? [],
+            message: outcome.message,
+          });
+          setSettled({
+            buttonId: commandButtonId(item, "redo"),
+            commandId: item.commandId,
+            failed: true,
+          });
         })
         .finally(() => setBusy(null));
     },
@@ -385,6 +416,8 @@ export function AttentionPage() {
       onResubmit={handleResubmit}
       onSignInAgain={handleSignInAgain}
       redoProblem={redoProblem}
+      onSettledHandled={clearSettled}
+      settled={settled}
       signingOut={logout.busy}
       summary={summary}
     />
