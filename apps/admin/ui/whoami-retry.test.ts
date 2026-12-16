@@ -16,12 +16,7 @@ import {
   screenContext,
 } from "./test-page";
 
-/**
- * "Tentar de novo" on the page's opening: when `/api/whoami` fails the operator can read it again without reloading.
- * The button repeats only that read, waits for the answer without leaving, never shows for a failure that reading
- * again does not fix, and a read the operator asked for moves the focus (to the first heading when it works, to the
- * notice when it fails again). The screen used here asks nothing after the identification.
- */
+/** The screen used here asks nothing after the identification, so no later read can move the focus. */
 
 const SETTINGS = screenContext({ screen: "configuracoes" });
 const OFFLINE = () => new TypeError("offline");
