@@ -1,5 +1,5 @@
 import type { ExpenseReadModel } from "@polaris/contracts";
-import { useCallback } from "react";
+import { type ComponentProps, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -289,6 +289,8 @@ interface ExpenseListProps {
   onRestore: (expense: ExpenseReadModel) => void;
   onRetry: () => void;
   onVoid: (expense: ExpenseReadModel) => void;
+  /** The focus handlers of the retry button: the page sends the focus to its title when the notice leaves. */
+  retryFocus?: Pick<ComponentProps<typeof LoadError>, "onBlur" | "onFocus">;
   state: ExpenseListState;
 }
 
@@ -331,6 +333,7 @@ export function ExpenseList({
   onRestore,
   onRetry,
   onVoid,
+  retryFocus,
   state,
 }: ExpenseListProps) {
   const { expenses, isLoading } = state;
@@ -340,6 +343,8 @@ export function ExpenseList({
     <LoadError
       busy={isLoading || state.isLoadingMore}
       message={state.error}
+      onBlur={retryFocus?.onBlur}
+      onFocus={retryFocus?.onFocus}
       onRetry={onRetry}
     />
   ) : null;

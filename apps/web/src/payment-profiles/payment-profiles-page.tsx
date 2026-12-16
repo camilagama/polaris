@@ -26,6 +26,7 @@ import {
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useIsMobile } from "../lib/use-mobile";
 import {
   blankDraft,
@@ -297,6 +298,11 @@ export function PaymentProfilesPage() {
   const handleRetry = useCallback(() => {
     loadProfiles().catch(() => undefined);
   }, [loadProfiles]);
+  const listLoading = loading && online;
+  const listNotLoaded = notLoaded || (loading && !online);
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    Boolean(loadError) && !listLoading && !listNotLoaded
+  );
 
   /** Changing a field takes away what was said about the fields and about the last save: it is old news. */
   const clearStaleMessages = useCallback(() => {
@@ -586,7 +592,9 @@ export function PaymentProfilesPage() {
       <div className="grid gap-4">
         <header className="grid gap-1">
           <TitleLine action={phone ? newButton : undefined} tabNamesIt={!phone}>
-            <ScreenTitle>Formas de receber</ScreenTitle>
+            <ScreenTitle ref={retryFocus.title} tabIndex={-1}>
+              Formas de receber
+            </ScreenTitle>
           </TitleLine>
         </header>
         {/* while the form is open it covers this part of the screen: what the actions say is said inside it */}
@@ -643,10 +651,12 @@ export function PaymentProfilesPage() {
             hasAnyProfile={profiles.length > 0}
             includeArchived={showArchived}
             loadError={loadError}
-            loading={loading && online}
-            notLoaded={notLoaded || (loading && !online)}
+            loading={listLoading}
+            notLoaded={listNotLoaded}
+            onBlur={retryFocus.onBlur}
             onChangeLifecycle={handleLifecycle}
             onEdit={editProfile}
+            onFocus={retryFocus.onFocus}
             onIncludeArchivedChange={setShowArchived}
             online={online}
             onRetry={handleRetry}

@@ -18,6 +18,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { HelpTip } from "@/ui/help-tip";
 import { FieldSeparator } from "@/ui/field";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import {
   FieldSkeleton,
   GroupLegendSkeleton,
@@ -35,8 +36,8 @@ import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { CHANGE_OUTCOME_UNKNOWN, isConnectionFailure } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { LimitHelp, useLimitHelp } from "../subscription/limit-help";
-import { LoadErrorNotice } from "./products-page-parts";
 import {
   isProductUnavailableRefusal,
   type ProfileFieldError,
@@ -540,6 +541,11 @@ export function PublicCatalogPage() {
     [organizationId, run]
   );
 
+  const loadFailure =
+    feedback?.where === "load" ? (feedback.error ?? null) : null;
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadFailure !== null
+  );
   const handleRetry = useCallback(() => {
     setFeedback(null);
     load(false).catch(() => undefined);
@@ -548,6 +554,8 @@ export function PublicCatalogPage() {
   return (
     <div className="grid gap-4">
       <ScreenTitle
+        ref={retryFocus.title}
+        tabIndex={-1}
         help={
           <HelpTip about="Catálogo público">
             Mostre produtos a quem não tem conta, num endereço só seu. Aparecem
@@ -557,8 +565,13 @@ export function PublicCatalogPage() {
       >
         Catálogo público
       </ScreenTitle>
-      {feedback?.where === "load" && feedback.error ? (
-        <LoadErrorNotice message={feedback.error} onRetry={handleRetry} />
+      {loadFailure ? (
+        <ReadErrorNotice
+          message={loadFailure}
+          onBlur={retryFocus.onBlur}
+          onFocus={retryFocus.onFocus}
+          onRetry={handleRetry}
+        />
       ) : null}
       {loading && !loaded && online ? (
         <>
