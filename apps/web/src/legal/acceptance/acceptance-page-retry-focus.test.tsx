@@ -190,7 +190,7 @@ describe("o foco do aceite dos termos ao tentar de novo", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("quem já foi a outro controle (um link Ler) fica nele durante a leitura e o título não rouba o foco quando ela termina", async () => {
+  it("quem já foi a um link Ler fica nele durante a leitura e, quando a lista chega e o link sai, o foco vai ao título", async () => {
     await openInError();
     const [link] = screen.getAllByRole("link", { name: READ_LINK });
     if (!link) {
@@ -210,6 +210,7 @@ describe("o foco do aceite dos termos ao tentar de novo", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByRole("checkbox")).toBeTruthy();
-    expect(document.activeElement).not.toBe(titleElement());
+    expect(link.isConnected).toBe(false);
+    expect(document.activeElement).toBe(titleElement());
   });
 });

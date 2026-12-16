@@ -8,6 +8,7 @@ import {
   type RefObject,
   useCallback,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
@@ -25,12 +26,16 @@ import { SegmentedFilter } from "@/ui/segmented-filter";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
-import { useConnectionOnline } from "../lib/browser-connection";
+import {
+  browserConnection,
+  useConnectionOnline,
+} from "../lib/browser-connection";
 import { quantityText } from "../lib/count-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { ListNote, LoadError } from "./expense-fields";
+import { focusNoticeIfFocusLost } from "./notice-focus";
 import { ExpenseRuleForm } from "./expense-rule-form";
 import {
   type RuleCreateInput,
@@ -399,12 +404,17 @@ export function ExpenseRulesPanel({
     },
     [closeForm, editing, save]
   );
+  const noticeRef = useRef<HTMLDivElement>(null);
   const handleToggle = useCallback(
     async (rule: ExpenseRuleReadModel) => {
+      if (!browserConnection.isOnline()) {
+        return;
+      }
       const outcome = await toggle(rule);
       if (outcome !== "failed" && editing?.id === rule.id) {
         closeForm();
       }
+      focusNoticeIfFocusLost(noticeRef, `[data-rule-id="${rule.id}"]`);
     },
     [closeForm, editing?.id, toggle]
   );
@@ -416,7 +426,9 @@ export function ExpenseRulesPanel({
       <RulesIntro />
       {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
       {form.open || !feedback ? null : (
-        <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
+        <ResultAlert ref={noticeRef} tone={feedback.kind}>
+          {feedback.text}
+        </ResultAlert>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <SegmentedFilter

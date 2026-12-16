@@ -134,16 +134,28 @@ export type PickerView =
   | { href: string | null; kind: "empty"; message: string }
   | {
       kind: "ready";
+      /** The options answer what is in the field now; false while they are the previous search's. */
+      current: boolean;
       hint: string | null;
       options: PickerOption[];
       status: string;
     };
 
+/** What a search read brings, and the text (normalized) it answered. */
+export interface PickerRead {
+  /** Absent only for a caller that has no search in flight: the result is then the field's. */
+  answeredFor?: string;
+  entries: readonly InventoryBalanceEntryReadModel[];
+  more: boolean;
+}
+
+/**
+ * The list follows the text the server (or the device) answered, never the field alone: until the answer for the
+ * field's text arrives, an empty previous answer reads as "searching" and one with options keeps them, marked as not
+ * current so that Enter does not choose from them.
+ */
 export function pickerView(
-  load: Loadable<{
-    entries: readonly InventoryBalanceEntryReadModel[];
-    more: boolean;
-  }>,
+  load: Loadable<PickerRead>,
   query: string
 ): PickerView {
   if (load.status === "loading") {
@@ -152,8 +164,14 @@ export function pickerView(
   if (load.status === "error") {
     return { kind: "error", message: load.message };
   }
-  const text = query.trim();
+  const answered = load.value.answeredFor;
+  const current =
+    answered === undefined || answered === variantSearchText(query);
+  const text = answered ?? query.trim();
   if (load.value.entries.length === 0) {
+    if (!current) {
+      return { kind: "loading", message: "Buscando variantes…" };
+    }
     // a store with nothing to sell is taken to the form of a new product; a search with no match is not
     return text === ""
       ? { href: NEW_PRODUCT_HREF, kind: "empty", message: NO_PRODUCT_MESSAGE }
@@ -165,12 +183,15 @@ export function pickerView(
   }
   const options = pickerOptions(load.value.entries);
   return {
+    current,
     hint: load.value.more
       ? `Mostrando as primeiras ${PICKER_RESULT_LIMIT} variantes. Digite para refinar a busca.`
       : null,
     kind: "ready",
     options,
-    status: `${countText(options.length, "variante encontrada", "variantes encontradas")}.`,
+    status: current
+      ? `${countText(options.length, "variante encontrada", "variantes encontradas")}.`
+      : "",
   };
 }
 

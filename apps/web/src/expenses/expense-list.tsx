@@ -11,6 +11,10 @@ import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
 import { RowSkeleton } from "@/ui/skeleton";
 import { H2_CLASS } from "@/ui/title-class";
+import {
+  type LoadMoreTitleFocus,
+  useLoadMoreFocus,
+} from "@/lib/use-load-more-focus";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { useConnectionOnline } from "../lib/browser-connection";
@@ -283,6 +287,8 @@ function ExpenseRow({
 interface ExpenseListProps {
   busyKey: string | null;
   filters: ExpenseFilters;
+  /** The focus handlers of "Carregar mais": the page sends the focus to its title when the button leaves with no new row. */
+  loadMoreFocus?: LoadMoreTitleFocus;
   onClearFilters: () => void;
   onEdit: (expense: ExpenseReadModel) => void;
   onLoadMore: () => void;
@@ -333,10 +339,23 @@ export function ExpenseList({
   onRestore,
   onRetry,
   onVoid,
+  loadMoreFocus,
   retryFocus,
   state,
 }: ExpenseListProps) {
   const { expenses, isLoading } = state;
+  const moreFocus = useLoadMoreFocus({
+    failed: state.error !== null,
+    loading: state.isLoadingMore,
+    pageFocus: loadMoreFocus,
+    rowCount: expenses.length,
+    rowSelector: "[data-expense-id]",
+  });
+  const handleLoadMore = useCallback(() => {
+    if (!state.isLoadingMore) {
+      onLoadMore();
+    }
+  }, [onLoadMore, state.isLoadingMore]);
   const narrow = useMediaQuery(NARROW_ROW_QUERY);
   const unknown = isLoading && expenses.length === 0;
   const loadError = state.error ? (
@@ -386,8 +405,11 @@ export function ExpenseList({
       {state.nextCursor === null ? null : (
         <ListBlock.More>
           <Button
-            disabled={state.isLoadingMore || busyKey !== null}
-            onClick={onLoadMore}
+            aria-disabled={state.isLoadingMore || undefined}
+            disabled={busyKey !== null}
+            onBlur={moreFocus.onBlur}
+            onClick={handleLoadMore}
+            onFocus={moreFocus.onFocus}
             type="button"
             variant="ghost"
           >
@@ -430,7 +452,7 @@ export function ExpenseList({
     );
   }
   return (
-    <div aria-busy={isLoading} className="grid gap-2">
+    <div aria-busy={isLoading} className="grid gap-2" ref={moreFocus.root}>
       {loadError}
       {block}
     </div>
