@@ -184,6 +184,16 @@ export function LogoutNotices({
       shown.focus();
     }
   }, [blocked, message]);
+  // the button that was pressed goes disabled while the sign-out runs: the focus waits on the panel
+  const { discard, start } = logout;
+  const retryFromPanel = useCallback(() => {
+    blockedRef.current?.focus();
+    start();
+  }, [start]);
+  const discardFromPanel = useCallback(() => {
+    blockedRef.current?.focus();
+    discard();
+  }, [discard]);
   return (
     <>
       {/* the menu that held "Sair" is closed by now: the state is said here, not only by a disabled item */}
@@ -204,14 +214,25 @@ export function LogoutNotices({
             busy={busy}
             errorMessage={null}
             onCancel={logout.cancel}
-            onDiscard={logout.discard}
-            onRetry={logout.start}
+            onDiscard={discardFromPanel}
+            onRetry={retryFromPanel}
             onShowAttention={inAttentionPage ? undefined : logout.showAttention}
           />
         </div>
       ) : null}
     </>
   );
+}
+
+/** "Ficar conectado" closes the panel where "Sair" stands in the page: the focus goes back to "Sair". */
+function useKeepFocusOnSignOut(logout: Logout) {
+  const signOutRef = useRef<HTMLButtonElement>(null);
+  const { cancel } = logout;
+  const keepSignedIn = useCallback(() => {
+    cancel();
+    signOutRef.current?.focus();
+  }, [cancel]);
+  return { logout: { ...logout, cancel: keepSignedIn }, signOutRef };
 }
 
 interface LogoutControlProps {
@@ -240,13 +261,14 @@ export function LogoutControl({
  * because that is when a device holds work no one else has; the first access offers its own (`endsWithoutRuntime`).
  */
 function LogoutButton({
-  logout,
+  logout: plain,
   variant,
 }: {
   logout: Logout;
   variant: "ghost" | "outline";
 }) {
   const runtime = useOfflineRuntime();
+  const { logout, signOutRef } = useKeepFocusOnSignOut(plain);
   if (!runtime) {
     return null;
   }
@@ -256,6 +278,7 @@ function LogoutButton({
         className={variant === "outline" ? "w-full" : undefined}
         disabled={logout.busy}
         onClick={logout.start}
+        ref={signOutRef}
         type="button"
         variant={variant}
       >
@@ -280,7 +303,9 @@ export function SignedInAs({
 }) {
   const email = useSignedInEmail();
   const runtime = useOfflineRuntime();
-  const logout = useLogout("/", { endsWithoutRuntime });
+  const { logout, signOutRef } = useKeepFocusOnSignOut(
+    useLogout("/", { endsWithoutRuntime })
+  );
   if (!(runtime || endsWithoutRuntime)) {
     return null;
   }
@@ -302,6 +327,7 @@ export function SignedInAs({
             className={`${INLINE_LINK} touch-hit`}
             disabled={logout.busy}
             onClick={logout.start}
+            ref={signOutRef}
             type="button"
           >
             Sair
