@@ -286,6 +286,11 @@ function ExpenseRow({
   );
 }
 
+interface LoadMoreTitleFocus {
+  onBlur: (event: FocusEvent<HTMLElement>) => void;
+  onFocus: () => void;
+}
+
 interface ExpenseListProps {
   busyKey: string | null;
   filters: ExpenseFilters;
@@ -296,7 +301,7 @@ interface ExpenseListProps {
   onRetry: () => void;
   onVoid: (expense: ExpenseReadModel) => void;
   /** The focus handlers of "Carregar mais": the page sends the focus to its title when the button leaves with no new row. */
-  loadMoreFocus?: Pick<ComponentProps<typeof LoadError>, "onBlur" | "onFocus">;
+  loadMoreFocus?: LoadMoreTitleFocus;
   /** The focus handlers of the retry button: the page sends the focus to its title when the notice leaves. */
   retryFocus?: Pick<ComponentProps<typeof LoadError>, "onBlur" | "onFocus">;
   state: ExpenseListState;
@@ -310,12 +315,12 @@ interface ExpenseListProps {
  */
 function useLoadMoreFocus(
   state: ExpenseListState,
-  pageFocus: ExpenseListProps["loadMoreFocus"]
+  pageFocus: LoadMoreTitleFocus | undefined
 ) {
   const root = useRef<HTMLDivElement>(null);
   const held = useRef(false);
   const shownBefore = useRef(0);
-  const wasLoading = useRef(false);
+  const wasLoading = useRef<boolean>(false);
   const { error, expenses, isLoadingMore } = state;
   const shown = expenses.length;
   useEffect(() => {
@@ -336,15 +341,15 @@ function useLoadMoreFocus(
   }, [error, isLoadingMore, shown]);
   const onFocus = useCallback(() => {
     held.current = true;
-    pageFocus?.onFocus?.();
+    pageFocus?.onFocus();
   }, [pageFocus]);
   const onBlur = useCallback(
-    (event: FocusEvent<HTMLElement>) => {
+    (event: FocusEvent<HTMLButtonElement>) => {
       const target = event.currentTarget;
-      if (target.isConnected && !(target as HTMLButtonElement).disabled) {
+      if (target.isConnected && !target.disabled) {
         held.current = false;
       }
-      pageFocus?.onBlur?.(event);
+      pageFocus?.onBlur(event);
     },
     [pageFocus]
   );
