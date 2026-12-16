@@ -101,9 +101,10 @@ describe("CloseStoreSection: a pergunta sobre a renovação tenta de novo", () =
     await pass(2000);
 
     expect(server.closureFacts).toHaveBeenCalledTimes(2);
-    expect(server.closureFacts).toHaveBeenLastCalledWith({
-      organizationId: "org-1",
-    });
+    expect(server.closureFacts).toHaveBeenLastCalledWith(
+      { organizationId: "org-1" },
+      { signal: expect.any(AbortSignal) }
+    );
     expect(within(dialog).queryByText(BILLING_ON_TEXT)).toBeNull();
   });
 
@@ -142,6 +143,28 @@ describe("CloseStoreSection: a pergunta sobre a renovação tenta de novo", () =
     await pass(20_000);
 
     expect(screen.queryByRole("dialog", TITLE)).toBeNull();
+    expect(server.closureFacts).toHaveBeenCalledTimes(1);
+  });
+
+  it("fechar o diálogo com a leitura em voo aborta o signal dela", async () => {
+    const signals: AbortSignal[] = [];
+    server.closureFacts.mockImplementation(
+      (_input: unknown, options: { signal: AbortSignal }) => {
+        signals.push(options.signal);
+        return new Promise(() => undefined);
+      }
+    );
+
+    const dialog = await openDialog();
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: CLOSE_BACK_BUTTON })
+    );
+    await pass(300);
+
+    expect(signals[0]?.aborted).toBe(true);
     expect(server.closureFacts).toHaveBeenCalledTimes(1);
   });
 

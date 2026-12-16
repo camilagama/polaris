@@ -353,9 +353,10 @@ describe("CloseStoreSection: a linha da renovação", () => {
     await waitFor(() =>
       expect(within(dialog).queryByText(BILLING_ON_TEXT)).toBeNull()
     );
-    expect(idle.closureFacts).toHaveBeenCalledWith({
-      organizationId: ORGANIZATION_ID,
-    });
+    expect(idle.closureFacts).toHaveBeenCalledWith(
+      { organizationId: ORGANIZATION_ID },
+      { signal: expect.any(AbortSignal) }
+    );
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(5);
     expect(within(dialog).getByText(OFFLINE_SENTENCE)).toBeTruthy();
   });

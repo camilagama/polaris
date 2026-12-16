@@ -22,13 +22,42 @@ export interface ReadWithRetryOptions {
   /** The brakes of the tab (budget and breaker); true spends one retry. */
   mayRetry?: () => boolean;
   random?: () => number;
-  /** The wait before another try; the clock in tests. */
+  /** The wait before another try; the clock in tests. The screen leaving still cuts it short. */
   wait?: (ms: number) => Promise<void>;
 }
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
+/**
+ * Waits `ms`, or less when the signal aborts first (the screen left): the timer and the listener are released on both
+ * ways out. A `wait` passed by the caller cannot be cancelled, so it is only raced against the signal.
+ */
+function pauseUnlessAborted(
+  ms: number,
+  signal: AbortSignal,
+  custom: ReadWithRetryOptions["wait"]
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const release = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+    };
+    function finish() {
+      release();
+      resolve();
+    }
+    signal.addEventListener("abort", finish, { once: true });
+    if (custom) {
+      custom(ms).then(finish, (error: unknown) => {
+        release();
+        reject(error);
+      });
+    } else {
+      timer = setTimeout(finish, ms);
+    }
   });
 }
 
@@ -59,7 +88,7 @@ export async function readWithRetry<T>(
     isOnline = () => browserConnection.isOnline(),
     mayRetry = () => browserConnection.mayRetryRead(),
     random = Math.random,
-    wait: pause = wait,
+    wait: customWait,
   }: ReadWithRetryOptions = {}
 ): Promise<T> {
   const current = isCurrent ?? (() => true);
@@ -81,8 +110,12 @@ export async function readWithRetry<T>(
         ) {
           throw error;
         }
-        await pause(jittered(RETRY_WAITS_MS[attempt] as number, random));
-        if (!current()) {
+        await pauseUnlessAborted(
+          jittered(RETRY_WAITS_MS[attempt] as number, random),
+          controller.signal,
+          customWait
+        );
+        if (controller.signal.aborted || !current()) {
           throw error;
         }
       }

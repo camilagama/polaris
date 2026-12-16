@@ -153,6 +153,38 @@ describe("a read of the list that the screen no longer wants", () => {
     expect(hook.result.current.state.error).toBeNull();
   });
 
+  it("lets Carregar mais of the new month go out without waiting for the rest of the old wait", async () => {
+    list.mockImplementation((input: ListInput) => {
+      if (input.from === novemberFrom && input.cursor === "n1") {
+        return Promise.reject(passingFailure());
+      }
+      if (input.from === novemberFrom) {
+        return Promise.resolve(pageOf(["n0"], "n1"));
+      }
+      return Promise.resolve(
+        input.cursor === "d1" ? pageOf(["d2"], null) : pageOf(["d1x"], "d1")
+      );
+    });
+    const hook = mountList();
+    await settle();
+    act(() => {
+      hook.result.current.loadMore();
+    });
+    await settle(100);
+    expect(callsOf(novemberFrom)).toEqual([null, "n1"]);
+
+    await moveTo(hook, december);
+    act(() => {
+      hook.result.current.loadMore();
+    });
+    await settle(300);
+
+    expect(callsOf(decemberFrom)).toEqual([null, "d1"]);
+    expect(idsOf(hook)).toEqual(["d1x", "d2"]);
+    expect(callsOf(novemberFrom)).toEqual([null, "n1"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("is not asked again by the re-read of the pages when the filter changes", async () => {
     let novemberStarts = 0;
     list.mockImplementation((input: ListInput) => {
