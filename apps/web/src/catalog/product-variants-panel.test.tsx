@@ -17,6 +17,10 @@ import { StaticOrganizationProvider } from "../lib/current-organization";
 import { ProductVariantsPanel } from "./product-variants-panel";
 import { emptyConfigurationDraft } from "./product-variants-model";
 
+const COULD_NOT_LOAD = /Não foi possível carregar/;
+const SAVE_WORD = /salvar/;
+const RETRY_ASK = /Tente novamente/;
+
 const getVariants = vi.hoisted(() => vi.fn());
 const configureVariants = vi.hoisted(() => vi.fn());
 
@@ -414,9 +418,9 @@ describe("a leitura das variantes que falha de vez", () => {
     expect(
       await screen.findByText("Não foi possível carregar as variantes.")
     ).not.toBeNull();
-    expect(screen.getAllByText(/Não foi possível carregar/)).toHaveLength(1);
-    expect(screen.queryByText(/salvar/)).toBeNull();
-    expect(screen.queryByText(/Tente novamente/)).toBeNull();
+    expect(screen.getAllByText(COULD_NOT_LOAD)).toHaveLength(1);
+    expect(screen.queryByText(SAVE_WORD)).toBeNull();
+    expect(screen.queryByText(RETRY_ASK)).toBeNull();
     expect(
       screen.getAllByRole("button", { name: "Tentar novamente" })
     ).toHaveLength(1);
