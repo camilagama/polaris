@@ -32,7 +32,7 @@ import {
   stockLineText,
   stockView,
 } from "./sale-form-model";
-import { VariantSearch } from "./sale-variant-picker";
+import { saleItemPrefix, VariantSearch } from "./sale-variant-picker";
 
 type LocalSearch = (query: string) => Promise<{
   entries: readonly InventoryBalanceEntryReadModel[];
@@ -85,7 +85,7 @@ export function ItemEditor({
   stockWarning,
   summaryLine,
 }: ItemEditorProps) {
-  const prefix = `sale-item-${item.draftId}`;
+  const prefix = saleItemPrefix(item.draftId);
   const changeId = `${prefix}-change`;
   const [changing, setChanging] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -292,7 +292,7 @@ function ChosenVariant({
           {stockState ? (
             <span
               className={cn(stockState.tone === "warning" && "text-warning")}
-              id={`sale-item-${item.draftId}-stock`}
+              id={`${saleItemPrefix(item.draftId)}-stock`}
               role="status"
             >
               {stockLineText(stockState)}
@@ -427,6 +427,8 @@ export function ItemsCount({ count }: { count: SaleCount }) {
   );
 }
 
+export const ADD_ITEM_BUTTON_ID = "sale-add-item";
+
 /** "Adicionar item" only after the first variant is chosen: before it, the search of the first line is the way in. */
 export function AddItemButton({
   chosen,
@@ -441,7 +443,11 @@ export function AddItemButton({
     return null;
   }
   return (
-    <AddRowButton disabled={total >= MAX_SALE_ITEMS} onClick={onAdd}>
+    <AddRowButton
+      disabled={total >= MAX_SALE_ITEMS}
+      id={ADD_ITEM_BUTTON_ID}
+      onClick={onAdd}
+    >
       Adicionar item
     </AddRowButton>
   );

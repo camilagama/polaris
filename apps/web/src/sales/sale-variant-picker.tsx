@@ -172,6 +172,11 @@ interface VariantSearchProps {
   selectedVariantId?: string | undefined;
 }
 
+export const saleItemPrefix = (draftId: string) => `sale-item-${draftId}`;
+const searchFieldId = (prefix: string) => `${prefix}-search`;
+export const saleItemSearchId = (draftId: string) =>
+  searchFieldId(saleItemPrefix(draftId));
+
 const DISMISS_REASONS = new Set(["escape-key", "focus-out", "outside-press"]);
 // only what the person types: Base UI also writes the field when it closes (the label of the value, or empty)
 const TYPING_REASONS = new Set(["input-change"]);
@@ -214,7 +219,7 @@ export function VariantSearch({
   const open = requested && !nothingToSell;
   const groupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const searchId = `${id}-search`;
+  const searchId = searchFieldId(id);
   const errorId = `${id}-error`;
 
   const handleInputValue = useCallback(
