@@ -360,7 +360,7 @@ function ItemCard({
     onDiscard(item);
   }, [item, onDiscard]);
   return (
-    <li data-cause={item.cause}>
+    <li data-cause={item.cause} data-command-id={item.commandId}>
       <Block className="gap-3" variant="plain">
         <div className="flex items-start gap-2">
           <Icon
@@ -475,6 +475,20 @@ export function refusedText(summary: AttentionSummary): string {
 
 const noRedo = () => undefined;
 
+/** The pressed button may be gone once the card changes its actions: the card's own first action takes the focus. */
+function firstButtonOfCard(commandId: string): HTMLElement | null {
+  const card = Array.from(
+    document.querySelectorAll<HTMLElement>("li[data-command-id]")
+  ).find((candidate) => candidate.dataset.commandId === commandId);
+  return (
+    card?.querySelector<HTMLElement>(
+      'button[id^="attention-"]:not(:disabled)'
+    ) ??
+    card?.querySelector<HTMLElement>("button:not(:disabled)") ??
+    null
+  );
+}
+
 export function AttentionPanel({
   busyCommandId = null,
   error = null,
@@ -519,6 +533,7 @@ export function AttentionPanel({
     } else if (settled.failed) {
       target = cardNotices.current.get(settled.commandId) ?? pressed;
     }
+    target ??= firstButtonOfCard(settled.commandId) ?? title.current;
     target?.focus();
   }, [items, onSettledHandled, settled]);
   if (summary.items.length === 0) {
