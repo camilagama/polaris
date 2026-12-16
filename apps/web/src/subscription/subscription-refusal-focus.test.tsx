@@ -280,6 +280,8 @@ describe("o foco depois da recusa ao começar a assinatura", () => {
     expect(
       screen.getByDisplayValue("00020126580014br.gov.bcb.pix")
     ).toBeTruthy();
-    expect(document.activeElement).toBe(document.body);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Pix Automático" })
+    );
   });
 });
