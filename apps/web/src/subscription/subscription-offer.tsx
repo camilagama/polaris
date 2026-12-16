@@ -8,8 +8,10 @@ import {
   type FormEvent,
   type ReactNode,
   useCallback,
+  useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
@@ -371,6 +373,14 @@ export function OfferCard({
       payer.email !== payerDefaults.email
   );
   const chosen = cycles.find((item) => item.cycleMonths === cycle) ?? null;
+  const refusalRef = useRef<HTMLDivElement>(null);
+  // each refusal is a new object, so a repeated text moves the focus again; the effect runs after the controls
+  // were enabled again, and the alert is not the submit button, so an Enter cannot start a second checkout
+  useEffect(() => {
+    if (refusal !== null) {
+      refusalRef.current?.focus();
+    }
+  }, [refusal]);
 
   const handleCycle = useCallback(
     (next: CycleMonths) => {
@@ -507,6 +517,7 @@ export function OfferCard({
           </InsetBlock>
           {refusal ? (
             <ResultAlert
+              ref={refusalRef}
               stacked={
                 refusal.reread ? (
                   <Button
