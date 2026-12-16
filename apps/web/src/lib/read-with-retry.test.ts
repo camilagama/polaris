@@ -8,6 +8,7 @@ import type { ProcedureMeta } from "@polaris/contracts";
 import { polarisContract } from "@polaris/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { NoWorkerAnswerError } from "./connection";
+import { MediaUploadHttpError } from "./media-upload";
 import { readWithRetry } from "./read-with-retry";
 import { isTransientReadFailure } from "./rpc-error";
 
@@ -340,6 +341,29 @@ describe("isTransientReadFailure", () => {
     ).toBe(false);
   });
 
+  it("is true for a 5xx of the media list and for no answer, and false for a 4xx of it", () => {
+    for (const status of [500, 502, 503, 504]) {
+      expect(
+        isTransientReadFailure(
+          new MediaUploadHttpError("media_list_failed", status)
+        ),
+        String(status)
+      ).toBe(true);
+    }
+    expect(isTransientReadFailure(new TypeError("Failed to fetch"))).toBe(true);
+    expect(isTransientReadFailure(new NoWorkerAnswerError("unproven"))).toBe(
+      true
+    );
+    for (const status of [400, 403, 404, 409, 429]) {
+      expect(
+        isTransientReadFailure(
+          new MediaUploadHttpError("media_list_failed", status)
+        ),
+        String(status)
+      ).toBe(false);
+    }
+  });
+
   it("is false for an error that is neither oRPC's nor a failed network call", () => {
     expect(isTransientReadFailure(new Error("boom"))).toBe(false);
   });
@@ -460,10 +484,16 @@ const PLAIN_SPECIFIERS =
 const USE = /\breadWithRetry\b/g;
 const FORM =
   /readWithRetry\(\s*\((?:signal)?\) =>\s*orpcClient\s*\.\s*(\w+)\s*\.\s*(\w+)/y;
+const DIRECT_FORM =
+  /readWithRetry\(\s*\((?:signal)?\) =>\s*(listProductMedia)(?=\s*\()/y;
+/** The reads outside oRPC (a `fetch` of the Worker) that `readWithRetry` may wrap, by their own name: a closed list. */
+const DIRECT_READS = ["listProductMedia"];
+const DIRECT_FORBIDDEN = /orpcClient|\.then\b|\.finally\b/;
+const MEDIA_NAMES = /\w*ProductMedia\w*/g;
 const SOURCE_FILE = /\.tsx?$/;
 const WHITESPACE = /\s/;
 const THE_FORM =
-  "escreva como `readWithRetry(() => orpcClient.<rota>.<leitura>(...))` ou `readWithRetry((signal) => orpcClient.<rota>.<leitura>(..., { signal }))`";
+  "escreva como `readWithRetry(() => orpcClient.<rota>.<leitura>(...))`, `readWithRetry((signal) => orpcClient.<rota>.<leitura>(..., { signal }))` ou `readWithRetry((signal) => listProductMedia({ ..., signal }))`";
 
 /**
  * The index just past the string or comment that opens at `i`, or `i` itself when none opens there. It does not read
@@ -527,6 +557,22 @@ function skipSpaces(text: string, from: number): number {
   return i;
 }
 
+/** Whether the arguments of a call (`(`...`)`) hold another call or a parenthesis of any kind; strings and comments do not count. */
+function hasNestedParenthesis(call: string): boolean {
+  let opens = 0;
+  let i = 0;
+  while (i < call.length) {
+    const next = skipLiteral(call, i);
+    if (next !== i) {
+      i = next;
+      continue;
+    }
+    opens += call[i] === "(" ? 1 : 0;
+    i += 1;
+  }
+  return opens > 1;
+}
+
 /** Whether the procedure call that the form matched closes the body: after its `)`, only the `)` or `,` of `readWithRetry` follows. */
 function closesTheBody(text: string, formEnd: number): boolean {
   const open = skipSpaces(text, formEnd);
@@ -545,6 +591,7 @@ function closesTheBody(text: string, formEnd: number): boolean {
  */
 function scan(text: string) {
   const recognized: string[] = [];
+  const direct: string[] = [];
   let outside = 0;
   const rest = text.replace(MODULE_IMPORT, (_all, clause: string) => {
     outside += PLAIN_SPECIFIERS.test(clause.trim()) ? 0 : 1;
@@ -553,8 +600,23 @@ function scan(text: string) {
   for (const use of rest.matchAll(USE)) {
     FORM.lastIndex = use.index;
     const form = FORM.exec(rest);
+    DIRECT_FORM.lastIndex = use.index;
+    const directForm = DIRECT_FORM.exec(rest);
     const body = callBody(rest, use.index + "readWithRetry".length);
-    if (
+    if (directForm) {
+      const open = skipSpaces(rest, DIRECT_FORM.lastIndex);
+      const call = callBody(rest, open);
+      if (
+        closesTheBody(rest, DIRECT_FORM.lastIndex) &&
+        !DIRECT_FORBIDDEN.test(body) &&
+        (body.match(MEDIA_NAMES) ?? []).join() === directForm[1] &&
+        !hasNestedParenthesis(call)
+      ) {
+        direct.push(directForm[1] as string);
+      } else {
+        outside += 1;
+      }
+    } else if (
       form &&
       body.split("orpcClient").length === 2 &&
       closesTheBody(rest, FORM.lastIndex)
@@ -564,7 +626,7 @@ function scan(text: string) {
       outside += 1;
     }
   }
-  return { outside, recognized };
+  return { direct, outside, recognized };
 }
 
 /** The violations of a set of source texts: uses outside the form, and procedures the contract does not declare a read. */
@@ -576,6 +638,11 @@ function check(texts: string[]) {
     outside: scanned.reduce((sum, file) => sum + file.outside, 0),
     recognized,
   };
+}
+
+/** The uses of `readWithRetry` on a read outside oRPC, by name; `DIRECT_READS` is the only thing they may name. */
+function directReads(texts: string[]): string[] {
+  return texts.flatMap((text) => scan(text).direct);
 }
 
 /** The guard of the writes: only these reads are wrapped, and a use it cannot read fails the test instead of slipping by. */
@@ -616,6 +683,52 @@ describe("where readWithRetry is used", () => {
     expect([...new Set(result.recognized)].sort()).toEqual(
       [...READ_PROCEDURES].sort()
     );
+  });
+
+  it("the reads outside oRPC that are wrapped are exactly the closed list, each by its own name", () => {
+    const texts = sources(src).map((path) => readFileSync(path, "utf8"));
+    expect([...new Set(directReads(texts))].sort()).toEqual(
+      [...DIRECT_READS].sort()
+    );
+  });
+
+  it("the guard accepts a read outside oRPC only by the name `listProductMedia`, with nothing chained or nested", () => {
+    const own = 'import { readWithRetry } from "../lib/read-with-retry";\n';
+    for (const inForm of [
+      "readWithRetry((signal) => listProductMedia({ organizationId, productId, signal }))",
+      "readWithRetry(() => listProductMedia({ organizationId, productId }), o)",
+      'readWithRetry(\n  (signal) =>\n    listProductMedia({ note: ")", signal }),\n  { isCurrent }\n)',
+    ]) {
+      expect(check([`${own}${inForm}`]), inForm).toEqual({
+        notReads: [],
+        outside: 0,
+        recognized: [],
+      });
+      expect(directReads([`${own}${inForm}`]), inForm).toEqual([
+        "listProductMedia",
+      ]);
+    }
+    for (const outside of [
+      "readWithRetry(() => uploadProductMedia(input))",
+      "readWithRetry((signal) => removeProductMedia({ signal }))",
+      "readWithRetry(() => listProductMediaAndSave(input))",
+      "readWithRetry(() => listProductMedia(input).then(() => uploadProductMedia(b)))",
+      "readWithRetry(() => listProductMedia(input).then(show))",
+      "readWithRetry(() => listProductMedia(input).finally(() => save(b)))",
+      "readWithRetry(() => listProductMedia(uploadProductMedia(input)))",
+      "readWithRetry(() => listProductMedia({ a: orpcClient.sale.confirm(b) }))",
+      "readWithRetry(() => otherList(input))",
+      "readWithRetry(() => listProductMedia(i), { mayRetry: () => orpcClient.sale.confirm(x) })",
+      "readWithRetry(() => listProductMedia(i), { mayRetry: () => uploadProductMedia(x) })",
+      "readWithRetry(() => listProductMedia(sendMediaCommand(x)))",
+      "readWithRetry(() => listProductMedia({ productId: save() }))",
+      "readWithRetry(() => listProductMedia((save(), i)))",
+      "readWithRetry(() => listProductMedia)",
+      "readWithRetry(listProductMedia)",
+    ]) {
+      expect(check([`${own}${outside}`]).outside, outside).toBeGreaterThan(0);
+      expect(directReads([`${own}${outside}`]), outside).toEqual([]);
+    }
   });
 
   it("the guard flags what is outside the form, and a write", () => {

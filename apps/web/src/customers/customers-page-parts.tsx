@@ -18,9 +18,11 @@ interface CustomersHeaderProps {
     onClick: (event: MouseEvent<HTMLButtonElement>) => void;
     ref: Ref<HTMLButtonElement>;
   } | null;
+  /** Gets the focus when "Tentar novamente" of the list removes the button that had it. */
+  titleRef?: Ref<HTMLHeadingElement>;
 }
 
-export function CustomersHeader({ newButton }: CustomersHeaderProps) {
+export function CustomersHeader({ newButton, titleRef }: CustomersHeaderProps) {
   return (
     <TitleLine
       className={REGISTRY_LIST_WIDTH}
@@ -39,7 +41,9 @@ export function CustomersHeader({ newButton }: CustomersHeaderProps) {
         ) : null
       }
     >
-      <ScreenTitle>Clientes</ScreenTitle>
+      <ScreenTitle ref={titleRef} tabIndex={-1}>
+        Clientes
+      </ScreenTitle>
     </TitleLine>
   );
 }

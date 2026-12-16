@@ -17,6 +17,7 @@ import { shownListCount } from "../catalog/list-page-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { useStoreToday } from "../lib/use-store-today";
 import { orpcClient } from "../lib/orpc";
@@ -763,6 +764,9 @@ export function CustomersPage() {
   const isPending = pendingAction !== null;
   const foundCustomers = filterCustomers(customers, query);
   const listIsShown = !(isLoading || loadError);
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadError !== null
+  );
   const newButton = useMemo(
     () =>
       status === "active"
@@ -780,7 +784,7 @@ export function CustomersPage() {
 
   return (
     <div className="grid gap-4">
-      <CustomersHeader newButton={newButton} />
+      <CustomersHeader newButton={newButton} titleRef={retryFocus.title} />
       {isOffline ? (
         <OfflineNotice>
           Cadastrar e editar funciona e é enviado quando a conexão voltar;
@@ -829,7 +833,12 @@ export function CustomersPage() {
         />
       </div>
       {loadError ? (
-        <LoadErrorNotice message={loadError} onRetry={handleRetry} />
+        <LoadErrorNotice
+          message={loadError}
+          onBlur={retryFocus.onBlur}
+          onFocus={retryFocus.onFocus}
+          onRetry={handleRetry}
+        />
       ) : (
         <CustomerList
           count={
