@@ -44,11 +44,12 @@ async function fresh() {
   for (const number of [1, 2, 3, 4]) {
     holdAttempt(number);
   }
-  const [react, client, picker, range] = await Promise.all([
+  const [react, client, picker, range, onDemand] = await Promise.all([
     import("react"),
     import("react-dom/client"),
     import("./date-picker"),
     import("./date-range-picker"),
+    import("./calendar-on-demand"),
   ]);
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
@@ -63,6 +64,7 @@ async function fresh() {
     DatePicker: picker.DatePicker,
     DateRangePicker: range.DateRangePicker,
     render: (node: React.ReactNode) => react.act(() => root.render(node)),
+    warmCalendar: onDemand.warmCalendar,
   };
 }
 
@@ -266,6 +268,47 @@ describe.each(PICKERS)(
       expect(document.activeElement).toBe(today);
       expect(popupOpen()).toBe(true);
     });
+
+    it(
+      "o calendário que chega por outro caminho, sem toque em Tentar novamente, leva o foco ao dia",
+      async () => {
+        const app = await fresh();
+        await openFailed(app, picker);
+        expect(await focusOn(retryButton())).toBe(document.activeElement);
+
+        app.warmCalendar();
+        const arriving = await takeAttempt(app);
+        const chromium = popoverTakesFocusOfBoxThatLeaves();
+        arriving.pass();
+        await until(app, () => onDay() && chromium.settled());
+        chromium.stop();
+        expect(retryButton()).toBeUndefined();
+        expect(onDay()).toBe(TODAY);
+      },
+      TEST_TIMEOUT
+    );
+
+    it(
+      "o calendário que chega por outro caminho não leva o foco ao popover de quem já foi a outro controle",
+      async () => {
+        const app = await fresh();
+        await openFailed(app, picker);
+        await focusOn(retryButton());
+        await focusOn(buttonNamed("Hoje"));
+        const popup = document.querySelector<HTMLElement>('[role="dialog"]');
+        if (!popup) {
+          throw new Error("o popover não está aberto");
+        }
+        const handedTo = vi.spyOn(popup, "focus");
+
+        app.warmCalendar();
+        (await takeAttempt(app)).pass();
+        await until(app, () => document.querySelector("[data-day]"));
+        expect(retryButton()).toBeUndefined();
+        expect(handedTo).not.toHaveBeenCalled();
+      },
+      TEST_TIMEOUT
+    );
 
     it("a releitura sozinha, quando a conexão volta, não leva o foco à caixa", async () => {
       const app = await fresh();
