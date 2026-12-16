@@ -43,8 +43,10 @@ import {
 } from "../lib/media-upload";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useHoldSwap } from "../lib/unsent-work";
 import { endSessionHere } from "../offline/runtime/session-ended";
+import { loadErrorMessage } from "../sales/sale-form-model";
 import {
   LimitHelp,
   NearLimitNotice,
@@ -262,14 +264,170 @@ function VariantOption({
   );
 }
 
+interface VariantsRead {
+  key: string;
+  message: string | null;
+  recovered: boolean;
+  retrying: boolean;
+  variants: ProductVariantConfigurationReadModel | null;
+}
+
+const NO_VARIANTS_READ = {
+  message: null,
+  recovered: false,
+  retrying: false,
+  variants: null,
+} satisfies Omit<VariantsRead, "key">;
+
+function useProductVariants(organizationId: string, productId: string) {
+  const key = `${organizationId}:${productId}`;
+  const [state, setState] = useState<VariantsRead>({
+    ...NO_VARIANTS_READ,
+    key,
+  });
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let current = true;
+    // a retry keeps its own state; any other start is a new product (or the same one again) and begins clean
+    setState((prev) =>
+      prev.key === key && prev.retrying ? prev : { ...NO_VARIANTS_READ, key }
+    );
+    readWithRetry(
+      (signal) =>
+        orpcClient.product.getVariants(
+          { id: productId, organizationId },
+          { signal }
+        ),
+      { isCurrent: () => current }
+    )
+      .then((variants) => {
+        if (current) {
+          setState((prev) => ({
+            ...NO_VARIANTS_READ,
+            key,
+            recovered: prev.key === key && (prev.recovered || prev.retrying),
+            variants,
+          }));
+        }
+      })
+      .catch((cause: unknown) => {
+        if (current) {
+          setState({
+            ...NO_VARIANTS_READ,
+            key,
+            message: loadErrorMessage(cause, "as variantes"),
+          });
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [key, organizationId, productId, version]);
+  const retry = useCallback(() => {
+    setState((prev) => ({ ...prev, message: null, retrying: true }));
+    setVersion((value) => value + 1);
+  }, []);
+  // a read that belongs to the product shown before has nothing to say about this one
+  const read = state.key === key ? state : { ...NO_VARIANTS_READ, key };
+  return { read, retry };
+}
+
+interface VariantsAreaProps {
+  availableVariants: ProductVariantConfigurationReadModel["variants"];
+  unconfigured: boolean;
+  disabled: boolean;
+  onRetry: () => void;
+  onToggle: (variantId: string) => void;
+  read: VariantsRead;
+  retryFocus: ReturnType<typeof useFocusTitleWhenGone<HTMLElement>>;
+  selectedVariantIds: string[];
+}
+
+function VariantsArea({
+  availableVariants,
+  disabled,
+  onRetry,
+  onToggle,
+  read,
+  retryFocus,
+  selectedVariantIds,
+  unconfigured,
+}: VariantsAreaProps) {
+  let options: ReactNode = null;
+  if (availableVariants.length > 0) {
+    options = (
+      <FieldSet>
+        <div className="grid gap-0.5">
+          <FieldLegend className="mb-0" variant="label">
+            Associar também às variantes
+          </FieldLegend>
+          <FieldDescription>
+            A imagem continua no produto e também aparece nas variantes
+            marcadas.
+          </FieldDescription>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {availableVariants.map((variant) => (
+            <VariantOption
+              checked={selectedVariantIds.includes(variant.id)}
+              disabled={disabled}
+              key={variant.id}
+              label={variantLabel(variant)}
+              onToggle={onToggle}
+              variantId={variant.id}
+            />
+          ))}
+        </div>
+      </FieldSet>
+    );
+  } else if (unconfigured) {
+    options = (
+      <p className={SUPPORT_CLASS}>
+        Configure as variantes do produto para associar imagens a combinações
+        específicas.
+      </p>
+    );
+  }
+  if (read.message === null && !read.retrying && !read.recovered) {
+    return options;
+  }
+  return (
+    <section
+      aria-label="Variantes do produto"
+      className="focus-ring grid gap-4"
+      ref={retryFocus.title}
+      tabIndex={-1}
+    >
+      {read.message === null ? null : (
+        <ReadErrorNotice
+          message={read.message}
+          onBlur={retryFocus.onBlur}
+          onFocus={retryFocus.onFocus}
+          onRetry={onRetry}
+          tone="warning"
+        />
+      )}
+      {read.retrying ? (
+        <p className={SUPPORT_CLASS} role="status">
+          Carregando variantes…
+        </p>
+      ) : null}
+      {options}
+      {options === null && read.recovered && !read.retrying ? (
+        <p className={SUPPORT_CLASS} role="status">
+          Variantes carregadas.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 /** The tab "Imagens" of the product dialog: sending, cutting and ordering the images, each command on its own. */
 export function ProductMediaPanel({
   organizationId,
   product,
 }: ProductMediaPanelProps) {
   const [assets, setAssets] = useState<ProductMediaAssetReadModel[]>([]);
-  const [variants, setVariants] =
-    useState<ProductVariantConfigurationReadModel | null>(null);
   const [selectedVariantIds, setSelectedVariantIds] = useState<string[]>([]);
   const [preparedFile, setPreparedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -308,11 +466,22 @@ export function ProductMediaPanel({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const fileButtonRef = useRef<HTMLButtonElement | null>(null);
   const uploadButtonRef = useRef<HTMLButtonElement | null>(null);
-  const listHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const listRetryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadError !== null && !isLoading
+  );
+  const listHeadingRef = listRetryFocus.title;
   const imagesBusy = running !== null || isUploading;
 
+  const { read: variantsRead, retry: retryVariants } = useProductVariants(
+    organizationId,
+    product.id
+  );
+  const variantsFocus = useFocusTitleWhenGone<HTMLElement>(
+    variantsRead.message !== null
+  );
   const availableVariants =
-    variants?.variants.filter((variant) => !variant.isDefault) ?? [];
+    variantsRead.variants?.variants.filter((variant) => !variant.isDefault) ??
+    [];
 
   const showReadFailure = useCallback(
     (message: string, quiet: boolean, refusal?: ListRefusal) => {
@@ -432,31 +601,6 @@ export function ProductMediaPanel({
     },
     []
   );
-
-  useEffect(() => {
-    let current = true;
-    readWithRetry(
-      (signal) =>
-        orpcClient.product.getVariants(
-          { id: product.id, organizationId },
-          { signal }
-        ),
-      { isCurrent: () => current }
-    )
-      .then((result) => {
-        if (current) {
-          setVariants(result);
-        }
-      })
-      .catch(() => {
-        if (current) {
-          setVariants(null);
-        }
-      });
-    return () => {
-      current = false;
-    };
-  }, [organizationId, product.id]);
 
   useEffect(
     () => () => {
@@ -831,7 +975,14 @@ export function ProductMediaPanel({
       </div>
     );
   } else if (loadError) {
-    list = <ReadErrorNotice message={loadError} onRetry={handleReload} />;
+    list = (
+      <ReadErrorNotice
+        message={loadError}
+        onBlur={listRetryFocus.onBlur}
+        onFocus={listRetryFocus.onFocus}
+        onRetry={handleReload}
+      />
+    );
   } else {
     list = (
       <ProductMediaList
@@ -919,37 +1070,16 @@ export function ProductMediaPanel({
           />
         ) : null}
 
-        {availableVariants.length > 0 ? (
-          <FieldSet>
-            <div className="grid gap-0.5">
-              <FieldLegend className="mb-0" variant="label">
-                Associar também às variantes
-              </FieldLegend>
-              <FieldDescription>
-                A imagem continua no produto e também aparece nas variantes
-                marcadas.
-              </FieldDescription>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              {availableVariants.map((variant) => (
-                <VariantOption
-                  checked={selectedVariantIds.includes(variant.id)}
-                  disabled={isUploading}
-                  key={variant.id}
-                  label={variantLabel(variant)}
-                  onToggle={handleVariantToggle}
-                  variantId={variant.id}
-                />
-              ))}
-            </div>
-          </FieldSet>
-        ) : null}
-        {availableVariants.length === 0 && variants?.configured === false ? (
-          <p className={SUPPORT_CLASS}>
-            Configure as variantes do produto para associar imagens a
-            combinações específicas.
-          </p>
-        ) : null}
+        <VariantsArea
+          availableVariants={availableVariants}
+          unconfigured={variantsRead.variants?.configured === false}
+          disabled={isUploading}
+          onRetry={retryVariants}
+          onToggle={handleVariantToggle}
+          read={variantsRead}
+          retryFocus={variantsFocus}
+          selectedVariantIds={selectedVariantIds}
+        />
 
         <UploadAction
           buttonRef={uploadButtonRef}
