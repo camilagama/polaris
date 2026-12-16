@@ -1,5 +1,11 @@
 import type { DeviceReadModel } from "@polaris/contracts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
@@ -10,9 +16,13 @@ import { LoadingBlock } from "@/ui/loading-block";
 import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
 import { StatusLine } from "@/ui/status-line";
+import { tabHref } from "../../app-shell/navigation-model";
+import { ScreenTitle, TitleLine } from "../../app-shell/screen-title";
+import { REGISTRY_LIST_WIDTH } from "../../catalog/screen-parts";
 import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
 import { signInPath } from "../../lib/sign-in-path";
+import { useFocusTitleWhenGone } from "../../lib/use-focus-title-when-gone";
 import { loadAuthMethods } from "../../sign-in/sign-in-model";
 import { LogoutDialog } from "../logout-dialog";
 import { DEVICES_HEADING_ID, DeviceItem } from "./device-item";
@@ -47,9 +57,6 @@ import {
   useSessionEndedHere,
 } from "./session-ended";
 import { leaveSessionOver } from "./session-over";
-import { tabHref } from "../../app-shell/navigation-model";
-import { REGISTRY_LIST_WIDTH } from "../../catalog/screen-parts";
-import { ScreenTitle, TitleLine } from "../../app-shell/screen-title";
 
 const DEVICES_PATH = tabHref("account", "aparelhos");
 /** The lines of the screen that say why the buttons of the rows are off. */
@@ -245,8 +252,14 @@ interface ListSectionProps {
   onRevoke: (id: string) => void;
   panel: SignInAgainPanel | null;
   recognition: RecognitionView | null;
+  retryFocus?: RetryFocus;
   rows: DeviceRow[];
 }
+
+type RetryFocus = Pick<
+  ComponentProps<typeof ReadErrorNotice>,
+  "onBlur" | "onFocus"
+>;
 
 /** Everything under the heading while this browser's session is alive: messages, then the list. */
 export function ListSection({
@@ -262,6 +275,7 @@ export function ListSection({
   online,
   panel,
   recognition,
+  retryFocus,
   rows,
   ...shared
 }: ListSectionProps) {
@@ -284,7 +298,12 @@ export function ListSection({
         <LoadingBlock className={REGISTRY_LIST_WIDTH} label={LOADING_TEXT} />
       ) : null}
       {loadFailed && online && !panel ? (
-        <ReadErrorNotice message={loadFailed} onRetry={onRetry} />
+        <ReadErrorNotice
+          message={loadFailed}
+          onBlur={retryFocus?.onBlur}
+          onFocus={retryFocus?.onFocus}
+          onRetry={onRetry}
+        />
       ) : null}
       {actionError && !errorInsideRow ? (
         <ResultAlert className={REGISTRY_LIST_WIDTH} tone="error">
@@ -357,6 +376,17 @@ export function DevicesPage() {
     knowsThisDevice,
     sessionOver,
     snapshot
+  );
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadFailed !== null && online && panel === null && endedHere === null
+  );
+  const retryTitle = retryFocus.title;
+  const titleRef = useCallback(
+    (node: HTMLHeadingElement | null) => {
+      headingRef.current = node;
+      retryTitle.current = node;
+    },
+    [retryTitle]
   );
   // the server says the session is over: forget the caches it left here now (the runtime
   // drops the lease and the collections when it sees the refusal, or when the person leaves)
@@ -537,7 +567,7 @@ export function DevicesPage() {
               </HelpTip>
             }
             id={DEVICES_HEADING_ID}
-            ref={headingRef}
+            ref={titleRef}
             tabIndex={-1}
           >
             Aparelhos
@@ -576,6 +606,7 @@ export function DevicesPage() {
             onRevoke={handleRevokeEvent}
             panel={panel}
             recognition={recognition}
+            retryFocus={retryFocus}
             rows={rows}
           />
           <SecuritySection />
