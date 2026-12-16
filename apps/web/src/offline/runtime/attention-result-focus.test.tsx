@@ -348,6 +348,28 @@ describe("Pendências after a command ends", () => {
     });
   });
 
+  it("puts the focus back on the discard button when the discard ends well, the card stays and says nothing", async () => {
+    const running = deferred();
+    discard.mockReturnValue(running.promise);
+    mount();
+    await ready(2);
+
+    await confirmDiscardOf(cards()[0] as HTMLElement);
+    dropFocus();
+    running.resolve();
+
+    await waitFor(() => {
+      const button = (cards()[0] as HTMLElement).querySelector<HTMLElement>(
+        '[id^="attention-discard-"]'
+      );
+      expect(button).not.toBeNull();
+      expect(document.activeElement).toBe(button);
+    });
+    expect(discard).toHaveBeenCalledTimes(1);
+    expect(cards()).toHaveLength(2);
+    expect(noticeOf(cards()[0] as HTMLElement)).toBeNull();
+  });
+
   it("leaves the focus where the person went while the command ran, on success", async () => {
     const running = deferred();
     discard.mockReturnValue(running.promise);
