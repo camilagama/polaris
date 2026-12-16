@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { countText } from "@/lib/count-text";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
@@ -65,8 +65,24 @@ export function LogoutDialog({
   onShowAttention,
 }: LogoutDialogProps) {
   const [confirming, setConfirming] = useState(false);
+  const phraseId = useId();
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const askRef = useRef<HTMLButtonElement>(null);
+  const backToAsk = useRef<boolean>(false);
+  // the focus goes to the box, never to the destructive button: a repeated Enter must not discard
+  useEffect(() => {
+    if (confirming) {
+      confirmRef.current?.focus();
+    } else if (backToAsk.current) {
+      backToAsk.current = false;
+      askRef.current?.focus();
+    }
+  }, [confirming]);
   const askDiscard = useCallback(() => setConfirming(true), []);
-  const keep = useCallback(() => setConfirming(false), []);
+  const keep = useCallback(() => {
+    backToAsk.current = true;
+    setConfirming(false);
+  }, []);
   const confirmDiscard = useCallback(() => {
     setConfirming(false);
     onDiscard();
@@ -104,8 +120,18 @@ export function LogoutDialog({
         <ResultAlert tone="error">{errorMessage}</ResultAlert>
       ) : null}
       {confirming ? (
-        <div className="grid gap-3">
-          <ResultAlert tone="error">{discardText(sending, total)}</ResultAlert>
+        // A named block for the focus to land on, not a form section: no fieldset (it would also switch its buttons off).
+        // biome-ignore lint/a11y/useSemanticElements: see above
+        <div
+          aria-labelledby={phraseId}
+          className="focus-ring grid gap-3"
+          ref={confirmRef}
+          role="group"
+          tabIndex={-1}
+        >
+          <ResultAlert sentenceId={phraseId} tone="error">
+            {discardText(sending, total)}
+          </ResultAlert>
           <Button
             disabled={busy}
             onClick={confirmDiscard}
@@ -144,6 +170,7 @@ export function LogoutDialog({
           <Button
             disabled={busy}
             onClick={askDiscard}
+            ref={askRef}
             type="button"
             variant="destructive"
           >
