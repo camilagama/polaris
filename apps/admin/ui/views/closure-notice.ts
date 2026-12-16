@@ -228,7 +228,7 @@ export function closureNoticeSection(
     heading.focus();
   };
 
-  const dismissForm = () => {
+  const dismissForm = (kept?: string) => {
     const notice = createNotice(dom);
     const reason = radioChoice(
       dom,
@@ -265,7 +265,8 @@ export function closureNoticeSection(
       slot.querySelector("button")?.focus();
     });
     dom.fill(slot, wrap(sectionTitle(), caseFacts(), form, notice.element));
-    reason.first.focus();
+    const target = kept === undefined ? null : reason.choose(kept);
+    (target ?? reason.first).focus();
   };
 
   const reviewDismiss = (code: string) => {
@@ -273,7 +274,7 @@ export function closureNoticeSection(
     const buttons = buttonsOf("Confirmar dispensa do aviso");
     const heading = reviewHeading("Revise antes de dispensar o aviso");
     wire(buttons, notice, { kind: "dismiss", reason: code }, () => {
-      dismissForm();
+      dismissForm(code);
     });
     dom.fill(
       slot,
