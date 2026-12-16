@@ -298,9 +298,11 @@ export function billingActionsView(
     };
   };
 
-  const close = () => {
+  const openers: Partial<Record<Kind, HTMLElement>> = {};
+
+  const close = (kind: Kind) => {
     dom.fill(box);
-    buttonsRow.querySelector("button")?.focus();
+    (openers[kind] ?? buttonsRow.querySelector("button"))?.focus();
   };
 
   const lock = (buttons: HTMLElement[], locked: boolean) => {
@@ -484,7 +486,7 @@ export function billingActionsView(
       { type: "button" },
       kind === "cancel" ? CANCEL_CONFIRM : `Reembolsar ${money}`
     );
-    const back = button("Voltar", true, close);
+    const back = button("Voltar", true, () => close(kind));
     const buttons = [confirm, back];
     confirm.addEventListener("click", () => {
       if (sending) {
@@ -543,12 +545,16 @@ export function billingActionsView(
     can("billing:refund") && amount !== null && view.refundsHere && !held;
   const buttonsRow = dom.el("div", { class: "button-row" });
   if (canCancel) {
-    buttonsRow.append(button(CANCEL_BUTTON, true, () => review("cancel")));
+    const opener = button(CANCEL_BUTTON, true, () => review("cancel"));
+    openers.cancel = opener;
+    buttonsRow.append(opener);
   }
   if (canRefund) {
-    buttonsRow.append(
-      button(`Reembolsar ${moneyText(amount)}`, true, () => review("refund"))
+    const opener = button(`Reembolsar ${moneyText(amount)}`, true, () =>
+      review("refund")
     );
+    openers.refund = opener;
+    buttonsRow.append(opener);
   }
 
   const hints: string[] = [];
