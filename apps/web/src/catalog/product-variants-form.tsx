@@ -903,8 +903,17 @@ export function ProductVariantConfigurationForm({
             Cada combinação leva um valor para cada opção marcada.
           </p>
         </div>
-        <p aria-live="polite" className={cn(SUPPORT_CLASS, "shrink-0")}>
-          {variants.length}/{MAX_VARIANTS}
+        <p
+          aria-atomic="true"
+          aria-live="polite"
+          className={cn(SUPPORT_CLASS, "shrink-0")}
+        >
+          <span aria-hidden="true">
+            {variants.length}/{MAX_VARIANTS}
+          </span>
+          <span className="sr-only">
+            {variants.length} de {MAX_VARIANTS} combinações
+          </span>
         </p>
       </div>
 
