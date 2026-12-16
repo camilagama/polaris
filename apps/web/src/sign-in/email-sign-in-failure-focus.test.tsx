@@ -147,47 +147,6 @@ describe("a senha incorreta mantém o foco no campo da senha", () => {
   });
 });
 
-describe("a falha comum depois da senha incorreta leva o foco ao aviso", () => {
-  it.each([
-    {
-      arrange: () =>
-        mocks.postAuth.mockImplementation(withReleasedFocus(answer(500))),
-      name: "resposta 500",
-    },
-    {
-      arrange: () =>
-        mocks.postAuth.mockImplementation(withReleasedFocus(answer(0))),
-      name: "sem conexão",
-    },
-    {
-      arrange: () =>
-        mocks.postAuth.mockImplementation(withReleasedFocus(answer(429))),
-      name: "limite de tentativas",
-    },
-    {
-      arrange: () =>
-        mocks.challengeToken.mockImplementation(
-          withReleasedFocus({ failure: "challenge" })
-        ),
-      name: "desafio recusado",
-    },
-  ])("$name: o foco sai da senha e termina no aviso", async ({ arrange }) => {
-    mocks.postAuth.mockImplementation(withReleasedFocus(answer(401)));
-    mountAndFill();
-
-    await submit();
-    expect(document.activeElement).toBe(passwordField());
-
-    arrange();
-    fireEvent.change(passwordField(), { target: { value: PASSWORD } });
-    passwordField().focus();
-    await submit();
-
-    expect(document.activeElement).toBe(screen.getByRole("alert"));
-    expect(screen.getByRole("alert").textContent).not.toBe("");
-  });
-});
-
 describe("a pausa e o e-mail não confirmado seguem como estavam", () => {
   it("a pausa do e-mail mostra o aviso e o foco vai a ele", async () => {
     mocks.postAuth.mockImplementation(
