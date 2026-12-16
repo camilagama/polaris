@@ -1,30 +1,31 @@
 import type { ExpenseReadModel } from "@polaris/contracts";
 import { type ComponentProps, useCallback } from "react";
-import {
-  type LoadMoreTitleFocus,
-  useLoadMoreFocus,
-} from "@/lib/use-load-more-focus";
-import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
-import { ListNoResult } from "@/ui/list-notice";
 import { ListTotalFigureSkeleton } from "@/ui/list-total-footer";
+import { ListNoResult } from "@/ui/list-notice";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
 import { RowSkeleton } from "@/ui/skeleton";
-import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { H2_CLASS } from "@/ui/title-class";
+import {
+  type LoadMoreTitleFocus,
+  useLoadMoreFocus,
+} from "@/lib/use-load-more-focus";
+import { useMediaQuery } from "@/lib/use-mobile";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
-import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { quantityText } from "../lib/count-text";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { sumBrlAmounts } from "../lib/sum-brl";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { LoadError } from "./expense-fields";
 import { formatMonthLabel } from "./expense-model";
 import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 
 function countLabel(count: number): string {
   return quantityText(count, "despesa", "despesas");
@@ -175,10 +176,10 @@ function VoidMenu({
 }
 
 interface ExpenseRowProps {
-  busyKey: string | null;
-  expense: ExpenseReadModel;
   /** Below 30 rem: "Editar" is the first item of the "…" menu, not a button. */
   narrow: boolean;
+  busyKey: string | null;
+  expense: ExpenseReadModel;
   onEdit: (expense: ExpenseReadModel) => void;
   onRestore: (expense: ExpenseReadModel) => void;
   onVoid: (expense: ExpenseReadModel) => void;

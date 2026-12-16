@@ -36,11 +36,9 @@ export function useLoadMoreFocus({
     } else if (wasLoading.current && !failed && held.current) {
       const row =
         root.current?.querySelectorAll(rowSelector)[rowsBefore.current];
-      const control = row?.querySelector<HTMLElement>("button");
-      if (control !== null && control !== undefined) {
-        held.current = false;
-        control.focus();
-      }
+      const control = row?.querySelector<HTMLElement>("button:not(:disabled)");
+      held.current = false;
+      control?.focus();
     }
     wasLoading.current = loading;
   }, [failed, loading, rowCount, rowSelector]);
