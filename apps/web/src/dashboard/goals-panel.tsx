@@ -334,11 +334,12 @@ export function GoalsPanel({
         ? createPortal(
             <>
               <RefreshButton
+                aria-disabled={state.isLoading || undefined}
                 busy={state.isLoading}
                 className="shrink-0"
-                disabled={state.isLoading || busy !== null}
+                disabled={busy !== null}
                 object="metas"
-                onClick={handleRetry}
+                onClick={state.isLoading ? undefined : handleRetry}
               />
               <Button
                 className="flex-1 max-md:h-ctl-lg min-[47.5rem]:flex-none"

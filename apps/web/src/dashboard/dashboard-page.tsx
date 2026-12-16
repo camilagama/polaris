@@ -210,10 +210,10 @@ function ResultActions({
         />
       </div>
       <RefreshButton
+        aria-disabled={state.isLoading || undefined}
         busy={state.isLoading}
         className="min-[47.5rem]:shrink-0"
-        disabled={state.isLoading}
-        onClick={onRefresh}
+        onClick={state.isLoading ? undefined : onRefresh}
       />
     </div>
   );
