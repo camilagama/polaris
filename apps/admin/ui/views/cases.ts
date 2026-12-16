@@ -2,6 +2,7 @@ import { PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import { hasControlCharacter, labelName, storeNameInList } from "../dom";
+import { focusAdded } from "../focus-added";
 import { brasiliaMomentText, caseKindText } from "../format";
 import { createNotice } from "../notice";
 import type {
@@ -154,7 +155,7 @@ export function casesView(tools: ScreenTools): HTMLElement {
     ]);
   };
 
-  const load = async (after: string | null) => {
+  const load = async (after: string | null, focusLine = false) => {
     turn += 1;
     const mine = turn;
     const parameters = new URLSearchParams({
@@ -212,12 +213,17 @@ export function casesView(tools: ScreenTools): HTMLElement {
     } else {
       moreButton.removeAttribute("hidden");
     }
-    notice.status(countText(shown, next !== null, state.empty));
-    if (after === null) {
-      nameChosen(answer.data.cases[0]?.organizationName);
-    } else {
-      added[0]?.querySelector("a")?.focus();
+    const count = countText(shown, next !== null, state.empty);
+    if (after !== null) {
+      focusAdded({ added, moreButton, notice, text: count });
+      return;
     }
+    if (focusLine) {
+      notice.success(count);
+    } else {
+      notice.status(count);
+    }
+    nameChosen(answer.data.cases[0]?.organizationName);
   };
 
   /** The store the filter holds, by name; with no case to take the name from, the store is asked for by its ID. */
@@ -253,12 +259,12 @@ export function casesView(tools: ScreenTools): HTMLElement {
     chosen.removeAttribute("hidden");
   };
 
-  const choose = (organization: OrganizationSummary) => {
+  const choose = (organization: OrganizationSummary, focusLine: boolean) => {
     store = organization.id;
     storeNamed = organization.name;
     storeInput.value = organization.name;
     choices.setAttribute("hidden", "");
-    load(null);
+    load(null, focusLine);
   };
 
   const searchByName = async (typed: string) => {
@@ -287,7 +293,7 @@ export function casesView(tools: ScreenTools): HTMLElement {
     }
     const [only] = found;
     if (found.length === 1 && only !== undefined) {
-      choose(only);
+      choose(only, false);
       return;
     }
     const more =
@@ -304,7 +310,7 @@ export function casesView(tools: ScreenTools): HTMLElement {
         );
         pick.addEventListener("click", () => {
           if (!loading) {
-            choose(organization);
+            choose(organization, true);
           }
         });
         return dom.el("li", {}, pick);
