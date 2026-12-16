@@ -142,6 +142,7 @@ export function ProductVariantsPanel({
   const requestId = useRef(0);
   const inFlight = useRef<Promise<VariantReread> | null>(null);
   const askedOutsideSection = useRef<boolean>(false);
+  const readsOvertakenBySave = useRef<Set<number>>(new Set());
 
   // two sections asking at once share the read in the air: the second ask would cancel the first and leave its notice
   const readVariants = useCallback(
@@ -156,6 +157,11 @@ export function ProductVariantsPanel({
       requestId.current += 1;
       const id = requestId.current;
       const isCurrent = () => requestId.current === id;
+      // a save that took the place of this read already put the newest variants on screen: its askers have their answer
+      const discarded = (): VariantReread => {
+        const overtaken = readsOvertakenBySave.current.delete(id);
+        return overtaken ? { ok: true } : { message: null, ok: false };
+      };
       setIsLoading(true);
       const read = readWithRetry(
         (signal) =>
@@ -167,7 +173,7 @@ export function ProductVariantsPanel({
       ).then(
         (result): VariantReread => {
           if (!isCurrent()) {
-            return { message: null, ok: false };
+            return discarded();
           }
           setLoaded({ configuration: result, key: readKey });
           setFailure(null);
@@ -177,7 +183,7 @@ export function ProductVariantsPanel({
         (error: unknown): VariantReread => {
           const message = variantErrorMessage(error, "as variantes");
           if (!isCurrent()) {
-            return { message: null, ok: false };
+            return discarded();
           }
           // a read only the sections asked for says why inside them, beside the button that asked: one reason, one place
           setFailure(
@@ -205,12 +211,16 @@ export function ProductVariantsPanel({
     return () => {
       requestId.current += 1;
       inFlight.current = null;
+      readsOvertakenBySave.current.clear();
     };
   }, [load]);
 
   // a save brings the newest version: a read still in the air may carry an older one and must not take its place
   const acceptSaved = useCallback(
     (result: ProductVariantConfigurationReadModel) => {
+      if (inFlight.current) {
+        readsOvertakenBySave.current.add(requestId.current);
+      }
       requestId.current += 1;
       inFlight.current = null;
       setLoaded({ configuration: result, key: readKey });
