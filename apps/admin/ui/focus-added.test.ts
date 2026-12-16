@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { focusAdded } from "./focus-added";
+import type { Notice } from "./notice";
 import {
   allElements,
   buttons,
   byId,
   byTag,
+  FakeDocument,
   type FakeElement,
 } from "./test-dom";
 import {
@@ -359,5 +362,33 @@ describe("Atendimentos: Escolher a loja", () => {
     expect(statusLine(root).textContent).toBe("1 atendimento.");
     expect(document.activeElement === button).toBe(true);
     expect(linkTo(root, GOOD_ID)).toBeDefined();
+  });
+});
+
+describe("focusAdded: a row whose only control is a button", () => {
+  it("takes the button of the first row that has a control, a link or a button", () => {
+    const document = new FakeDocument();
+    const quiet = document.createElement("tr");
+    const withButton = document.createElement("tr");
+    const button = document.createElement("button");
+    withButton.append(button);
+    const withLink = document.createElement("tr");
+    withLink.append(document.createElement("a"));
+    const more = document.createElement("button");
+    const said: string[] = [];
+    const notice = {
+      status: (text: string) => said.push(text),
+      success: () => said.push("success"),
+    } as unknown as Notice;
+
+    focusAdded({
+      added: [quiet, withButton, withLink] as unknown as HTMLElement[],
+      moreButton: more as unknown as HTMLElement,
+      notice,
+      text: "3 linhas.",
+    });
+
+    expect(document.activeElement === button).toBe(true);
+    expect(said).toEqual(["3 linhas."]);
   });
 });
