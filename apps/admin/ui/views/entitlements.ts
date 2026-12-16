@@ -276,7 +276,7 @@ export function entitlementsView(
     );
   };
 
-  const readGrants = async (): Promise<void> => {
+  const readGrants = async (focusResult = false): Promise<void> => {
     reading += 1;
     const mine = reading;
     listNotice.status("Lendo as liberações temporárias em vigor…");
@@ -308,9 +308,12 @@ export function entitlementsView(
     readControl.textContent = "Atualizar liberações temporárias";
     renderList();
     situation.textContent = `Liberações temporárias lidas às ${brasiliaTime(now())}: ${grants.length === 0 ? "nenhuma em vigor" : `${grants.length} em vigor`}.`;
-    listNotice.status(
-      `Liberações temporárias lidas às ${brasiliaTime(now())}.`
-    );
+    const readText = `Liberações temporárias lidas às ${brasiliaTime(now())}.`;
+    if (focusResult) {
+      listNotice.success(readText);
+    } else {
+      listNotice.status(readText);
+    }
   };
 
   const afterWrite = async (said: string, outcomeRecorded: boolean) => {
@@ -348,7 +351,7 @@ export function entitlementsView(
         actionBox,
         button("Reler as liberações temporárias", true, () => {
           start();
-          readGrants();
+          readGrants(true);
         })
       );
       return;

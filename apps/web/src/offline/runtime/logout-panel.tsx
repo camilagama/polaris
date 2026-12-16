@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import { focusIsLost } from "../../lib/focus";
 import { LogoutDialog } from "../logout-dialog";
 import type { Logout } from "./logout-control";
 
@@ -64,8 +65,7 @@ export function useKeepFocusOnSignOut(logout: Logout) {
     signOutRef.current?.focus();
   }, [cancel]);
   useEffect(() => {
-    const active = document.activeElement;
-    if (message && (!active || active === document.body)) {
+    if (message && focusIsLost()) {
       signOutRef.current?.focus();
     }
   }, [message]);

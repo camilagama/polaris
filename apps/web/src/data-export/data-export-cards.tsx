@@ -7,6 +7,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { focusIsLost } from "../lib/focus";
 import { DataExportList } from "./data-export-list";
 import {
   ALREADY_RUNNING_TEXT,
@@ -227,8 +228,7 @@ function RequestCard({
       return;
     }
     focusAfterSend.current = false;
-    const active = document.activeElement;
-    if (active === null || active === document.body) {
+    if (focusIsLost()) {
       requestButton.current?.focus({ preventScroll: true });
     }
   }, [sending]);
