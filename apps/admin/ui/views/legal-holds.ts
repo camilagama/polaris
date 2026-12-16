@@ -116,7 +116,10 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
       hold.reviewDue ? `Vigente · ${REVIEW_DUE}` : "Vigente",
     ]);
 
-  const load = async (after: string | null) => {
+  const load = async (
+    after: string | null,
+    fail: (text: string) => void = notice.alert
+  ) => {
     const query = after === null ? "" : `&after=${encodeURIComponent(after)}`;
     loading = true;
     moreButton.setAttribute("aria-disabled", "true");
@@ -127,11 +130,11 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
     loading = false;
     moreButton.setAttribute("aria-disabled", "false");
     if (!answer.ok) {
-      notice.alert(PROBLEM_TEXT[answer.problem]);
+      fail(PROBLEM_TEXT[answer.problem]);
       return;
     }
     if (!Array.isArray(answer.data?.holds)) {
-      notice.alert(PROBLEM_TEXT.failed);
+      fail(PROBLEM_TEXT.failed);
       return;
     }
     const added = answer.data.holds.map(row);
@@ -167,7 +170,7 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
     }
   });
 
-  load(null);
+  load(null, notice.readFailed);
   return dom.el(
     "section",
     { "aria-labelledby": "retencoes-titulo", class: "area" },

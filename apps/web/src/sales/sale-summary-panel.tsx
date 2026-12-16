@@ -26,6 +26,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { H2_CLASS } from "@/ui/title-class";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { countText } from "../lib/count-text";
+import { escapeKeeps } from "../lib/escape-keeps";
 import { focusLater } from "../lib/focus";
 import {
   type FeeLine,
@@ -433,21 +434,21 @@ function FailureNotice({
             <div className="flex min-w-0 flex-wrap gap-2">
               <Button
                 className={WRAPPING_LINK_CLASS}
-                onClick={onDiscardConfirm}
-                size="sm"
-                type="button"
-                variant="destructive"
-              >
-                Descartar venda
-              </Button>
-              <Button
-                className={WRAPPING_LINK_CLASS}
                 onClick={onDiscardCancel}
                 size="sm"
                 type="button"
                 variant="outline"
               >
                 Manter venda
+              </Button>
+              <Button
+                className={WRAPPING_LINK_CLASS}
+                onClick={onDiscardConfirm}
+                size="sm"
+                type="button"
+                variant="destructive"
+              >
+                Descartar venda
               </Button>
             </div>
           </>
@@ -638,8 +639,14 @@ export function SummaryPanel({
               Corrija {countText(errorCount, "campo", "campos")} para confirmar.
             </ResultAlert>
           ) : null}
+          {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Esc is caught where the focus is, like InlineConfirm; the box is focusable (tabIndex -1) */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: see above */}
           <div
             className="focus-ring grid rounded-lg empty:hidden"
+            onKeyDown={escapeKeeps(
+              submission.phase === "locked" && submission.confirmingDiscard,
+              handleDiscardCancel
+            )}
             ref={failureRef}
             tabIndex={-1}
           >

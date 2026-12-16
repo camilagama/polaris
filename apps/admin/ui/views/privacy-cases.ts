@@ -202,7 +202,10 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     ]);
   };
 
-  const load = async (after: string | null) => {
+  const load = async (
+    after: string | null,
+    fail: (text: string) => void = notice.alert
+  ) => {
     const parameters = new URLSearchParams({
       filter: state.value,
       limit: PAGE_SIZE,
@@ -219,13 +222,13 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     loading = false;
     moreButton.setAttribute("aria-disabled", "false");
     if (!answer.ok) {
-      notice.alert(
+      fail(
         PROBLEM_TEXT[answer.problem === "invalid" ? "failed" : answer.problem]
       );
       return;
     }
     if (!Array.isArray(answer.data?.cases)) {
-      notice.alert(PROBLEM_TEXT.failed);
+      fail(PROBLEM_TEXT.failed);
       return;
     }
     const added = answer.data.cases.map(row);
@@ -268,7 +271,7 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     return dom.el("li", {}, dom.el("a", attributes, STATES[key].label));
   };
 
-  load(null);
+  load(null, notice.readFailed);
   return dom.el(
     "section",
     { "aria-labelledby": "privacidade-titulo", class: "area" },
