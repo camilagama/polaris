@@ -1,3 +1,5 @@
+import { focusIsLost } from "../lib/focus";
+
 export const SHOW_ALL_ID = "catalog-show-all";
 export const HIDE_ALL_ID = "catalog-hide-all";
 
@@ -16,17 +18,6 @@ export function controlPressed(): HTMLElement | null {
 
 function isOff(element: HTMLElement) {
   return element.matches(":disabled, [data-disabled]");
-}
-
-/** The focus is lost when it is on the body, on a control that went off under it, or on one that left the page. */
-function focusIsLost() {
-  const active = document.activeElement;
-  return (
-    !(active instanceof HTMLElement) ||
-    active === document.body ||
-    !active.isConnected ||
-    isOff(active)
-  );
 }
 
 function candidatesOf(pressed: HTMLElement): HTMLElement[] {

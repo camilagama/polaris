@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { focusLater } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 
 function isMenuOfAnotherRow(menu: Element, rowSelector: string): boolean {
   const triggerId = menu.getAttribute("aria-labelledby");
@@ -7,17 +7,9 @@ function isMenuOfAnotherRow(menu: Element, rowSelector: string): boolean {
   return Boolean(trigger?.isConnected && !trigger.closest(rowSelector));
 }
 
-function focusIsLost(rowSelector: string): boolean {
+function focusIsLostOnRow(rowSelector: string): boolean {
   const active = document.activeElement;
-  if (
-    !active ||
-    active === document.body ||
-    active === document.documentElement ||
-    !active.isConnected
-  ) {
-    return true;
-  }
-  if (active.matches(":disabled")) {
+  if (focusIsLost() || !active) {
     return true;
   }
   if (active.closest(rowSelector)) {
@@ -38,7 +30,7 @@ export function focusNoticeIfFocusLost(
   rowSelector: string
 ): void {
   focusLater(() => {
-    if (focusIsLost(rowSelector)) {
+    if (focusIsLostOnRow(rowSelector)) {
       notice.current?.focus();
     }
   });
