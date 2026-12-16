@@ -11,7 +11,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import {
   emptyConfigurationDraft,
@@ -277,6 +277,7 @@ describe("o conflito cuja releitura volta já configurada, com o foco em outro c
     const other = document.createElement("button");
     other.textContent = "Outro controle";
     document.body.append(other);
+    onTestFinished(() => other.remove());
 
     await fail(screen.getByRole("button", button), conflict, call);
     const notice = alertWith(
@@ -295,7 +296,6 @@ describe("o conflito cuja releitura volta já configurada, com o foco em outro c
       expect(screen.queryByRole("button", SAVE_BUTTON)).toBeNull()
     );
     expect(document.activeElement).toBe(other);
-    other.remove();
   });
 });
 

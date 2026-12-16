@@ -6,7 +6,15 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import type { EntryMethods } from "../../sign-in/entry-methods";
 import {
   CHANGE_BUTTON,
@@ -247,6 +255,7 @@ describe.each([devicesScreen, passwordScreen])(
       const other = document.createElement("button");
       other.textContent = "Outro controle";
       document.body.append(other);
+      onTestFinished(() => other.remove());
       const asking = deferred();
       askLettingGo(asking);
       await click(trigger);
@@ -255,8 +264,6 @@ describe.each([devicesScreen, passwordScreen])(
       await answer(asking, { status: "sign_out_failed" });
 
       expect(document.activeElement).toBe(other);
-      expect(document.activeElement).not.toBe(trigger);
-      other.remove();
     });
 
     it("Ficar conectado devolve o foco ao botão que pediu a saída", async () => {
