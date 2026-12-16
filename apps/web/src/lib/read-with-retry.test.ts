@@ -431,6 +431,7 @@ const READ_PROCEDURES = [
   "customer.list",
   "dataExport.list",
   "dataExport.listClosed",
+  "device.list",
   "expense.list",
   "expense.listCategories",
   "expense.listRules",

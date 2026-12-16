@@ -2,6 +2,7 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
 import {
   createContext,
+  type FocusEvent,
   type ReactNode,
   useContext,
   useLayoutEffect,
@@ -156,12 +157,20 @@ export function KeptHeight({
   );
 }
 
+/** The focus events of "Tentar novamente": what `useFocusTitleWhenGone` listens to, to know the button had the focus when it left. */
+export interface RetryFocus {
+  onBlur?: ((event: FocusEvent<HTMLElement>) => void) | undefined;
+  onFocus?: (() => void) | undefined;
+}
+
 /** A read that failed: what did not load and, when trying again can help, the button. */
 export function BlockError({
   className,
   message,
+  onBlur,
+  onFocus,
   onRetry,
-}: {
+}: RetryFocus & {
   className?: string;
   message: string;
   onRetry: (() => void) | null;
@@ -172,7 +181,12 @@ export function BlockError({
       <AlertTitle>{onRetry ? withoutRetryAsk(message) : message}</AlertTitle>
       {onRetry ? (
         <AlertDescription>
-          <RetryButton className="mt-1.5" onClick={onRetry} />
+          <RetryButton
+            className="mt-1.5"
+            onBlur={onBlur}
+            onClick={onRetry}
+            onFocus={onFocus}
+          />
         </AlertDescription>
       ) : null}
     </Alert>

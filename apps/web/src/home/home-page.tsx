@@ -24,6 +24,7 @@ import { calendarDayInTimezone } from "../lib/dates";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { copyShownText } from "../lib/read-wait-text";
 import { RETRY_TEXT } from "../lib/retry-text";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { OFFLINE_RUNTIME_ENABLED } from "../offline/runtime/enabled";
 import {
   useOfflineRuntime,
@@ -67,6 +68,7 @@ import {
   HomeBlock,
   HomeRoleProvider,
   KeptHeight,
+  type RetryFocus,
 } from "./home-parts";
 import {
   type HomeSelection,
@@ -159,6 +161,7 @@ interface Blocks {
 
 /** The map's series and its "Tentar novamente". */
 interface Rhythm {
+  focus?: RetryFocus | undefined;
   onRetry: () => void;
   source: RhythmSource;
 }
@@ -430,6 +433,7 @@ function readBlocks(
         <RhythmBlock
           figures={figures}
           onRetry={rhythm.onRetry}
+          retryFocus={rhythm.focus}
           source={rhythm.source}
         />
       ),
@@ -462,7 +466,8 @@ function figureBlocks(
   onRetry: () => void,
   chosen: ChosenView | null,
   onRetryRhythm: () => void,
-  firstSteps: FirstStepsMemory
+  firstSteps: FirstStepsMemory,
+  focus: Pick<HomeRetryFocus, "figures" | "rhythm">
 ): Blocks {
   const { checklist, figures } = state;
   if (figures.status === "hidden") {
@@ -474,6 +479,8 @@ function figureBlocks(
       main: (
         <BlockError
           message="Não foi possível carregar os números da loja."
+          onBlur={focus.figures.onBlur}
+          onFocus={focus.figures.onFocus}
           onRetry={figures.retryable ? onRetry : null}
         />
       ),
@@ -512,6 +519,7 @@ function figureBlocks(
     };
   }
   return readBlocks(figures.data, chosen, {
+    focus: focus.rhythm,
     onRetry: onRetryRhythm,
     source: state.rhythm,
   });
@@ -569,6 +577,7 @@ function pageBlocks({
   offline,
   readsReport,
   retryFigures,
+  retryFocus,
   retryRhythm,
   state,
   timezone,
@@ -583,6 +592,7 @@ function pageBlocks({
   offline: OfflineHome | null;
   readsReport: boolean;
   retryFigures: () => void;
+  retryFocus: HomeRetryFocus;
   retryRhythm: () => void;
   state: HomeState;
   timezone: string | null;
@@ -607,7 +617,8 @@ function pageBlocks({
         retryFigures,
         chosen,
         retryRhythm,
-        firstSteps
+        firstSteps,
+        retryFocus
       ),
       oneLine: true,
       updated: figuresLine(state, timezone, today),
@@ -719,6 +730,7 @@ function HomeHeader({
   oneLine,
   period,
   refresh,
+  titleRef,
   updated,
 }: {
   /** The line under the title says why there are no figures (and no sales, when the device cannot keep one): "Nova venda" points to it. */
@@ -729,6 +741,8 @@ function HomeHeader({
   period: { notes: React.ReactNode; picker: React.ReactNode } | null;
   /** The gesture "Atualizar", or null when the session is refused; `offline` keeps it in place, switched off. */
   refresh: { busy: boolean; offline: boolean; onClick: () => void } | null;
+  /** Where the focus goes when a "Tentar novamente" of a block leaves the page with it. */
+  titleRef: React.Ref<HTMLHeadingElement>;
   updated: React.ReactNode;
 }) {
   let offlineReasonId: string | undefined;
@@ -741,7 +755,11 @@ function HomeHeader({
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 min-[47.5rem]:grid min-[47.5rem]:grid-cols-[minmax(0,1fr)_auto] min-[47.5rem]:items-center min-[47.5rem]:gap-x-3 min-[47.5rem]:gap-y-1">
       <div className="flex min-w-0 flex-1 items-start justify-between gap-3 min-[47.5rem]:contents">
         <div className="grid min-w-0 gap-1 min-[47.5rem]:contents">
-          <ScreenTitle className="min-[47.5rem]:col-start-1 min-[47.5rem]:row-start-1">
+          <ScreenTitle
+            className="min-[47.5rem]:col-start-1 min-[47.5rem]:row-start-1"
+            ref={titleRef}
+            tabIndex={-1}
+          >
             Início
           </ScreenTitle>
           {/* on a phone the line keeps one line of room when what it says is one line (the short day and hour, the day alone, "Carregando…"), and two when it may be two (the copy's "Confirmado em … · pode estar desatualizado", "Sem conexão…"): the actions row below sits 16 px under the first (the header's `gap-y-4`) and, with `-mt-2`, 24 px under a one-line phrase that has two lines of room and 8 px under a two-line one */}
@@ -968,6 +986,7 @@ function pickGoalBlock({
   goal,
   offline,
   readsGoals,
+  retryFocus,
   retryGoals,
   state,
   view,
@@ -975,6 +994,7 @@ function pickGoalBlock({
   goal: GoalView | null;
   offline: OfflineHome | null;
   readsGoals: boolean;
+  retryFocus: RetryFocus;
   retryGoals: () => void;
   state: HomeState;
   view: OfflineHome | null;
@@ -1010,6 +1030,7 @@ function pickGoalBlock({
         onRetry={retryGoals}
         projection={projection}
         projections={projections}
+        retryFocus={retryFocus}
         today={figures?.today ?? null}
         view={goal}
       />
@@ -1111,6 +1132,47 @@ function stockNotes(
   return <AttentionNotes stock={stock} />;
 }
 
+interface HomeRetryFocus {
+  figures: RetryFocus;
+  goals: RetryFocus;
+  rhythm: RetryFocus;
+  titleRef: (node: HTMLHeadingElement | null) => void;
+}
+
+/**
+ * Each block answers only for its own "Tentar novamente": the one that leaves the page with the focus sends it to the
+ * title "Início", and an error that goes away in another block does not touch the focus. The three hooks share the one
+ * title.
+ */
+function useHomeRetryFocus(state: HomeState): HomeRetryFocus {
+  const figures = useFocusTitleWhenGone<HTMLHeadingElement>(
+    state.figures.status === "error" && state.figures.retryable
+  );
+  const goals = useFocusTitleWhenGone<HTMLHeadingElement>(
+    state.goals.status === "error" && state.goals.retryable
+  );
+  const rhythm = useFocusTitleWhenGone<HTMLHeadingElement>(
+    state.rhythm.status === "error" && state.rhythm.retryable
+  );
+  const figuresTitle = figures.title;
+  const goalsTitle = goals.title;
+  const rhythmTitle = rhythm.title;
+  const titleRef = useCallback(
+    (node: HTMLHeadingElement | null) => {
+      figuresTitle.current = node;
+      goalsTitle.current = node;
+      rhythmTitle.current = node;
+    },
+    [figuresTitle, goalsTitle, rhythmTitle]
+  );
+  return {
+    figures: { onBlur: figures.onBlur, onFocus: figures.onFocus },
+    goals: { onBlur: goals.onBlur, onFocus: goals.onFocus },
+    rhythm: { onBlur: rhythm.onBlur, onFocus: rhythm.onFocus },
+    titleRef,
+  };
+}
+
 /**
  * The Início. With a connection, the reads of `useHome`; without one, the matrix of § 7.4: the device's copy (only
  * with the runtime on, for a role that reads the results, with the user's lease in force and no refusal of the
@@ -1137,6 +1199,7 @@ export function HomePage() {
     serverNow,
     state,
   } = useHome(organizationId, organization.role, timezone);
+  const retryFocus = useHomeRetryFocus(state);
   const snapshot = useRuntimeSnapshot();
   const { failed, offline, view } = useOfflineView({
     cardsPending: figuresPending(state),
@@ -1182,6 +1245,7 @@ export function HomePage() {
         offline: view,
         readsReport: reads.report,
         retryFigures,
+        retryFocus,
         retryRhythm,
         state,
         timezone,
@@ -1197,6 +1261,7 @@ export function HomePage() {
     goal,
     offline,
     readsGoals: reads.goals,
+    retryFocus: retryFocus.goals,
     retryGoals,
     state,
     view,
@@ -1241,6 +1306,7 @@ export function HomePage() {
           oneLine={oneLine}
           period={period}
           refresh={refresh}
+          titleRef={retryFocus.titleRef}
           updated={refreshing ? REFRESHING_TEXT : updated}
         />
         <ReopenedNotice />
