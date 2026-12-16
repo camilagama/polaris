@@ -93,14 +93,17 @@ function deferred() {
   return { promise, reject, resolve };
 }
 
-/** Empties the queue of promises: a read that a late step would still start has started by now. */
-async function drainPromises() {
-  await act(() =>
-    Array.from({ length: 10 }).reduce<Promise<void>>(
-      (chain) => chain.then(() => undefined),
-      Promise.resolve()
-    )
-  );
+/** Runs the late step, then a full turn of the event loop, so a read it would still start has started however many promise steps it takes. */
+async function settleLateRead(settle: () => void = () => undefined) {
+  vi.useFakeTimers();
+  try {
+    await act(async () => {
+      settle();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 async function openEdit(user: ReturnType<typeof userEvent.setup>) {
@@ -138,10 +141,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     expect(server.list).toHaveBeenCalledTimes(1);
 
     unmount();
-    await act(async () => {
-      answer.resolve({});
-      await answer.promise;
-    });
+    await settleLateRead(() => answer.resolve({}));
 
     expect(server.update).toHaveBeenCalledTimes(1);
     expect(server.list).toHaveBeenCalledTimes(1);
@@ -164,10 +164,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     expect(server.list).toHaveBeenCalledTimes(1);
 
     unmount();
-    await act(async () => {
-      answer.resolve({});
-      await answer.promise;
-    });
+    await settleLateRead(() => answer.resolve({}));
 
     expect(server.archive).toHaveBeenCalledTimes(1);
     expect(server.list).toHaveBeenCalledTimes(1);
@@ -191,10 +188,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     await waitFor(() => expect(server.restore).toHaveBeenCalledTimes(1));
 
     unmount();
-    await act(async () => {
-      answer.resolve({});
-      await answer.promise;
-    });
+    await settleLateRead(() => answer.resolve({}));
 
     expect(server.restore).toHaveBeenCalledTimes(1);
     expect(server.list).toHaveBeenCalledTimes(1);
@@ -209,7 +203,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
 
     await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByLabelText(NAME_FIELD)).toBeNull());
-    await drainPromises();
+    await settleLateRead();
     expect(server.list).toHaveBeenCalledTimes(2);
   });
 
@@ -227,7 +221,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     );
 
     await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
-    await drainPromises();
+    await settleLateRead();
     expect(server.list).toHaveBeenCalledTimes(2);
   });
 
@@ -247,7 +241,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     );
 
     await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
-    await drainPromises();
+    await settleLateRead();
     expect(server.restore).toHaveBeenCalledTimes(1);
     expect(server.list).toHaveBeenCalledTimes(2);
   });
@@ -263,11 +257,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     expect(server.list).toHaveBeenCalledTimes(1);
 
     unmount();
-    await act(async () => {
-      answer.reject(noAnswer());
-      await answer.promise.catch(() => undefined);
-    });
-    await drainPromises();
+    await settleLateRead(() => answer.reject(noAnswer()));
 
     expect(server.update).toHaveBeenCalledTimes(1);
     expect(server.workerAnswers).not.toHaveBeenCalled();
@@ -282,7 +272,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     await waitFor(() => expect(server.list).toHaveBeenCalledTimes(2));
-    await drainPromises();
+    await settleLateRead();
     expect(server.update).toHaveBeenCalledTimes(1);
     expect(server.workerAnswers).toHaveBeenCalledTimes(1);
     expect(server.list).toHaveBeenCalledTimes(2);
@@ -299,11 +289,7 @@ describe("Formas de receber, a resposta que chega depois de sair da tela", () =>
     expect(server.list).toHaveBeenCalledTimes(1);
 
     unmount();
-    await act(async () => {
-      answer.reject(CONFLICT);
-      await answer.promise.catch(() => undefined);
-    });
-    await drainPromises();
+    await settleLateRead(() => answer.reject(CONFLICT));
 
     expect(server.update).toHaveBeenCalledTimes(1);
     expect(server.workerAnswers).not.toHaveBeenCalled();
