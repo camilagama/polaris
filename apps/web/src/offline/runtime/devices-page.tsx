@@ -24,7 +24,6 @@ import { readWithRetry } from "../../lib/read-with-retry";
 import { signInPath } from "../../lib/sign-in-path";
 import { useFocusTitleWhenGone } from "../../lib/use-focus-title-when-gone";
 import { loadAuthMethods } from "../../sign-in/sign-in-model";
-import { LogoutDialog } from "../logout-dialog";
 import { DEVICES_HEADING_ID, DeviceItem } from "./device-item";
 import {
   type DeviceRow,
@@ -49,6 +48,7 @@ import {
 } from "./devices-model";
 import { forgetSessionCaches } from "./leave-browser";
 import { useLogout } from "./logout-control";
+import { BlockedPanel, useKeepFocusOnSignOut } from "./logout-panel";
 import type { RuntimeSnapshot } from "./offline-runtime";
 import { useOfflineRuntime, useRuntimeSnapshot } from "./runtime-context";
 import {
@@ -116,7 +116,9 @@ interface SignInAgainProps {
 /** The revocation did not happen because the login is old or gone: the way back is to sign in. */
 function SignInAgain({ onDismiss, panel }: SignInAgainProps) {
   const runtime = useOfflineRuntime();
-  const logout = useLogout(DEVICES_SIGN_IN_AGAIN);
+  const { logout, signOutRef } = useKeepFocusOnSignOut(
+    useLogout(DEVICES_SIGN_IN_AGAIN)
+  );
   // a live but old session goes through "Sair" (the queue is protected first);
   // a dead one cannot sign out, and the queue stays where it is
   const handleSignIn = useCallback(() => {
@@ -132,7 +134,12 @@ function SignInAgain({ onDismiss, panel }: SignInAgainProps) {
         <p>{panel.body}</p>
         {logout.message ? <p>{logout.message}</p> : null}
         <div className="flex flex-wrap gap-3">
-          <Button disabled={logout.busy} onClick={handleSignIn} type="button">
+          <Button
+            disabled={logout.busy}
+            onClick={handleSignIn}
+            ref={signOutRef}
+            type="button"
+          >
             Entrar de novo
           </Button>
           {panel.kind === "session_old" ? (
@@ -147,17 +154,7 @@ function SignInAgain({ onDismiss, panel }: SignInAgainProps) {
           ) : null}
         </div>
       </Block>
-      {logout.blocked ? (
-        <LogoutDialog
-          blocked={logout.blocked}
-          busy={logout.busy}
-          errorMessage={null}
-          onCancel={logout.cancel}
-          onDiscard={logout.discard}
-          onRetry={logout.start}
-          onShowAttention={logout.showAttention}
-        />
-      ) : null}
+      <BlockedPanel logout={logout} />
     </>
   );
 }

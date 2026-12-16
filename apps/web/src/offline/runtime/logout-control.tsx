@@ -1,31 +1,31 @@
 import LogOutIcon from "lucide-react/dist/esm/icons/log-out";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
+import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useSignedInEmail } from "../../app-shell/signed-in-email";
 import { browserConnection } from "../../lib/browser-connection";
 import { orpcClient } from "../../lib/orpc";
 import { logoutDestination, type SignInReason } from "../../lib/sign-in-path";
 import { INLINE_LINK } from "../../sign-in/entry-ui";
-import { LogoutDialog } from "../logout-dialog";
 import type { BlockedWorkspace } from "../logout-guard";
 import { type LeavePath, leaveAfterSignOut } from "./leave-browser";
-import {
-  discardAndLeave,
-  type LogoutFlowDependencies,
-  type LogoutFlowResult,
-  startLogout,
-} from "./logout-flow";
-import type { OfflineRuntime } from "./offline-runtime";
 import {
   endsOnlySession,
   logoutDependencies,
   plainLogoutDependencies,
   signOutFailedMessage,
 } from "./logout-dependencies";
+import {
+  discardAndLeave,
+  type LogoutFlowDependencies,
+  type LogoutFlowResult,
+  startLogout,
+} from "./logout-flow";
+import { BlockedPanel, useKeepFocusOnSignOut } from "./logout-panel";
+import type { OfflineRuntime } from "./offline-runtime";
 import { useOfflineRuntime } from "./runtime-context";
-import { SUPPORT_CLASS } from "@/ui/title-class";
-import { cn } from "@/lib/utils";
 
 /** Ends the session on the server: it is the sign-out that clears the cookie. */
 async function signOutOnServer(): Promise<void> {
@@ -159,9 +159,9 @@ export function useLogout(
 export type Logout = ReturnType<typeof useLogout>;
 
 interface LogoutNoticesProps {
-  logout: Logout;
   /** On the page of attention, where "Ver Pendências" would go nowhere. */
   inAttentionPage?: boolean | undefined;
+  logout: Logout;
 }
 
 /**
@@ -174,26 +174,13 @@ export function LogoutNotices({
   inAttentionPage = false,
 }: LogoutNoticesProps) {
   const { blocked, busy, message } = logout;
-  const blockedRef = useRef<HTMLDivElement>(null);
   const messageRef = useRef<HTMLDivElement>(null);
-  // the warning may open in a part of the page that scrolls: bring it to view, with focus
   useEffect(() => {
-    const shown = blocked ? blockedRef.current : messageRef.current;
-    if (shown) {
-      shown.scrollIntoView({ block: "nearest" });
-      shown.focus();
+    if (message && !blocked) {
+      messageRef.current?.scrollIntoView({ block: "nearest" });
+      messageRef.current?.focus();
     }
   }, [blocked, message]);
-  // the button that was pressed goes disabled while the sign-out runs: the focus waits on the panel
-  const { discard, start } = logout;
-  const retryFromPanel = useCallback(() => {
-    blockedRef.current?.focus();
-    start();
-  }, [start]);
-  const discardFromPanel = useCallback(() => {
-    blockedRef.current?.focus();
-    discard();
-  }, [discard]);
   return (
     <>
       {/* the menu that held "Sair" is closed by now: the state is said here, not only by a disabled item */}
@@ -207,32 +194,9 @@ export function LogoutNotices({
           {message}
         </ResultAlert>
       ) : null}
-      {blocked ? (
-        <div className="focus-ring" ref={blockedRef} tabIndex={-1}>
-          <LogoutDialog
-            blocked={blocked}
-            busy={busy}
-            errorMessage={null}
-            onCancel={logout.cancel}
-            onDiscard={discardFromPanel}
-            onRetry={retryFromPanel}
-            onShowAttention={inAttentionPage ? undefined : logout.showAttention}
-          />
-        </div>
-      ) : null}
+      <BlockedPanel inAttentionPage={inAttentionPage} logout={logout} />
     </>
   );
-}
-
-/** "Ficar conectado" closes the panel where "Sair" stands in the page: the focus goes back to "Sair". */
-function useKeepFocusOnSignOut(logout: Logout) {
-  const signOutRef = useRef<HTMLButtonElement>(null);
-  const { cancel } = logout;
-  const keepSignedIn = useCallback(() => {
-    cancel();
-    signOutRef.current?.focus();
-  }, [cancel]);
-  return { logout: { ...logout, cancel: keepSignedIn }, signOutRef };
 }
 
 interface LogoutControlProps {
