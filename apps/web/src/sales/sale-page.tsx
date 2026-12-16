@@ -144,10 +144,16 @@ import {
   updateSecondPayment,
   withdrawSalePreset,
 } from "./sale-form-model";
-import { AddItemButton, ItemEditor, ItemsCount } from "./sale-item-editor";
+import {
+  ADD_ITEM_BUTTON_ID,
+  AddItemButton,
+  ItemEditor,
+  ItemsCount,
+} from "./sale-item-editor";
 import { PaymentSection, type SplitHandlers } from "./sale-payment-section";
 import { splitStartBlocker } from "./sale-split-model";
 import { SubmitBar, SummaryPanel } from "./sale-summary-panel";
+import { saleItemSearchId } from "./sale-variant-picker";
 import {
   coversOfStock,
   itemChangesForEntry,
@@ -740,13 +746,21 @@ export function SalePage() {
     const draftId = newId();
     editByPerson((current) => addItem(current, draftId));
     focusLater(() =>
-      document.getElementById(`sale-item-${draftId}-search`)?.focus()
+      document.getElementById(saleItemSearchId(draftId))?.focus()
     );
   }, [editByPerson]);
   const handleRemoveItem = useCallback(
-    (draftId: string) =>
-      editByPerson((current) => removeItem(current, draftId)),
-    [editByPerson]
+    (draftId: string) => {
+      const firstLeft = form.items.find((item) => item.draftId !== draftId);
+      editByPerson((current) => removeItem(current, draftId));
+      focusLater(() =>
+        (
+          document.getElementById(ADD_ITEM_BUTTON_ID) ??
+          document.getElementById(saleItemSearchId(firstLeft?.draftId ?? ""))
+        )?.focus()
+      );
+    },
+    [editByPerson, form.items]
   );
   const handleAddAdjustment = useCallback(() => {
     const draftId = newId();
@@ -1133,7 +1147,7 @@ export function SalePage() {
     resetStock();
     focusLater(() =>
       document
-        .getElementById(`sale-item-${blank.items[0]?.draftId}-search`)
+        .getElementById(saleItemSearchId(blank.items[0]?.draftId ?? ""))
         ?.focus()
     );
   }, [rememberAttempt, resetStock, submission]);
@@ -1154,7 +1168,7 @@ export function SalePage() {
     resetStock();
     focusLater(() =>
       document
-        .getElementById(`sale-item-${next.items[0]?.draftId}-search`)
+        .getElementById(saleItemSearchId(next.items[0]?.draftId ?? ""))
         ?.focus()
     );
   }, [forgetDraft, offline, resetStock, submission]);
