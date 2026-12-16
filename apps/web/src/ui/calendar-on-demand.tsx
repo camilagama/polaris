@@ -106,7 +106,12 @@ export function warmCalendar(): void {
 }
 
 type State =
-  | { module: CalendarModule; status: "ready" }
+  | {
+      /** Decided when the box gave its place: whether the calendar may take the focus to its day. */
+      focusDay: boolean;
+      module: CalendarModule;
+      status: "ready";
+    }
   | {
       /** Whether the chunk can be asked for again without a new page load (its path is known). */
       inPlace: boolean;
@@ -144,6 +149,31 @@ function handOffFocus(box: HTMLElement | null) {
   }
 }
 
+/**
+ * Whether the calendar that arrives may take the focus to its day. Not when the person already went to another control
+ * of the same popover (Tab to "Hoje", a shortcut or "Limpar") while the code was downloading: the day taking the focus
+ * then would turn their next Enter into a choice of day. On the box, on the popover itself, on the button that opens
+ * the picker or on the page, the day takes it, as when the calendar opens already downloaded.
+ */
+function mayTakeFocus(box: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  const popover = box?.closest<HTMLElement>('[role="dialog"]');
+  if (!(popover && active) || active === popover || box?.contains(active)) {
+    return true;
+  }
+  return !popover.contains(active);
+}
+
+/** Makes the calendar's place ready, with the focus decision taken now, before the box hands the focus off. */
+function arriveWith(
+  module: CalendarModule,
+  box: HTMLElement | null
+): Extract<State, { status: "ready" }> {
+  const focusDay = mayTakeFocus(box);
+  handOffFocus(box);
+  return { focusDay, module, status: "ready" };
+}
+
 function useCalendarModule(box: RefObject<HTMLElement | null>): {
   reload: () => void;
   retry: () => void;
@@ -151,7 +181,9 @@ function useCalendarModule(box: RefObject<HTMLElement | null>): {
 } {
   // a chunk already downloaded draws on the first render: no box in its place, no jump
   const [state, setState] = useState<State>(
-    loaded ? { module: loaded, status: "ready" } : { status: "loading" }
+    loaded
+      ? { focusDay: true, module: loaded, status: "ready" }
+      : { status: "loading" }
   );
   const waiting = state.status === "loading";
   const failed = state.status === "failed";
@@ -170,8 +202,7 @@ function useCalendarModule(box: RefObject<HTMLElement | null>): {
     preloadCalendar().then(
       (module) => {
         if (current) {
-          handOffFocus(box.current);
-          setState({ module, status: "ready" });
+          setState(arriveWith(module, box.current));
         }
       },
       () =>
@@ -193,8 +224,7 @@ function useCalendarModule(box: RefObject<HTMLElement | null>): {
     }
     const arrived = () => {
       if (loaded) {
-        handOffFocus(box.current);
-        setState({ module: loaded, status: "ready" });
+        setState(arriveWith(loaded, box.current));
       }
     };
     arrived();
@@ -302,7 +332,12 @@ export function OnDemandCalendar(props: CalendarProps) {
     [title]
   );
   if (state.status === "ready") {
-    return <state.module.Calendar {...props} />;
+    return (
+      <state.module.Calendar
+        {...props}
+        autoFocus={props.autoFocus === true && state.focusDay}
+      />
+    );
   }
   // the size of the month (six weeks, the caption and the weekdays: 7 cells and 51 px), so the popover does not grow
   // when it arrives
