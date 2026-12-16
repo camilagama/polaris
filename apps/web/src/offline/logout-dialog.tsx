@@ -1,12 +1,6 @@
-import {
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { countText } from "@/lib/count-text";
+import { escapeKeeps } from "@/lib/escape-keeps";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
@@ -90,19 +84,11 @@ export function LogoutDialog({
     backToAsk.current = true;
     setConfirming(false);
   }, []);
-  const handleConfirmKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.key !== "Escape") {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      if (!busy) {
-        keep();
-      }
-    },
-    [busy, keep]
-  );
+  const keepUnlessBusy = useCallback(() => {
+    if (!busy) {
+      keep();
+    }
+  }, [busy, keep]);
   const confirmDiscard = useCallback(() => {
     setConfirming(false);
     onDiscard();
@@ -146,7 +132,7 @@ export function LogoutDialog({
         <div
           aria-labelledby={phraseId}
           className="focus-ring grid gap-3"
-          onKeyDown={handleConfirmKeyDown}
+          onKeyDown={escapeKeeps(true, keepUnlessBusy)}
           ref={confirmRef}
           role="group"
           tabIndex={-1}
