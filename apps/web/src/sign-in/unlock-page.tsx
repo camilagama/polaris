@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { TextLink } from "@/ui/text-link";
 import { documentTitle } from "../app-shell/navigation-model";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   EntryAlert,
   EntryGate,
@@ -27,10 +29,9 @@ import {
   UNLOCK_PAGE_TITLE,
   UNLOCK_TITLE,
 } from "./password-texts";
-import { TextLink } from "@/ui/text-link";
 
 /** `neutral`: the page was opened without its link, which is an instruction and not a failure. */
-function UnlockLinkFailed({
+function UnlockLinkFailedBody({
   neutral = false,
   text,
 }: {
@@ -38,7 +39,7 @@ function UnlockLinkFailed({
   text: string;
 }) {
   return (
-    <EntryScreen title={UNLOCK_TITLE}>
+    <>
       {neutral ? (
         <EntryNotice>{text}</EntryNotice>
       ) : (
@@ -48,13 +49,16 @@ function UnlockLinkFailed({
       <p className="mt-2 flex text-sm">
         <TextLink href="/esqueci-a-senha">{FORGOT_PASSWORD_LINK}</TextLink>
       </p>
-    </EntryScreen>
+    </>
   );
 }
 
 function Unlock({ token }: { token: string }) {
   const [state, setState] = useState<"checking" | LinkOutcome>("checking");
   const startedRef = useRef<boolean>(false);
+  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    state === "unavailable" || state === "limit"
+  );
 
   const unlock = useCallback(() => {
     setState("checking");
@@ -70,29 +74,33 @@ function Unlock({ token }: { token: string }) {
     }
   }, [unlock]);
 
-  if (state === "done") {
-    return (
-      <EntryScreen title={UNLOCK_TITLE}>
-        <EntrySuccess>{UNLOCK_DONE}</EntrySuccess>
-        <EntryLinkButton href="/entrar">{GO_TO_SIGN_IN}</EntryLinkButton>
-      </EntryScreen>
-    );
-  }
-  if (state === "expired" || state === "invalid") {
-    return <UnlockLinkFailed text={UNLOCK_INVALID} />;
-  }
+  // one screen for every state: the title that took the focus is the same element when the answer comes
   return (
-    <EntryScreen title={UNLOCK_TITLE}>
+    <EntryScreen title={UNLOCK_TITLE} titleRef={focus.title}>
       {state === "checking" ? (
         <EntryStatus>{UNLOCK_CHECKING}</EntryStatus>
-      ) : (
+      ) : null}
+      {state === "done" ? (
+        <>
+          <EntrySuccess>{UNLOCK_DONE}</EntrySuccess>
+          <EntryLinkButton href="/entrar">{GO_TO_SIGN_IN}</EntryLinkButton>
+        </>
+      ) : null}
+      {state === "expired" || state === "invalid" ? (
+        <UnlockLinkFailedBody text={UNLOCK_INVALID} />
+      ) : null}
+      {state === "limit" || state === "unavailable" ? (
         <>
           <EntryAlert>
             {failureText(state === "limit" ? "limit" : "unavailable", "other")}
           </EntryAlert>
-          <EntryRetry onClick={unlock} />
+          <EntryRetry
+            onBlur={focus.onBlur}
+            onClick={unlock}
+            onFocus={focus.onFocus}
+          />
         </>
-      )}
+      ) : null}
     </EntryScreen>
   );
 }
@@ -115,7 +123,9 @@ export function UnlockPage() {
         token ? (
           <Unlock token={token} />
         ) : (
-          <UnlockLinkFailed neutral text={UNLOCK_NO_LINK} />
+          <EntryScreen title={UNLOCK_TITLE}>
+            <UnlockLinkFailedBody neutral text={UNLOCK_NO_LINK} />
+          </EntryScreen>
         )
       }
     </EntryGate>

@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { documentTitle } from "../app-shell/navigation-model";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   BackToSignIn,
   ChallengeArea,
@@ -49,21 +50,12 @@ import {
 } from "./password-texts";
 import { challengeToken, useChallenge } from "./turnstile";
 
-/**
- * "Confirme seu e-mail" with the resend (AC-48, V1). The address comes from memory only (the form the
- * person just sent); without it (a reload, the link page) the panel asks for it. Never in the URL or
- * in storage.
- */
-export function ConfirmEmailPanel({
+/** The resend, inside the card of its screen: the address is the one just sent or the one typed here. */
+function ConfirmEmailForm({
   email,
-  help = false,
-  intro,
   siteKey,
 }: {
   email: string | null;
-  /** `/entrar` shows this panel without the line of help, as it always did. */
-  help?: boolean;
-  intro: string;
   siteKey: string | null;
 }) {
   const challenge = useChallenge(siteKey, "verification_email");
@@ -115,7 +107,7 @@ export function ConfirmEmailPanel({
   );
 
   return (
-    <EntryScreen help={help} support={intro} title={CONFIRM_TITLE}>
+    <>
       {resent ? (
         // the same line for the address of the sign-up and the one typed here: the server may not have sent it
         <EntrySuccess>{RESENT}</EntrySuccess>
@@ -151,6 +143,30 @@ export function ConfirmEmailPanel({
         </SubmitButton>
       </form>
       <BackToSignIn />
+    </>
+  );
+}
+
+/**
+ * "Confirme seu e-mail" with the resend (AC-48, V1). The address comes from memory only (the form the
+ * person just sent); without it (a reload, the link page) the panel asks for it. Never in the URL or
+ * in storage.
+ */
+export function ConfirmEmailPanel({
+  email,
+  help = false,
+  intro,
+  siteKey,
+}: {
+  email: string | null;
+  /** `/entrar` shows this panel without the line of help, as it always did. */
+  help?: boolean;
+  intro: string;
+  siteKey: string | null;
+}) {
+  return (
+    <EntryScreen help={help} support={intro} title={CONFIRM_TITLE}>
+      <ConfirmEmailForm email={email} siteKey={siteKey} />
     </EntryScreen>
   );
 }
@@ -166,6 +182,9 @@ export function VerifyLink({
 }) {
   const [state, setState] = useState<Verification>("checking");
   const startedRef = useRef<boolean>(false);
+  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    state === "unavailable" || state === "limit"
+  );
 
   const verify = useCallback(() => {
     setState("checking");
@@ -182,36 +201,38 @@ export function VerifyLink({
     }
   }, [verify]);
 
-  if (state === "done") {
-    return (
-      <EntryScreen help title={CONFIRM_DONE_TITLE}>
-        <EntrySuccess>{CONFIRM_DONE}</EntrySuccess>
-        <EntryLinkButton href="/entrar">{GO_TO_SIGN_IN}</EntryLinkButton>
-      </EntryScreen>
-    );
-  }
-  if (state === "expired" || state === "invalid") {
-    return (
-      <ConfirmEmailPanel
-        email={null}
-        help
-        intro={state === "expired" ? CONFIRM_EXPIRED : CONFIRM_INVALID}
-        siteKey={siteKey}
-      />
-    );
-  }
+  const linkFailed = state === "expired" || state === "invalid";
+  const failedIntro = state === "expired" ? CONFIRM_EXPIRED : CONFIRM_INVALID;
+  // one screen for every state: the title that took the focus is the same element when the answer comes
   return (
-    <EntryScreen help title={CONFIRM_TITLE}>
+    <EntryScreen
+      help
+      support={linkFailed ? failedIntro : undefined}
+      title={state === "done" ? CONFIRM_DONE_TITLE : CONFIRM_TITLE}
+      titleRef={focus.title}
+    >
       {state === "checking" ? (
         <EntryStatus>{CONFIRM_CHECKING}</EntryStatus>
-      ) : (
+      ) : null}
+      {state === "done" ? (
+        <>
+          <EntrySuccess>{CONFIRM_DONE}</EntrySuccess>
+          <EntryLinkButton href="/entrar">{GO_TO_SIGN_IN}</EntryLinkButton>
+        </>
+      ) : null}
+      {linkFailed ? <ConfirmEmailForm email={null} siteKey={siteKey} /> : null}
+      {state === "limit" || state === "unavailable" ? (
         <>
           <EntryAlert>
             {failureText(state === "limit" ? "limit" : "unavailable", "other")}
           </EntryAlert>
-          <EntryRetry onClick={verify} />
+          <EntryRetry
+            onBlur={focus.onBlur}
+            onClick={verify}
+            onFocus={focus.onFocus}
+          />
         </>
-      )}
+      ) : null}
     </EntryScreen>
   );
 }

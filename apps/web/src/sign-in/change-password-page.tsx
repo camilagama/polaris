@@ -22,6 +22,7 @@ import { NotFoundPage } from "../app-shell/not-found-page";
 import { ScreenTitle, useInTab } from "../app-shell/screen-title";
 import { SessionEndedNotice } from "../app-shell/session-ended-notice";
 import { signInPath } from "../lib/sign-in-path";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { LogoutDialog } from "../offline/logout-dialog";
 import { useLogout } from "../offline/runtime/logout-control";
 import { useEntryMethods } from "./entry-methods";
@@ -361,21 +362,24 @@ export function ChangePasswordForm() {
  */
 export function ChangePasswordPage() {
   const { methods, retry } = useEntryMethods(undefined, false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    methods.state === "unavailable"
+  );
   // alone, the page takes the focus to its title; as a tab of Minha conta the focus stays on the tab
   const inTab = useInTab();
+  const { title } = focus;
   useEffect(() => {
     if (!inTab) {
-      headingRef.current?.focus();
+      title.current?.focus();
     }
-  }, [inTab]);
+  }, [inTab, title]);
   if (methods.state === "off") {
     return <NotFoundPage pathname={window.location.pathname} />;
   }
   return (
     <div className="grid max-w-[34rem]">
       <UiBlock>
-        <ScreenTitle ref={headingRef} tabIndex={-1}>
+        <ScreenTitle ref={focus.title} tabIndex={-1}>
           {CHANGE_TITLE}
         </ScreenTitle>
         <p className={cn("text-pretty", SUPPORT_CLASS)}>{CHANGE_SUPPORT}</p>
@@ -385,7 +389,11 @@ export function ChangePasswordPage() {
         {methods.state === "unavailable" ? (
           <>
             <EntryAlert>{PAGE_UNAVAILABLE}</EntryAlert>
-            <EntryRetry onClick={retry} />
+            <EntryRetry
+              onBlur={focus.onBlur}
+              onClick={retry}
+              onFocus={focus.onFocus}
+            />
           </>
         ) : null}
       </UiBlock>
