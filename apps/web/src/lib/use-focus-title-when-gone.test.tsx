@@ -133,7 +133,7 @@ describe("useFocusTitleWhenGone", () => {
     expect(document.activeElement).toBe(other);
   });
 
-  it("two calls can share one title: each takes the focus when its own control goes", () => {
+  it("duas chamadas dividem um título: cada uma leva o foco quando o seu controle some", () => {
     function Pair({ first, second }: { first: boolean; second: boolean }) {
       const a = useFocusTitleWhenGone<HTMLHeadingElement>(first);
       const b = useFocusTitleWhenGone<HTMLHeadingElement>(second, a.title);
@@ -155,6 +155,38 @@ describe("useFocusTitleWhenGone", () => {
     link.focus();
     fireEvent.focus(link);
     rerender(<Pair first={false} second={false} />);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Lista" })
+    );
+  });
+
+  it("duas chamadas no mesmo título: a primeira leva o foco e a segunda, ao sair no mesmo quadro, não o tira de lá", () => {
+    function Pair({ both }: { both: boolean }) {
+      const a = useFocusTitleWhenGone<HTMLHeadingElement>(both);
+      const b = useFocusTitleWhenGone<HTMLHeadingElement>(both, a.title);
+      return (
+        <div>
+          <h1 ref={a.title} tabIndex={-1}>
+            Lista
+          </h1>
+          {both ? (
+            <>
+              <button onBlur={a.onBlur} onFocus={a.onFocus} type="button">
+                Primeiro
+              </button>
+              <a href="/x" onBlur={b.onBlur} onFocus={b.onFocus}>
+                Ler
+              </a>
+            </>
+          ) : null}
+        </div>
+      );
+    }
+    const { rerender } = render(<Pair both />);
+    const button = screen.getByRole("button", { name: "Primeiro" });
+    button.focus();
+    fireEvent.focus(button);
+    rerender(<Pair both={false} />);
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { name: "Lista" })
     );
