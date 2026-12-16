@@ -221,7 +221,7 @@ export function diagnosticsView(
         return;
       }
       if (!answer.ok) {
-        notice.alert(PROBLEM_TEXT[answer.problem]);
+        notice.readFailed(PROBLEM_TEXT[answer.problem]);
         return;
       }
       notice.status(`Lida em ${brasiliaMoment(now())}`);
