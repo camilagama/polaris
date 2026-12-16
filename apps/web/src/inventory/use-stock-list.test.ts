@@ -98,6 +98,17 @@ function deferred<T>() {
   return { promise, reject, resolve };
 }
 
+/** Settles the old read and drains every promise step it triggers, however many the hook gains. */
+async function settleLateRead(settle: () => void) {
+  vi.useFakeTimers();
+  try {
+    settle();
+    await vi.advanceTimersByTimeAsync(0);
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 function mount() {
   const render = () => {
     runtime.index = 0;
@@ -304,9 +315,7 @@ describe("useStockList: o resultado do reload", () => {
     render();
     runEffect();
 
-    older.resolve(page(null, 2));
-    await older.promise;
-    await Promise.resolve();
+    await settleLateRead(() => older.resolve(page(null, 2)));
     expect(state.settled).toBeUndefined();
 
     newer.reject(new Error("sem rede"));
@@ -323,9 +332,7 @@ describe("useStockList: o resultado do reload", () => {
     runEffect();
 
     track(render().reload());
-    inFlight.resolve(page(null, 1));
-    await inFlight.promise;
-    await Promise.resolve();
+    await settleLateRead(() => inFlight.resolve(page(null, 1)));
     expect(state.settled).toBeUndefined();
 
     render();

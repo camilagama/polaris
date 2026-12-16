@@ -73,17 +73,17 @@ function settle(round: number, withoutStock: number, unknownCost: number) {
   reads["unknown-cost"][round]?.resolve(entries(unknownCost));
 }
 
-// the hook chains about five promises between a read and its state update; far more rounds than that
-const MICROTASK_ROUNDS = 20;
-
-async function flushMicrotasks() {
-  await act(async () => {
-    let chain = Promise.resolve();
-    for (let round = 0; round < MICROTASK_ROUNDS; round += 1) {
-      chain = chain.then(() => undefined);
-    }
-    await chain;
-  });
+/** Settles the old read and drains every promise step it triggers, however many the hook gains. */
+async function settleLateRead(release: () => void) {
+  vi.useFakeTimers();
+  try {
+    await act(async () => {
+      release();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 function texts(links: readonly { text: string }[]) {
@@ -152,8 +152,7 @@ describe("useStockAttention", () => {
       ]);
     });
 
-    settle(0, 9, 8);
-    await flushMicrotasks();
+    await settleLateRead(() => settle(0, 9, 8));
 
     expect(texts(result.current.links)).toEqual([
       "2 variantes sem saldo",
@@ -245,9 +244,10 @@ describe("useStockAttention", () => {
       expect(texts(result.current.links)).toEqual(["2 variantes sem custo"]);
     });
 
-    reads["without-stock"][0]?.resolve(entries(1));
-    reads["unknown-cost"][0]?.reject(new Error("read_failed"));
-    await flushMicrotasks();
+    await settleLateRead(() => {
+      reads["without-stock"][0]?.resolve(entries(1));
+      reads["unknown-cost"][0]?.reject(new Error("read_failed"));
+    });
 
     expect(result.current.unavailable).toBe(false);
     expect(texts(result.current.links)).toEqual(["2 variantes sem custo"]);
