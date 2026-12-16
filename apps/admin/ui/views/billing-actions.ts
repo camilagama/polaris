@@ -105,8 +105,10 @@ interface Draft {
   input: HTMLInputElement;
   kind: Kind;
   reason: string;
-  /** The outcome of the last send is unknown: the same ID goes again, with the same reason. */
+  /** A send of this ID has no definite answer (unknown or in progress): the same ID goes again, with the same reason. */
   sent: boolean;
+  /** The hint and the re-read button are already on the screen. */
+  uncertainShown: boolean;
 }
 
 const ALERT_RESULTS: ReadonlySet<SettledResult> = new Set([
@@ -425,8 +427,10 @@ export function billingActionsView(
       unknown(current, WRITE_MAY_HAVE_HAPPENED, MAYBE_SENT_HINT, buttons);
       return;
     }
-    // the request was refused before anything ran: a new attempt is a new command
-    current.commandId = crypto.randomUUID();
+    // a refusal before anything ran only makes a new command if no send of this ID may have reached the provider
+    if (!current.sent) {
+      current.commandId = crypto.randomUUID();
+    }
     notice.alert(failureText(current.kind, outcome.problem));
   };
 
@@ -446,7 +450,8 @@ export function billingActionsView(
   ) {
     notice.alert(text);
     buttons[0]?.replaceChildren(RETRY_BUTTON);
-    if (!current.sent) {
+    if (!current.uncertainShown) {
+      current.uncertainShown = true;
       box.append(
         dom.el("p", { class: "hint", id: "cobranca-incerto" }, hint),
         button(REREAD_BUTTON, true, () => {
@@ -466,6 +471,7 @@ export function billingActionsView(
       kind,
       reason: "",
       sent: false,
+      uncertainShown: false,
     };
     const heading = dom.el(
       options.reviewHeading ?? "h4",

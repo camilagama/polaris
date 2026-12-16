@@ -61,6 +61,7 @@ type Detail = PrivacyCaseDetail;
 /** The legal holds are read 50 at a time; past this many pages the screen says it could not check them. */
 const HOLD_PAGE_SIZE = 50;
 const MAX_HOLD_PAGES = 20;
+const CANCEL_REASON_ID = "purge-cancelar-motivo";
 const DAY_INPUT = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export interface PurgeHooks {
@@ -653,11 +654,11 @@ export function purgeTab(
     title.focus();
   };
 
-  const cancelForm = () => {
+  const cancelForm = (kept = "") => {
     const notice = createNotice(dom);
     const reason = textField(
       dom,
-      "purge-cancelar-motivo",
+      CANCEL_REASON_ID,
       "Motivo do cancelamento",
       MAX_NOTE_LENGTH,
       `Obrigatório. Fica guardado com o cancelamento. ${NO_PERSONAL_DATA}`
@@ -689,6 +690,10 @@ export function purgeTab(
       cancelReview(text);
     });
     back.addEventListener("click", goBack);
+    if (kept !== "") {
+      reason.control.value = kept;
+      showCount(reason.element, CANCEL_REASON_ID, kept);
+    }
     dom.fill(
       slot,
       wrap(
@@ -704,6 +709,7 @@ export function purgeTab(
 
   const cancelReview = (reason: string) => {
     reviewThen(
+      () => cancelForm(reason),
       "Revise antes de cancelar o agendamento",
       [
         ["Motivo", reason],
@@ -726,7 +732,7 @@ export function purgeTab(
     );
   };
 
-  const holdForm = (renewing: boolean) => {
+  const holdForm = (renewing: boolean, kept = "") => {
     const notice = createNotice(dom);
     const day = plainField(
       dom,
@@ -765,9 +771,12 @@ export function purgeTab(
         day.refuse(purgeRefusalText("invalid_review_at"));
         return;
       }
-      holdReview(reviewAt, shown, renewing);
+      holdReview(reviewAt, shown, renewing, value);
     });
     back.addEventListener("click", goBack);
+    if (kept !== "") {
+      day.control.value = kept;
+    }
     dom.fill(
       slot,
       wrap(
@@ -781,11 +790,17 @@ export function purgeTab(
     day.control.focus();
   };
 
-  const holdReview = (reviewAt: string, shown: string, renewing: boolean) => {
+  const holdReview = (
+    reviewAt: string,
+    shown: string,
+    renewing: boolean,
+    typed: string
+  ) => {
     const effect = renewing
       ? `${holdEffectText(shown)} Uma data igual ou mais cedo que a atual não muda nada.`
       : holdEffectText(shown);
     reviewThen(
+      () => holdForm(renewing, typed),
       renewing
         ? "Revise antes de mudar a data de revisão"
         : "Revise antes de pôr a trava legal",
@@ -808,6 +823,7 @@ export function purgeTab(
 
   const releaseReview = () => {
     reviewThen(
+      goBack,
       "Revise antes de liberar a trava legal",
       [
         ["O que acontece", RELEASE_EFFECT],
@@ -829,6 +845,7 @@ export function purgeTab(
   };
 
   const reviewThen = <T>(
+    leave: () => void,
     title: string,
     pairs: [string, Node | string][],
     confirmText: string,
@@ -838,7 +855,7 @@ export function purgeTab(
     const buttons = buttonsOf(confirmText);
     buttons.back.addEventListener("click", () => {
       if (!sending) {
-        goBack();
+        leave();
       }
     });
     buttons.reload.addEventListener("click", goBack);
@@ -975,6 +992,19 @@ interface Command<T> {
   done: (answer: T) => string;
   isAnswer: (value: unknown) => value is T;
   path: string;
+}
+
+/**
+ * Sets a counter that `textField` draws, for a value put in by script (which fires no `input`): the same count in code
+ * points as the field's own.
+ */
+function showCount(field: HTMLElement, id: string, value: string): void {
+  const counter = Array.from(field.children).find(
+    (child) => child.getAttribute("id") === `${id}-contador`
+  );
+  if (counter !== undefined) {
+    counter.textContent = `${[...value].length} de ${MAX_NOTE_LENGTH} caracteres`;
+  }
 }
 
 function holdDone(answer: LegalHoldAnswer): string {

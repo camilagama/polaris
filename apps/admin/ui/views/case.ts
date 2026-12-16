@@ -54,6 +54,11 @@ function resolutionProblem(text: string): string | null {
 export function caseView(tools: ScreenTools): HTMLElement {
   const { api, can, context, dom, who } = tools;
   const notice = createNotice(dom);
+  const screenTitle = dom.el(
+    "h2",
+    { id: "caso-titulo", tabindex: "-1" },
+    "Dados do atendimento"
+  );
   const body = dom.el("div", { class: "case" });
   const caseId = context.id;
   let turn = 0;
@@ -232,7 +237,10 @@ export function caseView(tools: ScreenTools): HTMLElement {
    * Reads the case; with `after`, says how the action before ended once the case is shown again. False when the case
    * could not be shown (the failure is already said).
    */
-  const load = async (after?: () => void): Promise<boolean> => {
+  const load = async (
+    after?: () => void,
+    focusTitle = false
+  ): Promise<boolean> => {
     turn += 1;
     const mine = turn;
     if (after === undefined) {
@@ -261,6 +269,9 @@ export function caseView(tools: ScreenTools): HTMLElement {
       notice.clear();
     } else {
       after();
+    }
+    if (focusTitle) {
+      screenTitle.focus();
     }
     return true;
   };
@@ -396,7 +407,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
         }
       });
       reload.addEventListener("click", () => {
-        load();
+        load(undefined, true);
       });
       confirm.addEventListener("click", () => {
         if (!sending) {
@@ -497,7 +508,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
   return dom.el(
     "section",
     { "aria-labelledby": "caso-titulo", class: "area" },
-    dom.el("h2", { id: "caso-titulo" }, "Dados do atendimento"),
+    screenTitle,
     notice.element,
     body
   );

@@ -1,6 +1,12 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import PackagePlusIcon from "lucide-react/dist/esm/icons/package-plus";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
@@ -349,6 +355,8 @@ function PartFeeDetails({
 /* Failure                                                                    */
 /* -------------------------------------------------------------------------- */
 
+const DISCARD_REQUEST_ID = "sale-discard-request";
+
 interface FailureNoticeProps {
   onDiscardCancel: () => void;
   onDiscardConfirm: () => void;
@@ -464,6 +472,7 @@ function FailureNotice({
               ) : null}
               <Button
                 className={WRAPPING_LINK_CLASS}
+                id={DISCARD_REQUEST_ID}
                 onClick={onDiscardRequest}
                 size="sm"
                 type="button"
@@ -544,6 +553,16 @@ export function SummaryPanel({
       }
     });
   }, [failed]);
+  // The button that was tapped is replaced by the question: the focus goes to the notice box, never to the
+  // destructive button, so a repeated Enter does not discard.
+  const handleDiscardRequest = useCallback(() => {
+    onDiscardRequest();
+    focusLater(() => failureRef.current?.focus());
+  }, [onDiscardRequest]);
+  const handleDiscardCancel = useCallback(() => {
+    onDiscardCancel();
+    focusLater(() => document.getElementById(DISCARD_REQUEST_ID)?.focus());
+  }, [onDiscardCancel]);
   const note = saleNote(empty, offline);
   const rows = summary?.rows.filter((row) => row.tone !== "total") ?? [];
   const total = summary?.rows.find((row) => row.tone === "total");
@@ -625,9 +644,9 @@ export function SummaryPanel({
             tabIndex={-1}
           >
             <FailureNotice
-              onDiscardCancel={onDiscardCancel}
+              onDiscardCancel={handleDiscardCancel}
               onDiscardConfirm={onDiscardConfirm}
-              onDiscardRequest={onDiscardRequest}
+              onDiscardRequest={handleDiscardRequest}
               onKeepOnDevice={onKeepOnDevice}
               onRefresh={onRefresh}
               submission={submission}

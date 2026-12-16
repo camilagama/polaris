@@ -121,6 +121,12 @@ function isDetail(data: unknown): data is OperationalIncidentDetail {
   );
 }
 
+function readFailureText(failure: ApiFailure): string {
+  return failure.problem === "network"
+    ? PROBLEM_TEXT.network
+    : failureText(failure);
+}
+
 function failureText(failure: ApiFailure): string {
   switch (failure.problem) {
     case "network":
@@ -337,7 +343,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
       notice.alert(
         answer.problem === "not_found"
           ? INCIDENT_NOT_FOUND
-          : failureText(answer)
+          : readFailureText(answer)
       );
       return false;
     }

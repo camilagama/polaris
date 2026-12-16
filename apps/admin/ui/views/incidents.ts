@@ -2,6 +2,7 @@ import { PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import { labelName } from "../dom";
+import { focusAdded } from "../focus-added";
 import {
   brasiliaMomentText,
   incidentCauseText,
@@ -132,9 +133,11 @@ export function incidentsView(tools: ScreenTools): HTMLElement {
     } else {
       moreButton.removeAttribute("hidden");
     }
-    notice.status(shown === 0 ? NO_INCIDENTS : countText(shown, next !== null));
-    if (after !== null) {
-      added[0]?.querySelector("a")?.focus();
+    const count = shown === 0 ? NO_INCIDENTS : countText(shown, next !== null);
+    if (after === null) {
+      notice.status(count);
+    } else {
+      focusAdded({ added, moreButton, notice, text: count });
     }
   };
 
