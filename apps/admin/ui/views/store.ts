@@ -46,7 +46,8 @@ function actionHint(tools: ScreenTools, organizationId: string): HTMLElement {
 
 /**
  * "Casos desta loja" (design §2.3): the store's open support cases, read when the screen opens (the list is not
- * audited), each a link to the case, where the actions are; with none, the way to open one.
+ * audited), each a link to the case, where the actions are; with none, the way to open one. A failed read offers the
+ * same read again, which the operator asks for, so its result takes the focus.
  */
 function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
   const { api, dom } = tools;

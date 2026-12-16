@@ -74,6 +74,15 @@ describe("Reler os atendimentos", () => {
     const { calls, document, root } = await open([DOWN(), page("c1", "c2")]);
     expect(alertOf(root)?.textContent).toBe(PROBLEM_TEXT.unavailable);
     expect(reread(root)?.getAttribute("class")).toBe("secondary");
+    const area = byTag(root, "section").find(
+      (section) =>
+        section.getAttribute("aria-labelledby") === "casos-loja-titulo"
+    );
+    const order = (area?.children ?? []).map((child) =>
+      child.getAttribute("class")
+    );
+    expect(order.slice(1, 4)).toEqual(["notice", null, "case-list"]);
+    expect(area?.children[2]?.children[0]).toBe(reread(root));
     expect(casesCalls(calls)).toHaveLength(1);
 
     await press(root);
@@ -150,6 +159,23 @@ describe("Reler os atendimentos", () => {
     expect(alertOf(root)?.textContent).toBe(PROBLEM_TEXT.forbidden);
     expect(reread(root)).toBeUndefined();
   });
+
+  it.each([
+    ["forbidden", () => json({ error: "forbidden" }, 403), "forbidden"],
+    ["session", () => accessRedirect(), "session"],
+  ] as const)(
+    "a reread that ends in %s takes the button away and focuses the alert",
+    async (_name, answer, problem) => {
+      const { document, root } = await open([DOWN(), answer()]);
+
+      await press(root);
+
+      const alert = alertOf(root);
+      expect(alert?.textContent).toBe(PROBLEM_TEXT[problem]);
+      expect(reread(root)).toBeUndefined();
+      expect(document.activeElement).toBe(alert);
+    }
+  );
 
   it("does not show when the session is over", async () => {
     const { root } = await open([accessRedirect()]);
