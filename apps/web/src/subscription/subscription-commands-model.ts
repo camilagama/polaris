@@ -1,6 +1,6 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
-import { formatBrlAmount } from "../lib/format";
+import { formatBrlAmount, formatQuantity } from "../lib/format";
 import {
   isConnectionFailure,
   rpcErrorCode,
@@ -123,6 +123,7 @@ export function cancelDialogText(plan: BillingPlanView): CancelDialogText {
 }
 
 export const REASON_MAX = 500;
+export const REASON_LIMIT_TEXT = `Limite de ${formatQuantity(REASON_MAX)} caracteres; o que passar disso não entra.`;
 export const REASON_HINT =
   "Não escreva dados pessoais. O motivo fica guardado sem o nome da loja.";
 
