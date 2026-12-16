@@ -19,6 +19,10 @@ interface ReadErrorNoticeProps
  * The notice that says a read failed: the sentence, and "Tentar novamente" under it. `destructive` is for the screen
  * that stayed without the data (the circle); `warning` is for the screen that still shows the old data and only the
  * refresh failed (the triangle). An error never wears the triangle (`scripts/alert-icon.test.ts`).
+ *
+ * While `busy` the button is `aria-disabled`, never `disabled`: the browser drops the focus of a button that turns
+ * `disabled`, and a read that fails again would bring the button back with the focus left on the body. It keeps the
+ * focus and ignores the press.
  */
 export function ReadErrorNotice({
   busy,
@@ -40,9 +44,9 @@ export function ReadErrorNotice({
           withoutRetryAsk(message)
         )}
         <RetryButton
-          disabled={busy}
+          aria-disabled={busy || undefined}
           onBlur={onBlur}
-          onClick={onRetry}
+          onClick={busy ? undefined : onRetry}
           onFocus={onFocus}
         />
       </AlertDescription>

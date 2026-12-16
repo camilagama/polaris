@@ -112,11 +112,15 @@ describe("a lista de Despesas: os botões de baixo esperam a leitura e o comando
 
   it("com o erro de leitura sobre linhas já lidas, Tentar novamente espera a releitura", () => {
     renderList({ error: "A lista não pôde ser lida.", isLoading: true });
-    expect(isOff(screen.getByRole("button", { name: RETRY }))).toBe(true);
+    const retry = screen.getByRole("button", { name: RETRY });
+    expect(retry.getAttribute("aria-disabled")).toBe("true");
+    expect(isOff(retry)).toBe(false);
   });
 
   it("com o erro de leitura sobre linhas já lidas, Tentar novamente espera a página seguinte", () => {
     renderList({ error: "A lista não pôde ser lida.", isLoadingMore: true });
-    expect(isOff(screen.getByRole("button", { name: RETRY }))).toBe(true);
+    const retry = screen.getByRole("button", { name: RETRY });
+    expect(retry.getAttribute("aria-disabled")).toBe("true");
+    expect(isOff(retry)).toBe(false);
   });
 });

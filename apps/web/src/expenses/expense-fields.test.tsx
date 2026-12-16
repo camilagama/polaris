@@ -324,7 +324,8 @@ describe("LoadError", () => {
     const onRetry = vi.fn();
     render(<LoadError busy message={MESSAGE} onRetry={onRetry} />);
     const button = screen.getByRole("button", { name: "Tentar novamente" });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect((button as HTMLButtonElement).disabled).toBe(false);
     await user.click(button);
 
     expect(onRetry).not.toHaveBeenCalled();
