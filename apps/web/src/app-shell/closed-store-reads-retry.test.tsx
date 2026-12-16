@@ -71,6 +71,11 @@ const store = {
 
 const replace = vi.fn<(url: string | URL) => void>();
 
+const eventLoopTurn = () =>
+  new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+
 async function endWait() {
   await waitFor(() =>
     expect(reads.pauses.length).toBeGreaterThan(reads.released)
@@ -79,11 +84,11 @@ async function endWait() {
   reads.released += 1;
   await act(async () => {
     resolve?.();
-    await Promise.resolve();
+    await eventLoopTurn();
   });
 }
 
-const settle = () => act(async () => undefined);
+const settle = () => act(eventLoopTurn);
 
 const renderFirstAccess = () =>
   render(

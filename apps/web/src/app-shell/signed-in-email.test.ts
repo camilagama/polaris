@@ -39,8 +39,9 @@ const sessionOf = (user: unknown) => ({ user });
 
 async function settle() {
   await act(async () => {
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
   });
 }
 
@@ -165,11 +166,8 @@ describe("useSignedInUser: só uma resposta 2xx vale", () => {
     const { result, unmount } = renderHook(() => useSignedInUser());
     await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
     unmount();
-    await act(async () => {
-      resolveRead(answer(200, sessionOf(ANA)));
-      await Promise.resolve();
-      await Promise.resolve();
-    });
+    resolveRead(answer(200, sessionOf(ANA)));
+    await settle();
 
     expect(setUserSpy).not.toHaveBeenCalled();
     expect(result.current).toEqual(NONE);

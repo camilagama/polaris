@@ -92,7 +92,12 @@ function open(
   return view;
 }
 
-const flush = () => act(() => Promise.resolve());
+const flush = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+  });
 
 describe.each(cases)("$title", ({ reason, refusal }) => {
   it("com a releitura que falha, fica só a primeira parte", async () => {
@@ -103,7 +108,6 @@ describe.each(cases)("$title", ({ reason, refusal }) => {
     const reload = vi.fn(() => Promise.resolve(false));
     open(reload);
 
-    await flush();
     await flush();
 
     expect(reload).toHaveBeenCalledTimes(1);
@@ -118,7 +122,6 @@ describe.each(cases)("$title", ({ reason, refusal }) => {
     });
     open(() => Promise.resolve(true));
 
-    await flush();
     await flush();
 
     expect(screen.getByText(`${refusal} Atualizamos a lista.`)).toBeTruthy();
