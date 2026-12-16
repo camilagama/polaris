@@ -169,6 +169,15 @@ function linkFeedbackError(
   return { fromLink: false, message: error, onRetry: undefined };
 }
 
+/** A "Tentar novamente" is on screen: the list's own, or the address's (hidden while the dialog covers it). */
+function isRetryShown(
+  loadError: string | null,
+  dialogShown: boolean,
+  linkRetry: (() => void) | undefined
+): boolean {
+  return loadError !== null || (!dialogShown && linkRetry !== undefined);
+}
+
 /** The variants typed and kept for a product, if they are of the product the dialog shows. */
 interface KeptVariants {
   draft: VariantConfigurationDraft;
@@ -879,9 +888,6 @@ export function ProductsPage() {
   const page = useListPage(visibleProducts, `${status}\n${query}`);
   const isOffline = workspace !== null && !workspace.online;
   const listIsShown = !(isLoading || loadError);
-  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    loadError !== null
-  );
   const handleDeleteStart = useCallback(() => {
     setError(null);
     setNotice(null);
@@ -910,6 +916,9 @@ export function ProductsPage() {
     linkFailure,
     listIsShown,
     handleRetryLink
+  );
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    isRetryShown(loadError, dialogShown, feedbackError.onRetry)
   );
   const shownLimitHelp =
     feedbackError.message === PRODUCT_LIMIT_REACHED ? limitHelp : null;
@@ -947,7 +956,9 @@ export function ProductsPage() {
               error={dialogShown ? null : feedbackError.message}
               errorExtra={<LimitHelp help={shownLimitHelp} />}
               notice={dialogShown ? null : notice}
+              onRetryBlur={retryFocus.onBlur}
               onRetryError={feedbackError.onRetry}
+              onRetryFocus={retryFocus.onFocus}
               onUndo={undoProduct ? handleUndoArchive : undefined}
               regionRef={feedbackRef}
               undoDisabled={isOffline || pendingAction !== null}
