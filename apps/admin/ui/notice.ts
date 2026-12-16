@@ -9,10 +9,29 @@ export interface Notice {
   alert: (text: string) => void;
   clear: () => void;
   element: HTMLElement;
+  /**
+   * An automatic read that started by itself when the screen opened failed: the sentence is shown and announced like
+   * an alert, but the focus moves to it only when the operator is not on a field, link or button, so it does not take
+   * them out of what they are typing.
+   */
+  readFailed: (text: string) => void;
   /** Progress or a result, announced without moving the focus. */
   status: (text: string) => void;
   /** The result of an action the operator confirmed: announced and focused, so the next key starts from it. */
   success: (text: string) => void;
+}
+
+const INTERACTIVE_TAGS = new Set([
+  "a",
+  "button",
+  "input",
+  "select",
+  "textarea",
+]);
+
+function isOnInteractiveElement(dom: Dom): boolean {
+  const active = dom.document.activeElement;
+  return active !== null && INTERACTIVE_TAGS.has(active.tagName.toLowerCase());
 }
 
 export function createNotice(dom: Dom): Notice {
@@ -32,15 +51,24 @@ export function createNotice(dom: Dom): Notice {
     alert.textContent = "";
     alert.setAttribute("hidden", "");
   };
+  const show = (text: string) => {
+    clear();
+    alert.textContent = text;
+    alert.removeAttribute("hidden");
+  };
   return {
     alert: (text) => {
-      clear();
-      alert.textContent = text;
-      alert.removeAttribute("hidden");
+      show(text);
       alert.focus();
     },
     clear,
     element: dom.el("div", { class: "notice" }, status, alert),
+    readFailed: (text) => {
+      show(text);
+      if (!isOnInteractiveElement(dom)) {
+        alert.focus();
+      }
+    },
     status: (text) => {
       clear();
       status.textContent = text;

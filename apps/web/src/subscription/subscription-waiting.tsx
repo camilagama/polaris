@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { type RefObject, useRef, useState } from "react";
+import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Block } from "@/ui/block";
@@ -9,6 +10,9 @@ import { Input } from "@/ui/input";
 import { NewTabHint } from "@/ui/new-tab-hint";
 import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { WRAPS } from "./subscription-parts";
+
+const UNCONFIRMED_LINE =
+  "Ainda não recebemos a confirmação. Ela pode demorar alguns minutos.";
 
 /** The Pix authorization just made: the "copia e cola" and Woovi's page, when it gave one (no QR, R-4). */
 export interface PixHandoff {
@@ -134,28 +138,55 @@ export function PixWaiting({
 
 /**
  * The screen reads the plan again by itself for 2 minutes; after that it says so and offers "Atualizar" (T-1). Never
- * a promise of time.
+ * a promise of time. The live region is always in the tree and only its text changes, so a screen reader says the
+ * new sentence; the button stays outside it. "Atualizar" takes itself off the page: the focus goes to the sentence
+ * that stays (or to `focusRef`, the line that leads the card's confirmation), unless the person already moved on.
+ * An empty `text` leaves the region out of the layout until the sentence of the wait comes.
  */
 export function WaitingLine({
+  focusRef,
   onReread,
   text,
   waitedOut,
 }: {
+  focusRef?: RefObject<HTMLParagraphElement | null>;
   onReread: () => void;
   text: string;
   waitedOut: boolean;
 }) {
-  return waitedOut ? (
-    <div className="grid justify-items-start gap-2">
-      <p className={cn(SUPPORT_CLASS, "m-0")}>
-        Ainda não recebemos a confirmação. Ela pode demorar alguns minutos.
+  const focus = useFocusTitleWhenGone<HTMLParagraphElement>(
+    waitedOut,
+    focusRef
+  );
+  const sentence = waitedOut ? UNCONFIRMED_LINE : text;
+  return (
+    <div
+      className={cn(
+        "grid justify-items-start gap-2",
+        sentence === "" && "sr-only"
+      )}
+    >
+      <p
+        className={cn(SUPPORT_CLASS, "m-0")}
+        ref={focusRef ? undefined : focus.title}
+        role="status"
+        tabIndex={focusRef ? undefined : -1}
+      >
+        {sentence}
       </p>
-      <Button onClick={onReread} size="sm" type="button" variant="outline">
-        Atualizar
-      </Button>
+      {waitedOut ? (
+        <Button
+          onBlur={focus.onBlur}
+          onClick={onReread}
+          onFocus={focus.onFocus}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          Atualizar
+        </Button>
+      ) : null}
     </div>
-  ) : (
-    <p className={cn(SUPPORT_CLASS, "m-0")}>{text}</p>
   );
 }
 
@@ -170,18 +201,22 @@ export function CardConfirming({
   onReread: () => void;
   waitedOut: boolean;
 }) {
+  const lead = useRef<HTMLParagraphElement>(null);
   return (
     <Block variant="plain">
       <div className="grid gap-2">
-        <p className="m-0 font-medium" role="status">
+        <p className="m-0 font-medium" ref={lead} role="status" tabIndex={-1}>
           Confirmando o pagamento…
         </p>
         <p className={cn(SUPPORT_CLASS, "m-0")}>
           Se demorar, pode fechar: avisamos por e-mail quando confirmar.
         </p>
-        {waitedOut ? (
-          <WaitingLine onReread={onReread} text="" waitedOut />
-        ) : null}
+        <WaitingLine
+          focusRef={lead}
+          onReread={onReread}
+          text=""
+          waitedOut={waitedOut}
+        />
       </div>
     </Block>
   );

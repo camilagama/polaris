@@ -223,6 +223,18 @@ describe("Imagens do produto: o foco no fim do preparo da foto", () => {
     await waitFor(() => expect(picker.disabled).toBe(false));
     expect(document.activeElement).toBe(title);
   });
+
+  it("arquivo recusado com o foco em outro controle deixa o foco lá", async () => {
+    const { answer, picker } = await startPreparing();
+    const title = screen.getByRole("heading", LIST_TITLE);
+    act(() => title.focus());
+
+    await act(async () => answer.reject(new Error("falha")));
+
+    await waitFor(() => expect(picker.disabled).toBe(false));
+    expect(document.activeElement).toBe(title);
+    expect(scrollSpy).not.toHaveBeenCalled();
+  });
 });
 
 describe("Imagens do produto: o foco ao desistir da substituição", () => {

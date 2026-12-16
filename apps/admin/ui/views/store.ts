@@ -63,13 +63,13 @@ function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
       `/api/support-cases?${parameters.toString()}`
     );
     if (!answer.ok) {
-      notice.alert(
+      notice.readFailed(
         PROBLEM_TEXT[answer.problem === "invalid" ? "failed" : answer.problem]
       );
       return;
     }
     if (!Array.isArray(answer.data?.cases)) {
-      notice.alert(PROBLEM_TEXT.failed);
+      notice.readFailed(PROBLEM_TEXT.failed);
       return;
     }
     const cases = answer.data.cases.filter(
