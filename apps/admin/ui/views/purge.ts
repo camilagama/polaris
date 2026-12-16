@@ -691,8 +691,7 @@ export function purgeTab(
     });
     back.addEventListener("click", goBack);
     if (kept !== "") {
-      reason.control.value = kept;
-      showCount(reason.element, CANCEL_REASON_ID, kept);
+      reason.set(kept);
     }
     dom.fill(
       slot,
@@ -992,19 +991,6 @@ interface Command<T> {
   done: (answer: T) => string;
   isAnswer: (value: unknown) => value is T;
   path: string;
-}
-
-/**
- * Sets a counter that `textField` draws, for a value put in by script (which fires no `input`): the same count in code
- * points as the field's own.
- */
-function showCount(field: HTMLElement, id: string, value: string): void {
-  const counter = Array.from(field.children).find(
-    (child) => child.getAttribute("id") === `${id}-contador`
-  );
-  if (counter !== undefined) {
-    counter.textContent = `${[...value].length} de ${MAX_NOTE_LENGTH} caracteres`;
-  }
 }
 
 function holdDone(answer: LegalHoldAnswer): string {
