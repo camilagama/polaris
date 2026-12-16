@@ -568,7 +568,7 @@ describe("mensagens de erro das variantes", () => {
       variantErrorMessage(refusal("SERVICE_UNAVAILABLE", "server_busy"))
     ).not.toContain("ocupado");
     expect(variantErrorMessage(new Error("rede"))).toBe(
-      "Não foi possível carregar ou salvar as variantes. Tente novamente."
+      "Não foi possível salvar as variantes. Tente novamente."
     );
   });
 
@@ -586,12 +586,12 @@ describe("mensagens de erro das variantes", () => {
     expect(unauthorized).not.toContain("salvar");
   });
 
-  it("a escrita sem código conhecido ou sem sessão mantém a frase de carregar ou salvar", () => {
+  it("a escrita sem código conhecido ou sem sessão fala só em salvar", () => {
     expect(variantErrorMessage(refusal("UNAUTHORIZED"))).toBe(
-      "Não foi possível carregar ou salvar as variantes."
+      "Não foi possível salvar as variantes."
     );
     expect(variantErrorMessage(new Error("rede"))).toBe(
-      "Não foi possível carregar ou salvar as variantes. Tente novamente."
+      "Não foi possível salvar as variantes. Tente novamente."
     );
   });
 

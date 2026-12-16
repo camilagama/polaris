@@ -177,6 +177,7 @@ export function closureNoticeSection(
         notice.element
       )
     );
+    return { dismiss, reissue };
   };
 
   const reviewHeading = (text: string) =>
@@ -197,8 +198,7 @@ export function closureNoticeSection(
     const buttons = buttonsOf("Confirmar reemissão do aviso");
     const heading = reviewHeading("Revise antes de reemitir o aviso");
     wire(buttons, notice, { kind: "reissue" }, () => {
-      showActions();
-      slot.querySelector("button")?.focus();
+      showActions().reissue.focus();
     });
     dom.fill(
       slot,
@@ -261,8 +261,7 @@ export function closureNoticeSection(
       reviewDismiss(chosen[0]);
     });
     back.addEventListener("click", () => {
-      showActions();
-      slot.querySelector("button")?.focus();
+      showActions().dismiss.focus();
     });
     dom.fill(slot, wrap(sectionTitle(), caseFacts(), form, notice.element));
     const target = kept === undefined ? null : reason.choose(kept);
@@ -405,7 +404,7 @@ export function closureNoticeSection(
       return;
     }
     onlyReload(buttons);
-    notice.status(
+    notice[outcome.kind](
       `${outcome.text} Não deu para mostrar o atendimento de novo: use Reler o atendimento.`
     );
   };

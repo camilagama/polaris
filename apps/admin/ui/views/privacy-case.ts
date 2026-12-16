@@ -431,11 +431,9 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
             current: () => !left && drawn === turn,
             readsStore: can("organization:diagnose"),
             reread: (outcome) =>
-              load(
-                outcome === undefined
-                  ? undefined
-                  : () => notice[outcome.kind](outcome.text)
-              ),
+              outcome === undefined
+                ? load(undefined, true)
+                : load(() => notice[outcome.kind](outcome.text)),
           })
         : null,
       history(detail)
@@ -474,11 +472,9 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
           current: () => !left && drawn === turn,
           memory: purgeMemory,
           reread: (outcome) =>
-            load(
-              outcome === undefined
-                ? undefined
-                : () => notice[outcome.kind](outcome.text)
-            ),
+            outcome === undefined
+              ? load(undefined, true)
+              : load(() => notice[outcome.kind](outcome.text)),
         })
       : dom.el("p", {}, PROBLEM_TEXT.forbidden);
 

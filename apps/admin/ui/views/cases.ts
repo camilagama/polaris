@@ -155,7 +155,11 @@ export function casesView(tools: ScreenTools): HTMLElement {
     ]);
   };
 
-  const load = async (after: string | null, focusLine = false) => {
+  const load = async (
+    after: string | null,
+    focusLine = false,
+    fail: (text: string) => void = notice.alert
+  ) => {
     turn += 1;
     const mine = turn;
     const parameters = new URLSearchParams({
@@ -188,13 +192,13 @@ export function casesView(tools: ScreenTools): HTMLElement {
     busy(false);
     if (!answer.ok) {
       const invalid = byName ? INVALID_FILTER_BY_NAME : INVALID_FILTER_BY_ID;
-      notice.alert(
+      fail(
         answer.problem === "invalid" ? invalid : PROBLEM_TEXT[answer.problem]
       );
       return;
     }
     if (!Array.isArray(answer.data?.cases)) {
-      notice.alert(PROBLEM_TEXT.failed);
+      fail(PROBLEM_TEXT.failed);
       return;
     }
     const added = answer.data.cases.map(row);
@@ -411,7 +415,7 @@ export function casesView(tools: ScreenTools): HTMLElement {
     return dom.el("li", {}, dom.el("a", attributes, STATES[key].label));
   };
 
-  load(null);
+  load(null, false, notice.readFailed);
   return dom.el(
     "section",
     { "aria-labelledby": "casos-titulo", class: "area" },

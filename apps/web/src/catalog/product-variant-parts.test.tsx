@@ -23,11 +23,11 @@ describe("VariantSaveNotice", () => {
   it("says a failed save as an alert with the text and an icon", () => {
     const markup = draw({
       kind: "error",
-      text: "Não foi possível carregar ou salvar as variantes. Tente novamente.",
+      text: "Não foi possível salvar as variantes. Tente novamente.",
     });
     expect(markup).toContain('role="alert"');
     expect(markup).toContain(
-      "Não foi possível carregar ou salvar as variantes. Tente novamente."
+      "Não foi possível salvar as variantes. Tente novamente."
     );
     expect(markup).toContain("<svg");
     expect(markup).toContain('aria-hidden="true"');

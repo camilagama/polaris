@@ -1,6 +1,7 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import { type ChangeEvent, type Ref, useCallback } from "react";
 import { UNIT_COST_EXAMPLE, UNIT_COST_LABEL } from "@/lib/cost-field-text";
+import { escapeKeeps } from "@/lib/escape-keeps";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
@@ -317,6 +318,7 @@ export function LockedNotice({
   return (
     <Alert
       className={ref ? "focus-ring" : undefined}
+      onKeyDown={escapeKeeps(confirmingDiscard, onDiscardCancel)}
       ref={ref}
       tabIndex={ref ? -1 : undefined}
       variant="destructive"
@@ -332,15 +334,15 @@ export function LockedNotice({
               depois de conferir o saldo e o histórico.
             </p>
             <div className="flex flex-wrap gap-3">
+              <Button onClick={onDiscardCancel} type="button" variant="outline">
+                Manter movimento
+              </Button>
               <Button
                 onClick={onDiscardConfirm}
                 type="button"
                 variant="destructive"
               >
                 Descartar movimento
-              </Button>
-              <Button onClick={onDiscardCancel} type="button" variant="outline">
-                Manter movimento
               </Button>
             </div>
           </>
