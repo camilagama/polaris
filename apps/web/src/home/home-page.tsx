@@ -180,37 +180,68 @@ interface ChosenView {
   today: string;
 }
 
-/**
- * The line beside the picker about the figures on screen: that a refresh failed (the figures are the last read) or that
- * they are the device's copy, with "Tentar novamente" when there is a connection and the server is what failed.
- */
-function periodNote(
+interface NoteParts {
+  retry: boolean;
+  text: string;
+}
+
+/** What the line beside the picker says, and whether it carries "Tentar novamente"; null when there is nothing to say. */
+function periodNoteParts(
   picked: ReturnType<typeof useHomePeriod>,
   timezone: string,
   now: number,
   online: boolean
-): React.ReactNode {
+): NoteParts | null {
   const { state } = picked;
-  let failed: string | null = null;
+  let text: string | null = null;
   if (state.error && !state.isLoading) {
-    failed = state.error;
+    text = state.error;
   } else if (state.source === "cache" && picked.source) {
-    failed = copyShownText(
+    text = copyShownText(
       picked.source.summary.generatedAt,
       timezone,
       new Date(now)
     );
   }
-  if (failed === null) {
+  if (text === null) {
     return null;
   }
-  const retry = state.error ? !state.isLoading : online && state.serverFailed;
+  return {
+    retry: state.error ? !state.isLoading : online && state.serverFailed,
+    text,
+  };
+}
+
+/** The "Tentar novamente" of the error of a period that has no figures to show. */
+function periodBlockRetry(picked: ReturnType<typeof useHomePeriod>): boolean {
+  return (
+    picked.chosen &&
+    !picked.source &&
+    Boolean(picked.state.error) &&
+    !picked.state.isLoading
+  );
+}
+
+/**
+ * The line beside the picker about the figures on screen: that a refresh failed (the figures are the last read) or that
+ * they are the device's copy, with "Tentar novamente" when there is a connection and the server is what failed.
+ */
+function periodNote(
+  parts: NoteParts | null,
+  onRetry: () => void,
+  focus: RetryFocus
+): React.ReactNode {
+  if (parts === null) {
+    return null;
+  }
   return (
     <p className={cn("flex flex-wrap items-center gap-x-2", SUPPORT_CLASS)}>
-      {failed}
-      {retry ? (
+      {parts.text}
+      {parts.retry ? (
         <Button
-          onClick={picked.refresh}
+          onBlur={focus.onBlur}
+          onClick={onRetry}
+          onFocus={focus.onFocus}
           size="sm"
           type="button"
           variant="ghost"
@@ -226,9 +257,8 @@ function periodNote(
 function chosenView(
   picked: ReturnType<typeof useHomePeriod>,
   selection: HomeSelection,
-  timezone: string,
-  now: number,
-  online: boolean
+  note: NoteParts | null,
+  focus: { block: RetryFocus; note: RetryFocus }
 ): ChosenView | null {
   if (!picked.chosen) {
     return null;
@@ -243,7 +273,7 @@ function chosenView(
     return {
       ...base,
       month: { kind: "period", source: picked.source },
-      note: periodNote(picked, timezone, now, online),
+      note: periodNote(note, picked.refresh, focus.note),
       summary,
     };
   }
@@ -254,6 +284,8 @@ function chosenView(
         error: (
           <BlockError
             message={picked.state.error}
+            onBlur={focus.block.onBlur}
+            onFocus={focus.block.onFocus}
             onRetry={picked.state.isLoading ? null : picked.refresh}
           />
         ),
@@ -335,7 +367,29 @@ function useChosenPeriod({
     timezone,
     today,
   });
-  const chosen = chosenView(picked, selection, timezone, now, online);
+  const note =
+    picked.chosen && picked.source
+      ? periodNoteParts(picked, timezone, now, online)
+      : null;
+  const noteFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    note?.retry === true
+  );
+  const blockFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    periodBlockRetry(picked)
+  );
+  const chosen = chosenView(picked, selection, note, {
+    block: blockFocus,
+    note: noteFocus,
+  });
+  const noteTitle = noteFocus.title;
+  const blockTitle = blockFocus.title;
+  const titleRef = useCallback(
+    (node: HTMLHeadingElement | null) => {
+      noteTitle.current = node;
+      blockTitle.current = node;
+    },
+    [blockTitle, noteTitle]
+  );
   const { chosen: reading, refresh } = picked;
   // "Atualizar" reads the period chosen again too, when there is one
   const reloadAll = useCallback(() => {
@@ -367,7 +421,7 @@ function useChosenPeriod({
             />
           ),
         };
-  return { chosen, period, reloadAll };
+  return { chosen, period, reloadAll, titleRef };
 }
 
 /** Mais vendidos of the period shown: a skeleton while the period is read, and the same box with a sentence when no product is left (none sold, or all returned). */
@@ -539,7 +593,7 @@ const NO_BLOCKS: Blocks = {
 function staleCopyBlocks(
   failed: OfflineHome & { figures: NonNullable<OfflineHome["figures"]> },
   chosen: ChosenView | null,
-  retry: { figures: () => void; rhythm: () => void },
+  retry: { figures: () => void; focus: RetryFocus; rhythm: () => void },
   timezone: string | null,
   now: Date
 ): { blocks: Blocks; updated: string } {
@@ -556,6 +610,8 @@ function staleCopyBlocks(
       main: (
         <div className="grid gap-4">
           <StaleCopyNotice
+            onBlur={retry.focus.onBlur}
+            onFocus={retry.focus.onFocus}
             onRetry={retry.figures}
             shown={copyShownText(figures.confirmedAt, timezone, now)}
           />
@@ -604,7 +660,11 @@ function pageBlocks({
         ...staleCopyBlocks(
           { ...failed, figures: failed.figures },
           chosen,
-          { figures: retryFigures, rhythm: retryRhythm },
+          {
+            figures: retryFigures,
+            focus: retryFocus.figures,
+            rhythm: retryRhythm,
+          },
           timezone,
           now
         ),
@@ -1220,7 +1280,7 @@ export function HomePage() {
     [goals, today, timezone]
   );
   const firstSteps = useFirstStepsMemory(organizationId);
-  const { chosen, period, reloadAll } = useChosenPeriod({
+  const { chosen, period, reloadAll, titleRef } = useChosenPeriod({
     applies: periodApplies({
       failed,
       readsReport: reads.report,
@@ -1234,6 +1294,14 @@ export function HomePage() {
     timezone,
     today,
   });
+  const retryTitleRef = retryFocus.titleRef;
+  const homeTitleRef = useCallback(
+    (node: HTMLHeadingElement | null) => {
+      retryTitleRef(node);
+      titleRef(node);
+    },
+    [retryTitleRef, titleRef]
+  );
   const { blocks, oneLine, updated } = state.sessionRefused
     ? { blocks: NO_BLOCKS, oneLine: true, updated: null }
     : pageBlocks({
@@ -1306,7 +1374,7 @@ export function HomePage() {
           oneLine={oneLine}
           period={period}
           refresh={refresh}
-          titleRef={retryFocus.titleRef}
+          titleRef={homeTitleRef}
           updated={refreshing ? REFRESHING_TEXT : updated}
         />
         <ReopenedNotice />
