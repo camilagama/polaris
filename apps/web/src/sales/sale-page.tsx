@@ -153,7 +153,7 @@ import {
 import { PaymentSection, type SplitHandlers } from "./sale-payment-section";
 import { splitStartBlocker } from "./sale-split-model";
 import { SubmitBar, SummaryPanel } from "./sale-summary-panel";
-import { saleItemSearchId } from "./sale-variant-picker";
+import { saleItemPrefix, saleItemSearchId } from "./sale-variant-picker";
 import {
   coversOfStock,
   itemChangesForEntry,
@@ -737,7 +737,7 @@ export function SalePage() {
         })
       );
       focusLater(() =>
-        document.getElementById(`sale-item-${draftId}-quantity`)?.focus()
+        document.getElementById(`${saleItemPrefix(draftId)}-quantity`)?.focus()
       );
     },
     [editByPerson, form.items, lastPrices, listPrices, seedStock, setKeptNotice]

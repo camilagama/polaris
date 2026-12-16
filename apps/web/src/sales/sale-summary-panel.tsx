@@ -27,7 +27,7 @@ import { H2_CLASS } from "@/ui/title-class";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { countText } from "../lib/count-text";
 import { escapeKeeps } from "../lib/escape-keeps";
-import { focusLater } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 import {
   type FeeLine,
   type FeePreview,
@@ -545,10 +545,9 @@ export function SummaryPanel({
       return;
     }
     focusLater(() => {
-      const active = document.activeElement;
       if (
-        active === document.body ||
-        active?.getAttribute("type") === "submit"
+        focusIsLost() ||
+        document.activeElement?.getAttribute("type") === "submit"
       ) {
         failureRef.current?.focus();
       }
