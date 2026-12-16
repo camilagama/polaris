@@ -360,9 +360,14 @@ describe("the customer panel of a sale", () => {
     const dialog = await screen.findByRole("dialog");
     const alert = await within(dialog).findByRole("alert");
     expect(alert.textContent).toBe(
-      "Não foi possível carregar os clientes. Tente novamente."
+      "Não foi possível carregar os clientes.Tentar novamente"
     );
-    expectErrorAlert(alert);
+    expect(
+      within(alert).getByRole("button", { name: "Tentar novamente" })
+    ).toBeTruthy();
+    expect(alert.getAttribute("data-slot")).toBe("alert");
+    expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(alert.querySelector("svg.lucide-triangle-alert")).toBeNull();
   });
 
   it("draws the refusal of the link in the dialog, above the picker, as an error alert with the circle", async () => {

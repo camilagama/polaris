@@ -29,6 +29,7 @@ import {
 } from "@/ui/dialog";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useHoldSwap } from "../lib/unsent-work";
 import {
   type ActionState,
@@ -267,16 +268,33 @@ function RemoveDialog({
 interface PickerProps {
   disabled: boolean;
   onChange: (customerId: string) => void;
+  onRetry: () => void;
   selectedId: string;
   view: PickerView;
 }
 
-function CustomerPicker({ disabled, onChange, selectedId, view }: PickerProps) {
+function PickerContent({
+  disabled,
+  onBlur,
+  onChange,
+  onFocus,
+  onRetry,
+  selectedId,
+  view,
+}: PickerProps &
+  Pick<ComponentProps<typeof ReadErrorNotice>, "onBlur" | "onFocus">) {
   if (view.kind === "loading") {
     return <StatusLine>{view.message}</StatusLine>;
   }
   if (view.kind === "error") {
-    return <ResultAlert tone="error">{view.message}</ResultAlert>;
+    return (
+      <ReadErrorNotice
+        message={view.message}
+        onBlur={onBlur}
+        onFocus={onFocus}
+        onRetry={onRetry}
+      />
+    );
   }
   if (view.kind === "empty") {
     return (
@@ -298,6 +316,30 @@ function CustomerPicker({ disabled, onChange, selectedId, view }: PickerProps) {
       placeholder="Escolha um cliente"
       value={selectedId}
     />
+  );
+}
+
+/**
+ * The list of customers, in a box that stays while it is read again: "Tentar novamente" leaves the page on the touch
+ * and the focus goes to the box, inside the dialog, instead of falling on the body. The box lives only while the dialog
+ * is open, so a focus held in an earlier opening is never carried to the next one.
+ */
+function CustomerPicker(props: PickerProps) {
+  const focus = useFocusTitleWhenGone<HTMLDivElement>(
+    props.view.kind === "error"
+  );
+  return (
+    // A named box for the focus to land on, not a form section: no fieldset (it would also switch the retry button off).
+    // biome-ignore lint/a11y/useSemanticElements: see above
+    <div
+      aria-label="Lista de clientes"
+      className="focus-ring grid gap-2 rounded-sm"
+      ref={focus.title}
+      role="group"
+      tabIndex={-1}
+    >
+      <PickerContent {...props} onBlur={focus.onBlur} onFocus={focus.onFocus} />
+    </div>
   );
 }
 
@@ -567,7 +609,12 @@ export function useSaleCustomerLink(input: {
   const [choosing, setChoosing] = useState(false);
   const [asking, setAsking] = useState<LinkAction>("assign");
   const [removing, setRemoving] = useState(false);
-  const nameLine = useRef<HTMLElement | null>(null);
+  const currentView = currentCustomerView(state);
+  // "Tentar novamente" of the link leaves the page on the touch: the focus goes to the line of the name, which is drawn while it reads
+  const linkRetryFocus = useFocusTitleWhenGone<HTMLElement>(
+    currentView.kind === "error"
+  );
+  const nameLine = linkRetryFocus.title;
   const hintId = useId();
   const actions = availableActions(state);
   const chooseAction = actions.find((action) => action.action !== "unassign");
@@ -635,7 +682,7 @@ export function useSaleCustomerLink(input: {
     chooseAction,
     choosing,
     confirmRemove,
-    currentView: currentCustomerView(state),
+    currentView,
     dismissChoice,
     handleRefresh,
     handleRetry,
@@ -643,12 +690,14 @@ export function useSaleCustomerLink(input: {
     hintId,
     history: historyRows(state),
     linkedCustomerId,
+    linkRetryFocus,
     nameLine,
     openChoice,
     picker: pickerView(state),
     ready: state.link.status === "ready",
     removeAction,
     removing,
+    retryCustomers: loadCustomers,
     retryName,
     setRemoving,
     state,
@@ -700,6 +749,7 @@ export function CustomerDialogs({
             <CustomerPicker
               disabled={submitting}
               onChange={link.handleSelect}
+              onRetry={link.retryCustomers}
               selectedId={link.state.selectedCustomerId}
               view={link.picker}
             />
@@ -820,44 +870,60 @@ function CustomerPanelBody({
   link: SaleCustomerLink;
 }) {
   const { currentView, status } = link;
+  const nameLineGone = useFocusTitleWhenGone<HTMLDivElement>(
+    currentView.kind !== "error"
+  );
   return (
     <>
-      {currentView.kind === "error" ? (
-        <ReadErrorNotice
-          message={currentView.label}
-          onRetry={link.handleRetry}
-        />
-      ) : (
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-0.5">
-            <dt className={SUPPORT_CLASS}>Cliente atual</dt>
-            <dd
-              className={
-                currentView.kind === "customer-error"
-                  ? "focus-ring grid justify-items-start gap-2 rounded-sm text-destructive"
-                  : `focus-ring rounded-sm ${NAME_CLASS}`
-              }
-              ref={link.nameLine}
-              tabIndex={-1}
-            >
-              <span role="status">
-                {currentView.kind === "customer-error"
-                  ? withoutRetryAsk(currentView.label)
-                  : currentView.label}
-              </span>
-              {currentView.kind === "customer-error" ? (
-                <RetryButton onClick={link.retryName} />
-              ) : null}
-            </dd>
-          </div>
-          {currentView.detail ? (
+      {/* The line of the name goes with the notice when the read fails again: the focus it held lands on this box, which stays. */}
+      <div
+        className="focus-ring rounded-sm"
+        ref={nameLineGone.title}
+        tabIndex={-1}
+      >
+        {currentView.kind === "error" ? (
+          <ReadErrorNotice
+            message={currentView.label}
+            onBlur={link.linkRetryFocus.onBlur}
+            onFocus={link.linkRetryFocus.onFocus}
+            onRetry={link.handleRetry}
+          />
+        ) : (
+          <dl className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-0.5">
-              <dt className={SUPPORT_CLASS}>Situação</dt>
-              <dd>{currentView.detail}</dd>
+              <dt className={SUPPORT_CLASS}>Cliente atual</dt>
+              {/* Only watches where the focus is, so it can follow the line when it leaves. */}
+              {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: see above */}
+              <dd
+                className={
+                  currentView.kind === "customer-error"
+                    ? "focus-ring grid justify-items-start gap-2 rounded-sm text-destructive"
+                    : `focus-ring rounded-sm ${NAME_CLASS}`
+                }
+                onBlur={nameLineGone.onBlur}
+                onFocus={nameLineGone.onFocus}
+                ref={link.nameLine}
+                tabIndex={-1}
+              >
+                <span role="status">
+                  {currentView.kind === "customer-error"
+                    ? withoutRetryAsk(currentView.label)
+                    : currentView.label}
+                </span>
+                {currentView.kind === "customer-error" ? (
+                  <RetryButton onClick={link.retryName} />
+                ) : null}
+              </dd>
             </div>
-          ) : null}
-        </dl>
-      )}
+            {currentView.detail ? (
+              <div className="grid gap-0.5">
+                <dt className={SUPPORT_CLASS}>Situação</dt>
+                <dd>{currentView.detail}</dd>
+              </div>
+            ) : null}
+          </dl>
+        )}
+      </div>
       <CurrentCustomerSummary
         customerId={link.linkedCustomerId}
         load={link.state.currentCustomer}
