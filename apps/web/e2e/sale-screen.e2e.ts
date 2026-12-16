@@ -546,8 +546,8 @@ test("a busca fica fechada ao abrir, abre no foco como popup sobre o formulário
   await expect(shirt).toBeVisible();
   // until the answer for the typed text arrives the list still holds the previous search and Enter does not choose
   await expect(
-    page.locator('[data-slot="combobox-content"]')
-  ).not.toHaveAttribute("aria-busy", /.*/);
+    page.locator('[data-slot="combobox-content"]:not([aria-busy])')
+  ).toBeVisible();
   // Enter chooses the highlighted option and never submits the sale
   await expect(shirt).toHaveAttribute("data-highlighted", "");
   await search.press("Enter");
