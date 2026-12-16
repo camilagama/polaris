@@ -167,6 +167,7 @@ export function accessView(
   const actionBox = dom.el("div", { class: "access-action" });
   const listBox = dom.el("div", { class: "customers" });
   const controls = new Set<HTMLElement>();
+  let endButton: HTMLElement | null = null;
   let access = open ? ownAccess(grants, who.principal.id) : null;
   let customers: MaskedCustomer[] = [];
   let next: string | null = null;
@@ -301,6 +302,12 @@ export function accessView(
 
   const inUseState = (current: ActiveAccess) => {
     const effect = inUseEffect(canGrant, canRead);
+    endButton = canGrant
+      ? control("Encerrar acesso agora", true, () => {
+          notice.clear();
+          reviewEnd();
+        })
+      : null;
     dom.fill(
       stateBox,
       dom.el(
@@ -320,12 +327,7 @@ export function accessView(
               }
             )
           : null,
-        canGrant
-          ? control("Encerrar acesso agora", true, () => {
-              notice.clear();
-              reviewEnd();
-            })
-          : null
+        endButton
       ),
       canRead ? recordLine(dom, READ_AUDIT) : null
     );
@@ -356,6 +358,25 @@ export function accessView(
     renderState();
   };
 
+  const focusIsInLeavingParts = (): boolean => {
+    const active = dom.document.activeElement;
+    return (
+      active !== null &&
+      [stateBox, actionBox, listBox, reveal?.element].some((part) =>
+        part?.contains(active)
+      )
+    );
+  };
+
+  const backToEndButton = () => {
+    dom.fill(actionBox);
+    const target =
+      endButton !== null && stateBox.contains(endButton)
+        ? endButton
+        : stateBox.querySelector("button");
+    target?.focus();
+  };
+
   /** False, with the list off the screen, when the end the server gave has passed. */
   const stillActive = (): boolean => {
     if (access === null) {
@@ -364,8 +385,13 @@ export function accessView(
     if (now().getTime() < new Date(access.expiresAt).getTime()) {
       return true;
     }
+    const hadFocus = focusIsInLeavingParts();
     leave();
-    notice.status(ACCESS_ENDED);
+    if (hadFocus) {
+      notice.success(ACCESS_ENDED);
+    } else {
+      notice.status(ACCESS_ENDED);
+    }
     return false;
   };
 
@@ -610,10 +636,7 @@ export function accessView(
     const confirm = control("Confirmar encerramento do acesso", false, () => {
       sendEnd(grantId);
     });
-    const back = control("Voltar", true, () => {
-      dom.fill(actionBox);
-      stateBox.querySelector("button")?.focus();
-    });
+    const back = control("Voltar", true, backToEndButton);
     dom.fill(
       actionBox,
       heading,

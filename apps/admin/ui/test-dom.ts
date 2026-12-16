@@ -181,6 +181,16 @@ export class FakeElement extends FakeNode {
     return null;
   }
 
+  /** True for the element itself and for any element below it, as in the browser. */
+  contains(other: FakeNode | null): boolean {
+    for (let node = other; node !== null; node = node.parent) {
+      if (node === this) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   focus() {
     this.ownerDocument.activeElement = this;
   }
