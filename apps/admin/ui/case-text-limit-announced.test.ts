@@ -184,7 +184,9 @@ describe("Resolução, de volta da revisão", () => {
     expect(f.writes()).toBe(2);
 
     buttons(f.root, "Revisar o fechamento")[0]?.click();
+    expect(buttons(f.root, "Voltar")).toHaveLength(1);
     buttons(f.root, "Voltar")[0]?.click();
+    expect(buttons(f.root, "Revisar o fechamento")).toHaveLength(1);
 
     expect(byId(f.root, "resolucao").value).toBe(text);
     expect(f.counter()).toBe(`${LIMIT} de ${LIMIT} caracteres`);
@@ -200,9 +202,14 @@ describe("Resolução, de volta da revisão", () => {
     expect(f.warning()).toBe(warning);
     expect(f.writes()).toBe(1);
 
+    expect(buttons(f.root, "Cancelar")).toHaveLength(1);
     buttons(f.root, "Cancelar")[0]?.click();
+    expect(buttons(f.root, "Revisar o fechamento")).toHaveLength(0);
+    expect(buttons(f.root, "Fechar atendimento")).toHaveLength(1);
     buttons(f.root, "Fechar atendimento")[0]?.click();
+    expect(buttons(f.root, "Revisar o fechamento")).toHaveLength(1);
 
+    expect(byId(f.root, "resolucao").value).toBe("a".repeat(LIMIT + 1));
     expect(f.warning()).toBe(warning);
     expect(f.writes()).toBe(1);
     expect(f.counter()).toBe(`${LIMIT + 1} de ${LIMIT} caracteres`);
