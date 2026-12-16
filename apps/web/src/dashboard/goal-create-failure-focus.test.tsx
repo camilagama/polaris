@@ -139,6 +139,18 @@ describe("Nova meta: a falha ao criar", () => {
     expect(api.create).toHaveBeenCalledTimes(1);
   });
 
+  it("o valor digitado na meta continua no campo", async () => {
+    openForm();
+    typeInto(NAME_FIELD.name, "Meta de dezembro");
+    typeInto(TARGET_FIELD.name, "5000,00");
+
+    await failOnce();
+
+    expect(
+      (screen.getByRole("textbox", TARGET_FIELD) as HTMLInputElement).value
+    ).toBe("5000,00");
+  });
+
   it("uma segunda falha igual leva o foco ao aviso outra vez", async () => {
     openForm();
     typeInto(NAME_FIELD.name, "Meta de dezembro");

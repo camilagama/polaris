@@ -298,14 +298,14 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
       `/api/organizations?${parameters.toString()}`
     );
     if (!answer.ok) {
-      notice.alert(PROBLEM_TEXT[answer.problem]);
+      notice.readFailed(PROBLEM_TEXT[answer.problem]);
       return;
     }
     const found = Array.isArray(answer.data?.organizations)
       ? answer.data.organizations.find((item) => item.id === id)
       : undefined;
     if (found === undefined) {
-      notice.alert("Esta loja não foi encontrada.");
+      notice.readFailed("Esta loja não foi encontrada.");
       return;
     }
     if (chosen?.id === id) {

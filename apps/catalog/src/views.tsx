@@ -43,6 +43,11 @@ export function useFooterHref(): string | null {
   );
 }
 
+/** Focusable by script only, so the visitor lands on it after a change of page (focus-title.ts). */
+function PageTitle({ children }: { children: string }) {
+  return <h1 tabIndex={-1}>{children}</h1>;
+}
+
 /** On every page, for every store: nothing in the profile, the database or the API switches it off. */
 function Footer({ href }: { href: string | null }) {
   return (
@@ -111,7 +116,7 @@ export function StoreView({
   return (
     <main className="page">
       <header className="store-header">
-        <h1>{profile.name}</h1>
+        <PageTitle>{profile.name}</PageTitle>
         {profile.description ? <p>{profile.description}</p> : null}
         <StoreContacts profile={profile} />
       </header>
@@ -367,7 +372,7 @@ export function ProductView({
         </div>
       )}
       <div className="product-info">
-        <h1>{product.name}</h1>
+        <PageTitle>{product.name}</PageTitle>
         {product.description ? <p>{product.description}</p> : null}
         {single ? (
           <p className="single-price">
@@ -412,7 +417,7 @@ function Notice({
   return (
     <main className="page">
       <div className="notice">
-        <h1>{title}</h1>
+        <PageTitle>{title}</PageTitle>
         <p>{children}</p>
         {action}
       </div>

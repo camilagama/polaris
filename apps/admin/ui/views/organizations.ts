@@ -147,6 +147,14 @@ export function organizationsView(
     ]);
   };
 
+  const problem = (text: string, automatic: boolean) => {
+    if (automatic) {
+      notice.readFailed(text);
+    } else {
+      notice.alert(text);
+    }
+  };
+
   const load = async (after: string | null, automatic = false) => {
     generation += 1;
     const mine = generation;
@@ -183,7 +191,7 @@ export function organizationsView(
       reset();
     }
     if (!answer.ok) {
-      notice.alert(PROBLEM_TEXT[answer.problem]);
+      problem(PROBLEM_TEXT[answer.problem], automatic);
       return;
     }
     const added = answer.data.organizations.map(row);

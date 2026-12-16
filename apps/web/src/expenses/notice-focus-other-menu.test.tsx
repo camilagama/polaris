@@ -103,6 +103,14 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+function deferredFailure() {
+  let reject: (reason: unknown) => void = () => undefined;
+  const promise = new Promise<never>((_, fail) => {
+    reject = fail;
+  });
+  return { promise, reject };
+}
+
 function flushFocus() {
   for (const focus of focusQueue.splice(0)) {
     focus();
@@ -180,6 +188,54 @@ describe("Categorias: the menu of another row keeps the focus", () => {
       );
     });
   });
+
+  it("o aviso de falha não tira o foco do menu de outra linha", async () => {
+    const pending = deferredFailure();
+    archiveCategory.mockReturnValue(pending.promise);
+    render(<CategoriesHarness />);
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Frete" })
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Arquivar categoria Frete" })
+    );
+
+    pending.reject(new Error("falhou"));
+    await screen.findByRole("alert");
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Seguro" })
+    );
+    const item = await screen.findByRole("menuitem", {
+      name: "Arquivar categoria Seguro",
+    });
+    item.focus();
+    expect(focusQueue.length).toBeGreaterThan(0);
+    flushFocus();
+
+    expect(document.activeElement).toBe(item);
+  });
+
+  it("o aviso de falha toma o foco quando ele está no menu da própria linha", async () => {
+    const pending = deferredFailure();
+    archiveCategory.mockReturnValue(pending.promise);
+    render(<CategoriesHarness />);
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Frete" })
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Arquivar categoria Frete" })
+    );
+
+    pending.reject(new Error("falhou"));
+    const notice = (await screen.findByRole("alert")).closest<HTMLElement>(
+      "[tabindex]"
+    );
+    flushFocus();
+
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+  });
 });
 
 describe("Recorrentes: the menu of another row keeps the focus", () => {
@@ -211,6 +267,48 @@ describe("Recorrentes: the menu of another row keeps the focus", () => {
 
     pending.resolve({ rule: rule("rule-a", "Aluguel", "archived") });
     await screen.findByText("Recorrente pausada.");
+    await user.click(
+      screen.getByRole("button", { name: "Mais ações para Internet" })
+    );
+    const item = await screen.findByRole("menuitem", {
+      hidden: true,
+      name: "Pausar despesa recorrente Internet",
+    });
+    item.focus();
+    expect(focusQueue.length).toBeGreaterThan(0);
+    flushFocus();
+
+    expect(document.activeElement).toBe(item);
+  });
+
+  it("o aviso de falha não tira o foco do menu de outra linha", async () => {
+    const pending = deferredFailure();
+    archiveRule.mockReturnValue(pending.promise);
+    listRules.mockResolvedValue({
+      rules: [rule("rule-a", "Aluguel"), rule("rule-b", "Internet")],
+    });
+    render(
+      <ExpenseRulesPanel
+        categories={[]}
+        enabled
+        onChanged={onChanged}
+        organizationId={organizationId}
+        today="2026-12-01"
+      />
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Mais ações para Aluguel" })
+    );
+    await user.click(
+      await screen.findByRole("menuitem", {
+        hidden: true,
+        name: "Pausar despesa recorrente Aluguel",
+      })
+    );
+
+    pending.reject(new Error("falhou"));
+    await screen.findByRole("alert");
     await user.click(
       screen.getByRole("button", { name: "Mais ações para Internet" })
     );
