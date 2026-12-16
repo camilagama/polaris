@@ -229,7 +229,7 @@ function RequestCard({
     focusAfterSend.current = false;
     const active = document.activeElement;
     if (active === null || active === document.body) {
-      requestButton.current?.focus();
+      requestButton.current?.focus({ preventScroll: true });
     }
   }, [sending]);
 
