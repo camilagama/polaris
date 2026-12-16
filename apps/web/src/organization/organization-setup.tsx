@@ -56,9 +56,16 @@ export function OrganizationSetup({ onOpened }: OrganizationSetupProps) {
   }, []);
 
   const handleNameChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => setName(event.target.value),
+    (event: ChangeEvent<HTMLInputElement>) => {
+      setName(event.target.value);
+      setErrors(({ name: _cleared, ...rest }) => rest);
+    },
     []
   );
+  const handleTimezoneChange = useCallback((value: string) => {
+    setTimezone(value);
+    setErrors(({ timezone: _cleared, ...rest }) => rest);
+  }, []);
 
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -127,7 +134,7 @@ export function OrganizationSetup({ onOpened }: OrganizationSetupProps) {
           hint="É o horário que o Polaris usa nas datas das vendas."
           id="organization-timezone"
           label="Horário da loja"
-          onChange={setTimezone}
+          onChange={handleTimezoneChange}
           options={BRAZIL_TIMEZONES}
           placeholder="Escolha o horário"
           value={timezone}
