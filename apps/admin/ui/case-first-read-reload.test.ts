@@ -199,7 +199,11 @@ describe.each(SCREENS)("$name: Recarregar o atendimento", (screen) => {
   });
 
   it("stays, with the focus on the notice, when the second read fails too", async () => {
-    const { document, root } = await open(screen, [DOWN(), DOWN()]);
+    const { calls, document, root } = await open(screen, [
+      DOWN(),
+      DOWN(),
+      json(screen.detail()),
+    ]);
     visibleReloads(root)[0]?.click();
     await flush();
     expect(alertOf(root)?.textContent).toBe(PROBLEM_TEXT.unavailable);
@@ -208,6 +212,10 @@ describe.each(SCREENS)("$name: Recarregar o atendimento", (screen) => {
     expect(visibleReloads(root)[0]?.getAttribute("aria-disabled")).toBe(
       "false"
     );
+    visibleReloads(root)[0]?.click();
+    await flush();
+    expect(reads(screen, calls)).toHaveLength(3);
+    expect(visibleText(root)).toContain(screen.drawn);
   });
 
   it("stays on the page while reading and a second tap reads nothing", async () => {
@@ -289,5 +297,15 @@ describe.each(SCREENS)("$name: Recarregar o atendimento", (screen) => {
     );
     expect(around).toHaveLength(0);
     expect(visibleText(root)).toContain(screen.drawn);
+  });
+});
+
+describe("Pedido de dados: Recarregar o atendimento ao sair da página", () => {
+  it("takes the button away on pagehide, and a page restored from the cache does not show it again", async () => {
+    const [, privacy] = SCREENS as [Screen, Screen];
+    const { document, root } = await open(privacy, [DOWN()]);
+    expect(visibleReloads(root)).toHaveLength(1);
+    document.defaultView.dispatch("pagehide");
+    expect(buttons(root, LABEL)).toHaveLength(0);
   });
 });

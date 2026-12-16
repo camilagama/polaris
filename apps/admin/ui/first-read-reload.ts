@@ -11,6 +11,8 @@ const NOT_FIXED_BY_READING: ReadonlySet<Problem> = new Set([
 export interface FirstReadReload {
   /** The case is on the screen: no button now, and none for a later failed read. */
   drawn: () => void;
+  /** The screen was left: the button goes, and a page restored from the cache does not get it back. */
+  leave: () => void;
   /** A read failed: before anything was drawn the button shows, unless reading again cannot fix the failure. */
   failed: (problem: Problem) => void;
 }
@@ -52,14 +54,18 @@ export function firstReadReload(
       await read();
     } finally {
       reading = false;
+      button.setAttribute("aria-disabled", "false");
     }
   });
 
+  const settle = () => {
+    caseDrawn = true;
+    show(false);
+  };
+
   return {
-    drawn: () => {
-      caseDrawn = true;
-      show(false);
-    },
+    drawn: settle,
+    leave: settle,
     failed: (problem) => {
       if (!caseDrawn) {
         show(!NOT_FIXED_BY_READING.has(problem));

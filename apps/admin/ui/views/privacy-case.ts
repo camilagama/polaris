@@ -1000,6 +1000,7 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
   dom.document.defaultView?.addEventListener("pagehide", () => {
     left = true;
     turn += 1;
+    firstRead.leave();
     dom.fill(body);
     notice.clear();
   });
