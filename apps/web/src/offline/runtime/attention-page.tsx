@@ -283,9 +283,6 @@ export function AttentionPage() {
       setBusy(null);
       if (fresh) {
         setSummary(fresh);
-      } else if (!failed) {
-        // without the read there is no telling whether the card left, and the button it would go back to may be gone
-        return;
       }
       setSettled({
         buttonId: commandButtonId(item, kind),
