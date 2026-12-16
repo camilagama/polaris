@@ -206,19 +206,24 @@ export function ExpensesPage() {
   const listFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     state.error !== null
   );
+  const moreFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    state.nextCursor !== null
+  );
   const categoriesFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     categories.state.error !== null
   );
   const rulesTitle = useRef<HTMLHeadingElement | null>(null);
   const listTitle = listFocus.title;
+  const moreTitle = moreFocus.title;
   const categoriesTitle = categoriesFocus.title;
   const handleTitle = useCallback(
     (title: HTMLHeadingElement | null) => {
       listTitle.current = title;
+      moreTitle.current = title;
       categoriesTitle.current = title;
       rulesTitle.current = title;
     },
-    [categoriesTitle, listTitle]
+    [categoriesTitle, listTitle, moreTitle]
   );
   const checkedTotals = useRef<unknown>(null);
   const { categories: knownCategories, isLoading: categoriesLoading } =
@@ -528,6 +533,7 @@ export function ExpensesPage() {
             onRestore={handleRestore}
             onRetry={handleRetry}
             onVoid={handleVoid}
+            loadMoreFocus={moreFocus}
             retryFocus={listFocus}
             state={state}
           />

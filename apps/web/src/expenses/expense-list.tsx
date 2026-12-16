@@ -1,5 +1,11 @@
 import type { ExpenseReadModel } from "@polaris/contracts";
-import { type ComponentProps, useCallback } from "react";
+import {
+  type ComponentProps,
+  type FocusEvent,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -289,9 +295,60 @@ interface ExpenseListProps {
   onRestore: (expense: ExpenseReadModel) => void;
   onRetry: () => void;
   onVoid: (expense: ExpenseReadModel) => void;
+  /** The focus handlers of "Carregar mais": the page sends the focus to its title when the button leaves with no new row. */
+  loadMoreFocus?: Pick<ComponentProps<typeof LoadError>, "onBlur" | "onFocus">;
   /** The focus handlers of the retry button: the page sends the focus to its title when the notice leaves. */
   retryFocus?: Pick<ComponentProps<typeof LoadError>, "onBlur" | "onFocus">;
   state: ExpenseListState;
+}
+
+/**
+ * "Carregar mais" never drops the focus: it stays `aria-disabled` while the page is read, so it keeps the focus, and
+ * when the rows arrive the focus goes to the first control of the first new row, only if it was still on the button
+ * (a person who moved to a filter keeps it there). A failed read leaves it on the button; a page with no new row
+ * leaves it to the page's title hook.
+ */
+function useLoadMoreFocus(
+  state: ExpenseListState,
+  pageFocus: ExpenseListProps["loadMoreFocus"]
+) {
+  const root = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  const shownBefore = useRef(0);
+  const wasLoading = useRef(false);
+  const { error, expenses, isLoadingMore } = state;
+  const shown = expenses.length;
+  useEffect(() => {
+    if (isLoadingMore) {
+      shownBefore.current = shown;
+    } else if (wasLoading.current && error === null && held.current) {
+      const row =
+        root.current?.querySelectorAll("[data-expense-id]")[
+          shownBefore.current
+        ];
+      const control = row?.querySelector<HTMLElement>("button");
+      if (control !== null && control !== undefined) {
+        held.current = false;
+        control.focus();
+      }
+    }
+    wasLoading.current = isLoadingMore;
+  }, [error, isLoadingMore, shown]);
+  const onFocus = useCallback(() => {
+    held.current = true;
+    pageFocus?.onFocus?.();
+  }, [pageFocus]);
+  const onBlur = useCallback(
+    (event: FocusEvent<HTMLElement>) => {
+      const target = event.currentTarget;
+      if (target.isConnected && !(target as HTMLButtonElement).disabled) {
+        held.current = false;
+      }
+      pageFocus?.onBlur?.(event);
+    },
+    [pageFocus]
+  );
+  return { onBlur, onFocus, root };
 }
 
 /** With a category on, "Limpar filtros" takes its pill out in one touch; the status is the segmented, which stays. */
@@ -333,10 +390,17 @@ export function ExpenseList({
   onRestore,
   onRetry,
   onVoid,
+  loadMoreFocus,
   retryFocus,
   state,
 }: ExpenseListProps) {
   const { expenses, isLoading } = state;
+  const moreFocus = useLoadMoreFocus(state, loadMoreFocus);
+  const handleLoadMore = useCallback(() => {
+    if (!state.isLoadingMore) {
+      onLoadMore();
+    }
+  }, [onLoadMore, state.isLoadingMore]);
   const narrow = useMediaQuery(NARROW_ROW_QUERY);
   const unknown = isLoading && expenses.length === 0;
   const loadError = state.error ? (
@@ -386,8 +450,11 @@ export function ExpenseList({
       {state.nextCursor === null ? null : (
         <ListBlock.More>
           <Button
-            disabled={state.isLoadingMore || busyKey !== null}
-            onClick={onLoadMore}
+            aria-disabled={state.isLoadingMore || undefined}
+            disabled={busyKey !== null}
+            onBlur={moreFocus.onBlur}
+            onClick={handleLoadMore}
+            onFocus={moreFocus.onFocus}
             type="button"
             variant="ghost"
           >
@@ -430,7 +497,7 @@ export function ExpenseList({
     );
   }
   return (
-    <div aria-busy={isLoading} className="grid gap-2">
+    <div aria-busy={isLoading} className="grid gap-2" ref={moreFocus.root}>
       {loadError}
       {block}
     </div>
