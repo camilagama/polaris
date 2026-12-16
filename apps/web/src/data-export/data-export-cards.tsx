@@ -195,6 +195,8 @@ function RequestCard({
   const [sending, setSending] = useState(false);
   // a second click lands before React draws the disabled button
   const sendingRef = useRef(false);
+  const requestButton = useRef<HTMLButtonElement>(null);
+  const focusAfterSend = useRef(false);
   const refused = refusedForNow(outcome);
   // the server keeps one copy in flight: while the list shows one, asking again would only be refused
   const blocked = preparing || refused;
@@ -217,6 +219,20 @@ function RequestCard({
     setFormatsError(null);
   }, []);
 
+  // the browser drops the focus from a button that turns off under it, and nobody gives it back: once the request has an
+  // answer and the button is on again (or aria-disabled, which keeps the focus and has its reason in aria-describedby),
+  // it returns there unless the person already went to another control
+  useEffect(() => {
+    if (sending || !focusAfterSend.current) {
+      return;
+    }
+    focusAfterSend.current = false;
+    const active = document.activeElement;
+    if (active === null || active === document.body) {
+      requestButton.current?.focus({ preventScroll: true });
+    }
+  }, [sending]);
+
   const send = useCallback(async () => {
     if (!online || sendingRef.current || blocked) {
       return;
@@ -228,6 +244,7 @@ function RequestCard({
       return;
     }
     sendingRef.current = true;
+    focusAfterSend.current = true;
     setSending(true);
     setOutcome(null);
     try {
@@ -284,6 +301,7 @@ function RequestCard({
             className="max-md:w-full"
             disabled={sending}
             onClick={handleRequest}
+            ref={requestButton}
             {...requestControlProps(online, blocked)}
           >
             Pedir cópia dos dados
