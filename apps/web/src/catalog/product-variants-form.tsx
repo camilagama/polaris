@@ -387,6 +387,8 @@ const noOptionsSentenceId = (productId: string) =>
   `product-variant-no-options-${productId}`;
 const addReasonId = (productId: string) =>
   `product-variant-add-reason-${productId}`;
+const addButtonId = (productId: string) =>
+  `product-variant-add-combination-${productId}`;
 const defaultSkuSentenceId = (productId: string) =>
   `product-variant-default-sku-${productId}`;
 const noCombinationsSentenceId = (productId: string) =>
@@ -470,6 +472,7 @@ function AddCombinationRow({
         aria-describedby={describedBy}
         aria-disabled={blocked ? true : undefined}
         disabled={busy}
+        id={addButtonId(productId)}
         onClick={blocker === null ? onAdd : undefined}
       >
         Adicionar combinação
@@ -691,8 +694,11 @@ export function ProductVariantConfigurationForm({
       );
       setSaveError(null);
       clearGenerateNotice();
+      // the rows are keyed by position, so the focus would stay on the Remove that slid into this place (or fall to the body for the last one)
+      const id = addButtonId(product.id);
+      focusLater(() => document.getElementById(id)?.focus());
     },
-    [clearGenerateNotice]
+    [clearGenerateNotice, product.id]
   );
 
   const handleSubmit = useCallback(
