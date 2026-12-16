@@ -2,7 +2,7 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { type ReactNode, type Ref, useId } from "react";
+import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "./alert";
@@ -159,8 +159,11 @@ interface ResultNoticeProps {
   /** The success sentence, with the links that may go with it. */
   notice?: string | null | undefined;
   noticeAction?: { label: string; onClick: () => void } | undefined;
+  /** The focus events of that button, for a screen that sends the focus to its title when the button leaves. */
+  onRetryBlur?: ComponentProps<typeof RetryButton>["onBlur"];
   /** The error has its own "Tentar novamente" (a read that failed). */
   onRetryError?: (() => void) | undefined;
+  onRetryFocus?: ComponentProps<typeof RetryButton>["onFocus"];
   onUndo?: (() => void) | undefined;
   /** The focus goes here when an action ends, so a person far down the page reads the result. */
   regionRef: Ref<HTMLDivElement>;
@@ -186,7 +189,9 @@ export function ResultNotice({
   errorExtra,
   notice,
   noticeAction,
+  onRetryBlur,
   onRetryError,
+  onRetryFocus,
   onUndo,
   regionRef,
   uncertain,
@@ -226,7 +231,13 @@ export function ResultNotice({
           extra={errorExtra}
           sentenceId={errorId}
           stacked={
-            onRetryError ? <RetryButton onClick={onRetryError} /> : undefined
+            onRetryError ? (
+              <RetryButton
+                onBlur={onRetryBlur}
+                onClick={onRetryError}
+                onFocus={onRetryFocus}
+              />
+            ) : undefined
           }
           tone="error"
         >
