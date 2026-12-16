@@ -181,7 +181,7 @@ function HistoryItem({
   row: HistoryRow;
 }) {
   return (
-    <li className="@container">
+    <li className="@container" data-sale-id={row.id}>
       {offline ? (
         <div className={ROW}>
           <RowBody chevron={false} row={row} />
