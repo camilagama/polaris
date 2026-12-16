@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { focusIsLost } from "./focus";
 
 function mount<K extends keyof HTMLElementTagNameMap>(
@@ -15,6 +15,8 @@ function mount<K extends keyof HTMLElementTagNameMap>(
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
+  document.documentElement.removeAttribute("tabindex");
   (document.activeElement as HTMLElement | null)?.blur();
   document.body.replaceChildren();
 });
@@ -31,7 +33,6 @@ describe("focusIsLost", () => {
     root.focus();
     expect(document.activeElement).toBe(root);
     expect(focusIsLost()).toBe(true);
-    root.removeAttribute("tabindex");
   });
 
   it("o controle retirado da página: o foco se perdeu", () => {
@@ -39,7 +40,14 @@ describe("focusIsLost", () => {
     button.focus();
     expect(focusIsLost()).toBe(false);
     button.remove();
-    button.blur();
+    expect(focusIsLost()).toBe(true);
+  });
+
+  it("um controle fora da página que ainda consta como ativo: o foco se perdeu", () => {
+    const button = mount("button");
+    button.remove();
+    vi.spyOn(document, "activeElement", "get").mockReturnValue(button);
+    expect(button.isConnected).toBe(false);
     expect(focusIsLost()).toBe(true);
   });
 
