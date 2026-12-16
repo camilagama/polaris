@@ -52,8 +52,34 @@ function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
   const { api, dom } = tools;
   const notice = createNotice(dom);
   const list = dom.el("ul", { class: "case-list", hidden: "" });
-  const load = async () => {
+  const rereadBox = dom.el("div", { hidden: "" });
+  const reread = dom.el(
+    "button",
+    { class: "secondary", type: "button" },
+    "Reler os atendimentos"
+  );
+  let reading = false;
+  const showReread = (shown: boolean) => {
+    if (shown) {
+      dom.fill(rereadBox, reread);
+      rereadBox.removeAttribute("hidden");
+    } else {
+      dom.fill(rereadBox);
+      rereadBox.setAttribute("hidden", "");
+    }
+  };
+  const load = async (asked: boolean) => {
+    reading = true;
+    reread.setAttribute("aria-disabled", "true");
     notice.status("Buscando os atendimentos abertos desta loja…");
+    const failed = (text: string, canReread: boolean) => {
+      if (asked) {
+        notice.alert(text);
+      } else {
+        notice.readFailed(text);
+      }
+      showReread(canReread);
+    };
     const parameters = new URLSearchParams({
       limit: CASES_PAGE,
       organizationId,
@@ -62,16 +88,20 @@ function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
     const answer = await api.get<SupportCasePage>(
       `/api/support-cases?${parameters.toString()}`
     );
+    reading = false;
+    reread.setAttribute("aria-disabled", "false");
     if (!answer.ok) {
-      notice.readFailed(
-        PROBLEM_TEXT[answer.problem === "invalid" ? "failed" : answer.problem]
+      failed(
+        PROBLEM_TEXT[answer.problem === "invalid" ? "failed" : answer.problem],
+        answer.problem !== "forbidden" && answer.problem !== "session"
       );
       return;
     }
     if (!Array.isArray(answer.data?.cases)) {
-      notice.readFailed(PROBLEM_TEXT.failed);
+      failed(PROBLEM_TEXT.failed, true);
       return;
     }
+    showReread(false);
     const cases = answer.data.cases.filter(
       (item) =>
         item.organizationId === organizationId &&
@@ -95,24 +125,31 @@ function storeCases(tools: ScreenTools, organizationId: string): HTMLElement {
         )
       )
     );
+    const say = asked ? notice.success : notice.status;
     if (cases.length === 0) {
       list.setAttribute("hidden", "");
-      notice.status("Nenhum atendimento aberto desta loja.");
+      say("Nenhum atendimento aberto desta loja.");
     } else {
       list.removeAttribute("hidden");
-      notice.status(
+      say(
         cases.length === 1
           ? "1 atendimento aberto."
           : `${cases.length} atendimentos abertos.`
       );
     }
   };
-  load();
+  reread.addEventListener("click", () => {
+    if (!reading) {
+      load(true);
+    }
+  });
+  load(false);
   return dom.el(
     "section",
     { "aria-labelledby": "casos-loja-titulo", class: "area" },
     dom.el("h2", { id: "casos-loja-titulo" }, "Atendimentos desta loja"),
     notice.element,
+    rereadBox,
     list,
     actionHint(tools, organizationId),
     closedCasesLink(dom, organizationId)
