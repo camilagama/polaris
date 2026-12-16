@@ -1,6 +1,6 @@
 import type { ExpenseCategoryReadModel } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Dialog, DialogContent } from "@/ui/dialog";
@@ -11,7 +11,10 @@ import { SegmentedFilter } from "@/ui/segmented-filter";
 import { MenuRowSkeleton } from "@/ui/skeleton";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
-import { useConnectionOnline } from "../lib/browser-connection";
+import {
+  browserConnection,
+  useConnectionOnline,
+} from "../lib/browser-connection";
 import { orpcClient } from "../lib/orpc";
 import {
   type CategoryDraft,
@@ -19,6 +22,7 @@ import {
 } from "./expense-category-form";
 import { ListNote } from "./expense-fields";
 import { type ExpenseGroupKey, groupCategories } from "./expense-model";
+import { focusNoticeIfFocusLost } from "./notice-focus";
 import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import type { ExpenseCategoriesState } from "./use-expense-categories";
 import { categoryFormOrigin, useFormDialog } from "./use-form-dialog";
@@ -212,6 +216,17 @@ export function ExpenseCategoriesPanel({
   });
   const { close: closeForm, editing, openForm } = form;
   const handleNew = useCallback(() => openForm("new"), [openForm]);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const handleToggle = useCallback(
+    async (category: ExpenseCategoryReadModel) => {
+      if (!browserConnection.isOnline()) {
+        return;
+      }
+      await toggle(category);
+      focusNoticeIfFocusLost(noticeRef, `[data-category-id="${category.id}"]`);
+    },
+    [toggle]
+  );
   // a name already used comes back as a conflict, as a version changed elsewhere: the list is read again and the
   // form stays open with what was typed and the message inside, as the row's own form did; renaming again goes with
   // the version just read
@@ -244,7 +259,9 @@ export function ExpenseCategoriesPanel({
     >
       {/* while the form is open it covers this part of the screen: what the commands say is said inside it */}
       {form.open || !feedback ? null : (
-        <ResultAlert tone={feedback.kind}>{feedback.text}</ResultAlert>
+        <ResultAlert ref={noticeRef} tone={feedback.kind}>
+          {feedback.text}
+        </ResultAlert>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <SegmentedFilter
@@ -308,7 +325,7 @@ export function ExpenseCategoriesPanel({
                 category={category}
                 key={category.id}
                 onRename={openForm}
-                onToggle={toggle}
+                onToggle={handleToggle}
               />
             ))}
           </ListBlock>
