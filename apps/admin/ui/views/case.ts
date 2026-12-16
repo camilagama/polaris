@@ -285,7 +285,6 @@ export function caseView(tools: ScreenTools): HTMLElement {
       "aria-describedby": "resolucao-erro resolucao-contador resolucao-dica",
       autocomplete: "off",
       id: "resolucao",
-      maxlength: String(MAX_RESOLUTION_LENGTH),
       name: "resolucao",
       type: "text",
     });
@@ -494,7 +493,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
     resolution.addEventListener("input", () => {
       resolutionError.textContent = "";
       resolution.removeAttribute("aria-invalid");
-      counter.textContent = `${[...resolution.value].length} de ${MAX_RESOLUTION_LENGTH} caracteres`;
+      counter.textContent = `${[...resolution.value.trim()].length} de ${MAX_RESOLUTION_LENGTH} caracteres`;
     });
     start();
     return panel;

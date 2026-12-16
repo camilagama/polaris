@@ -493,7 +493,7 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {
     return subject === undefined
-      ? "Não foi possível carregar ou salvar as variantes."
+      ? "Não foi possível salvar as variantes."
       : "Não foi possível carregar as variantes.";
   }
   if (code === "FORBIDDEN") {
@@ -517,7 +517,7 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
       : CATALOG_UNAVAILABLE_TEXT;
   }
   return subject === undefined
-    ? "Não foi possível carregar ou salvar as variantes. Tente novamente."
+    ? "Não foi possível salvar as variantes. Tente novamente."
     : "Não foi possível carregar as variantes. Tente novamente.";
 }
 
