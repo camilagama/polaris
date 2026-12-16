@@ -9,6 +9,7 @@ import {
   recordLine,
 } from "../effect-lines";
 import { auditEventText, brasiliaMomentText } from "../format";
+import { firstReadReload } from "../first-read-reload";
 import { createNotice, type Notice } from "../notice";
 import {
   ACTIONS,
@@ -243,6 +244,15 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
   const caseId = context.id;
   let turn = 0;
   let left = false;
+  const area = dom.el("section", {
+    "aria-labelledby": "privacidade-caso-titulo",
+    class: "area",
+  });
+  const placeReload = (button: HTMLButtonElement | null) =>
+    dom.fill(area, screenTitle, notice.element, button, body);
+  const firstRead = firstReadReload(dom, placeReload, () =>
+    load(undefined, true)
+  );
   const purgeMemory: { notBefore: string | null } = { notBefore: null };
   const onPurgeTab = context.action === "purge";
 
@@ -498,6 +508,7 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
       return true;
     }
     if (!answer.ok) {
+      firstRead.failed(answer.problem);
       notice.alert(caseProblemText(answer.problem));
       return false;
     }
@@ -507,9 +518,11 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
       !Array.isArray(answer.data.actions) ||
       !Array.isArray(answer.data.audit)
     ) {
+      firstRead.failed("failed");
       notice.alert(PROBLEM_TEXT.failed);
       return false;
     }
+    firstRead.drawn();
     render(answer.data);
     if (after === undefined) {
       notice.clear();
@@ -996,13 +1009,8 @@ export function privacyCaseView(tools: ScreenTools): HTMLElement {
   } else {
     load();
   }
-  return dom.el(
-    "section",
-    { "aria-labelledby": "privacidade-caso-titulo", class: "area" },
-    screenTitle,
-    notice.element,
-    body
-  );
+  placeReload(null);
+  return area;
 }
 
 /** With a legal retention chosen the note is mandatory: the label and a hint say so, and the hint is read with the field. */
