@@ -299,6 +299,12 @@ export function ProductVariantsPanel({
   const firstRead = !configuration && (isLoading || loadError === null);
   const retryShown = loadError !== null && !firstRead;
   const focus = useFocusTitleWhenGone<HTMLDivElement>(retryShown);
+  // a conflict reads the variants again, and a product configured meanwhile swaps the form, with its failure notice and the focus in it, for the variants
+  const formShown = configuration !== null && !configuration.configured;
+  const formFocus = useFocusTitleWhenGone<HTMLDivElement>(
+    formShown,
+    focus.title
+  );
   let content: ReactNode = null;
   if (firstRead) {
     content = (
@@ -321,9 +327,11 @@ export function ProductVariantsPanel({
         configuration={configuration}
         draft={configurationDraft}
         key={readKey}
+        onBlur={formFocus.onBlur}
         onConfigured={handleConfigured}
         onConflict={handleConflict}
         onDraftChange={onConfigurationDraftChange}
+        onFocus={formFocus.onFocus}
         onSkuCleared={handleSkuUpdated}
         organizationId={organizationId}
         product={product}
