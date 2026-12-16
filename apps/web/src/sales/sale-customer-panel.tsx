@@ -870,46 +870,60 @@ function CustomerPanelBody({
   link: SaleCustomerLink;
 }) {
   const { currentView, status } = link;
+  const nameLineGone = useFocusTitleWhenGone<HTMLDivElement>(
+    currentView.kind !== "error"
+  );
   return (
     <>
-      {currentView.kind === "error" ? (
-        <ReadErrorNotice
-          message={currentView.label}
-          onBlur={link.linkRetryFocus.onBlur}
-          onFocus={link.linkRetryFocus.onFocus}
-          onRetry={link.handleRetry}
-        />
-      ) : (
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-0.5">
-            <dt className={SUPPORT_CLASS}>Cliente atual</dt>
-            <dd
-              className={
-                currentView.kind === "customer-error"
-                  ? "focus-ring grid justify-items-start gap-2 rounded-sm text-destructive"
-                  : `focus-ring rounded-sm ${NAME_CLASS}`
-              }
-              ref={link.nameLine}
-              tabIndex={-1}
-            >
-              <span role="status">
-                {currentView.kind === "customer-error"
-                  ? withoutRetryAsk(currentView.label)
-                  : currentView.label}
-              </span>
-              {currentView.kind === "customer-error" ? (
-                <RetryButton onClick={link.retryName} />
-              ) : null}
-            </dd>
-          </div>
-          {currentView.detail ? (
+      {/* The line of the name goes with the notice when the read fails again: the focus it held lands on this box, which stays. */}
+      <div
+        className="focus-ring rounded-sm"
+        ref={nameLineGone.title}
+        tabIndex={-1}
+      >
+        {currentView.kind === "error" ? (
+          <ReadErrorNotice
+            message={currentView.label}
+            onBlur={link.linkRetryFocus.onBlur}
+            onFocus={link.linkRetryFocus.onFocus}
+            onRetry={link.handleRetry}
+          />
+        ) : (
+          <dl className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-0.5">
-              <dt className={SUPPORT_CLASS}>Situação</dt>
-              <dd>{currentView.detail}</dd>
+              <dt className={SUPPORT_CLASS}>Cliente atual</dt>
+              {/* Only watches where the focus is, so it can follow the line when it leaves. */}
+              {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: see above */}
+              <dd
+                className={
+                  currentView.kind === "customer-error"
+                    ? "focus-ring grid justify-items-start gap-2 rounded-sm text-destructive"
+                    : `focus-ring rounded-sm ${NAME_CLASS}`
+                }
+                onBlur={nameLineGone.onBlur}
+                onFocus={nameLineGone.onFocus}
+                ref={link.nameLine}
+                tabIndex={-1}
+              >
+                <span role="status">
+                  {currentView.kind === "customer-error"
+                    ? withoutRetryAsk(currentView.label)
+                    : currentView.label}
+                </span>
+                {currentView.kind === "customer-error" ? (
+                  <RetryButton onClick={link.retryName} />
+                ) : null}
+              </dd>
             </div>
-          ) : null}
-        </dl>
-      )}
+            {currentView.detail ? (
+              <div className="grid gap-0.5">
+                <dt className={SUPPORT_CLASS}>Situação</dt>
+                <dd>{currentView.detail}</dd>
+              </div>
+            ) : null}
+          </dl>
+        )}
+      </div>
       <CurrentCustomerSummary
         customerId={link.linkedCustomerId}
         load={link.state.currentCustomer}

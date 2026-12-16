@@ -365,7 +365,9 @@ describe("the customer panel of a sale", () => {
     expect(
       within(alert).getByRole("button", { name: "Tentar novamente" })
     ).toBeTruthy();
-    expectErrorAlert(alert);
+    expect(alert.getAttribute("data-slot")).toBe("alert");
+    expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(alert.querySelector("svg.lucide-triangle-alert")).toBeNull();
   });
 
   it("draws the refusal of the link in the dialog, above the picker, as an error alert with the circle", async () => {

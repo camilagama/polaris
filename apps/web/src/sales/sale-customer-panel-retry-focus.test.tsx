@@ -397,6 +397,29 @@ describe("o painel do cliente da venda cuja leitura falhou", () => {
     expectNoWrites();
   });
 
+  it("na segunda falha o aviso volta e o foco que estava na linha do nome fica no painel, não no corpo", async () => {
+    getCustomerLink.mockReset();
+    getCustomerLink.mockRejectedValueOnce(new Error("rede"));
+    renderPanel();
+    const retry = await screen.findByRole("button", RETRY);
+    const read = hold<SaleCustomerLinkReadModel>(getCustomerLink);
+    holdFocus(retry);
+
+    fireEvent.click(retry);
+    await screen.findByText("Carregando…");
+    const nameLine = screen.getByText("Carregando…").closest("dd");
+    expect(document.activeElement).toBe(nameLine);
+
+    await release(() => read.reject(new Error("rede")));
+    const again = await screen.findByRole("button", RETRY);
+    expect(nameLine?.isConnected).toBe(false);
+    expect(document.activeElement).not.toBe(document.body);
+    const box = document.activeElement;
+    expect(box?.getAttribute("tabindex")).toBe("-1");
+    expect(box?.contains(again)).toBe(true);
+    expectNoWrites();
+  });
+
   it("não mexe no foco de quem foi a outro controle antes de o aviso sair", async () => {
     getCustomerLink.mockReset();
     getCustomerLink.mockRejectedValueOnce(new Error("rede"));
