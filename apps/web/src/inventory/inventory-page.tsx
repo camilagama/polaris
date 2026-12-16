@@ -48,6 +48,7 @@ import {
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
 import { isPlainClick } from "../lib/plain-click";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { useLoadMoreFocus } from "../lib/use-load-more-focus";
 import { useStoreToday } from "../lib/use-store-today";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { StockActionStrip } from "./stock-action-strip";
@@ -150,6 +151,7 @@ function StockItem({
     <ListBlock.Row
       className="@container grid items-stretch gap-3"
       data-open={panelOpen ? "" : undefined}
+      data-stock-row={row.id}
     >
       {/* each row is its own grid: the actions column has the width of the widest group ("Dar entrada", "Informar custo", "Baixar": 18.4 rem), not the width of its own buttons, so Saldo and Custo médio start at the same x in every row; a row narrower than 48 rem (the side menu open on a tablet) stacks as on a phone, because the three columns would crush the name */}
       <div className="grid gap-2 md:@3xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_18.5rem] md:@3xl:items-center md:@3xl:gap-6">
@@ -297,6 +299,9 @@ function loadMoreSlots(visible: boolean, framed: boolean, button: ReactNode) {
 
 const LIST_TITLE = "Saldos em estoque";
 
+/** The first control of a row in DOM order: the link to the product, else the first command. */
+const STOCK_ROW_CONTROL = "a[href], button:not(:disabled)";
+
 /** The sentence of a search or filter with no result, in the panel of the frame; nothing for the other states. */
 function frameNotice(view: StockListView) {
   return view.kind === "empty" ? (
@@ -380,6 +385,19 @@ export function InventoryPage() {
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
     hasFocusableControl(more, view.kind === "error")
   );
+  const moreFocus = useLoadMoreFocus({
+    controlSelector: STOCK_ROW_CONTROL,
+    failed: more.error !== null,
+    loading: more.busy,
+    pageFocus: focus,
+    rowCount: view.kind === "ready" ? view.rows.length : 0,
+    rowSelector: "[data-stock-row]",
+  });
+  const handleLoadMore = useCallback(() => {
+    if (!more.busy) {
+      loadMore();
+    }
+  }, [loadMore, more.busy]);
   const coverIds = useMemo(() => stockCoverIds(state.entries), [state.entries]);
   useThumbnailSequence(coverIds);
   const countText = (() => {
@@ -456,10 +474,10 @@ export function InventoryPage() {
   const framedState = framedListState(view);
   const loadMoreButton = (
     <Button
-      disabled={more.busy}
-      onBlur={focus.onBlur}
-      onClick={loadMore}
-      onFocus={focus.onFocus}
+      aria-disabled={more.busy || undefined}
+      onBlur={moreFocus.onBlur}
+      onClick={handleLoadMore}
+      onFocus={moreFocus.onFocus}
       type="button"
       variant="ghost"
     >
@@ -480,7 +498,7 @@ export function InventoryPage() {
   );
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4" ref={moreFocus.root}>
       <header className="grid gap-1">
         <TitleLine
           className={REGISTRY_LIST_WIDTH}

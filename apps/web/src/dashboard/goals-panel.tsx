@@ -289,11 +289,14 @@ export function GoalsPanel({
   const handleSave = useCallback(
     async (input: GoalCreateInput) => {
       const outcome = await create(input);
-      if (outcome === "limit") {
-        // nothing was created: the form stays as typed, and the refusal takes the focus with the way to the Pro
-        showLimitHelp("goals");
+      if (outcome === "limit" || outcome === "failed") {
+        // nothing was created: the form stays as typed and the notice takes the focus, which the disabled submit
+        // button lost while the request ran; only the plan's limit adds the way to the Pro
+        if (outcome === "limit") {
+          showLimitHelp("goals");
+        }
         focusLater(() => feedbackRef.current?.focus());
-      } else if (outcome !== "failed") {
+      } else {
         closeForm();
       }
       return outcome === "ok";

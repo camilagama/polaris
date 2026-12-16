@@ -23,8 +23,11 @@ import { ScreenTitle, useInTab } from "../app-shell/screen-title";
 import { SessionEndedNotice } from "../app-shell/session-ended-notice";
 import { signInPath } from "../lib/sign-in-path";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
-import { LogoutDialog } from "../offline/logout-dialog";
 import { useLogout } from "../offline/runtime/logout-control";
+import {
+  BlockedPanel,
+  useKeepFocusOnSignOut,
+} from "../offline/runtime/logout-panel";
 import { useEntryMethods } from "./entry-methods";
 import {
   EntryAlert,
@@ -110,7 +113,9 @@ export function CancelLink() {
 }
 
 function RecentLoginRequired() {
-  const logout = useLogout(SIGN_IN_AGAIN);
+  const { logout, signOutRef } = useKeepFocusOnSignOut(
+    useLogout(SIGN_IN_AGAIN)
+  );
   return (
     <>
       <UiBlock>
@@ -124,6 +129,7 @@ function RecentLoginRequired() {
               className="w-full md:w-fit"
               disabled={logout.busy}
               onClick={logout.start}
+              ref={signOutRef}
               size="lg"
               type="button"
             >
@@ -132,17 +138,7 @@ function RecentLoginRequired() {
           </div>
         </Block>
       </UiBlock>
-      {logout.blocked ? (
-        <LogoutDialog
-          blocked={logout.blocked}
-          busy={logout.busy}
-          errorMessage={null}
-          onCancel={logout.cancel}
-          onDiscard={logout.discard}
-          onRetry={logout.start}
-          onShowAttention={logout.showAttention}
-        />
-      ) : null}
+      <BlockedPanel logout={logout} />
     </>
   );
 }

@@ -34,6 +34,7 @@ import {
   LIST_REFRESHING_TEXT,
 } from "../lib/list-refresh-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { useLoadMoreFocus } from "../lib/use-load-more-focus";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { todayOr } from "../ui/date-values";
 import {
@@ -270,6 +271,29 @@ function useScrollBackOnce(listReady: boolean, scrollY: number): void {
   }, [listReady]);
 }
 
+/** "Carregar mais" keeps the focus while it reads and hands it to the first sale of the new page; the second tap is ignored. */
+function useHistoryLoadMore(
+  more: LoadMoreView,
+  view: HistoryView,
+  loadMore: () => void,
+  pageFocus: ReturnType<typeof useFocusTitleWhenGone>
+) {
+  const moreFocus = useLoadMoreFocus({
+    controlSelector: "a[href]",
+    failed: more.error !== null,
+    loading: more.busy,
+    pageFocus,
+    rowCount: view.kind === "ready" ? view.rows.length : 0,
+    rowSelector: "[data-sale-id]",
+  });
+  const handleLoadMore = useCallback(() => {
+    if (!more.busy) {
+      loadMore();
+    }
+  }, [loadMore, more.busy]);
+  return { handleLoadMore, moreFocus };
+}
+
 /** Newest-first list of confirmed and cancelled sales, filterable on the server. */
 export function SaleHistoryPage() {
   const { organization, organizationId } = useCurrentOrganization();
@@ -318,13 +342,19 @@ export function SaleHistoryPage() {
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
     hasFocusableControl(more, view.kind === "error")
   );
+  const { handleLoadMore, moreFocus } = useHistoryLoadMore(
+    more,
+    view,
+    loadMore,
+    focus
+  );
 
   const loadMoreButton = more.visible ? (
     <Button
-      disabled={more.busy}
-      onBlur={focus.onBlur}
-      onClick={loadMore}
-      onFocus={focus.onFocus}
+      aria-disabled={more.busy || undefined}
+      onBlur={moreFocus.onBlur}
+      onClick={handleLoadMore}
+      onFocus={moreFocus.onFocus}
       type="button"
       variant="ghost"
     >
@@ -334,7 +364,7 @@ export function SaleHistoryPage() {
   const loadMoreSlots = placeLoadMore(view.kind === "ready", loadMoreButton);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4" ref={moreFocus.root}>
       <header className="grid gap-1">
         <TitleLine>
           <ScreenTitle ref={focus.title} tabIndex={-1}>
