@@ -267,6 +267,35 @@ describe.each(KINDS)(
       expect(document.activeElement).toBe(other);
     });
 
+    it.each(outcomes.filter(({ label }) => label !== "sucesso"))(
+      "com o foco em outro controle quando a resposta é $label, ele fica lá",
+      async ({ result }) => {
+        const gate = held(result, kind.mock);
+        render(
+          <Host
+            Component={kind.Component}
+            initial={configurationOf(1, [{}, {}])}
+          />
+        );
+        fireEvent.change(screen.getByLabelText(kind.field(1)), {
+          target: { value: kind.typed },
+        });
+        const button = screen.getByRole("button", { name: kind.button });
+        button.focus();
+        fireEvent.click(button);
+        await waitFor(() => expect(button.hasAttribute("disabled")).toBe(true));
+        expectLost();
+        const other = screen.getByRole("button", { name: "Outro controle" });
+        act(() => other.focus());
+        await gate.finish();
+        await waitFor(() =>
+          expect(button.hasAttribute("disabled")).toBe(false)
+        );
+        expect(document.activeElement).toBe(other);
+        expect(kind.mock).toHaveBeenCalledTimes(1);
+      }
+    );
+
     it("se o controle saiu da tela, o foco vai ao título da seção", async () => {
       const gate = held(
         () =>
