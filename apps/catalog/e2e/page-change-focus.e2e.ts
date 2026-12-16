@@ -1,6 +1,9 @@
 /// <reference lib="dom" />
 import { expect, type Page, test } from "@playwright/test";
-import { PRODUCT_WITH_PHOTOS } from "./fixtures/public-catalog-reader";
+import {
+  PRODUCT_WITH_PHOTOS,
+  SECOND_PAGE_CURSOR,
+} from "./fixtures/public-catalog-reader";
 import { servePhotos } from "./photos";
 
 /**
@@ -76,13 +79,20 @@ test.describe("o foco quando a página muda dentro do catálogo", () => {
     page,
   }) => {
     await open(page, PAGINATED);
+    const firstNames = await page.locator(".card-name").allTextContents();
     await follow(page, "Próxima página");
     await expect(page).toHaveURL(SECOND_PAGE);
+    await expect(page.locator(".card-name").first()).not.toHaveText(
+      firstNames[0] ?? ""
+    );
     await expectTitleFocused(page, "Loja Paginada");
     await expectTabGoesToFirstControlAfterTitle(page);
 
     await follow(page, "Voltar ao início");
     await expect(page).not.toHaveURL(SECOND_PAGE);
+    await expect(page.locator(".card-name").first()).toHaveText(
+      firstNames[0] ?? ""
+    );
     await expectTitleFocused(page, "Loja Paginada");
     await expectTabGoesToFirstControlAfterTitle(page);
   });
@@ -98,18 +108,25 @@ test.describe("o foco quando a página muda dentro do catálogo", () => {
     await expectTitleFocused(page, "Página não encontrada");
   });
 
-  test("abrir o endereço direto não move o foco", async ({ page }) => {
-    await open(page, STORE);
-    await expect(page.locator("body")).toBeFocused();
-    await page.keyboard.press("Tab");
-    const firstOfThePage = await page.evaluate(() => {
-      const first = document.querySelector(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-      return first !== null && first === document.activeElement;
+  for (const [name, url] of [
+    ["a loja", STORE],
+    ["a segunda página da loja", `${PAGINATED}?after=${SECOND_PAGE_CURSOR}`],
+  ] as const) {
+    test(`abrir o endereço direto não move o foco: ${name}`, async ({
+      page,
+    }) => {
+      await open(page, url);
+      await expect(page.locator("body")).toBeFocused();
+      await page.keyboard.press("Tab");
+      const firstOfThePage = await page.evaluate(() => {
+        const first = document.querySelector(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        return first !== null && first === document.activeElement;
+      });
+      expect(firstOfThePage).toBe(true);
     });
-    expect(firstOfThePage).toBe(true);
-  });
+  }
 
   test("o título com foco não ganha contorno e o link segue com o dele", async ({
     page,
