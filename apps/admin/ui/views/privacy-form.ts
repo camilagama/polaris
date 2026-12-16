@@ -95,6 +95,8 @@ export interface RadioChoice {
   element: HTMLElement;
   /** The code of the radio that is checked, or null when none is. */
   chosen: () => string | null;
+  /** Checks the radio of that code and returns it; null, with nothing changed, when the list has no such code. */
+  choose: (code: string) => HTMLInputElement | null;
   /** Says why nothing was chosen and puts the focus on the first radio. */
   refuse: (text: string) => void;
   first: HTMLInputElement;
@@ -149,6 +151,14 @@ export function radioChoice(
       ...radios.map((radio) => radio.element),
       error
     ),
+    choose: (code) => {
+      const radio = radios.find((candidate) => candidate.code === code);
+      if (radio === undefined) {
+        return null;
+      }
+      radio.input.checked = true;
+      return radio.input;
+    },
     first,
     refuse: (text) => {
       error.textContent = text;
