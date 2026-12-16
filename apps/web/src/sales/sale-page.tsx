@@ -1126,10 +1126,16 @@ export function SalePage() {
       return;
     }
     rememberAttempt(discarded.attempt);
-    setForm(applySalePreset(discarded.form, presetRef.current));
+    const blank = applySalePreset(discarded.form, presetRef.current);
+    setForm(blank);
     setSubmission(discarded.submission);
     setShowRequired(false);
     resetStock();
+    focusLater(() =>
+      document
+        .getElementById(`sale-item-${blank.items[0]?.draftId}-search`)
+        ?.focus()
+    );
   }, [rememberAttempt, resetStock, submission]);
   const handleClearSale = useCallback(() => {
     if (isFormLocked(submission)) {

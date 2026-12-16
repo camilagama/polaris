@@ -186,7 +186,7 @@ export function storeActionsView(
       [RECORD_LABEL, text.audit],
     ]);
 
-  const readState = async (): Promise<boolean> => {
+  const readState = async (focusResult = false): Promise<boolean> => {
     reading += 1;
     const mine = reading;
     status = null;
@@ -215,9 +215,12 @@ export function storeActionsView(
       return false;
     }
     ({ status } = read);
-    stateNotice.status(
-      `Situação da loja: ${storeStatusText(status)}. Lida às ${brasiliaTime(now())}.`
-    );
+    const readText = `Situação da loja: ${storeStatusText(status)}. Lida às ${brasiliaTime(now())}.`;
+    if (focusResult) {
+      stateNotice.success(readText);
+    } else {
+      stateNotice.status(readText);
+    }
     renderSuspension();
     return true;
   };
@@ -230,7 +233,7 @@ export function storeActionsView(
     );
     button.addEventListener("click", () => {
       if (!sending) {
-        readState();
+        readState(true);
       }
     });
     return button;

@@ -1,6 +1,7 @@
 import { PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
+import { focusAdded } from "../focus-added";
 import { brasiliaDay } from "../format";
 import { createNotice } from "../notice";
 import { HOLD_STOPS_PURGE, REVIEW_DUE } from "../purge-words";
@@ -152,9 +153,11 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
     } else {
       moreButton.removeAttribute("hidden");
     }
-    notice.status(shown === 0 ? NO_HOLDS : countText(shown, next !== null));
-    if (after !== null) {
-      added[0]?.querySelector("a")?.focus();
+    const count = shown === 0 ? NO_HOLDS : countText(shown, next !== null);
+    if (after === null) {
+      notice.status(count);
+    } else {
+      focusAdded({ added, moreButton, notice, text: count });
     }
   };
 

@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { focusIsLost } from "./focus";
 
 interface FocusTitleWhenGone<T extends HTMLElement> {
   onBlur: (event: FocusEvent<HTMLElement>) => void;
@@ -32,8 +33,7 @@ export function useFocusTitleWhenGone<T extends HTMLElement>(
       return;
     }
     held.current = false;
-    const active = document.activeElement;
-    if (active === null || active === document.body) {
+    if (focusIsLost()) {
       title.current?.focus({ preventScroll: true });
     }
   }, [visible, title]);
