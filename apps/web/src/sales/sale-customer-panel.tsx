@@ -875,10 +875,13 @@ function CustomerPanelBody({
   );
   return (
     <>
-      {/* The line of the name goes with the notice when the read fails again: the focus it held lands on this box, which stays. */}
+      {/* The line of the name goes with the notice when the read fails again: the focus it held lands on this box, which stays, so it needs a name. No fieldset: it would also switch the retry button off. */}
+      {/* biome-ignore lint/a11y/useSemanticElements: see above */}
       <div
+        aria-label="Cliente da venda"
         className="focus-ring rounded-sm"
         ref={nameLineGone.title}
+        role="group"
         tabIndex={-1}
       >
         {currentView.kind === "error" ? (
