@@ -13,6 +13,7 @@ import { useCurrentOrganization } from "../lib/current-organization";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   type CategoryAction,
   type CategoryListStatus,
@@ -268,6 +269,9 @@ export function CategoriesPage() {
   const handleDeleteCancel = useCallback(() => setPendingDeleteId(null), []);
 
   const inTab = useInTab();
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadError !== null
+  );
 
   const handleStatus = useCallback((next: CategoryListStatus) => {
     setStatus(next);
@@ -288,7 +292,13 @@ export function CategoriesPage() {
       {/* in the tab the title is only for a screen reader and the (i) is in the filter line: a box here would add a 16 px gap to the page grid */}
       <header className={inTab ? "contents" : "grid gap-1"}>
         <TitleLine tabNamesIt>
-          <ScreenTitle help={inTab ? undefined : help}>Categorias</ScreenTitle>
+          <ScreenTitle
+            help={inTab ? undefined : help}
+            ref={retryFocus.title}
+            tabIndex={-1}
+          >
+            Categorias
+          </ScreenTitle>
         </TitleLine>
       </header>
       <ResultNotice
@@ -339,7 +349,12 @@ export function CategoriesPage() {
         </DialogContent>
       </Dialog>
       {loadError ? (
-        <LoadErrorNotice message={loadError} onRetry={refresh} />
+        <LoadErrorNotice
+          message={loadError}
+          onBlur={retryFocus.onBlur}
+          onFocus={retryFocus.onFocus}
+          onRetry={refresh}
+        />
       ) : (
         <CategoryList
           categories={categories}

@@ -13,6 +13,7 @@ import { useCurrentOrganization } from "../lib/current-organization";
 import { browserConnection } from "../lib/browser-connection";
 import { calendarDayInTimezone } from "../lib/dates";
 import { focusLater } from "../lib/focus";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { orpcClient } from "../lib/orpc";
 import { keepForReturn, takeKept } from "../lib/kept-for-return";
 import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
@@ -878,6 +879,9 @@ export function ProductsPage() {
   const page = useListPage(visibleProducts, `${status}\n${query}`);
   const isOffline = workspace !== null && !workspace.online;
   const listIsShown = !(isLoading || loadError);
+  const retryFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    loadError !== null
+  );
   const handleDeleteStart = useCallback(() => {
     setError(null);
     setNotice(null);
@@ -929,6 +933,7 @@ export function ProductsPage() {
               onImport={handleImport}
               onNew={handleNew}
               showNew={status === "active"}
+              titleRef={retryFocus.title}
             />
             {isOffline ? (
               <OfflineNotice id={OFFLINE_NOTICE_ID}>
@@ -1024,7 +1029,12 @@ export function ProductsPage() {
               />
             </div>
             {loadError ? (
-              <LoadErrorNotice message={loadError} onRetry={handleRetryList} />
+              <LoadErrorNotice
+                message={loadError}
+                onBlur={retryFocus.onBlur}
+                onFocus={retryFocus.onFocus}
+                onRetry={handleRetryList}
+              />
             ) : (
               <ProductList
                 categories={categories}
