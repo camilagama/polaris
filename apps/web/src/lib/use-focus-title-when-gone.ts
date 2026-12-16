@@ -17,12 +17,15 @@ interface FocusTitleWhenGone<T extends HTMLElement> {
  * body, so a keyboard or screen reader user starts over from the top. This
  * sends the focus to the list's title instead, and only when the focus really
  * was dropped: a person who already moved to another field keeps it. The title
- * needs `tabIndex={-1}`.
+ * needs `tabIndex={-1}`. Two controls that go away at different moments each
+ * use their own call and share the title through `sharedTitle`.
  */
 export function useFocusTitleWhenGone<T extends HTMLElement>(
-  visible: boolean
+  visible: boolean,
+  sharedTitle?: RefObject<T | null>
 ): FocusTitleWhenGone<T> {
-  const title = useRef<T>(null);
+  const ownTitle = useRef<T>(null);
+  const title = sharedTitle ?? ownTitle;
   const held = useRef(false);
   useEffect(() => {
     if (visible || !held.current) {
@@ -33,14 +36,18 @@ export function useFocusTitleWhenGone<T extends HTMLElement>(
     if (active === null || active === document.body) {
       title.current?.focus({ preventScroll: true });
     }
-  }, [visible]);
+  }, [visible, title]);
   const onFocus = useCallback(() => {
     held.current = true;
   }, []);
-  // The browser also blurs a control that is disabled or removed under the focus: that is not the person leaving it.
+  // The browser also blurs a control that is disabled or removed under the focus, and the one that has it when the window loses the focus (another tab): in that blur `document.activeElement` is still the control. None of these is the person leaving it.
   const onBlur = useCallback((event: FocusEvent<HTMLElement>) => {
     const target = event.currentTarget;
-    if (target.isConnected && !(target as HTMLButtonElement).disabled) {
+    if (
+      target.isConnected &&
+      !(target as HTMLButtonElement).disabled &&
+      document.activeElement !== target
+    ) {
       held.current = false;
     }
   }, []);

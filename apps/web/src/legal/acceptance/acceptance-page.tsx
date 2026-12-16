@@ -72,13 +72,15 @@ const READ_LINK_TEXT: Readonly<Record<LegalDocumentId, string>> = {
 };
 
 /** Both pages are linked, always, and open in another tab so the box keeps its state (AC-70, L1). */
-function ReadLinks() {
+function ReadLinks({ focus }: { focus: RetryFocus }) {
   return (
     <ul className="m-0 flex list-none flex-wrap gap-x-6 p-0 text-sm">
       {(["terms", "privacy"] as const).map((document) => (
         <li className="flex min-h-8 touch:min-h-11 items-center" key={document}>
           <TextLink
             href={LEGAL_PATHS[document]}
+            onBlur={focus.onBlur}
+            onFocus={focus.onFocus}
             rel="noopener noreferrer"
             target="_blank"
           >
@@ -344,6 +346,11 @@ export function AcceptancePage() {
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
     load.status === "error"
   );
+  const showReadLinks = leaving || load.status !== "pending";
+  const readLinksFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    showReadLinks,
+    focus.title
+  );
 
   useEffect(() => {
     document.title = documentTitle(ACCEPTANCE_TITLE);
@@ -438,7 +445,7 @@ export function AcceptancePage() {
           versionChanged={versionChanged}
         />
       )}
-      {leaving || load.status !== "pending" ? <ReadLinks /> : null}
+      {showReadLinks ? <ReadLinks focus={readLinksFocus} /> : null}
       {/* after the read: under a body whose height is not known yet, the line would be pushed down when it comes */}
       {load.status === "loading" ? null : (
         <IdleRuntimeProvider>
