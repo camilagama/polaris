@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
+import { escapeKeeps } from "../lib/escape-keeps";
 import { focusIsLost, focusLater } from "../lib/focus";
 import type {
   OperationFailure,
@@ -92,6 +93,7 @@ export function OperationFailureNotice({
   return (
     <Alert
       className="focus-ring"
+      onKeyDown={escapeKeeps(confirming, onDiscardCancel)}
       ref={noticeRef}
       tabIndex={-1}
       variant="destructive"
@@ -107,6 +109,9 @@ export function OperationFailureNotice({
               para conferir o estado.
             </p>
             <div className="flex flex-wrap gap-3">
+              <Button onClick={onDiscardCancel} type="button" variant="outline">
+                Manter tentativa
+              </Button>
               <Button
                 className="h-auto min-h-ctl-md whitespace-normal py-1.5"
                 onClick={onDiscardConfirm}
@@ -114,9 +119,6 @@ export function OperationFailureNotice({
                 variant="destructive"
               >
                 Descartar tentativa
-              </Button>
-              <Button onClick={onDiscardCancel} type="button" variant="outline">
-                Manter tentativa
               </Button>
             </div>
           </>
