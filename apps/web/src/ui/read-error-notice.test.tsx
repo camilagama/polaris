@@ -4,6 +4,7 @@ import { ReadErrorNotice } from "./read-error-notice";
 
 const SENTENCE = "Não foi possível carregar a lista.";
 const DISABLED_BUTTON = /<button[^>]*\sdisabled(?=[\s=>])/;
+const ARIA_DISABLED_BUTTON = /<button[^>]*\saria-disabled="true"/;
 const HIDDEN_ICON = /<svg[^>]*aria-hidden="true"/;
 const retry = () => undefined;
 
@@ -47,8 +48,12 @@ describe("ReadErrorNotice", () => {
   });
 
   it("disables the button while busy and leaves it enabled otherwise", () => {
-    expect(render({ busy: true })).toMatch(DISABLED_BUTTON);
-    expect(render()).not.toMatch(DISABLED_BUTTON);
+    const busy = render({ busy: true });
+    expect(busy).toMatch(ARIA_DISABLED_BUTTON);
+    expect(busy).not.toMatch(DISABLED_BUTTON);
+    const idle = render();
+    expect(idle).not.toMatch(ARIA_DISABLED_BUTTON);
+    expect(idle).not.toMatch(DISABLED_BUTTON);
   });
 
   it("takes tone warning: the warning alert with the triangle, the rest the same", () => {
