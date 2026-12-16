@@ -492,7 +492,7 @@ describe("Aviso de encerramento: dismiss (AC-P12.2)", () => {
     }
   );
 
-  it("goes back from the review to the choice, keeping the page", async () => {
+  it("goes back from the review to the choice, keeping the page and the reason chosen", async () => {
     const mounted = await openCase([closedStore()]);
     await click(mounted.root, "Dispensar o aviso");
     choose(mounted.root, "owner_account_deleted");
@@ -500,8 +500,10 @@ describe("Aviso de encerramento: dismiss (AC-P12.2)", () => {
     await click(mounted.root, "Voltar");
     expect(byId(mounted.root, REASON)).toBeDefined();
     expect(
-      byTag(mounted.root, "input").filter((radio) => radio.checked)
-    ).toHaveLength(0);
+      byTag(mounted.root, "input")
+        .filter((radio) => radio.checked)
+        .map((radio) => radio.getAttribute("value"))
+    ).toEqual(["owner_account_deleted"]);
     expect(posts(mounted.calls)).toHaveLength(0);
   });
 

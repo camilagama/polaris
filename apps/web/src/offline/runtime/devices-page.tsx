@@ -132,7 +132,11 @@ function SignInAgain({ onDismiss, panel }: SignInAgainProps) {
     <>
       <Block role="alert" title={panel.title} variant="plain">
         <p>{panel.body}</p>
-        {logout.message ? <p>{logout.message}</p> : null}
+        {logout.message ? (
+          <ResultAlert announce={false} tone="error">
+            {logout.message}
+          </ResultAlert>
+        ) : null}
         <div className="flex flex-wrap gap-3">
           <Button
             disabled={logout.busy}

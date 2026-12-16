@@ -28,6 +28,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { ActionStrip } from "@/ui/action-strip";
 import { tabHref } from "../app-shell/navigation-model";
 import { countText, pluralWord } from "../lib/count-text";
+import { focusIsLost } from "../lib/focus";
 import { RETRY_TEXT } from "../lib/retry-text";
 import {
   ScreenTitle,
@@ -522,8 +523,7 @@ export function AttentionPanel({
     }
     onSettledHandled();
     const pressed = document.getElementById(settled.buttonId);
-    const active = document.activeElement;
-    if (active && active !== document.body && active !== pressed) {
+    if (!focusIsLost() && document.activeElement !== pressed) {
       return;
     }
     const there = items.some((item) => item.commandId === settled.commandId);
