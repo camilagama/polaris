@@ -1,3 +1,4 @@
+import type { FocusEventHandler } from "react";
 import { ResultAlert } from "@/ui/result-notice";
 import { StaleCopyNotice } from "../app-shell/read-wait";
 import { copyShownText } from "../lib/read-wait-text";
@@ -10,7 +11,14 @@ interface OfflineCopyNoticeProps {
    * The tab has a connection, and every try of the read failed (paliativo dos 1102): "Não foi possível atualizar
    * agora", with what the copy shows and "Tentar novamente".
    */
-  online?: { busy?: boolean | undefined; onRetry: () => void } | undefined;
+  online?:
+    | {
+        busy?: boolean | undefined;
+        onBlur?: FocusEventHandler<HTMLButtonElement> | undefined;
+        onFocus?: FocusEventHandler<HTMLButtonElement> | undefined;
+        onRetry: () => void;
+      }
+    | undefined;
   timezone: string | null;
   /** Changes kept on this device that are not in the figures. */
   waitingChanges: number;
@@ -37,6 +45,8 @@ export function OfflineCopyNotice({
     return (
       <StaleCopyNotice
         busy={online.busy}
+        onBlur={online.onBlur}
+        onFocus={online.onFocus}
         onRetry={online.onRetry}
         shown={copyShownText(generatedAt, timezone, new Date())}
       >

@@ -349,6 +349,16 @@ function Content({
   );
 }
 
+/** The notice over the device's copy offers "Tentar novamente" when the tab has a connection and the server is what failed. */
+function copyRetryOffered(state: PeriodSummaryState, online: boolean): boolean {
+  return (
+    state.summary !== null &&
+    state.source === "cache" &&
+    online &&
+    state.serverFailed
+  );
+}
+
 /**
  * The result of a period, and the goals as a second tab (corte resultado-v2). Every figure comes from the server; when it
  * cannot answer, the last confirmed result this device kept for the month is shown as such. Work still waiting on
@@ -442,21 +452,25 @@ export function DashboardPage() {
   const snapshot = useRuntimeSnapshot();
   const online = useConnectionOnline();
   const goals = useGoals(organizationId);
-  // both tabs share the one title: each hook moves the focus only for the retry button of its own tab
+  const copyRetryShown = copyRetryOffered(state, online);
+  // both tabs share the one title: each hook moves the focus only for the retry button of its own place
   const resultFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     state.error !== null
   );
   const goalsFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
     goals.state.error !== null
   );
+  const copyFocus = useFocusTitleWhenGone<HTMLHeadingElement>(copyRetryShown);
   const resultTitle = resultFocus.title;
   const goalsTitle = goalsFocus.title;
+  const copyTitle = copyFocus.title;
   const handleTitle = useCallback(
     (title: HTMLHeadingElement | null) => {
       resultTitle.current = title;
       goalsTitle.current = title;
+      copyTitle.current = title;
     },
-    [goalsTitle, resultTitle]
+    [copyTitle, goalsTitle, resultTitle]
   );
   // the Metas draw their buttons into the title line: the panel owns the state they act on, the line owns the place
   const [goalsActionsHost, setGoalsActionsHost] = useState<HTMLElement | null>(
@@ -544,8 +558,13 @@ export function DashboardPage() {
             <OfflineCopyNotice
               generatedAt={state.summary.generatedAt}
               online={
-                online && state.serverFailed
-                  ? { busy: state.isLoading, onRetry: refresh }
+                copyRetryShown
+                  ? {
+                      busy: state.isLoading,
+                      onBlur: copyFocus.onBlur,
+                      onFocus: copyFocus.onFocus,
+                      onRetry: refresh,
+                    }
                   : undefined
               }
               timezone={organization.timezone}
