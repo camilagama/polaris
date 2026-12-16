@@ -18,6 +18,7 @@ import {
   withoutDraft,
 } from "./product-variant-drafts";
 import {
+  useSaveFocus,
   useSectionReload,
   VariantFieldRow,
   type VariantReread,
@@ -121,6 +122,7 @@ export function ProductVariantSkuSection({
   const [isPending, setIsPending] = useState(false);
   const [outcome, setOutcome] = useState<VariantSaveOutcome | null>(null);
   const sectionReload = useSectionReload(onReload, outcome, setOutcome);
+  const saveFocus = useSaveFocus(isPending, sectionReload.focus.title);
   const [fieldError, setFieldError] = useState<SkuFieldError | null>(null);
   const [drafts, setDrafts] = useState<FieldDrafts>({});
   const rows = configuration.variants.map((variant) => ({
@@ -174,6 +176,7 @@ export function ProductVariantSkuSection({
       });
       setOutcome(null);
       setFieldError(null);
+      saveFocus.remember();
       setIsPending(true);
       const run = await saveOneAfterAnother(
         toSave,
@@ -198,6 +201,7 @@ export function ProductVariantSkuSection({
           text: savedSectionText(run.changed, "SKU salvo.", "SKUs salvos."),
         });
       } else if (isDuplicateSkuError(run.failed.error)) {
+        saveFocus.forget();
         setFieldError({
           text: duplicateSkuMessage(run.failed.row.text),
           variantId: run.failed.row.id,
@@ -220,6 +224,7 @@ export function ProductVariantSkuSection({
       onUpdated,
       organizationId,
       productId,
+      saveFocus,
       tooLongRow,
     ]
   );
