@@ -7,6 +7,7 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import ListPlusIcon from "lucide-react/dist/esm/icons/list-plus";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
+  type FocusEvent,
   type FormEvent,
   useCallback,
   useEffect,
@@ -365,7 +366,9 @@ interface ConfigurationFormProps {
     configuration: ProductVariantConfigurationReadModel,
     product: ProductReadModel
   ) => void;
+  onBlur?: ((event: FocusEvent<HTMLElement>) => void) | undefined;
   onConflict: () => void;
+  onFocus?: (() => void) | undefined;
   /** Each change of what was typed for the product (`null` when nothing is), for the dialog to keep it while closed. */
   onDraftChange: (
     productId: string,
@@ -484,9 +487,11 @@ function AddCombinationRow({
 export function ProductVariantConfigurationForm({
   configuration,
   draft,
+  onBlur,
   onConflict,
   onConfigured,
   onDraftChange,
+  onFocus,
   onSkuCleared,
   organizationId,
   product,
@@ -506,12 +511,15 @@ export function ProductVariantConfigurationForm({
   // the plan's limit refused the save (L1 of the corte 1.6): the way to the Pro goes with the text, which takes the focus
   const limitHelp = useLimitHelp();
   const saveErrorRef = useRef<HTMLDivElement>(null);
-  const focusLimit = useLimitFocus(saveErrorRef);
+  const focusSaveError = useLimitFocus(saveErrorRef);
   // a save swaps this form for the saved variants, so the warning is read once; the list behind the dialog reads its own
   const nearLimit = useNearLimit("variants");
   const freeableLine = useFreeableLine();
   // a failure of the warning's button, said under the warning
   const [clearError, setClearError] = useState<string | null>(null);
+  // the buttons are off while the command runs, which drops the focus on the page: the failure takes it
+  const clearErrorRef = useRef<HTMLDivElement>(null);
+  const focusClearError = useLimitFocus(clearErrorRef);
   // what the warning's button did, said after it: the SKU that was erased
   const [clearedNotice, setClearedNotice] = useState<string | null>(null);
   // picked options, typed values or combinations that were not saved yet
@@ -722,10 +730,10 @@ export function ProductVariantConfigurationForm({
         onConfigured(result.configuration, result.product);
       } catch (error: unknown) {
         setSaveError(variantErrorMessage(error));
+        focusSaveError();
         if (isLimitReached(error)) {
           // nothing changed on the server: the form stays as typed, with the way to the Pro
           limitHelp.show("variants");
-          focusLimit();
         } else if (rpcErrorCode(error) === "CONFLICT") {
           onConflict();
         }
@@ -736,7 +744,7 @@ export function ProductVariantConfigurationForm({
     [
       configuration.productVersion,
       defaultVariantHasSku,
-      focusLimit,
+      focusSaveError,
       limitHelp.show,
       onConflict,
       onConfigured,
@@ -779,6 +787,7 @@ export function ProductVariantConfigurationForm({
       );
     } catch (error: unknown) {
       setClearError(variantSkuErrorMessage(error));
+      focusClearError();
       // the variants are read again and this form stays as it is: the message stays, and the warning is there to try again
       if (rpcErrorCode(error) === "CONFLICT") {
         onConflict();
@@ -789,6 +798,7 @@ export function ProductVariantConfigurationForm({
   }, [
     configuration.productVersion,
     defaultVariant,
+    focusClearError,
     isPending,
     onConflict,
     onSkuCleared,
@@ -797,9 +807,12 @@ export function ProductVariantConfigurationForm({
   ]);
 
   return (
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: focus and blur bubble from the fields and notices inside; the handlers only watch where the focus is, so the panel can bring it back when this form leaves
     <form
       className="grid gap-4 border-border border-t px-(--card-spacing) pt-4"
       noValidate
+      onBlur={onBlur}
+      onFocus={onFocus}
       onSubmit={handleSubmit}
     >
       <div className="grid gap-0.5">
@@ -835,7 +848,11 @@ export function ProductVariantConfigurationForm({
           <AlertDescription>{clearedNotice}</AlertDescription>
         </Alert>
       ) : null}
-      {clearError ? <ResultAlert tone="error">{clearError}</ResultAlert> : null}
+      {clearError ? (
+        <ResultAlert ref={clearErrorRef} tone="error">
+          {clearError}
+        </ResultAlert>
+      ) : null}
 
       <FieldSet>
         <FieldLegend variant="label">Opções do produto</FieldLegend>
