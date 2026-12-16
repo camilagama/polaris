@@ -387,3 +387,39 @@ describe("a leitura das variantes que falha de passagem", () => {
     }
   });
 });
+
+describe("a leitura das variantes que falha de vez", () => {
+  it("diz que não carregou, uma vez, sem falar em salvar e sem repetir o pedido na frase", async () => {
+    getVariants.mockRejectedValue(new Error("falha sem código"));
+    render(
+      <StaticOrganizationProvider
+        organization={{
+          id: "o1",
+          name: "Loja",
+          role: "owner",
+          timezone: "UTC",
+        }}
+      >
+        <ProductVariantsPanel
+          configurationDraft={null}
+          focusVariantId={null}
+          onConfigurationDraftChange={noop}
+          onProductUpdated={noop}
+          organizationId="o1"
+          product={{ id: "p1" } as ProductReadModel}
+        />
+      </StaticOrganizationProvider>
+    );
+
+    expect(
+      await screen.findByText("Não foi possível carregar as variantes.")
+    ).not.toBeNull();
+    expect(screen.getAllByText(/Não foi possível carregar/)).toHaveLength(1);
+    expect(screen.queryByText(/salvar/)).toBeNull();
+    expect(screen.queryByText(/Tente novamente/)).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: "Tentar novamente" })
+    ).toHaveLength(1);
+    cleanup();
+  });
+});
