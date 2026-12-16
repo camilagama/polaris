@@ -25,6 +25,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 import { Input } from "@/ui/input";
 import { NewTabHint } from "@/ui/new-tab-hint";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   ConnectionRequiredDialogNotice,
@@ -34,6 +35,7 @@ import {
 import { useConnectionOnline } from "../lib/browser-connection";
 import { closedStorePath } from "../lib/closed-store-path";
 import { useCurrentOrganization } from "../lib/current-organization";
+import { focusIsLost } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import {
@@ -54,6 +56,7 @@ import {
   CONFIRMATION_LABEL_LEAD,
   NAME_MISSING_TEXT,
   OTHER_DEVICES_TEXT,
+  QUEUE_UNREADABLE_TEXT,
   type QueueState,
   queueNotice,
 } from "./closure-model";
@@ -94,11 +97,24 @@ function Warnings({
   );
 }
 
-function QueueLines({ queue }: { queue: QueueState }) {
+interface QueueLinesProps {
+  onRetry: () => void;
+  queue: QueueState;
+  rereading: boolean;
+}
+
+function QueueLines({ onRetry, queue, rereading }: QueueLinesProps) {
   const notice = queueNotice(queue);
   return (
     <div className="grid gap-2" id={QUEUE_ID}>
-      {notice.lines.length > 0 ? (
+      {queue.kind === "unreadable" ? (
+        <ReadErrorNotice
+          busy={rereading}
+          message={QUEUE_UNREADABLE_TEXT}
+          onRetry={onRetry}
+        />
+      ) : null}
+      {queue.kind !== "unreadable" && notice.lines.length > 0 ? (
         <Alert role="status" variant="warning">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription>
@@ -223,7 +239,9 @@ function CloseDialog({
   storeName,
 }: CloseDialogProps) {
   const online = useConnectionOnline();
-  const queue = useDeviceQueue(organizationId, open);
+  const [attempt, setAttempt] = useState(0);
+  const [rereading, setRereading] = useState(false);
+  const queue = useDeviceQueue(organizationId, open, attempt);
   const renewal = useClosureRenewal(organizationId, open, billingSelfService);
   const [typed, setTyped] = useState("");
   const [sending, setSending] = useState(false);
@@ -231,6 +249,8 @@ function CloseDialog({
   // a second tap lands before React draws the disabled button
   const sendingRef = useRef(false);
   const refusalRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const rereadAskedRef = useRef<boolean>(false);
   const gate = closeGate({ online, queue, storeName, typed });
 
   // Each refusal is a new object, so a second one with the same text lands here again. The effect runs after the commit
@@ -241,6 +261,36 @@ function CloseDialog({
       refusalRef.current?.focus();
     }
   }, [refusal]);
+
+  useEffect(() => {
+    if (!open) {
+      rereadAskedRef.current = false;
+      setAttempt(0);
+      setRereading(false);
+    }
+  }, [open]);
+
+  // A read the person asked for ended: the button stays where it is when it failed again; when it worked the notice
+  // is gone and, unless the person already went to another control, the dialog's title takes the focus.
+  useEffect(() => {
+    if (!rereadAskedRef.current) {
+      return;
+    }
+    rereadAskedRef.current = false;
+    setRereading(false);
+    if (queue.kind !== "unreadable" && focusIsLost()) {
+      titleRef.current?.focus();
+    }
+  }, [queue]);
+
+  const handleReread = useCallback(() => {
+    if (rereadAskedRef.current) {
+      return;
+    }
+    rereadAskedRef.current = true;
+    setRereading(true);
+    setAttempt((before) => before + 1);
+  }, []);
 
   const handleTyped = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     setTyped(event.target.value);
@@ -301,14 +351,20 @@ function CloseDialog({
       <DialogContent layout="form" showCloseButton={!sending}>
         <DialogForm onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>{closeDialogTitle(storeName)}</DialogTitle>
+            <DialogTitle className="focus-ring" ref={titleRef} tabIndex={-1}>
+              {closeDialogTitle(storeName)}
+            </DialogTitle>
           </DialogHeader>
           <DialogBody>
             <Warnings
               billingSelfService={billingSelfService}
               renewal={renewal}
             />
-            <QueueLines queue={queue} />
+            <QueueLines
+              onRetry={handleReread}
+              queue={queue}
+              rereading={rereading}
+            />
             <Field>
               <FieldLabel htmlFor={FIELD_ID}>
                 <span>

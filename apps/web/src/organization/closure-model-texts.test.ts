@@ -71,7 +71,7 @@ describe("the sentences of the closure, word for word", () => {
       "Conferindo as alterações guardadas neste aparelho…",
     ]);
     expect(queueNotice({ kind: "unreadable" }).lines).toEqual([
-      "Não foi possível conferir as alterações guardadas neste aparelho. Recarregue a página e tente novamente.",
+      "Não foi possível conferir as alterações guardadas neste aparelho.",
     ]);
   });
 });
