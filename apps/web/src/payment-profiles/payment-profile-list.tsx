@@ -8,7 +8,13 @@ import CreditCardIcon from "lucide-react/dist/esm/icons/credit-card";
 import LandmarkIcon from "lucide-react/dist/esm/icons/landmark";
 import QrCodeIcon from "lucide-react/dist/esm/icons/qr-code";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
-import { Fragment, type ReactNode, useCallback, useId } from "react";
+import {
+  type ComponentProps,
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useId,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { BlockHeader } from "@/ui/block-header";
@@ -286,7 +292,9 @@ function ProfileRow(props: ProfileRowProps) {
   );
 }
 
-interface ListBodyProps extends Omit<ProfileRowProps, "profile"> {
+interface ListBodyProps
+  extends Omit<ProfileRowProps, "profile">,
+    Pick<ComponentProps<typeof ReadErrorNotice>, "onBlur" | "onFocus"> {
   /** Some profile exists, archived or not: an empty list then means the filter, not an empty organization. */
   hasAnyProfile: boolean;
   loadError: string | null;
@@ -312,8 +320,10 @@ function ListBody({
   loadError,
   loading,
   notLoaded,
+  onBlur,
   onChangeLifecycle,
   onEdit,
+  onFocus,
   hasAnyProfile,
   online,
   onRetry,
@@ -341,7 +351,12 @@ function ListBody({
     // a list that could not be read is not an empty list: it says so, and offers to read again
     return (
       <UnframedState>
-        <ReadErrorNotice message={loadError} onRetry={onRetry} />
+        <ReadErrorNotice
+          message={loadError}
+          onBlur={onBlur}
+          onFocus={onFocus}
+          onRetry={onRetry}
+        />
       </UnframedState>
     );
   }
