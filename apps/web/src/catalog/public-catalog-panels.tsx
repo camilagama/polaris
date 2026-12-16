@@ -41,6 +41,7 @@ import {
   publicUrl,
   slugFromName,
 } from "./public-catalog-model";
+import { HIDE_ALL_ID, SHOW_ALL_ID } from "./public-catalog-command-focus";
 import { LoadMoreButton, useListPage } from "./screen-parts";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { cn } from "@/lib/utils";
@@ -518,6 +519,7 @@ export function ProductsCard(props: ProductsCardProps) {
               disabled={
                 props.pending || (allShown && showAllReason === undefined)
               }
+              id={SHOW_ALL_ID}
               onClick={handleShowAll}
               size="sm"
               type="button"
@@ -532,6 +534,7 @@ export function ProductsCard(props: ProductsCardProps) {
                 props.pending ||
                 (shownCount === 0 && hideAllReason === undefined)
               }
+              id={HIDE_ALL_ID}
               onClick={handleHideAll}
               size="sm"
               type="button"
