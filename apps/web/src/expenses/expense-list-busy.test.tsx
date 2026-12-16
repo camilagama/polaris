@@ -93,9 +93,9 @@ describe("a lista de Despesas: os botões de baixo esperam a leitura e o comando
 
   it("lendo a página seguinte, o botão diz Carregando… e fica desligado", () => {
     renderList({ isLoadingMore: true });
-    expect(isOff(screen.getByRole("button", { name: "Carregando…" }))).toBe(
-      true
-    );
+    const button = screen.getByRole("button", { name: "Carregando…" });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(isOff(button)).toBe(false);
   });
 
   it("com um Anular em curso, Carregar mais fica desligado", () => {

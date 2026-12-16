@@ -1,33 +1,30 @@
 import type { ExpenseReadModel } from "@polaris/contracts";
+import { type ComponentProps, useCallback } from "react";
 import {
-  type ComponentProps,
-  type FocusEvent,
-  useCallback,
-  useEffect,
-  useRef,
-} from "react";
+  type LoadMoreTitleFocus,
+  useLoadMoreFocus,
+} from "@/lib/use-load-more-focus";
+import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
-import { ListTotalFigureSkeleton } from "@/ui/list-total-footer";
 import { ListNoResult } from "@/ui/list-notice";
+import { ListTotalFigureSkeleton } from "@/ui/list-total-footer";
 import { Money } from "@/ui/money";
 import { RowMenu } from "@/ui/row-menu";
 import { RowSkeleton } from "@/ui/skeleton";
-import { H2_CLASS } from "@/ui/title-class";
-import { useMediaQuery } from "@/lib/use-mobile";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { quantityText } from "../lib/count-text";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { sumBrlAmounts } from "../lib/sum-brl";
-import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { LoadError } from "./expense-fields";
 import { formatMonthLabel } from "./expense-model";
 import type { ExpenseFilters, ExpenseListState } from "./use-expense-list";
-import { SUPPORT_CLASS } from "@/ui/title-class";
 
 function countLabel(count: number): string {
   return quantityText(count, "despesa", "despesas");
@@ -178,10 +175,10 @@ function VoidMenu({
 }
 
 interface ExpenseRowProps {
-  /** Below 30 rem: "Editar" is the first item of the "…" menu, not a button. */
-  narrow: boolean;
   busyKey: string | null;
   expense: ExpenseReadModel;
+  /** Below 30 rem: "Editar" is the first item of the "…" menu, not a button. */
+  narrow: boolean;
   onEdit: (expense: ExpenseReadModel) => void;
   onRestore: (expense: ExpenseReadModel) => void;
   onVoid: (expense: ExpenseReadModel) => void;
@@ -286,74 +283,20 @@ function ExpenseRow({
   );
 }
 
-interface LoadMoreTitleFocus {
-  onBlur: (event: FocusEvent<HTMLElement>) => void;
-  onFocus: () => void;
-}
-
 interface ExpenseListProps {
   busyKey: string | null;
   filters: ExpenseFilters;
+  /** The focus handlers of "Carregar mais": the page sends the focus to its title when the button leaves with no new row. */
+  loadMoreFocus?: LoadMoreTitleFocus;
   onClearFilters: () => void;
   onEdit: (expense: ExpenseReadModel) => void;
   onLoadMore: () => void;
   onRestore: (expense: ExpenseReadModel) => void;
   onRetry: () => void;
   onVoid: (expense: ExpenseReadModel) => void;
-  /** The focus handlers of "Carregar mais": the page sends the focus to its title when the button leaves with no new row. */
-  loadMoreFocus?: LoadMoreTitleFocus;
   /** The focus handlers of the retry button: the page sends the focus to its title when the notice leaves. */
   retryFocus?: Pick<ComponentProps<typeof LoadError>, "onBlur" | "onFocus">;
   state: ExpenseListState;
-}
-
-/**
- * "Carregar mais" never drops the focus: it stays `aria-disabled` while the page is read, so it keeps the focus, and
- * when the rows arrive the focus goes to the first control of the first new row, only if it was still on the button
- * (a person who moved to a filter keeps it there). A failed read leaves it on the button; a page with no new row
- * leaves it to the page's title hook.
- */
-function useLoadMoreFocus(
-  state: ExpenseListState,
-  pageFocus: LoadMoreTitleFocus | undefined
-) {
-  const root = useRef<HTMLDivElement>(null);
-  const held = useRef(false);
-  const shownBefore = useRef(0);
-  const wasLoading = useRef<boolean>(false);
-  const { error, expenses, isLoadingMore } = state;
-  const shown = expenses.length;
-  useEffect(() => {
-    if (isLoadingMore) {
-      shownBefore.current = shown;
-    } else if (wasLoading.current && error === null && held.current) {
-      const row =
-        root.current?.querySelectorAll("[data-expense-id]")[
-          shownBefore.current
-        ];
-      const control = row?.querySelector<HTMLElement>("button");
-      if (control !== null && control !== undefined) {
-        held.current = false;
-        control.focus();
-      }
-    }
-    wasLoading.current = isLoadingMore;
-  }, [error, isLoadingMore, shown]);
-  const onFocus = useCallback(() => {
-    held.current = true;
-    pageFocus?.onFocus();
-  }, [pageFocus]);
-  const onBlur = useCallback(
-    (event: FocusEvent<HTMLButtonElement>) => {
-      const target = event.currentTarget;
-      if (target.isConnected && !target.disabled) {
-        held.current = false;
-      }
-      pageFocus?.onBlur(event);
-    },
-    [pageFocus]
-  );
-  return { onBlur, onFocus, root };
 }
 
 /** With a category on, "Limpar filtros" takes its pill out in one touch; the status is the segmented, which stays. */
@@ -400,7 +343,13 @@ export function ExpenseList({
   state,
 }: ExpenseListProps) {
   const { expenses, isLoading } = state;
-  const moreFocus = useLoadMoreFocus(state, loadMoreFocus);
+  const moreFocus = useLoadMoreFocus({
+    failed: state.error !== null,
+    loading: state.isLoadingMore,
+    pageFocus: loadMoreFocus,
+    rowCount: expenses.length,
+    rowSelector: "[data-expense-id]",
+  });
   const handleLoadMore = useCallback(() => {
     if (!state.isLoadingMore) {
       onLoadMore();
