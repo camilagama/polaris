@@ -232,10 +232,28 @@ describe.each(SCREENS)(
       await settle();
 
       expect(screen.getByRole("alert")).toBeTruthy();
-      const active = document.activeElement;
-      expect(active).not.toBe(document.body);
-      expect(active === title() || active === screen.getByRole("alert")).toBe(
-        true
+      expect(document.activeElement).toBe(screen.getByRole("alert"));
+    });
+
+    it("quem largou o título sem ir a outro controle fica onde está", async () => {
+      await openUnavailable();
+      const read = hold<AuthMethodsView | null>(mocks.loadAuthMethods);
+      fireEvent.click(retryButton());
+      await settle();
+      expect(document.activeElement).toBe(title());
+      act(() => {
+        title().blur();
+      });
+      await settle();
+      expect(document.activeElement).toBe(document.body);
+
+      act(() => {
+        read.resolve(READY);
+      });
+      await settle();
+
+      expect(document.activeElement).toBe(
+        arrival === "title" ? document.body : arrived()
       );
     });
 

@@ -874,14 +874,30 @@ export function EntryGate({
   const { title: titleRef } = focus;
   const onGateTitle = useRef(false);
   useEffect(() => {
-    const track = (event: Event) => {
+    const enter = (event: Event) => {
       onGateTitle.current = event.target === titleRef.current;
     };
-    document.addEventListener("focusin", track);
-    return () => document.removeEventListener("focusin", track);
+    // a title that is removed under the focus may also blur: by the microtask it is gone, and that is not the person leaving it
+    const leave = (event: Event) => {
+      const { target } = event;
+      if (target !== titleRef.current) {
+        return;
+      }
+      queueMicrotask(() => {
+        if (target instanceof Node && target.isConnected) {
+          onGateTitle.current = false;
+        }
+      });
+    };
+    document.addEventListener("focusin", enter);
+    document.addEventListener("focusout", leave);
+    return () => {
+      document.removeEventListener("focusin", enter);
+      document.removeEventListener("focusout", leave);
+    };
   }, [titleRef]);
   const ready = methods.state === "ready";
-  // the screen that comes in is another tree, so the title that held the focus is gone: its own title takes it,
+  // the screen that comes in may be another tree, so the title that held the focus is gone: its own title takes it,
   // unless that screen already put the focus somewhere (child effects run before this one)
   useEffect(() => {
     if (!(ready && onGateTitle.current)) {
