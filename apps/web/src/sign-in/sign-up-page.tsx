@@ -2,6 +2,7 @@ import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import {
   type FormEvent,
   type KeyboardEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useId,
@@ -70,9 +71,11 @@ import { TextLink } from "@/ui/text-link";
 function SignUpForm({
   google: googleOn,
   siteKey,
+  titleRef,
 }: {
   google: boolean;
   siteKey: string | null;
+  titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const challenge = useChallenge(siteKey, "signup");
   const formId = useId();
@@ -224,7 +227,12 @@ function SignUpForm({
   // the Google way off on the server: the button is off and the screen says why, as on `/entrar`
   const googleAlert = googleFailure ?? (googleOn ? null : GOOGLE_NOT_OFFERED);
   return (
-    <EntryScreen help support={SIGN_UP_SUPPORT} title={SIGN_UP_TITLE}>
+    <EntryScreen
+      help
+      support={SIGN_UP_SUPPORT}
+      title={SIGN_UP_TITLE}
+      titleRef={titleRef}
+    >
       {googleAlert ? (
         <EntryAlert key={googleAlert}>{googleAlert}</EntryAlert>
       ) : null}
@@ -357,7 +365,11 @@ export function SignUpPage() {
   return (
     <EntryGate help title={SIGN_UP_TITLE}>
       {(methods) => (
-        <SignUpForm google={methods.google} siteKey={methods.siteKey} />
+        <SignUpForm
+          google={methods.google}
+          siteKey={methods.siteKey}
+          titleRef={methods.titleRef}
+        />
       )}
     </EntryGate>
   );
