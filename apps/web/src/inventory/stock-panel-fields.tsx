@@ -1,5 +1,5 @@
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
-import { type ChangeEvent, useCallback } from "react";
+import { type ChangeEvent, type Ref, useCallback } from "react";
 import { UNIT_COST_EXAMPLE, UNIT_COST_LABEL } from "@/lib/cost-field-text";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -279,8 +279,18 @@ export function EditFields({
   );
 }
 
-export function FailureNotice({ failure }: { failure: StockFailure }) {
-  return <ResultAlert tone="error">{failure.message}</ResultAlert>;
+export function FailureNotice({
+  failure,
+  ref,
+}: {
+  failure: StockFailure;
+  ref?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <ResultAlert ref={ref} tone="error">
+      {failure.message}
+    </ResultAlert>
+  );
 }
 
 interface LockedNoticeProps {
@@ -288,6 +298,8 @@ interface LockedNoticeProps {
   failure: StockFailure;
   onDiscardCancel: () => void;
   onDiscardConfirm: () => void;
+  /** The notice takes the focus itself (`tabIndex` `-1`): the buttons that led here are off or gone. */
+  ref?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -300,9 +312,15 @@ export function LockedNotice({
   failure,
   onDiscardCancel,
   onDiscardConfirm,
+  ref,
 }: LockedNoticeProps) {
   return (
-    <Alert variant="destructive">
+    <Alert
+      className={ref ? "focus-ring" : undefined}
+      ref={ref}
+      tabIndex={ref ? -1 : undefined}
+      variant="destructive"
+    >
       <CircleAlertIcon aria-hidden="true" />
       <AlertDescription stacked>
         <p>{failure.message}</p>
