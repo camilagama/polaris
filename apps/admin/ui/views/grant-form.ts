@@ -143,6 +143,12 @@ export function grantForm(
     type: "text",
   });
 
+  const clearError = () => {
+    error.textContent = "";
+    for (const field of [key, value, hours, reason]) {
+      field.removeAttribute("aria-invalid");
+    }
+  };
   const renderValue = () => {
     const flag = context.flagKeys.includes(key.value);
     value = flag
@@ -158,6 +164,8 @@ export function grantForm(
           name: "valor",
           type: "text",
         });
+    value.addEventListener("input", clearError);
+    value.addEventListener("change", clearError);
     dom.fill(
       valueBox,
       dom.el(
@@ -169,10 +177,14 @@ export function grantForm(
     );
   };
   const count = () => {
-    counter.textContent = `${[...reason.value].length} de ${MAX_REASON_LENGTH} caracteres`;
+    counter.textContent = `${[...reason.value.trim()].length} de ${MAX_REASON_LENGTH} caracteres`;
   };
   key.addEventListener("change", renderValue);
   reason.addEventListener("input", count);
+  for (const field of [key, hours, reason]) {
+    field.addEventListener("input", clearError);
+    field.addEventListener("change", clearError);
+  }
   renderValue();
   const { prefill } = options;
   if (prefill !== null) {
@@ -218,10 +230,7 @@ export function grantForm(
   );
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    error.textContent = "";
-    for (const field of [key, value, hours, reason]) {
-      field.removeAttribute("aria-invalid");
-    }
+    clearError();
     const typed: Typed = {
       hours: hours.value.trim(),
       key: key.value,

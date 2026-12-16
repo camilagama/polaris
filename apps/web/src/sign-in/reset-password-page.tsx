@@ -68,6 +68,11 @@ export function ResetPasswordForm({
   const [phase, setPhase] = useState<ResetPhase>("form");
   const passwordRef = useRef<HTMLInputElement>(null);
 
+  const handlePassword = useCallback((value: string) => {
+    setPassword(value);
+    setPasswordError(null);
+  }, []);
+
   const submit = useCallback(
     async (event: FormEvent) => {
       event.preventDefault();
@@ -143,7 +148,7 @@ export function ResetPasswordForm({
           id={`${formId}-password`}
           label={NEW_PASSWORD_LABEL}
           name="new-password"
-          onChange={setPassword}
+          onChange={handlePassword}
           onToggle={toggleVisible}
           value={password}
           visible={visible}

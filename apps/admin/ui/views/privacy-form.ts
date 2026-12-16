@@ -1,6 +1,7 @@
 import type { Dom } from "../dom";
 import { hasControlCharacter } from "../dom";
 import type { Choices } from "../privacy";
+import { textCount } from "../text-count";
 import { isUuid } from "../uuid";
 
 /** The server's limit for a privacy note, a decision's note and a resolution (`MAX_PRIVACY_NOTE_LENGTH`). */
@@ -181,7 +182,10 @@ export function textField(
   label: string,
   max: number,
   hint?: string
-): Field<HTMLInputElement> & { clear: () => void } {
+): Field<HTMLInputElement> & {
+  clear: () => void;
+  set: (value: string) => void;
+} {
   const input = dom.el("input", {
     autocomplete: "off",
     id,
@@ -189,39 +193,22 @@ export function textField(
     spellcheck: "false",
     type: "text",
   });
-  const counter = dom.el(
-    "p",
-    { class: "hint", id: `${id}-contador` },
-    `0 de ${max} caracteres`
-  );
-  const overLimit = dom.el("p", {
-    "aria-live": "polite",
-    class: "sr-only",
-  });
-  let over = false;
-  const count = () => {
-    const { length } = [...input.value.trim()];
-    counter.textContent = `${length} de ${max} caracteres`;
-    if (length > max === over) {
-      return;
-    }
-    over = length > max;
-    overLimit.textContent = over
-      ? `${label}: passou do limite de ${max} caracteres.`
-      : "";
+  const { counter, count, warning } = textCount(dom, id, label, max);
+  input.addEventListener("input", () => count(input.value));
+  const set = (value: string) => {
+    input.value = value;
+    count(value);
   };
-  input.addEventListener("input", count);
-  const hints = [counter, overLimit];
+  const hints = [counter, warning];
   if (hint !== undefined) {
     hints.push(dom.el("p", { class: "hint", id: `${id}-dica` }, hint));
   }
   return {
     ...wrap(dom, id, label, input, hints),
-    /** Empties the field and its counter: setting the value by script fires no `input`. */
-    clear: () => {
-      input.value = "";
-      count();
-    },
+    /** Puts a value in the field and counts it again: setting the value by script fires no `input`. */
+    set,
+    /** Empties the field and its counter. */
+    clear: () => set(""),
   };
 }
 
