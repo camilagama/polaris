@@ -2,7 +2,7 @@ import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import SearchIcon from "lucide-react/dist/esm/icons/search";
 import ShoppingBagIcon from "lucide-react/dist/esm/icons/shopping-bag";
 import {
-  type KeyboardEvent,
+  type ComponentProps,
   useCallback,
   useEffect,
   useRef,
@@ -34,6 +34,7 @@ import { NewProductLink } from "./sale-fields";
 import type { Loadable } from "./sale-form-model";
 import {
   type PickerOption,
+  type PickerRead,
   pickerErrorMessage,
   pickerView,
   storeHasNothingToSell,
@@ -42,6 +43,10 @@ import {
 } from "./sale-variant-picker-model";
 
 const SEARCH_DELAY_MS = 250;
+
+type BaseUIKeyboardEvent = Parameters<
+  NonNullable<ComponentProps<typeof ComboboxInput>["onKeyDown"]>
+>[0];
 
 interface SearchResult {
   entries: readonly InventoryBalanceEntryReadModel[];
@@ -61,7 +66,7 @@ function useVariantSearch(
   withCover: boolean
 ) {
   const query = useDebouncedValue(text, SEARCH_DELAY_MS);
-  const [load, setLoad] = useState<Loadable<SearchResult>>({
+  const [load, setLoad] = useState<Loadable<PickerRead>>({
     status: "loading",
   });
   const [attempt, setAttempt] = useState(0);
@@ -72,8 +77,9 @@ function useVariantSearch(
     setLoad((previous) =>
       previous.status === "ready" ? previous : { status: "loading" }
     );
+    const answeredFor = variantSearchText(query);
     const search: Promise<SearchResult> = localSearch
-      ? localSearch(variantSearchText(query))
+      ? localSearch(answeredFor)
       : readWithRetry(
           (signal) =>
             orpcClient.inventory.listBalances(
@@ -88,7 +94,7 @@ function useVariantSearch(
     search
       .then((value) => {
         if (current) {
-          setLoad({ status: "ready", value });
+          setLoad({ status: "ready", value: { ...value, answeredFor } });
         }
       })
       .catch((error: unknown) => {
@@ -199,11 +205,8 @@ export function VariantSearch({
     localSearch,
     thumbs
   );
-  const view = pickerView(
-    load,
-    // The list follows the debounced text; the live message follows the list.
-    text
-  );
+  const view = pickerView(load, text);
+  const answerIsCurrent = view.kind !== "ready" || view.current;
   const options = view.kind === "ready" ? view.options : [];
   const selected =
     options.find((option) => option.id === selectedVariantId) ?? null;
@@ -245,16 +248,20 @@ export function VariantSearch({
     retry();
   }, [retry]);
   const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
+    (event: BaseUIKeyboardEvent) => {
       if (event.key === "Enter") {
         // Enter must never submit the whole sale from a search box; with an option highlighted, Base UI chooses it.
         event.preventDefault();
+        if (!answerIsCurrent) {
+          // the highlighted option belongs to the previous search: it is not chosen until the answer for the field arrives
+          event.preventBaseUIHandler();
+        }
       }
       if (event.key === "Escape" && !open && onCancel) {
         onCancel();
       }
     },
-    [onCancel, open]
+    [answerIsCurrent, onCancel, open]
   );
 
   return (
@@ -295,7 +302,9 @@ export function VariantSearch({
         </InputGroup>
         <ComboboxContent
           anchor={groupRef}
-          aria-busy={view.kind === "loading" || undefined}
+          aria-busy={
+            view.kind === "loading" || !answerIsCurrent ? true : undefined
+          }
         >
           <ComboboxEmpty>
             {view.kind === "loading" ? view.message : null}
