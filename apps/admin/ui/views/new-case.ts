@@ -2,6 +2,7 @@ import { PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { storeName } from "../dom";
 import { createNotice } from "../notice";
+import { textCount } from "../text-count";
 import type {
   OpenedSupportCase,
   OrganizationPage,
@@ -46,10 +47,11 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
     class: "field-error",
     id: "motivo-erro",
   });
-  const counter = dom.el(
-    "p",
-    { class: "hint", id: "motivo-contador" },
-    `0 de ${MAX_REASON_LENGTH} caracteres`
+  const { counter, count, warning } = textCount(
+    dom,
+    "motivo",
+    "Motivo",
+    MAX_REASON_LENGTH
   );
   const openButton = dom.el("button", { type: "submit" }, "Abrir atendimento");
   const form = dom.el(
@@ -61,6 +63,7 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
     dom.el("div", { class: "search-row" }, reason, openButton),
     reasonError,
     counter,
+    warning,
     dom.el(
       "p",
       { class: "hint", id: "motivo-dica" },
@@ -130,7 +133,7 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
 
   reason.addEventListener("input", () => {
     clearReasonError();
-    counter.textContent = `${[...reason.value.trim()].length} de ${MAX_REASON_LENGTH} caracteres`;
+    count(reason.value);
   });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
