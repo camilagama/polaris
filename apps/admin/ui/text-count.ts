@@ -1,8 +1,8 @@
 import type { Dom } from "./dom";
 
-export interface TextCount {
+interface TextCount {
   /** Counts a text again: writes the counter and, when the text crosses the limit, the warning. */
-  count: (text: string) => number;
+  count: (text: string) => void;
   /** The visible "N de M caracteres" line, with the id `${id}-contador`. */
   counter: HTMLElement;
   /** Says once, to a screen reader, that the text went over the limit; it has no id, so it is no part of `aria-describedby`. */
@@ -36,7 +36,6 @@ export function textCount(
         ? `${name}: passou do limite de ${max} caracteres.`
         : "";
     }
-    return length;
   };
   return { count, counter, warning };
 }
