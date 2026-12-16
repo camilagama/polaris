@@ -5,7 +5,7 @@ import type {
 } from "@polaris/contracts";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browserConnection } from "../lib/browser-connection";
 
@@ -152,6 +152,7 @@ describe("Categorias: the menu of another row keeps the focus", () => {
       name: "Arquivar categoria Seguro",
     });
     item.focus();
+    expect(focusQueue.length).toBeGreaterThan(0);
     flushFocus();
 
     expect(document.activeElement).toBe(item);
@@ -218,6 +219,7 @@ describe("Recorrentes: the menu of another row keeps the focus", () => {
       name: "Pausar despesa recorrente Internet",
     });
     item.focus();
+    expect(focusQueue.length).toBeGreaterThan(0);
     flushFocus();
 
     expect(document.activeElement).toBe(item);
@@ -233,10 +235,7 @@ describe("focusNoticeIfFocusLost on a drawn list", () => {
       <div id="menu-a" role="menu" aria-labelledby="trigger-a" tabindex="-1"><button id="item-a" role="menuitem" type="button">a</button></div>
       <div id="menu-b" role="menu" aria-labelledby="trigger-b" tabindex="-1"><button id="item-b" role="menuitem" type="button">b</button></div>
       <div id="notice" tabindex="-1"></div>`;
-    const notice = createRef<HTMLElement>();
-    (notice as { current: HTMLElement | null }).current =
-      document.getElementById("notice");
-    return notice;
+    return { current: document.getElementById("notice") };
   }
   const focusOn = (id: string) => document.getElementById(id)?.focus();
   const run = (notice: ReturnType<typeof drawList>) => {
@@ -266,6 +265,16 @@ describe("focusNoticeIfFocusLost on a drawn list", () => {
     const notice = drawList();
     document.getElementById("trigger-a")?.remove();
     focusOn("item-a");
+
+    run(notice);
+
+    expect(document.activeElement?.id).toBe("notice");
+  });
+
+  it("the notice takes it from a menu with no button to tie it to", () => {
+    const notice = drawList();
+    document.getElementById("menu-b")?.removeAttribute("aria-labelledby");
+    focusOn("item-b");
 
     run(notice);
 
