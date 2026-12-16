@@ -103,7 +103,7 @@ async function confirmDelete(hook: ReturnType<typeof mount>) {
 
 async function settle() {
   await act(async () => {
-    await Promise.resolve();
+    await new Promise<void>((resolve) => setImmediate(resolve));
   });
 }
 
