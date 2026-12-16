@@ -301,6 +301,7 @@ export function ProductMediaPanel({
   useHoldSwap(preparedFile !== null, UPLOAD_LABEL);
   const fileSelectionGeneration = useRef(0);
   const assetsVersion = useRef(0);
+  const listLoaded = useRef(false);
   const commandLock = useRef<boolean>(false);
   const focusRequest = useRef<FocusRequest | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -318,10 +319,11 @@ export function ProductMediaPanel({
       if (refusal) {
         // the refusal's reason stays; only a text still on screen from it changes, never a newer message
         setError((shown) => (shown === refusal.shown ? refusal.unread : shown));
-      } else if (quiet) {
+      } else if (quiet && listLoaded.current) {
         setError(message);
-      } else {
-        // the first read that fails is not an empty list: it says why and offers "Tentar novamente"
+      }
+      if (!(quiet && listLoaded.current)) {
+        // a list that never loaded is not an empty list: it says why and offers "Tentar novamente"
         setLoadError(message);
       }
     },
@@ -336,16 +338,22 @@ export function ProductMediaPanel({
         setIsLoading(true);
       }
       try {
-        const result = await listProductMedia({
-          organizationId,
-          productId: product.id,
-        });
+        const result = await readWithRetry(
+          (signal) =>
+            listProductMedia({
+              organizationId,
+              productId: product.id,
+              signal,
+            }),
+          { isCurrent: () => version === assetsVersion.current }
+        );
         // A newer list, or the answer of a command, already replaced this one.
         if (version === assetsVersion.current) {
+          listLoaded.current = true;
           setAssets(result.media);
+          setLoadError(null);
           if (!quiet) {
             setError(null);
-            setLoadError(null);
           }
         }
       } catch (cause: unknown) {
@@ -353,7 +361,8 @@ export function ProductMediaPanel({
           showReadFailure(mediaFailure("list", cause).message, quiet, refusal);
         }
       } finally {
-        if (!quiet) {
+        // only the read that is current ends the skeleton: a replaced one must not show an empty list for the next
+        if (version === assetsVersion.current) {
           setIsLoading(false);
         }
       }
@@ -362,7 +371,12 @@ export function ProductMediaPanel({
   );
 
   useEffect(() => {
+    listLoaded.current = false;
     loadAssets();
+    return () => {
+      // leaving the screen makes the read in progress, and its retries, no longer current
+      assetsVersion.current += 1;
+    };
   }, [loadAssets, reloadVersion]);
 
   // Moves focus after a command or a confirmation step, once the buttons it
