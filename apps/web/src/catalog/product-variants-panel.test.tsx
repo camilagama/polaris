@@ -17,6 +17,10 @@ import { StaticOrganizationProvider } from "../lib/current-organization";
 import { ProductVariantsPanel } from "./product-variants-panel";
 import { emptyConfigurationDraft } from "./product-variants-model";
 
+const COULD_NOT_LOAD = /Não foi possível carregar/;
+const SAVE_WORD = /salvar/;
+const RETRY_ASK = /Tente novamente/;
+
 const getVariants = vi.hoisted(() => vi.fn());
 const configureVariants = vi.hoisted(() => vi.fn());
 
@@ -385,5 +389,40 @@ describe("a leitura das variantes que falha de passagem", () => {
       cleanup();
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a leitura das variantes que falha de vez", () => {
+  it("diz que não carregou, uma vez, sem falar em salvar e sem repetir o pedido na frase", async () => {
+    getVariants.mockRejectedValue(new Error("falha sem código"));
+    render(
+      <StaticOrganizationProvider
+        organization={{
+          id: "o1",
+          name: "Loja",
+          role: "owner",
+          timezone: "UTC",
+        }}
+      >
+        <ProductVariantsPanel
+          configurationDraft={null}
+          focusVariantId={null}
+          onConfigurationDraftChange={noop}
+          onProductUpdated={noop}
+          organizationId="o1"
+          product={{ id: "p1" } as ProductReadModel}
+        />
+      </StaticOrganizationProvider>
+    );
+
+    expect(
+      await screen.findByText("Não foi possível carregar as variantes.")
+    ).not.toBeNull();
+    expect(screen.getAllByText(COULD_NOT_LOAD)).toHaveLength(1);
+    expect(screen.queryByText(SAVE_WORD)).toBeNull();
+    expect(screen.queryByText(RETRY_ASK)).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: "Tentar novamente" })
+    ).toHaveLength(1);
   });
 });
