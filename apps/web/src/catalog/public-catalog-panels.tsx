@@ -564,15 +564,18 @@ export function ProductsCard(props: ProductsCardProps) {
         ) : (
           <>
             <ProductSearch fill onChange={setQuery} value={query} />
-            {/* "Mostrar todos" and "Tirar todos" keep acting on every active product, not on the search */}
-            {query.trim() !== "" && found.length > 0 ? (
-              <p aria-live="polite" className={SUPPORT_CLASS}>
-                {listCountText(found.length, products.length, query, [
-                  "produto",
-                  "produtos",
-                ])}
-              </p>
-            ) : null}
+            {/* "Mostrar todos" and "Tirar todos" keep acting on every active product, not on the search. The count region is always in the tree so a screen reader announces the first count put into it; empty it is `absolute`, which leaves no gap row and, unlike `display: none`, stays in the accessibility tree. */}
+            <p
+              aria-live="polite"
+              className={cn(SUPPORT_CLASS, "empty:absolute")}
+            >
+              {query.trim() !== "" && found.length > 0
+                ? listCountText(found.length, products.length, query, [
+                    "produto",
+                    "produtos",
+                  ])
+                : null}
+            </p>
           </>
         )}
         {products.length > 0 && found.length === 0 ? (
