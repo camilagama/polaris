@@ -10,6 +10,8 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GoalHistoryBody } from "./goal-history";
 
+const BOX_NAME = /^Mudanças da meta /;
+
 const targetChanges = vi.hoisted(() => vi.fn());
 
 vi.mock("../lib/orpc", () => ({
@@ -79,7 +81,7 @@ function retryButtons() {
 }
 
 function boxes() {
-  return screen.getAllByRole("group", { name: "Mudanças da meta" });
+  return screen.getAllByRole("group", { name: BOX_NAME });
 }
 
 function focusFirstRetry() {
