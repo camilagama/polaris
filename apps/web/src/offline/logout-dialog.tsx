@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { countText } from "@/lib/count-text";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
@@ -83,6 +90,19 @@ export function LogoutDialog({
     backToAsk.current = true;
     setConfirming(false);
   }, []);
+  const handleConfirmKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (!busy) {
+        keep();
+      }
+    },
+    [busy, keep]
+  );
   const confirmDiscard = useCallback(() => {
     setConfirming(false);
     onDiscard();
@@ -122,9 +142,11 @@ export function LogoutDialog({
       {confirming ? (
         // A named block for the focus to land on, not a form section: no fieldset (it would also switch its buttons off).
         // biome-ignore lint/a11y/useSemanticElements: see above
+        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: Esc is caught where the focus is, like InlineConfirm; the box is focusable (tabIndex -1)
         <div
           aria-labelledby={phraseId}
           className="focus-ring grid gap-3"
+          onKeyDown={handleConfirmKeyDown}
           ref={confirmRef}
           role="group"
           tabIndex={-1}
@@ -132,6 +154,9 @@ export function LogoutDialog({
           <ResultAlert sentenceId={phraseId} tone="error">
             {discardText(sending, total)}
           </ResultAlert>
+          <Button onClick={keep} type="button" variant="outline">
+            Voltar
+          </Button>
           <Button
             disabled={busy}
             onClick={confirmDiscard}
@@ -139,9 +164,6 @@ export function LogoutDialog({
             variant="destructive"
           >
             Descartar e sair
-          </Button>
-          <Button onClick={keep} type="button" variant="outline">
-            Voltar
           </Button>
         </div>
       ) : (

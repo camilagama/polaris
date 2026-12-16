@@ -33,6 +33,7 @@ import { ImageRowSkeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "@/ui/slow-read-note";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
+import { focusIsLost } from "../lib/focus";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
   listProductMedia,
@@ -195,9 +196,26 @@ function variantLabel(variant: {
   return values.length > 0 ? values.join(" / ") : DEFAULT_VARIANT_TEXT;
 }
 
+// the picker button is off while a photo is prepared: a browser may leave it as the active element, drop the focus to the page, or leave it on the dialog that holds the panel
+function focusIsLostOnPicker(picker: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  return (
+    focusIsLost() ||
+    active === picker ||
+    (active !== null && active === picker?.closest("[role='dialog']"))
+  );
+}
+
+function focusPicker(picker: HTMLButtonElement | null, onlyIfLost: boolean) {
+  if (!onlyIfLost || focusIsLostOnPicker(picker)) {
+    picker?.focus({ preventScroll: true });
+  }
+}
+
 type FocusRequest =
   | { assetId: string; fallbacks: readonly string[]; type: "item" }
   | { type: "file" }
+  | { ifLost: boolean; type: "picker" }
   | { type: "heading" }
   | { type: "upload" };
 
@@ -471,6 +489,7 @@ export function ProductMediaPanel({
   );
   const listHeadingRef = listRetryFocus.title;
   const imagesBusy = running !== null || isUploading;
+  const focusBlocked = imagesBusy || isPreparing;
 
   const { read: variantsRead, retry: retryVariants } = useProductVariants(
     organizationId,
@@ -552,11 +571,13 @@ export function ProductMediaPanel({
   // targets are enabled again (a disabled button cannot take focus).
   useEffect(() => {
     const request = focusRequest.current;
-    if (!request || imagesBusy) {
+    if (!request || focusBlocked) {
       return;
     }
     focusRequest.current = null;
-    if (request.type === "file") {
+    if (request.type === "picker") {
+      focusPicker(fileButtonRef.current, request.ifLost);
+    } else if (request.type === "file") {
       fileButtonRef.current?.focus();
       fileButtonRef.current?.scrollIntoView?.({ block: "center" });
     } else if (request.type === "heading") {
@@ -662,6 +683,7 @@ export function ProductMediaPanel({
         setError(mediaFailure("prepare", cause).message);
       } finally {
         if (generation === fileSelectionGeneration.current) {
+          focusRequest.current ??= { ifLost: true, type: "picker" };
           setIsPreparing(false);
         }
       }
@@ -953,6 +975,7 @@ export function ProductMediaPanel({
     setIsPreparing(false);
     setError(null);
     setNotice(replacementAbandonedText);
+    focusRequest.current = { ifLost: false, type: "picker" };
   }, []);
 
   let uploadButtonLabel = UPLOAD_LABEL;

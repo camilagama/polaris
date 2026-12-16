@@ -109,6 +109,8 @@ interface ActionsProps {
   onConfirm: () => void;
   /** Set while the attempt is locked and the discard was not asked yet: the outline button after the retry. */
   onDiscardRequest: (() => void) | undefined;
+  /** The discard button: "Manter movimento" gives the focus back to it. */
+  discardRequestRef: RefObject<HTMLButtonElement | null>;
   onReview: () => void;
   submitting: boolean;
   blocked: boolean;
@@ -120,6 +122,7 @@ function Actions({
   blockId,
   closable,
   confirming,
+  discardRequestRef,
   label,
   locked,
   onBack,
@@ -162,7 +165,12 @@ function Actions({
       </div>
       {onDiscardRequest ? (
         <div>
-          <Button onClick={onDiscardRequest} type="button" variant="ghost">
+          <Button
+            onClick={onDiscardRequest}
+            ref={discardRequestRef}
+            type="button"
+            variant="ghost"
+          >
             Descartar esta tentativa
           </Button>
         </div>
@@ -186,6 +194,20 @@ function useFocusRefusedField(
       focus(refusedField);
     }
   }, [focus, refusedField]);
+}
+
+/**
+ * The focus fell with the control that went off (or is on the page itself), or sits where the panel leaves it on its
+ * own: no control of the person's choosing has it.
+ */
+function focusIsLost(...resting: Array<HTMLElement | null>): boolean {
+  const active = document.activeElement;
+  return (
+    !(active instanceof HTMLElement) ||
+    active === document.body ||
+    resting.includes(active) ||
+    active.matches(":disabled")
+  );
 }
 
 /** Why the buttons of the list are off while this panel is open: they point at it with `aria-describedby`. */
@@ -246,6 +268,8 @@ export function StockCommandPanel({
   const statusRef: RefObject<HTMLDivElement | null> = useRef(null);
   const panelRef: RefObject<HTMLDivElement | null> = useRef(null);
   const summaryRef: RefObject<HTMLElement | null> = useRef(null);
+  const noticeRef: RefObject<HTMLDivElement | null> = useRef(null);
+  const discardRequestRef: RefObject<HTMLButtonElement | null> = useRef(null);
   const prefix = `stock-${target.variantId}-${action}`;
   const focus = useCallback(
     (field: StockFieldName | null) => {
@@ -266,15 +290,41 @@ export function StockCommandPanel({
   );
   const labels = STOCK_ACTION_LABELS[action];
 
+  /** The first field, or the panel itself when the action is blocked and no field can take focus. */
+  const focusEntry = useCallback(
+    (at: StockAction, on: StockTarget) => {
+      if (stockActionBlock(at, on) === null) {
+        focus(STOCK_FIELD_ORDER[at][0] ?? null);
+      } else {
+        panelRef.current?.focus();
+      }
+    },
+    [focus]
+  );
   useEffect(() => {
-    // Opening the panel moves focus into it: the first field, or the panel
-    // itself when the action is blocked and no field can take focus.
-    if (stockActionBlock(action, target) === null) {
-      focus(STOCK_FIELD_ORDER[action][0] ?? null);
-    } else {
-      panelRef.current?.focus();
+    // Opening the panel moves focus into it
+    focusEntry(action, target);
+  }, [action, focusEntry, target]);
+  // Counts the answers of the command that ask for the notice to take the focus. A state, not a timer: the answer
+  // arrives outside an event, so the commit that draws the notice can come after any timer.
+  const [noticeAsked, setNoticeAsked] = useState(0);
+  const focusNotice = useCallback(
+    () => setNoticeAsked((count) => count + 1),
+    []
+  );
+  useEffect(() => {
+    // The confirm button is off while the command runs, which drops the focus on the page: a refusal without a field or
+    // a doubt takes it here, unless the person went to another control. The later read that completes the sentence
+    // does not ask, so it does not move the focus.
+    const notice = noticeRef.current;
+    if (
+      noticeAsked > 0 &&
+      notice &&
+      focusIsLost(panelRef.current, summaryRef.current)
+    ) {
+      notice.focus();
     }
-  }, [action, focus, target]);
+  }, [noticeAsked]);
 
   const reviewing = state.step === "confirming";
   useEffect(() => {
@@ -314,20 +364,23 @@ export function StockCommandPanel({
     () => onInformCost?.(state.target),
     [onInformCost, state.target]
   );
-  const handleDiscardRequest = useCallback(
-    () => setState((current) => requestDiscardStock(current)),
-    []
-  );
-  const handleDiscardCancel = useCallback(
-    () => setState((current) => cancelDiscardStock(current)),
-    []
-  );
+  // the button that was touched leaves with its step: the question takes the focus, never the destructive button, so a
+  // repeated Enter cannot discard; on the way back the focus returns to the button that asked
+  const handleDiscardRequest = useCallback(() => {
+    setState((current) => requestDiscardStock(current));
+    focusLater(() => noticeRef.current?.focus());
+  }, []);
+  const handleDiscardCancel = useCallback(() => {
+    setState((current) => cancelDiscardStock(current));
+    focusLater(() => discardRequestRef.current?.focus());
+  }, []);
   const handleDiscardConfirm = useCallback(() => {
     const fresh = discardLockedStock(state);
     if (fresh !== null) {
       setState(fresh);
+      focusLater(() => focusEntry(fresh.action, fresh.target));
     }
-  }, [state]);
+  }, [focusEntry, state]);
 
   const refreshBalance = useCallback(
     async (failure: StockFailure) => {
@@ -370,9 +423,10 @@ export function StockCommandPanel({
         local.runtime.syncNow().catch(() => undefined);
       } catch (error) {
         setState((current) => stockQueueFailed(current, error));
+        focusNotice();
       }
     },
-    [local]
+    [focusNotice, local]
   );
 
   const afterFailure = useCallback(
@@ -400,6 +454,7 @@ export function StockCommandPanel({
     const route = stockConfirmRoute(state, local !== undefined);
     if (route === "refuse") {
       setState(costRefusedOffline(state));
+      focusNotice();
       return;
     }
     const prepared = prepareStockSubmission({
@@ -434,11 +489,20 @@ export function StockCommandPanel({
     } catch (error) {
       const failure = mapStockError(state.action, error);
       setState((current) => applyStockFailure(current, failure));
+      focusNotice();
       afterFailure(failure);
     } finally {
       inFlight.current = false;
     }
-  }, [afterFailure, confirmOnDevice, local, onBalance, organizationId, state]);
+  }, [
+    afterFailure,
+    confirmOnDevice,
+    focusNotice,
+    local,
+    onBalance,
+    organizationId,
+    state,
+  ]);
   const handleConfirmEvent = useCallback(() => {
     handleConfirm().catch(() => undefined);
   }, [handleConfirm]);
@@ -597,7 +661,7 @@ export function StockCommandPanel({
           </section>
         ) : null}
         {submission.phase === "failed" && submission.failure.field === null ? (
-          <FailureNotice failure={submission.failure} />
+          <FailureNotice failure={submission.failure} ref={noticeRef} />
         ) : null}
         {submission.phase === "locked" ? (
           <LockedNotice
@@ -605,6 +669,7 @@ export function StockCommandPanel({
             failure={submission.failure}
             onDiscardCancel={handleDiscardCancel}
             onDiscardConfirm={handleDiscardConfirm}
+            ref={noticeRef}
           />
         ) : null}
         <Actions
@@ -612,6 +677,7 @@ export function StockCommandPanel({
           blocked={block !== null}
           closable={canCloseStock(state)}
           confirming={confirming}
+          discardRequestRef={discardRequestRef}
           label={stockSubmitLabel(state)}
           locked={locked}
           onBack={handleBack}
