@@ -123,6 +123,7 @@ function SignUpForm({
   const handlePassword = useCallback(
     (value: string) => {
       setPassword(value);
+      setPasswordError(null);
       followPassword(value);
     },
     [followPassword]

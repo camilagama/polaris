@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Button } from "@/ui/button";
 import { documentTitle } from "../app-shell/navigation-model";
+import { isCompleteEmail } from "./entry-progressive";
 import {
   BackToSignIn,
   ChallengeArea,
@@ -61,6 +62,13 @@ function ForgotRequest({
     }
   }, [focusOnMount]);
 
+  const handleEmail = useCallback((value: string) => {
+    setEmail(value);
+    if (isCompleteEmail(value)) {
+      setEmailError(null);
+    }
+  }, []);
+
   const submit = useCallback(
     async (event: FormEvent) => {
       event.preventDefault();
@@ -108,7 +116,7 @@ function ForgotRequest({
           id={`${formId}-email`}
           label={EMAIL_LABEL}
           name="email"
-          onChange={setEmail}
+          onChange={handleEmail}
           value={email}
         />
         <ChallengeArea

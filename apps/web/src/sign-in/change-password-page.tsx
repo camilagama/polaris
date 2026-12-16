@@ -175,6 +175,15 @@ export function ChangePasswordForm() {
     return () => clearTimeout(timer);
   }, [pause]);
 
+  const changeCurrent = useCallback((value: string) => {
+    setCurrent(value);
+    setCurrentError(null);
+  }, []);
+  const changeNext = useCallback((value: string) => {
+    setNext(value);
+    setNextError(null);
+  }, []);
+
   const submit = useCallback(
     async (event: FormEvent) => {
       event.preventDefault();
@@ -311,7 +320,7 @@ export function ChangePasswordForm() {
                   id={currentId}
                   label={CURRENT_PASSWORD_LABEL}
                   name="current-password"
-                  onChange={setCurrent}
+                  onChange={changeCurrent}
                   onToggle={toggleCurrent}
                   value={current}
                   visible={currentVisible}
@@ -323,7 +332,7 @@ export function ChangePasswordForm() {
                   id={nextId}
                   label={NEW_PASSWORD_LABEL}
                   name="new-password"
-                  onChange={setNext}
+                  onChange={changeNext}
                   onToggle={toggleNext}
                   value={next}
                   visible={nextVisible}
