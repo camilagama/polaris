@@ -1,7 +1,14 @@
 import CheckIcon from "lucide-react/dist/esm/icons/check";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { type ReactNode, useCallback, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { MASKED_SPOKEN, maskMoney, useHiddenValues } from "@/lib/hidden-values";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
@@ -69,6 +76,10 @@ export interface AttentionPanelProps {
   onSignInAgain: (item: AttentionItem) => void;
   /** Why "Refazer esta venda" did not open Vender, shown in the card of that sale. */
   redoProblem?: RedoProblem | null;
+  /** The last command that ended, once the queue was read again: the focus it dropped is put back. */
+  settled?: AttentionSettled | null;
+  /** The focus of `settled` was decided: the owner forgets it, so a later mount of the panel does not repeat it. */
+  onSettledHandled?: () => void;
   /** A sign-out is under way: "Sair e entrar de novo" is off in every card. */
   signingOut?: boolean;
   summary: AttentionSummary;
@@ -77,6 +88,15 @@ export interface AttentionPanelProps {
 export interface AttentionError {
   commandId: string;
   message: string;
+}
+
+/** A command of one card has ended: where the focus goes if the person did not move it elsewhere meanwhile. */
+export interface AttentionSettled {
+  /** The button that started the command; the focus comes back to it when the card stays without a notice. */
+  buttonId: string;
+  commandId: string;
+  /** The card says why in its own notice. */
+  failed: boolean;
 }
 
 const ACTION_LABEL: Record<AttentionAction, string> = {
@@ -111,34 +131,49 @@ const isResubmission = (action: AttentionAction) =>
 const discardButtonId = (item: AttentionItem) =>
   `attention-discard-${item.commandId}`;
 
+/** The button of a card that starts a command, for the focus to return to it. */
+export function commandButtonId(
+  item: AttentionItem,
+  kind: "discard" | "redo" | "resubmit"
+): string {
+  if (kind === "discard") {
+    return discardButtonId(item);
+  }
+  const action =
+    kind === "redo"
+      ? "redo_sale"
+      : (item.actions.find(isResubmission) ?? "resubmit");
+  return `attention-${action}-${item.commandId}`;
+}
+
 /** The button that starts a sign-out: the focus comes back to it when the sign-out is not done. */
 export const signInAgainButtonId = (commandId: string) =>
   `attention-sign-in-${commandId}`;
 
-function buttonIdOf(
-  action: AttentionAction,
-  item: AttentionItem
-): string | undefined {
+function buttonIdOf(action: AttentionAction, item: AttentionItem): string {
   if (action === "discard") {
     return discardButtonId(item);
   }
   return action === "sign_in_again"
     ? signInAgainButtonId(item.commandId)
-    : undefined;
+    : `attention-${action}-${item.commandId}`;
 }
 
 /** The frame of the page of attention: the title, with the (i) that says what the page holds. */
 export function AttentionFrame({
   back,
   children,
+  titleRef,
   withHelp = true,
 }: {
   back?: TitleBack;
   children: ReactNode;
+  titleRef?: Ref<HTMLHeadingElement>;
   withHelp?: boolean;
 }) {
   const title = (
     <ScreenTitle
+      className="focus-ring"
       help={
         withHelp ? (
           <HelpTip about="Pendências">
@@ -147,6 +182,8 @@ export function AttentionFrame({
         ) : undefined
       }
       id="attention-title"
+      ref={titleRef}
+      tabIndex={-1}
     >
       Pendências
     </ScreenTitle>
@@ -274,6 +311,7 @@ interface ItemCardProps {
   onResubmit: (item: AttentionItem) => void;
   onSignInAgain: (item: AttentionItem) => void;
   redoProblem: RedoProblem | null;
+  registerNotice: (commandId: string, node: HTMLElement | null) => void;
   signingOut: boolean;
 }
 
@@ -286,9 +324,15 @@ function ItemCard({
   onResubmit,
   onSignInAgain,
   redoProblem,
+  registerNotice,
   signingOut,
 }: ItemCardProps) {
   const [confirming, setConfirming] = useState(false);
+  const { commandId } = item;
+  const noticeRef = useCallback(
+    (node: HTMLDivElement | null) => registerNotice(commandId, node),
+    [commandId, registerNotice]
+  );
   const [hidden] = useHiddenValues();
   const account = ACCOUNT_CAUSES.has(item.cause);
   const Icon = account ? CircleAlertIcon : TriangleAlertIcon;
@@ -386,10 +430,17 @@ function ItemCard({
           </div>
         )}
         {errorMessage ? (
-          <ResultAlert tone="error">{errorMessage}</ResultAlert>
+          <ResultAlert ref={noticeRef} tone="error">
+            {errorMessage}
+          </ResultAlert>
         ) : null}
         {redoProblem ? (
-          <Alert variant="destructive">
+          <Alert
+            className="focus-ring"
+            ref={errorMessage ? undefined : noticeRef}
+            tabIndex={errorMessage ? undefined : -1}
+            variant="destructive"
+          >
             <CircleAlertIcon aria-hidden="true" />
             <AlertDescription stacked>
               <p>{redoProblem.message}</p>
@@ -431,14 +482,48 @@ export function AttentionPanel({
   onDiscard,
   onRedo = noRedo,
   onResubmit,
+  onSettledHandled = noRedo,
   onSignInAgain,
   redoProblem = null,
+  settled = null,
   signingOut = false,
   summary,
 }: AttentionPanelProps) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const cardNotices = useRef(new Map<string, HTMLElement>());
+  const registerNotice = useCallback(
+    (commandId: string, node: HTMLElement | null) => {
+      if (node) {
+        cardNotices.current.set(commandId, node);
+      } else {
+        cardNotices.current.delete(commandId);
+      }
+    },
+    []
+  );
+  const { items } = summary;
+  useEffect(() => {
+    if (!settled) {
+      return;
+    }
+    onSettledHandled();
+    const pressed = document.getElementById(settled.buttonId);
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== pressed) {
+      return;
+    }
+    const there = items.some((item) => item.commandId === settled.commandId);
+    let target: HTMLElement | null = pressed;
+    if (!there) {
+      target = title.current;
+    } else if (settled.failed) {
+      target = cardNotices.current.get(settled.commandId) ?? pressed;
+    }
+    target?.focus();
+  }, [items, onSettledHandled, settled]);
   if (summary.items.length === 0) {
     return (
-      <AttentionFrame>
+      <AttentionFrame titleRef={title}>
         <EmptyState
           afterRead
           icon={CheckIcon}
@@ -450,7 +535,7 @@ export function AttentionPanel({
     );
   }
   return (
-    <AttentionFrame>
+    <AttentionFrame titleRef={title}>
       <ActionStrip>{refusedText(summary)}</ActionStrip>
       <ul className="grid gap-3">
         {summary.items.map((item) => (
@@ -468,6 +553,7 @@ export function AttentionPanel({
             redoProblem={
               redoProblem?.commandId === item.commandId ? redoProblem : null
             }
+            registerNotice={registerNotice}
             signingOut={signingOut}
           />
         ))}
