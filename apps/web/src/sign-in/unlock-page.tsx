@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { TextLink } from "@/ui/text-link";
 import { documentTitle } from "../app-shell/navigation-model";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
@@ -11,6 +17,7 @@ import {
   EntryScreen,
   EntryStatus,
   EntrySuccess,
+  useMergedTitleRef,
 } from "./entry-ui";
 import {
   type LinkOutcome,
@@ -53,12 +60,19 @@ function UnlockLinkFailedBody({
   );
 }
 
-function Unlock({ token }: { token: string }) {
+function Unlock({
+  titleRef,
+  token,
+}: {
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  token: string;
+}) {
   const [state, setState] = useState<"checking" | LinkOutcome>("checking");
   const startedRef = useRef<boolean>(false);
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
     state === "unavailable" || state === "limit"
   );
+  const shownTitle = useMergedTitleRef(focus.title, titleRef);
 
   const unlock = useCallback(() => {
     setState("checking");
@@ -76,7 +90,7 @@ function Unlock({ token }: { token: string }) {
 
   // one screen for every state: the title that took the focus is the same element when the answer comes
   return (
-    <EntryScreen title={UNLOCK_TITLE} titleRef={focus.title}>
+    <EntryScreen title={UNLOCK_TITLE} titleRef={shownTitle}>
       {state === "checking" ? (
         <EntryStatus>{UNLOCK_CHECKING}</EntryStatus>
       ) : null}
@@ -119,11 +133,11 @@ export function UnlockPage() {
   }, []);
   return (
     <EntryGate title={UNLOCK_TITLE}>
-      {() =>
+      {(methods) =>
         token ? (
-          <Unlock token={token} />
+          <Unlock titleRef={methods.titleRef} token={token} />
         ) : (
-          <EntryScreen title={UNLOCK_TITLE}>
+          <EntryScreen title={UNLOCK_TITLE} titleRef={methods.titleRef}>
             <UnlockLinkFailedBody neutral text={UNLOCK_NO_LINK} />
           </EntryScreen>
         )

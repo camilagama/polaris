@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  type RefCallback,
   type RefObject,
   useCallback,
   useEffect,
@@ -13,6 +14,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { useMinWidth } from "@/lib/use-min-width";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
@@ -253,7 +255,7 @@ export function EntryScreen({
   support?: string | undefined;
   title: string;
   /** The title takes the focus when the screen sends it there (a read that replaces the control that had it). */
-  titleRef?: RefObject<HTMLHeadingElement | null>;
+  titleRef?: Ref<HTMLHeadingElement> | undefined;
   width?: EntryWidth;
 }) {
   const reading = width === "reading";
@@ -861,29 +863,81 @@ export function EntryGate({
   help = false,
   title,
 }: {
-  children: (methods: { google: boolean; siteKey: string | null }) => ReactNode;
+  children: (methods: EntryReadyMethods) => ReactNode;
   help?: boolean;
   title: string;
 }) {
   const { methods, retry } = useEntryMethods();
+  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    methods.state === "unavailable"
+  );
+  const { title: titleRef } = focus;
+  const onGateTitle = useRef(false);
+  useEffect(() => {
+    const track = (event: Event) => {
+      onGateTitle.current = event.target === titleRef.current;
+    };
+    document.addEventListener("focusin", track);
+    return () => document.removeEventListener("focusin", track);
+  }, [titleRef]);
+  const ready = methods.state === "ready";
+  // the screen that comes in is another tree, so the title that held the focus is gone: its own title takes it,
+  // unless that screen already put the focus somewhere (child effects run before this one)
+  useEffect(() => {
+    if (!(ready && onGateTitle.current)) {
+      return;
+    }
+    onGateTitle.current = false;
+    const active = document.activeElement;
+    if (active === null || active === document.body) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  }, [ready, titleRef]);
   if (methods.state === "ready") {
-    return <>{children(methods)}</>;
+    return <>{children({ ...methods, titleRef })}</>;
   }
   // the password is off: the hook is already sending the person to `/entrar`
   if (methods.state === "off") {
     return null;
   }
   return (
-    <EntryScreen help={help} title={title}>
+    <EntryScreen help={help} title={title} titleRef={titleRef}>
       {methods.state === "loading" ? (
         <EntryStatus>{PAGE_LOADING}</EntryStatus>
       ) : (
         <>
           <EntryAlert>{PAGE_UNAVAILABLE}</EntryAlert>
-          <EntryRetry onClick={retry} />
+          <EntryRetry
+            onBlur={focus.onBlur}
+            onClick={retry}
+            onFocus={focus.onFocus}
+          />
         </>
       )}
     </EntryScreen>
+  );
+}
+
+/** What the gate hands to the screen that replaces it; the screen passes `titleRef` to its first `EntryScreen`. */
+export interface EntryReadyMethods {
+  google: boolean;
+  siteKey: string | null;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+}
+
+/** One title element for two owners: the gate's hand-off and the screen's own retry focus. */
+export function useMergedTitleRef(
+  first: RefObject<HTMLHeadingElement | null>,
+  second: RefObject<HTMLHeadingElement | null> | undefined
+): RefCallback<HTMLHeadingElement> {
+  return useCallback(
+    (node: HTMLHeadingElement | null) => {
+      first.current = node;
+      if (second) {
+        second.current = node;
+      }
+    },
+    [first, second]
   );
 }
 
