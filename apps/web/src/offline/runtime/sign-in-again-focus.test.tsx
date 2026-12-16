@@ -6,7 +6,15 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import type { EntryMethods } from "../../sign-in/entry-methods";
 import {
   CHANGE_BUTTON,
@@ -239,6 +247,23 @@ describe.each([devicesScreen, passwordScreen])(
       await answer(asking, { status: "sign_out_failed" });
 
       expect(document.activeElement).toBe(trigger);
+    });
+
+    it("falha ao sair que chega com o foco em outro controle não o move", async () => {
+      await target.mount();
+      const trigger = button(target.trigger);
+      const other = document.createElement("button");
+      other.textContent = "Outro controle";
+      document.body.append(other);
+      onTestFinished(() => other.remove());
+      const asking = deferred();
+      askLettingGo(asking);
+      await click(trigger);
+      expect(document.activeElement).toBe(document.body);
+      act(() => other.focus());
+      await answer(asking, { status: "sign_out_failed" });
+
+      expect(document.activeElement).toBe(other);
     });
 
     it("Ficar conectado devolve o foco ao botão que pediu a saída", async () => {
