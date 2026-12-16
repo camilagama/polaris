@@ -348,7 +348,12 @@ function TextDraftEditor({
     (event: ChangeEvent<HTMLInputElement>) => onDraft(event.target.value),
     [onDraft]
   );
-  const clear = useCallback(() => onDraft(""), [onDraft]);
+  const input = useRef<HTMLInputElement>(null);
+  // the button unmounts with the empty draft and the focus would fall to the body: it goes back to the field, as in the search box
+  const clear = useCallback(() => {
+    onDraft("");
+    input.current?.focus();
+  }, [onDraft]);
   return (
     <>
       <Input
@@ -358,6 +363,7 @@ function TextDraftEditor({
         maxLength={field.maxLength}
         onChange={type}
         placeholder={field.placeholder}
+        ref={input}
         value={value}
       />
       {value === "" ? null : (
