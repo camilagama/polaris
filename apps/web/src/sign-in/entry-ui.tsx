@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { focusIsLost } from "@/lib/focus";
 import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { useMinWidth } from "@/lib/use-min-width";
 import { cn } from "@/lib/utils";
@@ -904,8 +905,7 @@ export function EntryGate({
       return;
     }
     onGateTitle.current = false;
-    const active = document.activeElement;
-    if (active === null || active === document.body) {
+    if (focusIsLost()) {
       titleRef.current?.focus({ preventScroll: true });
     }
   }, [ready, titleRef]);

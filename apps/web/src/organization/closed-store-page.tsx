@@ -46,6 +46,7 @@ import {
   browserStorage,
   writePreferredOrganizationId,
 } from "../lib/current-organization-model";
+import { focusIsLost } from "../lib/focus";
 import { legalAcceptancePath } from "../lib/legal-acceptance";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -705,10 +706,7 @@ export function ClosedStorePage() {
   const { load, reading, reload } = useClosedStores(storeId);
   const shown = useRef<PanelLoad>(load);
   useEffect(() => {
-    const focusLost =
-      document.activeElement === null ||
-      document.activeElement === document.body;
-    if (focusTitleAfterRetry(shown.current, load, focusLost)) {
+    if (focusTitleAfterRetry(shown.current, load, focusIsLost())) {
       document.getElementById(TITLE_ID)?.focus({ preventScroll: true });
     }
     shown.current = load;
