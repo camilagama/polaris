@@ -322,6 +322,41 @@ describe("Recorrentes: the menu of another row keeps the focus", () => {
 
     expect(document.activeElement).toBe(item);
   });
+
+  it("o aviso de sucesso toma o foco quando ele está no menu da própria linha", async () => {
+    const pending = deferred<{ rule: ExpenseRuleReadModel }>();
+    archiveRule.mockReturnValue(pending.promise);
+    listRules.mockResolvedValue({
+      rules: [rule("rule-a", "Aluguel"), rule("rule-b", "Internet")],
+    });
+    render(
+      <ExpenseRulesPanel
+        categories={[]}
+        enabled
+        onChanged={onChanged}
+        organizationId={organizationId}
+        today="2026-12-01"
+      />
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Mais ações para Aluguel" })
+    );
+    await user.click(
+      await screen.findByRole("menuitem", {
+        hidden: true,
+        name: "Pausar despesa recorrente Aluguel",
+      })
+    );
+
+    pending.resolve({ rule: rule("rule-a", "Aluguel", "archived") });
+    await screen.findByText("Recorrente pausada.");
+    flushFocus();
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(noticeWith("Recorrente pausada."));
+    });
+  });
 });
 
 describe("focusNoticeIfFocusLost on a drawn list", () => {

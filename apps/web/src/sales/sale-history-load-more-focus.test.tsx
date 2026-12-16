@@ -164,6 +164,29 @@ describe("Carregar mais do Histórico de vendas, o foco", () => {
     expect(document.activeElement).toBe(other);
   });
 
+  it.each(["Filtrar", "Período"])(
+    "durante a leitura, o foco em %s fica nele quando as vendas chegam",
+    (control) => {
+      const { rerender } = render(page());
+      focusOn(screen.getByRole("button", MORE));
+      history.state = loadMoreStarted(firstPage(), "k");
+      rerender(page());
+
+      const other = screen.getByRole("button", {
+        name: (name) => name.startsWith(control),
+      });
+      focusOn(other);
+      history.state = moreLoaded(history.state, {
+        hasMore: true,
+        sales: NEXT_PAGE,
+      });
+      rerender(page());
+
+      expect(linkOfSale(NEXT_PAGE[0]?.id ?? "")).toBeTruthy();
+      expect(document.activeElement).toBe(other);
+    }
+  );
+
   it("se a leitura falha, o foco fica no botão, que volta a Carregar mais", () => {
     const { rerender } = render(page());
     const button = screen.getByRole("button", MORE);
