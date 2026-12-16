@@ -88,14 +88,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("o aviso de espera do Histórico", () => {
-  it("Carregando mais vendas… fica só para o leitor de tela: sr-only dentro do role=status, e o botão diz Carregando… desligado", () => {
+  it("Carregando mais vendas… fica só para o leitor de tela: sr-only dentro do role=status, e o botão diz Carregando… com aria-disabled", () => {
     history.state = loadMoreStarted(ready(), "k");
     renderPage();
     const phrase = screen.getByText("Carregando mais vendas…");
     expect(phrase.classList.contains("sr-only")).toBe(true);
     expect(phrase.closest('[role="status"]')).not.toBeNull();
     const button = screen.getByRole("button", { name: "Carregando…" });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect((button as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("a falha do Carregar mais é um aviso de erro com o círculo, e o botão segue à vista para tentar novamente", () => {
