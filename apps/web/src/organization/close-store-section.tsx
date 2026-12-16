@@ -4,6 +4,7 @@ import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ChangeEvent,
   type FormEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -112,9 +113,21 @@ function QueueLines({ queue }: { queue: QueueState }) {
   );
 }
 
-function RefusalAlert({ refusal }: { refusal: CloseRefusal }) {
+function RefusalAlert({
+  refusal,
+  refusalRef,
+}: {
+  refusal: CloseRefusal;
+  refusalRef: RefObject<HTMLDivElement | null>;
+}) {
   return (
-    <Alert role="alert" variant="destructive">
+    <Alert
+      className="focus-ring"
+      ref={refusalRef}
+      role="alert"
+      tabIndex={-1}
+      variant="destructive"
+    >
       <CircleAlertIcon aria-hidden="true" />
       <AlertDescription>
         {refusal.text}
@@ -217,7 +230,17 @@ function CloseDialog({
   const [refusal, setRefusal] = useState<CloseRefusal | null>(null);
   // a second tap lands before React draws the disabled button
   const sendingRef = useRef(false);
+  const refusalRef = useRef<HTMLDivElement>(null);
   const gate = closeGate({ online, queue, storeName, typed });
+
+  // Each refusal is a new object, so a second one with the same text lands here again. The effect runs after the commit
+  // that switched the controls back on, and the focus goes to the notice, never to the confirm button: a repeated Enter
+  // must not send the closure again.
+  useEffect(() => {
+    if (refusal) {
+      refusalRef.current?.focus();
+    }
+  }, [refusal]);
 
   const handleTyped = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     setTyped(event.target.value);
@@ -313,7 +336,9 @@ function CloseDialog({
                 </FieldDescription>
               ) : null}
             </Field>
-            {refusal ? <RefusalAlert refusal={refusal} /> : null}
+            {refusal ? (
+              <RefusalAlert refusal={refusal} refusalRef={refusalRef} />
+            ) : null}
           </DialogBody>
           <ConnectionRequiredDialogNotice online={online} />
           <DialogFooter>
