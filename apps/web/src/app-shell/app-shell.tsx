@@ -49,6 +49,7 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import { canManageBilling } from "../lib/billing-access";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { pluralWord } from "../lib/count-text";
+import { focusIsLost } from "../lib/focus";
 import { formatQuantity } from "../lib/format";
 import { RETRY_TEXT } from "../lib/retry-text";
 import {
@@ -483,8 +484,7 @@ export function OrganizationGate({ children }: { children: ReactNode }) {
     if (load.status !== "error" || !afterRetry) {
       return;
     }
-    const active = document.activeElement;
-    if (active === null || active === document.body) {
+    if (focusIsLost()) {
       title.current?.focus({ preventScroll: true });
     }
   }, [load.status]);
