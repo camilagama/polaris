@@ -32,7 +32,7 @@ export function useFocusHeldWhileWaiting(): RefObject<boolean> {
         event.target.closest("[data-provider-waiting]") !== null;
     };
     const onFocusOut = (event: FocusEvent) => {
-      const target = event.target;
+      const { target } = event;
       if (
         target instanceof Element &&
         target.isConnected &&

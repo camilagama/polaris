@@ -265,7 +265,9 @@ function screenParts(input: {
     (plan.state === "free" ||
       plan.state === "free_over_limit" ||
       (plan.state === "trial_setup" && choosing));
-  return { choosing, confirming, showOffer, unconfirmed };
+  const waitingShown =
+    confirming || pix !== null || (plan?.state === "trial_setup" && !choosing);
+  return { choosing, confirming, showOffer, unconfirmed, waitingShown };
 }
 
 function grantsPro(plan: BillingPlanView | null): boolean {
@@ -305,10 +307,7 @@ function WaitingPart({
     return null;
   }
   return (
-    <div
-      className="grid gap-2 border-t pt-(--card-spacing)"
-      {...WAITING_MARK}
-    >
+    <div className="grid gap-2 border-t pt-(--card-spacing)" {...WAITING_MARK}>
       <WaitingLine
         onReread={onReread}
         text="Esta tela atualiza sozinha quando o banco aprovar."
@@ -444,17 +443,21 @@ function useFocusAfterWaitingChange(input: {
   useEffect(() => {
     const target = focusAfterChange.current;
     focusAfterChange.current = null;
-    if (target !== null && focusIsLost()) {
+    if (target === null) {
+      return;
+    }
+    heldInWaiting.current = false;
+    if (focusIsLost()) {
       focusHeading(target, { scroll: false });
     }
     // the change is `pix` or `choosingAgain`; the ref only says which move it was
-  }, [choosingAgain, focusAfterChange, pix]);
+  }, [choosingAgain, focusAfterChange, heldInWaiting, pix]);
   useEffect(() => {
     if (waitingShown || !granted) {
       return;
     }
     if (heldInWaiting.current && focusIsLost()) {
-      title.current?.focus();
+      title.current?.focus({ preventScroll: true });
     }
     heldInWaiting.current = false;
   }, [granted, heldInWaiting, title, waitingShown]);
@@ -539,18 +542,15 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
     setChoosingAgain(true);
   }, []);
 
-  const { choosing, confirming, showOffer, unconfirmed } = screenParts({
-    choosingAgain,
-    pix,
-    plan,
-    returned,
-    waitedOut,
-    waiting,
-  });
-  const waitingShown =
-    confirming ||
-    pix !== null ||
-    (plan?.state === "trial_setup" && !choosing);
+  const { choosing, confirming, showOffer, unconfirmed, waitingShown } =
+    screenParts({
+      choosingAgain,
+      pix,
+      plan,
+      returned,
+      waitedOut,
+      waiting,
+    });
   useFocusAfterWaitingChange({
     focusAfterChange,
     granted,

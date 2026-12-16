@@ -45,7 +45,10 @@ export const PIX_TITLE_ID = "subscription-pix-title";
  * Sends the focus to a heading of the screen. A heading is no stop of the keyboard: it takes the focus for this one move,
  * and gives the tabindex back when the focus leaves. Answers whether the heading was there.
  */
-export function focusHeading(id: string, options: { scroll: boolean }): boolean {
+export function focusHeading(
+  id: string,
+  options: { scroll: boolean }
+): boolean {
   const title = document.getElementById(id);
   if (!title) {
     return false;
@@ -60,7 +63,7 @@ export function focusHeading(id: string, options: { scroll: boolean }): boolean 
   if (options.scroll) {
     title.scrollIntoView({ block: "start" });
   }
-  title.focus();
+  title.focus({ preventScroll: !options.scroll });
   return true;
 }
 
