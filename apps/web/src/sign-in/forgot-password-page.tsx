@@ -1,5 +1,6 @@
 import {
   type FormEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useId,
@@ -132,7 +133,13 @@ function ForgotRequest({
  * After the send the form and the support line give way to the notice, so the screen says one thing: look at the
  * e-mail. The form is not kept hidden: its challenge widget lives in it, and the way back mounts a new one.
  */
-function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
+function ForgotPasswordForm({
+  siteKey,
+  titleRef,
+}: {
+  siteKey: string | null;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+}) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [back, setBack] = useState(false);
@@ -176,7 +183,12 @@ function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
     );
   }
   return (
-    <EntryScreen help support={FORGOT_SUPPORT} title={FORGOT_TITLE}>
+    <EntryScreen
+      help
+      support={FORGOT_SUPPORT}
+      title={FORGOT_TITLE}
+      titleRef={titleRef}
+    >
       <ForgotRequest
         focusOnMount={back}
         initialEmail={draft}
@@ -195,7 +207,12 @@ export function ForgotPasswordPage() {
   }, []);
   return (
     <EntryGate help title={FORGOT_TITLE}>
-      {(methods) => <ForgotPasswordForm siteKey={methods.siteKey} />}
+      {(methods) => (
+        <ForgotPasswordForm
+          siteKey={methods.siteKey}
+          titleRef={methods.titleRef}
+        />
+      )}
     </EntryGate>
   );
 }

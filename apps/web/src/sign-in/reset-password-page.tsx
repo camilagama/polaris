@@ -1,5 +1,6 @@
 import {
   type FormEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useId,
@@ -49,9 +50,11 @@ type ResetPhase = "done" | "form" | "link-invalid";
 
 export function ResetPasswordForm({
   siteKey,
+  titleRef,
   token,
 }: {
   siteKey: string | null;
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   token: string;
 }) {
   const challenge = useChallenge(siteKey, "password_reset");
@@ -130,7 +133,7 @@ export function ResetPasswordForm({
     return <ResetLinkMissing text={RESET_LINK_INVALID} />;
   }
   return (
-    <EntryScreen help title={RESET_TITLE}>
+    <EntryScreen help title={RESET_TITLE} titleRef={titleRef}>
       {alert ? <EntryAlert>{alert}</EntryAlert> : null}
       <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
         <NewPasswordField
@@ -171,12 +174,14 @@ export function ResetPasswordForm({
 export function ResetLinkMissing({
   neutral = false,
   text,
+  titleRef,
 }: {
   neutral?: boolean;
   text: string;
+  titleRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
-    <EntryScreen help title={RESET_TITLE}>
+    <EntryScreen help title={RESET_TITLE} titleRef={titleRef}>
       {neutral ? (
         <EntryNotice>{text}</EntryNotice>
       ) : (
@@ -204,9 +209,17 @@ export function ResetPasswordPage() {
     <EntryGate help title={RESET_TITLE}>
       {(methods) =>
         token ? (
-          <ResetPasswordForm siteKey={methods.siteKey} token={token} />
+          <ResetPasswordForm
+            siteKey={methods.siteKey}
+            titleRef={methods.titleRef}
+            token={token}
+          />
         ) : (
-          <ResetLinkMissing neutral text={RESET_NO_LINK} />
+          <ResetLinkMissing
+            neutral
+            text={RESET_NO_LINK}
+            titleRef={methods.titleRef}
+          />
         )
       }
     </EntryGate>

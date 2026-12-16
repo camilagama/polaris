@@ -1,5 +1,6 @@
 import {
   type FormEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useId,
@@ -18,6 +19,7 @@ import {
   EntryLinkButton,
   EntryRetry,
   EntryScreen,
+  useMergedTitleRef,
   EntryStatus,
   EntrySuccess,
   SubmitButton,
@@ -157,15 +159,22 @@ export function ConfirmEmailPanel({
   help = false,
   intro,
   siteKey,
+  titleRef,
 }: {
   email: string | null;
   /** `/entrar` shows this panel without the line of help, as it always did. */
   help?: boolean;
   intro: string;
   siteKey: string | null;
+  titleRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
-    <EntryScreen help={help} support={intro} title={CONFIRM_TITLE}>
+    <EntryScreen
+      help={help}
+      support={intro}
+      title={CONFIRM_TITLE}
+      titleRef={titleRef}
+    >
       <ConfirmEmailForm email={email} siteKey={siteKey} />
     </EntryScreen>
   );
@@ -175,9 +184,11 @@ type Verification = "checking" | LinkOutcome;
 
 export function VerifyLink({
   siteKey,
+  titleRef,
   token,
 }: {
   siteKey: string | null;
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   token: string;
 }) {
   const [state, setState] = useState<Verification>("checking");
@@ -185,6 +196,7 @@ export function VerifyLink({
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
     state === "unavailable" || state === "limit"
   );
+  const shownTitle = useMergedTitleRef(focus.title, titleRef);
 
   const verify = useCallback(() => {
     setState("checking");
@@ -209,7 +221,7 @@ export function VerifyLink({
       help
       support={linkFailed ? failedIntro : undefined}
       title={state === "done" ? CONFIRM_DONE_TITLE : CONFIRM_TITLE}
-      titleRef={focus.title}
+      titleRef={shownTitle}
     >
       {state === "checking" ? (
         <EntryStatus>{CONFIRM_CHECKING}</EntryStatus>
@@ -253,13 +265,18 @@ export function ConfirmEmailPage() {
     <EntryGate help title={CONFIRM_TITLE}>
       {(methods) =>
         token ? (
-          <VerifyLink siteKey={methods.siteKey} token={token} />
+          <VerifyLink
+            siteKey={methods.siteKey}
+            titleRef={methods.titleRef}
+            token={token}
+          />
         ) : (
           <ConfirmEmailPanel
             email={null}
             help
             intro={CONFIRM_NO_LINK}
             siteKey={methods.siteKey}
+            titleRef={methods.titleRef}
           />
         )
       }

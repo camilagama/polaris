@@ -572,6 +572,29 @@ describe("mensagens de erro das variantes", () => {
     );
   });
 
+  it("a leitura que falha sem código conhecido ou sem sessão não fala em salvar", () => {
+    const unknown = variantErrorMessage(new Error("rede"), "as variantes");
+    const unauthorized = variantErrorMessage(
+      refusal("UNAUTHORIZED"),
+      "as variantes"
+    );
+    expect(unknown).toBe(
+      "Não foi possível carregar as variantes. Tente novamente."
+    );
+    expect(unauthorized).toBe("Não foi possível carregar as variantes.");
+    expect(unknown).not.toContain("salvar");
+    expect(unauthorized).not.toContain("salvar");
+  });
+
+  it("a escrita sem código conhecido ou sem sessão mantém a frase de carregar ou salvar", () => {
+    expect(variantErrorMessage(refusal("UNAUTHORIZED"))).toBe(
+      "Não foi possível carregar ou salvar as variantes."
+    );
+    expect(variantErrorMessage(new Error("rede"))).toBe(
+      "Não foi possível carregar ou salvar as variantes. Tente novamente."
+    );
+  });
+
   it("SKU repetido é dito no campo, com o SKU, e nunca se confunde com o produto que mudou (U-14)", () => {
     const duplicate = refusal("CONFLICT", "duplicate_sku");
     expect(isDuplicateSkuError(duplicate)).toBe(true);
