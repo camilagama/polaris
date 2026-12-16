@@ -11,6 +11,13 @@ export interface Feedback {
   undo?: ExpenseReadModel;
 }
 
+const completedSentences = new WeakSet<Feedback>();
+
+/** True for the notice that is the same refusal as the one before it, with its sentence completed by the read that followed a conflict; false for any refusal the runner made anew. */
+export function isCompletedRefusal(feedback: Feedback): boolean {
+  return completedSentences.has(feedback);
+}
+
 /** What a command says when it works: the sentence, and what "Desfazer" would restore, when it can. */
 export type CommandSuccess = string | { text: string; undo: ExpenseReadModel };
 
@@ -49,9 +56,14 @@ export function useCommandRunner() {
       if (mine !== generation.current) {
         return;
       }
-      setFeedback((current) =>
-        current?.kind === "error" ? { ...current, text: pending.text } : current
-      );
+      setFeedback((current) => {
+        if (current?.kind !== "error") {
+          return current;
+        }
+        const completed = { ...current, text: pending.text };
+        completedSentences.add(completed);
+        return completed;
+      });
     };
   }, []);
 

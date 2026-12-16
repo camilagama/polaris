@@ -1,13 +1,15 @@
 import { type RefObject, useEffect, useRef } from "react";
 import { focusLater } from "../lib/focus";
-import type { Feedback } from "./use-command-runner";
+import { type Feedback, isCompletedRefusal } from "./use-command-runner";
 
 /**
  * The fields and buttons of a form are off while its command runs, so the focus falls to the page. When the server
- * refuses, the notice at the top takes it: the refusal may not be about one field. Each new `feedback` object is a new
- * refusal (the runner clears it before every command), so the same sentence twice moves the focus twice, and typing
- * does not. A conflict closes the dialog in the same turn that brings the notice: the one in a dialog that is closing
- * is left alone, so it does not fight the focus going back to what opened the dialog.
+ * refuses, the notice at the top takes it: the refusal may not be about one field. Each new refusal moves the focus,
+ * so the same sentence twice moves it twice, and typing does not. A refusal that only gets its sentence completed by
+ * the read that follows a conflict (the runner marks that object) takes the focus only from the page or from the
+ * notice itself: the form is on again by then and the person may be typing in it. A conflict closes the dialog in the
+ * same turn that brings the notice: the one in a dialog that is closing is left alone, so it does not fight the focus
+ * going back to what opened the dialog.
  */
 export function useFeedbackFocus(
   feedback: Feedback | null
@@ -17,11 +19,18 @@ export function useFeedbackFocus(
     if (feedback?.kind !== "error") {
       return;
     }
+    const completion = isCompletedRefusal(feedback);
     focusLater(() => {
       const alert = notice.current;
-      if (alert && !alert.closest("[data-closed]")) {
-        alert.focus();
+      if (!alert || alert.closest("[data-closed]")) {
+        return;
       }
+      const held = document.activeElement;
+      const onThePage = held === null || held === document.body;
+      if (completion && !onThePage && !alert.contains(held)) {
+        return;
+      }
+      alert.focus();
     });
   }, [feedback]);
   return notice;
