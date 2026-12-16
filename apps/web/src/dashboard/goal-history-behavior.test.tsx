@@ -79,7 +79,9 @@ describe("o botão das mudanças da meta", () => {
     const view = render(
       <GoalHistoryToggle goal={goal} onToggle={onToggle} open={false} />
     );
-    const closed = screen.getByRole("button", { name: "Mudanças da meta" });
+    const closed = screen.getByRole("button", {
+      name: "Mudanças da meta Vendas líquidas",
+    });
     expect(closed.getAttribute("aria-expanded")).toBe("false");
     expect(closed.getAttribute("aria-controls")).toBe("goal-history-g1");
 
@@ -88,18 +90,78 @@ describe("o botão das mudanças da meta", () => {
 
     view.rerender(<GoalHistoryToggle goal={goal} onToggle={onToggle} open />);
     const open = screen.getByRole("button", {
-      name: "Ocultar mudanças da meta",
+      name: "Ocultar mudanças da meta Vendas líquidas",
     });
     expect(open.getAttribute("aria-expanded")).toBe("true");
     expect(open.getAttribute("aria-controls")).toBe("goal-history-g1");
-    expect(screen.queryByRole("button", { name: "Mudanças da meta" })).toBe(
-      null
-    );
+    expect(
+      screen.queryByRole("button", { name: "Mudanças da meta Vendas líquidas" })
+    ).toBe(null);
 
     cleanup();
     targetChanges.mockReturnValue(new Promise(() => undefined));
     renderBody(goal, false);
     expect(bodyOf("g1").id).toBe(open.getAttribute("aria-controls"));
+  });
+
+  it("dá a cada botão e a cada caixa o nome da sua meta, e só um de cada", () => {
+    targetChanges.mockReturnValue(new Promise(() => undefined));
+    const named = { ...goalOf("g1"), name: "Novembro" } as GoalReadModel;
+    const other = { ...goalOf("g2"), name: "Dezembro" } as GoalReadModel;
+    render(
+      <div>
+        {[named, other].map((goal) => (
+          <div key={goal.id}>
+            <GoalHistoryToggle goal={goal} onToggle={vi.fn()} open={false} />
+            <GoalHistoryBody
+              goal={goal}
+              open
+              organizationId="o1"
+              timezone="UTC"
+            />
+          </div>
+        ))}
+      </div>
+    );
+    for (const [goal, title] of [
+      [named, "Novembro"],
+      [other, "Dezembro"],
+    ] as const) {
+      const button = screen.getByRole("button", {
+        name: `Mudanças da meta ${title}`,
+      });
+      const box = screen.getByRole("group", {
+        name: `Mudanças da meta ${title}`,
+      });
+      expect(button.getAttribute("aria-controls")).toBe(bodyOf(goal.id).id);
+      expect(bodyOf(goal.id).contains(box)).toBe(true);
+    }
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getAllByRole("group")).toHaveLength(2);
+  });
+
+  it("numa meta sem nome, o nome do botão aberto e fechado e o da caixa usam o tipo da meta, e o texto visível não muda", () => {
+    targetChanges.mockReturnValue(new Promise(() => undefined));
+    const goal = goalOf("g1", "sale_count");
+    const view = render(
+      <>
+        <GoalHistoryToggle goal={goal} onToggle={vi.fn()} open={false} />
+        <GoalHistoryBody goal={goal} open organizationId="o1" timezone="UTC" />
+      </>
+    );
+    const closed = screen.getByRole("button", {
+      name: "Mudanças da meta Número de vendas",
+    });
+    expect(closed.textContent).toBe("Mudanças da meta");
+    expect(
+      screen.getByRole("group", { name: "Mudanças da meta Número de vendas" })
+    ).toBeTruthy();
+
+    view.rerender(<GoalHistoryToggle goal={goal} onToggle={vi.fn()} open />);
+    const open = screen.getByRole("button", {
+      name: "Ocultar mudanças da meta Número de vendas",
+    });
+    expect(open.textContent).toBe("Ocultar mudanças da meta");
   });
 
   it("dá um id diferente ao corpo de cada meta", () => {

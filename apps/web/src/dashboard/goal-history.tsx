@@ -3,7 +3,7 @@ import type { GoalReadModel } from "@polaris/contracts";
 import { Button } from "@/ui/button";
 import { LineSkeleton } from "@/ui/skeleton";
 import { LoadError } from "../expenses/expense-fields";
-import { formatGoalDate, formatGoalValue } from "./goal-model";
+import { formatGoalDate, formatGoalValue, goalTitle } from "./goal-model";
 import { useGoalHistory } from "./use-goal-history";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
@@ -31,16 +31,18 @@ export function GoalHistoryToggle({
   onToggle,
   open,
 }: GoalHistoryToggleProps) {
+  const label = open ? "Ocultar mudanças da meta" : "Mudanças da meta";
   return (
     <Button
       aria-controls={historyBodyId(goal)}
       aria-expanded={open}
+      aria-label={`${label} ${goalTitle(goal)}`}
       onClick={onToggle}
       size="sm"
       type="button"
       variant="outline"
     >
-      {open ? "Ocultar mudanças da meta" : "Mudanças da meta"}
+      {label}
     </Button>
   );
 }
@@ -53,7 +55,7 @@ function HistoryList({ goal, organizationId, timezone }: GoalHistoryProps) {
     // biome-ignore lint/a11y/useSemanticElements: see above
     <div
       aria-busy={state.isLoading}
-      aria-label="Mudanças da meta"
+      aria-label={`Mudanças da meta ${goalTitle(goal)}`}
       className="focus-ring grid gap-2 rounded-sm"
       ref={focus.title}
       role="group"

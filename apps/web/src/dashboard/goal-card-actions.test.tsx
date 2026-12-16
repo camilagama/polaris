@@ -70,7 +70,7 @@ describe("as ações do cartão de uma meta em andamento", () => {
 
   it("deixa Editar e Mudanças da meta como botões de contorno e Cancelar meta fora deles", () => {
     renderCard();
-    for (const name of ["Editar meta Novembro", "Mudanças da meta"]) {
+    for (const name of ["Editar meta Novembro", "Mudanças da meta Novembro"]) {
       const classes = screen.getByRole("button", { name }).className.split(" ");
       expect(OUTLINE_ONLY.length).toBeGreaterThan(0);
       expect(OUTLINE_ONLY.filter((token) => !classes.includes(token))).toEqual(
