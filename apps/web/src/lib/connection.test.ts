@@ -44,12 +44,8 @@ function hang(signal?: AbortSignal | null): Promise<Response> {
   });
 }
 
-async function flush() {
-  for (let i = 0; i < 40; i += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: each turn lets the next microtask run
-    await Promise.resolve();
-  }
-}
+/** A real turn of the event loop runs only after the whole microtask queue, however long the chain. */
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 type Route = (
   input: RequestInfo | URL,

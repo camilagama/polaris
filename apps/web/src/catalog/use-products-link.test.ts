@@ -62,7 +62,7 @@ const open = (search: string) =>
 
 const flush = () =>
   act(async () => {
-    await Promise.resolve();
+    await new Promise<void>((resolve) => setImmediate(resolve));
   });
 
 interface Props {
@@ -250,7 +250,6 @@ describe("useProductsLink", () => {
     unmount();
     read.resolve(answer(productOf(PRODUCT_ID)));
     await flush();
-    await flush();
     for (const handler of Object.values(handlers)) {
       expect(handler).not.toHaveBeenCalled();
     }
@@ -266,7 +265,6 @@ describe("useProductsLink", () => {
     expect(listProducts).toHaveBeenCalledTimes(1);
     unmount();
     read.reject(new Error("offline"));
-    await flush();
     await flush();
     for (const handler of Object.values(handlers)) {
       expect(handler).not.toHaveBeenCalled();
