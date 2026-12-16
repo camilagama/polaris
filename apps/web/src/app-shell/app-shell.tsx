@@ -468,8 +468,30 @@ function LegalAcceptanceGate({ atOpen }: { atOpen: boolean }) {
   );
 }
 
-function OrganizationGate({ children }: { children: ReactNode }) {
+export function OrganizationGate({ children }: { children: ReactNode }) {
   const { load, reload } = useOrganizationLoad();
+  const title = useRef<HTMLHeadingElement>(null);
+  const retried = useRef(false);
+  // The panel leaves while the list is read again, so the focus of the button falls on the body; it only goes back to
+  // the title after a tap on the button, and only when the person did not move to another control meanwhile.
+  useEffect(() => {
+    if (load.status === "loading") {
+      return;
+    }
+    const afterRetry = retried.current;
+    retried.current = false;
+    if (load.status !== "error" || !afterRetry) {
+      return;
+    }
+    const active = document.activeElement;
+    if (active === null || active === document.body) {
+      title.current?.focus({ preventScroll: true });
+    }
+  }, [load.status]);
+  const retry = useCallback(() => {
+    retried.current = true;
+    reload();
+  }, [reload]);
 
   if (load.status === "loading") {
     return <PageLoading label="Carregando sua loja…" />;
@@ -486,7 +508,7 @@ function OrganizationGate({ children }: { children: ReactNode }) {
         actions={
           <Button
             className="max-md:w-full"
-            onClick={reload}
+            onClick={retry}
             size="xl"
             type="button"
           >
@@ -496,8 +518,10 @@ function OrganizationGate({ children }: { children: ReactNode }) {
         icon={
           <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
         }
+        tabIndex={-1}
         title="O Polaris não abriu"
         titleId="app-gate-error"
+        titleRef={title}
       >
         <ResultAlert tone="error">{load.message}</ResultAlert>
       </StatePanel>
