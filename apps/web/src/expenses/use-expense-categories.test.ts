@@ -43,10 +43,7 @@ function deferred<T>() {
 
 const settle = () =>
   act(async () => {
-    for (let turn = 0; turn < 10; turn += 1) {
-      // biome-ignore lint/performance/noAwaitInLoops: each turn lets the chained promises of the hook advance
-      await Promise.resolve();
-    }
+    await new Promise<void>((done) => setImmediate(done));
   });
 
 afterEach(() => {
