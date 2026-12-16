@@ -173,14 +173,14 @@ export function LogoutNotices({
   logout,
   inAttentionPage = false,
 }: LogoutNoticesProps) {
-  const { busy, message } = logout;
+  const { blocked, busy, message } = logout;
   const messageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (message) {
+    if (message && !blocked) {
       messageRef.current?.scrollIntoView({ block: "nearest" });
       messageRef.current?.focus();
     }
-  }, [message]);
+  }, [blocked, message]);
   return (
     <>
       {/* the menu that held "Sair" is closed by now: the state is said here, not only by a disabled item */}
