@@ -401,9 +401,14 @@ async function readPlan(input: {
         ),
     // only who may see the plan reads it; the others meet the limit on the server, which stops there
     canManage
-      ? orpcClient.billing
-          .readPlan({ organizationId: input.organizationId })
-          .catch(() => null)
+      ? readWithRetry(
+          (signal) =>
+            orpcClient.billing.readPlan(
+              { organizationId: input.organizationId },
+              { signal }
+            ),
+          { isCurrent: input.isCurrent }
+        ).catch(() => null)
       : Promise.resolve(null),
   ]);
   return {
