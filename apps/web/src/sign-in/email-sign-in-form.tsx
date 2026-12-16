@@ -238,7 +238,7 @@ export function EmailSignInForm({
         <EntryAlert>{pausedText(pause.minutes)}</EntryAlert>
       ) : null}
       {alert ? (
-        <EntryAlert focus={false} id={alertId}>
+        <EntryAlert focus={!incorrect} id={alertId}>
           {alert.text}
           {alert.help ? (
             <>
