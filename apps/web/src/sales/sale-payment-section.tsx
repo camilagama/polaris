@@ -132,6 +132,8 @@ const noProfileOption: ChoiceOption = {
 /* Adjustments                                                                */
 /* -------------------------------------------------------------------------- */
 
+const ADD_ADJUSTMENT_ID = "sale-add-adjustment";
+
 interface AdjustmentEditorProps {
   adjustment: AdjustmentDraft;
   /** Off while the sale is locked: the <fieldset disabled> turns off the trigger, this tells the Select. */
@@ -175,10 +177,10 @@ function AdjustmentEditor({
     (value: string) => onChange(adjustment.draftId, { value }),
     [adjustment.draftId, onChange]
   );
-  const handleRemove = useCallback(
-    () => onRemove(adjustment.draftId),
-    [adjustment.draftId, onRemove]
-  );
+  const handleRemove = useCallback(() => {
+    onRemove(adjustment.draftId);
+    focusLater(() => document.getElementById(ADD_ADJUSTMENT_ID)?.focus());
+  }, [adjustment.draftId, onRemove]);
   return (
     <FieldGroup>
       <legend className="sr-only">Ajuste {index + 1}</legend>
@@ -280,6 +282,7 @@ function Adjustments({
       <FieldError>{errors[formFieldKeys.adjustments]}</FieldError>
       <AddRowButton
         disabled={adjustments.length >= MAX_SALE_ADJUSTMENTS}
+        id={ADD_ADJUSTMENT_ID}
         onClick={onAdd}
       >
         Adicionar ajuste
@@ -678,6 +681,7 @@ function PartFields({
       {showReview && profile.reviewNotice ? (
         <ReviewNotice
           buttonLabel={`Revisei a prévia da parte ${ordinal}`}
+          focusId={`${prefix}-profile`}
           notice={profile.reviewNotice}
           onAcknowledge={profile.choice === "" ? null : onAcknowledgeReview}
         />
@@ -688,13 +692,20 @@ function PartFields({
 
 function ReviewNotice({
   buttonLabel,
+  focusId,
   notice,
   onAcknowledge,
 }: {
   buttonLabel: string;
+  /** The "Forma de receber" field the focus goes to when the notice leaves with the button. */
+  focusId: string;
   notice: string;
   onAcknowledge: (() => void) | null;
 }) {
+  const handleClick = useCallback(() => {
+    onAcknowledge?.();
+    focusLater(() => document.getElementById(focusId)?.focus());
+  }, [focusId, onAcknowledge]);
   return (
     <Alert role="alert" variant="warning">
       <TriangleAlertIcon aria-hidden="true" />
@@ -703,7 +714,7 @@ function ReviewNotice({
         {onAcknowledge === null ? null : (
           <Button
             className={WRAPPING_LINK_CLASS}
-            onClick={onAcknowledge}
+            onClick={handleClick}
             size="sm"
             type="button"
             variant="outline"
@@ -732,7 +743,8 @@ interface SplitStatusProps {
 /**
  * "Falta R$ X", "Passou R$ X" or "Fechou: R$ X", with an icon (never color alone) and the button that closes the
  * difference: "Ajustar para R$ X" on the cash part when the extra is change, "Pôr/Tirar da parte 2" otherwise. It
- * takes the focus when a confirmation meets parts that do not close the total. The text wraps, never cut.
+ * takes the focus when a confirmation meets parts that do not close the total, and keeps it after that button leaves
+ * the page. The text wraps, never cut.
  */
 function SplitStatus({
   balance,
@@ -755,6 +767,7 @@ function SplitStatus({
     } else if (balance?.action) {
       onAction(balance.action.amount);
     }
+    focusLater(() => document.getElementById("sale-split-balance")?.focus());
   }, [balance, onAction, onCashAdjust]);
   return (
     <div
@@ -1018,6 +1031,7 @@ function SplitParts({
       {shared ? (
         <ReviewNotice
           buttonLabel="Revisei a prévia das duas partes"
+          focusId="sale-part-1-profile"
           notice={SHARED_PROFILE_REVIEW_MESSAGE}
           onAcknowledge={handleAcknowledgeBoth}
         />
@@ -1190,6 +1204,7 @@ export function PaymentSection({
           {!splitOn && form.profile.reviewNotice ? (
             <ReviewNotice
               buttonLabel="Revisei a prévia atualizada"
+              focusId="sale-profile"
               notice={form.profile.reviewNotice}
               onAcknowledge={
                 form.profile.choice === "" ? null : onAcknowledgeReview
