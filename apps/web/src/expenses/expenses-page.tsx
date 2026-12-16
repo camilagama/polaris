@@ -5,6 +5,7 @@ import type {
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import {
   type MouseEvent,
+  type Ref,
   useCallback,
   useEffect,
   useMemo,
@@ -26,6 +27,7 @@ import { useCurrentOrganization } from "../lib/current-organization";
 import { invalidatePreviousWindow } from "../home/previous-window-copy";
 import { browserStorage } from "../lib/current-organization-model";
 import { focusLater } from "../lib/focus";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { orpcClient } from "../lib/orpc";
 import { markPeriodSummaryStale } from "../lib/period-summary-stale";
 import {
@@ -96,9 +98,12 @@ function dropPreviousWindow(organizationId: string, competences: string[]) {
 export function Heading({
   busy,
   onNew,
+  titleRef,
 }: {
   busy: boolean;
   onNew: (event: MouseEvent<HTMLButtonElement>) => void;
+  /** The title takes the focus when a "Tentar novamente" leaves the page under it. */
+  titleRef?: Ref<HTMLHeadingElement>;
 }) {
   return (
     <header className={`grid gap-1 ${REGISTRY_LIST_WIDTH}`}>
@@ -124,6 +129,8 @@ export function Heading({
               fixos sozinha.
             </HelpTip>
           }
+          ref={titleRef}
+          tabIndex={-1}
         >
           Despesas
         </ScreenTitle>
@@ -195,6 +202,24 @@ export function ExpensesPage() {
     filters
   );
   const reloadCategories = categories.reload;
+  // the three notices share the one title: each hook moves the focus only for the retry button of its own notice
+  const listFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    state.error !== null
+  );
+  const categoriesFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    categories.state.error !== null
+  );
+  const rulesTitle = useRef<HTMLHeadingElement | null>(null);
+  const listTitle = listFocus.title;
+  const categoriesTitle = categoriesFocus.title;
+  const handleTitle = useCallback(
+    (title: HTMLHeadingElement | null) => {
+      listTitle.current = title;
+      categoriesTitle.current = title;
+      rulesTitle.current = title;
+    },
+    [categoriesTitle, listTitle]
+  );
   const checkedTotals = useRef<unknown>(null);
   const { categories: knownCategories, isLoading: categoriesLoading } =
     categories.state;
@@ -419,11 +444,13 @@ export function ExpensesPage() {
 
   return (
     <div className="grid gap-4">
-      <Heading busy={busy !== null} onNew={handleNew} />
+      <Heading busy={busy !== null} onNew={handleNew} titleRef={handleTitle} />
       {categories.state.error ? (
         <LoadError
           busy={categories.state.isLoading}
           message={categories.state.error}
+          onBlur={categoriesFocus.onBlur}
+          onFocus={categoriesFocus.onFocus}
           onRetry={handleCategoriesRetry}
         />
       ) : null}
@@ -501,6 +528,7 @@ export function ExpensesPage() {
             onRestore={handleRestore}
             onRetry={handleRetry}
             onVoid={handleVoid}
+            retryFocus={listFocus}
             state={state}
           />
         </SectionTabContent>
@@ -511,6 +539,7 @@ export function ExpensesPage() {
             enabled={rulesAsked}
             onChanged={handleRulesChanged}
             organizationId={organizationId}
+            titleRef={rulesTitle}
             today={today}
           />
         </SectionTabContent>

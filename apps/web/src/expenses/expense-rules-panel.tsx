@@ -3,7 +3,13 @@ import type {
   ExpenseRuleReadModel,
 } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import { useCallback, useState } from "react";
+import {
+  type ComponentProps,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
@@ -21,6 +27,7 @@ import { connectionControlProps } from "../app-shell/connection-required-notice"
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { quantityText } from "../lib/count-text";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import { orpcClient } from "../lib/orpc";
 import { ListNote, LoadError } from "./expense-fields";
@@ -47,6 +54,8 @@ interface ExpenseRulesPanelProps {
    */
   onChanged: () => Promise<void>;
   organizationId: string;
+  /** The title of the screen: it takes the focus when the notice of a failed read leaves under the retry button. */
+  titleRef?: RefObject<HTMLElement | null>;
   /** The organization's today, YYYY-MM-DD. */
   today: string;
 }
@@ -158,6 +167,7 @@ interface RuleListProps {
   onEdit: (rule: ExpenseRuleReadModel) => void;
   onRetry: () => void;
   onToggle: (rule: ExpenseRuleReadModel) => void;
+  retryFocus: Pick<ComponentProps<typeof LoadError>, "onBlur" | "onFocus">;
   rules: readonly ExpenseRuleReadModel[];
   state: ExpenseRulesState;
   view: RuleView;
@@ -187,6 +197,7 @@ function RuleList({
   onEdit,
   onRetry,
   onToggle,
+  retryFocus,
   rules,
   state,
   view,
@@ -198,6 +209,8 @@ function RuleList({
         <LoadError
           busy={state.isLoading}
           message={state.error}
+          onBlur={retryFocus.onBlur}
+          onFocus={retryFocus.onFocus}
           onRetry={onRetry}
         />
       ) : null}
@@ -349,9 +362,15 @@ export function ExpenseRulesPanel({
   enabled,
   onChanged,
   organizationId,
+  titleRef,
   today,
 }: ExpenseRulesPanelProps) {
   const { reload, state, upsert } = useExpenseRules(organizationId, enabled);
+  const retryFocus = useFocusTitleWhenGone<HTMLElement>(state.error !== null);
+  const retryTitle = retryFocus.title;
+  useLayoutEffect(() => {
+    retryTitle.current = titleRef?.current ?? null;
+  });
   const { busy, clearFeedback, feedback, save, toggle } = useRuleCommands({
     onChanged,
     organizationId,
@@ -441,6 +460,7 @@ export function ExpenseRulesPanel({
         onEdit={openForm}
         onRetry={handleRetry}
         onToggle={handleToggle}
+        retryFocus={retryFocus}
         rules={state.rules}
         state={state}
         view={view}
