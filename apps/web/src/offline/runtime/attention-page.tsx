@@ -1,10 +1,12 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { navigateInApp } from "../../app-shell/address";
 import { PageLoading } from "../../app-shell/page-loading";
 import { canManageBilling } from "../../lib/billing-access";
 import { useCurrentOrganization } from "../../lib/current-organization";
 import { browserStorage } from "../../lib/current-organization-model";
+import { focusIsLost } from "../../lib/focus";
 import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
 import { signInPath } from "../../lib/sign-in-path";
@@ -53,12 +55,11 @@ import {
 import { LogoutNotices, useLogout } from "./logout-control";
 import { useOfflineRuntime, useRuntimeSnapshot } from "./runtime-context";
 
-/**
- * The page of operations that need attention (ADR 0038), over the runtime's real
- * outbox. It re-reads the queue whenever the runtime's figures change, so a sync
- * that clears or refuses something is reflected at once.
- */
-const EMPTY: AttentionSummary = { items: [], waitingBehind: 0 };
+const READ_ERROR_ID = "attention-read-error";
+const TITLE_ID = "attention-title";
+const READ_FAILED_MESSAGE =
+  "Não foi possível ler as pendências deste aparelho.";
+const READING_LABEL = "Conferindo as pendências…";
 const SALE_PATH = "/sales";
 const newId = () => crypto.randomUUID();
 
@@ -197,6 +198,124 @@ export async function redoSale(
 /** "Sair e entrar de novo": the queue is protected first, then the sign-in screen brings the person back here. */
 const SIGN_IN_AGAIN = signInPath({ reason: "saiu", returnTo: "/attention" });
 
+interface SummaryRead {
+  failed: boolean;
+  organizationId: string;
+  summary: AttentionSummary | null;
+}
+
+/**
+ * What the screen knows of the queue: not read yet (`summary` null, not failed), read, or not readable. A list that is
+ * already on the screen stays when a later read fails; the list of another store never shows for this one, and the
+ * answer of a read that left with the previous store is dropped.
+ */
+function useSummaryRead(
+  readSummary: () => Promise<AttentionSummary | null>,
+  organizationId: string,
+  trigger: unknown,
+  phase: string | undefined
+) {
+  const [read, setRead] = useState<SummaryRead | null>(null);
+  const [retryingFor, setRetryingFor] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState<"button" | "title" | null>(
+    null
+  );
+  const retryingNow = useRef<string | null>(null);
+  const shownOrganization = useRef(organizationId);
+  useEffect(() => {
+    shownOrganization.current = organizationId;
+  }, [organizationId]);
+  const accept = useCallback(
+    (summary: AttentionSummary) => {
+      if (shownOrganization.current === organizationId) {
+        setRead({ failed: false, organizationId, summary });
+      }
+    },
+    [organizationId]
+  );
+  const fail = useCallback(() => {
+    if (shownOrganization.current === organizationId) {
+      setRead((previous) =>
+        previous?.organizationId === organizationId && previous.summary
+          ? previous
+          : { failed: true, organizationId, summary: null }
+      );
+    }
+  }, [organizationId]);
+  useEffect(() => {
+    let current = true;
+    readSummary()
+      .then((next) => {
+        if (current && next) {
+          accept(next);
+        }
+      })
+      .catch(() => {
+        if (current) {
+          fail();
+        }
+      });
+    return () => {
+      current = false;
+    };
+    // the figures change whenever the queue does, and the context of the queue appears with the ready phase
+  }, [readSummary, accept, fail, trigger, phase]);
+  const retry = useCallback(() => {
+    if (retryingNow.current === organizationId) {
+      return;
+    }
+    retryingNow.current = organizationId;
+    setRetryingFor(organizationId);
+    readSummary()
+      .catch(() => null)
+      .then((next) => {
+        if (retryingNow.current === organizationId) {
+          retryingNow.current = null;
+        }
+        setRetryingFor((previous) =>
+          previous === organizationId ? null : previous
+        );
+        if (shownOrganization.current !== organizationId) {
+          return;
+        }
+        if (next) {
+          accept(next);
+        } else {
+          fail();
+        }
+        setFocusRequest(next ? "title" : "button");
+      });
+  }, [accept, fail, organizationId, readSummary]);
+  // the focus moves after the commit that took the notice off or kept it, never at a guessed time
+  useEffect(() => {
+    if (!focusRequest) {
+      return;
+    }
+    setFocusRequest(null);
+    if (!focusIsLost()) {
+      return;
+    }
+    const target =
+      focusRequest === "title"
+        ? document.getElementById(TITLE_ID)
+        : document.getElementById(READ_ERROR_ID)?.querySelector("button");
+    target?.focus();
+  }, [focusRequest]);
+  const mine = read?.organizationId === organizationId ? read : null;
+  return {
+    accept,
+    failed: mine?.failed ?? false,
+    retry,
+    retrying: retryingFor === organizationId,
+    summary: mine?.summary ?? null,
+  };
+}
+
+/**
+ * The page of operations that need attention (ADR 0038), over the runtime's real
+ * outbox. It re-reads the queue whenever the runtime's figures change, so a sync
+ * that clears or refuses something is reflected at once.
+ */
 export function AttentionPage() {
   const runtime = useOfflineRuntime();
   const snapshot = useRuntimeSnapshot();
@@ -207,7 +326,6 @@ export function AttentionPage() {
     organization.role
   );
   const [redoProblem, setRedoProblem] = useState<RedoProblem | null>(null);
-  const [summary, setSummary] = useState<AttentionSummary>(EMPTY);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<AttentionError | null>(null);
   const [settled, setSettled] = useState<AttentionSettled | null>(null);
@@ -245,20 +363,13 @@ export function AttentionPage() {
         { subscriptionAvailable }
       );
     }, [runtime, organizationId, subscriptionAvailable]);
-  useEffect(() => {
-    let current = true;
-    readSummary()
-      .then((next) => {
-        if (current) {
-          setSummary(next ?? EMPTY);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      current = false;
-    };
-    // the figures change whenever the queue does
-  }, [readSummary, counts]);
+  const {
+    accept,
+    failed: readFailed,
+    retry,
+    retrying,
+    summary,
+  } = useSummaryRead(readSummary, organizationId, counts, snapshot?.phase);
 
   const resolve = useCallback(
     async (
@@ -282,7 +393,7 @@ export function AttentionPage() {
       const fresh = failed ? null : await readSummary().catch(() => null);
       setBusy(null);
       if (fresh) {
-        setSummary(fresh);
+        accept(fresh);
       }
       setSettled({
         buttonId: commandButtonId(item, kind),
@@ -290,7 +401,7 @@ export function AttentionPage() {
         failed,
       });
     },
-    [readSummary, runtime]
+    [accept, readSummary, runtime]
   );
 
   const handleDiscard = useCallback(
@@ -403,11 +514,29 @@ export function AttentionPage() {
       <PageLoading label="Preparando o uso sem conexão…" announce={false} />
     );
   }
+  const notices = <LogoutNotices inAttentionPage logout={logout} />;
+  if (!summary) {
+    if (!readFailed) {
+      return <PageLoading announce={false} label={READING_LABEL} />;
+    }
+    return (
+      <AttentionFrame>
+        <div id={READ_ERROR_ID}>
+          <ReadErrorNotice
+            busy={retrying}
+            message={READ_FAILED_MESSAGE}
+            onRetry={retry}
+          />
+        </div>
+        {notices}
+      </AttentionFrame>
+    );
+  }
   return (
     <AttentionPanel
       busyCommandId={busy}
       error={error}
-      notices={<LogoutNotices inAttentionPage logout={logout} />}
+      notices={notices}
       onDiscard={handleDiscard}
       onRedo={handleRedo}
       onResubmit={handleResubmit}
