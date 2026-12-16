@@ -125,7 +125,7 @@ describe("o foco depois de remover uma combinação", () => {
   });
 
   it("Adicionar combinação continua levando o foco ao primeiro campo da linha nova", () => {
-    render(form(withColors("Azul\nVerde", ["Azul"])));
+    render(form(withColors("Azul\nVerde", ["Azul", "Verde"])));
     removeAt(0);
     act(() => {
       fireEvent.click(screen.getByRole("button", ADD));
@@ -133,7 +133,9 @@ describe("o foco depois de remover uma combinação", () => {
     act(() => {
       vi.runAllTimers();
     });
-    const [row] = screen.getAllByRole("listitem");
-    expect(row?.contains(document.activeElement)).toBe(true);
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[1]?.contains(document.activeElement)).toBe(true);
+    expect(rows[0]?.contains(document.activeElement)).toBe(false);
   });
 });
