@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_PENDING_WORK } from "../pwa/update-model";
 import type { UpdateSnapshot, UpdateStore } from "../pwa/update-store";
@@ -151,5 +157,26 @@ describe("o link Ver Pendências da linha da versão sai com a tela aberta", () 
     const reads = { rejected: 2 };
     mount(reads);
     expect(link().getAttribute("href")).toBe("/attention");
+  });
+
+  it("o clique no link navega como antes: a linha não o cancela", () => {
+    const reads = { rejected: 2 };
+    mount(reads);
+    act(() => link().focus());
+    let canceledByTheApp: boolean | null = null;
+    document.addEventListener(
+      "click",
+      (event) => {
+        canceledByTheApp = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true }
+    );
+
+    fireEvent.click(link());
+
+    expect(canceledByTheApp).toBe(false);
+    expect(link().getAttribute("href")).toBe("/attention");
+    expect(document.activeElement).toBe(link());
   });
 });

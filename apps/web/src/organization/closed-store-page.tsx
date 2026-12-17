@@ -47,7 +47,7 @@ import {
   browserStorage,
   writePreferredOrganizationId,
 } from "../lib/current-organization-model";
-import { focusIsLost } from "../lib/focus";
+import { focusIsLost, focusLater } from "../lib/focus";
 import { legalAcceptancePath } from "../lib/legal-acceptance";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -239,6 +239,52 @@ function useNowUntil(first: number, second: number): number {
   return Math.max(now, Date.now());
 }
 
+interface UndoWindowSeen {
+  dialog: boolean;
+  open: boolean;
+  store: ClosedStore;
+}
+
+/**
+ * When the undo window ends on screen, the Desfazer button leaves the page and the confirmation closes: whoever was
+ * on either is left on the page itself. The title takes the focus when it is lost then; a control that still holds it
+ * keeps it, and an undo already sent changes nothing here.
+ */
+function useFocusAtUndoWindowEnd(
+  store: ClosedStore,
+  now: number,
+  dialog: boolean,
+  pending: boolean
+): () => void {
+  const open = undoOpen(store, now);
+  const seen = useRef<UndoWindowSeen>({ dialog, open, store });
+  const waitingForDialog = useRef<boolean>(false);
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { dialog, open, store };
+    if (!before.open || open || before.store.id !== store.id || pending) {
+      return;
+    }
+    if (before.dialog) {
+      waitingForDialog.current = true;
+      return;
+    }
+    focusLater(focusTitleIfLost);
+  }, [dialog, open, pending, store]);
+  return useCallback(() => {
+    if (waitingForDialog.current) {
+      waitingForDialog.current = false;
+      focusLater(focusTitleIfLost);
+    }
+  }, []);
+}
+
+function focusTitleIfLost() {
+  if (focusIsLost()) {
+    document.getElementById(TITLE_ID)?.focus({ preventScroll: true });
+  }
+}
+
 function PanelDates({ now, store }: { now: number; store: ClosedStore }) {
   return (
     <dl className="m-0 grid gap-3 sm:grid-cols-[13rem_1fr] sm:gap-x-6">
@@ -381,12 +427,19 @@ function CopySection({
 
 interface UndoDialogProps {
   onBack: () => void;
+  onClosed: () => void;
   onConfirm: () => void;
   open: boolean;
   pending: boolean;
 }
 
-function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
+function UndoDialog({
+  onBack,
+  onClosed,
+  onConfirm,
+  open,
+  pending,
+}: UndoDialogProps) {
   const guarded = useCallback(
     (next: boolean) => {
       if (!(next || pending)) {
@@ -395,8 +448,20 @@ function UndoDialog({ onBack, onConfirm, open, pending }: UndoDialogProps) {
     },
     [onBack, pending]
   );
+  const handleOpenChangeComplete = useCallback(
+    (next: boolean) => {
+      if (!next) {
+        onClosed();
+      }
+    },
+    [onClosed]
+  );
   return (
-    <Dialog onOpenChange={guarded} open={open}>
+    <Dialog
+      onOpenChange={guarded}
+      onOpenChangeComplete={handleOpenChangeComplete}
+      open={open}
+    >
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{UNDO_TITLE}</DialogTitle>
@@ -610,6 +675,12 @@ function StorePanel({
   );
   // the window ends with the dialog open: it closes, unless the request is already on its way
   const dialogOpen = undo.dialog && (undo.pending || undoOpen(store, now));
+  const handleDialogClosed = useFocusAtUndoWindowEnd(
+    store,
+    now,
+    dialogOpen,
+    undo.pending
+  );
   return (
     <>
       <PanelTitle className="text-pretty">{panelTitle(store)}</PanelTitle>
@@ -632,6 +703,7 @@ function StorePanel({
       />
       <UndoDialog
         onBack={undo.back}
+        onClosed={handleDialogClosed}
         onConfirm={undo.confirm}
         open={dialogOpen}
         pending={undo.pending}
