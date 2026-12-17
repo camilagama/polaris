@@ -30,6 +30,7 @@ import {
 import {
   duplicateSkuMessage,
   isDuplicateSkuError,
+  isVariantWriteInDoubt,
   type ProductVariantReadModel,
   skuLengthError,
   variantLabel,
@@ -209,7 +210,8 @@ export function ProductVariantSkuSection({
       } else {
         setOutcome({
           kind:
-            rpcErrorCode(run.failed.error) === "CONFLICT"
+            rpcErrorCode(run.failed.error) === "CONFLICT" ||
+            isVariantWriteInDoubt(run.failed.error)
               ? "conflict"
               : "error",
           text: variantSkuErrorMessage(run.failed.error),
