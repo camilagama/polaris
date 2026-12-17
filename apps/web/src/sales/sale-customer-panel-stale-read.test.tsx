@@ -29,6 +29,7 @@ vi.mock("../lib/read-with-retry", () => ({
     read(new AbortController().signal),
 }));
 
+import { settleLateRead } from "../lib/late-read-test-support";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import type { SaleCustomerLinkChange } from "./sale-customer-link-model";
 import { useSaleCustomerLink } from "./sale-customer-panel";
@@ -135,19 +136,6 @@ function shown(hook: Hook) {
     linked: hook.result.current.linkedCustomerId,
     status: hook.result.current.status.kind,
   };
-}
-
-/** Settles the old read and drains every promise step it triggers, however many the read gains. */
-async function settleLateRead(settle: () => void) {
-  vi.useFakeTimers();
-  try {
-    await act(async () => {
-      settle();
-      await vi.advanceTimersByTimeAsync(0);
-    });
-  } finally {
-    vi.useRealTimers();
-  }
 }
 
 const SAVED_TO_BRUNO: SaleCustomerLinkChange = {
