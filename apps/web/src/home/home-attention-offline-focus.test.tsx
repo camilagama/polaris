@@ -252,6 +252,14 @@ describe("Início, Precisa de ação sem conexão", () => {
     expect(document.activeElement).toBe(title());
   });
 
+  it("a leitura do estoque que falha tira as linhas: o foco vai ao título", () => {
+    open({ rejected: 2 });
+    const link = focusOn(STOCK_LINK());
+    go({ state: stateOf({ stock: { status: "error" } as never }) });
+    expect(link.isConnected).toBe(false);
+    expect(document.activeElement).toBe(title());
+  });
+
   it("não move o foco de quem estava em outro controle", () => {
     open({ rejected: 2 });
     const other = focusOn(screen.getByRole("link", { name: "Nova venda" }));
