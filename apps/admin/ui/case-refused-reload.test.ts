@@ -295,6 +295,20 @@ describe("Liberação temporária: o atendimento já fechado", () => {
     );
   });
 
+  it.each(["concessao-motivo", "concessao-horas", "concessao-chave"])(
+    "o botão sai junto da frase quando a pessoa mexe em %s",
+    async (id) => {
+      const mounted = await grantRefused(refusal(400));
+
+      byId(mounted.root, id).dispatch(
+        id === "concessao-chave" ? "change" : "input"
+      );
+
+      expect(byId(mounted.root, "concessao-erro").textContent).toBe("");
+      expect(offered(mounted)).toBe(0);
+    }
+  );
+
   it("o botão sai quando a pessoa pede a revisão de novo", async () => {
     const mounted = await grantRefused(refusal(400));
 

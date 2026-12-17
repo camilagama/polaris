@@ -114,12 +114,17 @@ function listedGrants(report: OrganizationDiagnostics, now: Date) {
   return listed;
 }
 
-function isKnownGrantRefusal(failure: ApiFailure): boolean {
-  return Object.hasOwn(REFUSED_GRANT, failure.code ?? "");
+function knownGrantRefusal(failure: ApiFailure): string | undefined {
+  const { code } = failure;
+  return code !== undefined && Object.hasOwn(REFUSED_GRANT, code)
+    ? REFUSED_GRANT[code]
+    : undefined;
 }
 
 function offersReload(failure: ApiFailure): boolean {
-  return failure.problem === "invalid" && !isKnownGrantRefusal(failure);
+  return (
+    failure.problem === "invalid" && knownGrantRefusal(failure) === undefined
+  );
 }
 
 function refusalText(failure: ApiFailure, notFound: string): string {
@@ -133,9 +138,7 @@ function refusalText(failure: ApiFailure, notFound: string): string {
     case "session":
       return PROBLEM_TEXT.session;
     case "invalid":
-      return isKnownGrantRefusal(failure)
-        ? (REFUSED_GRANT[failure.code ?? ""] ?? GRANT_NOT_ACCEPTED)
-        : GRANT_NOT_ACCEPTED;
+      return knownGrantRefusal(failure) ?? GRANT_NOT_ACCEPTED;
     case "conflict":
       return GRANT_RETRY;
     default:
@@ -550,17 +553,14 @@ export function entitlementsView(
       },
       prefill,
       refusal,
-    });
-    dom.fill(
-      actionBox,
-      form.element,
-      withReload
+      refusalAction: withReload
         ? buttonRow(
             dom,
             reloadButton(dom, reload, () => sending)
           )
-        : null
-    );
+        : null,
+    });
+    dom.fill(actionBox, form.element);
     form.focus();
   }
 
