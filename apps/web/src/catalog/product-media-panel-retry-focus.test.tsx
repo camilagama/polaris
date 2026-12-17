@@ -221,6 +221,25 @@ describe("Imagens do produto: a falha das variantes", () => {
     expect(screen.queryByText(VARIANTS_LEGEND)).toBeNull();
   });
 
+  it("a releitura que acha o produto sem variantes configuradas deixa o foco na caixa, sem a associação", async () => {
+    const user = userEvent.setup();
+    getVariants
+      .mockRejectedValueOnce(new Error("falha"))
+      .mockResolvedValueOnce(withoutVariants);
+    render(panel("p1"));
+
+    const retry = await screen.findByRole("button", RETRY);
+    act(() => retry.focus());
+    await user.click(retry);
+
+    await screen.findByText(UNCONFIGURED_TEXT);
+    const box = screen.getByRole("region", VARIANTS_BOX);
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    expect(getVariants).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(VARIANTS_LEGEND)).toBeNull();
+    expect(screen.queryByRole("button", RETRY)).toBeNull();
+  });
+
   it("a releitura que falha de novo mostra o aviso outra vez, com o botão funcionando", async () => {
     const user = userEvent.setup();
     getVariants

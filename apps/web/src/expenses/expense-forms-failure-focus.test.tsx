@@ -377,6 +377,65 @@ describe("o que fica como estava", () => {
     });
     expect(send).not.toHaveBeenCalled();
   });
+
+  it("na despesa recorrente, o erro de validação leva o foco ao primeiro campo inválido e não sai nada", async () => {
+    const send = vi.fn();
+    render(
+      <Dialog open>
+        <ExpenseRuleForm
+          categories={[category]}
+          disabled={false}
+          editing={null}
+          feedback={null}
+          keptDraft={{ ...ruleDraft, amount: "" }}
+          onCancel={noop}
+          onDraftChange={noop}
+          onSave={send}
+          saving={false}
+          today={TODAY}
+        />
+      </Dialog>
+    );
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Criar despesa recorrente" }));
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByLabelText("Valor de cada ocorrência")
+      );
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("na categoria, o erro de validação leva o foco ao nome e não sai nada", async () => {
+    const send = vi.fn();
+    render(
+      <Dialog open>
+        <ExpenseCategoryForm
+          editing={null}
+          feedback={null}
+          keptDraft={{ group: "operational", name: "" }}
+          onCancel={noop}
+          onDraftChange={noop}
+          onSave={send}
+          saving={false}
+        />
+      </Dialog>
+    );
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Adicionar categoria" }));
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByLabelText("Nome da categoria")
+      );
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
 });
 
 function ClosingNotice() {
