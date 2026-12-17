@@ -2,16 +2,24 @@
 
 import { ORPCError } from "@orpc/client";
 import type { CategoryReadModel } from "@polaris/contracts";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const list = vi.fn();
 const create = vi.fn();
+const archive = vi.fn();
 
 vi.mock("../lib/orpc", () => ({
   orpcClient: {
     category: {
+      archive: (input: unknown) => archive(input),
       create: (input: unknown) => create(input),
       list: (input: unknown, options?: unknown) => list(input, options),
     },
@@ -177,5 +185,65 @@ describe("creating a category whose outcome is unknown", () => {
       )
     ).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the sentence of a write in doubt does not wait for the read of the list", () => {
+  beforeEach(() => {
+    list.mockResolvedValue({ categories: [category("Camisetas")] });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("shows the sentence with the name typed and the button free while the read is held, and keeps it when the read ends", async () => {
+    const user = userEvent.setup();
+    let release: (value: { categories: CategoryReadModel[] }) => void = () =>
+      undefined;
+    list
+      .mockResolvedValueOnce({ categories: [category("Camisetas")] })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          release = resolve;
+        })
+      );
+    create.mockRejectedValue(new ORPCError("BAD_GATEWAY", { status: 502 }));
+    renderPage();
+    const { dialog, field } = await submitNewCategory(user);
+
+    expect(await within(dialog).findByText(CHANGE_FAULT_UNKNOWN)).toBeTruthy();
+    expect((field as HTMLInputElement).value).toBe("Blusas");
+    await waitFor(() =>
+      expect(
+        (
+          within(dialog).getByRole("button", {
+            name: ADD_CATEGORY_BUTTON,
+          }) as HTMLButtonElement
+        ).disabled
+      ).toBe(false)
+    );
+    expect(list).toHaveBeenCalledTimes(2);
+
+    release({ categories: [category("Camisetas"), category("Regatas")] });
+
+    expect(await screen.findByText("Regatas")).toBeTruthy();
+    expect(within(dialog).getByText(CHANGE_FAULT_UNKNOWN)).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it("archiving shows the sentence on the page and reads the list once", async () => {
+    const user = userEvent.setup();
+    archive.mockRejectedValue(new ORPCError("BAD_GATEWAY", { status: 502 }));
+    renderPage();
+    await user.click(
+      await screen.findByRole("button", { name: "Mais ações para Camisetas" })
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Arquivar" }));
+
+    expect(await screen.findByText(CHANGE_FAULT_UNKNOWN)).toBeTruthy();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(archive).toHaveBeenCalledTimes(1);
   });
 });

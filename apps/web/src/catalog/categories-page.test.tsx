@@ -718,7 +718,7 @@ describe("a category that changed in another place", () => {
     expect(list).toHaveBeenCalledTimes(1);
   });
 
-  it("another failure keeps its text and does not read the list again", async () => {
+  it("a write in doubt keeps its text and reads the list once", async () => {
     const user = userEvent.setup();
     archive.mockRejectedValue(refuse("SERVICE_UNAVAILABLE"));
     renderPage();
@@ -729,6 +729,6 @@ describe("a category that changed in another place", () => {
         "A alteração não foi confirmada. Pode ter sido salva: confira antes de repetir."
       )
     ).toBeTruthy();
-    expect(list).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
   });
 });

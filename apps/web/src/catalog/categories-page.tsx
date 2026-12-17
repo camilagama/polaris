@@ -145,8 +145,9 @@ export function CategoriesPage() {
   const refusalMessage = useCallback(
     async (cause: unknown, action: CategoryFailure) => {
       if (categoryWriteInDoubt(cause)) {
+        // the sentence does not depend on the read, which retries for seconds when the server keeps failing
         setLoadError(null);
-        await loadList();
+        loadList();
         return categoryErrorMessage(cause, action);
       }
       if (!categoryErrorRereadsList(cause)) {

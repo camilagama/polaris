@@ -9,7 +9,6 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
-  isPlatformCut,
   isServerFault,
   rpcErrorCode,
   rpcErrorReason,
@@ -101,14 +100,13 @@ function conflictMessage(error: unknown, action?: CategoryFailure): string {
 }
 
 /**
- * A write whose answer did not come (no answer, any 5xx, the cut of the platform): it may have been saved, so the
+ * A write whose answer did not come (no answer, any 5xx, a 503 with no status): it may have been saved, so the
  * screen reads the list again and never says it was not.
  */
 export function categoryWriteInDoubt(error: unknown): boolean {
   return (
     isConnectionFailure(error) ||
     isServerFault(error) ||
-    isPlatformCut(error) ||
     rpcErrorCode(error) === "SERVICE_UNAVAILABLE"
   );
 }
