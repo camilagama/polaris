@@ -275,7 +275,7 @@ export function billingActionsView(
       id: "cobranca-motivo-contador",
     });
     const count = () => {
-      counter.textContent = `${[...input.value].length} de ${MAX_REASON_LENGTH} caracteres`;
+      counter.textContent = `${[...input.value.trim()].length} de ${MAX_REASON_LENGTH} caracteres`;
     };
     input.addEventListener("input", count);
     count();
