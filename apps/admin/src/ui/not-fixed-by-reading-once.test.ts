@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The failures that reading again does not fix (a refusal, a case that is not there, a session that ended) are listed
- * in `api.ts` and nowhere else: a second list drifts, and a button of "Reler" then shows where reading cannot help.
+ * in `api.ts` under this name and no screen declares a list of its own with it: a second list drifts, and a button of
+ * "Reler" then shows where reading cannot help.
  */
 
 const PAGE = fileURLToPath(new URL("../../ui/", import.meta.url));

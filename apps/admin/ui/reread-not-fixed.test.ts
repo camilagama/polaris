@@ -226,6 +226,62 @@ describe("Falha de envio: reenvio sem resposta", () => {
   });
 });
 
+describe("Falha de envio: reenvio recusado depois de um reenvio incerto", () => {
+  it.each(REFUSALS.filter(([name]) => name !== "not_found"))(
+    "takes the button away when the next retry ends in %s",
+    async (_name, answer) => {
+      const { root } = await openIncident([
+        json(detail()),
+        new Error("down"),
+        answer(),
+      ]);
+
+      buttons(root, "Reenviar")[0]?.click();
+      await flush();
+      expect(isShown(incidentReread(root))).toBe(true);
+
+      buttons(root, "Reenviar")[0]?.click();
+      await flush();
+
+      expect(isShown(incidentReread(root))).toBe(false);
+    }
+  );
+
+  it.each(REFUSALS.filter(([name]) => name !== "not_found"))(
+    "takes the button away when Carregar mais ends in %s",
+    async (_name, answer) => {
+      const { root } = await openIncident([
+        json({ ...detail(), next: "cursor-1" }),
+        new Error("down"),
+        answer(),
+      ]);
+
+      buttons(root, "Reenviar")[0]?.click();
+      await flush();
+      expect(isShown(incidentReread(root))).toBe(true);
+
+      buttons(root, "Carregar mais")[0]?.click();
+      await flush();
+
+      expect(isShown(incidentReread(root))).toBe(false);
+    }
+  );
+});
+
+describe("Abertura: Tentar de novo", () => {
+  it("is not offered when the identification ends in not_found", async () => {
+    const { root } = await mount(
+      [],
+      json({ error: "not_found" }, 404),
+      undefined,
+      screenContext({ screen: "configuracoes" })
+    );
+
+    expect(alertOf(root)?.textContent).toBe(PROBLEM_TEXT.not_found);
+    expect(buttons(root, "Tentar de novo")).toEqual([]);
+  });
+});
+
 describe("Atendimentos desta loja: Reler os atendimentos", () => {
   it.each(REFUSALS)(
     "is not offered when the first read ends in %s",

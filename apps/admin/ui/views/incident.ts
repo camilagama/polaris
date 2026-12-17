@@ -209,6 +209,14 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     }
   };
 
+  const offerRereadFor = (problem: ApiFailure["problem"]) => {
+    if (problem === "network") {
+      setHidden(rereadButton, false);
+    } else if (NOT_FIXED_BY_READING.has(problem)) {
+      setHidden(rereadButton, true);
+    }
+  };
+
   const retry = async (eventId: string) => {
     if (busy || incidentId === null) {
       return;
@@ -231,8 +239,8 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     if (!isResult(result)) {
       setBusy(false);
       say(eventId, "");
-      if (!answer.ok && answer.problem === "network") {
-        setHidden(rereadButton, false);
+      if (!answer.ok) {
+        offerRereadFor(answer.problem);
       }
       notice.alert(answer.ok ? PROBLEM_TEXT.failed : failureText(answer));
       return;
