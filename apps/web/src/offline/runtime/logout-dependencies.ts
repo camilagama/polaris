@@ -75,5 +75,5 @@ export function endsOnlySession(
 export function signOutFailedMessage(endedOnlySession: boolean): string {
   return endedOnlySession
     ? "Não foi possível sair. Confira a conexão e tente novamente."
-    : "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Recarregue a página.";
+    : "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Confira a conexão e tente sair de novo.";
 }
