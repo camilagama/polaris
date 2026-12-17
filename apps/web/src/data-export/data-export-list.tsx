@@ -25,7 +25,7 @@ export interface DataExportListProps {
   /** The instant "pronta" and "expirada" are judged at. */
   now: number;
   online: boolean;
-  /** Reads the list again: the only way it changes besides opening the screen (no timer, no read on focus). */
+  /** Reads the list again: the only way the list is read again besides opening the screen (no read timer, no read on focus); the clock that expires a copy does not read it. */
   onRefresh: () => void;
   refreshing: boolean;
   /** The store's time zone, for the dates. */

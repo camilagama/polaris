@@ -39,7 +39,7 @@ export interface DataExportCalls {
 
 /**
  * The list as the server gives it, read when the screen opens and on Atualizar only: the Workers Free plan counts each
- * call, and a copy takes up to an hour, so no timer and no read on focus or on the return of the connection.
+ * call, and a copy takes up to an hour, so no read timer and no read on focus or on the return of the connection.
  */
 function useExportList(calls: DataExportCalls) {
   const [exports, setExports] = useState<readonly DataExportItem[] | null>(
