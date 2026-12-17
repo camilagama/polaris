@@ -178,7 +178,9 @@ describe("Enter no aviso da recusa ao começar a assinatura", () => {
     await advance(0);
 
     expect(startCheckout).toHaveBeenCalledTimes(1);
-    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", SUBMIT).hasAttribute("disabled")).toBe(
+      false
+    );
     expect(document.activeElement).toBe(alert);
     expect(refusalAlert(CONNECTION_TEXT)).toBe(alert);
   });

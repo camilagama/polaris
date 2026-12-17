@@ -59,7 +59,9 @@ describe("Sair no primeiro acesso, sem o runtime offline", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(mocks.leave).not.toHaveBeenCalled();
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
-    expect(leave.hasAttribute("disabled")).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Sair" }).hasAttribute("disabled")
+    ).toBe(false);
   });
 
   it("a rede que cai antes da resposta também leva o foco à mensagem", async () => {
@@ -93,6 +95,10 @@ describe("Sair no primeiro acesso, sem o runtime offline", () => {
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      "/api/auth/sign-out",
+      expect.objectContaining({ method: "POST" })
+    );
     expect(mocks.leave).toHaveBeenCalledTimes(1);
   });
 });
