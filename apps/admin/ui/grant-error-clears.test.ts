@@ -225,6 +225,28 @@ describe("a mistake in the grant form goes away when the field is corrected", ()
     );
   });
 
+  it("a form that comes back filled from the review clears the line when the value changes", async () => {
+    const mounted = await openForm();
+    fill(mounted, GOOD);
+    await submit(mounted);
+    await click(mounted.root, "Voltar");
+
+    expect(byId(mounted.root, "concessao-valor").value).toBe(GOOD.value);
+    expect(byId(mounted.root, "concessao-horas").value).toBe(GOOD.hours);
+
+    set(mounted, "concessao-valor", "muitos");
+    await submit(mounted);
+
+    expect(errorText(mounted)).not.toBe("");
+    expect(invalid(mounted)).toEqual(["concessao-valor"]);
+
+    set(mounted, "concessao-valor", GOOD.value);
+    byId(mounted.root, "concessao-valor").dispatch("input");
+
+    expect(errorText(mounted)).toBe("");
+    expect(invalid(mounted)).toEqual([]);
+  });
+
   it("the server's refusal is said and focused, and goes on the first change", async () => {
     const mounted = await openForm([json({ error: "invalid_period" }, 400)]);
     fill(mounted, GOOD);
