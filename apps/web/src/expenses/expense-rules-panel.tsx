@@ -262,6 +262,12 @@ function useRuleCommands({
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner();
 
+  /** The notice of a write that may have been saved comes after this read, with the busy key still on. */
+  const readAfterDoubt = useCallback(async () => {
+    await onChanged();
+    await reload();
+  }, [onChanged, reload]);
+
   /** Anything but a plain failure may have changed what the list shows. */
   const settle = useCallback(
     async (outcome: CommandOutcome) => {
@@ -303,10 +309,12 @@ function useRuleCommands({
               await orpcClient.expense.createRule({ ...input, organizationId })
             );
             return "Recorrente criada.";
-          }
+          },
+          undefined,
+          readAfterDoubt
         )
       ),
-    [organizationId, run, settle, upsert]
+    [organizationId, readAfterDoubt, run, settle, upsert]
   );
 
   const toggle = useCallback(
@@ -332,11 +340,13 @@ function useRuleCommands({
             return result.rule.nextOccurrenceOn === null
               ? "Recorrente retomada."
               : `Recorrente retomada. Próxima em ${formatCalendarDate(result.rule.nextOccurrenceOn)}.`;
-          }
+          },
+          undefined,
+          readAfterDoubt
         )
       );
     },
-    [organizationId, run, settle, upsert]
+    [organizationId, readAfterDoubt, run, settle, upsert]
   );
 
   return { busy, clearFeedback, feedback, save, toggle };
