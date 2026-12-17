@@ -2,6 +2,7 @@ import type { GoalReadModel } from "@polaris/contracts";
 import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import {
+  type FocusEvent,
   type RefObject,
   useCallback,
   useEffect,
@@ -59,6 +60,7 @@ import {
 } from "./home-kpi-cards";
 import { LowerBlocks } from "./home-lower-blocks";
 import {
+  attentionLines,
   copyLine,
   type GoalProjection,
   type GoalView,
@@ -1060,9 +1062,14 @@ const goalFromCopy = ({ offline, readsGoals, state, view }: GoalCardSource) =>
   readsGoals &&
   (offline !== null || state.goals.status === "loading");
 
-/** The card that has the server's links ("Definir meta", the foot, the arrows) is on the page; the copy's card (and no card, without a connection) have none. */
+/** The card that has the server's links ("Definir meta", the foot, the arrows) is on the page; the copy's card, no card (without a connection or with the session refused) and the skeleton of a read that began again have none. */
 function goalCardHasControls(source: GoalCardSource): boolean {
-  return !goalFromCopy(source) && source.offline === null;
+  return (
+    !goalFromCopy(source) &&
+    source.offline === null &&
+    !source.state.sessionRefused &&
+    source.state.goals.status !== "loading"
+  );
 }
 
 /** The goal's card: the copy's without a connection (and until the new read is whole), the server's otherwise. */
@@ -1263,6 +1270,65 @@ function useHomeRetryFocus(state: HomeState): HomeRetryFocus {
 }
 
 /**
+ * "Precisa de ação" loses the focus when a line of the stock leaves the page, however it leaves: the whole block goes,
+ * the read stops being ready, or a new read takes the line out and the block keeps others (a block of two lines
+ * becomes the single row, a different element, so the line that stays also loses it). Each stock line answers for its
+ * own presence, and the focus events are those of the whole block.
+ */
+function useAttentionFocus({
+  refused,
+  soldWithoutCost,
+  stock,
+  title,
+}: {
+  refused: number;
+  soldWithoutCost: number | null;
+  stock: HomeState["stock"];
+  title: RefObject<HTMLHeadingElement | null>;
+}): { onBlur: (event: FocusEvent<HTMLElement>) => void; onFocus: () => void } {
+  const read = stock.status === "ready" ? stock.data : null;
+  const present = new Set(
+    attentionLines({
+      refused,
+      soldWithoutCost,
+      unknownCost: read?.unknownCost ?? null,
+      withoutStock: read?.withoutStock ?? null,
+    }).map((line) => line.id)
+  );
+  const withoutStock = useFocusTitleWhenGone<HTMLHeadingElement>(
+    present.has("without-stock"),
+    title
+  );
+  const unknownCost = useFocusTitleWhenGone<HTMLHeadingElement>(
+    present.has("unknown-cost"),
+    title
+  );
+  const { onBlur: blurWithoutStock, onFocus: focusWithoutStock } = withoutStock;
+  const { onBlur: blurUnknownCost, onFocus: focusUnknownCost } = unknownCost;
+  const { release: releaseWithoutStock } = withoutStock;
+  const { release: releaseUnknownCost } = unknownCost;
+  // the call that moved the focus to the title is done, and the other one must not keep a focus that left the block
+  useEffect(() => {
+    if (!document.activeElement?.closest("#home-attention")) {
+      releaseWithoutStock();
+      releaseUnknownCost();
+    }
+  });
+  const onFocus = useCallback(() => {
+    focusWithoutStock();
+    focusUnknownCost();
+  }, [focusWithoutStock, focusUnknownCost]);
+  const onBlur = useCallback(
+    (event: FocusEvent<HTMLElement>) => {
+      blurWithoutStock(event);
+      blurUnknownCost(event);
+    },
+    [blurWithoutStock, blurUnknownCost]
+  );
+  return { onBlur, onFocus };
+}
+
+/**
  * The Início. With a connection, the reads of `useHome`; without one, the matrix of § 7.4: the device's copy (only
  * with the runtime on, for a role that reads the results, with the user's lease in force and no refusal of the
  * session), or "sem números" without it; the goal by the rule of § 7.3; the device's own line in "Precisa de
@@ -1306,13 +1372,18 @@ export function HomePage() {
   // with the session refused nothing about the stock is known: only this device's own line can be said
   const stock: HomeState["stock"] =
     state.sessionRefused || offline ? { status: "hidden" } : state.stock;
-  const attentionFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    stock.status === "ready",
-    retryFocus.title
-  );
   const canSellOffline = useLocalWorkspace(organizationId) !== null;
   const refused = snapshot?.counts.rejected ?? 0;
   const figures = state.figures.status === "ready" ? state.figures.data : null;
+  const soldWithoutCost = figures
+    ? figures.month.quality.itemLinesWithUnknownCost
+    : null;
+  const attentionFocus = useAttentionFocus({
+    refused,
+    soldWithoutCost,
+    stock,
+    title: retryFocus.title,
+  });
   const goals = state.goals.status === "ready" ? state.goals.data : null;
   const today = figures?.today ?? calendarDayInTimezone(new Date(), timezone);
   const goal = useMemo(
@@ -1390,9 +1461,7 @@ export function HomePage() {
           onFocus: attentionFocus.onFocus,
         }}
         refused={refused}
-        soldWithoutCost={
-          figures ? figures.month.quality.itemLinesWithUnknownCost : null
-        }
+        soldWithoutCost={soldWithoutCost}
         stock={stock}
       />
     );
