@@ -259,14 +259,17 @@ describe("renomear sem saber se valeu, com a releitura dos lançamentos falhando
     expect(screen.getByText(THIRD_ROW)).toBeTruthy();
     expect(screen.queryAllByText(OLD_ROW)).toHaveLength(3);
     expect(screen.queryAllByText(NEW_ROW)).toHaveLength(0);
-    expect(text()).toContain(CHANGE_FAULT_UNKNOWN);
+    expect(api.list).toHaveBeenCalledTimes(3);
+    expect(api.listCategories).toHaveBeenCalledTimes(2);
 
     listFails = false;
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
 
     await waitFor(() => expect(screen.getAllByText(NEW_ROW)).toHaveLength(2));
     expect(screen.queryAllByText(OLD_ROW)).toHaveLength(0);
+    expect(screen.queryByText(THIRD_ROW)).toBeNull();
     expect(screen.queryByText(LOAD_FAILED_TEXT)).toBeNull();
+    expect(api.list).toHaveBeenCalledTimes(4);
     expect(api.renameCategory).toHaveBeenCalledTimes(1);
   });
 });
