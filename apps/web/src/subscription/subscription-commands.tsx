@@ -558,9 +558,11 @@ export function PlanActions({
     showRefundButton,
     title
   );
-  // the button left while the dialog was open (the window ended): closing it unconfirmed drops the focus on the page
+  // the button left while the dialog was open (the window ended): closing it unconfirmed drops the focus on the page;
+  // only an outcome that came with this dialog open holds the focus, an older one says nothing about it
+  const outcomeAtOpen = useRef<CommandOutcome | null>(null);
   const focusStays = useRef<boolean>(false);
-  focusStays.current = outcome !== null || showRefundButton;
+  focusStays.current = showRefundButton || outcome !== outcomeAtOpen.current;
   const refundDialogClosed = useCallback(() => {
     focusLater(() => {
       if (!focusStays.current && focusIsLost()) {
@@ -571,11 +573,14 @@ export function PlanActions({
   // with nothing else left the whole block unmounts at once, dialog included, and its own completion never comes
   const dialogBefore = useRef<CommandDialog | null>(null);
   useEffect(() => {
+    if (dialogBefore.current !== "refund" && dialog === "refund") {
+      outcomeAtOpen.current = outcome;
+    }
     if (dialogBefore.current === "refund" && dialog === null) {
       refundDialogClosed();
     }
     dialogBefore.current = dialog;
-  }, [dialog, refundDialogClosed]);
+  }, [dialog, outcome, refundDialogClosed]);
   // the button that opened the dialog may be gone with the plan read again: the focus goes to what was done
   const outcomeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
