@@ -497,6 +497,10 @@ const RELOADED_VERSION_CONFLICT =
   "Outra pessoa alterou o cliente desta venda. Recarregamos o estado atual; nada foi alterado agora. Revise e tente novamente.";
 const RELOADED_STATE_CONFLICT =
   "Essa ação não serve para o estado atual da venda (por exemplo, ela já tem cliente). Recarregamos o estado atual; nada foi alterado.";
+const LINK_REQUEST_REFUSED =
+  "O Polaris recusou os dados do pedido. Revise e tente novamente.";
+const LINK_SALE_OR_CUSTOMER_NOT_FOUND =
+  "A venda ou o cliente não foi encontrado nesta loja. Escolha outro cliente ou abra a venda pelo Histórico.";
 const RELOADED_ARCHIVED =
   "O cliente escolhido foi arquivado e não pode receber vendas. Atualizamos a lista; escolha outro cliente.";
 const RELOADED_CUSTOMER_GONE =
@@ -589,8 +593,7 @@ const reasonFailures = new Map<string, Omit<LinkFailure, "reason">>([
   [
     "invalid_sale_customer_link",
     {
-      message:
-        "O Polaris recusou os dados do pedido. Recarregue a página e tente novamente.",
+      message: LINK_REQUEST_REFUSED,
       reloadCustomers: false,
       reloadLink: false,
     },
@@ -617,14 +620,12 @@ function codeFailure(code: string | undefined): Omit<LinkFailure, "reason"> {
     case "BAD_REQUEST":
       return {
         ...plain,
-        message:
-          "O Polaris recusou os dados do pedido. Revise e tente novamente.",
+        message: LINK_REQUEST_REFUSED,
       };
     case "NOT_FOUND":
       return {
         ...plain,
-        message:
-          "A venda ou o cliente não existe nesta loja. Atualize os dados e tente novamente.",
+        message: LINK_SALE_OR_CUSTOMER_NOT_FOUND,
         reloadCustomers: true,
         reloadLink: true,
       };
