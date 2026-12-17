@@ -97,6 +97,8 @@ export interface GrantFormOptions {
   prefill: GrantFields | null;
   /** What the server refused the last time, said in words above the form. */
   refusal: string;
+  /** Shown right after the refusal and gone as soon as the refusal is: the person edits a field or asks for the review. */
+  refusalAction: HTMLElement | null;
 }
 
 /**
@@ -143,8 +145,10 @@ export function grantForm(
     type: "text",
   });
 
+  const action = dom.el("div");
   const clearError = () => {
     error.textContent = "";
+    dom.fill(action);
     for (const field of [key, value, hours, reason]) {
       field.removeAttribute("aria-invalid");
     }
@@ -224,6 +228,7 @@ export function grantForm(
     reason,
     counter,
     error,
+    action,
     dom.el("p", {}, GRANT_RAISES),
     dom.el("p", {}, GRANT_EXPIRES),
     dom.el("div", { class: "button-row" }, next, cancel)
@@ -256,6 +261,7 @@ export function grantForm(
   );
   if (options.refusal !== "") {
     error.textContent = options.refusal;
+    dom.fill(action, options.refusalAction);
   }
   return {
     element: dom.el("div", {}, heading, form),

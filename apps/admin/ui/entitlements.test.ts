@@ -749,9 +749,7 @@ describe("the sentence of each answer to giving (AC-C3, AC-P4.3)", () => {
   it("a 400 without a code is the generic refusal, not a code", async () => {
     const mounted = await confirmWith([json({}, 400)]);
 
-    expect(shown(mounted)).toContain(
-      "Nada foi mudado. Recarregue o atendimento."
-    );
+    expect(shown(mounted)).toContain("Nada foi mudado.");
     expect(shown(mounted)).not.toMatch(TECHNICAL_TEXT);
   });
 
