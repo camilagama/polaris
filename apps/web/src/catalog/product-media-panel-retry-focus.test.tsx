@@ -234,7 +234,7 @@ describe("Imagens do produto: a falha das variantes", () => {
 
     await screen.findByText(UNCONFIGURED_TEXT);
     const box = screen.getByRole("region", VARIANTS_BOX);
-    expect(document.activeElement).toBe(box);
+    await waitFor(() => expect(document.activeElement).toBe(box));
     expect(getVariants).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(VARIANTS_LEGEND)).toBeNull();
     expect(screen.queryByRole("button", RETRY)).toBeNull();
