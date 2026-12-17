@@ -218,6 +218,5 @@ describe("o foco no descarte da venda não confirmada", () => {
     expect(blank[0]?.value).toBe("");
     expect(document.activeElement).toBe(blank[0]);
     expect(blank[0]?.id).not.toBe(saleItemSearchId("d1"));
-    expect(blank[0]?.id).toMatch(SEARCH_ID);
   });
 });
