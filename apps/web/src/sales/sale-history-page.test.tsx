@@ -125,6 +125,7 @@ const browserHistory = { state: null as unknown };
 function openWith(navigationState: unknown) {
   browserHistory.state = navigationState;
   vi.stubGlobal("window", {
+    clearInterval: () => undefined,
     history: {
       replaceState: (state: unknown) => {
         browserHistory.state = state;
@@ -133,6 +134,11 @@ function openWith(navigationState: unknown) {
         return browserHistory.state;
       },
     },
+    setInterval: () => 0,
+  });
+  vi.stubGlobal("document", {
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
   });
   mounted.effects = [];
   return renderToStaticMarkup(
