@@ -8,6 +8,7 @@ import { orpcClient } from "../lib/orpc";
 import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
+  isConnectionFailure,
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
@@ -50,7 +51,7 @@ export function priceErrorMessage(error: unknown): string {
     return common;
   }
   const code = rpcErrorCode(error);
-  if (code === "SERVICE_UNAVAILABLE" || isVariantWriteInDoubt(error)) {
+  if (isConnectionFailure(error)) {
     return CHANGE_FAULT_UNKNOWN;
   }
   if (code === "CONFLICT") {

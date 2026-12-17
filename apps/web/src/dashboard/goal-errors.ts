@@ -108,7 +108,7 @@ export function goalErrorMessage(
   if (common !== undefined) {
     return common;
   }
-  if (isGoalWriteInDoubt(error, action)) {
+  if (READ_SUBJECTS[action] === undefined && isConnectionFailure(error)) {
     return CHANGE_FAULT_UNKNOWN;
   }
   const code = rpcErrorCode(error);
@@ -136,9 +136,7 @@ export function goalErrorMessage(
     return "A meta não existe mais nesta loja.";
   }
   if (code === "SERVICE_UNAVAILABLE") {
-    return READ_SUBJECTS[action] === undefined
-      ? CHANGE_FAULT_UNKNOWN
-      : "As metas estão temporariamente indisponíveis. Tente novamente.";
+    return "As metas estão temporariamente indisponíveis. Tente novamente.";
   }
   return fallbackMessage(action);
 }

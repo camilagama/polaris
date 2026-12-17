@@ -500,7 +500,7 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
   if (common !== undefined) {
     return common;
   }
-  if (subject === undefined && isVariantWriteInDoubt(error)) {
+  if (subject === undefined && isConnectionFailure(error)) {
     return CHANGE_FAULT_UNKNOWN;
   }
   const code = rpcErrorCode(error);
@@ -525,9 +525,7 @@ export function variantErrorMessage(error: unknown, subject?: string): string {
     return "O produto mudou ou as variantes já foram configuradas. Confira as variantes e tente novamente.";
   }
   if (code === "SERVICE_UNAVAILABLE") {
-    return subject === undefined
-      ? CHANGE_FAULT_UNKNOWN
-      : CATALOG_UNAVAILABLE_TEXT;
+    return CATALOG_UNAVAILABLE_TEXT;
   }
   return subject === undefined
     ? "Não foi possível salvar as variantes. Tente novamente."

@@ -232,15 +232,15 @@ export function serverCutWriteMessage(error: unknown): string | undefined {
 }
 
 /**
- * A direct write (no queue, no idempotency key) that met a 503. The Worker's own `server_busy` may come at the COMMIT
- * or after it, and a 503 with no reason is the same doubt: `unconfirmedWriteFaultMessage` covers both. A screen whose
- * write mapper says every 503 of a write is this one does the same for any other reason: the change may be saved, so
- * the text never says it was not and never invites a second try, which could double it.
+ * A direct write (no queue, no idempotency key) that met a 5xx. The Worker's own `server_busy` may come at the COMMIT
+ * or after it, and so may any other 5xx: `commonFailureMessage` with `directWrite` says this one for all of them
+ * (`directWriteFaultMessage`). The change may be saved, so the text never says it was not and never invites a second
+ * try, which could double it.
  */
 export const CHANGE_FAULT_UNKNOWN =
   "A alteração não foi confirmada. Pode ter sido salva: confira antes de repetir.";
 
-/** The text of a direct write the Worker answered with a 503 `server_busy` (or with no reason, as `isTransientReadFailure` also counts it: doubt is the safe side); undefined for any other error. */
+/** The text of a direct write the Worker answered with a 503 `server_busy` or with no reason (doubt is the safe side), for a caller outside the screens' `directWrite` rule; undefined for any other error. */
 export function unconfirmedWriteFaultMessage(
   error: unknown
 ): string | undefined {
@@ -253,15 +253,25 @@ export function unconfirmedWriteFaultMessage(
     : undefined;
 }
 
+/**
+ * The text of a direct write that met a 5xx of any reason (`isServerFault`) or an error that carries only the 503 code
+ * (`SERVICE_UNAVAILABLE`, whatever its reason): the change may have been saved. Undefined for any other error.
+ */
+export function directWriteFaultMessage(error: unknown): string | undefined {
+  return isServerFault(error) || rpcErrorCode(error) === "SERVICE_UNAVAILABLE"
+    ? CHANGE_FAULT_UNKNOWN
+    : undefined;
+}
+
 interface CommonFailureOptions {
-  /** The call is a direct write: its 503 `server_busy` says the change may have been saved (`CHANGE_FAULT_UNKNOWN`). */
+  /** The call is a direct write: any 5xx says the change may have been saved (`CHANGE_FAULT_UNKNOWN`). */
   directWrite?: boolean;
 }
 
 /**
  * What a screen says of a failed call before its own codes: the missing legal acceptance (`legalAcceptanceMessage`)
  * and, for a write (no `subject`), the server's cut (`serverCutWriteMessage`) and, when the screen says it is a direct
- * write, the 503 `server_busy` (`unconfirmedWriteFaultMessage`). Undefined for any other error.
+ * write, any other 5xx (`directWriteFaultMessage`). Undefined for any other error.
  */
 export function commonFailureMessage(
   error: unknown,
@@ -274,6 +284,6 @@ export function commonFailureMessage(
   }
   return (
     serverCutWriteMessage(error) ??
-    (options.directWrite ? unconfirmedWriteFaultMessage(error) : undefined)
+    (options.directWrite ? directWriteFaultMessage(error) : undefined)
   );
 }
