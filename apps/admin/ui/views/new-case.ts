@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT, type Problem } from "../api";
+import { PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { storeName } from "../dom";
 import { createNotice } from "../notice";
@@ -11,16 +11,11 @@ import type {
 import { casePath } from "./case-links";
 import { organizationsView } from "./organizations";
 import {
+  isUnconfirmedOpening,
   MAX_REASON_LENGTH,
   openProblemText,
   reasonProblem,
 } from "./support-case";
-
-const unconfirmedProblems: ReadonlySet<Problem> = new Set([
-  "network",
-  "failed",
-  "unavailable",
-]);
 
 interface Choice {
   id: string;
@@ -151,7 +146,7 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
       notice.alert("Esta loja não foi encontrada.");
     } else {
       notice.alert(openProblemText(answer.problem));
-      showUnconfirmedLink(unconfirmedProblems.has(answer.problem));
+      showUnconfirmedLink(isUnconfirmedOpening(answer.problem));
     }
   };
 
