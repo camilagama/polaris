@@ -30,7 +30,7 @@ Lê o `timeout-minutes` de cada job (o grupo é o `name` do job sem o sufixo `(s
 
 ### Conta do job `Checks (lint, types, knip, build, tests)`: 13 min
 
-Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do job único era 13 (veio de 9, que veio de 8 e de 6), e esta conta é a medida que a regra exigiu para o aumento. Depois dela o job foi dividido ([os testes unitários em 3 shards](#os-testes-unitários-em-3-shards)): o `Checks` virou o agregador, com 3 min, e esta conta fica como a base de antes da divisão.
+Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do job único era 13 (veio de 9, que veio de 8 e de 6), e esta conta é a medida que a regra exigiu para o aumento. Depois dela o job foi dividido ([os testes unitários em 3 shards](#os-testes-unitários-em-3-shards)): o `Checks` virou o agregador (3 min no desenho, 1 min pela conta da seção seguinte), e esta conta fica como a base de antes da divisão.
 
 | Amostra | Evento | n | p50 | p95 | p95 × 1,3 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -72,11 +72,11 @@ O job único `Checks` virou três peças ([ADR 0060](../adr/0060-ci-economico-em
 
 | Job (grupo do `ci-timing`) | O que roda | `timeout-minutes` |
 | --- | --- | ---: |
-| `Static checks (lint, types, knip, build)` | os passos do job antigo menos `Unit tests`, na mesma ordem e condição; depois do build, `Tests that read the build` e `List every unit test file` | 4 |
+| `Static checks (lint, types, knip, build)` | os passos do job antigo menos `Unit tests`, na mesma ordem e condição; depois do build, `Tests that read the build` e `List every unit test file` | 3 |
 | `Unit tests` (cada shard, `Unit tests (shard n/3)`) | `bun run test --shard=n/3` com os relatores padrão do GitHub Actions e o `json` em `unit-tests-report/report.json`, artefato `unit-tests-report-shard-n` | 5 |
-| `Checks (lint, types, knip, build, tests)` | o agregador: exige `success` nas duas peças e roda a guarda de cobertura | 3 |
+| `Checks (lint, types, knip, build, tests)` | o agregador: exige `success` nas duas peças e roda a guarda de cobertura | 1 |
 
-Os três tetos são a estimativa do desenho (pior shard ~2,3 min no dia normal e ~2,9 min no runner lento; job estático ~1,5 a 2 min), não a regra de p95 × 1,3: ainda não há 25 execuções de cada job. Depois de 25 execuções verdes por evento, refaça cada um pela regra acima (só desce) e acrescente a conta aqui. Meta: p95 do shard até 3,5 min. Se o p95 do shard passar de 4 min, a saída é subir para 4 shards (trocar o 3 da matriz, do nome, do comando e do `--shards` da guarda; o teste confere que os quatro andam juntos), não subir o teto.
+Os três tetos saem da conta da seção seguinte, pela regra do p95 × 1,3. Meta: p95 do shard até 3,5 min. Se o p95 do shard passar de 4 min, a saída é subir para 4 shards (trocar o 3 da matriz, do nome, do comando e do `--shards` da guarda; o teste confere que os quatro andam juntos), não subir o teto.
 
 O `--budget` passa a medir no grupo `Checks (lint, types, knip, build, tests)` só o agregador, que espera as duas peças; não compare essa série com a do job único acima. As séries novas são `Static checks (lint, types, knip, build)` e `Unit tests` (os 3 shards num grupo, com a tabela por shard).
 
@@ -93,6 +93,31 @@ Ela imprime arquivos, testes e pulados por shard, a linha `total da lista N, uni
 **O que só roda no job estático.** Sem build, `apps/admin/src/access-mock-confinement.test.ts` pula, `scripts/workerd-db-confinement.test.mjs` pula os dois testes de pacote (`has a web build without the simulation` e `has a catalog build without the simulation`) e `apps/web/e2e-real/confinement.test.ts` lê uma lista vazia de pacotes. Nos shards eles continuam rodando assim (3 testes pulados a mais que no job único); o passo `Tests that read the build` roda os três de novo depois do `Build`, falha com `::error::` antes do vitest se não houver `.js` em `apps/admin/dist` (nível raiz), em `apps/web/dist` ou em `apps/catalog/dist` (em qualquer nível) e passa `E2E_REQUIRE_BUNDLES=1`, que reprova a falta de `apps/web/dist/polaris_web_local`. Teste novo que pule ou leia lista vazia sem o build entra na lista `BUILT_TEST_FILES` de `scripts/ci-unit-coverage.mjs` e no comando do passo: a guarda reprova o arquivo que sair do comando do passo, e o teste dela (`BUILT_TEST_FILES` literal) reprova o que sair da lista.
 
 **Ordem aleatória.** O corte vem antes do embaralhamento: o `vitest` ordena os arquivos pelo sha1 do caminho e corta em partes iguais, sem a semente. Para repetir a ordem de um shard: `bun run test --shard=n/3 --sequence.seed=<semente>`.
+
+### Conta dos três jobs depois da divisão
+
+Medida de 17/12/2026 (coleta às 19:50Z), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear, sobre toda execução do `ci.yml` que já tem o job `Static checks (lint, types, knip, build)`, isto é, as execuções posteriores à divisão. O grupo `Unit tests` junta os 3 shards (uma amostra por shard). A amostra é a maior disponível: de `pull_request`, 114 execuções/tentativas de 01:42Z a 19:45Z de 17/12; de `workflow_dispatch`, 29 de 03:50Z a 19:44Z do mesmo dia (as duas passam do mínimo de 25 da regra).
+
+| Job | Evento | n | p50 | p95 | p95 × 1,3 | `timeout-minutes` antes → depois |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `Static checks (lint, types, knip, build)` | `pull_request` | 112 | 1,43 | 1,82 | 2,36 → 3 | 4 → **3** |
+| `Static checks (lint, types, knip, build)` | `workflow_dispatch` | 29 | 1,40 | 1,63 | 2,12 → 3 | 4 → **3** |
+| `Unit tests` (3 shards) | `pull_request` | 334 | 2,56 | 3,45 | 4,49 → 5 | 5 → **5** |
+| `Unit tests` (3 shards) | `workflow_dispatch` | 87 | 2,60 | 3,63 | 4,72 → 5 | 5 → **5** |
+| `Checks (lint, types, knip, build, tests)` | `pull_request` | 111 | 0,15 | 0,30 | 0,39 → 1 | 3 → **1** |
+| `Checks (lint, types, knip, build, tests)` | `workflow_dispatch` | 29 | 0,15 | 0,28 | 0,37 → 1 | 3 → **1** |
+
+Vale o maior dos dois eventos: 3, 5 e 1 min. O teto do `Unit tests` fica em 5, porque a conta dá o mesmo valor; o do `Static checks` desce de 4 para 3 e o do agregador, de 3 para 1. O maior job verde levou 1,87, 3,80 e 0,38 min.
+
+Ficaram fora, por não serem amostra de duração: 5 shards de `pull_request` com conclusão `cancelled` bem abaixo do teto de 5 (de 2,30 a 2,78 min, o que é cancelamento por concorrência e não corte por tempo), e, em `pull_request`, 1 `Static checks` e 1 shard de `Unit tests` com conclusão `failure` e 3 agregadores vermelhos. Nenhum job foi cortado pelo teto, então não há piso a somar. Tentativa que o `Re-run failed jobs` copiou da anterior (mesmo início e mesma duração) conta uma vez. O `Checks` com 1 min deixa 60 s para uma medida máxima de 23 s (baixar os artefatos e rodar a guarda); se a guarda crescer e o job for cortado, o `--budget` e a regra pedem uma medida nova, não um número maior no escuro.
+
+p95 por shard (verdes): `pull_request` 3,43 (1/3), 3,58 (2/3) e 3,30 (3/3); `workflow_dispatch` 3,44, 3,70 e 3,20. **A meta de 3,5 min do shard não se cumpre em nenhum dos dois eventos: o shard 2/3 dá 3,58 e 3,70.** O p95 dos 3 shards juntos (3,45 em `pull_request` e 3,63 em `workflow_dispatch`) não é a métrica da meta. Nenhum p95 passa de 4 min, então o número de shards não muda; vale remedir quando houver mais amostra.
+
+`node scripts/ci-timing.mjs --budget --runs 100 --workflow <ci.yml com os três valores novos>` não acusa `Static checks (lint, types, knip, build)` nem `Unit tests` em nenhum evento. Acusa o grupo `Checks (lint, types, knip, build, tests)` em `workflow_dispatch` (n 100, p95 8,8 min contra o limite de 0,8, em 73 execuções): as 100 últimas execuções verdes desse evento ainda incluem as de antes da divisão, com o `Checks` como job único, e o grupo mistura as duas séries. O acuse é o mesmo com o teto de 3 (limite de 2,3), e só some quando as 100 execuções forem posteriores à divisão. Seguem acusados também, como antes, `e2e journeys on the real local stack` (nos dois eventos) e `Offline browser gate` (só em `workflow_dispatch`).
+
+- Execução/tentativa de cada amostra de `pull_request` (114): 49952941660/1, 49957517490/1, 49957891184/1, 49963296180/1, 49967485497/1, 49974223978/1, 49974935205/1, 49975191403/1, 49975348063/1, 49976060144/1, 49979474850/1, 49980483225/1, 49981583787/1, 49981693909/1, 49981893109/1, 49983846076/1, 49984532728/1, 49984956043/1, 49985153777/1, 49989958217/1, 49990471227/1, 49990594912/1, 49990839259/1, 49991849672/1, 49995090921/1, 49995401449/1, 49996518210/1, 49996610939/1, 49998136827/1, 49998187949/1, 49998907080/1, 49999695764/1, 50001311527/1, 50002286419/1, 50002484989/1, 50002484989/2, 50002958753/1, 50003445906/1, 50003609465/1, 50006680330/1, 50007163620/1, 50010687787/1, 50012283153/1, 50012933305/1, 50013226899/1, 50014861385/1, 50016484472/1, 50019032258/1, 50019571574/1, 50019932625/1, 50021762974/1, 50022467019/1, 50022848550/1, 50024522745/1, 50024973876/1, 50027829146/1, 50031427580/1, 50031512948/1, 50031710015/1, 50033466624/1, 50034128987/1, 50035007736/1, 50037370230/1, 50037841055/1, 50037877201/1, 50042847680/1, 50043704262/1, 50044082423/1, 50044593678/1, 50046225924/1, 50047359447/1, 50049542646/1, 50050585214/1, 50051309269/1, 50058482571/1, 50058652823/1, 50058969429/1, 50063973370/1, 50064759033/1, 50065662175/1, 50066156167/1, 50069433681/1, 50075583739/1, 50076227237/1, 50076836846/1, 50077427415/1, 50082025888/1, 50082046132/1, 50089123628/1, 50091160181/1, 50093020129/1, 50094414943/1, 50098290545/1, 50102824313/1, 50104929684/1, 50106093344/1, 50106613092/1, 50107717698/1, 50108231349/1, 50112586401/1, 50114844965/1, 50116820923/1, 50123495945/1, 50123740026/1, 50123758275/1, 50124637569/1, 50130861488/1, 50131392848/1, 50132129003/1, 50133830582/1, 50133861057/1, 50138660037/1, 50140092653/1, 50141183797/1.
+- Execução/tentativa de cada amostra de `workflow_dispatch` (29): 49970852445/1, 49975018642/1, 49982848125/1, 49984296524/1, 49986304903/1, 49990544881/1, 49994895745/1, 49999257013/1, 50003634383/1, 50011707262/1, 50021179944/1, 50026720493/1, 50033878751/1, 50039177802/1, 50044456119/1, 50049647864/1, 50056066070/1, 50063506211/1, 50069224217/1, 50075443504/1, 50081659308/1, 50097244604/1, 50098476688/1, 50110239912/1, 50116782879/1, 50122906551/1, 50128933529/1, 50134868466/1, 50140934206/1.
+- Cada ID está em pelo menos um dos três grupos, e cada grupo usou as suas execuções verdes: `Static checks` 112 e 29, `Unit tests` 113 e 29 (com pelo menos um shard verde), `Checks` 111 e 29.
 
 ### Orçamento dos jobs `e2e journeys on the real local stack` e `Offline browser gate`
 
