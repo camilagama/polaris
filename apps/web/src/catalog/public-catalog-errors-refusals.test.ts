@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CHANGE_FAULT_UNKNOWN } from "../lib/rpc-error";
 import {
   type PublicCatalogAction,
   publicCatalogErrorMessage,
@@ -24,7 +23,6 @@ describe("publicCatalogErrorMessage com recusa 4xx nas escritas de produtos e de
         action
       );
       expect(message).toBe("Confira os dados informados.");
-      expect(message).not.toBe(CHANGE_FAULT_UNKNOWN);
     }
   );
 
@@ -38,7 +36,6 @@ describe("publicCatalogErrorMessage com recusa 4xx nas escritas de produtos e de
       expect(message).toBe(
         "O endereço precisa ter de 3 a 40 caracteres: letras minúsculas, números e hífens, sem hífen no começo nem no fim."
       );
-      expect(message).not.toBe(CHANGE_FAULT_UNKNOWN);
     }
   );
 
@@ -50,7 +47,6 @@ describe("publicCatalogErrorMessage com recusa 4xx nas escritas de produtos e de
     expect(message).toBe(
       "Este endereço já está em uso por outra loja. Escolha outro."
     );
-    expect(message).not.toBe(CHANGE_FAULT_UNKNOWN);
   });
 
   it.each(WRITES)(
@@ -75,7 +71,8 @@ describe("publicCatalogErrorMessage com recusa 4xx nas escritas de produtos e de
       refusal(409, "CONFLICT", "entitlement_denied"),
       action
     );
-    expect(message).toContain("plano atual");
-    expect(message).not.toBe(CHANGE_FAULT_UNKNOWN);
+    expect(message).toBe(
+      "O catálogo público não está incluído no plano atual. Seus dados ficam guardados e voltam a valer quando o plano incluir."
+    );
   });
 });

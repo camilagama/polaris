@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { commandRefusal } from "./subscription-commands-model";
+import { OWNER_ONLY_TEXT, RATE_LIMITED_TEXT } from "./subscription-model";
 
 const FAULTS = [
   [500, "INTERNAL_SERVER_ERROR"],
@@ -17,6 +18,12 @@ const OWN_TEXTS = [
     "Já tem um pedido em andamento. Espere alguns segundos e tente novamente.",
     { reread: false, retry: true },
   ],
+  [
+    "billing_command_rate_limited",
+    RATE_LIMITED_TEXT,
+    { reread: false, retry: true },
+  ],
+  ["billing_manage_required", OWNER_ONLY_TEXT, { reread: false, retry: false }],
   [
     "billing_audit_unavailable",
     "Não conseguimos confirmar o pedido. Tente novamente: ele não é feito duas vezes.",
@@ -59,8 +66,9 @@ describe("commandRefusal('overdue') com 5xx e um motivo de texto próprio", () =
     );
   }
 
-  it("o motivo de falha do provedor segue dizendo que a página não abriu", () => {
-    for (const [status, code] of FAULTS) {
+  it.each(FAULTS)(
+    "status %i com billing_provider_unavailable segue dizendo que a página não abriu",
+    (status, code) => {
       expect(
         commandRefusal(
           "overdue",
@@ -68,5 +76,5 @@ describe("commandRefusal('overdue') com 5xx e um motivo de texto próprio", () =
         )
       ).toEqual({ reread: false, retry: true, text: OVERDUE_PAGE_FAILED });
     }
-  });
+  );
 });
