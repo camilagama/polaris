@@ -28,44 +28,43 @@ GITHUB_TOKEN=... node scripts/ci-timing.mjs --budget --runs 100 [--workflow cami
 
 Lê o `timeout-minutes` de cada job (o grupo é o `name` do job sem o sufixo `(shard n/m)`; job sem `timeout-minutes` não tem orçamento) e, por evento, lista numa tabela o job cujo p95 passou de 1/1,3 do orçamento e que passou desse limite em 2 execuções ou mais (uma execução conta uma vez, mesmo com dois shards lentos; num job sem shards, com 25 execuções, o p95 só passa do limite quando as duas mais lentas passam, então as duas condições andam juntas; num job com shards, como o `Offline browser gate` (10 amostras por execução, cerca de 250 com 25 execuções), o p95 só passa do limite com 13 amostras acima dele, o que já pede 2 execuções, e a segunda condição só segura o caso de uma amostra pequena (`--runs` baixo), em que os shards lentos de uma só execução bastariam para o p95). Sai com 1 se houver algum e com 0 se não; erro de leitura ou de API também sai com 1, mas com a mensagem no erro padrão e sem tabela. Grupo com orçamento e nenhuma execução na amostra do evento aparece numa linha "sem vigia" e não reprova. Quando acusar, a causa é uma lentidão a investigar (ou, se a carga cresceu de propósito, uma medida nova e uma decisão de subir o orçamento), não um motivo para subir o número sem olhar.
 
-### Conta do job `Checks (lint, types, knip, build, tests)`: 9 min
+### Conta do job `Checks (lint, types, knip, build, tests)`: 13 min
 
-Medida de 03/12/2026 (a `main` na `92821c98c`), com a API de jobs do GitHub: duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` é 9 (veio de 8, que veio de 6, cortado em execuções que passavam de 6 min). Esta conta é a medida que a regra exige para um aumento.
+Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do `ci.yml` é 13 (veio de 9, que veio de 8 e de 6). Esta conta é a medida que a regra exige para o aumento.
 
 | Amostra | Evento | n | p50 | p95 | p95 × 1,3 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 128 verdes e 3 cortadas, a maior amostra | `pull_request` | 131 | 4,47 | 6,31 a 6,44 | 8,20 a 8,37 → **9** |
-| 135 verdes e 4 cortadas, a maior amostra | `workflow_dispatch` | 139 | 4,43 | 6,23 a 6,35 | 8,10 a 8,26 → **9** |
-| 25 verdes, o mínimo da regra acima | `pull_request` | 25 | 4,47 | 6,09 | 7,91 → 8 |
-| 25 verdes, o mínimo da regra acima | `workflow_dispatch` | 25 | 4,45 | 6,57 | 8,54 → 9 |
+| 369 verdes e 45 cortadas, a maior amostra | `pull_request` | 414 | 6,50 | 9,27 | 12,05 → **13** |
+| 386 verdes e 10 cortadas, a maior amostra | `workflow_dispatch` | 396 | 5,83 | 8,15 | 10,60 → **11** |
+| 369 verdes, sem as cortadas | `pull_request` | 369 | 6,37 | 8,48 | 11,03 → 12 |
+| 386 verdes, sem as cortadas | `workflow_dispatch` | 386 | 5,78 | 7,80 | 10,14 → 11 |
+| 25 verdes, o mínimo da regra acima | `pull_request` | 25 | 6,85 | 8,64 | 11,23 → 12 |
+| 25 verdes, o mínimo da regra acima | `workflow_dispatch` | 25 | 6,75 | 8,81 | 11,46 → 12 |
 
-Decide a maior amostra, com as cortadas como piso: o maior p95 dos dois eventos dá **9 min** (as duas linhas de cima dão 9). As amostras de 25 execuções, o mínimo da regra, não decidem: a de `workflow_dispatch` também dá 9, e a de `pull_request` dá 8. A amostra de 25 varia para os dois lados (6,09 no `pull_request`, 6,57 no `workflow_dispatch`, contra 6,31 a 6,44 e 6,23 a 6,35 nas maiores): vem de uma janela curta de horas e não tem as cortadas.
+Decide a maior amostra, com as cortadas como piso: o maior p95 dos dois eventos dá **13 min** (`pull_request`). As cortadas pesam: sem elas o mesmo evento dá 12, e hoje o maior job verde levou 8,92 min, a 5 s do teto de 9. A amostra de `workflow_dispatch` cobre 10 dias (de 06/12 17:00Z a 16/12 20:45Z) e a de `pull_request`, 2,3 dias (de 14/12 12:20Z a 16/12 20:39Z): a de `workflow_dispatch` mistura dias mais rápidos, e as 43 amostras dela desde 16/12 00:00Z (9 cortadas) dão p95 9,27 e 13 também. Só `pull_request` desde 16/12 00:00Z (161 amostras, 39 cortadas) também dá 13 (p95 9,28).
 
-As 7 execuções cortadas (conclusão `cancelled` com o job entre 6,0 e 6,3 min, o corte dos 6 min de então) são amostras truncadas: a duração real é maior que a medida, e a conta as trata como piso. As linhas de intervalo usam a duração medida (6,0 a 6,3) e, no outro extremo, 7 min; com 8 min o resultado é o mesmo do de 7. Execução cancelada em outro ponto (concorrência, cancelamento manual: 0,02 a 5,8 min) não é amostra de duração e fica fora.
+As 55 amostras cortadas (conclusão `cancelled` com o job entre 9,03 e 9,30 min, o corte dos 9 min) são amostras truncadas: a duração real é maior que a medida, e a conta as trata como piso (9,0 a 9,3 min). Se elas tivessem levado 10 min, o `pull_request` daria 13 do mesmo jeito (p95 10,00); com 12 min, 16. Ou seja, 13 é o menor valor que a regra aceita e pode ficar curto se a carga seguir crescendo; o `--budget` acusa o `Checks` de novo quando isso acontecer. Amostra cancelada em outro ponto (concorrência: 4 de `pull_request`, de 9 s a 238 s, e 2 de `workflow_dispatch`, de 59 s e 236 s) não é amostra de duração e fica fora, assim como as 45 e as 17 que falharam por teste ou verificação vermelha. Cada ID abaixo é `execução/tentativa`. O `Re-run failed jobs` copia para a tentativa nova o job que já tinha passado, com o mesmo início e a mesma duração: a conta conta cada medida uma vez (a da tentativa mais antiga), e sem esse desconto o resultado é o mesmo (`pull_request` 436 amostras, p95 9,27 → 13; `workflow_dispatch` 436, p95 8,15 → 11).
 
-- 25 verdes de `pull_request`, de 03/12 09:56Z a 13:34Z: 47117205190, 47116881803, 47116151030, 47111201453, 47111035191, 47110942786, 47110215581, 47107178249, 47104650301, 47104602200, 47103785493, 47103060350, 47102991689, 47095628344, 47095069891, 47094606155, 47092069910, 47091754982, 47090159197, 47089986503, 47089166901, 47085177478, 47082561856, 47081015752, 47080961619.
-- 25 verdes de `workflow_dispatch`, de 03/12 05:17Z a 13:26Z: 47115663572, 47115640340, 47113178099, 47104646886, 47099141199, 47098199730, 47094942641, 47092060884, 47086324050, 47083373836, 47082551046, 47082525463, 47080948710, 47078576299, 47076046845, 47072309556, 47070351406, 47068411011, 47065996695, 47063469085, 47061560009, 47051812123, 47043275174, 47042438895, 47041514860.
-- Cortadas, tratadas como truncadas: `pull_request` 46968763712 (6,15), 46966019342 (6,25), 46953964745 (6,07); `workflow_dispatch` 46949435655 (6,07), 46949173101 (6,23), 46932925639 (6,07), 46907308567 (6,23).
-- As linhas de 131 e 139 execuções usam tudo o que a coleta trouxe: as verdes e as cortadas de `pull_request` desde 02/12 14:45Z e de `workflow_dispatch` desde 01/12 13:56Z, até 03/12 13:35Z (as 25 verdes de cada evento estão nessas amostras).
+- 25 verdes de `pull_request`, de 16/12 17:30Z a 20:39Z: 49899515049/1, 49899497896/1, 49896599578/2, 49876192118/4, 49898212020/1, 49894200488/1, 49892807952/1, 49891446474/1, 49889864145/1, 49885175472/1, 49884626342/1, 49882426095/1, 49876919051/1, 49876203261/1, 49876192118/1, 49872431228/2, 49871660496/2, 49872704713/1, 49864086984/3, 49869549788/1, 49867153563/1, 49865947365/1, 49860715571/2, 49861528662/1, 49859919359/1.
+- 25 verdes de `workflow_dispatch`, de 16/12 04:51Z a 20:15Z: 49894587193/1, 49888368558/1, 49882216992/1, 49875808026/1, 49867371978/2, 49861126294/1, 49853527407/1, 49842639566/2, 49819464654/2, 49810365680/2, 49805420096/1, 49800675736/1, 49797892204/1, 49789028467/1, 49774823754/1, 49767359280/2, 49761853316/1, 49755674379/1, 49749011287/1, 49744362678/1, 49738446699/2, 49734723513/1, 49730381247/1, 49727008196/1, 49721522101/1.
+- Cortadas de `pull_request`, tratadas como truncadas (min): 49876192118/3 (9,27), 49896599578/1 (9,25), 49876192118/2 (9,25), 49890953606/2 (9,03), 49890953606/1 (9,25), 49872431228/1 (9,28), 49871660496/1 (9,27), 49864086984/2 (9,28), 49864086984/1 (9,27), 49860715571/1 (9,30), 49849743298/4 (9,28), 49849743298/1 (9,27), 49842365071/1 (9,27), 49828268958/1 (9,28), 49824294641/2 (9,27), 49826982294/1 (9,28), 49819219477/2 (9,25), 49820395115/1 (9,28), 49818157375/1 (9,27), 49797886328/2 (9,28), 49797886328/1 (9,27), 49791186331/2 (9,25), 49791186331/1 (9,27), 49787135067/2 (9,25), 49787135067/1 (9,25), 49785250435/1 (9,28), 49776507612/1 (9,27), 49774955279/1 (9,27), 49753633967/2 (9,28), 49753633967/1 (9,22), 49743346494/2 (9,28), 49743346494/1 (9,30), 49727936141/1 (9,27), 49724346573/1 (9,28), 49716800736/1 (9,17), 49711298236/2 (9,25), 49711298236/1 (9,28), 49709919353/1 (9,13), 49709063441/1 (9,18), 49671501355/1 (9,17), 49657555100/1 (9,03), 49641366709/1 (9,05), 49620252742/2 (9,03), 49620252742/1 (9,07), 49567469729/1 (9,05).
+- Cortadas de `workflow_dispatch` (min): 49900691787/1 (9,25), 49867371978/1 (9,27), 49833454179/1 (9,27), 49819464654/1 (9,07), 49781898623/2 (9,28), 49767359280/1 (9,25), 49738446699/1 (9,25), 49708489885/1 (9,20), 49698420132/1 (9,28), 49612831890/1 (9,28).
+- As linhas de 414, 369, 396 e 386 amostras usam tudo o que a coleta trouxe: as 400 execuções mais recentes de cada evento, das quais 393 de `pull_request` (de 49284765199 a 49899515049) e 400 de `workflow_dispatch` (de 47676449232 a 49900691787) têm o job `Checks`, todas as tentativas de cada uma; as 25 verdes de cada evento estão nessas amostras.
 
-`node scripts/ci-timing.mjs --budget` (rodado em 03/12 sobre um `ci.yml` de teste com 8 e outro com 9) acusava o `Checks` com 8 nos dois eventos (p95 6,3 e 6,6 min contra o limite de 6,2, em 3 e 5 execuções) e deixa de acusá-lo com 9. Na mesma saída seguiam acusados, com 8 e com 9, `e2e journeys on the real local stack` (só em `pull_request`) e `Offline browser gate`: a conta deles está na seção seguinte.
+`node scripts/ci-timing.mjs --budget --runs 100` (rodado em 16/12, que lê as 100 últimas execuções verdes de cada evento, sobre um `ci.yml` de teste com 9 e outro com 13) acusava o `Checks` com 9 nos dois eventos (p95 8,5 e 8,7 min contra o limite de 6,9, em 23 e 33 execuções) e deixa de acusá-lo com 13. Na mesma saída seguiam acusados, com 9 e com 13, `e2e journeys on the real local stack` (nos dois eventos) e `Offline browser gate` (só em `workflow_dispatch`): a conta deles está na seção seguinte e não muda aqui.
 
-**Por que o job cresceu.** O passo `Unit tests` é 3,2 dos ~4,5 min do job (p50; p95 4,7; 327 execuções verdes de 30/11 a 03/12, `push`, `pull_request` e `workflow_dispatch`). Nos `push` de 24 a 29/11 o mesmo passo levou cerca de 2,3 min (p50 de 12 execuções, lidas da API de jobs), e os arquivos de teste versionados passaram de 785 (`5a4c8c6d3`, 21/11) para 1090 (`92821c98c`, 03/12), +39%: o tempo cresceu na mesma proporção do número de arquivos, o que indica crescimento difuso e não um arquivo lento (o tempo por execução varia também com o runner: no mesmo dia, o passo foi de 1,4 a 2,7 min). Medida local da suíte do projeto `node` (1068 arquivos, 25 747 testes, nenhum falho; por pedaços, num computador de 2 núcleos com outras tarefas rodando, então vale a ordem e a proporção, não o segundo): a soma do tempo de parede por arquivo é 281 s, e os 10 maiores, que somam 54,7 s (19,5%), são:
+**Por que o job cresceu desde 03/12.** O passo `Unit tests` é o que cresceu. Os números lidos do log do passo e da API de jobs:
 
-| Arquivo | Tempo (s) | Testes |
+| | 03/12 (`92821c98c`, execução 47115663572) | 16/12 (`a4139091f`, execução 49899515049) |
 | --- | ---: | ---: |
-| `apps/web/src/expenses/expenses-page-categories.test.tsx` | 8,6 | 16 |
-| `apps/web/src/sales/sale-page-restored-methods.test.tsx` | 7,3 | 33 |
-| `apps/web/src/server/auth.test.ts` | 5,5 | 130 |
-| `apps/web/src/server/auth/password-flows.test.ts` | 5,1 | 75 |
-| `scripts/ci-select-specs.test.mjs` | 4,9 | 88 |
-| `scripts/playwright-install.test.mjs` | 4,9 | 12 |
-| `scripts/verify-no-history-comments.test.mjs` | 4,9 | 133 |
-| `apps/web/src/catalog/product-variants-form.test.tsx` | 4,6 | 46 |
-| `packages/domain/src/privacy/privacy.property.test.ts` | 4,5 | 14 |
-| `apps/web/src/server/auth/account-linking.test.ts` | 4,3 | 83 |
+| Arquivos de teste do `vitest` (rodados + pulados) | 1086 | 1726 (+59%) |
+| Testes (rodados + pulados) | 26 002 | 32 603 (+25%) |
+| Duração medida pelo `vitest` | 249 s | 323 s |
+| Duração do passo `Unit tests` (p50) | 3,2 min | 5,1 min (`pull_request`, 369 amostras verdes) e 4,5 min (`workflow_dispatch`, 386) |
+| Duração do passo `Unit tests` (p95) | 4,7 min | 6,8 min (`pull_request`) e 6,2 min (`workflow_dispatch`) |
+| Duração do job (p50) | 4,47 min (`pull_request`) | 6,50 min (`pull_request`, com as cortadas) |
 
-Só 18 testes passam de 1 s (33 s no total) e as esperas reais de teste são de 0 a 100 ms. Os maiores gastam em renderização com `jsdom` e `userEvent` (as telas de Despesas e da Nova venda) e em varrer a árvore ou chamar processos (`verify-no-history-comments`, `ci-select-specs`, `playwright-install`): nenhum tem espera real que um relógio falso tire, então nenhum teste foi mudado, apagado ou pulado. Ganho de verdade pede reduzir o custo de render por arquivo ou dividir o passo em dois processos, o que é decisão à parte.
+O número de arquivos cresceu mais que o de testes (+59% contra +25%): vieram muitos arquivos pequenos, e cada arquivo paga a importação e o ambiente (no log de 16/12, importação 46%, testes 36%, ambiente 13% do tempo somado; em 03/12, 51%, 33% e 9%). Segue um crescimento difuso (cerca de 640 arquivos novos em 13 dias), não um arquivo lento, e nenhum teste foi mudado, apagado ou pulado. Ganho de verdade pede reduzir o custo de importação e de render por arquivo ou dividir o passo em dois processos (ou jobs), o que é decisão à parte; esta conta só devolve ao teto a folga que a regra pede.
 
 ### Orçamento dos jobs `e2e journeys on the real local stack` e `Offline browser gate`
 
