@@ -75,6 +75,8 @@ export function caseView(tools: ScreenTools): HTMLElement {
     load(undefined, true)
   );
 
+  const reread = () => load(undefined, true);
+
   const byWhom = (principalId: string) =>
     principalId === who.principal.id ? "você" : "outro operador";
 
@@ -228,12 +230,12 @@ export function caseView(tools: ScreenTools): HTMLElement {
       );
     }
     const mayAct = can("organization:suspend") || can("organization:classify");
-    const store = mayAct ? storeActionsView(tools, item) : null;
+    const store = mayAct ? storeActionsView(tools, item, reread) : null;
     return dom.el(
       "div",
       { class: "case-actions" },
       store?.suspension,
-      can("billing:operate") ? entitlementsView(tools, item) : null,
+      can("billing:operate") ? entitlementsView(tools, item, reread) : null,
       accessSection(detail),
       store?.internal,
       closePanel(item)

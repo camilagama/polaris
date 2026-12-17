@@ -63,6 +63,13 @@ export const PROBLEM_TEXT: Readonly<Record<Problem, string>> = {
     "O Admin está indisponível agora. Tente de novo em alguns minutos.",
 };
 
+/** Reading again fixes a read that failed on the way; it does not fix a refusal, a case that is not there or a session that ended. */
+export const NOT_FIXED_BY_READING: ReadonlySet<Problem> = new Set<Problem>([
+  "forbidden",
+  "not_found",
+  "session",
+]);
+
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
 type PostBody = Readonly<

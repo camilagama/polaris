@@ -66,15 +66,24 @@ function splitForm(first: string, second: string): SaleFormState {
   };
 }
 
+const ADD_TO_SECOND = {
+  amount: 100n,
+  kind: "add_to_second",
+  label: "Pôr na parte 2",
+} as const;
+const TAKE_FROM_SECOND = {
+  amount: 100n,
+  kind: "take_from_second",
+  label: "Tirar da parte 2",
+} as const;
+
 function balanceOf(
   kind: SplitBalance["kind"],
-  cashAdjust: SplitBalance["cashAdjust"] = null
+  cashAdjust: SplitBalance["cashAdjust"] = null,
+  action: SplitBalance["action"] = ADD_TO_SECOND
 ): SplitBalance {
   return {
-    action:
-      kind === "closed"
-        ? null
-        : { amount: 100n, kind: "add_to_second", label: "Pôr na parte 2" },
+    action: kind === "closed" ? null : action,
     cashAdjust,
     difference: 0n,
     hint: null,
@@ -258,6 +267,23 @@ describe("Pagamento da venda, o foco depois de um botão que sai da página", ()
     render(<Harness initial={form} />);
     press("Pôr na parte 2");
     expect(screen.queryByRole("button", { name: "Pôr na parte 2" })).toBeNull();
+    expect(document.activeElement).toBe(
+      document.getElementById("sale-split-balance")
+    );
+  });
+
+  it("leva o foco à linha do fechamento depois de Tirar da parte 2", () => {
+    const form = splitForm("p1", "p2");
+    render(
+      <Harness
+        initial={form}
+        initialBalance={balanceOf("over", null, TAKE_FROM_SECOND)}
+      />
+    );
+    press("Tirar da parte 2");
+    expect(
+      screen.queryByRole("button", { name: "Tirar da parte 2" })
+    ).toBeNull();
     expect(document.activeElement).toBe(
       document.getElementById("sale-split-balance")
     );
