@@ -155,9 +155,8 @@ function screenTree() {
 
 async function open(plan: BillingPlanView = WITHIN_WINDOW) {
   readPlan.mockResolvedValueOnce(plan);
-  const view = render(screenTree());
+  render(screenTree());
   await advance(0);
-  return view;
 }
 
 async function windowEnds(answer: Promise<BillingPlanView>) {
