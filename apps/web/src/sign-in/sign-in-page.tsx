@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  type FocusEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { focusIsLost } from "@/lib/focus";
 import { Button } from "@/ui/button";
 import { ResultAlert } from "@/ui/result-notice";
 import { SUPPORT_CLASS } from "@/ui/title-class";
@@ -76,6 +83,60 @@ function ConnectionNotice({
       ) : null}
     </div>
   );
+}
+
+/**
+ * Whoever had the focus on "Tentar novamente" keeps a place when the button is disabled by the lookup or leaves the page:
+ * back on the button while the Google is still off, on "Continuar com o Google" when it came back, on the title when the
+ * connection dropped. Someone who moved to another control, or never had the focus on the button, is left where they are.
+ */
+function useRetryFocus({
+  googleOff,
+  online,
+  phase,
+}: {
+  googleOff: boolean;
+  online: boolean;
+  phase: Phase;
+}) {
+  const held = useRef<boolean>(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const googleRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!held.current) {
+      return;
+    }
+    if (online && phase === "checking") {
+      return;
+    }
+    held.current = false;
+    if (phase === "entering" || !focusIsLost()) {
+      return;
+    }
+    const target = online
+      ? ((googleOff
+          ? retryRef.current
+          : googleRef.current?.querySelector("button")) ?? null)
+      : titleRef.current;
+    target?.focus({ preventScroll: true });
+  }, [googleOff, online, phase]);
+  const onFocus = useCallback(() => {
+    held.current = true;
+  }, []);
+  // the browser also blurs a control that is disabled or removed under the focus, and the one that has it when the window
+  // loses the focus (another tab): in that blur `document.activeElement` is still the control, and none of these is the person leaving it
+  const onBlur = useCallback((event: FocusEvent<HTMLButtonElement>) => {
+    const target = event.currentTarget;
+    if (
+      target.isConnected &&
+      !target.disabled &&
+      document.activeElement !== target
+    ) {
+      held.current = false;
+    }
+  }, []);
+  return { googleRef, onBlur, onFocus, retryRef, titleRef };
 }
 
 type Unverified = (unverified: {
@@ -227,6 +288,8 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
     window.location.replace(search.returnTo ?? "/");
   }, [search.returnTo]);
 
+  const retryFocus = useRetryFocus({ googleOff, online, phase });
+
   const handleRetry = useCallback(() => {
     setSlowCheck(false);
     setPhase("checking");
@@ -246,7 +309,12 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
     phase !== "entering" && (phase === "ready" || slowCheck || googleOff);
 
   return (
-    <EntryScreen help settling={!showButton} title={SIGN_IN_TITLE}>
+    <EntryScreen
+      help
+      settling={!showButton}
+      title={SIGN_IN_TITLE}
+      titleRef={retryFocus.titleRef}
+    >
       {reason ? <p className="text-sm">{reason}</p> : null}
 
       {alertText ? (
@@ -271,7 +339,7 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
       ) : null}
 
       {showButton ? (
-        <div className="grid gap-2">
+        <div className="grid gap-2" ref={retryFocus.googleRef}>
           <GoogleButton
             disabled={!online || googleOff}
             onClick={google.start}
@@ -286,7 +354,10 @@ function SignInScreen({ onUnverified }: { onUnverified: Unverified }) {
         <Button
           className="w-full"
           disabled={phase === "checking"}
+          onBlur={retryFocus.onBlur}
           onClick={handleRetry}
+          onFocus={retryFocus.onFocus}
+          ref={retryFocus.retryRef}
           size="lg"
           type="button"
           variant="outline"
