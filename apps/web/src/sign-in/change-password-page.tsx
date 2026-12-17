@@ -83,7 +83,7 @@ interface Pause {
 }
 
 type Notice =
-  | { focus?: boolean; kind: "alert"; text: string }
+  | { kind: "alert"; text: string }
   | { kind: "done" }
   | { kind: "no-password" }
   | { kind: "recent" }
@@ -144,6 +144,50 @@ function RecentLoginRequired() {
   );
 }
 
+/** The alerts above the form: the pause, the outcome of the moment and, apart from it, the standing doubt. */
+function FormAlerts({
+  doubtInView,
+  notice,
+  pause,
+  pauseAlertId,
+}: {
+  doubtInView: boolean;
+  notice: Notice;
+  pause: Pause | null;
+  pauseAlertId: string;
+}) {
+  if (
+    !(
+      pause ||
+      doubtInView ||
+      notice?.kind === "done" ||
+      notice?.kind === "alert" ||
+      notice?.kind === "no-password"
+    )
+  ) {
+    return null;
+  }
+  return (
+    <UiBlock>
+      {pause ? (
+        <EntryAlert id={pauseAlertId}>
+          {changePausedText(pause.minutes)}
+        </EntryAlert>
+      ) : null}
+      {notice?.kind === "done" ? (
+        <EntrySuccess>{CHANGE_DONE}</EntrySuccess>
+      ) : null}
+      {notice?.kind === "alert" ? <EntryAlert>{notice.text}</EntryAlert> : null}
+      {doubtInView ? (
+        <EntryAlert focus={false}>{CHANGE_UNCONFIRMED}</EntryAlert>
+      ) : null}
+      {notice?.kind === "no-password" ? (
+        <EntryAlert>{CHANGE_NO_PASSWORD}</EntryAlert>
+      ) : null}
+    </UiBlock>
+  );
+}
+
 export function ChangePasswordForm() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -155,7 +199,7 @@ export function ChangePasswordForm() {
   const [notice, setNotice] = useState<Notice>(null);
   const [pending, setPending] = useState(false);
   const [pause, setPause] = useState<Pause | null>(null);
-  const unconfirmed = useRef<boolean>(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const currentId = useId();
   const nextId = useId();
   const pauseAlertId = useId();
@@ -221,7 +265,7 @@ export function ChangePasswordForm() {
       setPending(false);
       switch (outcome.kind) {
         case "done":
-          unconfirmed.current = false;
+          setUnconfirmed(false);
           setCurrent("");
           setNext("");
           setNotice({ kind: "done" });
@@ -229,18 +273,10 @@ export function ChangePasswordForm() {
         case "current-wrong":
           setCurrent("");
           setCurrentError(CURRENT_PASSWORD_WRONG);
-          // the typed "current" may be the new password already in force: the doubt stays in view
-          if (unconfirmed.current) {
-            setNotice({
-              focus: false,
-              kind: "alert",
-              text: CHANGE_UNCONFIRMED,
-            });
-          }
           currentRef.current?.focus();
           return;
         case "unconfirmed":
-          unconfirmed.current = true;
+          setUnconfirmed(true);
           setNotice({ kind: "alert", text: CHANGE_UNCONFIRMED });
           return;
         case "password":
@@ -280,29 +316,22 @@ export function ChangePasswordForm() {
     [current, hideCurrent, hideNext, next, paused, pending]
   );
 
+  // an earlier doubt keeps its alert in view next to the alert or field error of the moment, without the
+  // focus: the typed "current" password may be the new one already in force. It never repeats itself
+  const doubtInView =
+    unconfirmed &&
+    !pending &&
+    (notice === null ||
+      (notice.kind === "alert" && notice.text !== CHANGE_UNCONFIRMED));
+
   return (
     <>
-      {notice?.kind === "done" ||
-      notice?.kind === "alert" ||
-      notice?.kind === "no-password" ||
-      pause ? (
-        <UiBlock>
-          {pause ? (
-            <EntryAlert id={pauseAlertId}>
-              {changePausedText(pause.minutes)}
-            </EntryAlert>
-          ) : null}
-          {notice?.kind === "done" ? (
-            <EntrySuccess>{CHANGE_DONE}</EntrySuccess>
-          ) : null}
-          {notice?.kind === "alert" ? (
-            <EntryAlert focus={notice.focus ?? true}>{notice.text}</EntryAlert>
-          ) : null}
-          {notice?.kind === "no-password" ? (
-            <EntryAlert>{CHANGE_NO_PASSWORD}</EntryAlert>
-          ) : null}
-        </UiBlock>
-      ) : null}
+      <FormAlerts
+        doubtInView={doubtInView}
+        notice={notice}
+        pause={pause}
+        pauseAlertId={pauseAlertId}
+      />
       {notice?.kind === "session-ended" ? (
         <SessionEndedNotice returnTo={ACCOUNT_SECURITY_PATH} />
       ) : null}

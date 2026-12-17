@@ -206,6 +206,35 @@ function focusIsLostOnPicker(picker: HTMLElement | null): boolean {
   );
 }
 
+// the dialog that holds the panel takes the focus for itself when the control that had it leaves
+function focusHeadingIfLost(
+  heading: HTMLElement | null,
+  panel: HTMLElement | null
+) {
+  const active = document.activeElement;
+  if (
+    focusIsLost() ||
+    (active !== null && active === panel?.closest("[role='dialog']"))
+  ) {
+    heading?.focus();
+  }
+}
+
+function focusItemAction(
+  panel: HTMLElement | null,
+  request: { assetId: string; fallbacks: readonly string[] }
+) {
+  for (const action of request.fallbacks) {
+    const target = panel?.querySelector<HTMLButtonElement>(
+      `[data-asset-id="${request.assetId}"] [data-media-action="${action}"]`
+    );
+    if (target && !target.disabled) {
+      target.focus();
+      return;
+    }
+  }
+}
+
 function focusPicker(picker: HTMLButtonElement | null, onlyIfLost: boolean) {
   if (!onlyIfLost || focusIsLostOnPicker(picker)) {
     picker?.focus({ preventScroll: true });
@@ -217,6 +246,7 @@ type FocusRequest =
   | { type: "file" }
   | { ifLost: boolean; type: "picker" }
   | { type: "heading" }
+  | { type: "headingIfLost" }
   | { type: "upload" };
 
 interface VariantOptionProps {
@@ -519,7 +549,11 @@ export function ProductMediaPanel({
   );
 
   const loadAssets = useCallback(
-    async (quiet = false, refusal?: ListRefusal) => {
+    async (
+      quiet = false,
+      refusal?: ListRefusal,
+      beforeShown?: (media: ProductMediaAssetReadModel[]) => void
+    ) => {
       assetsVersion.current += 1;
       const version = assetsVersion.current;
       if (!quiet) {
@@ -538,6 +572,7 @@ export function ProductMediaPanel({
         // A newer list, or the answer of a command, already replaced this one.
         if (version === assetsVersion.current) {
           listLoaded.current = true;
+          beforeShown?.(result.media);
           setAssets(result.media);
           setLoadError(null);
           if (!quiet) {
@@ -582,23 +617,17 @@ export function ProductMediaPanel({
       fileButtonRef.current?.scrollIntoView?.({ block: "center" });
     } else if (request.type === "heading") {
       listHeadingRef.current?.focus();
+    } else if (request.type === "headingIfLost") {
+      focusHeadingIfLost(listHeadingRef.current, panelRef.current);
     } else if (request.type === "upload") {
       uploadButtonRef.current?.focus();
     } else {
-      for (const action of request.fallbacks) {
-        const target = panelRef.current?.querySelector<HTMLButtonElement>(
-          `[data-asset-id="${request.assetId}"] [data-media-action="${action}"]`
-        );
-        if (target && !target.disabled) {
-          target.focus();
-          return;
-        }
-      }
+      focusItemAction(panelRef.current, request);
     }
   });
 
   const failCommand = useCallback(
-    (context: MediaFailureContext, cause: unknown) => {
+    (context: MediaFailureContext, cause: unknown, focusedAssetId?: string) => {
       const failure = mediaFailure(context, cause);
       setError(failure.message);
       if (failure.limit) {
@@ -606,10 +635,22 @@ export function ProductMediaPanel({
         focusLimit();
       }
       if (failure.reloadList) {
-        loadAssets(true, {
-          shown: failure.message,
-          unread: unreadRefusalMessage(cause) ?? failure.message,
-        });
+        // the read that drops the image that held the focus removes its menu with the commit: the title takes the focus only if nothing else has it
+        loadAssets(
+          true,
+          {
+            shown: failure.message,
+            unread: unreadRefusalMessage(cause) ?? failure.message,
+          },
+          (media) => {
+            if (
+              focusedAssetId !== undefined &&
+              !media.some((asset) => asset.assetId === focusedAssetId)
+            ) {
+              focusRequest.current = { type: "headingIfLost" };
+            }
+          }
+        );
       }
       return failure;
     },
@@ -893,7 +934,7 @@ export function ProductMediaPanel({
         const to = result.media.findIndex((asset) => asset.assetId === assetId);
         setNotice(movedNotice({ from: index + 1, to: to + 1 }));
       } catch (cause: unknown) {
-        failCommand("reorder", cause);
+        failCommand("reorder", cause, assetId);
       } finally {
         commandLock.current = false;
         setRunning(null);
@@ -952,7 +993,7 @@ export function ProductMediaPanel({
         setUsageVersion((version) => version + 1);
         loadAssets(true);
       } catch (cause: unknown) {
-        failCommand("remove", cause);
+        failCommand("remove", cause, assetId);
         focusRequest.current = isMediaItemGone(cause)
           ? { type: "heading" }
           : { assetId, fallbacks: ["menu"], type: "item" };
