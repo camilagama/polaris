@@ -130,7 +130,7 @@ function october(): StoredPeriodSummary {
       };
     }),
     generatedAt: "2026-10-25T15:00:00.000Z",
-    period: { from: "2026-10-01", to: "2026-10-25" },
+    period: { from: "2026-10-01", to: "2026-10-31" },
     quality: {
       anticipationFeesUnknown: 0,
       itemLines: 25,
