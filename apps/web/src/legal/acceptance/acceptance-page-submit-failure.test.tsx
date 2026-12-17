@@ -306,6 +306,7 @@ describe("o envio do aceite dos termos quando falha", () => {
       "/entrar?motivo=sessao&voltar=/aceite%3Fvoltar%3D/sales/history"
     );
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe(ACCEPTANCE_OPENING);
     expect(rpc.acceptLegal).toHaveBeenCalledTimes(1);
     expect(replace).not.toHaveBeenCalled();
   });
