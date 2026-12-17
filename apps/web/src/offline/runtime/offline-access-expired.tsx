@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Button } from "@/ui/button";
 import { StatePanel } from "../../app-shell/state-panel";
+import { focusIsLost, focusLater } from "../../lib/focus";
 import { formatQuantity } from "../../lib/format";
 import type { RuntimeSnapshot } from "./offline-runtime";
 import { useOfflineRuntime, useRuntimeSnapshot } from "./runtime-context";
@@ -186,6 +187,12 @@ function useAccessRenewedNotice(snapshot: RuntimeSnapshot | null): boolean {
     if (phase === "ready" && wasExpired.current) {
       wasExpired.current = false;
       setRenewed(true);
+      // the notice that held the focus left the page: the focus goes to the content, not to the top of the app
+      focusLater(() => {
+        if (focusIsLost()) {
+          document.getElementById("conteudo")?.focus({ preventScroll: true });
+        }
+      });
       const timer = setTimeout(() => setRenewed(false), RENEWED_NOTICE_MS);
       return () => clearTimeout(timer);
     }
