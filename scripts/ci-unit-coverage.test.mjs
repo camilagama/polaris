@@ -476,6 +476,63 @@ describe("a divisão dos testes no ci.yml", () => {
     ).toEqual([`os testes que leem o build não rodam ${file}`]);
   });
 
+  it("não aceita o comando do vitest só num comentário ou num echo antes do comando real", () => {
+    const block = jobBlock(workflow, "static-checks");
+    const step = stepOf("static-checks", "Tests that read the build");
+    const file = "scripts/workerd-db-confinement.test.mjs";
+    const line = `bun run test --project node ${BUILT_TEST_FILES.join(" ")}`;
+    for (const decoy of [`# ${line}`, `echo "${line}"`]) {
+      const changed = plant(
+        plant(step, ` ${file}`, ""),
+        line.replace(` ${file}`, ""),
+        `${decoy}\n          ${line.replace(` ${file}`, "")}`
+      );
+      expect(
+        workflowProblems(plant(workflow, block, plant(block, step, changed)))
+      ).toEqual([`os testes que leem o build não rodam ${file}`]);
+    }
+  });
+
+  it("lê o comando do vitest partido com barra invertida no fim da linha", () => {
+    const block = jobBlock(workflow, "static-checks");
+    const step = stepOf("static-checks", "Tests that read the build");
+    const [first, ...rest] = BUILT_TEST_FILES;
+    const changed = plant(
+      step,
+      ` ${first} ${rest.join(" ")}`,
+      ` ${first} \\\n            ${rest.join(" ")}`
+    );
+    expect(
+      workflowProblems(plant(workflow, block, plant(block, step, changed)))
+    ).toEqual([]);
+  });
+
+  it("exige o find ou o compgen antes do vitest: o echo da mensagem e o bloco depois do comando não valem", () => {
+    const block = jobBlock(workflow, "static-checks");
+    const step = stepOf("static-checks", "Tests that read the build");
+    const command = `bun run test --project node ${BUILT_TEST_FILES.join(" ")}`;
+    const lines = step.split("\n");
+    const ifAt = lines.findIndex((line) => line.includes("find apps/web/dist"));
+    const checkWeb = lines.slice(ifAt, ifAt + 4);
+    const withoutFind = step
+      .split("\n")
+      .filter((line) => !line.includes("find apps/web/dist"))
+      .join("\n");
+    const movedAfter = plant(
+      plant(step, `${checkWeb.join("\n")}\n`, ""),
+      command,
+      `${command}\n${checkWeb.join("\n")}`
+    );
+    const message = [
+      "os testes que leem o build não conferem o pacote de apps/web/dist antes do vitest",
+    ];
+    for (const changed of [withoutFind, movedAfter]) {
+      expect(
+        workflowProblems(plant(workflow, block, plant(block, step, changed)))
+      ).toEqual(message);
+    }
+  });
+
   it("reprova o passo sem a conferência do pacote de cada app antes do vitest", () => {
     const block = jobBlock(workflow, "static-checks");
     const step = stepOf("static-checks", "Tests that read the build");
@@ -623,7 +680,7 @@ describe("o passo dos testes que leem o build", () => {
 
   it("o comando do passo roda exatamente os arquivos de BUILT_TEST_FILES", () => {
     build(["admin", "web", "catalog"]);
-    step();
+    expect(step().status).toBe(0);
     expect(called().split(" ").slice(5)).toEqual(BUILT_TEST_FILES);
   });
 });

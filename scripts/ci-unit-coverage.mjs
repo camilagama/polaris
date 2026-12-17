@@ -317,6 +317,8 @@ const STEP_NAME = /^ {6}(?:- | {2})name: (.*)$/m;
 const STEP_IF = /^ {6}(?:- | {2})if: (.*)$/m;
 const RUN_LINE = /^ {6}(?:- | {2})run: (.*)$/m;
 const WHITESPACE = /\s+/;
+const CONTINUATION = /\\\n\s*/g;
+const VITEST_LINE = /^bun run test(\s|$)/;
 const SHARD_OF_NAME = /^Unit tests \(shard (.+)\/(\d+)\)$/;
 const SHARD_OF_COMMAND = /--shard=(.+?)\/(\d+)(?:\s|$)/;
 const SHARDS_OF_GUARD = /--shards (\d+)(?:\s|$)/;
@@ -462,23 +464,34 @@ function shardCountProblems(unit, checks) {
   return problems;
 }
 
+/** The `run` of the step as one line per command: a command split with a trailing backslash is joined. */
+const commandLines = (command) =>
+  command
+    .replace(CONTINUATION, " ")
+    .split("\n")
+    .map((line) => line.trim());
+
+const checksBundle = (line, app) =>
+  line.startsWith("if ") &&
+  (line.includes(`compgen -G "apps/${app}/dist/`) ||
+    line.includes(`find apps/${app}/dist `));
+
 function builtStepProblems(step) {
   const problems = [];
   if (!step.includes('E2E_REQUIRE_BUNDLES: "1"')) {
     problems.push("os testes que leem o build rodam sem E2E_REQUIRE_BUNDLES=1");
   }
-  const command = runOf(step) ?? "";
-  const vitest = command
-    .split("\n")
-    .find((line) => line.includes("bun run test"));
-  const named = (vitest ?? "").split(WHITESPACE);
+  const lines = commandLines(runOf(step) ?? "");
+  const vitestAt = lines.findIndex((line) => VITEST_LINE.test(line));
+  const named = vitestAt === -1 ? [] : lines[vitestAt].split(WHITESPACE);
   for (const file of BUILT_TEST_FILES) {
     if (!named.includes(file)) {
       problems.push(`os testes que leem o build não rodam ${file}`);
     }
   }
   for (const app of ["admin", "web", "catalog"]) {
-    if (!command.includes(`apps/${app}/dist`)) {
+    const before = vitestAt === -1 ? lines : lines.slice(0, vitestAt);
+    if (!before.some((line) => checksBundle(line, app))) {
       problems.push(
         `os testes que leem o build não conferem o pacote de apps/${app}/dist antes do vitest`
       );
