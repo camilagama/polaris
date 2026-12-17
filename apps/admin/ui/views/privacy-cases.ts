@@ -135,7 +135,8 @@ export function keepDuesCurrent(
  * Privacidade (corte admin-v2, Parte 11, AC-P11.1): the open or the resolved privacy cases, a page at a time, read
  * when the screen opens (the list is not audited). Each row says the store, the request, the stage and the due date
  * the server keeps, in words; the tabs are links with a fixed value, and nothing of a case goes to the URL but its
- * UUID.
+ * UUID. A failed read of the first page offers the same read again, which the operator asks for, so its result takes the
+ * focus; a failed "Carregar mais" keeps its own button instead.
  */
 export function privacyCasesView(tools: ScreenTools): HTMLElement {
   const { api, context, dom, now } = tools;
@@ -145,6 +146,12 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     "button",
     { class: "secondary", hidden: "", type: "button" },
     "Carregar mais"
+  );
+  const rereadBox = dom.el("div", { hidden: "" });
+  const reread = dom.el(
+    "button",
+    { class: "secondary", type: "button" },
+    "Reler os pedidos"
   );
   const rows = dom.el("tbody");
   const nextStep = dom.el("p", { class: "hint", hidden: "" });
@@ -202,10 +209,25 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     ]);
   };
 
-  const load = async (
-    after: string | null,
-    fail: (text: string) => void = notice.alert
-  ) => {
+  const showReread = (visible: boolean) => {
+    if (visible) {
+      dom.fill(rereadBox, reread);
+      rereadBox.removeAttribute("hidden");
+    } else {
+      dom.fill(rereadBox);
+      rereadBox.setAttribute("hidden", "");
+    }
+  };
+
+  const load = async (after: string | null, asked: boolean) => {
+    const failed = (text: string, canReread: boolean) => {
+      if (asked) {
+        notice.alert(text);
+      } else {
+        notice.readFailed(text);
+      }
+      showReread(after === null && canReread);
+    };
     const parameters = new URLSearchParams({
       filter: state.value,
       limit: PAGE_SIZE,
@@ -215,22 +237,26 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     }
     loading = true;
     moreButton.setAttribute("aria-disabled", "true");
+    reread.setAttribute("aria-disabled", "true");
     notice.status("Buscando atendimentos de privacidade…");
     const answer = await api.get<PrivacyCasePage>(
       `/api/privacy-cases?${parameters.toString()}`
     );
     loading = false;
     moreButton.setAttribute("aria-disabled", "false");
+    reread.setAttribute("aria-disabled", "false");
     if (!answer.ok) {
-      fail(
-        PROBLEM_TEXT[answer.problem === "invalid" ? "failed" : answer.problem]
+      failed(
+        PROBLEM_TEXT[answer.problem === "invalid" ? "failed" : answer.problem],
+        answer.problem !== "forbidden" && answer.problem !== "session"
       );
       return;
     }
     if (!Array.isArray(answer.data?.cases)) {
-      fail(PROBLEM_TEXT.failed);
+      failed(PROBLEM_TEXT.failed, true);
       return;
     }
+    showReread(false);
     const added = answer.data.cases.map(row);
     rows.append(...added);
     shown += added.length;
@@ -248,16 +274,24 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
       moreButton.removeAttribute("hidden");
     }
     const count = countText(shown, next !== null, state.empty);
-    if (after === null) {
-      notice.status(count);
-    } else {
+    if (after !== null) {
       focusAdded({ added, moreButton, notice, text: count });
+    } else if (asked) {
+      notice.success(count);
+    } else {
+      notice.status(count);
     }
   };
 
+  reread.addEventListener("click", () => {
+    if (!loading) {
+      load(null, true);
+    }
+  });
+
   moreButton.addEventListener("click", () => {
     if (!loading && next !== null) {
-      load(next);
+      load(next, true);
     }
   });
 
@@ -271,7 +305,7 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     return dom.el("li", {}, dom.el("a", attributes, STATES[key].label));
   };
 
-  load(null, notice.readFailed);
+  load(null, false);
   return dom.el(
     "section",
     { "aria-labelledby": "privacidade-titulo", class: "area" },
@@ -301,6 +335,7 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
       "O prazo de resposta de cada atendimento é o que o servidor guardou ao abri-lo, contado do recebimento do pedido. É provisório até a revisão jurídica."
     ),
     notice.element,
+    rereadBox,
     nextStep,
     dom.el("div", { class: "results" }, list),
     moreButton
