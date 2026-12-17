@@ -14,6 +14,25 @@ import { organizationsView } from "./organizations";
 /** The server's largest page: the count is of one page, and says "ou mais" when the server has another. */
 const COUNT_PAGE = "50";
 
+/** Reading again fixes a count that failed on the way; it does not fix a refusal or a session that ended. */
+const NOT_FIXED_BY_READING: ReadonlySet<Problem> = new Set([
+  "forbidden",
+  "session",
+]);
+
+interface Failure {
+  problem: Problem;
+  what: string;
+}
+
+type Outcome = { item: HTMLElement | null } | { failure: Failure };
+
+interface Source {
+  count: () => Promise<Outcome>;
+  outcome: Outcome | null;
+  what: string;
+}
+
 interface Counted {
   figure: string | null;
   what: string;
@@ -126,11 +145,22 @@ export function waitingItem(
  * many wait, read once when the screen opens and only from lists that are not audited: the open privacy cases (with the
  * due date of the most urgent, in words from the server's day count), the open support cases and the incidents with
  * dead events to send again. Each item is one link around its line. The three-line guide is fixed text: nothing is
- * kept in the browser. No metric and nothing read again by itself.
+ * kept in the browser. No metric and nothing read again by itself: a count that failed is asked again only when the
+ * operator uses "Contar de novo", and only the lists that failed.
  */
 export function homeView(tools: ScreenTools): HTMLElement {
   const { api, can, dom, navigate } = tools;
   const notice = createNotice(dom);
+  const title = dom.el(
+    "h2",
+    { id: "esperando-titulo", tabindex: "-1" },
+    "Esperando por você"
+  );
+  const recount = dom.el(
+    "button",
+    { class: "secondary", hidden: "", type: "button" },
+    "Contar de novo"
+  );
   const waiting = dom.el("ul", { class: "waiting", hidden: "" });
   const waitingLine = (
     figure: string | null,
@@ -152,8 +182,10 @@ export function homeView(tools: ScreenTools): HTMLElement {
           ".",
         ];
 
-  const unread: { text: string; what: string }[] = [];
-  const failed = (what: string, answer: { ok: boolean; problem?: Problem }) => {
+  const failed = (
+    what: string,
+    answer: { ok: boolean; problem?: Problem }
+  ): Outcome => {
     const problem =
       answer.ok ||
       answer.problem === undefined ||
@@ -161,10 +193,10 @@ export function homeView(tools: ScreenTools): HTMLElement {
       answer.problem === "not_found"
         ? "failed"
         : answer.problem;
-    unread.push({ text: PROBLEM_TEXT[problem], what });
+    return { failure: { problem, what } };
   };
 
-  const countPrivacyCases = async (): Promise<HTMLElement | null> => {
+  const countPrivacyCases = async (): Promise<Outcome> => {
     const parameters = new URLSearchParams({
       filter: "open",
       limit: COUNT_PAGE,
@@ -173,26 +205,27 @@ export function homeView(tools: ScreenTools): HTMLElement {
       `/api/privacy-cases?${parameters.toString()}`
     );
     if (!(answer.ok && Array.isArray(answer.data?.cases))) {
-      failed("os pedidos de dados", answer);
-      return null;
+      return failed("os pedidos de dados", answer);
     }
     const count = answer.data.cases.length;
     const more = answer.data.next !== null;
     if (count === 0 && !more) {
-      return null;
+      return { item: null };
     }
     const text = privacyCasesText(count, more);
     const urgent = mostUrgent(answer.data.cases);
     const scope = more ? `entre os ${COUNT_PAGE} mais recentes, ` : "";
-    return waitingLine(
-      text.figure,
-      urgent === null ? text.what : `${text.what}, ${scope}${urgent}`,
-      "Ver pedidos de dados",
-      "/privacidade"
-    );
+    return {
+      item: waitingLine(
+        text.figure,
+        urgent === null ? text.what : `${text.what}, ${scope}${urgent}`,
+        "Ver pedidos de dados",
+        "/privacidade"
+      ),
+    };
   };
 
-  const countCases = async (): Promise<HTMLElement | null> => {
+  const countCases = async (): Promise<Outcome> => {
     const parameters = new URLSearchParams({
       kind: "support",
       limit: COUNT_PAGE,
@@ -202,80 +235,155 @@ export function homeView(tools: ScreenTools): HTMLElement {
       `/api/support-cases?${parameters.toString()}`
     );
     if (!(answer.ok && Array.isArray(answer.data?.cases))) {
-      failed("os atendimentos abertos", answer);
-      return null;
+      return failed("os atendimentos abertos", answer);
     }
     const count = answer.data.cases.length;
     const more = answer.data.next !== null;
     if (count === 0 && !more) {
-      return null;
+      return { item: null };
     }
     const text = openCasesText(count, more);
-    return waitingLine(text.figure, text.what, "Ver atendimentos", "/casos");
+    return {
+      item: waitingLine(text.figure, text.what, "Ver atendimentos", "/casos"),
+    };
   };
 
-  const countIncidents = async (): Promise<HTMLElement | null> => {
+  const countIncidents = async (): Promise<Outcome> => {
     const parameters = new URLSearchParams({ limit: COUNT_PAGE });
     const answer = await api.get<OperationalIncidentPage>(
       `/api/operational-incidents?${parameters.toString()}`
     );
     if (!(answer.ok && Array.isArray(answer.data?.incidents))) {
-      failed("as falhas de envio", answer);
-      return null;
+      return failed("as falhas de envio", answer);
     }
     const count = answer.data.incidents.filter(
       (item) => item.deadEvents > 0
     ).length;
     const more = answer.data.next !== null;
     if (count === 0 && !more) {
-      return null;
+      return { item: null };
     }
     const text = incidentsText(count, more);
-    return waitingLine(
-      text.figure,
-      text.what,
-      "Ver falhas de envio",
-      "/incidentes"
-    );
+    return {
+      item: waitingLine(
+        text.figure,
+        text.what,
+        "Ver falhas de envio",
+        "/incidentes"
+      ),
+    };
   };
 
-  const showWaiting = async (pending: Promise<HTMLElement | null>[]) => {
-    const found = (await Promise.all(pending)).filter(
-      (item): item is HTMLElement => item !== null
-    );
-    const [first] = unread;
-    if (first !== undefined) {
-      const names = unread.map((item) => item.what).join(" e ");
-      notice.readFailed(`Não foi possível contar ${names}. ${first.text}`);
-    }
-    if (found.length === 0) {
-      if (first === undefined) {
-        dom.fill(empty, "Nada esperando por você. ", ...emptyNextStep());
-        empty.removeAttribute("hidden");
-      }
-      return;
-    }
-    dom.fill(waiting, ...found);
-    waiting.removeAttribute("hidden");
-  };
-
-  const counts: Promise<HTMLElement | null>[] = [];
+  const sources: Source[] = [];
   if (can("privacy_case:manage")) {
-    counts.push(countPrivacyCases());
+    sources.push({
+      count: countPrivacyCases,
+      outcome: null,
+      what: "os pedidos de dados",
+    });
   }
   if (can("support_case:manage")) {
-    counts.push(countCases());
+    sources.push({
+      count: countCases,
+      outcome: null,
+      what: "os atendimentos abertos",
+    });
   }
   if (can("operational_incident:read")) {
-    counts.push(countIncidents());
+    sources.push({
+      count: countIncidents,
+      outcome: null,
+      what: "as falhas de envio",
+    });
   }
-  showWaiting(counts);
+
+  const failures = () =>
+    sources.flatMap((source) =>
+      source.outcome !== null && "failure" in source.outcome
+        ? [source.outcome.failure]
+        : []
+    );
+
+  const render = (askedByPerson: boolean) => {
+    const missing = failures();
+    const items = sources.flatMap((source) =>
+      source.outcome !== null && "item" in source.outcome
+        ? [source.outcome.item]
+        : []
+    );
+    const found = items.filter((item): item is HTMLElement => item !== null);
+    const [first] = missing;
+    waiting.setAttribute("hidden", "");
+    empty.setAttribute("hidden", "");
+    recount.setAttribute("hidden", "");
+    if (first === undefined) {
+      notice.clear();
+    } else {
+      const names = missing.map((item) => item.what).join(" e ");
+      const text = `Não foi possível contar ${names}. ${PROBLEM_TEXT[first.problem]}`;
+      if (askedByPerson) {
+        notice.alert(text);
+      } else {
+        notice.readFailed(text);
+      }
+      if (missing.some((item) => !NOT_FIXED_BY_READING.has(item.problem))) {
+        recount.removeAttribute("hidden");
+        recount.setAttribute("aria-disabled", "false");
+      }
+    }
+    if (found.length > 0) {
+      dom.fill(waiting, ...found);
+      waiting.removeAttribute("hidden");
+    } else if (first === undefined) {
+      dom.fill(empty, "Nada esperando por você. ", ...emptyNextStep());
+      empty.removeAttribute("hidden");
+    }
+    if (askedByPerson && first === undefined) {
+      title.focus();
+    }
+  };
+
+  const countAll = async (retry: Source[]) => {
+    const settled = await Promise.allSettled(
+      retry.map((source) => source.count())
+    );
+    retry.forEach((source, index) => {
+      const result = settled[index];
+      source.outcome =
+        result?.status === "fulfilled"
+          ? result.value
+          : { failure: { problem: "failed", what: source.what } };
+    });
+  };
+
+  let recounting = false;
+  recount.addEventListener("click", async () => {
+    if (recounting) {
+      return;
+    }
+    recounting = true;
+    recount.setAttribute("aria-disabled", "true");
+    notice.status("Contando de novo…");
+    await countAll(
+      sources.filter(
+        (source) =>
+          source.outcome !== null &&
+          "failure" in source.outcome &&
+          source.outcome.failure.problem !== "forbidden"
+      )
+    );
+    recounting = false;
+    render(true);
+  });
+
+  countAll(sources).then(() => render(false));
   const parts: HTMLElement[] = [
     dom.el(
       "section",
       { "aria-labelledby": "esperando-titulo", class: "area" },
-      dom.el("h2", { id: "esperando-titulo" }, "Esperando por você"),
+      title,
       notice.element,
+      recount,
       waiting,
       empty,
       dom.el(
