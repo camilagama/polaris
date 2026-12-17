@@ -1,16 +1,23 @@
-import { type MouseEvent, useCallback } from "react";
+import { type FocusEvent, type MouseEvent, useCallback } from "react";
 import { ActionStrip } from "@/ui/action-strip";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import type { StockAttentionLink } from "./stock-list-model";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
+export interface AttentionLinkFocus {
+  onBlur: (event: FocusEvent<HTMLElement>) => void;
+  onFocus: () => void;
+}
+
 function AttentionLink({
   first,
+  focus,
   link,
   onApply,
 }: {
   first: boolean;
+  focus: AttentionLinkFocus | undefined;
   link: StockAttentionLink;
   onApply: (
     event: MouseEvent<HTMLAnchorElement>,
@@ -24,7 +31,13 @@ function AttentionLink({
   return (
     <>
       {first ? null : " · "}
-      <TextLink inline href={link.href} onClick={handleClick}>
+      <TextLink
+        inline
+        href={link.href}
+        onBlur={focus?.onBlur}
+        onClick={handleClick}
+        onFocus={focus?.onFocus}
+      >
         {link.text}
       </TextLink>
     </>
@@ -32,11 +45,13 @@ function AttentionLink({
 }
 
 export function StockActionStrip({
+  focus,
   links,
   listFailed = false,
   onApply,
   unavailable,
 }: {
+  focus?: Record<StockAttentionLink["id"], AttentionLinkFocus>;
   links: StockAttentionLink[];
   /** The list failed to load: its alert is the one message, so the notice of the strip stays out. */
   listFailed?: boolean;
@@ -64,6 +79,7 @@ export function StockActionStrip({
       {links.map((link, position) => (
         <AttentionLink
           first={position === 0}
+          focus={focus?.[link.id]}
           key={link.id}
           link={link}
           onApply={onApply}

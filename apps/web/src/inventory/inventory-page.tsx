@@ -382,9 +382,23 @@ export function InventoryPage() {
   const today = useStoreToday(organization.timezone);
   const view = stockListView(state, filters, offline);
   const more = stockMoreView(state, listKey);
+  const listFailed = view.kind === "error";
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    hasFocusableControl(more, view.kind === "error")
+    hasFocusableControl(more, listFailed)
   );
+  const attentionShown = (id: StockAttentionLink["id"]) =>
+    !(listFailed || attention.unavailable) &&
+    attention.links.some((link) => link.id === id);
+  const attentionFocus = {
+    "unknown-cost": useFocusTitleWhenGone<HTMLHeadingElement>(
+      attentionShown("unknown-cost"),
+      focus.title
+    ),
+    "without-stock": useFocusTitleWhenGone<HTMLHeadingElement>(
+      attentionShown("without-stock"),
+      focus.title
+    ),
+  };
   const moreFocus = useLoadMoreFocus({
     controlSelector: STOCK_ROW_CONTROL,
     failed: more.error !== null,
@@ -489,7 +503,6 @@ export function InventoryPage() {
     framedState !== null,
     loadMoreButton
   );
-  const listFailed = view.kind === "error";
   const noVariantsAtAll = view.kind === "empty" && view.showCatalogLink;
 
   const panelMounted = isPanelMounted(
@@ -520,6 +533,7 @@ export function InventoryPage() {
       </header>
 
       <StockActionStrip
+        focus={attentionFocus}
         links={attention.links}
         listFailed={listFailed}
         onApply={handleAttentionLink}
