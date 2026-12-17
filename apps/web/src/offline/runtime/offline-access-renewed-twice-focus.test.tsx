@@ -116,8 +116,10 @@ describe("o acesso sem conexão vence e volta duas vezes na mesma visita", () =>
         ACCESS_RENEWED
       );
 
-      set({ online: false, phase: "expired" });
-      flush();
+      if (round === 1) {
+        set({ online: false, phase: "expired" });
+        flush();
+      }
     }
   });
 });

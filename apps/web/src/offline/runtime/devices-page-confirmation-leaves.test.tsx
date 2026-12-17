@@ -153,5 +153,6 @@ describe("Aparelhos: o aparelho que some numa leitura e volta ativo na seguinte"
     expect(screen.getByText("Celular da Ana")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByRole("button", CONFIRM)).toBeNull();
+    expect(api.list).toHaveBeenCalledTimes(4);
   });
 });
