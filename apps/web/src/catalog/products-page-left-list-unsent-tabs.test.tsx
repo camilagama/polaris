@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { ProductReadModel } from "@polaris/contracts";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -128,12 +128,14 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
 
 import { TabPanelScope } from "../app-shell/screen-title";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { hasUnsentWork } from "../lib/unsent-work";
 import { ProductsPage } from "./products-page";
 
 const LEFT = "“Jaqueta” mudou em outro aparelho e saiu desta lista.";
 const LEFT_UNSAVED = `${LEFT} Suas alterações não foram salvas.`;
 const NAME_FIELD = /Nome do produto/;
 const MISSING_TAB = /Falta tocar/;
+const UNSENT_SENTENCE = /alterações não foram salvas/;
 
 beforeEach(() => {
   listing.initial = [jacket];
@@ -230,5 +232,18 @@ describe("o produto sai da lista com algo sem enviar numa aba", () => {
     leaveList();
 
     await expectNotice(LEFT);
+  });
+
+  it("nada digitado em nenhuma aba, fechar com Esc e depois o produto sair da lista: nenhum aviso fala de alteração por enviar", async () => {
+    const user = await openTab("Imagens");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    leaveList();
+
+    await waitFor(() => expect(screen.queryByText("Jaqueta")).toBeNull());
+    expect(screen.queryByText(LEFT)).toBeNull();
+    expect(screen.queryByText(UNSENT_SENTENCE)).toBeNull();
+    expect(hasUnsentWork()).toBe(false);
   });
 });
