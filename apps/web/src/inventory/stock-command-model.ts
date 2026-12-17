@@ -3,7 +3,10 @@ import type {
   PolarisRpcClient,
 } from "@polaris/contracts";
 import { MAX_INVENTORY_QUANTITY } from "@polaris/domain/inventory/inventory";
-import { calculateMovingAverageCost } from "@polaris/domain/inventory/inventory-cost";
+import {
+  calculateMovingAverageCost,
+  MAX_INVENTORY_COST_INTEGER_DIGITS,
+} from "@polaris/domain/inventory/inventory-cost";
 import { normalizeInventoryCountInput } from "@polaris/domain/inventory/inventory-count";
 import { normalizeReceiveStockInput } from "@polaris/domain/inventory/receive-stock";
 import {
@@ -198,13 +201,12 @@ type FieldParse<T> =
   | { kind: "ok"; value: T };
 
 const wholeNumberPattern = /^\d{1,10}$/;
-const MAX_COST_WHOLE_DIGITS = 18;
 export const COST_DECIMAL_PLACES = 6;
 export const COST_TEXT_INVALID = `Use um valor em reais, com até ${COST_DECIMAL_PLACES} casas decimais. Ex.: 12,34.`;
 const COST_TEXT_THOUSANDS = "Digite sem ponto de milhar. Ex.: 1234,50.";
 const POSITIVE_WHOLE_TEXT = "Use um número inteiro maior que zero.";
 const MAX_COST_WHOLE_TEXT = "9"
-  .repeat(MAX_COST_WHOLE_DIGITS)
+  .repeat(MAX_INVENTORY_COST_INTEGER_DIGITS)
   .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 export const COST_TEXT_TOO_LARGE = `O custo de cada unidade pode ir até R$ ${MAX_COST_WHOLE_TEXT}.`;
 // Uma posição acima do maior texto válido (inteiros, vírgula e casas).
@@ -217,7 +219,7 @@ const groupedThousandsPattern =
 const leadingZerosPattern = /^0+(?=\d)/;
 
 export const MAX_COST_TEXT_LENGTH =
-  MAX_COST_WHOLE_DIGITS + 1 + COST_DECIMAL_PLACES + COST_TEXT_SLACK;
+  MAX_INVENTORY_COST_INTEGER_DIGITS + 1 + COST_DECIMAL_PLACES + COST_TEXT_SLACK;
 
 function parseWholeNumber(text: string, minimum: number): FieldParse<number> {
   const trimmed = text.trim();
@@ -278,7 +280,7 @@ export function parseUnitCost(text: string): FieldParse<string> {
     return { kind: "invalid" };
   }
   const whole = (match[1] ?? "0").replace(leadingZerosPattern, "");
-  if (whole.length > MAX_COST_WHOLE_DIGITS) {
+  if (whole.length > MAX_INVENTORY_COST_INTEGER_DIGITS) {
     return { kind: "too_large" };
   }
   return { kind: "ok", value: match[2] ? `${whole}.${match[2]}` : whole };

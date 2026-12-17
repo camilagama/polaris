@@ -175,7 +175,7 @@ function GraceNotice({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const linkUsed = useRef(false);
-  // only a click that navigates here: Ctrl/Cmd/Shift/middle opens another tab and leaves the focus on the link
+  // only a click that navigates here: Ctrl/Cmd/Shift/Alt/middle opens another tab and leaves the focus on the link
   const markLinkUsed = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
     linkUsed.current =
       event.button === 0 &&

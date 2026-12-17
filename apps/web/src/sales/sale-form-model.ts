@@ -7,6 +7,7 @@ import type {
   ProductVariantConfigurationReadModel,
 } from "@polaris/contracts";
 import {
+  MAX_MONEY_INTEGER_DIGITS,
   MAX_RATE_PERCENTAGE_POINTS,
   MONEY_SCALE,
   Money,
@@ -205,10 +206,9 @@ const moneyPattern = /^(\d+)(?:\.(\d{1,2}))?$/;
 const thousandsMoneyPattern = /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/;
 const percentagePattern = /^(\d+)(?:\.(\d{1,6}))?$/;
 const leadingZerosPattern = /^0+(?=\d)/;
-const MAX_MONEY_WHOLE_DIGITS = 18;
 const MAX_PERCENTAGE_WHOLE_DIGITS = 12;
 /** Whole digits, the separator, two decimals and one spare character. */
-export const MONEY_TEXT_MAX_LENGTH = MAX_MONEY_WHOLE_DIGITS + 1 + 2 + 1;
+export const MONEY_TEXT_MAX_LENGTH = MAX_MONEY_INTEGER_DIGITS + 1 + 2 + 1;
 export const QUANTITY_TEXT_MAX_LENGTH = String(MAX_QUANTITY).length;
 
 /** Accepts a comma or a dot as the decimal separator, like the profile page. */
@@ -278,7 +278,7 @@ export function parseMoneyText(text: string): MoneyParse {
     return { kind: "invalid" };
   }
   const whole = (match[1] ?? "0").replace(leadingZerosPattern, "");
-  if (whole.length > MAX_MONEY_WHOLE_DIGITS) {
+  if (whole.length > MAX_MONEY_INTEGER_DIGITS) {
     return { kind: "too_large" };
   }
   return { kind: "ok", value: `${whole}.${(match[2] ?? "").padEnd(2, "0")}` };

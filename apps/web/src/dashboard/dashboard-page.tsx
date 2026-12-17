@@ -31,6 +31,7 @@ import { monthOfDay } from "../expenses/expense-model";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
+import { useStoreToday } from "../lib/use-store-today";
 import { calendarDayInTimezone } from "../lib/dates";
 import { useRuntimeSnapshot } from "../offline/runtime/runtime-context";
 import { waitingChanges } from "../offline/runtime/sync-status";
@@ -162,17 +163,14 @@ function statusLine(
     : null;
 }
 
-/** "às 09:00" of the server's read on screen, or null while the figures are not the server's. */
+/** "às 09:00" of the server's read on screen, or null while the figures are not the server's; the date shows when the read is not of the page's day. */
 function updatedText(
   { source, summary }: PeriodSummaryState,
-  timezone: string
+  timezone: string,
+  today: string
 ): string | null {
   return source === "server" && summary
-    ? formatUpdatedAt(
-        summary.generatedAt,
-        timezone,
-        calendarDayInTimezone(new Date(), timezone)
-      )
+    ? formatUpdatedAt(summary.generatedAt, timezone, today)
     : null;
 }
 
@@ -180,9 +178,10 @@ function updatedText(
 function headingUpdated(
   tab: string,
   state: PeriodSummaryState,
-  timezone: string
+  timezone: string,
+  today: string
 ): string | null {
-  return tab === "resultado" ? updatedText(state, timezone) : null;
+  return tab === "resultado" ? updatedText(state, timezone, today) : null;
 }
 
 /**
@@ -231,8 +230,9 @@ function ResultStatus({
   state,
   thisYear,
   timezone,
-}: Pick<ToolbarProps, "period" | "state" | "thisYear" | "timezone">) {
-  const updated = updatedText(state, timezone);
+  today,
+}: Pick<ToolbarProps, "period" | "state" | "thisYear" | "timezone" | "today">) {
+  const updated = updatedText(state, timezone, today);
   const status = statusLine(state, timezone, period, thisYear);
   return (
     <p
@@ -376,10 +376,15 @@ export function DashboardPage() {
     organization.role,
     "expense:create"
   );
-  // the first read has only the device's clock to name "hoje"; the server's answer corrects it (below)
-  const [today, setToday] = useState(() =>
-    calendarDayInTimezone(new Date(), organization.timezone)
-  );
+  // the first read has only the device's clock to name "hoje"; the server's answer corrects it (below), and the clock
+  // moves it only when the store's day turns
+  const clockToday = useStoreToday(organization.timezone);
+  const [today, setToday] = useState(clockToday);
+  const [turnedFrom, setTurnedFrom] = useState(clockToday);
+  if (turnedFrom !== clockToday) {
+    setTurnedFrom(clockToday);
+    setToday(clockToday);
+  }
   const [selection, setSelection] = useState<PeriodSelection>(() => {
     const requested = periodFromState(readNavigationState(RESULT_PERIOD_STATE));
     if (requested === null) {
@@ -441,19 +446,21 @@ export function DashboardPage() {
     comparedResult
   );
   // "hoje" is the store's day on the server's clock, the same that cuts the series (AC-1, AC-10): when the device
-  // disagrees, the periods are computed again once, from the server's day, and read again
-  const serverToday =
-    state.source === "server" && state.summary
-      ? calendarDayInTimezone(
-          new Date(state.summary.generatedAt),
+  // disagrees, the periods are computed again once, from the server's day, and read again. It is applied when a read
+  // arrives, not at every change of `today`: right after the clock turned, the figures on screen are still of the read
+  // before it and would undo the turn
+  const serverSummary =
+    state.source === "server" && state.summary ? state.summary : null;
+  useEffect(() => {
+    if (serverSummary !== null) {
+      setToday(
+        calendarDayInTimezone(
+          new Date(serverSummary.generatedAt),
           organization.timezone
         )
-      : null;
-  useEffect(() => {
-    if (serverToday !== null && serverToday !== today) {
-      setToday(serverToday);
+      );
     }
-  }, [serverToday, today]);
+  }, [serverSummary, organization.timezone]);
   const snapshot = useRuntimeSnapshot();
   const online = useConnectionOnline();
   const goals = useGoals(organizationId);
@@ -513,7 +520,7 @@ export function DashboardPage() {
       <Heading
         actionKeepsWidth={tab === "resultado"}
         titleRef={handleTitle}
-        updated={headingUpdated(tab, state, organization.timezone)}
+        updated={headingUpdated(tab, state, organization.timezone, today)}
         action={
           tab === "resultado" ? (
             <ResultActions
@@ -558,6 +565,7 @@ export function DashboardPage() {
             state={state}
             thisYear={today.slice(0, 4)}
             timezone={organization.timezone}
+            today={today}
           />
           {state.summary && state.source === "cache" ? (
             <OfflineCopyNotice
