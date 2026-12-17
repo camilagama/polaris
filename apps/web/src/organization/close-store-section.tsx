@@ -67,6 +67,7 @@ const SECTION_TITLE_ID = "close-store-title";
 const FIELD_ID = "close-store-name";
 const GATE_REASON_ID = "close-store-reason";
 const QUEUE_ID = "close-store-queue";
+const QUEUE_UNREADABLE_ID = "close-store-queue-unreadable";
 
 function Warnings({
   billingSelfService,
@@ -111,6 +112,7 @@ function QueueLines({ onRetry, queue, rereading }: QueueLinesProps) {
         <ReadErrorNotice
           busy={rereading}
           message={QUEUE_UNREADABLE_TEXT}
+          messageId={QUEUE_UNREADABLE_ID}
           onRetry={onRetry}
         />
       ) : null}
@@ -169,15 +171,18 @@ const REASON_ID: Readonly<Record<"name" | "queue", string>> = {
   queue: QUEUE_ID,
 };
 
-function confirmProps(gate: CloseGate, sending: boolean) {
+function confirmProps(gate: CloseGate, sending: boolean, queue: QueueState) {
   if (gate.reason === "connection") {
     return connectionControlProps(false, connectionDialogReasonId);
   }
   if (sending || gate.reason === null) {
     return {};
   }
+  const unreadable = gate.reason === "queue" && queue.kind === "unreadable";
   return {
-    "aria-describedby": REASON_ID[gate.reason],
+    "aria-describedby": unreadable
+      ? QUEUE_UNREADABLE_ID
+      : REASON_ID[gate.reason],
     "aria-disabled": true as const,
   };
 }
@@ -413,7 +418,7 @@ function CloseDialog({
               size="xl"
               type="submit"
               variant="destructive"
-              {...confirmProps(gate, sending)}
+              {...confirmProps(gate, sending, queue)}
             >
               {sending ? CLOSE_SENDING_BUTTON : CLOSE_CONFIRM_BUTTON}
             </Button>

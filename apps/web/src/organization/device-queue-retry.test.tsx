@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { withoutRetryAsk } from "../lib/retry-notice";
 import type { LogoutWorkspace } from "../offline/logout-guard";
 import { CloseStoreSection } from "./close-store-section";
 import {
@@ -141,8 +142,10 @@ describe("Encerrar a loja: a fila do aparelho que não deu para conferir", () =>
     expect(alert.textContent).toContain(QUEUE_UNREADABLE_TEXT);
     expect(alert.textContent).not.toContain("Recarregue");
     expect(confirmOf(dialog).getAttribute("aria-disabled")).toBe("true");
-    expect(confirmOf(dialog).getAttribute("aria-describedby")).toBe(
-      "close-store-queue"
+    const describedBy = confirmOf(dialog).getAttribute("aria-describedby");
+    expect(describedBy).toBe("close-store-queue-unreadable");
+    expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
+      withoutRetryAsk(QUEUE_UNREADABLE_TEXT)
     );
     expect(dialog.querySelector("#close-store-queue")?.contains(alert)).toBe(
       true
