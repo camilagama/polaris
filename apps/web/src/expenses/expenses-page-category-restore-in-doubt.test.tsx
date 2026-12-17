@@ -217,6 +217,7 @@ describe("restaurar categoria sem saber se valeu", () => {
       await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
       await waitFor(() => expect(api.listCategories).toHaveBeenCalledTimes(2));
       expect(api.restoreCategory).toHaveBeenCalledTimes(1);
+      expect(text()).toContain(CHANGE_FAULT_UNKNOWN);
 
       await user.click(await screen.findByRole("tab", { name: "Ativas" }));
       const region = await screen.findByRole("region", {
