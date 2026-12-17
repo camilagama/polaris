@@ -2,6 +2,7 @@ import type { FocusEventHandler } from "react";
 import { ResultAlert } from "@/ui/result-notice";
 import { StaleCopyNotice } from "../app-shell/read-wait";
 import { copyShownText } from "../lib/read-wait-text";
+import { useStoreToday } from "../lib/use-store-today";
 import { offlineCopyNotice } from "./dashboard-model";
 
 interface OfflineCopyNoticeProps {
@@ -36,6 +37,8 @@ export function OfflineCopyNotice({
   timezone,
   waitingChanges,
 }: OfflineCopyNoticeProps) {
+  // Only the turn of the store's day redraws; the clock is read at that render.
+  useStoreToday(timezone);
   const { pending, summary } = offlineCopyNotice(
     generatedAt,
     timezone,
