@@ -226,6 +226,12 @@ describe("o foco dos avisos do topo do Estoque quando eles saem sozinhos", () =>
     focusing(aviso);
     fireEvent.click(aviso);
     expect(stock.setFilters).toHaveBeenCalledTimes(1);
+    expect(stock.setFilters).toHaveBeenCalledWith({
+      includeArchived: false,
+      query: "",
+      stock: "without_stock",
+      unknownCost: false,
+    });
     expect(document.activeElement).toBe(link(WITHOUT_STOCK.text));
   });
 });
