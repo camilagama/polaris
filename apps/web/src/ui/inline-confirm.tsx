@@ -1,6 +1,7 @@
 import type * as React from "react";
 import { type ReactNode, useCallback, useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { escapeKeeps } from "@/lib/escape-keeps";
 import { focusLater } from "@/lib/focus";
 import { Button, WRAPPING_LABEL_CLASS } from "./button";
 import { InsetBlock } from "./inset-block";
@@ -66,19 +67,12 @@ function InlineConfirm({
     onKeep();
     focusLater(() => opener()?.focus());
   }, [onKeep, opener]);
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key !== "Escape") {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      if (!busy) {
-        keep();
-      }
-    },
-    [busy, keep]
-  );
+  const keepUnlessBusy = useCallback(() => {
+    if (!busy) {
+      keep();
+    }
+  }, [busy, keep]);
+  const handleKeyDown = escapeKeeps(true, keepUnlessBusy);
   return (
     <InsetBlock
       aria-describedby={phraseId}
