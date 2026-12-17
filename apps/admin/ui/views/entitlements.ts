@@ -11,6 +11,7 @@ import {
 import { buttonRow, effectLine, recordLine } from "../effect-lines";
 import { MAX_HOURS, MAX_REASON_LENGTH } from "../grant-limits";
 import { createNotice } from "../notice";
+import { reloadButton, reloadNotice } from "../refused-reload";
 import { RECORD_LABEL } from "../record-label";
 import { limitText, writeMayHaveHappened } from "../refusal";
 import type {
@@ -55,7 +56,7 @@ export const GRANT_REPEATED =
   "Este pedido já tinha sido feito: a liberação temporária é a mesma e nada novo foi dado.";
 const GRANT_CASE_GONE = "Este atendimento não foi encontrado. Nada foi dado.";
 const GRANT_NOT_ACCEPTED =
-  "O atendimento não está aberto ou não é desta loja, ou o pedido não foi aceito. Nada foi mudado. Recarregue o atendimento.";
+  "O atendimento não está aberto ou não é desta loja, ou o pedido não foi aceito. Nada foi mudado.";
 
 const REFUSED_GRANT: Readonly<Record<string, string>> = {
   grant_too_long: `O prazo passa do máximo de ${MAX_HOURS / 24} dias. Nada foi dado.`,
@@ -113,6 +114,14 @@ function listedGrants(report: OrganizationDiagnostics, now: Date) {
   return listed;
 }
 
+function isKnownGrantRefusal(failure: ApiFailure): boolean {
+  return Object.hasOwn(REFUSED_GRANT, failure.code ?? "");
+}
+
+function offersReload(failure: ApiFailure): boolean {
+  return failure.problem === "invalid" && !isKnownGrantRefusal(failure);
+}
+
 function refusalText(failure: ApiFailure, notFound: string): string {
   switch (failure.problem) {
     case "forbidden":
@@ -124,7 +133,9 @@ function refusalText(failure: ApiFailure, notFound: string): string {
     case "session":
       return PROBLEM_TEXT.session;
     case "invalid":
-      return REFUSED_GRANT[failure.code ?? ""] ?? GRANT_NOT_ACCEPTED;
+      return isKnownGrantRefusal(failure)
+        ? (REFUSED_GRANT[failure.code ?? ""] ?? GRANT_NOT_ACCEPTED)
+        : GRANT_NOT_ACCEPTED;
     case "conflict":
       return GRANT_RETRY;
     default:
@@ -167,10 +178,13 @@ function isEnded(data: unknown): data is EndedEntitlement {
  */
 export function entitlementsView(
   tools: ScreenTools,
-  item: StoreActionsCase
+  item: StoreActionsCase,
+  reload: () => Promise<boolean>
 ): HTMLElement {
   const { api, context, dom, now } = tools;
-  const notice = createNotice(dom);
+  let sending = false;
+  const refused = reloadNotice(dom, reload, () => sending);
+  const { notice } = refused;
   const listNotice = createNotice(dom);
   const listBox = dom.el("div", { class: "grants" });
   const actionBox = dom.el("div", { class: "grant-action" });
@@ -178,7 +192,6 @@ export function entitlementsView(
   let grants: ListedGrant[] | null = null;
   const endButtons = new Map<string, HTMLElement>();
   let reading = 0;
-  let sending = false;
   let draft: Draft | null = null;
 
   const reviewFacts = (
@@ -362,7 +375,12 @@ export function entitlementsView(
       return;
     } else if (answer.problem !== "not_found") {
       lockButtons(buttons, false);
-      notice.alert(refusalText(answer, NOTHING_ENDED));
+      const text = refusalText(answer, NOTHING_ENDED);
+      if (offersReload(answer)) {
+        refused.offer(text);
+      } else {
+        notice.alert(text);
+      }
       return;
     }
     start();
@@ -454,7 +472,11 @@ export function entitlementsView(
       );
     } else if (answer.problem === "invalid") {
       notice.clear();
-      openForm(fields, refusalText(answer, GRANT_CASE_GONE));
+      openForm(
+        fields,
+        refusalText(answer, GRANT_CASE_GONE),
+        offersReload(answer)
+      );
     } else {
       notice.alert(refusalText(answer, GRANT_CASE_GONE));
     }
@@ -499,7 +521,11 @@ export function entitlementsView(
     heading.focus();
   }
 
-  function openForm(prefill: GrantFields | null = null, refusal = "") {
+  function openForm(
+    prefill: GrantFields | null = null,
+    refusal = "",
+    withReload = false
+  ) {
     const current = draft ?? {
       commandId: crypto.randomUUID(),
       sentFingerprint: null,
@@ -525,7 +551,16 @@ export function entitlementsView(
       prefill,
       refusal,
     });
-    dom.fill(actionBox, form.element);
+    dom.fill(
+      actionBox,
+      form.element,
+      withReload
+        ? buttonRow(
+            dom,
+            reloadButton(dom, reload, () => sending)
+          )
+        : null
+    );
     form.focus();
   }
 
@@ -559,7 +594,7 @@ export function entitlementsView(
     effectLine(dom, "grantGive"),
     actionBox,
     recordLine(dom, GRANT_AUDIT),
-    notice.element,
+    refused.element,
     mayDiagnose
       ? dom.el(
           "div",

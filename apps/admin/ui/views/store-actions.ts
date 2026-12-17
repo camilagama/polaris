@@ -12,6 +12,7 @@ import {
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
 import { limitText, writeMayHaveHappened } from "../refusal";
+import { reloadNotice } from "../refused-reload";
 import type { OrganizationDiagnostics } from "../types";
 
 export const SUSPEND_EFFECTS: readonly string[] = [
@@ -138,7 +139,7 @@ function refusalText(failure: ApiFailure): string {
     case "not_found":
       return "Este atendimento não foi encontrado.";
     case "invalid":
-      return "O atendimento não está mais aberto. Nada foi mudado. Recarregue o atendimento.";
+      return "O atendimento não está mais aberto. Nada foi mudado.";
     case "rate_limited":
       return limitText(failure);
     case "session":
@@ -156,11 +157,11 @@ function refusalText(failure: ApiFailure): string {
  */
 export function storeActionsView(
   tools: ScreenTools,
-  item: StoreActionsCase
+  item: StoreActionsCase,
+  reload: () => Promise<boolean>
 ): StoreActionPanels {
   const { api, can, context, dom, now } = tools;
   const stateNotice = createNotice(dom);
-  const notice = createNotice(dom);
   const internalNotice = createNotice(dom);
   const suspensionBox = dom.el("div", { class: "suspension" });
   const internalBox = dom.el("div");
@@ -168,6 +169,8 @@ export function storeActionsView(
   let internal: boolean | null = null;
   let reading = 0;
   let sending = false;
+  const refused = reloadNotice(dom, reload, () => sending);
+  const { notice } = refused;
 
   const mayRead = can("organization:diagnose");
   const maySuspend = can("organization:suspend");
@@ -273,6 +276,10 @@ export function storeActionsView(
     sending = false;
     buttons.confirm.setAttribute("aria-disabled", "false");
     buttons.back.setAttribute("aria-disabled", "false");
+    if (answer.problem === "invalid") {
+      refused.offer(refusalText(answer));
+      return;
+    }
     notice.alert(refusalText(answer));
   };
 
@@ -469,7 +476,7 @@ export function storeActionsView(
           ),
           mayRead ? stateNotice.element : null,
           suspensionBox,
-          notice.element
+          refused.element
         )
       : null,
   };
