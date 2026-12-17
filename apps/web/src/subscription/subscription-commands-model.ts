@@ -274,9 +274,10 @@ const UNCONFIRMED_TEXT = {
 
 /**
  * `billing_provider_unavailable` is the server saying the provider failed or the time ran out, and it may come after
- * the provider acted; so may any 5xx the Worker answers with no reason of its own (500, 502, 503, 504). Repeating is safe on the server (the plan read
- * decides what is left to do), so cancelling and refunding read the plan before a new try and never say nothing was done. Opening the page of the
- * charge only reads: it says nothing was charged and offers the try again.
+ * the provider acted; so may any other 5xx not named above (a 500, 502 or 504 says nothing of what the provider did).
+ * Repeating is safe on the server (the plan read decides what is left to do), so cancelling and refunding read the
+ * plan before a new try and never say nothing was done. Opening the page of the charge only reads: it says nothing
+ * was charged and offers the try again.
  */
 function unavailableRefusal(command: OwnerCommand): Refusal {
   if (command === "overdue") {

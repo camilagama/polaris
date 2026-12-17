@@ -651,10 +651,10 @@ const CONNECTION_TEXT =
   "A conexão falhou antes da resposta. Nada foi cobrado. Confira a conexão e tente novamente.";
 
 /**
- * `billing_provider_unavailable`, any 5xx with no reason of its own (the Worker's 503, the cut of the platform) may come after the
- * provider created the checkout, and the screen cannot tell. Creating it never charges (the card is typed on the
- * provider's page; the Pix is authorized in the bank), so "Nada foi cobrado" is true; what is unknown is whether
- * the page exists, and trying again discards the one left.
+ * `billing_provider_unavailable` and any other 5xx not named below (the Worker's 503, the cut of the platform, a 500,
+ * 502 or 504) may come after the provider created the checkout, and the screen cannot tell. Creating it never charges
+ * (the card is typed on the provider's page; the Pix is authorized in the bank), so "Nada foi cobrado" is true; what is
+ * unknown is whether the page exists, and trying again discards the one left.
  */
 const CHECKOUT_UNCONFIRMED_TEXT =
   "Não deu para confirmar se a página de pagamento foi aberta. Nada foi cobrado: toque em Atualizar e tente novamente.";

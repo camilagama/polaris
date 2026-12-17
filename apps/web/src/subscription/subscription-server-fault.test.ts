@@ -17,10 +17,16 @@ const CHECKOUT_GENERIC_TEXT =
 
 const SERVER_STATUSES = [500, 502, 504] as const;
 
+const CODE_OF_STATUS: Record<number, string> = {
+  500: "INTERNAL_SERVER_ERROR",
+  502: "BAD_GATEWAY",
+  504: "GATEWAY_TIMEOUT",
+};
+
 function fault(
   status: number,
   reason?: string,
-  code = "INTERNAL_SERVER_ERROR"
+  code = CODE_OF_STATUS[status] ?? "INTERNAL_SERVER_ERROR"
 ) {
   return {
     code,
@@ -95,9 +101,12 @@ describe("commandRefusal: um 5xx do servidor deixa o pedido em dúvida", () => {
     );
   });
 
-  it("um BAD_REQUEST continua pedindo para mudar o motivo", () => {
+  it("um BAD_REQUEST continua pedindo para mudar o motivo, mesmo com status 5xx", () => {
     expect(
       commandRefusal("cancel", { code: "BAD_REQUEST", status: 400 }).text
+    ).toContain("O motivo tem caracteres");
+    expect(
+      commandRefusal("cancel", fault(500, undefined, "BAD_REQUEST")).text
     ).toContain("O motivo tem caracteres");
   });
 });
