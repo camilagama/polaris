@@ -99,14 +99,21 @@ describe("o aviso de falha do descarte da fila da Loja encerrada", () => {
     expectErrorAlert(alert, leftText(2));
   });
 
-  it("a fila que não deu para reler depois do descarte: aviso de erro com o círculo e a frase de recarregar", async () => {
+  it("a fila que não deu para reler depois do descarte: aviso de erro com o círculo, a frase e o Tentar novamente", async () => {
     device.read
       .mockResolvedValueOnce(queueOf(2))
       .mockResolvedValue({ kind: "unreadable" });
     device.discard.mockResolvedValue(undefined);
     await discardEverything();
     const alert = await screen.findByRole("alert");
-    expectErrorAlert(alert, DISCARD_UNREAD_TEXT);
+    expect(alert.getAttribute("data-slot")).toBe("alert");
+    expect(alert.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(alert.querySelector("svg.lucide-triangle-alert")).toBeNull();
+    const description = alert.querySelector('[data-slot="alert-description"]');
+    expect(description?.textContent).toContain(DISCARD_UNREAD_TEXT);
+    expect(
+      within(alert).getByRole("button", { name: "Tentar novamente" })
+    ).toBeTruthy();
   });
 
   it("a fila lida com sucesso não traz aviso de erro", async () => {
