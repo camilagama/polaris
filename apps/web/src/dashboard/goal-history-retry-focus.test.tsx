@@ -8,6 +8,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { settleLateRead } from "../lib/late-read-test-support";
 import { GoalHistoryBody } from "./goal-history";
 
 const BOX_NAME = /^Mudanças da meta /;
@@ -62,18 +63,12 @@ function history(ids: string[]) {
   );
 }
 
-async function settle() {
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
-
 async function openInError(ids = ["g1"]) {
   for (const _id of ids) {
     targetChanges.mockRejectedValueOnce(new Error("falha"));
   }
   render(history(ids));
-  await settle();
+  await settleLateRead();
 }
 
 function retryButtons() {
@@ -108,7 +103,7 @@ describe("o foco das mudanças da meta ao tentar de novo", () => {
     const read = holdNextRead();
 
     fireEvent.click(retry);
-    await settle();
+    await settleLateRead();
 
     const [box] = boxes();
     expect(
@@ -117,7 +112,7 @@ describe("o foco das mudanças da meta ao tentar de novo", () => {
     expect(box?.getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).toBe(box);
 
-    await act(async () => {
+    await settleLateRead(() =>
       read.resolve({
         changes: [
           {
@@ -126,9 +121,8 @@ describe("o foco das mudanças da meta ao tentar de novo", () => {
             previousTarget: "100000",
           },
         ],
-      });
-      await Promise.resolve();
-    });
+      })
+    );
 
     expect(screen.getByRole("list")).toBeTruthy();
     expect(document.activeElement).toBe(box);
@@ -140,14 +134,11 @@ describe("o foco das mudanças da meta ao tentar de novo", () => {
     const read = holdNextRead();
 
     fireEvent.click(retry);
-    await settle();
+    await settleLateRead();
     const [box] = boxes();
     expect(document.activeElement).toBe(box);
 
-    await act(async () => {
-      read.reject(new Error("falha"));
-      await Promise.resolve();
-    });
+    await settleLateRead(() => read.reject(new Error("falha")));
 
     expect(retryButtons()).toHaveLength(1);
     expect(document.activeElement).toBe(box);
@@ -165,7 +156,7 @@ describe("o foco das mudanças da meta ao tentar de novo", () => {
     holdNextRead();
 
     fireEvent.click(second);
-    await settle();
+    await settleLateRead();
 
     const [first, other] = boxes();
     expect(document.activeElement).toBe(other);
@@ -182,20 +173,17 @@ describe("o foco das mudanças da meta ao tentar de novo", () => {
     });
 
     fireEvent.click(retry);
-    await settle();
+    await settleLateRead();
     expect(document.activeElement).toBe(other);
 
-    await act(async () => {
-      read.resolve({ changes: [] });
-      await Promise.resolve();
-    });
+    await settleLateRead(() => read.resolve({ changes: [] }));
     expect(document.activeElement).toBe(other);
   });
 
   it("abrir o histórico não move o foco", async () => {
     targetChanges.mockResolvedValue({ changes: [] });
     render(history(["g1"]));
-    await settle();
+    await settleLateRead();
 
     expect(screen.getByText("O valor da meta nunca mudou.")).toBeTruthy();
     expect(document.activeElement).toBe(document.body);

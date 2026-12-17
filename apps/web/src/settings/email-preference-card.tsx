@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
+import { isConnectionFailure, isServerFault } from "@/lib/rpc-error";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { FieldError } from "@/ui/field";
 import { Label } from "@/ui/label";
@@ -28,6 +29,8 @@ const TIPS_HELP =
 const SAVED_TEXT = "Salvo.";
 const LOADING_TEXT = "Carregando…";
 const SAVE_FAILED_TEXT = "Não deu para salvar. Tente novamente.";
+const SAVE_NOT_CONFIRMED_TEXT =
+  "Não deu para confirmar se foi salvo. Tente novamente.";
 
 export interface EmailPreference {
   sent: number;
@@ -50,7 +53,7 @@ function describedBy(online: boolean) {
   };
 }
 
-type Outcome = "failed" | "saved" | null;
+type Outcome = "failed" | "not-confirmed" | "saved" | null;
 
 function useEmailPreference(
   calls: EmailPreferenceCalls,
@@ -120,6 +123,34 @@ function useEmailPreference(
     }
   }, [load]);
 
+  // the answer of the save was lost or cut, so it may have been saved: the switch stays busy until the server says
+  const confirmByReading = useCallback(
+    async (on: boolean, saveToken: number) => {
+      if (saveToken !== latestRead.current) {
+        return;
+      }
+      latestRead.current += 1;
+      const read = latestRead.current;
+      try {
+        const answer = await calls.read(() => read === latestRead.current);
+        if (read !== latestRead.current) {
+          return;
+        }
+        if (answer.tips === on) {
+          setPreference(answer);
+          setOutcome("saved");
+        } else {
+          setOutcome("failed");
+        }
+      } catch {
+        if (read === latestRead.current) {
+          setOutcome("not-confirmed");
+        }
+      }
+    },
+    [calls]
+  );
+
   const choose = useCallback(
     (on: boolean) => {
       if (savingRef.current) {
@@ -129,19 +160,24 @@ function useEmailPreference(
       latestRead.current += 1;
       setSaving(true);
       setOutcome(null);
+      const mine = latestRead.current;
       calls
         .setTips(on)
         .then((answer) => {
           setPreference(answer);
           setOutcome("saved");
         })
-        .catch(() => setOutcome("failed"))
+        .catch((error: unknown) =>
+          isConnectionFailure(error) || isServerFault(error)
+            ? confirmByReading(on, mine)
+            : setOutcome("failed")
+        )
         .finally(() => {
           savingRef.current = false;
           setSaving(false);
         });
     },
-    [calls]
+    [calls, confirmByReading]
   );
 
   return {
@@ -273,6 +309,9 @@ export function EmailPreferenceCard({
         </div>
         {outcome === "failed" ? (
           <FieldError>{SAVE_FAILED_TEXT}</FieldError>
+        ) : null}
+        {outcome === "not-confirmed" ? (
+          <FieldError>{SAVE_NOT_CONFIRMED_TEXT}</FieldError>
         ) : null}
       </BlockPanel>
     </Block>
