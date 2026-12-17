@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT } from "../api";
+import { PROBLEM_TEXT, type Problem } from "../api";
 import type { ScreenTools } from "../app";
 import { storeName } from "../dom";
 import { createNotice } from "../notice";
@@ -15,6 +15,12 @@ import {
   openProblemText,
   reasonProblem,
 } from "./support-case";
+
+const unconfirmedProblems: ReadonlySet<Problem> = new Set([
+  "network",
+  "failed",
+  "unavailable",
+]);
 
 interface Choice {
   id: string;
@@ -71,8 +77,22 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
     )
   );
 
+  const unconfirmedLink = dom.el(
+    "p",
+    { hidden: "" },
+    dom.el("a", { href: "/casos" }, "Ver os atendimentos abertos")
+  );
+
   let chosen: Choice | null = null;
   let sending = false;
+
+  const showUnconfirmedLink = (on: boolean) => {
+    if (on) {
+      unconfirmedLink.removeAttribute("hidden");
+    } else {
+      unconfirmedLink.setAttribute("hidden", "");
+    }
+  };
 
   const choose = (choice: Choice) => {
     chosen = choice;
@@ -89,6 +109,7 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
   };
 
   const showReasonError = (text: string) => {
+    showUnconfirmedLink(false);
     notice.clear();
     reasonError.textContent = text;
     reason.setAttribute("aria-invalid", "true");
@@ -103,6 +124,7 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
       return;
     }
     clearReasonError();
+    showUnconfirmedLink(false);
     sending = true;
     openButton.setAttribute("aria-disabled", "true");
     notice.status("Abrindo o atendimento…");
@@ -122,12 +144,14 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
     openButton.setAttribute("aria-disabled", "false");
     if (answer.ok) {
       notice.alert(openProblemText("failed"));
+      showUnconfirmedLink(true);
     } else if (answer.problem === "invalid") {
       showReasonError(openProblemText(answer.problem));
     } else if (answer.problem === "not_found") {
       notice.alert("Esta loja não foi encontrada.");
     } else {
       notice.alert(openProblemText(answer.problem));
+      showUnconfirmedLink(unconfirmedProblems.has(answer.problem));
     }
   };
 
@@ -201,6 +225,7 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
     dom.el("h2", { id: "novo-caso-titulo" }, "Novo atendimento de suporte"),
     ...parts,
     form,
-    notice.element
+    notice.element,
+    unconfirmedLink
   );
 }
