@@ -2,6 +2,7 @@ import { PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { storeName } from "../dom";
 import { createNotice } from "../notice";
+import { writeMayHaveHappened } from "../refusal";
 import { textCount } from "../text-count";
 import type {
   OpenedSupportCase,
@@ -11,7 +12,6 @@ import type {
 import { casePath } from "./case-links";
 import { organizationsView } from "./organizations";
 import {
-  isUnconfirmedOpening,
   MAX_REASON_LENGTH,
   openProblemText,
   reasonProblem,
@@ -149,7 +149,7 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
       notice.alert("Esta loja não foi encontrada.");
     } else {
       notice.alert(openProblemText(answer.problem));
-      showUnconfirmedLink(isUnconfirmedOpening(answer.problem));
+      showUnconfirmedLink(writeMayHaveHappened(answer));
     }
   };
 
