@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT, type Problem } from "../api";
+import { NOT_FIXED_BY_READING, PROBLEM_TEXT, type Problem } from "../api";
 import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import { focusAdded } from "../focus-added";
@@ -12,11 +12,6 @@ const PAGE_SIZE = "25";
 export const NO_HOLDS = "Nenhuma loja com trava legal.";
 const HOLDS_READ_ONLY =
   "Só leitura. Pôr, mudar a data de revisão e liberar a trava são ações de um atendimento de privacidade aberto da loja, na aba Apagamento e trava legal.";
-
-const NOT_SOLVED_BY_READING: ReadonlySet<Problem> = new Set<Problem>([
-  "forbidden",
-  "session",
-]);
 
 const STORE_LINK_TEXT = "Ver loja";
 const STORE_CELL_TEXT = "Loja da trava";
@@ -200,7 +195,7 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
     const page = pageOrProblem(answer);
     if (typeof page === "string") {
       if (after === null) {
-        if (NOT_SOLVED_BY_READING.has(page)) {
+        if (NOT_FIXED_BY_READING.has(page)) {
           rereadButton.setAttribute("hidden", "");
         } else {
           if (!rereadAttached) {

@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT } from "../api";
+import { NOT_FIXED_BY_READING, PROBLEM_TEXT } from "../api";
 import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import type { Dom } from "../dom";
@@ -248,7 +248,7 @@ export function privacyCasesView(tools: ScreenTools): HTMLElement {
     if (!answer.ok) {
       failed(
         PROBLEM_TEXT[answer.problem === "invalid" ? "failed" : answer.problem],
-        answer.problem !== "forbidden" && answer.problem !== "session"
+        !NOT_FIXED_BY_READING.has(answer.problem)
       );
       return;
     }
