@@ -73,6 +73,14 @@ const IN_DOUBT: [string, () => unknown][] = [
   ],
 ];
 
+const DOUBT_BEHAVIOR: [string, () => unknown][] = [
+  ...IN_DOUBT,
+  [
+    "corte da plataforma",
+    () => answered(503, "SERVICE_UNAVAILABLE", "platform_cut"),
+  ],
+];
+
 const NOT_IN_DOUBT: [string, unknown, string][] = [
   [
     "400",
@@ -144,6 +152,7 @@ const SECTIONS = [
     button: "Salvar preços",
     Component: ProductVariantPriceSection,
     field: "Preço de tabela · Cor: Azul1",
+    message: priceErrorMessage,
     mock: setVariantListPrice,
     name: "preço",
     typed: "49,90",
@@ -152,6 +161,7 @@ const SECTIONS = [
     button: "Salvar SKUs",
     Component: ProductVariantSkuSection,
     field: "SKU · Cor: Azul1",
+    message: variantSkuErrorMessage,
     mock: setVariantSku,
     name: "SKU",
     typed: "AAA",
@@ -167,7 +177,7 @@ afterEach(() => {
 });
 
 describe.each(SECTIONS)("$name em dúvida", (section) => {
-  it.each(IN_DOUBT)(
+  it.each(DOUBT_BEHAVIOR)(
     "%s: o aviso oferece Atualizar variantes, o digitado fica e o toque relê uma vez",
     async (_name, make) => {
       section.mock.mockRejectedValueOnce(make());
@@ -215,12 +225,8 @@ describe.each(SECTIONS)("$name em dúvida", (section) => {
       });
       fireEvent.click(screen.getByRole("button", { name: section.button }));
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("button", { name: section.button })
-        ).toBeTruthy()
-      );
-      await waitFor(() => expect(section.mock).toHaveBeenCalledTimes(1));
+      await screen.findByText(section.message(error));
+      expect(section.mock).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole("button", RELOAD)).toBeNull();
       expect(onReload).not.toHaveBeenCalled();
     }
@@ -302,7 +308,7 @@ const WRITES = [
 ];
 
 describe.each(WRITES)("$name em dúvida", (write) => {
-  it.each(IN_DOUBT)(
+  it.each(DOUBT_BEHAVIOR)(
     "%s: relê as variantes uma vez, e a configuração salva aparece",
     async (_name, make) => {
       getVariants.mockResolvedValueOnce(unconfigured(write.sku));
@@ -348,8 +354,12 @@ describe.each(WRITES)("$name em dúvida", (write) => {
 
     fireEvent.click(screen.getByRole("button", write.button));
 
-    await waitFor(() => expect(write.call).toHaveBeenCalledTimes(1));
-    await act(async () => undefined);
+    const message =
+      write.sku === null
+        ? variantErrorMessage(error)
+        : variantSkuErrorMessage(error);
+    await screen.findAllByText(message);
+    expect(write.call).toHaveBeenCalledTimes(1);
     expect(getVariants).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(CHANGE_FAULT_UNKNOWN)).toBeNull();
   });
