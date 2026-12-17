@@ -30,7 +30,7 @@ Lê o `timeout-minutes` de cada job (o grupo é o `name` do job sem o sufixo `(s
 
 ### Conta do job `Checks (lint, types, knip, build, tests)`: 13 min
 
-Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do `ci.yml` é 13 (veio de 9, que veio de 8 e de 6). Esta conta é a medida que a regra exige para o aumento.
+Medida de 16/12/2026 (a `main` na `a4139091f`), com a API de jobs do GitHub (`filter=all`, todas as tentativas de cada execução): duração do job (`started_at` a `completed_at`), p95 por interpolação linear. O `timeout-minutes` do job único era 13 (veio de 9, que veio de 8 e de 6), e esta conta é a medida que a regra exigiu para o aumento. Depois dela o job foi dividido ([os testes unitários em 3 shards](#os-testes-unitários-em-3-shards)): o `Checks` virou o agregador, com 3 min, e esta conta fica como a base de antes da divisão.
 
 | Amostra | Evento | n | p50 | p95 | p95 × 1,3 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -64,7 +64,35 @@ As 55 amostras cortadas (conclusão `cancelled` com o job entre 9,03 e 9,30 min,
 | Duração do passo `Unit tests` (p95) | 4,7 min | 6,8 min (`pull_request`) e 6,2 min (`workflow_dispatch`) |
 | Duração do job (p50) | 4,47 min (`pull_request`) | 6,50 min (`pull_request`, com as cortadas) |
 
-O número de arquivos cresceu mais que o de testes (+59% contra +25%): vieram muitos arquivos pequenos, e cada arquivo paga a importação e o ambiente (no log de 16/12, importação 46%, testes 36%, ambiente 13% do tempo somado; em 03/12, 51%, 33% e 9%). Segue um crescimento difuso (cerca de 640 arquivos novos em 13 dias), não um arquivo lento, e nenhum teste foi mudado, apagado ou pulado. Ganho de verdade pede reduzir o custo de importação e de render por arquivo ou dividir o passo em dois processos (ou jobs), o que é decisão à parte; esta conta só devolve ao teto a folga que a regra pede.
+O número de arquivos cresceu mais que o de testes (+59% contra +25%): vieram muitos arquivos pequenos, e cada arquivo paga a importação e o ambiente (no log de 16/12, importação 46%, testes 36%, ambiente 13% do tempo somado; em 03/12, 51%, 33% e 9%). Segue um crescimento difuso (cerca de 640 arquivos novos em 13 dias), não um arquivo lento, e nenhum teste foi mudado, apagado ou pulado. Ganho de verdade pede reduzir o custo de importação e de render por arquivo ou dividir o passo em jobs; esta conta só devolveu ao teto a folga que a regra pede, e a divisão veio depois, na seção seguinte.
+
+### Os testes unitários em 3 shards
+
+O job único `Checks` virou três peças ([ADR 0060](../adr/0060-ci-economico-em-minutos.md), emenda de 16/12/2026):
+
+| Job (grupo do `ci-timing`) | O que roda | `timeout-minutes` |
+| --- | --- | ---: |
+| `Static checks (lint, types, knip, build)` | os passos do job antigo menos `Unit tests`, na mesma ordem e condição; depois do build, `Tests that read the build` e `List every unit test file` | 4 |
+| `Unit tests` (cada shard, `Unit tests (shard n/3)`) | `bun run test --shard=n/3` com os relatores padrão do GitHub Actions e o `json` em `unit-tests-report/report.json`, artefato `unit-tests-report-shard-n` | 5 |
+| `Checks (lint, types, knip, build, tests)` | o agregador: exige `success` nas duas peças e roda a guarda de cobertura | 3 |
+
+Os três tetos são a estimativa do desenho (pior shard ~2,3 min no dia normal e ~2,9 min no runner lento; job estático ~1,5 a 2 min), não a regra de p95 × 1,3: ainda não há 25 execuções de cada job. Depois de 25 execuções verdes por evento, refaça cada um pela regra acima (só desce) e acrescente a conta aqui. Meta: p95 do shard até 3,5 min. Se o p95 do shard passar de 4 min, a saída é subir para 4 shards (trocar o 3 da matriz, do nome, do comando e do `--shards` da guarda; o teste confere que os quatro andam juntos), não subir o teto.
+
+O `--budget` passa a medir no grupo `Checks (lint, types, knip, build, tests)` só o agregador, que espera as duas peças; não compare essa série com a do job único acima. As séries novas são `Static checks (lint, types, knip, build)` e `Unit tests` (os 3 shards num grupo, com a tabela por shard).
+
+O agregador roda com `always()`, então numa execução cancelada (um push novo no mesmo PR, `cancel-in-progress`) ele roda uns segundos e fica vermelho, porque os `needs` foram cancelados. É esperado: com `!cancelled()` ou sem condição ele ficaria pulado, e pulado passa no automerge e no deploy.
+
+**A guarda de cobertura.** O agregador baixa a lista (`unit-tests-list/list.json`, de `vitest list --filesOnly --json`, que ignora `--shard`) e os 3 relatórios e roda:
+
+```sh
+node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 3
+```
+
+Ela imprime arquivos, testes e pulados por shard, a linha `total da lista N, união dos shards N, faltando 0, repetidos 0, testes T, apps/admin/src/worker.workerd.test.ts presente` e a lista dos testes pulados. Reprova relatório ausente, ilegível ou vazio, arquivo da lista que nenhum shard rodou, arquivo em dois shards (ou duas vezes no mesmo), arquivo rodado que a lista não tem, shard além do número esperado e a lista ou a união sem o arquivo do `admin-workerd` (ou com ele sem nenhum teste aprovado), cujo projeto some em silêncio se não casar nenhum arquivo. `scripts/ci-unit-coverage.test.mjs` planta cada uma dessas quebras, e também confere no `ci.yml` a matriz exatamente 1..n, o mesmo n no nome, no comando e na guarda, o comando sem filtro, nenhum `continue-on-error`, os passos do job antigo e os dois passos novos no `static-checks` com o mesmo comando, condição e ordem, e o agregador com o nome exigido, os dois `needs` e `always()`.
+
+**O que só roda no job estático.** Sem build, `apps/admin/src/access-mock-confinement.test.ts` pula, `scripts/workerd-db-confinement.test.mjs` pula os dois testes de pacote (`has a web build without the simulation` e `has a catalog build without the simulation`) e `apps/web/e2e-real/confinement.test.ts` lê uma lista vazia de pacotes. Nos shards eles continuam rodando assim (3 testes pulados a mais que no job único); o passo `Tests that read the build` roda os três de novo depois do `Build`, falha com `::error::` antes do vitest se não houver `.js` em `apps/admin/dist` (nível raiz), em `apps/web/dist` ou em `apps/catalog/dist` (em qualquer nível) e passa `E2E_REQUIRE_BUNDLES=1`, que reprova a falta de `apps/web/dist/polaris_web_local`. Teste novo que pule ou leia lista vazia sem o build entra na lista `BUILT_TEST_FILES` de `scripts/ci-unit-coverage.mjs` e no comando do passo: a guarda reprova o arquivo que sair do comando do passo, e o teste dela (`BUILT_TEST_FILES` literal) reprova o que sair da lista.
+
+**Ordem aleatória.** O corte vem antes do embaralhamento: o `vitest` ordena os arquivos pelo sha1 do caminho e corta em partes iguais, sem a semente. Para repetir a ordem de um shard: `bun run test --shard=n/3 --sequence.seed=<semente>`.
 
 ### Orçamento dos jobs `e2e journeys on the real local stack` e `Offline browser gate`
 
