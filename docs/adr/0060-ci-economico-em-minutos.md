@@ -43,3 +43,14 @@ O gate de navegador de um pull request deixa de rodar sempre os 151 arquivos de 
 
 **Alternativas rejeitadas.** Guarda nova por `page.url()` gravado na execução, para as telas que um spec só alcança por clique (a guarda por endereço literal basta enquanto a suíte completa for obrigatória e nenhum spec tem essa forma); reparto por teste em vez de por arquivo; cortar shards pelo tempo estimado em vez de um por arquivo.
 
+## Emenda (16/12/2026): os testes unitários saem do job único
+
+A junção num job só para poupar minutos deixa de valer para os testes unitários. O passo `Unit tests` cresceu com os arquivos de teste (1.086 em 03/12, 1.726 em 16/12) e levava o job `Checks` a 6,5 min no p50 e a mais de 9 min no runner lento ([medir-o-ci](../runbooks/medir-o-ci.md#os-testes-unitários-em-3-shards)), sempre no caminho de quem espera o PR. O CI passa a ter três peças:
+
+- `static-checks` (`Static checks (lint, types, knip, build)`): todos os passos do job antigo menos os testes, na mesma ordem e com as mesmas condições, mais os testes que leem o build (`access-mock-confinement` e o confinamento do Worker, que sem build passariam sem conferir nada) e a lista completa dos arquivos de teste (`vitest list --filesOnly`);
+- `unit-tests` (`Unit tests (shard n/3)`): o `vitest` cortado em 3 partes pelo hash do caminho de cada arquivo, cada uma com o relatório `json` como artefato;
+- `checks`, com o nome de antes, `Checks (lint, types, knip, build, tests)`, que o deploy e o automerge exigem: roda com `always()` (sem isso um job vermelho o deixaria pulado, e pulado passa no automerge), exige `success` nas duas peças e roda `scripts/ci-unit-coverage.mjs`, que compara a lista com a união dos 3 relatórios (nenhum arquivo faltando nem repetido, o do projeto `admin-workerd` presente).
+
+**Por quê.** O custo em dinheiro é zero enquanto o repositório for público (emenda de 20/10/2026); a espera de quem abre um PR cai de ~6,6 para ~3 min no dia normal e de ~8,5 para ~3,5 min no runner lento (estimativa do desenho, a conferir com 25 execuções por evento). Em repositório privado, a divisão custa ~4 a 5 minutos cobrados a mais por execução (cinco jobs arredondados no lugar de um); a volta a privado, item do go-live, revê esta emenda junto com a de 20/10.
+
+**Alternativas rejeitadas.** Só separar os testes num job (tira ~75 a 87 s; no runner lento ainda ~7,5 min num job só); só subir o teto do job (alívio sem tirar a espera); `isolate: false` no `vitest` (frente própria: o estado vazaria entre ~1.700 arquivos em ordem aleatória); repartir os arquivos por tempo medido, como o gate de navegador (o maior arquivo leva ~6 s e o corte por hash já deixa cada parte com 33,1% a 33,6% do tempo).
