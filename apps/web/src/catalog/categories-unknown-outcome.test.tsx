@@ -37,7 +37,11 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
 }));
 
 import { StaticOrganizationProvider } from "../lib/current-organization";
-import { CHANGE_FAILED_TEXT, CHANGE_FAULT_UNKNOWN } from "../lib/rpc-error";
+import {
+  ACCESS_DENIED_TEXT,
+  CHANGE_FAILED_TEXT,
+  CHANGE_FAULT_UNKNOWN,
+} from "../lib/rpc-error";
 import { type CategoryFailure, categoryErrorMessage } from "./categories-model";
 import { CategoriesPage } from "./categories-page";
 
@@ -170,6 +174,8 @@ describe("creating a category whose outcome is unknown", () => {
     const { dialog } = await submitNewCategory(user);
 
     expect(await within(dialog).findByText(CHANGE_FAULT_UNKNOWN)).toBeTruthy();
+    expect(await screen.findByText(ACCESS_DENIED_TEXT)).toBeTruthy();
+    expect(within(dialog).getByText(CHANGE_FAULT_UNKNOWN)).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(2);
   });
 
