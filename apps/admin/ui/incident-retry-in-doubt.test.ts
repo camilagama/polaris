@@ -96,7 +96,9 @@ const retryOnce = async (answer: Answer, rest: Answer[] = []) => {
 describe("Falha de envio: reenvio sem confirmação", () => {
   it.each([
     ["500", json({ error: "internal_error" }, 500)],
+    ["502", json({ error: "x" }, 502)],
     ["503", json({ error: "x" }, 503)],
+    ["504", json({ error: "x" }, 504)],
     ["200 with a result of no known kind", json({ result: "deleted" })],
     ["no network", new Error("down")],
   ])(

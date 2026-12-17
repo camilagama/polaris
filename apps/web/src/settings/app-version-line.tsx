@@ -1,9 +1,11 @@
 import {
   type ReactNode,
+  type RefObject,
   useEffect,
   useState,
   useSyncExternalStore,
 } from "react";
+import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { cn } from "@/lib/utils";
 import { calendarDayInTimezone, clockPartsInTimezone } from "../lib/dates";
 import { readPageBuild } from "../pwa/page-build";
@@ -69,6 +71,16 @@ function versionTitle(current: UpdateSnapshot["current"]): string | undefined {
   return `Código ${shortBuildId(current.id)}`;
 }
 
+/** The page body the focus falls back to, looked up when needed: it belongs to the shell, not to this line. */
+const PAGE_CONTENT: RefObject<HTMLElement | null> = {
+  get current() {
+    return document.getElementById("conteudo");
+  },
+  set current(_) {
+    // read-only: the element is the shell's
+  },
+};
+
 const VERSION_UNKNOWN_TEXT = "Versão não identificada";
 
 function VersionBox({ children }: { children: ReactNode }) {
@@ -94,6 +106,8 @@ export function AppVersionLineView({
   const version = versionText(snapshot.current);
   const waiting = snapshot.pending !== null;
   const unread = reading && snapshot.current === null;
+  const refusedHold = waiting && snapshot.work.rejected > 0;
+  const focus = useFocusTitleWhenGone<HTMLElement>(refusedHold, PAGE_CONTENT);
   return (
     <VersionBox>
       <p
@@ -103,10 +117,15 @@ export function AppVersionLineView({
       >
         {version ?? VERSION_UNKNOWN_TEXT}
       </p>
-      {waiting && snapshot.work.rejected > 0 ? (
+      {refusedHold ? (
         <p className="m-0">
           Nova versão pronta. Entra depois que as pendências forem resolvidas.{" "}
-          <TextLink inline href="/attention">
+          <TextLink
+            inline
+            href="/attention"
+            onBlur={focus.onBlur}
+            onFocus={focus.onFocus}
+          >
             Ver Pendências
           </TextLink>
         </p>
