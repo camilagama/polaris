@@ -11,7 +11,6 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
-  isServerFault,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -144,8 +143,9 @@ function conflictMessage(
 }
 
 /**
- * An edit, archive, restore or delete that got no answer or met a 5xx may have been saved, so the text never says it
- * was not. A read has nothing to save. The registration keeps its own text: while its form stays open it names the
+ * An edit, archive, restore or delete that got no answer may have been saved, so the text never says it was not (a 5xx
+ * says the same through `commonFailureMessage`). A read has nothing to save. The registration asks for no `directWrite`,
+ * so a 500, 502 or 504 keeps its own text (a 503 says the doubt, by `unavailableMessage`): while its form stays open it names the
  * product, the variant and the stock command once and the server reads what it stored, so the same try again writes
  * nothing twice; the list read again after the failure shows the product if a new opening of the form must not repeat it.
  */
@@ -154,9 +154,7 @@ function isWriteInDoubt(
   action: ProductAction | "create" | "update" | undefined
 ): boolean {
   return (
-    action !== undefined &&
-    action !== "create" &&
-    (isConnectionFailure(error) || isServerFault(error))
+    action !== undefined && action !== "create" && isConnectionFailure(error)
   );
 }
 
@@ -168,10 +166,13 @@ export function productErrorMessage(
   if (isOutboxFull(error)) {
     return OUTBOX_FULL_TEXT;
   }
+  if (isProductAlreadyCreated(error)) {
+    return PRODUCT_ALREADY_CREATED;
+  }
   const common = commonFailureMessage(
     error,
     action === undefined ? "os produtos" : undefined,
-    { directWrite: action !== undefined }
+    { directWrite: action !== undefined && action !== "create" }
   );
   if (common !== undefined) {
     return common;
@@ -190,9 +191,6 @@ export function productErrorMessage(
   }
   if (code === "NOT_FOUND") {
     return "O produto não existe mais nesta loja.";
-  }
-  if (isProductAlreadyCreated(error)) {
-    return PRODUCT_ALREADY_CREATED;
   }
   if (isWriteInDoubt(error, action)) {
     return CHANGE_FAULT_UNKNOWN;

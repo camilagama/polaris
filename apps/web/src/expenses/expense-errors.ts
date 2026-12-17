@@ -152,7 +152,7 @@ export function expenseErrorMessage(
   if (common !== undefined) {
     return common;
   }
-  if (isWriteInDoubt(error, action)) {
+  if (READ_SUBJECTS[action] === undefined && isConnectionFailure(error)) {
     return CHANGE_FAULT_UNKNOWN;
   }
   const code = rpcErrorCode(error);
@@ -172,9 +172,7 @@ export function expenseErrorMessage(
     return notFoundMessage(action);
   }
   if (code === "SERVICE_UNAVAILABLE") {
-    return READ_SUBJECTS[action] === undefined
-      ? CHANGE_FAULT_UNKNOWN
-      : "As despesas estão temporariamente indisponíveis. Tente novamente.";
+    return "As despesas estão temporariamente indisponíveis. Tente novamente.";
   }
   return fallbackMessage(action);
 }
