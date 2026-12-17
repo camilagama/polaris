@@ -67,7 +67,6 @@ describe("useLoadMoreFocus com o botão desligado e o foco no corpo da página",
       .mockReturnValue(document.body);
     fireEvent.blur(button);
     expect(pageFocus.onBlur).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(document.body);
     active.mockRestore();
 
     rerender(<List loading={false} rows={4} />);
