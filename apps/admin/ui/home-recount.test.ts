@@ -254,6 +254,33 @@ describe("Início: Contar de novo", () => {
     );
   });
 
+  it("takes the button away when, after the count again, only a refused list is left, and keeps its notice", async () => {
+    const { calls, queue, root } = await home(
+      [DOWN(), FORBIDDEN(), json(incidentsPage(1))],
+      EVERYTHING
+    );
+    expect(recountButtons(root)).toHaveLength(1);
+    expect(alertOf(root)?.textContent).toContain(
+      "os pedidos de dados e os atendimentos abertos"
+    );
+    const before = calls.length;
+    queue.push(json(privacyPage(1)));
+
+    recountButton(root).click();
+    await flush();
+
+    expect(calls.slice(before)).toHaveLength(1);
+    expect(calls.at(before)?.path.startsWith("/api/privacy-cases?")).toBe(true);
+    expect(alertOf(root)?.textContent).toBe(
+      `Não foi possível contar os atendimentos abertos. ${PROBLEM_TEXT.forbidden}`
+    );
+    expect(recountButtons(root)).toHaveLength(0);
+    expect(waitingLines(root)).toEqual([
+      expect.stringContaining("pedido de dados aberto"),
+      expect.stringContaining("falha de envio"),
+    ]);
+  });
+
   it("counts a list whose answer the page cannot read as failed and offers the button", async () => {
     const { root } = await home([
       json({ cases: [null], next: null }),

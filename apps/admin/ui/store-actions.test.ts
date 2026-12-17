@@ -425,10 +425,7 @@ describe("what each answer of the suspension says (AC-C3)", () => {
   };
 
   it.each([
-    [
-      400,
-      "O atendimento não está mais aberto. Nada foi mudado. Recarregue o atendimento.",
-    ],
+    [400, "O atendimento não está mais aberto. Nada foi mudado."],
     [403, "Sem permissão para isto."],
     [404, "Este atendimento não foi encontrado."],
     [401, PROBLEM_TEXT.session],

@@ -654,9 +654,7 @@ describe("the list leaves the page (AC-P5.3)", () => {
     mounted.document.defaultView.dispatch("pagehide");
 
     expect(shown(mounted)).not.toContain("M*** S***");
-    expect(shown(mounted)).toContain(
-      "Recarregue o atendimento para continuar."
-    );
+    expect(shown(mounted)).toContain("Releia o atendimento para continuar.");
     expect(buttons(mounted.root, "Carregar mais")).toHaveLength(0);
   });
 });
@@ -710,9 +708,7 @@ describe("the access in the middle of an answer", () => {
     await flush();
 
     expect(shown(mounted)).not.toContain("M*** S***");
-    expect(shown(mounted)).toContain(
-      "Recarregue o atendimento para continuar."
-    );
+    expect(shown(mounted)).toContain("Releia o atendimento para continuar.");
     expect(buttons(mounted.root, "Dar acesso aos clientes")).toHaveLength(0);
   });
 
