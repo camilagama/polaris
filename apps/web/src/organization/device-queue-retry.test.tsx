@@ -176,7 +176,7 @@ describe("Encerrar a loja: a fila do aparelho que não deu para conferir", () =>
     expect(confirmOf(dialog).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("uma leitura por vez: o segundo toque não faz nada, o botão fica desligado e com o foco, e falhar de novo o devolve", async () => {
+  it("uma leitura por vez: o segundo toque não faz nada, o botão fica desligado com o foco, e ao falhar de novo volta a ligar e o foco continua nele", async () => {
     const second = deferred<LogoutWorkspace[]>();
     device.logoutWorkspaces
       .mockImplementationOnce(unreadable)
@@ -318,7 +318,7 @@ describe("Neste aparelho: a fila que não deu para conferir", () => {
     await waitFor(() => expect(document.activeElement).toBe(titleOf()));
   });
 
-  it("uma leitura por vez: dois toques leem uma vez, o botão fica com o foco e falhar de novo o devolve", async () => {
+  it("uma leitura por vez: dois toques leem uma vez, o botão fica desligado com o foco, e ao falhar de novo volta a ligar e o foco continua nele", async () => {
     const second = deferred<LogoutWorkspace[]>();
     device.logoutWorkspaces
       .mockImplementationOnce(unreadable)
