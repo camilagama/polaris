@@ -1,7 +1,14 @@
 import type { GoalReadModel } from "@polaris/contracts";
 import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useMediaQuery } from "@/lib/use-mobile";
 import { cn } from "@/lib/utils";
 import { BlockSkeleton } from "@/ui/block-skeleton";
@@ -1041,8 +1048,26 @@ function useOfflineView({
   return { failed: failed?.figures ? failed : null, offline, view };
 }
 
+interface GoalCardSource {
+  offline: OfflineHome | null;
+  readsGoals: boolean;
+  state: HomeState;
+  view: OfflineHome | null;
+}
+
+const goalFromCopy = ({ offline, readsGoals, state, view }: GoalCardSource) =>
+  view !== null &&
+  readsGoals &&
+  (offline !== null || state.goals.status === "loading");
+
+/** The card that has the server's links ("Definir meta", the foot, the arrows) is on the page; the copy's card (and no card, without a connection) have none. */
+function goalCardHasControls(source: GoalCardSource): boolean {
+  return !goalFromCopy(source) && source.offline === null;
+}
+
 /** The goal's card: the copy's without a connection (and until the new read is whole), the server's otherwise. */
 function pickGoalBlock({
+  controlFocus,
   goal,
   offline,
   readsGoals,
@@ -1051,6 +1076,7 @@ function pickGoalBlock({
   state,
   view,
 }: {
+  controlFocus: RetryFocus;
   goal: GoalView | null;
   offline: OfflineHome | null;
   readsGoals: boolean;
@@ -1059,7 +1085,7 @@ function pickGoalBlock({
   state: HomeState;
   view: OfflineHome | null;
 }): { loading: boolean; node: React.ReactNode } {
-  if (view && readsGoals && (offline || state.goals.status === "loading")) {
+  if (view && goalFromCopy({ offline, readsGoals, state, view })) {
     return { loading: false, node: <OfflineGoalBlock goal={view.goal} /> };
   }
   if (offline || state.sessionRefused) {
@@ -1087,6 +1113,7 @@ function pickGoalBlock({
     node: (
       <GoalBlock
         block={state.goals}
+        controlFocus={controlFocus}
         onRetry={retryGoals}
         projection={projection}
         projections={projections}
@@ -1195,6 +1222,7 @@ function stockNotes(
 interface HomeRetryFocus {
   figures: RetryFocus;
   goals: RetryFocus;
+  goalsTitle: RefObject<HTMLHeadingElement | null>;
   rhythm: RetryFocus;
   titleRef: (node: HTMLHeadingElement | null) => void;
 }
@@ -1228,6 +1256,7 @@ function useHomeRetryFocus(state: HomeState): HomeRetryFocus {
   return {
     figures: { onBlur: figures.onBlur, onFocus: figures.onFocus },
     goals: { onBlur: goals.onBlur, onFocus: goals.onFocus },
+    goalsTitle,
     rhythm: { onBlur: rhythm.onBlur, onFocus: rhythm.onFocus },
     titleRef,
   };
@@ -1270,6 +1299,10 @@ export function HomePage() {
     refused: state.sessionRefused || state.copyRefused,
     timezone,
   });
+  const goalCard = useFocusTitleWhenGone<HTMLHeadingElement>(
+    goalCardHasControls({ offline, readsGoals: reads.goals, state, view }),
+    retryFocus.goalsTitle
+  );
   const canSellOffline = useLocalWorkspace(organizationId) !== null;
   const refused = snapshot?.counts.rejected ?? 0;
   const figures = state.figures.status === "ready" ? state.figures.data : null;
@@ -1330,6 +1363,7 @@ export function HomePage() {
     offline,
     readsGoals: reads.goals,
     retryFocus: retryFocus.goals,
+    controlFocus: { onBlur: goalCard.onBlur, onFocus: goalCard.onFocus },
     retryGoals,
     state,
     view,

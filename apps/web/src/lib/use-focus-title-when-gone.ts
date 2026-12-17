@@ -42,8 +42,9 @@ export function useFocusTitleWhenGone<T extends HTMLElement>(
   }, []);
   // The browser also blurs a control that is disabled or removed under the focus, and the one that has it when the window loses the focus (another tab):
   // in that blur `document.activeElement` is still the control. None of these is the person leaving it.
+  // `target`, not `currentTarget`: the handler may sit on a block that holds several controls, and it is the one that blurred that matters.
   const onBlur = useCallback((event: FocusEvent<HTMLElement>) => {
-    const target = event.currentTarget;
+    const { target } = event;
     if (
       target.isConnected &&
       !(target as HTMLButtonElement).disabled &&
