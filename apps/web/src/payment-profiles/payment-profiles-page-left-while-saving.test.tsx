@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import type { PaymentProfileReadModel } from "@polaris/contracts";
 import {
-  act,
   cleanup,
   fireEvent,
   render,
@@ -11,6 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { settleLateRead } from "../lib/late-read-test-support";
 
 const server = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -91,19 +91,6 @@ function deferred() {
     reject = fail;
   });
   return { promise, reject, resolve };
-}
-
-/** Runs the late step, then a full turn of the event loop, so a read it would still start has started however many promise steps it takes. */
-async function settleLateRead(settle: () => void = () => undefined) {
-  vi.useFakeTimers();
-  try {
-    await act(async () => {
-      settle();
-      await vi.advanceTimersByTimeAsync(0);
-    });
-  } finally {
-    vi.useRealTimers();
-  }
 }
 
 async function openEdit(user: ReturnType<typeof userEvent.setup>) {
