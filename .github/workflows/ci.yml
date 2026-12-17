@@ -199,7 +199,9 @@ jobs:
     # gates that need one through POLARIS_GATE_SUPERUSER_URL.
     services:
       postgres:
-        image: postgres:18
+        # Docker Hub refuses anonymous pulls on the runners (unauthorized, then
+        # toomanyrequests); the AWS public mirror serves the official image without login.
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: polaris-ci
@@ -297,7 +299,9 @@ jobs:
     # no longer waits for the other serial gates. The owner is not a superuser, as in the main job.
     services:
       postgres:
-        image: postgres:18
+        # Docker Hub refuses anonymous pulls on the runners (unauthorized, then
+        # toomanyrequests); the AWS public mirror serves the official image without login.
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: polaris-ci
@@ -875,7 +879,9 @@ jobs:
     timeout-minutes: 21
     services:
       postgres:
-        image: postgres:18
+        # Docker Hub refuses anonymous pulls on the runners (unauthorized, then
+        # toomanyrequests); the AWS public mirror serves the official image without login.
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: neondb_owner
           POSTGRES_PASSWORD: polaris-ci
