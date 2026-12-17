@@ -1,7 +1,11 @@
 import type { ProductReadModel } from "@polaris/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { orpcClient } from "../lib/orpc";
-import { isConnectionFailure } from "../lib/rpc-error";
+import {
+  isConnectionFailure,
+  isServerFailureCode,
+  rpcErrorCode,
+} from "../lib/rpc-error";
 import { keepLocalRow, type Workspace } from "./product-commands";
 import {
   type ProductDeleteRefusal,
@@ -88,7 +92,7 @@ export function useProductDelete({
   // a second tap lands before React draws the disabled button
   const sending = useRef<boolean>(false);
   const neighbour = useRef<string | null>(null);
-  // the last send got no answer: the product may have been deleted by it (the refusal itself carries no such mark)
+  // a send got no answer or the server failed: the product may have been deleted by it. Stays on until the dialog opens again, so a later refusal cannot read as another device (the refusal itself carries no such mark)
   const unanswered = useRef<boolean>(false);
   // where the focus goes when the dialog closes: the product's own menu after a cancel, a neighbour after a deletion
   const focusAfter = useRef<() => HTMLElement | null>(() => null);
@@ -127,7 +131,6 @@ export function useProductDelete({
       return;
     }
     sending.current = true;
-    unanswered.current = false;
     setPending(true);
     setRefusal(null);
     try {
@@ -152,7 +155,12 @@ export function useProductDelete({
         "product_stock_not_empty"
           ? await readBalance(organizationId, target.id)
           : null;
-      unanswered.current = isConnectionFailure(cause);
+      if (
+        isConnectionFailure(cause) ||
+        isServerFailureCode(rpcErrorCode(cause))
+      ) {
+        unanswered.current = true;
+      }
       const next = productDeleteRefusal(cause, target.name, stock, new Date());
       setRefusal(next);
       if (next.reread) {

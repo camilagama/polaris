@@ -124,6 +124,72 @@ describe("o diálogo de Excluir fecha porque o produto saiu da lista", () => {
     expect(onLeftList).toHaveBeenCalledExactlyOnceWith(LEFT_LIST);
   });
 
+  it("depois de falha do servidor, usa a frase de exclusão possível", async () => {
+    const onLeftList = vi.fn();
+    const hook = mount(onLeftList);
+    deleteCall.mockRejectedValue(
+      Object.assign(new Error("SERVICE_UNAVAILABLE"), {
+        code: "SERVICE_UNAVAILABLE",
+      })
+    );
+    act(() => hook.result.current.ask(jacket, [jacket]));
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+
+    hook.rerender({ products: [] });
+
+    expect(onLeftList).toHaveBeenCalledExactlyOnceWith(LEFT_LIST_UNCONFIRMED);
+  });
+
+  it("um segundo envio com conflito depois de um sem resposta mantém a frase de exclusão possível", async () => {
+    const onLeftList = vi.fn();
+    const hook = mount(onLeftList);
+    deleteCall.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    deleteCall.mockRejectedValueOnce(
+      Object.assign(new Error("CONFLICT"), {
+        code: "CONFLICT",
+        data: { reason: "product_lifecycle_conflict" },
+      })
+    );
+    act(() => hook.result.current.ask(jacket, [jacket]));
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+
+    hook.rerender({ products: [] });
+
+    expect(onLeftList).toHaveBeenCalledExactlyOnceWith(LEFT_LIST_UNCONFIRMED);
+  });
+
+  it("a nova abertura depois de um envio sem resposta volta à frase geral", async () => {
+    const onLeftList = vi.fn();
+    const hook = mount(onLeftList);
+    deleteCall.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    deleteCall.mockRejectedValueOnce(
+      Object.assign(new Error("CONFLICT"), {
+        code: "CONFLICT",
+        data: { reason: "product_lifecycle_conflict" },
+      })
+    );
+    act(() => hook.result.current.ask(jacket, [jacket]));
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+    await act(async () => {
+      await hook.result.current.confirm();
+    });
+    act(() => hook.result.current.cancel());
+    act(() => hook.result.current.ask(jacket, [jacket]));
+
+    hook.rerender({ products: [] });
+
+    expect(onLeftList).toHaveBeenCalledExactlyOnceWith(LEFT_LIST);
+  });
+
   it("cancelar e excluir com sucesso não avisam", async () => {
     const onLeftList = vi.fn();
     const hook = mount(onLeftList);

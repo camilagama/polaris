@@ -208,10 +208,15 @@ function virtualSources(sources: Record<string, string>): SourceReader {
 /** Everything the delete hook may import: the server's client, the one local write after the server answered, and the refusal texts. */
 const ALLOWED_IMPORTS = [
   "../lib/orpc: orpcClient",
+  "../lib/rpc-error: isConnectionFailure",
+  "../lib/rpc-error: isServerFailureCode",
+  "../lib/rpc-error: rpcErrorCode",
   "./product-commands: Workspace",
   "./product-commands: keepLocalRow",
   "./product-errors: ProductDeleteRefusal",
   "./product-errors: productDeleteRefusal",
+  "./product-errors: productLeftListNotice",
+  "./product-errors: productLeftListUnconfirmedNotice",
   "@polaris/contracts: ProductReadModel",
   "react: useCallback",
   "react: useEffect",
