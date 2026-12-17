@@ -476,10 +476,16 @@ export function refusedText(summary: AttentionSummary): string {
 
 const noRedo = () => undefined;
 
-/** The pressed button may be gone once the card changes its actions: the card's own first action takes the focus. */
-function firstButtonOfCard(commandId: string): HTMLElement | null {
+/**
+ * The pressed button may be gone once the card changes its actions: the card's own first action takes the focus.
+ * The card is looked up only in the panel's list, so a same-id item elsewhere in the page never takes it.
+ */
+function firstButtonOfCard(
+  list: HTMLElement | null,
+  commandId: string
+): HTMLElement | null {
   const card = Array.from(
-    document.querySelectorAll<HTMLElement>("li[data-command-id]")
+    list?.querySelectorAll<HTMLElement>("li[data-command-id]") ?? []
   ).find((candidate) => candidate.dataset.commandId === commandId);
   return (
     card?.querySelector<HTMLElement>(
@@ -505,6 +511,7 @@ export function AttentionPanel({
   summary,
 }: AttentionPanelProps) {
   const title = useRef<HTMLHeadingElement>(null);
+  const cards = useRef<HTMLUListElement>(null);
   const cardNotices = useRef(new Map<string, HTMLElement>());
   const registerNotice = useCallback(
     (commandId: string, node: HTMLElement | null) => {
@@ -533,7 +540,8 @@ export function AttentionPanel({
     } else if (settled.failed) {
       target = cardNotices.current.get(settled.commandId) ?? pressed;
     }
-    target ??= firstButtonOfCard(settled.commandId) ?? title.current;
+    target ??=
+      firstButtonOfCard(cards.current, settled.commandId) ?? title.current;
     target?.focus();
   }, [items, onSettledHandled, settled]);
   if (summary.items.length === 0) {
@@ -552,7 +560,7 @@ export function AttentionPanel({
   return (
     <AttentionFrame titleRef={title}>
       <ActionStrip>{refusedText(summary)}</ActionStrip>
-      <ul className="grid gap-3">
+      <ul className="grid gap-3" ref={cards}>
         {summary.items.map((item) => (
           <ItemCard
             busy={busyCommandId === item.commandId}
