@@ -118,6 +118,12 @@ const MAX_TIMER_MS = 2_147_483_647;
 
 const IGNORE_DOUBT = () => undefined;
 
+/** `id` is the store whose undo is in doubt; `births` counts each refused undo that stays on the page, to tell a read that started before it. */
+interface UndoDoubt {
+  births: number;
+  id: string | null;
+}
+
 /** The reread that confirms a phase after a refusal is one call: a failed read there says nothing, and a repeat would only delay the answer. */
 const NO_RETRY: StoreReadOptions = { mayRetry: () => false };
 
@@ -155,10 +161,7 @@ async function readStores(
  * Read when the panel opens and on Atualizar only: no timer and no read on focus (the Workers Free plan counts each
  * call, AC-14).
  */
-function useClosedStores(
-  storeId: string | null,
-  doubt: RefObject<string | null>
-) {
+function useClosedStores(storeId: string | null, doubt: RefObject<UndoDoubt>) {
   const [load, setLoad] = useState<PanelLoad>({ status: "loading" });
   const [round, setRound] = useState(0);
   const [reading, setReading] = useState(false);
@@ -167,14 +170,22 @@ function useClosedStores(
     let current = true;
     setLoad((previous) => loadWhenReading(previous, round));
     setReading(round > 0);
+    const birthsAtStart = doubt.current.births;
     readStores(storeId, { isCurrent: () => current })
       .then((stores) => {
         if (!current) {
           return;
         }
-        const doubtful = doubt.current;
-        doubt.current = null;
-        if (doubtful !== null && !stores.some(({ id }) => id === doubtful)) {
+        const doubtful = doubt.current.id;
+        const hasDoubtful =
+          doubtful !== null && stores.some(({ id }) => id === doubtful);
+        // an answer from before the undo still lists the store: it says nothing of the undo, and swapping the store object would drop the notice
+        if (doubt.current.births !== birthsAtStart && hasDoubtful) {
+          setReading(false);
+          return;
+        }
+        doubt.current.id = null;
+        if (doubtful !== null && !hasDoubtful) {
           setLoad({ status: "loading" });
           setReading(false);
           leaveForReopened(doubtful);
@@ -727,10 +738,10 @@ export function ClosedStorePage() {
     closedStoreQuery(window.location.search)
   );
   const online = useConnectionOnline();
-  const doubt = useRef<string | null>(null);
+  const doubt = useRef<UndoDoubt>({ births: 0, id: null });
   const { load, reading, reload } = useClosedStores(storeId, doubt);
   const handleUndoDoubt = useCallback((id: string | null) => {
-    doubt.current = id;
+    doubt.current = { births: doubt.current.births + 1, id };
   }, []);
   const shown = useRef<PanelLoad>(load);
   useEffect(() => {
