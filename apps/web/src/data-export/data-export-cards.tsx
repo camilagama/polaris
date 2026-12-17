@@ -8,6 +8,7 @@ import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
 import { focusIsLost } from "../lib/focus";
+import { useNow } from "../lib/use-now";
 import { DataExportList } from "./data-export-list";
 import {
   ALREADY_RUNNING_TEXT,
@@ -27,6 +28,7 @@ import {
 const REQUEST_TITLE_ID = "data-export-request-title";
 const FORMATS_ERROR_ID = "data-export-formats-error";
 const BLOCKED_REASON_ID = "data-export-blocked-reason";
+const CLOCK_TICK_MS = 60_000;
 
 export interface DataExportCalls {
   list: (isCurrent: () => boolean) => Promise<readonly DataExportItem[]>;
@@ -37,7 +39,7 @@ export interface DataExportCalls {
 
 /**
  * The list as the server gives it, read when the screen opens and on Atualizar only: the Workers Free plan counts each
- * call, and a copy takes up to an hour, so no timer and no read on focus or on the return of the connection.
+ * call, and a copy takes up to an hour, so no read timer and no read on focus or on the return of the connection.
  */
 function useExportList(calls: DataExportCalls) {
   const [exports, setExports] = useState<readonly DataExportItem[] | null>(
@@ -342,7 +344,7 @@ export function DataExportCards({
   const list = useExportList(calls);
   const [outcome, setOutcome] = useState<RequestOutcome>(null);
 
-  const now = Date.now();
+  const now = useNow(CLOCK_TICK_MS).getTime();
   const preparing = (list.exports ?? []).some(
     (item) => exportView(item, now, timeZone).kind === "preparing"
   );

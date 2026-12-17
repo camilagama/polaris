@@ -1,4 +1,4 @@
-import { type MouseEvent, useCallback } from "react";
+import { type MouseEvent, type RefObject, useCallback, useRef } from "react";
 import { LIST_REFRESHING_TEXT } from "@/lib/list-refresh-text";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
@@ -7,6 +7,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { LineSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { connectionControlProps } from "../app-shell/connection-required-notice";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   type DataExportItem,
   type ExportView,
@@ -24,7 +25,7 @@ export interface DataExportListProps {
   /** The instant "pronta" and "expirada" are judged at. */
   now: number;
   online: boolean;
-  /** Reads the list again: the only way it changes besides opening the screen (no timer, no read on focus). */
+  /** Reads the list again: the only way the list is read again besides opening the screen (no read timer, no read on focus); the clock that expires a copy does not read it. */
   onRefresh: () => void;
   refreshing: boolean;
   /** The store's time zone, for the dates. */
@@ -40,12 +41,15 @@ function stopOffline(event: MouseEvent<HTMLAnchorElement>) {
 function ExportEntry({
   fileHref,
   online,
+  title,
   view,
 }: {
   fileHref: DataExportListProps["fileHref"];
   online: boolean;
+  title: RefObject<HTMLHeadingElement | null>;
   view: ExportView;
 }) {
+  const download = useFocusTitleWhenGone(view.files.length > 0, title);
   return (
     <li
       className="grid min-w-0 gap-2 border-border border-t py-3 [overflow-wrap:anywhere] first:border-t-0 first:pt-0 last:pb-0"
@@ -63,7 +67,9 @@ function ExportEntry({
               <LinkButton
                 className="h-auto min-h-ctl-md max-w-full whitespace-normal py-1.5 text-left [overflow-wrap:anywhere]"
                 href={fileHref(view.id, file.ordinal)}
+                onBlur={download.onBlur}
                 onClick={online ? undefined : stopOffline}
+                onFocus={download.onFocus}
                 variant="outline"
                 {...connectionControlProps(online)}
               >
@@ -94,6 +100,7 @@ export function DataExportList({
   refreshing,
   timeZone,
 }: DataExportListProps) {
+  const title = useRef<HTMLHeadingElement>(null);
   const handleRefresh = useCallback(() => {
     if (online && !refreshing) {
       onRefresh();
@@ -117,6 +124,7 @@ export function DataExportList({
         id={TITLE_ID}
         level={3}
         title="Suas cópias"
+        titleRef={title}
       />
       <BlockPanel className="gap-3">
         {loadError ? <ResultAlert tone="error">{loadError}</ResultAlert> : null}
@@ -142,6 +150,7 @@ export function DataExportList({
                 fileHref={fileHref}
                 key={item.id}
                 online={online}
+                title={title}
                 view={exportView(item, now, timeZone)}
               />
             ))}
