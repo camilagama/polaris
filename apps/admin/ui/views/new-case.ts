@@ -80,6 +80,8 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
 
   let chosen: Choice | null = null;
   let sending = false;
+  // once the operator has sent the opening, the notice and the link belong to its answer: a late name read must not replace them
+  let requested = false;
 
   const showUnconfirmedLink = (on: boolean) => {
     if (on) {
@@ -120,6 +122,7 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
     }
     clearReasonError();
     showUnconfirmedLink(false);
+    requested = true;
     sending = true;
     openButton.setAttribute("aria-disabled", "true");
     notice.status("Abrindo o atendimento…");
@@ -199,14 +202,18 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
       `/api/organizations?${parameters.toString()}`
     );
     if (!answer.ok) {
-      notice.readFailed(PROBLEM_TEXT[answer.problem]);
+      if (!requested) {
+        notice.readFailed(PROBLEM_TEXT[answer.problem]);
+      }
       return;
     }
     const found = Array.isArray(answer.data?.organizations)
       ? answer.data.organizations.find((item) => item.id === id)
       : undefined;
     if (found === undefined) {
-      notice.readFailed("Esta loja não foi encontrada.");
+      if (!requested) {
+        notice.readFailed("Esta loja não foi encontrada.");
+      }
       return;
     }
     if (chosen?.id === id) {
