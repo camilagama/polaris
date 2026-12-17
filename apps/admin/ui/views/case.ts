@@ -3,6 +3,7 @@ import { environmentText, type ScreenTools } from "../app";
 import { facts } from "../blocks";
 import { hasControlCharacter, labelName, storeName } from "../dom";
 import { buttonRow, effectLine, recordLine } from "../effect-lines";
+import { firstReadReload } from "../first-read-reload";
 import {
   auditEventText,
   brasiliaMomentText,
@@ -64,6 +65,15 @@ export function caseView(tools: ScreenTools): HTMLElement {
   const caseId = context.id;
   let turn = 0;
   let access: AccessView | null = null;
+  const area = dom.el("section", {
+    "aria-labelledby": "caso-titulo",
+    class: "area",
+  });
+  const placeReload = (button: HTMLButtonElement | null) =>
+    dom.fill(area, screenTitle, notice.element, button, body);
+  const firstRead = firstReadReload(dom, placeReload, () =>
+    load(undefined, true)
+  );
 
   const byWhom = (principalId: string) =>
     principalId === who.principal.id ? "você" : "outro operador";
@@ -254,6 +264,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
       return true;
     }
     if (!answer.ok) {
+      firstRead.failed(answer.problem);
       notice.alert(caseProblemText(answer.problem));
       return false;
     }
@@ -262,9 +273,11 @@ export function caseView(tools: ScreenTools): HTMLElement {
       !Array.isArray(answer.data.audit) ||
       !Array.isArray(answer.data.grants)
     ) {
+      firstRead.failed("failed");
       notice.alert(PROBLEM_TEXT.failed);
       return false;
     }
+    firstRead.drawn();
     render(answer.data);
     if (after === undefined) {
       notice.clear();
@@ -507,11 +520,6 @@ export function caseView(tools: ScreenTools): HTMLElement {
   } else {
     load();
   }
-  return dom.el(
-    "section",
-    { "aria-labelledby": "caso-titulo", class: "area" },
-    screenTitle,
-    notice.element,
-    body
-  );
+  placeReload(null);
+  return area;
 }
