@@ -176,6 +176,11 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     { class: "secondary", hidden: "", type: "button" },
     "Carregar mais"
   );
+  const rereadButton = dom.el(
+    "button",
+    { class: "secondary", hidden: "", type: "button" },
+    "Reler os eventos"
+  );
   const effect = dom.el(
     "p",
     { class: "hint", hidden: "", id: "reenviar-efeito" },
@@ -191,7 +196,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
 
   const setBusy = (on: boolean) => {
     busy = on;
-    for (const button of [moreButton, ...senders.values()]) {
+    for (const button of [moreButton, rereadButton, ...senders.values()]) {
       button.setAttribute("aria-disabled", String(on));
     }
   };
@@ -325,6 +330,21 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     );
   };
 
+  const readFailed = (
+    after: string | null,
+    answer: { ok: true } | ApiFailure
+  ) => {
+    const gone = !answer.ok && answer.problem === "not_found";
+    if (after === null || gone) {
+      setHidden(rereadButton, gone);
+    }
+    if (gone) {
+      notice.alert(INCIDENT_NOT_FOUND);
+    } else {
+      notice.alert(answer.ok ? PROBLEM_TEXT.failed : readFailureText(answer));
+    }
+  };
+
   async function load(after: string | null): Promise<boolean> {
     if (incidentId === null) {
       return false;
@@ -340,19 +360,12 @@ export function incidentView(tools: ScreenTools): HTMLElement {
       `/api/operational-incidents/${incidentId}?${parameters.toString()}`
     );
     setBusy(wasBusy);
-    if (!answer.ok) {
-      notice.alert(
-        answer.problem === "not_found"
-          ? INCIDENT_NOT_FOUND
-          : readFailureText(answer)
-      );
-      return false;
-    }
-    if (!isDetail(answer.data)) {
-      notice.alert(PROBLEM_TEXT.failed);
+    if (!(answer.ok && isDetail(answer.data))) {
+      readFailed(after, answer);
       return false;
     }
     if (after === null) {
+      setHidden(rereadButton, true);
       rows.replaceChildren();
       lines.clear();
       senders.clear();
@@ -381,6 +394,15 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     }
   });
 
+  rereadButton.addEventListener("click", async () => {
+    if (busy) {
+      return;
+    }
+    if (await load(null)) {
+      notice.success(countText(shown, next !== null));
+    }
+  });
+
   if (incidentId === null) {
     notice.alert(INCIDENT_NOT_FOUND);
   } else {
@@ -392,6 +414,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     dom.el("h2", { id: "incidente-titulo" }, "Falha de envio"),
     head,
     notice.element,
+    rereadButton,
     dom.el("h3", {}, "Eventos sem entrega"),
     effect,
     dom.el("div", { class: "results" }, table),
