@@ -180,10 +180,15 @@ export function accessView(
   let turn = 0;
   let minutes = DEFAULT_MINUTES;
 
+  const rereading = new Set<HTMLElement>();
+
   const setBusy = (on: boolean) => {
     busy = on;
     for (const control of controls) {
-      control.setAttribute("aria-disabled", String(on));
+      control.setAttribute(
+        "aria-disabled",
+        String(on || rereading.has(control))
+      );
     }
   };
 
@@ -405,11 +410,13 @@ export function accessView(
         return;
       }
       reading = true;
+      rereading.add(element);
       element.setAttribute("aria-disabled", "true");
       try {
         await read();
       } finally {
         reading = false;
+        rereading.delete(element);
         element.setAttribute("aria-disabled", String(busy));
       }
     });
@@ -431,11 +438,7 @@ export function accessView(
   };
 
   const reloadWith = (message: AccessMessage): Promise<void> =>
-    reloadOrOfferAgain(
-      message,
-      () => reloadWith({ kind: "alert", text: RELOAD_FAILED }),
-      RELOAD_FAILED
-    );
+    reloadOrOfferAgain(message, () => reloadWith(message), RELOAD_FAILED);
 
   const rereadHiddenPage = (): Promise<void> =>
     reloadOrOfferAgain(
