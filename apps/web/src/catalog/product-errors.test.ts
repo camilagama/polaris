@@ -290,7 +290,7 @@ describe("recusa de Excluir produto", () => {
         )
       ).toEqual({
         reread: true,
-        text: "“Jaqueta” mudou em outro aparelho. Atualize a lista e tente novamente.",
+        text: "“Jaqueta” mudou em outro aparelho. Confira e tente novamente.",
         toStock: false,
       });
     }
