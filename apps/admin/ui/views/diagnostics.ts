@@ -1,5 +1,5 @@
 import type { Api } from "../api";
-import { PROBLEM_TEXT } from "../api";
+import { PROBLEM_TEXT, type Problem } from "../api";
 import { facts, table } from "../blocks";
 import { type Dom, storeName } from "../dom";
 import {
@@ -27,6 +27,12 @@ export interface DiagnosticsView {
 }
 
 const NO_VALUE = "—";
+/** Reading again fixes a read that failed on the way; it does not fix a store that is not there or a refusal. */
+const NOT_FIXED_BY_READING: ReadonlySet<Problem> = new Set([
+  "forbidden",
+  "not_found",
+  "session",
+]);
 /** The one situation that stays quiet on a phone (`quota-ok`); any other, an unknown one too, is one to read. */
 const OK_STATUS = "ok";
 
@@ -171,11 +177,17 @@ export function diagnosticsView(
   const notice = createNotice(dom);
   const title = dom.el("h2", { id: "loja-titulo", tabindex: "-1" }, "Loja");
   const body = dom.el("div", { class: "report" });
+  const reread = dom.el(
+    "button",
+    { class: "secondary", hidden: "", type: "button" },
+    "Reler a loja"
+  );
   const element = dom.el(
     "section",
     { "aria-labelledby": "loja-titulo", class: "area", hidden: "" },
     title,
     notice.element,
+    reread,
     body
   );
   let turn = 0;
@@ -200,11 +212,61 @@ export function diagnosticsView(
     );
   };
 
+  let current: { id: string; name: string } | null = null;
+  let reading = false;
+
+  const read = async (
+    organization: { id: string; name: string },
+    mine: number,
+    askedByPerson: boolean
+  ) => {
+    const answer = await api.get<OrganizationDiagnostics>(
+      `/api/organizations/${encodeURIComponent(organization.id)}/diagnostics`
+    );
+    if (mine !== turn) {
+      return;
+    }
+    reading = false;
+    if (!answer.ok) {
+      const text = PROBLEM_TEXT[answer.problem];
+      if (NOT_FIXED_BY_READING.has(answer.problem)) {
+        reread.setAttribute("hidden", "");
+      } else {
+        reread.removeAttribute("hidden");
+        reread.setAttribute("aria-disabled", "false");
+      }
+      if (askedByPerson) {
+        notice.alert(text);
+      } else {
+        notice.readFailed(text);
+      }
+      return;
+    }
+    reread.setAttribute("hidden", "");
+    notice.status(`Lida em ${brasiliaMoment(now())}`);
+    render(answer.data);
+    if (askedByPerson) {
+      title.focus();
+    }
+    onRead?.(answer.data.organization);
+  };
+
+  reread.addEventListener("click", () => {
+    if (reading || current === null) {
+      return;
+    }
+    reading = true;
+    reread.setAttribute("aria-disabled", "true");
+    notice.status("Carregando a loja…");
+    read(current, turn, true);
+  });
+
   return {
     element,
     show: async (organization) => {
       turn += 1;
-      const mine = turn;
+      current = organization;
+      reading = true;
       element.removeAttribute("hidden");
       dom.fill(
         title,
@@ -212,21 +274,10 @@ export function diagnosticsView(
         storeName(dom, organization.name, organization.id)
       );
       body.replaceChildren();
+      reread.setAttribute("hidden", "");
       title.focus();
       notice.status("Carregando a loja…");
-      const answer = await api.get<OrganizationDiagnostics>(
-        `/api/organizations/${encodeURIComponent(organization.id)}/diagnostics`
-      );
-      if (mine !== turn) {
-        return;
-      }
-      if (!answer.ok) {
-        notice.readFailed(PROBLEM_TEXT[answer.problem]);
-        return;
-      }
-      notice.status(`Lida em ${brasiliaMoment(now())}`);
-      render(answer.data);
-      onRead?.(answer.data.organization);
+      await read(organization, turn, false);
     },
   };
 }
