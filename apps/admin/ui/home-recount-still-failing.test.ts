@@ -33,7 +33,7 @@ const EVERYTHING = {
 
 const DOWN = () => json({ error: "unavailable" }, 503);
 
-const noIncidents = (): OperationalIncidentPage => ({
+const incidentsWithoutDeadEvents = (): OperationalIncidentPage => ({
   incidents: [
     {
       cause: "provider_down",
@@ -52,7 +52,7 @@ const noIncidents = (): OperationalIncidentPage => ({
 
 const homeWithSessionEndedAndOneDown = () =>
   mount(
-    [accessRedirect(), DOWN(), json(noIncidents())],
+    [accessRedirect(), DOWN(), json(incidentsWithoutDeadEvents())],
     json(EVERYTHING),
     undefined,
     screenContext({ screen: "inicio" })
@@ -118,6 +118,9 @@ describe("Início: Contar de novo quando a lista que falta continua fora do ar",
     ]);
     expect(onlyRecountButton(root)).toBe(button);
     expect(button.getAttribute("aria-disabled")).toBe("false");
+    expect(alertOf(root)?.textContent).toBe(
+      `Não foi possível contar ${NAMES}. ${PROBLEM_TEXT.session}`
+    );
     expect(document.activeElement).toBe(alertOf(root));
     expect(queue).toHaveLength(0);
   });
