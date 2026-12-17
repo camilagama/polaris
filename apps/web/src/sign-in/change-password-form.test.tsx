@@ -16,7 +16,6 @@ import { signInPath } from "../lib/sign-in-path";
 import type { EntryMethods } from "./entry-methods";
 import {
   type AuthAnswer,
-  type CommonFailure,
   changeOutcome,
   type NewPasswordProblem,
 } from "./password-model";
@@ -26,10 +25,10 @@ import {
   CHANGE_NO_PASSWORD,
   CHANGE_RECENT_BUTTON,
   CHANGE_RECENT_REQUIRED,
+  CHANGE_UNCONFIRMED,
   CURRENT_PASSWORD_WRONG,
   changeCancelLabel,
   changePausedText,
-  failureText,
   HIDE_PASSWORD_LABEL,
   newPasswordText,
   PAGE_LOADING,
@@ -157,9 +156,9 @@ function policyProblemText(code: string, problem: NewPasswordProblem) {
   return newPasswordText(problem);
 }
 
-function failureOf(response: AuthAnswer, failure: CommonFailure) {
-  expect(changeOutcome(response)).toEqual({ failure, kind: "failure" });
-  return failureText(failure, "other");
+function unconfirmedText(response: AuthAnswer) {
+  expect(changeOutcome(response)).toEqual({ kind: "unconfirmed" });
+  return CHANGE_UNCONFIRMED;
 }
 
 beforeEach(() => {
@@ -310,7 +309,7 @@ describe("trocar a senha dentro do app: as respostas do servidor", () => {
     render(<ChangePasswordForm />);
     const failure = answer(500);
     await sendAnswering(failure);
-    expect(screen.getByText(failureOf(failure, "unavailable"))).toBeTruthy();
+    expect(screen.getByText(unconfirmedText(failure))).toBeTruthy();
     expect(currentField().value).toBe(CURRENT);
     expect(nextField().value).toBe(NEXT);
   });

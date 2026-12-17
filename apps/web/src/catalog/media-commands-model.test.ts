@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MediaUploadHttpError } from "../lib/media-upload";
+import { CHANGE_FAULT_UNKNOWN } from "../lib/rpc-error";
 import {
   COVER_NOTICE,
   describeMediaFailure,
@@ -294,19 +295,15 @@ describe("describeMediaFailure", () => {
       "remove",
       http("media_remove_failed", 500)
     );
-    expect(remove.message).toBe(
-      "Não foi possível remover a imagem. Tente novamente."
-    );
+    expect(remove.message).toBe(CHANGE_FAULT_UNKNOWN);
     const reorder = describeMediaFailure(
       "reorder",
       http("invalid_media_response", 502)
     );
-    expect(reorder.message).toBe(
-      "Não foi possível mudar a ordem das imagens. Tente novamente."
-    );
+    expect(reorder.message).toBe(CHANGE_FAULT_UNKNOWN);
     expect(reorder.message).not.toContain("invalid_media_response");
     expect(describeMediaFailure("remove", new Error("boom")).message).toBe(
-      remove.message
+      "Não foi possível remover a imagem. Tente novamente."
     );
   });
 

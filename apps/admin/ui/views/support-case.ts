@@ -4,6 +4,7 @@ import { sectionTitle, tableRow } from "../blocks";
 import { type Dom, hasControlCharacter, labelName } from "../dom";
 import { brasiliaMomentText, caseKindText } from "../format";
 import { createNotice } from "../notice";
+import { writeMayHaveHappened } from "../refusal";
 import type { SupportCasePage, SupportCaseSummary } from "../types";
 
 /** The server's limit for a case's reason (`MAX_CASE_REASON_LENGTH`), in characters as a person counts them. */
@@ -38,13 +39,6 @@ function countText(count: number, more: boolean): string {
   return more ? `${found} Mostrando os ${CASES_PAGE} mais recentes.` : found;
 }
 
-/** An opening that ended without the server's answer: the case may exist all the same. */
-export function isUnconfirmedOpening(problem: Problem): boolean {
-  return (
-    problem === "network" || problem === "failed" || problem === "unavailable"
-  );
-}
-
 /**
  * What a failed opening says. Without an answer the case may have been opened all the same (the request may have
  * reached the server): the operator looks at the list before asking again, so a case is not opened twice.
@@ -53,7 +47,7 @@ export function openProblemText(problem: Problem): string {
   if (problem === "invalid") {
     return `O motivo não foi aceito: use de 1 a ${MAX_REASON_LENGTH} caracteres, sem caracteres de controle.`;
   }
-  if (isUnconfirmedOpening(problem)) {
+  if (writeMayHaveHappened({ problem })) {
     return "Não foi possível confirmar se o atendimento foi aberto. Veja os atendimentos abertos desta loja antes de tentar de novo.";
   }
   return PROBLEM_TEXT[problem];

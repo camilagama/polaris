@@ -164,6 +164,11 @@ export const RESET_BUTTON_PENDING = "Trocando…";
 export const RESET_DONE = "Senha trocada. Entre com a nova senha.";
 export const RESET_LINK_INVALID =
   "Este link venceu ou já foi usado. Peça outro.";
+/** The write got no answer or a 5xx: the new password may already be the one in force, so the line says to sign in with it. */
+export const RESET_UNCONFIRMED =
+  "Não deu para confirmar. A senha nova pode já estar valendo: tente entrar com ela.";
+export const RESET_LINK_GONE_AFTER_DOUBT =
+  "Este link não vale mais. A senha nova pode já estar valendo: tente entrar com ela.";
 export const RESET_NO_LINK =
   "Toque no link que enviamos por e-mail. Venceu? Peça outro.";
 export const ASK_NEW_LINK = "Pedir outro link";
@@ -184,6 +189,8 @@ export const CHANGE_BUTTON = "Trocar senha";
 export const CHANGE_BUTTON_PENDING = "Trocando…";
 export const CHANGE_DONE =
   "Senha trocada. Os outros aparelhos saíram da sua conta.";
+export const CHANGE_UNCONFIRMED =
+  "Não deu para confirmar. A senha nova pode já estar valendo.";
 export const CURRENT_PASSWORD_WRONG = "A senha atual não confere.";
 export const CHANGE_RECENT_REQUIRED =
   "Por segurança, entre de novo para trocar a senha.";
