@@ -3,6 +3,7 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useMemo,
@@ -86,9 +87,9 @@ import {
   panelLoadFailure,
   panelTitle,
   phaseLines,
+  REFRESH_STATUS_BUTTON,
   RENEWAL_TERM,
   renewalText,
-  REFRESH_STATUS_BUTTON,
   SEE_COPY_LINK,
   STATUS_TITLE,
   UNDO_BACK,
@@ -114,6 +115,8 @@ const STATUS_TITLE_ID = "situacao-da-loja";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `setTimeout` takes no longer delay: a later end of the window is caught by the next read. */
 const MAX_TIMER_MS = 2_147_483_647;
+
+const IGNORE_DOUBT = () => undefined;
 
 /** The reread that confirms a phase after a refusal is one call: a failed read there says nothing, and a repeat would only delay the answer. */
 const NO_RETRY: StoreReadOptions = { mayRetry: () => false };
@@ -152,7 +155,10 @@ async function readStores(
  * Read when the panel opens and on Atualizar only: no timer and no read on focus (the Workers Free plan counts each
  * call, AC-14).
  */
-function useClosedStores(storeId: string | null) {
+function useClosedStores(
+  storeId: string | null,
+  doubt: RefObject<string | null>
+) {
   const [load, setLoad] = useState<PanelLoad>({ status: "loading" });
   const [round, setRound] = useState(0);
   const [reading, setReading] = useState(false);
@@ -163,10 +169,19 @@ function useClosedStores(storeId: string | null) {
     setReading(round > 0);
     readStores(storeId, { isCurrent: () => current })
       .then((stores) => {
-        if (current) {
-          setLoad({ refreshFailed: false, status: "loaded", stores });
-          setReading(false);
+        if (!current) {
+          return;
         }
+        const doubtful = doubt.current;
+        doubt.current = null;
+        if (doubtful !== null && !stores.some(({ id }) => id === doubtful)) {
+          setLoad({ status: "loading" });
+          setReading(false);
+          leaveForReopened(doubtful);
+          return;
+        }
+        setLoad({ refreshFailed: false, status: "loaded", stores });
+        setReading(false);
       })
       .catch((error: unknown) => {
         if (current) {
@@ -179,7 +194,7 @@ function useClosedStores(storeId: string | null) {
     return () => {
       current = false;
     };
-  }, [round, storeId]);
+  }, [round, storeId, doubt]);
 
   const reload = useCallback(() => setRound((value) => value + 1), []);
   return { load, reading, reload };
@@ -442,7 +457,10 @@ async function refusedOutcome(
  * "recovered" says "reaberta" (on the Início it goes to). A refusal that may mean an ended window or a store already
  * reopened is told by a new read of the server (its phase and canRecover), not by the device alone.
  */
-function useUndo(store: ClosedStore) {
+function useUndo(
+  store: ClosedStore,
+  onDoubt: (storeId: string | null) => void
+) {
   const [dialog, setDialog] = useState(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<UndoResult | null>(null);
@@ -477,6 +495,7 @@ function useUndo(store: ClosedStore) {
         notice: outcome.text,
         store: outcome.store ?? store,
       });
+      onDoubt(undoOutcomeUnknown(outcome.text) ? store.id : null);
       if (outcome.kind === "reopened") {
         leaveForReopened(store.id);
         return;
@@ -485,7 +504,7 @@ function useUndo(store: ClosedStore) {
       sending.current = false;
       setPending(false);
     }
-  }, [store]);
+  }, [store, onDoubt]);
 
   const open = useCallback(() => {
     setResult(null);
@@ -550,6 +569,7 @@ function StorePanel({
   notice,
   online,
   onRefresh,
+  onUndoDoubt,
   reading,
   store: read,
 }: {
@@ -557,10 +577,11 @@ function StorePanel({
   notice: ReactNode;
   online: boolean;
   onRefresh: () => void;
+  onUndoDoubt: (storeId: string | null) => void;
   reading: boolean;
   store: ClosedStore;
 }) {
-  const undo = useUndo(read);
+  const undo = useUndo(read, onUndoDoubt);
   const { store } = undo;
   const now = useNowUntil(
     Date.parse(store.recoverUntil),
@@ -632,12 +653,14 @@ export function PanelBody({
   load,
   online,
   onRefresh,
+  onUndoDoubt = IGNORE_DOUBT,
   reading,
 }: {
   justClosed: boolean;
   load: PanelLoad;
   online: boolean;
   onRefresh: () => void;
+  onUndoDoubt?: (storeId: string | null) => void;
   reading: boolean;
 }) {
   if (
@@ -692,6 +715,7 @@ export function PanelBody({
       notice={notice}
       online={online}
       onRefresh={onRefresh}
+      onUndoDoubt={onUndoDoubt}
       reading={reading}
       store={only}
     />
@@ -703,7 +727,11 @@ export function ClosedStorePage() {
     closedStoreQuery(window.location.search)
   );
   const online = useConnectionOnline();
-  const { load, reading, reload } = useClosedStores(storeId);
+  const doubt = useRef<string | null>(null);
+  const { load, reading, reload } = useClosedStores(storeId, doubt);
+  const handleUndoDoubt = useCallback((id: string | null) => {
+    doubt.current = id;
+  }, []);
   const shown = useRef<PanelLoad>(load);
   useEffect(() => {
     if (focusTitleAfterRetry(shown.current, load, focusIsLost())) {
@@ -757,6 +785,7 @@ export function ClosedStorePage() {
             load={load}
             online={online}
             onRefresh={handleRefresh}
+            onUndoDoubt={handleUndoDoubt}
             reading={reading}
           />
           <footer className="mt-4 grid gap-4 border-border border-t pt-4">
