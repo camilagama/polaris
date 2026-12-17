@@ -1,5 +1,6 @@
 import {
   createContext,
+  type FocusEvent,
   type MouseEvent,
   type RefObject,
   useCallback,
@@ -18,6 +19,7 @@ import { tabHref } from "../app-shell/navigation-model";
 import { ARCHIVED_PRODUCTS_HREF } from "../catalog/products-link-model";
 import { canManageBilling } from "../lib/billing-access";
 import { useConnectionOnline } from "../lib/browser-connection";
+import { focusIsLost } from "../lib/focus";
 import { leaveForReturn } from "../lib/kept-for-return";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { orpcClient } from "../lib/orpc";
@@ -372,6 +374,64 @@ function FreeableNotice({
   );
 }
 
+interface NoticeFocusHandlers {
+  onBlur: (event: FocusEvent<HTMLElement>) => void;
+  onClickCapture: (event: MouseEvent<HTMLElement>) => void;
+  onFocus: (event: FocusEvent<HTMLElement>) => void;
+}
+
+/**
+ * When the warning stops being reachable while the focus is on one of its links (it left the page, or `holdSpace` made
+ * it invisible), the focus goes to the dialog around it, or to `#conteudo` outside one, instead of the page's top.
+ * `useFocusTitleWhenGone` does not serve: with `holdSpace` the link stays in the page, so `focusIsLost` does not see
+ * the loss, and its target is one title, not the dialog around the notice. A tap on a link is the person leaving the
+ * place: the click's own navigation decides the focus then (a click that opens another tab leaves the person here). Both targets take the focus by script (the dialog's popup
+ * and `#conteudo` have `tabIndex={-1}`).
+ */
+function useFocusToPageWhenNoticeLeaves(
+  reachable: boolean
+): NoticeFocusHandlers {
+  const held = useRef<{ dialog: Element | null; link: Element } | null>(null);
+  // after every commit: the line of "Ver arquivados" can go while the notice stays reachable, and a layout change can
+  // remount the link that has the focus
+  useEffect(() => {
+    const kept = held.current;
+    if (kept === null || (reachable && kept.link.isConnected)) {
+      return;
+    }
+    held.current = null;
+    if (document.activeElement !== kept.link && !focusIsLost()) {
+      return;
+    }
+    const target =
+      kept.dialog?.isConnected === true
+        ? kept.dialog
+        : document.getElementById("conteudo");
+    (target as HTMLElement | null)?.focus({ preventScroll: true });
+  });
+  const onFocus = useCallback((event: FocusEvent<HTMLElement>) => {
+    const link = event.target;
+    held.current = {
+      dialog: link.closest('[data-slot="dialog-content"]'),
+      link,
+    };
+  }, []);
+  // the browser blurs a link that is removed or made invisible under the focus, and the one that has it when the
+  // window loses the focus, with the link still connected and no `relatedTarget`: none of these is the person going to
+  // another control, which is the only blur that ends the hold
+  const onBlur = useCallback((event: FocusEvent<HTMLElement>) => {
+    if (event.relatedTarget !== null) {
+      held.current = null;
+    }
+  }, []);
+  const onClickCapture = useCallback((event: MouseEvent<HTMLElement>) => {
+    if (isPlainClick(event as MouseEvent<HTMLAnchorElement>)) {
+      held.current = null;
+    }
+  }, []);
+  return { onBlur, onClickCapture, onFocus };
+}
+
 /**
  * The warning line, at the end of a block (never above what the person touches): supporting text, no icon, no
  * background, no alert role, with "Conhecer o Pro" ending the sentence. A second paragraph, below, tells how many
@@ -404,6 +464,9 @@ export function NearLimitNotice({
   }
   const held = holdSpace && view === null && !hidden;
   const shown = held ? lastView : view;
+  const focusHandlers = useFocusToPageWhenNoticeLeaves(
+    shown !== null && !hidden && !held
+  );
   if (shown === null || hidden) {
     return null;
   }
@@ -412,11 +475,13 @@ export function NearLimitNotice({
     .join(" ");
   const freeableText =
     freeable === "hidden" || view === null ? null : freeableLineText(view);
+  const alone = freeable === "hidden" || freeableText === null;
   const proLine = (
     <p
       aria-hidden={held ? true : undefined}
       className={held ? `invisible ${SUPPORT_CLASS}` : SUPPORT_CLASS}
       data-near-limit={held ? undefined : shown.kind}
+      {...(alone ? focusHandlers : {})}
     >
       {sentences}{" "}
       <TextLink
@@ -428,11 +493,11 @@ export function NearLimitNotice({
       </TextLink>
     </p>
   );
-  if (freeable === "hidden" || freeableText === null) {
+  if (alone) {
     return proLine;
   }
   return (
-    <div className="grid gap-3 touch:gap-6">
+    <div className="grid gap-3 touch:gap-6" {...focusHandlers}>
       {proLine}
       <FreeableNotice line={freeable} text={freeableText} />
     </div>

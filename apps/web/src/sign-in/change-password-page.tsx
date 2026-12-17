@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
@@ -21,6 +22,7 @@ import {
 import { NotFoundPage } from "../app-shell/not-found-page";
 import { ScreenTitle, useInTab } from "../app-shell/screen-title";
 import { SessionEndedNotice } from "../app-shell/session-ended-notice";
+import { focusIsLost } from "../lib/focus";
 import { signInPath } from "../lib/sign-in-path";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useLogout } from "../offline/runtime/logout-control";
@@ -207,6 +209,7 @@ export function ChangePasswordForm() {
   const inTab = useInTab();
   const currentRef = useRef<HTMLInputElement>(null);
   const nextRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const paused = pause !== null;
 
   // the pause ends by itself: "Trocar senha" comes back without a reload
@@ -215,7 +218,13 @@ export function ChangePasswordForm() {
       return;
     }
     const timer = setTimeout(
-      () => setPause(null),
+      () => {
+        // committed before the check: the alert that held the focus is gone and the focus with it
+        flushSync(() => setPause(null));
+        if (focusIsLost()) {
+          submitRef.current?.focus({ preventScroll: true });
+        }
+      },
       Math.max(0, pause.until - Date.now())
     );
     return () => clearTimeout(timer);
@@ -390,6 +399,7 @@ export function ChangePasswordForm() {
                     offBy={paused ? pauseAlertId : undefined}
                     pending={pending}
                     pendingText={CHANGE_BUTTON_PENDING}
+                    ref={submitRef}
                   >
                     {CHANGE_BUTTON}
                   </SubmitButton>

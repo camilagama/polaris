@@ -1,0 +1,227 @@
+// @vitest-environment happy-dom
+import { ORPCError } from "@orpc/client";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from "vitest";
+import {
+  type ClosedStore,
+  PANEL_REFRESHING,
+  REFRESH_STATUS_BUTTON,
+  UNDO_BUTTON,
+  UNDO_CONFIRM,
+  UNDO_WINDOW_OVER_TEXT,
+} from "./closed-store-model";
+
+const server = vi.hoisted(() => ({
+  closedStatus: vi.fn(),
+  listClosed: vi.fn(),
+  listClosedExports: vi.fn(),
+  recoverClosure: vi.fn(),
+}));
+
+vi.mock("../lib/orpc", () => ({
+  orpcClient: {
+    dataExport: {
+      listClosed: server.listClosedExports,
+      requestClosed: vi.fn(),
+    },
+    organization: {
+      closedStatus: server.closedStatus,
+      listClosed: server.listClosed,
+      recoverClosure: server.recoverClosure,
+    },
+  },
+}));
+vi.mock("../lib/browser-connection", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../lib/browser-connection")>();
+  return {
+    ...original,
+    browserConnection: {
+      ...original.browserConnection,
+      mayRetryRead: () => true,
+    },
+  };
+});
+vi.mock("../offline/runtime/runtime-provider", () => ({
+  IdleRuntimeProvider: ({ children }: { children: React.ReactNode }) =>
+    children,
+}));
+vi.mock("../offline/runtime/logout-control", () => ({
+  LogoutControl: () => null,
+}));
+vi.mock("./closed-queue-section", () => ({
+  ClosedQueueSection: () => null,
+}));
+
+const { ClosedStorePage } = await import("./closed-store-page");
+
+const NOW = Date.parse("2026-12-15T15:00:00.000Z");
+const STORE_ID = "0199c2d0-0000-7000-8000-00000000a001";
+const STORE: ClosedStore = {
+  canRecover: true,
+  deletableFrom: "2026-12-20T15:00:00.000Z",
+  deletionDate: "2026-12-27",
+  exportOpenUntil: "2026-12-27T15:00:00.000Z",
+  id: STORE_ID,
+  name: "Loja do teste",
+  phase: "closing",
+  recoverUntil: "2026-12-20T15:00:00.000Z",
+  renewal: null,
+  requestedAt: "2026-12-14T15:00:00.000Z",
+  timezone: "America/Sao_Paulo",
+};
+const STATUS_TITLE = "Situação";
+const NOT_RECOVERABLE = new ORPCError("CONFLICT", {
+  data: { reason: "closure_not_recoverable" },
+  status: 409,
+});
+
+const READS = [
+  {
+    empty: { organization: null },
+    fresh: () => ({ organization: { ...STORE } }),
+    full: { organization: STORE },
+    label: "closedStatus (the store of the address)",
+    search: `?loja=${STORE_ID}`,
+    server: server.closedStatus,
+  },
+  {
+    empty: { organizations: [] },
+    fresh: () => ({ organizations: [{ ...STORE }] }),
+    full: { organizations: [STORE] },
+    label: "listClosed (the stores of the account)",
+    search: "",
+    server: server.listClosed,
+  },
+];
+
+let assign: Mock<(url: string | URL) => void>;
+
+function mountPage(search: string) {
+  window.history.replaceState(null, "", `/loja-encerrada${search}`);
+  return render(<ClosedStorePage />);
+}
+
+async function pass(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+async function undoOnce() {
+  fireEvent.click(screen.getByRole("button", { name: UNDO_BUTTON }));
+  await pass(0);
+  const dialog = screen.getByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: UNDO_CONFIRM }));
+  await pass(0);
+}
+
+async function refresh() {
+  fireEvent.click(screen.getByRole("button", { name: REFRESH_STATUS_BUTTON }));
+  await pass(0);
+}
+
+function expectRefreshReady() {
+  const button = screen.getByRole("button", { name: REFRESH_STATUS_BUTTON });
+  expect(button.getAttribute("aria-disabled")).toBeNull();
+  expect(screen.queryByText(PANEL_REFRESHING)).toBeNull();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  for (const mock of Object.values(server)) {
+    mock.mockReset();
+  }
+  server.listClosedExports.mockResolvedValue({ exports: [] });
+  window.localStorage.clear();
+  assign = vi.fn<(url: string | URL) => void>();
+  vi.spyOn(window.location, "assign").mockImplementation(assign);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+function refusedForGood() {
+  server.recoverClosure.mockRejectedValue(NOT_RECOVERABLE);
+  server.closedStatus.mockResolvedValueOnce({
+    organization: { ...STORE, canRecover: false },
+  });
+}
+
+describe.each(READS)(
+  "Loja encerrada: a read started before an undo refused for good, reading $label",
+  (read) => {
+    it("a late answer that still brings the store keeps the refusal notice and gives Atualizar back", async () => {
+      read.server.mockResolvedValueOnce(read.full);
+      mountPage(read.search);
+      await pass(0);
+      expect(screen.getByText(STATUS_TITLE)).toBeTruthy();
+
+      const slow = deferred<unknown>();
+      read.server.mockReturnValueOnce(slow.promise);
+      await refresh();
+      expect(screen.getByText(PANEL_REFRESHING)).toBeTruthy();
+
+      refusedForGood();
+      await undoOnce();
+      expect(screen.getByText(UNDO_WINDOW_OVER_TEXT)).toBeTruthy();
+
+      slow.resolve(read.fresh());
+      await pass(0);
+
+      expect(screen.getByText(UNDO_WINDOW_OVER_TEXT)).toBeTruthy();
+      expectRefreshReady();
+      expect(assign).not.toHaveBeenCalled();
+      expect(server.recoverClosure).toHaveBeenCalledTimes(1);
+    });
+
+    it("a read started after the refusal replaces the store and takes the notice away", async () => {
+      read.server.mockResolvedValueOnce(read.full);
+      mountPage(read.search);
+      await pass(0);
+
+      const slow = deferred<unknown>();
+      read.server.mockReturnValueOnce(slow.promise);
+      await refresh();
+      refusedForGood();
+      await undoOnce();
+
+      slow.resolve(read.fresh());
+      await pass(0);
+      expect(screen.getByText(UNDO_WINDOW_OVER_TEXT)).toBeTruthy();
+
+      read.server.mockResolvedValueOnce(read.fresh());
+      await refresh();
+
+      expect(screen.queryByText(UNDO_WINDOW_OVER_TEXT)).toBeNull();
+      expect(screen.getByText(STATUS_TITLE)).toBeTruthy();
+      expectRefreshReady();
+    });
+  }
+);

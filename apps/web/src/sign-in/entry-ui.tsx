@@ -810,6 +810,7 @@ export function SubmitButton({
   offBy,
   pending,
   pendingText,
+  ref,
   variant = "default",
 }: {
   /** With a challenge: the id its blocked alert has (`challengeAlertId`). A form with no challenge passes neither. */
@@ -828,6 +829,7 @@ export function SubmitButton({
   heldBy?: string | undefined;
   pending: boolean;
   pendingText: string;
+  ref?: Ref<HTMLButtonElement>;
   /** "outline" where the action is not the point of the screen ("Reenviar e-mail"). */
   variant?: "default" | "outline";
 }) {
@@ -845,6 +847,7 @@ export function SubmitButton({
       className={cn("w-full", className)}
       disabled={disabled || pending}
       onClick={off ? (event) => event.preventDefault() : undefined}
+      ref={ref}
       size="xl"
       type="submit"
       variant={variant}

@@ -3,6 +3,7 @@ import MonitorSmartphoneIcon from "lucide-react/dist/esm/icons/monitor-smartphon
 import SmartphoneIcon from "lucide-react/dist/esm/icons/smartphone";
 import TabletIcon from "lucide-react/dist/esm/icons/tablet";
 import { useCallback, useRef } from "react";
+import { focusIsLost } from "@/lib/focus";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
@@ -37,6 +38,8 @@ import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 /** Where the focus goes when the confirmation closes without a cancel: the heading of the screen. */
 export const DEVICES_HEADING_ID = "devices-title";
+
+const CONFIRMATION_SELECTOR = '[data-slot="dialog-content"]';
 
 interface RowProps {
   /** What went wrong with the last attempt, said inside the confirmation, right above the buttons. */
@@ -213,13 +216,20 @@ export function DeviceItem({
     },
     [busy, handleCancel]
   );
-  // back to "Revogar" after a cancel; after a revocation the row may be gone: the heading of the screen keeps the place
+  // back to "Revogar" after a cancel; after a revocation the row may be gone: the heading of the screen keeps the place,
+  // unless the focus already went to another control outside the confirmation, which stays where it is
   const finalFocus = useCallback(() => {
     if (cancelled.current) {
       cancelled.current = false;
       return askRef.current;
     }
-    return document.getElementById(DEVICES_HEADING_ID);
+    if (
+      focusIsLost() ||
+      document.activeElement?.closest(CONFIRMATION_SELECTOR)
+    ) {
+      return document.getElementById(DEVICES_HEADING_ID);
+    }
+    return false;
   }, []);
   return (
     <ListBlock.Row

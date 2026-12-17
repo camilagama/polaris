@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
+import { focusIsLost } from "@/lib/focus";
 import { LinkButton } from "@/ui/link-button";
 import { TextLink } from "@/ui/text-link";
 import { isCompleteEmail } from "./entry-progressive";
@@ -87,6 +89,7 @@ export function EmailSignInForm({
   const [pause, setPause] = useState<Pause | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const progressive = useProgressive(passwordRef, pending);
   const { followEmail, followPassword, open } = progressive;
 
@@ -100,7 +103,23 @@ export function EmailSignInForm({
       return;
     }
     const timer = setTimeout(
-      () => setPause(null),
+      () => {
+        // committed before the check: the alert that held the focus is gone and the focus with it
+        flushSync(() => setPause(null));
+        // another e-mail already took the alert away with the person still typing: nothing to give back
+        const stillThisEmail = sameEmail(
+          pause.email,
+          emailRef.current?.value ?? ""
+        );
+        if (!(stillThisEmail && focusIsLost())) {
+          return;
+        }
+        // a button still off (the check is loading) cannot take it: the password is where the person goes on
+        const target = submitRef.current?.disabled
+          ? passwordRef.current
+          : submitRef.current;
+        target?.focus({ preventScroll: true });
+      },
       Math.max(0, pause.until - Date.now())
     );
     return () => clearTimeout(timer);
@@ -288,6 +307,7 @@ export function EmailSignInForm({
           disabled={disabled || paused || challenge.state === "loading"}
           pending={pending}
           pendingText={SIGN_IN_BUTTON_PENDING}
+          ref={submitRef}
         >
           {SIGN_IN_BUTTON}
         </SubmitButton>
