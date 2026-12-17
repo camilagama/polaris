@@ -176,6 +176,7 @@ export function entitlementsView(
   const actionBox = dom.el("div", { class: "grant-action" });
   const grantsPath = `/api/support-cases/${encodeURIComponent(item.id)}/entitlement-grants`;
   let grants: ListedGrant[] | null = null;
+  const endButtons = new Map<string, HTMLElement>();
   let reading = 0;
   let sending = false;
   let draft: Draft | null = null;
@@ -233,6 +234,7 @@ export function entitlementsView(
   };
 
   const renderList = () => {
+    endButtons.clear();
     if (grants === null) {
       dom.fill(listBox);
       return;
@@ -250,6 +252,9 @@ export function entitlementsView(
               notice.clear();
               reviewEnd(grant, id);
             });
+      if (typeof end !== "string" && id !== null) {
+        endButtons.set(id, end);
+      }
       if (typeof end !== "string") {
         end.setAttribute(
           "aria-label",
@@ -378,7 +383,7 @@ export function entitlementsView(
     );
     const back = button("Voltar", true, () => {
       start();
-      actionBox.querySelector("button")?.focus();
+      (endButtons.get(grantId) ?? actionBox.querySelector("button"))?.focus();
     });
     confirm.addEventListener("click", () => {
       if (!sending) {
