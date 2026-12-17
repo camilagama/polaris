@@ -6,9 +6,7 @@ import {
 } from "@polaris/domain/catalog/public-catalog";
 import {
   CHANGE_FAILED_TEXT,
-  CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
-  isServerFault,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -53,13 +51,6 @@ const REFUSALS: Readonly<Record<string, string>> = {
 /** The text of a refusal of the profile, by the reason the server (or the domain check) gives. */
 export function profileRefusalText(reason: string): string | undefined {
   return REFUSALS[reason];
-}
-
-/** A 503 of a read keeps its text; a direct write may have been saved, so it never invites a second try. */
-function unavailableMessage(action: PublicCatalogAction): string {
-  return action === "load"
-    ? "O catálogo público está temporariamente indisponível. Tente novamente."
-    : CHANGE_FAULT_UNKNOWN;
 }
 
 function fallback(action: PublicCatalogAction): string {
@@ -114,9 +105,6 @@ export function publicCatalogErrorMessage(
   if (common !== undefined) {
     return common;
   }
-  if (action !== "load" && isServerFault(error)) {
-    return CHANGE_FAULT_UNKNOWN;
-  }
   return publicCatalogRefusalMessage(error, action, read);
 }
 
@@ -164,7 +152,7 @@ function publicCatalogRefusalMessage(
     }
   }
   if (code === "SERVICE_UNAVAILABLE") {
-    return unavailableMessage(action);
+    return "O catálogo público está temporariamente indisponível. Tente novamente.";
   }
   return fallback(action);
 }

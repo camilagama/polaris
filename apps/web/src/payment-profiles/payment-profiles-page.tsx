@@ -21,9 +21,9 @@ import {
   CHANGE_FAULT_UNKNOWN,
   CHANGE_OUTCOME_UNKNOWN,
   commonFailureMessage,
+  directWriteFaultMessage,
   isConnectionFailure,
   isPlatformCut,
-  isServerFault,
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
@@ -56,19 +56,12 @@ const REPEATED_RULES_TEXT =
 /** A save whose answer the connection cut: it may have been saved, so the text never says it was not. */
 export const SAVE_NOT_CONFIRMED_TEXT =
   "Não deu para confirmar se a forma de receber foi salva. Toque em Fechar e conferir: se ela não estiver na lista, abra de novo e salve.";
-/** Any 5xx or 503 code of a write: it may have been saved, whatever its reason. Reads never come here. */
-function writeFaultUnknown(cause: unknown): string | undefined {
-  return rpcErrorCode(cause) === "SERVICE_UNAVAILABLE" || isServerFault(cause)
-    ? CHANGE_FAULT_UNKNOWN
-    : undefined;
-}
-
 /** A save whose answer did not come, that the server cut or that met a 5xx: it may have been saved. Null for any other failure. */
 export function saveNotConfirmedText(cause: unknown): string | null {
   if (isPlatformCut(cause)) {
     return `O Polaris está ocupado. ${SAVE_NOT_CONFIRMED_TEXT}`;
   }
-  const faultUnknown = writeFaultUnknown(cause);
+  const faultUnknown = directWriteFaultMessage(cause);
   if (faultUnknown !== undefined) {
     return faultUnknown;
   }
@@ -80,7 +73,7 @@ export function lifecycleNotConfirmedText(cause: unknown): string | null {
     return CHANGE_CUT_BY_SERVER;
   }
   return (
-    writeFaultUnknown(cause) ??
+    directWriteFaultMessage(cause) ??
     (isConnectionFailure(cause) ? CHANGE_OUTCOME_UNKNOWN : null)
   );
 }

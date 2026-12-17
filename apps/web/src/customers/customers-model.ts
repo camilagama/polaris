@@ -5,11 +5,9 @@ import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { personInitials } from "../lib/person-initials";
 import {
   ACCESS_DENIED_TEXT,
-  CHANGE_FAULT_UNKNOWN,
   CHANGE_OUTCOME_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
-  isServerFault,
   legalAcceptanceMessage,
   rpcErrorCode,
 } from "../lib/rpc-error";
@@ -181,10 +179,7 @@ function deviceQueueMessage(error: unknown): string | undefined {
 }
 
 function writeDoubtMessage(error: unknown): string | undefined {
-  if (isConnectionFailure(error)) {
-    return CHANGE_OUTCOME_UNKNOWN;
-  }
-  return isServerFault(error) ? CHANGE_FAULT_UNKNOWN : undefined;
+  return isConnectionFailure(error) ? CHANGE_OUTCOME_UNKNOWN : undefined;
 }
 
 export function customerErrorMessage(
@@ -201,7 +196,8 @@ export function customerErrorMessage(
       ? legalAcceptanceMessage(error)
       : commonFailureMessage(
           error,
-          action === "load" ? "os clientes" : undefined
+          action === "load" ? "os clientes" : undefined,
+          { directWrite: isWrite(action) }
         );
   if (common !== undefined) {
     return common;
@@ -233,10 +229,8 @@ export function customerErrorMessage(
   if (action === "duplicate-check") {
     return DUPLICATE_CHECK_FAILED;
   }
-  if (code === "SERVICE_UNAVAILABLE") {
-    return action === "load"
-      ? "A lista de clientes está temporariamente indisponível. Tente novamente."
-      : CHANGE_FAULT_UNKNOWN;
+  if (code === "SERVICE_UNAVAILABLE" && action === "load") {
+    return "A lista de clientes está temporariamente indisponível. Tente novamente.";
   }
   if (action === "load") {
     return "Não foi possível carregar os clientes. Tente novamente.";

@@ -124,10 +124,7 @@ export function categoryErrorMessage(
   if (common !== undefined) {
     return common;
   }
-  if (
-    action !== undefined &&
-    (isConnectionFailure(error) || isServerFault(error))
-  ) {
+  if (action !== undefined && isConnectionFailure(error)) {
     return CHANGE_FAULT_UNKNOWN;
   }
   const code = rpcErrorCode(error);
@@ -148,9 +145,7 @@ export function categoryErrorMessage(
       : NOT_FOUND_TEXT;
   }
   if (code === "SERVICE_UNAVAILABLE") {
-    return action === undefined
-      ? CATALOG_UNAVAILABLE_TEXT
-      : CHANGE_FAULT_UNKNOWN;
+    return CATALOG_UNAVAILABLE_TEXT;
   }
   return CHANGE_FAILED_TEXT;
 }
