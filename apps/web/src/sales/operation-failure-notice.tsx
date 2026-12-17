@@ -105,8 +105,8 @@ export function OperationFailureNotice({
           <>
             <p>
               <strong>{warning}</strong> Descartar esta tentativa não desfaz o
-              que já tenha sido feito. Depois de descartar, recarregue a venda
-              para conferir o estado.
+              que já tenha sido feito. Depois de descartar, a venda aparece
+              atualizada para você conferir.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button onClick={onDiscardCancel} type="button" variant="outline">
