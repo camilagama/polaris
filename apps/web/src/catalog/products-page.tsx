@@ -888,7 +888,10 @@ export function ProductsPage() {
   const page = useListPage(visibleProducts, `${status}\n${query}`);
   const isOffline = workspace !== null && !workspace.online;
   const listIsShown = !(isLoading || loadError);
+  // the delete dialog closed by itself: the notice, not the product's menu, is where the focus goes
+  const leftListRef = useRef<boolean>(false);
   const handleDeleteStart = useCallback(() => {
+    leftListRef.current = false;
     setError(null);
     setNotice(null);
     setUndoProduct(null);
@@ -897,15 +900,26 @@ export function ProductsPage() {
     setNotice(`Produto “${product.name}” excluído.`);
     setUsageVersion((version) => version + 1);
   }, []);
+  const handleLeftList = useCallback((message: string) => {
+    leftListRef.current = true;
+    setNotice(message);
+  }, []);
   const productDelete = useProductDelete({
     isLoading,
     onDeleted: handleDeleted,
+    onLeftList: handleLeftList,
     onStart: handleDeleteStart,
     organizationId,
     products,
     refresh,
     workspace,
   });
+  const deleteFinalFocus = productDelete.finalFocus;
+  const handleDeleteFinalFocus = useCallback(
+    () =>
+      leftListRef.current ? (feedbackRef.current ?? true) : deleteFinalFocus(),
+    [deleteFinalFocus]
+  );
   const askDelete = productDelete.ask;
   const handleDeleteProduct = useCallback(
     (product: ProductReadModel) => askDelete(product, page.items),
@@ -1001,7 +1015,7 @@ export function ProductsPage() {
             </LimitLeaveScope>
 
             <ProductDeleteDialog
-              finalFocus={productDelete.finalFocus}
+              finalFocus={handleDeleteFinalFocus}
               isOffline={isOffline}
               onCancel={productDelete.cancel}
               onConfirm={productDelete.confirm}

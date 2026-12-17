@@ -199,6 +199,16 @@ export interface ProductDeleteRefusal {
 
 const TOO_SOON = "daqui a pouco";
 
+/** The delete dialog closed because the list read again no longer has the product: another device changed it. */
+export function productLeftListNotice(name: string): string {
+  return `“${name}” mudou em outro aparelho e saiu desta lista.`;
+}
+
+/** Same, after a send that got no answer: the delete may be what took the product out. */
+export function productLeftListUnconfirmedNotice(name: string): string {
+  return `“${name}” saiu desta lista. A exclusão pode ter sido concluída.`;
+}
+
 /** The time the hour's ceiling opens again, rounded up to the minute so it never says a time earlier than the real one. */
 function releaseTime(retryAfterSeconds: unknown, now: Date): string {
   if (
@@ -272,7 +282,7 @@ export function productDeleteRefusal(
   ) {
     return {
       reread: true,
-      text: `“${name}” mudou em outro aparelho. Atualize a lista e tente novamente.`,
+      text: `“${name}” mudou em outro aparelho. Confira e tente novamente.`,
       toStock: false,
     };
   }
