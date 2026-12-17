@@ -1,8 +1,8 @@
-import { SERVER_EMAIL_PATTERN } from "../lib/email-pattern";
+import { emailProblem } from "./password-model";
 
 /**
  * The password that shows after the e-mail (identifier-first, design v5.2, amendment of the sign-in cut): only the shape of the address is looked at, never the server, so the flow is the same whether the
- * account exists or not. A complete shape is the one the submit accepts (`SERVER_EMAIL_PATTERN`), so the error of the
+ * account exists or not. A complete shape is the one the submit accepts (`emailProblem`), so the error of the
  * field never leaves for an address the submit would refuse. The rule of the region:
  *
  * - an address with a complete shape opens it; an empty field closes it;
@@ -10,7 +10,7 @@ import { SERVER_EMAIL_PATTERN } from "../lib/email-pattern";
  * - a password that arrives (a password manager filling both fields) opens it.
  */
 export function isCompleteEmail(value: string): boolean {
-  return SERVER_EMAIL_PATTERN.test(value.trim());
+  return emailProblem(value) === null;
 }
 
 /** Whether the region is open after the e-mail became `value`. */
