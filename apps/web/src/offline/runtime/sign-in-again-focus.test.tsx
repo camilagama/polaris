@@ -15,6 +15,7 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
+import { settleLateRead } from "../../lib/late-read-test-support";
 import type { EntryMethods } from "../../sign-in/entry-methods";
 import {
   CHANGE_BUTTON,
@@ -119,30 +120,19 @@ const passwordScreen: Screen = {
         { target: { value } }
       );
     }
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: CHANGE_BUTTON }));
-      await Promise.resolve();
-    });
+    await settleLateRead(() =>
+      fireEvent.click(screen.getByRole("button", { name: CHANGE_BUTTON }))
+    );
   },
   name: "Trocar senha",
   trigger: CHANGE_RECENT_BUTTON,
 };
 
-async function settle() {
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
-
 async function click(target: HTMLElement) {
   act(() => {
     target.focus();
   });
-  await act(async () => {
-    target.click();
-    await Promise.resolve();
-  });
-  await settle();
+  await settleLateRead(() => target.click());
 }
 
 function deferred() {
@@ -157,11 +147,7 @@ async function answer(
   pending: ReturnType<typeof deferred>,
   result: LogoutFlowResult
 ) {
-  await act(async () => {
-    pending.resolve(result);
-    await Promise.resolve();
-  });
-  await settle();
+  await settleLateRead(() => pending.resolve(result));
 }
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
