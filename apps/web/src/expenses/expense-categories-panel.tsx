@@ -141,15 +141,21 @@ function useCategoryCommands({
   const create = useCallback(
     async (group: ExpenseGroupKey, name: string) =>
       settle(
-        await run("create", "category-create", async () => {
-          const created = await orpcClient.expense.createCategory({
-            group,
-            name,
-            organizationId,
-          });
-          onUpsert(created, "create");
-          return `Categoria “${created.name}” adicionada.`;
-        }, undefined, readAfterDoubt)
+        await run(
+          "create",
+          "category-create",
+          async () => {
+            const created = await orpcClient.expense.createCategory({
+              group,
+              name,
+              organizationId,
+            });
+            onUpsert(created, "create");
+            return `Categoria “${created.name}” adicionada.`;
+          },
+          undefined,
+          readAfterDoubt
+        )
       ),
     [onUpsert, organizationId, readAfterDoubt, run, settle]
   );
@@ -157,16 +163,22 @@ function useCategoryCommands({
   const rename = useCallback(
     async (category: ExpenseCategoryReadModel, name: string) =>
       settle(
-        await run(`rename:${category.id}`, "category-rename", async () => {
-          const result = await orpcClient.expense.renameCategory({
-            expectedVersion: category.version,
-            id: category.id,
-            name,
-            organizationId,
-          });
-          onUpsert(result.category, "update");
-          return `Categoria “${result.category.name}” renomeada.`;
-        }, undefined, readAfterDoubt)
+        await run(
+          `rename:${category.id}`,
+          "category-rename",
+          async () => {
+            const result = await orpcClient.expense.renameCategory({
+              expectedVersion: category.version,
+              id: category.id,
+              name,
+              organizationId,
+            });
+            onUpsert(result.category, "update");
+            return `Categoria “${result.category.name}” renomeada.`;
+          },
+          undefined,
+          readAfterDoubt
+        )
       ),
     [onUpsert, organizationId, readAfterDoubt, run, settle]
   );
