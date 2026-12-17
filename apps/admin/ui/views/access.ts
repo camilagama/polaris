@@ -45,6 +45,7 @@ export const ACCESS_UNKNOWN =
 export const END_UNKNOWN =
   "Não deu para confirmar se o acesso foi encerrado. Releia o atendimento antes de tentar de novo.";
 const ACCESS_ENDED = "O acesso acabou.";
+const ACCESS_GIVEN = "Acesso dado.";
 const OTHER_ACCESS = (expiresAt: string) =>
   `Outro acesso seu a esta loja continua ativo, até ${brasiliaMomentText(expiresAt)}.`;
 const RELOAD_FAILED =
@@ -66,6 +67,8 @@ const REFUSED_ACCESS: Readonly<Record<string, string>> = {
 export interface AccessMessage {
   /** Set by an answer to the end of an access: the case is read again, and another access of the operator may be in force. */
   afterEnd?: boolean;
+  /** Set by an answer to a given access: the case is read again, and that access may have ended before it is shown. */
+  grantId?: string;
   kind: "alert" | "success";
   text: string;
 }
@@ -111,6 +114,19 @@ function ownAccess(
     }
   }
   return found;
+}
+
+/** Whether the given access is still one the server says is in force, by the same end `stillActive` compares. */
+function grantInForce(
+  grants: SupportCaseDetail["grants"],
+  grantId: string,
+  at: Date
+): boolean {
+  const grant = grants.find((candidate) => candidate.id === grantId);
+  if (grant === undefined || !grant.active || grant.revokedAt !== null) {
+    return false;
+  }
+  return at.getTime() < new Date(grant.expiresAt).getTime();
 }
 
 /** The sentence for an access in force, by what the operator may do with it. */
@@ -525,7 +541,8 @@ export function accessView(
     if (answer.ok) {
       await reloadWith({
         kind: "success",
-        text: `Acesso dado. Acaba em ${brasiliaMomentText(answer.data.expiresAt)}. Use Ver clientes para ler a lista.`,
+        grantId: answer.data.id,
+        text: `${ACCESS_GIVEN} Acaba em ${brasiliaMomentText(answer.data.expiresAt)}. Use Ver clientes para ler a lista.`,
       });
       return;
     }
@@ -740,6 +757,13 @@ export function accessView(
     element: section,
     say: (message) => {
       let { text } = message;
+      if (
+        message.grantId !== undefined &&
+        !grantInForce(grants, message.grantId, now())
+      ) {
+        stillActive();
+        text = `${ACCESS_GIVEN} ${ACCESS_ENDED}`;
+      }
       if (message.afterEnd && access !== null) {
         text = stillActive()
           ? `${text} ${OTHER_ACCESS(access.expiresAt)}`
