@@ -192,8 +192,14 @@ export function ExpensesPage() {
     }),
     [choices, today]
   );
-  const { busy, clearFeedback, feedback, lastRunInDoubt, rereadConfirmer, run } =
-    useCommandRunner();
+  const {
+    busy,
+    clearFeedback,
+    feedback,
+    lastRunInDoubt,
+    rereadConfirmer,
+    run,
+  } = useCommandRunner();
   const online = useConnectionOnline();
   const noticeRef = useRef<HTMLDivElement>(null);
   const categories = useExpenseCategories(organizationId);
