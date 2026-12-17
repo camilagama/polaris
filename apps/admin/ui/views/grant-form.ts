@@ -6,8 +6,7 @@ import { textCount } from "../text-count";
 
 const WHOLE_NUMBER = /^\d{1,9}$/;
 
-/** The counter's id is `concessao-contador`; a lone lowercase word would read as screen text to the vocabulary scan. */
-const FIELD_PREFIX = "concessao-chave".split("-").slice(0, 1).join("");
+const FIELD_PREFIX = "concessao";
 
 export const GRANT_RAISES =
   "A liberação temporária só eleva o plano da loja; nunca reduz um limite nem desliga um recurso.";
