@@ -17,31 +17,42 @@ const readPlan = vi.fn();
 const requestRefund = vi.fn();
 const cancelRenewal = vi.fn();
 const workerAnswers = vi.fn();
-const connection = vi.hoisted(() => ({ online: true }));
+const connection = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  const state = { online: true };
+  return {
+    listeners,
+    setOnline(online: boolean) {
+      state.online = online;
+      for (const listener of [...listeners]) {
+        listener();
+      }
+    },
+    state,
+  };
+});
 
+vi.mock("../lib/connection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/connection")>()),
+  createConnection: () => ({
+    fetch: vi.fn(),
+    isOnline: () => connection.state.online,
+    probeNow: vi.fn(),
+    subscribe: (listener: () => void) => {
+      connection.listeners.add(listener);
+      return () => {
+        connection.listeners.delete(listener);
+      };
+    },
+  }),
+}));
 vi.mock("../app-shell/signed-in-email", () => ({
   useSignedInUser: () => ({ email: null, name: null }),
 }));
-vi.mock("../lib/browser-connection", async (importOriginal) => {
-  const { useEffect, useRef } = await import("react");
-  return {
-    ...(await importOriginal<typeof import("../lib/browser-connection")>()),
-    useConnectionOnline: () => connection.online,
-    useConnectionReturn: (onReturn: () => void) => {
-      const { online } = connection;
-      const wasOnline = useRef(online);
-      useEffect(() => {
-        const cameBack = online && !wasOnline.current;
-        wasOnline.current = online;
-        if (cameBack) {
-          onReturn();
-        }
-      }, [online, onReturn]);
-      return online;
-    },
-    workerAnswers: () => workerAnswers(),
-  };
-});
+vi.mock("../lib/browser-connection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/browser-connection")>()),
+  workerAnswers: () => workerAnswers(),
+}));
 vi.mock("../lib/read-with-retry", () => ({
   readWithRetry: (read: (signal: AbortSignal) => Promise<unknown>) =>
     read(new AbortController().signal),
@@ -124,7 +135,7 @@ beforeEach(() => {
   cancelRenewal.mockReset();
   workerAnswers.mockReset();
   workerAnswers.mockResolvedValue(true);
-  connection.online = true;
+  connection.state.online = true;
   planRead.clear();
 });
 
@@ -304,25 +315,20 @@ async function openRetryFromTheNotice() {
   act(() => screen.getByRole("button", KEEP_PRO).focus());
 }
 
-async function connectionComesBackWith(
-  view: ReturnType<typeof render>,
-  plan: BillingPlanView
-) {
-  connection.online = false;
-  view.rerender(screenTree());
+async function connectionComesBackWith(plan: BillingPlanView) {
+  act(() => connection.setOnline(false));
   await advance(0);
   readPlan.mockResolvedValueOnce(plan);
-  connection.online = true;
-  view.rerender(screenTree());
+  act(() => connection.setOnline(true));
   await advance(500);
 }
 
 describe("reabrir o reembolso pelo aviso, com o resultado de reembolso não concluído da visita", () => {
   it("com o prazo acabado enquanto a confirmação está aberta, fechar sem confirmar leva o foco ao título", async () => {
-    const view = await open();
+    await open();
     await refundNotDoneInTheVisit();
     await openRetryFromTheNotice();
-    await connectionComesBackWith(view, PENDING_AFTER_WINDOW);
+    await connectionComesBackWith(PENDING_AFTER_WINDOW);
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.queryByRole("button", RETRY_BUTTON)).toBeNull();
 
