@@ -6,6 +6,8 @@ import {
   CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
+  isConnectionFailure,
+  isServerFault,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -76,6 +78,22 @@ function conflictMessage(
 }
 
 /**
+ * A write that may have been saved: no answer came, or the server failed (any 5xx, the 503 and the platform's cut
+ * included). The answer of a 4xx is the server's "no", and an error with only a code carries no such evidence, except `SERVICE_UNAVAILABLE`, which is a 503.
+ */
+export function isGoalWriteInDoubt(
+  error: unknown,
+  action: GoalAction
+): boolean {
+  return (
+    READ_SUBJECTS[action] === undefined &&
+    (isConnectionFailure(error) ||
+      isServerFault(error) ||
+      rpcErrorCode(error) === "SERVICE_UNAVAILABLE")
+  );
+}
+
+/**
  * Portuguese text for a failed goal request. `listRead` is false when the read that follows a conflict failed: the
  * sentence that says the list was updated is then left out, and the read-error notice under it offers to try again.
  */
@@ -89,6 +107,9 @@ export function goalErrorMessage(
   });
   if (common !== undefined) {
     return common;
+  }
+  if (isGoalWriteInDoubt(error, action)) {
+    return CHANGE_FAULT_UNKNOWN;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {

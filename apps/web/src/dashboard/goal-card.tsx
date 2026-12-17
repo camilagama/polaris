@@ -493,12 +493,20 @@ export function ActiveGoalCard({
   const [mode, setMode] = useState<Mode>("idle");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  // the version the form was keyed by when the save began: the read that follows a save in doubt may bring another
+  // version, and a new key would drop what was typed
+  const [heldVersion, setHeldVersion] = useState<number | null>(null);
 
   const handleSave = useCallback(
     async (input: GoalEditInput) => {
+      setHeldVersion((held) => held ?? goal.version);
       const outcome = await onSave(goal, input);
-      // any failure but a conflict or the plan's limit (the list is not read again) leaves the dialog open with what was
-      // typed, and says it inside; a conflict closes it, since the list is read again and the goal may have changed
+      if (outcome !== "failed") {
+        setHeldVersion(null);
+      }
+      // any failure but a conflict or the plan's limit leaves the dialog open with what was typed, and says it inside,
+      // even when the list was read again because the write was in doubt; a conflict closes it, since the goal may
+      // have changed
       setSaveFailed(outcome === "failed");
       if (outcome !== "failed") {
         setMode("idle");
@@ -514,6 +522,7 @@ export function ActiveGoalCard({
   }, [goal, onCancel]);
   const handleEdit = useCallback(() => {
     setSaveFailed(false);
+    setHeldVersion(null);
     setMode("edit");
     focusLater(() =>
       document.getElementById(`goal-edit-${goal.id}-target`)?.focus()
@@ -526,6 +535,7 @@ export function ActiveGoalCard({
   );
   const closeEdit = useCallback(() => {
     setMode("idle");
+    setHeldVersion(null);
     if (saveFailed) {
       setSaveFailed(false);
       onDismissFailure?.();
@@ -580,7 +590,7 @@ export function ActiveGoalCard({
                 </DialogDescription>
               </DialogHeader>
             }
-            key={goal.version}
+            key={heldVersion ?? goal.version}
             onCancel={closeEdit}
             onSave={handleSave}
             saving={busyKey === `update:${goal.id}`}
