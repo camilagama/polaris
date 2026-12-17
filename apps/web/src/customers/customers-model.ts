@@ -9,6 +9,7 @@ import {
   CHANGE_OUTCOME_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
+  isServerFault,
   legalAcceptanceMessage,
   rpcErrorCode,
 } from "../lib/rpc-error";
@@ -179,6 +180,13 @@ function deviceQueueMessage(error: unknown): string | undefined {
   return undefined;
 }
 
+function writeDoubtMessage(error: unknown): string | undefined {
+  if (isConnectionFailure(error)) {
+    return CHANGE_OUTCOME_UNKNOWN;
+  }
+  return isServerFault(error) ? CHANGE_FAULT_UNKNOWN : undefined;
+}
+
 export function customerErrorMessage(
   error: unknown,
   action?: CustomerFailure
@@ -199,8 +207,9 @@ export function customerErrorMessage(
     return common;
   }
   // a write whose answer the connection cut may have been saved: never "revise os campos"
-  if (isWrite(action) && isConnectionFailure(error)) {
-    return CHANGE_OUTCOME_UNKNOWN;
+  const doubt = isWrite(action) ? writeDoubtMessage(error) : undefined;
+  if (doubt !== undefined) {
+    return doubt;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {
