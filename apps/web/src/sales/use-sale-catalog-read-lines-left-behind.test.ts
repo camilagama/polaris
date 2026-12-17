@@ -192,6 +192,29 @@ describe("useSaleCatalog.readLines com a tela que saiu", () => {
     expect(stockOf(view, variantId)).toBeUndefined();
   });
 
+  it("não troca por erro uma linha que a releitura mais velha deixou carregando quando o pedido falha depois de a tela sair", async () => {
+    const calls = openCalls();
+    const variantId = variantOf(1);
+    const view = mount();
+    act(() => {
+      view.result.current.refresh([variantId]);
+    });
+    expect(stockOf(view, variantId)).toEqual({ status: "loading" });
+    let wanted = true;
+    act(() => {
+      view.result.current.readLines([variantId], () => wanted);
+    });
+    expect(calls).toHaveLength(2);
+    wanted = false;
+
+    await act(async () => {
+      calls[1]?.reject(new Error("boom"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(stockOf(view, variantId)).toEqual({ status: "loading" });
+  });
+
   it("uma leitura mais nova do estoque não aborta o pedido e quem chamou recebe os itens", async () => {
     const calls = openCalls();
     const variantId = variantOf(1);
