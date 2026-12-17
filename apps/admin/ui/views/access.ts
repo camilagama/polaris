@@ -34,7 +34,8 @@ const END_AUDIT =
   "O encerramento fica na auditoria com o seu e-mail e o atendimento.";
 export const READ_AUDIT =
   "Cada página de clientes que você lê fica na auditoria, com o seu e-mail e o atendimento (só a quantidade de clientes, nunca os dados).";
-const HIDDEN_PAGE = "Recarregue o atendimento para continuar.";
+const HIDDEN_PAGE = "Releia o atendimento para continuar.";
+const REREAD_DONE = "Atendimento relido.";
 export const NO_ACCESS = "O acesso acabou ou não foi dado.";
 const CASE_CLOSED = "O atendimento está fechado: o acesso acabou com ele.";
 export const NO_CUSTOMERS = "Esta loja não tem clientes.";
@@ -48,6 +49,8 @@ const OTHER_ACCESS = (expiresAt: string) =>
   `Outro acesso seu a esta loja continua ativo, até ${brasiliaMomentText(expiresAt)}.`;
 const RELOAD_FAILED =
   "A ação foi enviada, mas não deu para reler o atendimento. Releia o atendimento antes de continuar.";
+const HIDDEN_REREAD_FAILED =
+  "Não deu para reler o atendimento agora. Releia o atendimento para continuar.";
 
 /** The durations the page offers: a subset of the server's 5 to 240 minutes, which decides what it accepts. */
 export const ACCESS_MINUTES: readonly number[] = [5, 15, 30, 60, 120, 240];
@@ -395,20 +398,37 @@ export function accessView(
     return false;
   };
 
-  const reloadWith = async (message: AccessMessage) => {
+  const reloadOrOfferAgain = async (
+    message: AccessMessage,
+    again: () => void,
+    failedText: string
+  ) => {
     if (await hooks.reload(message)) {
       return;
     }
     writing = false;
     leave();
-    dom.fill(
-      stateBox,
-      control("Reler o atendimento", true, () => {
-        reloadWith({ kind: "alert", text: RELOAD_FAILED });
-      })
-    );
-    notice.alert(RELOAD_FAILED);
+    dom.fill(stateBox, control("Reler o atendimento", true, again));
+    notice.alert(failedText);
   };
+
+  const reloadWith = (message: AccessMessage): Promise<void> =>
+    reloadOrOfferAgain(
+      message,
+      () => {
+        reloadWith({ kind: "alert", text: RELOAD_FAILED });
+      },
+      RELOAD_FAILED
+    );
+
+  const rereadHiddenPage = (): Promise<void> =>
+    reloadOrOfferAgain(
+      { kind: "success", text: REREAD_DONE },
+      () => {
+        rereadHiddenPage();
+      },
+      HIDDEN_REREAD_FAILED
+    );
 
   const readFailed = async (failure: ApiFailure) => {
     if (
@@ -693,7 +713,13 @@ export function accessView(
   };
   const onHide = () => {
     discard();
-    dom.fill(stateBox, dom.el("p", {}, HIDDEN_PAGE));
+    dom.fill(
+      stateBox,
+      dom.el("p", {}, HIDDEN_PAGE),
+      control("Reler o atendimento", true, () => {
+        rereadHiddenPage();
+      })
+    );
   };
   dom.document.defaultView?.addEventListener("pagehide", onHide);
   dom.document.defaultView?.addEventListener("focus", onFocus);
