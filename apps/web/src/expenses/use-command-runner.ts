@@ -2,7 +2,11 @@ import type { ExpenseReadModel } from "@polaris/contracts";
 import { useCallback, useRef, useState } from "react";
 import { browserConnection } from "../lib/browser-connection";
 import { rpcErrorCode } from "../lib/rpc-error";
-import { type ExpenseAction, expenseErrorMessage } from "./expense-errors";
+import {
+  type ExpenseAction,
+  expenseErrorMessage,
+  isWriteInDoubt,
+} from "./expense-errors";
 
 export interface Feedback {
   kind: "error" | "success";
@@ -34,6 +38,7 @@ export function useCommandRunner() {
   // the command (or the clearing of the notice) the notice belongs to, and the sentence a conflict gets once the read ended
   const generation = useRef(0);
   const rereadText = useRef<{ generation: number; text: string } | null>(null);
+  const inDoubt = useRef(false);
 
   const clearFeedback = useCallback(() => {
     generation.current += 1;
@@ -67,6 +72,9 @@ export function useCommandRunner() {
     };
   }, []);
 
+  /** True when the last `run` ended with no answer or a server fault: it is still "failed" for the callers, and the one that wants to read the list again asks this. */
+  const lastRunInDoubt = useCallback(() => inDoubt.current, []);
+
   const run = useCallback(
     async (
       key: string,
@@ -74,6 +82,7 @@ export function useCommandRunner() {
       command: () => Promise<CommandSuccess>,
       retryUndo?: ExpenseReadModel
     ): Promise<CommandOutcome> => {
+      inDoubt.current = false;
       if (!browserConnection.isOnline()) {
         return "failed";
       }
@@ -91,6 +100,7 @@ export function useCommandRunner() {
         return "ok";
       } catch (caughtError) {
         const conflict = rpcErrorCode(caughtError) === "CONFLICT";
+        inDoubt.current = isWriteInDoubt(caughtError, action);
         if (conflict) {
           rereadText.current = {
             generation: generation.current,
@@ -111,5 +121,13 @@ export function useCommandRunner() {
     []
   );
 
-  return { busy, clearFeedback, feedback, rereadConfirmer, run, setFeedback };
+  return {
+    busy,
+    clearFeedback,
+    feedback,
+    lastRunInDoubt,
+    rereadConfirmer,
+    run,
+    setFeedback,
+  };
 }

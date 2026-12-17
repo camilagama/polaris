@@ -4,6 +4,8 @@ import {
   CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
+  isConnectionFailure,
+  isServerFault,
   rpcErrorCode,
 } from "../lib/rpc-error";
 
@@ -125,6 +127,16 @@ const READ_SUBJECTS: Partial<Record<ExpenseAction, string>> = {
   "rule-load": "as regras",
 };
 
+/** A write that got no answer, a 5xx or a 503: it may have been saved, so the text never says it was not. A read has nothing to save. */
+export function isWriteInDoubt(error: unknown, action: ExpenseAction): boolean {
+  return (
+    READ_SUBJECTS[action] === undefined &&
+    (isConnectionFailure(error) ||
+      isServerFault(error) ||
+      rpcErrorCode(error) === "SERVICE_UNAVAILABLE")
+  );
+}
+
 /**
  * Portuguese text for a failed expense, expense rule or expense category request. `read` is whether the list the
  * conflict sentence talks about was read again: without it the sentence stops before saying the screen was updated.
@@ -139,6 +151,9 @@ export function expenseErrorMessage(
   });
   if (common !== undefined) {
     return common;
+  }
+  if (isWriteInDoubt(error, action)) {
+    return CHANGE_FAULT_UNKNOWN;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {
