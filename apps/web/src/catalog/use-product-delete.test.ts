@@ -210,6 +210,7 @@ const ALLOWED_IMPORTS = [
   "../lib/orpc: orpcClient",
   "../lib/rpc-error: isConnectionFailure",
   "../lib/rpc-error: isServerFailureCode",
+  "../lib/rpc-error: isServerFault",
   "../lib/rpc-error: rpcErrorCode",
   "./product-commands: Workspace",
   "./product-commands: keepLocalRow",
