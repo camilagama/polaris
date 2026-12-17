@@ -1,5 +1,6 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import { describe, expect, it, vi } from "vitest";
+import { settleLateReadOutsideAct } from "./late-read-test-support";
 import {
   createPlanRead,
   PLAN_READ_TTL_MS,
@@ -39,11 +40,6 @@ function setup() {
   now.value = 1_000_000;
   const planRead = createPlanRead({ now: () => now.value, read });
   return { answers, planRead, read };
-}
-
-async function settle() {
-  await Promise.resolve();
-  await Promise.resolve();
 }
 
 describe("planRead: a memória de 10 s do plano", () => {
@@ -212,7 +208,7 @@ describe("planRead: a memória de 10 s do plano", () => {
     answers[0]?.reject(new Error("rede"));
     await expect(first).rejects.toThrow("rede");
     await expect(second).rejects.toThrow("rede");
-    await settle();
+    await settleLateReadOutsideAct();
 
     const retry = planRead.get("org-a");
     expect(read).toHaveBeenCalledTimes(2);
