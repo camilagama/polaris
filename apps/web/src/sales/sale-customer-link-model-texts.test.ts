@@ -96,8 +96,7 @@ const reasonRows = [
   },
   {
     code: "BAD_REQUEST",
-    message:
-      "O Polaris recusou os dados do pedido. Recarregue a página e tente novamente.",
+    message: "O Polaris recusou os dados do pedido. Revise e tente novamente.",
     reason: "invalid_sale_customer_link",
     reloadCustomers: false,
     reloadLink: false,
@@ -150,7 +149,7 @@ describe("customer link refusals: code without a known reason", () => {
     {
       code: "NOT_FOUND",
       message:
-        "A venda ou o cliente não existe nesta loja. Atualize os dados e tente novamente.",
+        "A venda ou o cliente não foi encontrado nesta loja. Escolha outro cliente ou abra a venda pelo Histórico.",
       reloadCustomers: true,
       reloadLink: true,
     },
