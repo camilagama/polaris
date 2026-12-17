@@ -10,6 +10,8 @@ import { focusIsLost } from "./focus";
 interface FocusTitleWhenGone<T extends HTMLElement> {
   onBlur: (event: FocusEvent<HTMLElement>) => void;
   onFocus: () => void;
+  /** The focus is known to be outside the controls: forget that one of them had it. */
+  release: () => void;
   title: RefObject<T | null>;
 }
 
@@ -53,5 +55,8 @@ export function useFocusTitleWhenGone<T extends HTMLElement>(
       held.current = false;
     }
   }, []);
-  return { onBlur, onFocus, title };
+  const release = useCallback(() => {
+    held.current = false;
+  }, []);
+  return { onBlur, onFocus, release, title };
 }
