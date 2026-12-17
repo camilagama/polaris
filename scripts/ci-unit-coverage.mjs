@@ -316,6 +316,7 @@ const NAME_LINE = /^ {4}name: (.*)$/m;
 const STEP_NAME = /^ {6}(?:- | {2})name: (.*)$/m;
 const STEP_IF = /^ {6}(?:- | {2})if: (.*)$/m;
 const RUN_LINE = /^ {6}(?:- | {2})run: (.*)$/m;
+const WHITESPACE = /\s+/;
 const SHARD_OF_NAME = /^Unit tests \(shard (.+)\/(\d+)\)$/;
 const SHARD_OF_COMMAND = /--shard=(.+?)\/(\d+)(?:\s|$)/;
 const SHARDS_OF_GUARD = /--shards (\d+)(?:\s|$)/;
@@ -330,6 +331,16 @@ const MATRIX_SHARD = expression("matrix.shard");
 
 export const CHECKS_NAME = "Checks (lint, types, knip, build, tests)";
 const BUILT_STEP = "Tests that read the build";
+
+/**
+ * The test files that skip or read an empty list without the build, and so run in the static-checks step after it. A file
+ * that leaves the command of that step runs nowhere with a build: the shards have none.
+ */
+export const BUILT_TEST_FILES = [
+  "apps/admin/src/access-mock-confinement.test.ts",
+  "apps/web/e2e-real/confinement.test.ts",
+  "scripts/workerd-db-confinement.test.mjs",
+];
 const LIST_STEP = "List every unit test file";
 
 /** The steps static-checks must keep, in this order, each with this command and the install condition. */
@@ -451,6 +462,31 @@ function shardCountProblems(unit, checks) {
   return problems;
 }
 
+function builtStepProblems(step) {
+  const problems = [];
+  if (!step.includes('E2E_REQUIRE_BUNDLES: "1"')) {
+    problems.push("os testes que leem o build rodam sem E2E_REQUIRE_BUNDLES=1");
+  }
+  const command = runOf(step) ?? "";
+  const vitest = command
+    .split("\n")
+    .find((line) => line.includes("bun run test"));
+  const named = (vitest ?? "").split(WHITESPACE);
+  for (const file of BUILT_TEST_FILES) {
+    if (!named.includes(file)) {
+      problems.push(`os testes que leem o build não rodam ${file}`);
+    }
+  }
+  for (const app of ["admin", "web", "catalog"]) {
+    if (!command.includes(`apps/${app}/dist`)) {
+      problems.push(
+        `os testes que leem o build não conferem o pacote de apps/${app}/dist antes do vitest`
+      );
+    }
+  }
+  return problems;
+}
+
 function staticProblems(staticChecks) {
   const problems = [];
   let previous = -1;
@@ -481,8 +517,8 @@ function staticProblems(staticChecks) {
     problems.push(
       "o static-checks não roda os testes que leem o build depois do Build"
     );
-  } else if (!steps[built].includes('E2E_REQUIRE_BUNDLES: "1"')) {
-    problems.push("os testes que leem o build rodam sem E2E_REQUIRE_BUNDLES=1");
+  } else {
+    problems.push(...builtStepProblems(steps[built]));
   }
   if (listed === -1) {
     problems.push("o static-checks não grava a lista completa dos testes");

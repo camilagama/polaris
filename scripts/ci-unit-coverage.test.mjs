@@ -17,6 +17,7 @@ import {
   main,
   reportPath,
   runOf,
+  BUILT_TEST_FILES,
   STATIC_STEPS,
   WORKERD_FILE,
   workflowProblems,
@@ -444,6 +445,49 @@ describe("a divisão dos testes no ci.yml", () => {
       )
     ).toEqual(["os testes que leem o build rodam sem E2E_REQUIRE_BUNDLES=1"]);
   });
+
+  it("reprova a saída de qualquer um dos três arquivos do comando do passo", () => {
+    const block = jobBlock(workflow, "static-checks");
+    const step = stepOf("static-checks", "Tests that read the build");
+    expect(BUILT_TEST_FILES).toEqual([
+      "apps/admin/src/access-mock-confinement.test.ts",
+      "apps/web/e2e-real/confinement.test.ts",
+      "scripts/workerd-db-confinement.test.mjs",
+    ]);
+    for (const file of BUILT_TEST_FILES) {
+      const changed = plant(step, ` ${file}`, "");
+      expect(
+        workflowProblems(plant(workflow, block, plant(block, step, changed)))
+      ).toEqual([`os testes que leem o build não rodam ${file}`]);
+    }
+  });
+
+  it("não aceita o arquivo só citado fora do comando do vitest", () => {
+    const block = jobBlock(workflow, "static-checks");
+    const step = stepOf("static-checks", "Tests that read the build");
+    const file = "scripts/workerd-db-confinement.test.mjs";
+    const changed = plant(
+      plant(step, ` ${file}`, ""),
+      "bun run test",
+      `echo ${file}\n          bun run test`
+    );
+    expect(
+      workflowProblems(plant(workflow, block, plant(block, step, changed)))
+    ).toEqual([`os testes que leem o build não rodam ${file}`]);
+  });
+
+  it("reprova o passo sem a conferência do pacote de cada app antes do vitest", () => {
+    const block = jobBlock(workflow, "static-checks");
+    const step = stepOf("static-checks", "Tests that read the build");
+    for (const app of ["admin", "web", "catalog"]) {
+      const changed = plant(step, `apps/${app}/dist`, `apps/${app}/other`);
+      expect(
+        workflowProblems(plant(workflow, block, plant(block, step, changed)))
+      ).toEqual([
+        `os testes que leem o build não conferem o pacote de apps/${app}/dist antes do vitest`,
+      ]);
+    }
+  });
 });
 
 describe("o agregador Checks executado", () => {
@@ -505,21 +549,81 @@ describe("o passo dos testes que leem o build", () => {
       },
     });
 
+  const BUNDLES = {
+    admin: "apps/admin/dist/worker.js",
+    catalog: "apps/catalog/dist/server/assets/index.js",
+    web: "apps/web/dist/client/assets/index.js",
+  };
+
+  /** Writes the bundle files of the apps asked for, a file with no .js and a .js at any depth for each. */
+  function build(apps) {
+    for (const app of apps) {
+      const file = path.join(dir, BUNDLES[app]);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, "");
+    }
+  }
+
+  const called = () =>
+    readFileSync(path.join(dir, "bun-called"), "utf8").trim();
+
   it("falha sem apps/admin/dist/*.js, antes de chamar o vitest", () => {
+    build(["web", "catalog"]);
     mkdirSync(path.join(dir, "apps/admin/dist"), { recursive: true });
     writeFileSync(path.join(dir, "apps/admin/dist/README.md"), "");
     const result = step();
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("did not produce the Admin bundle");
-    expect(() => readFileSync(path.join(dir, "bun-called"))).toThrow();
+    expect(() => called()).toThrow();
   });
 
-  it("com o pacote do Admin, roda os dois testes de confinamento com E2E_REQUIRE_BUNDLES=1", () => {
-    mkdirSync(path.join(dir, "apps/admin/dist"), { recursive: true });
-    writeFileSync(path.join(dir, "apps/admin/dist/worker.js"), "");
+  it("falha sem .js em apps/web/dist, antes de chamar o vitest", () => {
+    build(["admin", "catalog"]);
+    mkdirSync(path.join(dir, "apps/web/dist/client"), { recursive: true });
+    writeFileSync(path.join(dir, "apps/web/dist/client/index.html"), "");
+    const result = step();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("apps/web/dist has no .js file");
+    expect(() => called()).toThrow();
+  });
+
+  it("falha sem apps/web/dist", () => {
+    build(["admin", "catalog"]);
+    const result = step();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("apps/web/dist has no .js file");
+    expect(() => called()).toThrow();
+  });
+
+  it("falha sem .js em apps/catalog/dist, antes de chamar o vitest", () => {
+    build(["admin", "web"]);
+    mkdirSync(path.join(dir, "apps/catalog/dist"), { recursive: true });
+    writeFileSync(path.join(dir, "apps/catalog/dist/wrangler.json"), "");
+    const result = step();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("apps/catalog/dist has no .js file");
+    expect(() => called()).toThrow();
+  });
+
+  it("falha sem apps/catalog/dist", () => {
+    build(["admin", "web"]);
+    const result = step();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("apps/catalog/dist has no .js file");
+    expect(() => called()).toThrow();
+  });
+
+  it("com os três pacotes, roda os três testes de confinamento com E2E_REQUIRE_BUNDLES=1", () => {
+    build(["admin", "web", "catalog"]);
     expect(step().status).toBe(0);
-    expect(readFileSync(path.join(dir, "bun-called"), "utf8").trim()).toBe(
-      "1 run test --project node apps/admin/src/access-mock-confinement.test.ts apps/web/e2e-real/confinement.test.ts"
+    expect(called()).toBe(
+      "1 run test --project node apps/admin/src/access-mock-confinement.test.ts apps/web/e2e-real/confinement.test.ts scripts/workerd-db-confinement.test.mjs"
     );
+  });
+
+  it("o comando do passo roda exatamente os arquivos de BUILT_TEST_FILES", () => {
+    build(["admin", "web", "catalog"]);
+    step();
+    expect(called().split(" ").slice(5)).toEqual(BUILT_TEST_FILES);
   });
 });
