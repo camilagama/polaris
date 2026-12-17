@@ -180,9 +180,9 @@ jobs:
       - name: No offline lab in the production build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run verify:no-lab-in-build
-      # The shards have no build, so there the Admin check skips and the Worker one reads an empty list. Here both read
-      # the bundles of the Build step: a missing Admin bundle fails before vitest, a missing Worker bundle fails through
-      # E2E_REQUIRE_BUNDLES.
+      # The shards have no build, so there the Admin and the Web/Catalog checks skip and the Worker one reads an empty
+      # list. Here the three read the bundles of the Build step: a missing Admin, Web or Catalog bundle fails before
+      # vitest (a skipped test would pass in silence), a missing Worker bundle fails through E2E_REQUIRE_BUNDLES.
       - name: Tests that read the build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
@@ -192,7 +192,15 @@ jobs:
             echo "::error::apps/admin/dist has no .js file: the Build step did not produce the Admin bundle"
             exit 1
           fi
-          bun run test --project node apps/admin/src/access-mock-confinement.test.ts apps/web/e2e-real/confinement.test.ts
+          if [ -z "$(find apps/web/dist -name '*.js' -print -quit 2>/dev/null)" ]; then
+            echo "::error::apps/web/dist has no .js file: the Build step did not produce the Web bundle"
+            exit 1
+          fi
+          if [ -z "$(find apps/catalog/dist -name '*.js' -print -quit 2>/dev/null)" ]; then
+            echo "::error::apps/catalog/dist has no .js file: the Build step did not produce the Catalog bundle"
+            exit 1
+          fi
+          bun run test --project node apps/admin/src/access-mock-confinement.test.ts apps/web/e2e-real/confinement.test.ts scripts/workerd-db-confinement.test.mjs
       # Every test file of every project, unsharded (`list` ignores --shard): the reference the aggregate below compares
       # with the union of the shard reports.
       - name: List every unit test file
