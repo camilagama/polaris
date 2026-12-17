@@ -1599,7 +1599,7 @@ test.describe("Ajuda e contato", () => {
     await page.goto("/");
     await page.getByRole("button", { exact: true, name: "Sair" }).click();
     await expect(page.getByRole("alert")).toHaveText(
-      "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Recarregue a página."
+      "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Confira a conexão e tente sair de novo."
     );
     await expect(
       page.getByRole("heading", { level: 1, name: "Abra a sua loja" })

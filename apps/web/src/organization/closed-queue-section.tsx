@@ -16,7 +16,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { ReadErrorNotice } from "@/ui/read-error-notice";
 import { ResultAlert } from "@/ui/result-notice";
+import { focusIsLost } from "../lib/focus";
 import { NoSessionForDiscardError } from "../offline/runtime/offline-runtime";
 import { useOfflineRuntime } from "../offline/runtime/runtime-context";
 import {
@@ -34,10 +36,13 @@ import {
   emptyKinds,
   leftText,
   outcomeOf,
+  QUEUE_EMPTY_TEXT,
   QUEUE_SECTION_TITLE,
+  type QueueView,
   queueView,
 } from "./closed-queue-model";
 import type { ClosedStore } from "./closed-store-model";
+import { QUEUE_UNREADABLE_TEXT } from "./closure-model";
 import { readClosedQueueOnDisk } from "./use-device-queue";
 
 const TITLE_ID = "closed-queue-title";
@@ -55,7 +60,13 @@ function useClosedQueue(organizationId: string) {
   );
   const [outcome, setOutcome] = useState<DiscardOutcome | null>(null);
   const [pending, setPending] = useState(false);
+  const [rereading, setRereading] = useState(false);
+  const [emptyOnReread, setEmptyOnReread] = useState(false);
+  const [rereadDone, setRereadDone] = useState(0);
   const sending = useRef(false);
+  const rereadAsked = useRef(false);
+  const outcomeRef = useRef<DiscardOutcome | null>(null);
+  outcomeRef.current = outcome;
 
   const read = useCallback(async (): Promise<ClosedQueue> => {
     if (!runtime) {
@@ -109,7 +120,35 @@ function useClosedQueue(organizationId: string) {
     setPending(false);
   }, [organizationId, read, runtime]);
 
-  return { discard, outcome, pending, queue };
+  const reread = useCallback(async () => {
+    if (!runtime || sending.current || rereadAsked.current) {
+      return;
+    }
+    rereadAsked.current = true;
+    setRereading(true);
+    const after = await read();
+    const result = outcomeOf(after);
+    setQueue(after);
+    if (outcomeRef.current?.kind === "unread") {
+      setOutcome(result);
+    } else if (!outcomeRef.current && result.kind === "done") {
+      setEmptyOnReread(true);
+    }
+    rereadAsked.current = false;
+    setRereading(false);
+    setRereadDone((count) => count + 1);
+  }, [read, runtime]);
+
+  return {
+    discard,
+    emptyOnReread,
+    outcome,
+    pending,
+    queue,
+    reread,
+    rereadDone,
+    rereading,
+  };
 }
 
 interface DiscardDialogProps {
@@ -176,16 +215,30 @@ function DiscardDialog({
   );
 }
 
-function failureText(outcome: Exclude<DiscardOutcome, { kind: "done" }>) {
-  if (outcome.kind === "left") {
-    return leftText(outcome.remaining);
+/** One notice for a queue nobody could read: the discard's when there was one, the queue's otherwise. */
+function unreadMessageOf(
+  outcome: DiscardOutcome | null,
+  view: QueueView["kind"]
+): string | null {
+  if (outcome?.kind === "unread") {
+    return DISCARD_UNREAD_TEXT;
   }
-  return outcome.kind === "no_session"
-    ? DISCARD_NO_SESSION_TEXT
-    : DISCARD_UNREAD_TEXT;
+  return !outcome && view === "unreadable" ? QUEUE_UNREADABLE_TEXT : null;
 }
 
-function OutcomeNotice({ outcome }: { outcome: DiscardOutcome }) {
+function failureText(
+  outcome: Exclude<DiscardOutcome, { kind: "done" | "unread" }>
+) {
+  return outcome.kind === "left"
+    ? leftText(outcome.remaining)
+    : DISCARD_NO_SESSION_TEXT;
+}
+
+function OutcomeNotice({
+  outcome,
+}: {
+  outcome: Exclude<DiscardOutcome, { kind: "unread" }>;
+}) {
   if (outcome.kind === "done") {
     return (
       <Alert role="status">
@@ -203,7 +256,16 @@ function OutcomeNotice({ outcome }: { outcome: DiscardOutcome }) {
  * over, never discards by itself, and says "descartadas" only after reading the queue again and finding it empty.
  */
 export function ClosedQueueSection({ store }: { store: ClosedStore }) {
-  const { discard, outcome, pending, queue } = useClosedQueue(store.id);
+  const {
+    discard,
+    emptyOnReread,
+    outcome,
+    pending,
+    queue,
+    reread,
+    rereadDone,
+    rereading,
+  } = useClosedQueue(store.id);
   const [dialog, setDialog] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const view = queueView(queue, store);
@@ -216,13 +278,33 @@ export function ClosedQueueSection({ store }: { store: ClosedStore }) {
       .finally(() => setDialog(false));
   }, [discard]);
 
+  const unreadMessage = unreadMessageOf(outcome, view.kind);
+  const askedReread = useRef(false);
+  const handleReread = useCallback(() => {
+    askedReread.current = true;
+    reread().catch(() => undefined);
+  }, [reread]);
+
   useEffect(() => {
-    if (outcome) {
+    if (outcome && !askedReread.current) {
       titleRef.current?.focus();
     }
   }, [outcome]);
 
-  if (view.kind === "hidden" && !outcome) {
+  // A read the person asked for ended: when it failed again the button keeps the focus; when it worked the notice is
+  // gone and, unless the person already went to another control, the block's title takes it.
+  useEffect(() => {
+    if (rereadDone === 0 || !askedReread.current) {
+      return;
+    }
+    askedReread.current = false;
+    if (unreadMessage === null && focusIsLost()) {
+      titleRef.current?.focus();
+    }
+  }, [rereadDone, unreadMessage]);
+
+  const showsEmpty = view.kind === "hidden" && !outcome && emptyOnReread;
+  if (view.kind === "hidden" && !outcome && !showsEmpty) {
     return null;
   }
   return (
@@ -233,8 +315,18 @@ export function ClosedQueueSection({ store }: { store: ClosedStore }) {
         titleRef={titleRef}
       />
       <BlockPanel className="items-start">
-        {outcome ? <OutcomeNotice outcome={outcome} /> : null}
-        {view.kind === "hidden" ? null : (
+        {unreadMessage === null ? null : (
+          <ReadErrorNotice
+            busy={rereading}
+            message={unreadMessage}
+            onRetry={handleReread}
+          />
+        )}
+        {outcome && outcome.kind !== "unread" ? (
+          <OutcomeNotice outcome={outcome} />
+        ) : null}
+        {showsEmpty ? <p role="status">{QUEUE_EMPTY_TEXT}</p> : null}
+        {view.kind === "hidden" || unreadMessage !== null ? null : (
           <p
             className={
               view.kind === "reading" || view.kind === "unreadable"

@@ -13,8 +13,9 @@ export const DISCARD_BACK = "Manter alterações";
 export const DISCARD_CONFIRM = "Descartar alterações";
 export const DISCARD_SENDING = "Descartando…";
 export const DISCARD_DONE_TEXT = "Alterações descartadas neste aparelho.";
+export const QUEUE_EMPTY_TEXT = "Não há alterações guardadas neste aparelho.";
 export const DISCARD_UNREAD_TEXT =
-  "Não foi possível conferir o que ficou neste aparelho. Recarregue a página para ver.";
+  "Não foi possível conferir o que ficou neste aparelho.";
 
 /** What the device's queue holds for one store, by kind of operation; read from the disk, never from the server. */
 export interface QueueKinds {

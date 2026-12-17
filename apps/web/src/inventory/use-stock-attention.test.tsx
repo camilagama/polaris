@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { settleLateRead } from "../lib/late-read-test-support";
 import type { StockPage } from "./stock-list-model";
 import { useStockAttention } from "./use-stock-attention";
 
@@ -71,19 +72,6 @@ function entries(count: number): StockPage {
 function settle(round: number, withoutStock: number, unknownCost: number) {
   reads["without-stock"][round]?.resolve(entries(withoutStock));
   reads["unknown-cost"][round]?.resolve(entries(unknownCost));
-}
-
-/** Settles the old read and drains every promise step it triggers, however many the hook gains. */
-async function settleLateRead(release: () => void) {
-  vi.useFakeTimers();
-  try {
-    await act(async () => {
-      release();
-      await vi.advanceTimersByTimeAsync(0);
-    });
-  } finally {
-    vi.useRealTimers();
-  }
 }
 
 function texts(links: readonly { text: string }[]) {

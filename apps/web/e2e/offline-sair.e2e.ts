@@ -599,7 +599,7 @@ test.describe("no desktop, Sair no menu da loja do cabeçalho (Rodrigo 25/10)", 
     });
     await expect(alert).toBeVisible({ timeout: 15_000 });
     await expect(alert).toContainText(
-      "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Recarregue a página."
+      "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Confira a conexão e tente sair de novo."
     );
     await expect(storeMenuButton(page)).toBeFocused();
     // nothing left the page: the person is told, not taken to a screen that says they left

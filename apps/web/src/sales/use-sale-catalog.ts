@@ -36,10 +36,13 @@ interface SaleCatalog {
   /**
    * Reads the variants of a cart that came back from the tab and keeps their balances. Only the server's answer is
    * returned to judge the lines: the device's copy may simply not have a variant yet, so offline (or on a failed
-   * read) it is null, the lines stay, and the server checks them at the confirmation.
+   * read) it is null, the lines stay, and the server checks them at the confirmation. `isWanted` going false (the
+   * screen left) cancels the requests, stops the retries and leaves stock and list prices untouched; a newer read
+   * of the balances does not make it false.
    */
   readLines: (
-    variantIds: readonly string[]
+    variantIds: readonly string[],
+    isWanted?: () => boolean
   ) => Promise<InventoryBalanceEntryReadModel[] | null>;
   /**
    * Reloads the payment profiles and re-reads the balances of the variants on
@@ -68,6 +71,35 @@ function markLoadingAsError(
       };
     }
   }
+}
+
+interface SplitReads {
+  answeredIds: string[];
+  entries: InventoryBalanceEntryReadModel[];
+  failed: { ids: string[]; reason: unknown }[];
+}
+
+function splitSettled(
+  chunks: readonly string[][],
+  settled: readonly PromiseSettledResult<{
+    entries: InventoryBalanceEntryReadModel[];
+  }>[]
+): SplitReads {
+  const split: SplitReads = { answeredIds: [], entries: [], failed: [] };
+  settled.forEach((result, index) => {
+    const ids = chunks[index] ?? [];
+    if (result.status === "fulfilled") {
+      split.entries.push(...result.value.entries);
+      split.answeredIds.push(...ids);
+    } else {
+      split.failed.push({ ids, reason: result.reason });
+    }
+  });
+  return split;
+}
+
+function wasLeft(isWanted: (() => boolean) | undefined): boolean {
+  return isWanted !== undefined && !isWanted();
 }
 
 function keepReady<T>(current: Loadable<T>): Loadable<T> {
@@ -271,7 +303,7 @@ export function useSaleCatalog(
   );
 
   const readLines = useCallback(
-    async (variantIds: readonly string[]) => {
+    async (variantIds: readonly string[], isWanted?: () => boolean) => {
       // this read supersedes the writes in flight: a refresh started without the cover would land later and drop it
       generation.current += 1;
       const { current } = generation;
@@ -292,25 +324,24 @@ export function useSaleCatalog(
         const chunks = chunkIds(variantIds);
         const settled = await Promise.allSettled(
           chunks.map((chunk) =>
-            readWithRetry(() =>
-              orpcClient.inventory.listBalances(
-                lineBalancesRequest(organizationId, chunk, withCoverRef.current)
-              )
+            readWithRetry(
+              (signal) =>
+                orpcClient.inventory.listBalances(
+                  lineBalancesRequest(
+                    organizationId,
+                    chunk,
+                    withCoverRef.current
+                  ),
+                  { signal }
+                ),
+              isWanted ? { isCurrent: isWanted } : {}
             )
           )
         );
-        const entries: InventoryBalanceEntryReadModel[] = [];
-        const answeredIds: string[] = [];
-        const failed: { ids: string[]; reason: unknown }[] = [];
-        settled.forEach((result, index) => {
-          const ids = chunks[index] ?? [];
-          if (result.status === "fulfilled") {
-            entries.push(...result.value.entries);
-            answeredIds.push(...ids);
-          } else {
-            failed.push({ ids, reason: result.reason });
-          }
-        });
+        if (wasLeft(isWanted)) {
+          return null;
+        }
+        const { answeredIds, entries, failed } = splitSettled(chunks, settled);
         rememberListPrices(entries);
         if (generation.current === current) {
           setStock((map) => {

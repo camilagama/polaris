@@ -31,7 +31,7 @@ export const NAME_MISSING_TEXT =
 export const QUEUE_CHECKING_TEXT =
   "Conferindo as alterações guardadas neste aparelho…";
 export const QUEUE_UNREADABLE_TEXT =
-  "Não foi possível conferir as alterações guardadas neste aparelho. Recarregue a página e tente novamente.";
+  "Não foi possível conferir as alterações guardadas neste aparelho.";
 export const BILLING_ON_TEXT =
   "A renovação do plano é cancelada; o painel mostra quando foi confirmada.";
 export const BILLING_OFF_TEXT =
