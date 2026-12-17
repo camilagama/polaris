@@ -194,7 +194,10 @@ function keptVariantsOf(
   return kept !== null && kept.productId === productId ? kept.draft : null;
 }
 
-/** Variants kept for a product still in the list: one that left it (archived, removed) holds no work to warn about. */
+/**
+ * Variants kept for a product still in the list. The product of the open dialog that left it is told apart in
+ * `holdsUnsentProductWork`: variants typed for it were not sent.
+ */
 function isKeptFor(
   kept: KeptVariants | null,
   products: ProductReadModel[]
@@ -224,6 +227,44 @@ function leftListMessage(
     (shown !== null && isDraftChanged(draft, shown.draft)) ||
       variantsDraft?.productId === productId ||
       unsentInTabs
+  );
+}
+
+interface UnsentProductWorkInput {
+  dialogProduct: ProductReadModel | null;
+  dialogProductId: string | null;
+  draft: ProductDraft;
+  lastShown: LastShown | null;
+  products: ProductReadModel[];
+  variantsDraft: KeptVariants | null;
+}
+
+/**
+ * Typed and not sent: the form against an empty one (a new product), against the product being edited, or, once that
+ * product left the list, against what it showed last (the draft kept for it is that data until someone types).
+ * `lastShown` is set by the same render's `useLeftListNotice`, so it is current here.
+ */
+function holdsUnsentProductWork({
+  dialogProduct,
+  dialogProductId,
+  draft,
+  lastShown,
+  products,
+  variantsDraft,
+}: UnsentProductWorkInput): boolean {
+  const left =
+    dialogProduct === null &&
+    dialogProductId !== null &&
+    lastShown?.id === dialogProductId
+      ? lastShown
+      : null;
+  const initial = dialogProduct
+    ? draftOf(dialogProduct)
+    : (left?.draft ?? emptyDraft);
+  return (
+    isDraftChanged(draft, initial) ||
+    isKeptFor(variantsDraft, products) ||
+    (left !== null && variantsDraft?.productId === left.id)
   );
 }
 
@@ -982,12 +1023,15 @@ export function ProductsPage() {
     unsentTabsRef,
     variantsDraft,
   });
-  // typed and not sent: the form against an empty one, or against the product being edited
   useHoldSwap(
-    isDraftChanged(
+    holdsUnsentProductWork({
+      dialogProduct,
+      dialogProductId,
       draft,
-      dialogProduct ? draftOf(dialogProduct) : emptyDraft
-    ) || isKeptFor(variantsDraft, products)
+      lastShown: lastShownRef.current,
+      products,
+      variantsDraft,
+    })
   );
   // the page leaves the tree when the app opens another screen with no load: a kept draft waits for "voltar"
   const toReturn = useRef<ProductsReturn | null>(null);
