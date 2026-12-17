@@ -23,7 +23,7 @@ import {
   labelOf,
 } from "../privacy";
 import { RECORD_LABEL } from "../record-label";
-import { caseProblemText } from "../refusal";
+import { caseProblemText, writeMayHaveHappened } from "../refusal";
 import type { OrganizationDiagnostics, PrivacyCaseDetail } from "../types";
 import { radioChoice } from "./privacy-form";
 
@@ -372,11 +372,7 @@ export function closureNoticeSection(
       return;
     }
     const { problem } = outcome;
-    if (
-      problem === "network" ||
-      problem === "failed" ||
-      problem === "unavailable"
-    ) {
+    if (writeMayHaveHappened({ problem })) {
       onlyReload(buttons);
       notice.alert(NOTICE_UNKNOWN);
       return;

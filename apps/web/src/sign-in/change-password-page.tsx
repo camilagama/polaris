@@ -56,6 +56,7 @@ import {
   CHANGE_RECENT_REQUIRED,
   CHANGE_SUPPORT,
   CHANGE_TITLE,
+  CHANGE_UNCONFIRMED,
   CURRENT_PASSWORD_LABEL,
   CURRENT_PASSWORD_WRONG,
   changeCancelLabel,
@@ -82,7 +83,7 @@ interface Pause {
 }
 
 type Notice =
-  | { kind: "alert"; text: string }
+  | { focus?: boolean; kind: "alert"; text: string }
   | { kind: "done" }
   | { kind: "no-password" }
   | { kind: "recent" }
@@ -154,6 +155,7 @@ export function ChangePasswordForm() {
   const [notice, setNotice] = useState<Notice>(null);
   const [pending, setPending] = useState(false);
   const [pause, setPause] = useState<Pause | null>(null);
+  const unconfirmed = useRef<boolean>(false);
   const currentId = useId();
   const nextId = useId();
   const pauseAlertId = useId();
@@ -219,6 +221,7 @@ export function ChangePasswordForm() {
       setPending(false);
       switch (outcome.kind) {
         case "done":
+          unconfirmed.current = false;
           setCurrent("");
           setNext("");
           setNotice({ kind: "done" });
@@ -226,7 +229,19 @@ export function ChangePasswordForm() {
         case "current-wrong":
           setCurrent("");
           setCurrentError(CURRENT_PASSWORD_WRONG);
+          // the typed "current" may be the new password already in force: the doubt stays in view
+          if (unconfirmed.current) {
+            setNotice({
+              focus: false,
+              kind: "alert",
+              text: CHANGE_UNCONFIRMED,
+            });
+          }
           currentRef.current?.focus();
+          return;
+        case "unconfirmed":
+          unconfirmed.current = true;
+          setNotice({ kind: "alert", text: CHANGE_UNCONFIRMED });
           return;
         case "password":
           setNextError(newPasswordText(outcome.problem));
@@ -281,7 +296,7 @@ export function ChangePasswordForm() {
             <EntrySuccess>{CHANGE_DONE}</EntrySuccess>
           ) : null}
           {notice?.kind === "alert" ? (
-            <EntryAlert>{notice.text}</EntryAlert>
+            <EntryAlert focus={notice.focus ?? true}>{notice.text}</EntryAlert>
           ) : null}
           {notice?.kind === "no-password" ? (
             <EntryAlert>{CHANGE_NO_PASSWORD}</EntryAlert>

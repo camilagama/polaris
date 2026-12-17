@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MediaUploadHttpError } from "../lib/media-upload";
+import { CHANGE_FAULT_UNKNOWN } from "../lib/rpc-error";
 import {
   describeMediaFailure,
   type MediaFailureContext,
@@ -169,7 +170,11 @@ describe("describeMediaFailure: sem código conhecido ou sem sessão", () => {
     (context) => {
       expect(
         describeMediaFailure(context, new MediaUploadHttpError("outro", 500))
-      ).toEqual({ message: DEFAULT_MESSAGES[context], reloadList: false });
+      ).toEqual(
+        context === "remove" || context === "reorder"
+          ? { message: CHANGE_FAULT_UNKNOWN, reloadList: true }
+          : { message: DEFAULT_MESSAGES[context], reloadList: false }
+      );
     }
   );
 
