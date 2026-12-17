@@ -52,6 +52,8 @@ interface BlockProps {
   className?: string;
   /** The foot on the frame, from 760 px. */
   footer?: HomeFooter;
+  /** The focus events of the whole block, to know a control of it had the focus when the block was swapped for another. */
+  focus?: RetryFocus | undefined;
   id: string;
   /** The (i) beside the heading, for a block with a term or an estimate to explain (never a warning). */
   help?: { about: string; text: string };
@@ -68,6 +70,7 @@ export function HomeBlock({
   attributes,
   children,
   className,
+  focus,
   footer,
   help,
   id,
@@ -81,10 +84,12 @@ export function HomeBlock({
       ? footer
       : null;
   const titleRow = { action, help, title };
+  const focusEvents = focus ?? {};
   if (plain) {
     return (
       <Block
         {...attributes}
+        {...focusEvents}
         className={cn(className)}
         compact
         headingId={id}
@@ -100,6 +105,7 @@ export function HomeBlock({
       aria-labelledby={id}
       className={cn("min-w-0", className)}
       {...attributes}
+      {...focusEvents}
     >
       <BlockHeader id={id} {...titleRow} />
       <BlockPanel className={panelClassName}>
