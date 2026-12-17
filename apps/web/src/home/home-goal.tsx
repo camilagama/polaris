@@ -476,6 +476,7 @@ function GoalSkeleton() {
  * Every goal sits in the same grid cell, so the tallest sets the height and the swap moves nothing.
  */
 function ActiveGoalsBlock({
+  controlFocus,
   goals,
   others,
   projection,
@@ -483,6 +484,7 @@ function ActiveGoalsBlock({
   today,
   view,
 }: {
+  controlFocus: RetryFocus | undefined;
   goals: readonly GoalReadModel[];
   others: number;
   projection: GoalProjection | null;
@@ -509,6 +511,7 @@ function ActiveGoalsBlock({
   return (
     <HomeBlock
       {...(carousel ? { action: <GoalStepper {...position} /> } : {})}
+      focus={controlFocus}
       footer={goalFooter(carousel ? goals.length - 1 : others)}
       id="home-goal"
       title="Meta"
@@ -531,6 +534,7 @@ function ActiveGoalsBlock({
 
 export function GoalBlock({
   block,
+  controlFocus,
   onRetry,
   projection,
   projections,
@@ -539,6 +543,8 @@ export function GoalBlock({
   view,
 }: {
   block: ReadBlock<GoalReadModel[]>;
+  /** The focus events of the whole card, so the page can keep the focus when the card is swapped for the one kept on the device. */
+  controlFocus?: RetryFocus | undefined;
   onRetry: () => void;
   /** The estimate of the goal that opens, when what it needs is known (`goalProjection`). */
   projection: GoalProjection | null;
@@ -559,6 +565,7 @@ export function GoalBlock({
   if (block.status === "error" || view === null) {
     return (
       <HomeBlock
+        focus={controlFocus}
         footer={{ ...GOAL_FOOTER, link: false }}
         id="home-goal"
         panelClassName={ERROR_PANEL_CLASS}
@@ -577,6 +584,7 @@ export function GoalBlock({
     const ordered = orderGoalsByProximity(groupGoals(block.data).active);
     return (
       <ActiveGoalsBlock
+        controlFocus={controlFocus}
         goals={ordered.length > 0 ? ordered : [view.goal]}
         others={view.others}
         projection={projection}
@@ -593,6 +601,7 @@ export function GoalBlock({
       {...(strip
         ? { attributes: STRIP_ATTRIBUTES }
         : { footer: goalFooter(0) })}
+      focus={controlFocus}
       id="home-goal"
       title={pastMonth ? monthGoalTitle(monthTitle(pastMonth)) : "Meta"}
     >
