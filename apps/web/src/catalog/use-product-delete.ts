@@ -1,10 +1,17 @@
 import type { ProductReadModel } from "@polaris/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { orpcClient } from "../lib/orpc";
+import {
+  isConnectionFailure,
+  isServerFailureCode,
+  rpcErrorCode,
+} from "../lib/rpc-error";
 import { keepLocalRow, type Workspace } from "./product-commands";
 import {
   type ProductDeleteRefusal,
   productDeleteRefusal,
+  productLeftListNotice,
+  productLeftListUnconfirmedNotice,
 } from "./product-errors";
 
 const MENU_OF = (productId: string) =>
@@ -54,6 +61,8 @@ interface ProductDeleteOptions {
   products: ProductReadModel[];
   /** The product is gone: the page says it, reads its plan use again and shows the list. */
   onDeleted: (product: ProductReadModel) => void;
+  /** The dialog closed by itself because the product left the list: the page says it and takes the focus to the notice. */
+  onLeftList?: (message: string) => void;
   /** What the last action said goes away when this one starts. */
   onStart: () => void;
   organizationId: string;
@@ -70,6 +79,7 @@ interface ProductDeleteOptions {
 export function useProductDelete({
   isLoading,
   onDeleted,
+  onLeftList,
   onStart,
   organizationId,
   products,
@@ -82,6 +92,8 @@ export function useProductDelete({
   // a second tap lands before React draws the disabled button
   const sending = useRef<boolean>(false);
   const neighbour = useRef<string | null>(null);
+  // a send got no answer or the server failed: the product may have been deleted by it. Stays on until the dialog opens again, so a later refusal cannot read as another device (the refusal itself carries no such mark)
+  const unanswered = useRef<boolean>(false);
   // where the focus goes when the dialog closes: the product's own menu after a cancel, a neighbour after a deletion
   const focusAfter = useRef<() => HTMLElement | null>(() => null);
 
@@ -91,6 +103,7 @@ export function useProductDelete({
       const neighbourId = (shown[index + 1] ?? shown[index - 1])?.id ?? null;
       onStart();
       setRefusal(null);
+      unanswered.current = false;
       focusAfter.current = () =>
         document.querySelector<HTMLElement>(MENU_OF(product.id));
       neighbour.current = neighbourId;
@@ -142,6 +155,12 @@ export function useProductDelete({
         "product_stock_not_empty"
           ? await readBalance(organizationId, target.id)
           : null;
+      if (
+        isConnectionFailure(cause) ||
+        isServerFailureCode(rpcErrorCode(cause))
+      ) {
+        unanswered.current = true;
+      }
       const next = productDeleteRefusal(cause, target.name, stock, new Date());
       setRefusal(next);
       if (next.reread) {
@@ -158,10 +177,15 @@ export function useProductDelete({
     ? products.find((item) => item.id === target.id)
     : undefined;
   useEffect(() => {
-    if (target === null || isLoading) {
+    if (target === null || isLoading || pending) {
       return;
     }
     if (listed === undefined) {
+      onLeftList?.(
+        unanswered.current
+          ? productLeftListUnconfirmedNotice(target.name)
+          : productLeftListNotice(target.name)
+      );
       cancel();
     } else if (
       listed.version !== target.version ||
@@ -169,7 +193,7 @@ export function useProductDelete({
     ) {
       retarget(listed);
     }
-  }, [cancel, isLoading, listed, retarget, target]);
+  }, [cancel, isLoading, listed, onLeftList, pending, retarget, target]);
 
   const finalFocus = useCallback(() => focusAfter.current() ?? true, []);
 

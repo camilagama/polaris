@@ -39,6 +39,7 @@ vi.mock("../lib/read-with-retry", () => ({
 }));
 
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { settleLateRead } from "../lib/late-read-test-support";
 import { SaleCustomerPanel, useSaleCustomerLink } from "./sale-customer-panel";
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -144,13 +145,6 @@ function messageOf(
   return hook.result.current.status.message;
 }
 
-async function settle(change: () => void) {
-  await act(async () => {
-    change();
-    await Promise.resolve();
-  });
-}
-
 function submit(hook: Awaited<ReturnType<typeof readyToRefuse>>) {
   let outcome: Promise<void> = Promise.resolve();
   act(() => {
@@ -192,7 +186,7 @@ describe("a releitura da recusa ultrapassada por outra", () => {
     await waitFor(() => expect(getCustomerLink).toHaveBeenCalledTimes(2));
     act(() => hook.result.current.handleRefresh());
     await waitFor(() => expect(getCustomerLink).toHaveBeenCalledTimes(3));
-    await settle(() => second.resolve(LINK));
+    await settleLateRead(() => second.resolve(LINK));
     expect(messageOf(hook)).toBe(SAVING);
     await act(async () => {
       third.reject(new Error("leitura falhou"));
@@ -219,7 +213,7 @@ describe("a releitura da recusa ultrapassada por outra", () => {
     await waitFor(() => expect(getCustomerLink).toHaveBeenCalledTimes(2));
     act(() => hook.result.current.handleRefresh());
     await waitFor(() => expect(getCustomerLink).toHaveBeenCalledTimes(3));
-    await settle(() => second.reject(new Error("leitura falhou")));
+    await settleLateRead(() => second.reject(new Error("leitura falhou")));
     expect(messageOf(hook)).toBe(SAVING);
     await act(async () => {
       third.resolve(LINK);
@@ -243,7 +237,7 @@ describe("a releitura da recusa ultrapassada por outra", () => {
     await waitFor(() => expect(listCustomers).toHaveBeenCalledTimes(2));
     act(() => hook.result.current.openChoice());
     await waitFor(() => expect(listCustomers).toHaveBeenCalledTimes(3));
-    await settle(() => second.resolve(CUSTOMERS));
+    await settleLateRead(() => second.resolve(CUSTOMERS));
     expect(messageOf(hook)).toBe(SAVING);
     await act(async () => {
       third.reject(new Error("leitura falhou"));
@@ -268,7 +262,7 @@ describe("a releitura da recusa ultrapassada por outra", () => {
     await waitFor(() => expect(listCustomers).toHaveBeenCalledTimes(2));
     act(() => hook.result.current.openChoice());
     await waitFor(() => expect(listCustomers).toHaveBeenCalledTimes(3));
-    await settle(() => second.reject(new Error("leitura falhou")));
+    await settleLateRead(() => second.reject(new Error("leitura falhou")));
     expect(messageOf(hook)).toBe(SAVING);
     await act(async () => {
       third.resolve(CUSTOMERS);

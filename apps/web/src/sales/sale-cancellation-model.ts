@@ -224,10 +224,7 @@ function genericOperationFailure(code: string | undefined): OperationFailure {
         "O Polaris recusou o pedido. Revise os dados e tente novamente."
       );
     case "NOT_FOUND":
-      return operationFailure(
-        "A venda não existe nesta loja. Atualize os dados e tente novamente.",
-        { reloadDetail: true }
-      );
+      return operationFailure(SALE_NOT_FOUND_TEXT, { reloadDetail: true });
     default:
       return operationFailure(STATE_CHANGED_MESSAGE, { reloadDetail: true });
   }

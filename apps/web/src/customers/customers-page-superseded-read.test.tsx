@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { settleLateRead } from "../lib/late-read-test-support";
 import { CustomersPage } from "./customers-page";
 
 const api = vi.hoisted(() => ({
@@ -124,7 +125,7 @@ async function saveCut(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: SAVE }));
   expect((await screen.findByRole("alert")).textContent).toMatch(CUT_TEXT);
   await waitFor(() => expect(connection.workerAnswers).toHaveBeenCalled());
-  await inAct(() => undefined);
+  await settleLateRead();
 }
 
 /** The next save is refused for a stale version: its reread of the list is the pending read `pending` answers. */
@@ -137,13 +138,6 @@ async function saveConflict(
   const readsBefore = api.list.mock.calls.length;
   await user.click(screen.getByRole("button", { name: SAVE }));
   await waitFor(() => expect(api.list.mock.calls.length).toBe(readsBefore + 1));
-}
-
-async function inAct(run: () => void) {
-  await act(async () => {
-    run();
-    await Promise.resolve();
-  });
 }
 
 function connectionReturns() {
@@ -168,7 +162,7 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     api.list.mockRejectedValueOnce(new Error("leitura falhou"));
     connectionReturns();
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
-    await inAct(() => first.resolve({ customers: [anaNewer] }));
+    await settleLateRead(() => first.resolve({ customers: [anaNewer] }));
 
     await waitFor(() =>
       expect(document.body.textContent).toContain(UNREAD_TEXT)
@@ -187,7 +181,7 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     api.list.mockRejectedValueOnce(new Error("leitura falhou"));
     connectionReturns();
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
-    await inAct(() => first.resolve({ customers: [anaNewer] }));
+    await settleLateRead(() => first.resolve({ customers: [anaNewer] }));
     await waitFor(() =>
       expect(document.body.textContent).toContain(UNREAD_TEXT)
     );
@@ -213,7 +207,7 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     api.list.mockRejectedValueOnce(new Error("leitura falhou"));
     connectionReturns();
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
-    await inAct(() => first.resolve({ customers: [anaNewer] }));
+    await settleLateRead(() => first.resolve({ customers: [anaNewer] }));
     await waitFor(() =>
       expect(document.body.textContent).toContain(UNREAD_TEXT)
     );
@@ -247,8 +241,8 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     api.list.mockResolvedValueOnce({ customers: [anaNewer] });
     connectionReturns();
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
-    await inAct(() => undefined);
-    await inAct(() => first.reject(new Error("leitura falhou")));
+    await settleLateRead();
+    await settleLateRead(() => first.reject(new Error("leitura falhou")));
 
     await waitFor(() =>
       expect(document.body.textContent).toContain(UPDATED_LIST)
@@ -276,8 +270,8 @@ describe("a releitura do CONFLICT ultrapassada pela volta da conexão", () => {
     await saveConflict(user, pending);
 
     view.unmount();
-    await inAct(() => pending.resolve({ customers: [anaNewer] }));
-    await inAct(() => undefined);
+    await settleLateRead(() => pending.resolve({ customers: [anaNewer] }));
+    await settleLateRead();
 
     expect(api.list).toHaveBeenCalledTimes(2);
     expect(logged).not.toHaveBeenCalled();
@@ -306,8 +300,7 @@ describe("a releitura da lista depois de um corte, ultrapassada pela troca de ab
 
   async function settleReturnedConnection() {
     connectionReturns();
-    await inAct(() => undefined);
-    await inAct(() => undefined);
+    await settleLateRead();
   }
 
   it("a leitura da nova aba já começou: a antiga espera por ela e a lista não fica marcada como desatualizada", async () => {
@@ -317,8 +310,8 @@ describe("a releitura da lista depois de um corte, ultrapassada pela troca de ab
     await user.click(screen.getByRole("tab", { name: "Arquivados" }));
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
 
-    await inAct(() => afterCut.resolve({ customers: [ana] }));
-    await inAct(() => archived.resolve({ customers: [] }));
+    await settleLateRead(() => afterCut.resolve({ customers: [ana] }));
+    await settleLateRead(() => archived.resolve({ customers: [] }));
     await settleReturnedConnection();
 
     expect(api.list).toHaveBeenCalledTimes(3);

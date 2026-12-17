@@ -239,7 +239,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     if (!isResult(result)) {
       setBusy(false);
       say(eventId, "");
-      if (!answer.ok) {
+      if (!answer.ok && answer.problem !== "forbidden") {
         offerRereadFor(answer.problem);
       }
       notice.alert(answer.ok ? PROBLEM_TEXT.failed : failureText(answer));

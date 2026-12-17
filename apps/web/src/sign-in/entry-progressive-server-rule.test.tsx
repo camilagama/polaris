@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmEmailPanel } from "./confirm-email-page";
+import { EmailSignInForm } from "./email-sign-in-form";
 import { isCompleteEmail } from "./entry-progressive";
 import { ForgotPasswordPage } from "./forgot-password-page";
 import { emailProblem } from "./password-model";
@@ -12,6 +13,7 @@ import {
   FORGOT_BUTTON,
   RESEND_BUTTON,
 } from "./password-texts";
+import { SignUpPage } from "./sign-up-page";
 
 const mocks = vi.hoisted(() => ({
   challengeToken: vi.fn(),
@@ -32,6 +34,15 @@ vi.mock("./entry-methods", () => ({
   useEntryMethods: () => ({
     methods: { google: true, siteKey: "k", state: "ready" },
     retry: vi.fn(),
+  }),
+}));
+
+vi.mock("./google-start", () => ({
+  useGoogleStart: () => ({
+    failure: null,
+    start: vi.fn(),
+    startedRef: { current: false },
+    starting: false,
   }),
 }));
 
@@ -113,6 +124,40 @@ describe.each(SCREENS)("$name: o erro do e-mail", ({ button, open }) => {
     const field = screen.getByLabelText(EMAIL_LABEL) as HTMLInputElement;
     await user.type(field, "ana@loja");
     await user.click(screen.getByRole("button", { name: button }));
+    expect(screen.getByText(EMAIL_INVALID)).toBeTruthy();
+    await user.type(field, ".c1");
+    expect(field.value).toBe("ana@loja.c1");
+    expect(screen.getByText(EMAIL_INVALID)).toBeTruthy();
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    await user.type(field, "{Backspace}{Backspace}com");
+    expect(field.value).toBe("ana@loja.com");
+    expect(screen.queryByText(EMAIL_INVALID)).toBeNull();
+    expect(field.getAttribute("aria-invalid")).toBeNull();
+  });
+});
+
+const ENTRY_SCREENS = [
+  {
+    name: "Entrar",
+    open: () =>
+      render(
+        <EmailSignInForm
+          disabled={false}
+          onSignedIn={vi.fn()}
+          onUnverified={vi.fn()}
+          siteKey={null}
+        />
+      ),
+  },
+  { name: "Criar conta", open: () => render(<SignUpPage />) },
+];
+
+describe.each(ENTRY_SCREENS)("$name: o erro do e-mail", ({ open }) => {
+  it("com o erro à vista, ana@loja.c1 o mantém e ana@loja.com o tira", async () => {
+    open();
+    const user = userEvent.setup();
+    const field = screen.getByLabelText(EMAIL_LABEL) as HTMLInputElement;
+    await user.type(field, "ana@loja{Enter}");
     expect(screen.getByText(EMAIL_INVALID)).toBeTruthy();
     await user.type(field, ".c1");
     expect(field.value).toBe("ana@loja.c1");

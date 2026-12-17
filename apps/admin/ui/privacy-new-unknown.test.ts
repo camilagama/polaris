@@ -21,9 +21,9 @@ import {
 const STORE = "0199a0a0-0000-7000-8000-0000000000a1";
 const NOW = new Date("2026-11-05T15:00:00.000Z");
 const OPEN = "Abrir atendimento de privacidade";
-const LINK = "Ver os atendimentos de privacidade";
+const LINK = "Ver os pedidos de dados";
 const UNKNOWN =
-  "Não deu para confirmar se o atendimento foi aberto. Veja a lista de atendimentos de privacidade antes de abrir outro.";
+  "Não deu para confirmar se o atendimento foi aberto. Veja a lista em Pedidos de dados antes de abrir outro.";
 
 const RELOAD = /recarregue/i;
 
