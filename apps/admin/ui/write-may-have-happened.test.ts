@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROBLEM_TEXT, type Problem } from "./api";
+import { type ApiFailure, PROBLEM_TEXT, type Problem } from "./api";
 import { writeMayHaveHappened } from "./refusal";
 
 const MAY_HAVE_HAPPENED: Readonly<Record<Problem, boolean>> = {
@@ -28,7 +28,8 @@ describe("writeMayHaveHappened", () => {
     "%s -> %s",
     (problem, doubt) => {
       expect(writeMayHaveHappened({ problem })).toBe(doubt);
-      expect(writeMayHaveHappened({ ok: false, problem })).toBe(doubt);
+      const failure: ApiFailure = { ok: false, problem };
+      expect(writeMayHaveHappened(failure)).toBe(doubt);
     }
   );
 });
