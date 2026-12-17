@@ -290,8 +290,9 @@ export function GoalsPanel({
     async (input: GoalCreateInput) => {
       const outcome = await create(input);
       if (outcome === "limit" || outcome === "failed") {
-        // nothing was created: the form stays as typed and the notice takes the focus, which the disabled submit
-        // button lost while the request ran; only the plan's limit adds the way to the Pro
+        // the form stays as typed and the notice takes the focus, which the disabled submit button lost while the
+        // request ran; a refusal created nothing, but a write in doubt (no answer or a 5xx) may have been saved;
+        // only the plan's limit adds the way to the Pro
         if (outcome === "limit") {
           showLimitHelp("goals");
         }
