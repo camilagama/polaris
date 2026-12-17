@@ -608,7 +608,7 @@ describe("cancelling the renewal (AC-P10.2, AC-P10.3)", () => {
   it.each([
     [
       json({ error: "not_found" }, 404),
-      "O atendimento não está aberto ou não é desta loja. Nada foi feito. Recarregue a página.",
+      'O atendimento não está aberto ou não é desta loja. Nada foi feito. Toque em "Ver atendimentos abertos desta loja" e escolha outro.',
     ],
     [json({ error: "forbidden" }, 403), "Sem permissão para isto."],
     [json({ error: "invalid_request" }, 400), NOT_ACCEPTED],
@@ -816,7 +816,7 @@ describe("refunding (AC-P10.3 amended: it also cancels the renewal)", () => {
     ]);
     await confirmRefund(page);
     expect(alertOf(page.section)?.textContent).toBe(
-      "O valor da cobrança em vigor mudou desde a leitura, mas a nova leitura trouxe o mesmo valor (R$ 249,00). Nada foi feito. Recarregue a página antes de tentar de novo."
+      "O valor da cobrança em vigor mudou desde a leitura, mas a nova leitura trouxe o mesmo valor (R$ 249,00). Nada foi feito. Leia a cobrança de novo antes de tentar outra vez."
     );
     expect(page.commands()).toHaveLength(1);
   });

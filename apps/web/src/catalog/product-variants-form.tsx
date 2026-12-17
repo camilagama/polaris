@@ -56,6 +56,7 @@ import {
   combinationCap,
   emptyConfigurationDraft,
   isConfigurationDraftEmpty,
+  isVariantWriteInDoubt,
   MAX_VARIANTS,
   missingCombinationCount,
   optionChoices,
@@ -740,7 +741,10 @@ export function ProductVariantConfigurationForm({
         if (isLimitReached(error)) {
           // nothing changed on the server: the form stays as typed, with the way to the Pro
           limitHelp.show("variants");
-        } else if (rpcErrorCode(error) === "CONFLICT") {
+        } else if (
+          rpcErrorCode(error) === "CONFLICT" ||
+          isVariantWriteInDoubt(error)
+        ) {
           onConflict();
         }
       } finally {
@@ -795,7 +799,7 @@ export function ProductVariantConfigurationForm({
       setClearError(variantSkuErrorMessage(error));
       focusClearError();
       // the variants are read again and this form stays as it is: the message stays, and the warning is there to try again
-      if (rpcErrorCode(error) === "CONFLICT") {
+      if (rpcErrorCode(error) === "CONFLICT" || isVariantWriteInDoubt(error)) {
         onConflict();
       }
     } finally {
