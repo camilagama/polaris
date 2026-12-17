@@ -35,7 +35,8 @@ export const OPEN_EFFECT =
 const OPEN_REFUSED =
   "O atendimento não foi aberto: confira o motivo, as três listas, a data de recebimento (até hoje, no máximo um ano atrás) e a nota.";
 const OPEN_UNKNOWN =
-  "Não deu para confirmar se o atendimento foi aberto. Veja a lista de atendimentos de privacidade antes de abrir outro; para tentar de novo, recarregue esta página.";
+  "Não deu para confirmar se o atendimento foi aberto. Veja a lista de atendimentos de privacidade antes de abrir outro.";
+const LIST_LINK_TEXT = "Ver os atendimentos de privacidade";
 
 interface Choice {
   id: string;
@@ -127,6 +128,11 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
     "button",
     { type: "submit" },
     "Abrir atendimento de privacidade"
+  );
+  const listLink = dom.el(
+    "p",
+    { hidden: "", id: "privacidade-ver-lista" },
+    dom.el("a", { href: "/privacidade" }, LIST_LINK_TEXT)
   );
   const form = dom.el(
     "form",
@@ -240,6 +246,7 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
     ) {
       // the case may have been opened: the button stays off, so a second click cannot open another one
       notice.alert(OPEN_UNKNOWN);
+      listLink.removeAttribute("hidden");
       return;
     }
     sending = false;
@@ -331,6 +338,7 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
     ),
     ...parts,
     form,
-    notice.element
+    notice.element,
+    listLink
   );
 }
