@@ -480,7 +480,7 @@ describe("a divisão dos testes no ci.yml", () => {
     const block = jobBlock(workflow, "static-checks");
     const step = stepOf("static-checks", "Tests that read the build");
     for (const app of ["admin", "web", "catalog"]) {
-      const changed = plant(step, `apps/${app}/dist`, `apps/${app}/other`);
+      const changed = step.split(`apps/${app}/dist`).join(`apps/${app}/other`);
       expect(
         workflowProblems(plant(workflow, block, plant(block, step, changed)))
       ).toEqual([
