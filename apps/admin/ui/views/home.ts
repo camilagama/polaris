@@ -20,6 +20,9 @@ const NOT_FIXED_BY_READING: ReadonlySet<Problem> = new Set([
   "session",
 ]);
 
+const readingMayFix = (failure: Failure) =>
+  !NOT_FIXED_BY_READING.has(failure.problem);
+
 interface Failure {
   problem: Problem;
   what: string;
@@ -326,7 +329,7 @@ export function homeView(tools: ScreenTools): HTMLElement {
       } else {
         notice.readFailed(text);
       }
-      if (missing.some((item) => !NOT_FIXED_BY_READING.has(item.problem))) {
+      if (missing.some(readingMayFix)) {
         recount.removeAttribute("hidden");
         recount.setAttribute("aria-disabled", "false");
       }
@@ -369,7 +372,7 @@ export function homeView(tools: ScreenTools): HTMLElement {
         (source) =>
           source.outcome !== null &&
           "failure" in source.outcome &&
-          source.outcome.failure.problem !== "forbidden"
+          readingMayFix(source.outcome.failure)
       )
     );
     recounting = false;
