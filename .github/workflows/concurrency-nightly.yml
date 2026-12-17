@@ -24,7 +24,7 @@ jobs:
     # "PostgreSQL 18 gates" job of ci.yml (ADR 0025, amended).
     services:
       postgres:
-        # Docker Hub refuses anonymous pulls on the runners (unauthorized, then
+        # The runners' Docker Hub login was refused (unauthorized, then
         # toomanyrequests); the AWS public mirror serves the official image without login.
         image: public.ecr.aws/docker/library/postgres:18
         env:
