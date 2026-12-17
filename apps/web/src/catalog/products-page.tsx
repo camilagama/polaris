@@ -5,6 +5,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -214,24 +215,16 @@ function leftListMessage(
   last: LastShown | null,
   productId: string,
   draft: ProductDraft,
-  variantsDraft: KeptVariants | null
+  variantsDraft: KeptVariants | null,
+  unsentInTabs: boolean
 ): string {
   const shown = last?.id === productId ? last : null;
   return leftListNotice(
     shown?.name ?? null,
     (shown !== null && isDraftChanged(draft, shown.draft)) ||
-      variantsDraft?.productId === productId
+      variantsDraft?.productId === productId ||
+      unsentInTabs
   );
-}
-
-/** A save that kept the dialog open: what it sent is no longer "not saved" if the product leaves before the list reads it. */
-function keepSavedDraft(
-  lastShownRef: RefObject<LastShown | null>,
-  product: ProductReadModel
-) {
-  if (lastShownRef.current?.id === product.id) {
-    lastShownRef.current.draft = draftOf(product);
-  }
 }
 
 interface LeftListNoticeInput {
@@ -242,6 +235,7 @@ interface LeftListNoticeInput {
   draft: ProductDraft;
   lastShownRef: RefObject<LastShown | null>;
   onLeft: (productId: string, message: string) => void;
+  unsentTabsRef: RefObject<UnsentTab[]>;
   variantsDraft: KeptVariants | null;
 }
 
@@ -257,9 +251,18 @@ function useLeftListNotice({
   draft,
   lastShownRef,
   onLeft,
+  unsentTabsRef,
   variantsDraft,
 }: LeftListNoticeInput) {
   const wasShown = useRef(false);
+  const unsentWhenLeft = useRef(false);
+  // the dialog empties the tabs list as it unmounts, in a passive cleanup that runs before the effect below: the
+  // layout phase of the commit that hides the dialog still sees what the tabs held
+  useLayoutEffect(() => {
+    if (!dialogShown) {
+      unsentWhenLeft.current = unsentTabsRef.current.length > 0;
+    }
+  }, [dialogShown, unsentTabsRef]);
   if (dialogShown && dialogProduct) {
     lastShownRef.current = {
       draft: draftOf(dialogProduct),
@@ -279,7 +282,8 @@ function useLeftListNotice({
           lastShownRef.current,
           dialogProductId,
           draft,
-          variantsDraft
+          variantsDraft,
+          unsentWhenLeft.current
         )
       );
     }
@@ -291,6 +295,7 @@ function useLeftListNotice({
     draft,
     lastShownRef,
     onLeft,
+    unsentTabsRef,
     variantsDraft,
   ]);
 }
@@ -635,7 +640,8 @@ export function ProductsPage() {
             lastShownRef.current,
             dialogProductId,
             draft,
-            variantsDraft
+            variantsDraft,
+            unsentTabsRef.current.length > 0
           )
         );
         focusFeedback();
@@ -672,7 +678,6 @@ export function ProductsPage() {
               version: result.product.version,
             };
             setDraft(draftOf(result.product));
-            keepSavedDraft(lastShownRef, result.product);
             refresh();
             return;
           }
@@ -975,6 +980,7 @@ export function ProductsPage() {
     draft,
     lastShownRef,
     onLeft: handleProductLeft,
+    unsentTabsRef,
     variantsDraft,
   });
   // typed and not sent: the form against an empty one, or against the product being edited
