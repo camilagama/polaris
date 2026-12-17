@@ -4,6 +4,7 @@ import { orpcClient } from "../lib/orpc";
 import {
   isConnectionFailure,
   isServerFailureCode,
+  isServerFault,
   rpcErrorCode,
 } from "../lib/rpc-error";
 import { keepLocalRow, type Workspace } from "./product-commands";
@@ -157,6 +158,7 @@ export function useProductDelete({
           : null;
       if (
         isConnectionFailure(cause) ||
+        isServerFault(cause) ||
         isServerFailureCode(rpcErrorCode(cause))
       ) {
         unanswered.current = true;
