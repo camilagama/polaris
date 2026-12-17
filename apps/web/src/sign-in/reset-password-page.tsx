@@ -39,10 +39,12 @@ import {
   RESET_BUTTON,
   RESET_BUTTON_PENDING,
   RESET_DONE,
+  RESET_LINK_GONE_AFTER_DOUBT,
   RESET_LINK_INVALID,
   RESET_NO_LINK,
   RESET_PAGE_TITLE,
   RESET_TITLE,
+  RESET_UNCONFIRMED,
 } from "./password-texts";
 import { challengeToken, useChallenge } from "./turnstile";
 
@@ -66,6 +68,7 @@ export function ResetPasswordForm({
   const [alert, setAlert] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [phase, setPhase] = useState<ResetPhase>("form");
+  const unconfirmed = useRef<boolean>(false);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   const handlePassword = useCallback((value: string) => {
@@ -115,6 +118,10 @@ export function ResetPasswordForm({
           setPassword("");
           setPhase("link-invalid");
           return;
+        case "unconfirmed":
+          unconfirmed.current = true;
+          setAlert(RESET_UNCONFIRMED);
+          return;
         case "password":
           setPasswordError(newPasswordText(outcome.problem));
           passwordRef.current?.focus();
@@ -135,7 +142,13 @@ export function ResetPasswordForm({
     );
   }
   if (phase === "link-invalid") {
-    return <ResetLinkMissing text={RESET_LINK_INVALID} />;
+    return (
+      <ResetLinkMissing
+        text={
+          unconfirmed.current ? RESET_LINK_GONE_AFTER_DOUBT : RESET_LINK_INVALID
+        }
+      />
+    );
   }
   return (
     <EntryScreen help title={RESET_TITLE} titleRef={titleRef}>
@@ -171,6 +184,7 @@ export function ResetPasswordForm({
           {RESET_BUTTON}
         </SubmitButton>
       </form>
+      {alert === RESET_UNCONFIRMED ? <BackToSignIn /> : null}
     </EntryScreen>
   );
 }

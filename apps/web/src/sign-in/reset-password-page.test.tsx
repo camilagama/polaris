@@ -27,6 +27,7 @@ import {
   RESET_NO_LINK,
   RESET_PAGE_TITLE,
   RESET_TITLE,
+  RESET_UNCONFIRMED,
   SHOW_PASSWORD_LABEL,
 } from "./password-texts";
 import { ResetPasswordForm, ResetPasswordPage } from "./reset-password-page";
@@ -231,9 +232,7 @@ describe("o formulário da senha nova", () => {
     renderForm();
     await typePassword(PASSWORD);
     fireEvent.submit(form());
-    expect(
-      await screen.findByText(failureText("unavailable", "reset"))
-    ).toBeDefined();
+    expect(await screen.findByText(RESET_UNCONFIRMED)).toBeDefined();
     expect(field().value).toBe(PASSWORD);
   });
 
@@ -276,6 +275,6 @@ describe("o formulário da senha nova", () => {
     ).toBeDefined();
     fireEvent.submit(form());
     await waitFor(() => expect(field().type).toBe("password"));
-    await screen.findByText(failureText("unavailable", "reset"));
+    await screen.findByText(RESET_UNCONFIRMED);
   });
 });

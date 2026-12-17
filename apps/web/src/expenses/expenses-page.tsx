@@ -464,6 +464,14 @@ export function ExpensesPage() {
     [refreshKeepingPages, upsertCategories]
   );
 
+  // The categories come first, so the rows still carry the old name while they are in: marking the current split as
+  // checked keeps the effect above from reading the categories a third time in that gap.
+  const readAfterCategoryDoubt = useCallback(async () => {
+    checkedTotals.current = totalsByCategory;
+    await reloadCategories();
+    await refreshKeepingPages();
+  }, [refreshKeepingPages, reloadCategories, totalsByCategory]);
+
   const handleRetry = useCallback(() => {
     refresh();
   }, [refresh]);
@@ -578,6 +586,7 @@ export function ExpensesPage() {
 
         <SectionTabContent keepMounted value="categorias">
           <ExpenseCategoriesPanel
+            onReadAfterChange={readAfterCategoryDoubt}
             onReload={reloadCategories}
             onUpsert={handleCategoryUpsert}
             organizationId={organizationId}

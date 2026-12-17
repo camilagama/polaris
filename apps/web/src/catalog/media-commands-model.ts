@@ -1,5 +1,6 @@
 import { MAX_MEDIA_INPUT_BYTES } from "@polaris/domain/catalog/media";
 import { MediaUploadHttpError } from "../lib/media-upload";
+import { CHANGE_FAULT_UNKNOWN } from "../lib/rpc-error";
 
 /** Where a media failure happened; the same server code reads differently in each. */
 export type MediaFailureContext =
@@ -317,6 +318,17 @@ function limitFailure(limit: string | null): MediaFailure {
 }
 
 /**
+ * Removing or reordering that met a 5xx with no reason of its own may have been saved before the failure, so the text
+ * never says it was not and the list is read again. Sending an image carries a repeat key and is not in doubt.
+ */
+function isWriteInDoubt(
+  context: MediaFailureContext,
+  error: MediaUploadHttpError
+): boolean {
+  return (context === "remove" || context === "reorder") && error.status >= 500;
+}
+
+/**
  * Turns a failed media request into text for the person, never a raw code.
  * Errors that are not HTTP failures from the media client (domain checks on the
  * file) are the caller's to describe; here they fall to the context default.
@@ -332,12 +344,14 @@ export function describeMediaFailure(
     if (error.code === "entitlement_limit_reached") {
       return limitFailure(error.limit);
     }
-    return (
-      codeMessage(error.code) ?? {
-        message: defaultMessage(context),
-        reloadList: false,
-      }
-    );
+    const known = codeMessage(error.code);
+    if (known) {
+      return known;
+    }
+    if (isWriteInDoubt(context, error)) {
+      return { message: CHANGE_FAULT_UNKNOWN, reloadList: true };
+    }
+    return { message: defaultMessage(context), reloadList: false };
   }
   if (context !== "prepare" && isNetworkFailure(error)) {
     return { message: networkMessage, reloadList: false };

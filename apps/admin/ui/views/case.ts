@@ -12,7 +12,7 @@ import {
 } from "../format";
 import { createNotice } from "../notice";
 import { RECORD_LABEL } from "../record-label";
-import { caseProblemText } from "../refusal";
+import { caseProblemText, writeMayHaveHappened } from "../refusal";
 import { textCount } from "../text-count";
 import type { ClosedSupportCase, SupportCaseDetail } from "../types";
 import { type AccessMessage, type AccessView, accessView } from "./access";
@@ -494,12 +494,7 @@ export function caseView(tools: ScreenTools): HTMLElement {
         showForm(RESOLUTION_REFUSED);
         return;
       }
-      if (
-        answer.ok ||
-        answer.problem === "network" ||
-        answer.problem === "failed" ||
-        answer.problem === "unavailable"
-      ) {
+      if (answer.ok || writeMayHaveHappened(answer)) {
         // the request may have reached the server: the state is read again before anything is tried
         onlyReload(buttons);
         notice.alert(CLOSE_UNKNOWN);

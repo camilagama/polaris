@@ -44,6 +44,7 @@ function emptyCategoriesText(view: CategoryView): string {
 export type CategoryChange = "create" | "update";
 
 interface ExpenseCategoriesPanelProps {
+  onReadAfterChange?: (() => Promise<void>) | undefined;
   onReload: () => Promise<boolean>;
   onUpsert: (
     category: ExpenseCategoryReadModel,
@@ -116,6 +117,7 @@ const LOADING_TITLE = "Categorias de despesa";
 const FIRST_SECTION_ROWS = 4;
 
 function useCategoryCommands({
+  onReadAfterChange,
   onReload,
   onUpsert,
   organizationId,
@@ -123,9 +125,16 @@ function useCategoryCommands({
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner();
 
-  const readAfterDoubt = useCallback(async () => {
-    await onReload();
-  }, [onReload]);
+  const readAfterDoubt = useCallback(
+    (change: CategoryChange) => async () => {
+      if (change === "update" && onReadAfterChange) {
+        await onReadAfterChange();
+        return;
+      }
+      await onReload();
+    },
+    [onReadAfterChange, onReload]
+  );
 
   const settle = useCallback(
     async (outcome: CommandOutcome) => {
@@ -154,7 +163,7 @@ function useCategoryCommands({
             return `Categoria “${created.name}” adicionada.`;
           },
           undefined,
-          readAfterDoubt
+          readAfterDoubt("create")
         )
       ),
     [onUpsert, organizationId, readAfterDoubt, run, settle]
@@ -177,7 +186,7 @@ function useCategoryCommands({
             return `Categoria “${result.category.name}” renomeada.`;
           },
           undefined,
-          readAfterDoubt
+          readAfterDoubt("update")
         )
       ),
     [onUpsert, organizationId, readAfterDoubt, run, settle]
@@ -203,7 +212,7 @@ function useCategoryCommands({
             return `Categoria “${result.category.name}” ${archiving ? "arquivada" : "restaurada"}.`;
           },
           undefined,
-          readAfterDoubt
+          readAfterDoubt("update")
         )
       );
     },
@@ -215,6 +224,7 @@ function useCategoryCommands({
 
 /** The Categorias part of the Despesas tab: the categories of the organization, by group. */
 export function ExpenseCategoriesPanel({
+  onReadAfterChange,
   onReload,
   onUpsert,
   organizationId,
@@ -223,6 +233,7 @@ export function ExpenseCategoriesPanel({
   const [view, setView] = useState<CategoryView>("active");
   const { busy, clearFeedback, create, feedback, rename, toggle } =
     useCategoryCommands({
+      onReadAfterChange,
       onReload,
       onUpsert,
       organizationId,
