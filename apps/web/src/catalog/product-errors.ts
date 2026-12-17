@@ -11,6 +11,7 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
+  isServerFault,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -142,6 +143,23 @@ function conflictMessage(
   return PRODUCT_CHANGED_ASK_REFRESH;
 }
 
+/**
+ * An edit, archive, restore or delete that got no answer or met a 5xx may have been saved, so the text never says it
+ * was not. A read has nothing to save. The registration keeps its own text: while its form stays open it names the
+ * product, the variant and the stock command once and the server reads what it stored, so the same try again writes
+ * nothing twice; the list read again after the failure shows the product if a new opening of the form must not repeat it.
+ */
+function isWriteInDoubt(
+  error: unknown,
+  action: ProductAction | "create" | "update" | undefined
+): boolean {
+  return (
+    action !== undefined &&
+    action !== "create" &&
+    (isConnectionFailure(error) || isServerFault(error))
+  );
+}
+
 /** What the person is told when a product call fails; no action means the list could not be read. */
 export function productErrorMessage(
   error: unknown,
@@ -175,6 +193,9 @@ export function productErrorMessage(
   }
   if (isProductAlreadyCreated(error)) {
     return PRODUCT_ALREADY_CREATED;
+  }
+  if (isWriteInDoubt(error, action)) {
+    return CHANGE_FAULT_UNKNOWN;
   }
   if (action === "create" && isLimitReached(error)) {
     return PRODUCT_LIMIT_REACHED;
