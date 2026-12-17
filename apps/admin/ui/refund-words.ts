@@ -102,7 +102,7 @@ export const IN_PROGRESS =
 export const OUTCOME_NOT_RECORDED =
   "A ação foi feita, mas o registro do resultado na auditoria não foi confirmado. O pedido ficou registrado. Não repita a ação; avise a engenharia.";
 export const CASE_GONE =
-  "O atendimento não está aberto ou não é desta loja. Nada foi feito. Recarregue a página.";
+  'O atendimento não está aberto ou não é desta loja. Nada foi feito. Toque em "Ver atendimentos abertos desta loja" e escolha outro.';
 export const NOT_ACCEPTED =
   "O pedido não foi aceito. Nada foi feito. Releia a cobrança e confira o motivo.";
 
@@ -118,7 +118,7 @@ export function amountChangedText(now: string | null, same: boolean): string {
     return "O valor da cobrança em vigor mudou desde a leitura e não está mais registrado. Nada foi feito.";
   }
   return same
-    ? `O valor da cobrança em vigor mudou desde a leitura, mas a nova leitura trouxe o mesmo valor (${now}). Nada foi feito. Recarregue a página antes de tentar de novo.`
+    ? `O valor da cobrança em vigor mudou desde a leitura, mas a nova leitura trouxe o mesmo valor (${now}). Nada foi feito. Leia a cobrança de novo antes de tentar outra vez.`
     : `O valor da cobrança em vigor mudou desde a leitura: agora é ${now}. Nada foi feito. Revise de novo antes de reembolsar.`;
 }
 
