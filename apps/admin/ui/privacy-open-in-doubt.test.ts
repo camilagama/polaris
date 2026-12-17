@@ -97,7 +97,7 @@ describe("Novo atendimento de privacidade: abertura sem confirmação que não �
   describe.each(OPENING_IN_DOUBT)("abertura com %s", (_cause, opening) => {
     it.each(NAME_FAILURES)(
       "e leitura do nome com %s: o aviso de dúvida, o link e o botão desligado ficam, com um POST só",
-      async (_name, failure) => {
+      async (_name, failure, nameFailure) => {
         const { mounted, name } = setup(opening());
         const { calls, document, root } = await mounted;
 
@@ -111,6 +111,7 @@ describe("Novo atendimento de privacidade: abertura sem confirmação que não �
         await flush();
 
         expect(alertOf(root)?.textContent).toBe(UNKNOWN);
+        expect(visibleText(root)).not.toContain(nameFailure);
         expect(linkShown(root)).toBe(true);
         expect(openButton(root).getAttribute("aria-disabled")).toBe("true");
         expect(document.activeElement).toBe(alert);
