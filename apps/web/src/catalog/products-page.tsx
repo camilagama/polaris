@@ -2,6 +2,7 @@ import type { ProductReadModel } from "@polaris/contracts";
 import {
   type ComponentType,
   type FormEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -70,6 +71,7 @@ import {
   OFFLINE_NOTICE_ID,
   editNotice,
   importedNotice,
+  leftListNotice,
   PRODUCT_STATUS_OPTIONS,
   ProductSearch,
   ProductsHeader,
@@ -199,6 +201,98 @@ function isKeptFor(
   return (
     kept !== null && products.some((product) => product.id === kept.productId)
   );
+}
+
+/** The product of the dialog as the list showed it last, to say what became of it once it is gone. */
+interface LastShown {
+  draft: ProductDraft;
+  id: string;
+  name: string;
+}
+
+function leftListMessage(
+  last: LastShown | null,
+  productId: string,
+  draft: ProductDraft,
+  variantsDraft: KeptVariants | null
+): string {
+  const shown = last?.id === productId ? last : null;
+  return leftListNotice(
+    shown?.name ?? null,
+    (shown !== null && isDraftChanged(draft, shown.draft)) ||
+      variantsDraft?.productId === productId
+  );
+}
+
+/** A save that kept the dialog open: what it sent is no longer "not saved" if the product leaves before the list reads it. */
+function keepSavedDraft(
+  lastShownRef: RefObject<LastShown | null>,
+  product: ProductReadModel
+) {
+  if (lastShownRef.current?.id === product.id) {
+    lastShownRef.current.draft = draftOf(product);
+  }
+}
+
+interface LeftListNoticeInput {
+  dialogOpen: boolean;
+  dialogProduct: ProductReadModel | null;
+  dialogProductId: string | null;
+  dialogShown: boolean;
+  draft: ProductDraft;
+  lastShownRef: RefObject<LastShown | null>;
+  onLeft: (productId: string, message: string) => void;
+  variantsDraft: KeptVariants | null;
+}
+
+/**
+ * The product left the list while its dialog was open (archived on another device and synced): the dialog closes and
+ * the page says so, instead of the dialog turning into a new product. An address waiting for its product is not this.
+ */
+function useLeftListNotice({
+  dialogOpen,
+  dialogProduct,
+  dialogProductId,
+  dialogShown,
+  draft,
+  lastShownRef,
+  onLeft,
+  variantsDraft,
+}: LeftListNoticeInput) {
+  const wasShown = useRef(false);
+  if (dialogShown && dialogProduct) {
+    lastShownRef.current = {
+      draft: draftOf(dialogProduct),
+      id: dialogProduct.id,
+      name: dialogProduct.name,
+    };
+  }
+  useEffect(() => {
+    if (dialogShown) {
+      wasShown.current = true;
+      return;
+    }
+    if (dialogOpen && wasShown.current && dialogProductId !== null) {
+      onLeft(
+        dialogProductId,
+        leftListMessage(
+          lastShownRef.current,
+          dialogProductId,
+          draft,
+          variantsDraft
+        )
+      );
+    }
+    wasShown.current = false;
+  }, [
+    dialogOpen,
+    dialogProductId,
+    dialogShown,
+    draft,
+    lastShownRef,
+    onLeft,
+    variantsDraft,
+  ]);
 }
 
 /**
@@ -356,6 +450,8 @@ export function ProductsPage() {
   const originRef = useRef<() => HTMLElement | null>(() => null);
   // the tabs of the dialog with work not saved yet: a save of the data does not close the dialog over it
   const unsentTabsRef = useRef<UnsentTab[]>([]);
+  // the product of the open dialog as the list showed it last: what is said once the product is gone
+  const lastShownRef = useRef<LastShown | null>(null);
   // the version a save that kept the dialog open answered with, until the list read again brings it
   const savedVersionRef = useRef<{ id: string; version: number } | null>(null);
   const [draft, setDraft] = useState<ProductDraft>(returned.draft);
@@ -534,7 +630,14 @@ export function ProductsPage() {
         (product) => product.id === dialogProductId
       );
       if (dialogProductId && !editingProduct) {
-        setError("Atualize a lista antes de editar este produto novamente.");
+        setError(
+          leftListMessage(
+            lastShownRef.current,
+            dialogProductId,
+            draft,
+            variantsDraft
+          )
+        );
         focusFeedback();
         refresh();
         return;
@@ -569,6 +672,7 @@ export function ProductsPage() {
               version: result.product.version,
             };
             setDraft(draftOf(result.product));
+            keepSavedDraft(lastShownRef, result.product);
             refresh();
             return;
           }
@@ -610,6 +714,7 @@ export function ProductsPage() {
     [
       dialogProductId,
       draft,
+      variantsDraft,
       showLimitHelpOn,
       focusAfterSave,
       organization.timezone,
@@ -850,20 +955,28 @@ export function ProductsPage() {
   const dialogStockHref = productStockHref(dialogProduct, organization.role);
   const dialogShown =
     dialogOpen && (dialogProductId === null || dialogProduct !== null);
-  // the product left the list while its dialog was open (archived on another device and synced): the dialog closes and
-  // keeps the draft, instead of turning into a new product; an address waiting for its product is not this
-  const dialogWasShown = useRef(false);
-  useEffect(() => {
-    if (dialogShown) {
-      dialogWasShown.current = true;
-      return;
-    }
-    if (dialogOpen && dialogWasShown.current) {
-      keptRef.current = dialogProductId;
+  // the draft stays kept, as when Esc closes the dialog
+  const handleProductLeft = useCallback(
+    (productId: string, message: string) => {
+      keptRef.current = productId;
       setDialogOpen(false);
-    }
-    dialogWasShown.current = false;
-  }, [dialogOpen, dialogProductId, dialogShown]);
+      setError(null);
+      setUndoProduct(null);
+      setNotice(message);
+      focusFeedback();
+    },
+    [focusFeedback]
+  );
+  useLeftListNotice({
+    dialogOpen,
+    dialogProduct,
+    dialogProductId,
+    dialogShown,
+    draft,
+    lastShownRef,
+    onLeft: handleProductLeft,
+    variantsDraft,
+  });
   // typed and not sent: the form against an empty one, or against the product being edited
   useHoldSwap(
     isDraftChanged(
