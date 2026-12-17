@@ -329,9 +329,7 @@ export function ClosedQueueSection({ store }: { store: ClosedStore }) {
         {view.kind === "hidden" || unreadMessage !== null ? null : (
           <p
             className={
-              view.kind === "reading" || view.kind === "unreadable"
-                ? "text-muted-foreground"
-                : undefined
+              view.kind === "reading" ? "text-muted-foreground" : undefined
             }
             role={view.kind === "reading" ? "status" : undefined}
           >

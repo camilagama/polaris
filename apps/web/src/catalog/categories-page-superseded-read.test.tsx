@@ -3,7 +3,6 @@
 import { ORPCError } from "@orpc/client";
 import type { CategoryReadModel } from "@polaris/contracts";
 import {
-  act,
   cleanup,
   render,
   screen,
@@ -38,6 +37,7 @@ vi.mock("../lib/browser-connection", async (importOriginal) => ({
 }));
 
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { settleLateRead } from "../lib/late-read-test-support";
 import { CategoriesPage } from "./categories-page";
 
 const NOT_FOUND_FIRST_SENTENCE = "A categoria não existe mais nesta loja.";
@@ -88,18 +88,6 @@ function page(id: string) {
       <CategoriesPage />
     </StaticOrganizationProvider>
   );
-}
-
-const MICROTASK_TICKS = 20;
-
-async function settle(change: () => void) {
-  await act(async () => {
-    change();
-    await Array.from({ length: MICROTASK_TICKS }).reduce<Promise<void>>(
-      (chain) => chain.then(() => undefined),
-      Promise.resolve()
-    );
-  });
 }
 
 function skeleton(container: HTMLElement) {
@@ -160,13 +148,13 @@ describe("the reread of the effect and the reread of a refusal, run together", (
   it("the older answer, arriving last, does not bring back the category that was deleted", async () => {
     const { rereadAfterSave, rereadOfRefusal } = await startOverlappingReads();
 
-    await settle(() => {
+    await settleLateRead(() => {
       rereadOfRefusal.resolve({ categories: [blouses, hats] });
     });
     expect(await screen.findByText(new RegExp(LIST_REFRESHED))).toBeTruthy();
     expect(screen.queryByText("Camisetas")).toBeNull();
 
-    await settle(() => {
+    await settleLateRead(() => {
       rereadAfterSave.resolve({ categories: [shirts, blouses, hats] });
     });
 
@@ -179,11 +167,11 @@ describe("the reread of the effect and the reread of a refusal, run together", (
   it("the older answer, failing last, leaves the list and shows no load error", async () => {
     const { rereadAfterSave, rereadOfRefusal } = await startOverlappingReads();
 
-    await settle(() => {
+    await settleLateRead(() => {
       rereadOfRefusal.resolve({ categories: [blouses, hats] });
     });
     await screen.findByText(new RegExp(LIST_REFRESHED));
-    await settle(() => {
+    await settleLateRead(() => {
       rereadAfterSave.reject(new ORPCError("FORBIDDEN"));
     });
 
@@ -196,7 +184,7 @@ describe("the reread of the effect and the reread of a refusal, run together", (
   it("the older answer, arriving first, waits for the newer one and does not write", async () => {
     const { rereadAfterSave, rereadOfRefusal } = await startOverlappingReads();
 
-    await settle(() => {
+    await settleLateRead(() => {
       rereadAfterSave.resolve({ categories: [shirts, blouses, hats] });
     });
     expect(screen.queryByText(new RegExp(LIST_REFRESHED))).toBeNull();
@@ -207,7 +195,7 @@ describe("the reread of the effect and the reread of a refusal, run together", (
         .hasAttribute("disabled")
     ).toBe(true);
 
-    await settle(() => {
+    await settleLateRead(() => {
       rereadOfRefusal.resolve({ categories: [blouses, hats] });
     });
 
@@ -239,7 +227,7 @@ describe("a refusal reread that a newer read of the list overtakes", () => {
     const { newerRead, rereadOfRefusal } =
       await startRefusalThenOrganizationChange();
 
-    await settle(() => {
+    await settleLateRead(() => {
       rereadOfRefusal.resolve({ categories: [blouses] });
       newerRead.reject(new ORPCError("FORBIDDEN"));
     });
@@ -252,7 +240,7 @@ describe("a refusal reread that a newer read of the list overtakes", () => {
     const { newerRead, rereadOfRefusal } =
       await startRefusalThenOrganizationChange();
 
-    await settle(() => {
+    await settleLateRead(() => {
       rereadOfRefusal.resolve({ categories: [blouses] });
       newerRead.resolve({ categories: [hats] });
     });
@@ -316,13 +304,13 @@ describe.each(OPENING_OVERTAKERS)(
     it("the screen leaves the loading state when the read that counts ends, whatever the old one does later", async () => {
       const { newer, opening, view } = await startOpeningThenNewer();
 
-      await settle(() => {
+      await settleLateRead(() => {
         newer.resolve({ categories: [hats] });
       });
       expect(await screen.findByText("Chapéus")).toBeTruthy();
       expect(skeleton(view.container)).toBeNull();
 
-      await settle(() => {
+      await settleLateRead(() => {
         opening.resolve({ categories: [shirts] });
       });
       expect(screen.queryByText("Camisetas")).toBeNull();
@@ -333,13 +321,13 @@ describe.each(OPENING_OVERTAKERS)(
     it("the newer read ends first with an error: the old one, arriving later, does not clear it", async () => {
       const { newer, opening, view } = await startOpeningThenNewer();
 
-      await settle(() => {
+      await settleLateRead(() => {
         newer.reject(new ORPCError("FORBIDDEN"));
       });
       expect(await screen.findByText(LOAD_FAILED)).toBeTruthy();
       expect(skeleton(view.container)).toBeNull();
 
-      await settle(() => {
+      await settleLateRead(() => {
         opening.resolve({ categories: [shirts] });
       });
       expect(screen.getByText(LOAD_FAILED)).toBeTruthy();
@@ -349,13 +337,13 @@ describe.each(OPENING_OVERTAKERS)(
     it("the old read ends first: the screen keeps waiting for the newer one", async () => {
       const { newer, opening, view } = await startOpeningThenNewer();
 
-      await settle(() => {
+      await settleLateRead(() => {
         opening.resolve({ categories: [shirts] });
       });
       expect(screen.queryByText("Camisetas")).toBeNull();
       expect(skeleton(view.container) !== null).toBe(skeletonWhileWaiting);
 
-      await settle(() => {
+      await settleLateRead(() => {
         newer.resolve({ categories: [hats] });
       });
       expect(await screen.findByText("Chapéus")).toBeTruthy();
@@ -382,7 +370,7 @@ describe("the refusal reread, while the screen is busy with an action", () => {
     await user.click(archivedTab);
 
     expect(list).toHaveBeenCalledTimes(2);
-    await settle(() => {
+    await settleLateRead(() => {
       rereadOfRefusal.resolve({ categories: [blouses] });
     });
     expect(await screen.findByText(new RegExp(LIST_REFRESHED))).toBeTruthy();

@@ -47,6 +47,7 @@ const READING = "Conferindo as pendências…";
 const READ_FAILED = "Não foi possível ler as pendências deste aparelho.";
 const RETRY = "Tentar novamente";
 const LOGOUT_NOTICE = "Avisos de sair";
+const HELP = "Sobre Pendências";
 
 const refusedSale = (commandId: string, seq: number): OutboxCommand => ({
   attempts: 1,
@@ -272,6 +273,92 @@ describe("Pendências before and after the queue is read", () => {
     await waitFor(() => expect(cards()).toHaveLength(1));
     expect(document.activeElement).toBe(other);
     other.remove();
+  });
+
+  it("does not offer the (i) while the queue could not be read, and offers it once it was", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    snapshotRead.mockResolvedValue(queueOf(refusedSale(FIRST, 1)));
+    mount();
+    await screen.findByText(READ_FAILED);
+
+    expect(screen.queryByRole("button", { name: HELP })).toBeNull();
+
+    await userEvent.setup().click(retryButton());
+
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    expect(screen.getByRole("button", { name: HELP })).toBeTruthy();
+  });
+
+  it("tries again after a press that found no context of the queue, and the next press reads", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    snapshotRead.mockResolvedValue(queueOf(refusedSale(FIRST, 1)));
+    mount();
+    await screen.findByText(READ_FAILED);
+    hasContext = false;
+    const user = userEvent.setup();
+
+    await user.click(retryButton());
+    await settleReads();
+
+    expect(snapshotRead).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(READ_FAILED)).toBeTruthy();
+    expect(retryButton().getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(retryButton());
+
+    hasContext = true;
+    await user.click(retryButton());
+
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    expect(snapshotRead).toHaveBeenCalledTimes(2);
+  });
+
+  it("moves the focus from the button to the title when an automatic read takes the notice off", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    snapshotRead.mockResolvedValue(queueOf(refusedSale(FIRST, 1)));
+    mount();
+    await screen.findByText(READ_FAILED);
+    act(() => retryButton().focus());
+
+    changeQueueFigures(3);
+
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    expect(screen.queryByText(READ_FAILED)).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+  });
+
+  it("does not pull the focus when an automatic read takes the notice off and the person is on another control", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    snapshotRead.mockResolvedValue(queueOf(refusedSale(FIRST, 1)));
+    mount();
+    await screen.findByText(READ_FAILED);
+    const other = document.createElement("input");
+    document.body.append(other);
+    try {
+      act(() => other.focus());
+
+      changeQueueFigures(3);
+
+      await waitFor(() => expect(cards()).toHaveLength(1));
+      await settleReads();
+      expect(document.activeElement).toBe(other);
+    } finally {
+      other.remove();
+    }
+  });
+
+  it("does not move the focus to the title when an automatic read takes the notice off and nothing had the focus", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    snapshotRead.mockResolvedValue(queueOf(refusedSale(FIRST, 1)));
+    mount();
+    await screen.findByText(READ_FAILED);
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    expect(document.activeElement).toBe(document.body);
+
+    changeQueueFigures(3);
+
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    await settleReads();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("keeps the notice and the focus on the button when the read fails again", async () => {

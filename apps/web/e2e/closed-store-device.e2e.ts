@@ -859,6 +859,13 @@ test.describe("descartar o que não foi enviado, no painel da loja encerrada", (
     await expect(queueSection(page)).toContainText(
       "Não foi possível conferir as alterações guardadas neste aparelho."
     );
+    await expect(queueSection(page)).not.toContainText("Recarregue");
+    await expect(
+      queueSection(page).getByRole("button", {
+        exact: true,
+        name: "Tentar novamente",
+      })
+    ).toBeVisible();
     await expect(discardOpener(page)).toHaveCount(0);
     await expect(page.getByText(DISCARDED)).toHaveCount(0);
     expect(await outboxCommands(page)).toEqual(expect.arrayContaining(queued));

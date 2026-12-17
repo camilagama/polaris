@@ -342,6 +342,30 @@ describe("Neste aparelho: a fila que não deu para conferir", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("quem foi a outro controle durante a leitura fica onde está", async () => {
+    const second = deferred<LogoutWorkspace[]>();
+    device.logoutWorkspaces
+      .mockImplementationOnce(unreadable)
+      .mockReturnValue(second.promise);
+    const user = userEvent.setup();
+    render(
+      <>
+        <ClosedQueueSection store={STORE} />
+        <button type="button">Outro controle</button>
+      </>
+    );
+    await user.click(await screen.findByRole("button", RETRY));
+    const other = screen.getByRole("button", { name: "Outro controle" });
+    await user.click(other);
+    expect(document.activeElement).toBe(other);
+
+    second.resolve([workspaceWith(0)]);
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toBe(QUEUE_EMPTY_TEXT);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.activeElement).toBe(other);
+  });
+
   describe("depois de um descarte que não pôde ser conferido", () => {
     async function discardUnread() {
       device.logoutWorkspaces

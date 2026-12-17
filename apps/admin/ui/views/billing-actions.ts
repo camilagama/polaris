@@ -58,6 +58,7 @@ import {
   WRITE_MAY_HAVE_HAPPENED,
 } from "../refund-words";
 import { limitText, writeMayHaveHappened } from "../refusal";
+import { textCount } from "../text-count";
 import type { RefundWindowView } from "../types";
 import { NO_PERSONAL_DATA } from "./privacy-form";
 import type { CaseChoice } from "./support-case";
@@ -270,15 +271,18 @@ export function billingActionsView(
       id: "cobranca-motivo-erro",
       tabindex: "-1",
     });
-    const counter = dom.el("p", {
-      class: "hint",
-      id: "cobranca-motivo-contador",
+    const { counter, count, warning } = textCount(
+      dom,
+      "cobranca-motivo",
+      "Motivo",
+      MAX_REASON_LENGTH
+    );
+    input.addEventListener("input", () => {
+      count(input.value);
+      error.textContent = "";
+      input.removeAttribute("aria-invalid");
     });
-    const count = () => {
-      counter.textContent = `${[...input.value.trim()].length} de ${MAX_REASON_LENGTH} caracteres`;
-    };
-    input.addEventListener("input", count);
-    count();
+    count(prefill);
     return {
       element: dom.el(
         "div",
@@ -287,6 +291,7 @@ export function billingActionsView(
         input,
         error,
         counter,
+        warning,
         dom.el(
           "p",
           { class: "hint", id: "cobranca-motivo-dica" },
