@@ -124,7 +124,8 @@ function useRetryFocus({
   const onFocus = useCallback(() => {
     held.current = true;
   }, []);
-  // the browser also blurs a control that is disabled or removed under the focus: that is not the person leaving it
+  // the browser also blurs a control that is disabled or removed under the focus, and the one that has it when the window
+  // loses the focus (another tab): in that blur `document.activeElement` is still the control, and none of these is the person leaving it
   const onBlur = useCallback((event: FocusEvent<HTMLButtonElement>) => {
     const target = event.currentTarget;
     if (

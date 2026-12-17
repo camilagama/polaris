@@ -288,6 +288,27 @@ describe("SignInPage: Tentar novamente do Google e o foco", () => {
     expect(document.activeElement).toBe(other);
   });
 
+  it("quem deixou Tentar novamente por outro controle não volta ao título quando a conexão cai", async () => {
+    await openWithGoogleOff();
+    act(() => {
+      retryButton().focus();
+    });
+    const other = otherControl();
+    act(() => {
+      other.focus();
+    });
+    act(() => {
+      other.blur();
+    });
+    expect(document.activeElement).toBe(document.body);
+
+    setOnLine(false);
+    await settle();
+
+    expect(screen.queryByRole("button", { name: GOOGLE_RETRY })).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("quem tocou sem ter o foco no botão não ganha foco nenhum quando a busca acaba", async () => {
     await openWithGoogleOff();
     const search = deferred<boolean>();
