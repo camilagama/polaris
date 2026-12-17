@@ -478,7 +478,7 @@ describe("recorrente e categoria de despesa em dúvida", () => {
     expect(listReads()).toBe(1);
   });
 
-  it("recorrente salva com 502: formulário aberto e sem sucesso", async () => {
+  it("recorrente salva com 502: formulário aberto, sem sucesso e a lista é relida uma vez", async () => {
     api.updateRule.mockRejectedValue(serverFault(502));
     const user = userEvent.setup();
     renderPage();
@@ -492,6 +492,6 @@ describe("recorrente e categoria de despesa em dúvida", () => {
     ).toBeTruthy();
     expect(text()).not.toContain("Recorrente atualizada.");
     expect(api.updateRule).toHaveBeenCalledTimes(1);
-    expect(listReads()).toBe(1);
+    await waitFor(() => expect(listReads()).toBe(2));
   });
 });
