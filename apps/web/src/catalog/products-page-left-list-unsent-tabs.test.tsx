@@ -209,8 +209,9 @@ describe("o produto sai da lista com algo sem enviar numa aba", () => {
 
     await screen.findByText(MISSING_TAB);
     expect(screen.getByRole("dialog")).toBeTruthy();
+    act(() => listing.setProducts([{ ...jacket, name: "Casaco", version: 2 }]));
     leaveList();
-    await expectNotice(LEFT_UNSAVED);
+    await expectNotice(LEFT_UNSAVED.replace("Jaqueta", "Casaco"));
   });
 
   it("nada digitado em nenhuma aba: o aviso fica sem a frase", async () => {

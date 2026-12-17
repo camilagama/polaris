@@ -295,7 +295,6 @@ function useLeftListNotice({
     draft,
     lastShownRef,
     onLeft,
-    unsentTabsRef,
     variantsDraft,
   ]);
 }
