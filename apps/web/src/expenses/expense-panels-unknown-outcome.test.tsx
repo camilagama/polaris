@@ -26,6 +26,7 @@ const api = vi.hoisted(() => ({
   createRule: vi.fn(),
   listRules: vi.fn(),
   renameCategory: vi.fn(),
+  restoreCategory: vi.fn(),
 }));
 const connection = { online: true };
 
@@ -38,6 +39,7 @@ vi.mock("../lib/orpc", () => ({
       createRule: api.createRule,
       listRules: api.listRules,
       renameCategory: api.renameCategory,
+      restoreCategory: api.restoreCategory,
     },
   },
 }));
@@ -204,13 +206,13 @@ async function renderRules() {
   api.listRules.mockClear();
 }
 
-function renderCategories() {
+function renderCategories(category = categoryOf()) {
   render(
     <ExpenseCategoriesPanel
       onReload={onReload}
       onUpsert={onUpsert}
       organizationId={organizationId}
-      state={{ categories: [categoryOf()], error: null, isLoading: false }}
+      state={{ categories: [category], error: null, isLoading: false }}
     />
   );
 }
@@ -451,6 +453,63 @@ describe("expense categories: a write that may have been saved", () => {
       await screen.findByText(expenseErrorMessage(failure, "category-archive"));
       expect(onReload).toHaveBeenCalledTimes(1);
       expect(api.archiveCategory).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each(DOUBTS)(
+    "restoring with %s reads the list once and the notice says it may have been saved",
+    async (_label, fault) => {
+      renderCategories(categoryOf({ status: "archived" }));
+      const failure = fault();
+      api.restoreCategory.mockRejectedValueOnce(failure);
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole("tab", { name: "Arquivadas" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Mais ações para Frete" })
+      );
+      await user.click(
+        await screen.findByRole("menuitem", {
+          hidden: true,
+          name: "Restaurar categoria Frete",
+        })
+      );
+
+      await screen.findByText(expenseErrorMessage(failure, "category-restore"));
+      expect(onReload).toHaveBeenCalledTimes(1);
+      expect(api.restoreCategory).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each(DOUBTS)(
+    "renaming with %s reads the list once, keeps the form open with what was typed and sends nothing again",
+    async (_label, fault) => {
+      renderCategories();
+      const failure = fault();
+      api.renameCategory.mockRejectedValueOnce(failure);
+      const user = userEvent.setup();
+
+      await user.click(
+        screen.getByRole("button", { name: "Mais ações para Frete" })
+      );
+      await user.click(
+        await screen.findByRole("menuitem", {
+          hidden: true,
+          name: "Renomear categoria Frete",
+        })
+      );
+      await user.type(await screen.findByLabelText("Rascunho"), "digitado");
+      await user.click(screen.getByRole("button", { name: "salvar" }));
+
+      const form = await screen.findByTestId("form");
+      await waitFor(() => {
+        expect(form.textContent).toContain(
+          expenseErrorMessage(failure, "category-rename")
+        );
+      });
+      expect(onReload).toHaveBeenCalledTimes(1);
+      expect(draftInput().value).toBe("digitado");
+      expect(api.renameCategory).toHaveBeenCalledTimes(1);
     }
   );
 });
