@@ -29,8 +29,8 @@ vi.mock("../lib/read-with-retry", () => ({
     read(new AbortController().signal),
 }));
 
-import { settleLateRead } from "../lib/late-read-test-support";
 import { StaticOrganizationProvider } from "../lib/current-organization";
+import { settleLateRead } from "../lib/late-read-test-support";
 import type { SaleCustomerLinkChange } from "./sale-customer-link-model";
 import { useSaleCustomerLink } from "./sale-customer-panel";
 
