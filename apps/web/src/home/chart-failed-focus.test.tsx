@@ -110,19 +110,31 @@ describe("o gráfico que não abriu perde o botão com a conexão", () => {
         expect(document.activeElement).toBe(other);
       });
 
-      it("a conexão volta: o botão reaparece e o foco na frase não cai no corpo", () => {
+      it("a conexão volta: o botão reaparece e o foco segue na mesma frase", () => {
         mount();
         act(() => retry().focus());
         setOnline(false);
-        expect(document.activeElement).toBe(sentence());
+        const focused = sentence();
+        expect(document.activeElement).toBe(focused);
 
         setOnline(true);
 
         expect(retry()).toBeTruthy();
+        expect(document.activeElement).toBe(focused);
         expect(document.activeElement).not.toBe(document.body);
-        expect(document.activeElement?.textContent).toContain(
-          "O gráfico não abriu."
-        );
+        expect(focused.textContent).toContain("O gráfico não abriu.");
+      });
+
+      it("quem tirou o foco do botão para o corpo e depois perde a conexão fica no corpo", () => {
+        mount();
+        act(() => retry().focus());
+        act(() => retry().blur());
+        expect(document.activeElement).toBe(document.body);
+
+        setOnline(false);
+
+        expect(screen.queryByRole("button", { name: RETRY })).toBeNull();
+        expect(document.activeElement).toBe(document.body);
       });
     });
   }

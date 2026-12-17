@@ -191,4 +191,74 @@ describe("useFocusTitleWhenGone", () => {
       screen.getByRole("heading", { name: "Lista" })
     );
   });
+
+  describe("com os eventos no bloco que guarda os controles, não em cada um", () => {
+    function Block({
+      busy = false,
+      visible,
+    }: {
+      busy?: boolean;
+      visible: boolean;
+    }) {
+      const focus = useFocusTitleWhenGone<HTMLHeadingElement>(visible);
+      const events = { onBlur: focus.onBlur, onFocus: focus.onFocus };
+      return (
+        <div>
+          <h1 ref={focus.title} tabIndex={-1}>
+            Lista
+          </h1>
+          <button type="button">Outro</button>
+          {visible ? (
+            <section aria-label="Bloco" {...events}>
+              <button disabled={busy} type="button">
+                Primeiro
+              </button>
+              <button type="button">Segundo</button>
+            </section>
+          ) : null}
+        </div>
+      );
+    }
+
+    it("o controle que o navegador desliga com o foco nele (o blur chega ao bloco com o alvo no botão) não solta a guarda: quando o bloco sai, o foco vai ao título", () => {
+      const { rerender } = render(<Block visible />);
+      const first = screen.getByRole("button", { name: "Primeiro" });
+      first.focus();
+      fireEvent.focus(first);
+      rerender(<Block busy visible />);
+      fireEvent.blur(screen.getByRole("button", { name: "Primeiro" }));
+      (document.activeElement as HTMLElement | null)?.blur();
+      rerender(<Block visible={false} />);
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "Lista" })
+      );
+    });
+
+    it("quem foi a outro controle do mesmo bloco continua guardado: se o bloco sai, o foco vai ao título", () => {
+      const { rerender } = render(<Block visible />);
+      const first = screen.getByRole("button", { name: "Primeiro" });
+      const second = screen.getByRole("button", { name: "Segundo" });
+      first.focus();
+      fireEvent.focus(first);
+      second.focus();
+      fireEvent.blur(first);
+      fireEvent.focus(second);
+      rerender(<Block visible={false} />);
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "Lista" })
+      );
+    });
+
+    it("quem saiu do bloco para outro lugar solta a guarda", () => {
+      const { rerender } = render(<Block visible />);
+      const first = screen.getByRole("button", { name: "Primeiro" });
+      const other = screen.getByRole("button", { name: "Outro" });
+      first.focus();
+      fireEvent.focus(first);
+      other.focus();
+      fireEvent.blur(first);
+      rerender(<Block visible={false} />);
+      expect(document.activeElement).toBe(other);
+    });
+  });
 });
