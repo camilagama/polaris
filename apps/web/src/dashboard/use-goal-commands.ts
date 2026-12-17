@@ -5,7 +5,11 @@ import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { rpcErrorCode } from "../lib/rpc-error";
 import { isLimitReached } from "../subscription/limit-help-model";
-import { type GoalAction, goalErrorMessage } from "./goal-errors";
+import {
+  type GoalAction,
+  goalErrorMessage,
+  isGoalWriteInDoubt,
+} from "./goal-errors";
 import type { GoalCreateInput, GoalEditInput } from "./goal-model";
 
 /** `limit`: the plan's limit refused the new goal; nothing changed, and the form keeps what was typed. */
@@ -13,11 +17,13 @@ export type GoalOutcome = "conflict" | "failed" | "limit" | "ok";
 
 /**
  * The commands of the goals panel, one at a time: the busy key disables the
- * buttons, and the result becomes a message. After anything but a plain failure
- * the list is read again, because the server settles goals when it reads them
- * and the answers of update and cancel carry no progress. The message of a
- * conflict is set only after that read, because it may say the list was updated
- * only when the read finished. Never throws.
+ * buttons, and the result becomes a message. After a conflict, a success or a
+ * write that may have been saved (no answer, a 5xx) the list is read again,
+ * because the server settles goals when it reads them and the answers of
+ * update and cancel carry no progress. The message of a conflict is set only
+ * after that read, because it may say the list was updated only when the read
+ * finished; the message of a write in doubt is set before it and stays. Never
+ * throws.
  */
 export function useGoalCommands(
   organizationId: string,
@@ -38,11 +44,13 @@ export function useGoalCommands(
       setFeedback(null);
       let outcome: GoalOutcome;
       let refusal: unknown;
+      let inDoubt = false;
       try {
         setFeedback({ kind: "success", text: await command() });
         outcome = "ok";
       } catch (caughtError) {
         refusal = caughtError;
+        inDoubt = isGoalWriteInDoubt(caughtError, action);
         if (isLimitReached(caughtError)) {
           outcome = "limit";
         } else {
@@ -56,7 +64,7 @@ export function useGoalCommands(
           });
         }
       }
-      if (outcome !== "failed") {
+      if (outcome !== "failed" || inDoubt) {
         const listRead = (await reload()) !== false;
         if (outcome === "conflict") {
           setFeedback({

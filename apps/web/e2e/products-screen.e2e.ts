@@ -1767,7 +1767,7 @@ test("produto que mudou em outro aparelho: diz que mudou e relê a lista (AC-2.8
     .fill(JACKET);
   await dialog.getByRole("button", { name: "Excluir produto" }).click();
   await expect(dialog.getByRole("alert")).toHaveText(
-    `“${JACKET}” mudou em outro aparelho. Atualize a lista e tente novamente.`
+    `“${JACKET}” mudou em outro aparelho. Confira e tente novamente.`
   );
 });
 

@@ -35,8 +35,8 @@ export const OPEN_EFFECT =
 const OPEN_REFUSED =
   "O atendimento não foi aberto: confira o motivo, as três listas, a data de recebimento (até hoje, no máximo um ano atrás) e a nota.";
 const OPEN_UNKNOWN =
-  "Não deu para confirmar se o atendimento foi aberto. Veja a lista de atendimentos de privacidade antes de abrir outro.";
-const LIST_LINK_TEXT = "Ver os atendimentos de privacidade";
+  "Não deu para confirmar se o atendimento foi aberto. Veja a lista em Pedidos de dados antes de abrir outro.";
+const LIST_LINK_TEXT = "Ver os pedidos de dados";
 
 interface Choice {
   id: string;
@@ -156,6 +156,7 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
 
   let chosen: Choice | null = null;
   let sending = false;
+  let submitted = false;
 
   const choose = (choice: Choice) => {
     chosen = choice;
@@ -223,6 +224,7 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
       return;
     }
     sending = true;
+    submitted = true;
     openButton.setAttribute("aria-disabled", "true");
     notice.status("Abrindo o atendimento de privacidade…");
     const answer = await api.post<OpenedPrivacyCase>(
@@ -305,14 +307,18 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
       `/api/organizations?${parameters.toString()}`
     );
     if (!answer.ok) {
-      notice.readFailed(PROBLEM_TEXT[answer.problem]);
+      if (!submitted) {
+        notice.readFailed(PROBLEM_TEXT[answer.problem]);
+      }
       return;
     }
     const found = Array.isArray(answer.data?.organizations)
       ? answer.data.organizations.find((item) => item.id === id)
       : undefined;
     if (found === undefined) {
-      notice.readFailed("Esta loja não foi encontrada.");
+      if (!submitted) {
+        notice.readFailed("Esta loja não foi encontrada.");
+      }
       return;
     }
     if (chosen?.id === id) {

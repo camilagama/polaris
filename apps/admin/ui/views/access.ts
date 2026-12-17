@@ -398,9 +398,27 @@ export function accessView(
     return false;
   };
 
+  const rereadButton = (read: () => Promise<void>) => {
+    let reading = false;
+    const element = control("Reler o atendimento", true, async () => {
+      if (reading) {
+        return;
+      }
+      reading = true;
+      element.setAttribute("aria-disabled", "true");
+      try {
+        await read();
+      } finally {
+        reading = false;
+        element.setAttribute("aria-disabled", String(busy));
+      }
+    });
+    return element;
+  };
+
   const reloadOrOfferAgain = async (
     message: AccessMessage,
-    again: () => void,
+    again: () => Promise<void>,
     failedText: string
   ) => {
     if (await hooks.reload(message)) {
@@ -408,25 +426,21 @@ export function accessView(
     }
     writing = false;
     leave();
-    dom.fill(stateBox, control("Reler o atendimento", true, again));
+    dom.fill(stateBox, rereadButton(again));
     notice.alert(failedText);
   };
 
   const reloadWith = (message: AccessMessage): Promise<void> =>
     reloadOrOfferAgain(
       message,
-      () => {
-        reloadWith({ kind: "alert", text: RELOAD_FAILED });
-      },
+      () => reloadWith({ kind: "alert", text: RELOAD_FAILED }),
       RELOAD_FAILED
     );
 
   const rereadHiddenPage = (): Promise<void> =>
     reloadOrOfferAgain(
       { kind: "success", text: REREAD_DONE },
-      () => {
-        rereadHiddenPage();
-      },
+      () => rereadHiddenPage(),
       HIDDEN_REREAD_FAILED
     );
 
@@ -518,9 +532,7 @@ export function accessView(
       notice.alert(ACCESS_UNKNOWN);
       dom.fill(
         actionBox,
-        control("Reler o atendimento", true, () => {
-          reloadWith({ kind: "alert", text: ACCESS_UNKNOWN });
-        })
+        rereadButton(() => reloadWith({ kind: "alert", text: ACCESS_UNKNOWN }))
       );
       return;
     }
@@ -629,9 +641,7 @@ export function accessView(
       notice.alert(END_UNKNOWN);
       dom.fill(
         actionBox,
-        control("Reler o atendimento", true, () => {
-          reloadWith({ kind: "alert", text: END_UNKNOWN });
-        })
+        rereadButton(() => reloadWith({ kind: "alert", text: END_UNKNOWN }))
       );
       return;
     }
@@ -716,9 +726,7 @@ export function accessView(
     dom.fill(
       stateBox,
       dom.el("p", {}, HIDDEN_PAGE),
-      control("Reler o atendimento", true, () => {
-        rereadHiddenPage();
-      })
+      rereadButton(rereadHiddenPage)
     );
   };
   dom.document.defaultView?.addEventListener("pagehide", onHide);

@@ -88,6 +88,15 @@ export function editNotice(
   return changed ? `${saved} ${missing}` : missing;
 }
 
+/**
+ * What the page says when the product of an open dialog is no longer in the list (changed on another device). The
+ * name is the last one the list showed, not the one being typed.
+ */
+export function leftListNotice(name: string | null, unsaved: boolean): string {
+  const said = `${name === null ? "Este produto" : `“${name}”`} mudou em outro aparelho e saiu desta lista.`;
+  return unsaved ? `${said} Suas alterações não foram salvas.` : said;
+}
+
 /** Read with "Importar planilha" while it is off for lack of connection. */
 const IMPORT_OFFLINE_REASON_ID = "products-import-offline-reason";
 

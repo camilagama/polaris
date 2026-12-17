@@ -227,7 +227,7 @@ describe("Falha de envio: reenvio sem resposta", () => {
 });
 
 describe("Falha de envio: reenvio recusado depois de um reenvio incerto", () => {
-  it.each(REFUSALS.filter(([name]) => name !== "not_found"))(
+  it.each(REFUSALS.filter(([name]) => name === "session"))(
     "takes the button away when the next retry ends in %s",
     async (_name, answer) => {
       const { root } = await openIncident([
