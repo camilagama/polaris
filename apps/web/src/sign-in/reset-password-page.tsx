@@ -184,6 +184,7 @@ export function ResetPasswordForm({
           {RESET_BUTTON}
         </SubmitButton>
       </form>
+      {alert === RESET_UNCONFIRMED ? <BackToSignIn /> : null}
     </EntryScreen>
   );
 }

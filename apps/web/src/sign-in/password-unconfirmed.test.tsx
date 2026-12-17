@@ -284,6 +284,44 @@ describe("Redefinir senha em dúvida", () => {
     expect(screen.queryByText(RESET_UNCONFIRMED)).toBeNull();
   });
 
+  it("na dúvida, 'Voltar para a entrada' fica sob o formulário e leva à entrada", async () => {
+    render(<ResetPasswordForm siteKey="k" token={LINK_TOKEN} />);
+    expect(screen.queryByRole("link", { name: BACK_TO_SIGN_IN })).toBeNull();
+    await resetSend(answer(500));
+    const back = screen.getByRole("link", { name: BACK_TO_SIGN_IN });
+    expect(back.getAttribute("href")).toBe("/entrar");
+    expect(document.querySelector("form")?.compareDocumentPosition(back)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it.each(BEFORE_WRITE_CODES)(
+    "503 %s: sem 'Voltar para a entrada'",
+    async (code) => {
+      render(<ResetPasswordForm siteKey="k" token={LINK_TOKEN} />);
+      await resetSend(answer(503, code));
+      expect(
+        screen.getByText(failureText("unavailable", "reset"))
+      ).toBeTruthy();
+      expect(screen.queryByRole("link", { name: BACK_TO_SIGN_IN })).toBeNull();
+    }
+  );
+
+  it("429: sem 'Voltar para a entrada'", async () => {
+    render(<ResetPasswordForm siteKey="k" token={LINK_TOKEN} />);
+    await resetSend(answer(429, "auth_rate_limited"));
+    expect(screen.getByText(TOO_MANY_TRIES)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: BACK_TO_SIGN_IN })).toBeNull();
+  });
+
+  it("dúvida e depois outro aviso: o link some", async () => {
+    render(<ResetPasswordForm siteKey="k" token={LINK_TOKEN} />);
+    await resetSend(answer(500));
+    await resetSend(answer(429, "auth_rate_limited"));
+    expect(screen.queryByText(RESET_UNCONFIRMED)).toBeNull();
+    expect(screen.queryByRole("link", { name: BACK_TO_SIGN_IN })).toBeNull();
+  });
+
   it("dúvida e depois o link recusado: a tela do link diz que a senha nova pode já valer, com os botões de sempre", async () => {
     render(<ResetPasswordForm siteKey="k" token={LINK_TOKEN} />);
     await resetSend(answer(0));
