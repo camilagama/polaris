@@ -608,6 +608,7 @@ function SubscriptionScreen({ organizationId }: { organizationId: string }) {
               organizationId={organizationId}
               outcome={outcome}
               plan={plan}
+              title={retryFocus.title}
             />
             {showOffer && !choosing ? <ProTeaser plan={plan} /> : null}
           </PlanCard>
