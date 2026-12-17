@@ -38,7 +38,7 @@ export function useCommandRunner() {
   // the command (or the clearing of the notice) the notice belongs to, and the sentence a conflict gets once the read ended
   const generation = useRef(0);
   const rereadText = useRef<{ generation: number; text: string } | null>(null);
-  const inDoubt = useRef(false);
+  const inDoubt = useRef<boolean>(false);
 
   const clearFeedback = useCallback(() => {
     generation.current += 1;
