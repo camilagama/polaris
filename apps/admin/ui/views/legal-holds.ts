@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT } from "../api";
+import { PROBLEM_TEXT, type Problem } from "../api";
 import type { ScreenTools } from "../app";
 import { tableRow } from "../blocks";
 import { focusAdded } from "../focus-added";
@@ -12,6 +12,11 @@ const PAGE_SIZE = "25";
 export const NO_HOLDS = "Nenhuma loja com trava legal.";
 const HOLDS_READ_ONLY =
   "Só leitura. Pôr, mudar a data de revisão e liberar a trava são ações de um atendimento de privacidade aberto da loja, na aba Apagamento e trava legal.";
+
+const NOT_SOLVED_BY_READING: ReadonlySet<Problem> = new Set<Problem>([
+  "forbidden",
+  "session",
+]);
 
 const STORE_LINK_TEXT = "Ver loja";
 const STORE_CELL_TEXT = "Loja da trava";
@@ -42,6 +47,16 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
     "button",
     { class: "secondary", hidden: "", type: "button" },
     "Carregar mais"
+  );
+  const rereadButton = dom.el(
+    "button",
+    {
+      "aria-disabled": "false",
+      class: "secondary",
+      hidden: "",
+      type: "button",
+    },
+    "Reler as travas"
   );
   const rows = dom.el("tbody");
   const nextStep = dom.el(
@@ -75,6 +90,7 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
   let next: string | null = null;
   let shown = 0;
   let loading = false;
+  let rereadAttached = false;
 
   const storeCell = (hold: LegalHoldSummary) => {
     const path = storePath(hold.organizationId);
@@ -116,34 +132,20 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
       hold.reviewDue ? `Vigente · ${REVIEW_DUE}` : "Vigente",
     ]);
 
-  const load = async (
-    after: string | null,
-    fail: (text: string) => void = notice.alert
-  ) => {
-    const query = after === null ? "" : `&after=${encodeURIComponent(after)}`;
-    loading = true;
-    moreButton.setAttribute("aria-disabled", "true");
-    notice.status("Buscando travas legais…");
-    const answer = await api.get<LegalHoldPage>(
-      `/api/legal-holds?limit=${PAGE_SIZE}${query}`
-    );
-    loading = false;
-    moreButton.setAttribute("aria-disabled", "false");
-    if (!answer.ok) {
-      fail(PROBLEM_TEXT[answer.problem]);
-      return;
-    }
-    if (!Array.isArray(answer.data?.holds)) {
-      fail(PROBLEM_TEXT.failed);
-      return;
-    }
-    const added = answer.data.holds.map(row);
+  const setLoading = (value: boolean) => {
+    loading = value;
+    const flag = value ? "true" : "false";
+    moreButton.setAttribute("aria-disabled", flag);
+    rereadButton.setAttribute("aria-disabled", flag);
+  };
+
+  const showPage = (data: LegalHoldPage) => {
+    const added = data.holds.map(row);
     rows.append(...added);
     shown += added.length;
-    next = typeof answer.data.next === "string" ? answer.data.next : null;
-    const dueCount = answer.data.dueForReview;
-    if (typeof dueCount === "number" && dueCount > 0) {
-      due.textContent = dueText(dueCount);
+    next = typeof data.next === "string" ? data.next : null;
+    if (typeof data.dueForReview === "number" && data.dueForReview > 0) {
+      due.textContent = dueText(data.dueForReview);
       due.removeAttribute("hidden");
     }
     if (shown > 0) {
@@ -156,12 +158,63 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
     } else {
       moreButton.removeAttribute("hidden");
     }
-    const count = shown === 0 ? NO_HOLDS : countText(shown, next !== null);
-    if (after === null) {
-      notice.status(count);
-    } else {
-      focusAdded({ added, moreButton, notice, text: count });
+    return added;
+  };
+
+  const pageOrProblem = (
+    answer:
+      | { data: Partial<LegalHoldPage> | null | undefined; ok: true }
+      | { ok: false; problem: Problem }
+  ): LegalHoldPage | Problem => {
+    if (!answer.ok) {
+      return answer.problem;
     }
+    return Array.isArray(answer.data?.holds)
+      ? (answer.data as LegalHoldPage)
+      : "failed";
+  };
+
+  const countSaid = (
+    after: string | null,
+    automatic: boolean,
+    added: HTMLElement[]
+  ) => {
+    const text = shown === 0 ? NO_HOLDS : countText(shown, next !== null);
+    if (after !== null) {
+      focusAdded({ added, moreButton, notice, text });
+    } else if (automatic) {
+      notice.status(text);
+    } else {
+      notice.success(text);
+    }
+  };
+
+  const load = async (after: string | null, automatic = false) => {
+    const query = after === null ? "" : `&after=${encodeURIComponent(after)}`;
+    setLoading(true);
+    notice.status("Buscando travas legais…");
+    const answer = await api.get<LegalHoldPage>(
+      `/api/legal-holds?limit=${PAGE_SIZE}${query}`
+    );
+    setLoading(false);
+    const page = pageOrProblem(answer);
+    if (typeof page === "string") {
+      if (after === null) {
+        if (NOT_SOLVED_BY_READING.has(page)) {
+          rereadButton.setAttribute("hidden", "");
+        } else {
+          if (!rereadAttached) {
+            rereadAttached = true;
+            section.append(rereadButton);
+          }
+          rereadButton.removeAttribute("hidden");
+        }
+      }
+      (automatic ? notice.readFailed : notice.alert)(PROBLEM_TEXT[page]);
+      return;
+    }
+    rereadButton.setAttribute("hidden", "");
+    countSaid(after, automatic, showPage(page));
   };
 
   moreButton.addEventListener("click", () => {
@@ -170,8 +223,13 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
     }
   });
 
-  load(null, notice.readFailed);
-  return dom.el(
+  rereadButton.addEventListener("click", () => {
+    if (!loading) {
+      load(null);
+    }
+  });
+
+  const section = dom.el(
     "section",
     { "aria-labelledby": "retencoes-titulo", class: "area" },
     dom.el("h2", { id: "retencoes-titulo" }, "Travas legais vigentes"),
@@ -183,4 +241,6 @@ export function legalHoldsView(tools: ScreenTools): HTMLElement {
     dom.el("div", { class: "results" }, list),
     moreButton
   );
+  load(null, true);
+  return section;
 }

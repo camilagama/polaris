@@ -155,6 +155,12 @@ const SCREENS: Readonly<Record<string, (tools: ScreenTools) => HTMLElement[]>> =
           ],
   };
 
+/** Failures that reading `/api/whoami` again does not fix: no button for them. */
+const NOT_FIXED_BY_READING: ReadonlySet<string> = new Set([
+  "forbidden",
+  "session",
+]);
+
 /**
  * One screen of the Admin (corte admin-v2, Parte 1): who is signed in, then what this screen shows to this operator's
  * capabilities. Hiding something is only for the operator's sake: every route asks for its capability again (AC-C1).
@@ -173,36 +179,78 @@ export async function mountAdmin(
   const api = createApi(fetchJson);
   const notice = createNotice(dom);
   const main = dom.el("div", { class: "areas" });
-  dom.fill(root, notice.element, main);
-
-  notice.status("Carregando…");
-  const who = await api.get<WhoAmI>("/api/whoami");
-  if (!who.ok) {
-    notice.alert(PROBLEM_TEXT[who.problem]);
-    return;
-  }
-  notice.clear();
-  // the operator's own e-mail is the only one the page shows (AC-6 of the v1), in the menu of the account
-  if (operator !== null) {
-    operator.textContent =
-      who.data.principal.emailSnapshot ?? who.data.principal.id;
-  }
-
   const screen = SCREENS[context.screen];
-  if (screen === undefined) {
-    notice.alert(PROBLEM_TEXT.failed);
-    return;
-  }
-  dom.fill(
-    main,
-    ...screen({
-      api,
-      can: (capability) => who.data.capabilities.includes(capability),
-      context,
-      dom,
-      navigate,
-      now,
-      who: who.data,
-    })
-  );
+  let identifying = false;
+  let retry: HTMLButtonElement | null = null;
+
+  const offerRetry = (offered: boolean) => {
+    if (!offered) {
+      dom.fill(root, notice.element, main);
+      return;
+    }
+    if (retry === null) {
+      retry = dom.el(
+        "button",
+        { class: "secondary", type: "button" },
+        "Tentar de novo"
+      );
+      retry.addEventListener("click", () => {
+        if (!identifying) {
+          identify(true);
+        }
+      });
+    }
+    retry.setAttribute("aria-disabled", "false");
+    dom.fill(root, notice.element, retry, main);
+  };
+
+  const identify = async (askedByPerson: boolean) => {
+    identifying = true;
+    retry?.setAttribute("aria-disabled", "true");
+    notice.status("Carregando…");
+    const who = await api.get<WhoAmI>("/api/whoami");
+    identifying = false;
+    if (!who.ok) {
+      offerRetry(
+        screen !== undefined && !NOT_FIXED_BY_READING.has(who.problem)
+      );
+      notice.alert(PROBLEM_TEXT[who.problem]);
+      return;
+    }
+    offerRetry(false);
+    notice.clear();
+    // the operator's own e-mail is the only one the page shows (AC-6 of the v1), in the menu of the account
+    if (operator !== null) {
+      operator.textContent =
+        who.data.principal.emailSnapshot ?? who.data.principal.id;
+    }
+    if (screen === undefined) {
+      notice.alert(PROBLEM_TEXT.failed);
+      return;
+    }
+    dom.fill(
+      main,
+      ...screen({
+        api,
+        can: (capability) => who.data.capabilities.includes(capability),
+        context,
+        dom,
+        navigate,
+        now,
+        who: who.data,
+      })
+    );
+    if (askedByPerson) {
+      const title = main.querySelector("h2");
+      if (title !== null) {
+        if (!title.hasAttribute("tabindex")) {
+          title.setAttribute("tabindex", "-1");
+        }
+        title.focus();
+      }
+    }
+  };
+
+  offerRetry(false);
+  await identify(false);
 }
