@@ -123,6 +123,10 @@ function useCategoryCommands({
   const { busy, clearFeedback, feedback, rereadConfirmer, run } =
     useCommandRunner();
 
+  const readAfterDoubt = useCallback(async () => {
+    await onReload();
+  }, [onReload]);
+
   const settle = useCallback(
     async (outcome: CommandOutcome) => {
       const confirmReread = rereadConfirmer();
@@ -145,9 +149,9 @@ function useCategoryCommands({
           });
           onUpsert(created, "create");
           return `Categoria “${created.name}” adicionada.`;
-        })
+        }, undefined, readAfterDoubt)
       ),
-    [onUpsert, organizationId, run, settle]
+    [onUpsert, organizationId, readAfterDoubt, run, settle]
   );
 
   const rename = useCallback(
@@ -162,9 +166,9 @@ function useCategoryCommands({
           });
           onUpsert(result.category, "update");
           return `Categoria “${result.category.name}” renomeada.`;
-        })
+        }, undefined, readAfterDoubt)
       ),
-    [onUpsert, organizationId, run, settle]
+    [onUpsert, organizationId, readAfterDoubt, run, settle]
   );
 
   const toggle = useCallback(
@@ -185,11 +189,13 @@ function useCategoryCommands({
               : await orpcClient.expense.restoreCategory(input);
             onUpsert(result.category, "update");
             return `Categoria “${result.category.name}” ${archiving ? "arquivada" : "restaurada"}.`;
-          }
+          },
+          undefined,
+          readAfterDoubt
         )
       );
     },
-    [onUpsert, organizationId, run, settle]
+    [onUpsert, organizationId, readAfterDoubt, run, settle]
   );
 
   return { busy, clearFeedback, create, feedback, rename, toggle };
