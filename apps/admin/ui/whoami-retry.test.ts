@@ -16,12 +16,17 @@ import {
   screenContext,
 } from "./test-page";
 
-/** The screen used here asks nothing after the identification, so no later read can move the focus. */
+/**
+ * The screen used here asks nothing after the identification, so no later read can move the focus. The one test that
+ * counts how many times the screen is mounted uses Início, which reads once each time it is mounted.
+ */
 
 const SETTINGS = screenContext({ screen: "configuracoes" });
+const READING = screenContext({ screen: "inicio" });
 const OFFLINE = () => new TypeError("offline");
 const DOWN = () => json({ error: "unavailable" }, 503);
 const WHOAMI = "/api/whoami";
+const SUPPORT_CASES_READ = /^\/api\/support-cases\?/;
 
 function held() {
   let release: (answer: Response) => void = () => undefined;
@@ -64,12 +69,16 @@ describe("o botão repete só a leitura da identificação", () => {
       [],
       OFFLINE(),
       undefined,
-      SETTINGS
+      READING
     );
-    queue.push(json(OWNER));
+    queue.push(json(OWNER), json({ cases: [], next: null }));
     retryOf(root)?.click();
     await flush();
-    expect(calls.map((call) => call.path)).toEqual([WHOAMI, WHOAMI]);
+    expect(calls.map((call) => call.path)).toEqual([
+      WHOAMI,
+      WHOAMI,
+      expect.stringMatching(SUPPORT_CASES_READ),
+    ]);
     expect(operator.textContent).toBe("dona@polaris.example");
     expect(retryOf(root)).toBeUndefined();
     expect(alertOf(root)).toBeUndefined();

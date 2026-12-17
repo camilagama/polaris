@@ -20,6 +20,7 @@ import {
   selectProfileChoice,
   updateItem,
 } from "./sale-form-model";
+import { saleItemSearchId } from "./sale-variant-picker";
 
 const mocks = vi.hoisted(() => ({
   confirm: vi.fn(),
@@ -89,7 +90,7 @@ function seedReadySale() {
   });
 }
 
-async function mountLockedSale() {
+async function mountLockedSale(afterSubmit?: () => void) {
   const view = render(
     <StaticOrganizationProvider organization={ORGANIZATION}>
       <SalePage />
@@ -111,6 +112,7 @@ async function mountLockedSale() {
   fireEvent.submit(form);
   // The browser releases the focus of a control that turns disabled while the request is in flight; happy-dom keeps it.
   (document.activeElement as HTMLElement | null)?.blur();
+  afterSubmit?.();
   await screen.findByText("Venda não confirmada");
   return view;
 }
@@ -118,6 +120,22 @@ async function mountLockedSale() {
 function tap(button: HTMLElement) {
   button.focus();
   fireEvent.click(button);
+}
+
+function searchFields(): HTMLInputElement[] {
+  return Array.from(
+    document.querySelectorAll<HTMLInputElement>('input[id^="sale-item-"]')
+  ).filter((field) => SEARCH_ID.test(field.id));
+}
+
+// happy-dom keeps the focus on the submit button that turned disabled, so the page body is reached by way of a
+// field that is focused and then removed.
+function releaseFocusToBody() {
+  const field = document.createElement("input");
+  document.body.append(field);
+  field.focus();
+  field.remove();
+  expect(document.activeElement).toBe(document.body);
 }
 
 function noticeBox(): HTMLElement {
@@ -146,6 +164,11 @@ afterEach(() => {
 describe("o foco no descarte da venda não confirmada", () => {
   it("a chegada do aviso leva o foco a ele quando estava no botão de enviar", async () => {
     await mountLockedSale();
+    await waitFor(() => expect(document.activeElement).toBe(noticeBox()));
+  });
+
+  it("a chegada do aviso leva o foco a ele quando o foco estava no corpo da página", async () => {
+    await mountLockedSale(releaseFocusToBody);
     await waitFor(() => expect(document.activeElement).toBe(noticeBox()));
   });
 
@@ -190,5 +213,10 @@ describe("o foco no descarte da venda não confirmada", () => {
       const active = document.activeElement as HTMLElement | null;
       expect(active?.id).toMatch(SEARCH_ID);
     });
+    const blank = searchFields();
+    expect(blank).toHaveLength(1);
+    expect(blank[0]?.value).toBe("");
+    expect(document.activeElement).toBe(blank[0]);
+    expect(blank[0]?.id).not.toBe(saleItemSearchId("d1"));
   });
 });

@@ -1,5 +1,5 @@
 import type { Api } from "../api";
-import { PROBLEM_TEXT, type Problem } from "../api";
+import { NOT_FIXED_BY_READING, PROBLEM_TEXT } from "../api";
 import { facts, table } from "../blocks";
 import { type Dom, storeName } from "../dom";
 import {
@@ -27,12 +27,6 @@ export interface DiagnosticsView {
 }
 
 const NO_VALUE = "—";
-/** Reading again fixes a read that failed on the way; it does not fix a store that is not there or a refusal. */
-const NOT_FIXED_BY_READING: ReadonlySet<Problem> = new Set([
-  "forbidden",
-  "not_found",
-  "session",
-]);
 /** The one situation that stays quiet on a phone (`quota-ok`); any other, an unknown one too, is one to read. */
 const OK_STATUS = "ok";
 
