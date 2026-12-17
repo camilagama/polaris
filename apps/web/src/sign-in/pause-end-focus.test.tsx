@@ -130,6 +130,18 @@ describe("Trocar senha: o fim da pausa por tempo", () => {
     expect(document.activeElement).toBe(submitButton());
   });
 
+  it("com o foco perdido por um clique numa área sem foco, o foco vai para Trocar senha", async () => {
+    await pause();
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+
+    advance(PAUSE_MS);
+
+    expect(screen.queryByText(changePausedText(PAUSE_MINUTES))).toBeNull();
+    expect(submitButton().getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(submitButton());
+  });
+
   it("com o foco em outro controle, o fim da pausa não o tira de lá", async () => {
     await pause();
     field("new-password").focus();

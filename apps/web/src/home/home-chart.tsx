@@ -1,5 +1,6 @@
 import { Money as DomainMoney } from "@polaris/domain/money/money";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { cn } from "@/lib/utils";
 import { BlockSkeleton } from "@/ui/block-skeleton";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
@@ -96,15 +97,23 @@ function reloadPage() {
 
 export function ChartFailed() {
   const online = useConnectionOnline();
-  return online ? (
+  const { onBlur, onFocus, title } =
+    useFocusTitleWhenGone<HTMLParagraphElement>(online);
+  return (
     <div className="grid justify-items-start gap-2">
-      <p className={SUPPORT_CLASS}>O gráfico não abriu.</p>
-      <RetryButton onClick={reloadPage} />
+      <p
+        className={cn(SUPPORT_CLASS, "focus-ring rounded-sm")}
+        ref={title}
+        tabIndex={-1}
+      >
+        {online
+          ? "O gráfico não abriu."
+          : "O gráfico abre quando a conexão voltar. Os números estão abaixo."}
+      </p>
+      {online ? (
+        <RetryButton onBlur={onBlur} onClick={reloadPage} onFocus={onFocus} />
+      ) : null}
     </div>
-  ) : (
-    <p className={SUPPORT_CLASS}>
-      O gráfico abre quando a conexão voltar. Os números estão abaixo.
-    </p>
   );
 }
 

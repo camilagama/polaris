@@ -119,6 +119,25 @@ describe("o aviso de pagamento não confirmado sai e o foco não cai no corpo da
     expect(document.activeElement).toBe(document.getElementById("conteudo"));
   });
 
+  it.each([
+    ["Meta", { metaKey: true }],
+    ["Shift", { shiftKey: true }],
+    ["Alt", { altKey: true }],
+    ["o botão do meio", { button: 1 }],
+  ])(
+    "%s+clique no link não navega: o aviso sai e o foco vai a #conteudo",
+    (_name, init) => {
+      const view = render(<Screen facts={inGrace} />);
+      const open = link();
+      open.addEventListener("click", (event) => event.preventDefault());
+      open.focus();
+      fireEvent.click(open, init);
+      view.rerender(<Screen facts={paid} />);
+      settle();
+      expect(document.activeElement).toBe(document.getElementById("conteudo"));
+    }
+  );
+
   it("voltar da Assinatura: o link usado antes não suprime o foco da nova visita", () => {
     const view = render(<Screen facts={inGrace} />);
     const open = link();

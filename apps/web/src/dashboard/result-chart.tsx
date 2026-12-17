@@ -1,4 +1,5 @@
 import { useCallback, useId, useMemo } from "react";
+import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
@@ -59,18 +60,23 @@ function reloadPage() {
 /** The text of the Resultado when the chart does not open: the totals sit above the chart and the table below it. */
 export function ChartFailed() {
   const online = useConnectionOnline();
-  return online ? (
+  const { onBlur, onFocus, title } =
+    useFocusTitleWhenGone<HTMLParagraphElement>(online);
+  return (
     <div className="grid justify-items-start gap-2">
-      <p className={SUPPORT_CLASS}>
-        O gráfico não abriu. Os totais estão acima e a tabela, abaixo.
+      <p
+        className={cn(SUPPORT_CLASS, "focus-ring rounded-sm")}
+        ref={title}
+        tabIndex={-1}
+      >
+        {online
+          ? "O gráfico não abriu. Os totais estão acima e a tabela, abaixo."
+          : "O gráfico abre quando a conexão voltar. Os totais estão acima e a tabela, abaixo."}
       </p>
-      <RetryButton onClick={reloadPage} />
+      {online ? (
+        <RetryButton onBlur={onBlur} onClick={reloadPage} onFocus={onFocus} />
+      ) : null}
     </div>
-  ) : (
-    <p className={SUPPORT_CLASS}>
-      O gráfico abre quando a conexão voltar. Os totais estão acima e a tabela,
-      abaixo.
-    </p>
   );
 }
 
