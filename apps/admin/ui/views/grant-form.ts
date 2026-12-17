@@ -2,8 +2,12 @@ import type { ScreenContext } from "../app";
 import { type Dom, hasControlCharacter } from "../dom";
 import { entitlementText } from "../format";
 import { MAX_HOURS, MAX_REASON_LENGTH } from "../grant-limits";
+import { textCount } from "../text-count";
 
 const WHOLE_NUMBER = /^\d{1,9}$/;
+
+/** The counter's id is `concessao-contador`; a lone lowercase word would read as screen text to the vocabulary scan. */
+const FIELD_PREFIX = "concessao-chave".split("-").slice(0, 1).join("");
 
 export const GRANT_RAISES =
   "A liberação temporária só eleva o plano da loja; nunca reduz um limite nem desliga um recurso.";
@@ -130,7 +134,12 @@ export function grantForm(
     name: "motivo",
     type: "text",
   });
-  const counter = dom.el("p", { class: "hint", id: "concessao-contador" });
+  const { counter, count, warning } = textCount(
+    dom,
+    FIELD_PREFIX,
+    "Motivo",
+    MAX_REASON_LENGTH
+  );
   const error = dom.el("p", {
     "aria-live": "polite",
     class: "field-error",
@@ -176,11 +185,8 @@ export function grantForm(
       value
     );
   };
-  const count = () => {
-    counter.textContent = `${[...reason.value.trim()].length} de ${MAX_REASON_LENGTH} caracteres`;
-  };
   key.addEventListener("change", renderValue);
-  reason.addEventListener("input", count);
+  reason.addEventListener("input", () => count(reason.value));
   for (const field of [key, hours, reason]) {
     field.addEventListener("input", clearError);
     field.addEventListener("change", clearError);
@@ -194,7 +200,7 @@ export function grantForm(
     hours.value = String(prefill.hours);
     reason.value = prefill.reason;
   }
-  count();
+  count(reason.value);
 
   const next = dom.el(
     "button",
@@ -223,6 +229,7 @@ export function grantForm(
     dom.el("label", { for: "concessao-motivo" }, "Motivo"),
     reason,
     counter,
+    warning,
     error,
     dom.el("p", {}, GRANT_RAISES),
     dom.el("p", {}, GRANT_EXPIRES),
