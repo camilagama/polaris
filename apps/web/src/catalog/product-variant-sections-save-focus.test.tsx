@@ -322,6 +322,35 @@ describe.each(KINDS)(
         )
       );
     });
+
+    it("salvando pelo botão, se o botão saiu da tela, o foco vai ao título da seção", async () => {
+      const gate = held(
+        () =>
+          answer(configurationOf(2, [{ listPrice: "49,90", sku: "AAA" }, {}])),
+        kind.mock
+      );
+      render(
+        <Host
+          Component={kind.Component}
+          initial={configurationOf(1, [{}, {}])}
+        />
+      );
+      fireEvent.change(screen.getByLabelText(kind.field(1)), {
+        target: { value: kind.typed },
+      });
+      const button = screen.getByRole("button", { name: kind.button });
+      button.focus();
+      fireEvent.click(button);
+      await waitFor(() => expect(button.hasAttribute("disabled")).toBe(true));
+      expectLost();
+      act(() => button.remove());
+      await gate.finish();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("heading", { name: kind.title })
+        )
+      );
+    });
   }
 );
 
