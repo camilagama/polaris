@@ -1,6 +1,7 @@
 import ChevronRightIcon from "lucide-react/dist/esm/icons/chevron-right";
 import UserRoundIcon from "lucide-react/dist/esm/icons/user-round";
 import { Fragment, type ReactElement, type ReactNode } from "react";
+import type { LoadMoreTitleFocus } from "@/lib/use-load-more-focus";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { ListBlock } from "@/ui/list-block";
@@ -166,16 +167,21 @@ function RowBody({ chevron, row }: { chevron: boolean; row: HistoryRow }) {
   );
 }
 
+/** What the page needs to know of the focus on a link of the list, to take it to the title when the connection drops and the link goes. */
+export type LinkFocus = LoadMoreTitleFocus;
+
 /**
  * One sale. With a connection the whole row is the link to the detail (its touch area is the row, the focus ring
  * is drawn inside it because the card clips); without one there is no detail to open (it is read from the
  * server), so the row is plain text.
  */
 function HistoryItem({
+  linkFocus,
   offline,
   onOpen,
   row,
 }: {
+  linkFocus?: LinkFocus | undefined;
   offline: boolean;
   onOpen?: ((saleId: string) => void) | undefined;
   row: HistoryRow;
@@ -190,6 +196,7 @@ function HistoryItem({
         <a
           className={`${ROW} focus-ring hover:bg-muted/60 focus-visible:-outline-offset-3`}
           href={row.detailHref}
+          onBlur={linkFocus?.onBlur}
           onClick={
             onOpen === undefined
               ? undefined
@@ -199,6 +206,7 @@ function HistoryItem({
                   }
                 }
           }
+          onFocus={linkFocus?.onFocus}
         >
           <RowBody chevron row={row} />
         </a>
@@ -263,6 +271,7 @@ export function SaleHistoryNoRows({
 export function SaleHistoryList({
   count = "",
   footer,
+  linkFocus,
   loadMore,
   offline,
   onOpen,
@@ -271,6 +280,7 @@ export function SaleHistoryList({
 }: {
   count?: string;
   footer?: ReactElement | undefined;
+  linkFocus?: LinkFocus | undefined;
   /** The "Carregar mais" button: it goes in the frame, after the last row and before the total. */
   loadMore?: ReactElement | null | undefined;
   offline: boolean;
@@ -286,7 +296,13 @@ export function SaleHistoryList({
       title={title}
     >
       {rows.map((row) => (
-        <HistoryItem key={row.id} offline={offline} onOpen={onOpen} row={row} />
+        <HistoryItem
+          key={row.id}
+          linkFocus={linkFocus}
+          offline={offline}
+          onOpen={onOpen}
+          row={row}
+        />
       ))}
       {loadMore ? <ListBlock.More>{loadMore}</ListBlock.More> : null}
       {footer}

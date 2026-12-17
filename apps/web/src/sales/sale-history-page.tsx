@@ -47,7 +47,11 @@ import { SavedSalesCard } from "./offline-sale-panels";
 import { sessionStorageOrNull } from "./sale-attempt-storage";
 import { HistoryEmptyCard, HistoryNothingYet } from "./sale-history-empty";
 import { HistoryFiltersBar } from "./sale-history-filters";
-import { SaleHistoryList, SaleHistoryNoRows } from "./sale-history-list";
+import {
+  type LinkFocus,
+  SaleHistoryList,
+  SaleHistoryNoRows,
+} from "./sale-history-list";
 import {
   emptyHistoryFilters,
   type HistoryFilters,
@@ -82,7 +86,7 @@ const RESULT_LINK_CLASS = cn(
 );
 
 /** "Ver o resultado deste período": a line of its own under the pills, since everything in the row of the pills filters. */
-function ResultLink({ period }: { period: Period }) {
+function ResultLink({ focus, period }: { focus: LinkFocus; period: Period }) {
   const handleClick = useCallback(
     () => navigateInApp("/dashboard", { [RESULT_PERIOD_STATE]: period }),
     [period]
@@ -92,7 +96,9 @@ function ResultLink({ period }: { period: Period }) {
       aria-label={`Ver o resultado deste período, de ${periodRangeLabel(period, todayOr(undefined))}`}
       className={RESULT_LINK_CLASS}
       data-history-result-link=""
+      onBlur={focus.onBlur}
       onClick={handleClick}
+      onFocus={focus.onFocus}
       type="button"
     >
       Ver o resultado deste período
@@ -342,6 +348,10 @@ export function SaleHistoryPage() {
   const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
     hasFocusableControl(more, view.kind === "error")
   );
+  const linkFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    !offline,
+    focus.title
+  );
   const { handleLoadMore, moreFocus } = useHistoryLoadMore(
     more,
     view,
@@ -380,7 +390,9 @@ export function SaleHistoryPage() {
         onChange={setFilters}
         onClearAll={handleClearFilters}
       />
-      {resultPeriod ? <ResultLink period={resultPeriod} /> : null}
+      {resultPeriod ? (
+        <ResultLink focus={linkFocus} period={resultPeriod} />
+      ) : null}
       {more.refreshFailed ? (
         <ReadErrorNotice
           message={LIST_REFRESH_FAILED_TEXT}
@@ -426,6 +438,7 @@ export function SaleHistoryPage() {
             footer,
             offline ? undefined : TOTAL_UNDER_VALUES
           )}
+          linkFocus={linkFocus}
           loadMore={loadMoreSlots.inFrame}
           offline={offline}
           onOpen={handleOpenSale}
