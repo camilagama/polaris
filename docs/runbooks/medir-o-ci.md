@@ -80,13 +80,15 @@ Os três tetos são a estimativa do desenho (pior shard ~2,3 min no dia normal e
 
 O `--budget` passa a medir no grupo `Checks (lint, types, knip, build, tests)` só o agregador, que espera as duas peças; não compare essa série com a do job único acima. As séries novas são `Static checks (lint, types, knip, build)` e `Unit tests` (os 3 shards num grupo, com a tabela por shard).
 
+O agregador roda com `always()`, então numa execução cancelada (um push novo no mesmo PR, `cancel-in-progress`) ele roda uns segundos e fica vermelho, porque os `needs` foram cancelados. É esperado: com `!cancelled()` ou sem condição ele ficaria pulado, e pulado passa no automerge e no deploy.
+
 **A guarda de cobertura.** O agregador baixa a lista (`unit-tests-list/list.json`, de `vitest list --filesOnly --json`, que ignora `--shard`) e os 3 relatórios e roda:
 
 ```sh
 node scripts/ci-unit-coverage.mjs --list unit-tests-list/list.json --reports unit-tests-reports --shards 3
 ```
 
-Ela imprime arquivos, testes e pulados por shard, a linha `total da lista N, união dos shards N, faltando 0, repetidos 0, testes T, apps/admin/src/worker.workerd.test.ts presente` e a lista dos testes pulados. Reprova relatório ausente, ilegível ou vazio, arquivo da lista que nenhum shard rodou, arquivo em dois shards (ou duas vezes no mesmo), arquivo rodado que a lista não tem, shard além do número esperado e a lista ou a união sem o arquivo do `admin-workerd`, cujo projeto some em silêncio se não casar nenhum arquivo. `scripts/ci-unit-coverage.test.mjs` planta cada uma dessas quebras, e também confere no `ci.yml` a matriz exatamente 1..n, o mesmo n no nome, no comando e na guarda, o comando sem filtro, nenhum `continue-on-error`, os passos do job antigo no `static-checks` com o mesmo comando, condição e ordem, e o agregador com o nome exigido, os dois `needs` e `always()`.
+Ela imprime arquivos, testes e pulados por shard, a linha `total da lista N, união dos shards N, faltando 0, repetidos 0, testes T, apps/admin/src/worker.workerd.test.ts presente` e a lista dos testes pulados. Reprova relatório ausente, ilegível ou vazio, arquivo da lista que nenhum shard rodou, arquivo em dois shards (ou duas vezes no mesmo), arquivo rodado que a lista não tem, shard além do número esperado e a lista ou a união sem o arquivo do `admin-workerd` (ou com ele sem nenhum teste aprovado), cujo projeto some em silêncio se não casar nenhum arquivo. `scripts/ci-unit-coverage.test.mjs` planta cada uma dessas quebras, e também confere no `ci.yml` a matriz exatamente 1..n, o mesmo n no nome, no comando e na guarda, o comando sem filtro, nenhum `continue-on-error`, os passos do job antigo e os dois passos novos no `static-checks` com o mesmo comando, condição e ordem, e o agregador com o nome exigido, os dois `needs` e `always()`.
 
 **O que só roda no job estático.** Sem build, `apps/admin/src/access-mock-confinement.test.ts` pula e `apps/web/e2e-real/confinement.test.ts` lê uma lista vazia de pacotes. Nos shards eles continuam rodando assim (um teste pulado a mais que no job único); o passo `Tests that read the build` os roda de novo depois do `Build`, falha se não houver `apps/admin/dist/*.js` e passa `E2E_REQUIRE_BUNDLES=1`, que reprova a falta de `apps/web/dist/polaris_web_local`.
 

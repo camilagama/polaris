@@ -70,8 +70,20 @@ function listedFiles(list, root, problems) {
   return expected;
 }
 
-/** One shard's report: its files go into `ran` and `whereRan`, its skipped tests into `skipped`. */
-function readShard({ shard, report, root, problems, ran, whereRan, skipped }) {
+/**
+ * One shard's report: its files go into `ran` and `whereRan`, the files with a passed test into `passed`, its skipped
+ * tests into `skipped`.
+ */
+function readShard({
+  shard,
+  report,
+  root,
+  problems,
+  ran,
+  whereRan,
+  passed,
+  skipped,
+}) {
   const results = Array.isArray(report.testResults) ? report.testResults : [];
   if (results.length === 0) {
     problems.push(`relatório do shard ${shard} vazio: nenhum arquivo de teste`);
@@ -90,6 +102,9 @@ function readShard({ shard, report, root, problems, ran, whereRan, skipped }) {
     increment(ran, file);
     whereRan.set(file, [...(whereRan.get(file) ?? []), shard]);
     for (const test of result.assertionResults ?? []) {
+      if (test.status === "passed") {
+        passed.add(file);
+      }
       if (SKIPPED.has(test.status)) {
         skipped.push(`${file} > ${test.fullName ?? test.title}`);
       }
@@ -106,6 +121,7 @@ function readShard({ shard, report, root, problems, ran, whereRan, skipped }) {
 function shardsRan({ reports, shards, root, problems }) {
   const ran = new Map();
   const whereRan = new Map();
+  const passed = new Set();
   const perShard = [];
   const skipped = [];
   for (const shard of reports.keys()) {
@@ -119,6 +135,7 @@ function shardsRan({ reports, shards, root, problems }) {
       problems.push(`relatório do shard ${shard} ausente`);
     } else if (report !== null) {
       const summary = readShard({
+        passed,
         problems,
         ran,
         report,
@@ -132,7 +149,7 @@ function shardsRan({ reports, shards, root, problems }) {
       }
     }
   }
-  return { perShard, ran, skipped: skipped.sort(), whereRan };
+  return { passed, perShard, ran, skipped: skipped.sort(), whereRan };
 }
 
 /** Files the list has more often than the shards ran them, and files the shards ran more often than the list has. */
@@ -169,7 +186,7 @@ function differences(expected, ran, whereRan, problems) {
  */
 export function compare({ list, reports, shards, root, problems = [] }) {
   const expected = listedFiles(list, root, problems);
-  const { perShard, ran, skipped, whereRan } = shardsRan({
+  const { passed, perShard, ran, skipped, whereRan } = shardsRan({
     problems,
     reports,
     root,
@@ -181,6 +198,10 @@ export function compare({ list, reports, shards, root, problems = [] }) {
   }
   if (!ran.has(WORKERD_FILE)) {
     problems.push(`nenhum shard rodou ${WORKERD_FILE} (projeto admin-workerd)`);
+  } else if (!passed.has(WORKERD_FILE)) {
+    problems.push(
+      `nenhum teste de ${WORKERD_FILE} passou (projeto admin-workerd)`
+    );
   }
   return {
     missing,
@@ -190,7 +211,7 @@ export function compare({ list, reports, shards, root, problems = [] }) {
     skipped,
     total: sum([...expected.values()]),
     union: sum([...ran.values()]),
-    workerdRan: ran.has(WORKERD_FILE),
+    workerdRan: passed.has(WORKERD_FILE),
   };
 }
 
@@ -308,8 +329,10 @@ export const STEP_CONDITION = expression(
 const MATRIX_SHARD = expression("matrix.shard");
 
 export const CHECKS_NAME = "Checks (lint, types, knip, build, tests)";
+const BUILT_STEP = "Tests that read the build";
+const LIST_STEP = "List every unit test file";
 
-/** The checks of the single job the split replaced, in order: each must stay in static-checks with this command. */
+/** The steps static-checks must keep, in this order, each with this command and the install condition. */
 export const STATIC_STEPS = [
   ["Lint", "bun run lint"],
   ["Format", "bun run format:check"],
@@ -449,18 +472,27 @@ function staticProblems(staticChecks) {
       problems.push(`o passo ${name} mudou de comando`);
     }
   }
-  const built = steps.findIndex(
-    (step) => STEP_NAME.exec(step)?.[1] === "Tests that read the build"
-  );
-  const build = steps.findIndex(
-    (step) => STEP_NAME.exec(step)?.[1] === "Build"
-  );
+  const indexOf = (name) =>
+    steps.findIndex((step) => STEP_NAME.exec(step)?.[1] === name);
+  const build = indexOf("Build");
+  const built = indexOf(BUILT_STEP);
+  const listed = indexOf(LIST_STEP);
   if (built === -1 || built < build) {
     problems.push(
       "o static-checks não roda os testes que leem o build depois do Build"
     );
   } else if (!steps[built].includes('E2E_REQUIRE_BUNDLES: "1"')) {
     problems.push("os testes que leem o build rodam sem E2E_REQUIRE_BUNDLES=1");
+  }
+  if (listed === -1) {
+    problems.push("o static-checks não grava a lista completa dos testes");
+  }
+  for (const at of [built, listed]) {
+    if (at !== -1 && STEP_IF.exec(steps[at])?.[1] !== STEP_CONDITION) {
+      problems.push(
+        `o passo ${STEP_NAME.exec(steps[at])[1]} mudou de condição`
+      );
+    }
   }
   return problems;
 }

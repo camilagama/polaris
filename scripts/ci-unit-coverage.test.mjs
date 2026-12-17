@@ -23,6 +23,7 @@ import {
 } from "./ci-unit-coverage.mjs";
 
 const STEP_SPLIT = /\n(?= {6}- )/;
+const STEP_ENV = /^ {10}E2E_REQUIRE_BUNDLES: "(.*)"$/m;
 const BROKEN_REPORT = /relatório do shard 2 (vazio|ilegível)/;
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -240,6 +241,18 @@ describe("a guarda de cobertura dos shards", () => {
     expect(output).toContain(`${WORKERD_FILE} ausente`);
   });
 
+  it("reprova o arquivo do admin-workerd presente sem nenhum teste aprovado", () => {
+    const skippedOnly = report([files[0], files[3]]);
+    skippedOnly.testResults[1].assertionResults = [
+      { fullName: "workerd pula", status: "skipped" },
+    ];
+    write({ ...green(), 1: skippedOnly });
+    const { output, status } = run();
+    expect(status).toBe(1);
+    expect(output).toContain(`nenhum teste de ${WORKERD_FILE} passou`);
+    expect(output).toContain(`${WORKERD_FILE} ausente`);
+  });
+
   it("reprova um shard além do número esperado (matriz maior que --shards)", () => {
     write({
       1: report([files[0], files[3]]),
@@ -388,6 +401,31 @@ describe("a divisão dos testes no ci.yml", () => {
     );
   });
 
+  it("reprova a lista completa ausente e os passos novos com outra condição", () => {
+    const block = jobBlock(workflow, "static-checks");
+    const listStep = stepOf("static-checks", "List every unit test file");
+    expect(
+      workflowProblems(
+        plant(workflow, block, plant(block, `\n${listStep}`, ""))
+      )
+    ).toEqual(["o static-checks não grava a lista completa dos testes"]);
+    const condition = expression(
+      "!cancelled() && steps.install.outcome == 'success'"
+    );
+    for (const name of [
+      "Tests that read the build",
+      "List every unit test file",
+    ]) {
+      const original = stepOf("static-checks", name);
+      const changed = plant(original, condition, "false");
+      expect(
+        workflowProblems(
+          plant(workflow, block, plant(block, original, changed))
+        )
+      ).toEqual([`o passo ${name} mudou de condição`]);
+    }
+  });
+
   it("reprova os testes que leem o build fora do job, antes do Build ou sem E2E_REQUIRE_BUNDLES", () => {
     const block = jobBlock(workflow, "static-checks");
     const step = stepOf("static-checks", "Tests that read the build");
@@ -459,7 +497,10 @@ describe("o passo dos testes que leem o build", () => {
       cwd: dir,
       encoding: "utf8",
       env: {
-        E2E_REQUIRE_BUNDLES: "1",
+        E2E_REQUIRE_BUNDLES:
+          STEP_ENV.exec(
+            stepOf("static-checks", "Tests that read the build")
+          )?.[1] ?? "",
         PATH: `${path.join(dir, "bin")}:${process.env.PATH}`,
       },
     });
