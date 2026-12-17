@@ -9,6 +9,7 @@
     "src/page.workerd-db.test.ts",
     "src/page-e2e-env.d.ts",
     "src/purge-hold-review-date.test.ts",
+    "src/ui/screen-limits.test.ts",
     "src/ui/waiting-item.test.ts"
   ]
 }
