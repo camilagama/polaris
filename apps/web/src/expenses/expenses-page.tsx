@@ -192,14 +192,8 @@ export function ExpensesPage() {
     }),
     [choices, today]
   );
-  const {
-    busy,
-    clearFeedback,
-    feedback,
-    lastRunInDoubt,
-    rereadConfirmer,
-    run,
-  } = useCommandRunner();
+  const { busy, clearFeedback, feedback, rereadConfirmer, run } =
+    useCommandRunner();
   const online = useConnectionOnline();
   const noticeRef = useRef<HTMLDivElement>(null);
   const categories = useExpenseCategories(organizationId);
@@ -262,6 +256,19 @@ export function ExpensesPage() {
   });
   const { close: closeForm, editing, openForm } = form;
 
+  /**
+   * A write that may have been saved: the totals of the other screens and the list are read again (the person checks
+   * against them), while the runner still holds the busy key, so nothing is sent twice.
+   */
+  const readAfterDoubt = useCallback(
+    (competences: string[]) => async () => {
+      markPeriodSummaryStale();
+      dropPreviousWindow(organizationId, competences);
+      await refreshKeepingPages();
+    },
+    [organizationId, refreshKeepingPages]
+  );
+
   const handleSave = useCallback(
     async (input: ExpenseInput) => {
       const target = editing;
@@ -285,13 +292,16 @@ export function ExpensesPage() {
             input.competenceOn,
             filters.month
           );
-        }
+        },
+        undefined,
+        readAfterDoubt(
+          target
+            ? [input.competenceOn, target.competenceOn]
+            : [input.competenceOn]
+        )
       );
       const confirmReread = rereadConfirmer();
       if (outcome === "failed") {
-        if (lastRunInDoubt()) {
-          await refreshKeepingPages();
-        }
         return false;
       }
       if (outcome === "ok") {
@@ -317,10 +327,9 @@ export function ExpensesPage() {
       closeForm,
       editing,
       filters.month,
-      lastRunInDoubt,
       organizationId,
+      readAfterDoubt,
       refresh,
-      refreshKeepingPages,
       reloadCategories,
       rereadConfirmer,
       run,
@@ -338,6 +347,7 @@ export function ExpensesPage() {
         id: expense.id,
         organizationId,
       };
+      let doubted = false;
       const outcome = await run(
         `${change}:${expense.id}`,
         change,
@@ -350,15 +360,16 @@ export function ExpensesPage() {
           await orpcClient.expense.restore(input);
           return restoredMessage(expense.competenceOn, filters.month);
         },
-        fromUndo ? expense : undefined
+        fromUndo ? expense : undefined,
+        async () => {
+          doubted = true;
+          await readAfterDoubt([expense.competenceOn])();
+        }
       );
       const confirmReread = rereadConfirmer();
       if (outcome === "ok") {
         markPeriodSummaryStale();
         dropPreviousWindow(organizationId, [expense.competenceOn]);
-      }
-      if (outcome === "failed" && lastRunInDoubt()) {
-        await refreshKeepingPages();
       }
       if (outcome !== "failed") {
         if (editing?.id === expense.id) {
@@ -368,8 +379,8 @@ export function ExpensesPage() {
           confirmReread();
         }
       }
-      if (outcome === "ok" || fromUndo) {
-        // the button that was pressed left the list with the row, or "Desfazer" was drawn again: the notice takes the focus
+      if (outcome === "ok" || fromUndo || doubted) {
+        // the button that was pressed left the list with the row (or the read after a doubt took it out), or "Desfazer" was drawn again: the notice takes the focus
         focusLater(() => noticeRef.current?.focus());
       }
     },
@@ -377,10 +388,9 @@ export function ExpensesPage() {
       closeForm,
       editing?.id,
       filters.month,
-      lastRunInDoubt,
       organizationId,
+      readAfterDoubt,
       refresh,
-      refreshKeepingPages,
       rereadConfirmer,
       run,
     ]

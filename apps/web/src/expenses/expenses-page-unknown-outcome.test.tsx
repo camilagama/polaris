@@ -4,7 +4,13 @@ import type {
   ExpenseReadModel,
   ExpenseRuleReadModel,
 } from "@polaris/contracts";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +20,7 @@ const api = vi.hoisted(() => ({
   list: vi.fn(),
   listCategories: vi.fn(),
   listRules: vi.fn(),
+  markStale: vi.fn(),
   restore: vi.fn(),
   updateRule: vi.fn(),
   void: vi.fn(),
@@ -39,9 +46,16 @@ vi.mock("../lib/read-with-retry", () => ({
     read(new AbortController().signal),
 }));
 
+vi.mock("../lib/period-summary-stale", () => ({
+  markPeriodSummaryStale: api.markStale,
+}));
+
+import { browserConnection } from "../lib/browser-connection";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { CHANGE_FAULT_UNKNOWN } from "../lib/rpc-error";
+import { SAVING_TEXT } from "../lib/save-text";
 import { ExpensesPage } from "./expenses-page";
+import { useCommandRunner } from "./use-command-runner";
 
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -355,6 +369,94 @@ describe("anular e restaurar sem saber se valeu", () => {
     await waitFor(() => expect(api.void).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     expect(listReads()).toBe(1);
+  });
+});
+
+describe("o que a dúvida protege", () => {
+  it("o botão de registrar fica desligado enquanto a lista é relida, e nada é enviado duas vezes", async () => {
+    api.create.mockRejectedValue(noAnswer());
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Despesa 1");
+    await fillNewExpense(user);
+    let release: () => void = () => undefined;
+    api.list.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(listAnswer([expense(1), expense(2)]));
+        })
+    );
+
+    await submitNewExpense(user);
+    await waitFor(() => expect(listReads()).toBe(2));
+    const submit = screen.getByRole("button", { name: SAVING_TEXT });
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    await user.click(submit);
+    expect(api.create).toHaveBeenCalledTimes(1);
+
+    release();
+    await waitFor(() => expect(text()).toContain(CHANGE_FAULT_UNKNOWN));
+    expect(api.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("o resumo do período e do Início é invalidado, porque a escrita pode ter entrado", async () => {
+    api.void.mockRejectedValue(serverFault(500));
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Despesa 1");
+    expect(api.markStale).not.toHaveBeenCalled();
+
+    await voidFirst(user);
+
+    await settled(2);
+    expect(api.markStale).toHaveBeenCalledTimes(1);
+  });
+
+  it("a anulação em dúvida que tira a linha da lista leva o foco ao aviso", async () => {
+    api.void.mockRejectedValue(noAnswer());
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Despesa 1");
+    api.list.mockResolvedValue(listAnswer([expense(2)]));
+
+    await voidFirst(user);
+
+    await settled(2);
+    await waitFor(() => {
+      const alert = screen
+        .getByRole("alert")
+        .closest<HTMLElement>("[tabindex]");
+      expect(alert).not.toBeNull();
+      expect(document.activeElement).toBe(alert);
+    });
+  });
+
+  it("sem conexão no aparelho, depois de uma dúvida, o runner não lê nada", async () => {
+    const { result } = renderHook(() => useCommandRunner());
+    const whenInDoubt = vi.fn(() => Promise.resolve());
+    const isOnline = vi.spyOn(browserConnection, "isOnline");
+    isOnline.mockReturnValue(true);
+    await result.current.run(
+      "create",
+      "save",
+      () => Promise.reject(noAnswer()),
+      undefined,
+      whenInDoubt
+    );
+    expect(whenInDoubt).toHaveBeenCalledTimes(1);
+
+    isOnline.mockReturnValue(false);
+    const outcome = await result.current.run(
+      "create",
+      "save",
+      () => Promise.reject(noAnswer()),
+      undefined,
+      whenInDoubt
+    );
+
+    expect(outcome).toBe("failed");
+    expect(whenInDoubt).toHaveBeenCalledTimes(1);
+    isOnline.mockRestore();
   });
 });
 

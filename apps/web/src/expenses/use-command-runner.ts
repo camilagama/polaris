@@ -27,10 +27,25 @@ export type CommandSuccess = string | { text: string; undo: ExpenseReadModel };
 
 export type CommandOutcome = "conflict" | "failed" | "ok";
 
+function errorFeedback(
+  error: unknown,
+  action: ExpenseAction,
+  conflict: boolean,
+  retryUndo?: ExpenseReadModel
+): Feedback {
+  return {
+    kind: "error",
+    text: expenseErrorMessage(error, action, !conflict),
+    ...(retryUndo && !conflict ? { undo: retryUndo } : {}),
+  };
+}
+
 /**
  * Runs one command at a time for a part of the screen: the busy key disables
  * the buttons, and the result becomes a message. Never throws. Offline nothing leaves: the buttons say why (the
- * notice of the shell), so a press that still gets here, by the keyboard, sends nothing.
+ * notice of the shell), so a press that still gets here, by the keyboard, sends nothing. A write with no answer or a
+ * server fault may have been saved: `whenInDoubt` runs before the notice, with the busy key still on, so the form cannot
+ * send it again while the screen reads the data the person will check it against. The outcome stays "failed".
  */
 export function useCommandRunner() {
   const [busy, setBusy] = useState<string | null>(null);
@@ -38,7 +53,6 @@ export function useCommandRunner() {
   // the command (or the clearing of the notice) the notice belongs to, and the sentence a conflict gets once the read ended
   const generation = useRef(0);
   const rereadText = useRef<{ generation: number; text: string } | null>(null);
-  const inDoubt = useRef<boolean>(false);
 
   const clearFeedback = useCallback(() => {
     generation.current += 1;
@@ -72,17 +86,14 @@ export function useCommandRunner() {
     };
   }, []);
 
-  /** True when the last `run` ended with no answer or a server fault: it is still "failed" for the callers, and the one that wants to read the list again asks this. */
-  const lastRunInDoubt = useCallback(() => inDoubt.current, []);
-
   const run = useCallback(
     async (
       key: string,
       action: ExpenseAction,
       command: () => Promise<CommandSuccess>,
-      retryUndo?: ExpenseReadModel
+      retryUndo?: ExpenseReadModel,
+      whenInDoubt?: () => Promise<void>
     ): Promise<CommandOutcome> => {
-      inDoubt.current = false;
       if (!browserConnection.isOnline()) {
         return "failed";
       }
@@ -100,7 +111,9 @@ export function useCommandRunner() {
         return "ok";
       } catch (caughtError) {
         const conflict = rpcErrorCode(caughtError) === "CONFLICT";
-        inDoubt.current = isWriteInDoubt(caughtError, action);
+        if (whenInDoubt && isWriteInDoubt(caughtError, action)) {
+          await whenInDoubt();
+        }
         if (conflict) {
           rereadText.current = {
             generation: generation.current,
@@ -108,11 +121,7 @@ export function useCommandRunner() {
           };
         }
         // a conflict means the version of the notice is old: giving back again would only conflict again
-        setFeedback({
-          kind: "error",
-          text: expenseErrorMessage(caughtError, action, !conflict),
-          ...(retryUndo && !conflict ? { undo: retryUndo } : {}),
-        });
+        setFeedback(errorFeedback(caughtError, action, conflict, retryUndo));
         return conflict ? "conflict" : "failed";
       } finally {
         setBusy(null);
@@ -125,7 +134,6 @@ export function useCommandRunner() {
     busy,
     clearFeedback,
     feedback,
-    lastRunInDoubt,
     rereadConfirmer,
     run,
     setFeedback,
