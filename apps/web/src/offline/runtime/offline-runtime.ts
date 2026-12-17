@@ -1,3 +1,4 @@
+import { MAX_DEVICE_LABEL_CODE_POINTS } from "@polaris/domain/offline/offline-grant";
 import { timerSchedule } from "../../lib/connection";
 import { readUnverifiedOfflineLease } from "../../lib/offline-lease-token";
 import {
@@ -385,14 +386,13 @@ type SyncOutcome = "answered" | "no_answer" | "not_run";
 
 const DEVICE_KEY = "polaris.offline.device";
 const NAMESPACES_KEY = "polaris.offline.namespaces";
-const MAX_LABEL_CODE_POINTS = 80;
 const controlCharacters = /\p{Cc}/gu;
 
-/** A device label the server accepts: trimmed, no control characters, at most `MAX_LABEL_CODE_POINTS` code points, or none. */
+/** A device label the server accepts: trimmed, no control characters, at most `MAX_DEVICE_LABEL_CODE_POINTS` code points, or none. */
 function clampLabel(label: string | null | undefined): string | null {
   const cleaned = (label ?? "").replace(controlCharacters, " ").trim();
   return cleaned
-    ? [...cleaned].slice(0, MAX_LABEL_CODE_POINTS).join("").trim()
+    ? [...cleaned].slice(0, MAX_DEVICE_LABEL_CODE_POINTS).join("").trim()
     : null;
 }
 /** The lease is the user's own: a second user of this browser never finds it. */
