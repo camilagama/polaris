@@ -12,6 +12,7 @@ import {
   minutesText,
 } from "../format";
 import { createNotice } from "../notice";
+import { writeMayHaveHappened } from "../refusal";
 import type {
   DeadEventSummary,
   OperationalIncidentDetail,
@@ -122,16 +123,8 @@ function isDetail(data: unknown): data is OperationalIncidentDetail {
   );
 }
 
-function readFailureText(failure: ApiFailure): string {
-  return failure.problem === "network"
-    ? PROBLEM_TEXT.network
-    : failureText(failure);
-}
-
 function failureText(failure: ApiFailure): string {
   switch (failure.problem) {
-    case "network":
-      return RETRY_UNKNOWN;
     case "rate_limited":
       return failure.retryAfterSeconds === undefined
         ? PROBLEM_TEXT.rate_limited
@@ -209,12 +202,19 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     }
   };
 
-  const offerRereadFor = (problem: ApiFailure["problem"]) => {
-    if (problem === "network") {
+  const retryNotDone = (answer: { ok: true } | ApiFailure) => {
+    if (answer.ok || writeMayHaveHappened(answer)) {
       setHidden(rereadButton, false);
-    } else if (NOT_FIXED_BY_READING.has(problem)) {
+      notice.alert(RETRY_UNKNOWN);
+      return;
+    }
+    if (
+      answer.problem !== "forbidden" &&
+      NOT_FIXED_BY_READING.has(answer.problem)
+    ) {
       setHidden(rereadButton, true);
     }
+    notice.alert(failureText(answer));
   };
 
   const retry = async (eventId: string) => {
@@ -239,10 +239,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     if (!isResult(result)) {
       setBusy(false);
       say(eventId, "");
-      if (!answer.ok && answer.problem !== "forbidden") {
-        offerRereadFor(answer.problem);
-      }
-      notice.alert(answer.ok ? PROBLEM_TEXT.failed : failureText(answer));
+      retryNotDone(answer);
       return;
     }
     await settle(eventId, result);
@@ -353,7 +350,7 @@ export function incidentView(tools: ScreenTools): HTMLElement {
     if (gone) {
       notice.alert(INCIDENT_NOT_FOUND);
     } else {
-      notice.alert(answer.ok ? PROBLEM_TEXT.failed : readFailureText(answer));
+      notice.alert(answer.ok ? PROBLEM_TEXT.failed : failureText(answer));
     }
   };
 

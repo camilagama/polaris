@@ -8,6 +8,7 @@ import {
   CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
+  isServerFault,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -105,13 +106,18 @@ export function publicCatalogErrorMessage(
   action: PublicCatalogAction,
   read = true
 ): string {
-  return (
-    commonFailureMessage(
-      error,
-      action === "load" ? "o catálogo público" : undefined,
-      { directWrite: action !== "load" }
-    ) ?? publicCatalogRefusalMessage(error, action, read)
+  const common = commonFailureMessage(
+    error,
+    action === "load" ? "o catálogo público" : undefined,
+    { directWrite: action !== "load" }
   );
+  if (common !== undefined) {
+    return common;
+  }
+  if (action !== "load" && isServerFault(error)) {
+    return CHANGE_FAULT_UNKNOWN;
+  }
+  return publicCatalogRefusalMessage(error, action, read);
 }
 
 function conflictText(reason: string, read: boolean): string | undefined {
