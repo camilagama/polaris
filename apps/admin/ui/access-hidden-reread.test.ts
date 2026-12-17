@@ -28,6 +28,9 @@ const OPERATOR = {
 const REREAD = "Reler o atendimento";
 const HIDDEN = "Releia o atendimento para continuar.";
 const CUSTOMER = "M*** S***";
+const REREAD_FAILED =
+  "Não deu para reler o atendimento agora. Releia o atendimento para continuar.";
+const SENT = "A ação foi enviada";
 
 const detail = (): SupportCaseDetail => ({
   audit: [],
@@ -140,7 +143,8 @@ describe("the access section after the page was hidden", () => {
     firstButton(mounted.root, REREAD).click();
     await flush();
 
-    expect(shown(mounted)).toContain("não deu para reler o atendimento");
+    expect(shown(mounted)).toContain(REREAD_FAILED);
+    expect(shown(mounted)).not.toContain(SENT);
     expect(shown(mounted)).not.toContain(CUSTOMER);
     expect(buttons(mounted.root, REREAD)).toHaveLength(1);
     expect(buttons(mounted.root, "Ver clientes")).toHaveLength(0);
@@ -154,8 +158,26 @@ describe("the access section after the page was hidden", () => {
     expect(buttons(mounted.root, REREAD)).toHaveLength(0);
     expect(buttons(mounted.root, "Ver clientes")).toHaveLength(1);
     expect(shown(mounted)).toContain("Atendimento relido.");
-    expect(shown(mounted)).not.toContain("não deu para reler o atendimento");
+    expect(shown(mounted)).not.toContain("Não deu para reler");
     expect(listenerCounts(mounted)).toEqual([1, 1]);
+  });
+
+  it("says the same words when the second tap fails too, and still offers the button", async () => {
+    const mounted = await hiddenWith([
+      new Error("network"),
+      new Error("network"),
+    ]);
+    firstButton(mounted.root, REREAD).click();
+    await flush();
+    firstButton(mounted.root, REREAD).click();
+    await flush();
+
+    expect(shown(mounted)).toContain(REREAD_FAILED);
+    expect(shown(mounted)).not.toContain(SENT);
+    expect(shown(mounted)).not.toContain(CUSTOMER);
+    expect(buttons(mounted.root, REREAD)).toHaveLength(1);
+    expect(buttons(mounted.root, "Ver clientes")).toHaveLength(0);
+    expect(writes(mounted.calls)).toEqual([]);
   });
 });
 

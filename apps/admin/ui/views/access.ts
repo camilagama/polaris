@@ -49,6 +49,8 @@ const OTHER_ACCESS = (expiresAt: string) =>
   `Outro acesso seu a esta loja continua ativo, até ${brasiliaMomentText(expiresAt)}.`;
 const RELOAD_FAILED =
   "A ação foi enviada, mas não deu para reler o atendimento. Releia o atendimento antes de continuar.";
+const HIDDEN_REREAD_FAILED =
+  "Não deu para reler o atendimento agora. Releia o atendimento para continuar.";
 
 /** The durations the page offers: a subset of the server's 5 to 240 minutes, which decides what it accepts. */
 export const ACCESS_MINUTES: readonly number[] = [5, 15, 30, 60, 120, 240];
@@ -398,7 +400,8 @@ export function accessView(
 
   const reloadOrOfferAgain = async (
     message: AccessMessage,
-    again: () => void
+    again: () => void,
+    failedText: string
   ) => {
     if (await hooks.reload(message)) {
       return;
@@ -406,18 +409,26 @@ export function accessView(
     writing = false;
     leave();
     dom.fill(stateBox, control("Reler o atendimento", true, again));
-    notice.alert(RELOAD_FAILED);
+    notice.alert(failedText);
   };
 
   const reloadWith = (message: AccessMessage): Promise<void> =>
-    reloadOrOfferAgain(message, () => {
-      reloadWith({ kind: "alert", text: RELOAD_FAILED });
-    });
+    reloadOrOfferAgain(
+      message,
+      () => {
+        reloadWith({ kind: "alert", text: RELOAD_FAILED });
+      },
+      RELOAD_FAILED
+    );
 
   const rereadHiddenPage = (): Promise<void> =>
-    reloadOrOfferAgain({ kind: "success", text: REREAD_DONE }, () => {
-      rereadHiddenPage();
-    });
+    reloadOrOfferAgain(
+      { kind: "success", text: REREAD_DONE },
+      () => {
+        rereadHiddenPage();
+      },
+      HIDDEN_REREAD_FAILED
+    );
 
   const readFailed = async (failure: ApiFailure) => {
     if (
