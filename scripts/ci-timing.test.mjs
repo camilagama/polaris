@@ -952,6 +952,8 @@ describe("readBudgets", () => {
       "PostgreSQL 18 gates",
       "PostgreSQL 18 gates (definer-hardening)",
       "PostgreSQL 18 gates (main)",
+      "Static checks (lint, types, knip, build)",
+      "Unit tests",
       "e2e journeys on the real local stack",
     ]);
     for (const minutes of budgets.values()) {

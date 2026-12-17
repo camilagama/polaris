@@ -61,9 +61,14 @@ export async function readQueueOnDisk(
     : queue;
 }
 
+/**
+ * `attempt` is the number of times the person asked to read again: each new number reads the disk once more, and a
+ * queue that was unreadable keeps saying so while that read runs, so the notice and its button stay where they are.
+ */
 export function useDeviceQueue(
   organizationId: string,
-  active: boolean
+  active: boolean,
+  attempt = 0
 ): QueueState {
   const runtime = useOfflineRuntime();
   const snapshot = useRuntimeSnapshot();
@@ -82,7 +87,9 @@ export function useDeviceQueue(
       return;
     }
     let current = true;
-    setInspected({ kind: "unknown" });
+    setInspected((before) =>
+      attempt > 0 && before.kind === "unreadable" ? before : { kind: "unknown" }
+    );
     runtime
       .logoutWorkspaces()
       .then((workspaces) => readQueueOnDisk(workspaces, organizationId))
@@ -99,7 +106,7 @@ export function useDeviceQueue(
     return () => {
       current = false;
     };
-  }, [countsOnlyOnDisk, organizationId, runtime]);
+  }, [attempt, countsOnlyOnDisk, organizationId, runtime]);
 
   if (!(runtime && snapshot)) {
     return { counts: NONE, kind: "counted" };

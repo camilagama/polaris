@@ -4,10 +4,10 @@ Nota da frente "CI rápido sem esconder falha". A regra da frente: nenhuma checa
 
 ## O que muda no `ci.yml`
 
-Em cada um dos 9 jobs que rodam `bun install --frozen-lockfile` (`checks`, `database-main`, `database-definer-hardening`, `audit`, `lighthouse`, `shard-plan`, `offline-poc-browser-part`, `offline-catalog-csp-browser`, `e2e-real`; o `shard-plan` entrou depois, com o reparto dos shards por tempo, e não tem o passo 4, porque não roda em `push`):
+Em cada um dos 10 jobs que rodam `bun install --frozen-lockfile` (`static-checks`, `unit-tests`, `database-main`, `database-definer-hardening`, `audit`, `lighthouse`, `shard-plan`, `offline-poc-browser-part`, `offline-catalog-csp-browser`, `e2e-real`; o `shard-plan` entrou depois, com o reparto dos shards por tempo, e não tem o passo 4, porque não roda em `push`; `static-checks` e `unit-tests`, a matriz de 3 shards, substituíram o `checks`, que virou o agregador sem instalação, ver [medir-o-ci](./medir-o-ci.md#os-testes-unitários-em-3-shards)):
 
 1. **Restaura `node_modules`** (a raiz, `apps/*/node_modules` e `packages/*/node_modules`, que é onde o Bun cria a árvore e os vínculos dos workspaces) com `actions/cache/restore`, na mesma versão fixada por SHA do `actions/cache` que o arquivo já usava (v5.1.0).
-2. **Acerto exato**: o passo de `bun install` continua no lugar (e com o mesmo `id: install` no job `checks`, de que as condições dos demais passos dependem), mas só instala quando não houve acerto. Um passo pulado teria `outcome: skipped` e derrubaria em silêncio as dez checagens do `checks`; por isso a decisão fica dentro do `run`.
+2. **Acerto exato**: o passo de `bun install` continua no lugar (e com o mesmo `id: install` nos jobs `static-checks` e `unit-tests`, de que as condições dos demais passos dependem), mas só instala quando não houve acerto. Um passo pulado teria `outcome: skipped` e derrubaria em silêncio as checagens do `static-checks` e os testes dos shards; por isso a decisão fica dentro do `run`.
 3. **Falta**: restaura o cache de pacotes do Bun (`~/.bun/install/cache`) como hoje, instala como hoje. Esse restore, de ~7 s, deixa de existir no acerto.
 4. **Grava** `node_modules` logo depois do `bun install` (`actions/cache/save`), só em `push` na `main`. Gravar no passo final do job guardaria o que os testes escreveram em `node_modules` (caches do Vite e do Vitest); gravar a partir de pull request enche a cota de 10 GB do repositório (já em ~10,1 GB) com cópias que só a própria PR enxerga.
 

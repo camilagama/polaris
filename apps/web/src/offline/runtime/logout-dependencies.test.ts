@@ -172,7 +172,7 @@ describe("what a failed sign-out says", () => {
       true
     );
     expect(message).toBe(
-      "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Recarregue a página."
+      "Os dados deste aparelho foram apagados, mas não foi possível encerrar a sessão. Confira a conexão e tente sair de novo."
     );
   });
 
