@@ -22,15 +22,21 @@ vi.mock("../../offline/runtime/runtime-provider", () => ({
     children,
 }));
 
+import type { PendingLegalDocument } from "./acceptance-model";
 import { AcceptancePage } from "./acceptance-page";
 
-const PENDING = {
+const PENDING: { pending: PendingLegalDocument[] } = {
   pending: [
-    { changes: null, document: "terms", effectiveOn: "2026-11-01", version: 1 },
+    {
+      changes: null,
+      document: "terms",
+      effectiveFrom: "2026-11-01",
+      version: 1,
+    },
     {
       changes: null,
       document: "privacy",
-      effectiveOn: "2026-11-01",
+      effectiveFrom: "2026-11-01",
       version: 1,
     },
   ],

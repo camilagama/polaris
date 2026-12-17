@@ -4,11 +4,14 @@ import ExternalLinkIcon from "lucide-react/dist/esm/icons/external-link";
 import {
   type ChangeEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
+import { focusIsLost, focusLater } from "@/lib/focus";
+import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button, WRAPPING_LABEL_CLASS } from "@/ui/button";
@@ -320,13 +323,14 @@ function CancelRenewalDialog({
 /** "Desistir e receber o reembolso": the amount, that the Pro ends now and what stays (AC-34). */
 function RefundDialog({
   amount,
+  onClosed,
   onOpenChange,
   onOutcome,
   onReread,
   open,
   organizationId,
   plan,
-}: CommandDialogProps & { amount: string }) {
+}: CommandDialogProps & { amount: string; onClosed: () => void }) {
   const run = useCallback(
     (requestId: string) =>
       orpcClient.billing.requestRefund({ organizationId, requestId }),
@@ -355,9 +359,21 @@ function RefundDialog({
     onOpenChange(false);
     onReread();
   }, [onOpenChange, onReread]);
+  const closedWhenDone = useCallback(
+    (opened: boolean) => {
+      if (!opened) {
+        onClosed();
+      }
+    },
+    [onClosed]
+  );
   const text = refundDialogText(amount);
   return (
-    <Dialog onOpenChange={guarded} open={open}>
+    <Dialog
+      onOpenChange={guarded}
+      onOpenChangeComplete={closedWhenDone}
+      open={open}
+    >
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{text.title}</DialogTitle>
@@ -496,6 +512,7 @@ export function PlanActions({
   organizationId,
   outcome,
   plan,
+  title,
 }: {
   dialog: CommandDialog | null;
   onDialog: (dialog: CommandDialog | null) => void;
@@ -504,6 +521,7 @@ export function PlanActions({
   organizationId: string;
   outcome: CommandOutcome | null;
   plan: BillingPlanView;
+  title?: RefObject<HTMLHeadingElement | null>;
 }) {
   const { refund } = plan;
   // AS-43 asks for the server's page; a renewal already cancelled is not told to cancel it to change the card
@@ -536,6 +554,28 @@ export function PlanActions({
   const askCancel = useCallback(() => onDialog("cancel"), [onDialog]);
   const askRefund = useCallback(() => onDialog("refund"), [onDialog]);
   const outcomeText = outcomeTextOf(outcome, plan);
+  const refundFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    showRefundButton,
+    title
+  );
+  // the button left while the dialog was open (the window ended): closing it unconfirmed drops the focus on the page
+  const focusStays = useRef<boolean>(false);
+  focusStays.current = outcome !== null || showRefundButton;
+  const refundDialogClosed = useCallback(() => {
+    focusLater(() => {
+      if (!focusStays.current && focusIsLost()) {
+        title?.current?.focus({ preventScroll: true });
+      }
+    });
+  }, [title]);
+  // with nothing else left the whole block unmounts at once, dialog included, and its own completion never comes
+  const dialogBefore = useRef<CommandDialog | null>(null);
+  useEffect(() => {
+    if (dialogBefore.current === "refund" && dialog === null) {
+      refundDialogClosed();
+    }
+    dialogBefore.current = dialog;
+  }, [dialog, refundDialogClosed]);
   // the button that opened the dialog may be gone with the plan read again: the focus goes to what was done
   const outcomeRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -593,7 +633,9 @@ export function PlanActions({
         <ActionRow hint={refundHint(refund)}>
           <Button
             className={WRAPS}
+            onBlur={refundFocus.onBlur}
             onClick={askRefund}
+            onFocus={refundFocus.onFocus}
             type="button"
             variant="outline"
           >
@@ -617,6 +659,7 @@ export function PlanActions({
       {refundAmount === null ? null : (
         <RefundDialog
           amount={refundAmount}
+          onClosed={refundDialogClosed}
           onOpenChange={close}
           onOutcome={onOutcome}
           onReread={onReread}
