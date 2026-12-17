@@ -139,6 +139,10 @@ describe("Loja encerrada: o prazo de desfazer acaba com a tela aberta", () => {
   it("with the confirmation open and nothing sent, it closes and the focus goes to the panel title", async () => {
     await mountWith(OPEN_STORE);
     await openConfirmation();
+    await pass(CLOSE_SETTLE_MS);
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(
+      true
+    );
 
     await endWindow();
 
