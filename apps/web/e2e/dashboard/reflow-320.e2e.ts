@@ -257,8 +257,9 @@ test.describe("uma linha de controle: o período e o ícone de atualizar, com o 
     await openDashboard(page, new FakeReportServer());
     await expect(updatedLine(page)).toHaveText(UPDATED_AT);
     await page.clock.setFixedTime(new Date("2026-10-15T15:00:00.000Z"));
-    await page.getByRole("tab", { exact: true, name: "Metas" }).click();
-    await page.getByRole("tab", { exact: true, name: "Resumo" }).click();
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange"))
+    );
     await expect(updatedLine(page)).toHaveText(
       "Atualizado em 14/10/2026 às 09:00"
     );
