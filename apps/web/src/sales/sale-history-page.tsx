@@ -35,8 +35,8 @@ import {
 } from "../lib/list-refresh-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useLoadMoreFocus } from "../lib/use-load-more-focus";
+import { useStoreToday } from "../lib/use-store-today";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
-import { todayOr } from "../ui/date-values";
 import {
   clearHistoryReturn,
   type HistoryReturn,
@@ -86,14 +86,22 @@ const RESULT_LINK_CLASS = cn(
 );
 
 /** "Ver o resultado deste período": a line of its own under the pills, since everything in the row of the pills filters. */
-function ResultLink({ focus, period }: { focus: LinkFocus; period: Period }) {
+function ResultLink({
+  focus,
+  period,
+  today,
+}: {
+  focus: LinkFocus;
+  period: Period;
+  today: string;
+}) {
   const handleClick = useCallback(
     () => navigateInApp("/dashboard", { [RESULT_PERIOD_STATE]: period }),
     [period]
   );
   return (
     <button
-      aria-label={`Ver o resultado deste período, de ${periodRangeLabel(period, todayOr(undefined))}`}
+      aria-label={`Ver o resultado deste período, de ${periodRangeLabel(period, today)}`}
       className={RESULT_LINK_CLASS}
       data-history-result-link=""
       onBlur={focus.onBlur}
@@ -303,6 +311,7 @@ function useHistoryLoadMore(
 /** Newest-first list of confirmed and cancelled sales, filterable on the server. */
 export function SaleHistoryPage() {
   const { organization, organizationId } = useCurrentOrganization();
+  const today = useStoreToday(organization.timezone);
   const workspace = useLocalWorkspace(organizationId);
   // The server's history whenever it is reachable; only without a connection
   // the device's window of recent sales.
@@ -389,9 +398,10 @@ export function SaleHistoryPage() {
         offline={offline}
         onChange={setFilters}
         onClearAll={handleClearFilters}
+        today={today}
       />
       {resultPeriod ? (
-        <ResultLink focus={linkFocus} period={resultPeriod} />
+        <ResultLink focus={linkFocus} period={resultPeriod} today={today} />
       ) : null}
       {more.refreshFailed ? (
         <ReadErrorNotice

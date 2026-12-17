@@ -30,6 +30,8 @@ interface FiltersProps {
   onChange: (changes: Partial<HistoryFilters>) => void;
   /** "Limpar tudo": the pills and the period, the same as "Limpar filtros" of the empty list. */
   onClearAll: () => void;
+  /** The store's day, for the shortcuts of the period; without it the picker reads the device's. */
+  today?: string | undefined;
 }
 
 /** Beside "Filtrar" the period is its sibling: the same weight and the same ink, with no grey of a placeholder. */
@@ -98,6 +100,7 @@ export function HistoryFiltersBar({
   offline,
   onChange,
   onClearAll,
+  today,
 }: FiltersProps) {
   const fields = useMemo(() => historyFields(offline), [offline]);
   const rules = useMemo(() => historyRules(filters), [filters]);
@@ -109,7 +112,13 @@ export function HistoryFiltersBar({
     <FilterBar
       fields={fields}
       label="Filtrar vendas"
-      leading={<HistoryPeriodPicker filters={filters} onChange={onChange} />}
+      leading={
+        <HistoryPeriodPicker
+          filters={filters}
+          onChange={onChange}
+          today={today}
+        />
+      }
       onChange={handleChange}
       onClearAll={onClearAll}
       value={rules}
@@ -124,9 +133,11 @@ export function HistoryFiltersBar({
 export function HistoryPeriodPicker({
   filters,
   onChange,
+  today,
 }: {
   filters: HistoryFilters;
   onChange: (changes: Pick<HistoryFilters, "from" | "to">) => void;
+  today?: string | undefined;
 }) {
   const value = useMemo(
     () =>
@@ -147,6 +158,7 @@ export function HistoryPeriodPicker({
       endsToday={HISTORY_PERIOD_ENDS_TODAY}
       label="Período"
       onValueChange={handleChange}
+      today={today}
       value={value}
     />
   );
