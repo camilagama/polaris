@@ -135,7 +135,7 @@ function withoutSales(): StoredPeriodSummary {
       items: 0,
       salesCount: 0,
     },
-    daily: base.daily.map((day) => ({
+    daily: (base.daily ?? []).map((day) => ({
       ...day,
       costs: "0.00",
       netSales: "0.00",

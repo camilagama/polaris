@@ -331,6 +331,9 @@ function Content({
     return <EmptyResult canCreateExpense={canCreateExpense} period={shown} />;
   }
   return (
+    // focus and blur only bubble up from the controls inside, to know whether the focus was on them when the figures leave
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: not an interaction of the block itself
+    // biome-ignore lint/a11y/noStaticElementInteractions: see above
     <div
       className={cn(
         "grid gap-4 motion-full:transition-opacity",
@@ -357,6 +360,11 @@ function Content({
       <ResultChain canCreateExpense={canCreateExpense} summary={summary} />
     </div>
   );
+}
+
+/** The cards, the chart and the chain are on screen: there is a read, and it has data. */
+function figuresOnScreen(state: PeriodSummaryState): boolean {
+  return state.summary !== null && state.summary.quality.level !== "no_data";
 }
 
 /** The notice over the device's copy offers "Tentar novamente" when the tab has a connection and the server is what failed. */
@@ -480,10 +488,8 @@ export function DashboardPage() {
   const copyFocus = useFocusTitleWhenGone<HTMLHeadingElement>(copyRetryShown);
   const resultTitle = resultFocus.title;
   // the figures leave with no touch on them: a month that turns with no sale yet (the empty state), or a read that fails with nothing to keep
-  const figuresShown =
-    state.summary !== null && state.summary.quality.level !== "no_data";
   const figuresFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
-    figuresShown,
+    figuresOnScreen(state),
     resultTitle
   );
   const goalsTitle = goalsFocus.title;
