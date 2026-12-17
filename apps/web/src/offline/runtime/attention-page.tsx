@@ -247,7 +247,14 @@ function useSummaryRead(
     readSummary()
       .then((next) => {
         if (current && next) {
+          // the notice leaves with this read: a focus that sat on its button goes to the title, as after a press
+          const heldTheNotice = document
+            .getElementById(READ_ERROR_ID)
+            ?.contains(document.activeElement);
           accept(next);
+          if (heldTheNotice) {
+            setFocusRequest("title");
+          }
         }
       })
       .catch(() => {
@@ -520,7 +527,7 @@ export function AttentionPage() {
       return <PageLoading announce={false} label={READING_LABEL} />;
     }
     return (
-      <AttentionFrame>
+      <AttentionFrame withHelp={false}>
         <div id={READ_ERROR_ID}>
           <ReadErrorNotice
             busy={retrying}
