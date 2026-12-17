@@ -21,7 +21,7 @@ export const NOTICE_UNKNOWN =
 export const NOTICE_REFUSED_GENERIC =
   "O ato não foi aceito no estado atual da loja e do atendimento. Nada foi feito.";
 export const NOTICE_READ_FAILED =
-  "Não deu para ler a situação da loja agora, por isso o aviso de encerramento não aparece. Recarregue o atendimento.";
+  "Não deu para ler a situação da loja agora, por isso o aviso de encerramento não aparece. Releia o atendimento.";
 
 /**
  * The refusals the server names for these two acts (a 409), in the page's words: the code only picks the sentence and
