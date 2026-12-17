@@ -1,12 +1,5 @@
-import type { Problem } from "./api";
+import { NOT_FIXED_BY_READING, type Problem } from "./api";
 import type { Dom } from "./dom";
-
-/** Reading again fixes a read that failed on the way; it does not fix a case that is not there or a refusal. */
-const NOT_FIXED_BY_READING: ReadonlySet<Problem> = new Set([
-  "forbidden",
-  "not_found",
-  "session",
-]);
 
 export interface FirstReadReload {
   /** The case is on the screen: no button now, and none for a later failed read. */
