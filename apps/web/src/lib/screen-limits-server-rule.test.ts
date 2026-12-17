@@ -56,6 +56,10 @@ function reasonAccepted(reason: string) {
 }
 
 describe("período do Resultado na tela e no contrato", () => {
+  it("a rota tem o schema de entrada", () => {
+    expect(periodInput).toBeDefined();
+  });
+
   it("o limite da tela é o último dia que o contrato aceita", async () => {
     const atLimit = rangeOf(MAX_PERIOD_DAYS);
     const pastLimit = rangeOf(MAX_PERIOD_DAYS + 1);
@@ -68,6 +72,10 @@ describe("período do Resultado na tela e no contrato", () => {
 });
 
 describe("motivo do cancelamento na tela e no contrato", () => {
+  it("a rota tem o schema de entrada", () => {
+    expect(cancelRenewalInput).toBeDefined();
+  });
+
   it("o contrato aceita REASON_MAX caracteres e recusa um a mais", async () => {
     expect(await reasonAccepted("a".repeat(REASON_MAX))).toBe(true);
     expect(await reasonAccepted("a".repeat(REASON_MAX + 1))).toBe(false);

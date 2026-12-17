@@ -42,7 +42,7 @@ import { startSyncScheduler } from "./sync-scheduler";
 function createBrowserRuntime(): OfflineRuntime {
   return new OfflineRuntime({
     api: createRpcRuntimeApi(orpcClient, browserSessionLookup),
-    // No label: a User-Agent string is long and personal, and the server accepts at most `MAX_DEVICE_LABEL_CODE_POINTS` code points (offline-runtime.ts).
+    // No label: a User-Agent string is long and personal, and the server accepts at most `MAX_DEVICE_LABEL_CODE_POINTS` code points (packages/domain, offline-grant.ts).
     deviceLabel: null,
     exclusive: lockInBrowser,
     isOnline: browserConnection.isOnline,
