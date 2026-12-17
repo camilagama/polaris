@@ -36,6 +36,7 @@ import {
   listPriceFromField,
 } from "./product-variant-price-model";
 import {
+  isVariantWriteInDoubt,
   type ProductVariantReadModel,
   VARIANTS_CHANGED_TEXT,
   variantLabel,
@@ -49,7 +50,7 @@ export function priceErrorMessage(error: unknown): string {
     return common;
   }
   const code = rpcErrorCode(error);
-  if (code === "SERVICE_UNAVAILABLE") {
+  if (code === "SERVICE_UNAVAILABLE" || isVariantWriteInDoubt(error)) {
     return CHANGE_FAULT_UNKNOWN;
   }
   if (code === "CONFLICT") {
@@ -212,7 +213,8 @@ export function ProductVariantPriceSection({
       } else {
         setOutcome({
           kind:
-            rpcErrorCode(run.failed.error) === "CONFLICT"
+            rpcErrorCode(run.failed.error) === "CONFLICT" ||
+            isVariantWriteInDoubt(run.failed.error)
               ? "conflict"
               : "error",
           text: priceErrorMessage(run.failed.error),
