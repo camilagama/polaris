@@ -7,6 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { settleLateRead } from "../../lib/late-read-test-support";
 import type { BlockedWorkspace } from "../logout-guard";
 import type { LogoutFlowResult } from "./logout-flow";
 
@@ -41,21 +42,11 @@ const workspace: BlockedWorkspace = {
 const DISCARD_PHRASE = /Isto apaga 2 alterações/;
 const BLOCKED: LogoutFlowResult = { blocked: [workspace], status: "blocked" };
 
-async function settle() {
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
-
 async function click(target: HTMLElement) {
   act(() => {
     target.focus();
   });
-  await act(async () => {
-    target.click();
-    await Promise.resolve();
-  });
-  await settle();
+  await settleLateRead(() => target.click());
 }
 
 function deferred() {
@@ -70,11 +61,7 @@ async function answer(
   pending: ReturnType<typeof deferred>,
   result: LogoutFlowResult
 ) {
-  await act(async () => {
-    pending.resolve(result);
-    await Promise.resolve();
-  });
-  await settle();
+  await settleLateRead(() => pending.resolve(result));
 }
 
 async function openPanel(screenName: "control" | "signed-in-as") {
