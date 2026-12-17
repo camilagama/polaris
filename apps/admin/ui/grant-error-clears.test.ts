@@ -233,6 +233,13 @@ describe("a mistake in the grant form goes away when the field is corrected", ()
 
     expect(byId(mounted.root, "concessao-valor").value).toBe(GOOD.value);
     expect(byId(mounted.root, "concessao-horas").value).toBe(GOOD.hours);
+    expect(byId(mounted.root, "concessao-chave").value).toBe(
+      "variants.active.max"
+    );
+    expect(byId(mounted.root, "concessao-motivo").value).toBe(GOOD.reason);
+    expect(byId(mounted.root, "concessao-contador").textContent).toMatch(
+      new RegExp(`^${[...GOOD.reason].length} de `)
+    );
 
     set(mounted, "concessao-valor", "muitos");
     await submit(mounted);
@@ -245,6 +252,24 @@ describe("a mistake in the grant form goes away when the field is corrected", ()
 
     expect(errorText(mounted)).toBe("");
     expect(invalid(mounted)).toEqual([]);
+  });
+
+  it("a capability comes back from the review with its yes or no, the length and the reason", async () => {
+    const mounted = await openForm();
+    const key = byId(mounted.root, "concessao-chave");
+    key.value = "offline.write";
+    key.dispatch("change");
+    set(mounted, "concessao-valor", "false");
+    set(mounted, "concessao-horas", GOOD.hours);
+    set(mounted, "concessao-motivo", GOOD.reason);
+    await submit(mounted);
+    await click(mounted.root, "Voltar");
+
+    expect(byId(mounted.root, "concessao-chave").value).toBe("offline.write");
+    expect(byId(mounted.root, "concessao-valor").tagName).toBe("select");
+    expect(byId(mounted.root, "concessao-valor").value).toBe("false");
+    expect(byId(mounted.root, "concessao-horas").value).toBe(GOOD.hours);
+    expect(byId(mounted.root, "concessao-motivo").value).toBe(GOOD.reason);
   });
 
   it("the server's refusal is said and focused, and goes on the first change", async () => {

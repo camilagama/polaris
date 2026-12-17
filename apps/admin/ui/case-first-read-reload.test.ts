@@ -300,6 +300,35 @@ describe.each(SCREENS)("$name: Recarregar o atendimento", (screen) => {
   });
 });
 
+describe.each(SCREENS)("$name: a leitura que ninguém pediu", (screen) => {
+  it("does not move the focus when the first read works", async () => {
+    const { document, root } = await open(screen, [json(screen.detail())]);
+
+    expect(visibleText(root)).toContain(screen.drawn);
+    expect(document.activeElement).toBeNull();
+  });
+
+  it("does not take the focus to the title when the first read fails", async () => {
+    const { document, root } = await open(screen, [DOWN()]);
+
+    expect(alertOf(root)).toBeDefined();
+    expect(document.activeElement).not.toBe(byId(root, screen.title));
+  });
+
+  it("does not move the focus to the title when the read after an action works", async () => {
+    const { calls, document, root } = await open(screen, [
+      json(screen.detail()),
+      screen.actionAnswer(),
+      json(screen.detail()),
+    ]);
+
+    await screen.act(root);
+
+    expect(reads(screen, calls)).toHaveLength(2);
+    expect(document.activeElement).not.toBe(byId(root, screen.title));
+  });
+});
+
 describe("Pedido de dados: Recarregar o atendimento ao sair da página", () => {
   it("takes the button away on pagehide, and a page restored from the cache does not show it again", async () => {
     const [, privacy] = SCREENS as [Screen, Screen];
@@ -308,4 +337,49 @@ describe("Pedido de dados: Recarregar o atendimento ao sair da página", () => {
     document.defaultView.dispatch("pagehide");
     expect(buttons(root, LABEL)).toHaveLength(0);
   });
+
+  it.each([
+    ["a case", () => json(privacyDetail())],
+    ["a failure", DOWN],
+  ])(
+    "draws nothing and shows no button when the read the button asked for answers late with %s",
+    async (_name, late) => {
+      const [, privacy] = SCREENS as [Screen, Screen];
+      const second = held();
+      const { document, root } = await open(privacy, [DOWN(), second.answer]);
+      visibleReloads(root)[0]?.click();
+      await flush();
+      expect(visibleReloads(root)).toHaveLength(1);
+
+      document.defaultView.dispatch("pagehide");
+      second.release(late());
+      await flush();
+
+      expect(buttons(root, LABEL)).toHaveLength(0);
+      expect(visibleText(root)).not.toContain(privacy.drawn);
+      expect(visibleText(root)).not.toContain("Loja da Ana");
+      expect(alertOf(root)).toBeUndefined();
+    }
+  );
+
+  it.each([
+    ["a case", () => json(privacyDetail())],
+    ["a failure", DOWN],
+  ])(
+    "draws nothing and shows no button when the first read answers late with %s",
+    async (_name, late) => {
+      const [, privacy] = SCREENS as [Screen, Screen];
+      const first = held();
+      const { document, root } = await open(privacy, [first.answer]);
+
+      document.defaultView.dispatch("pagehide");
+      first.release(late());
+      await flush();
+
+      expect(buttons(root, LABEL)).toHaveLength(0);
+      expect(visibleText(root)).not.toContain(privacy.drawn);
+      expect(visibleText(root)).not.toContain("Loja da Ana");
+      expect(alertOf(root)).toBeUndefined();
+    }
+  );
 });
