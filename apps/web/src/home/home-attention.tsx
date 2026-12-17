@@ -11,7 +11,7 @@ import {
   attentionLines,
   type BalancesPage,
 } from "./home-model";
-import { HomeBlock } from "./home-parts";
+import { HomeBlock, type RetryFocus } from "./home-parts";
 import type { Block } from "./use-home";
 
 /** The icon of a line, in a square: the warning tone for what blocks a figure or a sale, neutral for the stock. */
@@ -82,7 +82,13 @@ const ROW_LINK_CLASS = `focus-ring-inset -mx-(--card-spacing) rounded-xl px-(--c
  * `ActionStrip`, the summary with numbers. The warning triangle leads it, and the region keeps the name "Precisa de ação"
  * for a screen reader.
  */
-function AttentionLinkRow({ line }: { line: AttentionLine }) {
+function AttentionLinkRow({
+  focus,
+  line,
+}: {
+  focus: RetryFocus | undefined;
+  line: AttentionLine;
+}) {
   return (
     <UiBlock
       aria-label="Precisa de ação"
@@ -91,6 +97,7 @@ function AttentionLinkRow({ line }: { line: AttentionLine }) {
       id="home-attention"
       role="region"
       variant="plain"
+      {...focus}
     >
       <a className={ROW_LINK_CLASS} href={line.href}>
         <IconSquare tone="warning">
@@ -116,10 +123,13 @@ function AttentionLinkRow({ line }: { line: AttentionLine }) {
  * the KPI cards.
  */
 export function AttentionBlock({
+  focus,
   refused,
   soldWithoutCost,
   stock,
 }: {
+  /** The focus events of the whole block, to know a line of it had the focus when the stock's lines left the page. */
+  focus?: RetryFocus | undefined;
   refused: number;
   soldWithoutCost: number | null;
   stock: Block<{
@@ -139,10 +149,11 @@ export function AttentionBlock({
   }
   const [only] = lines;
   if (only && lines.length === 1) {
-    return <AttentionLinkRow line={only} />;
+    return <AttentionLinkRow focus={focus} line={only} />;
   }
   return (
     <HomeBlock
+      focus={focus}
       id="home-attention"
       title={
         <span className="inline-flex items-center gap-2">

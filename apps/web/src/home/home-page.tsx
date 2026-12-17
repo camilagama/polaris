@@ -1222,7 +1222,7 @@ function stockNotes(
 interface HomeRetryFocus {
   figures: RetryFocus;
   goals: RetryFocus;
-  goalsTitle: RefObject<HTMLHeadingElement | null>;
+  title: RefObject<HTMLHeadingElement | null>;
   rhythm: RetryFocus;
   titleRef: (node: HTMLHeadingElement | null) => void;
 }
@@ -1256,8 +1256,8 @@ function useHomeRetryFocus(state: HomeState): HomeRetryFocus {
   return {
     figures: { onBlur: figures.onBlur, onFocus: figures.onFocus },
     goals: { onBlur: goals.onBlur, onFocus: goals.onFocus },
-    goalsTitle,
     rhythm: { onBlur: rhythm.onBlur, onFocus: rhythm.onFocus },
+    title: goalsTitle,
     titleRef,
   };
 }
@@ -1301,7 +1301,14 @@ export function HomePage() {
   });
   const goalCard = useFocusTitleWhenGone<HTMLHeadingElement>(
     goalCardHasControls({ offline, readsGoals: reads.goals, state, view }),
-    retryFocus.goalsTitle
+    retryFocus.title
+  );
+  // with the session refused nothing about the stock is known: only this device's own line can be said
+  const stock: HomeState["stock"] =
+    state.sessionRefused || offline ? { status: "hidden" } : state.stock;
+  const attentionFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    stock.status === "ready",
+    retryFocus.title
   );
   const canSellOffline = useLocalWorkspace(organizationId) !== null;
   const refused = snapshot?.counts.rejected ?? 0;
@@ -1375,12 +1382,13 @@ export function HomePage() {
     state.goals.status
   );
 
-  // with the session refused nothing about the stock is known: only this device's own line can be said
-  const stock: HomeState["stock"] =
-    state.sessionRefused || offline ? { status: "hidden" } : state.stock;
   const attention =
     state.sessionRefused && refused === 0 ? null : (
       <AttentionBlock
+        focus={{
+          onBlur: attentionFocus.onBlur,
+          onFocus: attentionFocus.onFocus,
+        }}
         refused={refused}
         soldWithoutCost={
           figures ? figures.month.quality.itemLinesWithUnknownCost : null

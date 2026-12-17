@@ -39,8 +39,6 @@ import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 /** Where the focus goes when the confirmation closes without a cancel: the heading of the screen. */
 export const DEVICES_HEADING_ID = "devices-title";
 
-const CONFIRMATION_SELECTOR = '[data-slot="dialog-content"]';
-
 interface RowProps {
   /** What went wrong with the last attempt, said inside the confirmation, right above the buttons. */
   actionError: string | null;
@@ -223,10 +221,7 @@ export function DeviceItem({
       cancelled.current = false;
       return askRef.current;
     }
-    if (
-      focusIsLost() ||
-      document.activeElement?.closest(CONFIRMATION_SELECTOR)
-    ) {
+    if (focusIsLost()) {
       return document.getElementById(DEVICES_HEADING_ID);
     }
     return false;

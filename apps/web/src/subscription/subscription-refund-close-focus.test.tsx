@@ -17,14 +17,31 @@ const readPlan = vi.fn();
 const requestRefund = vi.fn();
 const cancelRenewal = vi.fn();
 const workerAnswers = vi.fn();
+const connection = vi.hoisted(() => ({ online: true }));
 
 vi.mock("../app-shell/signed-in-email", () => ({
   useSignedInUser: () => ({ email: null, name: null }),
 }));
-vi.mock("../lib/browser-connection", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../lib/browser-connection")>()),
-  workerAnswers: () => workerAnswers(),
-}));
+vi.mock("../lib/browser-connection", async (importOriginal) => {
+  const { useEffect, useRef } = await import("react");
+  return {
+    ...(await importOriginal<typeof import("../lib/browser-connection")>()),
+    useConnectionOnline: () => connection.online,
+    useConnectionReturn: (onReturn: () => void) => {
+      const { online } = connection;
+      const wasOnline = useRef(online);
+      useEffect(() => {
+        const cameBack = online && !wasOnline.current;
+        wasOnline.current = online;
+        if (cameBack) {
+          onReturn();
+        }
+      }, [online, onReturn]);
+      return online;
+    },
+    workerAnswers: () => workerAnswers(),
+  };
+});
 vi.mock("../lib/read-with-retry", () => ({
   readWithRetry: (read: (signal: AbortSignal) => Promise<unknown>) =>
     read(new AbortController().signal),
@@ -107,6 +124,7 @@ beforeEach(() => {
   cancelRenewal.mockReset();
   workerAnswers.mockReset();
   workerAnswers.mockResolvedValue(true);
+  connection.online = true;
   planRead.clear();
 });
 
@@ -116,14 +134,19 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function open(plan: BillingPlanView = WITHIN_WINDOW) {
-  readPlan.mockResolvedValueOnce(plan);
-  render(
+function screenTree() {
+  return (
     <StaticOrganizationProvider billingSelfService organization={ORGANIZATION}>
       <SubscriptionPage />
     </StaticOrganizationProvider>
   );
+}
+
+async function open(plan: BillingPlanView = WITHIN_WINDOW) {
+  readPlan.mockResolvedValueOnce(plan);
+  const view = render(screenTree());
   await advance(0);
+  return view;
 }
 
 async function windowEnds(answer: Promise<BillingPlanView>) {
@@ -250,6 +273,79 @@ describe("fechar a confirmação do reembolso com o prazo acabado, depois de out
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(
       screen.getByRole("button", REFUND_BUTTON)
+    );
+  });
+});
+
+const RETRY_BUTTON = { name: "Tentar o reembolso de novo" };
+const NOT_DONE = /Reembolso não concluído/;
+const PENDING_WITHIN_WINDOW = { ...WITHIN_WINDOW, refundPending: true };
+const PENDING_AFTER_WINDOW = { ...AFTER_WINDOW, refundPending: true };
+
+async function refundNotDoneInTheVisit() {
+  fireEvent.click(screen.getByRole("button", REFUND_BUTTON));
+  await advance(0);
+  requestRefund.mockResolvedValueOnce({ result: "refund_pending" });
+  readPlan.mockResolvedValueOnce(PENDING_WITHIN_WINDOW);
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", REFUND_BUTTON)
+  );
+  await advance(500);
+  expect(screen.getByText(NOT_DONE)).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+}
+
+async function openRetryFromTheNotice() {
+  const retry = screen.getByRole("button", RETRY_BUTTON);
+  act(() => retry.focus());
+  fireEvent.click(retry);
+  await advance(0);
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  act(() => screen.getByRole("button", KEEP_PRO).focus());
+}
+
+async function connectionComesBackWith(
+  view: ReturnType<typeof render>,
+  plan: BillingPlanView
+) {
+  connection.online = false;
+  view.rerender(screenTree());
+  await advance(0);
+  readPlan.mockResolvedValueOnce(plan);
+  connection.online = true;
+  view.rerender(screenTree());
+  await advance(500);
+}
+
+describe("reabrir o reembolso pelo aviso, com o resultado de reembolso não concluído da visita", () => {
+  it("com o prazo acabado enquanto a confirmação está aberta, fechar sem confirmar leva o foco ao título", async () => {
+    const view = await open();
+    await refundNotDoneInTheVisit();
+    await openRetryFromTheNotice();
+    await connectionComesBackWith(view, PENDING_AFTER_WINDOW);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("button", RETRY_BUTTON)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", KEEP_PRO));
+    await advance(500);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", PAGE_TITLE)
+    );
+  });
+
+  it("com o prazo correndo e o botão do aviso na tela, fechar sem confirmar devolve o foco a ele", async () => {
+    await open();
+    await refundNotDoneInTheVisit();
+    await openRetryFromTheNotice();
+
+    fireEvent.click(screen.getByRole("button", KEEP_PRO));
+    await advance(500);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", RETRY_BUTTON)
     );
   });
 });
