@@ -23,6 +23,7 @@ import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
 import { signInPath } from "../../lib/sign-in-path";
 import { useFocusTitleWhenGone } from "../../lib/use-focus-title-when-gone";
+import { useNow } from "../../lib/use-now";
 import { loadAuthMethods } from "../../sign-in/sign-in-model";
 import { DEVICES_HEADING_ID, DeviceItem } from "./device-item";
 import {
@@ -59,6 +60,8 @@ import {
 import { leaveSessionOver } from "./session-over";
 
 const DEVICES_PATH = tabHref("account", "aparelhos");
+/** How often "hoje" and "ontem" are recomputed while the screen stays open. */
+const CLOCK_TICK_MS = 60_000;
 /** The lines of the screen that say why the buttons of the rows are off. */
 const OFFLINE_NOTICE_ID = "devices-offline";
 const RECOGNITION_ID = "devices-recognizing";
@@ -355,6 +358,7 @@ export function DevicesPage() {
   const runtime = useOfflineRuntime();
   const snapshot = useRuntimeSnapshot();
   const endedHere = useSessionEndedHere();
+  const now = useNow(CLOCK_TICK_MS);
   const [devices, setDevices] = useState<DeviceReadModel[] | null>(null);
   const [loadFailed, setLoadFailed] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -566,7 +570,7 @@ export function DevicesPage() {
   }, []);
   const handleDismiss = useCallback(() => setPanel(null), []);
 
-  const rows = devices ? deviceRows(devices, currentDeviceId) : [];
+  const rows = devices ? deviceRows(devices, currentDeviceId, now) : [];
   const loading = devices === null && loadFailed === null && !sessionOver;
   return (
     <div className="grid gap-4">
