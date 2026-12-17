@@ -108,6 +108,7 @@ const ACTION_FIELD = /\baction\??: $/;
 const ACTION_KEY = /\baction: $/;
 const KIND_KEY = /\bkind: $/;
 const ACTION_COMPARED = /\b(request|context)\.action === $/;
+const FIELD_PREFIX_VALUE = /^const FIELD_PREFIX = $/;
 
 /**
  * Lowercase single words the scan would read as a label but that are code: a route segment, a kind, a screen id, a key
@@ -128,6 +129,11 @@ const IDENTIFIERS: readonly Identifier[] = [
     word: "grants",
   },
   { before: /\{ class: $/, file: "ui/views/entitlements.ts", word: "grants" },
+  {
+    before: FIELD_PREFIX_VALUE,
+    file: "ui/views/grant-form.ts",
+    word: "concessao",
+  },
   { before: ACTION_COMPARED, file: "ui/views/privacy-case.ts", word: "purge" },
   { before: /\bStoreState\[$/, file: "ui/views/purge.ts", word: "hold" },
   { before: UNION_MEMBER, file: "src/ui/page.ts", word: "caso" },
