@@ -4,6 +4,7 @@ import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities
 import {
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -281,6 +282,8 @@ interface ContentProps {
   period: Period;
   state: PeriodSummaryState;
   thisYear: string;
+  /** The title of the screen, for the focus an arrow of the cards leaves behind. */
+  title: RefObject<HTMLHeadingElement | null>;
   timezone: string;
 }
 
@@ -303,6 +306,7 @@ function Content({
   period,
   state,
   thisYear,
+  title,
   timezone,
 }: ContentProps) {
   const { summary } = state;
@@ -336,6 +340,7 @@ function Content({
         onOpenSales={stale ? null : onOpenSales}
         salesComparison={onScreen(salesComparison, summary.period, today)}
         summary={summary}
+        title={title}
         today={today}
       />
       <QualityBanner quality={summary.quality} />
@@ -591,6 +596,7 @@ export function DashboardPage() {
               period={period}
               state={state}
               thisYear={today.slice(0, 4)}
+              title={resultTitle}
               timezone={organization.timezone}
             />
           </div>

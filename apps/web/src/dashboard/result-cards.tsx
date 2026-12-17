@@ -1,5 +1,11 @@
 import ArrowRightIcon from "lucide-react/dist/esm/icons/arrow-right";
-import { useCallback, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import { OnDemandSparkline } from "@/ui/charts/on-demand";
 import {
   HeroPercent,
@@ -21,6 +27,7 @@ import {
   cogsCoverageOf,
   type StoredPeriodSummary,
 } from "../lib/period-summary-cache";
+import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useIsMobile } from "../lib/use-mobile";
 import {
   ESTIMATED_RESULT_LABEL,
@@ -108,11 +115,13 @@ type SparkColor =
  */
 function SalesCover({
   count,
+  focus,
   onOpen,
   period,
   today,
 }: {
   count: number;
+  focus: Pick<ReturnType<typeof useFocusTitleWhenGone>, "onBlur" | "onFocus">;
   onOpen: (period: Period) => void;
   period: Period;
   today: string;
@@ -124,7 +133,9 @@ function SalesCover({
       aria-label={`${label} de ${periodRangeLabel(period, today)} no Histórico`}
       className="focus-ring -my-3.25 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground after:absolute after:inset-0 after:rounded-xl hover:text-foreground focus-visible:-outline-offset-2"
       data-kpi-sales-link=""
+      onBlur={focus.onBlur}
       onClick={handleClick}
+      onFocus={focus.onFocus}
       type="button"
     >
       <ArrowRightIcon aria-hidden="true" className="size-4" />
@@ -133,11 +144,11 @@ function SalesCover({
 }
 
 /**
- * The cover of the sales card when the count is the server's for the whole period (none while a day is read on the
+ * The period the cover of the sales card opens, when the count is the server's for the whole period (none while a day is read on the
  * sparkline, whose count is another, nor with no sale, no connection or a copy of the device). The period is from its
  * first day to today, since nothing is sold after it.
  */
-function salesCover({
+function salesCoverPeriod({
   count,
   onOpen,
   period,
@@ -149,19 +160,44 @@ function salesCover({
   period: Period;
   reading: boolean;
   today: string;
-}) {
+}): Period | null {
   const to = period.to < today ? period.to : today;
   if (onOpen && !reading && count > 0 && period.from <= to) {
-    return (
-      <SalesCover
-        count={count}
-        onOpen={onOpen}
-        period={{ from: period.from, to }}
-        today={today}
-      />
-    );
+    return { from: period.from, to };
   }
   return null;
+}
+
+/** The cover of the sales card, with the focus it leaves behind going to the title: the hook follows the cover itself, not only the connection. */
+function useSalesCover({
+  count,
+  onOpen,
+  period,
+  reading,
+  title,
+  today,
+}: {
+  count: number;
+  onOpen: ((period: Period) => void) | null;
+  period: Period;
+  reading: boolean;
+  title: RefObject<HTMLHeadingElement | null> | undefined;
+  today: string;
+}): ReactNode {
+  const opens = salesCoverPeriod({ count, onOpen, period, reading, today });
+  const focus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    opens !== null,
+    title
+  );
+  return opens && onOpen ? (
+    <SalesCover
+      count={count}
+      focus={focus}
+      onOpen={onOpen}
+      period={opens}
+      today={today}
+    />
+  ) : null;
 }
 
 interface ResultCardsProps {
@@ -172,6 +208,8 @@ interface ResultCardsProps {
   /** The same days as `dailySales` read them: the chips of sales and ticket; null while not read (or not readable). */
   salesComparison: ComparisonSales | null;
   summary: StoredPeriodSummary;
+  /** The title of the screen: where the focus goes when the arrow of the sales card leaves under it. */
+  title?: RefObject<HTMLHeadingElement | null>;
   today: string;
 }
 
@@ -194,6 +232,7 @@ export function ResultCardsView({
   onOpenSales,
   salesComparison,
   summary,
+  title,
   today,
 }: ResultCardsProps & {
   index: number | null;
@@ -203,6 +242,14 @@ export function ResultCardsView({
   const [hidden] = useHiddenValues();
   const { cards, quality } = summary;
   const daily = summary.daily ?? NO_DAYS;
+  const cover = useSalesCover({
+    count: cards.salesCount,
+    onOpen: onOpenSales,
+    period: summary.period,
+    reading: index !== null,
+    title,
+    today,
+  });
   const kpis = useMemo(
     () =>
       resultKpis({
@@ -300,13 +347,7 @@ export function ResultCardsView({
           text: `${read.sales.help} ${read.sales.count}.`,
         }}
         id="result-kpi-sales"
-        cover={salesCover({
-          count: cards.salesCount,
-          onOpen: onOpenSales,
-          period: summary.period,
-          reading: index !== null,
-          today,
-        })}
+        cover={cover}
         oneLine
         warningDetail={read.sales.count}
         strip
