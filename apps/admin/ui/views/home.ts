@@ -1,4 +1,4 @@
-import { PROBLEM_TEXT, type Problem } from "../api";
+import { NOT_FIXED_BY_READING, PROBLEM_TEXT, type Problem } from "../api";
 import type { ScreenTools } from "../app";
 import type { Dom } from "../dom";
 import { createNotice } from "../notice";
@@ -13,12 +13,6 @@ import { organizationsView } from "./organizations";
 
 /** The server's largest page: the count is of one page, and says "ou mais" when the server has another. */
 const COUNT_PAGE = "50";
-
-/** Reading again fixes a count that failed on the way; it does not fix a refusal or a session that ended. */
-const NOT_FIXED_BY_READING: ReadonlySet<Problem> = new Set([
-  "forbidden",
-  "session",
-]);
 
 interface Failure {
   problem: Problem;

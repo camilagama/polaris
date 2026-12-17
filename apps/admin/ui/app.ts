@@ -1,4 +1,10 @@
-import { type Api, createApi, type Fetch, PROBLEM_TEXT } from "./api";
+import {
+  type Api,
+  createApi,
+  type Fetch,
+  NOT_FIXED_BY_READING,
+  PROBLEM_TEXT,
+} from "./api";
 import { createDom, type Dom } from "./dom";
 import { createNotice } from "./notice";
 import type { WhoAmI } from "./types";
@@ -154,12 +160,6 @@ const SCREENS: Readonly<Record<string, (tools: ScreenTools) => HTMLElement[]>> =
             ),
           ],
   };
-
-/** Failures that reading `/api/whoami` again does not fix: no button for them. */
-const NOT_FIXED_BY_READING: ReadonlySet<string> = new Set([
-  "forbidden",
-  "session",
-]);
 
 /**
  * One screen of the Admin (corte admin-v2, Parte 1): who is signed in, then what this screen shows to this operator's
