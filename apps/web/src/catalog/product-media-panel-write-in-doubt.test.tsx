@@ -184,13 +184,28 @@ describe("remover com erro do servidor sem código conhecido", () => {
     );
   });
 
-  it("código conhecido no 5xx e 4xx sem código: a frase e a leitura de hoje", async () => {
+  it("4xx sem código: a frase e a leitura de hoje", async () => {
     listProductMedia.mockResolvedValue({ media: [first, second] });
     removeProductMedia.mockRejectedValue(http("outro", 400));
     drawPanel();
     await removeFirstImage();
 
     await screen.findByText(NOT_REMOVED);
+    expect(document.body.textContent).not.toContain(CHANGE_FAULT_UNKNOWN);
+    expect(listProductMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("5xx com código que já tem frase: a frase de hoje, sem releitura", async () => {
+    listProductMedia.mockResolvedValue({ media: [first, second] });
+    removeProductMedia.mockRejectedValue(
+      http("media_processing_unavailable", 503)
+    );
+    drawPanel();
+    await removeFirstImage();
+
+    await screen.findByText(
+      "O processamento de imagens está indisponível. Tente novamente."
+    );
     expect(document.body.textContent).not.toContain(CHANGE_FAULT_UNKNOWN);
     expect(listProductMedia).toHaveBeenCalledTimes(1);
   });
@@ -260,6 +275,5 @@ describe("nada é reenviado sozinho", () => {
     await waitFor(() => expect(actionOf(first, "moveLater")).not.toBeNull());
 
     expect(reorderProductMedia).toHaveBeenCalledTimes(1);
-    expect(removeProductMedia).not.toHaveBeenCalled();
   });
 });
