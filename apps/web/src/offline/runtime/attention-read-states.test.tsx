@@ -242,6 +242,39 @@ describe("Pendências before and after the queue is read", () => {
     expect(screen.getByText(LOGOUT_NOTICE)).toBeTruthy();
   });
 
+  it("reads again from the button, shows the cards and puts the focus on the title", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    snapshotRead.mockResolvedValue(
+      queueOf(refusedSale(FIRST, 1), refusedSale(SECOND, 2))
+    );
+    mount();
+    await screen.findByText(READ_FAILED);
+
+    await userEvent.setup().click(retryButton());
+
+    await waitFor(() => expect(cards()).toHaveLength(2));
+    expect(screen.queryByText(READ_FAILED)).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+  });
+
+  it("leaves the focus where the person went while the read was running", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    const reading = deferred<Queue>();
+    snapshotRead.mockReturnValueOnce(reading.promise);
+    mount();
+    await screen.findByText(READ_FAILED);
+    const other = document.createElement("input");
+    document.body.append(other);
+
+    await userEvent.setup().click(retryButton());
+    act(() => other.focus());
+    reading.resolve(queueOf(refusedSale(FIRST, 1)));
+
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    expect(document.activeElement).toBe(other);
+    other.remove();
+  });
+
   it("does not offer the (i) while the queue could not be read, and offers it once it was", async () => {
     snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
     snapshotRead.mockResolvedValue(queueOf(refusedSale(FIRST, 1)));
