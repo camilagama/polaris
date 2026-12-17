@@ -38,7 +38,7 @@ import {
   TYPE_THE_NAME,
 } from "../purge-words";
 import { RECORD_LABEL } from "../record-label";
-import { caseProblemText } from "../refusal";
+import { caseProblemText, writeMayHaveHappened } from "../refusal";
 import type {
   LegalHoldAnswer,
   LegalHoldPage,
@@ -922,11 +922,7 @@ export function purgeTab(
       return;
     }
     const { problem } = outcome;
-    if (
-      problem === "network" ||
-      problem === "failed" ||
-      problem === "unavailable"
-    ) {
+    if (writeMayHaveHappened({ problem })) {
       onlyReload(buttons);
       notice.alert(COMMAND_UNKNOWN);
       return;

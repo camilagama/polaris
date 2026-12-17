@@ -9,6 +9,7 @@ import {
   REQUEST_TYPES,
   REQUESTER_KINDS,
 } from "../privacy";
+import { writeMayHaveHappened } from "../refusal";
 import type {
   OpenedPrivacyCase,
   OrganizationPage,
@@ -240,12 +241,7 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
       navigate(path);
       return;
     }
-    if (
-      answer.ok ||
-      answer.problem === "network" ||
-      answer.problem === "failed" ||
-      answer.problem === "unavailable"
-    ) {
+    if (answer.ok || writeMayHaveHappened(answer)) {
       // the case may have been opened: the button stays off, so a second click cannot open another one
       notice.alert(OPEN_UNKNOWN);
       listLink.removeAttribute("hidden");
