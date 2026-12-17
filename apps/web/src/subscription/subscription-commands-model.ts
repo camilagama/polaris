@@ -3,6 +3,7 @@ import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
 import {
   isConnectionFailure,
+  isServerFault,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -273,7 +274,7 @@ const UNCONFIRMED_TEXT = {
 
 /**
  * `billing_provider_unavailable` is the server saying the provider failed or the time ran out, and it may come after
- * the provider acted; the Worker's own 503 with no reason may too. Repeating is safe on the server (the plan read
+ * the provider acted; so may any 5xx the Worker answers with no reason of its own (500, 502, 503, 504). Repeating is safe on the server (the plan read
  * decides what is left to do), so cancelling and refunding read the plan before a new try and never say nothing was done. Opening the page of the
  * charge only reads: it says nothing was charged and offers the try again.
  */
@@ -370,7 +371,7 @@ export function commandRefusal(command: OwnerCommand, error: unknown): Refusal {
       text: "O motivo tem caracteres que não conseguimos guardar. Mude o texto ou apague-o e tente novamente.",
     };
   }
-  if (rpcErrorCode(error) === "SERVICE_UNAVAILABLE") {
+  if (rpcErrorCode(error) === "SERVICE_UNAVAILABLE" || isServerFault(error)) {
     return unavailableRefusal(command);
   }
   return {
