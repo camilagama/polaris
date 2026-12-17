@@ -21,6 +21,7 @@ import {
   categoryErrorMessage,
   categoryErrorRereadsList,
   categoryRefusalMessage,
+  categoryWriteInDoubt,
   type CategoryFailure,
   STATUS_OPTIONS,
 } from "./categories-model";
@@ -143,6 +144,11 @@ export function CategoriesPage() {
   );
   const refusalMessage = useCallback(
     async (cause: unknown, action: CategoryFailure) => {
+      if (categoryWriteInDoubt(cause)) {
+        setLoadError(null);
+        await loadList();
+        return categoryErrorMessage(cause, action);
+      }
       if (!categoryErrorRereadsList(cause)) {
         return categoryErrorMessage(cause, action);
       }

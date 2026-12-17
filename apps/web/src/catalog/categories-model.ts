@@ -8,6 +8,9 @@ import {
   CHANGE_FAILED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
+  isConnectionFailure,
+  isPlatformCut,
+  isServerFault,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -97,6 +100,19 @@ function conflictMessage(error: unknown, action?: CategoryFailure): string {
   return "O estado da categoria mudou. Atualize a lista e tente novamente.";
 }
 
+/**
+ * A write whose answer did not come (no answer, any 5xx, the cut of the platform): it may have been saved, so the
+ * screen reads the list again and never says it was not.
+ */
+export function categoryWriteInDoubt(error: unknown): boolean {
+  return (
+    isConnectionFailure(error) ||
+    isServerFault(error) ||
+    isPlatformCut(error) ||
+    rpcErrorCode(error) === "SERVICE_UNAVAILABLE"
+  );
+}
+
 /** What the screen says when a call fails: `undefined` is the failure of reading the list. */
 export function categoryErrorMessage(
   error: unknown,
@@ -109,6 +125,12 @@ export function categoryErrorMessage(
   );
   if (common !== undefined) {
     return common;
+  }
+  if (
+    action !== undefined &&
+    (isConnectionFailure(error) || isServerFault(error))
+  ) {
+    return CHANGE_FAULT_UNKNOWN;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {
