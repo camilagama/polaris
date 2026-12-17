@@ -538,7 +538,7 @@ export function SalePage() {
       return;
     }
     let mounted = true;
-    readLines(readIds)
+    readLines(readIds, () => mounted)
       .then((entries) => {
         if (!(mounted && entries)) {
           return;
