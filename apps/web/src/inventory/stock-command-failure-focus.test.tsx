@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StockCommandPanel } from "./stock-command-panel";
 import type { StockTarget } from "./stock-target";
@@ -14,6 +15,7 @@ import type { StockTarget } from "./stock-target";
 const rpc = vi.hoisted(() => ({
   getBalance: vi.fn(),
   inventoryCount: vi.fn(),
+  writeOffStock: vi.fn(),
 }));
 
 vi.mock("../lib/orpc", () => ({ orpcClient: { inventory: rpc } }));
@@ -38,6 +40,8 @@ const VARIANT_GONE = {
   data: { reason: "inventory_variant_not_found" },
 };
 const NO_ANSWER = new Error("sem resposta");
+const BALANCE_MOVED = /o saldo mudou/;
+const NOTHING_TO_WRITE_OFF = /Não há saldo para baixar/;
 
 interface Call {
   fail: (error: unknown) => Promise<void>;
@@ -122,6 +126,7 @@ afterEach(() => {
   cleanup();
   rpc.getBalance.mockReset();
   rpc.inventoryCount.mockReset();
+  rpc.writeOffStock.mockReset();
 });
 
 describe("a recusa sem campo", () => {
@@ -238,5 +243,86 @@ describe("descartar a tentativa de resultado incerto", () => {
     const field = await screen.findByLabelText("Quantidade contada");
     await waitFor(() => expect(document.activeElement).toBe(field));
     expect((field as HTMLInputElement).value).not.toBe("40");
+  });
+});
+
+describe("descartar com a baixa bloqueada pelo saldo relido", () => {
+  const SOLD_ELSEWHERE = {
+    movingAverageCost: null,
+    quantity: 0,
+    variantId: target.variantId,
+    version: 4,
+  };
+  const NOT_ENOUGH = {
+    code: "CONFLICT",
+    data: { reason: "insufficient_stock" },
+  };
+
+  it("Descartar movimento leva o foco ao painel, porque nenhum campo aceita o foco", async () => {
+    const user = userEvent.setup();
+    let giveBalance: (balance: typeof SOLD_ELSEWHERE) => void = noop;
+    rpc.getBalance.mockReturnValue(
+      new Promise((resolve) => {
+        giveBalance = resolve;
+      })
+    );
+    const pending: Array<(error: unknown) => void> = [];
+    rpc.writeOffStock.mockImplementation(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      return new Promise((_resolve, reject) => {
+        pending.push(reject);
+      });
+    });
+    const answer = (error: unknown) =>
+      act(async () => {
+        pending.shift()?.(error);
+        await Promise.resolve();
+      });
+    render(
+      <StockCommandPanel
+        action="write_off"
+        onBalance={noop}
+        onClose={noop}
+        onReloadList={noop}
+        organizationId="0199c2d0-0000-7000-8000-00000000a001"
+        standalone={false}
+        target={target}
+        today="2026-11-03"
+      />
+    );
+    fireEvent.change(screen.getByLabelText("Quantidade a baixar"), {
+      target: { value: "20" },
+    });
+    await user.click(screen.getByRole("combobox", { name: "Motivo da baixa" }));
+    await user.click(await screen.findByRole("option", { name: "Avariado" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
+    press("Confirmar baixa");
+    await answer(NOT_ENOUGH);
+    await screen.findByText(BALANCE_MOVED);
+
+    fireEvent.click(screen.getByRole("button", { name: "Revisar" }));
+    press("Confirmar baixa");
+    await answer(NO_ANSWER);
+    await screen.findByRole("button", { name: "Descartar esta tentativa" });
+    await act(async () => {
+      giveBalance(SOLD_ELSEWHERE);
+      await Promise.resolve();
+    });
+    await screen.findByText(NOTHING_TO_WRITE_OFF);
+
+    press("Descartar esta tentativa");
+    await screen.findByRole("button", { name: "Descartar movimento" });
+    press("Descartar movimento");
+
+    const panel = await screen.findByRole("region", { name: "Baixar estoque" });
+    await waitFor(() => expect(document.activeElement).toBe(panel));
+    await afterFocusTimers();
+    expect(document.activeElement).toBe(panel);
+    expect(
+      screen.queryByRole("button", { name: "Tentar novamente" })
+    ).toBeNull();
   });
 });
