@@ -17,10 +17,13 @@ import {
   type Mock,
   vi,
 } from "vitest";
+import { REOPENED_PATH } from "../lib/closed-store-path";
 import {
   type ClosedStore,
+  PANEL_REFRESH_FAILED_TEXT,
   PANEL_REFRESHING,
   REFRESH_STATUS_BUTTON,
+  UNDO_ALREADY_REOPENED_TEXT,
   UNDO_BUTTON,
   UNDO_CONFIRM,
   UNDO_WINDOW_OVER_TEXT,
@@ -90,6 +93,8 @@ const NOT_RECOVERABLE = new ORPCError("CONFLICT", {
   data: { reason: "closure_not_recoverable" },
   status: 409,
 });
+
+const READ_FAILED = new ORPCError("FORBIDDEN");
 
 const READS = [
   {
@@ -174,6 +179,11 @@ function refusedForGood() {
   });
 }
 
+function refusedAsReopened() {
+  server.recoverClosure.mockRejectedValue(NOT_RECOVERABLE);
+  server.closedStatus.mockResolvedValueOnce({ organization: null });
+}
+
 describe.each(READS)(
   "Loja encerrada: a read started before an undo refused for good, reading $label",
   (read) => {
@@ -222,6 +232,51 @@ describe.each(READS)(
       expect(screen.queryByText(UNDO_WINDOW_OVER_TEXT)).toBeNull();
       expect(screen.getByText(STATUS_TITLE)).toBeTruthy();
       expectRefreshReady();
+    });
+
+    it("a late answer that still brings the store, after a refusal that found it reopened, keeps that notice and goes to the Início once", async () => {
+      read.server.mockResolvedValueOnce(read.full);
+      mountPage(read.search);
+      await pass(0);
+
+      const slow = deferred<unknown>();
+      read.server.mockReturnValueOnce(slow.promise);
+      await refresh();
+      refusedAsReopened();
+      await undoOnce();
+      expect(screen.getByText(UNDO_ALREADY_REOPENED_TEXT)).toBeTruthy();
+      expect(assign).toHaveBeenCalledTimes(1);
+      expect(assign).toHaveBeenCalledWith(REOPENED_PATH);
+
+      slow.resolve(read.fresh());
+      await pass(0);
+
+      expect(screen.getByText(UNDO_ALREADY_REOPENED_TEXT)).toBeTruthy();
+      expect(screen.queryByText(PANEL_REFRESHING)).toBeNull();
+      expect(assign).toHaveBeenCalledTimes(1);
+      expect(server.recoverClosure).toHaveBeenCalledTimes(1);
+    });
+
+    it("a late failure after a refusal for good keeps the refusal notice, says the refresh failed and gives Atualizar back", async () => {
+      read.server.mockResolvedValueOnce(read.full);
+      mountPage(read.search);
+      await pass(0);
+
+      const slow = deferred<unknown>();
+      read.server.mockReturnValueOnce(slow.promise);
+      await refresh();
+      refusedForGood();
+      await undoOnce();
+      expect(screen.getByText(UNDO_WINDOW_OVER_TEXT)).toBeTruthy();
+
+      slow.resolve(Promise.reject(READ_FAILED));
+      await pass(0);
+
+      expect(screen.getByText(UNDO_WINDOW_OVER_TEXT)).toBeTruthy();
+      expect(screen.getByText(PANEL_REFRESH_FAILED_TEXT)).toBeTruthy();
+      expectRefreshReady();
+      expect(assign).not.toHaveBeenCalled();
+      expect(server.recoverClosure).toHaveBeenCalledTimes(1);
     });
   }
 );
