@@ -16,18 +16,24 @@ vi.mock("../../offline/runtime/runtime-provider", () => ({
     children,
 }));
 
+import type { PendingLegalDocument } from "./acceptance-model";
 import { AcceptancePage } from "./acceptance-page";
 
 const FIRST_WAIT_MS = 1500;
 const LAST_WAIT_MS = 4000;
 const LOAD_FAILED = "Não foi possível carregar os termos. Tente novamente.";
-const PENDING = {
+const PENDING: { pending: PendingLegalDocument[] } = {
   pending: [
-    { changes: null, document: "terms", effectiveOn: "2026-11-01", version: 1 },
+    {
+      changes: null,
+      document: "terms",
+      effectiveFrom: "2026-11-01",
+      version: 1,
+    },
     {
       changes: null,
       document: "privacy",
-      effectiveOn: "2026-11-01",
+      effectiveFrom: "2026-11-01",
       version: 1,
     },
   ],
@@ -75,6 +81,9 @@ describe("a leitura do aceite dos termos", () => {
     expect(rpc.legalStatus).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("checkbox")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.getAllByText("Versão 1. Em vigor desde: 01/11/2026.")
+    ).toHaveLength(2);
   });
 
   it("depois de três falhas mostra o erro de sempre, com exatamente três chamadas", async () => {
