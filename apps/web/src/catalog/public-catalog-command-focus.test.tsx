@@ -147,6 +147,33 @@ describe("o foco depois de um comando do catálogo público", () => {
     expect(turnOn.textContent).toBe("Desligar catálogo");
   });
 
+  it("desligar o catálogo devolve o foco ao botão, que agora diz Ligar", async () => {
+    server.setup
+      .mockResolvedValueOnce(setupWith(true, []))
+      .mockResolvedValue(setupWith(false, []));
+    await openPage();
+    const turnOff = button("Desligar catálogo");
+
+    press(turnOff);
+
+    await waitFor(hasFocus(turnOff));
+    expect(turnOff.textContent).toBe("Ligar catálogo");
+  });
+
+  it("mostrar um produto devolve o foco ao interruptor, que agora está ligado", async () => {
+    server.setup
+      .mockResolvedValueOnce(setupWith(false, [SHIRT]))
+      .mockResolvedValue(setupWith(false, [SHIRT, MUG]));
+    await openPage();
+    const mug = productSwitch("Caneca");
+    expect(mug.getAttribute("aria-checked")).toBe("false");
+
+    press(mug);
+
+    await waitFor(hasFocus(mug));
+    expect(mug.getAttribute("aria-checked")).toBe("true");
+  });
+
   it("salvar o perfil devolve o foco ao botão de salvar", async () => {
     server.setup.mockResolvedValue(setupWith(false, []));
     await openPage();
