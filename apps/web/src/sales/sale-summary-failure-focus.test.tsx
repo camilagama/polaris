@@ -89,6 +89,29 @@ function noticeBox(): HTMLElement {
   return box;
 }
 
+function PanelWithoutField({ submission }: { submission: SubmissionState }) {
+  return (
+    <>
+      {submission.phase === "failed" ? null : (
+        <button type="button">{FIELD}</button>
+      )}
+      <SummaryPanel
+        errors={{}}
+        evaluation={evaluation}
+        offline={false}
+        onDiscardCancel={noop}
+        onDiscardConfirm={noop}
+        onDiscardRequest={noop}
+        onKeepOnDevice={undefined}
+        onRefresh={noop}
+        showRequired={false}
+        submission={submission}
+        summary={null}
+      />
+    </>
+  );
+}
+
 function arrive(view: ReturnType<typeof render>) {
   view.rerender(<Panel submission={failed} />);
 }
@@ -114,6 +137,16 @@ describe("o foco quando a falha ao confirmar chega", () => {
       "disabled",
       true
     );
+    await waitFor(() => expect(document.activeElement).toBe(noticeBox()));
+  });
+
+  it("vai ao aviso quando o controle que o tinha saiu da página", async () => {
+    const view = render(<PanelWithoutField submission={idleSubmission} />);
+    const field = screen.getByRole("button", { name: FIELD });
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    view.rerender(<PanelWithoutField submission={failed} />);
+    expect(field.isConnected).toBe(false);
     await waitFor(() => expect(document.activeElement).toBe(noticeBox()));
   });
 
