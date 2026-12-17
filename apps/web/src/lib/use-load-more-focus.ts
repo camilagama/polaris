@@ -54,7 +54,13 @@ export function useLoadMoreFocus({
   const onBlur = useCallback(
     (event: FocusEvent<HTMLButtonElement>) => {
       const target = event.currentTarget;
-      if (target.isConnected && !target.disabled) {
+      // The button can still be `disabled` during a command (Despesas), and the window that loses the focus (another tab)
+      // blurs it while `document.activeElement` is still the button: neither is the person leaving it.
+      if (
+        target.isConnected &&
+        !target.disabled &&
+        document.activeElement !== target
+      ) {
         held.current = false;
       }
       pageFocus?.onBlur(event);
