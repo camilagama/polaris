@@ -259,7 +259,28 @@ export type ResetOutcome =
   | { kind: "done" }
   | { kind: "failure"; failure: CommonFailure }
   | { kind: "link-invalid" }
-  | { kind: "password"; problem: NewPasswordProblem };
+  | { kind: "password"; problem: NewPasswordProblem }
+  | { kind: "unconfirmed" };
+
+/**
+ * The 5xx codes the server answers before it reads the body of a write: nothing was changed, so repeating is safe.
+ * Any other 5xx, and no answer at all, may have come after the write.
+ */
+const REFUSED_BEFORE_WRITE_CODES: ReadonlySet<string> = new Set([
+  "auth_abuse_protection_unavailable",
+  "auth_challenge_unavailable",
+  "auth_email_unavailable",
+  "auth_rate_limit_unavailable",
+  "auth_unavailable",
+]);
+
+/** A write that got no answer or a 5xx the server does not say was refused before writing: it may have been saved. */
+function writeUnconfirmed(answer: AuthAnswer): boolean {
+  if (answer.status !== 0 && answer.status < 500) {
+    return false;
+  }
+  return !(answer.code && REFUSED_BEFORE_WRITE_CODES.has(answer.code));
+}
 
 /** `POST /api/auth/reset-password {token, newPassword}` (AC-53). */
 export function resetOutcome(answer: AuthAnswer): ResetOutcome {
@@ -272,6 +293,9 @@ export function resetOutcome(answer: AuthAnswer): ResetOutcome {
   }
   if (answer.code === "INVALID_TOKEN" || answer.status === 400) {
     return { kind: "link-invalid" };
+  }
+  if (writeUnconfirmed(answer)) {
+    return { kind: "unconfirmed" };
   }
   return { failure: commonFailure(answer), kind: "failure" };
 }
@@ -305,7 +329,8 @@ export type ChangeOutcome =
   | { kind: "no-password" }
   | { kind: "password"; problem: NewPasswordProblem }
   | { kind: "recent-required" }
-  | { kind: "session-ended" };
+  | { kind: "session-ended" }
+  | { kind: "unconfirmed" };
 
 /** `POST /api/auth/change-password` (AC-57), with the 15-minute rule of the consolidation. */
 export function changeOutcome(answer: AuthAnswer): ChangeOutcome {
@@ -333,6 +358,9 @@ export function changeOutcome(answer: AuthAnswer): ChangeOutcome {
   const problem = passwordPolicyProblem(answer.code);
   if (problem) {
     return { kind: "password", problem };
+  }
+  if (writeUnconfirmed(answer)) {
+    return { kind: "unconfirmed" };
   }
   return { failure: commonFailure(answer), kind: "failure" };
 }

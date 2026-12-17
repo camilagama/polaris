@@ -20,7 +20,9 @@ export function caseProblemText(problem: Problem): string {
  * The failures after which a write may have happened all the same (the request left, the answer did not come back or
  * could not be read): they get the sentence that says so, never a plain "failed".
  */
-export function writeMayHaveHappened(failure: ApiFailure): boolean {
+export function writeMayHaveHappened(
+  failure: Pick<ApiFailure, "problem">
+): boolean {
   return (
     failure.problem === "network" ||
     failure.problem === "failed" ||

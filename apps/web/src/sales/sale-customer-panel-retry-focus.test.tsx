@@ -16,6 +16,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { settleLateRead } from "../lib/late-read-test-support";
 
 const getCustomerLink = vi.fn();
 const getCustomer = vi.fn();
@@ -181,19 +182,6 @@ function hold<T>(mock: ReturnType<typeof vi.fn>): Held<T> {
   };
 }
 
-async function settle() {
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
-
-async function release(settleRead: () => void) {
-  await act(async () => {
-    settleRead();
-    await Promise.resolve();
-  });
-}
-
 function holdFocus(control: HTMLElement) {
   act(() => {
     control.focus();
@@ -286,7 +274,7 @@ describe("a lista de clientes do diálogo que falhou", () => {
     expect(document.activeElement).toBe(box);
     expect(listCustomers).toHaveBeenCalledTimes(2);
 
-    await release(() => read.resolve(CUSTOMERS));
+    await settleLateRead(() => read.resolve(CUSTOMERS));
     await userEvent.click(
       await within(dialog).findByRole("combobox", { name: "Cliente" })
     );
@@ -304,7 +292,7 @@ describe("a lista de clientes do diálogo que falhou", () => {
     const box = within(dialog).getByRole("group", LIST_BOX);
     expect(document.activeElement).toBe(box);
 
-    await release(() => failing.reject(new Error("rede")));
+    await settleLateRead(() => failing.reject(new Error("rede")));
     const again = await within(dialog).findByRole("button", RETRY);
     expect(document.activeElement).toBe(box);
 
@@ -313,7 +301,7 @@ describe("a lista de clientes do diálogo que falhou", () => {
     fireEvent.click(again);
     await within(dialog).findByText("Carregando clientes…");
     expect(document.activeElement).toBe(box);
-    await release(() => last.resolve(CUSTOMERS));
+    await settleLateRead(() => last.resolve(CUSTOMERS));
     await within(dialog).findByRole("combobox", { name: "Cliente" });
     expect(document.activeElement).toBe(box);
     expect(listCustomers).toHaveBeenCalledTimes(3);
@@ -339,7 +327,7 @@ describe("a lista de clientes do diálogo que falhou", () => {
     await within(reopened).findByRole("button", RETRY);
     expect(within(reopened).queryByRole("combobox")).toBeNull();
 
-    await release(() => abandoned.resolve(CUSTOMERS));
+    await settleLateRead(() => abandoned.resolve(CUSTOMERS));
     expect(within(reopened).getByRole("button", RETRY)).toBeTruthy();
     expect(within(reopened).queryByRole("combobox")).toBeNull();
     expect(document.activeElement).not.toBe(
@@ -362,7 +350,7 @@ describe("a lista de clientes do diálogo que falhou", () => {
     await within(dialog).findByText("Carregando clientes…");
     expect(document.activeElement).toBe(cancel);
 
-    await release(() => read.resolve(CUSTOMERS));
+    await settleLateRead(() => read.resolve(CUSTOMERS));
     await within(dialog).findByRole("combobox", { name: "Cliente" });
     expect(document.activeElement).toBe(cancel);
   });
@@ -392,7 +380,7 @@ describe("o painel do cliente da venda cuja leitura falhou", () => {
     expect(nameLine?.getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).toBe(nameLine);
 
-    await release(() => read.resolve(NO_CUSTOMER_LINK));
+    await settleLateRead(() => read.resolve(NO_CUSTOMER_LINK));
     await screen.findByText("Sem cliente");
     expect(document.activeElement).toBe(nameLine);
     expectNoWrites();
@@ -411,7 +399,7 @@ describe("o painel do cliente da venda cuja leitura falhou", () => {
     const nameLine = screen.getByText("Carregando…").closest("dd");
     expect(document.activeElement).toBe(nameLine);
 
-    await release(() => read.reject(new Error("rede")));
+    await settleLateRead(() => read.reject(new Error("rede")));
     const again = await screen.findByRole("button", RETRY);
     expect(nameLine?.isConnected).toBe(false);
     expect(document.activeElement).not.toBe(document.body);
@@ -434,7 +422,7 @@ describe("o painel do cliente da venda cuja leitura falhou", () => {
     const loading = screen.getByRole("group", CUSTOMER_BOX);
     expect(screen.getAllByRole("group", CUSTOMER_BOX)).toHaveLength(1);
 
-    await release(() => read.reject(new Error("rede")));
+    await settleLateRead(() => read.reject(new Error("rede")));
     await screen.findByRole("button", RETRY);
     const failed = screen.getByRole("group", CUSTOMER_BOX);
     expect(screen.getAllByRole("group", CUSTOMER_BOX)).toHaveLength(1);
@@ -470,7 +458,7 @@ describe("o painel do cliente da venda cuja leitura falhou", () => {
     fireEvent.click(retry);
     await screen.findByText("Carregando…");
     expect(document.activeElement).toBe(other);
-    await release(() => read.resolve(NO_CUSTOMER_LINK));
+    await settleLateRead(() => read.resolve(NO_CUSTOMER_LINK));
     await screen.findByText("Sem cliente");
     expect(document.activeElement).toBe(other);
     expectNoWrites();
@@ -481,7 +469,7 @@ describe("o painel do cliente da venda cuja leitura falhou", () => {
     getCustomerLink.mockRejectedValueOnce(new Error("rede"));
     renderPanel();
     await screen.findByRole("button", RETRY);
-    await settle();
+    await settleLateRead();
     expect(document.activeElement).toBe(document.body);
     expect(getCustomerLink).toHaveBeenCalledTimes(1);
   });
@@ -504,7 +492,7 @@ describe("a linha do cliente no detalhe da venda cuja leitura falhou", () => {
     expect(nameLine?.getAttribute("tabindex")).toBe("-1");
     expect(document.activeElement).toBe(nameLine);
 
-    await release(() => read.resolve(NO_CUSTOMER_LINK));
+    await settleLateRead(() => read.resolve(NO_CUSTOMER_LINK));
     await waitFor(() => expect(nameLine?.textContent).toBe("Sem cliente"));
     expect(document.activeElement).toBe(nameLine);
     expectNoWrites();
@@ -527,8 +515,7 @@ describe("a linha do cliente no detalhe da venda cuja leitura falhou", () => {
     fireEvent.click(retry);
     await waitFor(() => expect(screen.queryByRole("button", RETRY)).toBeNull());
     expect(document.activeElement).toBe(other);
-    await release(() => read.resolve(NO_CUSTOMER_LINK));
-    await settle();
+    await settleLateRead(() => read.resolve(NO_CUSTOMER_LINK));
     expect(document.activeElement).toBe(other);
     expectNoWrites();
   });
