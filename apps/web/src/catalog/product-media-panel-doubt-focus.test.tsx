@@ -4,6 +4,7 @@ import type {
   ProductReadModel,
 } from "@polaris/contracts";
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -79,19 +80,30 @@ afterEach(() => {
   }
 });
 
-function drawPanel() {
+function drawPanel({ inDialog = false } = {}) {
+  const panel = (
+    <ProductMediaPanel
+      organizationId="o1"
+      product={{ id: "p1", name: "Camiseta" } as ProductReadModel}
+    />
+  );
   render(
     <StaticOrganizationProvider
       billingSelfService
       organization={{ id: "o1", name: "Loja", role: "owner", timezone: "UTC" }}
     >
-      <ProductMediaPanel
-        organizationId="o1"
-        product={{ id: "p1", name: "Camiseta" } as ProductReadModel}
-      />
+      {inDialog ? (
+        <div aria-label="Produto" role="dialog" tabIndex={-1}>
+          {panel}
+        </div>
+      ) : (
+        panel
+      )}
     </StaticOrganizationProvider>
   );
 }
+
+const flushEffects = () => act(async () => undefined);
 
 const actionOf = (image: ProductMediaAssetReadModel, action: string) =>
   document.querySelector<HTMLButtonElement>(
@@ -142,13 +154,13 @@ describe("remoção em dúvida: a releitura tira a imagem que tinha o foco", () 
   it.each([
     ["remover", removeFirstImage],
     ["substituir", replaceFirstImage],
-  ])("%s com 500: o foco vai ao título da lista", async (_name, act) => {
+  ])("%s com 500: o foco vai ao título da lista", async (_name, runCommand) => {
     listProductMedia
       .mockResolvedValueOnce({ media: [first, second] })
       .mockResolvedValue({ media: [second] });
     removeProductMedia.mockRejectedValue(http("internal_error", 500));
     drawPanel();
-    await act();
+    await runCommand();
 
     await screen.findByText(CHANGE_FAULT_UNKNOWN);
     await waitFor(() => expect(actionOf(first, "menu")).toBeNull());
@@ -187,6 +199,7 @@ describe("remoção em dúvida: a releitura tira a imagem que tinha o foco", () 
     reread.resolve({ media: [second] });
 
     await waitFor(() => expect(actionOf(first, "menu")).toBeNull());
+    await flushEffects();
     expect(document.activeElement).toBe(picker);
     expect(document.activeElement).not.toBe(heading());
   });
@@ -204,6 +217,27 @@ describe("remoção em dúvida: a releitura tira a imagem que tinha o foco", () 
     const menu = await actionButton(first, "menu");
     await waitFor(() => expect(document.activeElement).toBe(menu));
     expect(document.activeElement).not.toBe(heading());
+  });
+});
+
+describe("remoção em dúvida dentro do diálogo do produto", () => {
+  it("o diálogo recolheu o foco para si: o foco vai ao título da lista", async () => {
+    const reread = deferred<{ media: ProductMediaAssetReadModel[] }>();
+    listProductMedia
+      .mockResolvedValueOnce({ media: [first, second] })
+      .mockReturnValueOnce(reread.promise);
+    removeProductMedia.mockRejectedValue(http("internal_error", 500));
+    drawPanel({ inDialog: true });
+    await removeFirstImage();
+
+    await screen.findByText(CHANGE_FAULT_UNKNOWN);
+    const dialog = screen.getByRole("dialog", { name: "Produto" });
+    act(() => dialog.focus());
+    expect(document.activeElement).toBe(dialog);
+    reread.resolve({ media: [second] });
+
+    await waitFor(() => expect(actionOf(first, "menu")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
   });
 });
 
