@@ -1,7 +1,9 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import {
+  type MouseEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -9,6 +11,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { LinkButton } from "@/ui/link-button";
 import { useConnectionOnline } from "../lib/browser-connection";
+import { focusIsLost, focusLater } from "../lib/focus";
 import { planRead } from "../lib/plan-read";
 import { isSigningOut } from "../lib/sign-out";
 import { useNow } from "../lib/use-now";
@@ -155,14 +158,70 @@ export function GraceNoticeSlot({
   if (notice === null) {
     return null;
   }
+  return <GraceNotice notice={notice} onSubscription={onSubscription} />;
+}
+
+/**
+ * The notice leaves by itself when the plan is read again and the payment is there: whom had the focus on its link
+ * would be left on the page's body, so the focus goes to the content, unless the link was used (the screen it opens
+ * takes the focus by the navigation).
+ */
+function GraceNotice({
+  notice,
+  onSubscription,
+}: {
+  notice: { description: string; title: string };
+  onSubscription: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const linkUsed = useRef(false);
+  // only a click that navigates here: Ctrl/Cmd/Shift/middle opens another tab and leaves the focus on the link
+  const markLinkUsed = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
+    linkUsed.current =
+      event.button === 0 &&
+      !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+  }, []);
+  // the link comes back when the person leaves the Assinatura: a new visit to it starts unused
+  useEffect(() => {
+    if (!onSubscription) {
+      linkUsed.current = false;
+    }
+  }, [onSubscription]);
+  useLayoutEffect(() => {
+    const element = box.current;
+    return () => {
+      if (
+        element === null ||
+        linkUsed.current ||
+        !element.contains(document.activeElement)
+      ) {
+        return;
+      }
+      focusLater(() => {
+        if (focusIsLost()) {
+          document.getElementById("conteudo")?.focus({ preventScroll: true });
+        }
+      });
+    };
+  }, []);
   return (
-    <Alert className="mb-4 font-sans" data-grace-notice="" variant="warning">
+    <Alert
+      className="mb-4 font-sans"
+      data-grace-notice=""
+      ref={box}
+      variant="warning"
+    >
       <TriangleAlertIcon aria-hidden="true" />
       <AlertTitle>{notice.title}</AlertTitle>
       <AlertDescription stacked>
         {notice.description}
         {onSubscription ? null : (
-          <LinkButton href={SUBSCRIPTION_HREF} size="sm" variant="outline">
+          <LinkButton
+            href={SUBSCRIPTION_HREF}
+            onClick={markLinkUsed}
+            size="sm"
+            variant="outline"
+          >
             Abrir Assinatura
           </LinkButton>
         )}

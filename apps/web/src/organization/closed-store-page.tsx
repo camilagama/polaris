@@ -116,12 +116,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `setTimeout` takes no longer delay: a later end of the window is caught by the next read. */
 const MAX_TIMER_MS = 2_147_483_647;
 
-const IGNORE_DOUBT = () => undefined;
+const IGNORE_REFUSAL = () => undefined;
 
-/** `id` is the store whose undo is in doubt; `births` counts each refused undo that stays on the page, to tell a read that started before it. */
+/**
+ * `id` is the store whose undo is in doubt; `refusedId` the store whose refusal notice is on the page (doubtful or not);
+ * `births` counts each refused undo that stays on the page, to tell a read that started before it.
+ */
 interface UndoDoubt {
   births: number;
   id: string | null;
+  refusedId: string | null;
 }
 
 /** The reread that confirms a phase after a refusal is one call: a failed read there says nothing, and a repeat would only delay the answer. */
@@ -179,12 +183,18 @@ function useClosedStores(storeId: string | null, doubt: RefObject<UndoDoubt>) {
         const doubtful = doubt.current.id;
         const hasDoubtful =
           doubtful !== null && stores.some(({ id }) => id === doubtful);
+        const { refusedId } = doubt.current;
         // an answer from before the undo still lists the store: it says nothing of the undo, and swapping the store object would drop the notice
-        if (doubt.current.births !== birthsAtStart && hasDoubtful) {
+        if (
+          doubt.current.births !== birthsAtStart &&
+          refusedId !== null &&
+          stores.some(({ id }) => id === refusedId)
+        ) {
           setReading(false);
           return;
         }
         doubt.current.id = null;
+        doubt.current.refusedId = null;
         if (doubtful !== null && !hasDoubtful) {
           setLoad({ status: "loading" });
           setReading(false);
@@ -470,7 +480,7 @@ async function refusedOutcome(
  */
 function useUndo(
   store: ClosedStore,
-  onDoubt: (storeId: string | null) => void
+  onRefusal: (storeId: string, inDoubt: boolean) => void
 ) {
   const [dialog, setDialog] = useState(false);
   const [pending, setPending] = useState(false);
@@ -506,7 +516,7 @@ function useUndo(
         notice: outcome.text,
         store: outcome.store ?? store,
       });
-      onDoubt(undoOutcomeUnknown(outcome.text) ? store.id : null);
+      onRefusal(store.id, undoOutcomeUnknown(outcome.text));
       if (outcome.kind === "reopened") {
         leaveForReopened(store.id);
         return;
@@ -515,7 +525,7 @@ function useUndo(
       sending.current = false;
       setPending(false);
     }
-  }, [store, onDoubt]);
+  }, [store, onRefusal]);
 
   const open = useCallback(() => {
     setResult(null);
@@ -580,7 +590,7 @@ function StorePanel({
   notice,
   online,
   onRefresh,
-  onUndoDoubt,
+  onRefusal,
   reading,
   store: read,
 }: {
@@ -588,11 +598,11 @@ function StorePanel({
   notice: ReactNode;
   online: boolean;
   onRefresh: () => void;
-  onUndoDoubt: (storeId: string | null) => void;
+  onRefusal: (storeId: string, inDoubt: boolean) => void;
   reading: boolean;
   store: ClosedStore;
 }) {
-  const undo = useUndo(read, onUndoDoubt);
+  const undo = useUndo(read, onRefusal);
   const { store } = undo;
   const now = useNowUntil(
     Date.parse(store.recoverUntil),
@@ -664,14 +674,14 @@ export function PanelBody({
   load,
   online,
   onRefresh,
-  onUndoDoubt = IGNORE_DOUBT,
+  onRefusal = IGNORE_REFUSAL,
   reading,
 }: {
   justClosed: boolean;
   load: PanelLoad;
   online: boolean;
   onRefresh: () => void;
-  onUndoDoubt?: (storeId: string | null) => void;
+  onRefusal?: (storeId: string, inDoubt: boolean) => void;
   reading: boolean;
 }) {
   if (
@@ -726,7 +736,7 @@ export function PanelBody({
       notice={notice}
       online={online}
       onRefresh={onRefresh}
-      onUndoDoubt={onUndoDoubt}
+      onRefusal={onRefusal}
       reading={reading}
       store={only}
     />
@@ -738,10 +748,18 @@ export function ClosedStorePage() {
     closedStoreQuery(window.location.search)
   );
   const online = useConnectionOnline();
-  const doubt = useRef<UndoDoubt>({ births: 0, id: null });
+  const doubt = useRef<UndoDoubt>({
+    births: 0,
+    id: null,
+    refusedId: null,
+  });
   const { load, reading, reload } = useClosedStores(storeId, doubt);
-  const handleUndoDoubt = useCallback((id: string | null) => {
-    doubt.current = { births: doubt.current.births + 1, id };
+  const handleRefusal = useCallback((id: string, inDoubt: boolean) => {
+    doubt.current = {
+      births: doubt.current.births + 1,
+      id: inDoubt ? id : null,
+      refusedId: id,
+    };
   }, []);
   const shown = useRef<PanelLoad>(load);
   useEffect(() => {
@@ -796,7 +814,7 @@ export function ClosedStorePage() {
             load={load}
             online={online}
             onRefresh={handleRefresh}
-            onUndoDoubt={handleUndoDoubt}
+            onRefusal={handleRefusal}
             reading={reading}
           />
           <footer className="mt-4 grid gap-4 border-border border-t pt-4">
