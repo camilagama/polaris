@@ -13,6 +13,8 @@ import {
   ACCESS_DENIED_TEXT,
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
+  isConnectionFailure,
+  isServerFault,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -483,12 +485,23 @@ export function addAllCombinationsLabel(missing: number): string {
 export const VARIANT_LIMIT_REACHED =
   "Seu plano chegou ao limite de variantes. Nada foi alterado.";
 
+/**
+ * A direct write the answer of which never came (no answer) or came as a 5xx: it may have been saved, so the screen
+ * reads the variants again before anyone sends it a second time.
+ */
+export function isVariantWriteInDoubt(error: unknown): boolean {
+  return isConnectionFailure(error) || isServerFault(error);
+}
+
 export function variantErrorMessage(error: unknown, subject?: string): string {
   const common = commonFailureMessage(error, subject, {
     directWrite: subject === undefined,
   });
   if (common !== undefined) {
     return common;
+  }
+  if (subject === undefined && isVariantWriteInDoubt(error)) {
+    return CHANGE_FAULT_UNKNOWN;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {
