@@ -448,6 +448,20 @@ export function DevicesPage() {
     };
   }, [handleSessionOver, reloadVersion, sessionOver]);
 
+  // a read that worked and no longer lists the device under confirmation (gone or revoked): forget the choice
+  useEffect(() => {
+    if (
+      confirming !== null &&
+      devices !== null &&
+      !devices.some(
+        (device) => device.id === confirming && device.revokedAt === null
+      )
+    ) {
+      setConfirming(null);
+      setEndOtherSessions(false);
+    }
+  }, [confirming, devices]);
+
   // the connection is back after a failed read: read again without asking
   const wasOnline = useRef(online);
   const hadLoadError = useRef(false);
