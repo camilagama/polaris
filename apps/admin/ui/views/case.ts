@@ -21,7 +21,7 @@ import { entitlementsView } from "./entitlements";
 import { storeActionsView } from "./store-actions";
 
 /** The server's limit for a resolution (`MAX_CASE_RESOLUTION_LENGTH`), in characters as a person counts them. */
-const MAX_RESOLUTION_LENGTH = 500;
+export const MAX_RESOLUTION_LENGTH = 500;
 
 export const CLOSE_EFFECT =
   "Fechar o atendimento revoga todos os acessos temporários dele. Atendimento fechado não reabre.";

@@ -19,7 +19,7 @@ export const REGISTERED_TEXT =
 export const WINDOW_TEXT = "O período pode ter no máximo 31 dias.";
 export const CASE_FORMAT = "0000000-00.0000.0.00.0000";
 
-const MAX_DAYS = 31;
+export const MAX_DAYS = 31;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Brasília has been UTC-3 all year since 2019, and the log keeps 6 months: the day starts 3 hours into the UTC day. */
 const BRASILIA_OFFSET_MS = 3 * 60 * 60 * 1000;

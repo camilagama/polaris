@@ -12,7 +12,11 @@ import { navigateInApp } from "../app-shell/address";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
 import { DashboardPage } from "./dashboard-page";
 import { ResultCardsView } from "./result-cards";
-import { addDays } from "./result-period";
+import {
+  addDays,
+  HISTORY_PERIOD_STATE,
+  HISTORY_STATUS_STATE,
+} from "./result-period";
 import type { PeriodSummaryState } from "./use-period-summary";
 
 /**
@@ -270,10 +274,11 @@ describe("the focus when the arrow of the sales card leaves", () => {
   it("keeps opening the Histórico", () => {
     show({});
     fireEvent.click(link());
-    expect(navigateInApp).toHaveBeenCalledWith(
-      "/sales/history",
-      expect.anything()
-    );
+    expect(navigateInApp).toHaveBeenCalledTimes(1);
+    expect(navigateInApp).toHaveBeenCalledWith("/sales/history", {
+      [HISTORY_PERIOD_STATE]: { from: "2026-10-01", to: "2026-10-25" },
+      [HISTORY_STATUS_STATE]: "confirmed",
+    });
   });
 });
 
