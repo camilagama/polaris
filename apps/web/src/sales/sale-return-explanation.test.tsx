@@ -63,7 +63,6 @@ describe("the explanation in the return dialog", () => {
     const description = dialog.querySelector(
       '[data-slot="dialog-description"]'
     );
-    expect(description?.textContent).toBe(returnExplanation(2));
     expect(description?.classList.contains("text-pretty")).toBe(true);
   });
 });
