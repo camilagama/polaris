@@ -278,7 +278,7 @@ for (const width of [640, 760, 1280]) {
     expect(Math.abs(limit.badge.top - limit.number.top)).toBeLessThanOrEqual(
       limit.number.height
     );
-    expect(limit.badge.left).toBeGreaterThanOrEqual(limit.number.right - 1);
+    expect(limit.badge.right).toBeLessThanOrEqual(limit.number.left + 1);
     expect(Math.abs(limit.line.height - first.line.height)).toBeLessThanOrEqual(
       1
     );
