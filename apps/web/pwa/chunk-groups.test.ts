@@ -33,6 +33,17 @@ describe("browserChunkGroups", () => {
     expect(tests.charts).toBe(isSharedChartModule);
   });
 
+  it("has no field besides name, priority, test and includeDependenciesRecursively", () => {
+    for (const group of browserChunkGroups()) {
+      expect(Object.keys(group).sort()).toEqual([
+        "includeDependenciesRecursively",
+        "name",
+        "priority",
+        "test",
+      ]);
+    }
+  });
+
   it("hands out a new array of new groups on every call", () => {
     const first = browserChunkGroups();
     const second = browserChunkGroups();
