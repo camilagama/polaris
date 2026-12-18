@@ -8,6 +8,7 @@ import {
   openReturn,
   prepareReturnSubmission,
   type ReturnState,
+  returnFailed,
   returnTableRows,
   reviewReturn,
 } from "./sale-return-model";
@@ -86,4 +87,38 @@ describe("the final check before sending a return", () => {
     expect(prepared.state.attempt).toBeNull();
     expect(isReturnLocked(prepared.state)).toBe(false);
   });
+
+  it.each([
+    ["a NUL character", "defeito\u0000 no zíper"],
+    ["a lone surrogate", "defeito \ud800 no zíper"],
+  ])(
+    "keeps an existing attempt when it refuses a note with %s",
+    (_name, note) => {
+      const first = prepare(confirmingWithNote("Veio com defeito"), newId);
+      expect(first.ok).toBe(true);
+      const failed = returnFailed(first.state, { code: "CONFLICT" });
+      expect(failed.attempt).not.toBeNull();
+      const state = reviewReturn(editReturnNote(failed, note));
+      expect(state.step).toBe("confirming");
+      expect(state.attempt).toEqual(failed.attempt);
+
+      const prepared = prepare(
+        state,
+        () => "00000000-0000-4000-8000-000000000002"
+      );
+
+      expect(prepared.ok).toBe(false);
+      expect(prepared).not.toHaveProperty("request");
+      expect(prepared.state.submission).toMatchObject({
+        failure: { discardAttempt: false, message: REFUSAL },
+        phase: "failed",
+      });
+      expect(prepared.state.step).toBe("confirming");
+      expect(prepared.state.attempt).toEqual(failed.attempt);
+      expect(prepared.state.attempt?.commandId).toBe(
+        "00000000-0000-4000-8000-000000000001"
+      );
+      expect(isReturnLocked(prepared.state)).toBe(false);
+    }
+  );
 });
