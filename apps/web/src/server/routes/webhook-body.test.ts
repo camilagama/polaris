@@ -126,5 +126,4 @@ describe("readBoundedText", () => {
 
     expect(await readBoundedText(request, 10)).toBe("1234567890");
   });
-
 });
