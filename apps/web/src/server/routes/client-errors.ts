@@ -10,9 +10,8 @@ import { redactText } from "@polaris/observability/redaction";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { hexOf } from "../../lib/hex";
 import { isRecord } from "../../lib/is-record";
-import { limiterKey } from "../auth/abuse-protection";
-import { clientIp } from "../client-ip";
 import type { ServerEnv, WorkerBindings } from "../environment";
+import { countIpQuota } from "../ip-quota";
 import {
   type BodyRefusal,
   createBodyLimitMiddleware,
@@ -204,30 +203,29 @@ export function createClientErrorRoutes({
   };
 
   const limit: MiddlewareHandler<ServerEnv> = async (context, next) => {
-    const limiter = context.env.CLIENT_ERROR_RATE_LIMIT;
-    const secret = context.env.BETTER_AUTH_SECRET;
-    const ip = clientIp(context.req.raw);
-    if (limiter === undefined || !secret) {
-      if (!warnedAboutMissingLimiter) {
-        warnedAboutMissingLimiter = true;
-        logger.warn("rate_limit_binding_missing", { scope: LIMITER_SCOPE });
-      }
-    } else if (ip === undefined) {
-      // behind the edge the address always comes; without it nothing is counted against a bucket, so say it
-      log.refused("limiter_unavailable");
-    } else {
-      try {
-        const { success } = await limiter.limit({
-          key: await limiterKey(secret, LIMITER_SCOPE, ip),
-        });
-        if (!success) {
-          log.refused("rate_limited");
-          return refuse(context, 429, "rate_limited", { "Retry-After": "60" });
+    const quota = await countIpQuota(
+      context.env.CLIENT_ERROR_RATE_LIMIT,
+      context.env.BETTER_AUTH_SECRET,
+      LIMITER_SCOPE,
+      context.req.raw
+    );
+    switch (quota) {
+      case "unlimited":
+        if (!warnedAboutMissingLimiter) {
+          warnedAboutMissingLimiter = true;
+          logger.warn("rate_limit_binding_missing", { scope: LIMITER_SCOPE });
         }
-      } catch {
-        // open on a failure of the limiter, as the other limits; counted, never a line per request
+        break;
+      case "no_address":
+      case "unavailable":
+        // open without a counted bucket (no address behind the edge, or the limiter failing); counted, never a line per request
         log.refused("limiter_unavailable");
-      }
+        break;
+      case "denied":
+        log.refused("rate_limited");
+        return refuse(context, 429, "rate_limited", { "Retry-After": "60" });
+      default:
+        break;
     }
     await next();
   };
