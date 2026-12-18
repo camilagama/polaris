@@ -244,6 +244,8 @@ export function PlanLoadError({
   );
 }
 
+const SUPPLIER_TAX_ID_AT = SUPPLIER_LINE.indexOf("CNPJ ");
+
 /**
  * The rule of the refund, where it is true, and the supplier, always; the Terms and the Privacy Policy are the
  * shell's (AS-14, Emenda 2).
@@ -253,7 +255,13 @@ export function SubscriptionFooter({ plan }: { plan: BillingPlanView }) {
   return (
     <footer className={cn("grid gap-1", SUPPORT_CLASS)}>
       {rule ? <p className="m-0">{rule}</p> : null}
-      <p className="m-0">{SUPPLIER_LINE}</p>
+      {/* "CNPJ" and its number are one piece: on a narrow card the line wraps before the label and not between it and the number */}
+      <p className="m-0">
+        {SUPPLIER_LINE.slice(0, SUPPLIER_TAX_ID_AT)}
+        <span className="whitespace-nowrap">
+          {SUPPLIER_LINE.slice(SUPPLIER_TAX_ID_AT)}
+        </span>
+      </p>
     </footer>
   );
 }
