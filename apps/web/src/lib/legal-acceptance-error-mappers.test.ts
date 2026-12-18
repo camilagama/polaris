@@ -146,9 +146,9 @@ describe("every screen error mapper treats the refusal for the missing acceptanc
 const SOURCE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE_FILE = /\.(ts|tsx)$/;
 const MAPS_FORBIDDEN = /(===|case) "FORBIDDEN"/;
-/** `commonFailureMessage` asks `legalAcceptanceMessage` first (proved in "the shared text…" above). */
+/** `commonFailureMessage` asks `legalAcceptanceMessage` first (proved in "the shared text…" above), and `commonOrInDoubtMessage` calls `commonFailureMessage` first. */
 const TREATS_REFUSAL =
-  /legalAcceptanceMessage\(|isLegalAcceptanceRefusal\(|commonFailureMessage\(/;
+  /legalAcceptanceMessage\(|isLegalAcceptanceRefusal\(|commonFailureMessage\(|commonOrInDoubtMessage\(/;
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 /** Files that name FORBIDDEN without mapping it to a text of a screen, and why. */
 const NOT_SCREEN_MAPPERS = new Map([
