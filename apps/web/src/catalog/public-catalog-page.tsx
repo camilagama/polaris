@@ -80,19 +80,21 @@ interface Feedback {
 }
 
 /**
- * The three blocks in the order they are read and tabbed: the profile, the switch, the products. From 760 px two
- * columns, the products full width below; from 1280 px (80 rem) the profile (tall) stands on the left and the switch and the
+ * The three blocks in the order they are read and tabbed: the profile, the switch, the products. One column up to 56 rem
+ * (896 px); from there two columns, the products full width below: the shell takes 16 rem for its sidebar, and the left
+ * column (the profile) only holds a "Nome público" field of 240 px or more once the window is that wide, since the right
+ * column keeps 18 rem. From 1280 px (80 rem) the profile (tall) stands on the left and the switch and the
  * products share the right column, so the short block does not leave a hole beside the tall one. The second row takes
  * what is left (`1fr`), or the height of the profile would be shared between the rows and open a gap under the switch.
  */
 const LAYOUT_CLASS =
-  "grid items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)] min-[80rem]:grid-rows-[auto_1fr]";
+  "grid items-start gap-4 min-[56rem]:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)] min-[80rem]:grid-rows-[auto_1fr]";
 const PROFILE_CELL_CLASS =
   "min-w-0 min-[80rem]:col-start-1 min-[80rem]:row-span-2 min-[80rem]:row-start-1";
 const SWITCH_CELL_CLASS =
   "min-w-0 min-[80rem]:col-start-2 min-[80rem]:row-start-1";
 const PRODUCTS_CELL_CLASS =
-  "min-w-0 md:col-span-2 min-[80rem]:col-span-1 min-[80rem]:col-start-2 min-[80rem]:row-start-2";
+  "min-w-0 min-[56rem]:col-span-2 min-[80rem]:col-span-1 min-[80rem]:col-start-2 min-[80rem]:row-start-2";
 
 const NO_FEEDBACK = { error: null, notice: null } as const;
 const FIELD_PROBLEM_SUMMARY =

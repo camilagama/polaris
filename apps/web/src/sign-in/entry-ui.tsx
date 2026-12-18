@@ -48,18 +48,15 @@ import {
   openAfterEmail,
   openAfterPassword,
 } from "./entry-progressive";
+import { PasswordRevealButton } from "./password-reveal-button";
 import {
   BACK_TO_SIGN_IN,
   CHALLENGE_BLOCKED,
   CHALLENGE_CHECKING,
   CHALLENGE_INTERACTIVE,
-  HIDE_PASSWORD,
-  HIDE_PASSWORD_LABEL,
   OR_SEPARATOR,
   PAGE_LOADING,
   PAGE_UNAVAILABLE,
-  SHOW_PASSWORD,
-  SHOW_PASSWORD_LABEL,
   TRY_AGAIN,
   TRYING_AGAIN,
 } from "./password-texts";
@@ -644,17 +641,11 @@ export function PasswordInput({
           type={visible ? "text" : "password"}
           value={value}
         />
-        <Button
-          aria-controls={id}
-          aria-label={visible ? HIDE_PASSWORD_LABEL : SHOW_PASSWORD_LABEL}
-          className="mr-1 text-muted-foreground hover:text-foreground"
-          onClick={onToggle}
-          size="xs"
-          type="button"
-          variant="ghost"
-        >
-          {visible ? HIDE_PASSWORD : SHOW_PASSWORD}
-        </Button>
+        <PasswordRevealButton
+          controls={id}
+          onToggle={onToggle}
+          visible={visible}
+        />
       </InputGroup>
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
       {labelAction ? (
