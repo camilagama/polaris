@@ -62,3 +62,34 @@ describe("a refusal of the upload whose body does not name the reason", () => {
     }
   );
 });
+
+describe("a refusal of the upload whose limit is not text", () => {
+  const bodies: [string, unknown][] = [
+    ["a numeric limit", { error: { code: "x", limit: 5 } }],
+    ["a null limit", { error: { code: "x", limit: null } }],
+  ];
+
+  it.each(bodies)(
+    "%s: the client keeps the code the Worker sent and no limit",
+    async (_name, body) => {
+      const error = await refusalWith(body, 500);
+
+      expect(error).toBeInstanceOf(MediaUploadHttpError);
+      expect(error).toMatchObject({ code: "x", limit: null, status: 500 });
+    }
+  );
+
+  it.each(bodies)(
+    "%s: a code the client does not know gets the default text for a photo that was not sent",
+    async (_name, body) => {
+      const failure = describeMediaFailure(
+        "upload",
+        await refusalWith(body, 500)
+      );
+
+      expect(failure.message).toBe(
+        "Não foi possível carregar a imagem. Tente novamente."
+      );
+    }
+  );
+});
