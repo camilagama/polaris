@@ -7,7 +7,7 @@ import type {
 import type { PlatformCapability } from "@polaris/domain/admin/platform-capabilities";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
-import { readBody, sameOrigin, UUID } from "./support-routes";
+import { readBody, sameOrigin, UUID } from "./route-guards";
 
 /**
  * Operational incidents in the Admin (plan PR111, ADR 0085): a list of the incidents (one per cause, with

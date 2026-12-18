@@ -24,7 +24,13 @@ import {
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
 import { hasControlCharacter } from "./control-character";
-import { readBody, sameOrigin, UUID } from "./support-routes";
+import {
+  MAX_ID_LENGTH,
+  readBody,
+  sameOrigin,
+  UUID,
+  UUID_IN_PATH,
+} from "./route-guards";
 
 /**
  * The workflow of a privacy request (plan PR103, ADR 0077): open the case, then
@@ -104,12 +110,9 @@ export interface PrivacyDependencies {
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 50;
-const MAX_ID_LENGTH = 128;
 const NOT_FOUND_CODES = new Set(["unknown_case", "unknown_organization"]);
 const CONFLICT_CODES = new Set(["privacy_stage_conflict", "case_not_open"]);
 const FILTERS = new Set(["open", "closed", "overdue"]);
-const UUID_IN_PATH =
-  /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi;
 const ISO_INSTANT =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
 
