@@ -1,6 +1,9 @@
 /**
- * The opaque reference Polaris still sends in the checkout's `externalReference`.
- * The provider does not carry it to the subscription (S1.3), so no fact depends on it.
+ * The opaque `pol_<uuid>` reference Polaris sends when it prepares a subscription:
+ * as `externalReference` of the Asaas checkout, which Asaas does not carry to the
+ * subscription (S1.3), and as `correlationID` of the Woovi subscription. No fact
+ * depends on it with either provider: the facts are tied to the organization by
+ * the `providerRef` (Asaas: the checkout's ID; Woovi: the subscription's ID).
  */
 const polarisReferencePattern =
   /^pol_[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
