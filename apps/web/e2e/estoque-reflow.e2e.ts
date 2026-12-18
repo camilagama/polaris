@@ -89,15 +89,21 @@ async function openStock(
   page: Page,
   width: number,
   fontPixels: number,
-  entries: readonly unknown[] = ENTRIES
+  entries: readonly unknown[] = ENTRIES,
+  { search = "", theme }: { search?: string; theme?: string } = {}
 ) {
   await openReflowViewport(page, { fontPixels, width });
+  if (theme !== undefined) {
+    await page.addInitScript((stored) => {
+      window.localStorage.setItem("polaris-tema", stored);
+    }, theme);
+  }
   await page.route("**/rpc/inventory/listBalances", (route) =>
     route.fulfill(rpc({ entries, nextCursor: null }))
   );
   await serveLabWorker(page);
   await page.clock.setFixedTime(NOW);
-  await page.goto("/offline-screens-lab?screen=stock");
+  await page.goto(`/offline-screens-lab?screen=stock${search}`);
   await page.getByLabel("Usuário").fill(`user-${crypto.randomUUID()}`);
   await page.getByRole("button", { exact: true, name: "Iniciar" }).click();
   await expect(page.getByTestId("message")).toContainText(
@@ -878,3 +884,54 @@ reflowTest(
   },
   { coarse: false }
 );
+
+for (const theme of ["claro", "escuro"]) {
+  for (const width of [320, 345]) {
+    reflowTest(
+      `a ${width} px com letra de 20 px e o filtro Sem saldo ligado, a dica da busca fica entre a linha do campo e a das pílulas (${theme})`,
+      async ({ page }) => {
+        await openStock(page, width, 20, ENTRIES, {
+          search: "&filtro=sem-saldo",
+          theme,
+        });
+        const bar = page.getByRole("search", {
+          exact: true,
+          name: "Filtrar estoque",
+        });
+        const field = page.getByRole("searchbox", {
+          name: "Buscar no estoque",
+        });
+        const hint = page.getByText("Produto, variante ou SKU", {
+          exact: true,
+        });
+        const pill = bar.locator('[data-slot="filter-pill"]').first();
+        await expect(pill).toBeVisible();
+        await expect(hint).toBeVisible();
+        await expect(field).toHaveAccessibleDescription(
+          "Produto, variante ou SKU"
+        );
+        const [fieldBox, hintBox, filterBox, pillBox] = await Promise.all([
+          field.locator("xpath=..").boundingBox(),
+          hint.boundingBox(),
+          bar
+            .getByRole("button", { exact: true, name: "Filtrar" })
+            .boundingBox(),
+          pill.boundingBox(),
+        ]);
+        expect(
+          hintBox?.y ?? 0,
+          "a dica começa depois do campo"
+        ).toBeGreaterThanOrEqual((fieldBox?.y ?? 0) + (fieldBox?.height ?? 0));
+        expect(
+          (hintBox?.y ?? 0) + (hintBox?.height ?? 0),
+          "a dica termina antes da primeira pílula"
+        ).toBeLessThanOrEqual(pillBox?.y ?? 0);
+        expect(
+          Math.abs((filterBox?.y ?? 99) - (fieldBox?.y ?? 0)),
+          "o Filtrar fica na linha do campo"
+        ).toBeLessThanOrEqual(8);
+        await assertNoPageScroll(page);
+      }
+    );
+  }
+}
