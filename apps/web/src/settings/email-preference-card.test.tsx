@@ -94,6 +94,13 @@ describe("the card of the e-mails the person receives", () => {
     }
   });
 
+  it("keeps text-pretty on the tips help so a single word does not end the paragraph", async () => {
+    await opened({ sent: 0, tips: true });
+    expect(
+      screen.getByText(TIPS_HELP_START).classList.contains("text-pretty")
+    ).toBe(true);
+  });
+
   it("draws the line of what was sent only when something was, from the count alone (AC-8b.3)", async () => {
     await opened({ sent: 0, tips: true });
     expect(screen.queryByText(SENT_LINE)).toBeNull();
