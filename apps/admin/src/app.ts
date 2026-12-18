@@ -38,6 +38,7 @@ import {
   type RefundWindowDependencies,
   refundWindowRoutes,
 } from "./refund-window-routes";
+import { MAX_ID_LENGTH } from "./route-guards";
 import { type SupportDependencies, supportRoutes } from "./support-routes";
 import {
   type AdminPage,
@@ -139,7 +140,6 @@ export const SCREEN_ROUTES = [
 ] as const;
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 50;
-const MAX_ID_LENGTH = 128;
 
 const PROFILE_HEADERS = {
   admin: Object.entries(securityHeaders("admin")),

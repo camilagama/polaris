@@ -382,6 +382,7 @@ describe("which pull requests reach the PostgreSQL gates", () => {
     "apps/web/src/home/home-inventory.ts",
     "apps/web/src/catalog/thumbnail-cache.ts",
     "apps/web/src/pwa/update-model.ts",
+    "apps/web/src/ui/date-values.ts",
     "apps/web/e2e/x.e2e.ts",
     "apps/catalog/src/page.ts",
     "scripts/ci-changed.mjs",
