@@ -39,6 +39,7 @@ import {
   expenseRecurringRules,
   expenses,
 } from "./schema/expense";
+import { violated } from "./database-refusal";
 import { organizationToday } from "./organization-today";
 import { sales } from "./schema/sale";
 import { recordTenantAuditEvent } from "./tenant-audit";
@@ -55,28 +56,6 @@ function requireExpenseCapability(identity: TenantRequestIdentity) {
   if (identity.capability !== EXPENSE_CAPABILITY) {
     throw new TenantAuthorizationError("capability_denied");
   }
-}
-
-function hasConstraint(error: unknown, constraint: string): boolean {
-  const seen = new Set<object>();
-  let current: unknown = error;
-  while (
-    typeof current === "object" &&
-    current !== null &&
-    !seen.has(current)
-  ) {
-    seen.add(current);
-    const candidate = current as {
-      cause?: unknown;
-      code?: unknown;
-      constraint?: unknown;
-    };
-    if (candidate.code === "23505" && candidate.constraint === constraint) {
-      return true;
-    }
-    current = candidate.cause;
-  }
-  return false;
 }
 
 const groupOrder = new Map<string, number>(
@@ -201,7 +180,9 @@ export async function createExpenseCategory(
         .returning()
     );
   } catch (error) {
-    if (hasConstraint(error, "expense_categories_organization_name_unique")) {
+    if (
+      violated(error, "23505", "expense_categories_organization_name_unique")
+    ) {
       // biome-ignore lint/style/useErrorCause: the cause is passed in the options object.
       throw new ExpenseCategoryNameConflictError({ cause: error });
     }
@@ -285,7 +266,9 @@ export async function renameExpenseCategory(
       saveCategory(savepoint, identity, input, existing, { name })
     );
   } catch (error) {
-    if (hasConstraint(error, "expense_categories_organization_name_unique")) {
+    if (
+      violated(error, "23505", "expense_categories_organization_name_unique")
+    ) {
       // biome-ignore lint/style/useErrorCause: the cause is passed in the options object.
       throw new ExpenseCategoryNameConflictError({ cause: error });
     }
