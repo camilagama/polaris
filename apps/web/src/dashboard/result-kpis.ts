@@ -5,7 +5,9 @@ import {
   cumulate,
   type Delta,
   type KpiReading,
+  kpiSeries,
   moneyDelta,
+  noSalesText,
   percentDelta,
   resultHelp,
   ticketHelp,
@@ -22,11 +24,7 @@ import {
   type StoredDay,
   type StoredPeriodSummary,
 } from "../lib/period-summary-cache";
-import {
-  NO_SALES_IN_PERIOD,
-  NO_SALES_UNTIL_DAY,
-  TICKET_UNAVAILABLE,
-} from "./dashboard-model";
+import { TICKET_UNAVAILABLE } from "./dashboard-model";
 import {
   type MissingDays,
   type MissingInput,
@@ -63,7 +61,6 @@ type Day = Pick<StoredDay, "date" | "netSales" | "salesCount"> &
 const lastDayOf = (day: Day): string => day.to ?? day.date;
 
 const cents = (amount: string): bigint => Money.from(amount).minorUnits;
-const drawing = (amount: bigint): number => Number(amount) / 100;
 
 /** True when the period is one whole calendar month ("Este mês", "Mês passado", or a range given as one). */
 function isWholeMonth(period: Period): boolean {
@@ -269,18 +266,6 @@ interface ReadContext {
   whole: string;
 }
 
-/**
- * What a reading with no sale says. "ainda" only for a period that is still open at its end. A day read before the
- * first sale of a period that has sales says only what is true of the day: the dates beside it give the reach, and
- * "no período" would deny the sales the card itself counts. A closed period, or a day of a period with none, has none.
- */
-function noSalesText(open: boolean, dayOfPeriodWithSales: boolean): string {
-  if (open) {
-    return "Nenhuma venda ainda";
-  }
-  return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : NO_SALES_IN_PERIOD;
-}
-
 function salesReading({
   atRest,
   cards,
@@ -308,7 +293,7 @@ function salesReading({
   return {
     count:
       count === 0
-        ? noSalesText(open, !atRest && cards.salesCount > 0)
+        ? noSalesText(open, false, !atRest && cards.salesCount > 0)
         : salesCountText(count),
     date: range,
     delta,
@@ -370,7 +355,7 @@ function noTicketText(atRest: boolean, salesCount: number): string {
   if (atRest && salesCount > 0) {
     return TICKET_UNAVAILABLE;
   }
-  return noSalesText(false, !atRest && salesCount > 0);
+  return noSalesText(false, false, !atRest && salesCount > 0);
 }
 
 function ticketReading({
@@ -504,25 +489,12 @@ export function resultKpis({
     };
   };
 
-  const firstTicket = drawing(
-    ticketOf(sums.find((sum) => sum.count > 0)) ?? 0n
-  );
   return {
     days,
     month,
     monthly: days.some((day) => day.to !== undefined),
     read,
     result,
-    series: {
-      result:
-        result.kind === "known"
-          ? sums.map((sum) => drawing(sum.result ?? 0n))
-          : null,
-      sales: sums.map((sum) => drawing(sum.net)),
-      ticket: sums.map((sum) => {
-        const ticket = ticketOf(sum);
-        return ticket === null ? firstTicket : drawing(ticket);
-      }),
-    },
+    series: kpiSeries(sums, result.kind === "known"),
   };
 }
