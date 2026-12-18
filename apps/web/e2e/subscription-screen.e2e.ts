@@ -373,7 +373,7 @@ const measureUsageLines = (page: Page) =>
 
 for (const width of [360, 1280]) {
   for (const scheme of ["light", "dark"] as const) {
-    test(`com a linha de metas acima do limite, os três números terminam na mesma borda e o selo fica antes do número a ${width} px, tema ${scheme === "light" ? "claro" : "escuro"}`, async ({
+    test(`com a linha de metas acima do limite, os três números terminam na mesma borda e o selo fica ${width === 360 ? "ao lado" : "em cima"} do número a ${width} px, tema ${scheme === "light" ? "claro" : "escuro"}`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: scheme });
@@ -397,11 +397,15 @@ for (const width of [360, 1280]) {
       expect(
         Math.abs(over.figure.right - first.figure.right)
       ).toBeLessThanOrEqual(NUMBER_FIGURE_TOLERANCE);
-      const besideTheNumber =
-        over.badge.right <= over.figure.left + NUMBER_FIGURE_TOLERANCE;
-      const aboveTheNumber =
-        over.badge.bottom <= over.figure.top + NUMBER_FIGURE_TOLERANCE;
-      expect(besideTheNumber || aboveTheNumber).toBe(true);
+      if (width === 360) {
+        expect(over.badge.right).toBeLessThanOrEqual(
+          over.figure.left + NUMBER_FIGURE_TOLERANCE
+        );
+      } else {
+        expect(over.badge.bottom).toBeLessThanOrEqual(
+          over.figure.top + NUMBER_FIGURE_TOLERANCE
+        );
+      }
     });
   }
 }
