@@ -1,85 +1,24 @@
-import type { PushCommandReadModel } from "@polaris/contracts";
 import type {
   runSyncCommand,
   SyncCommandOutcome,
 } from "@polaris/db/sync-command-repository";
-import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { canonicalJson, sha256Hex } from "../../lib/canonical-json";
-import { signOfflineLease } from "../../lib/offline-lease-token";
+import { PUSH_REJECTION, pushCommands, type SyncCommandHandler } from "./push";
 import {
-  InvalidSyncPayloadError,
-  PUSH_REJECTION,
-  pushCommands,
-  type SyncCommandHandler,
-} from "./push";
+  afterExpiry,
+  command,
+  deviceId,
+  handler,
+  hashKeys,
+  keys,
+  lease,
+  uuid,
+  withTenant,
+} from "./push-test-doubles";
 
 const lastCharacter = /.$/;
 const sha256Pattern = /^[0-9a-f]{64}$/;
-const key = { id: "k1", secret: "s".repeat(40) };
-const keys = { signing: key, verification: [key] };
-const hashKeys = { current: "h".repeat(32), previous: [] };
-const deviceId = "0199c2d0-0000-7000-8000-0000000000d1";
-const issuedAt = new Date("2026-10-14T12:00:00.000Z");
-const expiresAt = new Date(issuedAt.getTime() + 72 * 3_600_000);
-const afterExpiry = new Date(expiresAt.getTime() + 3_600_000);
-const uuid = (n: number) =>
-  `0199c2d0-0000-7000-8000-${n.toString(16).padStart(12, "0")}`;
-
-async function lease(capabilities = ["customer:update"]) {
-  return await signOfflineLease(
-    buildOfflineLeaseClaims({
-      capabilities,
-      deviceId,
-      epoch: 0,
-      expiresAt,
-      grantId: uuid(900),
-      issuedAt,
-      organizationId: "org-1",
-      userId: "user-1",
-    }),
-    key
-  );
-}
-
-async function command(
-  n: number,
-  overrides: Partial<PushCommandReadModel> = {}
-): Promise<PushCommandReadModel> {
-  return {
-    baseVersion: null,
-    commandId: uuid(n),
-    createdAt: new Date(issuedAt.getTime() + 60_000).toISOString(),
-    deviceId,
-    lease: await lease(),
-    payload: { name: `Cliente ${n}` },
-    type: "customer.create",
-    ...overrides,
-  };
-}
-
-function handler(overrides: Partial<SyncCommandHandler> = {}) {
-  const execute = vi.fn(() => Promise.resolve({ ok: true }));
-  const value: SyncCommandHandler = {
-    capability: "customer:update",
-    classify: () => null,
-    execute,
-    parse: (payload) => {
-      if (
-        typeof payload !== "object" ||
-        payload === null ||
-        Array.isArray(payload) ||
-        typeof (payload as { name?: unknown }).name !== "string"
-      ) {
-        throw new InvalidSyncPayloadError();
-      }
-      return payload;
-    },
-    type: "customer.create",
-    ...overrides,
-  };
-  return { execute, value };
-}
 
 interface Recorded {
   executed: boolean;
@@ -134,9 +73,7 @@ function dependencies(
     keys,
     now: () => now,
     runSyncCommand: run,
-    withTenant: <T>(
-      operation: (transaction: never, identity: never) => Promise<T>
-    ) => operation({} as never, {} as never),
+    withTenant,
   };
 }
 
