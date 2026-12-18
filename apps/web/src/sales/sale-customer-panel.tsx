@@ -306,6 +306,7 @@ function PickerContent({
       options={view.options}
       placeholder="Escolha um cliente"
       value={selectedId}
+      wrapOptions
     />
   );
 }

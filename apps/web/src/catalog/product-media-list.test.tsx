@@ -23,6 +23,7 @@ const asset = (n: number, variantIds: string[] = []) =>
   }) satisfies ProductMediaAssetReadModel;
 
 const noop = () => undefined;
+const COVER_PARAGRAPH = /<p class="([^"]*)" data-cover-notice="">/;
 type Props = ComponentProps<typeof ProductMediaList>;
 const base: Props = {
   assets: [asset(0), asset(1, ["a", "b"]), asset(2)],
@@ -257,5 +258,16 @@ describe("o aviso da capa atrás da flag", () => {
     expect(html).toContain("data-cover-notice");
     expect(html).toContain(COVER_NOTICE);
     expect(html).toContain("Produtos, na Venda e no Estoque");
+  });
+
+  it("o aviso usa text-pretty para a última linha não ficar com uma palavra só", () => {
+    const html = renderToStaticMarkup(
+      <MediaThumbsFlagProvider value>
+        <CoverNotice />
+      </MediaThumbsFlagProvider>
+    );
+    const classes = html.match(COVER_PARAGRAPH)?.[1]?.split(" ");
+    expect(classes).toContain("text-pretty");
+    expect(classes).toContain("text-support");
   });
 });

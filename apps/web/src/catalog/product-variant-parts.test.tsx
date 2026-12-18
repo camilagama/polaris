@@ -4,6 +4,7 @@ import {
   VariantFieldRow,
   VariantSaveForm,
   VariantSaveNotice,
+  VariantSection,
 } from "./product-variant-parts";
 
 /**
@@ -11,6 +12,7 @@ import {
  * icon, a conflict is an alert with the way out, and success is a polite status.
  */
 const DISABLED_ATTRIBUTE = / disabled=/;
+const HELP_PARAGRAPH = /<p class="([^"]*)">Uma frase de apoio\.<\/p>/;
 const noop = () => undefined;
 const draw = (outcome: Parameters<typeof VariantSaveNotice>[0]["outcome"]) =>
   renderToStaticMarkup(<VariantSaveNotice onReload={noop} outcome={outcome} />);
@@ -138,5 +140,18 @@ describe("VariantSaveForm", () => {
     const markup = form();
     expect(markup).not.toContain('aria-disabled="');
     expect(markup).not.toContain('aria-describedby="');
+  });
+});
+
+describe("VariantSection", () => {
+  it("a frase de apoio usa text-pretty para a última linha não ficar com uma palavra só", () => {
+    const html = renderToStaticMarkup(
+      <VariantSection help="Uma frase de apoio." id="sec" title="Título">
+        <span />
+      </VariantSection>
+    );
+    const classes = html.match(HELP_PARAGRAPH)?.[1]?.split(" ");
+    expect(classes).toContain("text-pretty");
+    expect(classes).toContain("text-support");
   });
 });
