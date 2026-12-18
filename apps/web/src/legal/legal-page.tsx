@@ -82,7 +82,7 @@ function TableBlock({ block }: { block: Extract<Block, { kind: "table" }> }) {
           >
             {row.map((cell, column) => (
               <td
-                className="px-3 py-2 align-top max-sm:block max-sm:first:font-medium max-sm:not-first:before:block max-sm:not-first:before:text-muted-foreground max-sm:not-first:before:text-xs max-sm:not-first:before:content-[attr(data-label)]"
+                className="text-pretty px-3 py-2 align-top max-sm:block max-sm:first:font-medium max-sm:not-first:before:block max-sm:not-first:before:text-muted-foreground max-sm:not-first:before:text-xs max-sm:not-first:before:content-[attr(data-label)]"
                 data-label={block.header[column]}
                 key={block.header[column]}
               >
@@ -115,7 +115,9 @@ function renderBlock(block: Block, index: number): ReactNode {
       return (
         <ul className="m-0 grid list-disc gap-1.5 pl-5" key={`list-${index}`}>
           {block.items.map((item) => (
-            <li key={cellKey(item)}>{renderInline(item)}</li>
+            <li className="text-pretty" key={cellKey(item)}>
+              {renderInline(item)}
+            </li>
           ))}
         </ul>
       );

@@ -29,6 +29,7 @@ const headingLowerPattern = /<h[3-6][ >]/g;
 const hrefPattern = /href="([^"#][^"]*)"/g;
 const outsideAddressPattern = /(?:href|src|action)="(?:https?:)?\/\//;
 const appPagePattern = /^\/(?:privacidade|termos)?$/;
+const prettyOpening = /^<[a-z]+ [^>]*class="(?:[^"]* )?text-pretty(?: [^"]*)?"/;
 const count = (html: string, pattern: RegExp) =>
   html.match(pattern)?.length ?? 0;
 
@@ -139,6 +140,28 @@ describe("the tables (AC-16)", () => {
   });
 });
 
+describe("the line breaks of the list and the table cells", () => {
+  const openings = (html: string, tag: string, skip = "") =>
+    html
+      .split(`<${tag}`)
+      .slice(1)
+      .map((part) => `<${tag}${part}`)
+      .filter((part) => !(skip && part.startsWith(`<${tag}>${skip}`)))
+      .map((part) => part.slice(0, part.indexOf(">") + 1));
+
+  it("keeps a word from standing alone on the last line of a list item", () => {
+    const items = openings(render("terms"), "li", "<a ");
+    expect(items.length).toBeGreaterThan(5);
+    expect(items.filter((tag) => !prettyOpening.test(tag))).toEqual([]);
+  });
+
+  it("keeps a word from standing alone on the last line of a table cell", () => {
+    const cells = openings(render("privacy"), "td");
+    expect(cells.length).toBeGreaterThan(30);
+    expect(cells.filter((tag) => !prettyOpening.test(tag))).toEqual([]);
+  });
+});
+
 describe("the summary", () => {
   it("is a navigation landmark with the set-back block inside it, named by its title", () => {
     const html = render("terms");
@@ -199,8 +222,8 @@ describe.each(LEGAL_DOCUMENT_IDS)("the essentials of %s (V5)", (document) => {
     expect(html.indexOf("o-essencial")).toBeLessThan(
       html.indexOf('id="sumario"')
     );
-    expect(count(essential, /<li>/g)).toBeGreaterThanOrEqual(4);
-    expect(count(essential, /<li>/g)).toBeLessThanOrEqual(6);
+    expect(count(essential, /<li[ >]/g)).toBeGreaterThanOrEqual(4);
+    expect(count(essential, /<li[ >]/g)).toBeLessThanOrEqual(6);
   });
 
   it("is not in the summary, which lists only the numbered sections", () => {
