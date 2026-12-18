@@ -10,6 +10,18 @@ import {
   formatCalendarDateTime,
   formatInstant,
 } from "../lib/format";
+import {
+  canLoadMorePaged,
+  initialPagedList,
+  type PagedListState,
+  type PagedPage,
+  pagedLoaded,
+  pagedLoadFailed,
+  pagedLoading,
+  pagedMoreFailed,
+  pagedMoreLoaded,
+  pagedMoreStarted,
+} from "../lib/paged-list";
 import { personInitials } from "../lib/person-initials";
 import { rpcErrorReason } from "../lib/rpc-error";
 import { sumBrlAmounts } from "../lib/sum-brl";
@@ -66,25 +78,61 @@ export interface HistoryState {
   sales: SaleListEntryReadModel[];
 }
 
-export function initialHistoryState(): HistoryState {
+function toCore(
+  state: HistoryState
+): PagedListState<SaleListEntryReadModel, true> {
   return {
-    hasMore: false,
-    list: "loading",
-    listError: null,
-    listKey: null,
-    loadingMore: false,
-    moreError: null,
-    refresh: "idle",
-    sales: [],
+    error: state.listError,
+    listKey: state.listKey,
+    loadingMore: state.loadingMore,
+    moreError: state.moreError,
+    next: state.hasMore ? true : null,
+    refresh: state.refresh,
+    rows: state.sales,
+    status: state.list,
   };
+}
+
+function fromCore(
+  state: HistoryState,
+  core: PagedListState<SaleListEntryReadModel, true>
+): HistoryState {
+  return {
+    ...state,
+    hasMore: core.next !== null,
+    list: core.status,
+    listError: core.error,
+    listKey: core.listKey,
+    loadingMore: core.loadingMore,
+    moreError: core.moreError,
+    refresh: core.refresh,
+    sales: core.rows === state.sales ? state.sales : [...core.rows],
+  };
+}
+
+function corePage(page: SalePage): PagedPage<SaleListEntryReadModel, true> {
+  return { next: page.hasMore ? true : null, rows: page.sales };
+}
+
+export function initialHistoryState(): HistoryState {
+  return fromCore(
+    {
+      hasMore: false,
+      list: "loading",
+      listError: null,
+      listKey: null,
+      loadingMore: false,
+      moreError: null,
+      refresh: "idle",
+      sales: [],
+    },
+    initialPagedList()
+  );
 }
 
 /** Starts a (re)load of the first page; a showing list stays visible until it answers. */
 export function historyLoading(state: HistoryState): HistoryState {
-  // Re-reading the first page makes an in-flight page 2 stale: its answer is ignored.
-  return state.list === "ready"
-    ? { ...state, loadingMore: false, moreError: null, refresh: "loading" }
-    : { ...state, list: "loading", listError: null, refresh: "idle" };
+  return fromCore(state, pagedLoading(toCore(state)));
 }
 
 /** The first page replaces the rows, the filter they belong to and the offset together. */
@@ -93,17 +141,7 @@ export function historyLoaded(
   page: SalePage,
   listKey: string
 ): HistoryState {
-  return {
-    ...state,
-    hasMore: page.hasMore,
-    list: "ready",
-    listError: null,
-    listKey,
-    loadingMore: false,
-    moreError: null,
-    refresh: "idle",
-    sales: [...page.sales],
-  };
+  return fromCore(state, pagedLoaded(toCore(state), corePage(page), listKey));
 }
 
 /**
@@ -116,25 +154,14 @@ export function historyLoadFailed(
   error: unknown,
   listKey: string
 ): HistoryState {
-  if (state.list === "ready" && state.listKey === listKey) {
-    return {
-      ...state,
-      loadingMore: false,
-      moreError: null,
-      refresh: "failed",
-    };
-  }
-  return {
-    ...state,
-    hasMore: false,
-    list: "error",
-    listError: loadErrorMessage(error, "as vendas"),
-    listKey: null,
-    loadingMore: false,
-    moreError: null,
-    refresh: "idle",
-    sales: [],
-  };
+  return fromCore(
+    state,
+    pagedLoadFailed(
+      toCore(state),
+      loadErrorMessage(error, "as vendas"),
+      listKey
+    )
+  );
 }
 
 export function nextOffset(state: HistoryState): number {
@@ -143,48 +170,34 @@ export function nextOffset(state: HistoryState): number {
 
 /** Only the next page of the list on screen, and only when that list was read for the filter in force. */
 export function canLoadMore(state: HistoryState, listKey: string): boolean {
-  return (
-    state.list === "ready" &&
-    state.listKey === listKey &&
-    state.refresh === "idle" &&
-    state.hasMore &&
-    !state.loadingMore
-  );
+  return canLoadMorePaged(toCore(state), listKey);
 }
 
 export function loadMoreStarted(
   state: HistoryState,
   listKey: string
 ): HistoryState {
-  return canLoadMore(state, listKey)
-    ? { ...state, loadingMore: true, moreError: null }
-    : state;
+  const core = toCore(state);
+  const started = pagedMoreStarted(core, listKey);
+  return started === core ? state : fromCore(state, started);
 }
 
 /** Appends a page, skipping sales already shown. */
 export function moreLoaded(state: HistoryState, page: SalePage): HistoryState {
-  const known = new Set(state.sales.map((sale) => sale.id));
-  return {
-    ...state,
-    hasMore: page.hasMore,
-    loadingMore: false,
-    moreError: null,
-    sales: [
-      ...state.sales,
-      ...page.sales.filter((sale) => !known.has(sale.id)),
-    ],
-  };
+  return fromCore(
+    state,
+    pagedMoreLoaded(toCore(state), corePage(page), (sale) => sale.id)
+  );
 }
 
 export function moreLoadFailed(
   state: HistoryState,
   error: unknown
 ): HistoryState {
-  return {
-    ...state,
-    loadingMore: false,
-    moreError: loadErrorMessage(error, "mais vendas"),
-  };
+  return fromCore(
+    state,
+    pagedMoreFailed(toCore(state), loadErrorMessage(error, "mais vendas"))
+  );
 }
 
 /* -------------------------------------------------------------------------- */
