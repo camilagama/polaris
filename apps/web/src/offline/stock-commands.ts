@@ -3,6 +3,7 @@ import { normalizeInventoryCountInput } from "@polaris/domain/inventory/inventor
 import { normalizeReceiveStockInput } from "@polaris/domain/inventory/receive-stock";
 import { normalizeWriteOffStockInput } from "@polaris/domain/inventory/write-off-stock";
 import { isRecord } from "../lib/is-record";
+import { toIsoDate } from "../ui/date-values";
 import type { OutboxCommand } from "./outbox/command";
 import type { Outbox } from "./outbox/outbox";
 
@@ -95,11 +96,6 @@ export interface CountRequest extends StockRequestBase {
   physicalQuantity: number;
   /** Cost to value the counted stock at, when the variant has no average yet. */
   valuationUnitCost?: string | null;
-}
-
-function localDate(now: Date): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function stockVariantOf(command: OutboxCommand): string | null {
@@ -283,7 +279,7 @@ export async function receiveStockOffline(request: ReceiveRequest) {
   const input = normalizeReceiveStockInput({
     commandId: placeholderCommandId,
     commandVersion: 1,
-    occurredOn: request.occurredOn ?? localDate(now),
+    occurredOn: request.occurredOn ?? toIsoDate(now),
     quantity: request.quantity,
     unitCost: request.unitCost,
     variantId: request.variantId,
@@ -306,7 +302,7 @@ export async function writeOffStockOffline(request: WriteOffRequest) {
   const input = normalizeWriteOffStockInput({
     commandId: placeholderCommandId,
     commandVersion: 1,
-    occurredOn: request.occurredOn ?? localDate(now),
+    occurredOn: request.occurredOn ?? toIsoDate(now),
     quantity: request.quantity,
     reasonCode: request.reasonCode,
     reasonNote: request.reasonNote ?? null,
@@ -352,7 +348,7 @@ export async function countStockOffline(request: CountRequest) {
     commandId: placeholderCommandId,
     commandVersion: 1,
     expectedVersion: base.version,
-    occurredOn: request.occurredOn ?? localDate(now),
+    occurredOn: request.occurredOn ?? toIsoDate(now),
     physicalQuantity: request.physicalQuantity,
     valuationUnitCost: request.valuationUnitCost ?? null,
     variantId: request.variantId,
