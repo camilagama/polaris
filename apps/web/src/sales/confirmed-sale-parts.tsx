@@ -42,7 +42,7 @@ function ReceiptRows({
       </dt>
       <dd
         className={cn(
-          "ml-auto min-w-0 text-right text-sm [overflow-wrap:break-word]",
+          "ml-auto min-w-0 text-pretty text-right text-sm [overflow-wrap:break-word]",
           isAmount(detail) && "font-mono tabular-nums"
         )}
       >
