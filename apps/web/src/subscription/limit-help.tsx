@@ -14,6 +14,7 @@ import { dialogEntries } from "@/ui/dialog-history";
 import { LinkButton } from "@/ui/link-button";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { navigateInApp } from "../app-shell/address";
 import { tabHref } from "../app-shell/navigation-model";
 import { ARCHIVED_PRODUCTS_HREF } from "../catalog/products-link-model";
@@ -138,13 +139,7 @@ export function useLimitHelp(): LimitHelpState {
 export function useLimitFocus(
   target: RefObject<HTMLElement | null>
 ): () => void {
-  const [asked, setAsked] = useState(0);
-  useEffect(() => {
-    if (asked > 0) {
-      target.current?.focus();
-    }
-  }, [asked, target]);
-  return useCallback(() => setAsked((count) => count + 1), []);
+  return useFeedbackFocus(target);
 }
 
 /**
