@@ -251,12 +251,20 @@ test.describe("uma linha de controle: o período e o ícone de atualizar, com o 
     expect(await top()).toBe(before);
   });
 
-  test("com o dia da loja já outro no relógio do aparelho, o horário leva a data", async ({
+  test("com o dia da loja já outro no relógio do aparelho, o horário leva a data só quando o dia vira na tela", async ({
     page,
   }) => {
-    await openDashboard(page, new FakeReportServer());
+    const server = new FakeReportServer();
+    await openDashboard(page, server);
     await expect(updatedLine(page)).toHaveText(UPDATED_AT);
     await page.clock.setFixedTime(new Date("2026-10-15T15:00:00.000Z"));
+
+    const reads = server.periods.length;
+    await refreshButton(page).click();
+    await expect.poll(() => server.periods.length).toBe(reads + 1);
+    await expect(refreshButton(page)).not.toHaveAttribute("aria-busy", "true");
+    await expect(updatedLine(page)).toHaveText(UPDATED_AT);
+
     await page.evaluate(() =>
       document.dispatchEvent(new Event("visibilitychange"))
     );

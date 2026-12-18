@@ -469,39 +469,7 @@ describe("Pendências before and after the queue is read", () => {
     await waitFor(() => expect(cards()).toHaveLength(1));
   });
 
-  it("does not take the focus back when the person went elsewhere and the read fails again", async () => {
-    snapshotRead.mockRejectedValue(new Error("indexeddb"));
-    mount();
-    await screen.findByText(READ_FAILED);
-    const other = document.createElement("input");
-    document.body.append(other);
-
-    await userEvent.setup().click(retryButton());
-    act(() => other.focus());
-    await settleReads();
-
-    expect(screen.getByText(READ_FAILED)).toBeTruthy();
-    expect(document.activeElement).toBe(other);
-    other.remove();
-  });
-
-  it("puts the focus back on the button when the read fails again and the focus had come loose while it ran", async () => {
-    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
-    const reading = deferred<Queue>();
-    snapshotRead.mockReturnValueOnce(reading.promise);
-    mount();
-    await screen.findByText(READ_FAILED);
-
-    await userEvent.setup().click(retryButton());
-    act(() => (document.activeElement as HTMLElement | null)?.blur());
-    expect(document.activeElement).toBe(document.body);
-    reading.reject(new Error("indexeddb"));
-
-    await waitFor(() => expect(document.activeElement).toBe(retryButton()));
-    expect(screen.getByText(READ_FAILED)).toBeTruthy();
-  });
-
-  it("keeps the focus on the field the person went to after it came loose when the read fails again", async () => {
+  it("does not take the focus back when the person went elsewhere, even after it came loose, and the read fails again", async () => {
     snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
     const reading = deferred<Queue>();
     snapshotRead.mockReturnValueOnce(reading.promise);
@@ -525,6 +493,22 @@ describe("Pendências before and after the queue is read", () => {
     } finally {
       other.remove();
     }
+  });
+
+  it("puts the focus back on the button when the read fails again and the focus had come loose while it ran", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    const reading = deferred<Queue>();
+    snapshotRead.mockReturnValueOnce(reading.promise);
+    mount();
+    await screen.findByText(READ_FAILED);
+
+    await userEvent.setup().click(retryButton());
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    expect(document.activeElement).toBe(document.body);
+    reading.reject(new Error("indexeddb"));
+
+    await waitFor(() => expect(document.activeElement).toBe(retryButton()));
+    expect(screen.getByText(READ_FAILED)).toBeTruthy();
   });
 
   it("drops the answer of a read that left with the previous store", async () => {
