@@ -1,5 +1,9 @@
 import { useCallback, useId, useMemo } from "react";
 import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
+import {
+  CHART_CONNECTION_BACK,
+  useReconnectNotice,
+} from "@/lib/use-reconnect-notice";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
@@ -62,6 +66,7 @@ export function ChartFailed() {
   const online = useConnectionOnline();
   const { onBlur, onFocus, title } =
     useFocusTitleWhenGone<HTMLParagraphElement>(online);
+  const reconnected = useReconnectNotice(online, CHART_CONNECTION_BACK);
   return (
     <div className="grid justify-items-start gap-2">
       <p
@@ -76,6 +81,9 @@ export function ChartFailed() {
       {online ? (
         <RetryButton onBlur={onBlur} onClick={reloadPage} onFocus={onFocus} />
       ) : null}
+      <p className="sr-only" role="status">
+        {reconnected}
+      </p>
     </div>
   );
 }
