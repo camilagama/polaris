@@ -421,7 +421,10 @@ export function PaymentProfileList({
 }: PaymentProfileListProps) {
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div
+        className="flex items-center justify-between gap-3"
+        data-archived-row=""
+      >
         <Field className="min-h-ctl-md w-auto" orientation="horizontal">
           <Checkbox
             checked={includeArchived}
