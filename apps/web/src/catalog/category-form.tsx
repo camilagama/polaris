@@ -24,7 +24,7 @@ import { ExpenseTextField } from "../expenses/expense-fields";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
-import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
+import { useKeptDraft } from "../lib/use-kept-draft";
 import {
   categoryNameCountLabel,
   categoryNameIsTooLong,
@@ -77,17 +77,12 @@ export function CategoryForm({
   onSave,
   saving,
 }: CategoryFormProps) {
-  const [draft, setDraft] = useState<CategoryDraft>(
-    () => keptDraft ?? draftFrom(editing)
-  );
-  const [initialDraft] = useState<CategoryDraft>(() => draftFrom(editing));
+  const { draft, setDraft } = useKeptDraft({
+    kept: keptDraft,
+    start: () => draftFrom(editing),
+    onDraftChange,
+  });
   const [showRequired, setShowRequired] = useState(false);
-  const changed = isDraftChanged(draft, initialDraft);
-  useEffect(
-    () => onDraftChange(changed ? draft : null),
-    [changed, draft, onDraftChange]
-  );
-  useHoldSwap(changed);
   const online = useConnectionOnline();
 
   const tooLong = categoryNameIsTooLong(draft.name);

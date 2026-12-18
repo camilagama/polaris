@@ -11,7 +11,6 @@ import {
   type ChangeEvent,
   type FormEvent,
   useCallback,
-  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -22,7 +21,7 @@ import { focusLater } from "../lib/focus";
 import { formatCalendarDate } from "../lib/format";
 import { isOneOf } from "../lib/is-one-of";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
-import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
+import { useKeptDraft } from "../lib/use-kept-draft";
 import { DateField, SelectField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
 import { ExpenseFormFooter, selectableCategories } from "./expense-form-parts";
@@ -135,19 +134,12 @@ export function ExpenseRuleForm({
   saving,
   today,
 }: ExpenseRuleFormProps) {
-  const [draft, setDraft] = useState<RuleDraft>(
-    () => keptDraft ?? draftFrom(editing, today)
-  );
+  const { draft, setDraft } = useKeptDraft({
+    kept: keptDraft,
+    start: () => draftFrom(editing, today),
+    onDraftChange,
+  });
   const [errors, setErrors] = useState<RuleDraftErrors>({});
-  // the form starts over under a new key, so what it started with is fixed for its life
-  const [initialDraft] = useState<RuleDraft>(() => draftFrom(editing, today));
-  const changed = isDraftChanged(draft, initialDraft);
-  // an Esc without typing keeps nothing: only a draft that differs from the start is worth bringing back
-  useEffect(
-    () => onDraftChange(changed ? draft : null),
-    [changed, draft, onDraftChange]
-  );
-  useHoldSwap(changed);
   const noticeRef = useFeedbackFocus(feedback);
   const online = useConnectionOnline();
 

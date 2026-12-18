@@ -11,7 +11,6 @@ import {
   type ChangeEvent,
   type FormEvent,
   useCallback,
-  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -20,7 +19,7 @@ import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
-import { useHoldSwap } from "../lib/unsent-work";
+import { useKeptDraft } from "../lib/use-kept-draft";
 import { DateField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
 import { ExpenseFormFooter, selectableCategories } from "./expense-form-parts";
@@ -109,21 +108,13 @@ export function ExpenseForm({
   saving,
   today,
 }: ExpenseFormProps) {
-  const [draft, setDraft] = useState<ExpenseDraft>(
-    () => keptDraft ?? draftFrom(editing, today)
-  );
+  const { draft, setDraft } = useKeptDraft({
+    kept: keptDraft,
+    start: () => draftFrom(editing, today),
+    onDraftChange,
+    isChanged: isExpenseDraftChanged,
+  });
   const [errors, setErrors] = useState<ExpenseDraftErrors>({});
-  // the form starts over under a new key, so what it started with is fixed for its life
-  const [initialDraft] = useState<ExpenseDraft>(() =>
-    draftFrom(editing, today)
-  );
-  const changed = isExpenseDraftChanged(draft, initialDraft);
-  // an Esc without typing keeps nothing: only a draft that differs from the start is worth bringing back
-  useEffect(
-    () => onDraftChange(changed ? draft : null),
-    [changed, draft, onDraftChange]
-  );
-  useHoldSwap(changed);
   const noticeRef = useFeedbackFocus(feedback);
   const online = useConnectionOnline();
 

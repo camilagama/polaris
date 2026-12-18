@@ -39,7 +39,8 @@ import type { Feedback } from "../expenses/use-command-runner";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
-import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
+import { useHoldSwap } from "../lib/unsent-work";
+import { useKeptDraft } from "../lib/use-kept-draft";
 import { LimitLeaveScope } from "../subscription/limit-help";
 import { DateRangeField, describedBy, FieldTexts } from "../sales/sale-fields";
 import {
@@ -237,19 +238,12 @@ function GoalCreateContent({
   saving,
   today,
 }: GoalCreateContentProps) {
-  const [draft, setDraft] = useState<GoalDraft>(
-    () => keptDraft ?? newGoalDraft(month)
-  );
+  const { draft, setDraft } = useKeptDraft({
+    kept: keptDraft,
+    start: () => newGoalDraft(month),
+    onDraftChange,
+  });
   const [errors, setErrors] = useState<GoalDraftErrors>({});
-  // the form starts over under a new key, so what it started with is fixed for its life
-  const [initialDraft] = useState<GoalDraft>(() => newGoalDraft(month));
-  const changed = isDraftChanged(draft, initialDraft);
-  // an Esc without typing keeps nothing: only a draft that differs from the start is worth bringing back
-  useEffect(
-    () => onDraftChange(changed ? draft : null),
-    [changed, draft, onDraftChange]
-  );
-  useHoldSwap(changed);
 
   const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.currentTarget;
