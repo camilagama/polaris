@@ -1,15 +1,17 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { serve } from "./shell-server";
 import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 
 /**
  * "Catálogo público" goes to two columns only where the profile column holds the form: the shell takes 16 rem for its
  * sidebar and the right column keeps 18 rem, so below 56 rem the "Nome público" field would be narrower than 240 px
  * and the label of "Descrição" would run past its box. Up to 56 rem the three blocks stack in the order they are read.
+ * From 760 px the screen is measured as the tab of Configurações inside the real shell, so its sidebar and the margins
+ * of its content panel count; below that it is measured in the lab, where there is no sidebar.
  */
 const HEIGHT = 800;
-const SIDEBAR_REM = 16;
 const CUT_PIXELS = 56 * 16;
 const FIELD_MIN_PIXELS = 240;
 const ONE_PIXEL = 1;
@@ -24,8 +26,7 @@ const rpc = (body: unknown) => ({
   headers: { ...WORKER_MARK },
 });
 
-async function openCatalog(page: Page, width: number) {
-  await page.setViewportSize({ height: HEIGHT, width });
+async function stubCatalog(page: Page) {
   await page.route("**/rpc/publicCatalog/setup", (route) =>
     route.fulfill(
       rpc({
@@ -39,6 +40,21 @@ async function openCatalog(page: Page, width: number) {
   await page.route("**/rpc/product/list", (route) =>
     route.fulfill(rpc({ products: [] }))
   );
+}
+
+async function openCatalog(page: Page, width: number) {
+  await page.setViewportSize({ height: HEIGHT, width });
+  if (width >= SHELL_FROM) {
+    await serve(page);
+    await stubCatalog(page);
+    await page.goto("/configuracoes?aba=catalogo-publico");
+    await expect(page.getByLabel("Nome público")).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByRole("heading", { name: "Produtos" })).toBeVisible();
+    return;
+  }
+  await stubCatalog(page);
   await serveLabWorker(page);
   await page.goto("/offline-screens-lab?screen=public-catalog");
   await page.getByLabel("Usuário").fill(`user-${crypto.randomUUID()}`);
@@ -47,11 +63,6 @@ async function openCatalog(page: Page, width: number) {
     timeout: 20_000,
   });
   await expect(page.getByRole("heading", { name: "Produtos" })).toBeVisible();
-  if (width >= SHELL_FROM) {
-    await page.addStyleTag({
-      content: `body { box-sizing: border-box; padding-left: ${SIDEBAR_REM}rem; }`,
-    });
-  }
 }
 
 interface Measure {
