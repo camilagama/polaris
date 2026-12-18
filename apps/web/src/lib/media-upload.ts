@@ -18,6 +18,7 @@ import {
   validateMediaImageSource,
 } from "@polaris/domain/catalog/media";
 import { browserConnection } from "./browser-connection";
+import { isRecord } from "./is-record";
 import { trackPlanUsageWrite } from "./plan-usage-changes";
 import { trackWrite } from "./writes-in-flight";
 
@@ -52,20 +53,25 @@ export class MediaUploadHttpError extends Error {
   }
 }
 
-/** The `limit` of the Worker's error body (`{ error: { code, limit } }`), when it has one. */
-function errorLimitOf(payload: unknown): string | null {
-  if (
-    typeof payload === "object" &&
-    payload !== null &&
-    "error" in payload &&
-    typeof payload.error === "object" &&
-    payload.error !== null &&
-    "limit" in payload.error &&
-    typeof payload.error.limit === "string"
-  ) {
-    return payload.error.limit;
+/** The `error` object of the Worker's error body (`{ error: { code, limit } }`), when the payload has one. */
+function errorBodyOf(payload: unknown): Record<string, unknown> | null {
+  if (!isRecord(payload)) {
+    return null;
   }
-  return null;
+  const { error } = payload;
+  return isRecord(error) ? error : null;
+}
+
+/** The `code` of the Worker's error body, or the fallback when the body has none. */
+function errorCodeOf(payload: unknown, fallback: string): string {
+  const code = errorBodyOf(payload)?.code;
+  return typeof code === "string" ? code : fallback;
+}
+
+/** The `limit` of the Worker's error body, when it has one. */
+function errorLimitOf(payload: unknown): string | null {
+  const limit = errorBodyOf(payload)?.limit;
+  return typeof limit === "string" ? limit : null;
 }
 
 export interface UploadProductMediaInput {
@@ -127,16 +133,7 @@ export async function uploadProductMedia(
   }
 
   if (!response.ok) {
-    const code =
-      typeof payload === "object" &&
-      payload !== null &&
-      "error" in payload &&
-      typeof payload.error === "object" &&
-      payload.error !== null &&
-      "code" in payload.error &&
-      typeof payload.error.code === "string"
-        ? payload.error.code
-        : "media_upload_failed";
+    const code = errorCodeOf(payload, "media_upload_failed");
     throw new MediaUploadHttpError(
       code,
       response.status,
@@ -183,16 +180,7 @@ export async function listProductMedia(
     throw new MediaUploadHttpError("media_list_failed", response.status, cause);
   }
   if (!response.ok) {
-    const code =
-      typeof payload === "object" &&
-      payload !== null &&
-      "error" in payload &&
-      typeof payload.error === "object" &&
-      payload.error !== null &&
-      "code" in payload.error &&
-      typeof payload.error.code === "string"
-        ? payload.error.code
-        : "media_list_failed";
+    const code = errorCodeOf(payload, "media_list_failed");
     throw new MediaUploadHttpError(code, response.status);
   }
   try {
@@ -238,16 +226,7 @@ async function sendMediaCommand<T>(
     throw new MediaUploadHttpError(failureCode, response.status, cause);
   }
   if (!response.ok) {
-    const code =
-      typeof payload === "object" &&
-      payload !== null &&
-      "error" in payload &&
-      typeof payload.error === "object" &&
-      payload.error !== null &&
-      "code" in payload.error &&
-      typeof payload.error.code === "string"
-        ? payload.error.code
-        : failureCode;
+    const code = errorCodeOf(payload, failureCode);
     throw new MediaUploadHttpError(code, response.status);
   }
   try {

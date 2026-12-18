@@ -8,12 +8,6 @@
 const asaasIdPattern = /^(pay|sub)_[A-Za-z\d_]{1,64}$/;
 /** `evt_<hex>&<digits>` in the documentation; kept loose but bounded (the column holds 160). */
 const asaasEventIdPattern = /^evt_[A-Za-z\d&_-]{1,150}$/;
-/**
- * The opaque reference Polaris still sends in the checkout's `externalReference`.
- * The provider does not carry it to the subscription (S1.3), so no fact depends on it.
- */
-const polarisReferencePattern =
-  /^pol_[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
 
 export function isAsaasId(prefix: "pay" | "sub", value: unknown): boolean {
   return (
@@ -38,16 +32,4 @@ export function normalizeCheckoutId(value: unknown): string | null {
   }
   const lower = value.toLowerCase();
   return checkoutIdPattern.test(lower) ? lower : null;
-}
-
-function isPolarisReference(value: unknown): value is string {
-  return typeof value === "string" && polarisReferencePattern.test(value);
-}
-
-export function newPolarisReference(uuid: string): string {
-  const reference = `pol_${uuid.toLowerCase()}`;
-  if (!isPolarisReference(reference)) {
-    throw new TypeError("invalid_reference_uuid");
-  }
-  return reference;
 }

@@ -504,6 +504,21 @@ describe("removeProductMedia", () => {
     });
   });
 
+  it("falls back to a stable code when the error code is not a string", async () => {
+    const fetcher = vi.fn(async () =>
+      jsonResponse({ error: { code: 5 }, requestId }, 500)
+    );
+    await expect(
+      removeProductMedia(
+        { assetId, organizationId: "org-1", origin, productId },
+        fetcher
+      )
+    ).rejects.toMatchObject<Partial<MediaUploadHttpError>>({
+      code: "media_remove_failed",
+      status: 500,
+    });
+  });
+
   it("rejects a body that is not JSON or does not match the contract", async () => {
     await expect(
       removeProductMedia(

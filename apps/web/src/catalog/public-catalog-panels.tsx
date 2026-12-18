@@ -183,7 +183,7 @@ export function ProfileForm(props: ProfileFormProps) {
       <BlockHeader id={PROFILE_TITLE_ID} title="Perfil público" />
       <BlockPanel>
         <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
-          <p className={SUPPORT_CLASS}>
+          <p className={cn(SUPPORT_CLASS, "text-pretty")}>
             O que você digitar aqui é o que aparece. Nada é copiado do seu
             cadastro, da sua conta ou do plano.
           </p>

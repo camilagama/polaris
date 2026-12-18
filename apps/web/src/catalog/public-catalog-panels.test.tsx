@@ -24,6 +24,8 @@ const SAVED_IN_STATUS =
   /<div role="status"><div(?![^>]*role=)[^>]*data-slot="alert"[^>]*>.*Perfil salvo\./;
 const REFUSED_IN_ALERT =
   /<div role="alert"><div(?![^>]*role=)[^>]*data-slot="alert"[^>]*>.*O perfil não foi salvo\./;
+const PROFILE_SUPPORT_SENTENCE =
+  /<p class="([^"]*)">\s*O que você digitar aqui é o que aparece\./;
 const SUBMIT_LABEL = /<button[^>]*type="submit"[^>]*>([^<]*)<\/button>/;
 const noFeedback = { error: null, notice: null };
 // a button that is off for a reason on the screen: aria-disabled and the id of the reason, never `disabled`
@@ -313,6 +315,12 @@ describe("the profile form", () => {
     expect(hintFor(0)).toContain(
       `${MAX_PUBLIC_DESCRIPTION_LENGTH} caracteres restantes.`
     );
+  });
+
+  it("keeps the supporting sentence from leaving one word alone on its last line", () => {
+    const html = renderForm();
+    const sentence = PROFILE_SUPPORT_SENTENCE.exec(html);
+    expect(sentence?.[1]?.split(" ")).toContain("text-pretty");
   });
 
   it("puts the error of the address under the address and ties it to the field (U-48)", () => {
