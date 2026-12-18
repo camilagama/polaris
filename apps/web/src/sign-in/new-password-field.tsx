@@ -11,21 +11,17 @@ import CheckIcon from "lucide-react/dist/esm/icons/check";
 import XIcon from "lucide-react/dist/esm/icons/x";
 import { type ChangeEvent, type Ref, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/ui/button";
 import { Field, FieldError, FieldLabel } from "@/ui/field";
 import { InputGroup, InputGroupInput } from "@/ui/input-group";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { PasswordRevealButton } from "./password-reveal-button";
 import {
-  HIDE_PASSWORD,
-  HIDE_PASSWORD_LABEL,
   PASSWORD_REQUIREMENT_TEXTS,
   PASSWORD_REQUIREMENTS_LABEL,
   PASSWORD_SPECIAL_HINT,
   PASSWORD_STRENGTH_TEXTS,
   REQUIREMENT_MET,
   REQUIREMENT_UNMET,
-  SHOW_PASSWORD,
-  SHOW_PASSWORD_LABEL,
 } from "./password-texts";
 
 /** The ids the form needs: the submit button names the list as the reason it is off. */
@@ -192,17 +188,11 @@ export function NewPasswordField({
           type={visible ? "text" : "password"}
           value={value}
         />
-        <Button
-          aria-controls={id}
-          aria-label={visible ? HIDE_PASSWORD_LABEL : SHOW_PASSWORD_LABEL}
-          className="mr-1 text-muted-foreground hover:text-foreground"
-          onClick={onToggle}
-          size="xs"
-          type="button"
-          variant="ghost"
-        >
-          {visible ? HIDE_PASSWORD : SHOW_PASSWORD}
-        </Button>
+        <PasswordRevealButton
+          controls={id}
+          onToggle={onToggle}
+          visible={visible}
+        />
       </InputGroup>
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
       <StrengthMeter id={id} strength={passwordStrength(value)} />
