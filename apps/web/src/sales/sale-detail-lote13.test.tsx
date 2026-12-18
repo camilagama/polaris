@@ -22,6 +22,9 @@ import { emptyHistoryFilters } from "./sale-history-model";
 const ID = "00000000-0000-4000-8000-000000000070";
 const CANCEL_ITEM = /^Cancelar venda/;
 const VERSION_MARK = /\bv1\b/;
+const TEXT_PRETTY = /\btext-pretty\b/;
+const FIRST_DL_CLASS = /<dl class="[^"]*"/;
+const FIRST_DD_CLASS = /<dd class="[^"]*"/;
 
 function detail(
   overrides: { cancelled?: boolean; returned?: boolean } = {}
@@ -131,6 +134,39 @@ describe("a venda cancelada no Detalhe", () => {
     );
     expect(card).not.toContain("destructive");
     expect(html).toContain('data-variant="destructive"');
+  });
+});
+
+describe("a venda cancelada e o recibo sem palavra sozinha na última linha", () => {
+  const NOTE_END = "Não dá para desfazer o\u00A0cancelamento.";
+
+  it('o aviso prende "cancelamento." à palavra de antes com espaço sem quebra', () => {
+    const html = top(detail({ cancelled: true }));
+    expect(html).toContain(NOTE_END);
+    expect(html).not.toContain("desfazer o cancelamento.");
+  });
+
+  it("as linhas do cancelamento (Estoque entre elas) ficam num <dl> com text-pretty", () => {
+    const html = top(detail({ cancelled: true }));
+    const card = html.slice(html.indexOf('role="note"'));
+    expect(card.match(FIRST_DL_CLASS)?.[0]).toMatch(TEXT_PRETTY);
+  });
+
+  it("o valor de cada linha do recibo (o Prazo estimado) leva text-pretty", () => {
+    const html = renderToStaticMarkup(
+      <ConfirmedDetails
+        block="payment"
+        details={[
+          {
+            label: "Prazo",
+            tone: "plain",
+            value: "1 dia (estimativa, não é a data do recebimento)",
+          },
+        ]}
+        receipt
+      />
+    );
+    expect(html.match(FIRST_DD_CLASS)?.[0]).toMatch(TEXT_PRETTY);
   });
 });
 

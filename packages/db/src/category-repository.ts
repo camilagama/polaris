@@ -10,6 +10,7 @@ import {
   type CategoryLifecycleAction,
 } from "@polaris/domain/catalog/category";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { sqlStateOf, violated } from "./database-refusal";
 import { categories } from "./schema/category";
 import { products } from "./schema/product";
 import { recordTenantAuditEvent } from "./tenant-audit";
@@ -51,40 +52,6 @@ const categoryAuditEvent = {
   delete: "category.deleted",
   restore: "category.restored",
 } as const satisfies Record<CategoryLifecycleAction, string>;
-
-function sqlState(error: unknown): string | undefined {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return undefined;
-    }
-    visited.add(current);
-    const candidate = current as { cause?: unknown; code?: unknown };
-    if (typeof candidate.code === "string") {
-      return candidate.code;
-    }
-    current = candidate.cause;
-  }
-  return undefined;
-}
-
-function sqlConstraint(error: unknown): string | undefined {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return undefined;
-    }
-    visited.add(current);
-    const candidate = current as { cause?: unknown; constraint?: unknown };
-    if (typeof candidate.constraint === "string") {
-      return candidate.constraint;
-    }
-    current = candidate.cause;
-  }
-  return undefined;
-}
 
 export async function listCategories(
   transaction: TenantRequestTransaction,
@@ -140,7 +107,7 @@ export async function createCategory(
       })
       .returning();
   } catch (error) {
-    if (sqlState(error) === "23505") {
+    if (sqlStateOf(error) === "23505") {
       // biome-ignore lint/style/useErrorCause: CategoryNameConflictError forwards this cause to Error.
       throw new CategoryNameConflictError({ cause: error });
     }
@@ -202,7 +169,7 @@ export async function renameCategory(
       )
       .returning();
   } catch (error) {
-    if (sqlState(error) === "23505") {
+    if (sqlStateOf(error) === "23505") {
       // biome-ignore lint/style/useErrorCause: CategoryNameConflictError forwards this cause to Error.
       throw new CategoryNameConflictError({ cause: error });
     }
@@ -295,10 +262,7 @@ async function changeCategoryLifecycle(
       )
       .returning(categoryColumns);
   } catch (error) {
-    if (
-      sqlState(error) === "23503" &&
-      sqlConstraint(error) === "categories_products_tombstone_guard"
-    ) {
+    if (violated(error, "23503", "categories_products_tombstone_guard")) {
       // biome-ignore lint/style/useErrorCause: CategoryInUseError forwards this cause to Error.
       throw new CategoryInUseError({ cause: error });
     }
