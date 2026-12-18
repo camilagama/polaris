@@ -40,6 +40,7 @@ interface FooterExpected extends Expected {
 }
 
 const FOOTER_OPERATION = "src/sales/sale-operation-actions.tsx";
+const FOOTER_EXPENSE = "src/expenses/expense-form-parts.tsx";
 
 const FORM_BUTTONS: readonly Expected[] = [
   { file: "src/catalog/category-form.tsx", other: 1, submit: 1 },
@@ -50,8 +51,20 @@ const FORM_BUTTONS: readonly Expected[] = [
   { file: "src/customers/customer-form.tsx", other: 1, submit: 1 },
   { file: "src/dashboard/goal-form.tsx", other: 2, submit: 2 },
   { file: "src/expenses/expense-category-form.tsx", other: 1, submit: 1 },
-  { file: "src/expenses/expense-form.tsx", other: 1, submit: 1 },
-  { file: "src/expenses/expense-rule-form.tsx", other: 1, submit: 1 },
+  {
+    file: "src/expenses/expense-form.tsx",
+    footer: FOOTER_EXPENSE,
+    footerTag: "ExpenseFormFooter",
+    other: 0,
+    submit: 0,
+  },
+  {
+    file: "src/expenses/expense-rule-form.tsx",
+    footer: FOOTER_EXPENSE,
+    footerTag: "ExpenseFormFooter",
+    other: 0,
+    submit: 0,
+  },
   {
     file: "src/organization/close-store-section.tsx",
     other: 1,
@@ -84,6 +97,7 @@ const FORM_BUTTONS: readonly Expected[] = [
 ];
 
 const FOOTERS: readonly FooterExpected[] = [
+  { file: FOOTER_EXPENSE, other: 1, submit: 1, total: 2 },
   { file: FOOTER_OPERATION, other: 4, submit: 0, total: 4 },
 ];
 
@@ -235,6 +249,8 @@ const LISTS: Lists = {
   notPrimary: NOT_PRIMARY,
 };
 
+const FORM_OPENER = /<(?:form|DialogForm|SubmitButton)\b/;
+
 const formMarks = (source: string) =>
   withoutComments(source).match(FORM_MARKER)?.length ?? 0;
 
@@ -323,9 +339,15 @@ function sweepProblems(
   const out = listProblems(lists);
   const exact = new Map(lists.buttons.map((entry) => [entry.file, entry]));
   const delegated = new Set(lists.delegated);
+  const countedFooters = new Set(
+    (lists.footers ?? []).map((entry) => entry.file)
+  );
   const exempt = new Map(lists.notPrimary.map((entry) => [entry.file, entry]));
   for (const [file, source] of sources) {
-    if (formMarks(source) === 0) {
+    if (
+      formMarks(source) === 0 ||
+      (countedFooters.has(file) && !FORM_OPENER.test(withoutComments(source)))
+    ) {
       continue;
     }
     const expected = exact.get(file);
@@ -716,6 +738,61 @@ describe("o botão principal dos formulários é size xl", () => {
     ]);
     expect(sweepProblems(sources, { ...withFooters, footers: [] })).toEqual([
       "src/p/panel.tsx: o rodapé src/p/actions.tsx não está em FOOTERS, e sem a conta dos botões xl a guarda não o vê.",
+    ]);
+  });
+
+  it("controle plantado: o rodapé compartilhado com envio é contado por FOOTERS, sem entrar sozinho nas listas de formulário", () => {
+    const footer =
+      '<Button size="xl" type="button">Voltar</Button><Button size="xl" type="submit">Ok</Button>';
+    const sources = new Map([
+      [
+        "src/p/panel.tsx",
+        'import { A } from "./actions";<DialogForm onSubmit={s}><Actions /></DialogForm>',
+      ],
+      ["src/p/actions.tsx", footer],
+    ]);
+    const lists: Lists = {
+      buttons: [
+        {
+          file: "src/p/panel.tsx",
+          footer: "src/p/actions.tsx",
+          footerTag: "Actions",
+          other: 0,
+          submit: 0,
+        },
+      ],
+      delegated: [],
+      footers: [{ file: "src/p/actions.tsx", other: 1, submit: 1, total: 2 }],
+      notPrimary: [],
+    };
+    expect(sweepProblems(sources, lists)).toEqual([]);
+    expect(
+      sweepProblems(
+        new Map([
+          ...sources,
+          [
+            "src/p/actions.tsx",
+            `<DialogForm onSubmit={s}>${footer}</DialogForm>`,
+          ],
+        ]),
+        lists
+      )
+    ).toEqual([
+      'src/p/actions.tsx: monta formulário com botão de envio e não está em nenhuma lista. O botão principal usa size="xl" (DESIGN.md): ponha o arquivo em FORM_BUTTONS, ou em NOT_PRIMARY com o motivo.',
+    ]);
+    expect(
+      sweepProblems(
+        new Map([
+          ...sources,
+          [
+            "src/p/actions.tsx",
+            footer.replace('size="xl" type="submit"', 'type="submit"'),
+          ],
+        ]),
+        lists
+      )
+    ).toEqual([
+      'src/p/actions.tsx: 0 botão(ões) de envio em size="xl", esperado 1. O botão principal do formulário usa size="xl" (DESIGN.md).',
     ]);
   });
 

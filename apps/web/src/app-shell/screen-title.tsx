@@ -208,8 +208,8 @@ export function TitleLine({
   canHaveAction?: boolean;
   children: ReactNode;
   /**
-   * A width for the line itself (`REGISTRY_LIST_WIDTH` on a registry list): the action then ends at the edge of the
-   * list's frame instead of the edge of the page.
+   * A width for the line itself (`REGISTRY_LIST_WIDTH` on a registry list, the receipt's 42 rem on the sale detail): the
+   * action then ends at the edge of the frame instead of the edge of the page.
    */
   className?: string;
   /**

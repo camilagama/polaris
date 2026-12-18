@@ -15,19 +15,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { Button } from "@/ui/button";
-import {
-  DialogBody,
-  DialogFooter,
-  DialogForm,
-  DialogHeader,
-  DialogTitle,
-} from "@/ui/dialog";
-import {
-  ConnectionRequiredDialogNotice,
-  connectionControlProps,
-  connectionDialogReasonId,
-} from "../app-shell/connection-required-notice";
+import { DialogBody, DialogForm, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { isOneOf } from "../lib/is-one-of";
@@ -35,6 +23,7 @@ import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { useHoldSwap } from "../lib/unsent-work";
 import { DateField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
+import { ExpenseFormFooter, selectableCategories } from "./expense-form-parts";
 import {
   EARLIEST_COMPETENCE_REASON,
   EXPENSE_DRAFT_FIELDS,
@@ -138,15 +127,9 @@ export function ExpenseForm({
   const noticeRef = useFeedbackFocus(feedback);
   const online = useConnectionOnline();
 
-  // Active categories only; the one the edited expense already has stays
-  // selectable even when it was archived since.
   const keptCategoryId = editing?.categoryId;
   const selectable = useMemo(
-    () =>
-      categories.filter(
-        (category) =>
-          category.status === "active" || category.id === keptCategoryId
-      ),
+    () => selectableCategories(categories, keptCategoryId),
     [categories, keptCategoryId]
   );
 
@@ -262,27 +245,13 @@ export function ExpenseForm({
           value={draft.description}
         />
       </DialogBody>
-      <ConnectionRequiredDialogNotice online={online} />
-      <DialogFooter>
-        <Button
-          disabled={disabled}
-          onClick={onCancel}
-          size="xl"
-          type="button"
-          variant="outline"
-        >
-          Cancelar
-        </Button>
-        <Button
-          {...connectionControlProps(online, connectionDialogReasonId)}
-          className="h-auto min-h-ctl-xl whitespace-normal"
-          disabled={disabled}
-          size="xl"
-          type="submit"
-        >
-          {submitLabel(saving, editing !== null)}
-        </Button>
-      </DialogFooter>
+      <ExpenseFormFooter
+        disabled={disabled}
+        online={online}
+        onCancel={onCancel}
+      >
+        {submitLabel(saving, editing !== null)}
+      </ExpenseFormFooter>
     </DialogForm>
   );
 }

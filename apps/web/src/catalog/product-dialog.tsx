@@ -44,6 +44,7 @@ import { ProductMediaPanel } from "./product-media-panel";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
 import { ResultNotice } from "@/ui/result-notice";
+import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 
 /** The three tabs of a product that exists; a new one has only its data (the product in one step, AC-24). */
 export type ProductTab = "dados" | "imagens" | "variantes";
@@ -524,27 +525,16 @@ export function ProductDialog({
   ...body
 }: ProductDialogProps) {
   const { isPending, product, tab } = body;
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (!(next || isPending)) {
-        onDismiss();
-      }
-    },
-    [isPending, onDismiss]
-  );
-  const handleOpenChangeComplete = useCallback(
-    (next: boolean) => {
-      if (!next) {
-        onClosed();
-      }
-    },
-    [onClosed]
-  );
+  const guarded = useGuardedDialog({
+    busy: isPending,
+    onClosed,
+    onDismiss,
+  });
   return (
     <Dialog
       disablePointerDismissal
-      onOpenChange={handleOpenChange}
-      onOpenChangeComplete={handleOpenChangeComplete}
+      onOpenChange={guarded.onOpenChange}
+      onOpenChangeComplete={guarded.onOpenChangeComplete}
       open={open}
     >
       <DialogContent

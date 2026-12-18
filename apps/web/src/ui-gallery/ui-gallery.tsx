@@ -135,6 +135,7 @@ import { InsetBlock } from "@/ui/inset-block";
 import { DeltaChip, HeroPercent, HeroValue, KpiTile } from "@/ui/kpi-card";
 import { Label } from "@/ui/label";
 import { LabeledValue } from "@/ui/labeled-value";
+import { HatchKey, LegendKey } from "@/ui/legend-keys";
 import { LinkButton } from "@/ui/link-button";
 import { ListBlock } from "@/ui/list-block";
 import { ListNoResult, ListNotice } from "@/ui/list-notice";
@@ -1708,6 +1709,11 @@ export function UiGallery() {
               failedText="O gráfico não abriu."
               offlineText="O gráfico abre quando a conexão voltar."
             />
+            <div className="flex items-center gap-3">
+              <LegendKey color="var(--chart-sales)" />
+              <LegendKey color="var(--chart-context)" dash="4 3" />
+              <HatchKey />
+            </div>
             <p aria-live="polite" className={`min-h-5 ${SUPPORT_CLASS}`}>
               <SlowReadNote announce={false} />
             </p>
