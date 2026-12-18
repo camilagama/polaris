@@ -5,6 +5,7 @@ import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { Money } from "@polaris/domain/money/money";
 import { countText, quantityText } from "../lib/count-text";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
+import { plainHttpsHref } from "../lib/plain-https-url";
 import {
   isConnectionFailure,
   isServerFault,
@@ -496,22 +497,11 @@ export function safeProviderUrl(value: string | null): string | null {
   if (value === null) {
     return null;
   }
-  // `new URL`, not `URL.parse`, which Safari 16.4 (the floor) lacks
-  try {
-    const url = new URL(value);
-    const onProvider = PROVIDER_DOMAINS.some(
-      (domain) => url.hostname === domain || url.hostname.endsWith(`.${domain}`)
-    );
-    return url.protocol === "https:" &&
-      onProvider &&
-      url.username === "" &&
-      url.password === "" &&
-      url.port === ""
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
+  return plainHttpsHref(value, (host) =>
+    PROVIDER_DOMAINS.some(
+      (domain) => host === domain || host.endsWith(`.${domain}`)
+    )
+  );
 }
 
 export const REFUND_RULE = `Você pode desistir em até ${REFUND_WINDOW_DAYS} dias depois da primeira cobrança e receber o valor de volta.`;

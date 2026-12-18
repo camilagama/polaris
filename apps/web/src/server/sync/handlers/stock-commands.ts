@@ -32,7 +32,12 @@ import {
   normalizeWriteOffStockInput,
 } from "@polaris/domain/inventory/write-off-stock";
 import { InvalidSyncPayloadError, type SyncCommandHandler } from "../push";
-import { asRecord, optionalString, requiredUuid } from "./payload-fields";
+import {
+  asRecord,
+  optionalString,
+  refusedAsPayload,
+  requiredUuid,
+} from "./payload-fields";
 
 /**
  * The three offline stock commands (plan PR56): `stock.receive`,
@@ -115,18 +120,10 @@ function requiredNumber(value: unknown): number {
 
 /** Runs the domain normalizer so a payload the repository would refuse is refused at parse. */
 function validated<T>(parsed: T, check: (value: T) => void): T {
-  try {
-    check(parsed);
-  } catch (error) {
-    if (
-      payloadErrors.some((type) => error instanceof type) ||
-      error instanceof InventoryQuantityLimitError
-    ) {
-      // biome-ignore lint/style/useErrorCause: the cause is passed in the options object.
-      throw new InvalidSyncPayloadError({ cause: error });
-    }
-    throw error;
-  }
+  refusedAsPayload(
+    () => check(parsed),
+    [...payloadErrors, InventoryQuantityLimitError]
+  );
   return parsed;
 }
 
