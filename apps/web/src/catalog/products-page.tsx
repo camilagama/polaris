@@ -87,6 +87,7 @@ import { useProductDelete } from "./use-product-delete";
 import { useProductsData } from "./use-products-data";
 import { useProductsLink } from "./use-products-link";
 import { ResultNotice } from "@/ui/result-notice";
+import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 
 /** The data of a product as the form shows it, to edit or to compare with what was typed. */
 function draftOf(product: ProductReadModel): ProductDraft {
@@ -542,16 +543,7 @@ export function ProductsPage() {
    * The result of an action is said at the top of the screen, and a person far down the list is taken to it. The
    * focus moves in an effect, after the render that draws the message: a timer could run before it.
    */
-  const [feedbackFocus, setFeedbackFocus] = useState(0);
-  const focusFeedback = useCallback(
-    () => setFeedbackFocus((count) => count + 1),
-    []
-  );
-  useEffect(() => {
-    if (feedbackFocus > 0) {
-      feedbackRef.current?.focus();
-    }
-  }, [feedbackFocus]);
+  const focusFeedback = useFeedbackFocus(feedbackRef);
   /** After a save: the alert takes the focus, or the category when the category was refused (the form moves it). */
   const focusAfterSave = useCallback(
     (categoryRefused: boolean) => {
