@@ -259,7 +259,7 @@ export function EmailPreferenceCard({
               >
                 {TIPS_LABEL}
               </Label>
-              <p className={SUPPORT_CLASS} id={TIPS_HELP_ID}>
+              <p className={`${SUPPORT_CLASS} text-pretty`} id={TIPS_HELP_ID}>
                 {TIPS_HELP}
               </p>
             </div>
