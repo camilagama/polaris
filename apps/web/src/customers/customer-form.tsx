@@ -47,9 +47,8 @@ import {
   ProductTextAreaField,
   ProductTextField,
 } from "../catalog/product-fields";
-import { formatDate } from "../catalog/screen-parts";
 import { focusLater } from "../lib/focus";
-import { formatQuantity } from "../lib/format";
+import { formatInstantDay, formatQuantity } from "../lib/format";
 import type { CustomerDraft } from "./customer-draft";
 import { type ContactError, NAME_REQUIRED_TEXT } from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
@@ -394,7 +393,7 @@ export function CustomerForm({
             </DialogTitle>
             {editingCustomer ? (
               <DialogDescription>
-                Atualizado em {formatDate(editingCustomer.updatedAt)}
+                Atualizado em {formatInstantDay(editingCustomer.updatedAt)}
               </DialogDescription>
             ) : null}
           </DialogHeader>
