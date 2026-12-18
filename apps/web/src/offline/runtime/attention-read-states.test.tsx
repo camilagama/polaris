@@ -495,6 +495,31 @@ describe("Pendências before and after the queue is read", () => {
     }
   });
 
+  it("does not take the focus back when the person goes from the button straight to another field while the read runs and it fails again", async () => {
+    snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
+    const reading = deferred<Queue>();
+    snapshotRead.mockReturnValueOnce(reading.promise);
+    mount();
+    await screen.findByText(READ_FAILED);
+    const other = document.createElement("input");
+    document.body.append(other);
+    try {
+      await userEvent.setup().click(retryButton());
+      expect(document.activeElement).toBe(retryButton());
+      act(() => other.focus());
+      reading.reject(new Error("indexeddb"));
+      await settleReads();
+
+      await waitFor(() =>
+        expect(retryButton().getAttribute("aria-disabled")).toBeNull()
+      );
+      expect(screen.getByText(READ_FAILED)).toBeTruthy();
+      expect(document.activeElement).toBe(other);
+    } finally {
+      other.remove();
+    }
+  });
+
   it("puts the focus back on the button when the read fails again and the focus had come loose while it ran", async () => {
     snapshotRead.mockRejectedValueOnce(new Error("indexeddb"));
     const reading = deferred<Queue>();

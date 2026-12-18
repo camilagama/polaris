@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AttentionBlock, AttentionNotes } from "./home-attention";
+import {
+  AttentionBlock,
+  AttentionNotes,
+  attentionLinesOf,
+} from "./home-attention";
 import type { Block } from "./use-home";
 
 /** "Precisa de ação": só com item, e o que o conferir do estoque diz quando não há linha vai para uma linha discreta. */
@@ -17,6 +21,17 @@ const ready = (cost: number, empty: number): Stock => ({
   },
   status: "ready",
 });
+
+const linesOf = (props: {
+  refused?: number;
+  soldWithoutCost?: number | null;
+  stock: Stock;
+}) =>
+  attentionLinesOf({
+    refused: props.refused ?? 0,
+    soldWithoutCost: props.soldWithoutCost ?? null,
+    stock: props.stock,
+  });
 
 const LINK_TAG = /<a [^>]*>/;
 const LINK_TAGS = /<a [^>]*>/g;
@@ -142,5 +157,55 @@ describe("a linha discreta do conferir do estoque", () => {
   it("não diz nada quando o estoque respondeu", () => {
     expect(notes({ stock: ready(0, 0) })).toBe("");
     expect(notes({ stock: ready(1, 1) })).toBe("");
+  });
+});
+
+describe("attentionLinesOf", () => {
+  it("a leitura pronta com itens vira as entradas do custo e do saldo, com o link e o número da leitura", () => {
+    expect(linesOf({ soldWithoutCost: 2, stock: ready(4, 7) })).toEqual([
+      {
+        href: "/inventory?filtro=sem-custo",
+        id: "unknown-cost",
+        next: "Informe para as próximas vendas.",
+        text: "4 variantes sem custo",
+      },
+      {
+        href: "/inventory?filtro=sem-saldo",
+        id: "without-stock",
+        next: null,
+        text: "7 variantes sem saldo",
+      },
+    ]);
+  });
+
+  it("a linha do aparelho vem antes das do estoque", () => {
+    expect(
+      linesOf({ refused: 1, soldWithoutCost: 2, stock: ready(1, 1) }).map(
+        (line) => line.id
+      )
+    ).toEqual(["device", "unknown-cost", "without-stock"]);
+  });
+
+  it("a leitura pronta e vazia não gera linha", () => {
+    expect(linesOf({ soldWithoutCost: 2, stock: ready(0, 0) })).toEqual([]);
+  });
+
+  it("carregando, falha e sem leitura não dão linha de estoque, e a do aparelho continua", () => {
+    const failed: Stock = { retryable: true, status: "error" };
+    for (const stock of [
+      { status: "loading" },
+      failed,
+      { status: "hidden" },
+    ] as Stock[]) {
+      expect(linesOf({ soldWithoutCost: 2, stock })).toEqual([]);
+      expect(linesOf({ refused: 2, soldWithoutCost: 2, stock })).toEqual([
+        {
+          href: "/attention",
+          id: "device",
+          next: null,
+          text: "2 registros recusados neste aparelho",
+        },
+      ]);
+    }
   });
 });
