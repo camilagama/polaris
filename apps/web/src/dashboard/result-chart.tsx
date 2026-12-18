@@ -5,6 +5,7 @@ import { BlockHeader as Heading } from "@/ui/block-header";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
 import { ChartFailedNote } from "@/ui/chart-failed";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
+import { HatchKey, LegendKey } from "@/ui/charts/chart-text";
 import {
   EXTRA_HEIGHT,
   OnDemandAreaChart,
@@ -170,47 +171,6 @@ function legendOf(series: ResultSeries, drawn: boolean): LegendModel {
   };
 }
 
-function LegendLine({ dash, color }: { color: string; dash?: string }) {
-  return (
-    <svg aria-hidden="true" height={8} width={16}>
-      <line
-        stroke={color}
-        strokeDasharray={dash}
-        strokeLinecap="round"
-        strokeWidth={2}
-        x1={1}
-        x2={15}
-        y1={4}
-        y2={4}
-      />
-    </svg>
-  );
-}
-
-function LegendHatch() {
-  return (
-    <svg aria-hidden="true" height={10} width={10}>
-      <rect
-        fill="var(--chart-unknown)"
-        fillOpacity={0.08}
-        height={10}
-        width={10}
-      />
-      {[2, 6, 10, 14].map((offset) => (
-        <line
-          key={offset}
-          stroke="var(--chart-unknown)"
-          strokeWidth={2}
-          x1={offset - 10}
-          x2={offset}
-          y1={10}
-          y2={0}
-        />
-      ))}
-    </svg>
-  );
-}
-
 /**
  * An absent name keeps its place unseen (`invisible` leaves it out of the accessibility tree too), so the names take the
  * same room, wrap at the same width and the card keeps its height with and without them. From 760 px, where the names
@@ -235,18 +195,18 @@ function HeaderLegend({ legend }: { legend: LegendModel }) {
       {...(legend.shown ? { "data-chart-legend": "" } : {})}
     >
       <li className={item(legend.shown)}>
-        <LegendLine color="var(--chart-sales)" />
+        <LegendKey color="var(--chart-sales)" />
         {NET_SALES_LABEL}
       </li>
       <li className={item(legend.shown && legend.costs)}>
-        <LegendLine color="var(--chart-context)" dash={COST_DASH} />
+        <LegendKey color="var(--chart-context)" dash={COST_DASH} />
         {LEGEND_COSTS}
       </li>
       <li
         className={item(hatched)}
         {...(hatched ? { "data-chart-legend-unknown": "" } : {})}
       >
-        <LegendHatch />
+        <HatchKey strokeWidth={2} />
         <span className="grid">
           <span className="col-start-1 row-start-1">{legend.hatchedText}</span>
           <span

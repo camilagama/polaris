@@ -140,12 +140,12 @@ export function spokenValue({
 }
 
 /** A sample of a line in the legend: its color and, for the second series, its dash. */
-function LegendKey({
+export function LegendKey({
   color,
   dash,
 }: {
   color: string;
-  dash: string | undefined;
+  dash?: string | undefined;
 }) {
   return (
     <svg aria-hidden="true" height={8} width={16}>
@@ -164,7 +164,7 @@ function LegendKey({
 }
 
 /** A sample of the hatch of an unknown day: the same lines at 45° as the plot. */
-function HatchKey() {
+export function HatchKey({ strokeWidth = 1.6 }: { strokeWidth?: number }) {
   return (
     <svg aria-hidden="true" height={10} width={10}>
       <rect
@@ -177,7 +177,7 @@ function HatchKey() {
         <line
           key={offset}
           stroke="var(--chart-unknown)"
-          strokeWidth={1.6}
+          strokeWidth={strokeWidth}
           x1={offset - 10}
           x2={offset}
           y1={10}
