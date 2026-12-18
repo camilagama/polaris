@@ -93,8 +93,19 @@ function toCore(
   };
 }
 
+type HistoryCoreKey =
+  | "hasMore"
+  | "list"
+  | "listError"
+  | "listKey"
+  | "loadingMore"
+  | "moreError"
+  | "refresh"
+  | "sales";
+
 function fromCore(
-  state: HistoryState,
+  state: Omit<HistoryState, HistoryCoreKey> &
+    Partial<Pick<HistoryState, "sales">>,
   core: PagedListState<SaleListEntryReadModel, true>
 ): HistoryState {
   return {
@@ -115,19 +126,7 @@ function corePage(page: SalePage): PagedPage<SaleListEntryReadModel, true> {
 }
 
 export function initialHistoryState(): HistoryState {
-  return fromCore(
-    {
-      hasMore: false,
-      list: "loading",
-      listError: null,
-      listKey: null,
-      loadingMore: false,
-      moreError: null,
-      refresh: "idle",
-      sales: [],
-    },
-    initialPagedList()
-  );
+  return fromCore({}, initialPagedList());
 }
 
 /** Starts a (re)load of the first page; a showing list stays visible until it answers. */
