@@ -4,6 +4,7 @@ import {
 } from "@polaris/db/activation-opt-out";
 import { logger } from "@polaris/observability/logger";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
+import { backgroundTaskRunner } from "../background-task";
 import type { ServerEnv } from "../environment";
 import { countIpQuota } from "../ip-quota";
 import { renderTipsStopPage, type TipsStopPageState } from "./tips-stop-page";
@@ -70,18 +71,6 @@ function page(
   });
 }
 
-function runInBackground(
-  context: Context<ServerEnv>,
-  promise: Promise<unknown>
-): void {
-  try {
-    context.executionCtx.waitUntil(promise.catch(() => undefined));
-  } catch {
-    // No ExecutionContext (unit tests): detach the task without an unhandled rejection.
-    promise.catch(() => undefined);
-  }
-}
-
 export function createTipsStopRoutes({
   createWriter = createActivationOptOutWriter,
 }: TipsStopRoutesOptions = {}) {
@@ -139,7 +128,7 @@ export function createTipsStopRoutes({
       return false;
     } finally {
       if (writer !== undefined) {
-        runInBackground(context, writer.close());
+        backgroundTaskRunner(context)(writer.close().catch(() => undefined));
       }
     }
   };
