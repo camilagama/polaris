@@ -21,9 +21,8 @@ import {
   logServerErrorFromContext,
   logServerEvent,
 } from "../observability/server-log";
+import { MAX_WEBHOOK_BODY_BYTES, readBoundedText } from "./webhook-body";
 
-/** A webhook body is small; anything larger is refused before it is read. */
-const MAX_WEBHOOK_BODY_BYTES = 64 * 1024;
 /** More events than this in one delivery is not a provider's notification. */
 const MAX_EVENTS_PER_DELIVERY = 50;
 const providerNamePattern = /^[a-z][a-z0-9_]{1,31}$/;
@@ -64,46 +63,6 @@ const tooLarge = (context: WebhookContext) =>
   reply(context, 413, { error: { code: "payload_too_large" } });
 const unavailable = (context: WebhookContext) =>
   reply(context, 503, { error: { code: "billing_unavailable" } });
-
-/**
- * The body as received (a signature covers those bytes), or the refusal for one
- * that is too large. The stream is counted as it is read and abandoned at the
- * limit, so a chunked body with no declared length costs no more than a declared one.
- */
-async function readBody(context: WebhookContext): Promise<Response | string> {
-  const declared = Number(context.req.header("content-length") ?? 0);
-  if (!Number.isFinite(declared) || declared > MAX_WEBHOOK_BODY_BYTES) {
-    return tooLarge(context);
-  }
-  const stream = context.req.raw.body;
-  if (!stream) {
-    return "";
-  }
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    // biome-ignore lint/performance/noAwaitInLoops: A stream is read one chunk after the other.
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    total += value.byteLength;
-    if (total > MAX_WEBHOOK_BODY_BYTES) {
-      await reader.cancel().catch(() => undefined);
-      return tooLarge(context);
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  // the byte order mark is kept: the adapter sees what the signature covered
-  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
-}
 
 /**
  * A delivery that names a resource the provider did not find when it was read
@@ -303,9 +262,9 @@ export function createBillingWebhookRoutes(
       return unavailable(context);
     }
 
-    const body = await readBody(context);
-    if (typeof body !== "string") {
-      return body;
+    const body = await readBoundedText(context.req.raw, MAX_WEBHOOK_BODY_BYTES);
+    if (body === null) {
+      return tooLarge(context);
     }
     const events = await parseDelivery(context, adapter, body);
     if (!Array.isArray(events)) {
