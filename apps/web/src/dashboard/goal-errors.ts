@@ -7,7 +7,7 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
-  isServerFault,
+  isDirectWriteInDoubt,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -85,12 +85,7 @@ export function isGoalWriteInDoubt(
   error: unknown,
   action: GoalAction
 ): boolean {
-  return (
-    READ_SUBJECTS[action] === undefined &&
-    (isConnectionFailure(error) ||
-      isServerFault(error) ||
-      rpcErrorCode(error) === "SERVICE_UNAVAILABLE")
-  );
+  return READ_SUBJECTS[action] === undefined && isDirectWriteInDoubt(error);
 }
 
 /**
