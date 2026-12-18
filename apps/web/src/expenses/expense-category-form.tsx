@@ -1,12 +1,6 @@
 import type { ExpenseCategoryReadModel } from "@polaris/contracts";
 import { MAX_EXPENSE_CATEGORY_NAME_LENGTH } from "@polaris/domain/expenses/expense";
-import {
-  type ChangeEvent,
-  type FormEvent,
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
+import { type ChangeEvent, type FormEvent, useCallback, useState } from "react";
 import { Button } from "@/ui/button";
 import {
   DialogBody,
@@ -23,7 +17,7 @@ import {
 import { useConnectionOnline } from "../lib/browser-connection";
 import { focusLater } from "../lib/focus";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
-import { isDraftChanged, useHoldSwap } from "../lib/unsent-work";
+import { useKeptDraft } from "../lib/use-kept-draft";
 import { SelectField } from "../sales/sale-fields";
 import { ExpenseTextField } from "./expense-fields";
 import { EXPENSE_GROUP_ORDER, type ExpenseGroupKey } from "./expense-model";
@@ -85,17 +79,12 @@ export function ExpenseCategoryForm({
   onSave,
   saving,
 }: ExpenseCategoryFormProps) {
-  const [draft, setDraft] = useState<CategoryDraft>(
-    () => keptDraft ?? draftFrom(editing)
-  );
-  const [initialDraft] = useState<CategoryDraft>(() => draftFrom(editing));
+  const { draft, setDraft } = useKeptDraft({
+    kept: keptDraft,
+    start: () => draftFrom(editing),
+    onDraftChange,
+  });
   const [error, setError] = useState<string | null>(null);
-  const changed = isDraftChanged(draft, initialDraft);
-  useEffect(
-    () => onDraftChange(changed ? draft : null),
-    [changed, draft, onDraftChange]
-  );
-  useHoldSwap(changed);
   const noticeRef = useFeedbackFocus(feedback);
   const online = useConnectionOnline();
 
