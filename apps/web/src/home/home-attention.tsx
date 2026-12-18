@@ -113,6 +113,30 @@ function AttentionLinkRow({
   );
 }
 
+type AttentionStock = Block<{
+  unknownCost: BalancesPage | null;
+  withoutStock: BalancesPage;
+}>;
+
+/** The lines of the block from what the page reads: the block and the focus that follows it count the same lines. */
+export function attentionLinesOf({
+  refused,
+  soldWithoutCost,
+  stock,
+}: {
+  refused: number;
+  soldWithoutCost: number | null;
+  stock: AttentionStock;
+}): AttentionLine[] {
+  const read = stock.status === "ready" ? stock.data : null;
+  return attentionLines({
+    refused,
+    soldWithoutCost,
+    unknownCost: read?.unknownCost ?? null,
+    withoutStock: read?.withoutStock ?? null,
+  });
+}
+
 /**
  * "Precisa de ação" (AC-12 to AC-15), just under "Nova venda" and only when there is something to do: at most three
  * lines by priority, each a link to where it is resolved, with its icon in a square and what needs doing, with its
@@ -132,18 +156,9 @@ export function AttentionBlock({
   focus?: RetryFocus | undefined;
   refused: number;
   soldWithoutCost: number | null;
-  stock: Block<{
-    unknownCost: BalancesPage | null;
-    withoutStock: BalancesPage;
-  }>;
+  stock: AttentionStock;
 }) {
-  const read = stock.status === "ready" ? stock.data : null;
-  const lines = attentionLines({
-    refused,
-    soldWithoutCost,
-    unknownCost: read?.unknownCost ?? null,
-    withoutStock: read?.withoutStock ?? null,
-  });
+  const lines = attentionLinesOf({ refused, soldWithoutCost, stock });
   if (lines.length === 0) {
     return null;
   }

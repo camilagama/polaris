@@ -97,7 +97,8 @@ vi.mock("./home-figures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./home-figures")>()),
   TopProductsBlock: () => <p>Mais vendidos</p>,
 }));
-vi.mock("./home-attention", () => ({
+vi.mock("./home-attention", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./home-attention")>()),
   AttentionBlock: () => null,
   AttentionNotes: () => null,
 }));
@@ -288,7 +289,7 @@ describe.each(TRANSITIONS)("Início, Meta: $name", (transition) => {
 });
 
 describe("Início, Meta: Tentar novamente", () => {
-  it("leva o foco ao título uma vez só quando a leitura recomeça", () => {
+  it("leva o foco ao título quando a leitura recomeça", () => {
     store.set({
       online: true,
       state: stateOf({ goals: { retryable: true, status: "error" } }),
@@ -301,6 +302,7 @@ describe("Início, Meta: Tentar novamente", () => {
     go({ state: stateOf({ goals: { status: "loading" } }) });
     expect(retry.isConnected).toBe(false);
     expect(document.activeElement).toBe(title());
+    // Only proves the focus went to the title; not duplicating it is the hook's guarantee.
     expect(focus).toHaveBeenCalledOnce();
   });
 });

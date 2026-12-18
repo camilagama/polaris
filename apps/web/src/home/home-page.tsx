@@ -41,7 +41,11 @@ import {
 import { useSessionOver } from "../offline/runtime/session-ended";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
 import { ClosedStoreLine, ReopenedNotice } from "./closed-store-line";
-import { AttentionBlock, AttentionNotes } from "./home-attention";
+import {
+  AttentionBlock,
+  AttentionNotes,
+  attentionLinesOf,
+} from "./home-attention";
 import { ChartBlock, ChartBlockSkeleton } from "./home-chart";
 import { type OfflineHome, offlineHome } from "./home-copy";
 import {
@@ -60,7 +64,6 @@ import {
 } from "./home-kpi-cards";
 import { LowerBlocks } from "./home-lower-blocks";
 import {
-  attentionLines,
   copyLine,
   type GoalProjection,
   type GoalView,
@@ -1286,14 +1289,8 @@ function useAttentionFocus({
   stock: HomeState["stock"];
   title: RefObject<HTMLHeadingElement | null>;
 }): { onBlur: (event: FocusEvent<HTMLElement>) => void; onFocus: () => void } {
-  const read = stock.status === "ready" ? stock.data : null;
   const present = new Set(
-    attentionLines({
-      refused,
-      soldWithoutCost,
-      unknownCost: read?.unknownCost ?? null,
-      withoutStock: read?.withoutStock ?? null,
-    }).map((line) => line.id)
+    attentionLinesOf({ refused, soldWithoutCost, stock }).map((line) => line.id)
   );
   const withoutStock = useFocusTitleWhenGone<HTMLHeadingElement>(
     present.has("without-stock"),
