@@ -237,8 +237,25 @@ for (const colorScheme of ["light", "dark"] as const) {
         const picker = document.querySelector(
           "[data-home-period-picker]"
         ) as HTMLElement;
+        const controls = [
+          picker,
+          ...[...document.querySelectorAll<HTMLElement>("main button")].filter(
+            (candidate) =>
+              candidate.textContent?.trim() === "Atualizar" &&
+              candidate.getBoundingClientRect().height > 0
+          ),
+          document.querySelector('main a[href="/sales"]') as HTMLElement,
+        ];
+        const note = document.querySelector("#home-updated") as HTMLElement;
         return {
+          actionsBottom: Math.max(
+            ...controls.map((control) => control.getBoundingClientRect().bottom)
+          ),
           actionsLeft: picker.getBoundingClientRect().left,
+          actionsRight: Math.max(
+            ...controls.map((control) => control.getBoundingClientRect().right)
+          ),
+          noteTop: note.getBoundingClientRect().top,
           clientWidth: document.documentElement.clientWidth,
           lines: new Set([...range.getClientRects()].map((rect) => rect.top))
             .size,
@@ -257,6 +274,14 @@ for (const colorScheme of ["light", "dark"] as const) {
         shape.clientWidth
       );
       expect(shape.titleRight).toBeLessThanOrEqual(shape.actionsLeft);
+      expect(
+        shape.actionsRight,
+        "as ações descem, não saem da janela"
+      ).toBeLessThanOrEqual(shape.clientWidth);
+      expect(
+        shape.noteTop,
+        "a linha de apoio fica abaixo das ações"
+      ).toBeGreaterThanOrEqual(shape.actionsBottom);
     } finally {
       await context.close();
       await browser.close();
