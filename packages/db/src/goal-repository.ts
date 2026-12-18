@@ -23,7 +23,7 @@ import {
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { type PeriodReadCounts, readPeriodFacts } from "./economics-repository";
 import { assertRoomFor } from "./entitlement-enforcement";
-import { organizationToday } from "./expense-repository";
+import { organizationToday } from "./organization-today";
 import { goalTargetChanges, goals } from "./schema/goal";
 import { recordTenantAuditEvent } from "./tenant-audit";
 import {
