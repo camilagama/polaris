@@ -13,7 +13,6 @@ import {
   useState,
 } from "react";
 import { Button } from "@/ui/button";
-import { Dialog, DialogContent } from "@/ui/dialog";
 import { HelpTip } from "@/ui/help-tip";
 import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
 import {
@@ -52,6 +51,7 @@ import { MonthPicker } from "./month-picker";
 import { useCommandRunner } from "./use-command-runner";
 import { useExpenseCategories } from "./use-expense-categories";
 import { type ExpenseFilters, useExpenseList } from "./use-expense-list";
+import { FormDialogFrame } from "./form-dialog-frame";
 import { useFormDialog } from "./use-form-dialog";
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { useStoreToday } from "../lib/use-store-today";
@@ -533,23 +533,21 @@ export function ExpensesPage() {
               {feedback.text}
             </ResultAlert>
           )}
-          <Dialog disablePointerDismissal {...form.dialog}>
-            <DialogContent finalFocus={form.finalFocus} layout="form">
-              <ExpenseForm
-                categories={categories.state.categories}
-                disabled={busy !== null}
-                editing={editing}
-                feedback={feedback?.kind === "error" ? feedback : null}
-                key={form.formKey}
-                keptDraft={form.keptDraft}
-                onCancel={closeForm}
-                onDraftChange={form.onDraftChange}
-                onSave={handleSave}
-                saving={isSaving}
-                today={today}
-              />
-            </DialogContent>
-          </Dialog>
+          <FormDialogFrame form={form}>
+            <ExpenseForm
+              categories={categories.state.categories}
+              disabled={busy !== null}
+              editing={editing}
+              feedback={feedback?.kind === "error" ? feedback : null}
+              key={form.formKey}
+              keptDraft={form.keptDraft}
+              onCancel={closeForm}
+              onDraftChange={form.onDraftChange}
+              onSave={handleSave}
+              saving={isSaving}
+              today={today}
+            />
+          </FormDialogFrame>
           <ExpenseByCategory
             categories={categories.state.categories}
             categoriesLoading={categories.state.isLoading}

@@ -3,7 +3,6 @@ import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
-import { Dialog, DialogContent } from "@/ui/dialog";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { RowMenu } from "@/ui/row-menu";
@@ -25,6 +24,7 @@ import { type ExpenseGroupKey, groupCategories } from "./expense-model";
 import { focusNoticeIfFocusLost } from "./notice-focus";
 import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import type { ExpenseCategoriesState } from "./use-expense-categories";
+import { FormDialogFrame } from "./form-dialog-frame";
 import { categoryFormOrigin, useFormDialog } from "./use-form-dialog";
 import { ResultAlert } from "@/ui/result-notice";
 
@@ -311,20 +311,18 @@ export function ExpenseCategoriesPanel({
           Nova categoria
         </Button>
       </div>
-      <Dialog disablePointerDismissal {...form.dialog}>
-        <DialogContent finalFocus={form.finalFocus} layout="form">
-          <ExpenseCategoryForm
-            editing={editing}
-            feedback={feedback?.kind === "error" ? feedback : null}
-            key={form.formKey}
-            keptDraft={form.keptDraft}
-            onCancel={closeForm}
-            onDraftChange={form.onDraftChange}
-            onSave={handleSave}
-            saving={busy !== null}
-          />
-        </DialogContent>
-      </Dialog>
+      <FormDialogFrame form={form}>
+        <ExpenseCategoryForm
+          editing={editing}
+          feedback={feedback?.kind === "error" ? feedback : null}
+          key={form.formKey}
+          keptDraft={form.keptDraft}
+          onCancel={closeForm}
+          onDraftChange={form.onDraftChange}
+          onSave={handleSave}
+          saving={busy !== null}
+        />
+      </FormDialogFrame>
       <div aria-busy={state.isLoading} className="grid gap-4">
         {state.isLoading && state.categories.length === 0 ? (
           <ListBlock
