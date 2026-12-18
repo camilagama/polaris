@@ -408,6 +408,8 @@ interface SelectFieldProps {
   placeholder: string;
   /** "" is no choice yet. */
   value: string;
+  /** A long option label breaks into lines in the menu instead of being cut at its edge. */
+  wrapOptions?: boolean | undefined;
 }
 
 /** A choice from a short list (Base UI Select): it opens below the field, never over it. */
@@ -424,6 +426,7 @@ export function SelectField({
   options,
   placeholder,
   value,
+  wrapOptions = false,
 }: SelectFieldProps) {
   const handleChange = useCallback(
     (next: string | null) => onChange(next ?? ""),
@@ -466,7 +469,7 @@ export function SelectField({
         </SelectTrigger>
         <SelectContent>
           {items.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
+            <SelectItem key={item.value} value={item.value} wrap={wrapOptions}>
               {item.label}
             </SelectItem>
           ))}
