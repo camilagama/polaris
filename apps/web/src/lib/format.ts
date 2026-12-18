@@ -86,6 +86,14 @@ export function formatInstant(value: string, timeZone?: string | null): string {
   );
 }
 
+/** The day of an instant in the device zone, without the time (`14/10/2026`); a value that is no instant is shown as it came. */
+export function formatInstantDay(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : deviceDateFormatter.format(date);
+}
+
 /** The local time of an instant in the device's locale and time zone, e.g. `09:00`. Unlike the other formatters here, an unreadable instant gives `""`, not the input text. */
 export function formatLocalTime(value: string): string {
   const date = new Date(value);

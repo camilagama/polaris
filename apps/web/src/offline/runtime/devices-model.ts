@@ -1,6 +1,6 @@
 import type { DeviceReadModel } from "@polaris/contracts";
 import { countText } from "../../lib/count-text";
-import { formatInstant } from "../../lib/format";
+import { formatInstant, formatInstantDay } from "../../lib/format";
 import {
   isDefiniteRpcRejection,
   legalAcceptanceMessage,
@@ -87,7 +87,6 @@ export function deviceKind(label: string | null): DeviceKind {
 const MS_PER_DAY = 86_400_000;
 /** Up to this many days back the last use reads as "há N dias"; after that it is the date. */
 const RECENT_DAYS = 6;
-const dayFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
 const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   hourCycle: "h23",
@@ -96,12 +95,6 @@ const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
 
 function calendarDay(date: Date): number {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-/** The day of an instant in the device zone, without the time ("01/10/2026"); a value that is no instant is shown as it came. */
-export function formatInstantDay(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : dayFormatter.format(date);
 }
 
 /**
@@ -123,7 +116,7 @@ export function formatLastSeen(value: string, now: Date): string {
   if (days <= RECENT_DAYS) {
     return `há ${days} dias`;
   }
-  return `em ${dayFormatter.format(date)}`;
+  return `em ${formatInstantDay(value)}`;
 }
 
 /** This device first, then the most recently seen; revoked devices are not shown. */

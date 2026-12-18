@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { formatInstantDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import {
@@ -39,7 +40,6 @@ import {
   ProductForm,
   productFormHasErrors,
 } from "./product-form";
-import { formatDate } from "./screen-parts";
 import { ProductMediaPanel } from "./product-media-panel";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
@@ -166,7 +166,7 @@ export function dialogTexts(
     submitLabel = SAVING_TEXT;
   }
   const description = product
-    ? `Produto · atualizado em ${formatDate(product.updatedAt)}`
+    ? `Produto · atualizado em ${formatInstantDay(product.updatedAt)}`
     : "Já pode cadastrar com estoque.";
   return { description, submitLabel };
 }
