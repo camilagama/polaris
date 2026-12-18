@@ -263,6 +263,17 @@ export function directWriteFaultMessage(error: unknown): string | undefined {
     : undefined;
 }
 
+/**
+ * A direct write whose outcome is unknown: no answer came (`isConnectionFailure`) or the server failed
+ * (`directWriteFaultMessage`: any 5xx, the platform's cut included, or only the 503 code). The one rule a screen asks
+ * before it reads the list again instead of saying the change was not made.
+ */
+export function isDirectWriteInDoubt(error: unknown): boolean {
+  return (
+    isConnectionFailure(error) || directWriteFaultMessage(error) !== undefined
+  );
+}
+
 interface CommonFailureOptions {
   /** The call is a direct write: any 5xx says the change may have been saved (`CHANGE_FAULT_UNKNOWN`). */
   directWrite?: boolean;

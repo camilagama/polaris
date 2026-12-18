@@ -5,6 +5,7 @@ import {
   MAX_CANCELLATION_NOTE_CODE_POINTS,
   normalizeCancelSaleCommand,
 } from "@polaris/domain/sales/sale-cancellation";
+import { ATTEMPT_REUSED_TEXT } from "../lib/attempt-reused-text";
 import { countText } from "../lib/count-text";
 import { NO_REASON_TEXT, UNKNOWN_REASON_TEXT } from "../lib/reason-text";
 import {
@@ -165,8 +166,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "sale_cancellation_command_conflict",
     {
       discardAttempt: true,
-      message:
-        "Esta tentativa já tinha sido usada com outro conteúdo. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
+      message: ATTEMPT_REUSED_TEXT,
     },
   ],
   [

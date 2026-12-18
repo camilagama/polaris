@@ -9,7 +9,7 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
-  isServerFault,
+  isDirectWriteInDoubt,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -104,11 +104,7 @@ function conflictMessage(error: unknown, action?: CategoryFailure): string {
  * screen reads the list again and never says it was not.
  */
 export function categoryWriteInDoubt(error: unknown): boolean {
-  return (
-    isConnectionFailure(error) ||
-    isServerFault(error) ||
-    rpcErrorCode(error) === "SERVICE_UNAVAILABLE"
-  );
+  return isDirectWriteInDoubt(error);
 }
 
 /** What the screen says when a call fails: `undefined` is the failure of reading the list. */

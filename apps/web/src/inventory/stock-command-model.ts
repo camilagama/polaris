@@ -15,6 +15,7 @@ import {
   type WriteOffReasonCode,
 } from "@polaris/domain/inventory/write-off-stock";
 import { DecimalAmount } from "@polaris/domain/money/money";
+import { ATTEMPT_REUSED_TEXT } from "../lib/attempt-reused-text";
 import { isCalendarDate } from "../lib/dates";
 import {
   formatBrlAmount,
@@ -881,8 +882,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "stock_command_conflict",
     {
       discardAttempt: true,
-      message:
-        "Esta tentativa já tinha sido usada com outro conteúdo. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
+      message: ATTEMPT_REUSED_TEXT,
     },
   ],
   [

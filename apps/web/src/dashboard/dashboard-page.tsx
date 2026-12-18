@@ -272,6 +272,8 @@ export function ResultSkeleton({
 interface ContentProps {
   /** `expense:create`: the empty period offers the way to a new expense only to who can register one. */
   canCreateExpense: boolean;
+  /** Follows the focus inside the figures: when they leave, the screen sends it to the title (`useFocusTitleWhenGone`). */
+  focus: Pick<ReturnType<typeof useFocusTitleWhenGone>, "onBlur" | "onFocus">;
   /** The days of the period before the one asked for, for the chips of the cards (null while not read, or when the result's chip cannot exist: `resultChipPeriod`). */
   comparison: ComparisonDays | null;
   /** The same days as `dailySales` read them, for the chips of sales and ticket (null while not read). */
@@ -301,6 +303,7 @@ function onScreen<T extends { period: Period }>(
 function Content({
   canCreateExpense,
   comparison,
+  focus,
   onOpenSales,
   salesComparison,
   period,
@@ -328,12 +331,17 @@ function Content({
     return <EmptyResult canCreateExpense={canCreateExpense} period={shown} />;
   }
   return (
+    // focus and blur only bubble up from the controls inside, to know whether the focus was on them when the figures leave
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: not an interaction of the block itself
+    // biome-ignore lint/a11y/noStaticElementInteractions: see above
     <div
       className={cn(
         "grid gap-4 motion-full:transition-opacity",
         stale && "opacity-60"
       )}
       data-stale={stale ? "" : undefined}
+      onBlur={focus.onBlur}
+      onFocus={focus.onFocus}
     >
       <ResultCards
         comparison={onScreen(comparison, summary.period, today)}
@@ -352,6 +360,11 @@ function Content({
       <ResultChain canCreateExpense={canCreateExpense} summary={summary} />
     </div>
   );
+}
+
+/** The cards, the chart and the chain are on screen: there is a read, and it has data. */
+function figuresOnScreen(state: PeriodSummaryState): boolean {
+  return state.summary !== null && state.summary.quality.level !== "no_data";
 }
 
 /** The notice over the device's copy offers "Tentar novamente" when the tab has a connection and the server is what failed. */
@@ -474,6 +487,11 @@ export function DashboardPage() {
   );
   const copyFocus = useFocusTitleWhenGone<HTMLHeadingElement>(copyRetryShown);
   const resultTitle = resultFocus.title;
+  // the figures leave with no touch on them: a month that turns with no sale yet (the empty state), or a read that fails with nothing to keep
+  const figuresFocus = useFocusTitleWhenGone<HTMLHeadingElement>(
+    figuresOnScreen(state),
+    resultTitle
+  );
   const goalsTitle = goalsFocus.title;
   const copyTitle = copyFocus.title;
   const handleTitle = useCallback(
@@ -597,6 +615,7 @@ export function DashboardPage() {
             <Content
               canCreateExpense={canCreateExpense}
               comparison={comparison}
+              focus={figuresFocus}
               salesComparison={salesComparison}
               onOpenSales={
                 online && state.source === "server" ? handleOpenSales : null

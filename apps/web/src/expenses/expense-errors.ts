@@ -5,7 +5,7 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
-  isServerFault,
+  isDirectWriteInDoubt,
   rpcErrorCode,
 } from "../lib/rpc-error";
 
@@ -129,12 +129,7 @@ const READ_SUBJECTS: Partial<Record<ExpenseAction, string>> = {
 
 /** A write that got no answer, a 5xx or a 503: it may have been saved, so the text never says it was not. A read has nothing to save. */
 export function isWriteInDoubt(error: unknown, action: ExpenseAction): boolean {
-  return (
-    READ_SUBJECTS[action] === undefined &&
-    (isConnectionFailure(error) ||
-      isServerFault(error) ||
-      rpcErrorCode(error) === "SERVICE_UNAVAILABLE")
-  );
+  return READ_SUBJECTS[action] === undefined && isDirectWriteInDoubt(error);
 }
 
 /**
