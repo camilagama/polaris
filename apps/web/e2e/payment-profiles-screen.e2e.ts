@@ -1081,3 +1081,75 @@ test("Regra 1 pesa 500, o peso do rótulo do campo", async ({ page }) => {
     )
   ).toBe("500");
 });
+
+const TAB_ROW_GAP = 16;
+
+const measureUnderTabs = (page: Page) =>
+  page.evaluate(() => {
+    const tabs = document.querySelector('[role="tablist"]');
+    const row = document
+      .querySelector("#payment-archived")
+      ?.closest("div.justify-between");
+    const heading = [...document.querySelectorAll("h1, h2")].find(
+      (element) => element.textContent === "Formas de receber"
+    );
+    return {
+      gap:
+        row && tabs
+          ? Math.round(
+              row.getBoundingClientRect().top -
+                tabs.getBoundingClientRect().bottom
+            )
+          : null,
+      headingHeight: Math.round(heading?.getBoundingClientRect().height ?? 0),
+    };
+  });
+
+for (const width of [1280, 760]) {
+  for (const theme of THEMES) {
+    test(`a ${width} px, tema ${theme.name}: a linha de Incluir arquivados fica a 16 px do traço das abas e o título segue para o leitor de tela`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== "chromium-desktop",
+        "a largura é a do teste"
+      );
+      await page.setViewportSize({ height: 800, width });
+      await page.addInitScript((stored) => {
+        window.localStorage.setItem("polaris-tema", stored);
+      }, theme.stored);
+      await openServerScreen(page, { lists: [answer([MACHINE, OLD_LINK])] });
+      await expect(page.locator("html")).toHaveClass(
+        theme.dark ? DARK : NOT_DARK
+      );
+      await expect(page.getByRole("tablist")).toBeVisible();
+      await expect(title(page)).toBeAttached();
+      await expect(
+        page.getByRole("checkbox", { name: "Incluir arquivados" })
+      ).toBeVisible();
+      const measured = await measureUnderTabs(page);
+      expect(measured.gap).toBe(TAB_ROW_GAP);
+      expect(measured.headingHeight).toBeLessThanOrEqual(1);
+    });
+  }
+}
+
+test("a 360 px o título fica à vista com Nova forma de receber e a linha de Incluir arquivados vem abaixo", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "chromium-desktop",
+    "a largura é a do teste"
+  );
+  await page.setViewportSize({ height: 740, width: 360 });
+  await openServerScreen(page, { lists: [answer([MACHINE, OLD_LINK])] });
+  await expect(title(page)).toBeVisible();
+  const newButton = page.getByRole("button", { name: "Nova forma de receber" });
+  await expect(newButton).toBeVisible();
+  const titleBox = await title(page).boundingBox();
+  const rowBox = await page
+    .getByRole("checkbox", { name: "Incluir arquivados" })
+    .boundingBox();
+  expect(titleBox?.height).toBeGreaterThan(8);
+  expect(rowBox?.y).toBeGreaterThan(titleBox?.y ?? Number.POSITIVE_INFINITY);
+});
