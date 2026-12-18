@@ -1,11 +1,10 @@
-import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import { type ReactNode, useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { CopyButton, type CopyResult } from "@/ui/copy-button";
-import { NewTabHint } from "@/ui/new-tab-hint";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { PrivacyLink, TermsLink } from "../app-shell/legal-links";
 import { HELP_LABEL } from "../app-shell/navigation-model";
 import { ScreenTitle, TitleLine } from "../app-shell/screen-title";
 import { DPO_EMAIL, mailtoHref, SUPPORT_EMAIL } from "../lib/support-contact";
@@ -129,22 +128,8 @@ export function HelpPage() {
         </ul>
       </section>
       <p className="m-0 flex flex-wrap gap-3 text-muted-foreground text-sm">
-        <TextLink
-          href={LEGAL_PATHS.terms}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Termos de Uso
-          <NewTabHint />
-        </TextLink>
-        <TextLink
-          href={LEGAL_PATHS.privacy}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Política de Privacidade
-          <NewTabHint />
-        </TextLink>
+        <TermsLink />
+        <PrivacyLink />
       </p>
     </div>
   );

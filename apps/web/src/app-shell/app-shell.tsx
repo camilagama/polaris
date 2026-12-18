@@ -1,5 +1,4 @@
 import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
-import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import BarChart3Icon from "lucide-react/dist/esm/icons/chart-column";
 import WalletIcon from "lucide-react/dist/esm/icons/wallet";
 import CircleHelpIcon from "lucide-react/dist/esm/icons/circle-help";
@@ -24,7 +23,6 @@ import {
 import { Button } from "@/ui/button";
 import { Figure } from "@/ui/figure";
 import { Brand } from "@/ui/logo";
-import { NewTabHint } from "@/ui/new-tab-hint";
 import { ResultAlert } from "@/ui/result-notice";
 import {
   Sidebar,
@@ -42,7 +40,6 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/ui/sidebar";
-import { TextLink } from "@/ui/text-link";
 import { MediaThumbnailScope } from "../catalog/media-thumbnail-scope";
 import { ACCEPTANCE_OPENING_SCREEN } from "../legal/acceptance/acceptance-texts";
 import { hasCapabilityForRole } from "@polaris/domain/authorization/capabilities";
@@ -89,6 +86,7 @@ import {
 } from "../subscription/plan-notice";
 import { GraceNoticeSlot, usePlanNoticeFacts } from "./grace-notice";
 import { LegalAcceptanceNotice } from "./legal-acceptance-notice";
+import { PrivacyLink, TermsLink } from "./legal-links";
 import { MenuProgress, PlanCard, useFirstSteps } from "./menu-progress";
 import {
   BOTTOM_BAR_IDS,
@@ -189,24 +187,10 @@ export function SheetLegalLinks() {
       data-sheet-legal=""
     >
       <li>
-        <TextLink
-          href={LEGAL_PATHS.terms}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Termos de Uso
-          <NewTabHint />
-        </TextLink>
+        <TermsLink />
       </li>
       <li>
-        <TextLink
-          href={LEGAL_PATHS.privacy}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Política de Privacidade
-          <NewTabHint />
-        </TextLink>
+        <PrivacyLink />
       </li>
     </ul>
   );
