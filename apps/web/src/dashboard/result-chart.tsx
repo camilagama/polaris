@@ -5,7 +5,7 @@ import { BlockHeader as Heading } from "@/ui/block-header";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
 import { ChartFailedNote } from "@/ui/chart-failed";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
-import { HatchKey, LegendKey } from "@/ui/charts/chart-text";
+import { HatchKey, LegendKey } from "@/ui/legend-keys";
 import {
   EXTRA_HEIGHT,
   OnDemandAreaChart,

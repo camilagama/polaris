@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HatchKey, LegendKey } from "./chart-text";
+import { HatchKey, LegendKey } from "./legend-keys";
 
 const html = (node: React.ReactNode) => renderToStaticMarkup(node);
 const LINE_TAGS = /<line\b[^>]*>/g;
