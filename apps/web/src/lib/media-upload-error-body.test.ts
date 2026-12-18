@@ -80,7 +80,7 @@ describe("a refusal of the upload whose limit is not text", () => {
   );
 
   it.each(bodies)(
-    "%s: the person is told the photo was not sent, not that the connection dropped",
+    "%s: a code the client does not know gets the default text for a photo that was not sent",
     async (_name, body) => {
       const failure = describeMediaFailure(
         "upload",
