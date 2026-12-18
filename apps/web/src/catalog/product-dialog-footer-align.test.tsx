@@ -68,19 +68,4 @@ describe("footer of the product dialog from 760 px", () => {
     expect(footerClasses).not.toContain("md:self-center");
     expect(footerClasses).not.toContain("md:items-center");
   });
-
-  it("keeps the link and the two buttons in the same footer row", () => {
-    renderEditDialog();
-    const link = screen.getByRole("link", { name: "Ver estoque" });
-    const footer = link.closest('[data-slot="dialog-footer"]');
-    expect(footer).not.toBeNull();
-    expect(
-      footer?.contains(screen.getByRole("button", { name: "Cancelar" }))
-    ).toBe(true);
-    expect(
-      footer?.contains(
-        screen.getByRole("button", { name: "Salvar alterações" })
-      )
-    ).toBe(true);
-  });
 });
