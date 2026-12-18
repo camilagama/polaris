@@ -239,6 +239,9 @@ function StockItem({
 }
 
 const LIST_ERROR_ID = "stock-list-error";
+/** The hint takes a line of its own under the field: "Filtrar" stays on the field's line (order 1) and the pills, after the hint (order 3), go below it; the DOM order, and so the focus order, does not change. */
+const STOCK_HINT_CLASS =
+  "order-2 basis-full [&~*]:order-3 [&~[data-slot=filter-add]]:order-1";
 
 interface StockSearchBarProps {
   /** The list failed to load: the search and the filter wait for the retry, and name the alert as the reason. */
@@ -272,7 +275,7 @@ function StockSearchBar({
           aria-describedby={disabled ? LIST_ERROR_ID : undefined}
           aria-disabled={disabled || undefined}
           className="min-w-0 flex-1 basis-[calc(100%-7rem)] md:max-w-sm"
-          hintClassName="order-last basis-full"
+          hintClassName={STOCK_HINT_CLASS}
           label="Buscar no estoque"
           maxLength={STOCK_QUERY_MAX}
           onValueChange={onQuery}
