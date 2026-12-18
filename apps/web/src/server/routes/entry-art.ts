@@ -1,9 +1,8 @@
 import { logger } from "@polaris/observability/logger";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { isRecord } from "../../lib/is-record";
-import { limiterKey } from "../auth/abuse-protection";
-import { clientIp } from "../client-ip";
 import type { PlatformAssetsBinding, ServerEnv } from "../environment";
+import { countIpQuota } from "../ip-quota";
 
 /**
  * The pictures of the entry screen (ADR 0108), public, with no session, no organization and no database: the Admin
@@ -299,18 +298,19 @@ export function createEntryArtRoutes({
 
   /** Over the limit or with the limiter failing: no pictures. Without the binding (local), every request passes. */
   const limit: MiddlewareHandler<ServerEnv> = async (context, next) => {
-    const limiter = context.env.ENTRY_ART_RATE_LIMIT;
-    const secret = context.env.BETTER_AUTH_SECRET;
-    const ip = clientIp(context.req.raw);
-    if (limiter === undefined || !secret) {
-      warnOnce("rate_limit_binding_missing", { scope: LIMITER_SCOPE });
-    } else if (ip !== undefined) {
-      let allowed = false;
-      try {
-        ({ success: allowed } = await limiter.limit({
-          key: await limiterKey(secret, LIMITER_SCOPE, ip),
-        }));
-        if (!allowed) {
+    const quota = await countIpQuota(
+      context.env.ENTRY_ART_RATE_LIMIT,
+      context.env.BETTER_AUTH_SECRET,
+      LIMITER_SCOPE,
+      context.req.raw
+    );
+    switch (quota) {
+      case "unlimited":
+        warnOnce("rate_limit_binding_missing", { scope: LIMITER_SCOPE });
+        break;
+      case "denied":
+      case "unavailable":
+        if (quota === "denied") {
           logger.warn("rate_limited", {
             bucket: "entry-art",
             keyType: "ip",
@@ -318,18 +318,17 @@ export function createEntryArtRoutes({
             route: ENTRY_ART_PATH,
             scope: LIMITER_SCOPE,
           });
+        } else {
+          logger.warn("rate_limit_unavailable", {
+            requestId: context.get("requestId"),
+            scope: LIMITER_SCOPE,
+          });
         }
-      } catch {
-        logger.warn("rate_limit_unavailable", {
-          requestId: context.get("requestId"),
-          scope: LIMITER_SCOPE,
-        });
-      }
-      if (!allowed) {
         return context.req.path === ENTRY_ART_PATH
           ? emptyList(context, "no-store")
           : notFound(context);
-      }
+      default:
+        break;
     }
     await next();
   };
