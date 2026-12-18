@@ -339,15 +339,18 @@ export function dayReading(
   };
 }
 
-/** The sums of the days from the 1st to each day: the sparklines of the month and what a card reads on them. */
-interface Cumulative {
+/**
+ * The sums of the entries from the first to each one: the sparklines and what a card reads on them. Shared with the
+ * Resultado, whose range need not start on the 1st.
+ */
+export interface Cumulative {
   count: number;
   net: bigint;
   /** null once a day up to here has no known result (or the series does not say it). */
   result: bigint | null;
 }
 
-function cumulate(days: readonly Day[]): Cumulative[] {
+export function cumulate(days: readonly Day[]): Cumulative[] {
   const sums: Cumulative[] = [];
   let net = 0n;
   let count = 0;
@@ -356,9 +359,7 @@ function cumulate(days: readonly Day[]): Cumulative[] {
     net += cents(day.netSales);
     count += day.salesCount;
     result =
-      result === null ||
-      day.operatingResult === null ||
-      day.operatingResult === undefined
+      result === null || typeof day.operatingResult !== "string"
         ? null
         : result + cents(day.operatingResult);
     sums.push({ count, net, result });
@@ -535,7 +536,7 @@ function noTicketText(count: number, dayOfPeriodWithSales: boolean): string {
   return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : NO_SALES_IN_PERIOD;
 }
 
-const ticketOf = (sum: Cumulative | undefined): bigint | null =>
+export const ticketOf = (sum: Cumulative | undefined): bigint | null =>
   sum && sum.count > 0 ? divideHalfUp(sum.net, BigInt(sum.count)) : null;
 
 function ticketReading({

@@ -1,13 +1,15 @@
 import { MONTHLY_SERIES_ABOVE_DAYS } from "@polaris/domain/economics/period-series";
-import { divideHalfUp } from "@polaris/domain/economics/period-summary";
 import { Money } from "@polaris/domain/money/money";
 import {
+  type Cumulative,
+  cumulate,
   type Delta,
   type KpiReading,
   moneyDelta,
   percentDelta,
   resultHelp,
   ticketHelp,
+  ticketOf,
 } from "../home/home-kpis";
 import {
   fullDate,
@@ -117,31 +119,6 @@ function withAgainst(
     against: `vs. ${month}`,
     basis: `em relação a ${month} (${priorRange})`,
   };
-}
-
-/** The sums of the days from the first to each day. */
-interface Cumulative {
-  count: number;
-  net: bigint;
-  /** null once a day up to here has no known result (or the series does not say it). */
-  result: bigint | null;
-}
-
-function cumulate(days: readonly Day[]): Cumulative[] {
-  const sums: Cumulative[] = [];
-  let net = 0n;
-  let count = 0;
-  let result: bigint | null = 0n;
-  for (const day of days) {
-    net += cents(day.netSales);
-    count += day.salesCount;
-    result =
-      result === null || typeof day.operatingResult !== "string"
-        ? null
-        : result + cents(day.operatingResult);
-    sums.push({ count, net, result });
-  }
-  return sums;
 }
 
 /**
@@ -384,9 +361,6 @@ function resultReading({
     value,
   };
 }
-
-const ticketOf = (sum: Cumulative | undefined): bigint | null =>
-  sum && sum.count > 0 ? divideHalfUp(sum.net, BigInt(sum.count)) : null;
 
 /**
  * No ticket: with sales and none sent at rest the card says it is unavailable instead of denying the sales the Vendas
