@@ -1,4 +1,5 @@
 import type { BillingNoticeKind } from "@polaris/domain/billing/notices";
+import type { ReactNode } from "react";
 import {
   Body,
   Button,
@@ -157,17 +158,20 @@ export function ActionButton({ link }: { link: BillingEmailLink }) {
   );
 }
 
-function BillingNoticeLayout({
-  content,
-  supportEmail,
+/** One frame for the billing and the tips e-mails, so the width and the long-word break of the heading cannot drift apart. */
+export function NoticeEmailShell({
+  children,
+  heading,
+  preview,
 }: {
-  content: BillingNoticeContent;
-  supportEmail: string;
+  children: ReactNode;
+  heading: string;
+  preview: string;
 }) {
   return (
     <Html dir="ltr" lang="pt-BR">
       <Head />
-      <Preview>{content.preview}</Preview>
+      <Preview>{preview}</Preview>
       <Body
         style={{
           backgroundColor: emailColors.background,
@@ -190,37 +194,51 @@ function BillingNoticeLayout({
               overflowWrap: "anywhere",
             }}
           >
-            {content.heading}
+            {heading}
           </Heading>
-          {content.summary ? (
-            <Section>
-              {content.summary.map((line) => (
-                <Text
-                  key={line.label}
-                  style={{ ...paragraphStyle, margin: "0 0 4px" }}
-                >
-                  <strong>{line.label}:</strong> {line.value}
-                </Text>
-              ))}
-            </Section>
-          ) : null}
-          {content.paragraphs.map((paragraph) => (
-            <Text key={paragraph} style={paragraphStyle}>
-              {paragraph}
-            </Text>
-          ))}
-          <ActionButton link={content.action} />
-          {billingEmailFooter(supportEmail).map((line) => (
-            <Text
-              key={line}
-              style={{ ...smallStyle, color: emailColors.mutedForeground }}
-            >
-              {line}
-            </Text>
-          ))}
+          {children}
         </Container>
       </Body>
     </Html>
+  );
+}
+
+function BillingNoticeLayout({
+  content,
+  supportEmail,
+}: {
+  content: BillingNoticeContent;
+  supportEmail: string;
+}) {
+  return (
+    <NoticeEmailShell heading={content.heading} preview={content.preview}>
+      {content.summary ? (
+        <Section>
+          {content.summary.map((line) => (
+            <Text
+              key={line.label}
+              style={{ ...paragraphStyle, margin: "0 0 4px" }}
+            >
+              <strong>{line.label}:</strong> {line.value}
+            </Text>
+          ))}
+        </Section>
+      ) : null}
+      {content.paragraphs.map((paragraph) => (
+        <Text key={paragraph} style={paragraphStyle}>
+          {paragraph}
+        </Text>
+      ))}
+      <ActionButton link={content.action} />
+      {billingEmailFooter(supportEmail).map((line) => (
+        <Text
+          key={line}
+          style={{ ...smallStyle, color: emailColors.mutedForeground }}
+        >
+          {line}
+        </Text>
+      ))}
+    </NoticeEmailShell>
   );
 }
 

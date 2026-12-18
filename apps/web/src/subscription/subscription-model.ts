@@ -4,11 +4,7 @@ import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { TRIAL_DAYS } from "@polaris/domain/billing/subscription-state";
 import { Money } from "@polaris/domain/money/money";
 import { countText, quantityText } from "../lib/count-text";
-import {
-  formatBrlAmount,
-  formatCalendarDate,
-  formatQuantity,
-} from "../lib/format";
+import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import {
   isConnectionFailure,
   isServerFault,
@@ -42,20 +38,13 @@ export interface PlanHeadline {
   title: string;
 }
 
-function freeSupport(plan: BillingPlanView): string | null {
-  const limit = plan.limits.variants;
-  return limit === null
-    ? null
-    : `Você usa ${formatQuantity(plan.usage.variants)} de ${formatQuantity(limit)} variantes.`;
-}
-
 /** The title, the badge and the line under it, one per state (AC-9, with the amendment of the "Ativo" line). */
 export function planHeadline(plan: BillingPlanView, now: Date): PlanHeadline {
   const proUntil =
     plan.accessEndsAt === null ? null : accessDateText(plan.accessEndsAt);
   switch (plan.state) {
     case "free":
-      return { badge: null, support: freeSupport(plan), title: "Plano Free" };
+      return { badge: null, support: null, title: "Plano Free" };
     case "free_over_limit":
       return {
         badge: { text: "acima do limite", tone: "warning" },

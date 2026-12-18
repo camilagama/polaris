@@ -454,7 +454,7 @@ test("Free com o teste: plano, uso, oferta com o mensal marcado e o anual em des
   await openScreen(page);
   await expect(title(page)).toBeVisible();
   await expect(planTitle(page)).toHaveText("Plano Free");
-  await expect(page.getByText("Você usa 38 de 50 variantes.")).toBeVisible();
+  await expect(page.getByText("Você usa 38 de 50 variantes.")).toHaveCount(0);
   await expect(
     page.getByRole("progressbar", { name: "Variantes: 38 de 50" })
   ).toBeVisible();
