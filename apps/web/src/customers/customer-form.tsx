@@ -54,6 +54,7 @@ import type { CustomerDraft } from "./customer-draft";
 import { type ContactError, NAME_REQUIRED_TEXT } from "./customers-model";
 import { ResultNotice } from "@/ui/result-notice";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
+import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 
 const NOTES_LIMIT_TEXT = `Limite de ${formatQuantity(MAX_CUSTOMER_NOTES_LENGTH)} caracteres; o que passar disso não entra.`;
 
@@ -344,22 +345,11 @@ export function CustomerForm({
     }
   }, [open]);
 
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (!(next || isPending)) {
-        onDismiss();
-      }
-    },
-    [isPending, onDismiss]
-  );
-  const handleOpenChangeComplete = useCallback(
-    (next: boolean) => {
-      if (!next) {
-        onClosed();
-      }
-    },
-    [onClosed]
-  );
+  const guarded = useGuardedDialog({
+    busy: isPending,
+    onClosed,
+    onDismiss,
+  });
   const handleName = useCallback(
     (value: string) => onChange("name", value),
     [onChange]
@@ -392,8 +382,8 @@ export function CustomerForm({
   return (
     <Dialog
       disablePointerDismissal
-      onOpenChange={handleOpenChange}
-      onOpenChangeComplete={handleOpenChangeComplete}
+      onOpenChange={guarded.onOpenChange}
+      onOpenChangeComplete={guarded.onOpenChangeComplete}
       open={open}
     >
       <DialogContent finalFocus={finalFocus} layout="form">

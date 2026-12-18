@@ -408,6 +408,7 @@ const EXPENSE_SOURCES = [
   "src/expenses/expense-fields.tsx",
   "src/expenses/expense-filters.tsx",
   "src/expenses/expense-form.tsx",
+  "src/expenses/expense-form-parts.tsx",
   "src/expenses/expense-list.tsx",
   "src/expenses/expense-rule-form.tsx",
   "src/expenses/expense-rules-panel.tsx",

@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
@@ -141,27 +142,16 @@ function ChooseDialog({
   picker,
   submitting,
 }: ChooseDialogProps) {
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (!(next || submitting)) {
-        onDismiss();
-      }
-    },
-    [onDismiss, submitting]
-  );
-  const handleOpenChangeComplete = useCallback(
-    (next: boolean) => {
-      if (!next) {
-        onClosed();
-      }
-    },
-    [onClosed]
-  );
+  const guarded = useGuardedDialog({
+    busy: submitting,
+    onClosed,
+    onDismiss,
+  });
   return (
     <Dialog
       disablePointerDismissal
-      onOpenChange={handleOpenChange}
-      onOpenChangeComplete={handleOpenChangeComplete}
+      onOpenChange={guarded.onOpenChange}
+      onOpenChangeComplete={guarded.onOpenChangeComplete}
       open={open}
     >
       <DialogContent finalFocus={finalFocus} layout="form">

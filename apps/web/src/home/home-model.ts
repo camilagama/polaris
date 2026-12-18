@@ -19,6 +19,7 @@ import {
   daysBetween,
 } from "../lib/dates";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
+import { monthName } from "../lib/month-names";
 
 /**
  * Pure rules of the Início: which periods it reads, what "today" is, the line under
@@ -144,26 +145,6 @@ export function chartValue(netSales: string): number {
 /** "18/10" for "2026-10-18". */
 export function shortDate(day: string): string {
   return `${day.slice(8, 10)}/${day.slice(5, 7)}`;
-}
-
-const MONTH_NAMES = [
-  "janeiro",
-  "fevereiro",
-  "março",
-  "abril",
-  "maio",
-  "junho",
-  "julho",
-  "agosto",
-  "setembro",
-  "outubro",
-  "novembro",
-  "dezembro",
-] as const;
-
-/** "outubro" for a day of October. */
-function monthName(day: string): string {
-  return MONTH_NAMES[Number(day.slice(5, 7)) - 1] ?? day.slice(0, 7);
 }
 
 /** "Outubro": the title of the Mês, the name of the month and never "até hoje" (AC-6). */
