@@ -9,7 +9,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { cn } from "@/lib/utils";
-import { Block, BlockHeader, BlockPanel } from "@/ui/block";
+import { Block, BlockPanel } from "@/ui/block";
 import { Button } from "@/ui/button";
 import { LinkButton } from "@/ui/link-button";
 import { Separator } from "@/ui/separator";
@@ -51,7 +51,6 @@ import {
   CHANGE_BUTTON,
   CHANGE_BUTTON_PENDING,
   CHANGE_CANCEL,
-  CHANGE_CARD_TITLE,
   CHANGE_DONE,
   CHANGE_NO_PASSWORD,
   CHANGE_RECENT_BUTTON,
@@ -190,7 +189,11 @@ function FormAlerts({
   );
 }
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({
+  titleId: pageTitleId,
+}: {
+  titleId?: string;
+}) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [currentVisible, toggleCurrent, hideCurrent] = useReveal();
@@ -205,8 +208,8 @@ export function ChangePasswordForm() {
   const currentId = useId();
   const nextId = useId();
   const pauseAlertId = useId();
-  const titleId = useId();
-  const inTab = useInTab();
+  const ownTitleId = useId();
+  const titleId = pageTitleId ?? ownTitleId;
   const currentRef = useRef<HTMLInputElement>(null);
   const nextRef = useRef<HTMLInputElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -355,11 +358,6 @@ export function ChangePasswordForm() {
       {notice?.kind === "recent" || notice?.kind === "no-password" ? null : (
         <UiBlock>
           <Block aria-labelledby={titleId}>
-            <BlockHeader
-              id={titleId}
-              level={inTab ? 3 : 2}
-              title={CHANGE_CARD_TITLE}
-            />
             <BlockPanel>
               <form
                 className="flex max-w-sm flex-col gap-4"
@@ -427,6 +425,7 @@ export function ChangePasswordPage() {
   // alone, the page takes the focus to its title; as a tab of Minha conta the focus stays on the tab
   const inTab = useInTab();
   const { title } = focus;
+  const titleId = useId();
   useEffect(() => {
     if (!inTab) {
       title.current?.focus();
@@ -438,7 +437,7 @@ export function ChangePasswordPage() {
   return (
     <div className="grid max-w-[34rem]">
       <UiBlock>
-        <ScreenTitle ref={focus.title} tabIndex={-1}>
+        <ScreenTitle id={titleId} ref={focus.title} tabIndex={-1}>
           {CHANGE_TITLE}
         </ScreenTitle>
         <p className={cn("text-pretty", SUPPORT_CLASS)}>{CHANGE_SUPPORT}</p>
@@ -456,7 +455,9 @@ export function ChangePasswordPage() {
           </>
         ) : null}
       </UiBlock>
-      {methods.state === "ready" ? <ChangePasswordForm /> : null}
+      {methods.state === "ready" ? (
+        <ChangePasswordForm titleId={titleId} />
+      ) : null}
     </div>
   );
 }
