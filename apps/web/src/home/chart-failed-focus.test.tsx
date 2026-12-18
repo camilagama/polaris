@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { useSyncExternalStore } from "react";
+import { StrictMode, useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const connection = vi.hoisted(() => {
@@ -42,6 +42,8 @@ function setOnline(online: boolean) {
 
 const retry = () => screen.getByRole("button", { name: RETRY });
 const sentence = () => screen.getByText(SENTENCE);
+const BACK = "A conexão voltou. O gráfico não abriu. Use “Tentar novamente”.";
+const status = () => screen.getByRole("status");
 
 describe("o gráfico que não abriu perde o botão com a conexão", () => {
   beforeEach(() => {
@@ -123,6 +125,63 @@ describe("o gráfico que não abriu perde o botão com a conexão", () => {
         expect(document.activeElement).toBe(focused);
         expect(document.activeElement).not.toBe(document.body);
         expect(focused.textContent).toContain("O gráfico não abriu.");
+      });
+
+      it("a conexão volta com o erro na tela: a região falada recebe o aviso e o foco não muda", () => {
+        mount();
+        act(() => retry().focus());
+        setOnline(false);
+        const focused = document.activeElement;
+        expect(status().textContent).toBe("");
+
+        setOnline(true);
+
+        expect(status().textContent).toBe(BACK);
+        expect(document.activeElement).toBe(focused);
+      });
+
+      it("o erro que abre já com conexão deixa a região falada vazia", () => {
+        mount();
+
+        expect(status().textContent).toBe("");
+      });
+
+      it("a conexão cai de novo: a região esvazia e a volta seguinte é falada outra vez", () => {
+        mount();
+        setOnline(false);
+        setOnline(true);
+        expect(status().textContent).toBe(BACK);
+
+        setOnline(false);
+        expect(status().textContent).toBe("");
+
+        setOnline(true);
+        expect(status().textContent).toBe(BACK);
+      });
+
+      it("o erro que abre sem conexão e a conexão volta: a região falada recebe o aviso", () => {
+        connection.online = false;
+        mount();
+        expect(status().textContent).toBe("");
+
+        setOnline(true);
+
+        expect(status().textContent).toBe(BACK);
+      });
+
+      it("em StrictMode a região começa vazia e recebe o aviso só na volta", () => {
+        render(
+          <StrictMode>
+            <ChartFailed />
+          </StrictMode>
+        );
+        expect(status().textContent).toBe("");
+
+        setOnline(false);
+        expect(status().textContent).toBe("");
+
+        setOnline(true);
+        expect(status().textContent).toBe(BACK);
       });
 
       it("quem tirou o foco do botão para o corpo e depois perde a conexão fica no corpo", () => {

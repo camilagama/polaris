@@ -101,7 +101,8 @@ vi.mock("./home-figures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./home-figures")>()),
   TopProductsBlock: () => <p>Mais vendidos</p>,
 }));
-vi.mock("./home-attention", () => ({
+vi.mock("./home-attention", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./home-attention")>()),
   AttentionBlock: () => null,
   AttentionNotes: () => null,
 }));

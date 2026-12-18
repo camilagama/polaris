@@ -34,7 +34,10 @@ import {
 } from "@polaris/domain/sales/sale-adjustments";
 import { OWNER_MAX_RETROACTIVE_DAYS } from "@polaris/domain/sales/sale-dates";
 import { countText, quantityText } from "../lib/count-text";
-import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
+import {
+  DEFAULT_VARIANT_TEXT,
+  variantValuesText,
+} from "../lib/default-variant-text";
 import { PAYMENT_METHOD_NAMES } from "../lib/payment-method-names";
 import {
   formatBrlAmount,
@@ -933,14 +936,6 @@ export function profilesView(
   return { kind: "ready", options };
 }
 
-function variantLabel(variant: {
-  isDefault: boolean;
-  values: ReadonlyArray<{ optionValueName: string }>;
-}): string {
-  const values = variant.values.map((value) => value.optionValueName);
-  return values.length > 0 ? values.join(" / ") : DEFAULT_VARIANT_TEXT;
-}
-
 export function variantsView(
   load: Loadable<ProductVariantConfigurationReadModel> | undefined
 ): CatalogView | null {
@@ -955,7 +950,7 @@ export function variantsView(
   }
   const options = load.value.variants.map((variant) => ({
     id: variant.id,
-    label: variantLabel(variant),
+    label: variantValuesText(variant),
   }));
   if (options.length === 0) {
     return {
@@ -997,7 +992,7 @@ function lineLabel(
       : undefined;
   return itemLabel(
     productNames.get(productId) ?? "",
-    variant ? variantLabel(variant) : ""
+    variant ? variantValuesText(variant) : ""
   );
 }
 

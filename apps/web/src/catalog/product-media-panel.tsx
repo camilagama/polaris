@@ -32,7 +32,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { ImageRowSkeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "@/ui/slow-read-note";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
+import { variantValuesText } from "../lib/default-variant-text";
 import { focusIsLost } from "../lib/focus";
 import { markLegalAcceptanceRequired } from "../lib/legal-acceptance";
 import {
@@ -186,14 +186,6 @@ function isImageLimitText(error: string): boolean {
     error === STORE_IMAGES_LIMIT_REACHED ||
     error === PRODUCT_IMAGES_LIMIT_REACHED
   );
-}
-
-function variantLabel(variant: {
-  isDefault: boolean;
-  values: Array<{ optionValueName: string }>;
-}): string {
-  const values = variant.values.map((value) => value.optionValueName);
-  return values.length > 0 ? values.join(" / ") : DEFAULT_VARIANT_TEXT;
 }
 
 // the picker button is off while a photo is prepared: a browser may leave it as the active element, drop the focus to the page, or leave it on the dialog that holds the panel
@@ -420,7 +412,7 @@ function VariantsArea({
               checked={selectedVariantIds.includes(variant.id)}
               disabled={disabled}
               key={variant.id}
-              label={variantLabel(variant)}
+              label={variantValuesText(variant)}
               onToggle={onToggle}
               variantId={variant.id}
             />
