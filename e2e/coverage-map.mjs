@@ -680,7 +680,11 @@ export const SPEC_SCREENS = {
     "sale-detail",
     "inventory",
   ],
-  "apps/web/e2e-pwa/sale-detail-titulo.e2e.ts": ["sale-detail"],
+  "apps/web/e2e-pwa/sale-detail-titulo.e2e.ts": [
+    "sale",
+    "sale-detail",
+    "inventory",
+  ],
   "apps/web/e2e-pwa/sale-draft.e2e.ts": ["home", "sale", "inventory"],
   "apps/web/e2e-pwa/show-screen-alone.e2e.ts": "all",
   "apps/web/e2e-pwa/sign-in.e2e.ts": ["home", "sign-in"],
