@@ -2,6 +2,7 @@ import type { ProductMediaAssetReadModel } from "@polaris/contracts";
 import ArrowDownIcon from "lucide-react/dist/esm/icons/arrow-down";
 import ArrowUpIcon from "lucide-react/dist/esm/icons/arrow-up";
 import { useCallback } from "react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
@@ -29,7 +30,7 @@ export function CoverNotice() {
     return null;
   }
   return (
-    <p className={SUPPORT_CLASS} data-cover-notice="">
+    <p className={cn(SUPPORT_CLASS, "text-pretty")} data-cover-notice="">
       {COVER_NOTICE}
     </p>
   );

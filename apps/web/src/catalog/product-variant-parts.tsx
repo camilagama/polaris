@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { withoutRetryAsk } from "@/lib/retry-notice";
+import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { FieldError } from "@/ui/field";
 import { ResultAlert } from "@/ui/result-notice";
@@ -58,7 +59,7 @@ export function VariantSection({
         >
           {title}
         </h3>
-        <p className={SUPPORT_CLASS}>{help}</p>
+        <p className={cn(SUPPORT_CLASS, "text-pretty")}>{help}</p>
       </div>
       {children}
     </section>
