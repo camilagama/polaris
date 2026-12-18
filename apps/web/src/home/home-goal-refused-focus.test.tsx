@@ -302,5 +302,14 @@ describe("Início, Meta: Tentar novamente", () => {
     expect(retry.isConnected).toBe(false);
     expect(document.activeElement).toBe(title());
     expect(focus).toHaveBeenCalledOnce();
+
+    act(() => title().blur());
+    expect(document.activeElement).toBe(document.body);
+    go({
+      state: stateOf({ goals: { retryable: true, status: "error" } }),
+    });
+    go({ state: stateOf({ goals: { status: "loading" } }) });
+    expect(document.activeElement).toBe(document.body);
+    expect(focus).toHaveBeenCalledOnce();
   });
 });
