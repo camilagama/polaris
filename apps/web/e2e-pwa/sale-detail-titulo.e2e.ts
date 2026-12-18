@@ -13,7 +13,7 @@ import { serveLabWorker, WORKER_MARK } from "./worker-mark";
 /**
  * The line of the title of the sale detail has the width of the receipt (42 rem) until the second column enters at
  * 1280 px, so "Ações" ends on the receipt's frame and not on the page's edge; from 1280 px the line is as wide as the
- * content, as it was. Loading and read error draw the same line, so the title does not move when the sale arrives.
+ * content. Loading and read error draw the same line, already as wide as the receipt.
  */
 skipOutsideChromium();
 
@@ -31,6 +31,9 @@ const ONE_PIXEL = 1;
 const RPC_PREFIX = /^.*\/rpc\//;
 const READY_TIMEOUT = 20_000;
 const ERROR_TIMEOUT = 30_000;
+const TEST_TIMEOUT = READY_TIMEOUT + ERROR_TIMEOUT + READY_TIMEOUT;
+
+test.setTimeout(TEST_TIMEOUT);
 
 type Mode = "error" | "loading" | "ready";
 
@@ -104,12 +107,6 @@ async function boxOf(locator: ReturnType<Page["locator"]>): Promise<Box> {
 }
 
 const titleLine = (page: Page) => page.locator("[data-title-line]");
-const heading = (page: Page) =>
-  page.getByRole("heading", {
-    exact: true,
-    level: 1,
-    name: "Detalhe da venda",
-  });
 
 async function measureReady(page: Page) {
   const line = titleLine(page);
@@ -123,14 +120,13 @@ async function measureReady(page: Page) {
   );
   return {
     actions,
-    heading: await boxOf(heading(page)),
     line: lineBox,
     parent: parentBox,
     receipt,
   };
 }
 
-for (const width of [1024, 1279]) {
+for (const width of [720, 1024, 1279]) {
   test(`a ${width} px o "Ações" termina na borda direita do recibo`, async ({
     page,
   }) => {
