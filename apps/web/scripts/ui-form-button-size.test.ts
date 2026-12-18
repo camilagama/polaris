@@ -396,9 +396,14 @@ describe("o botão principal dos formulários é size xl", () => {
     const source = withoutComments(
       readFileSync(join(web, "src/sign-in/change-password-page.tsx"), "utf8")
     );
-    const cancel = source.match(/<LinkButton\b[^>]*>/g) ?? [];
-    expect(cancel).toHaveLength(1);
-    expect(cancel[0]).toMatch(SIZE_XL);
+    const tags: string[] = [];
+    for (let from = source.indexOf("<LinkButton"); from !== -1; ) {
+      const end = jsxTagEnd(source, from + "<LinkButton".length);
+      tags.push(source.slice(from, end + 1));
+      from = source.indexOf("<LinkButton", end);
+    }
+    expect(tags).toHaveLength(1);
+    expect(tags[0]).toMatch(SIZE_XL);
   });
 
   it("lê o fim do botão fora de chaves e de textos: => e > dentro de um valor não o cortam", () => {
