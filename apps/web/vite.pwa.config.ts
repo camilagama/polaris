@@ -2,8 +2,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import {
-  isSharedChartModule,
-  MOTION_MODULE,
+  browserChunkGroups,
   precacheBudgetPlugin,
 } from "./pwa/precache-budget";
 import { legalBuildGuardPlugin } from "./legal/legal-build-guard-plugin";
@@ -48,24 +47,7 @@ export default defineConfig({
               postBanner: `/*! build-variant ${process.env.PWA_E2E_VARIANT} */`,
             }
           : {}),
-        codeSplitting: {
-          groups: [
-            {
-              includeDependenciesRecursively: false,
-              name: "motion",
-              priority: 30,
-              test: MOTION_MODULE,
-            },
-            // the charts and the map of the Início share the sparkline, d3 and visx: they stay in the charts
-            // chunk, so the map's chunk has only the map (the guards of `pwa/precache-budget.ts`)
-            {
-              includeDependenciesRecursively: false,
-              name: "charts",
-              priority: 25,
-              test: isSharedChartModule,
-            },
-          ],
-        },
+        codeSplitting: { groups: browserChunkGroups() },
       },
     },
   },

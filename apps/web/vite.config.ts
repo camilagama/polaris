@@ -4,8 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { legalBuildGuardPlugin } from "./legal/legal-build-guard-plugin";
 import {
-  isSharedChartModule,
-  MOTION_MODULE,
+  browserChunkGroups,
   precacheBudgetPlugin,
 } from "./pwa/precache-budget";
 import {
@@ -76,32 +75,10 @@ export default defineConfig(({ mode }) => {
     environments: {
       client: {
         build: {
-          // `motion` is used by the charts and by the filter bar, each loaded on demand: one chunk of its own, so it is
-          // neither in the shell's first script nor copied into two chunks (the guards of `pwa/precache-budget.ts`). The
-          // group is the browser's alone: the Worker's build keeps `preserveEntrySignatures: "strict"`, which rolldown
-          // refuses together with a group that leaves out its dependencies. Without the dependencies: React is one of
-          // motion's, and with it the chunk would carry React and the shell's first script would import the chunk
-          // (`motionLoadProblems`).
+          // The groups of `motion` and the charts are the browser's alone (`browserChunkGroups`, which says why).
           rolldownOptions: {
             output: {
-              codeSplitting: {
-                groups: [
-                  {
-                    includeDependenciesRecursively: false,
-                    name: "motion",
-                    priority: 30,
-                    test: MOTION_MODULE,
-                  },
-                  // the charts and the map of the Início share the sparkline, d3 and visx: they stay in the charts
-                  // chunk, so the map's chunk has only the map (the guards of `pwa/precache-budget.ts`)
-                  {
-                    includeDependenciesRecursively: false,
-                    name: "charts",
-                    priority: 25,
-                    test: isSharedChartModule,
-                  },
-                ],
-              },
+              codeSplitting: { groups: browserChunkGroups() },
             },
           },
           sourcemap: "hidden",
