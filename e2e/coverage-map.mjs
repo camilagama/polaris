@@ -911,7 +911,7 @@ export const SPEC_SCREENS = {
     "inventory",
     "sale-detail",
   ],
-  "apps/web/e2e/catalogo-publico-largura.e2e.ts": ["settings"],
+  "apps/web/e2e/catalogo-publico-largura.e2e.ts": ["home", "settings"],
   "apps/web/e2e/clientes-erros.e2e.ts": ["customers"],
   "apps/web/e2e/clientes-reflow.e2e.ts": ["inventory", "customers"],
   "apps/web/e2e/close-store.e2e.ts": ["settings", "closed-store"],
