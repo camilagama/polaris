@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/dialog";
+import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 import { OfflineNotice } from "../../app-shell/offline-notice";
 import { useConnectionOnline } from "../../lib/browser-connection";
 import { useCurrentOrganization } from "../../lib/current-organization";
@@ -106,28 +107,19 @@ export function ProductImportDialog({
     }
   }, [limitAtResult, showLimitHelp]);
 
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (!(next || busy)) {
-        onClose();
-      }
-    },
-    [busy, onClose]
-  );
   // after the result the dialog closes for good: the next opening starts with a new file
   const done = step.kind === "result";
-  const handleOpenChangeComplete = useCallback(
-    (next: boolean) => {
-      if (next) {
-        return;
-      }
-      if (done) {
-        actions.reset();
-      }
-      onClosed();
-    },
-    [actions, done, onClosed]
-  );
+  const handleClosed = useCallback(() => {
+    if (done) {
+      actions.reset();
+    }
+    onClosed();
+  }, [actions, done, onClosed]);
+  const guarded = useGuardedDialog({
+    busy,
+    onClosed: handleClosed,
+    onDismiss: onClose,
+  });
   const handleCancel = useCallback(() => {
     actions.reset();
     onClose();
@@ -207,8 +199,8 @@ export function ProductImportDialog({
   return (
     <Dialog
       disablePointerDismissal
-      onOpenChange={handleOpenChange}
-      onOpenChangeComplete={handleOpenChangeComplete}
+      onOpenChange={guarded.onOpenChange}
+      onOpenChangeComplete={guarded.onOpenChangeComplete}
       open={open}
     >
       <DialogContent

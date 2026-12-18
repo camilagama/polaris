@@ -367,6 +367,24 @@ describe("ProductImportDialog: depois do resultado", () => {
     expect(screen.getByText("Nenhum arquivo escolhido")).toBeTruthy();
   });
 
+  it("fechado no meio, com o arquivo escolhido ou na prévia, a próxima abertura guarda o trabalho", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(dialog());
+    await chooseFile(user);
+
+    rerender(dialog(false));
+    await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1));
+    rerender(dialog(true));
+    expect(await screen.findByText("produtos.csv")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Ver a prévia" }));
+    await screen.findByText(importStepText("preview"));
+    rerender(dialog(false));
+    await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(2));
+    rerender(dialog(true));
+    expect(await screen.findByText(importStepText("preview"))).toBeTruthy();
+  });
+
   it("uma importação que passou da meia-noite de São Paulo diz que o estoque levou a data de cada linha", async () => {
     await importAcrossTimes(
       new Date("2026-11-11T02:30:00Z"),
