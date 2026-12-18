@@ -413,6 +413,7 @@ for (const width of [360, 1280]) {
 const LONG_FIGURE_CASES = [
   { limit: 2000, status: "no limite", used: 2000, width: 640 },
   { limit: 2000, status: "acima do limite", used: 2500, width: 320 },
+  { limit: 2000, status: "acima do limite", used: 2500, width: 640 },
 ] as const;
 
 for (const { limit, status, used, width } of LONG_FIGURE_CASES) {
@@ -1210,7 +1211,7 @@ test("Pix: 'Copiar' copia o código inteiro, e o campo mostra o mesmo valor", as
   await expect(page.getByLabel("Código Pix (copia e cola)")).toHaveValue(
     PIX_CODE
   );
-  await page.getByRole("button", { name: "Copiar", exact: true }).click();
+  await page.getByRole("button", { exact: true, name: "Copiar" }).click();
   await expect(page.getByText("Código copiado.")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     PIX_CODE
