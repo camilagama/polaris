@@ -1,13 +1,9 @@
 import { useCallback, useId, useMemo } from "react";
-import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
-import {
-  CHART_CONNECTION_BACK,
-  useReconnectNotice,
-} from "@/lib/use-reconnect-notice";
 import { cn } from "@/lib/utils";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { BlockHeader as Heading } from "@/ui/block-header";
 import { CardFrame, CardFrameHeader, CardFramePanel } from "@/ui/card";
+import { ChartFailedNote } from "@/ui/chart-failed";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
   EXTRA_HEIGHT,
@@ -16,10 +12,8 @@ import {
 } from "@/ui/charts/on-demand";
 import { EmptyState } from "@/ui/empty-state";
 import { Money } from "@/ui/money";
-import { RetryButton } from "@/ui/retry-button";
 import { TotalValueSkeleton } from "@/ui/skeleton";
 import { SlowReadNote } from "@/ui/slow-read-note";
-import { useConnectionOnline } from "../lib/browser-connection";
 import { calendarDayInTimezone } from "../lib/dates";
 import { formatBrlAmount } from "../lib/format";
 import {
@@ -56,35 +50,13 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
 const TITLE_ID = "dashboard-chart-title";
 const EMPTY_CELL = "—";
 
-/** Loading the page again is how the chart asks for its chunk once more: the form is not kept on the address. */
-function reloadPage() {
-  window.location.reload();
-}
-
 /** The text of the Resultado when the chart does not open: the totals sit above the chart and the table below it. */
 export function ChartFailed() {
-  const online = useConnectionOnline();
-  const { onBlur, onFocus, title } =
-    useFocusTitleWhenGone<HTMLParagraphElement>(online);
-  const reconnected = useReconnectNotice(online, CHART_CONNECTION_BACK);
   return (
-    <div className="grid justify-items-start gap-2">
-      <p
-        className={cn(SUPPORT_CLASS, "focus-ring rounded-sm")}
-        ref={title}
-        tabIndex={-1}
-      >
-        {online
-          ? "O gráfico não abriu. Os totais estão acima e a tabela, abaixo."
-          : "O gráfico abre quando a conexão voltar. Os totais estão acima e a tabela, abaixo."}
-      </p>
-      {online ? (
-        <RetryButton onBlur={onBlur} onClick={reloadPage} onFocus={onFocus} />
-      ) : null}
-      <p className="sr-only" role="status">
-        {reconnected}
-      </p>
-    </div>
+    <ChartFailedNote
+      failedText="O gráfico não abriu. Os totais estão acima e a tabela, abaixo."
+      offlineText="O gráfico abre quando a conexão voltar. Os totais estão acima e a tabela, abaixo."
+    />
   );
 }
 
