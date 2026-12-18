@@ -262,7 +262,7 @@ describe("the timeline inside the detail", () => {
     expect(html).toContain("Venda cancelada");
     const paragraph = CANCELLED_NOTE.exec(html);
     expect(paragraph?.[1]).toBe(
-      "O registro original abaixo foi preservado, sem edição. Não dá para desfazer o cancelamento."
+      "O registro original abaixo foi preservado, sem edição. Não dá para desfazer o\u00A0cancelamento."
     );
     expect(top(detail())).not.toContain("Não dá para desfazer");
   });
