@@ -13,7 +13,6 @@ import { TextLink } from "@/ui/text-link";
 import {
   ESTIMATED_RESULT_LABEL,
   isIncompleteEstimate,
-  NO_SALES_UNTIL_DAY,
 } from "../dashboard/dashboard-model";
 import type { MissingDays } from "../dashboard/missing-input";
 import { resultKpis, untilText } from "../dashboard/result-kpis";
@@ -21,12 +20,7 @@ import type {
   ComparisonDays,
   ComparisonSales,
 } from "../dashboard/use-period-summary";
-import { formatBrlAmount } from "../lib/format";
-import {
-  MASKED_SPOKEN,
-  maskMoney,
-  useHiddenValues,
-} from "../lib/hidden-values";
+import { useHiddenValues } from "../lib/hidden-values";
 import {
   cogsCoverageOf,
   type StoredPeriodSummary,
@@ -48,6 +42,7 @@ import {
   shortDate,
   TODAY_LINE_DAYS,
 } from "./home-model";
+import { kpiStripParts, SPARK_HEIGHT, spoken } from "./kpi-strip-parts";
 import type { HomeFigures } from "./use-home";
 
 /**
@@ -65,8 +60,6 @@ import type { HomeFigures } from "./use-home";
 /** No day: the same array on every render, so a copy without the series does not redo the memoized series. */
 const NO_DAYS: readonly never[] = [];
 
-const SPARK_HEIGHT = 36;
-
 const TODAY_NOTE =
   "Sempre o dia de hoje; os outros cartões seguem o período escolhido.";
 
@@ -78,23 +71,6 @@ export const TODAY_RANGE_LABEL = `Vendas por dia, últimos ${TODAY_LINE_DAYS} di
 const MONTH_LINE_WINDOW = "Linha: o acumulado dia a dia.";
 
 const TODAY_HELP = { about: "Vendas hoje", text: TODAY_NOTE };
-
-/**
- * What the keyboard control says of a reading: "Até 17/10: R$ 1.926,30", with the amount hidden when asked. A day with
- * no sale yet in a period that has sales says so after the amount, in the words of the support line.
- */
-export function spoken(
-  prefix: string,
-  reading: KpiReading,
-  hidden: boolean
-): string {
-  const amount =
-    reading.value === null ? "sem valor" : formatBrlAmount(reading.value);
-  const noSales =
-    reading.count === NO_SALES_UNTIL_DAY ? `. ${NO_SALES_UNTIL_DAY}` : "";
-  const text = `${prefix}: ${amount}${noSales}`;
-  return hidden ? maskMoney(text, MASKED_SPOKEN) : text;
-}
 
 export function chipOf(reading: KpiReading) {
   return reading.delta ? <DeltaChip delta={reading.delta} /> : undefined;
@@ -366,33 +342,15 @@ function MonthTiles({
   const read = kpis.read(index);
   const until = model.until(read.sales, index);
   const date = index === null ? undefined : until;
-  const range = (reading: KpiReading, label: string): KpiRange => ({
-    label,
-    max: last,
-    onBlur: clear,
-    onChange: setIndex,
-    value: index ?? last,
-    valueText: spoken(until, reading, hidden),
+  const { range, resultSpark, spark } = kpiStripParts({
+    clear,
+    hidden,
+    index,
+    last,
+    onIndex: setIndex,
+    still,
+    until,
   });
-  const spark = (
-    values: number[],
-    color:
-      | "var(--chart-sales)"
-      | "var(--chart-result)"
-      | "var(--chart-ticket)"
-      | "var(--destructive)",
-    domain: "range" | "zero"
-  ) => (
-    <OnDemandSparkline
-      color={color}
-      domain={domain}
-      height={SPARK_HEIGHT}
-      onRead={setIndex}
-      readIndex={index}
-      still={still}
-      values={values}
-    />
-  );
   // a month with no sale says so; a copy kept before the series existed has the totals only, nothing drawn
   const noSale = cards.salesCount === 0;
   const drawn = !noSale && kpis.days.length > 0;
@@ -451,11 +409,7 @@ function MonthTiles({
         {...(showsResultSpark && kpis.series.result
           ? {
               range: range(read.result, model.labels.result),
-              spark: spark(
-                kpis.series.result,
-                resultNegative ? "var(--destructive)" : "var(--chart-result)",
-                kpis.series.result.some((value) => value < 0) ? "range" : "zero"
-              ),
+              spark: resultSpark(kpis.series.result, resultNegative),
             }
           : {})}
         title={

@@ -6,22 +6,14 @@ import {
   useMemo,
   useState,
 } from "react";
-import { OnDemandSparkline } from "@/ui/charts/on-demand";
-import {
-  HeroPercent,
-  HeroValue,
-  KPI_STRIP,
-  type KpiRange,
-  KpiTile,
-} from "@/ui/kpi-card";
-import type { KpiReading } from "../home/home-kpis";
+import { HeroPercent, HeroValue, KPI_STRIP, KpiTile } from "@/ui/kpi-card";
 import {
   chipOf,
   IncompleteSign,
   incompleteDetail,
-  spoken,
 } from "../home/home-kpi-cards";
 import { salesCountText } from "../home/home-model";
+import { kpiStripParts } from "../home/kpi-strip-parts";
 import { useHiddenValues } from "../lib/hidden-values";
 import {
   cogsCoverageOf,
@@ -95,16 +87,8 @@ export function resultWarning({
 /** No day: the same array on every render, so a copy without the series does not redo the memoized cards. */
 const NO_DAYS: readonly never[] = [];
 
-const SPARK_HEIGHT = 36;
-
 /** A sparkline of fewer points than this says nothing: the tile ends with its text. */
 const MIN_SPARK_POINTS = 3;
-
-type SparkColor =
-  | "var(--chart-sales)"
-  | "var(--chart-result)"
-  | "var(--chart-ticket)"
-  | "var(--destructive)";
 
 /**
  * The way from the sales card to the Histórico: the whole card is the target. The button is an arrow at the end of the
@@ -270,29 +254,15 @@ export function ResultCardsView({
   const date = index === null ? undefined : until;
   const unit = kpis.monthly ? "mês" : "dia";
   const salesName = kpis.month ? `Vendas em ${kpis.month}` : NET_SALES_LABEL;
-  const range = (reading: KpiReading, label: string): KpiRange => ({
-    label,
-    max: last,
-    onBlur: clear,
-    onChange: onIndex,
-    value: index ?? last,
-    valueText: spoken(until, reading, hidden),
+  const { range, resultSpark, spark } = kpiStripParts({
+    clear,
+    hidden,
+    index,
+    last,
+    onIndex,
+    still,
+    until,
   });
-  const spark = (
-    values: number[],
-    color: SparkColor,
-    domain: "range" | "zero"
-  ) => (
-    <OnDemandSparkline
-      color={color}
-      domain={domain}
-      height={SPARK_HEIGHT}
-      onRead={onIndex}
-      readIndex={index}
-      still={still}
-      values={values}
-    />
-  );
   // a copy kept before the series existed has the totals only
   const drawn = cards.salesCount > 0 && kpis.days.length >= MIN_SPARK_POINTS;
   // no cost of the goods known: the server's margin and result are the sales, so the two cards say so, with no number
@@ -321,11 +291,7 @@ export function ResultCardsView({
                 read.result,
                 `Resultado estimado, acumulado por ${unit}`
               ),
-              spark: spark(
-                kpis.series.result,
-                resultNegative ? "var(--destructive)" : "var(--chart-result)",
-                kpis.series.result.some((value) => value < 0) ? "range" : "zero"
-              ),
+              spark: resultSpark(kpis.series.result, resultNegative),
             }
           : {})}
         title={ESTIMATED_RESULT_LABEL}
