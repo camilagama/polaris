@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ATTEMPT_REUSED_TEXT } from "../lib/attempt-reused-text";
 import {
   backToReturnEditing,
   cancelDiscardReturn,
@@ -505,6 +506,10 @@ describe("submission and idempotency", () => {
       data: { reason: "sale_return_command_conflict" },
     });
     expect(failed.attempt).toBeNull();
+    expect(failed.submission).toMatchObject({
+      failure: { message: ATTEMPT_REUSED_TEXT },
+      phase: "failed",
+    });
     expect(submitting(reviewReturn(failed), ids).request.commandId).not.toBe(
       first.request.commandId
     );

@@ -1,6 +1,7 @@
 import { MAX_CANCELLATION_NOTE_CODE_POINTS } from "@polaris/domain/sales/sale-cancellation";
 import { describe, expect, it } from "vitest";
 import { helpTipTextProblem } from "@/ui/help-tip-text";
+import { ATTEMPT_REUSED_TEXT } from "../lib/attempt-reused-text";
 import {
   backToCancelEditing,
   CANCELLATION_EXPLANATION,
@@ -278,6 +279,10 @@ describe("submission and idempotency", () => {
       data: { reason: "sale_cancellation_command_conflict" },
     });
     expect(failed.attempt).toBeNull();
+    expect(failed.submission).toMatchObject({
+      failure: { message: ATTEMPT_REUSED_TEXT },
+      phase: "failed",
+    });
     expect(submitting(reviewCancel(failed), ids).request.commandId).not.toBe(
       first.request.commandId
     );
