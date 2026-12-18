@@ -14,7 +14,7 @@ import type { PlatformCapability } from "@polaris/domain/admin/platform-capabili
 import { describeError } from "@polaris/observability/wide-event";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
-import { fromThisSite } from "./support-routes";
+import { fromThisSite } from "./route-guards";
 
 /**
  * The activation funnel in the Admin (corte 2.4, ADR 0071 amended): `GET /api/funnel?weeks=N`, JSON only, read by the
