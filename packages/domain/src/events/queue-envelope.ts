@@ -1,5 +1,5 @@
 import {
-  OUTBOX_EVENT_TYPES,
+  isOutboxEventType,
   type OutboxEventBody,
   type OutboxEventType,
   outboxEvent,
@@ -114,8 +114,7 @@ export function parseQueueEnvelope(raw: unknown): QueueEnvelope {
     typeof correlationId !== "string" ||
     typeof idempotencyKey !== "string" ||
     typeof organizationId !== "string" ||
-    typeof raw.type !== "string" ||
-    !(OUTBOX_EVENT_TYPES as readonly string[]).includes(raw.type)
+    !isOutboxEventType(raw.type)
   ) {
     throw new InvalidQueueEnvelopeError();
   }
