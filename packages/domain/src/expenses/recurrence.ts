@@ -1,5 +1,6 @@
 import {
   addCalendarDays,
+  addMonthsClamped,
   calendarDaysBetween,
   isValidCalendarDate,
 } from "../inventory/calendar-date";
@@ -67,14 +68,6 @@ function parts(date: string): [number, number, number] {
   return [year ?? 0, month ?? 1, day ?? 1];
 }
 
-function pad(value: number, width: number): string {
-  return String(value).padStart(width, "0");
-}
-
-function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
 /** The date of occurrence `index` (0 is the start date itself). */
 export function occurrenceDate(
   startsOn: string,
@@ -87,11 +80,7 @@ export function occurrenceDate(
     return moved.toISOString().slice(0, 10);
   }
   const monthsAhead = frequency === "monthly" ? index : 12 * index;
-  const monthIndex = month - 1 + monthsAhead;
-  const targetYear = year + Math.floor(monthIndex / 12);
-  const targetMonth = (monthIndex % 12) + 1;
-  const targetDay = Math.min(day, daysInMonth(targetYear, targetMonth));
-  return `${pad(targetYear, 4)}-${pad(targetMonth, 2)}-${pad(targetDay, 2)}`;
+  return addMonthsClamped(startsOn, monthsAhead);
 }
 
 export interface DueOccurrencesInput {
