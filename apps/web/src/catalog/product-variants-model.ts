@@ -11,9 +11,7 @@ import { DEFAULT_VARIANT_TEXT } from "../lib/default-variant-text";
 import { formatQuantity } from "../lib/format";
 import {
   ACCESS_DENIED_TEXT,
-  CHANGE_FAULT_UNKNOWN,
-  commonFailureMessage,
-  isConnectionFailure,
+  commonOrInDoubtMessage,
   isDirectWriteInDoubt,
   rpcErrorCode,
   rpcErrorReason,
@@ -494,14 +492,9 @@ export function isVariantWriteInDoubt(error: unknown): boolean {
 }
 
 export function variantErrorMessage(error: unknown, subject?: string): string {
-  const common = commonFailureMessage(error, subject, {
-    directWrite: subject === undefined,
-  });
-  if (common !== undefined) {
-    return common;
-  }
-  if (subject === undefined && isConnectionFailure(error)) {
-    return CHANGE_FAULT_UNKNOWN;
+  const head = commonOrInDoubtMessage(error, subject);
+  if (head !== undefined) {
+    return head;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {

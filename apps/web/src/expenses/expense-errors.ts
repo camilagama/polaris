@@ -2,9 +2,7 @@ import { MAX_EXPENSE_CATEGORY_NAME_LENGTH } from "@polaris/domain/expenses/expen
 import {
   ACCESS_DENIED_TEXT,
   CHANGE_FAILED_TEXT,
-  CHANGE_FAULT_UNKNOWN,
-  commonFailureMessage,
-  isConnectionFailure,
+  commonOrInDoubtMessage,
   isDirectWriteInDoubt,
   rpcErrorCode,
 } from "../lib/rpc-error";
@@ -141,14 +139,9 @@ export function expenseErrorMessage(
   action: ExpenseAction,
   read = true
 ): string {
-  const common = commonFailureMessage(error, READ_SUBJECTS[action], {
-    directWrite: READ_SUBJECTS[action] === undefined,
-  });
-  if (common !== undefined) {
-    return common;
-  }
-  if (READ_SUBJECTS[action] === undefined && isConnectionFailure(error)) {
-    return CHANGE_FAULT_UNKNOWN;
+  const head = commonOrInDoubtMessage(error, READ_SUBJECTS[action]);
+  if (head !== undefined) {
+    return head;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {
