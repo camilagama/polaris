@@ -391,7 +391,7 @@ export interface MonthKpis {
   series: { result: number[] | null; sales: number[]; ticket: number[] };
 }
 
-const drawing = (amount: bigint): number => Number(amount) / 100;
+export const drawing = (amount: bigint): number => Number(amount) / 100;
 
 /** "1 a 25/10", or "01/10" on the first day. */
 function rangeText(first: string, last: string): string {
@@ -423,7 +423,7 @@ interface ReadContext {
  * day already gone is of a closed one. A day read before the first sale of a month that has sales says only what is
  * true of the day: the dates beside it give the reach, and "no período" would deny the sales the card itself counts.
  */
-function noSalesText(
+export function noSalesText(
   open: boolean,
   onlyReturns: boolean,
   dayOfPeriodWithSales: boolean
@@ -661,24 +661,32 @@ export function monthKpis(
     };
   };
 
-  // before the first sale the ticket has no value: the drawing starts flat at the first one, the reading says "sem vendas"
-  const firstTicket = sums.find((sum) => sum.count > 0);
-  const firstTicketValue = drawing(ticketOf(firstTicket) ?? 0n);
   return {
     days,
     read,
     result,
-    series: {
-      result:
-        result.kind === "known"
-          ? sums.map((sum) => drawing(sum.result ?? 0n))
-          : null,
-      sales: sums.map((sum) => drawing(sum.net)),
-      ticket: sums.map((sum) => {
-        const ticket = ticketOf(sum);
-        return ticket === null ? firstTicketValue : drawing(ticket);
-      }),
-    },
+    series: kpiSeries(sums, result.kind === "known"),
+  };
+}
+
+/**
+ * The values of the three sparklines, one point per entry of `sums`. The result is drawn only when it is known. Before
+ * the first sale the ticket has no value: the drawing starts flat at the first one, the reading says "sem vendas".
+ */
+export function kpiSeries(
+  sums: readonly Cumulative[],
+  resultKnown: boolean
+): { result: number[] | null; sales: number[]; ticket: number[] } {
+  const firstTicket = drawing(
+    ticketOf(sums.find((sum) => sum.count > 0)) ?? 0n
+  );
+  return {
+    result: resultKnown ? sums.map((sum) => drawing(sum.result ?? 0n)) : null,
+    sales: sums.map((sum) => drawing(sum.net)),
+    ticket: sums.map((sum) => {
+      const ticket = ticketOf(sum);
+      return ticket === null ? firstTicket : drawing(ticket);
+    }),
   };
 }
 
