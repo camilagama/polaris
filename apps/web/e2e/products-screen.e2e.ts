@@ -397,6 +397,89 @@ test("?produto=<uuid>&variante=<uuid>: o campo de SKU da variante recebe o foco,
   ).not.toBeFocused();
 });
 
+const FOOTER_VIEWPORTS = [
+  { height: 800, name: "760", width: 760 },
+  { height: 800, name: "1280", width: 1280 },
+] as const;
+/** The rounding of two boxes laid on the same line. */
+const FOOTER_CENTRE_TOLERANCE = 1;
+
+for (const theme of THEMES) {
+  for (const viewport of FOOTER_VIEWPORTS) {
+    test(`rodapé do diálogo de produto, tema ${theme.name} a ${viewport.name} px: "Ver estoque" e os botões têm o mesmo centro vertical (até 1 px)`, async ({
+      page,
+    }, testInfo) => {
+      onlyDesktop(testInfo.project.name);
+      await page.setViewportSize(viewport);
+      await openProductsLab(page, theme.stored, `&produto=${id(21)}`);
+      const dialog = page.getByRole("dialog", { name: "Camiseta do teste" });
+      await expect(dialog).toBeVisible();
+      await expect(page.locator("html")).toHaveClass(
+        theme.dark ? DARK : NOT_DARK
+      );
+      const controls = [
+        dialog.getByRole("link", { exact: true, name: "Ver estoque" }),
+        dialog.getByRole("button", { exact: true, name: "Cancelar" }),
+        dialog.getByRole("button", { exact: true, name: "Salvar alterações" }),
+      ];
+      await Promise.all(
+        controls.map((control) => expect(control).toBeVisible())
+      );
+      const centres = async () =>
+        Promise.all(
+          controls.map(async (control) => {
+            const box = await control.boundingBox();
+            return box ? box.y + box.height / 2 : Number.NaN;
+          })
+        );
+      await expect
+        .poll(async () => {
+          const [link = Number.NaN, ...buttons] = await centres();
+          return buttons.length === 2
+            ? Math.max(...buttons.map((centre) => Math.abs(link - centre)))
+            : Number.NaN;
+        })
+        .toBeLessThanOrEqual(FOOTER_CENTRE_TOLERANCE);
+    });
+  }
+
+  test(`rodapé do diálogo de produto, tema ${theme.name} a 360 px: "Ver estoque" e os botões ficam empilhados, sem rolagem lateral`, async ({
+    page,
+  }, testInfo) => {
+    onlyDesktop(testInfo.project.name);
+    await page.setViewportSize({ height: 740, width: 360 });
+    await openProductsLab(page, theme.stored, `&produto=${id(21)}`);
+    const dialog = page.getByRole("dialog", { name: "Camiseta do teste" });
+    await expect(dialog).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(
+      theme.dark ? DARK : NOT_DARK
+    );
+    const boxes = await Promise.all(
+      [
+        dialog.getByRole("link", { exact: true, name: "Ver estoque" }),
+        dialog.getByRole("button", { exact: true, name: "Cancelar" }),
+        dialog.getByRole("button", { exact: true, name: "Salvar alterações" }),
+      ].map(async (control) => {
+        await expect(control).toBeVisible();
+        return control.boundingBox();
+      })
+    );
+    const stacked = boxes
+      .map((box) => ({
+        bottom: (box?.y ?? Number.NaN) + (box?.height ?? Number.NaN),
+        top: box?.y ?? Number.NaN,
+      }))
+      .sort((a, b) => a.top - b.top);
+    expect(stacked).toHaveLength(3);
+    for (const [index, box] of stacked.slice(1).entries()) {
+      expect(box.top).toBeGreaterThanOrEqual(
+        (stacked[index]?.bottom ?? Number.POSITIVE_INFINITY) - 0.5
+      );
+    }
+    await expectNoSidewaysScroll(page);
+  });
+}
+
 test("?produto=<uuid> que não está na cópia do aparelho diz o mesmo texto e não abre o produto", async ({
   page,
 }, testInfo) => {
