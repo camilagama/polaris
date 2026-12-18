@@ -493,9 +493,9 @@ export function ReadyDetailTop({
             >
               <p className={SUPPORT_CLASS}>
                 O registro original abaixo foi preservado, sem edição. Não dá
-                para desfazer o cancelamento.
+                para desfazer o&nbsp;cancelamento.
               </p>
-              <dl className="grid gap-2 sm:grid-cols-2">
+              <dl className="grid gap-2 text-pretty sm:grid-cols-2">
                 {view.cancellation.rows.map((row) => (
                   <LabeledValue key={row.label} label={row.label}>
                     {row.value}
