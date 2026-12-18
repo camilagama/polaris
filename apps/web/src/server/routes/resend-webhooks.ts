@@ -18,8 +18,8 @@ import {
   logServerErrorFromContext,
   logServerEvent,
 } from "../observability/server-log";
+import { MAX_WEBHOOK_BODY_BYTES, readBoundedText } from "./webhook-body";
 
-const MAX_WEBHOOK_BODY_BYTES = 64 * 1024;
 /** The database function takes at most this many HMACs in one event. */
 const MAX_ADDRESSES_PER_EVENT = 50;
 
@@ -38,45 +38,8 @@ function reply(
   return context.json({ ...body, requestId: context.get("requestId") }, status);
 }
 
-/**
- * The body as received (the signature covers those bytes), or the 413 for one over the limit. The stream is counted as
- * it is read and abandoned at the limit. Copied from the billing webhooks, not imported: the two endpoints stay apart.
- */
-async function readBody(context: WebhookContext): Promise<Response | string> {
-  const tooLarge = () =>
-    reply(context, 413, { error: { code: "payload_too_large" } });
-  const declared = Number(context.req.header("content-length") ?? 0);
-  if (!Number.isFinite(declared) || declared > MAX_WEBHOOK_BODY_BYTES) {
-    return tooLarge();
-  }
-  const stream = context.req.raw.body;
-  if (!stream) {
-    return "";
-  }
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    // biome-ignore lint/performance/noAwaitInLoops: A stream is read one chunk after the other.
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    total += value.byteLength;
-    if (total > MAX_WEBHOOK_BODY_BYTES) {
-      await reader.cancel().catch(() => undefined);
-      return tooLarge();
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
-}
+const tooLarge = (context: WebhookContext) =>
+  reply(context, 413, { error: { code: "payload_too_large" } });
 
 function recordOf(value: unknown): Record<string, unknown> | null {
   return isRecord(value) ? value : null;
@@ -280,9 +243,9 @@ export function createResendWebhookRoutes(
     if (configuration instanceof Response) {
       return configuration;
     }
-    const body = await readBody(context);
-    if (typeof body !== "string") {
-      return body;
+    const body = await readBoundedText(context.req.raw, MAX_WEBHOOK_BODY_BYTES);
+    if (body === null) {
+      return tooLarge(context);
     }
     const verified = await verifySvixSignature({
       body,
