@@ -1087,9 +1087,7 @@ const TAB_ROW_GAP = 16;
 const measureUnderTabs = (page: Page) =>
   page.evaluate(() => {
     const tabs = document.querySelector('[role="tablist"]');
-    const row = document
-      .querySelector("#payment-archived")
-      ?.closest("div.justify-between");
+    const row = document.querySelector("[data-archived-row]");
     return {
       gap:
         row && tabs
