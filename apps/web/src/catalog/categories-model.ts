@@ -6,9 +6,7 @@ import { MAX_CATEGORY_NAME_LENGTH } from "@polaris/domain/catalog/category";
 import {
   ACCESS_DENIED_TEXT,
   CHANGE_FAILED_TEXT,
-  CHANGE_FAULT_UNKNOWN,
-  commonFailureMessage,
-  isConnectionFailure,
+  commonOrInDoubtMessage,
   isDirectWriteInDoubt,
   rpcErrorCode,
   rpcErrorReason,
@@ -112,16 +110,12 @@ export function categoryErrorMessage(
   error: unknown,
   action?: CategoryFailure
 ): string {
-  const common = commonFailureMessage(
+  const head = commonOrInDoubtMessage(
     error,
-    action === undefined ? "as categorias" : undefined,
-    { directWrite: action !== undefined }
+    action === undefined ? "as categorias" : undefined
   );
-  if (common !== undefined) {
-    return common;
-  }
-  if (action !== undefined && isConnectionFailure(error)) {
-    return CHANGE_FAULT_UNKNOWN;
+  if (head !== undefined) {
+    return head;
   }
   const code = rpcErrorCode(error);
   if (code === "UNAUTHORIZED") {

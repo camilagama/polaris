@@ -298,3 +298,23 @@ export function commonFailureMessage(
     (options.directWrite ? directWriteFaultMessage(error) : undefined)
   );
 }
+
+/**
+ * The start every screen's error text shares: `commonFailureMessage` and, for a direct write whose answer never came
+ * (`isConnectionFailure`), `CHANGE_FAULT_UNKNOWN`, so a write that may have been saved never says it was not.
+ * `readSubject` undefined means a direct write; with a subject the call is a read and a lost connection is left to the
+ * screen's own text (undefined).
+ */
+export function commonOrInDoubtMessage(
+  error: unknown,
+  readSubject: string | undefined
+): string | undefined {
+  return (
+    commonFailureMessage(error, readSubject, {
+      directWrite: readSubject === undefined,
+    }) ??
+    (readSubject === undefined && isConnectionFailure(error)
+      ? CHANGE_FAULT_UNKNOWN
+      : undefined)
+  );
+}

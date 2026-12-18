@@ -5,12 +5,7 @@ import type {
 import { type FormEvent, useCallback, useState } from "react";
 import { focusLater } from "../lib/focus";
 import { orpcClient } from "../lib/orpc";
-import {
-  CHANGE_FAULT_UNKNOWN,
-  commonFailureMessage,
-  isConnectionFailure,
-  rpcErrorCode,
-} from "../lib/rpc-error";
+import { commonOrInDoubtMessage, rpcErrorCode } from "../lib/rpc-error";
 import { useHoldSwap } from "../lib/unsent-work";
 import { ProductTextField } from "./product-fields";
 import {
@@ -46,14 +41,11 @@ import {
 const INVALID_PRICE = "Informe um valor em reais, como 59,90.";
 
 export function priceErrorMessage(error: unknown): string {
-  const common = commonFailureMessage(error, undefined, { directWrite: true });
-  if (common !== undefined) {
-    return common;
+  const head = commonOrInDoubtMessage(error, undefined);
+  if (head !== undefined) {
+    return head;
   }
   const code = rpcErrorCode(error);
-  if (isConnectionFailure(error)) {
-    return CHANGE_FAULT_UNKNOWN;
-  }
   if (code === "CONFLICT") {
     return VARIANTS_CHANGED_TEXT;
   }
