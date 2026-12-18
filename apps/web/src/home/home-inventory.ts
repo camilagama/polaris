@@ -1,5 +1,6 @@
 import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
 import { type SessionStore, sessionStore } from "../lib/session-store";
+import { createTabMemory } from "../lib/tab-memory";
 
 /**
  * The stock reads of the Início come from ONE list of up to 100 variants (`inventory/listBalances`, every product
@@ -93,28 +94,13 @@ export function stockOf(
  */
 export const LARGE_CATALOG_KEY = "polaris.home.largeCatalog";
 
-let inMemory: string | null = null;
-
-function readHint(store: SessionStore | null): string | null {
-  try {
-    return store === null
-      ? inMemory
-      : (store.getItem(LARGE_CATALOG_KEY) ?? inMemory);
-  } catch {
-    return inMemory;
-  }
-}
+const memory = createTabMemory(LARGE_CATALOG_KEY);
 
 /** Drops what the tab learned (the session ended, "Sair", another store). */
 export function forgetLargeCatalog(
   store: SessionStore | null = sessionStore()
 ): void {
-  inMemory = null;
-  try {
-    store?.removeItem(LARGE_CATALOG_KEY);
-  } catch {
-    // the page's memory is already clear
-  }
+  memory.forget(store);
 }
 
 /** This tab already found the store's catalog past 100 variants: the wide read would only be thrown away. */
@@ -122,7 +108,7 @@ export function knowsLargeCatalog(
   organizationId: string,
   store: SessionStore | null = sessionStore()
 ): boolean {
-  const kept = readHint(store);
+  const kept = memory.read(store);
   if (kept === organizationId) {
     return true;
   }
@@ -138,10 +124,5 @@ export function rememberLargeCatalog(
   organizationId: string,
   store: SessionStore | null = sessionStore()
 ): void {
-  inMemory = organizationId;
-  try {
-    store?.setItem(LARGE_CATALOG_KEY, organizationId);
-  } catch {
-    // the page's memory carries it
-  }
+  memory.write(store, organizationId);
 }

@@ -8,6 +8,7 @@
 
 import { createListenerSet } from "../lib/listener-set";
 import { type SessionStore, sessionStore } from "../lib/session-store";
+import { createTabMemory } from "../lib/tab-memory";
 
 export const FIRST_STEPS_TOTAL = 3;
 
@@ -45,7 +46,7 @@ interface RememberedSteps {
   organizationId: string;
 }
 
-let inMemory: string | null = null;
+const memory = createTabMemory(FIRST_STEPS_KEY);
 
 const changes = createListenerSet();
 
@@ -64,21 +65,8 @@ export function rememberFirstSteps(
       ? { deviceSale: true }
       : {}),
   };
-  inMemory = JSON.stringify(value);
-  try {
-    store?.setItem(FIRST_STEPS_KEY, inMemory);
-  } catch {
-    // the page's memory still has it
-  }
+  memory.write(store, JSON.stringify(value));
   changes.emit();
-}
-
-function storedText(store: SessionStore | null): string | null {
-  try {
-    return store?.getItem(FIRST_STEPS_KEY) ?? inMemory;
-  } catch {
-    return inMemory;
-  }
 }
 
 /**
@@ -91,7 +79,7 @@ export function rememberedFirstSteps(
 ): number | null {
   try {
     const value = JSON.parse(
-      storedText(store) ?? "null"
+      memory.read(store) ?? "null"
     ) as Partial<RememberedSteps> | null;
     if (
       value === null ||
@@ -123,7 +111,7 @@ export function firstStepsMemory(
   }
   try {
     const value = JSON.parse(
-      storedText(store) ?? "null"
+      memory.read(store) ?? "null"
     ) as Partial<RememberedSteps> | null;
     return value?.organizationId === organizationId && value.done === null
       ? "sold"
@@ -139,7 +127,7 @@ function keptOnDevice(
 ): boolean {
   try {
     const value = JSON.parse(
-      storedText(store) ?? "null"
+      memory.read(store) ?? "null"
     ) as Partial<RememberedSteps> | null;
     return (
       value?.organizationId === organizationId && value.deviceSale === true
@@ -164,12 +152,7 @@ export function deviceSaleKept(
     return;
   }
   const value: RememberedSteps = { deviceSale: true, done, organizationId };
-  inMemory = JSON.stringify(value);
-  try {
-    store?.setItem(FIRST_STEPS_KEY, inMemory);
-  } catch {
-    // the page's memory still has it
-  }
+  memory.write(store, JSON.stringify(value));
 }
 
 /**
@@ -210,11 +193,6 @@ export function firstProductRegistered(
 export function clearFirstSteps(
   store: SessionStore | null = sessionStore()
 ): void {
-  inMemory = null;
-  try {
-    store?.removeItem(FIRST_STEPS_KEY);
-  } catch {
-    // nothing kept, nothing to drop
-  }
+  memory.forget(store);
   changes.emit();
 }
