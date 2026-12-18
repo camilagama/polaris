@@ -54,4 +54,16 @@ describe("the explanation in the return dialog", () => {
     expect(dialog.textContent).toContain(RETURN_EXPLANATION);
     expect(dialog.textContent).not.toContain("cada parte");
   });
+
+  it("breaks with text-pretty so no word is left alone on the last line", async () => {
+    renderPanel(2);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Registrar devolução",
+    });
+    const description = dialog.querySelector(
+      '[data-slot="dialog-description"]'
+    );
+    expect(description?.textContent).toBe(returnExplanation(2));
+    expect(description?.classList.contains("text-pretty")).toBe(true);
+  });
 });
