@@ -24,9 +24,9 @@ import {
   useHiddenValues,
 } from "../lib/hidden-values";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
-import { useIsMobile } from "../lib/use-mobile";
 import { NET_SALES_LABEL, NO_SALES_IN_PERIOD } from "./dashboard-model";
 import { missingInformed, missingInputOf } from "./missing-input";
+import { usePlotHeight } from "./plot-height";
 import { periodText } from "./result-period";
 import {
   axisMoney,
@@ -340,15 +340,6 @@ function useDrawingData(series: ResultSeries, thisYear: string) {
 const maskedValue = () => MASKED_MONEY;
 const spokenMasked = () => MASKED_SPOKEN;
 const noAxis = () => "";
-
-/**
- * The height of the plot of the Início (140 px on a phone, 200 from 760 px), one for every period and every cost
- * state, so the card of the chart never changes its box and the two screens draw the same area.
- */
-function usePlotHeight() {
-  const still = useIsMobile();
-  return { height: still ? 140 : 200, still };
-}
 
 /**
  * The area chart of the charts chunk, with the sales and the dashed cost line, broken on a hatched day whose cost is

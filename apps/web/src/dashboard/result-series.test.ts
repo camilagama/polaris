@@ -121,6 +121,16 @@ function supportText(...args: Parameters<typeof supportParts>): string | null {
   return parts.length > 0 ? parts.join(" ") : null;
 }
 
+describe("the label of a daily row", () => {
+  it("writes the day before the month, as 18/10 for 2026-10-18", () => {
+    const [row] = resultSeries(
+      days("2026-10-18", "2026-10-18"),
+      "2026-10-18"
+    ).rows;
+    expect(row?.label).toBe("18/10");
+  });
+});
+
 describe("the total of the costs only exists when every day has its cost (AC-9)", () => {
   it("is known when every day carries costs and the result of the day as money", () => {
     expect(costsKnown(days("2026-10-01", "2026-10-07"))).toBe(true);
