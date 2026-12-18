@@ -66,7 +66,10 @@ export function lastOfMonth(date: string): string {
   );
 }
 
-/** `date` plus whole months, a day the target month lacks clamped to its last day. */
+/**
+ * `date` plus whole months, a day the target month lacks clamped to its last day.
+ * `months` must be an integer >= 0; a negative or fractional value can yield an invalid month.
+ */
 export function addMonthsClamped(date: string, months: number): string {
   const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
   const monthIndex = month - 1 + months;
