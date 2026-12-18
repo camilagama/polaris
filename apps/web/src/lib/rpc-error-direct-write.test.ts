@@ -5,6 +5,7 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   directWriteFaultMessage,
+  isDirectWriteInDoubt,
   legalAcceptanceWriteMessage,
 } from "./rpc-error";
 
@@ -132,5 +133,42 @@ describe("directWriteFaultMessage", () => {
     expect(
       directWriteFaultMessage(new TypeError("Failed to fetch"))
     ).toBeUndefined();
+  });
+});
+
+describe("isDirectWriteInDoubt", () => {
+  const cut = (status: number) => ({
+    code: "INTERNAL_SERVER_ERROR",
+    data: { reason: PLATFORM_CUT_REASON },
+    status,
+  });
+
+  it.each([
+    ["sem resposta", new TypeError("Failed to fetch")],
+    ["500", { code: "INTERNAL_SERVER_ERROR", status: 500 }],
+    ["502", { code: "BAD_GATEWAY", status: 502 }],
+    ["503", { code: "SERVICE_UNAVAILABLE", status: 503 }],
+    ["504", { code: "GATEWAY_TIMEOUT", status: 504 }],
+    ["só o código 503, sem status", { code: "SERVICE_UNAVAILABLE" }],
+    [
+      "o código 503 com motivo próprio e sem status",
+      {
+        code: "SERVICE_UNAVAILABLE",
+        data: { reason: "billing_not_configured" },
+      },
+    ],
+    ["o corte da plataforma", cut(503)],
+  ])("é dúvida: %s", (_name, error) => {
+    expect(isDirectWriteInDoubt(error)).toBe(true);
+  });
+
+  it.each([
+    ["409", { code: "CONFLICT", status: 409 }],
+    ["403", { code: "FORBIDDEN", status: 403 }],
+    ["400", { code: "BAD_REQUEST", status: 400 }],
+    ["um erro sem status nem código", new Error("boom")],
+    ["null", null],
+  ])("não é dúvida: %s", (_name, error) => {
+    expect(isDirectWriteInDoubt(error)).toBe(false);
   });
 });

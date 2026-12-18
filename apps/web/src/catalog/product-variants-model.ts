@@ -14,7 +14,7 @@ import {
   CHANGE_FAULT_UNKNOWN,
   commonFailureMessage,
   isConnectionFailure,
-  isServerFault,
+  isDirectWriteInDoubt,
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
@@ -490,7 +490,7 @@ export const VARIANT_LIMIT_REACHED =
  * reads the variants again before anyone sends it a second time.
  */
 export function isVariantWriteInDoubt(error: unknown): boolean {
-  return isConnectionFailure(error) || isServerFault(error);
+  return isDirectWriteInDoubt(error);
 }
 
 export function variantErrorMessage(error: unknown, subject?: string): string {
