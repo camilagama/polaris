@@ -67,6 +67,7 @@ vi.mock("./use-period-summary", async () => {
 
 const NOW = new Date("2026-10-25T15:00:00.000Z");
 const REFRESH = /Atualizar/;
+const PERIOD = /^Período: /;
 const MISSING = "Ver o que falta";
 const EXPENSES = "Ver despesas";
 const CHAIN_HELP = "Sobre Como chegamos a este resultado: o que é";
@@ -240,6 +241,16 @@ describe("the focus when the figures of the Resumo leave", () => {
       expect(document.activeElement).toBe(refresh);
     });
 
+    it(`keeps the focus on the period button when ${gone}, and when the figures return`, () => {
+      show();
+      const period = screen.getByRole("button", { name: PERIOD });
+      act(() => period.focus());
+      setResult(over);
+      expect(document.activeElement).toBe(period);
+      setResult({ summary: partial() });
+      expect(document.activeElement).toBe(period);
+    });
+
     it(`stays on the tab when ${gone}`, () => {
       show();
       const tab = screen.getByRole("tab", { name: "Resumo" });
@@ -291,8 +302,9 @@ describe("the focus when the figures of the Resumo leave", () => {
 
   it("does not move when the tab changes", () => {
     show();
-    act(() => screen.getByRole("link", { name: EXPENSES }).focus());
+    const expenses = screen.getByRole("link", { name: EXPENSES });
+    act(() => expenses.focus());
     fireEvent.click(screen.getByRole("tab", { name: "Metas" }));
-    expect(document.activeElement).not.toBe(title());
+    expect(document.activeElement).toBe(expenses);
   });
 });
