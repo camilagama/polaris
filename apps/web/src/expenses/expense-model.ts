@@ -12,6 +12,7 @@ import {
 import { addCalendarDays } from "@polaris/domain/inventory/calendar-date";
 import { formatDate } from "@/ui/date-values";
 import { isCalendarDate } from "../lib/dates";
+import { MONTH_NAMES } from "../lib/month-names";
 import { isDraftChanged } from "../lib/unsent-work";
 
 /**
@@ -336,21 +337,6 @@ export function validateExpenseDraft(
 // -------------------------------------------------------------------- months
 
 const monthPattern = /^(\d{4})-(0[1-9]|1[0-2])$/;
-const monthNames = [
-  "janeiro",
-  "fevereiro",
-  "março",
-  "abril",
-  "maio",
-  "junho",
-  "julho",
-  "agosto",
-  "setembro",
-  "outubro",
-  "novembro",
-  "dezembro",
-] as const;
-
 function parseMonth(month: string): { month: number; year: number } | null {
   const match = monthPattern.exec(month);
   if (!match) {
@@ -442,7 +428,7 @@ export function formatMonthLabel(month: string): string {
   if (!parsed) {
     return month;
   }
-  return `${monthNames[parsed.month - 1]} de ${parsed.year}`;
+  return `${MONTH_NAMES[parsed.month - 1]} de ${parsed.year}`;
 }
 
 /** One line of "Por categoria": what the person reads (name, share, amount) and how long the bar is. */
