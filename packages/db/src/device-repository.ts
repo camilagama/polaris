@@ -7,7 +7,7 @@ import {
 } from "@polaris/domain/offline/offline-grant";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { createDatabase } from "./client";
-import { sqlStateOf } from "./database-refusal";
+import { sqlStateOf, violated } from "./database-refusal";
 import { deviceSessions, devices, offlineGrants } from "./schema/device";
 import { memberships } from "./schema/organization";
 import { recordTenantAuditEvent } from "./tenant-audit";
@@ -129,30 +129,6 @@ const grantColumns = {
 
 const SESSION_FOREIGN_KEY = "device_sessions_session_id_session_id_fk";
 
-function isEndedSessionError(error: unknown): boolean {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return false;
-    }
-    visited.add(current);
-    const candidate = current as {
-      cause?: unknown;
-      code?: unknown;
-      constraint?: unknown;
-    };
-    if (
-      candidate.code === "23503" &&
-      candidate.constraint === SESSION_FOREIGN_KEY
-    ) {
-      return true;
-    }
-    current = candidate.cause;
-  }
-  return false;
-}
-
 /**
  * The one way a session uses a device (register, lease, sync, check): in a
  * single statement, locks the device FOR SHARE only if it is a live device of
@@ -206,7 +182,7 @@ export async function lockLiveDeviceForSession(
       SELECT count(*)::int AS live FROM live`);
     return (result.rows[0]?.live ?? 0) > 0;
   } catch (error) {
-    if (isEndedSessionError(error)) {
+    if (violated(error, "23503", SESSION_FOREIGN_KEY)) {
       // biome-ignore lint/style/useErrorCause: DeviceSessionEndedError forwards this cause to Error.
       throw new DeviceSessionEndedError({ cause: error });
     }
