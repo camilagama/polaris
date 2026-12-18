@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AttentionBlock, AttentionNotes } from "./home-attention";
+import {
+  AttentionBlock,
+  AttentionNotes,
+  attentionLinesOf,
+} from "./home-attention";
 import type { Block } from "./use-home";
 
 /** "Precisa de ação": só com item, e o que o conferir do estoque diz quando não há linha vai para uma linha discreta. */
@@ -28,9 +32,11 @@ const block = (props: {
 }) =>
   renderToStaticMarkup(
     <AttentionBlock
-      refused={props.refused ?? 0}
-      soldWithoutCost={props.soldWithoutCost ?? null}
-      stock={props.stock}
+      lines={attentionLinesOf({
+        refused: props.refused ?? 0,
+        soldWithoutCost: props.soldWithoutCost ?? null,
+        stock: props.stock,
+      })}
     />
   );
 

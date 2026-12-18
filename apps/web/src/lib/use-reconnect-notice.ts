@@ -15,7 +15,7 @@ export function useReconnectNotice(online: boolean, notice: string): string {
     if (wasOnline.current === online) {
       return;
     }
-    setBack(online && !wasOnline.current);
+    setBack(online);
     wasOnline.current = online;
   }, [online]);
   return back ? notice : "";
