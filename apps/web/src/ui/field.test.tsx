@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Field, FieldLabel } from "@/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/ui/field";
 
 /**
  * A hidden label must keep the 1 px box of `sr-only`: any other width rule that wins over it makes the label as wide as
@@ -35,5 +35,41 @@ describe("FieldLabel hidden with sr-only", () => {
     );
     expect(field).toContain("[&>.sr-only]:w-px");
     expect(field).not.toContain("[&>.sr-only]:w-auto");
+  });
+});
+
+describe("FieldDescription line breaking", () => {
+  it("keeps text-pretty and no text-balance in a plain hint", () => {
+    const hint = classesOf(
+      renderToStaticMarkup(<FieldDescription>Dica do campo</FieldDescription>),
+      "p"
+    );
+    expect(hint).toContain("text-pretty");
+    expect(hint).not.toContain("text-balance");
+  });
+
+  it("keeps text-pretty on the base and text-balance only under a horizontal Field", () => {
+    const hint = classesOf(
+      renderToStaticMarkup(
+        <Field orientation="horizontal">
+          <FieldDescription>Dica do campo</FieldDescription>
+        </Field>
+      ),
+      "p"
+    );
+    expect(hint).toContain("text-pretty");
+    expect(hint).toContain("group-has-data-horizontal/field:text-balance");
+    expect(hint).not.toContain("text-balance");
+  });
+
+  it("keeps text-pretty when the caller passes its own classes", () => {
+    const hint = classesOf(
+      renderToStaticMarkup(
+        <FieldDescription className="mt-2">Dica do campo</FieldDescription>
+      ),
+      "p"
+    );
+    expect(hint).toContain("text-pretty");
+    expect(hint).toContain("mt-2");
   });
 });
