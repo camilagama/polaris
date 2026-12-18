@@ -28,9 +28,13 @@ afterEach(() => {
   }
 });
 
-function block(keep: boolean, measure: boolean): ReactNode {
+function block(keep: boolean, measure: boolean, className?: string): ReactNode {
   return (
-    <KeptHeight keep={keep} measure={measure}>
+    <KeptHeight
+      {...(className === undefined ? {} : { className })}
+      keep={keep}
+      measure={measure}
+    >
       <p>conteúdo</p>
     </KeptHeight>
   );
@@ -103,5 +107,23 @@ describe("KeptHeight", () => {
     rerender(block(false, true));
 
     expect(box(container).style.minHeight).toBe("");
+  });
+
+  it("sem className, a caixa é só grid", () => {
+    const { container } = render(block(false, true));
+
+    expect(Array.from(box(container).classList)).toEqual(["grid"]);
+  });
+
+  it("com className, a caixa leva as classes dadas e guarda a altura do mesmo jeito", () => {
+    height = 240;
+    const { container, rerender } = render(block(false, true, "grid min-w-0"));
+    expect(Array.from(box(container).classList)).toEqual(["grid", "min-w-0"]);
+
+    height = 90;
+    rerender(block(true, true, "grid min-w-0"));
+
+    expect(Array.from(box(container).classList)).toEqual(["grid", "min-w-0"]);
+    expect(box(container).style.minHeight).toBe("240px");
   });
 });

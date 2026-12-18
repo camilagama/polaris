@@ -136,10 +136,12 @@ export function HomeBlock({
  */
 export function KeptHeight({
   children,
+  className = "grid",
   keep,
   measure,
 }: {
   children: ReactNode;
+  className?: string;
   keep: boolean;
   /** The block shows what the kept height is of (the cards with figures): only then its height is taken. */
   measure: boolean;
@@ -154,7 +156,7 @@ export function KeptHeight({
   const height = keep ? last.current : null;
   return (
     <div
-      className="grid"
+      className={className}
       ref={box}
       style={height ? { minHeight: height } : undefined}
     >
