@@ -1211,7 +1211,7 @@ test("Pix: 'Copiar' copia o código inteiro, e o campo mostra o mesmo valor", as
   await expect(page.getByLabel("Código Pix (copia e cola)")).toHaveValue(
     PIX_CODE
   );
-  await page.getByRole("button", { exact: true, name: "Copiar" }).click();
+  await page.getByRole("button", { name: "Copiar", exact: true }).click();
   await expect(page.getByText("Código copiado.")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     PIX_CODE
