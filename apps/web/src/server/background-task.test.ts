@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { backgroundTaskRunner } from "./background-task";
 import type { ServerEnv } from "./environment";
 
@@ -16,10 +16,6 @@ const contextWith = (executionCtx: unknown) =>
 const nextMacrotask = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 describe("backgroundTaskRunner", () => {
-  afterEach(() => {
-    process.removeAllListeners("unhandledRejection");
-  });
-
   it("hands the very same promise to waitUntil", () => {
     const waitUntil = vi.fn();
     const promise = Promise.resolve("done");
@@ -33,13 +29,17 @@ describe("backgroundTaskRunner", () => {
   it("detaches a rejected task without an unhandled rejection when there is no ExecutionContext", async () => {
     const unhandled = vi.fn();
     process.on("unhandledRejection", unhandled);
-    const promise = Promise.reject(new Error("background task failed"));
+    try {
+      const promise = Promise.reject(new Error("background task failed"));
 
-    backgroundTaskRunner(
-      contextWith(new Error("This context has no ExecutionContext"))
-    )(promise);
-    await nextMacrotask();
-    await nextMacrotask();
+      backgroundTaskRunner(
+        contextWith(new Error("This context has no ExecutionContext"))
+      )(promise);
+      await nextMacrotask();
+      await nextMacrotask();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
 
     expect(unhandled).not.toHaveBeenCalled();
   });
