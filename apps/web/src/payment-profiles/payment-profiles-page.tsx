@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { Button } from "@/ui/button";
+import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
@@ -184,16 +185,7 @@ export function PaymentProfilesPage() {
   useHoldSwap(!pending && draftTyped);
 
   /** The focus moves in an effect, after the render that draws the message: a timer could run before it. */
-  const [feedbackFocus, setFeedbackFocus] = useState(0);
-  const focusFeedback = useCallback(
-    () => setFeedbackFocus((count) => count + 1),
-    []
-  );
-  useEffect(() => {
-    if (feedbackFocus > 0) {
-      feedbackRef.current?.focus();
-    }
-  }, [feedbackFocus]);
+  const focusFeedback = useFeedbackFocus(feedbackRef);
 
   // only a read: a save whose answer was cut is never sent again from here; it says whether this read was the one that
   // put a list on screen
