@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { focusLater } from "../lib/focus";
-import { useFeedbackFocus } from "./feedback-focus";
+import { useRefusalNoticeFocus } from "./feedback-focus";
 import { useCommandRunner } from "./use-command-runner";
 
 const conflict = () =>
@@ -25,7 +25,7 @@ function Harness({
   lockOther: boolean;
 }) {
   const runner = useCommandRunner();
-  const notice = useFeedbackFocus(runner.feedback);
+  const notice = useRefusalNoticeFocus(runner.feedback);
   controls.refuse = () =>
     runner.run("save", "save", () => Promise.reject(conflict()));
   controls.confirm = runner.rereadConfirmer();
