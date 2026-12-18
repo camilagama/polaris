@@ -1214,9 +1214,9 @@ export function describeFee(
   const amount = formatBrlAmount(fee.amount);
   const text = parts.length > 0 ? `${amount} (${parts.join(" + ")})` : amount;
   return {
-    ...(fee.percentage !== null
-      ? { breakdown: { amount, formula: parts.join(" + ") } }
-      : {}),
+    ...(fee.percentage === null
+      ? {}
+      : { breakdown: { amount, formula: parts.join(" + ") } }),
     text,
     tone: Money.from(fee.amount).minorUnits === 0n ? "zero" : "known",
   };
