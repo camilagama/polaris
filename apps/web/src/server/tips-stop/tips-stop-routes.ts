@@ -4,9 +4,8 @@ import {
 } from "@polaris/db/activation-opt-out";
 import { logger } from "@polaris/observability/logger";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
-import { limiterKey } from "../auth/abuse-protection";
-import { clientIp } from "../client-ip";
 import type { ServerEnv } from "../environment";
+import { countIpQuota } from "../ip-quota";
 import { renderTipsStopPage, type TipsStopPageState } from "./tips-stop-page";
 import {
   TIPS_STOP_PATH,
@@ -89,30 +88,30 @@ export function createTipsStopRoutes({
   let warnedAboutMissingLimiter = false;
 
   const limit: MiddlewareHandler<ServerEnv> = async (context, next) => {
-    const limiter = context.env.TIPS_STOP_RATE_LIMIT;
-    const secret = context.env.BETTER_AUTH_SECRET;
-    const ip = clientIp(context.req.raw);
-    if (limiter === undefined || !secret) {
-      if (!warnedAboutMissingLimiter) {
-        warnedAboutMissingLimiter = true;
-        logger.warn("rate_limit_binding_missing", { scope: LIMITER_SCOPE });
-      }
-    } else if (ip === undefined) {
-      logOutcome(context, "limiter_unavailable");
-    } else {
-      try {
-        const { success } = await limiter.limit({
-          key: await limiterKey(secret, LIMITER_SCOPE, ip),
-        });
-        if (!success) {
-          await context.req.raw.body?.cancel().catch(() => undefined);
-          logOutcome(context, "rate_limited");
-          return page(context, "rate_limited", 429, { "Retry-After": "60" });
+    const quota = await countIpQuota(
+      context.env.TIPS_STOP_RATE_LIMIT,
+      context.env.BETTER_AUTH_SECRET,
+      LIMITER_SCOPE,
+      context.req.raw
+    );
+    switch (quota) {
+      case "unlimited":
+        if (!warnedAboutMissingLimiter) {
+          warnedAboutMissingLimiter = true;
+          logger.warn("rate_limit_binding_missing", { scope: LIMITER_SCOPE });
         }
-      } catch {
+        break;
+      case "no_address":
+      case "unavailable":
         // open on a failure of the limiter, as the other limits; the outcome says it
         logOutcome(context, "limiter_unavailable");
-      }
+        break;
+      case "denied":
+        await context.req.raw.body?.cancel().catch(() => undefined);
+        logOutcome(context, "rate_limited");
+        return page(context, "rate_limited", 429, { "Retry-After": "60" });
+      default:
+        break;
     }
     await next();
   };
