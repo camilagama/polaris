@@ -3,12 +3,9 @@ import type { ScreenTools } from "../app";
 import { storeName } from "../dom";
 import { createNotice } from "../notice";
 import { writeMayHaveHappened } from "../refusal";
+import { readStoreById } from "../store-by-id";
 import { textCount } from "../text-count";
-import type {
-  OpenedSupportCase,
-  OrganizationPage,
-  OrganizationSummary,
-} from "../types";
+import type { OpenedSupportCase, OrganizationSummary } from "../types";
 import { casePath } from "./case-links";
 import { organizationsView } from "./organizations";
 import {
@@ -197,27 +194,21 @@ export function newCaseView(tools: ScreenTools): HTMLElement {
 
   /** The chosen store's name, by its exact ID (the search, not audited); the case is opened by the ID all the same. */
   async function readName(id: string) {
-    const parameters = new URLSearchParams({ limit: "1", query: id });
-    const answer = await api.get<OrganizationPage>(
-      `/api/organizations?${parameters.toString()}`
-    );
-    if (!answer.ok) {
+    const read = await readStoreById(api, id);
+    if (read.kind === "failed") {
       if (!requested) {
-        notice.readFailed(PROBLEM_TEXT[answer.problem]);
+        notice.readFailed(PROBLEM_TEXT[read.problem]);
       }
       return;
     }
-    const found = Array.isArray(answer.data?.organizations)
-      ? answer.data.organizations.find((item) => item.id === id)
-      : undefined;
-    if (found === undefined) {
+    if (read.kind === "missing") {
       if (!requested) {
         notice.readFailed("Esta loja não foi encontrada.");
       }
       return;
     }
     if (chosen?.id === id) {
-      choose({ id, name: found.name });
+      choose({ id, name: read.name });
     }
   }
 
