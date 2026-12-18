@@ -1,6 +1,7 @@
 import type { CategoryReadModel } from "@polaris/contracts";
 import TagIcon from "lucide-react/dist/esm/icons/tag";
 import { useCallback } from "react";
+import { formatInstantDay } from "@/lib/format";
 import { Badge } from "@/ui/badge";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/ui/dropdown-menu";
 import { EmptyState } from "@/ui/empty-state";
@@ -14,7 +15,7 @@ import {
   EMPTY_TEXT,
   STATUS_LABELS,
 } from "./categories-model";
-import { formatDate, REGISTRY_LIST_WIDTH } from "./screen-parts";
+import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
 const BADGE_VARIANT = {
@@ -186,7 +187,7 @@ function CategoryRow({
             {STATUS_LABELS[category.status]}
           </Badge>
           <span className={SUPPORT_CLASS}>
-            Atualizada em {formatDate(category.updatedAt)}
+            Atualizada em {formatInstantDay(category.updatedAt)}
           </span>
         </div>
         {category.status === "deleted" ? (

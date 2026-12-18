@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatInstantDay, formatLastSeen } from "./devices-model";
+import { formatInstantDay } from "@/lib/format";
+import { formatLastSeen } from "./devices-model";
 
 const NOW = new Date(2026, 9, 14, 15, 0);
 const at = (day: number, hour: number, minute = 0) =>
