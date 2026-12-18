@@ -262,7 +262,7 @@ function Adjustments({
 }: AdjustmentsProps) {
   return (
     <FieldSet className="gap-3">
-      <FieldLegend className="mb-0" variant="label">
+      <FieldLegend className="mb-3" variant="label">
         Desconto, acréscimo ou frete
       </FieldLegend>
       {adjustments.length === 0 ? (
@@ -352,7 +352,7 @@ function SaleDate({
   }
   return (
     <FieldSet className="gap-3">
-      <FieldLegend className="mb-0" variant="label">
+      <FieldLegend className="mb-3" variant="label">
         Data e hora da venda <OptionalMark />
       </FieldLegend>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-4">
