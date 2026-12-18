@@ -825,7 +825,7 @@ function HomeHeader({
     offlineReasonId = "home-new-sale-offline";
   }
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 min-[47.5rem]:grid min-[47.5rem]:grid-cols-[minmax(0,1fr)_auto] min-[47.5rem]:items-center min-[47.5rem]:gap-x-3 min-[47.5rem]:gap-y-1">
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 min-[47.5rem]:grid min-[47.5rem]:grid-cols-[auto_minmax(0,1fr)] min-[47.5rem]:items-center min-[47.5rem]:gap-x-3 min-[47.5rem]:gap-y-1">
       <div className="flex min-w-0 flex-1 items-start justify-between gap-3 min-[47.5rem]:contents">
         <div className="grid min-w-0 gap-1 min-[47.5rem]:contents">
           <ScreenTitle
@@ -862,7 +862,7 @@ function HomeHeader({
       </div>
       <div
         className={cn(
-          "flex w-full flex-wrap items-start gap-2 min-[47.5rem]:col-start-2 min-[47.5rem]:row-start-1 min-[47.5rem]:mt-0 min-[47.5rem]:w-auto min-[47.5rem]:flex-nowrap min-[47.5rem]:items-center",
+          "flex w-full flex-wrap items-start gap-2 min-[47.5rem]:col-start-2 min-[47.5rem]:row-start-1 min-[47.5rem]:mt-0 min-[47.5rem]:w-auto min-[47.5rem]:items-center min-[47.5rem]:justify-end",
           !oneLine && "-mt-2"
         )}
       >

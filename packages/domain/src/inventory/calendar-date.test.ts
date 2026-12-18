@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addCalendarDays,
+  addMonthsClamped,
   calendarDaysBetween,
   firstOfMonth,
   isValidCalendarDate,
@@ -122,5 +123,18 @@ describe("anos abaixo de 100", () => {
     expect(addCalendarDays("0000-01-01", 0)).toBe("0000-01-01");
     expect(calendarDaysBetween("0000-01-01", "0001-01-01")).toBe(366);
     expect(addCalendarDays("0099-12-31", 1)).toBe("0100-01-01");
+  });
+});
+
+describe("addMonthsClamped", () => {
+  it.each([
+    ["2026-01-31", 1, "2026-02-28"],
+    ["2028-01-31", 1, "2028-02-29"],
+    ["2026-08-31", 6, "2027-02-28"],
+    ["2026-11-15", 14, "2028-01-15"],
+    ["2026-11-15", 0, "2026-11-15"],
+    ["2026-12-31", 12, "2027-12-31"],
+  ])("%s + %i meses = %s", (date, months, expected) => {
+    expect(addMonthsClamped(date, months)).toBe(expected);
   });
 });

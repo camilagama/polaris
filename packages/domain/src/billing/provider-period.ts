@@ -1,4 +1,7 @@
-import { isValidCalendarDate } from "../inventory/calendar-date";
+import {
+  addMonthsClamped,
+  isValidCalendarDate,
+} from "../inventory/calendar-date";
 import type { BillingCycleMonths } from "./facts";
 
 /**
@@ -28,21 +31,12 @@ export class InvalidDueDateError extends Error {
   }
 }
 
-function pad(value: number, width: number): string {
-  return String(value).padStart(width, "0");
-}
-
 /** `AAAA-MM-DD` plus whole months, clamped to the last day of the target month. */
 export function addCalendarMonths(date: string, months: number): string {
   if (!(isValidCalendarDate(date) && Number.isInteger(months) && months >= 0)) {
     throw new InvalidDueDateError();
   }
-  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
-  const monthIndex = month - 1 + months;
-  const targetYear = year + Math.floor(monthIndex / 12);
-  const targetMonth = (monthIndex % 12) + 1;
-  const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
-  return `${pad(targetYear, 4)}-${pad(targetMonth, 2)}-${pad(Math.min(day, lastDay), 2)}`;
+  return addMonthsClamped(date, months);
 }
 
 /** The instant the period paid by a charge due on `dueOn` (`AAAA-MM-DD`) ends. */

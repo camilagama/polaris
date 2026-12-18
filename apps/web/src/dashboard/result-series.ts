@@ -1,4 +1,5 @@
 import { Money } from "@polaris/domain/money/money";
+import { shortDate } from "../home/home-model";
 import { formatBrlAmount, formatCalendarDate } from "../lib/format";
 import {
   cogsCoverageOf,
@@ -54,11 +55,6 @@ const cents = (amount: string): bigint => Money.from(amount).minorUnits;
 /** The number a drawing gets from an exact text: cents to reais. Only for the drawing. */
 export function chartNumber(amount: string): number {
   return Number(cents(amount)) / 100;
-}
-
-/** "18/10" for "2026-10-18". */
-function shortDay(day: string): string {
-  return `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 }
 
 const GROUP_OF_THREE = /\B(?=(\d{3})+(?!\d))/g;
@@ -134,7 +130,7 @@ function dayRow(day: StoredDay): ResultRow {
     costs: day.costs,
     expenses,
     key: day.date,
-    label: shortDay(day.date),
+    label: shortDate(day.date),
     netSales: day.netSales,
     operatingResult: day.operatingResult,
     salesCount: day.salesCount,

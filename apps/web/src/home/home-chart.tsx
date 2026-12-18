@@ -17,6 +17,7 @@ import {
   NET_SALES_LABEL,
   NO_SALES_IN_PERIOD,
 } from "../dashboard/dashboard-model";
+import { usePlotHeight } from "../dashboard/plot-height";
 import { addressWithPeriod, presetOfPeriod } from "../dashboard/result-period";
 import {
   axisMoney,
@@ -33,7 +34,6 @@ import {
   useHiddenValues,
 } from "../lib/hidden-values";
 import type { StoredPeriodSummary } from "../lib/period-summary-cache";
-import { useIsMobile } from "../lib/use-mobile";
 import { chartValue, periodShort } from "./home-model";
 import { HomeBlock } from "./home-parts";
 
@@ -45,12 +45,6 @@ import { HomeBlock } from "./home-parts";
  * A period with no sale keeps the box of the chart, with its floor, and says so in the middle of it. When the chunk
  * does not open the table is shown in the place of the drawing, and the sentence of § 5.5 says why.
  */
-
-/** The least height of the plot: 140 px on a phone, 200 from 760 px; the empty period keeps the same one. */
-function useChartHeight() {
-  const still = useIsMobile();
-  return { height: still ? 140 : 200, still };
-}
 
 /**
  * The height of the plot is the least one until the card is taller than its own content (the pair of a row takes
@@ -123,7 +117,7 @@ function DayChart({
   summary: string;
 }) {
   const [hidden] = useHiddenValues();
-  const { height: least, still } = useChartHeight();
+  const { height: least, still } = usePlotHeight();
   const { box, filled: height } = useFilledHeight(least);
   return (
     <div
@@ -296,7 +290,7 @@ export function ChartBlock({
  * have, so the block does not change height when the chart arrives.
  */
 export function ChartBlockSkeleton({ grouped = false }: { grouped?: boolean }) {
-  const { height: least, still } = useChartHeight();
+  const { height: least, still } = usePlotHeight();
   return (
     <BlockSkeleton foot label="Carregando o gráfico…">
       <div aria-hidden="true" className="flex flex-1 flex-col gap-3">

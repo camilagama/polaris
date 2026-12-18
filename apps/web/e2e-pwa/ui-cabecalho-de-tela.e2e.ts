@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
+import { PWA_ORIGIN } from "../e2e/run-settings";
 import { SCREENS, VIEWPORTS } from "./ui-screens";
 
 /**
@@ -201,6 +202,90 @@ for (const phone of PHONES) {
       expect(lines.tied, "espaço sem quebra entre 'às' e a hora").toBe(true);
       expect(new Set(lines.tops).size, "uma linha só").toBe(1);
     });
+  });
+}
+
+const SCROLLBAR = 15;
+const WITH_SCROLLBAR = 760 - SCROLLBAR;
+
+/** The window of a browser with the scrollbar on (the headless default hides it), as a person at 760 px sees it. */
+const openWithScrollbar = async (colorScheme: "light" | "dark") => {
+  const browser = await chromium.launch({
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  });
+  const context = await browser.newContext({
+    baseURL: PWA_ORIGIN,
+    colorScheme,
+    hasTouch: false,
+    viewport: VIEWPORTS["760"],
+  });
+  return { browser, context, page: await context.newPage() };
+};
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`Início · o h1 fica numa linha com 745 px de conteúdo · ${colorScheme}`, async () => {
+    const { browser, context, page } = await openWithScrollbar(colorScheme);
+    try {
+      await openScreen(page, "início com vendas");
+      const shape = await page.evaluate(() => {
+        const title = [...document.querySelectorAll("h1")].find(
+          (candidate) => candidate.textContent?.trim() === "Início"
+        ) as HTMLElement;
+        const text = title.firstChild as Text;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const picker = document.querySelector(
+          "[data-home-period-picker]"
+        ) as HTMLElement;
+        const controls = [
+          picker,
+          ...[...document.querySelectorAll<HTMLElement>("main button")].filter(
+            (candidate) =>
+              candidate.textContent?.trim() === "Atualizar" &&
+              candidate.getBoundingClientRect().height > 0
+          ),
+          document.querySelector('main a[href="/sales"]') as HTMLElement,
+        ];
+        const note = document.querySelector("#home-updated") as HTMLElement;
+        return {
+          actionsBottom: Math.max(
+            ...controls.map((control) => control.getBoundingClientRect().bottom)
+          ),
+          actionsLeft: picker.getBoundingClientRect().left,
+          actionsRight: Math.max(
+            ...controls.map((control) => control.getBoundingClientRect().right)
+          ),
+          noteTop: note.getBoundingClientRect().top,
+          clientWidth: document.documentElement.clientWidth,
+          lines: new Set([...range.getClientRects()].map((rect) => rect.top))
+            .size,
+          scrollWidth: document.documentElement.scrollWidth,
+          titleRight: title.getBoundingClientRect().right,
+          titleText: text.data,
+        };
+      });
+      expect(
+        shape.clientWidth,
+        "a barra de rolagem de 15 px está na janela"
+      ).toBe(WITH_SCROLLBAR);
+      expect(shape.titleText).toBe("Início");
+      expect(shape.lines, "uma linha só").toBe(1);
+      expect(shape.scrollWidth, "sem rolagem horizontal").toBeLessThanOrEqual(
+        shape.clientWidth
+      );
+      expect(shape.titleRight).toBeLessThanOrEqual(shape.actionsLeft);
+      expect(
+        shape.actionsRight,
+        "as ações descem, não saem da janela"
+      ).toBeLessThanOrEqual(shape.clientWidth);
+      expect(
+        shape.noteTop,
+        "a linha de apoio fica abaixo das ações"
+      ).toBeGreaterThanOrEqual(shape.actionsBottom);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
   });
 }
 
