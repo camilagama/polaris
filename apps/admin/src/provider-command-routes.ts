@@ -11,7 +11,7 @@ import type {
   RefundOutcome,
 } from "./provider-commands";
 import { InvalidOperatorReasonError } from "./provider-commands";
-import { readBody, sameOrigin, UUID } from "./support-routes";
+import { readBody, sameOrigin, UUID } from "./route-guards";
 
 /**
  * The operator's provider commands (ADR 0105), two JSON routes under an open support case. The store is always the
