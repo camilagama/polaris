@@ -422,6 +422,7 @@ interface ReadContext {
  * What a reading with no sale says. "ainda" only for the period still open at its end (today at rest); a reading on a
  * day already gone is of a closed one. A day read before the first sale of a month that has sales says only what is
  * true of the day: the dates beside it give the reach, and "no período" would deny the sales the card itself counts.
+ * The Resultado, whose period is any range and has no returns-only reading, passes `onlyReturns = false`.
  */
 export function noSalesText(
   open: boolean,

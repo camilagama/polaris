@@ -44,6 +44,10 @@ describe("kpiSeries", () => {
     expect(series.ticket).toEqual([0, 0]);
   });
 
+  it("draws a result still unsummed as zero when it is known", () => {
+    expect(kpiSeries([sum(1, 1000n, null)], true).result).toEqual([0]);
+  });
+
   it("gives an empty series for no days", () => {
     expect(kpiSeries([], true)).toEqual({ result: [], sales: [], ticket: [] });
   });
@@ -62,6 +66,14 @@ describe("noSalesText", () => {
 
   it("says no sales in the period when the closed period has none", () => {
     expect(noSalesText(false, false, false)).toBe(NO_SALES_IN_PERIOD);
+  });
+
+  it("keeps the open period ahead of the day read before the first sale", () => {
+    expect(noSalesText(true, false, true)).toBe("Nenhuma venda ainda");
+  });
+
+  it("says only returns when the period has no sale but has returns", () => {
+    expect(noSalesText(false, true, false)).toBe("Só devoluções no período");
   });
 
   it("says still none while the period is open", () => {
