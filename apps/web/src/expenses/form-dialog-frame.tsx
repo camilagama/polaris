@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Dialog, DialogContent } from "@/ui/dialog";
 import type { useFormDialog } from "./use-form-dialog";
 
-/** The dialog that holds a form of Despesas: a click outside never closes it, so what was typed is not lost by a stray touch. */
+/** The dialog that holds a form opened by `useFormDialog`: a click outside never closes it, so what was typed is not lost by a stray touch. */
 export function FormDialogFrame({
   children,
   form,
