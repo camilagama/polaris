@@ -5,6 +5,7 @@ import { hasControlCharacter, labelName, storeNameInList } from "../dom";
 import { focusAdded } from "../focus-added";
 import { brasiliaMomentText, caseKindText } from "../format";
 import { createNotice } from "../notice";
+import { readStoreById } from "../store-by-id";
 import type {
   OrganizationPage,
   OrganizationSummary,
@@ -240,16 +241,11 @@ export function casesView(tools: ScreenTools): HTMLElement {
     if (name === undefined) {
       const mine = searchTurn;
       const target = store;
-      const found = await api.get<OrganizationPage>(
-        `/api/organizations?${new URLSearchParams({ limit: "1", query: store }).toString()}`
-      );
+      const found = await readStoreById(api, store);
       if (mine !== searchTurn || target !== store) {
         return;
       }
-      name =
-        found.ok && Array.isArray(found.data?.organizations)
-          ? found.data.organizations.find((item) => item.id === store)?.name
-          : undefined;
+      name = found.kind === "found" ? found.name : undefined;
     }
     if (name !== undefined) {
       storeInput.value = name;

@@ -10,11 +10,8 @@ import {
   REQUESTER_KINDS,
 } from "../privacy";
 import { writeMayHaveHappened } from "../refusal";
-import type {
-  OpenedPrivacyCase,
-  OrganizationPage,
-  OrganizationSummary,
-} from "../types";
+import { readStoreById } from "../store-by-id";
+import type { OpenedPrivacyCase, OrganizationSummary } from "../types";
 import { organizationsView } from "./organizations";
 import {
   choiceField,
@@ -298,27 +295,21 @@ export function privacyNewView(tools: ScreenTools): HTMLElement {
 
   /** The chosen store's name, by its exact ID (the search, not audited); the case is opened by the ID all the same. */
   async function readName(id: string) {
-    const parameters = new URLSearchParams({ limit: "1", query: id });
-    const answer = await api.get<OrganizationPage>(
-      `/api/organizations?${parameters.toString()}`
-    );
-    if (!answer.ok) {
+    const read = await readStoreById(api, id);
+    if (read.kind === "failed") {
       if (!submitted) {
-        notice.readFailed(PROBLEM_TEXT[answer.problem]);
+        notice.readFailed(PROBLEM_TEXT[read.problem]);
       }
       return;
     }
-    const found = Array.isArray(answer.data?.organizations)
-      ? answer.data.organizations.find((item) => item.id === id)
-      : undefined;
-    if (found === undefined) {
+    if (read.kind === "missing") {
       if (!submitted) {
         notice.readFailed("Esta loja não foi encontrada.");
       }
       return;
     }
     if (chosen?.id === id) {
-      choose({ id, name: found.name });
+      choose({ id, name: read.name });
     }
   }
 
