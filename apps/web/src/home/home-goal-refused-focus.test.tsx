@@ -304,5 +304,14 @@ describe("Início, Meta: Tentar novamente", () => {
     expect(document.activeElement).toBe(title());
     // Only proves the focus went to the title; not duplicating it is the hook's guarantee.
     expect(focus).toHaveBeenCalledOnce();
+
+    act(() => title().blur());
+    expect(document.activeElement).toBe(document.body);
+    go({
+      state: stateOf({ goals: { retryable: true, status: "error" } }),
+    });
+    go({ state: stateOf({ goals: { status: "loading" } }) });
+    expect(document.activeElement).toBe(document.body);
+    expect(focus).toHaveBeenCalledOnce();
   });
 });
