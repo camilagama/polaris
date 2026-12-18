@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Connection } from "../lib/connection";
 import { StaticOrganizationProvider } from "../lib/current-organization";
 import { planRead } from "../lib/plan-read";
 import { SubscriptionPage } from "./subscription-page";
@@ -34,17 +35,26 @@ const connection = vi.hoisted(() => {
 
 vi.mock("../lib/connection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/connection")>()),
-  createConnection: () => ({
-    fetch: vi.fn(),
-    isOnline: () => connection.state.online,
-    probeNow: vi.fn(),
-    subscribe: (listener: () => void) => {
-      connection.listeners.add(listener);
-      return () => {
-        connection.listeners.delete(listener);
-      };
-    },
-  }),
+  createConnection: () =>
+    ({
+      attach: () => () => undefined,
+      fetch: vi.fn(),
+      getSnapshot: () => ({
+        since: 0,
+        state: connection.state.online ? "online" : "offline",
+      }),
+      isOnline: () => connection.state.online,
+      isServerFailing: () => false,
+      mayRetryRead: () => true,
+      probeNow: vi.fn(),
+      subscribe: (listener: () => void) => {
+        connection.listeners.add(listener);
+        return () => {
+          connection.listeners.delete(listener);
+        };
+      },
+      takeRetryAfterMs: () => null,
+    }) satisfies Connection,
 }));
 vi.mock("../app-shell/signed-in-email", () => ({
   useSignedInUser: () => ({ email: null, name: null }),

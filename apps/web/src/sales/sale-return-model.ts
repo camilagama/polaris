@@ -1,4 +1,5 @@
 import type { PolarisRpcClient, SaleDetailReadModel } from "@polaris/contracts";
+import { ATTEMPT_REUSED_TEXT } from "../lib/attempt-reused-text";
 import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
 import { NO_REASON_TEXT, UNKNOWN_REASON_TEXT } from "../lib/reason-text";
@@ -341,8 +342,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
     "sale_return_command_conflict",
     {
       discardAttempt: true,
-      message:
-        "Esta tentativa já tinha sido usada com outro conteúdo. Uma nova tentativa será criada automaticamente; revise e confirme de novo.",
+      message: ATTEMPT_REUSED_TEXT,
     },
   ],
   [
