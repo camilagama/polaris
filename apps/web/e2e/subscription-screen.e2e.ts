@@ -340,6 +340,114 @@ for (const width of [360, 1280]) {
   }
 }
 
+const NUMBER_FIGURE_TOLERANCE = 1;
+
+const measureUsageLines = (page: Page) =>
+  page.locator("[data-usage-lines] > div").evaluateAll((elements) =>
+    elements.map((element) => {
+      const figure = element.querySelector(
+        "p:nth-of-type(2) > span:first-child"
+      );
+      const badge = element.querySelector('[data-slot="badge"]');
+      const figureBox = figure?.getBoundingClientRect();
+      const badgeBox = badge?.getBoundingClientRect();
+      if (!figureBox) {
+        throw new Error("the usage line has no number");
+      }
+      return {
+        badge: badgeBox
+          ? {
+              bottom: badgeBox.bottom,
+              right: badgeBox.right,
+              top: badgeBox.top,
+            }
+          : null,
+        figure: {
+          left: figureBox.left,
+          right: figureBox.right,
+          top: figureBox.top,
+        },
+      };
+    })
+  );
+
+for (const width of [360, 1280]) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`com a linha de metas acima do limite, os três números terminam na mesma borda e o selo fica antes do número a ${width} px, tema ${scheme === "light" ? "claro" : "escuro"}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ height: 800, width });
+      await openScreen(page, {
+        plans: [{ ...ACTIVE, usage: { goals: 4, images: 12, variants: 38 } }],
+      });
+      await expect(
+        page.getByRole("progressbar", {
+          name: "Metas em andamento: 4 de 3, acima do limite",
+        })
+      ).toBeVisible();
+      await expect(page.locator("[data-usage-lines] > div")).toHaveCount(3);
+      const [first, second, over] = await measureUsageLines(page);
+      if (!(first && second && over?.badge)) {
+        throw new Error("the lines have no box");
+      }
+      expect(
+        Math.abs(second.figure.right - first.figure.right)
+      ).toBeLessThanOrEqual(NUMBER_FIGURE_TOLERANCE);
+      expect(
+        Math.abs(over.figure.right - first.figure.right)
+      ).toBeLessThanOrEqual(NUMBER_FIGURE_TOLERANCE);
+      const besideTheNumber =
+        over.badge.right <= over.figure.left + NUMBER_FIGURE_TOLERANCE;
+      const aboveTheNumber =
+        over.badge.bottom <= over.figure.top + NUMBER_FIGURE_TOLERANCE;
+      expect(besideTheNumber || aboveTheNumber).toBe(true);
+    });
+  }
+}
+
+const LONG_FIGURE_CASES = [
+  { limit: 2000, status: "no limite", used: 2000, width: 640 },
+  { limit: 2000, status: "acima do limite", used: 2500, width: 320 },
+] as const;
+
+for (const { limit, status, used, width } of LONG_FIGURE_CASES) {
+  test(`com o número comprido "${used.toLocaleString("pt-BR")} de ${limit.toLocaleString("pt-BR")}" ${status}, o selo sobe para a linha de cima e o número fica embaixo, na mesma borda, a ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width });
+    await openScreen(page, {
+      plans: [
+        {
+          ...ACTIVE,
+          limits: { goals: limit, images: 5000, variants: 2000 },
+          usage: { goals: used, images: 12, variants: 38 },
+        },
+      ],
+    });
+    await expect(
+      page.getByRole("progressbar", {
+        name: `Metas em andamento: ${used.toLocaleString("pt-BR")} de ${limit.toLocaleString("pt-BR")}, ${status}`,
+      })
+    ).toBeVisible();
+    await expect(page.locator("[data-usage-lines] > div")).toHaveCount(3);
+    const [first, , long] = await measureUsageLines(page);
+    if (!(first && long?.badge)) {
+      throw new Error("the lines have no box");
+    }
+    expect(long.badge.bottom).toBeLessThanOrEqual(
+      long.figure.top + NUMBER_FIGURE_TOLERANCE
+    );
+    expect(long.badge.top).toBeLessThan(long.figure.top);
+    expect(
+      Math.abs(long.figure.right - first.figure.right)
+    ).toBeLessThanOrEqual(NUMBER_FIGURE_TOLERANCE);
+    expect(long.badge.right).toBeLessThanOrEqual(
+      long.figure.right + NUMBER_FIGURE_TOLERANCE
+    );
+  });
+}
+
 test("Free com o teste: plano, uso, oferta com o mensal marcado e o anual em destaque, e o preço antes do botão (AS-9, AS-11, AS-12, AS-14)", async ({
   page,
 }) => {

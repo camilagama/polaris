@@ -1,12 +1,8 @@
 import { Money as DomainMoney } from "@polaris/domain/money/money";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
-import {
-  CHART_CONNECTION_BACK,
-  useReconnectNotice,
-} from "@/lib/use-reconnect-notice";
 import { cn } from "@/lib/utils";
 import { BlockSkeleton } from "@/ui/block-skeleton";
+import { ChartFailedNote } from "@/ui/chart-failed";
 import { ChartDataTable } from "@/ui/charts/chart-data-table";
 import {
   EXTRA_HEIGHT,
@@ -15,7 +11,6 @@ import {
 } from "@/ui/charts/on-demand";
 import { EmptyState } from "@/ui/empty-state";
 import { MoneyText } from "@/ui/hidden-values";
-import { RetryButton } from "@/ui/retry-button";
 import { TotalSkeleton } from "@/ui/skeleton";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
@@ -30,7 +25,6 @@ import {
   type ResultSeries,
   resultSeries,
 } from "../dashboard/result-series";
-import { useConnectionOnline } from "../lib/browser-connection";
 import { formatBrlAmount } from "../lib/format";
 import {
   MASKED_MONEY,
@@ -94,34 +88,12 @@ const spokenMasked = () => MASKED_SPOKEN;
 const noAxis = () => "";
 const NO_SALE = <EmptyState afterRead bare title={`${NO_SALES_IN_PERIOD}.`} />;
 
-/** The Início has no form: loading the page again is the way to ask for the chunk once more. */
-function reloadPage() {
-  window.location.reload();
-}
-
 export function ChartFailed() {
-  const online = useConnectionOnline();
-  const { onBlur, onFocus, title } =
-    useFocusTitleWhenGone<HTMLParagraphElement>(online);
-  const reconnected = useReconnectNotice(online, CHART_CONNECTION_BACK);
   return (
-    <div className="grid justify-items-start gap-2">
-      <p
-        className={cn(SUPPORT_CLASS, "focus-ring rounded-sm")}
-        ref={title}
-        tabIndex={-1}
-      >
-        {online
-          ? "O gráfico não abriu."
-          : "O gráfico abre quando a conexão voltar. Os números estão abaixo."}
-      </p>
-      {online ? (
-        <RetryButton onBlur={onBlur} onClick={reloadPage} onFocus={onFocus} />
-      ) : null}
-      <p className="sr-only" role="status">
-        {reconnected}
-      </p>
-    </div>
+    <ChartFailedNote
+      failedText="O gráfico não abriu."
+      offlineText="O gráfico abre quando a conexão voltar. Os números estão abaixo."
+    />
   );
 }
 

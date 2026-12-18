@@ -51,6 +51,7 @@ import {
   CardTitle,
 } from "@/ui/card";
 import { OnDemandRingChart, OnDemandSparkline } from "@/ui/charts/on-demand";
+import { ChartFailedNote } from "@/ui/chart-failed";
 import { CheckableOption } from "@/ui/checkable-option";
 import { Checkbox } from "@/ui/checkbox";
 import {
@@ -1703,6 +1704,10 @@ export function UiGallery() {
             <div>
               <RetryButton onClick={noop} />
             </div>
+            <ChartFailedNote
+              failedText="O gráfico não abriu."
+              offlineText="O gráfico abre quando a conexão voltar."
+            />
             <p aria-live="polite" className={`min-h-5 ${SUPPORT_CLASS}`}>
               <SlowReadNote announce={false} />
             </p>

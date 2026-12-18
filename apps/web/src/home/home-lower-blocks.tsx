@@ -1,38 +1,5 @@
-import { useLayoutEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-
-/**
- * The cell of a block, which keeps while `keep` the height it had the last time it was measured with figures
- * (`measure`). It is the cell itself that holds the height (`KeptHeight` would add a box between the cell and the
- * block, one that does not shrink below its content like the cell does).
- */
-function LowerCell({
-  children,
-  keep,
-  measure,
-}: {
-  children: React.ReactNode;
-  keep: boolean;
-  measure: boolean;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const last = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    if (measure && !keep && box.current) {
-      last.current = box.current.offsetHeight;
-    }
-  });
-  const height = keep ? last.current : null;
-  return (
-    <div
-      className="grid min-w-0"
-      ref={box}
-      style={height ? { minHeight: height } : undefined}
-    >
-      {children}
-    </div>
-  );
-}
+import { KeptHeight } from "./home-parts";
 
 /**
  * One row of the lower blocks: the cards of a pair stand side by side from 960 px of content and stretch to one height.
@@ -58,9 +25,14 @@ function LowerRow({
       {...(pair ? { "data-pair": "" } : {})}
     >
       {children.map(([key, node]) => (
-        <LowerCell keep={keep} key={key} measure={measure}>
+        <KeptHeight
+          className="grid min-w-0"
+          keep={keep}
+          key={key}
+          measure={measure}
+        >
           {node}
-        </LowerCell>
+        </KeptHeight>
       ))}
     </div>
   );
