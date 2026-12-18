@@ -88,22 +88,20 @@ function rpcError(
 }
 
 describe("planHeadline", () => {
-  it("says Free with the variants in use", () => {
+  it("says Free with no support line, since the usage lines already say the variants", () => {
     expect(planHeadline(plan(), NOW)).toEqual({
       badge: null,
-      support: "Você usa 38 de 50 variantes.",
+      support: null,
       title: "Plano Free",
     });
   });
 
-  it("writes the variants of a store with thousands with the dot", () => {
+  it("has no support line for Free with thousands of variants", () => {
     const view = plan({
       limits: { goals: 1, images: 30, variants: 2000 },
       usage: { goals: 0, images: 0, variants: 1234 },
     });
-    expect(planHeadline(view, NOW).support).toBe(
-      "Você usa 1.234 de 2.000 variantes."
-    );
+    expect(planHeadline(view, NOW).support).toBeNull();
   });
 
   it("has no support line when variants are unlimited", () => {
