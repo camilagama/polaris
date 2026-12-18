@@ -1090,9 +1090,6 @@ const measureUnderTabs = (page: Page) =>
     const row = document
       .querySelector("#payment-archived")
       ?.closest("div.justify-between");
-    const heading = [...document.querySelectorAll("h1, h2")].find(
-      (element) => element.textContent === "Formas de receber"
-    );
     return {
       gap:
         row && tabs
@@ -1101,7 +1098,6 @@ const measureUnderTabs = (page: Page) =>
                 tabs.getBoundingClientRect().bottom
             )
           : null,
-      headingHeight: Math.round(heading?.getBoundingClientRect().height ?? 0),
     };
   });
 
@@ -1129,7 +1125,9 @@ for (const width of [1280, 760]) {
       ).toBeVisible();
       const measured = await measureUnderTabs(page);
       expect(measured.gap).toBe(TAB_ROW_GAP);
-      expect(measured.headingHeight).toBeLessThanOrEqual(1);
+      const heading = await title(page).boundingBox();
+      expect(heading).not.toBeNull();
+      expect(heading?.height).toBeLessThanOrEqual(1);
     });
   }
 }

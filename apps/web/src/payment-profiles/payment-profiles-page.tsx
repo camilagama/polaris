@@ -584,7 +584,7 @@ export function PaymentProfilesPage() {
   return (
     <div ref={rootRef}>
       <div className="grid gap-4">
-        {/* from 760 px the title is only for a screen reader: a box here would add a second 16 px gap to the page grid */}
+        {/* in the tab, from 760 px, the title is only for a screen reader: a box here would add a second 16 px gap to the page grid */}
         <header className={phone ? "grid gap-1" : "contents"}>
           <TitleLine action={phone ? newButton : undefined} tabNamesIt={!phone}>
             <ScreenTitle ref={retryFocus.title} tabIndex={-1}>
