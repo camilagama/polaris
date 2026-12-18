@@ -107,7 +107,7 @@ export function CancelLink() {
       aria-label={changeCancelLabel(ACCOUNT_LABEL)}
       className="w-full md:w-fit"
       href={ACCOUNT_HREF}
-      size="lg"
+      size="xl"
       variant="outline"
     >
       {CHANGE_CANCEL}
