@@ -334,7 +334,7 @@ const CUSTOMERS_PAGE_SIZE = 50;
 
 type Read<T> = { data: T; ok: true } | ApiFailure;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 

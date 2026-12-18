@@ -52,6 +52,42 @@ export function hasConstraint(error: unknown, constraint: string): boolean {
   return false;
 }
 
+/**
+ * True when one error along the causes carries this SQLSTATE and, on that same error, one of these constraint names.
+ * The code alone is not enough (23505 and 23503 name many constraints) and the constraint alone does not say which
+ * kind of violation it was.
+ */
+export function violated(
+  error: unknown,
+  state: string,
+  constraints: string | readonly string[]
+): boolean {
+  const names = typeof constraints === "string" ? [constraints] : constraints;
+  const seen = new Set<object>();
+  let current: unknown = error;
+  while (
+    typeof current === "object" &&
+    current !== null &&
+    !seen.has(current)
+  ) {
+    seen.add(current);
+    const candidate = current as {
+      cause?: unknown;
+      code?: unknown;
+      constraint?: unknown;
+    };
+    if (
+      candidate.code === state &&
+      typeof candidate.constraint === "string" &&
+      names.includes(candidate.constraint)
+    ) {
+      return true;
+    }
+    current = candidate.cause;
+  }
+  return false;
+}
+
 /** The SQLSTATE of the error or of the first of its causes that has one. */
 export function sqlStateOf(error: unknown): string | undefined {
   const visited = new Set<object>();

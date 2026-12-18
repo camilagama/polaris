@@ -13,6 +13,7 @@ import {
 } from "@polaris/domain/customers/customer";
 import { isUuid } from "@polaris/domain/ids/uuid";
 import { and, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { violated } from "./database-refusal";
 import { recordDeletionLedgerEntry } from "./deletion-ledger";
 import {
   discountShareCents,
@@ -56,31 +57,6 @@ export class CustomerIdConflictError extends Error {
     super("customer_id_conflict", options);
     this.name = "CustomerIdConflictError";
   }
-}
-
-function isCustomerIdConflict(error: unknown): boolean {
-  const seen = new Set<object>();
-  let current: unknown = error;
-  while (
-    typeof current === "object" &&
-    current !== null &&
-    !seen.has(current)
-  ) {
-    seen.add(current);
-    const candidate = current as {
-      cause?: unknown;
-      code?: unknown;
-      constraint?: unknown;
-    };
-    if (
-      candidate.code === "23505" &&
-      candidate.constraint === "customers_pkey"
-    ) {
-      return true;
-    }
-    current = candidate.cause;
-  }
-  return false;
 }
 
 export interface UpdateCustomerInput
@@ -396,7 +372,7 @@ export async function createCustomer(
         .returning()
     );
   } catch (error) {
-    if (isCustomerIdConflict(error)) {
+    if (violated(error, "23505", "customers_pkey")) {
       // biome-ignore lint/style/useErrorCause: the cause is passed in the options object.
       throw new CustomerIdConflictError({ cause: error });
     }

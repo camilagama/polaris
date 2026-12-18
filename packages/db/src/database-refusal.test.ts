@@ -4,6 +4,7 @@ import {
   hasConstraint,
   raised,
   sqlStateOf,
+  violated,
 } from "./database-refusal";
 
 interface Wrapped {
@@ -317,5 +318,80 @@ describe("detailOf", () => {
     expect(detailOf(null)).toBeUndefined();
     expect(detailOf("version=3")).toBeUndefined();
     expect(detailOf(undefined)).toBeUndefined();
+  });
+});
+
+describe("violated", () => {
+  it("is true when the SQLSTATE and the constraint are both the ones asked for, down the causes", () => {
+    const error = wrapped({
+      cause: wrapped({
+        cause: wrapped({ code: "23505", constraint: "customers_pkey" }),
+        message: "driver",
+      }),
+      message: "Failed query",
+    });
+
+    expect(violated(error, "23505", "customers_pkey")).toBe(true);
+  });
+
+  it("is true for a constraint that is in the list", () => {
+    const error = wrapped({
+      cause: wrapped({ code: "23505", constraint: "product_variants_pkey" }),
+    });
+
+    expect(
+      violated(error, "23505", ["products_pkey", "product_variants_pkey"])
+    ).toBe(true);
+  });
+
+  it("is false when the constraint is right but the SQLSTATE is another (23503 against 23505)", () => {
+    const error = wrapped({
+      cause: wrapped({ code: "23503", constraint: "customers_pkey" }),
+    });
+
+    expect(violated(error, "23505", "customers_pkey")).toBe(false);
+    expect(violated(error, "23505", ["customers_pkey"])).toBe(false);
+  });
+
+  it("is false when the SQLSTATE is right but the constraint is not in the list", () => {
+    const error = wrapped({
+      cause: wrapped({ code: "23505", constraint: "customers_email_key" }),
+    });
+
+    expect(violated(error, "23505", "customers_pkey")).toBe(false);
+    expect(violated(error, "23505", ["products_pkey", "customers_pkey"])).toBe(
+      false
+    );
+  });
+
+  it("does not pair the SQLSTATE of one error with the constraint of another", () => {
+    const error = wrapped({
+      cause: wrapped({ constraint: "customers_pkey" }),
+      code: "23505",
+    });
+
+    expect(violated(error, "23505", "customers_pkey")).toBe(false);
+  });
+
+  it("is false for an empty list and for an error without a constraint", () => {
+    expect(
+      violated(wrapped({ code: "23505", constraint: "a" }), "23505", [])
+    ).toBe(false);
+    expect(violated(wrapped({ code: "23505" }), "23505", "a")).toBe(false);
+  });
+
+  it("is false, without hanging, when the causes loop back", () => {
+    const error = cycle(
+      { code: "23503", constraint: "customers_email_key" },
+      { code: "23505", constraint: "customers_phone_key" }
+    );
+
+    expect(violated(error, "23505", "customers_pkey")).toBe(false);
+  });
+
+  it("is false for null, a string and undefined", () => {
+    expect(violated(null, "23505", "customers_pkey")).toBe(false);
+    expect(violated("23505", "23505", "customers_pkey")).toBe(false);
+    expect(violated(undefined, "23505", "customers_pkey")).toBe(false);
   });
 });
