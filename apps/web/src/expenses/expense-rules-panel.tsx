@@ -16,7 +16,6 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Block } from "@/ui/block";
 import { FactLine } from "@/ui/fact-line";
-import { Dialog, DialogContent } from "@/ui/dialog";
 import { DropdownMenuItem } from "@/ui/dropdown-menu";
 import { ListBlock } from "@/ui/list-block";
 import { Money } from "@/ui/money";
@@ -44,6 +43,7 @@ import {
 } from "./expense-rule-model";
 import { type CommandOutcome, useCommandRunner } from "./use-command-runner";
 import { type ExpenseRulesState, useExpenseRules } from "./use-expense-rules";
+import { FormDialogFrame } from "./form-dialog-frame";
 import { useFormDialog } from "./use-form-dialog";
 import { ResultAlert } from "@/ui/result-notice";
 
@@ -460,23 +460,21 @@ export function ExpenseRulesPanel({
           Nova despesa recorrente
         </Button>
       </div>
-      <Dialog disablePointerDismissal {...form.dialog}>
-        <DialogContent finalFocus={form.finalFocus} layout="form">
-          <ExpenseRuleForm
-            categories={categories}
-            disabled={busy !== null}
-            editing={editing}
-            feedback={feedback?.kind === "error" ? feedback : null}
-            key={form.formKey}
-            keptDraft={form.keptDraft}
-            onCancel={closeForm}
-            onDraftChange={form.onDraftChange}
-            onSave={handleSave}
-            saving={isSaving}
-            today={today}
-          />
-        </DialogContent>
-      </Dialog>
+      <FormDialogFrame form={form}>
+        <ExpenseRuleForm
+          categories={categories}
+          disabled={busy !== null}
+          editing={editing}
+          feedback={feedback?.kind === "error" ? feedback : null}
+          key={form.formKey}
+          keptDraft={form.keptDraft}
+          onCancel={closeForm}
+          onDraftChange={form.onDraftChange}
+          onSave={handleSave}
+          saving={isSaving}
+          today={today}
+        />
+      </FormDialogFrame>
       <RuleList
         busyKey={busy}
         onEdit={openForm}
