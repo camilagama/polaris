@@ -54,6 +54,7 @@ import {
   rpcErrorCode,
   rpcErrorReason,
 } from "../lib/rpc-error";
+import { toIsoDate } from "../ui/date-values";
 import {
   centsOfMoney,
   fieldTextOfCents,
@@ -3326,8 +3327,7 @@ export function localDay(instant: string): string {
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return toIsoDate(date);
 }
 
 /**
