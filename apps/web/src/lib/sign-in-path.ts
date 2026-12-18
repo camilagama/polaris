@@ -26,7 +26,7 @@ function encodeAll(value: string): string {
 }
 
 /** For the address bar: a slash needs no escape in a query value, and it keeps `voltar=/devices` readable. */
-function encodeForAddress(value: string): string {
+export function encodeForAddress(value: string): string {
   return encodeURIComponent(value).replace(/%2F/gi, "/");
 }
 
