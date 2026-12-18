@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { createListenerSet } from "./listener-set";
 import { normalizePathname } from "./pathname";
 import { parseReturnPath } from "./return-path";
+import { encodeForAddress } from "./sign-in-path";
 
 /** The acceptance screen: outside the shell, like the sign-in screen and the legal pages (ADR 0100). */
 const LEGAL_ACCEPTANCE_PATH = "/aceite";
@@ -13,11 +14,6 @@ const CHANNEL_NAME = "polaris:legal-acceptance";
 
 export function isLegalAcceptancePath(pathname: string): boolean {
   return normalizePathname(pathname) === LEGAL_ACCEPTANCE_PATH;
-}
-
-/** For the address bar: a slash needs no escape in a query value, and it keeps `voltar=/sales` readable. */
-function encodeForAddress(value: string): string {
-  return encodeURIComponent(value).replace(/%2F/gi, "/");
 }
 
 /**

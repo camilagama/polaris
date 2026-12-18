@@ -233,6 +233,28 @@ describe("the dialog of a new category", () => {
     ).toBe("Acessórios");
   });
 
+  it("keeps the dialog open and the name typed on a click outside of it", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Nenhuma categoria ativa.");
+
+    const dialog = await openNewDialog(user);
+    await user.type(
+      within(dialog).getByRole("textbox", { name: NAME_FIELD }),
+      "Acessórios"
+    );
+    await user.click(document.body);
+
+    const stillOpen = screen.getByRole("dialog", { name: NEW_BUTTON });
+    expect(
+      (
+        within(stillOpen).getByRole("textbox", {
+          name: NAME_FIELD,
+        }) as HTMLInputElement
+      ).value
+    ).toBe("Acessórios");
+  });
+
   it("throws what was typed away with 'Cancelar'", async () => {
     const user = userEvent.setup();
     renderPage();

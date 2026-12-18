@@ -2,12 +2,12 @@ import type { CategoryReadModel } from "@polaris/contracts";
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/button";
-import { Dialog, DialogContent } from "@/ui/dialog";
 import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { HelpTip } from "@/ui/help-tip";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
+import { FormDialogFrame } from "../expenses/form-dialog-frame";
 import { categoryFormOrigin, useFormDialog } from "../expenses/use-form-dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
@@ -317,21 +317,19 @@ export function CategoriesPage() {
           </Button>
         ) : null}
       </div>
-      <Dialog disablePointerDismissal {...form.dialog}>
-        <DialogContent finalFocus={form.finalFocus} layout="form">
-          <CategoryForm
-            disabled={pendingAction !== null}
-            editing={editing}
-            feedback={formError}
-            keptDraft={form.keptDraft}
-            key={form.formKey}
-            onCancel={closeForm}
-            onDraftChange={form.onDraftChange}
-            onSave={handleSave}
-            saving={savingForm}
-          />
-        </DialogContent>
-      </Dialog>
+      <FormDialogFrame form={form}>
+        <CategoryForm
+          disabled={pendingAction !== null}
+          editing={editing}
+          feedback={formError}
+          keptDraft={form.keptDraft}
+          key={form.formKey}
+          onCancel={closeForm}
+          onDraftChange={form.onDraftChange}
+          onSave={handleSave}
+          saving={savingForm}
+        />
+      </FormDialogFrame>
       {loadError ? (
         <LoadErrorNotice
           message={loadError}

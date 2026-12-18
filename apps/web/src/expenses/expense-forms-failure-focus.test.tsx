@@ -11,7 +11,7 @@ import { SAVING_TEXT } from "../lib/save-text";
 import { ExpenseCategoryForm } from "./expense-category-form";
 import type { ExpenseAction } from "./expense-errors";
 import { ExpenseForm } from "./expense-form";
-import { useFeedbackFocus } from "./feedback-focus";
+import { useRefusalNoticeFocus } from "./feedback-focus";
 import { ExpenseRuleForm } from "./expense-rule-form";
 import { type Feedback, useCommandRunner } from "./use-command-runner";
 
@@ -439,7 +439,7 @@ describe("o que fica como estava", () => {
 });
 
 function ClosingNotice() {
-  const notice = useFeedbackFocus({ kind: "error", text: "Recusou." });
+  const notice = useRefusalNoticeFocus({ kind: "error", text: "Recusou." });
   return (
     <div data-closed="" data-testid="closing">
       <div ref={notice} role="alert" tabIndex={-1}>
@@ -449,7 +449,7 @@ function ClosingNotice() {
   );
 }
 
-describe("useFeedbackFocus", () => {
+describe("useRefusalNoticeFocus", () => {
   it("deixa em paz o aviso de um diálogo que está fechando", async () => {
     render(<ClosingNotice />);
 
