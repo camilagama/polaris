@@ -327,7 +327,7 @@ describe("confirmation step", () => {
       editReturned(editRestocked(s, 0, "1"), 0, "1")
     );
     expect(returnReview(state)?.totalsText).toBe(
-      "Total: 1 devolvida · 1 volta ao estoque · 0 não voltam (por exemplo, com defeito)."
+      "Total: 1\u00a0devolvida · 1\u00a0volta ao estoque · 0\u00a0não voltam (por exemplo, com defeito)."
     );
   });
 
@@ -336,10 +336,10 @@ describe("confirmation step", () => {
     expect(state.step).toBe("confirming");
     const review = returnReview(state);
     expect(review?.lines[0]?.text).toBe(
-      "Camiseta — Azul: 2 devolvidas, 1 volta ao estoque"
+      "Camiseta — Azul: 2\u00a0devolvidas, 1\u00a0volta ao estoque"
     );
     expect(review?.totalsText).toBe(
-      "Total: 2 devolvidas · 1 volta ao estoque · 1 não volta (por exemplo, com defeito)."
+      "Total: 2\u00a0devolvidas · 1\u00a0volta ao estoque · 1\u00a0não volta (por exemplo, com defeito)."
     );
     expect(review?.totalsText).not.toContain("reembolso");
     expect(review?.reasonText).toBe("Sem motivo informado");
@@ -358,7 +358,7 @@ describe("confirmation step", () => {
       editReturned(editRestocked(s, 0, "1"), 0, "1")
     );
     expect(returnReview(state)?.lines[0]?.text).toBe(
-      "Camiseta — Azul: 1 devolvida, 1 volta ao estoque"
+      "Camiseta — Azul: 1\u00a0devolvida, 1\u00a0volta ao estoque"
     );
   });
 
@@ -375,10 +375,10 @@ describe("confirmation step", () => {
     );
     const review = returnReview(state);
     expect(review?.totalsText).toBe(
-      "Total: 1 devolvida · nenhuma volta ao estoque · 1 não volta (por exemplo, com defeito)."
+      "Total: 1\u00a0devolvida · nenhuma volta ao estoque · 1\u00a0não volta (por exemplo, com defeito)."
     );
     expect(review?.lines[0]?.text).toBe(
-      "Camiseta — Azul: 1 devolvida, nenhuma volta ao estoque"
+      "Camiseta — Azul: 1\u00a0devolvida, nenhuma volta ao estoque"
     );
   });
 
@@ -387,13 +387,13 @@ describe("confirmation step", () => {
       confirming((s) => editReturned(editRestocked(s, 0, "2"), 0, "2"))
     );
     expect(two?.lines[0]?.text).toBe(
-      "Camiseta — Azul: 2 devolvidas, 2 voltam ao estoque"
+      "Camiseta — Azul: 2\u00a0devolvidas, 2\u00a0voltam ao estoque"
     );
     const one = returnReview(
       confirming((s) => editReturned(editRestocked(s, 0, "1"), 0, "2"))
     );
     expect(one?.lines[0]?.text).toBe(
-      "Camiseta — Azul: 2 devolvidas, 1 volta ao estoque"
+      "Camiseta — Azul: 2\u00a0devolvidas, 1\u00a0volta ao estoque"
     );
   });
 });
@@ -431,10 +431,10 @@ describe("quantities of 1.234 or more", () => {
     );
     const review = returnReview(state);
     expect(review?.lines[0]?.text).toBe(
-      "Camiseta — Azul: 1.234 devolvidas, 1.200 voltam ao estoque"
+      "Camiseta — Azul: 1.234\u00a0devolvidas, 1.200\u00a0voltam ao estoque"
     );
     expect(review?.totalsText).toContain(
-      "Total: 1.234 devolvidas · 1.200 voltam ao estoque · 34 não voltam"
+      "Total: 1.234\u00a0devolvidas · 1.200\u00a0voltam ao estoque · 34\u00a0não voltam"
     );
   });
 
