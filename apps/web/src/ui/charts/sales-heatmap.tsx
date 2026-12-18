@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { MONTH_ABBREVIATIONS } from "@/lib/month-names";
 import { useMotionLevel } from "@/lib/motion-level";
 import { cn } from "@/lib/utils";
 import { HeatmapCells } from "../bklit/charts/heatmap/heatmap-cells";
@@ -70,21 +71,6 @@ const LEVELS: HeatmapLevelStyles = [
 
 /** Room for the months above and the short names of the weekdays on the left ("seg" in 11 px takes about 20 px); 2 px around for the rings. */
 const MARGIN = { bottom: 2, left: 28, right: 2, top: 16 };
-
-const MONTHS = [
-  "jan",
-  "fev",
-  "mar",
-  "abr",
-  "mai",
-  "jun",
-  "jul",
-  "ago",
-  "set",
-  "out",
-  "nov",
-  "dez",
-] as const;
 
 /** Monday, Wednesday and Friday, short as the calendar of pt-BR writes them: an initial would be "S" for two of the three. */
 const WEEKDAY_LABELS = [
@@ -252,7 +238,7 @@ function Labels({ days }: { days: readonly HeatmapDay[] }) {
     // a month that starts too close to the label before it (the first week) gives up its label
     if (first && x - (months.at(-1)?.x ?? Number.NEGATIVE_INFINITY) >= 24) {
       months.push({
-        label: MONTHS[Number(first.date.slice(5, 7)) - 1] ?? "",
+        label: MONTH_ABBREVIATIONS[Number(first.date.slice(5, 7)) - 1] ?? "",
         x,
       });
     }

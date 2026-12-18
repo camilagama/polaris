@@ -6,6 +6,7 @@ import {
 import { monthBounds, monthOfDay } from "../expenses/expense-model";
 import { isCalendarDate } from "../lib/dates";
 import { isRecord } from "../lib/is-record";
+import { monthName } from "../lib/month-names";
 import { formatRange, presetRange, type RangePreset } from "../ui/date-values";
 
 /**
@@ -138,45 +139,8 @@ export function rangeMessage(problem: RangeProblem): string {
   }
 }
 
-const MONTH_NAMES = [
-  "janeiro",
-  "fevereiro",
-  "março",
-  "abril",
-  "maio",
-  "junho",
-  "julho",
-  "agosto",
-  "setembro",
-  "outubro",
-  "novembro",
-  "dezembro",
-] as const;
-
-const MONTH_ABBREVIATIONS = [
-  "jan",
-  "fev",
-  "mar",
-  "abr",
-  "mai",
-  "jun",
-  "jul",
-  "ago",
-  "set",
-  "out",
-  "nov",
-  "dez",
-] as const;
-
-/** "janeiro" for "2026-01-15" or "2026-01". */
-export function monthName(day: string): string {
-  return MONTH_NAMES[Number(day.slice(5, 7)) - 1] ?? day;
-}
-
-/** "jan" for "2026-01-15" or "2026-01": the label of a month on the x axis (AC-7). */
-export function monthAbbreviation(day: string): string {
-  return MONTH_ABBREVIATIONS[Number(day.slice(5, 7)) - 1] ?? day;
-}
+// biome-ignore lint/performance/noBarrelFile: the importers of the period rules keep reading the month names from here while the list lives in `lib/month-names`
+export { monthAbbreviation, monthName } from "../lib/month-names";
 
 function dayOfMonth(day: string): number {
   return Number(day.slice(8, 10));
