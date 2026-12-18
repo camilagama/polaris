@@ -55,6 +55,14 @@ afterEach(() => {
 
 describe("useFeedbackFocus", () => {
   it("focuses nothing until it is called", () => {
+    expect(document.activeElement).not.toBe(notice());
+    outside().focus();
+    act(() => root.render(<Screen />));
+    expect(document.activeElement).toBe(outside());
+  });
+
+  it("does not take the focus back on a render that was not asked for", () => {
+    act(() => focus());
     outside().focus();
     act(() => root.render(<Screen />));
     expect(document.activeElement).toBe(outside());
