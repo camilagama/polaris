@@ -21,7 +21,7 @@ import { useKeptDraft } from "../lib/use-kept-draft";
 import { SelectField } from "../sales/sale-fields";
 import { ExpenseTextField } from "./expense-fields";
 import { EXPENSE_GROUP_ORDER, type ExpenseGroupKey } from "./expense-model";
-import { useFeedbackFocus } from "./feedback-focus";
+import { useRefusalNoticeFocus } from "./feedback-focus";
 import type { Feedback } from "./use-command-runner";
 import { ResultAlert } from "@/ui/result-notice";
 
@@ -85,7 +85,7 @@ export function ExpenseCategoryForm({
     onDraftChange,
   });
   const [error, setError] = useState<string | null>(null);
-  const noticeRef = useFeedbackFocus(feedback);
+  const noticeRef = useRefusalNoticeFocus(feedback);
   const online = useConnectionOnline();
 
   const handleGroup = useCallback((value: string) => {

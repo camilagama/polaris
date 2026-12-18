@@ -34,7 +34,7 @@ import {
   moneyInputText,
   validateExpenseDraft,
 } from "./expense-model";
-import { useFeedbackFocus } from "./feedback-focus";
+import { useRefusalNoticeFocus } from "./feedback-focus";
 import type { Feedback } from "./use-command-runner";
 import { ResultAlert } from "@/ui/result-notice";
 
@@ -115,7 +115,7 @@ export function ExpenseForm({
     isChanged: isExpenseDraftChanged,
   });
   const [errors, setErrors] = useState<ExpenseDraftErrors>({});
-  const noticeRef = useFeedbackFocus(feedback);
+  const noticeRef = useRefusalNoticeFocus(feedback);
   const online = useConnectionOnline();
 
   const keptCategoryId = editing?.categoryId;

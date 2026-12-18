@@ -26,7 +26,7 @@ import { DateField, SelectField } from "../sales/sale-fields";
 import { ExpenseCategorySelect, ExpenseTextField } from "./expense-fields";
 import { ExpenseFormFooter, selectableCategories } from "./expense-form-parts";
 import { EARLIEST_COMPETENCE_REASON, moneyInputText } from "./expense-model";
-import { useFeedbackFocus } from "./feedback-focus";
+import { useRefusalNoticeFocus } from "./feedback-focus";
 import type { Feedback } from "./use-command-runner";
 import {
   isRuleFrequency,
@@ -140,7 +140,7 @@ export function ExpenseRuleForm({
     onDraftChange,
   });
   const [errors, setErrors] = useState<RuleDraftErrors>({});
-  const noticeRef = useFeedbackFocus(feedback);
+  const noticeRef = useRefusalNoticeFocus(feedback);
   const online = useConnectionOnline();
 
   const keptCategoryId = editing?.categoryId;

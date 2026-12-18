@@ -11,7 +11,7 @@ import { type Feedback, isCompletedRefusal } from "./use-command-runner";
  * same turn that brings the notice: the one in a dialog that is closing is left alone, so it does not fight the focus
  * going back to what opened the dialog.
  */
-export function useFeedbackFocus(
+export function useRefusalNoticeFocus(
   feedback: Feedback | null
 ): RefObject<HTMLDivElement | null> {
   const notice = useRef<HTMLDivElement>(null);
