@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ActiveGoalCard } from "../dashboard/goal-card";
 import { formatBrlAmount, formatBrlCents } from "../lib/format";
-import { AttentionBlock } from "./home-attention";
+import { AttentionBlock, attentionLinesOf } from "./home-attention";
 import { TopProductsBlock } from "./home-figures";
 import type { Block } from "./use-home";
 
@@ -98,9 +98,11 @@ describe("Início: Precisa de ação com uma linha só", () => {
   const render = (cost: number, empty: number) =>
     renderToStaticMarkup(
       <AttentionBlock
-        refused={0}
-        soldWithoutCost={3}
-        stock={stock(cost, empty)}
+        lines={attentionLinesOf({
+          refused: 0,
+          soldWithoutCost: 3,
+          stock: stock(cost, empty),
+        })}
       />
     );
 
