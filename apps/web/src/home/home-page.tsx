@@ -64,6 +64,7 @@ import {
 } from "./home-kpi-cards";
 import { LowerBlocks } from "./home-lower-blocks";
 import {
+  type AttentionLine,
   copyLine,
   type GoalProjection,
   type GoalView,
@@ -1279,19 +1280,13 @@ function useHomeRetryFocus(state: HomeState): HomeRetryFocus {
  * own presence, and the focus events are those of the whole block.
  */
 function useAttentionFocus({
-  refused,
-  soldWithoutCost,
-  stock,
+  lines,
   title,
 }: {
-  refused: number;
-  soldWithoutCost: number | null;
-  stock: HomeState["stock"];
+  lines: AttentionLine[];
   title: RefObject<HTMLHeadingElement | null>;
 }): { onBlur: (event: FocusEvent<HTMLElement>) => void; onFocus: () => void } {
-  const present = new Set(
-    attentionLinesOf({ refused, soldWithoutCost, stock }).map((line) => line.id)
-  );
+  const present = new Set(lines.map((line) => line.id));
   const withoutStock = useFocusTitleWhenGone<HTMLHeadingElement>(
     present.has("without-stock"),
     title
@@ -1375,10 +1370,9 @@ export function HomePage() {
   const soldWithoutCost = figures
     ? figures.month.quality.itemLinesWithUnknownCost
     : null;
+  const attentionLines = attentionLinesOf({ refused, soldWithoutCost, stock });
   const attentionFocus = useAttentionFocus({
-    refused,
-    soldWithoutCost,
-    stock,
+    lines: attentionLines,
     title: retryFocus.title,
   });
   const goals = state.goals.status === "ready" ? state.goals.data : null;
@@ -1457,9 +1451,7 @@ export function HomePage() {
           onBlur: attentionFocus.onBlur,
           onFocus: attentionFocus.onFocus,
         }}
-        refused={refused}
-        soldWithoutCost={soldWithoutCost}
-        stock={stock}
+        lines={attentionLines}
       />
     );
   const attentionNotes = stockNotes(

@@ -118,7 +118,7 @@ type AttentionStock = Block<{
   withoutStock: BalancesPage;
 }>;
 
-/** The lines of the block from what the page reads: the block and the focus that follows it count the same lines. */
+/** The lines of the block from what the page reads: the page calls it once and hands the result to the block and to the focus that follows it. */
 export function attentionLinesOf({
   refused,
   soldWithoutCost,
@@ -141,24 +141,20 @@ export function attentionLinesOf({
  * "Precisa de ação" (AC-12 to AC-15), just under "Nova venda" and only when there is something to do: at most three
  * lines by priority, each a link to where it is resolved, with its icon in a square and what needs doing, with its
  * number; the cost line alone keeps its second line ("Informe para as próximas vendas."), the screen of the others says
- * what to do. One line alone is a row of navigation (`AttentionLinkRow`), two or more are the block. The device line comes from the
- * local summary and shows without the stock's reads. With nothing to do the block is not there; what the check of the
+ * what to do. The lines come ready from `attentionLinesOf`. One line alone is a row of navigation (`AttentionLinkRow`),
+ * two or more are the block. The device line comes from the local summary and shows without the stock's reads. With
+ * nothing to do the block is not there; what the check of the
  * stock says (reading, failed) is `AttentionNotes`, under
  * the KPI cards.
  */
 export function AttentionBlock({
   focus,
-  refused,
-  soldWithoutCost,
-  stock,
+  lines,
 }: {
   /** The focus events of the whole block, to know a line of it had the focus when the stock's lines left the page. */
   focus?: RetryFocus | undefined;
-  refused: number;
-  soldWithoutCost: number | null;
-  stock: AttentionStock;
+  lines: AttentionLine[];
 }) {
-  const lines = attentionLinesOf({ refused, soldWithoutCost, stock });
   if (lines.length === 0) {
     return null;
   }
