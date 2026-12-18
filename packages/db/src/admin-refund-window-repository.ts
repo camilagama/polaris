@@ -3,6 +3,7 @@ import {
   RefundWindowReadRefusedError,
 } from "@polaris/domain/admin/refund-window";
 import { BILLING_STATES } from "@polaris/domain/billing/entitlements";
+import { raised } from "./database-refusal";
 import type { AdminQueryable } from "./platform-principal-repository";
 
 /**
@@ -17,29 +18,6 @@ const REFUSAL = "refund_window_read_refused";
 const METHODS = new Set(["card", "pix_automatic"]);
 const STATES = new Set<string>(BILLING_STATES);
 const REVOCATIONS = new Set<string>(["chargeback", "refund", "won"]);
-
-/** The database error behind a driver's wrapper: its SQLSTATE and message. */
-function databaseError(
-  error: unknown
-): { code: string; message: string } | undefined {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return;
-    }
-    visited.add(current);
-    const candidate = current as {
-      cause?: unknown;
-      code?: unknown;
-      message?: unknown;
-    };
-    if (typeof candidate.code === "string" && candidate.code.length === 5) {
-      return { code: candidate.code, message: String(candidate.message) };
-    }
-    current = candidate.cause;
-  }
-}
 
 function instant(value: unknown): Date | null {
   if (value === null || value === undefined) {
@@ -69,8 +47,7 @@ export async function readRefundWindow(
     answer = rows[0]?.result as Record<string, unknown> | null | undefined;
   } catch (error: unknown) {
     // the function's own refusal only: a missing grant is a `42501` too, and that is a failure, not a refusal
-    const failure = databaseError(error);
-    if (failure?.code === ACCESS_DENIED && failure.message === REFUSAL) {
+    if (raised(error, ACCESS_DENIED, REFUSAL)) {
       // biome-ignore lint/style/useErrorCause: RefundWindowReadRefusedError forwards this cause to Error.
       throw new RefundWindowReadRefusedError({ cause: error });
     }
