@@ -36,6 +36,12 @@ import { unitsText } from "./stock-target";
 
 /** The fields of a stock command on the components of src/ui (ADR 0103), the sale screen's fields included. */
 
+const NBSP = String.fromCharCode(0xa0);
+
+/** The no-break space keeps the last two words together, so a narrow column never leaves one word alone. */
+const UNIT_COST_HINT = `Em reais, por unidade. Obrigatório: alimenta o custo${NBSP}médio.`;
+const DATE_HINT = `Dia do movimento, no horário da${NBSP}loja.`;
+
 const FIELD_SUFFIX: Readonly<Record<StockFieldName, string>> = {
   occurredOn: "date",
   physicalQuantity: "physical",
@@ -171,7 +177,7 @@ export function EditFields({
           <TextField
             addon="R$"
             error={errors.unitCost}
-            hint="Em reais, por unidade. Obrigatório: alimenta o custo médio."
+            hint={UNIT_COST_HINT}
             id={id("unitCost")}
             inputMode="decimal"
             label={UNIT_COST_LABEL}
@@ -267,7 +273,7 @@ export function EditFields({
           disabled={disabled}
           disabledReason="Só até hoje"
           error={errors.occurredOn}
-          hint="Dia do movimento, no horário da loja."
+          hint={DATE_HINT}
           id={id("occurredOn")}
           label="Data"
           max={state.today}
