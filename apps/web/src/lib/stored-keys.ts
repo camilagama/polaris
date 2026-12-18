@@ -22,7 +22,7 @@ export function storedKeys(
   const keys: string[] = [];
   for (let index = 0; index < storage.length; index += 1) {
     const key = storage.key(index);
-    if (key !== null && matches(key)) {
+    if (typeof key === "string" && matches(key)) {
       keys.push(key);
     }
   }
