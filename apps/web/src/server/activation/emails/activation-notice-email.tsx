@@ -1,18 +1,9 @@
 import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Link,
-  Preview,
-  render,
-  Text,
-} from "react-email";
+import { Link, render, Text } from "react-email";
 import {
   ActionButton,
   BILLING_EMAIL_SUPPLIER,
+  NoticeEmailShell,
   paragraphStyle,
   smallStyle,
 } from "../../billing/emails/billing-notice-email";
@@ -217,77 +208,49 @@ function ActivationNoticeLayout({
 }) {
   const muted = { ...smallStyle, color: emailColors.mutedForeground };
   return (
-    <Html dir="ltr" lang="pt-BR">
-      <Head />
-      <Preview>{content.preview}</Preview>
-      <Body
-        style={{
-          backgroundColor: emailColors.background,
-          color: emailColors.foreground,
-          fontFamily: "Arial, sans-serif",
-          margin: 0,
-          padding: "24px 12px",
-        }}
-      >
-        <Container style={{ margin: "0 auto", maxWidth: "560px" }}>
-          <Heading as="h1" style={{ fontSize: "22px", fontWeight: 600 }}>
-            Polaris
-          </Heading>
-          <Heading
-            as="h2"
-            style={{
-              fontSize: "18px",
-              fontWeight: 600,
-              lineHeight: "26px",
-              overflowWrap: "anywhere",
-            }}
-          >
-            {content.heading}
-          </Heading>
-          {content.paragraphs.map((paragraph) => (
-            <Text key={paragraph} style={paragraphStyle}>
-              {paragraph}
-            </Text>
-          ))}
-          {content.textLink ? (
-            <Text style={paragraphStyle}>
-              <Link href={content.textLink.url} style={textLinkStyle}>
-                {content.textLink.label}
-              </Link>
-            </Text>
-          ) : null}
-          {content.action ? <ActionButton link={content.action} /> : null}
-          <Text style={{ ...muted, marginTop: "32px" }}>
-            Você recebe este e-mail porque criou a loja {store} no Polaris e
-            ainda não fez a primeira venda. São no máximo 3 e-mails nos
-            primeiros 14 dias, só para ajudar você a começar.
-          </Text>
-          <Text style={paragraphStyle}>
-            <Link href={unsubscribeUrl} style={textLinkStyle}>
-              Parar de receber estas dicas
-            </Link>
-          </Text>
-          <Text style={muted}>
-            Os avisos da sua conta e da cobrança continuam, porque fazem parte
-            do serviço.
-          </Text>
-          <Text style={muted}>{BILLING_EMAIL_SUPPLIER}</Text>
-          <Text style={muted}>
-            {supportEmail} ·{" "}
-            <Link
-              href={privacyUrl}
-              style={{
-                color: emailColors.mutedForeground,
-                textDecoration: "underline",
-                textDecorationLine: "underline",
-              }}
-            >
-              Política de Privacidade
-            </Link>
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+    <NoticeEmailShell heading={content.heading} preview={content.preview}>
+      {content.paragraphs.map((paragraph) => (
+        <Text key={paragraph} style={paragraphStyle}>
+          {paragraph}
+        </Text>
+      ))}
+      {content.textLink ? (
+        <Text style={paragraphStyle}>
+          <Link href={content.textLink.url} style={textLinkStyle}>
+            {content.textLink.label}
+          </Link>
+        </Text>
+      ) : null}
+      {content.action ? <ActionButton link={content.action} /> : null}
+      <Text style={{ ...muted, marginTop: "32px" }}>
+        Você recebe este e-mail porque criou a loja {store} no Polaris e ainda
+        não fez a primeira venda. São no máximo 3 e-mails nos primeiros 14 dias,
+        só para ajudar você a começar.
+      </Text>
+      <Text style={paragraphStyle}>
+        <Link href={unsubscribeUrl} style={textLinkStyle}>
+          Parar de receber estas dicas
+        </Link>
+      </Text>
+      <Text style={muted}>
+        Os avisos da sua conta e da cobrança continuam, porque fazem parte do
+        serviço.
+      </Text>
+      <Text style={muted}>{BILLING_EMAIL_SUPPLIER}</Text>
+      <Text style={muted}>
+        {supportEmail} ·{" "}
+        <Link
+          href={privacyUrl}
+          style={{
+            color: emailColors.mutedForeground,
+            textDecoration: "underline",
+            textDecorationLine: "underline",
+          }}
+        >
+          Política de Privacidade
+        </Link>
+      </Text>
+    </NoticeEmailShell>
   );
 }
 
