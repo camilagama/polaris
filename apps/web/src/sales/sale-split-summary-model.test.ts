@@ -134,7 +134,7 @@ describe("a taxa de uma parte com valor e fórmula separados", () => {
     expect(processing?.text).not.toContain("do valor da parte");
   });
 
-  it("a venda de um pagamento só segue com o texto de antes, sem separar", () => {
+  it("a venda de um pagamento separa o valor da fórmula, como a parte, e segue com o texto de antes", () => {
     let form = createBlankSaleForm(sequentialIds());
     const draftId = form.items[0]?.draftId ?? "";
     form = selectItemProduct(form, draftId, productId);
@@ -156,6 +156,9 @@ describe("a taxa de uma parte com valor e fórmula separados", () => {
     form = selectProfileChoice(form, profileId, [profile]);
     const processing = evaluate(form).feePreview?.processing;
     expect(processing?.text).toContain("2,99% do total devido");
-    expect(processing?.breakdown).toBeUndefined();
+    expect(processing?.breakdown).toEqual({
+      amount: "R$ 3,49",
+      formula: "R$ 0,50 + 2,99% do total devido",
+    });
   });
 });
