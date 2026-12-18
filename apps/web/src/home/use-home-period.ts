@@ -1,12 +1,8 @@
 import { useMemo } from "react";
+import { answeredSummary, onScreen } from "../dashboard/period-on-screen";
 import { comparisonPeriod, resultChipPeriod } from "../dashboard/result-kpis";
+import { copyMonthOf, samePeriod } from "../dashboard/result-period";
 import {
-  copyMonthOf,
-  type Period,
-  samePeriod,
-} from "../dashboard/result-period";
-import {
-  type ComparisonDays,
   useComparisonReads,
   usePeriodSummary,
 } from "../dashboard/use-period-summary";
@@ -17,17 +13,6 @@ import {
   isThisMonth,
   selectionPeriod,
 } from "./home-period";
-
-/** Only the comparison of the figures on screen: never the one of a period still loading. */
-function onScreen<T extends ComparisonDays<unknown>>(
-  comparison: T | null,
-  shown: Period,
-  today: string
-): T | null {
-  return samePeriod(comparison?.period ?? null, comparisonPeriod(shown, today))
-    ? comparison
-    : null;
-}
 
 /**
  * The period the person chose on the Início, when it is not "Este mês" (that one is the page's own read, kept with its
@@ -61,20 +46,14 @@ export function useHomePeriod({
     true,
     chosen
   );
-  const answered =
-    chosen &&
-    state.source === "server" &&
-    state.summary !== null &&
-    samePeriod(state.summary.period, period) &&
-    state.summary.quality.level !== "no_data";
+  const answeredResult = chosen ? answeredSummary(state, period) : null;
   const shownToday = state.summary
     ? calendarDayInTimezone(new Date(state.summary.generatedAt), timezone)
     : today;
-  const answeredSummary = answered ? state.summary : null;
-  const comparedResult = answeredSummary
-    ? resultChipPeriod(answeredSummary, shownToday)
+  const comparedResult = answeredResult
+    ? resultChipPeriod(answeredResult, shownToday)
     : null;
-  const compared = answered ? comparisonPeriod(period, shownToday) : null;
+  const compared = answeredResult ? comparisonPeriod(period, shownToday) : null;
   const { comparison, salesComparison } = useComparisonReads(
     organizationId,
     compared,

@@ -40,6 +40,7 @@ import { EmptyResult } from "./empty-result";
 import { groupGoals } from "./goal-model";
 import { GoalsPanel } from "./goals-panel";
 import { OfflineCopyNotice } from "./offline-copy-notice";
+import { answeredSummary, onScreen } from "./period-on-screen";
 import { PeriodPicker } from "./period-picker";
 import { QualityBanner } from "./quality-banner";
 import { ResultCards } from "./result-cards";
@@ -289,17 +290,6 @@ interface ContentProps {
   timezone: string;
 }
 
-/** Only the comparison of the figures on screen: never the one of a period still loading. */
-function onScreen<T extends { period: Period }>(
-  comparison: T | null,
-  shown: Period,
-  today: string
-): T | null {
-  return samePeriod(comparison?.period ?? null, comparisonPeriod(shown, today))
-    ? comparison
-    : null;
-}
-
 function Content({
   canCreateExpense,
   comparison,
@@ -442,16 +432,11 @@ export function DashboardPage() {
     tab === "resultado"
   );
   // the period before is read only after the server answered for the period asked, with figures to compare
-  const answered =
-    state.source === "server" &&
-    state.summary !== null &&
-    samePeriod(state.summary.period, period) &&
-    state.summary.quality.level !== "no_data";
-  const compared = answered ? comparisonPeriod(period, today) : null;
+  const answeredResult = answeredSummary(state, period);
+  const compared = answeredResult ? comparisonPeriod(period, today) : null;
   // the engine reads the period before only for a chip the result can have: known days and some known cost
-  const answeredSummary = answered ? state.summary : null;
-  const comparedResult = answeredSummary
-    ? resultChipPeriod(answeredSummary, today)
+  const comparedResult = answeredResult
+    ? resultChipPeriod(answeredResult, today)
     : null;
   const { comparison, salesComparison } = useComparisonReads(
     organizationId,
