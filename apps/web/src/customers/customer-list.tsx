@@ -124,7 +124,8 @@ function AnonymizeConfirm({
       onKeep={onCancel}
       opener={opener}
     >
-      Anonimizar remove o nome, o telefone, o e-mail e as observações deste
+      Anonimizar remove o nome, o telefone, o{" "}
+      <span className="whitespace-nowrap">e-mail</span> e as observações deste
       cliente. Não dá para desfazer. As vendas ligadas a ele continuam com os
       mesmos valores.
     </InlineConfirm>
