@@ -222,4 +222,20 @@ describe("ImportFileStep", () => {
     expect(onChoose).not.toHaveBeenCalled();
     expect(onRead).not.toHaveBeenCalled();
   });
+
+  it("os parágrafos de Como montar a planilha usam text-pretty para a última linha não ficar com uma palavra só", () => {
+    draw();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Como montar a planilha" })
+    );
+    const paragraphs = [
+      screen.getByText("vira um produto.", { exact: false }),
+      screen.getByText("vazios criam só o produto.", { exact: false }),
+      screen.getByText("Fazer download > CSV.", { exact: false }),
+    ];
+    for (const paragraph of paragraphs) {
+      expect(paragraph.tagName).toBe("P");
+      expect(paragraph.className).toContain("text-pretty");
+    }
+  });
 });
