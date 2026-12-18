@@ -8,6 +8,7 @@ import { isRecord } from "../lib/is-record";
 import { createListenerSet } from "../lib/listener-set";
 import { subscribePlanUsageChanges } from "../lib/plan-usage-changes";
 import { type SessionStore, sessionStore } from "../lib/session-store";
+import { createTabMemory } from "../lib/tab-memory";
 
 /**
  * The part of the Assinatura the shell needs on every screen (the notice of grace at the top, AS-35, the trial at the
@@ -176,8 +177,8 @@ export interface RememberedNotice
 /** What the shell shows of the plan: what this tab read of it. */
 export type PlanNoticeFacts = RememberedNotice;
 
-/** The copy in the page's memory: the notice works without the storage, for as long as the page lives. */
-let inMemory: string | null = null;
+/** The notice works without the storage, for as long as the page lives. */
+const memory = createTabMemory(PLAN_NOTICE_KEY);
 
 const changes = createListenerSet();
 
@@ -201,21 +202,8 @@ export function rememberPlanNotice(
         ? null
         : { max: plan.limits.variants, used: plan.usage.variants },
   };
-  inMemory = JSON.stringify(value);
-  try {
-    store?.setItem(PLAN_NOTICE_KEY, inMemory);
-  } catch {
-    // the page's memory still has it
-  }
+  memory.write(store, JSON.stringify(value));
   changes.emit();
-}
-
-function storedText(store: SessionStore | null): string | null {
-  try {
-    return store?.getItem(PLAN_NOTICE_KEY) ?? inMemory;
-  } catch {
-    return inMemory;
-  }
 }
 
 /** The kept count of variants when it is two whole numbers with a limit above zero; null otherwise (an older copy has none). */
@@ -241,7 +229,7 @@ export function rememberedPlanNotice(
 ): RememberedNotice | null {
   try {
     const value = JSON.parse(
-      storedText(store) ?? "null"
+      memory.read(store) ?? "null"
     ) as Partial<RememberedNotice> | null;
     if (
       value === null ||
@@ -386,15 +374,14 @@ export function planNoticeIsOld(
 function forgetKeptUse(): void {
   const store = sessionStore();
   try {
-    const kept = JSON.parse(storedText(store) ?? "null") as Record<
+    const kept = JSON.parse(memory.read(store) ?? "null") as Record<
       string,
       unknown
     > | null;
     if (kept === null || typeof kept !== "object" || kept.variants === null) {
       return;
     }
-    inMemory = JSON.stringify({ ...kept, variants: null });
-    store?.setItem(PLAN_NOTICE_KEY, inMemory);
+    memory.write(store, JSON.stringify({ ...kept, variants: null }));
   } catch {
     // the page's memory still has what it had
   }
@@ -407,11 +394,6 @@ subscribePlanUsageChanges(forgetKeptUse);
 export function clearPlanNotice(
   store: SessionStore | null = sessionStore()
 ): void {
-  inMemory = null;
-  try {
-    store?.removeItem(PLAN_NOTICE_KEY);
-  } catch {
-    // nothing kept, nothing to drop
-  }
+  memory.forget(store);
   changes.emit();
 }
