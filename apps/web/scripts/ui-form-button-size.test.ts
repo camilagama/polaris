@@ -249,6 +249,8 @@ const LISTS: Lists = {
   notPrimary: NOT_PRIMARY,
 };
 
+const FORM_OPENER = /<(?:form|DialogForm|SubmitButton)\b/;
+
 const formMarks = (source: string) =>
   withoutComments(source).match(FORM_MARKER)?.length ?? 0;
 
@@ -342,7 +344,10 @@ function sweepProblems(
   );
   const exempt = new Map(lists.notPrimary.map((entry) => [entry.file, entry]));
   for (const [file, source] of sources) {
-    if (formMarks(source) === 0 || countedFooters.has(file)) {
+    if (
+      formMarks(source) === 0 ||
+      (countedFooters.has(file) && !FORM_OPENER.test(withoutComments(source)))
+    ) {
       continue;
     }
     const expected = exact.get(file);
@@ -761,6 +766,20 @@ describe("o botão principal dos formulários é size xl", () => {
       notPrimary: [],
     };
     expect(sweepProblems(sources, lists)).toEqual([]);
+    expect(
+      sweepProblems(
+        new Map([
+          ...sources,
+          [
+            "src/p/actions.tsx",
+            `<DialogForm onSubmit={s}>${footer}</DialogForm>`,
+          ],
+        ]),
+        lists
+      )
+    ).toEqual([
+      'src/p/actions.tsx: monta formulário com botão de envio e não está em nenhuma lista. O botão principal usa size="xl" (DESIGN.md): ponha o arquivo em FORM_BUTTONS, ou em NOT_PRIMARY com o motivo.',
+    ]);
     expect(
       sweepProblems(
         new Map([
