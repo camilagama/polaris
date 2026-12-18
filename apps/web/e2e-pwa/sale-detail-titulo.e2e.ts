@@ -59,7 +59,18 @@ async function serveSale(page: Page, mode: Mode) {
   });
 }
 
-async function openDetail(page: Page, width: number, mode: Mode) {
+const SCHEMES = ["claro", "escuro"] as const;
+type Scheme = (typeof SCHEMES)[number];
+
+async function openDetail(
+  page: Page,
+  width: number,
+  mode: Mode,
+  scheme: Scheme
+) {
+  await page.emulateMedia({
+    colorScheme: scheme === "escuro" ? "dark" : "light",
+  });
   await page.setViewportSize({ height: 800, width });
   await fixSaleDetailClock(page);
   await serveSale(page, mode);
@@ -90,6 +101,11 @@ async function openDetail(page: Page, width: number, mode: Mode) {
       .waitFor({ timeout: ERROR_TIMEOUT });
   }
   await showScreenAlone(page);
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.classList.contains("dark"))
+    )
+    .toBe(scheme === "escuro");
 }
 
 interface Box {
@@ -126,55 +142,59 @@ async function measureReady(page: Page) {
   };
 }
 
-for (const width of [720, 1024, 1279]) {
-  test(`a ${width} px o "Ações" termina na borda direita do recibo`, async ({
+for (const scheme of SCHEMES) {
+  for (const width of [720, 960, 1024, 1279]) {
+    test(`a ${width} px o "Ações" termina na borda direita do recibo, tema ${scheme}`, async ({
+      page,
+    }) => {
+      await openDetail(page, width, "ready", scheme);
+      const ready = await measureReady(page);
+      expect(ready.receipt.right - ready.receipt.left).toBeLessThanOrEqual(
+        RECEIPT_WIDTH + ONE_PIXEL
+      );
+      expect(
+        Math.abs(ready.actions.right - ready.receipt.right)
+      ).toBeLessThanOrEqual(ONE_PIXEL);
+      expect(ready.line.left).toBeCloseTo(ready.receipt.left, 0);
+    });
+  }
+
+  test(`a 1280 px o "Ações" fica na borda direita do conteúdo, além do recibo, tema ${scheme}`, async ({
     page,
   }) => {
-    await openDetail(page, width, "ready");
+    await openDetail(page, 1280, "ready", scheme);
     const ready = await measureReady(page);
-    expect(ready.receipt.right - ready.receipt.left).toBeLessThanOrEqual(
-      RECEIPT_WIDTH + ONE_PIXEL
+    expect(Math.abs(ready.line.right - ready.parent.right)).toBeLessThanOrEqual(
+      ONE_PIXEL
     );
     expect(
-      Math.abs(ready.actions.right - ready.receipt.right)
+      Math.abs(ready.actions.right - ready.parent.right)
     ).toBeLessThanOrEqual(ONE_PIXEL);
-    expect(ready.line.left).toBeCloseTo(ready.receipt.left, 0);
+    expect(ready.actions.right).toBeGreaterThan(
+      ready.receipt.right + BASE_FONT
+    );
   });
-}
 
-test('a 1280 px o "Ações" fica na borda direita do conteúdo, além do recibo', async ({
-  page,
-}) => {
-  await openDetail(page, 1280, "ready");
-  const ready = await measureReady(page);
-  expect(Math.abs(ready.line.right - ready.parent.right)).toBeLessThanOrEqual(
-    ONE_PIXEL
-  );
-  expect(
-    Math.abs(ready.actions.right - ready.parent.right)
-  ).toBeLessThanOrEqual(ONE_PIXEL);
-  expect(ready.actions.right).toBeGreaterThan(ready.receipt.right + BASE_FONT);
-});
+  for (const mode of ["loading", "error"] as const) {
+    test(`a 1024 px a linha do título de "${mode}" já tem a largura do recibo, no mesmo lugar, tema ${scheme}`, async ({
+      page,
+    }) => {
+      await openDetail(page, 1024, mode, scheme);
+      const line = await boxOf(titleLine(page));
+      const parent = await boxOf(titleLine(page).locator("xpath=.."));
+      expect(line.left).toBeCloseTo(parent.left, 0);
+      expect(line.top).toBeCloseTo(parent.top, 0);
+      expect(line.right - line.left).toBeCloseTo(RECEIPT_WIDTH, 0);
+    });
+  }
 
-for (const mode of ["loading", "error"] as const) {
-  test(`a 1024 px a linha do título de "${mode}" já tem a largura do recibo, no mesmo lugar`, async ({
+  test(`a 1280 px a linha do título de carregando tem a largura do conteúdo, tema ${scheme}`, async ({
     page,
   }) => {
-    await openDetail(page, 1024, mode);
+    await openDetail(page, 1280, "loading", scheme);
     const line = await boxOf(titleLine(page));
     const parent = await boxOf(titleLine(page).locator("xpath=.."));
+    expect(line.right).toBeCloseTo(parent.right, 0);
     expect(line.left).toBeCloseTo(parent.left, 0);
-    expect(line.top).toBeCloseTo(parent.top, 0);
-    expect(line.right - line.left).toBeCloseTo(RECEIPT_WIDTH, 0);
   });
 }
-
-test("a 1280 px a linha do título de carregando tem a largura do conteúdo", async ({
-  page,
-}) => {
-  await openDetail(page, 1280, "loading");
-  const line = await boxOf(titleLine(page));
-  const parent = await boxOf(titleLine(page).locator("xpath=.."));
-  expect(line.right).toBeCloseTo(parent.right, 0);
-  expect(line.left).toBeCloseTo(parent.left, 0);
-});
