@@ -413,6 +413,7 @@ for (const width of [360, 1280]) {
 const LONG_FIGURE_CASES = [
   { limit: 2000, status: "no limite", used: 2000, width: 640 },
   { limit: 2000, status: "acima do limite", used: 2500, width: 320 },
+  { limit: 2000, status: "acima do limite", used: 2500, width: 640 },
 ] as const;
 
 for (const { limit, status, used, width } of LONG_FIGURE_CASES) {
