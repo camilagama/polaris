@@ -163,6 +163,14 @@ describe("os campos de receber", () => {
     expect(screen.queryByLabelText("Quantidade a baixar")).toBeNull();
   });
 
+  it("as duas dicas ligam as duas últimas palavras com espaço sem quebra, para a última linha nunca ficar com uma só", () => {
+    show(stateOf("receive"));
+    const hintText = (field: StockFieldName) =>
+      document.getElementById(`${stockFieldId("t", field)}-hint`)?.textContent;
+    expect(hintText("unitCost")?.endsWith("custo\u00a0médio.")).toBe(true);
+    expect(hintText("occurredOn")?.endsWith("da\u00a0loja.")).toBe(true);
+  });
+
   it("digitar no custo diz unitCost e digitar na quantidade diz quantity", () => {
     const { onChange } = show(stateOf("receive"));
     fireEvent.change(screen.getByLabelText(COST_LABEL), {
