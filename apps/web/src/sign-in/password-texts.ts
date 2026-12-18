@@ -198,7 +198,6 @@ export const CHANGE_NO_PASSWORD = "Conta do Google: não há senha para trocar."
 export const CHANGE_CANCEL = "Cancelar";
 export const changeCancelLabel = (destination: string) =>
   `Cancelar e voltar para ${destination}`;
-export const CHANGE_CARD_TITLE = "Senha";
 export const CHANGE_RECENT_BUTTON = "Entrar de novo";
 
 /** The line of a refusal every form shares; the forms that send an e-mail say "e-mails demais" for the limit. */
