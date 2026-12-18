@@ -1,8 +1,8 @@
 import { isUuid } from "@polaris/domain/ids/uuid";
-import type { PreferenceStorage } from "../lib/current-organization-model";
 import { calendarDayInTimezone } from "../lib/dates";
 import { isRecord } from "../lib/is-record";
 import { PAYMENT_METHOD_NAMES } from "../lib/payment-method-names";
+import { type ListableStorage, storedKeys } from "../lib/stored-keys";
 import {
   ADJUSTMENT_KINDS,
   MAX_SALE_ADJUSTMENTS,
@@ -49,9 +49,6 @@ export type SaleDraftRead =
   | { kind: "expired" }
   /** It did not have the shape this build writes, and was dropped. */
   | { kind: "unreadable" };
-
-type DraftStorage = PreferenceStorage &
-  Partial<Pick<Storage, "key" | "length">>;
 
 function draftKey(organizationId: string): string {
   return `${SALE_DRAFT_KEY_PREFIX}${organizationId}`;
@@ -266,7 +263,7 @@ function changedRecently(draft: SaleDraft, now: Date): boolean {
   return age >= 0 && age <= DRAFT_GRACE_MS;
 }
 
-function forget(storage: DraftStorage | null, organizationId: string): void {
+function forget(storage: ListableStorage | null, organizationId: string): void {
   try {
     storage?.removeItem(draftKey(organizationId));
     storage?.removeItem(legacyDraftKey(organizationId));
@@ -281,7 +278,7 @@ function forget(storage: DraftStorage | null, organizationId: string): void {
  * to the current key, which gives the same answer when it runs again. `settleSaleDraftRead` drops what was refused.
  */
 export function peekSaleDraft(
-  storage: DraftStorage | null,
+  storage: ListableStorage | null,
   organizationId: string,
   now: Date,
   timezone: string | null
@@ -325,7 +322,7 @@ export function peekSaleDraft(
 
 /** Drops the copy a read refused (expired or unreadable); a draft given back, or none, leaves the storage alone. */
 export function settleSaleDraftRead(
-  storage: DraftStorage | null,
+  storage: ListableStorage | null,
   organizationId: string,
   read: SaleDraftRead
 ): void {
@@ -339,7 +336,7 @@ export function settleSaleDraftRead(
  * changed it in the last six hours. What it refuses is dropped on the spot: not for a render (`peekSaleDraft`).
  */
 export function readSaleDraft(
-  storage: DraftStorage | null,
+  storage: ListableStorage | null,
   organizationId: string,
   now: Date,
   timezone: string | null
@@ -351,7 +348,7 @@ export function readSaleDraft(
 
 /** Stores the draft, or forgets it when null. A failure only loses the copy: the cart on the screen stays. */
 export function writeSaleDraft(
-  storage: DraftStorage | null,
+  storage: ListableStorage | null,
   organizationId: string,
   draft: SaleDraft | null
 ): void {
@@ -369,31 +366,23 @@ export function writeSaleDraft(
 
 /** Forgets the drafts of every store of this tab, but the one kept (the store just chosen). */
 export function clearSaleDrafts(
-  storage: DraftStorage | null,
+  storage: ListableStorage | null,
   keepOrganizationId: string | null = null
 ): void {
   try {
-    if (!storage?.key || storage.length === undefined) {
-      return;
-    }
     const keep =
       keepOrganizationId === null
         ? []
         : [draftKey(keepOrganizationId), legacyDraftKey(keepOrganizationId)];
-    const found: string[] = [];
-    for (let index = 0; index < storage.length; index += 1) {
-      const key = storage.key(index);
-      if (
-        key !== null &&
+    const found = storedKeys(
+      storage,
+      (key) =>
         (key.startsWith(SALE_DRAFT_KEY_PREFIX) ||
           key.startsWith(LEGACY_DRAFT_KEY_PREFIX)) &&
         !keep.includes(key)
-      ) {
-        found.push(key);
-      }
-    }
+    );
     for (const key of found) {
-      storage.removeItem(key);
+      storage?.removeItem(key);
     }
   } catch {
     // a blocked storage holds no draft

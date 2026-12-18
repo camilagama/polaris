@@ -11,6 +11,7 @@ import {
 } from "@polaris/domain/inventory/calendar-date";
 import type { PreferenceStorage } from "./current-organization-model";
 import { isRecord } from "./is-record";
+import { type ListableStorage, storedKeys } from "./stored-keys";
 
 /**
  * The last confirmed result of a month as of the last time the dashboard read it
@@ -334,28 +335,10 @@ const keyOf = (organizationId: string, month: string) =>
 
 /** The keys that start with the prefix; empty when the storage cannot list its keys. */
 function keysWithPrefix(
-  preference: PreferenceStorage | null,
+  preference: ListableStorage | null,
   prefix: string
 ): string[] {
-  // the browser storage also lists its keys; a narrower fake may not
-  const storage = preference as
-    | (PreferenceStorage & Partial<Pick<Storage, "key" | "length">>)
-    | null;
-  if (
-    !storage ||
-    typeof storage.key !== "function" ||
-    typeof storage.length !== "number"
-  ) {
-    return [];
-  }
-  const keys: string[] = [];
-  for (let index = 0; index < storage.length; index += 1) {
-    const key = storage.key(index);
-    if (key?.startsWith(prefix)) {
-      keys.push(key);
-    }
-  }
-  return keys;
+  return storedKeys(preference, (key) => key.startsWith(prefix));
 }
 
 /** The summary kept under a key, when it is still a valid copy of that month. */

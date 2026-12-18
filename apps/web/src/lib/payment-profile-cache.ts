@@ -3,6 +3,7 @@ import {
   paymentProfileReadModelSchema,
 } from "@polaris/contracts";
 import type { PreferenceStorage } from "./current-organization-model";
+import { type ListableStorage, storedKeys } from "./stored-keys";
 
 /**
  * The active payment profiles of an organization as of the last time the sale
@@ -87,29 +88,13 @@ export function readPaymentProfileCache(
 
 /** Forgets the profiles of every organization (the session ended). */
 export function clearPaymentProfileCaches(
-  preference: PreferenceStorage | null
+  preference: ListableStorage | null
 ): void {
   try {
-    // the browser storage also lists its keys; a narrower fake may not
-    const storage = preference as
-      | (PreferenceStorage & Partial<Pick<Storage, "key" | "length">>)
-      | null;
-    if (
-      !storage ||
-      typeof storage.key !== "function" ||
-      typeof storage.length !== "number"
-    ) {
-      return;
-    }
-    const keys: string[] = [];
-    for (let index = 0; index < storage.length; index += 1) {
-      const key = storage.key(index);
-      if (key?.startsWith(KEY_PREFIX)) {
-        keys.push(key);
-      }
-    }
-    for (const key of keys) {
-      storage.removeItem(key);
+    for (const key of storedKeys(preference, (name) =>
+      name.startsWith(KEY_PREFIX)
+    )) {
+      preference?.removeItem(key);
     }
   } catch {
     // Nothing to clean when storage is unavailable.

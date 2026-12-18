@@ -1,5 +1,6 @@
 import type { PreferenceStorage } from "../lib/current-organization-model";
 import { isRecord } from "../lib/is-record";
+import { type ListableStorage, storedKeys } from "../lib/stored-keys";
 import type { SaleAttempt } from "./sale-form-model";
 
 /**
@@ -204,9 +205,6 @@ export function writeSaleAttempt(
   }
 }
 
-type AttemptStorage = PreferenceStorage &
-  Partial<Pick<Storage, "key" | "length">>;
-
 function isUnsettledAttempt(text: string | null): boolean {
   try {
     const parsed: unknown = text === null ? null : JSON.parse(text);
@@ -223,29 +221,22 @@ function isUnsettledAttempt(text: string | null): boolean {
  * back must reach it with the same command ID (it still expires with `SALE_ATTEMPT_MAX_AGE_MS`).
  */
 export function clearSaleAttempts(
-  storage: AttemptStorage | null,
+  storage: ListableStorage | null,
   keepOrganizationId: string | null = null,
   keepUnsettled = false
 ): void {
   try {
-    if (!storage?.key || storage.length === undefined) {
-      return;
-    }
     const keep =
       keepOrganizationId === null ? null : attemptKey(keepOrganizationId);
-    const found: string[] = [];
-    for (let index = 0; index < storage.length; index += 1) {
-      const key = storage.key(index);
-      if (
-        key?.startsWith(KEY_PREFIX) &&
+    const found = storedKeys(
+      storage,
+      (key) =>
+        key.startsWith(KEY_PREFIX) &&
         key !== keep &&
-        !(keepUnsettled && isUnsettledAttempt(storage.getItem(key)))
-      ) {
-        found.push(key);
-      }
-    }
+        !(keepUnsettled && isUnsettledAttempt(storage?.getItem(key) ?? null))
+    );
     for (const key of found) {
-      storage.removeItem(key);
+      storage?.removeItem(key);
     }
   } catch {
     // a blocked storage holds no attempt
