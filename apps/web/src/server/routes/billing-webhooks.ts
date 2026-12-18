@@ -16,6 +16,7 @@ import {
   retryRefusalReason,
   withinRetryWindow,
 } from "../billing/provider-adapter";
+import { backgroundTaskRunner } from "../background-task";
 import type { ServerEnv } from "../environment";
 import {
   logServerErrorFromContext,
@@ -38,17 +39,6 @@ type WebhookContext = Context<ServerEnv>;
 interface StoredEvent {
   duplicate: boolean;
   id: string;
-}
-
-function backgroundRunner(context: WebhookContext) {
-  return (promise: Promise<unknown>): void => {
-    try {
-      context.executionCtx.waitUntil(promise);
-    } catch {
-      // No ExecutionContext (unit tests): detach the task without an unhandled rejection.
-      promise.catch(() => undefined);
-    }
-  };
 }
 
 function reply(
@@ -285,7 +275,7 @@ export function createBillingWebhookRoutes(
       return unavailable(context);
     }
 
-    (overrides.runInBackground ?? backgroundRunner(context))(
+    (overrides.runInBackground ?? backgroundTaskRunner(context))(
       processStored(store, adapter.provider, stored)
     );
     return reply(context, 200, {

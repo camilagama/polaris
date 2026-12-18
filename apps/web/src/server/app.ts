@@ -15,6 +15,10 @@ import {
   handleLoginUnlockRequest,
   isEmailPasswordAuthEnabled,
 } from "./auth/handler";
+import {
+  type BackgroundTaskRunner,
+  backgroundTaskRunner,
+} from "./background-task";
 import type { ServerEnv, WorkerBindings } from "./environment";
 import { originCheckMiddleware } from "./middleware/origin-check";
 import {
@@ -56,8 +60,6 @@ import {
   type TipsStopRoutesOptions,
 } from "./tips-stop/tips-stop-routes";
 
-type BackgroundTaskRunner = (promise: Promise<unknown>) => void;
-
 type AuthRequestHandler = (
   request: Request,
   bindings: WorkerBindings,
@@ -80,17 +82,6 @@ interface ServerAppOptions {
   rpcRouter?: typeof defaultRpcRouter;
   /** The writer of the page that stops the tips e-mails; tests pass one that counts its calls. */
   tipsStopRoutes?: TipsStopRoutesOptions;
-}
-
-function backgroundTaskRunner(context: Context<ServerEnv>) {
-  return (promise: Promise<unknown>): void => {
-    try {
-      context.executionCtx.waitUntil(promise);
-    } catch {
-      // No ExecutionContext (unit tests): detach the task without an unhandled rejection.
-      promise.catch(() => undefined);
-    }
-  };
 }
 
 /**
