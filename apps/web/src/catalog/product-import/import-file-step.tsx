@@ -186,17 +186,17 @@ export function ImportFileStep({
           <CollapsiblePanel
             className={cn(SUPPORT_CLASS, "grid gap-2 pt-1 pl-1")}
           >
-            <p>
+            <p className="text-pretty">
               Colunas: Nome (obrigatória), Preço de tabela, Quantidade, Custo de
               cada unidade, Categoria, Descrição. O modelo traz só os nomes das
               colunas: cada linha que você escrever embaixo vira um produto.
             </p>
-            <p>
+            <p className="text-pretty">
               Exemplo de linha: Nome “Camiseta básica”, Preço de tabela “49,90”,
               Quantidade “10”, Custo de cada unidade “18,00”. Quantidade e custo
               vazios criam só o produto.
             </p>
-            <p>
+            <p className="text-pretty">
               Para salvar como CSV, no Excel: Arquivo &gt; Salvar como &gt; CSV
               UTF-8. No Google Planilhas: Arquivo &gt; Fazer download &gt; CSV.
             </p>
