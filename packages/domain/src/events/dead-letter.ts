@@ -1,4 +1,4 @@
-import { OUTBOX_EVENT_TYPES, type OutboxEventType } from "./outbox";
+import { isOutboxEventType, type OutboxEventType } from "./outbox";
 import {
   isRecord,
   parseQueueEnvelope,
@@ -83,13 +83,6 @@ const REFUSAL_CAUSES: readonly string[] = [
   "wrong_queue",
 ];
 
-function isEventType(value: unknown): value is OutboxEventType {
-  return (
-    typeof value === "string" &&
-    (OUTBOX_EVENT_TYPES as readonly string[]).includes(value)
-  );
-}
-
 /** A reference is kept only when it is a plain token: anything else is dropped, never trimmed or escaped. */
 function referenceOf(value: unknown): string | null {
   return typeof value === "string" && TOKEN.test(value) ? value : null;
@@ -114,7 +107,7 @@ export function deadLetterNotice(
     UUID.test(input.eventId) &&
     input.organizationId &&
     TOKEN.test(input.organizationId) &&
-    isEventType(input.type)
+    isOutboxEventType(input.type)
   ) {
     notice.eventId = input.eventId;
     notice.organizationId = input.organizationId;
@@ -140,7 +133,7 @@ export function refusalCauseOf(
     typeof body.type === "string" &&
     body.type.length <= 80 &&
     TYPE_NAME.test(body.type) &&
-    !isEventType(body.type);
+    !isOutboxEventType(body.type);
   const unknownVersion =
     typeof body.version === "number" &&
     Number.isSafeInteger(body.version) &&
@@ -171,7 +164,7 @@ function parseNotice(raw: Record<string, unknown>): DeadLetterRecord | null {
       !UUID.test(raw.eventId) ||
       typeof raw.organizationId !== "string" ||
       !TOKEN.test(raw.organizationId) ||
-      !isEventType(raw.type)
+      !isOutboxEventType(raw.type)
     ) {
       return null;
     }

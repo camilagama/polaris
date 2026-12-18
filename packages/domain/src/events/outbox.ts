@@ -90,8 +90,8 @@ const INPUT_FIELDS = new Set([
   "type",
 ]);
 
-function isEventType(type: unknown): type is OutboxEventType {
-  return (OUTBOX_EVENT_TYPES as readonly unknown[]).includes(type);
+export function isOutboxEventType(value: unknown): value is OutboxEventType {
+  return (OUTBOX_EVENT_TYPES as readonly unknown[]).includes(value);
 }
 
 /** A field that is not text is refused as it is: no `String()` turns a number into an ID that passes the pattern. */
@@ -138,7 +138,7 @@ export function outboxEvent(input: OutboxEventInput): OutboxEvent {
   if (
     !(
       body &&
-      isEventType(type) &&
+      isOutboxEventType(type) &&
       matches(OPAQUE_ID, organizationId) &&
       matches(TOKEN, idempotencyKey) &&
       (correlationId === null || matches(TOKEN, correlationId)) &&
