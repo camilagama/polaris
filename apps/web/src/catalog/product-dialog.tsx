@@ -489,7 +489,7 @@ function SeeStockLink({
   );
   return (
     <LinkButton
-      className="md:mr-auto"
+      className="md:mr-auto md:self-center"
       href={href}
       onClick={handleClick}
       size="sm"
