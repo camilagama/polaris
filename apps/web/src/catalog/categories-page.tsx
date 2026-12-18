@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/button";
 import { Dialog, DialogContent } from "@/ui/dialog";
 import { ResultNotice } from "@/ui/result-notice";
+import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 import { HelpTip } from "@/ui/help-tip";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
@@ -73,16 +74,7 @@ export function CategoriesPage() {
    * (the row is gone: the menu, the confirmation). A category made or renamed in the dialog is said there too, but the
    * focus goes back to what opened the dialog.
    */
-  const [feedbackFocus, setFeedbackFocus] = useState(0);
-  const focusFeedback = useCallback(
-    () => setFeedbackFocus((count) => count + 1),
-    []
-  );
-  useEffect(() => {
-    if (feedbackFocus > 0) {
-      feedbackRef.current?.focus();
-    }
-  }, [feedbackFocus]);
+  const focusFeedback = useFeedbackFocus(feedbackRef);
 
   const mounted = useRef<boolean>(true);
   useEffect(() => {

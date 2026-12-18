@@ -69,6 +69,7 @@ import {
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
 import { ResultNotice } from "@/ui/result-notice";
+import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
@@ -169,16 +170,7 @@ export function CustomersPage() {
    * What an action ended with is said at the top of the screen, and the focus goes there: the form, the menu or the
    * confirmation the person was in is gone or far away. The effect runs after the render that draws the message.
    */
-  const [feedbackFocus, setFeedbackFocus] = useState(0);
-  const focusFeedback = useCallback(
-    () => setFeedbackFocus((count) => count + 1),
-    []
-  );
-  useEffect(() => {
-    if (feedbackFocus > 0) {
-      feedbackRef.current?.focus();
-    }
-  }, [feedbackFocus]);
+  const focusFeedback = useFeedbackFocus(feedbackRef);
 
   /**
    * False only when no read of the list concluded for the screen: a read overtaken by a newer one answers with the
