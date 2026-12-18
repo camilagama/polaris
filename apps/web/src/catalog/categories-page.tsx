@@ -11,6 +11,7 @@ import { ScreenTitle, TitleLine, useInTab } from "../app-shell/screen-title";
 import { categoryFormOrigin, useFormDialog } from "../expenses/use-form-dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
+import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { NOTHING_CHANGED_TEXT } from "../lib/nothing-changed-text";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
@@ -30,22 +31,6 @@ import { type CategoryDraft, CategoryForm } from "./category-form";
 import { CategoryList } from "./category-list";
 import { REGISTRY_LIST_WIDTH } from "./screen-parts";
 import { LoadErrorNotice } from "./products-page-parts";
-
-interface NewestRead {
-  promise: Promise<boolean>;
-  token: number;
-}
-
-/** Ends quietly (true) once the page is gone; a read overtaken by a newer one answers with the newer one's result. */
-function overtakenResult(
-  newest: NewestRead | null,
-  token: number,
-  mounted: boolean
-): Promise<boolean> | boolean {
-  return mounted && newest !== null && newest.token !== token
-    ? newest.promise
-    : true;
-}
 
 /**
  * Categorias on the interface v5.1 (components of `src/ui`, no sheet of its own). It works only with a connection:

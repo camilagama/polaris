@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { useGuardedDialog } from "@/ui/use-guarded-dialog";
+import { type NewestRead, overtakenResult } from "../lib/newest-read";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
@@ -337,22 +338,6 @@ interface LinkDataInput {
   onSaved: ((message: string) => void) | undefined;
   organizationId: string;
   saleId: string;
-}
-
-interface NewestRead {
-  promise: Promise<boolean>;
-  token: number;
-}
-
-/** Ends quietly (true) once the panel is gone or when no newer read took over (a saved command also invalidates reads). */
-function overtakenResult(
-  newest: NewestRead | null,
-  token: number,
-  mounted: boolean
-): Promise<boolean> | boolean {
-  return mounted && newest !== null && newest.token !== token
-    ? newest.promise
-    : true;
 }
 
 /** Reads the link of the sale, the customers and the current customer, and sends the three commands. */
