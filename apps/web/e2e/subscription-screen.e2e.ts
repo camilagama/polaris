@@ -351,6 +351,9 @@ const measureUsageLines = (page: Page) =>
       const badge = element.querySelector('[data-slot="badge"]');
       const figureBox = figure?.getBoundingClientRect();
       const badgeBox = badge?.getBoundingClientRect();
+      if (!figureBox) {
+        throw new Error("the usage line has no number");
+      }
       return {
         badge: badgeBox
           ? {
@@ -360,10 +363,9 @@ const measureUsageLines = (page: Page) =>
             }
           : null,
         figure: {
-          height: figureBox?.height ?? 0,
-          left: figureBox?.left ?? 0,
-          right: figureBox?.right ?? 0,
-          top: figureBox?.top ?? 0,
+          left: figureBox.left,
+          right: figureBox.right,
+          top: figureBox.top,
         },
       };
     })
@@ -1204,7 +1206,7 @@ test("Pix: 'Copiar' copia o código inteiro, e o campo mostra o mesmo valor", as
   await expect(page.getByLabel("Código Pix (copia e cola)")).toHaveValue(
     PIX_CODE
   );
-  await page.getByRole("button", { exact: true, name: "Copiar" }).click();
+  await page.getByRole("button", { name: "Copiar", exact: true }).click();
   await expect(page.getByText("Código copiado.")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     PIX_CODE
