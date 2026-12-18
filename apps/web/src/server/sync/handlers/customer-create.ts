@@ -7,7 +7,12 @@ import {
   normalizeCustomerProfile,
 } from "@polaris/domain/customers/customer";
 import { InvalidSyncPayloadError, type SyncCommandHandler } from "../push";
-import { asRecord, optionalString, requiredUuid } from "./payload-fields";
+import {
+  asRecord,
+  optionalString,
+  refusedAsPayload,
+  requiredUuid,
+} from "./payload-fields";
 
 /**
  * `customer.create`, the first real offline write (plan PR54). The device names
@@ -37,15 +42,10 @@ export function parseCustomerPayload(payload: unknown): CustomerCreatePayload {
     notes: optionalString(notes),
     phone: optionalString(phone),
   };
-  try {
-    normalizeCustomerProfile(parsed);
-  } catch (error) {
-    if (error instanceof InvalidCustomerProfileError) {
-      // biome-ignore lint/style/useErrorCause: the cause is passed in the options object.
-      throw new InvalidSyncPayloadError({ cause: error });
-    }
-    throw error;
-  }
+  refusedAsPayload(
+    () => normalizeCustomerProfile(parsed),
+    [InvalidCustomerProfileError]
+  );
   return parsed;
 }
 

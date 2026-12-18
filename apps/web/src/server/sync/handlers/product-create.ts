@@ -40,7 +40,12 @@ import {
   ProductCreateConflictError,
 } from "../../use-cases/create-product-with-opening-stock";
 import { InvalidSyncPayloadError, type SyncCommandHandler } from "../push";
-import { asRecord, optionalString, requiredUuid } from "./payload-fields";
+import {
+  asRecord,
+  optionalString,
+  refusedAsPayload,
+  requiredUuid,
+} from "./payload-fields";
 
 /**
  * `product.create` (plan PR55): a product with its default variant and, when the
@@ -128,7 +133,7 @@ function parsePayload(payload: unknown): ProductCreatePayload {
     sku: optionalString(raw.sku),
     variantId,
   };
-  try {
+  refusedAsPayload(() => {
     normalizeProductName(parsed.name);
     normalizeProductDescription(parsed.description);
     normalizeProductVariantSku(parsed.sku);
@@ -142,13 +147,7 @@ function parsePayload(payload: unknown): ProductCreatePayload {
         variantId,
       });
     }
-  } catch (error) {
-    if (isPayloadError(error)) {
-      // biome-ignore lint/style/useErrorCause: the cause is passed in the options object.
-      throw new InvalidSyncPayloadError({ cause: error });
-    }
-    throw error;
-  }
+  }, payloadErrors);
   return parsed;
 }
 

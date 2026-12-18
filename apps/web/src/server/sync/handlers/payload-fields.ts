@@ -28,3 +28,21 @@ export function optionalString(value: unknown): string | null {
   }
   return value;
 }
+
+type ErrorClass = abstract new (...args: never[]) => Error;
+
+/** Runs a domain check; an error of `payloadErrors` becomes InvalidSyncPayloadError with it as the cause, any other goes on. */
+export function refusedAsPayload(
+  check: () => void,
+  payloadErrors: readonly ErrorClass[]
+): void {
+  try {
+    check();
+  } catch (error) {
+    if (payloadErrors.some((type) => error instanceof type)) {
+      // biome-ignore lint/style/useErrorCause: the cause is passed in the options object.
+      throw new InvalidSyncPayloadError({ cause: error });
+    }
+    throw error;
+  }
+}
