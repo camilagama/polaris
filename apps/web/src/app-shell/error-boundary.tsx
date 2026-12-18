@@ -5,6 +5,7 @@ import { LinkButton } from "@/ui/link-button";
 import { ResultAlert } from "@/ui/result-notice";
 import { reportClientError } from "../lib/client-errors";
 import { RETRY_TEXT } from "../lib/retry-text";
+import { sessionStore } from "../lib/session-store";
 import { isChunkLoadError, reloadOnceForChunkError } from "./chunk-load-error";
 import { StatePanel } from "./state-panel";
 
@@ -32,14 +33,6 @@ interface ErrorBoundaryState {
   reloading?: boolean;
 }
 
-function browserStorage(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 const AUTO_RELOAD_MARK = "polaris:page-auto-reload";
 
 /**
@@ -50,7 +43,7 @@ const AUTO_RELOAD_MARK = "polaris:page-auto-reload";
  * does not reload at all.
  */
 function reloadByItself(): boolean {
-  const storage = browserStorage();
+  const storage = sessionStore();
   if (!storage) {
     return false;
   }
@@ -110,7 +103,7 @@ export class ErrorBoundary extends Component<
     // download: reload the page (once; a second failure in a row only asks the import again, below).
     if (
       this.state.chunkFailed &&
-      reloadOnceForChunkError(browserStorage(), Date.now(), () =>
+      reloadOnceForChunkError(sessionStore(), Date.now(), () =>
         window.location.reload()
       )
     ) {
