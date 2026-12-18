@@ -93,7 +93,11 @@ function UsageLine({ row }: { row: UsageRow }) {
           </span>
           {row.limit === null ? null : ` de ${formatQuantity(row.limit)}`}
         </span>
-        {status ? <Badge variant="warning">{status}</Badge> : null}
+        {status ? (
+          <Badge className="order-first" variant="warning">
+            {status}
+          </Badge>
+        ) : null}
       </p>
       {row.limit === null ? null : (
         <Progress
