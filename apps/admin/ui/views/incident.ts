@@ -1,4 +1,9 @@
-import { type ApiFailure, NOT_FIXED_BY_READING, PROBLEM_TEXT } from "../api";
+import {
+  type ApiFailure,
+  isRecord,
+  NOT_FIXED_BY_READING,
+  PROBLEM_TEXT,
+} from "../api";
 import type { ScreenTools } from "../app";
 import { facts, tableRow } from "../blocks";
 import { labelName } from "../dom";
@@ -100,23 +105,19 @@ function countText(count: number, more: boolean): string {
   return more ? `${found} Há mais: use Carregar mais.` : found;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function isDetail(data: unknown): data is OperationalIncidentDetail {
-  if (!(isObject(data) && Array.isArray(data.events))) {
+  if (!(isRecord(data) && Array.isArray(data.events))) {
     return false;
   }
   const { incident } = data;
   return (
-    isObject(incident) &&
+    isRecord(incident) &&
     typeof incident.kind === "string" &&
     typeof incident.cause === "string" &&
     typeof incident.subject === "string" &&
     data.events.every(
       (event) =>
-        isObject(event) &&
+        isRecord(event) &&
         typeof event.eventId === "string" &&
         typeof event.eventType === "string"
     )

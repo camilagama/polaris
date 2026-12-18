@@ -10,6 +10,7 @@ import {
 import { isUuid } from "@polaris/domain/ids/uuid";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getEffectiveEntitlements } from "./billing-repository";
+import { violated } from "./database-refusal";
 import { products } from "./schema/product";
 import {
   productPublications,
@@ -85,31 +86,6 @@ async function requirePlan(
     await getEffectiveEntitlements(transaction, identity),
     "public_catalog"
   );
-}
-
-/** The driver's unique violation on this constraint (the error may be wrapped: it is somewhere down the cause chain). */
-function isUniqueViolationOn(error: unknown, constraint: string): boolean {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return false;
-    }
-    visited.add(current);
-    const candidate = current as {
-      cause?: unknown;
-      code?: unknown;
-      constraint?: unknown;
-    };
-    if (
-      candidate.code === UNIQUE_VIOLATION &&
-      candidate.constraint === constraint
-    ) {
-      return true;
-    }
-    current = candidate.cause;
-  }
-  return false;
 }
 
 export interface PublicCatalogSetup {
@@ -225,11 +201,11 @@ export async function savePublicCatalogProfile(
     });
     return saved;
   } catch (error: unknown) {
-    if (isUniqueViolationOn(error, SLUG_UNIQUE_INDEX)) {
+    if (violated(error, UNIQUE_VIOLATION, SLUG_UNIQUE_INDEX)) {
       // biome-ignore lint/style/useErrorCause: The refusal is the domain's own, and the cause is a driver error.
       throw new PublicCatalogSlugTakenError();
     }
-    if (isUniqueViolationOn(error, PROFILE_PRIMARY_KEY)) {
+    if (violated(error, UNIQUE_VIOLATION, PROFILE_PRIMARY_KEY)) {
       // another save created the profile first: this one started from a state that no longer exists
       // biome-ignore lint/style/useErrorCause: The refusal is the domain's own, and the cause is a driver error.
       throw new PublicCatalogVersionConflictError();

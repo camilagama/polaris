@@ -76,4 +76,28 @@ describe("a meta no seu primeiro dia", () => {
       )
     ).toBeNull();
   });
+
+  it("projeta no primeiro dia do mês com o ritmo todo vindo dos 7 dias do mês anterior", () => {
+    const month = series("2026-10-01", "2026-10-31");
+    const before = series("2026-09-01", "2026-09-30", (date) =>
+      date >= "2026-09-24"
+        ? [date === "2026-09-24" ? "200.00" : "100.00", 2]
+        : undefined
+    );
+    expect(
+      goalProjection(
+        goal({
+          progress: {
+            percent: "0.0",
+            periodEnded: false,
+            reached: false,
+            value: "0.00",
+          },
+          target: "5000.00",
+        }),
+        { before, month },
+        "2026-10-01"
+      )
+    ).toEqual({ kind: "short", on: "31/10", value: "R$ 3.428,57" });
+  });
 });

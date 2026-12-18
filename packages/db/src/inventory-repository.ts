@@ -34,11 +34,10 @@ import {
   type WriteOffReasonCode,
   type WriteOffStockCommandInput,
 } from "@polaris/domain/inventory/write-off-stock";
-import { calendarDateInTimeZone } from "@polaris/domain/sales/confirm-sale";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { likePattern } from "./like-pattern";
 import { inventoryBalances, stockMovements } from "./schema/inventory";
-import { organizations } from "./schema/organization";
+import { organizationToday } from "./organization-today";
 import { readProductCovers } from "./product-cover";
 import { assertVariantsOperational } from "./operational-selection-repository";
 import { products, productVariants } from "./schema/product";
@@ -53,6 +52,9 @@ import {
   type TenantRequestIdentity,
   type TenantRequestTransaction,
 } from "./tenant-transaction";
+// biome-ignore lint/performance/noBarrelFile: the importers of `@polaris/db/inventory-repository` keep reading `organizationToday` from here while its one copy lives in `organization-today`
+export { organizationToday } from "./organization-today";
+
 export interface RecordStockMovementInput {
   movementType: Exclude<
     StockMovementType,
@@ -560,22 +562,6 @@ function requireSaleCapability(identity: TenantRequestIdentity): void {
   if (identity.capability !== "sale:create") {
     throw new TenantAuthorizationError("capability_denied");
   }
-}
-
-/** Today's calendar date in the organization's time zone (`YYYY-MM-DD`): the date of a movement the server dates. */
-export async function organizationToday(
-  transaction: TenantRequestTransaction,
-  identity: TenantRequestIdentity
-): Promise<string> {
-  const [organization] = await transaction
-    .select({ timezone: organizations.timezone })
-    .from(organizations)
-    .where(eq(organizations.id, identity.organizationId))
-    .limit(1);
-  if (!organization) {
-    throw new TenantAuthorizationError("tenant_access_denied");
-  }
-  return calendarDateInTimeZone(new Date(), organization.timezone);
 }
 
 // Operator-dated movements (receipt, write-off, count) cannot be dated after the

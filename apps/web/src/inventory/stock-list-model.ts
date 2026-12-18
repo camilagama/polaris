@@ -6,6 +6,17 @@ import type {
 import { productHref, STOCK_QUERY_MAX } from "../catalog/products-link-model";
 import { quantityText } from "../lib/count-text";
 import { formatQuantity } from "../lib/format";
+import {
+  canLoadMorePaged,
+  initialPagedList,
+  type PagedListState,
+  pagedLoaded,
+  pagedLoadFailed,
+  pagedLoading,
+  pagedMoreFailed,
+  pagedMoreLoaded,
+  pagedMoreStarted,
+} from "../lib/paged-list";
 import { readErrorMessage } from "../lib/rpc-error";
 import { canInformCost, type StockAction } from "./stock-command-model";
 import {
@@ -136,26 +147,61 @@ export interface StockListState {
   status: "error" | "loading" | "ready";
 }
 
+function toCore(
+  state: StockListState
+): PagedListState<InventoryBalanceEntryReadModel, string> {
+  return {
+    error: state.error,
+    listKey: state.listKey,
+    loadingMore: state.loadingMore,
+    moreError: state.moreError,
+    next: state.nextCursor,
+    refresh: state.refresh,
+    rows: state.entries,
+    status: state.status,
+  };
+}
+
+function fromCore(
+  state: StockListState,
+  core: PagedListState<InventoryBalanceEntryReadModel, string>
+): StockListState {
+  return {
+    ...state,
+    entries: core.rows === state.entries ? state.entries : [...core.rows],
+    error: core.error,
+    listKey: core.listKey,
+    loadingMore: core.loadingMore,
+    moreError: core.moreError,
+    nextCursor: core.next,
+    refresh: core.refresh,
+    status: core.status,
+  };
+}
+
 export function initialStockListState(): StockListState {
   return {
-    entries: [],
-    error: null,
-    listKey: null,
-    loadingMore: false,
-    moreError: null,
-    nextCursor: null,
+    ...fromCore(
+      {
+        entries: [],
+        error: null,
+        listKey: null,
+        loadingMore: false,
+        moreError: null,
+        nextCursor: null,
+        readFilters: null,
+        refresh: "idle",
+        status: "loading",
+      },
+      initialPagedList()
+    ),
     readFilters: null,
-    refresh: "idle",
-    status: "loading",
   };
 }
 
 /** Starts a (re)load of the first page; a showing list stays visible. */
 export function stockLoading(state: StockListState): StockListState {
-  // Ao reler a 1ª página, a resposta da página seguinte em voo é descartada por ficar velha.
-  return state.status === "ready"
-    ? { ...state, loadingMore: false, moreError: null, refresh: "loading" }
-    : { ...state, error: null, refresh: "idle", status: "loading" };
+  return fromCore(state, pagedLoading(toCore(state)));
 }
 
 /** The first page replaces the rows, the filter they belong to and the cursor together. */
@@ -166,16 +212,15 @@ export function stockLoaded(
   readFilters: StockFilters | null
 ): StockListState {
   return {
-    ...state,
-    entries: [...page.entries],
-    error: null,
-    listKey,
-    loadingMore: false,
-    moreError: null,
-    nextCursor: page.nextCursor,
+    ...fromCore(
+      state,
+      pagedLoaded(
+        toCore(state),
+        { next: page.nextCursor, rows: page.entries },
+        listKey
+      )
+    ),
     readFilters,
-    refresh: "idle",
-    status: "ready",
   };
 }
 
@@ -189,20 +234,14 @@ export function stockLoadFailed(
   error: unknown,
   listKey: string
 ): StockListState {
-  if (state.status === "ready" && state.listKey === listKey) {
-    return { ...state, loadingMore: false, moreError: null, refresh: "failed" };
-  }
-  return {
-    ...state,
-    entries: [],
-    error: readErrorMessage(error, "o estoque"),
-    listKey: null,
-    loadingMore: false,
-    moreError: null,
-    nextCursor: null,
-    refresh: "idle",
-    status: "error",
-  };
+  return fromCore(
+    state,
+    pagedLoadFailed(
+      toCore(state),
+      readErrorMessage(error, "o estoque"),
+      listKey
+    )
+  );
 }
 
 /** Only the next page of the list on screen, and only when that list was read for the filter in force. */
@@ -210,22 +249,16 @@ export function canLoadMoreStock(
   state: StockListState,
   listKey: string
 ): boolean {
-  return (
-    state.status === "ready" &&
-    state.listKey === listKey &&
-    state.refresh === "idle" &&
-    state.nextCursor !== null &&
-    !state.loadingMore
-  );
+  return canLoadMorePaged(toCore(state), listKey);
 }
 
 export function stockMoreStarted(
   state: StockListState,
   listKey: string
 ): StockListState {
-  return canLoadMoreStock(state, listKey)
-    ? { ...state, loadingMore: true, moreError: null }
-    : state;
+  const core = toCore(state);
+  const started = pagedMoreStarted(core, listKey);
+  return started === core ? state : fromCore(state, started);
 }
 
 /** Appends a page, skipping variants already shown. */
@@ -233,28 +266,24 @@ export function stockMoreLoaded(
   state: StockListState,
   page: StockPage
 ): StockListState {
-  const known = new Set(state.entries.map((entry) => entry.variantId));
-  return {
-    ...state,
-    entries: [
-      ...state.entries,
-      ...page.entries.filter((entry) => !known.has(entry.variantId)),
-    ],
-    loadingMore: false,
-    moreError: null,
-    nextCursor: page.nextCursor,
-  };
+  return fromCore(
+    state,
+    pagedMoreLoaded(
+      toCore(state),
+      { next: page.nextCursor, rows: page.entries },
+      (entry) => entry.variantId
+    )
+  );
 }
 
 export function stockMoreFailed(
   state: StockListState,
   error: unknown
 ): StockListState {
-  return {
-    ...state,
-    loadingMore: false,
-    moreError: readErrorMessage(error, "mais variantes"),
-  };
+  return fromCore(
+    state,
+    pagedMoreFailed(toCore(state), readErrorMessage(error, "mais variantes"))
+  );
 }
 
 /**

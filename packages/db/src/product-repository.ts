@@ -40,6 +40,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { violated } from "./database-refusal";
 import { assertRoomFor } from "./entitlement-enforcement";
 import { productCoverSubquery } from "./product-cover";
 import { categories } from "./schema/category";
@@ -115,57 +116,10 @@ const productColumns = {
   version: products.version,
 };
 
-function isUnavailableCategoryConstraint(error: unknown): boolean {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return false;
-    }
-    visited.add(current);
-    const candidate = current as {
-      cause?: unknown;
-      code?: unknown;
-      constraint?: unknown;
-    };
-    if (
-      candidate.code === "23503" &&
-      candidate.constraint === "products_active_category_guard"
-    ) {
-      return true;
-    }
-    current = candidate.cause;
-  }
-  return false;
-}
-
-function isUniqueViolation(error: unknown, constraints: string[]): boolean {
-  const visited = new Set<object>();
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if (visited.has(current)) {
-      return false;
-    }
-    visited.add(current);
-    const candidate = current as {
-      cause?: unknown;
-      code?: unknown;
-      constraint?: unknown;
-    };
-    if (
-      candidate.code === "23505" &&
-      typeof candidate.constraint === "string" &&
-      constraints.includes(candidate.constraint)
-    ) {
-      return true;
-    }
-    current = candidate.cause;
-  }
-  return false;
-}
+const CATEGORY_GUARD = "products_active_category_guard";
 
 function isProductVariantSkuConflict(error: unknown): boolean {
-  return isUniqueViolation(error, ["product_variants_organization_sku_unique"]);
+  return violated(error, "23505", "product_variants_organization_sku_unique");
 }
 
 const productIdConstraints = [
@@ -475,7 +429,7 @@ export async function createProduct(
       return created;
     });
   } catch (error) {
-    if (isUnavailableCategoryConstraint(error)) {
+    if (violated(error, "23503", CATEGORY_GUARD)) {
       // biome-ignore lint/style/useErrorCause: ProductCategoryUnavailableError forwards this cause to Error.
       throw new ProductCategoryUnavailableError({ cause: error });
     }
@@ -483,7 +437,7 @@ export async function createProduct(
       // biome-ignore lint/style/useErrorCause: ProductVariantSkuConflictError forwards this cause to Error.
       throw new ProductVariantSkuConflictError({ cause: error });
     }
-    if (isUniqueViolation(error, productIdConstraints)) {
+    if (violated(error, "23505", productIdConstraints)) {
       // biome-ignore lint/style/useErrorCause: ProductIdConflictError forwards this cause to Error.
       throw new ProductIdConflictError({ cause: error });
     }
@@ -568,7 +522,7 @@ export async function updateProduct(
       )
       .returning(productColumns);
   } catch (error) {
-    if (isUnavailableCategoryConstraint(error)) {
+    if (violated(error, "23503", CATEGORY_GUARD)) {
       // biome-ignore lint/style/useErrorCause: ProductCategoryUnavailableError forwards this cause to Error.
       throw new ProductCategoryUnavailableError({ cause: error });
     }
