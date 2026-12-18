@@ -9,7 +9,10 @@ import {
 } from "react";
 import { Button } from "@/ui/button";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
-import { useConnectionNoticeForm } from "../app-shell/connection-required-notice";
+import {
+  connectionControlProps,
+  useConnectionNoticeForm,
+} from "../app-shell/connection-required-notice";
 import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { focusLater } from "../lib/focus";
@@ -141,6 +144,26 @@ function currentVersion(
   );
 }
 
+/** A restore refused for a version that moved or a profile that is gone cannot be sent again: the same "Desfazer" would fail the same way. */
+function undoIsStale(cause: unknown): boolean {
+  const code = rpcErrorCode(cause);
+  return code === "CONFLICT" || code === "NOT_FOUND";
+}
+
+/** "Desfazer" of the archived notice: off while a command runs or there is no connection, where it points at the shell's reason. */
+function undoNoticeProps(
+  undoProfile: PaymentProfileReadModel | null,
+  onUndo: () => void,
+  online: boolean,
+  pending: boolean
+) {
+  return {
+    onUndo: undoProfile ? onUndo : undefined,
+    undoDisabled: !online || pending,
+    undoReasonId: connectionControlProps(online)["aria-describedby"],
+  };
+}
+
 export function PaymentProfilesPage() {
   const { organizationId } = useCurrentOrganization();
   const phone = useIsMobile();
@@ -155,6 +178,9 @@ export function PaymentProfilesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  // the profile as the archive left it (its new version): the "Desfazer" of the archived notice restores that one
+  const [undoProfile, setUndoProfile] =
+    useState<PaymentProfileReadModel | null>(null);
   // the list was not read for lack of a connection (not an empty list); read again when it returns
   const [notLoaded, setNotLoaded] = useState(false);
   // a change the connection cut: amber, the form stays, and it stays said after the list is read again
@@ -183,6 +209,15 @@ export function PaymentProfilesPage() {
   // kept a draft with something typed (state, not a ref: the strip is drawn again when the draft is kept or let go)
   useConnectionNoticeForm(listRead || (kept !== null && draftTyped));
   useHoldSwap(!pending && draftTyped);
+
+  // a notice says the last action; the undo belongs to that sentence and goes with it
+  const showNotice = useCallback(
+    (text: string | null, undoable: PaymentProfileReadModel | null = null) => {
+      setNotice(text);
+      setUndoProfile(undoable);
+    },
+    []
+  );
 
   /** The focus moves in an effect, after the render that draws the message: a timer could run before it. */
   const focusFeedback = useFeedbackFocus(feedbackRef);
@@ -343,7 +378,7 @@ export function PaymentProfilesPage() {
     setDuplicateAsk(false);
     setFieldErrors({});
     setError(null);
-    setNotice(null);
+    showNotice(null);
     setFormOpen(true);
   }, [kept]);
   /** "Cancelar": the form closes and what was typed is thrown away, and with it the doubt about a save. */
@@ -399,13 +434,13 @@ export function PaymentProfilesPage() {
       if (firstProblem) {
         // said at the field, with what is accepted; nothing goes to the server and nothing typed is touched (U-29)
         setError(null);
-        setNotice(null);
+        showNotice(null);
         focusLater(() => document.getElementById(firstProblem)?.focus());
         return;
       }
       if (hasRepeatedRules(draft.rules)) {
         setError(REPEATED_RULES_TEXT);
-        setNotice(null);
+        showNotice(null);
         focusFeedback();
         return;
       }
@@ -419,13 +454,13 @@ export function PaymentProfilesPage() {
       ) {
         setDuplicateAsk(true);
         setError(null);
-        setNotice(null);
+        showNotice(null);
         focusFeedback();
         return;
       }
       setPending(true);
       setError(null);
-      setNotice(null);
+      showNotice(null);
       setUncertain(null);
       let saved = false;
       try {
@@ -439,14 +474,14 @@ export function PaymentProfilesPage() {
             organizationId,
             rules,
           });
-          setNotice(`Forma de receber “${name}” atualizada.`);
+          showNotice(`Forma de receber “${name}” atualizada.`);
         } else {
           await orpcClient.paymentProfile.create({
             name,
             organizationId,
             rules,
           });
-          setNotice(`Forma de receber “${name}” criada.`);
+          showNotice(`Forma de receber “${name}” criada.`);
         }
         setKept(null);
         setMaybeSaved(false);
@@ -502,16 +537,19 @@ export function PaymentProfilesPage() {
       setDuplicateAsk(false);
       setFieldErrors({});
       setError(null);
-      setNotice(null);
+      showNotice(null);
       setFormOpen(true);
     },
     [kept]
   );
   const changeLifecycle = useCallback(
-    async (profile: PaymentProfileReadModel) => {
+    async (profile: PaymentProfileReadModel, isUndo = false) => {
       setPending(true);
       setError(null);
-      setNotice(null);
+      // the undo keeps the archived notice (and its button) until the restore works: a failure can be tried again
+      if (!isUndo) {
+        showNotice(null);
+      }
       setUncertain(null);
       try {
         const input = {
@@ -520,18 +558,25 @@ export function PaymentProfilesPage() {
           organizationId,
         };
         if (profile.status === "active") {
-          await orpcClient.paymentProfile.archive(input);
-          setNotice(`Forma de receber “${profile.name}” arquivada.`);
+          const result = await orpcClient.paymentProfile.archive(input);
+          showNotice(
+            `Forma de receber “${profile.name}” arquivada.`,
+            result.changed ? result.profile : null
+          );
         } else {
           await orpcClient.paymentProfile.restore(input);
-          setNotice(`Forma de receber “${profile.name}” restaurada.`);
+          showNotice(`Forma de receber “${profile.name}” restaurada.`);
         }
         await loadProfiles();
       } catch (cause) {
         const doubt = lifecycleNotConfirmedText(cause);
         if (doubt === null) {
           setError(await failureTextAfterRead(cause, true));
+          if (undoIsStale(cause)) {
+            showNotice(null);
+          }
         } else {
+          showNotice(null);
           setUncertain(doubt);
           readAgainIfAnswers();
         }
@@ -546,6 +591,7 @@ export function PaymentProfilesPage() {
       organizationId,
       failureTextAfterRead,
       readAgainIfAnswers,
+      showNotice,
     ]
   );
   const handleLifecycle = useCallback(
@@ -557,6 +603,11 @@ export function PaymentProfilesPage() {
     },
     [changeLifecycle, online]
   );
+  const handleUndoArchive = useCallback(() => {
+    if (undoProfile && online && !pending) {
+      changeLifecycle(undoProfile, true).catch(() => undefined);
+    }
+  }, [changeLifecycle, online, pending, undoProfile]);
 
   const newButton = (
     <Button
@@ -591,6 +642,12 @@ export function PaymentProfilesPage() {
             notice={notice}
             regionRef={feedbackRef}
             uncertain={uncertain}
+            {...undoNoticeProps(
+              undoProfile,
+              handleUndoArchive,
+              online,
+              pending
+            )}
           />
         )}
         <PaymentProfileForm
