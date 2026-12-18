@@ -33,14 +33,13 @@ import {
   occurrenceDate,
   occurrencesThrough,
 } from "@polaris/domain/expenses/recurrence";
-import { calendarDateInTimeZone } from "@polaris/domain/sales/confirm-sale";
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   expenseCategories,
   expenseRecurringRules,
   expenses,
 } from "./schema/expense";
-import { organizations } from "./schema/organization";
+import { organizationToday } from "./organization-today";
 import { sales } from "./schema/sale";
 import { recordTenantAuditEvent } from "./tenant-audit";
 import {
@@ -397,21 +396,6 @@ const DEFAULT_EXPENSE_PAGE = 100;
 const MAX_EXPENSE_PAGE = 200;
 const cursorPattern =
   /^(\d{4}-\d{2}-\d{2})\|([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
-
-export async function organizationToday(
-  transaction: TenantRequestTransaction,
-  identity: TenantRequestIdentity
-): Promise<string> {
-  const [organization] = await transaction
-    .select({ timezone: organizations.timezone })
-    .from(organizations)
-    .where(eq(organizations.id, identity.organizationId))
-    .limit(1);
-  if (!organization) {
-    throw new TenantAuthorizationError("tenant_access_denied");
-  }
-  return calendarDateInTimeZone(new Date(), organization.timezone);
-}
 
 async function requireSale(
   transaction: TenantRequestTransaction,
