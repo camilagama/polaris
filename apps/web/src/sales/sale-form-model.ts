@@ -1182,7 +1182,7 @@ export function stockLineText(view: StockView): string {
 type FeeTone = "known" | "not_applicable" | "unknown" | "zero";
 
 export interface FeeLine {
-  /** The amount and its formula apart, only for a fee with a percentage in a part of a split sale (the one built with a base: with the fixed amount alone the amount is the formula): the screen sets the amount in mono and the formula in the face of the words. */
+  /** The amount and its formula apart, only for a fee with a percentage, in a part of a split sale and in a sale without split (with the fixed amount alone the amount is the formula): the screen sets the amount in mono and the formula in the face of the words, so no amount sits inside a sentence. */
   breakdown?: { amount: string; formula: string };
   text: string;
   tone: FeeTone;
@@ -1214,9 +1214,9 @@ export function describeFee(
   const amount = formatBrlAmount(fee.amount);
   const text = parts.length > 0 ? `${amount} (${parts.join(" + ")})` : amount;
   return {
-    ...(fee.percentage !== null && base !== undefined
-      ? { breakdown: { amount, formula: parts.join(" + ") } }
-      : {}),
+    ...(fee.percentage === null
+      ? {}
+      : { breakdown: { amount, formula: parts.join(" + ") } }),
     text,
     tone: Money.from(fee.amount).minorUnits === 0n ? "zero" : "known",
   };
