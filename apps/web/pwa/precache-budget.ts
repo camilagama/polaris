@@ -144,6 +144,33 @@ export function isSharedChartModule(id: string): boolean {
 }
 export const MOTION_MODULE =
   /[\\/]node_modules[\\/](?:\.bun[\\/][^\\/]+[\\/]node_modules[\\/])?(?:motion|framer-motion|motion-dom|motion-utils)[\\/]/;
+/**
+ * The chunk groups of the browser build, the production one (`vite.config.ts`) and the one of the browser checks
+ * (`vite.pwa.config.ts`) alike, so both split `motion` and the charts the same way. `motion` is used by the charts
+ * and by the filter bar, each loaded on demand: one chunk of its own, so it is neither in the shell's first script nor
+ * copied into two chunks (the guards of this file). The groups are the browser's alone: the Worker's build keeps
+ * `preserveEntrySignatures: "strict"`, which rolldown refuses together with a group that leaves out its dependencies.
+ * Without the dependencies: React is one of motion's, and with it the chunk would carry React and the shell's first
+ * script would import the chunk (`motionLoadProblems`). A new array on every call: rolldown may keep what it is given.
+ */
+export function browserChunkGroups() {
+  return [
+    {
+      includeDependenciesRecursively: false,
+      name: "motion",
+      priority: 30,
+      test: MOTION_MODULE,
+    },
+    // the charts and the map of the Início share the sparkline, d3 and visx: they stay in the charts
+    // chunk, so the map's chunk has only the map (the guards of this file)
+    {
+      includeDependenciesRecursively: false,
+      name: "charts",
+      priority: 25,
+      test: isSharedChartModule,
+    },
+  ];
+}
 /** The chunk of the date pickers' month grid: the one the `import()` of `src/ui/calendar.tsx` makes. */
 const CALENDAR_CHUNK = /(^|\/)assets\/calendar-[\w-]+\.js$/;
 /**
