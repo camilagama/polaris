@@ -9,7 +9,7 @@ import { describeError } from "@polaris/observability/wide-event";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
 import { hasControlCharacter } from "./control-character";
-import { readBody, sameOrigin, UUID } from "./support-routes";
+import { MAX_ID_LENGTH, readBody, sameOrigin, UUID } from "./route-guards";
 
 /**
  * The window of the right of withdrawal of one store, for the support that answers a refund asked by e-mail (ADR 0104,
@@ -32,8 +32,6 @@ export interface RefundWindowDependencies {
     bindings: AdminBindings
   ) => Promise<RawRefundWindow>;
 }
-
-const MAX_ID_LENGTH = 128;
 
 /** The provider behind a method, for the one rule that says whether it refunds here; the answer never names it. */
 const PROVIDER_OF_METHOD = {

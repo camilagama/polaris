@@ -7,7 +7,7 @@ import type { PlatformCapability } from "@polaris/domain/admin/platform-capabili
 import { describeError } from "@polaris/observability/wide-event";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AdminBindings, AdminEnv } from "./app";
-import { readBody, sameOrigin } from "./support-routes";
+import { readBody, sameOrigin } from "./route-guards";
 
 /**
  * The access log in the Admin (ADR 0092): one JSON route, which the screen `/registro` calls. It answers a court
