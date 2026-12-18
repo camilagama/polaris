@@ -13,6 +13,7 @@ import {
   emptyConfigurationDraft,
   isConfigurationDraftEmpty,
   isDuplicateSkuError,
+  isVariantWriteInDoubt,
   MAX_VARIANTS,
   missingCombinationCount,
   missingCombinations,
@@ -570,6 +571,21 @@ describe("mensagens de erro das variantes", () => {
     expect(variantErrorMessage(new Error("rede"))).toBe(
       "Não foi possível salvar as variantes. Tente novamente."
     );
+  });
+
+  it("um 503 que só traz o código, sem status, deixa a escrita em dúvida", () => {
+    const codeOnly = Object.assign(new Error("SERVICE_UNAVAILABLE"), {
+      code: "SERVICE_UNAVAILABLE",
+    });
+    expect(isVariantWriteInDoubt(codeOnly)).toBe(true);
+    expect(variantErrorMessage(codeOnly)).toBe(
+      "A alteração não foi confirmada. Pode ter sido salva: confira antes de repetir."
+    );
+    expect(
+      isVariantWriteInDoubt(
+        Object.assign(new Error("FORBIDDEN"), { code: "FORBIDDEN" })
+      )
+    ).toBe(false);
   });
 
   it("a leitura que falha sem código conhecido ou sem sessão não fala em salvar", () => {
