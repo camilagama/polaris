@@ -1,6 +1,7 @@
 import type { BillingPlanView } from "@polaris/contracts";
 import { REFUND_WINDOW_DAYS } from "@polaris/domain/billing/plan-view";
 import { formatBrlAmount, formatQuantity } from "../lib/format";
+import { plainHttpsHref } from "../lib/plain-https-url";
 import {
   isConnectionFailure,
   isServerFault,
@@ -243,18 +244,7 @@ const OVERDUE_HOSTS: ReadonlySet<string> = new Set([
  * the same, and production does not hand out the sandbox's): the second gate.
  */
 export function safeOverduePaymentUrl(value: string): string | null {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      OVERDUE_HOSTS.has(url.hostname) &&
-      url.username === "" &&
-      url.password === "" &&
-      url.port === ""
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
+  return plainHttpsHref(value, (host) => OVERDUE_HOSTS.has(host));
 }
 
 // ---- the refusals ----------------------------------------------------------------------------------------------
