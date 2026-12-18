@@ -81,6 +81,9 @@ type DialogFinalFocus = ComponentProps<typeof SaleReturnPanel>["finalFocus"];
 /** The root of a piece of the screen, as the other screens write it. */
 const UI_ROOT = "grid gap-4";
 
+/** The receipt is 42 rem wide (`SaleReceipt`) until the second column enters at 1280 px, so the line's action ends on the receipt's frame. */
+const RECEIPT_TITLE_LINE = "max-w-2xl xl:max-w-none";
+
 function historyBack(saleId: string | null): TitleBack {
   return {
     href: "/sales/history",
@@ -375,6 +378,7 @@ function SaleDetailContent({
           }
           actionBeside
           back={back}
+          className={RECEIPT_TITLE_LINE}
         >
           <DetailTitle titleRef={retryFocus.title} />
         </TitleLine>
