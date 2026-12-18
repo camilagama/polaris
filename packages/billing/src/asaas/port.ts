@@ -1,6 +1,7 @@
 import { isValidCalendarDate } from "@polaris/domain/inventory/calendar-date";
 import type { FetchLike } from "../http";
 import { AMOUNT_PLACEHOLDER, stringifyWithAmount } from "../json";
+import { newPolarisReference } from "../polaris-reference";
 import {
   assertFirstCharge,
   type BillingProviderPort,
@@ -15,7 +16,6 @@ import {
 } from "../provider-port";
 import { createAsaasClient } from "./client";
 import { asaasPaymentPageUrl } from "./payment-page";
-import { newPolarisReference } from "./ids";
 import {
   type AsaasPayment,
   asaasCycle,
