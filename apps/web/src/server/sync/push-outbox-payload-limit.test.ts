@@ -3,46 +3,22 @@ import type {
   runSyncCommand,
   SyncCommandOutcome,
 } from "@polaris/db/sync-command-repository";
-import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { canonicalJson } from "../../lib/canonical-json";
-import { signOfflineLease } from "../../lib/offline-lease-token";
 import {
   assertOutboxCommandInput,
   OUTBOX_MAX_PAYLOAD_BYTES,
   type OutboxCommandInput,
 } from "../../offline/outbox/command";
+import { PUSH_REJECTION, pushCommands } from "./push";
 import {
-  InvalidSyncPayloadError,
-  PUSH_REJECTION,
-  pushCommands,
-  type SyncCommandHandler,
-} from "./push";
-
-const key = { id: "k1", secret: "s".repeat(40) };
-const keys = { signing: key, verification: [key] };
-const hashKeys = { current: "h".repeat(32), previous: [] };
-const deviceId = "0199c2d0-0000-7000-8000-0000000000d1";
-const commandId = "0199c2d0-0000-7000-8000-000000000001";
-const issuedAt = new Date("2026-10-14T12:00:00.000Z");
-const expiresAt = new Date(issuedAt.getTime() + 72 * 3_600_000);
-const afterExpiry = new Date(expiresAt.getTime() + 3_600_000);
-
-async function lease() {
-  return await signOfflineLease(
-    buildOfflineLeaseClaims({
-      capabilities: ["customer:update"],
-      deviceId,
-      epoch: 0,
-      expiresAt,
-      grantId: "0199c2d0-0000-7000-8000-000000000900",
-      issuedAt,
-      organizationId: "org-1",
-      userId: "user-1",
-    }),
-    key
-  );
-}
+  afterExpiry,
+  command,
+  handler as handlerDouble,
+  hashKeys,
+  keys,
+  withTenant,
+} from "./push-test-doubles";
 
 function byteSize(payload: { name: string }): number {
   return new TextEncoder().encode(canonicalJson(payload)).length;
@@ -58,23 +34,7 @@ function payloadOfDeviceLimit(filler: string): { name: string } {
 }
 
 async function sendThroughPush(payload: { name: string }) {
-  const execute = vi.fn(() => Promise.resolve({ ok: true }));
-  const handler: SyncCommandHandler = {
-    capability: "customer:update",
-    classify: () => null,
-    execute,
-    parse: (value) => {
-      if (
-        typeof value !== "object" ||
-        value === null ||
-        typeof (value as { name?: unknown }).name !== "string"
-      ) {
-        throw new InvalidSyncPayloadError();
-      }
-      return value;
-    },
-    type: "customer.create",
-  };
+  const { execute, value: handler } = handlerDouble();
   const precheckFailures: (string | null)[] = [];
   const run: typeof runSyncCommand = async (
     _transaction,
@@ -101,24 +61,14 @@ async function sendThroughPush(payload: { name: string }) {
     }
     return outcome;
   };
-  const envelope: PushCommandReadModel = {
-    baseVersion: null,
-    commandId,
-    createdAt: new Date(issuedAt.getTime() + 60_000).toISOString(),
-    deviceId,
-    lease: await lease(),
-    payload,
-    type: "customer.create",
-  };
+  const envelope = await command(1, { payload });
   const results = await pushCommands([envelope], {
     handlers: [handler],
     hashKeys,
     keys,
     now: () => afterExpiry,
     runSyncCommand: run,
-    withTenant: <T>(
-      operation: (transaction: never, identity: never) => Promise<T>
-    ) => operation({} as never, {} as never),
+    withTenant,
   });
   return { envelope, execute, precheckFailures, results };
 }
