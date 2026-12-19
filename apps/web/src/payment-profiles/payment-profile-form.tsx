@@ -10,6 +10,10 @@ import {
   useState,
 } from "react";
 import { AddRowButton } from "@/lib/add-row-button";
+import {
+  ANTICIPATION_FEE_LABEL,
+  PROCESSING_FEE_LABEL,
+} from "@/lib/fee-label-text";
 import { focusLater } from "@/lib/focus";
 import { PAYMENT_METHOD_NAMES } from "@/lib/payment-method-names";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "@/lib/save-text";
@@ -233,14 +237,14 @@ function RuleEditor({
         <FeeFields
           errors={errors}
           id={ruleFieldId(rule, "processing")}
-          label="Taxa de processamento"
+          label={PROCESSING_FEE_LABEL}
           onChange={handleProcessing}
           value={rule.processingFee}
         />
         <FeeFields
           errors={errors}
           id={ruleFieldId(rule, "anticipation")}
-          label="Taxa de antecipação"
+          label={ANTICIPATION_FEE_LABEL}
           onChange={handleAnticipation}
           value={rule.anticipationFee}
         />
