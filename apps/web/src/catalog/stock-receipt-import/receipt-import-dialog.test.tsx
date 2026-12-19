@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IMPORT_PICK_BUTTON_ID } from "../product-import/import-file-step";
 import { importStepText } from "../product-import/import-frame";
 import { ProductImportDialog } from "../product-import/product-import-dialog";
-import { RECEIPT_INTRO, RECEIPT_RESEND_NOTE } from "./receipt-import-model";
+import {
+  RECEIPT_INTRO,
+  RECEIPT_RESEND_NOTE,
+  RECEIPT_SAME_FILE_NOTE,
+} from "./receipt-import-model";
 
 const SALES_DAY = new Date("2026-12-19T15:00:00Z");
 const HEADER = "Nome;Quantidade;Custo de cada unidade";
@@ -280,5 +284,75 @@ describe("an entry by spreadsheet", () => {
     expect(store.calls).toHaveLength(2);
     expect(store.calls[1]?.commandId).toBe(store.calls[0]?.commandId);
     expect(store.entry.quantity).toBe(8);
+  });
+});
+
+function twoProducts() {
+  const second = {
+    ...store.entry,
+    productId: "0199c2d0-0000-7000-8000-000000000002",
+    productName: "Calça",
+    variantId: "0199c2d0-0000-7000-9000-000000000002",
+  };
+  listBalances.mockImplementation(() =>
+    Promise.resolve({
+      entries: [{ ...store.entry }, second],
+      nextCursor: null,
+    })
+  );
+}
+
+const STOPPED_AS_PRODUCTS = /Importação parada|produtos? entr/i;
+const ONE_NOT_CONFIRMED = /1 linha não foi confirmada/;
+const TWO_ROWS = "Camiseta;3;10,00\nCalça;2;10,00\n";
+const TWO_PRODUCTS_BUTTON = /^Dar entrada em 2 produtos$/;
+
+async function sendTwoRows(user: User) {
+  await user.upload(
+    screen.getByLabelText("Escolher arquivo"),
+    receiptFile(TWO_ROWS)
+  );
+  await user.click(screen.getByRole("button", { name: "Ver a prévia" }));
+  await screen.findByText(importStepText("preview"));
+  await user.click(screen.getByRole("button", { name: TWO_PRODUCTS_BUTTON }));
+}
+
+describe("the words of a run in the entry", () => {
+  it("says the stop of an entry in rows, never in products that entered, and the same file is safe after a row not confirmed", async () => {
+    const user = userEvent.setup();
+    twoProducts();
+    const gate: { release: (() => void) | null } = { release: null };
+    receiveStock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          gate.release = () => resolve({ replayed: false });
+        })
+    );
+    render(dialog());
+    await chooseReceipts(user);
+    await sendTwoRows(user);
+
+    const stop = await screen.findByRole("button", {
+      name: "Parar depois desta linha",
+    });
+    await user.click(stop);
+    await waitFor(() => expect(gate.release).not.toBeNull());
+    gate.release?.();
+
+    expect(
+      await screen.findByText("Entrada parada. 1 linha entrou; 1 falta.")
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(STOPPED_AS_PRODUCTS);
+
+    receiveStock.mockImplementation(() => Promise.reject(new Error("rede")));
+    await user.click(
+      screen.getByRole("button", { name: "Continuar de onde parou" })
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Pular a linha 3" })
+    );
+
+    expect(await screen.findByText(ONE_NOT_CONFIRMED)).toBeTruthy();
+    expect(screen.getByText(RECEIPT_SAME_FILE_NOTE)).toBeTruthy();
   });
 });

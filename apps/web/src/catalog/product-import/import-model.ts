@@ -277,8 +277,8 @@ export function enteredAndLeft(entered: number, left: number): string {
   return `${formatQuantity(entered)} ${pluralWord(entered, "produto entrou", "produtos entraram")}; ${formatQuantity(left)} ${pluralWord(left, "falta", "faltam")}.`;
 }
 
-/** What a pause says before "N produtos entraram; M faltam.". */
-function pauseLead(pause: ImportPause): string {
+/** What a pause says before the count of what entered and what is left. */
+export function pauseLead(pause: ImportPause): string {
   switch (pause.kind) {
     case "offline":
       return "Sem conexão.";

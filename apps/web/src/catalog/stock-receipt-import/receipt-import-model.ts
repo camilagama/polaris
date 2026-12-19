@@ -1,7 +1,8 @@
 import { toCsv } from "@polaris/domain/privacy/csv";
 import { pluralWord } from "../../lib/count-text";
 import { formatQuantity } from "../../lib/format";
-import type { ImportPause } from "../product-import/import-model";
+import { clockPartsInTimezone } from "../../lib/dates";
+import { type ImportPause, pauseLead } from "../product-import/import-model";
 import { IMPORT_COLUMN_LABELS } from "../product-import-rows";
 import { IMPORT_CALL_INTERVAL_MS } from "../product-import-send";
 import type { ReceiptRefusedRow } from "./receipt-rows";
@@ -37,8 +38,10 @@ export const IMPORT_MODE_OPTIONS: ReadonlyArray<
 export const RECEIPT_INTRO =
   "Soma ao estoque de produtos que já existem, a partir de um arquivo CSV. Não muda nome nem preço, e não cria produto.";
 
-export const RECEIPT_RESEND_NOTE =
-  "Se o mesmo arquivo for enviado de novo no mesmo dia, o que já entrou não soma outra vez. Para corrigir linhas que não entraram, envie um arquivo só com elas: um arquivo com qualquer linha mudada dá entrada de novo em todas.";
+export const RECEIPT_SAME_FILE_NOTE =
+  "Se o mesmo arquivo for enviado de novo no mesmo dia, o que já entrou não soma outra vez.";
+
+export const RECEIPT_RESEND_NOTE = `${RECEIPT_SAME_FILE_NOTE} Para corrigir linhas que não entraram, envie um arquivo só com elas: um arquivo com qualquer linha mudada dá entrada de novo em todas.`;
 
 export const RECEIPT_TEMPLATE_NAME = "modelo-entrada-estoque.csv";
 
@@ -147,6 +150,39 @@ export function receiptProgressTitle(count: number): string {
   return `Dando entrada em ${formatQuantity(count)} ${pluralWord(count, "produto", "produtos")}…`;
 }
 
+/** "1 linha entrou; 2 faltam.": the rows of an entry, never "produtos", which reads as products created. */
+function receiptEnteredAndLeft(entered: number, left: number): string {
+  return `${formatQuantity(entered)} ${pluralWord(entered, "linha entrou", "linhas entraram")}; ${formatQuantity(left)} ${pluralWord(left, "falta", "faltam")}.`;
+}
+
+/** What a paused entry says: the lead of the import of products, except for the stop, which is of the entry. */
+export function receiptPauseText(
+  pause: ImportPause,
+  entered: number,
+  left: number
+): string {
+  const lead = pause.kind === "stopped" ? "Entrada parada." : pauseLead(pause);
+  return `${lead} ${receiptEnteredAndLeft(entered, left)}`;
+}
+
+export function receiptBusyPauseText(
+  resumeAt: number,
+  timeZone: string
+): string {
+  const hour = clockPartsInTimezone(new Date(resumeAt), timeZone).time;
+  return `O Polaris está ocupado. A entrada continua sozinha às ${hour}.`;
+}
+
+export function receiptStopLabel(
+  resumeAt: number | null,
+  stopping: boolean
+): string {
+  if (resumeAt !== null) {
+    return "Parar a entrada";
+  }
+  return stopping ? "Parando depois desta linha…" : "Parar depois desta linha";
+}
+
 /** Whether a paused run offers to leave the row out: as in the import of products. */
 export function canSkipReceipt(pause: ImportPause, run: ReceiptRun): boolean {
   return (
@@ -249,6 +285,8 @@ export interface ReceiptResultTexts {
   repeated: string | null;
   /** How to send again what did not enter (never the whole file). */
   resend: string | null;
+  /** Said with a row not confirmed: sending the same file again the same day is safe. */
+  sameFile: string | null;
   title: string;
   unconfirmed: string | null;
 }
@@ -282,6 +320,7 @@ export function receiptResultTexts(
       notEntered === 0
         ? null
         : "Para enviar de novo, use um arquivo só com as linhas que não entraram: o arquivo inteiro com uma linha mudada dá entrada de novo nas que já entraram.",
+    sameFile: unconfirmed === 0 ? null : RECEIPT_SAME_FILE_NOTE,
     title,
     unconfirmed:
       unconfirmed === 0

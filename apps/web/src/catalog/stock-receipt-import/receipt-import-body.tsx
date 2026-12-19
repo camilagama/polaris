@@ -34,12 +34,10 @@ import {
   StepFrame,
 } from "../product-import/import-frame";
 import {
-  busyPauseText,
   estimateText,
   FAILED_KIND_LABELS,
   failedCsvLabel,
   type ImportPause,
-  pauseText,
 } from "../product-import/import-model";
 import {
   ImportRowsTable,
@@ -56,15 +54,18 @@ import {
   type ReceiptFailedRow,
   type ReceiptPlan,
   receiptButtonLabel,
+  receiptBusyPauseText,
   receiptCounts,
   receiptDurationText,
   receiptFailedCsv,
   receiptFailedRows,
+  receiptPauseText,
   receiptPreviewRows,
   receiptProgressTitle,
   receiptProgressValueText,
   receiptResultTexts,
   receiptRowsToSend,
+  receiptStopLabel,
   receiptTemplateCsv,
   skipReceiptTexts,
 } from "./receipt-import-model";
@@ -295,12 +296,7 @@ function RunFooter({
   stopping,
 }: RunFooterProps) {
   if (pause === null) {
-    let label = "Parar depois desta linha";
-    if (resumeAt !== null) {
-      label = "Parar a importação";
-    } else if (stopping) {
-      label = "Parando depois desta linha…";
-    }
+    const label = receiptStopLabel(resumeAt, stopping);
     return (
       <Button
         aria-disabled={stopping || undefined}
@@ -407,13 +403,17 @@ function ReceiptRunStep({
     >
       <div aria-live="polite" className="grid gap-1" role="status">
         {pause === null && resumeAt !== null ? (
-          <p className="font-medium">{busyPauseText(resumeAt, timeZone)}</p>
+          <p className="font-medium">
+            {receiptBusyPauseText(resumeAt, timeZone)}
+          </p>
         ) : null}
         {pause === null && resumeAt === null ? (
           <p className="font-medium">{receiptProgressTitle(count)}</p>
         ) : null}
         {pause === null ? null : (
-          <p className="font-medium">{pauseText(pause, entered, left)}</p>
+          <p className="font-medium">
+            {receiptPauseText(pause, entered, left)}
+          </p>
         )}
       </div>
       <Progress
@@ -510,6 +510,9 @@ function ReceiptResultStep({
           {texts.unconfirmed ? <p>{texts.unconfirmed}</p> : null}
         </div>
       </div>
+      {texts.sameFile ? (
+        <p className={SUPPORT_CLASS}>{texts.sameFile}</p>
+      ) : null}
       {texts.resend ? <p className={SUPPORT_CLASS}>{texts.resend}</p> : null}
       <ImportRowsTable
         caption="Linhas que não entraram"
