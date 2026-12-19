@@ -279,6 +279,24 @@ describe("expense category RPCs", () => {
     }
   );
 
+  it("lists only active categories when the screen sends no status", async () => {
+    const listExpenseCategories = vi.fn(async () => []);
+    const client = createRpcClient(
+      createRpcRouter({
+        expenseRepository: { listExpenseCategories },
+        withTenantRequestContext: tenantStub(),
+      })
+    );
+
+    await expect(
+      client.expense.listCategories({ organizationId })
+    ).resolves.toEqual({ categories: [] });
+    expect(listExpenseCategories).toHaveBeenCalledOnce();
+    expect(listExpenseCategories).toHaveBeenCalledWith({}, identity, {
+      status: "active",
+    });
+  });
+
   it("opens every category operation under expense:create for the organization the screen named", async () => {
     const calls: TenantCall[] = [];
     const change = { category: marketingRow, changed: true };

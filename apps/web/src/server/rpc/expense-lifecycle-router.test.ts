@@ -291,6 +291,39 @@ describe("expense lifecycle RPCs", () => {
     });
   });
 
+  it("creates an expense with no payee and no sale as null in both", async () => {
+    const createExpense = vi.fn(async () => ({
+      ...expenseRow,
+      payee: null,
+      saleId: null,
+    }));
+    const client = createRpcClient(
+      createRpcRouter({
+        expenseRepository: { createExpense },
+        withTenantRequestContext: tenantStub(),
+      })
+    );
+
+    await expect(
+      client.expense.create({
+        amount: "1650.00",
+        categoryId,
+        competenceOn: "2026-10-05",
+        description: "Aluguel de outubro",
+        organizationId: "requested-org",
+      })
+    ).resolves.toEqual({ ...expenseModel, payee: null, saleId: null });
+    expect(createExpense).toHaveBeenCalledWith({}, identity, {
+      amount: "1650.00",
+      categoryId,
+      competenceOn: "2026-10-05",
+      description: "Aluguel de outubro",
+      payee: null,
+      requestId: expect.stringMatching(requestIdPattern),
+      saleId: null,
+    });
+  });
+
   it("forwards every list filter and answers the voided rows with all their fields", async () => {
     const listExpenses = vi.fn(async () => ({
       count: 7,
@@ -377,6 +410,69 @@ describe("expense lifecycle RPCs", () => {
     await expect(
       client.expense.list({ organizationId })
     ).resolves.toMatchObject({ count: 0, expenses: [], total: "0.00" });
+    expect(listExpenses).toHaveBeenCalledWith({}, identity, {
+      categoryId: null,
+      cursor: null,
+      from: null,
+      limit: 100,
+      status: "active",
+      to: null,
+    });
+  });
+
+  it("answers the next cursor and the totals of each category exactly as the repository gave them when no filter is sent", async () => {
+    const otherCategoryId = "0199c2d0-0000-7000-8000-0000000000c2";
+    const listExpenses = vi.fn(async () => ({
+      count: 3,
+      expenses: [expenseRow],
+      nextCursor: "2026-10-05|0199c2d0-0000-7000-8000-0000000000e1",
+      total: "1700.50",
+      totalsByCategory: [
+        {
+          categoryArchived: false,
+          categoryId,
+          categoryName: "Aluguel",
+          count: 2,
+          total: "1650.00",
+        },
+        {
+          categoryArchived: true,
+          categoryId: otherCategoryId,
+          categoryName: "Brindes",
+          count: 1,
+          total: "50.50",
+        },
+      ],
+    }));
+    const client = createRpcClient(
+      createRpcRouter({
+        expenseRepository: { listExpenses },
+        withTenantRequestContext: tenantStub(),
+      })
+    );
+
+    await expect(client.expense.list({ organizationId })).resolves.toEqual({
+      count: 3,
+      expenses: [expenseModel],
+      nextCursor: "2026-10-05|0199c2d0-0000-7000-8000-0000000000e1",
+      total: "1700.50",
+      totalsByCategory: [
+        {
+          categoryArchived: false,
+          categoryId,
+          categoryName: "Aluguel",
+          count: 2,
+          total: "1650.00",
+        },
+        {
+          categoryArchived: true,
+          categoryId: otherCategoryId,
+          categoryName: "Brindes",
+          count: 1,
+          total: "50.50",
+        },
+      ],
+    });
     expect(listExpenses).toHaveBeenCalledWith({}, identity, {
       categoryId: null,
       cursor: null,
