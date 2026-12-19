@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ListBlock } from "./list-block";
-import { ListNoResult, NoResultNotice } from "./list-notice";
+import { ListNoResult, ListNoticeBody, NoResultNotice } from "./list-notice";
 
 const SENTENCE = "Nenhum x com “a”.";
 const PARAGRAPH = `<p class="text-muted-foreground" role="status">${SENTENCE}</p>`;
@@ -34,7 +34,17 @@ describe("NoResultNotice", () => {
     expect(
       renderToStaticMarkup(<NoResultNotice>{SENTENCE}</NoResultNotice>)
     ).toBe(
-      `<div class="grid justify-items-center gap-3 px-4 text-center">${PARAGRAPH}</div>`
+      `<div class="grid justify-items-center gap-3 text-pretty px-4 text-center">${PARAGRAPH}</div>`
+    );
+  });
+});
+
+describe("ListNoticeBody", () => {
+  it("mantém text-pretty no corpo do aviso, para nenhuma palavra ficar sozinha na última linha", () => {
+    expect(
+      renderToStaticMarkup(<ListNoticeBody>{SENTENCE}</ListNoticeBody>)
+    ).toBe(
+      `<div class="grid justify-items-center gap-3 text-pretty px-4 text-center">${SENTENCE}</div>`
     );
   });
 });
