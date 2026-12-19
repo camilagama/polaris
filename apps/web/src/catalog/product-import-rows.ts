@@ -97,8 +97,13 @@ const COLUMN_OF_HEADER = new Map<string, ImportColumn>(
  * file and the categories. The decision is the server's (`lockProductNameAndFindProducts` compares in SQL); this one
  * only collapses the ASCII spaces, so it never takes two names the database tells apart for the same one.
  */
-function importNameKey(name: string): string {
+export function importNameKey(name: string): string {
   return name.replace(ASCII_SPACES, " ").replace(EDGE_SPACE, "").toLowerCase();
+}
+
+/** The column a header of a spreadsheet names (its label or one of its aliases), or `undefined` when it names none. */
+export function columnOfHeader(header: string): ImportColumn | undefined {
+  return COLUMN_OF_HEADER.get(headerKey(header));
 }
 
 export type ImportSourceCells = Record<ImportColumn, string>;
