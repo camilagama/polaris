@@ -24,10 +24,7 @@ import { ResultAlert } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
-import {
-  type ImportFileCopy,
-  ImportFileStep,
-} from "../product-import/import-file-step";
+import type { ImportFileCopy } from "../product-import/import-file-step";
 import {
   downloadCsv,
   IMPORT_OFFLINE_ID,
@@ -88,7 +85,7 @@ const FAILED_FILE_NAME = "linhas-que-nao-entraram.csv";
 /** The stop button keeps its width through its labels, as in the import of products. */
 const STOP_BUTTON_WIDTH = "min-w-60";
 
-const RECEIPT_FILE_COPY: ImportFileCopy = {
+export const RECEIPT_FILE_COPY: ImportFileCopy = {
   howTo: (
     <>
       <p className="text-pretty">
@@ -538,11 +535,7 @@ function ReceiptResultStep({
 export interface ReceiptImportBodyProps {
   actions: ReceiptImportActions;
   bodyRef: Ref<HTMLDivElement>;
-  /** The choice of the first step, drawn by the dialog (it is the same on both ways). */
-  choice: ReactNode;
   offline: ReactNode;
-  /** "Cancelar" of the first step: the dialog starts over and closes. */
-  onCancel: () => void;
   onClose: () => void;
   online: boolean;
   onStop: () => void;
@@ -551,13 +544,11 @@ export interface ReceiptImportBodyProps {
   timeZone: string;
 }
 
-/** The step the entry is on: the file, the preview, the sending (with its pauses) or the result. */
+/** The step the entry is on after the file: the preview, the sending (with its pauses) or the result. The file step is the dialog's, shared with the way of products. */
 export function ReceiptImportBody({
   actions,
   bodyRef,
-  choice,
   offline,
-  onCancel,
   onClose,
   onStop,
   online,
@@ -567,21 +558,7 @@ export function ReceiptImportBody({
 }: ReceiptImportBodyProps) {
   const { plan, run, step } = state;
   if (step.kind === "file" || plan === null) {
-    return (
-      <ImportFileStep
-        bodyRef={bodyRef}
-        copy={RECEIPT_FILE_COPY}
-        fileName={state.file?.name ?? null}
-        offline={offline}
-        onCancel={onCancel}
-        onChoose={actions.chooseFile}
-        online={online}
-        onRead={actions.readFile}
-        problem={state.fileProblem}
-        reading={state.reading}
-        top={choice}
-      />
-    );
+    return null;
   }
   if (step.kind === "preview" || run === null) {
     return (
