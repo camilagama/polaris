@@ -2,14 +2,17 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import DownloadIcon from "lucide-react/dist/esm/icons/download";
 import {
+  type MouseEvent,
   type ReactNode,
   type Ref,
   useCallback,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
+import { dialogEntries } from "@/ui/dialog-history";
 import {
   Field,
   FieldContent,
@@ -18,12 +21,17 @@ import {
   FieldTitle,
 } from "@/ui/field";
 import { Figure } from "@/ui/figure";
+import { LinkButton } from "@/ui/link-button";
 import { Progress } from "@/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { ResultAlert } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { navigateInApp } from "../../app-shell/address";
+import { useCurrentOrganization } from "../../lib/current-organization";
+import { leaveForReturn } from "../../lib/kept-for-return";
+import { isPlainClick } from "../../lib/plain-click";
 import type { ImportFileCopy } from "../product-import/import-file-step";
 import {
   downloadCsv,
@@ -40,6 +48,7 @@ import {
   ImportRowsTable,
   type ImportTableRow,
 } from "../product-import/import-rows-table";
+import { stockProductLinks } from "../products-link-model";
 import {
   canSkipReceipt,
   IMPORT_MODE_OPTIONS,
@@ -464,6 +473,48 @@ function failedTableRow(row: ReceiptFailedRow): ImportTableRow {
   };
 }
 
+const STOCK_HREF = "/inventory";
+
+/**
+ * "Ver o estoque": the dialog closes and the Estoque opens with no load of the page. A click that asks for a new tab or
+ * window keeps the browser's own way and the dialog stays on the result.
+ */
+function SeeStockButton({ onLeave }: { onLeave: () => void }) {
+  const going = useRef<boolean>(false);
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (!isPlainClick(event)) {
+        return;
+      }
+      event.preventDefault();
+      if (going.current) {
+        return;
+      }
+      going.current = true;
+      onLeave();
+      // after the render that closed the dialog, and after the step back that takes its entry out of the history
+      window.setTimeout(() => {
+        dialogEntries().afterSteps(() => {
+          leaveForReturn();
+          navigateInApp(STOCK_HREF);
+          going.current = false;
+        });
+      }, 0);
+    },
+    [onLeave]
+  );
+  return (
+    <LinkButton
+      href={STOCK_HREF}
+      onClick={handleClick}
+      size="xl"
+      variant="ghost"
+    >
+      Ver o estoque
+    </LinkButton>
+  );
+}
+
 /** Step 4: what entered, what was already in from an earlier send, and what did not, with the CSV of those to send again. */
 function ReceiptResultStep({
   bodyRef,
@@ -473,8 +524,12 @@ function ReceiptResultStep({
   plan,
   run,
 }: ResultStepProps) {
+  const { organization } = useCurrentOrganization();
   const entered = run ? summarizeReceipts(run).entered : 0;
   const texts = receiptResultTexts(plan, run);
+  const showStock =
+    stockProductLinks(organization.role).toStock &&
+    (entered > 0 || texts.unconfirmed !== null);
   const failed = useMemo(() => receiptFailedRows(plan, run), [plan, run]);
   const rows = useMemo(() => failed.map(failedTableRow), [failed]);
   const toSend = useMemo(() => receiptRowsToSend(failed), [failed]);
@@ -488,6 +543,7 @@ function ReceiptResultStep({
       bodyRef={bodyRef}
       footer={
         <>
+          {showStock ? <SeeStockButton onLeave={onClose} /> : null}
           <Button onClick={onAnother} size="xl" type="button" variant="outline">
             Dar entrada com outro arquivo
           </Button>
