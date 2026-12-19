@@ -48,7 +48,7 @@ const RATE_LIMITED_MIN_MS = 1000;
 const RATE_LIMITED_MAX_MS = 120_000;
 const AUTO_CONTINUES = 2;
 
-export interface CustomerRunRow extends CustomerImportRow {
+interface CustomerRunRow extends CustomerImportRow {
   readonly commandId: string;
   readonly customerId: string;
 }

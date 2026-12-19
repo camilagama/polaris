@@ -30,16 +30,16 @@ import {
  * ones included. Nothing is neutralized on the way in; formula cells are handled where the CSV is written.
  */
 
-export type CustomerImportColumn = "email" | "name" | "notes" | "phone";
+type CustomerImportColumn = "email" | "name" | "notes" | "phone";
 
-export const CUSTOMER_IMPORT_COLUMNS: readonly CustomerImportColumn[] = [
+const CUSTOMER_IMPORT_COLUMNS: readonly CustomerImportColumn[] = [
   "name",
   "phone",
   "email",
   "notes",
 ];
 
-export const CUSTOMER_IMPORT_LABELS: Record<CustomerImportColumn, string> = {
+const CUSTOMER_IMPORT_LABELS: Record<CustomerImportColumn, string> = {
   email: "E-mail",
   name: "Nome",
   notes: "Observações",
@@ -105,7 +105,7 @@ export const CUSTOMER_FILE_PROBLEM_MESSAGES: Record<
 export const NAME_TOO_LONG = `O nome pode ter até ${formatQuantity(MAX_CUSTOMER_NAME_LENGTH)} caracteres.`;
 export const PHONE_TOO_LONG = `O telefone pode ter até ${formatQuantity(MAX_CUSTOMER_PHONE_LENGTH)} caracteres.`;
 export const EMAIL_TOO_LONG = `O e-mail pode ter até ${formatQuantity(MAX_CUSTOMER_EMAIL_LENGTH)} caracteres.`;
-export const NOTES_TOO_LONG = `As observações podem ter até ${formatQuantity(MAX_CUSTOMER_NOTES_LENGTH)} caracteres.`;
+const NOTES_TOO_LONG = `As observações podem ter até ${formatQuantity(MAX_CUSTOMER_NOTES_LENGTH)} caracteres.`;
 export const EXTRA_CELLS =
   "A linha tem mais colunas que o cabeçalho. Confira se um valor com vírgula está entre aspas.";
 const UNKNOWN_ROW_PROBLEM = "Confira os dados desta linha.";
@@ -121,13 +121,13 @@ export interface CustomerImportRow {
   source: CustomerImportSource;
 }
 
-export interface CustomerRefusedRow {
+interface CustomerRefusedRow {
   errors: readonly CustomerRowError[];
   rowNumber: number;
   source: CustomerImportSource;
 }
 
-export interface CustomerExistingRow extends CustomerImportRow {
+interface CustomerExistingRow extends CustomerImportRow {
   archived: boolean;
 }
 
@@ -386,7 +386,7 @@ function unknownProblem(): CustomerRowError {
   return { column: null, message: UNKNOWN_ROW_PROBLEM };
 }
 
-export function rowReason(row: CustomerRefusedRow): string {
+function rowReason(row: CustomerRefusedRow): string {
   return row.errors.map((error) => error.message).join(" ");
 }
 
@@ -521,7 +521,7 @@ export const CUSTOMER_SITUATION_LABELS: Record<CustomerRowSituation, string> = {
   exists: "Já existe",
 };
 
-export const EXISTS_IN_PREVIEW =
+const EXISTS_IN_PREVIEW =
   "Já existe um cliente com este telefone ou e-mail. Fica como está.";
 export const EXISTS_ARCHIVED_IN_PREVIEW =
   "Já existe, arquivado, um cliente com este telefone ou e-mail. Fica como está.";
