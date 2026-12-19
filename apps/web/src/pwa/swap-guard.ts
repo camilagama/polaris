@@ -1,4 +1,5 @@
 import { keptCount, subscribeKept } from "../lib/kept-for-return";
+import { createListenerSet } from "../lib/listener-set";
 import { hasUnsentWork, subscribeUnsentWork } from "../lib/unsent-work";
 import { subscribeWrites, writesInFlight } from "../lib/writes-in-flight";
 import { openDialogCount, subscribeOpenDialogs } from "../ui/dialog-history";
@@ -132,7 +133,7 @@ function holdsText(field: FieldLike): boolean {
  */
 export function createTypedFields() {
   const typed = new Set<FieldLike>();
-  const listeners = new Set<() => void>();
+  const changes = createListenerSet();
   return {
     count(): number {
       let count = 0;
@@ -150,14 +151,11 @@ export function createTypedFields() {
       const { target } = event;
       if (isTextField(target)) {
         typed.add(target);
-        for (const listener of listeners) {
-          listener();
-        }
+        changes.emit();
       }
     },
     subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      return changes.subscribe(listener);
     },
   };
 }
