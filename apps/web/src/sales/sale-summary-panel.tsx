@@ -23,7 +23,7 @@ import { LabeledValue } from "@/ui/labeled-value";
 import { LinkButton } from "@/ui/link-button";
 import { Money } from "@/ui/money";
 import { ResultAlert } from "@/ui/result-notice";
-import { H2_CLASS } from "@/ui/title-class";
+import { H2_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 import { stockEntryHref } from "../inventory/stock-entry-link";
 import { countText } from "../lib/count-text";
 import { escapeKeeps } from "../lib/escape-keeps";
@@ -40,7 +40,6 @@ import {
   submitButtonLabel,
 } from "./sale-form-model";
 import type { SplitBalance } from "./sale-split-model";
-import { SUPPORT_CLASS } from "@/ui/title-class";
 
 /* -------------------------------------------------------------------------- */
 /* Receipt pieces (DESIGN.md v5.1: the summary is a receipt)                  */
@@ -582,7 +581,7 @@ export function SummaryPanel({
               ))}
             </dl>
           ) : (
-            <p className={SUPPORT_CLASS}>
+            <p className={cn(SUPPORT_CLASS, "text-pretty")}>
               O total aparece quando os campos estiverem certos.
             </p>
           )}

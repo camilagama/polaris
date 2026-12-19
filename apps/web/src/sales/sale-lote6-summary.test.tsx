@@ -10,6 +10,8 @@ const { FeePreviewDetails, SubmitBar, SummaryPanel } = await import(
 const { idleSubmission } = await import("./sale-form-model");
 
 const noop = () => undefined;
+const EMPTY_TOTAL_PARAGRAPH =
+  /<p class="([^"]*)">O total aparece quando os campos estiverem certos\.<\/p>/;
 
 const WITHOUT_PROFILE: FeePreview = {
   anticipation: { text: "não se aplica", tone: "not_applicable" },
@@ -74,6 +76,13 @@ describe("o botão do Resumo da venda vazia", () => {
     expect(html).toContain(
       'id="sale-empty-note">Escolha um item para poder confirmar a venda.'
     );
+  });
+
+  it("o texto de que o total ainda não aparece usa text-pretty contra palavra sozinha", () => {
+    const html = panel(true);
+    const paragraph = html.match(EMPTY_TOTAL_PARAGRAPH);
+    expect(paragraph).not.toBeNull();
+    expect(paragraph?.[1]?.split(" ")).toContain("text-pretty");
   });
 
   it("com item, o botão é o de sempre", () => {
