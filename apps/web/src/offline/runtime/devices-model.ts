@@ -1,5 +1,6 @@
 import type { DeviceReadModel } from "@polaris/contracts";
 import { countText } from "../../lib/count-text";
+import { daysBetween } from "../../lib/dates";
 import { formatInstant, formatInstantDay } from "../../lib/format";
 import {
   isDefiniteRpcRejection,
@@ -11,6 +12,7 @@ import {
   SESSION_ENDED_HINT,
   SESSION_ENDED_TITLE,
 } from "../../lib/session-ended-text";
+import { toIsoDate } from "../../ui/date-values";
 import {
   ACCOUNT_UNAVAILABLE_REASONS,
   isBrowserFailure,
@@ -84,7 +86,6 @@ export function deviceKind(label: string | null): DeviceKind {
   return KIND_BY_SYSTEM[system] ?? "unknown";
 }
 
-const MS_PER_DAY = 86_400_000;
 /** Up to this many days back the last use reads as "há N dias"; after that it is the date. */
 const RECENT_DAYS = 6;
 const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
@@ -92,10 +93,6 @@ const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
   hourCycle: "h23",
   minute: "2-digit",
 });
-
-function calendarDay(date: Date): number {
-  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-}
 
 /**
  * When a device was last seen, for a person and not for a log: the hour on today and yesterday, the count of days up to
@@ -106,7 +103,7 @@ export function formatLastSeen(value: string, now: Date): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  const days = Math.round((calendarDay(now) - calendarDay(date)) / MS_PER_DAY);
+  const days = daysBetween(toIsoDate(date), toIsoDate(now));
   if (days <= 0) {
     return `hoje, ${timeFormatter.format(date)}`;
   }
