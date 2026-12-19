@@ -2,7 +2,6 @@ import type { CategoryReadModel, ProductReadModel } from "@polaris/contracts";
 import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import {
   type FormEvent,
-  type MouseEvent,
   type ReactNode,
   type Ref,
   useCallback,
@@ -23,15 +22,16 @@ import {
   DialogTitle,
 } from "@/ui/dialog";
 import { FORM_ELEMENT_CLASS, FORM_NOTICE_CLASS } from "@/ui/dialog-layout";
-import { dialogEntries } from "@/ui/dialog-history";
 import { LinkButton } from "@/ui/link-button";
+import { ResultNotice } from "@/ui/result-notice";
 import { SectionTabContent, SectionTabs } from "@/ui/section-tabs";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useGuardedDialog } from "@/ui/use-guarded-dialog";
+import { useLeavingClick } from "@/ui/use-leaving-click";
 import { navigateInApp } from "../app-shell/address";
 import { OfflineNotice } from "../app-shell/offline-notice";
 import { focusLater } from "../lib/focus";
 import { leaveForReturn } from "../lib/kept-for-return";
-import { isPlainClick } from "../lib/plain-click";
 import { SAVE_CHANGES_TEXT, SAVING_TEXT } from "../lib/save-text";
 import { UnsentWorkScope, useUnsentWorkScope } from "../lib/unsent-work";
 import {
@@ -43,8 +43,6 @@ import {
 import { ProductMediaPanel } from "./product-media-panel";
 import type { VariantConfigurationDraft } from "./product-variants-model";
 import { ProductVariantsPanel } from "./product-variants-panel";
-import { ResultNotice } from "@/ui/result-notice";
-import { useGuardedDialog } from "@/ui/use-guarded-dialog";
 
 /** The three tabs of a product that exists; a new one has only its data (the product in one step, AC-24). */
 export type ProductTab = "dados" | "imagens" | "variantes";
@@ -464,29 +462,10 @@ function SeeStockLink({
   href: string;
   onLeave: () => void;
 }) {
-  const going = useRef<boolean>(false);
-  const handleClick = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      if (!isPlainClick(event)) {
-        return;
-      }
-      event.preventDefault();
-      if (going.current) {
-        return;
-      }
-      going.current = true;
-      onLeave();
-      // after the render that closed the dialog, and after the step back that takes its entry out of the history
-      window.setTimeout(() => {
-        dialogEntries().afterSteps(() => {
-          leaveForReturn();
-          navigateInApp(href);
-          going.current = false;
-        });
-      }, 0);
-    },
-    [href, onLeave]
-  );
+  const handleClick = useLeavingClick(onLeave, () => {
+    leaveForReturn();
+    navigateInApp(href);
+  });
   return (
     <LinkButton
       className="md:mr-auto md:self-center"
