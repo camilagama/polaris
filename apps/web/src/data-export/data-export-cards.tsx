@@ -27,6 +27,7 @@ import {
 } from "./data-export-model";
 
 const REQUEST_TITLE_ID = "data-export-request-title";
+const REQUEST_TITLE = "Pedir cópia";
 const FORMATS_ERROR_ID = "data-export-formats-error";
 const BLOCKED_REASON_ID = "data-export-blocked-reason";
 const CLOCK_TICK_MS = 60_000;
@@ -279,7 +280,7 @@ function RequestCard({
 
   return (
     <Block aria-labelledby={REQUEST_TITLE_ID}>
-      <BlockHeader id={REQUEST_TITLE_ID} level={3} title="Pedir cópia" />
+      <BlockHeader id={REQUEST_TITLE_ID} level={3} title={REQUEST_TITLE} />
       <BlockPanel className="gap-4">
         <p className={cn(SUPPORT_CLASS, "text-pretty")}>
           {EXPORT_SUPPORT_TEXT}
@@ -323,7 +324,7 @@ function RequestCard({
 function RequestClosedCard({ text }: { text: string }) {
   return (
     <Block aria-labelledby={REQUEST_TITLE_ID}>
-      <BlockHeader id={REQUEST_TITLE_ID} level={3} title="Pedir cópia" />
+      <BlockHeader id={REQUEST_TITLE_ID} level={3} title={REQUEST_TITLE} />
       <BlockPanel>
         <p>{text}</p>
       </BlockPanel>
