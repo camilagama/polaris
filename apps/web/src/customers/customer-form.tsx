@@ -118,7 +118,7 @@ export function ContactGroup({
 }: ContactGroupProps) {
   return (
     <FieldSet aria-describedby="customer-contact-help">
-      <FieldLegend className="mb-3" variant="label">
+      <FieldLegend className="mb-3 text-pretty" variant="label">
         Telefone ou e-mail (um dos dois)
       </FieldLegend>
       <div className="grid gap-4 md:grid-cols-2">
