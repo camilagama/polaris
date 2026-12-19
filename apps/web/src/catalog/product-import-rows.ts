@@ -5,6 +5,7 @@ import {
   MAX_PRODUCT_DESCRIPTION_LENGTH,
   MAX_PRODUCT_NAME_LENGTH,
 } from "@polaris/domain/catalog/product";
+import { UNIT_COST_LABEL } from "../lib/cost-field-text";
 import { formatQuantity } from "../lib/format";
 import {
   decodeSpreadsheet,
@@ -45,7 +46,7 @@ export const IMPORT_COLUMN_LABELS: Record<ImportColumn, string> = {
   listPrice: "Preço de tabela",
   name: "Nome",
   quantity: "Quantidade",
-  unitCost: "Custo de cada unidade",
+  unitCost: UNIT_COST_LABEL,
 };
 
 export const IMPORT_COLUMNS: readonly ImportColumn[] = [
