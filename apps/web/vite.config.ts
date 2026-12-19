@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { legalBuildGuardPlugin } from "./legal/legal-build-guard-plugin";
 import {
+  browserChunkFileName,
   browserChunkGroups,
   precacheBudgetPlugin,
 } from "./pwa/precache-budget";
@@ -78,6 +79,7 @@ export default defineConfig(({ mode }) => {
           // The groups of `motion` and the charts are the browser's alone (`browserChunkGroups`, which says why).
           rolldownOptions: {
             output: {
+              chunkFileNames: browserChunkFileName,
               codeSplitting: { groups: browserChunkGroups() },
             },
           },

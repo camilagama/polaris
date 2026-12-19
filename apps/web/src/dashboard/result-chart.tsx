@@ -61,11 +61,13 @@ export function ChartFailed() {
   );
 }
 
+const COSTS_LABEL = "Custos";
+
 const COLUMNS_WITH_COSTS = (unit: string) =>
   [
     { header: unit === "mês" ? "Mês" : "Dia" },
     { header: NET_SALES_LABEL, numeric: true },
-    { header: "Custos", numeric: true },
+    { header: COSTS_LABEL, numeric: true },
     { header: `Resultado do ${unit}`, numeric: true },
     { header: "Despesas do período", numeric: true },
   ] as const;
@@ -149,8 +151,6 @@ interface LegendModel {
   shown: boolean;
 }
 
-const LEGEND_COSTS = "Custos";
-
 /** The cost line is drawn unless every day is a known zero; an unknown day (null) is drawn, hatched, so the legend names it too. */
 function costLineDrawn(costs: readonly (number | null)[]): boolean {
   return !costs.every((value) => value === 0);
@@ -200,7 +200,7 @@ function HeaderLegend({ legend }: { legend: LegendModel }) {
       </li>
       <li className={item(legend.shown && legend.costs)}>
         <LegendKey color="var(--chart-context)" dash={COST_DASH} />
-        {LEGEND_COSTS}
+        {COSTS_LABEL}
       </li>
       <li
         className={item(hatched)}
@@ -264,7 +264,7 @@ function Totals({
       </div>
       {costsTotal ? (
         <div className="grid gap-0.5">
-          <dt className={SUPPORT_CLASS}>Custos</dt>
+          <dt className={SUPPORT_CLASS}>{COSTS_LABEL}</dt>
           <dd className="flex h-6 items-center font-semibold text-value-md">
             <Money size="md" split text={formatBrlAmount(costsTotal)} />
           </dd>
@@ -302,9 +302,9 @@ function useDrawingData(series: ResultSeries, thisYear: string) {
         label: row.label,
         value: costs[index] ?? null,
       })),
-      legend: LEGEND_COSTS,
+      legend: COSTS_LABEL,
       legendInHeader: true,
-      name: "Custos",
+      name: COSTS_LABEL,
       unknown: {
         // a month with one unknown day is unknown as a whole (never a partial sum): the hatch names it so
         legend: `${grouped ? "mês com dia" : "dia"} ${missingInformed(missing)}`,
@@ -536,7 +536,7 @@ export function ResultChartSkeleton() {
       </CardFrameHeader>
       <CardFramePanel className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <div aria-hidden="true" className="flex flex-wrap gap-x-6 gap-y-2">
-          {[NET_SALES_LABEL, "Custos"].map((name) => (
+          {[NET_SALES_LABEL, COSTS_LABEL].map((name) => (
             <div className="grid gap-0.5" key={name}>
               <span className={SUPPORT_CLASS}>{name}</span>
               <TotalValueSkeleton size="summary" />

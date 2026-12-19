@@ -69,3 +69,7 @@ Achado no staging: uma rota aberta pelo endereço ficava com `#root` vazio e a t
 ## Emenda (18/12/2026): a importação de clientes também fica fora do precache
 
 `ONLINE_ONLY_CHUNK` passa a cobrir também `customer-import-dialog-*.js`, a tela da importação de planilha de Clientes (só online, como a de Produtos, que ela reaproveita). As duas telas dividem a tabela de linhas, e o empacotador a põe num pedaço próprio, `import-stop-text-*.js` (o nome do primeiro módulo que o empacotador põe nele): ele entra na mesma regra, e a guarda `onlineOnlyPlacementProblems` passa a tratar como da importação os módulos de `apps/web/src/customers/customer-import/`. `browserChunkGroups()` não muda.
+
+## Emenda (19/12/2026): nome fixo do pedaço compartilhado da importação
+
+O pedaço que as duas importações dividem deixa de ter o nome do primeiro módulo que o empacotador põe nele (`import-stop-text-*.js`, nome que muda com os imports) e passa a se chamar `import-shared-*.js`. `browserChunkFileName` (`apps/web/pwa/precache-budget.ts`) dá esse nome ao pedaço que não é entrada nem alvo de `import()` e tem um módulo da importação; o build de produção (`vite.config.ts`) e o dos testes de navegador (`vite.pwa.config.ts`) usam a mesma função. `ONLINE_ONLY_CHUNK` lista `import-shared-*.js` no lugar de `import-stop-text-*.js`. `browserChunkGroups()` não muda.
