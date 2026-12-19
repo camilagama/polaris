@@ -66,6 +66,7 @@ import {
   stockFieldId,
 } from "./stock-panel-fields";
 import { type StockTarget, targetBalanceText, unitsText } from "./stock-target";
+import { cn } from "@/lib/utils";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 
 const newId = () => crypto.randomUUID();
@@ -210,7 +211,7 @@ function focusIsLostOrResting(...resting: Array<HTMLElement | null>): boolean {
 /** Why the buttons of the list are off while this panel is open: they point at it with `aria-describedby`. */
 function PanelOpenReason() {
   return (
-    <p className={SUPPORT_CLASS} id={PANEL_OPEN_REASON_ID}>
+    <p className={cn(SUPPORT_CLASS, "text-pretty")} id={PANEL_OPEN_REASON_ID}>
       {PANEL_OPEN_REASON}
     </p>
   );

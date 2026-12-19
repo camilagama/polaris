@@ -25,11 +25,11 @@ export function copyShownText(
   if (Number.isNaN(instant.getTime())) {
     return "";
   }
-  const { time } = clockPartsInTimezone(instant, timezone);
+  const { date, time } = clockPartsInTimezone(instant, timezone);
   const day = calendarDayInTimezone(instant, timezone);
   const when =
     day === calendarDayInTimezone(now, timezone)
       ? time
-      : `${day.slice(8, 10)}/${day.slice(5, 7)} às ${time}`;
+      : `${date.slice(0, 5)} às ${time}`;
   return `Mostrando os números de ${when}. Vendas feitas depois não estão aqui.`;
 }
