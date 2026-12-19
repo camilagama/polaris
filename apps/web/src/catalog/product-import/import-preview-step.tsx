@@ -1,5 +1,6 @@
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
 import { type ReactNode, type Ref, useMemo, useState } from "react";
+import { FILE_ROWS_LABEL } from "@/lib/import-stop-text";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
@@ -178,7 +179,7 @@ export function ImportPreviewStep({
         </ul>
       ) : null}
       <SegmentedFilter
-        label="Linhas do arquivo"
+        label={FILE_ROWS_LABEL}
         onSelect={setFilter}
         options={shown.map(
           ([value, label]) =>
@@ -189,7 +190,7 @@ export function ImportPreviewStep({
       />
       <ImportRowsTable
         key={filter}
-        caption={`Linhas do arquivo: ${selected}`}
+        caption={`${FILE_ROWS_LABEL}: ${selected}`}
         markHeader="Situação"
         rows={rows
           .filter((row) => filter === "all" || row.situation === filter)
