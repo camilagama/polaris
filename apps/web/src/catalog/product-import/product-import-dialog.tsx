@@ -127,6 +127,7 @@ export function ProductImportDialog({
   const handleClosed = useCallback(() => {
     if (done) {
       actions.reset();
+      setMode("products");
     }
     onClosed();
   }, [actions, done, onClosed]);

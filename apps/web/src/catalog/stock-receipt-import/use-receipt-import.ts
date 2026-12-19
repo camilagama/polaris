@@ -37,6 +37,9 @@ import {
 /** A run that stops with no answer while the connection holds is continued by the screen this many times in a row. */
 const AUTO_CONTINUES = 2;
 
+const DAY_CHANGED =
+  "O dia mudou desde a prévia. Leia o arquivo de novo para ver os saldos de hoje.";
+
 /** The variants of one page of the read of the balances: the server's cap. */
 const BALANCES_PAGE = 100;
 /** The pages of the read of the balances before giving up: a store never has this many, so a cursor that does not end is a fault. */
@@ -181,7 +184,7 @@ export function useReceiptImport({
           onProgress: () => setTick((count) => count + 1),
           organizationId,
           retryAfterMs: browserConnection.takeRetryAfterMs,
-          send: (input) => sendReceipts(input),
+          send: (input) => sendReceipts(input, { attempted: run.attempted }),
           signal: controller.signal,
         });
         if (controllerRef.current !== controller) {
@@ -210,10 +213,23 @@ export function useReceiptImport({
     if (state.plan === null || state.plan.ready.length === 0) {
       return;
     }
+    if (
+      calendarDayInTimezone(new Date(), organization.timezone) !==
+      state.plan.today
+    ) {
+      // the balances and the day of the ids are those of the preview: a new day asks for a new reading
+      setState((current) => ({
+        ...current,
+        fileProblem: DAY_CHANGED,
+        plan: null,
+        step: { kind: "file" },
+      }));
+      return;
+    }
     const run = createReceiptRun(state.plan.ready, state.plan.today);
     setState((current) => ({ ...current, run }));
     start(run).catch(() => undefined);
-  }, [start, state.plan]);
+  }, [organization.timezone, start, state.plan]);
 
   const continueRun = useCallback(() => {
     if (state.run !== null) {

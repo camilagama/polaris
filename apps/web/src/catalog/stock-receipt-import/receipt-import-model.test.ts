@@ -205,6 +205,17 @@ describe("the result", () => {
     ]);
   });
 
+  it("leaves the row with no answer out of the file to send again: it may have entered, and another file would add it twice", () => {
+    const run = runOf([[2, "received"]]);
+    run.skipped.add(3);
+    const failed = receiptFailedRows(plan, run);
+    expect(failed.map((row) => row.kind)).toEqual(["unconfirmed", "error"]);
+    expect(receiptFailedCsv(failed)).toBe(
+      "\uFEFFNome,Quantidade,Custo de cada unidade\r\n Fantasma ,x,1\r\n"
+    );
+    expect(receiptResultTexts({ ...plan, refused: [] }, run).resend).toBeNull();
+  });
+
   it("gives the CSV of the rows to send again with the three cells, as the person wrote them", () => {
     const csv = receiptFailedCsv(receiptFailedRows(plan, null));
     expect(csv).toBe(

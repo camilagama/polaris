@@ -57,7 +57,7 @@ const rpcError = (
   });
 
 type ReceiveInput = Parameters<
-  NonNullable<Parameters<typeof sendReceipts>[1]>
+  NonNullable<NonNullable<Parameters<typeof sendReceipts>[1]>["receive"]>
 >[0];
 
 /**
@@ -104,7 +104,7 @@ interface ReceiptFault {
   error: Error;
 }
 
-function engine(server: ReturnType<typeof fakeServer>) {
+function engine(server: ReturnType<typeof fakeServer>, run: ReceiptRun) {
   const waits: number[] = [];
   const dependencies: ImportSendDependencies<
     ReceiptSendRow,
@@ -113,7 +113,11 @@ function engine(server: ReturnType<typeof fakeServer>) {
     now: () => 0,
     organizationId: ORGANIZATION,
     retryAfterMs: () => null,
-    send: (input) => sendReceipts(input, server.receive),
+    send: (input) =>
+      sendReceipts(input, {
+        attempted: run.attempted,
+        receive: server.receive,
+      }),
     wait: (ms) => {
       waits.push(ms);
       return Promise.resolve();
@@ -159,7 +163,7 @@ describe("a row whose answer is lost", () => {
     const planned = await plan([ready(1)]);
     const run = createReceiptRun(planned, TODAY);
     const server = fakeServer(["lose_answer"]);
-    const { dependencies } = engine(server);
+    const { dependencies } = engine(server, run);
 
     const stop = await runImport(run, dependencies);
 
@@ -169,12 +173,12 @@ describe("a row whose answer is lost", () => {
       planned[0]?.commandId,
     ]);
     expect(server.balance(planned[0]?.variantId ?? "")).toBe(8);
-    expect(run.results.get(2)).toEqual({ rowNumber: 2, status: "repeated" });
+    expect(run.results.get(2)).toEqual({ rowNumber: 2, status: "received" });
     expect(summarizeReceipts(run)).toEqual({
-      entered: 0,
+      entered: 1,
       failed: 0,
       pending: 0,
-      repeated: 1,
+      repeated: 0,
     });
   });
 
@@ -182,7 +186,7 @@ describe("a row whose answer is lost", () => {
     const planned = await plan([ready(1), ready(2)]);
     const run = createReceiptRun(planned, TODAY);
     const server = fakeServer(["lose_answer", "lose_answer", "lose_answer"]);
-    const { dependencies } = engine(server);
+    const { dependencies } = engine(server, run);
 
     const stopped = await runImport(run, dependencies);
     expect(stopped.kind).toBe("interrupted");
@@ -204,9 +208,9 @@ describe("the same file on the same day", () => {
     const server = fakeServer();
     const rows = [ready(1), ready(2), ready(3)];
     const first = createReceiptRun(await plan(rows), TODAY);
-    await runImport(first, engine(server).dependencies);
+    await runImport(first, engine(server, first).dependencies);
     const second = createReceiptRun(await plan(rows), TODAY);
-    await runImport(second, engine(server).dependencies);
+    await runImport(second, engine(server, second).dependencies);
 
     expect(summarizeReceipts(first)).toMatchObject({ entered: 3, repeated: 0 });
     expect(summarizeReceipts(second)).toMatchObject({
@@ -222,12 +226,12 @@ describe("the same file on the same day", () => {
   it("gives new ids, and so a new entry, to a file with another line changed", async () => {
     const server = fakeServer();
     const first = createReceiptRun(await plan([ready(1), ready(2)]), TODAY);
-    await runImport(first, engine(server).dependencies);
+    await runImport(first, engine(server, first).dependencies);
     const changed = createReceiptRun(
       await plan([ready(1), ready(2, 9)], "c".repeat(64)),
       TODAY
     );
-    await runImport(changed, engine(server).dependencies);
+    await runImport(changed, engine(server, changed).dependencies);
 
     expect(summarizeReceipts(changed).entered).toBe(2);
     expect(server.balance(ready(1).variantId)).toBe(11);
@@ -239,7 +243,7 @@ describe("what the server answers", () => {
     const planned = await plan([ready(1), ready(2)]);
     const run = createReceiptRun(planned, TODAY);
     const server = fakeServer([{ error }]);
-    const stop = await runImport(run, engine(server).dependencies);
+    const stop = await runImport(run, engine(server, run).dependencies);
     return { run, server, stop };
   }
 
@@ -294,7 +298,7 @@ describe("what the server answers", () => {
             },
           ],
         },
-        () => Promise.reject(error)
+        { receive: () => Promise.reject(error) }
       );
     await expect(send(rpcError("TOO_MANY_REQUESTS"))).rejects.toThrow();
     await expect(send(rpcError("INTERNAL_SERVER_ERROR"))).rejects.toThrow();

@@ -63,6 +63,7 @@ import {
   receiptProgressTitle,
   receiptProgressValueText,
   receiptResultTexts,
+  receiptRowsToSend,
   receiptTemplateCsv,
   skipReceiptTexts,
 } from "./receipt-import-model";
@@ -478,6 +479,7 @@ function ReceiptResultStep({
   const texts = receiptResultTexts(plan, run);
   const failed = useMemo(() => receiptFailedRows(plan, run), [plan, run]);
   const rows = useMemo(() => failed.map(failedTableRow), [failed]);
+  const toSend = useMemo(() => receiptRowsToSend(failed), [failed]);
   const handleDownload = useCallback(
     () => downloadCsv(FAILED_FILE_NAME, receiptFailedCsv(failed)),
     [failed]
@@ -513,7 +515,7 @@ function ReceiptResultStep({
         markHeader="Motivo"
         rows={rows}
       />
-      {failed.length > 0 ? (
+      {toSend.length > 0 ? (
         <Button
           className="w-fit"
           onClick={handleDownload}
@@ -522,7 +524,7 @@ function ReceiptResultStep({
           variant="ghost"
         >
           <DownloadIcon aria-hidden="true" data-icon="inline-start" />
-          {failedCsvLabel(failed)}
+          {failedCsvLabel(toSend)}
         </Button>
       ) : null}
     </StepFrame>

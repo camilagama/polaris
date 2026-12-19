@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IMPORT_PICK_BUTTON_ID } from "../product-import/import-file-step";
@@ -13,6 +13,8 @@ const RECEIPT_MODE = /^Dar entrada em produtos que já existem/;
 const PRODUCT_MODE = /^Cadastrar produtos novos/;
 const NOTHING_EXISTING_CHANGES = /Nada do que já existe muda/;
 const GIVE_IT_BY_ESTOQUE = /dê a entrada pelo Estoque/;
+const DAY_CHANGED =
+  "O dia mudou desde a prévia. Leia o arquivo de novo para ver os saldos de hoje.";
 const ONE_PRODUCT_BUTTON = /^Dar entrada em 1 produto$/;
 
 interface Entry {
@@ -223,6 +225,36 @@ describe("an entry by spreadsheet", () => {
     expect(screen.getByText("Entrada em 1 produto.")).toBeTruthy();
     expect(screen.getByText("2 linhas não entraram.")).toBeTruthy();
     expect(screen.getByText("Produto não encontrado")).toBeTruthy();
+  });
+
+  it("asks for a new reading when the day changes between the preview and the confirmation, and sends nothing", async () => {
+    const user = userEvent.setup();
+    render(dialog());
+    await chooseReceipts(user);
+    await user.upload(screen.getByLabelText("Escolher arquivo"), receiptFile());
+    await user.click(screen.getByRole("button", { name: "Ver a prévia" }));
+    await screen.findByText(importStepText("preview"));
+
+    vi.setSystemTime(new Date("2026-12-20T15:00:00Z"));
+    await user.click(screen.getByRole("button", { name: ONE_PRODUCT_BUTTON }));
+
+    expect(await screen.findByText(DAY_CHANGED)).toBeTruthy();
+    expect(screen.getByText(importStepText("file"))).toBeTruthy();
+    expect(receiveStock).not.toHaveBeenCalled();
+  });
+
+  it("opens on products again after an entry was finished", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(dialog());
+    await chooseReceipts(user);
+    await sendFile(user);
+    await screen.findByText("Entrada em 1 produto.");
+    await user.click(screen.getByRole("button", { name: "Concluir" }));
+    rerender(<ProductImportDialog {...props} open={false} />);
+    await waitFor(() => expect(props.onClosed).toHaveBeenCalled());
+    rerender(dialog());
+
+    expect(radio(PRODUCT_MODE).getAttribute("aria-checked")).toBe("true");
   });
 
   it("sends the same file twice on the same day and the second does not add again", async () => {

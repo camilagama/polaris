@@ -42,7 +42,14 @@ export interface ReceiptSendResult {
   status: "received" | "refused" | "repeated";
 }
 
-export type ReceiptRun = ImportRun<ReceiptSendRow, ReceiptSendResult>;
+export type ReceiptRun = ImportRun<ReceiptSendRow, ReceiptSendResult> & {
+  /**
+   * The command ids this run already sent once. A `replayed` answer to one of them is this run's own earlier send (its
+   * answer was lost), so the entry is this run's; a `replayed` to an id it never sent is an earlier send of the same
+   * file on the same day.
+   */
+  readonly attempted: Set<string>;
+};
 
 /** A row to send with the id of its command, taken once when the plan is made. */
 export type ReceiptPlanRow = ReceiptReadyRow & { readonly commandId: string };
@@ -77,6 +84,7 @@ export function createReceiptRun(
   newId: () => string = uuidv7
 ): ReceiptRun {
   return {
+    attempted: new Set(),
     importId: newId(),
     lastSentAt: null,
     nextIndex: 0,
@@ -138,10 +146,15 @@ export async function sendReceipts(
     organizationId: string;
     rows: readonly ReceiptSendRow[];
   },
-  receive: ReceiveCall = (call) => orpcClient.inventory.receiveStock(call)
+  options: { attempted?: Set<string>; receive?: ReceiveCall } = {}
 ): Promise<{ results: ReceiptSendResult[] }> {
+  const attempted = options.attempted ?? new Set<string>();
+  const receive: ReceiveCall =
+    options.receive ?? ((call) => orpcClient.inventory.receiveStock(call));
   const results: ReceiptSendResult[] = [];
   for (const row of input.rows.slice(0, PRODUCT_IMPORT_BATCH_MAX_ROWS)) {
+    const sentBefore = attempted.has(row.commandId);
+    attempted.add(row.commandId);
     try {
       // biome-ignore lint/performance/noAwaitInLoops: the slice is one row; the next goes only after its answer
       const answer = await receive({
@@ -155,7 +168,7 @@ export async function sendReceipts(
       });
       results.push({
         rowNumber: row.rowNumber,
-        status: answer.replayed ? "repeated" : "received",
+        status: answer.replayed && !sentBefore ? "repeated" : "received",
       });
     } catch (error) {
       if (!refusesOnlyTheRow(error)) {

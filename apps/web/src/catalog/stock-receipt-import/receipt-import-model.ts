@@ -221,11 +221,21 @@ export function receiptFailedRows(
   return failed.sort((a, b) => a.rowNumber - b.rowNumber);
 }
 
-/** The file to correct and send again: the three cells of each row that did not enter, written as the export writes. */
+/**
+ * The rows to correct and send again: only the ones that surely did not enter. A row with no answer may have entered, and
+ * a file made of it gets other command ids, so sending it again could add it twice: it is checked in the Estoque instead.
+ */
+export function receiptRowsToSend(
+  failed: readonly ReceiptFailedRow[]
+): ReceiptFailedRow[] {
+  return failed.filter((row) => row.kind === "error");
+}
+
+/** The file to correct and send again: the three cells of each row, written as the export writes. */
 export function receiptFailedCsv(failed: readonly ReceiptFailedRow[]): string {
   return toCsv(
     RECEIPT_COLUMNS.map((column) => IMPORT_COLUMN_LABELS[column]),
-    failed.map((row) => [
+    receiptRowsToSend(failed).map((row) => [
       row.source.name,
       row.source.quantity,
       row.source.unitCost,
@@ -253,7 +263,6 @@ export function receiptResultTexts(
   const skipped = run?.skipped.size ?? 0;
   const unconfirmed = summary.pending + skipped;
   const notEntered = plan.refused.length + summary.failed - skipped;
-  const notEnteredCount = notEntered + unconfirmed;
   let title = "Nenhuma entrada foi dada.";
   if (summary.entered > 0) {
     title = `Entrada em ${formatQuantity(summary.entered)} ${pluralWord(summary.entered, "produto", "produtos")}.`;
@@ -270,7 +279,7 @@ export function receiptResultTexts(
         ? null
         : `${formatQuantity(summary.repeated)} ${pluralWord(summary.repeated, "linha já tinha entrado", "linhas já tinham entrado")} com este mesmo arquivo hoje e não ${pluralWord(summary.repeated, "somou", "somaram")} de novo. Se é outra reposição igual, dê a entrada pelo Estoque.`,
     resend:
-      notEnteredCount === 0
+      notEntered === 0
         ? null
         : "Para enviar de novo, use um arquivo só com as linhas que não entraram: o arquivo inteiro com uma linha mudada dá entrada de novo nas que já entraram.",
     title,
