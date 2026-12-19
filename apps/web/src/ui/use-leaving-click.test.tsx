@@ -22,7 +22,13 @@ const go = vi.fn(() => {
   calls.push("go");
 });
 
-function Link({ leaveFn, goFn }: { leaveFn?: () => void; goFn: () => void }) {
+function Link({
+  leaveFn,
+  goFn,
+}: {
+  leaveFn: (() => void) | undefined;
+  goFn: () => void;
+}) {
   const onClick = useLeavingClick(leaveFn, goFn);
   return (
     <a href="/destino" onClick={onClick}>
