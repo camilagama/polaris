@@ -1,4 +1,4 @@
-import { hexOf } from "../lib/hex";
+import { sha256Hex } from "../lib/canonical-json";
 
 /**
  * Where one user's data of one organization lives on this device (ADR 0015):
@@ -43,10 +43,7 @@ export async function localNamespace(
   assertId(organizationId);
   // The length prefix keeps ("ab", "c") and ("a", "bc") apart.
   const material = `polaris:${NAMESPACE_VERSION}:${userId.length}:${userId}:${organizationId}`;
-  const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(material))
-  );
-  const key = hexOf(digest).slice(0, 32);
+  const key = (await sha256Hex(material)).slice(0, 32);
   return {
     coordinatorName: `polaris-local-${key}`,
     databaseFile: `polaris-local-${key}.sqlite`,
