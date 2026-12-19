@@ -65,7 +65,7 @@ function FeeFigure({
   const { fixed, percentage, text, unknown } = describeFee(fee);
   const figured = fixed !== null || percentage !== null;
   return (
-    <LabeledValue label={label}>
+    <LabeledValue className="text-pretty" label={label}>
       <span
         className={cn(
           unknown &&
