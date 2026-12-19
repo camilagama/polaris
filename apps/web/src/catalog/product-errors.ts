@@ -4,6 +4,7 @@ import {
 } from "@polaris/domain/catalog/product";
 import { clockPartsInTimezone } from "../lib/dates";
 import { formatQuantity } from "../lib/format";
+import { MORE_DETAILS_TEXT } from "../lib/more-details-text";
 import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import { isLimitReached } from "../subscription/limit-help-model";
 import {
@@ -131,7 +132,7 @@ function conflictMessage(
 ): string {
   if (action === "create") {
     return isCategoryUnavailable(error)
-      ? "A categoria selecionada não está mais disponível. Escolha outra em Mais detalhes e tente novamente."
+      ? `A categoria selecionada não está mais disponível. Escolha outra em ${MORE_DETAILS_TEXT} e tente novamente.`
       : PRODUCT_CREATE_UNKNOWN_CONFLICT;
   }
   if (action === "update") {

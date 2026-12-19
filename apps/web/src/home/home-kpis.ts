@@ -265,6 +265,9 @@ export function todayIsQuiet(series: readonly Day[]): boolean {
 /** The line of a period still open with returns of earlier sales and no sale of its own: the net is not zero. */
 const ONLY_RETURNS_OPEN = "Só devoluções até agora";
 
+/** The line of a day or period still open with no sale at all. */
+const NO_SALES_YET = "Nenhuma venda ainda";
+
 /** The same on a day already gone: closed, so no "até agora"; "no período" belongs to the month card. */
 const ONLY_RETURNS_CLOSED_DAY = "Só devoluções";
 
@@ -276,7 +279,7 @@ function dayCountText(entry: Day, isToday: boolean): string {
   if (cents(entry.netSales) !== 0n) {
     return isToday ? ONLY_RETURNS_OPEN : ONLY_RETURNS_CLOSED_DAY;
   }
-  return isToday ? "Nenhuma venda ainda" : "Nenhuma venda";
+  return isToday ? NO_SALES_YET : "Nenhuma venda";
 }
 
 /**
@@ -429,7 +432,7 @@ export function noSalesText(
     return open ? ONLY_RETURNS_OPEN : "Só devoluções no período";
   }
   if (open) {
-    return "Nenhuma venda ainda";
+    return NO_SALES_YET;
   }
   return dayOfPeriodWithSales ? NO_SALES_UNTIL_DAY : NO_SALES_IN_PERIOD;
 }

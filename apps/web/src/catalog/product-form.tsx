@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { UNIT_COST_EXAMPLE, UNIT_COST_LABEL } from "@/lib/cost-field-text";
+import { MORE_DETAILS_TEXT } from "@/lib/more-details-text";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import {
@@ -234,7 +235,7 @@ export function ProductForm({
           className="h-auto min-h-ctl-lg w-full justify-between whitespace-normal px-3 text-left"
           render={<Button type="button" variant="ghost" />}
         >
-          Mais detalhes
+          {MORE_DETAILS_TEXT}
           <span className={cn("ms-auto font-normal", SUPPORT_CLASS)}>
             categoria e descrição
           </span>
