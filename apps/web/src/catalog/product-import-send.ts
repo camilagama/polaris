@@ -323,18 +323,17 @@ function failureOutcome<TResult extends ImportResultOf>(
     : { error, kind: "refused" };
 }
 
-/** The rows of the run that did not enter because of the plan, once a slice said the plan is full. */
+/**
+ * The rows of the run that did not enter because of the plan, once a slice said the plan is full: each takes the
+ * server's own `limit_reached` answer as its model, with its own row number.
+ */
 function markLimitReached<
   TRow extends ImportRowOf,
   TResult extends ImportResultOf,
->(run: ImportRun<TRow, TResult>): void {
+>(run: ImportRun<TRow, TResult>, model: TResult): void {
   for (const row of run.rows.slice(run.nextIndex)) {
     if (!run.results.has(row.rowNumber)) {
-      // only an import whose answers have this status reaches here
-      run.results.set(row.rowNumber, {
-        rowNumber: row.rowNumber,
-        status: "limit_reached",
-      } as TResult);
+      run.results.set(row.rowNumber, { ...model, rowNumber: row.rowNumber });
     }
   }
   run.nextIndex = run.rows.length;
@@ -546,8 +545,11 @@ export async function runImport<
     retries = 0;
     noteAnswer(run);
     dependencies.onProgress?.(run);
-    if (outcome.results.some((result) => result.status === "limit_reached")) {
-      markLimitReached(run);
+    const limitReached = outcome.results.find(
+      (result) => result.status === "limit_reached"
+    );
+    if (limitReached) {
+      markLimitReached(run, limitReached);
       return { kind: "limit_reached" };
     }
   }
