@@ -93,7 +93,7 @@ describe("o ritmo na barra da aba Metas", () => {
       },
       "2026-11-19"
     );
-    expect(html).toContain("deveria estar em 30 vendas hoje");
+    expect(html).toContain("deveria estar em 30 vendas\u00a0hoje");
     expect(html).not.toContain("font-mono");
   });
 
