@@ -38,13 +38,17 @@ const REASON_TEXT: Record<LogoutBlockReason, string> = {
 
 function sentText(sending: number, total: number): string {
   if (sending < total) {
-    return sending === 1
-      ? "1 delas já foi enviada e pode ter chegado ao Polaris: confira antes se ela apareceu lá."
-      : `${sending} delas já foram enviadas e podem ter chegado ao Polaris: confira antes se elas apareceram lá.`;
+    return pluralWord(
+      sending,
+      "1 delas já foi enviada e pode ter chegado ao Polaris: confira antes se ela apareceu lá.",
+      `${sending} delas já foram enviadas e podem ter chegado ao Polaris: confira antes se elas apareceram lá.`
+    );
   }
-  return total === 1
-    ? "Ela já foi enviada e pode ter chegado ao Polaris: confira antes se apareceu lá."
-    : "Elas já foram enviadas e podem ter chegado ao Polaris: confira antes se apareceram lá.";
+  return pluralWord(
+    total,
+    "Ela já foi enviada e pode ter chegado ao Polaris: confira antes se apareceu lá.",
+    "Elas já foram enviadas e podem ter chegado ao Polaris: confira antes se apareceram lá."
+  );
 }
 
 function discardText(sending: number, total: number): string {
