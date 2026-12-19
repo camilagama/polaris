@@ -42,6 +42,7 @@ import {
   DEFAULT_VARIANT_TEXT,
   variantValuesText,
 } from "../lib/default-variant-text";
+import { NO_PROFILE_LABEL } from "../lib/no-profile-text";
 import { PAYMENT_METHOD_NAMES } from "../lib/payment-method-names";
 import {
   formatBrlAmount,
@@ -935,8 +936,7 @@ export function profilesView(
   if (options.length === 0) {
     return {
       kind: "empty",
-      message:
-        "Nenhuma forma de receber ativa. Você ainda pode vender escolhendo “Não informar”; taxas e prazo ficam desconhecidos.",
+      message: `Nenhuma forma de receber ativa. Você ainda pode vender escolhendo “${NO_PROFILE_LABEL}”; taxas e prazo ficam desconhecidos.`,
     };
   }
   return { kind: "ready", options };
@@ -1759,8 +1759,7 @@ type ProfileResolution =
   | { kind: "none" }
   | { kind: "profile"; profile: PaymentProfileReadModel };
 
-const PROFILES_READ_FAILED_MESSAGE =
-  "Não foi possível ler as formas de receber. Tente novamente ou escolha “Não informar”.";
+const PROFILES_READ_FAILED_MESSAGE = `Não foi possível ler as formas de receber. Tente novamente ou escolha “${NO_PROFILE_LABEL}”.`;
 
 function resolveProfile(
   selection: ProfileSelectionDraft,
@@ -2888,8 +2887,7 @@ const reasonOutcomes = new Map<string, ReasonOutcome>([
   [
     "payment_profile_lifecycle_conflict",
     {
-      message:
-        "A forma de receber escolhida foi arquivada. Atualize as formas de receber e escolha outra ou “Não informar”.",
+      message: `A forma de receber escolhida foi arquivada. Atualize as formas de receber e escolha outra ou “${NO_PROFILE_LABEL}”.`,
       refreshData: true,
     },
   ],

@@ -1,4 +1,5 @@
 import { formatBrlAmount } from "../lib/format";
+import { NO_PROFILE_LABEL } from "../lib/no-profile-text";
 import type {
   PaymentDraft,
   ProfileSelectionDraft,
@@ -241,9 +242,8 @@ const SINGLE_MESSAGES: PartMessages = {
   planEmpty: "Escolha quem parcela.",
   profileChanged: (name) =>
     `A forma de receber “${name}” mudou desde a última venda. Revise a prévia de taxas e prazo e confirme para continuar.`,
-  profileEmpty: "Escolha uma forma de receber ou “Não informar”.",
-  profileGone:
-    "A forma de receber escolhida não está mais ativa. Escolha outra ou “Não informar” para continuar.",
+  profileEmpty: `Escolha uma forma de receber ou “${NO_PROFILE_LABEL}”.`,
+  profileGone: `A forma de receber escolhida não está mais ativa. Escolha outra ou “${NO_PROFILE_LABEL}” para continuar.`,
   profileInactive:
     "A forma de receber escolhida não está na lista de formas de receber ativas. Escolha novamente.",
   profileReview:
@@ -261,8 +261,8 @@ function messagesOfPart(ordinal: 1 | 2): PartMessages {
     planEmpty: `Escolha quem parcela na ${part}.`,
     profileChanged: (name) =>
       `A forma de receber “${name}” da ${part} mudou desde a última venda. Revise a prévia de taxas e prazo da ${part} e confirme para continuar.`,
-    profileEmpty: `Escolha uma forma de receber ou “Não informar” na ${part}.`,
-    profileGone: `A forma de receber da ${part} não está mais ativa. Escolha outra ou “Não informar” para continuar.`,
+    profileEmpty: `Escolha uma forma de receber ou “${NO_PROFILE_LABEL}” na ${part}.`,
+    profileGone: `A forma de receber da ${part} não está mais ativa. Escolha outra ou “${NO_PROFILE_LABEL}” para continuar.`,
     profileInactive: `A forma de receber da ${part} não está na lista de formas de receber ativas. Escolha novamente.`,
     profileReview: `Confirme a revisão da prévia da ${part} antes de continuar.`,
   };
