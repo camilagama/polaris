@@ -82,11 +82,11 @@ function UsageLine({ row }: { row: UsageRow }) {
   const status = limitStatus(row);
   const summary = `${row.label}: ${used}${status ? `, ${status}` : ""}`;
   return (
-    <div className="grid grid-cols-[minmax(min-content,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_9rem]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:grid sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_9rem]">
       <p className="m-0 font-medium text-muted-foreground text-sm sm:col-start-1 sm:row-start-1">
         {row.label}
       </p>
-      <p className="m-0 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-muted-foreground text-sm sm:col-start-3 sm:row-start-1">
+      <p className="m-0 ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-muted-foreground text-sm sm:col-start-3 sm:row-start-1">
         <span>
           <span className="font-semibold text-foreground">
             {formatQuantity(row.used)}
@@ -102,7 +102,7 @@ function UsageLine({ row }: { row: UsageRow }) {
       {row.limit === null ? null : (
         <Progress
           aria-label={summary}
-          className="col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-1"
+          className="basis-full sm:col-start-2 sm:row-start-1"
           max={Math.max(row.limit, 1)}
           value={Math.min(row.used, Math.max(row.limit, 1))}
         />

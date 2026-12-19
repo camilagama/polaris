@@ -340,6 +340,52 @@ for (const width of [360, 1280]) {
   }
 }
 
+for (const scheme of ["light", "dark"] as const) {
+  for (const rootFontSize of [null, "20px"]) {
+    test(`a 320 px com "Metas em andamento" no limite, o rótulo fica numa linha e nada vaza, tema ${scheme === "light" ? "claro" : "escuro"}, letra ${rootFontSize ?? "normal"}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ height: 640, width: 320 });
+      await openScreen(page);
+      if (rootFontSize) {
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = size;
+        }, rootFontSize);
+      }
+      const bar = page.getByRole("progressbar", {
+        name: "Metas em andamento: 1 de 1, no limite",
+      });
+      await expect(bar).toBeVisible();
+      const line = page.locator("[data-usage-lines] > div").nth(2);
+      const label = line.getByText("Metas em andamento", { exact: true });
+      const lineHeight = await label.evaluate((el) =>
+        Number.parseFloat(getComputedStyle(el).lineHeight)
+      );
+      const labelBox = await label.boundingBox();
+      const lineBox = await line.boundingBox();
+      const badgeBox = await line.getByText("no limite").boundingBox();
+      if (!(labelBox && lineBox && badgeBox)) {
+        throw new Error("the line has no box");
+      }
+      expect(labelBox.height).toBeLessThan(lineHeight * 1.5);
+      expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(
+        lineBox.x + lineBox.width + 1
+      );
+      expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(
+        lineBox.x + lineBox.width + 1
+      );
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth
+        )
+      ).toBe(true);
+    });
+  }
+}
+
 const NUMBER_FIGURE_TOLERANCE = 1;
 
 const measureUsageLines = (page: Page) =>
@@ -412,7 +458,6 @@ for (const width of [360, 1280]) {
 
 const LONG_FIGURE_CASES = [
   { limit: 2000, status: "no limite", used: 2000, width: 640 },
-  { limit: 2000, status: "acima do limite", used: 2500, width: 320 },
   { limit: 2000, status: "acima do limite", used: 2500, width: 640 },
 ] as const;
 
@@ -452,6 +497,42 @@ for (const { limit, status, used, width } of LONG_FIGURE_CASES) {
     );
   });
 }
+
+test('a 320 px com "2.500 de 2.000" acima do limite, o rótulo fica numa linha e o selo e o número vão juntos para a linha de baixo, o selo antes do número, na mesma borda', async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 800, width: 320 });
+  await openScreen(page, {
+    plans: [
+      {
+        ...ACTIVE,
+        limits: { goals: 2000, images: 5000, variants: 2000 },
+        usage: { goals: 2500, images: 12, variants: 38 },
+      },
+    ],
+  });
+  await expect(
+    page.getByRole("progressbar", {
+      name: "Metas em andamento: 2.500 de 2.000, acima do limite",
+    })
+  ).toBeVisible();
+  const [first, , long] = await measureUsageLines(page);
+  const line = page.locator("[data-usage-lines] > div").nth(2);
+  const labelBox = await line
+    .getByText("Metas em andamento", { exact: true })
+    .boundingBox();
+  if (!(first && long?.badge && labelBox)) {
+    throw new Error("the lines have no box");
+  }
+  expect(labelBox.height).toBeLessThan(30);
+  expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(long.badge.top + 1);
+  expect(long.badge.right).toBeLessThanOrEqual(
+    long.figure.left + NUMBER_FIGURE_TOLERANCE
+  );
+  expect(Math.abs(long.figure.right - first.figure.right)).toBeLessThanOrEqual(
+    NUMBER_FIGURE_TOLERANCE
+  );
+});
 
 test("Free com o teste: plano, uso, oferta com o mensal marcado e o anual em destaque, e o preço antes do botão (AS-9, AS-11, AS-12, AS-14)", async ({
   page,
@@ -759,7 +840,7 @@ test("uso acima do limite, também no Pro: selo e barra cheia; sem limite, só o
   await expect(page.getByRole("progressbar")).toHaveCount(2);
 });
 
-test("a 320 px com letra de 20 px, o selo 'acima do limite' não aperta o rótulo nem sobrepõe a barra", async ({
+test("a 320 px com letra de 20 px, o selo 'acima do limite' desce para baixo do rótulo, que fica inteiro, sem sobrepor a barra", async ({
   page,
 }) => {
   await page.setViewportSize({ height: 640, width: 320 });
@@ -791,7 +872,7 @@ test("a 320 px com letra de 20 px, o selo 'acima do limite' não aperta o rótul
   expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true
   );
-  expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(badgeBox.x + 1);
+  expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(badgeBox.y + 1);
   expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(
     lineBox.x + lineBox.width + 1
   );
