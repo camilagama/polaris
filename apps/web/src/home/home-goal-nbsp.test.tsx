@@ -42,7 +42,7 @@ describe("palavra sozinha na última linha, no Início", () => {
       </Popover>
     );
     const tag = DESCRIPTION_TAG.exec(html)?.[0] ?? "";
-    const classes = CLASS_ATTRIBUTE.exec(tag)?.[1].split(" ") ?? [];
+    const classes = CLASS_ATTRIBUTE.exec(tag)?.[1]?.split(" ") ?? [];
     expect(classes).toContain("text-pretty");
   });
 
