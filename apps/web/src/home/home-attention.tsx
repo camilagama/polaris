@@ -60,7 +60,7 @@ function LineIcon({ id }: { id: AttentionLine["id"] }) {
 function LineText({ line }: { line: AttentionLine }) {
   return (
     <span className="grid min-w-0 flex-1 gap-0.5" data-attention-text="">
-      <span className="font-medium">{line.text}</span>
+      <span className="text-pretty font-medium">{line.text}</span>
       {line.next ? (
         <span className="text-muted-foreground text-xs">{line.next}</span>
       ) : null}
