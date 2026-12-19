@@ -5,6 +5,7 @@ import {
   FRESH_SESSION_TEXT,
   type RequestRefusal,
 } from "../data-export/data-export-model";
+import { clockPartsInTimezone } from "../lib/dates";
 import { formatLongDate } from "../lib/long-date";
 import type { SaleRefusal } from "../lib/organization-closed";
 import { RETRY_TEXT } from "../lib/retry-text";
@@ -92,12 +93,7 @@ export function renewalText(renewal: Renewal): string {
 const NO_BREAK_SPACE = "\u00a0";
 
 function formatTime(instant: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    hourCycle: "h23",
-    minute: "2-digit",
-    timeZone,
-  }).format(new Date(instant));
+  return clockPartsInTimezone(new Date(instant), timeZone).time;
 }
 
 function dateOf(instant: string, timeZone: string): string {
