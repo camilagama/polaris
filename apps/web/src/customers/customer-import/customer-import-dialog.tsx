@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
+import { stopAfterRowText } from "@/lib/import-stop-text";
 import { Button } from "@/ui/button";
 import {
   Collapsible,
@@ -470,7 +471,7 @@ function RunFooter({
         type="button"
         variant="outline"
       >
-        {stopping ? "Parando depois desta linha…" : "Parar depois desta linha"}
+        {stopAfterRowText(stopping)}
       </Button>
     );
   }
