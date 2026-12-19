@@ -140,7 +140,7 @@ test("entrada de estoque por planilha: a prévia não grava, a confirmação som
   const after = await snapshot(sql, organizationId);
   const byName = (rows: Snapshot[], name: string) =>
     rows.find((row) => row.name === name);
-  expect(after.map((row) => row.name)).toEqual([MUG, SHIRT]);
+  expect(after.map((row) => row.name)).toEqual([SHIRT, MUG]);
   expect(byName(after, SHIRT)?.balance).toBe(SHIRT_STOCK + 4);
   expect(byName(after, MUG)?.balance).toBe(MUG_STOCK + 6);
   const shirtReceipt = byName(after, SHIRT)?.movements.at(-1);
