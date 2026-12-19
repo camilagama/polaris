@@ -1,13 +1,7 @@
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
+import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import UploadIcon from "lucide-react/dist/esm/icons/upload";
-import {
-  type ComponentType,
-  type MouseEvent,
-  type Ref,
-  useCallback,
-  useRef,
-  useState,
-} from "react";
+import type { ComponentType, MouseEvent, Ref } from "react";
 import {
   ScreenTitle,
   TITLE_ACTION_CLASS,
@@ -17,6 +11,7 @@ import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { Button } from "@/ui/button";
 import { SearchField } from "@/ui/search-field";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useLazyDialog } from "@/ui/use-lazy-dialog";
 import { useConnectionOnline } from "../lib/browser-connection";
 import type { CustomerImportDialogProps } from "./customer-import/customer-import-dialog";
 
@@ -27,12 +22,15 @@ const IMPORT_OFFLINE_REASON_ID = "customers-import-offline-reason";
 interface ImportButtonProps {
   importButtonRef: Ref<HTMLButtonElement>;
   isOffline: boolean;
+  /** The chunk of the dialog is still coming: the button says it is working and a second tap does nothing. */
+  loading?: boolean;
   onImport: () => void;
 }
 
 function ImportButton({
   importButtonRef,
   isOffline,
+  loading = false,
   onImport,
 }: ImportButtonProps) {
   const importOffline = !useConnectionOnline() || isOffline;
@@ -40,14 +38,23 @@ function ImportButton({
     <div className="grid gap-1">
       <Button
         aria-describedby={importOffline ? IMPORT_OFFLINE_REASON_ID : undefined}
-        aria-disabled={importOffline || undefined}
+        aria-busy={loading || undefined}
+        aria-disabled={importOffline || loading || undefined}
         className={TITLE_ACTION_CLASS}
-        onClick={importOffline ? undefined : onImport}
+        onClick={importOffline || loading ? undefined : onImport}
         ref={importButtonRef}
         type="button"
         variant="outline"
       >
-        <UploadIcon aria-hidden="true" data-icon="inline-start" />
+        {loading ? (
+          <RefreshCwIcon
+            aria-hidden="true"
+            className="motion-full:animate-spin"
+            data-icon="inline-start"
+          />
+        ) : (
+          <UploadIcon aria-hidden="true" data-icon="inline-start" />
+        )}
         Importar planilha
       </Button>
       {importOffline ? (
@@ -129,28 +136,13 @@ export function CustomerSearch({ onChange, value }: CustomerSearchProps) {
 
 /** Its code is a chunk downloaded on first open and kept out of the precache. */
 export function useCustomerImportDialog(onLoadFailed: () => void) {
-  const [open, setOpen] = useState(false);
-  const [Dialog, setDialog] =
-    useState<ComponentType<CustomerImportDialogProps> | null>(null);
-  const loading = useRef<boolean>(false);
-  const failedRef = useRef(onLoadFailed);
-  failedRef.current = onLoadFailed;
-  const openImport = useCallback(() => {
-    setOpen(true);
-    if (loading.current) {
-      return;
-    }
-    loading.current = true;
-    import("./customer-import/customer-import-dialog")
-      .then((module) => setDialog(() => module.CustomerImportDialog))
-      .catch(() => {
-        loading.current = false;
-        setOpen(false);
-        failedRef.current();
-      });
-  }, []);
-  const closeImport = useCallback(() => setOpen(false), []);
-  return { closeImport, Dialog, open, openImport };
+  return useLazyDialog<CustomerImportDialogProps>(
+    () =>
+      import("./customer-import/customer-import-dialog").then(
+        (module) => module.CustomerImportDialog
+      ),
+    onLoadFailed
+  );
 }
 
 export function CustomerImportSlot({

@@ -2,7 +2,7 @@ import CheckIcon from "lucide-react/dist/esm/icons/check";
 import CloudOffIcon from "lucide-react/dist/esm/icons/cloud-off";
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import TriangleAlertIcon from "lucide-react/dist/esm/icons/triangle-alert";
-import { countText } from "@/lib/count-text";
+import { countText, pluralWord } from "@/lib/count-text";
 import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/ui/badge";
@@ -222,7 +222,7 @@ function baseStatusLabel(
 function offlineText(waiting: number, onlineOnly: boolean): string {
   const kept =
     waiting > 0
-      ? `${countText(waiting, "alteração guardada", "alterações guardadas")}, ${waiting === 1 ? "envia" : "enviam"} quando voltar`
+      ? `${countText(waiting, "alteração guardada", "alterações guardadas")}, ${pluralWord(waiting, "envia", "enviam")} quando voltar`
       : null;
   return ["Sem conexão", kept, onlineOnly ? NEEDS_INTERNET : null]
     .filter(Boolean)
