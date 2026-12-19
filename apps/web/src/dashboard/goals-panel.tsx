@@ -359,7 +359,7 @@ export function GoalsPanel({
             actionsHost
           )
         : null}
-      <p className={SUPPORT_CLASS}>
+      <p className={cn(SUPPORT_CLASS, "text-pretty")}>
         Os números das metas também são estimativas.
       </p>
       {/* while the form is open, or the edit dialog after a failed save, it covers this part of the screen: what the commands say is said inside it */}
