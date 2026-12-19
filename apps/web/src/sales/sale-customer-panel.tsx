@@ -780,7 +780,7 @@ function CustomerHistoryRows({ link }: { link: SaleCustomerLink }) {
           className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 border-border border-t pt-2 text-support [overflow-wrap:anywhere] first:border-t-0 first:pt-0"
           key={row.key}
         >
-          <span>
+          <span className="text-pretty">
             <span className="text-muted-foreground tabular-nums">
               {row.dateText}
             </span>
