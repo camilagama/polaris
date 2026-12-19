@@ -166,7 +166,7 @@ export function dialogTexts(
     submitLabel = SAVING_TEXT;
   }
   const description = product
-    ? `Produto · atualizado em ${formatInstantDay(product.updatedAt)}`
+    ? `Produto · atualizado em\u00a0${formatInstantDay(product.updatedAt)}`
     : "Já pode cadastrar com estoque.";
   return { description, submitLabel };
 }

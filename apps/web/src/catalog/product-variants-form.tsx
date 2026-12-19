@@ -827,7 +827,7 @@ export function ProductVariantConfigurationForm({
     >
       <div className="grid gap-0.5">
         <h3 className="text-section">Opções e combinações</h3>
-        <p className={SUPPORT_CLASS}>
+        <p className={cn(SUPPORT_CLASS, "text-pretty")}>
           Marque as opções e monte as combinações. Só salva ao tocar em Salvar
           variantes.
         </p>
@@ -895,7 +895,10 @@ export function ProductVariantConfigurationForm({
           ))}
         </div>
       ) : (
-        <p className={SUPPORT_CLASS} id={noOptionsSentenceId(product.id)}>
+        <p
+          className={cn(SUPPORT_CLASS, "text-pretty")}
+          id={noOptionsSentenceId(product.id)}
+        >
           Marque ao menos uma opção para começar.
         </p>
       )}
