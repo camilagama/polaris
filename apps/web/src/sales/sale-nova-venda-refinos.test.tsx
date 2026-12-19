@@ -25,7 +25,7 @@ afterEach(cleanup);
 
 const noop = () => undefined;
 const REASON =
-  /<span class="([^"]*)" id="([^"]*)">Adicione um item para dividir o pagamento\.<\/span>/;
+  /<span class="([^"]*)" id="([^"]*)">Adicione um item para dividir o\u00a0pagamento\.<\/span>/;
 const PART_LEGEND = /<legend[^>]*>Parte [12]<\/legend>/;
 const CLASS_OF = /class="([^"]*)"/;
 const RADIO_GROUP =
@@ -33,7 +33,7 @@ const RADIO_GROUP =
 const SUPPORT_PLAN =
   /<p class="[^"]*text-support[^"]*">Parcelado pelo lojista<\/p>/;
 const RADIO_ITEMS = /<span[^>]*data-slot="radio-group-item"[^>]*>/g;
-const EMPTY_BLOCKER = "Adicione um item para dividir o pagamento.";
+const EMPTY_BLOCKER = "Adicione um item para dividir o\u00a0pagamento.";
 const SPLIT_HANDLERS = {
   onAcknowledgeSecondReview: noop,
   onAction: noop,
