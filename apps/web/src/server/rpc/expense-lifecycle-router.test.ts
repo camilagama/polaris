@@ -473,6 +473,14 @@ describe("expense lifecycle RPCs", () => {
         },
       ],
     });
+    expect(listExpenses).toHaveBeenCalledWith({}, identity, {
+      categoryId: null,
+      cursor: null,
+      from: null,
+      limit: 100,
+      status: "active",
+      to: null,
+    });
   });
 
   it("opens every expense operation under expense:create for the organization the screen named", async () => {
