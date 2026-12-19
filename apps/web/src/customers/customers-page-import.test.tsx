@@ -65,7 +65,9 @@ describe("Importar planilha ao lado de Novo cliente", () => {
     renderHeader(false, noop);
     const novo = screen.getByRole("button", { name: "Novo cliente" });
     const importar = screen.getByRole("button", { name: "Importar planilha" });
-    const buttons = screen.getAllByRole("button").map((button) => button.textContent);
+    const buttons = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent);
     expect(buttons.indexOf("Novo cliente")).toBeLessThan(
       buttons.indexOf("Importar planilha")
     );

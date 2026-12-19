@@ -26,14 +26,8 @@ import {
 } from "../customers-model";
 
 /**
- * What the dialog "Importar planilha" of Clientes reads and decides, apart from React: the file is read here and
- * never leaves the device; each row goes through the rules of the form of a new customer (the same normalizer of the
- * domain, the same e-mail pattern, the same limits) and a row the form refuses is refused with a reason in words.
- *
- * A customer "already exists" when the store has one with the same phone (as typed) or the same e-mail (any case): the
- * rule of the form's warning, archived ones included. Nothing is neutralized on the way in (a name that starts with `=`
- * is kept as it came); the CSV of the rows that failed is written by the export's `csvRow`, which is where a cell
- * could run as a formula.
+ * A customer "already exists" when the store has one with the same phone (as typed) or e-mail (any case), archived
+ * ones included. Nothing is neutralized on the way in; formula cells are handled where the CSV is written.
  */
 
 export type CustomerImportColumn = "email" | "name" | "notes" | "phone";
@@ -45,7 +39,6 @@ export const CUSTOMER_IMPORT_COLUMNS: readonly CustomerImportColumn[] = [
   "notes",
 ];
 
-/** The header of each column as the template writes it. */
 export const CUSTOMER_IMPORT_LABELS: Record<CustomerImportColumn, string> = {
   email: "E-mail",
   name: "Nome",
@@ -53,7 +46,6 @@ export const CUSTOMER_IMPORT_LABELS: Record<CustomerImportColumn, string> = {
   phone: "Telefone",
 };
 
-/** The other ways a spreadsheet names a column, compared without accents, case or repeated spaces. */
 const HEADER_ALIASES: Record<CustomerImportColumn, readonly string[]> = {
   email: ["e-mail", "email", "e mail"],
   name: ["nome"],
@@ -119,7 +111,6 @@ export const EXTRA_CELLS =
 const UNKNOWN_ROW_PROBLEM = "Confira os dados desta linha.";
 
 export interface CustomerRowError {
-  /** `contact` is the pair Telefone and E-mail; `null` is the whole row. */
   column: CustomerImportColumn | "contact" | null;
   message: string;
 }
@@ -179,7 +170,6 @@ function mapHeader(
   return { ignoredHeaders, positions };
 }
 
-/** The bytes of the file chosen; one past the size of an import is not read at all. */
 export async function readCustomerFileBytes(
   file: Pick<File, "arrayBuffer" | "size">
 ): Promise<Uint8Array | null> {
@@ -189,7 +179,6 @@ export async function readCustomerFileBytes(
   return new Uint8Array(await file.arrayBuffer());
 }
 
-/** The rows of the file under the header, as the cells came; a problem of the whole file otherwise. */
 export function readCustomerFile(bytes: Uint8Array): CustomerFileRead {
   const decoded = decodeSpreadsheet(bytes);
   if (decoded.kind === "too_large") {
@@ -250,7 +239,6 @@ function emailError(email: string): CustomerRowError | null {
     : { column: "email", message: CUSTOMER_EMAIL_INVALID_TEXT };
 }
 
-/** Every rule of the form for one row, each with its column; empty when the row is a customer the form would save. */
 export function customerRowErrors(
   source: CustomerImportSource
 ): CustomerRowError[] {
@@ -285,7 +273,6 @@ function profileOf(
   }
 }
 
-/** What a store customer is compared by: the phone as typed, the e-mail in lower case. */
 export interface ExistingCustomerContact {
   archived: boolean;
   email: string | null;
@@ -293,14 +280,10 @@ export interface ExistingCustomerContact {
 }
 
 export interface CustomerImportPlan {
-  /** Rows the store already has by phone or e-mail: skipped. */
   existing: readonly CustomerExistingRow[];
   ignoredHeaders: readonly string[];
-  /** Rows refused by a rule of the form, or repeated in the file. */
   refused: readonly CustomerRefusedRow[];
-  /** The rows that go to the server, in the order of the file. */
   toSend: readonly CustomerImportRow[];
-  /** The rows of the file under the header. */
   total: number;
 }
 
@@ -318,7 +301,6 @@ function repeatedError(firstRowNumber: number): CustomerRowError {
   };
 }
 
-/** Which of the store's customers a row matches: an active one before an archived one. */
 function storeMatch(
   keys: readonly string[],
   store: ReadonlyMap<string, boolean>
@@ -408,14 +390,11 @@ export function rowReason(row: CustomerRefusedRow): string {
   return row.errors.map((error) => error.message).join(" ");
 }
 
-/** What a row of the run has as an answer. */
 export type CustomerRowResult =
   | { kind: "created" }
-  /** A send the answer of which was lost went in: the store already had the customer. */
   | { kind: "repeated" }
   | { code: string | null; kind: "refused" };
 
-/** What the texts and the CSV need of a run: the rows, their answers and the ones left out. */
 export interface CustomerRunView {
   readonly results: ReadonlyMap<number, CustomerRowResult>;
   readonly rows: readonly CustomerImportRow[];
@@ -470,7 +449,6 @@ const REFUSED_BY_SERVER =
 const NOT_CONFIRMED =
   "Esta linha não foi confirmada. Confira na lista de clientes antes de enviar de novo.";
 
-/** The rows that did not enter, for the table and the CSV of the result: what already existed is not a failure. */
 export function customerFailedRows(
   plan: CustomerImportPlan,
   run: CustomerRunView | null
@@ -500,11 +478,7 @@ export function customerFailedRows(
 const ROW_HEADER = "Linha";
 const REASON_HEADER = "Motivo";
 
-/**
- * The CSV of the rows that did not enter, with the cells as they came and the reason, to fix and send again. Written
- * by the export's `csvRow`: a cell a spreadsheet would take as a formula (`=`, `+`, `-`, `@`) gets a leading
- * apostrophe, so opening the file never runs what a customer typed into a name or a note.
- */
+/** `csvRow` prefixes cells a spreadsheet would run as a formula (`=`, `+`, `-`, `@`) with an apostrophe. */
 export function customerFailedCsv(rows: readonly FailedRow[]): string {
   return csvFile(
     [
@@ -524,7 +498,7 @@ export function customerFailedCsv(rows: readonly FailedRow[]): string {
   );
 }
 
-/** The template to download: only the four columns. No example row: one left in the file would become a customer. */
+// No example row: one left in the file would become a customer.
 export function customerTemplateCsv(): string {
   return csvFile(
     CUSTOMER_IMPORT_COLUMNS.map((column) => CUSTOMER_IMPORT_LABELS[column]),
@@ -556,7 +530,6 @@ function nameOf(source: CustomerImportSource): string {
   return source.name.trim();
 }
 
-/** Every row of the file in the preview, in its order, with its mark and its reason. */
 export function customerPreviewRows(
   plan: CustomerImportPlan
 ): CustomerTableRow[] {
@@ -582,7 +555,6 @@ export function customerPreviewRows(
   ].sort((a, b) => a.rowNumber - b.rowNumber);
 }
 
-/** The counts of the preview, one line each. */
 export function customerPreviewCounts(plan: CustomerImportPlan): string[] {
   const lines = [
     `${formatQuantity(plan.total)} ${pluralWord(plan.total, "linha", "linhas")} no arquivo`,
@@ -613,7 +585,6 @@ export function customerImportButtonLabel(count: number): string {
   return `Criar ${formatQuantity(count)} ${pluralWord(count, "cliente", "clientes")}`;
 }
 
-/** The pace of the run, from `IMPORT_CALL_INTERVAL_MS`, as a sentence before "Criar". */
 export function customerDurationText(
   count: number,
   intervalMs: number
@@ -631,7 +602,6 @@ export function customerProgressValueText(done: number, count: number) {
   return `${formatQuantity(done)} de ${formatQuantity(count)} ${pluralWord(count, "cliente", "clientes")}`;
 }
 
-/** "23 clientes entraram; 23 faltam." */
 export function customerEnteredAndLeft(entered: number, left: number): string {
   return `${formatQuantity(entered)} ${pluralWord(entered, "cliente entrou", "clientes entraram")}; ${formatQuantity(left)} ${pluralWord(left, "falta", "faltam")}.`;
 }

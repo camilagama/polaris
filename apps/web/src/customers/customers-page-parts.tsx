@@ -30,7 +30,6 @@ interface ImportButtonProps {
   onImport: () => void;
 }
 
-/** "Importar planilha" with the reason it is off for lack of connection right under it: the import never goes to the offline queue. */
 function ImportButton({
   importButtonRef,
   isOffline,
@@ -61,7 +60,6 @@ function ImportButton({
 }
 
 interface CustomersHeaderProps {
-  /** The outline button beside "Novo cliente"; only on the list of the active ones. */
   importButton?: ImportButtonProps | null;
   /** The button that opens the form of a new customer; only on the list of the active ones. */
   newButton: {
@@ -129,10 +127,7 @@ export function CustomerSearch({ onChange, value }: CustomerSearchProps) {
   );
 }
 
-/**
- * The import of a spreadsheet: its code and the reading of the CSV are a chunk of their own, downloaded the first time
- * the person opens it and kept out of the precache (there is no import offline, `pwa/service-worker-plugin.ts`).
- */
+/** Its code is a chunk downloaded on first open and kept out of the precache. */
 export function useCustomerImportDialog(onLoadFailed: () => void) {
   const [open, setOpen] = useState(false);
   const [Dialog, setDialog] =
@@ -158,7 +153,6 @@ export function useCustomerImportDialog(onLoadFailed: () => void) {
   return { closeImport, Dialog, open, openImport };
 }
 
-/** The dialog of the import once its chunk arrived. */
 export function CustomerImportSlot({
   Dialog,
   ...props

@@ -25,7 +25,6 @@
 /* the import of a spreadsheet (corte 2.5): a chunk loaded on demand, out of the precache */
 @source "../catalog/product-import/{product-import-dialog,import-frame,import-file-step,import-preview-step,import-run-step,import-result-step,import-rows-table}.tsx";
 @source "../customers/{customers-page,customers-page-parts,customer-form,customer-list}.tsx";
-/* the import of customers: a chunk loaded on demand, out of the precache, with the frame and the table of the import of products above */
 @source "../customers/customer-import/customer-import-dialog.tsx";
 /* The payment profiles screen (v5.1): the page, the form and the list; the draft and the fee model have no class. */
 @source "../payment-profiles/{payment-profiles-page,payment-profile-form,payment-profile-list}.tsx";

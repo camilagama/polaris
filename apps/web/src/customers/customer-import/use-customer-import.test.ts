@@ -56,7 +56,6 @@ function rowsOf(count: number): CustomerImportRow[] {
   }));
 }
 
-/** A clock that only moves when the run waits, so 500 rows at 7 s cost nothing. */
 function fakeClock() {
   const state = { at: 1_000_000, waits: [] as number[] };
   return {

@@ -84,7 +84,6 @@ import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
 const IMPORT_NEEDS_CONNECTION = "Importar planilha precisa de conexão.";
-/** Said when the chunk of the import could not be downloaded (a deploy since the page loaded, or the network). */
 const IMPORT_LOAD_FAILED =
   "Não foi possível abrir a importação. Recarregue a página e tente novamente.";
 

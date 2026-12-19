@@ -3,19 +3,8 @@ import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { serveHealth, WORKER_MARK } from "./worker-mark";
 
-/**
- * The dialog "Importar planilha" of Clientes in the real route, with the API answered by the test, which keeps the
- * customers of the store as a server would (the server mode, no offline runtime):
- * - AC-CD1-2: a file of 6 rows (3 valid, 1 the store has, 1 repeated in the file, 1 without contact): the preview
- *   counts them and nothing is written before "Criar";
- * - AC-CD1-4: the rows that entered are the ones the list shows, and the result says the rest;
- * - AC-CD1-6: a name that is a formula or HTML is drawn as text in the list and runs nothing;
- * - AC-CD1-3: the same file again says "0 vão ser criados" and writes nothing; a connection that drops with an
- *   answer lost creates the customer once;
- * - AC-CD1-9: without a connection the button is off with its reason, and a run that loses the connection says what
- *   entered and goes on from where it stopped.
- * Each call is one row and goes at most every 7 s (`IMPORT_CALL_INTERVAL_MS`): the tests keep few rows.
- */
+/** AC-CD1-2, -3, -4, -6 and -9 in the real route, with the API answered by the test (server mode, no offline runtime). */
+// Each call goes at most every 7 s (`IMPORT_CALL_INTERVAL_MS`), so the tests keep few rows.
 const ORGANIZATION = {
   id: "0199c2d0-0000-7000-8000-00000000a001",
   name: "Loja do teste",
@@ -61,7 +50,6 @@ const customerOf = (
 });
 
 interface ServerOptions {
-  /** What the server does with each call of `customer.create` before it answers (by its number, from 1). */
   beforeAnswer?: (call: number) => Promise<"answer" | "lost">;
 }
 
@@ -229,7 +217,6 @@ test("AC-CD1-2, AC-CD1-4, AC-CD1-6 e AC-CD1-3: a prévia não grava; a confirma�
   await expect(errors).toContainText(
     "Informe ao menos um telefone ou e-mail para o cliente."
   );
-  // after the preview, and after going back: nothing written
   expect(store.created).toEqual([]);
   await dialog.getByRole("button", { name: "Voltar" }).click();
   await expect(dialog.getByText("Passo 1 de 4 · Arquivo")).toBeVisible();
@@ -257,7 +244,6 @@ test("AC-CD1-2, AC-CD1-4, AC-CD1-6 e AC-CD1-3: a prévia não grava; a confirma�
       .getByRole("status")
       .filter({ hasText: "3 clientes criados pela planilha." })
   ).toBeVisible();
-  // the list shows the four customers of the store: the three of the file and the one that was already there
   const list = page.locator("[data-customer-id]");
   await expect(list).toHaveCount(4);
   await expect(page.getByText("Ana Lima")).toBeVisible();
@@ -272,7 +258,6 @@ test("AC-CD1-2, AC-CD1-4, AC-CD1-6 e AC-CD1-3: a prévia não grava; a confirma�
     await page.evaluate(() => (window as { __pwned?: number }).__pwned)
   ).toBeUndefined();
 
-  // the same file again: nobody to create, and nothing sent
   await page.getByRole("button", { name: "Importar planilha" }).click();
   await chooseFile(page, SIX_ROWS);
   await dialog.getByRole("button", { name: "Ver a prévia" }).click();
@@ -295,7 +280,6 @@ test("AC-CD1-9 e AC-CD1-3: sem conexão o botão fica desligado com o motivo; a 
   const store = await openCustomers(page, {
     beforeAnswer: async (call) => {
       if (call === 2) {
-        // the server created the second customer, and the connection went before its answer
         await page.context().setOffline(true);
         return "lost";
       }
@@ -341,7 +325,6 @@ test("AC-CD1-9 e AC-CD1-3: sem conexão o botão fica desligado com o motivo; a 
   await expect(statusIn(dialog, "3 clientes criados.")).toBeVisible({
     timeout: 45_000,
   });
-  // the one whose answer was lost was asked about before it was sent again: the store has it once
   expect(store.customers.map((customer) => customer.name)).toEqual([
     "Duda Existente",
     "Alfa",

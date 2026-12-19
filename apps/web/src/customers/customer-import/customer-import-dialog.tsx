@@ -85,13 +85,7 @@ import {
   useCustomerImport,
 } from "./use-customer-import";
 
-/**
- * "Importar planilha" of Clientes: the dialog of the import of products with its four steps (the file, the preview,
- * the import, the result), the same frame, step bar and table, and the words of customers. Its code is a chunk of its
- * own, loaded when the person opens the import, and kept out of the precache (there is no import offline). Esc and ×
- * keep the file and the preview while the page is open; nothing closes the dialog while rows are on their way; after
- * the result it closes for good.
- */
+/** Loaded as its own chunk and kept out of the precache: there is no import offline. */
 
 const FILE_NAME_ID = "customer-import-file-name";
 const FILE_HINT_ID = "customer-import-file-hint";
@@ -134,7 +128,6 @@ function previewReasonId(online: boolean, fileName: string | null): string {
   return fileName === null ? PREVIEW_REASON_ID : FILE_NAME_ID;
 }
 
-/** Step 1: the file and the template; under "Como montar a planilha" what the person only needs to build the file. */
 function FileStep({
   bodyRef,
   fileName,
@@ -312,7 +305,6 @@ interface PreviewStepProps extends StepProps {
   plan: NonNullable<CustomerImportState["plan"]>;
 }
 
-/** Step 2: what is created, what is not and why, before anything is written. */
 function PreviewStep({
   bodyRef,
   offline,
@@ -515,7 +507,6 @@ function RunFooter({
   );
 }
 
-/** Step 3: the rows answered of the rows sent, never a promised time. */
 function RunStep({
   bodyRef,
   offline,
@@ -604,7 +595,6 @@ interface ResultStepProps extends StepProps {
   run: CustomerImportRun | null;
 }
 
-/** Step 4: what was created, what was not and what already existed, said once in a status; the rows that did not enter. */
 function ResultStep({
   bodyRef,
   offline,
@@ -684,14 +674,10 @@ function ResultStep({
 }
 
 export interface CustomerImportDialogProps {
-  /** Where the focus goes back when the dialog closes: the button that opened it, or `true` for the default. */
   finalFocus: () => HTMLElement | boolean;
   onClose: () => void;
-  /** The dialog finished closing: the page may move the focus to what it says. */
   onClosed: () => void;
-  /** Rows entered: the screen reads its customers again. */
   onEntered: () => void;
-  /** "Ver os clientes": the dialog closes and the list says how many entered. */
   onShowCustomers: (entered: number) => void;
   open: boolean;
 }

@@ -35,18 +35,10 @@ import {
 } from "./customer-import-model";
 
 /**
- * The state of one import of customers in the dialog: the file chosen, its plan (read and checked here, nothing sent),
- * and the run that sends it. Everything lives in memory while the page is open: closing the dialog keeps it, leaving
- * the page drops it, and the file never goes to the server (only the rows the plan accepts, one at a time).
- *
- * Each row has its command ID and its customer ID born once, with the run: sending it again after a lost answer, or
- * continuing after a stop, sends the same IDs, and the server replays the command instead of creating twice. Without
- * the offline runtime (the form's other way of saving) the row goes by `customer.create`, which has no key: a row sent
- * again first asks the store whether its phone or e-mail is already there, and counts it as entered when it is.
- *
- * The pace is the one of the import of products (`IMPORT_CALL_INTERVAL_MS`): one row, then the next only after its
- * answer and never sooner than the interval, so the sales of the same session keep their quota. Nothing about the
- * person (name, phone, e-mail) is put in an error, a log or a metric: a failure is read only by its code.
+ * Command ID and customer ID are born once per row with the run, so a resend after a lost answer replays the command
+ * instead of creating twice. Without the offline runtime `customer.create` has no key, so a resend first asks the
+ * store whether the phone or e-mail is already there. Calls keep the interval of `IMPORT_CALL_INTERVAL_MS` so the
+ * session's sales keep their quota. Nothing about the person goes into an error, log or metric.
  */
 
 const MAX_ROW_RETRIES = 2;
@@ -54,7 +46,6 @@ const MAX_RATE_LIMITED_IN_A_ROW = 3;
 const RATE_LIMITED_FALLBACK_MS = 60_000;
 const RATE_LIMITED_MIN_MS = 1000;
 const RATE_LIMITED_MAX_MS = 120_000;
-/** A run that stops with no answer while the connection holds is continued by the screen this many times in a row. */
 const AUTO_CONTINUES = 2;
 
 export interface CustomerRunRow extends CustomerImportRow {
@@ -63,19 +54,15 @@ export interface CustomerRunRow extends CustomerImportRow {
 }
 
 export interface CustomerImportRun {
-  /** The sends begun for each row (by row number): a send begun again may follow one that went in. */
   readonly attempts: Map<number, number>;
   lastSentAt: number | null;
-  /** The index of the first row not answered yet: where a stopped run continues. */
   nextIndex: number;
   readonly results: Map<number, CustomerRowResult>;
   readonly rows: readonly CustomerRunRow[];
-  /** The rows left out after a stop with no answer: they may or may not have entered. */
   readonly skipped: Set<number>;
   readonly via: "device" | "server";
 }
 
-/** A new run of the accepted rows, every ID named now, once. */
 export function createCustomerRun(
   rows: readonly CustomerImportRow[],
   via: CustomerImportRun["via"],
@@ -97,7 +84,6 @@ export function createCustomerRun(
   };
 }
 
-/** Leaves out the row where a stopped run is, so the rows after it go on. */
 export function skipStuckRow(run: CustomerImportRun): void {
   const row = run.rows[run.nextIndex];
   if (row !== undefined) {
@@ -113,7 +99,6 @@ export type CustomerImportStop =
   | { kind: "rate_limited" }
   | { error: unknown; kind: "refused" };
 
-/** What one row came to; a throw is "no answer" and the row is sent again. */
 export type SendRow = (
   row: CustomerRunRow,
   attempt: number,
@@ -153,7 +138,6 @@ function waitFor(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** A failure with no answer, or one the server may not have finished: the same row is tried again. */
 function isTransient(error: unknown): boolean {
   const code = rpcErrorCode(error);
   return (
@@ -276,7 +260,6 @@ async function tryRow(
   }
 }
 
-/** Sends the rows of the run from where it stopped, one at a time, until every row has its answer or it stops. */
 export async function runCustomerImport(
   run: CustomerImportRun,
   dependencies: CustomerImportDependencies
@@ -299,7 +282,6 @@ export async function runCustomerImport(
   }
 }
 
-/** The form's way of saving with the offline runtime: the command queued with the row's own IDs, sent now. */
 export function deviceSender(
   runtime: OfflineRuntime,
   organizationId: string
@@ -339,7 +321,6 @@ export function deviceSender(
   };
 }
 
-/** The form's way of saving without the runtime: `customer.create`, after asking whether a send begun before went in. */
 export function serverSender(organizationId: string): SendRow {
   return async (row, attempt, signal) => {
     const options = signal ? { signal } : {};
@@ -371,7 +352,6 @@ interface Pace {
 
 export interface CustomerImportState {
   file: File | null;
-  /** The problem of the whole file, or of reading the store's customers: said on the step of the file. */
   fileProblem: string | null;
   pace: Pace | null;
   plan: CustomerImportPlan | null;
@@ -412,7 +392,6 @@ function localContacts(
   }));
 }
 
-/** Every customer of the store, archived ones included: the server's lists, and this device's rows when it has them. */
 async function readStoreCustomers(input: {
   isCurrent: () => boolean;
   local: () => Promise<readonly LocalCustomerReadModel[]> | null;
@@ -475,7 +454,6 @@ async function readPlan(input: {
 }
 
 interface Options {
-  /** The run stopped (or ended) with rows answered: the screen reads its customers again. */
   onEntered: () => void;
   online: boolean;
 }
