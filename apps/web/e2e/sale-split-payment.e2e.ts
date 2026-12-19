@@ -838,13 +838,22 @@ test("sem item: Dividir pagamento fica desligado e diz por quê", async ({
   const start = splitButton(page);
   await expect(start).toHaveAttribute("aria-disabled", "true");
   await expect(start).toHaveAccessibleDescription(
-    "Adicione um item para dividir o pagamento."
+    "Adicione um item para dividir o\u00a0pagamento."
   );
   await expect(
-    page.getByText("Adicione um item para dividir o pagamento.", {
+    page.getByText("Adicione um item para dividir o\u00a0pagamento.", {
       exact: true,
     })
   ).toBeVisible();
+  const reason = page.getByText(
+    "Adicione um item para dividir o\u00a0pagamento.",
+    {
+      exact: true,
+    }
+  );
+  expect(await reason.textContent()).toBe(
+    "Adicione um item para dividir o\u00a0pagamento."
+  );
   await start.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("group", { name: "Parte 1" })).toHaveCount(0);

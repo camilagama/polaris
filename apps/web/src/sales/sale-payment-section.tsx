@@ -394,7 +394,7 @@ function SaleDate({
 }
 
 interface SplitStartProps {
-  /** Why it is off ("Adicione um item para dividir o pagamento."), or null; it is always in sight under the button. */
+  /** Why it is off ("Adicione um item para dividir o pagamento.", with a non-breaking space before "pagamento."), or null; it is always in sight under the button. */
   blocker: string | null;
   onStart: () => void;
 }
