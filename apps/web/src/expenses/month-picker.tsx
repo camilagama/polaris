@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { capitalizeFirst } from "@/lib/capitalize-first";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { Field, FieldLabel } from "@/ui/field";
@@ -34,10 +35,6 @@ const MONTH_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 const FIRST_YEAR = Number(EARLIEST_EXPENSE_MONTH.slice(0, 4));
 const LAST_YEAR = 9999;
 
-function capitalized(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 function parts(month: string): { month: number; year: number } {
   return { month: Number(month.slice(5, 7)), year: Number(month.slice(0, 4)) };
 }
@@ -53,7 +50,7 @@ interface MonthCellProps {
 function MonthCell({ cursor, month, onChoose, selected }: MonthCellProps) {
   const choose = useCallback(() => onChoose(month), [month, onChoose]);
   const words = formatMonthLabel(month);
-  const short = capitalized(words.slice(0, 3));
+  const short = capitalizeFirst(words.slice(0, 3));
   return (
     <Button
       // the name starts with the text the cell shows ("Jan, janeiro de 2026"): the name holds the visible text (WCAG 2.5.3)
@@ -218,7 +215,7 @@ export function MonthPicker({
 }: MonthPickerProps) {
   const [open, setOpen] = useState(false);
   const [openings, setOpenings] = useState(0);
-  const text = capitalized(formatMonthLabel(month));
+  const text = capitalizeFirst(formatMonthLabel(month));
 
   // a popup reopened while it is still leaving keeps its grid mounted: a new key gives each opening a fresh cursor
   const handleOpenChange = useCallback((opening: boolean) => {

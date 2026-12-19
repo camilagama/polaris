@@ -12,6 +12,7 @@ import {
   goalPercentTenths,
   groupGoals,
 } from "../dashboard/goal-model";
+import { capitalizeFirst } from "../lib/capitalize-first";
 import { quantityText } from "../lib/count-text";
 import {
   calendarDayInTimezone,
@@ -149,8 +150,7 @@ export function shortDate(day: string): string {
 
 /** "Outubro": the title of the Mês, the name of the month and never "até hoje" (AC-6). */
 export function monthTitle(day: string): string {
-  const name = monthName(day);
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  return capitalizeFirst(monthName(day));
 }
 
 const WEEKDAY_NAMES = [
