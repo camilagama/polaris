@@ -358,3 +358,25 @@ describe("useProductsLink", () => {
     expect(listProducts).not.toHaveBeenCalled();
   });
 });
+
+describe("useProductsLink com ?importar=entrada", () => {
+  it("chama só onImport, uma vez, com o modo de entrada e sem ler produto", async () => {
+    open("?importar=entrada");
+    const handlers = makeHandlers();
+    mount(handlers);
+    await flush();
+    for (const [key, handler] of Object.entries(handlers)) {
+      expect(handler).toHaveBeenCalledTimes(key === "onImport" ? 1 : 0);
+    }
+    expect(handlers.onImport).toHaveBeenCalledWith("receipts");
+    expect(listProducts).not.toHaveBeenCalled();
+  });
+
+  it("?importar=1 chama onImport com o modo de cadastro", async () => {
+    open("?importar=1");
+    const handlers = makeHandlers();
+    mount(handlers);
+    await flush();
+    expect(handlers.onImport).toHaveBeenCalledWith("products");
+  });
+});

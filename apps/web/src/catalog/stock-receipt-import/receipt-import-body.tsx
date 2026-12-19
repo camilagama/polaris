@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { FILE_ROWS_LABEL } from "@/lib/import-stop-text";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { dialogEntries } from "@/ui/dialog-history";
@@ -258,7 +259,7 @@ function ReceiptPreviewStep({
       ) : null}
       {errors > 0 ? (
         <SegmentedFilter
-          label="Linhas do arquivo"
+          label={FILE_ROWS_LABEL}
           onSelect={setFilter}
           options={options}
           surface="popover"
@@ -266,7 +267,7 @@ function ReceiptPreviewStep({
         />
       ) : null}
       <ImportRowsTable
-        caption={`Linhas do arquivo: ${filter === "all" ? "Todas" : "Com erro"}`}
+        caption={`${FILE_ROWS_LABEL}: ${filter === "all" ? "Todas" : "Com erro"}`}
         key={filter}
         markHeader="Situação"
         rows={rows

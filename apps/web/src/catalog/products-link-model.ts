@@ -9,6 +9,7 @@ import { productErrorMessage } from "./product-errors";
  * `?produto=<uuid>` the variants panel of that product (with `&variante=<uuid>` the field of that variant takes
  * the focus), `?novo=1` the form of a
  * new one, `?importar=1` the import of a spreadsheet (the checklist of the Início),
+ * `?importar=entrada` the same dialog already on the entry of stock (the button of the Estoque),
  * `?arquivados=1` the list already on "Arquivados" (the warning of the plan's limit).
  * Anything else is the plain list, and no value of the address is ever written
  * on the screen.
@@ -17,6 +18,7 @@ export type ProductsLink =
   | { kind: "none" }
   | { kind: "new" }
   | { kind: "import" }
+  | { kind: "receipts" }
   | { kind: "archived" }
   | { kind: "product"; productId: string; variantId: string | null };
 
@@ -35,8 +37,12 @@ export function readProductsLink(search: string): ProductsLink {
       variantId: isUuid(variant) ? variant.toLowerCase() : null,
     };
   }
-  if (params.get("importar") === "1") {
+  const importing = params.get("importar");
+  if (importing === "1") {
     return { kind: "import" };
+  }
+  if (importing === "entrada") {
+    return { kind: "receipts" };
   }
   if (params.get("novo") === "1") {
     return { kind: "new" };
@@ -141,6 +147,17 @@ export function stockProductHref(
     query.set("arquivados", "1");
   }
   return `/inventory?${query.toString()}`;
+}
+
+/**
+ * The entry of stock by spreadsheet lives in the import dialog of Produtos and sends `inventory.receiveStock`, so
+ * the button of the Estoque is for who reads the catalog and adjusts the stock.
+ */
+export function canReceiveBySpreadsheet(role: string): boolean {
+  return (
+    hasCapabilityForRole(role, "catalog:read") &&
+    hasCapabilityForRole(role, "inventory:adjust")
+  );
 }
 
 /** "Ver estoque" of a product that exists: its link, or null when the role cannot read the stock. */

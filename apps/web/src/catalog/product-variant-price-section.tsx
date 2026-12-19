@@ -38,6 +38,8 @@ import {
   variantLabel,
 } from "./product-variants-model";
 
+const PRICE_SECTION_TITLE = "Preço de tabela das variantes";
+
 const INVALID_PRICE = "Informe um valor em reais, como 59,90.";
 
 export function priceErrorMessage(error: unknown): string {
@@ -230,7 +232,7 @@ export function ProductVariantPriceSection({
     <VariantSection
       help="Opcional. Sugere o valor na venda. Deixe vazio para tirar."
       id="product-variant-price"
-      title="Preço de tabela das variantes"
+      title={PRICE_SECTION_TITLE}
       titleRef={sectionReload.focus.title}
     >
       <VariantSaveForm
@@ -238,7 +240,7 @@ export function ProductVariantPriceSection({
         disabled={isPending}
         onSubmit={handleSubmit}
       >
-        <ul aria-label="Preço de tabela das variantes" className="grid gap-3">
+        <ul aria-label={PRICE_SECTION_TITLE} className="grid gap-3">
           {configuration.variants.map((variant, index) => {
             const saved = listPriceFieldText(variant.listPrice);
             return (
