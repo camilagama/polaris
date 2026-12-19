@@ -11,6 +11,11 @@ import {
   legalAcceptanceMessage,
   rpcErrorCode,
 } from "../lib/rpc-error";
+import {
+  PENDING_SEND_TEXT,
+  REJECTED_ON_SEND_TEXT,
+  SENDING_TEXT,
+} from "../lib/send-state-text";
 import type { PendingCustomer } from "../offline/customer-create";
 import type { PendingCustomerUpdate } from "../offline/customer-update";
 import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
@@ -275,10 +280,10 @@ export function syncStateLabel(
   isUpdate: boolean
 ): string {
   if (syncState.state === "rejected") {
-    return isUpdate ? "Alteração recusada no envio" : "Recusado no envio";
+    return isUpdate ? "Alteração recusada no envio" : REJECTED_ON_SEND_TEXT;
   }
   if (syncState.state === "sending") {
-    return isUpdate ? "Enviando alteração…" : "Enviando…";
+    return isUpdate ? "Enviando alteração…" : SENDING_TEXT;
   }
-  return isUpdate ? "Alteração aguardando envio" : "Aguardando envio";
+  return isUpdate ? "Alteração aguardando envio" : PENDING_SEND_TEXT;
 }

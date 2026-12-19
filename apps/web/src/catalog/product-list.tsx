@@ -10,6 +10,11 @@ import { RowMenu } from "@/ui/row-menu";
 import { RowInitials } from "@/ui/row-tile";
 import { RowSkeleton } from "@/ui/skeleton";
 import { useMediaThumbsEnabled } from "../lib/media-thumbs-flag";
+import {
+  PENDING_SEND_TEXT,
+  REJECTED_ON_SEND_TEXT,
+  SENDING_TEXT,
+} from "../lib/send-state-text";
 import type { PendingProduct } from "../offline/product-create";
 import { ResolveInAttentionLink } from "../offline/resolve-in-attention-link";
 import { ProductThumbnail, useThumbnailSequence } from "./product-thumbnail";
@@ -38,9 +43,9 @@ export function lockedReasonFor(
 
 function syncStateLabel(syncState: PendingProduct): string {
   if (syncState.state === "rejected") {
-    return "Recusado no envio";
+    return REJECTED_ON_SEND_TEXT;
   }
-  return syncState.state === "sending" ? "Enviando…" : "Aguardando envio";
+  return syncState.state === "sending" ? SENDING_TEXT : PENDING_SEND_TEXT;
 }
 
 interface RowActions {
