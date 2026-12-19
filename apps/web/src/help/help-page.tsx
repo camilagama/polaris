@@ -119,7 +119,7 @@ export function HelpPage() {
         <h2 className="text-section" id="ajuda-antes">
           Antes de escrever
         </h2>
-        <ul className="m-0 grid list-disc gap-1 pl-5 text-muted-foreground">
+        <ul className="m-0 grid list-disc gap-1 text-pretty pl-5 text-muted-foreground">
           <li>{BEFORE_WRITING[0]}</li>
           <li>
             {BEFORE_WRITING[1]}{" "}
