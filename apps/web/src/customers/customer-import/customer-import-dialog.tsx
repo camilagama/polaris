@@ -13,7 +13,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { stopAfterRowText } from "@/lib/import-stop-text";
+import { FILE_ROWS_LABEL, stopAfterRowText } from "@/lib/import-stop-text";
 import { Button } from "@/ui/button";
 import {
   Collapsible,
@@ -373,7 +373,7 @@ function PreviewStep({
         </p>
       )}
       <SegmentedFilter
-        label="Linhas do arquivo"
+        label={FILE_ROWS_LABEL}
         onSelect={setFilter}
         options={shown.map(
           ([value, label]) =>
@@ -383,7 +383,7 @@ function PreviewStep({
         value={filter}
       />
       <ImportRowsTable
-        caption={`Linhas do arquivo: ${selected}`}
+        caption={`${FILE_ROWS_LABEL}: ${selected}`}
         key={filter}
         markHeader="Situação"
         rows={rows
