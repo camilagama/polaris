@@ -76,15 +76,29 @@ interface RegimeState {
   slowFor: number;
 }
 
-export interface ImportRun {
+/** A row of any import: its place in the file is how its answer is told. */
+export interface ImportRowOf {
+  readonly rowNumber: number;
+}
+
+/** The answer to a row of any import: the row it is for and what became of it. */
+export interface ImportResultOf {
+  readonly rowNumber: number;
+  readonly status: string;
+}
+
+export interface ImportRun<
+  TRow extends ImportRowOf = ProductImportRowInput,
+  TResult extends ImportResultOf = ProductImportRowResult,
+> {
   readonly importId: string;
   /** When the last call of the run went, for the pace; null before the first. */
   lastSentAt: number | null;
   /** The index of the first row not answered yet: where a stopped run continues. */
   nextIndex: number;
   readonly regime: RegimeState;
-  readonly results: Map<number, ProductImportRowResult>;
-  readonly rows: readonly ProductImportRowInput[];
+  readonly results: Map<number, TResult>;
+  readonly rows: readonly TRow[];
   /** The rows left out by `skipStuckRow`: they never had an answer, so they may or may not have entered. */
   readonly skipped: Set<number>;
 }
@@ -126,7 +140,10 @@ export function createImportRun(
  * Leaves out the row where a stopped run is, so the rows after it go on: for a row that, sent alone, kept stopping
  * the run without an answer. It is never answered, so it goes to the file of the rows that failed.
  */
-export function skipStuckRow(run: ImportRun): void {
+export function skipStuckRow<
+  TRow extends ImportRowOf = ProductImportRowInput,
+  TResult extends ImportResultOf = ProductImportRowResult,
+>(run: ImportRun<TRow, TResult>): void {
   const row = run.rows[run.nextIndex];
   if (row !== undefined) {
     run.skipped.add(row.rowNumber);
@@ -148,7 +165,10 @@ export type ImportStop =
   | { kind: "rate_limited" }
   | { kind: "aborted" };
 
-export interface ImportSendDependencies {
+export interface ImportSendDependencies<
+  TRow extends ImportRowOf = ProductImportRowInput,
+  TResult extends ImportResultOf = ProductImportRowResult,
+> {
   /**
    * Whether the tab's own work is failing now (the breaker of the reads open, a sale of the queue failing to go): the
    * run holds its next call in a pause, as after a cut.
@@ -158,16 +178,16 @@ export interface ImportSendDependencies {
   /** A pause of the regime began (when the run goes on by itself) or ended (`null`). */
   onPause?: (resumeAt: number | null) => void;
   /** Each slice answered, for the progress on the screen. */
-  onProgress?: (run: ImportRun) => void;
+  onProgress?: (run: ImportRun<TRow, TResult>) => void;
   organizationId: string;
   /** The `Retry-After` of the last 429, once (`connection.takeRetryAfterMs`). */
   retryAfterMs: () => number | null;
-  /** `product.importBatch`. */
+  /** `product.importBatch` for products. */
   send: (input: {
     importId: string;
     organizationId: string;
-    rows: ProductImportRowInput[];
-  }) => Promise<{ results: ProductImportRowResult[] }>;
+    rows: TRow[];
+  }) => Promise<{ results: TResult[] }>;
   signal?: AbortSignal;
   wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
@@ -201,8 +221,8 @@ function isTransient(error: unknown): boolean {
   );
 }
 
-type SliceOutcome =
-  | { kind: "answered"; results: ProductImportRowResult[] }
+type SliceOutcome<TResult extends ImportResultOf = ProductImportRowResult> =
+  | { kind: "answered"; results: TResult[] }
   /** The platform killed the call: the regime is on, and the slice may have entered (sent again, it answers `repeated`). */
   | { kind: "cut" }
   /** Not sent: the tab's own work is failing (`busy`). */
@@ -213,15 +233,18 @@ type SliceOutcome =
 
 type Wait = NonNullable<ImportSendDependencies["wait"]>;
 
+/** What the pace and the regime read of a run: they care for none of its rows or answers. */
+type AnyRun = ImportRun<ImportRowOf, ImportResultOf>;
+
 /** The interval between two calls now: twice `IMPORT_CALL_INTERVAL_MS` while the run comes back from a pause. */
-function intervalOf(run: ImportRun): number {
+function intervalOf(run: AnyRun): number {
   return run.regime.slowFor > 0
     ? 2 * IMPORT_CALL_INTERVAL_MS
     : IMPORT_CALL_INTERVAL_MS;
 }
 
 async function keepPace(
-  run: ImportRun,
+  run: AnyRun,
   now: () => number,
   wait: Wait,
   signal?: AbortSignal
@@ -237,12 +260,15 @@ async function keepPace(
 }
 
 /** One slice, sent at the pace until it has an answer or fails, the 429 pauses included. */
-async function sendSlice(
-  run: ImportRun,
-  rows: ProductImportRowInput[],
-  dependencies: ImportSendDependencies,
+async function sendSlice<
+  TRow extends ImportRowOf,
+  TResult extends ImportResultOf,
+>(
+  run: ImportRun<TRow, TResult>,
+  rows: TRow[],
+  dependencies: ImportSendDependencies<TRow, TResult>,
   clock: { now: () => number; wait: Wait }
-): Promise<SliceOutcome> {
+): Promise<SliceOutcome<TResult>> {
   const { now, wait } = clock;
   let rateLimited = 0;
   for (;;) {
@@ -286,7 +312,9 @@ async function sendSlice(
   }
 }
 
-function failureOutcome(error: unknown): SliceOutcome {
+function failureOutcome<TResult extends ImportResultOf>(
+  error: unknown
+): SliceOutcome<TResult> {
   if (isPlatformCut(error)) {
     return { kind: "cut" };
   }
@@ -296,23 +324,27 @@ function failureOutcome(error: unknown): SliceOutcome {
 }
 
 /** The rows of the run that did not enter because of the plan, once a slice said the plan is full. */
-function markLimitReached(run: ImportRun): void {
+function markLimitReached<
+  TRow extends ImportRowOf,
+  TResult extends ImportResultOf,
+>(run: ImportRun<TRow, TResult>): void {
   for (const row of run.rows.slice(run.nextIndex)) {
     if (!run.results.has(row.rowNumber)) {
+      // only an import whose answers have this status reaches here
       run.results.set(row.rowNumber, {
         rowNumber: row.rowNumber,
         status: "limit_reached",
-      });
+      } as TResult);
     }
   }
   run.nextIndex = run.rows.length;
 }
 
 /** Keeps the answer of each row of the slice; false, keeping nothing, when a row sent has no answer. */
-function recordAnswer(
-  run: ImportRun,
-  rows: readonly ProductImportRowInput[],
-  results: readonly ProductImportRowResult[]
+function recordAnswer<TRow extends ImportRowOf, TResult extends ImportResultOf>(
+  run: ImportRun<TRow, TResult>,
+  rows: readonly TRow[],
+  results: readonly TResult[]
 ): boolean {
   const answered = new Map(results.map((result) => [result.rowNumber, result]));
   const ordered = rows.map((row) => answered.get(row.rowNumber));
@@ -346,10 +378,10 @@ function afterFailure(failure: {
 }
 
 /** Keeps the answer of a slice and moves past it; a stop when it is not an answer. */
-function takeAnswer(
-  run: ImportRun,
-  rows: readonly ProductImportRowInput[],
-  results: readonly ProductImportRowResult[]
+function takeAnswer<TRow extends ImportRowOf, TResult extends ImportResultOf>(
+  run: ImportRun<TRow, TResult>,
+  rows: readonly TRow[],
+  results: readonly TResult[]
 ): ImportStop | null {
   if (!recordAnswer(run, rows, results)) {
     // an answer without every row sent is not an answer: nothing moves, and the same slice goes again
@@ -363,7 +395,7 @@ function takeAnswer(
 }
 
 /** Whether the row before the one on its way had its answer: a cut that repeats is then the row's own, not the regime's. */
-function previousWentThrough(run: ImportRun): boolean {
+function previousWentThrough(run: AnyRun): boolean {
   const previous = run.rows[run.nextIndex - 1];
   return previous !== undefined && run.results.has(previous.rowNumber);
 }
@@ -372,7 +404,7 @@ function previousWentThrough(run: ImportRun): boolean {
  * A cut of the row on its way. The same row cut `CUTS_AT_CEILING_TO_SKIP` times, each on the send right after a pause
  * at the ceiling, while the row before it went through, is left out; true when it was.
  */
-function noteCut(run: ImportRun): boolean {
+function noteCut(run: AnyRun): boolean {
   const { regime } = run;
   if (!regime.sendAfterCeiling) {
     return false;
@@ -389,7 +421,7 @@ function noteCut(run: ImportRun): boolean {
 }
 
 /** An answer: one step of the way back to the pace; once there, the next pause starts at the first step again. */
-function noteAnswer(run: ImportRun): void {
+function noteAnswer(run: AnyRun): void {
   const { regime } = run;
   regime.cutsAtCeiling = 0;
   if (regime.slowFor > 0) {
@@ -403,8 +435,8 @@ function noteAnswer(run: ImportRun): void {
 
 /** The pause of the regime: no call until it ends (or the screen gives up), then the run comes back at half pace. */
 async function regimePause(
-  run: ImportRun,
-  dependencies: ImportSendDependencies,
+  run: AnyRun,
+  dependencies: Pick<ImportSendDependencies, "onPause" | "signal">,
   clock: { now: () => number; wait: Wait }
 ): Promise<void> {
   const { regime } = run;
@@ -422,10 +454,13 @@ async function regimePause(
 }
 
 /** After a cut or a held send: the stuck row left out when it is one, then the pause; false when the screen gave up. */
-async function pauseForRegime(
-  run: ImportRun,
+async function pauseForRegime<
+  TRow extends ImportRowOf,
+  TResult extends ImportResultOf,
+>(
+  run: ImportRun<TRow, TResult>,
   kind: "cut" | "held",
-  dependencies: ImportSendDependencies,
+  dependencies: ImportSendDependencies<TRow, TResult>,
   clock: { now: () => number; wait: Wait }
 ): Promise<boolean> {
   if (dependencies.signal?.aborted) {
@@ -444,12 +479,15 @@ async function pauseForRegime(
 }
 
 /** `sendSlice`, after which only a cut still counts as the send right after a pause at the ceiling. */
-async function sendAfterPause(
-  run: ImportRun,
-  rows: ProductImportRowInput[],
-  dependencies: ImportSendDependencies,
+async function sendAfterPause<
+  TRow extends ImportRowOf,
+  TResult extends ImportResultOf,
+>(
+  run: ImportRun<TRow, TResult>,
+  rows: TRow[],
+  dependencies: ImportSendDependencies<TRow, TResult>,
   clock: { now: () => number; wait: Wait }
-): Promise<SliceOutcome> {
+): Promise<SliceOutcome<TResult>> {
   const outcome = await sendSlice(run, rows, dependencies, clock);
   if (outcome.kind !== "cut") {
     // held, it waits for a new pause
@@ -459,9 +497,12 @@ async function sendAfterPause(
 }
 
 /** Sends the rows of the run from where it stopped, a slice at a time, until every row has its answer or it stops. */
-export async function runImport(
-  run: ImportRun,
-  dependencies: ImportSendDependencies
+export async function runImport<
+  TRow extends ImportRowOf = ProductImportRowInput,
+  TResult extends ImportResultOf = ProductImportRowResult,
+>(
+  run: ImportRun<TRow, TResult>,
+  dependencies: ImportSendDependencies<TRow, TResult>
 ): Promise<ImportStop> {
   const clock = {
     now: dependencies.now ?? Date.now,
