@@ -15,8 +15,13 @@ import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { LoadErrorNotice } from "../catalog/products-page-parts";
 import { shownListCount } from "../catalog/list-page-model";
 import { SegmentedFilter } from "@/ui/segmented-filter";
-import { useConnectionReturn, workerAnswers } from "../lib/browser-connection";
+import {
+  browserConnection,
+  useConnectionReturn,
+  workerAnswers,
+} from "../lib/browser-connection";
 import { focusIsLost, focusLater } from "../lib/focus";
+import { formatQuantity } from "../lib/format";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useCurrentOrganization } from "../lib/current-organization";
 import { useStoreToday } from "../lib/use-store-today";
@@ -67,12 +72,27 @@ import {
   toLocalCustomerRow,
 } from "./local-customers";
 import { OfflineNotice } from "../app-shell/offline-notice";
-import { CustomerSearch, CustomersHeader } from "./customers-page-parts";
+import {
+  CustomerImportSlot,
+  CustomerSearch,
+  CustomersHeader,
+  useCustomerImportDialog,
+} from "./customers-page-parts";
 import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
 
 const CUSTOMER_NOUN = ["cliente", "clientes"] as const;
 const SAVED_ON_DEVICE = "Salvo neste aparelho. Envia quando a conexão voltar.";
+const IMPORT_NEEDS_CONNECTION = "Importar planilha precisa de conexão.";
+const IMPORT_LOAD_FAILED =
+  "Não foi possível abrir a importação. Recarregue a página e tente novamente.";
+
+function importedNotice(entered: number): string | null {
+  if (entered === 0) {
+    return null;
+  }
+  return `${formatQuantity(entered)} ${entered === 1 ? "cliente criado" : "clientes criados"} pela planilha.`;
+}
 
 /**
  * After the server changed a customer, the same row goes into the local
@@ -153,6 +173,7 @@ export function CustomersPage() {
   } | null>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const newButtonRef = useRef<HTMLButtonElement>(null);
+  const importButtonRef = useRef<HTMLButtonElement>(null);
   // where the focus goes back to when the form closes without a message to read: what opened it
   const originRef = useRef<() => HTMLElement | null>(() => null);
   // the draft kept when the form was closed by Esc or "Fechar": "new", or the id of the customer being edited
@@ -769,6 +790,49 @@ export function CustomersPage() {
     [handleLifecycle]
   );
 
+  const handleImportLoadFailed = useCallback(() => {
+    setError(IMPORT_LOAD_FAILED);
+    focusFeedback();
+  }, [focusFeedback]);
+  const {
+    closeImport,
+    Dialog: ImportDialog,
+    open: importOpen,
+    openImport,
+  } = useCustomerImportDialog(handleImportLoadFailed);
+  const handleImport = useCallback(() => {
+    setError(null);
+    setNotice(null);
+    setJustCreated(false);
+    if (!browserConnection.isOnline()) {
+      setError(IMPORT_NEEDS_CONNECTION);
+      focusFeedback();
+      return;
+    }
+    openImport();
+  }, [focusFeedback, openImport]);
+  // after "Ver os clientes" the focus goes to the notice of what entered, not back to the button
+  const importFinalFocus = useCallback(
+    () => (noticeRef.current ? false : (importButtonRef.current ?? true)),
+    []
+  );
+  const handleShowImported = useCallback(
+    (entered: number) => {
+      setError(null);
+      setNotice(importedNotice(entered));
+      closeImport();
+    },
+    [closeImport]
+  );
+  const handleImportClosed = useCallback(() => {
+    if (noticeRef.current) {
+      focusLater(() => feedbackRef.current?.focus());
+    }
+  }, []);
+  const handleImported = useCallback(() => {
+    refreshList().catch(() => undefined);
+  }, [refreshList]);
+
   noticeRef.current = notice;
   const isOffline = workspace !== null && !workspace.online;
   const isPending = pendingAction !== null;
@@ -784,6 +848,17 @@ export function CustomersPage() {
         : null,
     [handleNew, isPending, status]
   );
+  const importButton = useMemo(
+    () =>
+      status === "active"
+        ? {
+            importButtonRef,
+            isOffline,
+            onImport: handleImport,
+          }
+        : null,
+    [handleImport, isOffline, status]
+  );
   const noticeAction = useMemo(
     () =>
       justCreated
@@ -794,7 +869,11 @@ export function CustomersPage() {
 
   return (
     <div className="grid gap-4">
-      <CustomersHeader newButton={newButton} titleRef={retryFocus.title} />
+      <CustomersHeader
+        importButton={importButton}
+        newButton={newButton}
+        titleRef={retryFocus.title}
+      />
       {isOffline ? (
         <OfflineNotice>
           Cadastrar e editar funciona e é enviado quando a conexão voltar;
@@ -827,6 +906,15 @@ export function CustomersPage() {
         onSubmit={handleSubmit}
         onUseExisting={handleUseExisting}
         open={formOpen}
+      />
+      <CustomerImportSlot
+        Dialog={ImportDialog}
+        finalFocus={importFinalFocus}
+        onClose={closeImport}
+        onClosed={handleImportClosed}
+        onEntered={handleImported}
+        onShowCustomers={handleShowImported}
+        open={importOpen}
       />
       <div
         className={`grid gap-4 md:flex md:items-center md:justify-between ${REGISTRY_LIST_WIDTH}`}

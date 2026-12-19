@@ -459,11 +459,12 @@ export function calendarPlacementProblems(
 /**
  * What belongs to the chunk of the import of a spreadsheet and to nothing else (corte 2.5, AC-11): the screen of the
  * import (`src/catalog/product-import/`) and the reading, the sending and the CSV of the import
- * (`src/catalog/product-import-*.ts` and `.tsx`), in any folder under it, with or without a query of the bundler. The CSV
- * writer of the domain is shared with the server's data export only.
+ * (`src/catalog/product-import-*.ts` and `.tsx`), in any folder under it, with or without a query of the bundler, and the
+ * import of customers (`src/customers/customer-import/`). The CSV writer of the domain is shared with the server's data
+ * export only.
  */
 const ONLINE_ONLY_MODULE =
-  /[\\/]apps[\\/]web[\\/]src[\\/]catalog[\\/]product-import(?:[\\/].+|-[\w-]+\.tsx?)(?:\?.*)?$/;
+  /[\\/]apps[\\/]web[\\/]src[\\/](?:catalog[\\/]product-import(?:[\\/].+|-[\w-]+\.tsx?)|customers[\\/]customer-import[\\/].+)(?:\?.*)?$/;
 
 /**
  * The guard of the chunk kept out of the precache (`ONLINE_ONLY_CHUNK`): a module of the import in a precached chunk
