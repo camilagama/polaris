@@ -1,3 +1,4 @@
+import { MORE_DETAILS_TEXT } from "@/lib/more-details-text";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import {
@@ -70,7 +71,7 @@ export function SaleIdDisclosure({ saleId }: { saleId: string }) {
           />
         }
       >
-        Mais detalhes
+        {MORE_DETAILS_TEXT}
       </CollapsibleTrigger>
       <CollapsiblePanel className="grid gap-0.5 pt-2" keepMounted>
         <span className={SUPPORT_CLASS}>Identificador da venda</span>
