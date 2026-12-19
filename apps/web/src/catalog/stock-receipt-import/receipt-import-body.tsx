@@ -30,7 +30,6 @@ import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { navigateInApp } from "../../app-shell/address";
 import { useCurrentOrganization } from "../../lib/current-organization";
-import { leaveForReturn } from "../../lib/kept-for-return";
 import { isPlainClick } from "../../lib/plain-click";
 import type { ImportFileCopy } from "../product-import/import-file-step";
 import {
@@ -495,7 +494,6 @@ function SeeStockButton({ onLeave }: { onLeave: () => void }) {
       // after the render that closed the dialog, and after the step back that takes its entry out of the history
       window.setTimeout(() => {
         dialogEntries().afterSteps(() => {
-          leaveForReturn();
           navigateInApp(STOCK_HREF);
           going.current = false;
         });

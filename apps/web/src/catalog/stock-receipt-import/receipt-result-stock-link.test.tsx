@@ -2,7 +2,6 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { navigateInApp } from "../../app-shell/address";
-import { leaveForReturn } from "../../lib/kept-for-return";
 import { ReceiptImportBody } from "./receipt-import-body";
 import type { ReceiptPlan } from "./receipt-import-model";
 import {
@@ -19,7 +18,6 @@ const steps = vi.hoisted(() => [] as Array<() => void>);
 const organization = vi.hoisted(() => ({ role: "owner" }));
 
 vi.mock("../../app-shell/address", () => ({ navigateInApp: vi.fn() }));
-vi.mock("../../lib/kept-for-return", () => ({ leaveForReturn: vi.fn() }));
 vi.mock("../../lib/current-organization", () => ({
   useCurrentOrganization: () => ({ organization }),
 }));
@@ -219,7 +217,6 @@ describe("Ver o estoque in the result of an entry by file", () => {
     expect(navigateInApp).not.toHaveBeenCalled();
 
     finishSteps();
-    expect(leaveForReturn).toHaveBeenCalledTimes(1);
     expect(navigateInApp).toHaveBeenCalledTimes(1);
     expect(navigateInApp).toHaveBeenCalledWith("/inventory");
   });
