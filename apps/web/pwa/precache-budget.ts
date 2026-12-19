@@ -171,6 +171,25 @@ export function browserChunkGroups() {
     },
   ];
 }
+/** The fields of the bundler's pre-rendered chunk that `browserChunkFileName` reads. */
+export interface ChunkNameInput {
+  isDynamicEntry: boolean;
+  isEntry: boolean;
+  moduleIds: readonly string[];
+}
+/**
+ * The file name of a chunk of the browser build, the production one (`vite.config.ts`) and the one of the browser
+ * checks (`vite.pwa.config.ts`) alike. What the screens of the import share (the reading of the CSV, the frame, the
+ * table) is a chunk that is neither an entry nor an `import()` target, and the bundler would name it after the first
+ * module it holds, a name that changes with the imports. It gets a fixed one, which `ONLINE_ONLY_CHUNK` lists.
+ */
+export function browserChunkFileName(chunk: ChunkNameInput): string {
+  const isEntryChunk = chunk.isEntry || chunk.isDynamicEntry;
+  return !isEntryChunk &&
+    chunk.moduleIds.some((id) => ONLINE_ONLY_MODULE.test(id))
+    ? "assets/import-shared-[hash].js"
+    : "assets/[name]-[hash].js";
+}
 /** The chunk of the date pickers' month grid: the one the `import()` of `src/ui/calendar.tsx` makes. */
 const CALENDAR_CHUNK = /(^|\/)assets\/calendar-[\w-]+\.js$/;
 /**
