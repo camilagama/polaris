@@ -5,7 +5,7 @@ import { seedCashSale, seedProduct, seedStock } from "../seed";
 
 const ZONE = "America/Sao_Paulo";
 const DELETED_NOTICE = "Produto “Garrafa térmica” excluído.";
-const RETURN_REGISTERED = /^Devolução registrada: 1 unidade no total/;
+const RETURN_REGISTERED = /^Devolução registrada: 1\sunidade no total/;
 const RETURNED_BOTTLE = /^Devolver agora: Garrafa térmica/;
 const RESTOCKED_BOTTLE = /^Volta ao estoque: Garrafa térmica/;
 const MORE_ACTIONS = /^Mais ações/;
