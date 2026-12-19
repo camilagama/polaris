@@ -42,6 +42,7 @@ import { PAYMENT_METHOD_NAMES } from "../lib/payment-method-names";
 import {
   formatBrlAmount,
   formatBrlCents,
+  formatCalendarDate,
   formatCalendarDateTime,
   formatInstant,
   formatQuantity,
@@ -1387,14 +1388,10 @@ export function saleExtrasSummary(
   offline: boolean
 ): string {
   const { day, time } = splitSaleDate(form.occurredAtLocal);
-  const [year, month, date] = day.split("-");
   const dateText =
     offline || form.occurredAtLocal === ""
       ? "Agora"
-      : [
-          year && month && date ? `${date}/${month}/${year}` : day,
-          saleTimeText(time),
-        ]
+      : [formatCalendarDate(day), saleTimeText(time)]
           .filter((part) => part !== "")
           .join(", ");
   const count = form.adjustments.length;
