@@ -179,7 +179,7 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
       ) : null}
       <div aria-atomic="true" aria-live="polite" className="grid">
         {preview?.withoutProfile ? (
-          <p className={SUPPORT_CLASS}>
+          <p className={cn(SUPPORT_CLASS, "text-pretty")}>
             Forma de receber: não informada. Taxas e prazo desconhecidos.
           </p>
         ) : null}
