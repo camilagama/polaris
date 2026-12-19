@@ -380,7 +380,7 @@ function ItemCard({
             Trava a fila. O resto espera por ele.
           </p>
         ) : null}
-        <p className="[overflow-wrap:anywhere]">{item.detail}</p>
+        <p className="text-pretty [overflow-wrap:anywhere]">{item.detail}</p>
         <Collapsible className="-ml-1.25">
           <CollapsibleTrigger
             render={
@@ -559,7 +559,9 @@ export function AttentionPanel({
   }
   return (
     <AttentionFrame titleRef={title}>
-      <ActionStrip>{refusedText(summary)}</ActionStrip>
+      <ActionStrip>
+        <span className="block text-pretty">{refusedText(summary)}</span>
+      </ActionStrip>
       <ul className="grid gap-3" ref={cards}>
         {summary.items.map((item) => (
           <ItemCard
