@@ -138,9 +138,9 @@ describe("Ritmo de vendas at rest", () => {
     const header = html.match(HEADER)?.[0] ?? "";
     expect(header).toContain('data-rhythm-legend=""');
     expect(textBetweenTags(header)).toBe("Ritmo de vendasMenosMais");
-    expect(header.indexOf("Sobre Ritmo de vendas")).toBeLessThan(
-      header.indexOf("data-rhythm-legend")
-    );
+    const aboutAt = header.indexOf("Sobre Ritmo de vendas");
+    expect(aboutAt).toBeGreaterThanOrEqual(0);
+    expect(aboutAt).toBeLessThan(header.indexOf("data-rhythm-legend"));
     expect(
       html.slice(html.indexOf("</div>", html.indexOf("<input")))
     ).not.toContain("data-rhythm-legend");
