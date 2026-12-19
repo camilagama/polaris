@@ -205,7 +205,7 @@ export function ConfirmedItems({
                 <MoneyText text={item.totalText} />
               </span>
             </p>
-            <span className={SUPPORT_CLASS}>
+            <span className={cn(SUPPORT_CLASS, "text-balance")}>
               <MoneyText text={item.costText} />
             </span>
           </li>
