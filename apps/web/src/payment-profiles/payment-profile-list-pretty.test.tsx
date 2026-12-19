@@ -30,7 +30,7 @@ const PROFILE: PaymentProfileReadModel = {
 
 const none = () => undefined;
 
-function anticipationValue(): HTMLElement {
+function anticipationValue(): { group: HTMLElement; value: HTMLElement } {
   const view = render(
     <PaymentProfileList
       hasAnyProfile
@@ -50,22 +50,23 @@ function anticipationValue(): HTMLElement {
   const term = [...view.container.querySelectorAll("dt")].find(
     (candidate) => candidate.textContent === "Antecipação"
   );
+  const group = term?.parentElement;
   const value = term?.nextElementSibling?.firstElementChild;
-  if (!(value instanceof HTMLElement)) {
+  if (!(group instanceof HTMLElement && value instanceof HTMLElement)) {
     throw new Error("o valor da antecipação não apareceu");
   }
-  return value;
+  return { group, value };
 }
 
 describe("PaymentProfileList, the unknown anticipation fee", () => {
   afterEach(cleanup);
 
-  it("keeps the warning look and adds text-pretty to the value", () => {
-    const value = anticipationValue();
+  it("keeps the warning look and puts text-pretty on the block that holds the lines", () => {
+    const { group, value } = anticipationValue();
     expect(value.textContent).toBe("desconhecida, não é zero");
-    const classes = value.className.split(" ");
-    expect(classes).toContain("text-pretty");
-    expect(classes).toEqual(
+    expect(group.className.split(" ")).toContain("text-pretty");
+    expect(value.className.split(" ")).not.toContain("text-pretty");
+    expect(value.className.split(" ")).toEqual(
       expect.arrayContaining([
         "border-warning/50",
         "border-b",
