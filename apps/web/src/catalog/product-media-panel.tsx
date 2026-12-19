@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { CheckableOption } from "@/ui/checkable-option";
@@ -422,7 +423,7 @@ function VariantsArea({
     );
   } else if (unconfigured) {
     options = (
-      <p className={SUPPORT_CLASS}>
+      <p className={cn(SUPPORT_CLASS, "text-pretty")}>
         Configure as variantes do produto para associar imagens a combinações
         específicas.
       </p>
