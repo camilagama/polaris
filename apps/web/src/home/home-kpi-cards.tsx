@@ -50,10 +50,10 @@ import type { HomeFigures } from "./use-home";
  * médio. Each is about 92 px: the name with the (i), the number with the sparkline to its right, and one line of
  * support. Passing the pointer or dragging the finger over a sparkline, or the arrows on its keyboard control, reads one
  * day: the number and the count follow it, and the date takes the place of the chip. The three of the period read the
- * same day together; "Vendas hoje" reads alone (its series is another) and does not follow the period. Leaving,
+ * same day together; `Vendas hoje` reads alone (its series is another) and does not follow the period. Leaving,
  * everything goes back to rest. The grid is two columns up to 1279 px and one strip of four from there; on a phone (two
  * columns of about 150 px) the sparkline goes under the number and the name may take two lines, and the sparklines are
- * drawn finished, with no entrance; the reading by the finger stays. "Vendas hoje" draws no line while today has no sale
+ * drawn finished, with no entrance; the reading by the finger stays. `Vendas hoje` draws no line while today has no sale
  * and no return: the `TODAY_LINE_DAYS` days would end in a fall that is only the day not having started.
  */
 
@@ -63,14 +63,17 @@ const NO_DAYS: readonly never[] = [];
 const TODAY_NOTE =
   "Sempre o dia de hoje; os outros cartões seguem o período escolhido.";
 
-/** The first sentence of the (i) of "Vendas hoje": the line is the last `TODAY_LINE_DAYS` days, not the hours of today. */
+/** The first sentence of the (i) of `Vendas hoje`: the line is the last `TODAY_LINE_DAYS` days, not the hours of today. */
 export const TODAY_LINE_WINDOW = `Linha: os últimos ${TODAY_LINE_DAYS} dias.`;
 
 export const TODAY_RANGE_LABEL = `Vendas por dia, últimos ${TODAY_LINE_DAYS} dias`;
 
 const MONTH_LINE_WINDOW = "Linha: o acumulado dia a dia.";
 
-const TODAY_HELP = { about: "Vendas hoje", text: TODAY_NOTE };
+const TODAY_TITLE = "Vendas hoje";
+const TICKET_TITLE = "Ticket médio";
+
+const TODAY_HELP = { about: TODAY_TITLE, text: TODAY_NOTE };
 
 export function chipOf(reading: KpiReading) {
   return reading.delta ? <DeltaChip delta={reading.delta} /> : undefined;
@@ -149,7 +152,7 @@ function TodayTile({
       date={index === null ? undefined : reading.date || undefined}
       entity="sales"
       help={{
-        about: "Vendas hoje",
+        about: TODAY_TITLE,
         text: `${quiet ? "" : `${TODAY_LINE_WINDOW} `}${reading.help} ${TODAY_NOTE}`,
       }}
       id="home-today"
@@ -173,7 +176,7 @@ function TodayTile({
             ),
           })}
       title={
-        day === figures.today ? "Vendas hoje" : `Vendas em ${shortDate(day)}`
+        day === figures.today ? TODAY_TITLE : `Vendas em ${shortDate(day)}`
       }
       titleLive={!keyboard}
       value={<HeroValue amount={reading.value} reading={index !== null} tile />}
@@ -433,7 +436,7 @@ function MonthTiles({
         date={date}
         entity="ticket"
         help={{
-          about: "Ticket médio",
+          about: TICKET_TITLE,
           text: withLine(ticketDrawn, read.ticket.help),
         }}
         id="home-ticket"
@@ -446,7 +449,7 @@ function MonthTiles({
               spark: spark(kpis.series.ticket, "var(--chart-ticket)", "range"),
             }
           : {})}
-        title="Ticket médio"
+        title={TICKET_TITLE}
         value={
           <HeroValue amount={read.ticket.value} reading={index !== null} tile />
         }
@@ -577,7 +580,7 @@ export function KpiCards({
           id="home-today"
           pairs
           strip
-          title="Vendas hoje"
+          title={TODAY_TITLE}
           value={
             <HeroValue amount={null} emptyText="Sem números de hoje" tile />
           }
@@ -605,7 +608,7 @@ export function NoFiguresCards({ today }: { today: string }) {
         note={NO_CONNECTION_NOTE}
         pairs
         strip
-        title="Vendas hoje"
+        title={TODAY_TITLE}
         value={<HeroValue amount={null} />}
       />
       <KpiTile
@@ -632,7 +635,7 @@ export function NoFiguresCards({ today }: { today: string }) {
         note={NO_CONNECTION_NOTE}
         pairs
         strip
-        title="Ticket médio"
+        title={TICKET_TITLE}
         value={<HeroValue amount={null} />}
       />
     </div>
