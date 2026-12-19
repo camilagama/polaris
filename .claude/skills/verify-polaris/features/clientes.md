@@ -11,6 +11,7 @@ Clientes (`/customers`) é a lista de clientes da loja (ativos e arquivados) e o
 - `cliente-duplicado` telefone ou e-mail já usado: "Já existe cliente parecido. Use o que já existe ou crie outro.", com "Criar mesmo assim" e "Usar existente: <nome>".
 - `cliente-limite-notas` "Observações" com 2.000 caracteres mostra abaixo do campo "Limite de 2.000 caracteres; o que passar disso não entra." (texto de apoio, sem vermelho nem `aria-invalid`; "Cadastrar cliente" segue ligado); com 1.999 some. A mesma frase fica numa região `status` sempre presente.
 - `cliente-arquivar` arquivar, restaurar e anonimizar pelo item da lista.
+- `cliente-importar` Dialog "Importar planilha" (botão de contorno ao lado de "Novo cliente", só na aba Ativos), os mesmos quatro passos da importação de Produtos: Arquivo, Prévia, Importando, Resultado. Colunas Nome, Telefone, E-mail e Observações; telefone ou e-mail repetido de um cliente da loja (arquivado também) fica como "já existe", e a linha repetida no arquivo é o erro "Linha repetida". Sem conexão o botão fica `aria-disabled` com "Importar planilha precisa de conexão.".
 
 ## How to get to it (user POV)
 
