@@ -75,7 +75,9 @@ function ContactCard({
     <Block aria-labelledby={id}>
       <BlockHeader id={id} title={title} />
       <BlockPanel className="gap-2">
-        <p className="m-0 text-muted-foreground text-sm">{children}</p>
+        <p className="m-0 text-pretty text-muted-foreground text-sm">
+          {children}
+        </p>
         <AddressLink address={address} label={label} />
       </BlockPanel>
     </Block>

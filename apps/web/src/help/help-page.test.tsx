@@ -2,7 +2,7 @@ import { LEGAL_PATHS } from "@polaris/domain/legal/legal-documents";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DPO_EMAIL, SUPPORT_EMAIL } from "../lib/support-contact";
-import { HelpPage } from "./help-page";
+import { DPO_LINE, HelpPage, SUPPORT_LINE } from "./help-page";
 
 const AN_ANSWER_TIME = /respond|prazo|horas|dias úteis|em até|breve/u;
 const TOKEN = /\{\{|\}\}/u;
@@ -95,5 +95,14 @@ describe("the page Ajuda e contato", () => {
     }
     // only the two mailto links, the version, and the two legal pages leave it
     expect(html.match(LINKS)?.length).toBe(5);
+  });
+
+  it("keeps text-pretty on the text of both contact cards, so no word is left alone on the last line", () => {
+    const html = markup();
+    for (const line of [SUPPORT_LINE, DPO_LINE]) {
+      expect(html).toContain(
+        `<p class="m-0 text-pretty text-muted-foreground text-sm">${line}</p>`
+      );
+    }
   });
 });
