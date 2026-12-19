@@ -797,6 +797,7 @@ export function CustomersPage() {
   const {
     closeImport,
     Dialog: ImportDialog,
+    loading: importLoading,
     open: importOpen,
     openImport,
   } = useCustomerImportDialog(handleImportLoadFailed);
@@ -854,10 +855,11 @@ export function CustomersPage() {
         ? {
             importButtonRef,
             isOffline,
+            loading: importLoading,
             onImport: handleImport,
           }
         : null,
-    [handleImport, isOffline, status]
+    [handleImport, importLoading, isOffline, status]
   );
   const noticeAction = useMemo(
     () =>

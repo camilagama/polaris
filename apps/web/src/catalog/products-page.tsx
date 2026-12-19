@@ -88,6 +88,7 @@ import { useProductsData } from "./use-products-data";
 import { useProductsLink } from "./use-products-link";
 import { ResultNotice } from "@/ui/result-notice";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
+import { useLazyDialog } from "@/ui/use-lazy-dialog";
 
 /** The data of a product as the form shows it, to edit or to compare with what was typed. */
 function draftOf(product: ProductReadModel): ProductDraft {
@@ -398,28 +399,13 @@ const IMPORT_LOAD_FAILED =
  * first time the person opens it and kept out of the precache (there is no import offline, `pwa/service-worker-plugin.ts`).
  */
 function useImportDialog(onLoadFailed: () => void) {
-  const [open, setOpen] = useState(false);
-  const [Dialog, setDialog] =
-    useState<ComponentType<ProductImportDialogProps> | null>(null);
-  const loading = useRef<boolean>(false);
-  const failedRef = useRef(onLoadFailed);
-  failedRef.current = onLoadFailed;
-  const openImport = useCallback(() => {
-    setOpen(true);
-    if (loading.current) {
-      return;
-    }
-    loading.current = true;
-    import("./product-import/product-import-dialog")
-      .then((module) => setDialog(() => module.ProductImportDialog))
-      .catch(() => {
-        loading.current = false;
-        setOpen(false);
-        failedRef.current();
-      });
-  }, []);
-  const closeImport = useCallback(() => setOpen(false), []);
-  return { closeImport, Dialog, open, openImport };
+  return useLazyDialog<ProductImportDialogProps>(
+    () =>
+      import("./product-import/product-import-dialog").then(
+        (module) => module.ProductImportDialog
+      ),
+    onLoadFailed
+  );
 }
 
 /**
@@ -581,6 +567,7 @@ export function ProductsPage() {
   const {
     closeImport,
     Dialog: ImportDialog,
+    loading: importLoading,
     open: importOpen,
     openImport,
   } = useImportDialog(handleImportLoadFailed);
@@ -1107,6 +1094,7 @@ export function ProductsPage() {
               buttonRef={newButtonRef}
               importButtonRef={importButtonRef}
               isOffline={isOffline}
+              loadingImport={importLoading}
               onImport={handleImport}
               onNew={handleNew}
               showNew={status === "active"}
