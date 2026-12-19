@@ -1,4 +1,5 @@
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
+import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw";
 import UploadIcon from "lucide-react/dist/esm/icons/upload";
 import type { ProductReadModel } from "@polaris/contracts";
 import type { ComponentProps, Ref } from "react";
@@ -31,6 +32,8 @@ interface HeaderProps {
   importButtonRef: Ref<HTMLButtonElement>;
   /** The device's copy says there is no connection (the offline runtime). */
   isOffline: boolean;
+  /** The chunk of the import dialog is still coming. */
+  loadingImport?: boolean;
   onImport: () => void;
   onNew: () => void;
   /** A new product is made in the active list only (and imported there too). */
@@ -103,6 +106,8 @@ const IMPORT_OFFLINE_REASON_ID = "products-import-offline-reason";
 interface ImportButtonProps {
   importButtonRef: Ref<HTMLButtonElement>;
   isOffline: boolean;
+  /** The chunk of the dialog is still coming: the button says it is working and a second tap does nothing. */
+  loading?: boolean;
   onImport: () => void;
 }
 
@@ -111,6 +116,7 @@ function ImportButton({
   className,
   importButtonRef,
   isOffline,
+  loading = false,
   onImport,
 }: ImportButtonProps & { className?: string | undefined }) {
   // the import never goes to the offline queue: without a connection "Importar planilha" stays reachable, off, and
@@ -120,14 +126,23 @@ function ImportButton({
     <div className={className ? `grid gap-1 ${className}` : "grid gap-1"}>
       <Button
         aria-describedby={importOffline ? IMPORT_OFFLINE_REASON_ID : undefined}
-        aria-disabled={importOffline || undefined}
+        aria-busy={loading || undefined}
+        aria-disabled={importOffline || loading || undefined}
         className={TITLE_ACTION_CLASS}
-        onClick={importOffline ? undefined : onImport}
+        onClick={importOffline || loading ? undefined : onImport}
         ref={importButtonRef}
         type="button"
         variant="outline"
       >
-        <UploadIcon aria-hidden="true" data-icon="inline-start" />
+        {loading ? (
+          <RefreshCwIcon
+            aria-hidden="true"
+            className="motion-full:animate-spin"
+            data-icon="inline-start"
+          />
+        ) : (
+          <UploadIcon aria-hidden="true" data-icon="inline-start" />
+        )}
         Importar planilha
       </Button>
       {importOffline ? (
@@ -147,6 +162,7 @@ export function ProductsHeader({
   buttonRef,
   importButtonRef,
   isOffline,
+  loadingImport = false,
   onImport,
   onNew,
   showNew,
@@ -173,6 +189,7 @@ export function ProductsHeader({
               className="min-[47.5rem]:order-1"
               importButtonRef={importButtonRef}
               isOffline={isOffline}
+              loading={loadingImport}
               onImport={onImport}
             />
           </>
