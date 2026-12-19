@@ -1,17 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
+import { busyPauseText, pauseText } from "../product-import/import-model";
 import {
   canSkipReceipt,
   IMPORT_MODE_OPTIONS,
   RECEIPT_INTRO,
   RECEIPT_RESEND_NOTE,
   type ReceiptPlan,
+  receiptBusyPauseText,
   receiptButtonLabel,
   receiptCounts,
   receiptDurationText,
   receiptFailedCsv,
   receiptFailedRows,
+  receiptPauseText,
   receiptPreviewRows,
   receiptResultTexts,
+  receiptStopLabel,
   receiptTemplateCsv,
   skipReceiptTexts,
 } from "./receipt-import-model";
@@ -20,6 +24,11 @@ import type { ReceiptRun, ReceiptSendResult } from "./receipt-send";
 vi.mock("../../lib/orpc", () => ({
   orpcClient: { inventory: { receiveStock: vi.fn() } },
 }));
+
+const IMPORT_OR_PRODUCTS_ENTERED = /importa|produtos? entr/;
+
+const SAME_FILE_SENTENCE =
+  "Se o mesmo arquivo for enviado de novo no mesmo dia, o que já entrou não soma outra vez.";
 
 function planRow(rowNumber: number, quantity = 3) {
   return {
@@ -192,6 +201,24 @@ describe("the result", () => {
     ).toEqual(["unconfirmed"]);
   });
 
+  it("tells, with only rows not confirmed, that the same file sent again the same day is safe", () => {
+    const texts = receiptResultTexts(
+      { ...plan, refused: [] },
+      runOf([[2, "received"]], { nextIndex: 1 })
+    );
+    expect(texts.notEntered).toBeNull();
+    expect(texts.unconfirmed).toContain("confira o saldo no Estoque");
+    expect(texts.sameFile).toBe(SAME_FILE_SENTENCE);
+    expect(RECEIPT_RESEND_NOTE.startsWith(SAME_FILE_SENTENCE)).toBe(true);
+    const mixed = receiptResultTexts(
+      plan,
+      runOf([[2, "received"]], { nextIndex: 1 })
+    );
+    expect(mixed.sameFile).toBe(SAME_FILE_SENTENCE);
+    const none = receiptResultTexts({ ...plan, refused: [] }, null);
+    expect(none.sameFile).toBeNull();
+  });
+
   it("lists the rows that did not enter with the reason the server gave", () => {
     const failed = receiptFailedRows(
       plan,
@@ -239,6 +266,49 @@ describe("the words", () => {
     expect(everything.toLowerCase()).not.toContain("sincroniz");
     expect(RECEIPT_RESEND_NOTE).toContain(
       "um arquivo com qualquer linha mudada dá entrada de novo em todas"
+    );
+  });
+
+  it("says the pause of an entry in rows of an entry, one and many, never products that entered", () => {
+    expect(receiptPauseText({ kind: "stopped" }, 1, 1)).toBe(
+      "Entrada parada. 1 linha entrou; 1 falta."
+    );
+    expect(receiptPauseText({ kind: "stopped" }, 23, 177)).toBe(
+      "Entrada parada. 23 linhas entraram; 177 faltam."
+    );
+    expect(receiptPauseText({ kind: "offline" }, 2, 3)).toBe(
+      "Sem conexão. 2 linhas entraram; 3 faltam."
+    );
+    expect(receiptPauseText({ kind: "interrupted" }, 0, 4)).toBe(
+      "O Polaris não respondeu a esta linha. 0 linhas entraram; 4 faltam."
+    );
+    const everything = [
+      receiptPauseText({ kind: "stopped" }, 1, 1),
+      receiptPauseText({ kind: "stopped" }, 5, 5),
+      receiptBusyPauseText(Date.UTC(2026, 11, 19, 15, 30), "America/Sao_Paulo"),
+      receiptStopLabel(1, false),
+    ]
+      .join("\n")
+      .toLowerCase();
+    expect(everything).not.toMatch(IMPORT_OR_PRODUCTS_ENTERED);
+  });
+
+  it("says the busy pause and the stop of an entry, and leaves the words of products as they are", () => {
+    const resumeAt = Date.UTC(2026, 11, 19, 15, 30);
+    expect(receiptBusyPauseText(resumeAt, "America/Sao_Paulo")).toBe(
+      "O Polaris está ocupado. A entrada continua sozinha às 12:30."
+    );
+    expect(receiptStopLabel(resumeAt, false)).toBe("Parar a entrada");
+    expect(receiptStopLabel(null, false)).toBe("Parar depois desta linha");
+    expect(receiptStopLabel(null, true)).toBe("Parando depois desta linha…");
+    expect(pauseText({ kind: "stopped" }, 1, 1)).toBe(
+      "Importação parada. 1 produto entrou; 1 falta."
+    );
+    expect(pauseText({ kind: "stopped" }, 23, 177)).toBe(
+      "Importação parada. 23 produtos entraram; 177 faltam."
+    );
+    expect(busyPauseText(resumeAt, "America/Sao_Paulo")).toBe(
+      "O Polaris está ocupado. A importação continua sozinha às 12:30."
     );
   });
 
