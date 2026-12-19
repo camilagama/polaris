@@ -130,8 +130,8 @@ export function formatCalendarDate(value: string): string {
   return year && month && day ? `${day}/${month}/${year}` : value;
 }
 
-/** Whole units with thousands separators: 12345 becomes "12.345". */
-export function formatQuantity(value: number): string {
+/** Whole units with thousands separators: 12345 becomes "12.345". A bigint keeps every digit past the safe integer. */
+export function formatQuantity(value: number | bigint): string {
   return String(value).replace(thousandsPattern, ".");
 }
 
