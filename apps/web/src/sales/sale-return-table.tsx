@@ -14,6 +14,9 @@ import {
   returnReadings,
 } from "./sale-return-model";
 
+const RETURNED_FIELD = "Devolver agora";
+const RESTOCKED_FIELD = "Volta ao estoque";
+
 interface ReturnRowProps {
   draft: ReturnLineDraft | undefined;
   errors: { restocked?: string; returned?: string } | undefined;
@@ -67,11 +70,11 @@ function ReturnRow({
       {draft && returnedSteppable && restockedSteppable ? (
         <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
           <QuantityStepper
-            accessibleName={`Devolver agora: ${row.label} (até ${formatQuantity(row.available)})`}
+            accessibleName={`${RETURNED_FIELD}: ${row.label} (até ${formatQuantity(row.available)})`}
             error={errors?.returned}
-            field="Devolver agora"
+            field={RETURNED_FIELD}
             id={`${prefix}-returned`}
-            label="Devolver agora"
+            label={RETURNED_FIELD}
             less={returnedSteppable.less}
             more={returnedSteppable.more}
             onChange={handleReturned}
@@ -79,11 +82,11 @@ function ReturnRow({
             value={draft.returned}
           />
           <QuantityStepper
-            accessibleName={`Volta ao estoque: ${row.label}`}
+            accessibleName={`${RESTOCKED_FIELD}: ${row.label}`}
             error={errors?.restocked}
-            field="Volta ao estoque"
+            field={RESTOCKED_FIELD}
             id={`${prefix}-restocked`}
-            label="Volta ao estoque"
+            label={RESTOCKED_FIELD}
             less={restockedSteppable.less}
             more={restockedSteppable.more}
             onChange={handleRestocked}
