@@ -1,3 +1,4 @@
+import { createListenerSet } from "../lib/listener-set";
 import type { BuildInfo } from "./sw";
 import { type SwapState, swapIsSafe } from "./swap-guard";
 import {
@@ -112,7 +113,7 @@ export function createUpdateStore({
     swapping: false,
     work: NO_PENDING_WORK,
   };
-  const listeners = new Set<() => void>();
+  const changes = createListenerSet();
 
   function set(next: Partial<UpdateSnapshot>) {
     const merged = { ...snapshot, ...next };
@@ -124,9 +125,7 @@ export function createUpdateStore({
       return;
     }
     snapshot = merged;
-    for (const listener of listeners) {
-      listener();
-    }
+    changes.emit();
   }
   async function readWork(): Promise<PendingWork | null> {
     try {
@@ -253,10 +252,7 @@ export function createUpdateStore({
       readWork().catch(() => undefined);
     },
     subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
+      return changes.subscribe(listener);
     },
     async trySwap(moment, lasts = () => true) {
       const { pending } = snapshot;
