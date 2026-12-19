@@ -670,7 +670,7 @@ export function SummaryPanel({
             {submitButtonLabel(submission, offline)}
           </Button>
           <p
-            className={SUPPORT_CLASS}
+            className={cn(SUPPORT_CLASS, "text-pretty")}
             id={empty ? EMPTY_SALE_NOTE_ID : undefined}
           >
             {note}

@@ -297,7 +297,7 @@ export const SINGLE_PAYMENT_HELP =
 export const SPLIT_PAYMENT_HELP =
   "Cada parte tem método, valor e forma de receber. As duas somam o total. O método não comprova o recebimento.";
 
-const SPLIT_EMPTY_REASON = "Adicione um item para dividir o pagamento.";
+const SPLIT_EMPTY_REASON = "Adicione um item para dividir o\u00a0pagamento.";
 
 /**
  * Why "Dividir pagamento" is off, or null when it is on. With no total there is nothing to split; without a

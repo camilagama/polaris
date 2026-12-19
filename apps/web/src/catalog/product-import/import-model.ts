@@ -1,4 +1,5 @@
 import { pluralWord } from "../../lib/count-text";
+import { clockPartsInTimezone } from "../../lib/dates";
 import { formatQuantity } from "../../lib/format";
 import {
   ACCESS_DENIED_TEXT,
@@ -461,11 +462,7 @@ export function skipRowTexts(
 
 /** The pause of the regime: the hour it goes on by itself, in the store's time zone. No "try now": it would prolong the regime. */
 export function busyPauseText(resumeAt: number, timeZone: string): string {
-  const hour = new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  }).format(resumeAt);
+  const hour = clockPartsInTimezone(new Date(resumeAt), timeZone).time;
   return `O Polaris está ocupado. A importação continua sozinha às ${hour}.`;
 }
 
