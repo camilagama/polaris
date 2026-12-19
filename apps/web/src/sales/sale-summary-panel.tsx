@@ -156,6 +156,7 @@ export function useSettledText(text: string): string {
 }
 
 const UNKNOWN_SETTLEMENT = "desconhecido";
+const PROFILE_LABEL = "Forma de receber";
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return <LabeledValue label={label}>{value}</LabeledValue>;
@@ -185,7 +186,7 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
         ) : null}
         {preview && !preview.withoutProfile ? (
           <dl className="grid gap-2 text-support">
-            <DetailRow label="Forma de receber" value={preview.profileText} />
+            <DetailRow label={PROFILE_LABEL} value={preview.profileText} />
             <DetailRow
               label={PROCESSING_FEE_LABEL}
               value={<FeeValue line={preview.processing} />}
@@ -326,7 +327,7 @@ function PartFeeDetails({
     <div className="grid gap-1">
       <h4 className="font-medium text-support">Parte {ordinal}</h4>
       <dl className="grid gap-1 text-support">
-        <DetailRow label="Forma de receber" value={preview.profileText} />
+        <DetailRow label={PROFILE_LABEL} value={preview.profileText} />
         <DetailRow
           label={PROCESSING_FEE_LABEL}
           value={<FeeValue line={preview.processing} />}
@@ -601,10 +602,7 @@ export function SummaryPanel({
             {evaluation.feePreview ||
             !evaluation.profileChosen ||
             evaluation.split ? null : (
-              <DetailRow
-                label="Forma de receber"
-                value={evaluation.profileText}
-              />
+              <DetailRow label={PROFILE_LABEL} value={evaluation.profileText} />
             )}
           </dl>
           {evaluation.split ? (
