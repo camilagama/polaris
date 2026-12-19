@@ -124,6 +124,20 @@ describe("o texto do cartão", () => {
     expect(html(usageView(62))).toContain("width:100%");
   });
 
+  it("a frase do Pro leva text-pretty e continua escondida abaixo de 720 px de altura", () => {
+    const doc = new DOMParser().parseFromString(
+      html(usageView(12)),
+      "text/html"
+    );
+    const pitch = [...doc.querySelectorAll("[data-plan-card] p")].find(
+      (paragraph) => paragraph.textContent === PRO_PITCH
+    );
+    expect(pitch).toBeDefined();
+    expect(pitch?.className).toContain("text-pretty");
+    expect(pitch?.className).toContain("max-height:45rem");
+    expect(pitch?.className).toContain(":hidden");
+  });
+
   it("não tem botão de fechar", () => {
     const text = html(usageView(12));
     expect(text).not.toContain("<button");
