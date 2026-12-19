@@ -303,7 +303,9 @@ function PanelDates({ now, store }: { now: number; store: ClosedStore }) {
         </div>
       ))}
       <dt className="text-muted-foreground">{RENEWAL_TERM}</dt>
-      <dd className="m-0 -mt-2 sm:mt-0">{renewalText(store.renewal)}</dd>
+      <dd className="m-0 -mt-2 text-pretty sm:mt-0">
+        {renewalText(store.renewal)}
+      </dd>
     </dl>
   );
 }
