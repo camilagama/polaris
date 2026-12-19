@@ -541,6 +541,20 @@ export function refundRuleLine(plan: BillingPlanView): string | null {
 export const SUPPLIER_LINE =
   "Polaris, um produto de Agência Summit, CNPJ 35.584.467/0001-00.";
 
+const SUPPLIER_TAX_ID_LABEL = "CNPJ ";
+
+/** Splits the line so the tax id label and number can be kept together; without the label the whole line is `before`. */
+export function splitSupplierTaxId(line: string): {
+  before: string;
+  taxId: string;
+} {
+  const at = line.indexOf(SUPPLIER_TAX_ID_LABEL);
+  if (at === -1) {
+    return { before: line, taxId: "" };
+  }
+  return { before: line.slice(0, at), taxId: line.slice(at) };
+}
+
 // ---- the Pix payer ---------------------------------------------------------------------------------------------
 
 /** Only the digits of a CPF or CNPJ typed with dots, dashes or a slash. */
