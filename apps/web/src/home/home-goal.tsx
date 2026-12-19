@@ -230,7 +230,7 @@ function ProjectionLine({ projection }: { projection: GoalProjection }) {
         className={cn(SUPPORT_CLASS, "mt-1.5")}
         data-goal-projection="sem-venda"
       >
-        Sem vendas nos últimos {RHYTHM_DAYS} dias para estimar.
+        Sem vendas nos últimos {RHYTHM_DAYS} dias para{"\u00a0"}estimar.
       </p>
     );
   }

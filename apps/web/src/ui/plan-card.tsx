@@ -101,7 +101,7 @@ export function PlanCard({
             <PlanCardBar share={usage.share} />
           </div>
         )}
-        <p className="text-muted-foreground text-xs [@media(min-width:47.5rem)_and_(max-height:45rem)]:hidden">
+        <p className="text-pretty text-muted-foreground text-xs [@media(min-width:47.5rem)_and_(max-height:45rem)]:hidden">
           {pitch}
         </p>
         <a
