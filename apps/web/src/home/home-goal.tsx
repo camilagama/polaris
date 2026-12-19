@@ -60,6 +60,8 @@ import { SUPPORT_CLASS } from "@/ui/title-class";
  * when there are several), the one that just settled, or the way to set one. Goals are set and changed on the Resultado: the links take the person there.
  */
 
+const DEFINE_GOAL_TEXT = "Definir meta";
+
 /**
  * With no goal the card has the frame of its neighbours, with the title, the sentence and "Definir meta" at every width;
  * from 960 px it is a card of the pair of the map, as tall as it (`data-goal-strip` marks it for the tests).
@@ -338,7 +340,7 @@ function NoGoal() {
         href="/dashboard?meta=nova"
         variant="outline"
       >
-        Definir meta
+        {DEFINE_GOAL_TEXT}
       </LinkButton>
     </StripBody>
   );
@@ -386,7 +388,7 @@ function PastMonthGoal({
               href="/dashboard?meta=nova"
               variant="outline"
             >
-              Definir meta
+              {DEFINE_GOAL_TEXT}
             </LinkButton>
           </EmptyContent>
         ) : null}
@@ -452,7 +454,7 @@ function SettledGoal({
           size="sm"
           variant="ghost"
         >
-          Definir meta
+          {DEFINE_GOAL_TEXT}
           <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
         </LinkButton>
       ) : null}
