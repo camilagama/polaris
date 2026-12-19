@@ -21,6 +21,7 @@ import {
   type Modifiers,
 } from "react-day-picker";
 import { ptBR } from "react-day-picker/locale/pt-BR";
+import { capitalizeFirst } from "@/lib/capitalize-first";
 import { cn } from "@/lib/utils";
 import { SUPPORT_CLASS } from "./title-class";
 import { buttonVariants } from "@/ui/button";
@@ -112,8 +113,7 @@ function CalendarDayButton({
 
 /** "Outubro de 2026": the caption of a month. */
 function formatCaption(month: Date) {
-  const text = format(month, "LLLL 'de' yyyy", { locale: ptBR });
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  return capitalizeFirst(format(month, "LLLL 'de' yyyy", { locale: ptBR }));
 }
 
 /** "D S T Q Q S S" on screen, the full name of the weekday for the screen reader (DayPicker's `aria-label`). */

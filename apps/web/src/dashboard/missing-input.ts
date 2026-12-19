@@ -1,3 +1,4 @@
+import { capitalizeFirst } from "../lib/capitalize-first";
 import { countText } from "../lib/count-text";
 import type { StoredQuality } from "../lib/period-summary-cache";
 import { monthName } from "./result-period";
@@ -59,9 +60,7 @@ export function missingDaysText(
   const tail =
     words === "informed" ? missingInformed(input) : missingShort(input);
   const named =
-    month !== null && opensSentence
-      ? `${month.charAt(0).toUpperCase()}${month.slice(1)}`
-      : month;
+    month !== null && opensSentence ? capitalizeFirst(month) : month;
   return `${named === null ? "" : `${named}: `}${unknown} de ${countText(total, "dia", "dias")} ${tail}`;
 }
 

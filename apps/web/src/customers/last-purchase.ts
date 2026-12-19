@@ -1,4 +1,5 @@
 import { calendarDaysBetween } from "@polaris/domain/inventory/calendar-date";
+import { capitalizeFirst } from "@/lib/capitalize-first";
 import { formatDate } from "@/ui/date-values";
 
 const RELATIVE_LIMIT_DAYS = 30;
@@ -58,5 +59,5 @@ export function lastPurchaseValueText(
   if (relative === null) {
     return formatDate(lastPurchaseOn);
   }
-  return relative.charAt(0).toUpperCase() + relative.slice(1);
+  return capitalizeFirst(relative);
 }
