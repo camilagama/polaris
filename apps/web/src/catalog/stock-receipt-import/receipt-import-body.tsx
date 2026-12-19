@@ -22,6 +22,7 @@ import { Progress } from "@/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 import { ResultAlert } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
+import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import {
   type ImportFileCopy,
@@ -236,9 +237,9 @@ function ReceiptPreviewStep({
         </ul>
       </div>
       {count === 0 ? (
-        <p className="text-muted-foreground" id={NOTHING_TO_RECEIVE_ID}>
+        <StatusLine id={NOTHING_TO_RECEIVE_ID}>
           {nothingToReceiveText(plan)}
-        </p>
+        </StatusLine>
       ) : (
         <p className={SUPPORT_CLASS}>{receiptDurationText(count)}</p>
       )}

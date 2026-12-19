@@ -3,6 +3,7 @@ import { type ImportSendDependencies, runImport } from "../product-import-send";
 import type { ReceiptReadyRow } from "./receipt-rows";
 import {
   createReceiptRun,
+  type ReceiptRun,
   type ReceiptSendResult,
   type ReceiptSendRow,
   sendReceipts,

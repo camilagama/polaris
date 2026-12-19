@@ -62,6 +62,7 @@ function runOf(
   extra: Partial<ReceiptRun> = {}
 ): ReceiptRun {
   return {
+    attempted: new Set(),
     importId: "i",
     lastSentAt: null,
     nextIndex: results.length,
