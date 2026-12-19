@@ -51,6 +51,7 @@ import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import { useLoadMoreFocus } from "../lib/use-load-more-focus";
 import { useStoreToday } from "../lib/use-store-today";
 import { useLocalWorkspace } from "../offline/runtime/use-local-workspace";
+import { receiptImportAction } from "./receipt-import-link";
 import { StockActionStrip } from "./stock-action-strip";
 import { isStockAction, type StockAction } from "./stock-command-model";
 import { StockCommandPanel } from "./stock-command-panel";
@@ -517,6 +518,11 @@ export function InventoryPage() {
     <div className="grid gap-4" ref={moreFocus.root}>
       <header className="grid gap-1">
         <TitleLine
+          action={receiptImportAction(
+            noVariantsAtAll,
+            organization.role,
+            offline
+          )}
           className={REGISTRY_LIST_WIDTH}
           refresh={<RefreshButton onClick={handleReload} />}
         >
