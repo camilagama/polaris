@@ -1,0 +1,354 @@
+import type { InventoryBalanceEntryReadModel } from "@polaris/contracts";
+import {
+  type StockFieldName,
+  stockActionBlock,
+  validateStockDraft,
+} from "../../inventory/stock-command-model";
+import { stockTarget } from "../../inventory/stock-target";
+import { decodeSpreadsheet, parseCsv } from "../product-import-csv";
+import {
+  AMBIGUOUS_VALUE,
+  columnOfHeader,
+  EXTRA_CELLS,
+  IMPORT_FILE_PROBLEM_MESSAGES,
+  type ImportColumn,
+  type ImportFileProblem,
+  importNameKey,
+  spreadsheetDecimal,
+} from "../product-import-rows";
+import { PRODUCT_NAME_REQUIRED } from "../product-opening-model";
+
+// The rows of a spreadsheet that gives stock entry to products the store already has, read and checked in the
+// browser before anything is sent. A row is matched to the one variant of the product of that name and then goes
+// through the Estoque's own rules for a receipt: `stockActionBlock` (the units on hand have no known cost) and
+// `validateStockDraft` (quantity, cost, limit of the balance), with the Estoque's messages. Only what a spreadsheet
+// writes and the Estoque's form never sees is read before: "R$" and the dot of the thousands in a cost.
+
+type ReceiptColumn = Extract<ImportColumn, "name" | "quantity" | "unitCost">;
+
+export type ReceiptFileProblem =
+  | ImportFileProblem
+  | "missing_quantity_column"
+  | "missing_unit_cost_column";
+
+export const RECEIPT_FILE_PROBLEM_MESSAGES: Record<ReceiptFileProblem, string> =
+  {
+    ...IMPORT_FILE_PROBLEM_MESSAGES,
+    missing_quantity_column: 'O arquivo precisa de uma coluna "Quantidade".',
+    missing_unit_cost_column:
+      'O arquivo precisa de uma coluna "Custo de cada unidade".',
+  };
+
+export const PRODUCT_NOT_FOUND = "Produto não encontrado";
+export const PRODUCT_NAME_TWICE = "Tem mais de um produto com este nome";
+export const PRODUCT_HAS_VARIANTS =
+  "Este produto tem variantes: dê a entrada pelo Estoque";
+export const PRODUCT_ARCHIVED = "Produto arquivado";
+export const ROW_REPEATED = "Linha repetida";
+
+interface ReceiptSourceCells {
+  name: string;
+  quantity: string;
+  unitCost: string;
+}
+
+interface ReceiptRowError {
+  /** `null` when the error is of the whole row (more cells than the header) or of a field that is not a column. */
+  column: ReceiptColumn | null;
+  message: string;
+}
+
+export interface ReceiptReadyRow {
+  /** The balance after the entry, as the preview shows it. */
+  balanceAfter: number;
+  /** The balance the entry adds to, as the list read it. */
+  balanceBefore: number;
+  productId: string;
+  productName: string;
+  quantity: number;
+  rowNumber: number;
+  source: ReceiptSourceCells;
+  /** The cost of each unit as the server takes it: dot as the decimal separator, no thousands. */
+  unitCost: string;
+  variantId: string;
+}
+
+export interface ReceiptRefusedRow {
+  errors: ReceiptRowError[];
+  rowNumber: number;
+  source: ReceiptSourceCells;
+}
+
+export type ReceiptPreview =
+  | {
+      /** Headers of the file that are not columns of the entry: they are left out. */
+      ignoredHeaders: string[];
+      kind: "ok";
+      ready: ReceiptReadyRow[];
+      refused: ReceiptRefusedRow[];
+    }
+  | { kind: "problem"; problem: ReceiptFileProblem; rowNumber?: number };
+
+type ReceiptBalance = Pick<
+  InventoryBalanceEntryReadModel,
+  | "isDefaultVariant"
+  | "movingAverageCost"
+  | "productId"
+  | "productName"
+  | "productStatus"
+  | "quantity"
+  | "values"
+  | "variantId"
+  | "version"
+>;
+
+interface Columns {
+  ignoredHeaders: string[];
+  positions: Record<ReceiptColumn, number>;
+}
+
+const RECEIPT_COLUMNS: readonly ReceiptColumn[] = [
+  "name",
+  "quantity",
+  "unitCost",
+];
+
+const MISSING_COLUMN_PROBLEM: Record<ReceiptColumn, ReceiptFileProblem> = {
+  name: "missing_name_column",
+  quantity: "missing_quantity_column",
+  unitCost: "missing_unit_cost_column",
+};
+
+function isReceiptColumn(
+  column: ImportColumn | undefined
+): column is ReceiptColumn {
+  return column !== undefined && RECEIPT_COLUMNS.some((one) => one === column);
+}
+
+function mapHeader(
+  header: readonly string[]
+): Columns | { problem: ReceiptFileProblem } {
+  const positions = new Map<ImportColumn, number>();
+  const ignoredHeaders: string[] = [];
+  for (const [index, text] of header.entries()) {
+    const column = columnOfHeader(text);
+    if (column !== undefined && positions.has(column)) {
+      return { problem: "repeated_column" };
+    }
+    if (isReceiptColumn(column)) {
+      positions.set(column, index);
+    } else if (text.trim() !== "") {
+      ignoredHeaders.push(text.trim());
+    }
+  }
+  for (const column of RECEIPT_COLUMNS) {
+    if (!positions.has(column)) {
+      return { problem: MISSING_COLUMN_PROBLEM[column] };
+    }
+  }
+  return {
+    ignoredHeaders,
+    positions: {
+      name: positions.get("name") ?? 0,
+      quantity: positions.get("quantity") ?? 0,
+      unitCost: positions.get("unitCost") ?? 0,
+    },
+  };
+}
+
+function sourceOf(
+  cells: readonly string[],
+  positions: Record<ReceiptColumn, number>
+): ReceiptSourceCells {
+  return {
+    name: cells[positions.name] ?? "",
+    quantity: cells[positions.quantity] ?? "",
+    unitCost: cells[positions.unitCost] ?? "",
+  };
+}
+
+type Match =
+  | { kind: "variant"; balance: ReceiptBalance }
+  | { kind: "refused"; message: string };
+
+function hasVariants(entries: readonly ReceiptBalance[]): boolean {
+  const [only] = entries;
+  return (
+    entries.length > 1 ||
+    only === undefined ||
+    !only.isDefaultVariant ||
+    only.values.length > 0
+  );
+}
+
+/** The balances of the store grouped by the key of the product's name. */
+function balancesByName(
+  balances: readonly ReceiptBalance[]
+): Map<string, ReceiptBalance[]> {
+  const byName = new Map<string, ReceiptBalance[]>();
+  for (const balance of balances) {
+    const key = importNameKey(balance.productName);
+    byName.set(key, [...(byName.get(key) ?? []), balance]);
+  }
+  return byName;
+}
+
+function matchProduct(
+  name: string,
+  byName: ReadonlyMap<string, readonly ReceiptBalance[]>
+): Match {
+  const entries = byName.get(importNameKey(name));
+  const [first] = entries ?? [];
+  if (entries === undefined || first === undefined) {
+    return { kind: "refused", message: PRODUCT_NOT_FOUND };
+  }
+  if (entries.some((entry) => entry.productId !== first.productId)) {
+    return { kind: "refused", message: PRODUCT_NAME_TWICE };
+  }
+  if (hasVariants(entries)) {
+    return { kind: "refused", message: PRODUCT_HAS_VARIANTS };
+  }
+  if (first.productStatus === "archived") {
+    return { kind: "refused", message: PRODUCT_ARCHIVED };
+  }
+  return { balance: first, kind: "variant" };
+}
+
+const COLUMN_OF_FIELD: Partial<Record<StockFieldName, ReceiptColumn>> = {
+  quantity: "quantity",
+  unitCost: "unitCost",
+};
+
+type RowReading =
+  | { kind: "ready"; row: ReceiptReadyRow }
+  | { kind: "refused"; errors: ReceiptRowError[] };
+
+function readRow(
+  rowNumber: number,
+  source: ReceiptSourceCells,
+  byName: ReadonlyMap<string, readonly ReceiptBalance[]>,
+  today: string
+): RowReading {
+  if (importNameKey(source.name) === "") {
+    return {
+      errors: [{ column: "name", message: PRODUCT_NAME_REQUIRED }],
+      kind: "refused",
+    };
+  }
+  const match = matchProduct(source.name, byName);
+  if (match.kind === "refused") {
+    return {
+      errors: [{ column: "name", message: match.message }],
+      kind: "refused",
+    };
+  }
+  const target = stockTarget({
+    ...match.balance,
+    listPrice: null,
+    sku: null,
+    updatedAt: null,
+  });
+  const blocked = stockActionBlock("receive", target);
+  if (blocked !== null) {
+    return { errors: [{ column: "name", message: blocked }], kind: "refused" };
+  }
+  const cost = spreadsheetDecimal(source.unitCost);
+  const validation = validateStockDraft(
+    {
+      action: "receive",
+      occurredOn: today,
+      quantity: source.quantity,
+      unitCost: cost.kind === "ok" ? cost.text : "",
+    },
+    target,
+    today
+  );
+  const errors: ReceiptRowError[] = validation.issues.map((found) => ({
+    column: COLUMN_OF_FIELD[found.field] ?? null,
+    message:
+      cost.kind === "ambiguous" && found.field === "unitCost"
+        ? AMBIGUOUS_VALUE
+        : found.message,
+  }));
+  if (errors.length > 0 || validation.body?.action !== "receive") {
+    return { errors, kind: "refused" };
+  }
+  const { quantity, unitCost } = validation.body;
+  return {
+    kind: "ready",
+    row: {
+      balanceAfter: target.quantity + quantity,
+      balanceBefore: target.quantity,
+      productId: match.balance.productId,
+      productName: match.balance.productName,
+      quantity,
+      rowNumber,
+      source,
+      unitCost,
+      variantId: match.balance.variantId,
+    },
+  };
+}
+
+/** Whether a record has text past the last column of the header. */
+function hasExtraCells(cells: readonly string[], columns: number): boolean {
+  return cells.slice(columns).some((cell) => cell.trim() !== "");
+}
+
+/**
+ * The preview of a file of receipts: the rows that would give entry, with the balance before and after, and the
+ * rows refused with the reason of each. A variant gives entry once per file: the second row of it is refused.
+ */
+export function previewReceipts(
+  bytes: Uint8Array,
+  balances: readonly ReceiptBalance[],
+  today: string
+): ReceiptPreview {
+  const decoded = decodeSpreadsheet(bytes);
+  if (decoded.kind === "too_large") {
+    return { kind: "problem", problem: "too_large" };
+  }
+  const parsed = parseCsv(decoded.text);
+  if (parsed.kind !== "ok") {
+    return {
+      kind: "problem",
+      problem: parsed.kind,
+      ...("rowNumber" in parsed ? { rowNumber: parsed.rowNumber } : {}),
+    };
+  }
+  const columns = mapHeader(parsed.header);
+  if ("problem" in columns) {
+    return { kind: "problem", problem: columns.problem };
+  }
+  const byName = balancesByName(balances);
+  const ready: ReceiptReadyRow[] = [];
+  const refused: ReceiptRefusedRow[] = [];
+  const variantsOfRows = new Set<string>();
+  for (const { cells, rowNumber } of parsed.records) {
+    const source = sourceOf(cells, columns.positions);
+    if (hasExtraCells(cells, parsed.header.length)) {
+      refused.push({
+        errors: [{ column: null, message: EXTRA_CELLS }],
+        rowNumber,
+        source,
+      });
+      continue;
+    }
+    const reading = readRow(rowNumber, source, byName, today);
+    if (reading.kind === "refused") {
+      refused.push({ errors: reading.errors, rowNumber, source });
+      continue;
+    }
+    if (variantsOfRows.has(reading.row.variantId)) {
+      refused.push({
+        errors: [{ column: "name", message: ROW_REPEATED }],
+        rowNumber,
+        source,
+      });
+      continue;
+    }
+    variantsOfRows.add(reading.row.variantId);
+    ready.push(reading.row);
+  }
+  return { ignoredHeaders: columns.ignoredHeaders, kind: "ok", ready, refused };
+}
