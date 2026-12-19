@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StockCommandPanel } from "./stock-command-panel";
+import { PANEL_OPEN_REASON, PANEL_OPEN_REASON_ID } from "./stock-row-actions";
 import type { StockTarget } from "./stock-target";
 
 vi.mock("../lib/orpc", () => ({ orpcClient: { inventory: {} } }));
@@ -93,5 +94,14 @@ describe("os campos do painel de movimento", () => {
     expect(
       (screen.getByLabelText("Quantidade contada") as HTMLInputElement).value
     ).toBe("5");
+  });
+});
+
+describe("o motivo de os botões da lista estarem desligados", () => {
+  it("quebra com text-pretty, para nenhuma palavra ficar sozinha na última linha", () => {
+    const { container } = open("write_off");
+    const reason = container.querySelector(`#${PANEL_OPEN_REASON_ID}`);
+    expect(reason?.textContent).toBe(PANEL_OPEN_REASON);
+    expect(reason?.classList.contains("text-pretty")).toBe(true);
   });
 });
