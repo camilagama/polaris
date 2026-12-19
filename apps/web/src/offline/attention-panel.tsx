@@ -560,7 +560,7 @@ export function AttentionPanel({
   return (
     <AttentionFrame titleRef={title}>
       <ActionStrip>
-        <span className="text-pretty">{refusedText(summary)}</span>
+        <span className="block text-pretty">{refusedText(summary)}</span>
       </ActionStrip>
       <ul className="grid gap-3" ref={cards}>
         {summary.items.map((item) => (

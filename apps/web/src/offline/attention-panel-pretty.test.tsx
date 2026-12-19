@@ -51,8 +51,8 @@ describe("attention panel text balance", () => {
   });
 
   it("the strip text avoids a lone last word and keeps the exact refusedText", () => {
-    expect(classesOf(render(), "span", refusedText(summary))).toContain(
-      "text-pretty"
-    );
+    const classes = classesOf(render(), "span", refusedText(summary));
+    expect(classes).toContain("text-pretty");
+    expect(classes).toContain("block");
   });
 });
