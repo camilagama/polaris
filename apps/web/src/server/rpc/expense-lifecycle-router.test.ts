@@ -300,6 +300,15 @@ describe("expense lifecycle RPCs", () => {
       ],
       nextCursor: "2026-10-05|0199c2d0-0000-7000-8000-0000000000e2",
       total: "3300.00",
+      totalsByCategory: [
+        {
+          categoryArchived: false,
+          categoryId,
+          categoryName: "Aluguel",
+          count: 7,
+          total: "3300.00",
+        },
+      ],
     }));
     const client = createRpcClient(
       createRpcRouter({
@@ -330,6 +339,15 @@ describe("expense lifecycle RPCs", () => {
       ],
       nextCursor: "2026-10-05|0199c2d0-0000-7000-8000-0000000000e2",
       total: "3300.00",
+      totalsByCategory: [
+        {
+          categoryArchived: false,
+          categoryId,
+          categoryName: "Aluguel",
+          count: 7,
+          total: "3300.00",
+        },
+      ],
     });
     expect(listExpenses).toHaveBeenCalledWith({}, identity, {
       categoryId,
@@ -347,6 +365,7 @@ describe("expense lifecycle RPCs", () => {
       expenses: [],
       nextCursor: null,
       total: "0.00",
+      totalsByCategory: [],
     }));
     const client = createRpcClient(
       createRpcRouter({
@@ -380,6 +399,7 @@ describe("expense lifecycle RPCs", () => {
             expenses: [],
             nextCursor: null,
             total: "0.00",
+            totalsByCategory: [],
           })),
           restoreExpense: vi.fn(async () => change),
           updateExpense: vi.fn(async () => change),
