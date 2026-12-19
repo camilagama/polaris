@@ -2,7 +2,6 @@ import CalendarClockIcon from "lucide-react/dist/esm/icons/calendar-clock";
 import SparklesIcon from "lucide-react/dist/esm/icons/sparkles";
 import { type MouseEvent, useSyncExternalStore } from "react";
 import { Badge } from "@/ui/badge";
-import { dialogEntries } from "@/ui/dialog-history";
 import { Figure } from "@/ui/figure";
 import { PlanCard as PlanCardBox } from "@/ui/plan-card";
 import { ProgressRing } from "@/ui/progress-ring";
@@ -12,9 +11,9 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/ui/sidebar";
+import { useLeavingClick } from "@/ui/use-leaving-click";
 import { formatQuantity } from "../lib/format";
 import { leaveForReturn } from "../lib/kept-for-return";
-import { isPlainClick } from "../lib/plain-click";
 import { limitUsageText } from "../subscription/limit-help-model";
 import type { PlanCardView } from "../subscription/plan-notice";
 import { PRO_PITCH } from "../subscription/subscription-model";
@@ -127,6 +126,11 @@ export function MenuProgress({
 const PLAN_NAME = "Plano Free";
 const PRO_LABEL = "Conhecer o Pro";
 
+const openSubscription = () => {
+  leaveForReturn();
+  navigateInApp(SUBSCRIPTION_HREF);
+};
+
 /**
  * Opens the Assinatura inside the app, so a draft kept for the return stays (as "Conhecer o Pro" of the limit notices
  * does); the "Mais" sheet of the phone closes first, and the step back it leaves in the history is taken before the
@@ -134,21 +138,10 @@ const PRO_LABEL = "Conhecer o Pro";
  */
 function useOpenSubscription(): (event: MouseEvent<HTMLAnchorElement>) => void {
   const { isMobile, setOpenMobile } = useSidebar();
-  return (event) => {
-    if (!isPlainClick(event)) {
-      return;
-    }
-    event.preventDefault();
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-    window.setTimeout(() => {
-      dialogEntries().afterSteps(() => {
-        leaveForReturn();
-        navigateInApp(SUBSCRIPTION_HREF);
-      });
-    }, 0);
-  };
+  return useLeavingClick(
+    isMobile ? () => setOpenMobile(false) : undefined,
+    openSubscription
+  );
 }
 
 /**

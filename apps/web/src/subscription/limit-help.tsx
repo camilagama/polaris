@@ -10,11 +10,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { dialogEntries } from "@/ui/dialog-history";
 import { LinkButton } from "@/ui/link-button";
 import { TextLink } from "@/ui/text-link";
 import { SUPPORT_CLASS } from "@/ui/title-class";
 import { useFeedbackFocus } from "@/ui/use-feedback-focus";
+import { useLeavingClick } from "@/ui/use-leaving-click";
 import { navigateInApp } from "../app-shell/address";
 import { tabHref } from "../app-shell/navigation-model";
 import { ARCHIVED_PRODUCTS_HREF } from "../catalog/products-link-model";
@@ -142,40 +142,6 @@ export function useLimitFocus(
   return useFeedbackFocus(target);
 }
 
-/**
- * The click of a link of the warning that leaves the place: inside the app, so nothing typed is lost; a dialog closes
- * first and keeps its draft. A second tap while the first one is on its way does not run it twice.
- */
-function useLeavingClick(
-  go: () => void
-): (event: MouseEvent<HTMLAnchorElement>) => void {
-  const leave = useContext(LimitLeaveContext);
-  const going = useRef<boolean>(false);
-  const latest = useRef(go);
-  latest.current = go;
-  return useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      if (!isPlainClick(event)) {
-        return;
-      }
-      event.preventDefault();
-      if (going.current) {
-        return;
-      }
-      going.current = true;
-      leave?.();
-      // after the render that closed the dialog, and after the step back that takes its entry out of the history
-      window.setTimeout(() => {
-        dialogEntries().afterSteps(() => {
-          latest.current();
-          going.current = false;
-        });
-      }, 0);
-    },
-    [leave]
-  );
-}
-
 const openSubscription = () => {
   leaveForReturn();
   navigateInApp(SUBSCRIPTION_HREF);
@@ -183,7 +149,10 @@ const openSubscription = () => {
 
 /** The click of "Conhecer o Pro": the Assinatura, with the draft kept. */
 function useProLinkClick(): (event: MouseEvent<HTMLAnchorElement>) => void {
-  return useLeavingClick(openSubscription);
+  return useLeavingClick(
+    useContext(LimitLeaveContext) ?? undefined,
+    openSubscription
+  );
 }
 
 /** The click of "Ver arquivados": the list of archived products, with the draft kept as the Pro link keeps it. */
@@ -199,7 +168,7 @@ function useArchivedLinkClick(): (
       navigateInApp(ARCHIVED_PRODUCTS_HREF);
     }
   }, [viewArchived]);
-  return useLeavingClick(go);
+  return useLeavingClick(useContext(LimitLeaveContext) ?? undefined, go);
 }
 
 /**

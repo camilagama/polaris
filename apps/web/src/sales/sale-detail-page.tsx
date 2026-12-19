@@ -454,7 +454,9 @@ export function ReturnsHistory({ view }: { view: SaleDetailView }) {
               ) : null}
               <ul className="grid gap-0.5 text-support">
                 {entry.lines.map((line) => (
-                  <li key={line.key}>{line.text}</li>
+                  <li className="text-pretty" key={line.key}>
+                    {line.text}
+                  </li>
                 ))}
               </ul>
             </li>
