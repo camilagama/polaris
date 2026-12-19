@@ -289,6 +289,7 @@ interface SwitchCardProps {
 }
 
 const SWITCH_REASON_ID = "public-catalog-switch-reason";
+const PRODUCTS_LIST_LABEL = "Produtos do catálogo";
 
 /**
  * The address of the live catalog, written once: the link that opens it, the address itself and "Copiar" in one row that
@@ -583,7 +584,7 @@ export function ProductsCard(props: ProductsCardProps) {
         ) : null}
         {found.length > 0 ? (
           <ul
-            aria-label="Produtos do catálogo"
+            aria-label={PRODUCTS_LIST_LABEL}
             className="divide-y divide-border"
           >
             {page.items.map((product) => {
@@ -606,7 +607,7 @@ export function ProductsCard(props: ProductsCardProps) {
         ) : null}
         {page.hasMore ? (
           <LoadMoreButton
-            listLabel="Produtos do catálogo"
+            listLabel={PRODUCTS_LIST_LABEL}
             onClick={page.loadMore}
             shown={page.items.length}
           />
