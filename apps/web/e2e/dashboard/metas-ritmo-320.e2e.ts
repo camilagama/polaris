@@ -16,9 +16,9 @@ const LEFT_DAYS = 13;
 const isoAt = (days: number) =>
   new Date(NOW.getTime() + days * DAY).toISOString();
 const dayAt = (days: number) => isoAt(days).slice(0, 10);
-const BEHIND_MONEY = /^Atrasada · deveria estar em R\$ 1\.750,00 hoje$/;
-const BEHIND_MONEY_360 = /^Atrasada · deveria estar em R\$ 840,00 hoje$/;
-const BEHIND_COUNT = /^Atrasada · deveria estar em 30 vendas hoje$/;
+const BEHIND_MONEY = /^Atrasada · deveria estar em R\$ 1\.750,00\u00a0hoje$/;
+const BEHIND_MONEY_360 = /^Atrasada · deveria estar em R\$ 840,00\u00a0hoje$/;
+const BEHIND_COUNT = /^Atrasada · deveria estar em 30 vendas\u00a0hoje$/;
 const NARROW_WIDTH = 320;
 const PHONE_WIDTH = 360;
 
