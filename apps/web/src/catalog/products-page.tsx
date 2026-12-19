@@ -45,6 +45,7 @@ import {
   type UnsentTab,
 } from "./product-dialog";
 import type { ProductImportDialogProps } from "./product-import/product-import-dialog";
+import type { ImportMode } from "./stock-receipt-import/receipt-import-model";
 import {
   isCategoryUnavailable,
   isProductAlreadyCreated,
@@ -571,16 +572,25 @@ export function ProductsPage() {
     open: importOpen,
     openImport,
   } = useImportDialog(handleImportLoadFailed);
-  const handleImport = useCallback(() => {
-    clearMessages();
-    // the address (`?importar=1`) opens it too: without a connection it says why instead of a download that fails
-    if (!browserConnection.isOnline()) {
-      setError(IMPORT_NEEDS_CONNECTION);
-      focusFeedback();
-      return;
-    }
-    openImport();
-  }, [clearMessages, focusFeedback, openImport]);
+  const [importOpenIn, setImportOpenIn] = useState<ImportMode>("products");
+  const handleImport = useCallback(
+    (mode: ImportMode) => {
+      clearMessages();
+      // the address (`?importar=1`, `?importar=entrada`) opens it too: without a connection it says why instead of a download that fails
+      if (!browserConnection.isOnline()) {
+        setError(IMPORT_NEEDS_CONNECTION);
+        focusFeedback();
+        return;
+      }
+      setImportOpenIn(mode);
+      openImport();
+    },
+    [clearMessages, focusFeedback, openImport]
+  );
+  const handleHeaderImport = useCallback(
+    () => handleImport("products"),
+    [handleImport]
+  );
   // after "Ver os produtos" the focus goes to the notice of what entered, not back to the button
   const importFinalFocus = useCallback(
     () => (noticeRef.current ? false : (importButtonRef.current ?? true)),
@@ -596,6 +606,7 @@ export function ProductsPage() {
   );
   // what the import said takes the focus once the dialog is gone, on the notice itself (as `handleDialogClosed`)
   const handleImportClosed = useCallback(() => {
+    setImportOpenIn("products");
     if (noticeRef.current) {
       focusLater(() => feedbackRef.current?.focus());
     }
@@ -1095,7 +1106,7 @@ export function ProductsPage() {
               importButtonRef={importButtonRef}
               isOffline={isOffline}
               loadingImport={importLoading}
-              onImport={handleImport}
+              onImport={handleHeaderImport}
               onNew={handleNew}
               showNew={status === "active"}
               titleRef={retryFocus.title}
@@ -1180,6 +1191,7 @@ export function ProductsPage() {
               onEntered={handleImported}
               onShowProducts={handleShowImported}
               open={importOpen}
+              openIn={importOpenIn}
             />
 
             <div

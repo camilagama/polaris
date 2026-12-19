@@ -71,6 +71,16 @@ export interface ProductImportDialogProps {
   /** "Ver os produtos": the dialog closes and the list says how many entered, and shows them. */
   onShowProducts: (entered: number) => void;
   open: boolean;
+  /** The way the dialog opens on when the address or the Estoque asks for the entry of stock; anything else keeps the way it was left. */
+  openIn?: ImportMode;
+}
+
+/** Mounted already open for the entry of stock (the lazy chunk arrived after the address asked), it starts there, not one frame later. */
+function startingMode(
+  open: boolean,
+  openIn: ImportMode | undefined
+): ImportMode {
+  return open && openIn === "receipts" ? "receipts" : "products";
 }
 
 function firstFocus() {
@@ -105,6 +115,7 @@ export function ProductImportDialog({
   onEntered,
   onShowProducts,
   open,
+  openIn,
 }: ProductImportDialogProps) {
   const { organization } = useCurrentOrganization();
   const online = useConnectionOnline();
@@ -117,7 +128,14 @@ export function ProductImportDialog({
   const [state, productActions] = productImport;
   const [receipt, receiptActions] = receiptImport;
   // the file of each way is kept while the other is chosen, as the dialog keeps it while it is closed
-  const [mode, setMode] = useState<ImportMode>("products");
+  const [mode, setMode] = useState<ImportMode>(() =>
+    startingMode(open, openIn)
+  );
+  useEffect(() => {
+    if (open && openIn === "receipts") {
+      setMode("receipts");
+    }
+  }, [open, openIn]);
   const receipts = mode === "receipts";
   const actions = receipts ? receiptActions : productActions;
   const step = receipts ? receipt.step : state.step;
