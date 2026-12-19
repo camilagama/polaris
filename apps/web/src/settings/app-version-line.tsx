@@ -7,7 +7,7 @@ import {
 } from "react";
 import { useFocusTitleWhenGone } from "@/lib/use-focus-title-when-gone";
 import { cn } from "@/lib/utils";
-import { calendarDayInTimezone, clockPartsInTimezone } from "../lib/dates";
+import { clockPartsInTimezone } from "../lib/dates";
 import { readPageBuild } from "../pwa/page-build";
 import { getUpdateStore } from "../pwa/runtime";
 import { NO_PENDING_WORK } from "../pwa/update-model";
@@ -51,10 +51,8 @@ export function versionText(current: UpdateSnapshot["current"]): string | null {
 }
 
 function publishedText(published: Date): string {
-  const [, month, day] = calendarDayInTimezone(published, PUBLISHED_ZONE).split(
-    "-"
-  );
-  return `de ${day}/${month}, ${clockPartsInTimezone(published, PUBLISHED_ZONE).time}`;
+  const { date, time } = clockPartsInTimezone(published, PUBLISHED_ZONE);
+  return `de ${date.slice(0, 5)}, ${time}`;
 }
 
 const BUILD_ID_LENGTH = 6;
