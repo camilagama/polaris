@@ -661,7 +661,10 @@ function PartFields({
               <FieldLabel htmlFor={`${prefix}-anticipation`}>
                 Pretendo antecipar este recebimento
               </FieldLabel>
-              <p className={SUPPORT_CLASS} id={`${prefix}-anticipation-hint`}>
+              <p
+                className={cn(SUPPORT_CLASS, "text-pretty")}
+                id={`${prefix}-anticipation-hint`}
+              >
                 Só registra a intenção. Não confirma a antecipação.
               </p>
             </FieldContent>
@@ -1371,7 +1374,10 @@ function SinglePayment({
             <FieldLabel htmlFor="sale-anticipation">
               Pretendo antecipar este recebimento
             </FieldLabel>
-            <p className={SUPPORT_CLASS} id="sale-anticipation-hint">
+            <p
+              className={cn(SUPPORT_CLASS, "text-pretty")}
+              id="sale-anticipation-hint"
+            >
               Só registra a intenção. Não confirma a antecipação.
             </p>
           </FieldContent>
