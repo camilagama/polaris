@@ -1,9 +1,10 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ExpenseRuleReadModel } from "@polaris/contracts";
-import type {
-  TenantRequestIdentity,
-  TenantRequestTransaction,
+import {
+  TenantAuthorizationError,
+  type TenantRequestIdentity,
+  type TenantRequestTransaction,
 } from "@polaris/db/tenant-transaction";
 import { describe, expect, it, vi } from "vitest";
 import { createServerApp } from "../app";
@@ -156,6 +157,41 @@ describe("recurring expense rule RPCs", () => {
       endsOn: "2027-06-30",
       frequency: "weekly",
       payee: "Provedor Rápido",
+      requestId: expect.stringMatching(requestIdPattern),
+      startsOn: "2026-09-28",
+    });
+  });
+
+  it("creates a rule with no end date and no payee as null in both", async () => {
+    const createExpenseRule = vi.fn(async () => ({
+      ...ruleRow,
+      endsOn: null,
+      payee: null,
+    }));
+    const client = createRpcClient(
+      createRpcRouter({
+        expenseRepository: { createExpenseRule },
+        withTenantRequestContext: tenantStub(),
+      })
+    );
+
+    await expect(
+      client.expense.createRule({
+        amount: "89.90",
+        categoryId,
+        description: "Internet da loja",
+        frequency: "weekly",
+        organizationId: "requested-org",
+        startsOn: "2026-09-28",
+      })
+    ).resolves.toEqual({ ...ruleModel, endsOn: null, payee: null });
+    expect(createExpenseRule).toHaveBeenCalledWith({}, identity, {
+      amount: "89.90",
+      categoryId,
+      description: "Internet da loja",
+      endsOn: null,
+      frequency: "weekly",
+      payee: null,
       requestId: expect.stringMatching(requestIdPattern),
       startsOn: "2026-09-28",
     });
@@ -335,6 +371,32 @@ describe("recurring expense rule RPCs", () => {
       expect(listExpenseRules).toHaveBeenCalledWith({}, identity, { status });
     }
   );
+
+  it("refuses a member without the capability with FORBIDDEN and no reason, touching no rule", async () => {
+    const createExpenseRule = vi.fn(async () => ruleRow);
+    const client = createRpcClient(
+      createRpcRouter({
+        expenseRepository: { createExpenseRule },
+        withTenantRequestContext: () =>
+          Promise.reject(new TenantAuthorizationError("capability_denied")),
+      })
+    );
+
+    const refusal = await client.expense
+      .createRule({
+        amount: "89.90",
+        categoryId,
+        description: "Internet da loja",
+        frequency: "weekly",
+        organizationId: "requested-org",
+        startsOn: "2026-09-28",
+      })
+      .catch((error: unknown) => error);
+
+    expect(refusal).toMatchObject({ code: "FORBIDDEN", status: 403 });
+    expect((refusal as { data?: unknown }).data).toBeUndefined();
+    expect(createExpenseRule).not.toHaveBeenCalled();
+  });
 
   it("opens every rule operation under expense:create for the organization the screen named", async () => {
     const calls: TenantCall[] = [];
