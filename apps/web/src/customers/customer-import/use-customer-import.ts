@@ -6,6 +6,7 @@ import {
 } from "../../catalog/product-import/import-model";
 import {
   IMPORT_CALL_INTERVAL_MS,
+  isTransient,
   REGIME_PAUSE_STEPS_MS,
 } from "../../catalog/product-import-send";
 import { browserConnection } from "../../lib/browser-connection";
@@ -13,7 +14,6 @@ import { useCurrentOrganization } from "../../lib/current-organization";
 import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
 import {
-  isConnectionFailure,
   isPlatformCut,
   readErrorMessage,
   rpcErrorCode,
@@ -144,18 +144,6 @@ function waitFor(ms: number, signal?: AbortSignal): Promise<void> {
     }
     signal?.addEventListener("abort", done, { once: true });
   });
-}
-
-function isTransient(error: unknown): boolean {
-  const code = rpcErrorCode(error);
-  return (
-    isConnectionFailure(error) ||
-    code === undefined ||
-    code === "SERVICE_UNAVAILABLE" ||
-    code === "INTERNAL_SERVER_ERROR" ||
-    code === "BAD_GATEWAY" ||
-    code === "GATEWAY_TIMEOUT"
-  );
 }
 
 async function keepPace(
