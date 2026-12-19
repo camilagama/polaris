@@ -1,6 +1,10 @@
 import { Money } from "@polaris/domain/money/money";
 import { shortDate } from "../home/home-model";
-import { formatBrlAmount, formatCalendarDate } from "../lib/format";
+import {
+  formatBrlAmount,
+  formatCalendarDate,
+  formatQuantity,
+} from "../lib/format";
 import {
   cogsCoverageOf,
   type StoredDay,
@@ -57,8 +61,6 @@ export function chartNumber(amount: string): number {
   return Number(cents(amount)) / 100;
 }
 
-const GROUP_OF_THREE = /\B(?=(\d{3})+(?!\d))/g;
-
 /** A value of the y axis with no unit (the unit goes once, on the top line): "500", "1.250", "12,5 mil", "1 mi". */
 export function axisMoney(value: number): string {
   const decimal = (amount: number) =>
@@ -69,9 +71,7 @@ export function axisMoney(value: number): string {
   if (value >= 9999.5) {
     return `${decimal(value / 1000)} mil`;
   }
-  return value >= 1000
-    ? String(Math.round(value)).replace(GROUP_OF_THREE, ".")
-    : decimal(value);
+  return value >= 1000 ? formatQuantity(Math.round(value)) : decimal(value);
 }
 
 /** The exact text of a value of the drawing, for the reading of the day. */
