@@ -43,6 +43,8 @@ interface SkuFieldError {
   variantId: string;
 }
 
+const SKU_SECTION_TITLE = "SKU das variantes";
+
 const skuFieldId = (variantId: string) => `product-variant-sku-${variantId}`;
 
 interface SkuRowProps {
@@ -235,7 +237,7 @@ export function ProductVariantSkuSection({
     <VariantSection
       help="Opcional. Não pode repetir. Deixe vazio para tirar."
       id="product-variant-sku"
-      title="SKU das variantes"
+      title={SKU_SECTION_TITLE}
       titleRef={sectionReload.focus.title}
     >
       <VariantSaveForm
@@ -248,7 +250,7 @@ export function ProductVariantSkuSection({
         disabled={isPending}
         onSubmit={handleSubmit}
       >
-        <ul aria-label="SKU das variantes" className="grid gap-3">
+        <ul aria-label={SKU_SECTION_TITLE} className="grid gap-3">
           {configuration.variants.map((variant, index) => (
             <li key={variant.id}>
               <SkuRow
