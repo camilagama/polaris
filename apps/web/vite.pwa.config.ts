@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import {
+  browserChunkFileName,
   browserChunkGroups,
   precacheBudgetPlugin,
 } from "./pwa/precache-budget";
@@ -47,6 +48,7 @@ export default defineConfig({
               postBanner: `/*! build-variant ${process.env.PWA_E2E_VARIANT} */`,
             }
           : {}),
+        chunkFileNames: browserChunkFileName,
         codeSplitting: { groups: browserChunkGroups() },
       },
     },
