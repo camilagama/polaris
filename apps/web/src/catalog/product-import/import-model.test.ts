@@ -649,6 +649,16 @@ describe("the time before the start (the pace of the Free plan)", () => {
       busyPauseText(Date.UTC(2026, 9, 29, 2, 59, 30), "America/Sao_Paulo")
     ).toBe("O Polaris está ocupado. A importação continua sozinha às 23:59.");
   });
+
+  it("falls back to the device's time zone when the store's zone is invalid, instead of throwing", () => {
+    const resumeAt = Date.UTC(2026, 9, 28, 13, 47);
+    const deviceZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    expect(() => busyPauseText(resumeAt, "Fuso/Inexistente")).not.toThrow();
+    expect(busyPauseText(resumeAt, "Fuso/Inexistente")).toBe(
+      busyPauseText(resumeAt, deviceZone)
+    );
+  });
 });
 
 describe("the import gives way to the till of the tab", () => {

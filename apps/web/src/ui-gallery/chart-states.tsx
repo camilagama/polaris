@@ -1,4 +1,4 @@
-import { formatBrlAmount } from "@/lib/format";
+import { formatBrlAmount, formatQuantity } from "@/lib/format";
 import {
   type ChartDatum,
   OnDemandAreaChart,
@@ -36,10 +36,6 @@ const FLAT = series([500, 500, 500, 500, 500, 500, 500], 23);
 
 const money = (value: number) => formatBrlAmount(value.toFixed(2));
 
-const GROUP_OF_THREE = /\B(?=(\d{3})+(?!\d))/g;
-const grouped = (value: number) =>
-  String(Math.round(value)).replace(GROUP_OF_THREE, ".");
-
 /** A figure of the axis in pt-BR with at most two decimals: 1,25 and not 1.25, 2 and not 2,00. */
 const decimal = (value: number) =>
   String(Math.round(value * 100) / 100).replace(".", ",");
@@ -57,7 +53,7 @@ function axisMoney(value: number) {
     return `${decimal(value / 1000)} mil`;
   }
   if (value >= 1000) {
-    return grouped(value);
+    return formatQuantity(Math.round(value));
   }
   return decimal(value);
 }

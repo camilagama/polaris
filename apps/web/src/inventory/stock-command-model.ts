@@ -206,9 +206,9 @@ export const COST_DECIMAL_PLACES = 6;
 export const COST_TEXT_INVALID = `Use um valor em reais, com até ${COST_DECIMAL_PLACES} casas decimais. Ex.: 12,34.`;
 const COST_TEXT_THOUSANDS = "Digite sem ponto de milhar. Ex.: 1234,50.";
 const POSITIVE_WHOLE_TEXT = "Use um número inteiro maior que zero.";
-const MAX_COST_WHOLE_TEXT = "9"
-  .repeat(MAX_INVENTORY_COST_INTEGER_DIGITS)
-  .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const MAX_COST_WHOLE_TEXT = formatQuantity(
+  BigInt("9".repeat(MAX_INVENTORY_COST_INTEGER_DIGITS))
+);
 export const COST_TEXT_TOO_LARGE = `O custo de cada unidade pode ir até R$ ${MAX_COST_WHOLE_TEXT}.`;
 // Uma posição acima do maior texto válido (inteiros, vírgula e casas).
 const COST_TEXT_SLACK = 1;
