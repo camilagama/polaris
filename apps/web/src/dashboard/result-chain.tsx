@@ -72,7 +72,7 @@ function ChainName({ label }: { label: string }) {
       >
         {sign ?? ""}
       </span>
-      <span>
+      <span className="text-pretty">
         {sign ? <span className="sr-only">{SIGN_SPOKEN[sign]} </span> : null}
         {name}
       </span>
@@ -248,7 +248,7 @@ function ChainCard({
                       </span>
 
                       {row.note ? (
-                        <span className="mt-0.5 block font-normal text-warning text-xs">
+                        <span className="mt-0.5 block text-pretty font-normal text-warning text-xs">
                           <MoneyText inline text={row.note} />
                         </span>
                       ) : null}
@@ -276,7 +276,7 @@ function ChainCard({
           </div>
           <div className={SIDE}>
             {parts}
-            <p className={SUPPORT_CLASS}>
+            <p className={cn(SUPPORT_CLASS, "text-pretty")}>
               Despesas do período são as que não vêm de uma venda, contadas no
               mês a que pertencem. O resultado é uma estimativa. Não é lucro
               líquido nem caixa.
