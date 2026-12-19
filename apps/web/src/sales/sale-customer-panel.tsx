@@ -74,6 +74,8 @@ import { CurrentCustomerSummary } from "./customer-summary";
 import { SelectField } from "./sale-fields";
 import { NAME_CLASS, SUPPORT_CLASS } from "@/ui/title-class";
 
+const CUSTOMER_PANEL_TITLE = "Cliente da venda";
+
 function sendCommand(command: LinkCommand): Promise<SaleCustomerLinkChange> {
   switch (command.action) {
     case "assign":
@@ -854,7 +856,7 @@ function CustomerPanelBody({
       {/* The line of the name goes with the notice when the read fails again: the focus it held lands on this box, which stays, so it needs a name. No fieldset: it would also switch the retry button off. */}
       {/* biome-ignore lint/a11y/useSemanticElements: see above */}
       <div
-        aria-label="Cliente da venda"
+        aria-label={CUSTOMER_PANEL_TITLE}
         className="focus-ring rounded-sm"
         ref={nameLineGone.title}
         role="group"
@@ -955,7 +957,7 @@ export function SaleCustomerPanel({
         <BlockHeader
           id="sale-customer-title"
           level={headingLevel}
-          title="Cliente da venda"
+          title={CUSTOMER_PANEL_TITLE}
         />
         <BlockPanel>
           {note}
@@ -970,7 +972,7 @@ export function SaleCustomerPanel({
         <Heading
           id="sale-customer-title"
           level={headingLevel}
-          title="Cliente da venda"
+          title={CUSTOMER_PANEL_TITLE}
         />
         {note}
       </div>
