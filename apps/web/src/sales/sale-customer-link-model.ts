@@ -742,6 +742,9 @@ export function historyNeedsCustomerList(state: LinkPanelState): boolean {
   );
 }
 
+const LOADING_CUSTOMER_LABEL = "Carregando cliente…";
+const UNAVAILABLE_CUSTOMER_LABEL = "Cliente indisponível";
+
 /** What a history row says about a customer: its name, or why there is none yet. */
 function historyCustomerText(
   state: LinkPanelState,
@@ -753,13 +756,13 @@ function historyCustomerText(
   }
   if (customerId === currentCustomerId(state)) {
     return state.currentCustomer.status === "error"
-      ? "Cliente indisponível"
-      : "Carregando cliente…";
+      ? UNAVAILABLE_CUSTOMER_LABEL
+      : LOADING_CUSTOMER_LABEL;
   }
   return state.customers.status === "ready" ||
     state.customers.status === "error"
-    ? "Cliente indisponível"
-    : "Carregando cliente…";
+    ? UNAVAILABLE_CUSTOMER_LABEL
+    : LOADING_CUSTOMER_LABEL;
 }
 
 export interface CurrentCustomerView {
@@ -801,7 +804,7 @@ export function currentCustomerView(
   ) {
     return { detail, kind: "customer-error", label: currentCustomer.message };
   }
-  return { detail, kind: "loading", label: "Carregando cliente…" };
+  return { detail, kind: "loading", label: LOADING_CUSTOMER_LABEL };
 }
 
 export type PickerView =
