@@ -803,6 +803,10 @@ export const SPEC_SCREENS = {
     "settings",
     "closed-store",
   ],
+  "apps/web/e2e-real/jornadas/entrada-de-estoque-por-planilha.e2e.ts": [
+    "home",
+    "products",
+  ],
   "apps/web/e2e-real/jornadas/erro-de-tela.e2e.ts": [
     "home",
     "products",

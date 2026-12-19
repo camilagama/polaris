@@ -26,8 +26,47 @@ export const IMPORT_PREVIEW_REASON_ID = "product-import-preview-reason";
 export const IMPORT_PICK_BUTTON_ID = "product-import-pick";
 const TEMPLATE_NAME = "modelo-importacao-produtos.csv";
 
+/** What the step says of the file it asks for, and the template it offers: the import of products by default. */
+export interface ImportFileCopy {
+  /** What goes under "Como montar a planilha". */
+  howTo: ReactNode;
+  /** The sentence on top of the step. */
+  intro: string;
+  /** More support lines, under the one of the format and the limits. */
+  notes?: ReactNode;
+  templateCsv: () => string;
+  templateName: string;
+}
+
+const PRODUCT_FILE_COPY: ImportFileCopy = {
+  howTo: (
+    <>
+      <p className="text-pretty">
+        Colunas: Nome (obrigatória), Preço de tabela, Quantidade, Custo de cada
+        unidade, Categoria, Descrição. O modelo traz só os nomes das colunas:
+        cada linha que você escrever embaixo vira um produto.
+      </p>
+      <p className="text-pretty">
+        Exemplo de linha: Nome “Camiseta básica”, Preço de tabela “49,90”,
+        Quantidade “10”, Custo de cada unidade “18,00”. Quantidade e custo
+        vazios criam só o produto.
+      </p>
+      <p className="text-pretty">
+        Para salvar como CSV, no Excel: Arquivo &gt; Salvar como &gt; CSV UTF-8.
+        No Google Planilhas: Arquivo &gt; Fazer download &gt; CSV.
+      </p>
+    </>
+  ),
+  intro:
+    "Cria produtos novos a partir de um arquivo CSV. Nada do que já existe muda ou some.",
+  templateCsv: importTemplateCsv,
+  templateName: TEMPLATE_NAME,
+};
+
 interface ImportFileStepProps {
   bodyRef: Ref<HTMLDivElement>;
+  /** The words of the step; the import of products when not given. */
+  copy?: ImportFileCopy;
   fileName: string | null;
   offline: ReactNode;
   onCancel: () => void;
@@ -36,10 +75,8 @@ interface ImportFileStepProps {
   onRead: () => void;
   problem: string | null;
   reading: boolean;
-}
-
-function handleTemplate() {
-  downloadCsv(TEMPLATE_NAME, importTemplateCsv());
+  /** What the person chooses first, above the text: which import the file is for. */
+  top?: ReactNode;
 }
 
 /** Why "Ver a prévia" is off, as the id of the sentence the button points to: the connection, the missing file, or the read in flight. */
@@ -58,6 +95,7 @@ function previewReasonId(online: boolean, fileName: string | null): string {
  */
 export function ImportFileStep({
   bodyRef,
+  copy = PRODUCT_FILE_COPY,
   fileName,
   onCancel,
   onChoose,
@@ -66,6 +104,7 @@ export function ImportFileStep({
   online,
   problem,
   reading,
+  top,
 }: ImportFileStepProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const handlePick = useCallback(() => inputRef.current?.click(), []);
@@ -76,6 +115,10 @@ export function ImportFileStep({
       event.target.value = "";
     },
     [onChoose]
+  );
+  const handleTemplate = useCallback(
+    () => downloadCsv(copy.templateName, copy.templateCsv()),
+    [copy]
   );
   const off = fileName === null || !online || reading;
   // no file yet is said in words under the button; no connection is said by the notice on top
@@ -119,14 +162,13 @@ export function ImportFileStep({
       }
       offline={offline}
     >
+      {top}
       <div className="grid gap-1">
-        <p>
-          Cria produtos novos a partir de um arquivo CSV. Nada do que já existe
-          muda ou some.
-        </p>
+        <p>{copy.intro}</p>
         <p className={SUPPORT_CLASS} id={FILE_HINT_ID}>
           CSV, até {IMPORT_MAX_ROWS} linhas e {IMPORT_MAX_MEGABYTES} MB.
         </p>
+        {copy.notes}
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <Button
@@ -186,20 +228,7 @@ export function ImportFileStep({
           <CollapsiblePanel
             className={cn(SUPPORT_CLASS, "grid gap-2 pt-1 pl-1")}
           >
-            <p className="text-pretty">
-              Colunas: Nome (obrigatória), Preço de tabela, Quantidade, Custo de
-              cada unidade, Categoria, Descrição. O modelo traz só os nomes das
-              colunas: cada linha que você escrever embaixo vira um produto.
-            </p>
-            <p className="text-pretty">
-              Exemplo de linha: Nome “Camiseta básica”, Preço de tabela “49,90”,
-              Quantidade “10”, Custo de cada unidade “18,00”. Quantidade e custo
-              vazios criam só o produto.
-            </p>
-            <p className="text-pretty">
-              Para salvar como CSV, no Excel: Arquivo &gt; Salvar como &gt; CSV
-              UTF-8. No Google Planilhas: Arquivo &gt; Fazer download &gt; CSV.
-            </p>
+            {copy.howTo}
           </CollapsiblePanel>
         </Collapsible>
       </div>
