@@ -19,6 +19,12 @@ import { useConnectionOnline } from "../../lib/browser-connection";
 import { useCurrentOrganization } from "../../lib/current-organization";
 import { calendarDayInTimezone } from "../../lib/dates";
 import { useLimitHelp } from "../../subscription/limit-help";
+import {
+  ImportModeChoice,
+  ReceiptImportBody,
+} from "../stock-receipt-import/receipt-import-body";
+import type { ImportMode } from "../stock-receipt-import/receipt-import-model";
+import { useReceiptImport } from "../stock-receipt-import/use-receipt-import";
 import { IMPORT_PICK_BUTTON_ID, ImportFileStep } from "./import-file-step";
 import {
   IMPORT_OFFLINE_ID,
@@ -81,8 +87,17 @@ export function ProductImportDialog({
 }: ProductImportDialogProps) {
   const { organization } = useCurrentOrganization();
   const online = useConnectionOnline();
-  const [state, actions] = useProductImport({ categories, onEntered, online });
-  const { step } = state;
+  const [state, productActions] = useProductImport({
+    categories,
+    onEntered,
+    online,
+  });
+  const [receipt, receiptActions] = useReceiptImport({ online });
+  // the file of each way is kept while the other is chosen, as the dialog keeps it while it is closed
+  const [mode, setMode] = useState<ImportMode>("products");
+  const receipts = mode === "receipts";
+  const actions = receipts ? receiptActions : productActions;
+  const step = receipts ? receipt.step : state.step;
   // the pause of the regime is the run still on its way: it goes on by itself
   const busy = step.kind === "running" || step.kind === "paused_busy";
   const [stopping, setStopping] = useState(false);
@@ -100,7 +115,7 @@ export function ProductImportDialog({
   }, [stepKind]);
 
   // the server stopped at the limit: the help reads the plan as it is now (corte 1.6)
-  const limitAtResult = step.kind === "result" && step.limit;
+  const limitAtResult = !receipts && step.kind === "result" && step.limit;
   useEffect(() => {
     if (limitAtResult) {
       showLimitHelp("variants");
@@ -112,6 +127,7 @@ export function ProductImportDialog({
   const handleClosed = useCallback(() => {
     if (done) {
       actions.reset();
+      setMode("products");
     }
     onClosed();
   }, [actions, done, onClosed]);
@@ -136,19 +152,43 @@ export function ProductImportDialog({
   );
   const today = calendarDayInTimezone(new Date(), organization.timezone);
 
+  const choice = (
+    <ImportModeChoice
+      disabled={receipts ? receipt.reading : state.reading}
+      mode={mode}
+      onChange={setMode}
+    />
+  );
   let body: ReactNode;
-  if (step.kind === "file" || state.plan === null) {
+  if (receipts) {
+    body = (
+      <ReceiptImportBody
+        actions={receiptActions}
+        bodyRef={bodyRef}
+        choice={choice}
+        offline={offline}
+        onCancel={handleCancel}
+        onClose={onClose}
+        onStop={handleStop}
+        online={online}
+        state={receipt}
+        stopping={stopping}
+        timeZone={organization.timezone}
+      />
+    );
+  } else if (step.kind === "file" || state.plan === null) {
     body = (
       <ImportFileStep
         bodyRef={bodyRef}
         fileName={state.file?.name ?? null}
         offline={offline}
         onCancel={handleCancel}
-        onChoose={actions.chooseFile}
+        onChoose={productActions.chooseFile}
         online={online}
-        onRead={actions.readFile}
+        onRead={productActions.readFile}
         problem={state.fileProblem}
         reading={state.reading}
+        top={choice}
       />
     );
   } else if (step.kind === "preview" || state.run === null) {
@@ -157,8 +197,8 @@ export function ProductImportDialog({
         bodyRef={bodyRef}
         limitHelp={state.limitHelp}
         offline={offline}
-        onBack={actions.back}
-        onConfirm={actions.confirm}
+        onBack={productActions.back}
+        onConfirm={productActions.confirm}
         online={online}
         plan={state.plan}
       />
@@ -169,7 +209,7 @@ export function ProductImportDialog({
         bodyRef={bodyRef}
         limitHelp={resultLimitHelp}
         offline={offline}
-        onAnother={actions.reset}
+        onAnother={productActions.reset}
         onShowProducts={onShowProducts}
         plan={state.plan}
         run={state.run}
@@ -181,10 +221,10 @@ export function ProductImportDialog({
       <ImportRunStep
         bodyRef={bodyRef}
         offline={offline}
-        onContinue={actions.continueRun}
-        onFinish={actions.finish}
+        onContinue={productActions.continueRun}
+        onFinish={productActions.finish}
         online={online}
-        onSkip={actions.skip}
+        onSkip={productActions.skip}
         onStop={handleStop}
         pace={state.pace}
         pause={step.kind === "paused" ? step.pause : null}
