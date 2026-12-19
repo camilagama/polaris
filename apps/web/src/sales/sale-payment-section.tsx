@@ -12,6 +12,7 @@ import {
 import { AddRowButton } from "@/lib/add-row-button";
 import { cn } from "@/lib/utils";
 import { focusLater } from "../lib/focus";
+import { NO_PROFILE_LABEL } from "../lib/no-profile-text";
 import { useFocusTitleWhenGone } from "../lib/use-focus-title-when-gone";
 import {
   SPLIT_PROFILE_HINT,
@@ -125,7 +126,7 @@ function listedChoice(
 
 const noProfileOption: ChoiceOption = {
   id: NO_PROFILE_CHOICE,
-  label: "Não informar",
+  label: NO_PROFILE_LABEL,
 };
 
 /* -------------------------------------------------------------------------- */
