@@ -1,5 +1,13 @@
 import PlusIcon from "lucide-react/dist/esm/icons/plus";
-import type { MouseEvent, Ref } from "react";
+import UploadIcon from "lucide-react/dist/esm/icons/upload";
+import {
+  type ComponentType,
+  type MouseEvent,
+  type Ref,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
 import {
   ScreenTitle,
   TITLE_ACTION_CLASS,
@@ -8,10 +16,51 @@ import {
 import { REGISTRY_LIST_WIDTH } from "../catalog/screen-parts";
 import { Button } from "@/ui/button";
 import { SearchField } from "@/ui/search-field";
+import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useConnectionOnline } from "../lib/browser-connection";
+import type { CustomerImportDialogProps } from "./customer-import/customer-import-dialog";
 
 /* The small parts of the customers screen: the title and the strip that says what still works without a connection. */
 
+const IMPORT_OFFLINE_REASON_ID = "customers-import-offline-reason";
+
+interface ImportButtonProps {
+  importButtonRef: Ref<HTMLButtonElement>;
+  isOffline: boolean;
+  onImport: () => void;
+}
+
+function ImportButton({
+  importButtonRef,
+  isOffline,
+  onImport,
+}: ImportButtonProps) {
+  const importOffline = !useConnectionOnline() || isOffline;
+  return (
+    <div className="grid gap-1">
+      <Button
+        aria-describedby={importOffline ? IMPORT_OFFLINE_REASON_ID : undefined}
+        aria-disabled={importOffline || undefined}
+        className={TITLE_ACTION_CLASS}
+        onClick={importOffline ? undefined : onImport}
+        ref={importButtonRef}
+        type="button"
+        variant="outline"
+      >
+        <UploadIcon aria-hidden="true" data-icon="inline-start" />
+        Importar planilha
+      </Button>
+      {importOffline ? (
+        <p className={SUPPORT_CLASS} id={IMPORT_OFFLINE_REASON_ID}>
+          Importar planilha precisa de conexão.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 interface CustomersHeaderProps {
+  importButton?: ImportButtonProps | null;
   /** The button that opens the form of a new customer; only on the list of the active ones. */
   newButton: {
     disabled: boolean;
@@ -22,22 +71,33 @@ interface CustomersHeaderProps {
   titleRef?: Ref<HTMLHeadingElement>;
 }
 
-export function CustomersHeader({ newButton, titleRef }: CustomersHeaderProps) {
+export function CustomersHeader({
+  importButton,
+  newButton,
+  titleRef,
+}: CustomersHeaderProps) {
   return (
     <TitleLine
       className={REGISTRY_LIST_WIDTH}
       action={
         newButton ? (
-          <Button
-            className={TITLE_ACTION_CLASS}
-            disabled={newButton.disabled}
-            onClick={newButton.onClick}
-            ref={newButton.ref}
-            type="button"
-          >
-            <PlusIcon aria-hidden="true" data-icon="inline-start" />
-            Novo cliente
-          </Button>
+          <>
+            <Button
+              className={`${TITLE_ACTION_CLASS} min-[47.5rem]:order-2`}
+              disabled={newButton.disabled}
+              onClick={newButton.onClick}
+              ref={newButton.ref}
+              type="button"
+            >
+              <PlusIcon aria-hidden="true" data-icon="inline-start" />
+              Novo cliente
+            </Button>
+            {importButton ? (
+              <div className="min-[47.5rem]:order-1">
+                <ImportButton {...importButton} />
+              </div>
+            ) : null}
+          </>
         ) : null
       }
     >
@@ -65,4 +125,39 @@ export function CustomerSearch({ onChange, value }: CustomerSearchProps) {
       value={value}
     />
   );
+}
+
+/** Its code is a chunk downloaded on first open and kept out of the precache. */
+export function useCustomerImportDialog(onLoadFailed: () => void) {
+  const [open, setOpen] = useState(false);
+  const [Dialog, setDialog] =
+    useState<ComponentType<CustomerImportDialogProps> | null>(null);
+  const loading = useRef<boolean>(false);
+  const failedRef = useRef(onLoadFailed);
+  failedRef.current = onLoadFailed;
+  const openImport = useCallback(() => {
+    setOpen(true);
+    if (loading.current) {
+      return;
+    }
+    loading.current = true;
+    import("./customer-import/customer-import-dialog")
+      .then((module) => setDialog(() => module.CustomerImportDialog))
+      .catch(() => {
+        loading.current = false;
+        setOpen(false);
+        failedRef.current();
+      });
+  }, []);
+  const closeImport = useCallback(() => setOpen(false), []);
+  return { closeImport, Dialog, open, openImport };
+}
+
+export function CustomerImportSlot({
+  Dialog,
+  ...props
+}: CustomerImportDialogProps & {
+  Dialog: ComponentType<CustomerImportDialogProps> | null;
+}) {
+  return Dialog ? <Dialog {...props} /> : null;
 }

@@ -105,4 +105,11 @@ describe("the page Ajuda e contato", () => {
       );
     }
   });
+
+  it("keeps text-pretty on the list of Antes de escrever, so no word is left alone on the last line", () => {
+    const html = markup();
+    expect(html).toContain(
+      '<ul class="m-0 grid list-disc gap-1 text-pretty pl-5 text-muted-foreground"><li>'
+    );
+  });
 });

@@ -136,7 +136,8 @@ function countUnit(goal: GoalReadModel, written: string): string {
  * The line under the bar: the pace and where the goal should be today, or that the period has not begun. The sentence
  * "deveria estar em … hoje" is one block (`inline-block max-w-full`): on a narrow card it wraps before the whole
  * sentence, never between its words, which would leave "hoje" alone on the last line. It still wraps inside, instead
- * of spilling out of the card, when the text is enlarged past the card's width. The text is the same.
+ * of spilling out of the card, when the text is enlarged past the card's width; the no-break space before "hoje" keeps
+ * it from standing alone there too. The text read is the same.
  */
 function paceLineOf(
   goal: GoalReadModel,
@@ -159,7 +160,10 @@ function paceLineOf(
     ...goalPaceLine(pace),
     detail: (
       <span className="inline-block max-w-full">
-        <MoneyText inline text={`deveria estar em ${expected}${unit} hoje`} />
+        <MoneyText
+          inline
+          text={`deveria estar em ${expected}${unit}\u00a0hoje`}
+        />
       </span>
     ),
   };
