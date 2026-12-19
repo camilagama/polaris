@@ -5,7 +5,7 @@ import { StatusLine } from "./status-line";
 /** The few words of a list that has nothing to show, and what to do next: the body both `ListNotice` and the `ListBlock` draw. */
 export function ListNoticeBody({ children }: { children: ReactNode }) {
   return (
-    <div className="grid justify-items-center gap-3 px-4 text-center">
+    <div className="grid justify-items-center gap-3 text-pretty px-4 text-center">
       {children}
     </div>
   );
