@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { Block, BlockHeader, BlockPanel } from "@/ui/block";
 import { Checkbox } from "@/ui/checkbox";
@@ -125,7 +126,9 @@ function FormatChoice({
         id={id}
         onCheckedChange={handleChange}
       />
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel className="text-pretty" htmlFor={id}>
+        {label}
+      </FieldLabel>
     </Field>
   );
 }
@@ -278,7 +281,9 @@ function RequestCard({
     <Block aria-labelledby={REQUEST_TITLE_ID}>
       <BlockHeader id={REQUEST_TITLE_ID} level={3} title="Pedir cópia" />
       <BlockPanel className="gap-4">
-        <p className={SUPPORT_CLASS}>{EXPORT_SUPPORT_TEXT}</p>
+        <p className={cn(SUPPORT_CLASS, "text-pretty")}>
+          {EXPORT_SUPPORT_TEXT}
+        </p>
         <ResultAlert tone="warning">{EXPORT_PERSONAL_DATA_TEXT}</ResultAlert>
         <FieldSet
           aria-describedby={formatsError ? FORMATS_ERROR_ID : undefined}
