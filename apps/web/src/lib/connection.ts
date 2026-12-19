@@ -17,6 +17,7 @@
  */
 
 import { COMMON_ORPC_ERROR_DEFS } from "@orpc/client";
+import { createListenerSet } from "./listener-set";
 import { callKind, createReadGate, isRpcCall } from "./read-gate";
 import { isTransientServerFault } from "./transient-server-fault";
 
@@ -287,7 +288,7 @@ export function createConnection(
   dependencies: ConnectionDependencies
 ): Connection {
   const { browserOnline, isVisible, memory, now, schedule } = dependencies;
-  const listeners = new Set<() => void>();
+  const changes = createListenerSet();
   let snapshot: ConnectionSnapshot;
   let probing: Promise<void> | null = null;
   let cancelProbe: (() => void) | null = null;
@@ -304,9 +305,7 @@ export function createConnection(
     }
     snapshot = { since: now(), state };
     mark(`connection:state:${state}`);
-    for (const listener of listeners) {
-      listener();
-    }
+    changes.emit();
   };
 
   const remember = () => {
@@ -604,10 +603,7 @@ export function createConnection(
       return snapshot.state;
     },
     subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
+      return changes.subscribe(listener);
     },
     takeRetryAfterMs() {
       const value = retryAfterMs;
