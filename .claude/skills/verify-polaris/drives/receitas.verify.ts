@@ -12,7 +12,7 @@ const CONFIRMED = /Venda registrada|já estava confirmada/;
 const RETURNED = /^Devolver agora: /;
 const RESTOCKED = /^Volta ao estoque: /;
 const RETURN_REGISTERED =
-  /^Devolução registrada\. O reembolso é por sua conta\./;
+  /^Devolução registrada: .+ no total; .+ ao estoque\. O Polaris não processou nenhum reembolso\./;
 const IMPORTED = /^Importamos 1 produto/;
 const IMPORT_ONE = /^Importar 1 produto/;
 const MUG = /Caneca esmaltada/;
