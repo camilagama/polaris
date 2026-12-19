@@ -310,16 +310,24 @@ export function deviceSender(
     if (!(runtime && stores) || stores.organizationId !== organizationId) {
       throw new Error("offline_runtime_unavailable");
     }
-    await createOfflineCustomer({
-      deviceId: stores.deviceId,
-      input: row.profile,
-      lease: stores.lease,
-      newCommandId: () => row.commandId,
-      newCustomerId: () => row.customerId,
-      organizationId,
-      outbox: stores.outbox,
-      writer: stores.writer,
-    });
+    const alreadyQueued = (await stores.outbox.snapshot()).commands.some(
+      (command) => command.commandId === row.commandId
+    );
+    const rowOnDevice =
+      alreadyQueued &&
+      (await stores.writer.keys("customers")).includes(row.customerId);
+    if (!rowOnDevice) {
+      await createOfflineCustomer({
+        deviceId: stores.deviceId,
+        input: row.profile,
+        lease: stores.lease,
+        newCommandId: () => row.commandId,
+        newCustomerId: () => row.customerId,
+        organizationId,
+        outbox: stores.outbox,
+        writer: stores.writer,
+      });
+    }
     await runtime.syncNow({ pull: false });
     const { commands } = await stores.outbox.snapshot();
     const queued = commands.find(
