@@ -21,6 +21,7 @@ import { calendarDayInTimezone } from "../../lib/dates";
 import { useLimitHelp } from "../../subscription/limit-help";
 import {
   ImportModeChoice,
+  RECEIPT_FILE_COPY,
   ReceiptImportBody,
 } from "../stock-receipt-import/receipt-import-body";
 import type { ImportMode } from "../stock-receipt-import/receipt-import-model";
@@ -76,6 +77,26 @@ function firstFocus() {
   return document.getElementById(IMPORT_PICK_BUTTON_ID) ?? true;
 }
 
+function fileStepProps(
+  receipts: boolean,
+  product: ReturnType<typeof useProductImport>,
+  receipt: ReturnType<typeof useReceiptImport>
+) {
+  const [productState, productActions] = product;
+  const [receiptState, receiptActions] = receipt;
+  const [shown, actions] = receipts
+    ? ([receiptState, receiptActions] as const)
+    : ([productState, productActions] as const);
+  return {
+    ...(receipts ? { copy: RECEIPT_FILE_COPY } : {}),
+    fileName: shown.file?.name ?? null,
+    onChoose: actions.chooseFile,
+    onRead: actions.readFile,
+    problem: shown.fileProblem,
+    reading: shown.reading,
+  };
+}
+
 export function ProductImportDialog({
   categories,
   finalFocus,
@@ -87,12 +108,14 @@ export function ProductImportDialog({
 }: ProductImportDialogProps) {
   const { organization } = useCurrentOrganization();
   const online = useConnectionOnline();
-  const [state, productActions] = useProductImport({
+  const productImport = useProductImport({
     categories,
     onEntered,
     online,
   });
-  const [receipt, receiptActions] = useReceiptImport({ online });
+  const receiptImport = useReceiptImport({ online });
+  const [state, productActions] = productImport;
+  const [receipt, receiptActions] = receiptImport;
   // the file of each way is kept while the other is chosen, as the dialog keeps it while it is closed
   const [mode, setMode] = useState<ImportMode>("products");
   const receipts = mode === "receipts";
@@ -126,20 +149,23 @@ export function ProductImportDialog({
   const done = step.kind === "result";
   const handleClosed = useCallback(() => {
     if (done) {
-      actions.reset();
+      productActions.reset();
+      receiptActions.reset();
       setMode("products");
     }
     onClosed();
-  }, [actions, done, onClosed]);
+  }, [done, onClosed, productActions, receiptActions]);
   const guarded = useGuardedDialog({
     busy,
     onClosed: handleClosed,
     onDismiss: onClose,
   });
   const handleCancel = useCallback(() => {
-    actions.reset();
+    productActions.reset();
+    receiptActions.reset();
+    setMode("products");
     onClose();
-  }, [actions, onClose]);
+  }, [onClose, productActions, receiptActions]);
   const handleStop = useCallback(() => {
     setStopping(true);
     actions.stop();
@@ -152,45 +178,45 @@ export function ProductImportDialog({
   );
   const today = calendarDayInTimezone(new Date(), organization.timezone);
 
+  const fileProps = fileStepProps(receipts, productImport, receiptImport);
   const choice = (
     <ImportModeChoice
-      disabled={receipts ? receipt.reading : state.reading}
+      disabled={fileProps.reading}
       mode={mode}
       onChange={setMode}
     />
   );
+  // the file step of both ways is the same element at the same place, so the choice on top keeps its focus when the way changes
+  const fileStep = (
+    <ImportFileStep
+      bodyRef={bodyRef}
+      {...fileProps}
+      offline={offline}
+      onCancel={handleCancel}
+      online={online}
+      top={choice}
+    />
+  );
   let body: ReactNode;
   if (receipts) {
-    body = (
-      <ReceiptImportBody
-        actions={receiptActions}
-        bodyRef={bodyRef}
-        choice={choice}
-        offline={offline}
-        onCancel={handleCancel}
-        onClose={onClose}
-        onStop={handleStop}
-        online={online}
-        state={receipt}
-        stopping={stopping}
-        timeZone={organization.timezone}
-      />
-    );
+    body =
+      receipt.step.kind === "file" || receipt.plan === null ? (
+        fileStep
+      ) : (
+        <ReceiptImportBody
+          actions={receiptActions}
+          bodyRef={bodyRef}
+          offline={offline}
+          onClose={onClose}
+          onStop={handleStop}
+          online={online}
+          state={receipt}
+          stopping={stopping}
+          timeZone={organization.timezone}
+        />
+      );
   } else if (step.kind === "file" || state.plan === null) {
-    body = (
-      <ImportFileStep
-        bodyRef={bodyRef}
-        fileName={state.file?.name ?? null}
-        offline={offline}
-        onCancel={handleCancel}
-        onChoose={productActions.chooseFile}
-        online={online}
-        onRead={productActions.readFile}
-        problem={state.fileProblem}
-        reading={state.reading}
-        top={choice}
-      />
-    );
+    body = fileStep;
   } else if (step.kind === "preview" || state.run === null) {
     body = (
       <ImportPreviewStep
