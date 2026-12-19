@@ -47,6 +47,8 @@ import {
 } from "./home-rhythm-model";
 import type { Block, HomeFigures } from "./use-home";
 
+const RHYTHM_TITLE = "Ritmo de vendas";
+
 /**
  * "Ritmo de vendas" (revisão de UI v7, § 3 item 10; compact): the map of the store's days and nothing else, as many
  * weeks as fit up to 26 (13 at least), Sunday on top, cells of 12 px. The legend in one line ("Menos" to "Mais") is in
@@ -343,9 +345,9 @@ function RhythmMap({ days }: { days: RhythmDay[] }) {
   return (
     <HomeBlock
       action={drawingFailed ? null : <Legend view={view} />}
-      help={{ about: "Ritmo de vendas", text: help }}
+      help={{ about: RHYTHM_TITLE, text: help }}
       id="home-rhythm"
-      title="Ritmo de vendas"
+      title={RHYTHM_TITLE}
     >
       <div className="flex flex-1 flex-col gap-2">
         <div className="my-auto min-w-0" ref={ref}>
@@ -474,7 +476,7 @@ export function RhythmBlock({
   }
   if (days === null) {
     return source.status === "copy" ? (
-      <HomeBlock id="home-rhythm" title="Ritmo de vendas">
+      <HomeBlock id="home-rhythm" title={RHYTHM_TITLE}>
         <StatusLine>O mapa abre com conexão.</StatusLine>
       </HomeBlock>
     ) : (
