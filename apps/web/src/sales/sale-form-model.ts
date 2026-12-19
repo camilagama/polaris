@@ -35,6 +35,10 @@ import {
 import { OWNER_MAX_RETROACTIVE_DAYS } from "@polaris/domain/sales/sale-dates";
 import { countText, quantityText } from "../lib/count-text";
 import {
+  ANTICIPATION_FEE_LABEL,
+  PROCESSING_FEE_LABEL,
+} from "../lib/fee-label-text";
+import {
   DEFAULT_VARIANT_TEXT,
   variantValuesText,
 } from "../lib/default-variant-text";
@@ -3235,12 +3239,12 @@ function paymentFeeDetails(
     { label: "Forma de receber", tone: "plain", value: profile },
     { label: "Regra", tone: "plain", value: rule },
     {
-      label: "Taxa de processamento",
+      label: PROCESSING_FEE_LABEL,
       tone: processing.tone,
       value: processing.text,
     },
     {
-      label: "Taxa de antecipação",
+      label: ANTICIPATION_FEE_LABEL,
       tone: anticipation.tone,
       value: anticipation.text,
     },

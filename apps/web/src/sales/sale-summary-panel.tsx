@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { PROCESSING_FEE_LABEL } from "@/lib/fee-label-text";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Badge } from "@/ui/badge";
@@ -186,7 +187,7 @@ export function FeePreviewDetails({ preview }: { preview: FeePreview | null }) {
           <dl className="grid gap-2 text-support">
             <DetailRow label="Forma de receber" value={preview.profileText} />
             <DetailRow
-              label="Taxa de processamento"
+              label={PROCESSING_FEE_LABEL}
               value={<FeeValue line={preview.processing} />}
             />
             <DetailRow
@@ -327,7 +328,7 @@ function PartFeeDetails({
       <dl className="grid gap-1 text-support">
         <DetailRow label="Forma de receber" value={preview.profileText} />
         <DetailRow
-          label="Taxa de processamento"
+          label={PROCESSING_FEE_LABEL}
           value={<FeeValue line={preview.processing} />}
         />
         {preview.anticipation.tone === "not_applicable" ? null : (
