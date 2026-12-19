@@ -68,4 +68,4 @@ Achado no staging: uma rota aberta pelo endereço ficava com `#root` vazio e a t
 
 ## Emenda (18/12/2026): a importação de clientes também fica fora do precache
 
-`ONLINE_ONLY_CHUNK` passa a cobrir também `customer-import-dialog-*.js`, a tela da importação de planilha de Clientes (só online, como a de Produtos, que ela reaproveita). As duas telas dividem a tabela de linhas, e o empacotador a põe num pedaço próprio, `import-rows-table-*.js`: ele entra na mesma regra, e a guarda `onlineOnlyPlacementProblems` passa a tratar como da importação os módulos de `apps/web/src/customers/customer-import/`. `browserChunkGroups()` não muda.
+`ONLINE_ONLY_CHUNK` passa a cobrir também `customer-import-dialog-*.js`, a tela da importação de planilha de Clientes (só online, como a de Produtos, que ela reaproveita). As duas telas dividem a tabela de linhas, e o empacotador a põe num pedaço próprio, `import-stop-text-*.js` (o nome do primeiro módulo que o empacotador põe nele): ele entra na mesma regra, e a guarda `onlineOnlyPlacementProblems` passa a tratar como da importação os módulos de `apps/web/src/customers/customer-import/`. `browserChunkGroups()` não muda.
