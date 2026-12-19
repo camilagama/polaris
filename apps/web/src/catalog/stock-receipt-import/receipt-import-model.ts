@@ -1,5 +1,6 @@
 import { toCsv } from "@polaris/domain/privacy/csv";
 import { pluralWord } from "../../lib/count-text";
+import { stopAfterRowText } from "../../lib/import-stop-text";
 import { formatQuantity } from "../../lib/format";
 import { clockPartsInTimezone } from "../../lib/dates";
 import { type ImportPause, pauseLead } from "../product-import/import-model";
@@ -180,7 +181,7 @@ export function receiptStopLabel(
   if (resumeAt !== null) {
     return "Parar a entrada";
   }
-  return stopping ? "Parando depois desta linha…" : "Parar depois desta linha";
+  return stopAfterRowText(stopping);
 }
 
 /** Whether a paused run offers to leave the row out: as in the import of products. */

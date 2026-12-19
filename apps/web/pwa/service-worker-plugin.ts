@@ -38,7 +38,7 @@ const EXCLUDED = new Set(["sw.js", "_headers", "_redirects", ".assetsignore"]);
  * (`onlineOnlyPlacementProblems`).
  */
 export const ONLINE_ONLY_CHUNK =
-  /^assets\/(?:product-import-dialog|customer-import-dialog|import-rows-table)-[\w-]+\.js$/;
+  /^assets\/(?:product-import-dialog|customer-import-dialog|import-stop-text)-[\w-]+\.js$/;
 
 /** The paths to precache: `/` (the shell) first, then every static file but the online-only chunks. */
 export function precacheList({ files }: PrecacheInput): string[] {

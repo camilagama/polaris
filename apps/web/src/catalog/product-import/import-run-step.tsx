@@ -1,5 +1,6 @@
 import { type ReactNode, type Ref, useCallback } from "react";
 import { Button } from "@/ui/button";
+import { stopAfterRowText } from "@/lib/import-stop-text";
 import { Figure } from "@/ui/figure";
 import { Progress } from "@/ui/progress";
 import { ResultAlert } from "@/ui/result-notice";
@@ -99,7 +100,7 @@ function RunFooter({
         type="button"
         variant="outline"
       >
-        {stopping ? "Parando depois desta linha…" : "Parar depois desta linha"}
+        {stopAfterRowText(stopping)}
       </Button>
     );
   }
