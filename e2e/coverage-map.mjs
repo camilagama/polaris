@@ -255,7 +255,7 @@ export const FILE_SCREENS = [
   },
   {
     files: ["apps/web/src/inventory/stock-target.ts"],
-    screens: ["attention", "inventory", "products", "sale"],
+    screens: ["attention", "customers", "inventory", "products", "sale"],
   },
   {
     files: ["apps/web/src/sales/last-prices-model.ts"],
@@ -388,7 +388,15 @@ export const FILE_SCREENS = [
       "apps/web/src/catalog/products-link-model.ts",
       "apps/web/src/subscription/limit-help-model.ts",
     ],
-    screens: ["dashboard", "home", "inventory", "products", "sale", "settings"],
+    screens: [
+      "customers",
+      "dashboard",
+      "home",
+      "inventory",
+      "products",
+      "sale",
+      "settings",
+    ],
   },
   {
     files: ["apps/web/src/subscription/limit-help.tsx"],
@@ -468,7 +476,7 @@ export const FILE_SCREENS = [
   },
   {
     files: ["apps/web/src/inventory/stock-command-model.ts"],
-    screens: ["inventory", "products"],
+    screens: ["customers", "inventory", "products"],
   },
   {
     files: ["apps/web/src/inventory/stock-entry-link.ts"],
@@ -498,24 +506,15 @@ export const FILE_SCREENS = [
       "apps/web/src/catalog/product-delete-dialog.tsx",
       "apps/web/src/catalog/product-dialog.tsx",
       "apps/web/src/catalog/product-form.tsx",
-      "apps/web/src/catalog/product-import-csv.ts",
-      "apps/web/src/catalog/product-import-failed-csv.ts",
-      "apps/web/src/catalog/product-import-rows.ts",
-      "apps/web/src/catalog/product-import-send.ts",
       "apps/web/src/catalog/product-import/import-file-step.tsx",
-      "apps/web/src/catalog/product-import/import-frame.tsx",
-      "apps/web/src/catalog/product-import/import-model.ts",
       "apps/web/src/catalog/product-import/import-preview-step.tsx",
       "apps/web/src/catalog/product-import/import-result-step.tsx",
-      "apps/web/src/catalog/product-import/import-rows-table.tsx",
       "apps/web/src/catalog/product-import/import-run-step.tsx",
       "apps/web/src/catalog/product-import/product-import-dialog.tsx",
-      "apps/web/src/catalog/product-import/use-product-import.ts",
       "apps/web/src/catalog/product-media-crop.tsx",
       "apps/web/src/catalog/product-media-file-picker.tsx",
       "apps/web/src/catalog/product-media-list.tsx",
       "apps/web/src/catalog/product-media-panel.tsx",
-      "apps/web/src/catalog/product-opening-model.ts",
       "apps/web/src/catalog/product-variant-parts.tsx",
       "apps/web/src/catalog/product-variant-price-model.ts",
       "apps/web/src/catalog/product-variant-price-section.tsx",
@@ -529,6 +528,20 @@ export const FILE_SCREENS = [
       "apps/web/src/catalog/use-products-link.ts",
     ],
     screens: ["products"],
+  },
+  {
+    files: [
+      "apps/web/src/catalog/product-import-csv.ts",
+      "apps/web/src/catalog/product-import-failed-csv.ts",
+      "apps/web/src/catalog/product-import-rows.ts",
+      "apps/web/src/catalog/product-import-send.ts",
+      "apps/web/src/catalog/product-import/import-frame.tsx",
+      "apps/web/src/catalog/product-import/import-model.ts",
+      "apps/web/src/catalog/product-import/import-rows-table.tsx",
+      "apps/web/src/catalog/product-import/use-product-import.ts",
+      "apps/web/src/catalog/product-opening-model.ts",
+    ],
+    screens: ["customers", "products"],
   },
   {
     files: [
@@ -913,6 +926,7 @@ export const SPEC_SCREENS = {
   ],
   "apps/web/e2e/catalogo-publico-largura.e2e.ts": ["home", "settings"],
   "apps/web/e2e/clientes-erros.e2e.ts": ["customers"],
+  "apps/web/e2e/customer-import.e2e.ts": ["customers"],
   "apps/web/e2e/clientes-reflow.e2e.ts": ["inventory", "customers"],
   "apps/web/e2e/close-store.e2e.ts": ["settings", "closed-store"],
   "apps/web/e2e/closed-store-device.e2e.ts": [
