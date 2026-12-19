@@ -209,7 +209,7 @@ function waitFor(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /** A failure with no answer, or one the server may not have finished: the same row is tried again. */
-function isTransient(error: unknown): boolean {
+export function isTransient(error: unknown): boolean {
   const code = rpcErrorCode(error);
   return (
     isConnectionFailure(error) ||
