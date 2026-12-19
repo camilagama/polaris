@@ -289,7 +289,7 @@ describe("when Dividir pagamento is off", () => {
   it("is off with no total, a zero total or a negative one, and says why", () => {
     for (const total of [null, "0.00", "-1.00"]) {
       expect(splitStartBlocker(total)).toBe(
-        "Adicione um item para dividir o pagamento."
+        "Adicione um item para dividir o\u00a0pagamento."
       );
     }
   });

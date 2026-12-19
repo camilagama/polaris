@@ -503,7 +503,7 @@ export function OfferCard({
             className="grid gap-1 p-3"
             data-testid="subscription-terms"
           >
-            <p className="m-0">
+            <p className="m-0 text-pretty">
               <strong className="font-semibold">{terms.lead}</strong>{" "}
               <MoneyText inline text={terms.charge} />
             </p>

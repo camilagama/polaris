@@ -2,6 +2,7 @@ import {
   MAX_PRODUCT_DESCRIPTION_LENGTH,
   MAX_PRODUCT_NAME_LENGTH,
 } from "@polaris/domain/catalog/product";
+import { clockPartsInTimezone } from "../lib/dates";
 import { formatQuantity } from "../lib/format";
 import { isOutboxFull, OUTBOX_FULL_TEXT } from "../offline/outbox/outbox-full";
 import { isLimitReached } from "../subscription/limit-help-model";
@@ -242,10 +243,7 @@ function releaseTime(retryAfterSeconds: unknown, now: Date): string {
       (now.getTime() + Math.max(1, retryAfterSeconds) * 1000) / minute
     ) * minute
   );
-  return new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(at);
+  return clockPartsInTimezone(at, null).time;
 }
 
 function retryAfterOf(error: unknown): unknown {
