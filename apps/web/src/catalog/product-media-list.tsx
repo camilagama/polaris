@@ -134,9 +134,7 @@ function ProductMediaItem({
         <div className="grid min-w-0 gap-0.5 [overflow-wrap:anywhere]">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-              <span>
-                Imagem {position} de {count}
-              </span>
+              <span>{`Imagem ${position} de\u00a0${count}`}</span>
               {showCover ? <Badge data-cover="">Capa</Badge> : null}
             </p>
             {confirming ? null : (
@@ -188,7 +186,7 @@ function ProductMediaItem({
             )}
           </div>
           <span className={SUPPORT_CLASS}>
-            {asset.width} × {asset.height} · {formatFileSize(asset.byteSize)}
+            {`${asset.width} × ${asset.height} · ${formatFileSize(asset.byteSize).replace(" ", "\u00a0")}`}
           </span>
           {variantCount > 0 ? (
             <span className={SUPPORT_CLASS}>

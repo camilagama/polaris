@@ -64,16 +64,16 @@ describe("the list of images of a product", () => {
 
   it("shows each image with its position, size and weight in the language of the shop", () => {
     const html = render();
-    expect(html).toContain("Imagem 1 de 3");
-    expect(html).toContain("Imagem 3 de 3");
-    expect(html).toContain("1000 × 800 · 400 KB");
+    expect(html).toContain("Imagem 1 de\u00a03");
+    expect(html).toContain("Imagem 3 de\u00a03");
+    expect(html).toContain("1000 × 800 · 400\u00a0KB");
     expect(html).toContain('alt="Camiseta lisa, imagem 2"');
   });
 
   it("writes a small image in KB and never as 0,0 MB", () => {
     const small = { ...asset(0), byteSize: 40_000 };
     const html = render({ assets: [small] });
-    expect(html).toContain("1000 × 800 · 40 KB");
+    expect(html).toContain("1000 × 800 · 40\u00a0KB");
     expect(html).not.toContain("0,0 MB");
   });
 
@@ -222,8 +222,8 @@ describe("o selo de capa", () => {
   it("com a flag, só a imagem da posição 1 tem o selo, dentro da linha do título", () => {
     const html = renderOn();
     expect(html.match(COVER_BADGE)).toHaveLength(1);
-    const [first, second] = html.split("Imagem 2 de 3");
-    expect(first).toContain("Imagem 1 de 3");
+    const [first, second] = html.split("Imagem 2 de\u00a03");
+    expect(first).toContain("Imagem 1 de\u00a03");
     expect(first).toContain('data-cover=""');
     expect(second).not.toContain('data-cover=""');
   });
@@ -239,7 +239,7 @@ describe("o selo de capa", () => {
 
   it("o selo não muda os nomes das ações nem o texto da posição", () => {
     const html = renderOn();
-    expect(html).toContain("Imagem 1 de 3");
+    expect(html).toContain("Imagem 1 de\u00a03");
     expect(button(html, "Mover imagem 1 para depois")).not.toContain(OFF);
   });
 });

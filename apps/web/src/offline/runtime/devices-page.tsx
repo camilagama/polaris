@@ -21,6 +21,7 @@ import { ScreenTitle, TitleLine } from "../../app-shell/screen-title";
 import { REGISTRY_LIST_WIDTH } from "../../catalog/screen-parts";
 import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
+import { SIGN_IN_AGAIN_BUTTON } from "../../lib/session-ended-text";
 import { signInPath } from "../../lib/sign-in-path";
 import { useFocusTitleWhenGone } from "../../lib/use-focus-title-when-gone";
 import { useNow } from "../../lib/use-now";
@@ -147,7 +148,7 @@ function SignInAgain({ onDismiss, panel }: SignInAgainProps) {
             ref={signOutRef}
             type="button"
           >
-            Entrar de novo
+            {SIGN_IN_AGAIN_BUTTON}
           </Button>
           {panel.kind === "session_old" ? (
             <Button
@@ -179,7 +180,7 @@ function BrowserLeft({ keptWork }: { keptWork: boolean }) {
       {keptWork ? <p>{SESSION_ENDED_PANEL.keptWork}</p> : null}
       <div className="flex flex-wrap gap-3">
         <Button onClick={handleSignIn} type="button">
-          Entrar de novo
+          {SIGN_IN_AGAIN_BUTTON}
         </Button>
       </div>
     </Block>

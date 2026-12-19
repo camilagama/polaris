@@ -20,6 +20,8 @@ import {
 } from "./import-model";
 import { ProductImportDialog } from "./product-import-dialog";
 
+const PRODUCTS = /^Cadastrar produtos novos/;
+const RECEIPTS = /^Dar entrada em produtos que já existem/;
 const TIME_ZONE = "America/Sao_Paulo";
 const PAUSE_UNTIL = Date.parse("2026-11-10T15:01:00Z");
 const connection = { online: true };
@@ -401,5 +403,58 @@ describe("ProductImportDialog: depois do resultado", () => {
     );
     expect(screen.getByText(stockText(true))).toBeTruthy();
     expect(screen.queryByText(stockText(false))).toBeNull();
+  });
+});
+
+describe("ProductImportDialog: a escolha do que a planilha faz", () => {
+  function mode(name: RegExp) {
+    return screen.getByRole("radio", { name });
+  }
+
+  it("as setas trocam a escolha nos dois sentidos e o foco fica no rádio marcado", async () => {
+    const user = userEvent.setup();
+    render(dialog());
+    await user.click(mode(PRODUCTS));
+    expect(document.activeElement).toBe(mode(PRODUCTS));
+
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(mode(RECEIPTS).getAttribute("aria-checked")).toBe("true")
+    );
+    expect(document.activeElement).toBe(mode(RECEIPTS));
+
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() =>
+      expect(mode(PRODUCTS).getAttribute("aria-checked")).toBe("true")
+    );
+    expect(document.activeElement).toBe(mode(PRODUCTS));
+  });
+
+  it("Cancelar depois de escolher dar entrada volta a abrir em Cadastrar produtos novos", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(dialog());
+    await user.click(mode(RECEIPTS));
+    expect(mode(RECEIPTS).getAttribute("aria-checked")).toBe("true");
+
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(dialog(false));
+    await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1));
+    rerender(dialog(true));
+    expect(mode(PRODUCTS).getAttribute("aria-checked")).toBe("true");
+    expect(mode(RECEIPTS).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("Cancelar depois de trocar de modo joga fora o arquivo escolhido no outro", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(dialog());
+    await chooseFile(user);
+    await user.click(mode(RECEIPTS));
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    rerender(dialog(false));
+    await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1));
+    rerender(dialog(true));
+    expect(screen.getByText("Nenhum arquivo escolhido")).toBeTruthy();
+    expect(screen.queryByText("produtos.csv")).toBeNull();
   });
 });
