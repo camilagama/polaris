@@ -55,6 +55,9 @@ describe("the label of each usage line of the Assinatura", () => {
       expect(classes.filter((name) => name.startsWith("grid-cols-"))).toEqual(
         []
       );
+      expect(classes).toContain(
+        "sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_9rem]"
+      );
     }
   });
 
@@ -62,7 +65,9 @@ describe("the label of each usage line of the Assinatura", () => {
     const cells = classesOf(USE_CELL, html);
     expect(cells).toHaveLength(3);
     for (const classes of cells) {
-      expect(classes).toContain("ml-auto");
+      expect(classes).toEqual(
+        expect.arrayContaining(["ml-auto", "sm:ml-0", "sm:col-start-3"])
+      );
     }
   });
 

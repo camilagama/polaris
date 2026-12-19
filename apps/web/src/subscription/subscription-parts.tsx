@@ -86,7 +86,7 @@ function UsageLine({ row }: { row: UsageRow }) {
       <p className="m-0 font-medium text-muted-foreground text-sm sm:col-start-1 sm:row-start-1">
         {row.label}
       </p>
-      <p className="m-0 ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-muted-foreground text-sm sm:col-start-3 sm:row-start-1">
+      <p className="m-0 ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-muted-foreground text-sm sm:col-start-3 sm:row-start-1 sm:ml-0">
         <span>
           <span className="font-semibold text-foreground">
             {formatQuantity(row.used)}
