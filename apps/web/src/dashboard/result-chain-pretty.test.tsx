@@ -47,6 +47,24 @@ const markup = renderToStaticMarkup(
   <ResultChain canCreateExpense={false} summary={SUMMARY} />
 );
 
+const WHITE_SPACE = /\s+/;
+
+/** The text of the markup: what sits outside the tags, with runs of white space as one space. */
+function visibleText(html: string): string {
+  let text = "";
+  let inTag = false;
+  for (const char of html) {
+    if (char === "<") {
+      inTag = true;
+    } else if (char === ">") {
+      inTag = false;
+    } else if (!inTag) {
+      text += char;
+    }
+  }
+  return text.split(WHITE_SPACE).join(" ");
+}
+
 const SPOKEN_SIGN = /<span class="sr-only">[^<]*<\/span>/g;
 const OPENING_TAG = /<(?:span|p) class="([^"]*)"[^>]*>$/;
 
@@ -65,7 +83,7 @@ describe("the block that explains the result breaks lines without a lone word", 
     expect(classesOfBlockStartingWith(NAME)).toContain("text-pretty");
     expect(classesOfBlockStartingWith(NOTE)).toContain("text-pretty");
     expect(classesOfBlockStartingWith(FOOTER)).toContain("text-pretty");
-    const text = markup.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+    const text = visibleText(markup);
     expect(text).toContain(NAME);
     expect(text).toContain(NOTE);
     expect(text).toContain(FOOTER);
