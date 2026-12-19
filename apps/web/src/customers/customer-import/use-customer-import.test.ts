@@ -69,6 +69,11 @@ function fakeClock() {
   };
 }
 
+beforeEach(() => {
+  orpc.create.mockReset();
+  orpc.findPossibleDuplicates.mockReset();
+});
+
 class RpcFailure extends Error {
   readonly code: string;
   constructor(code: string, message = code) {
