@@ -12,7 +12,7 @@ import {
   missingDaysText,
   missingInputOf,
 } from "../dashboard/missing-input";
-import { formatBrlAmount, MINUS_SIGN } from "../lib/format";
+import { formatBrlAmount, formatQuantity, MINUS_SIGN } from "../lib/format";
 import {
   cogsCoverageOf,
   type StoredDay,
@@ -77,10 +77,6 @@ function spokenChange(trend: Delta["trend"], size: string): string {
   return `${trend === "up" ? "subiu" : "caiu"} ${size}`;
 }
 
-/** "1.234": the digits of a whole number grouped by thousands. */
-const grouped = (whole: bigint): string =>
-  whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-
 /** "+52,9%", "−12,0%" (minus sign, U+2212, like the amounts in reais), "0,0%" from tenths of a percent. */
 function percentText(tenths: bigint): string {
   const absolute = tenths < 0n ? -tenths : tenths;
@@ -93,7 +89,7 @@ function percentText(tenths: bigint): string {
 
 /** "52,9": the size of a move of tenths of a percent, with no sign. */
 const percentNumber = (absoluteTenths: bigint): string =>
-  `${grouped(absoluteTenths / 10n)},${absoluteTenths % 10n}`;
+  `${formatQuantity(absoluteTenths / 10n)},${absoluteTenths % 10n}`;
 
 /** From +1.000,0% up, the chip says how many times the base: "16,0×", and "123×" with no place from 100 times up. */
 const MULTIPLE_FROM_TENTHS = 10_000n;
@@ -108,8 +104,8 @@ function multipleText(
   const tenths = divideHalfUp(current * 10n, base);
   const number =
     tenths >= 1000n
-      ? grouped(divideHalfUp(current, base))
-      : `${grouped(tenths / 10n)},${tenths % 10n}`;
+      ? formatQuantity(divideHalfUp(current, base))
+      : `${formatQuantity(tenths / 10n)},${tenths % 10n}`;
   return {
     spoken: `subiu para ${number} vezes o valor anterior`,
     text: `${number}×`,

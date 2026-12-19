@@ -5,6 +5,7 @@ import {
   formatCalendarDate,
   formatFileSize,
   formatLocalTime,
+  formatQuantity,
 } from "./format";
 
 const wholeKilobytes = /^\d+ KB$/;
@@ -36,6 +37,20 @@ describe("formatFileSize", () => {
     for (const bytes of [0, 1, 49_999, 999_499]) {
       expect(formatFileSize(bytes)).toMatch(wholeKilobytes);
     }
+  });
+});
+
+describe("formatQuantity", () => {
+  it("groups a number by thousands", () => {
+    expect(formatQuantity(12_345)).toBe("12.345");
+    expect(formatQuantity(999)).toBe("999");
+  });
+
+  it("keeps every digit of a bigint above the safe integer", () => {
+    expect(formatQuantity(999_999_999_999_999_999n)).toBe(
+      "999.999.999.999.999.999"
+    );
+    expect(formatQuantity(0n)).toBe("0");
   });
 });
 
