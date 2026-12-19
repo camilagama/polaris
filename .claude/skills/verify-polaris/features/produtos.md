@@ -21,6 +21,7 @@ Produtos (`/products`) é o catálogo: a lista de produtos (ativos e arquivados)
 - Desktop: link `Produtos` do menu "Principal" (grupo "Catálogo").
 - Celular: botão "Mais" da barra "Destinos", depois o link `Produtos` dentro do Dialog "Mais".
 - Início da loja vazia: "Cadastrar à mão" (`/products?novo=1`, abre o Dialog) e "Importar planilha" (`/products?importar=1`).
+- Pelo botão "Dar entrada por planilha" do Estoque (`/products?importar=entrada`, o diálogo de importação já em "Dar entrada em produtos que já existem"; só online).
 - Aba Categorias: `tab "Categorias"` ou `/products?aba=categorias` (a primeira aba, `/products?aba=produtos`, é o mesmo que `/products`).
 - Pelo link "Ver arquivados" do aviso de limite (`/products?arquivados=1`, a lista já na aba "Arquivados").
 - Pelo nome do produto na linha do Estoque (`/products?produto=<id>`, e `&variante=<id>` para a linha de uma variante).

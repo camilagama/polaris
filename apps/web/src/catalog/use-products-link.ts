@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { orpcClient } from "../lib/orpc";
 import { readWithRetry } from "../lib/read-with-retry";
 import type { Workspace } from "./product-commands";
+import type { ImportMode } from "./stock-receipt-import/receipt-import-model";
 import {
   findLinkedProduct,
   PRODUCT_LINK_NOT_FOUND,
@@ -15,8 +16,8 @@ import { listLocalProducts } from "./local-products";
 interface ProductsLinkHandlers {
   /** `?arquivados=1`: show the list of archived products. */
   onArchived: () => void;
-  /** `?importar=1`: open the import of a spreadsheet. */
-  onImport: () => void;
+  /** `?importar=1` opens the import of a spreadsheet on new products, `?importar=entrada` on the entry of stock. */
+  onImport: (mode: ImportMode) => void;
   /** `?novo=1`: open the form of a new product. */
   onNew: () => void;
   /** The text to say when the address names a product the person cannot see. */
@@ -73,6 +74,7 @@ export function useProductsLink(
     if (
       link.kind === "new" ||
       link.kind === "import" ||
+      link.kind === "receipts" ||
       link.kind === "archived"
     ) {
       handled.current = true;
@@ -81,7 +83,9 @@ export function useProductsLink(
       } else if (link.kind === "archived") {
         latest.current.onArchived();
       } else {
-        latest.current.onImport();
+        latest.current.onImport(
+          link.kind === "receipts" ? "receipts" : "products"
+        );
       }
       return;
     }

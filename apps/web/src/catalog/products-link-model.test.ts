@@ -2,6 +2,7 @@ import type { ProductReadModel } from "@polaris/contracts";
 import { describe, expect, it } from "vitest";
 import {
   ARCHIVED_PRODUCTS_HREF,
+  canReceiveBySpreadsheet,
   findLinkedProduct,
   PRODUCT_LINK_NOT_FOUND,
   productHref,
@@ -215,5 +216,39 @@ describe("productLinkFailure", () => {
     expect(
       failure.retryable || !failure.message.endsWith("Tente novamente.")
     ).toBe(true);
+  });
+});
+
+describe("o endereço da entrada por planilha", () => {
+  it("lê importar=entrada só com o valor exato, e importar=1 segue sendo o cadastro", () => {
+    expect(readProductsLink("?importar=entrada")).toEqual({ kind: "receipts" });
+    expect(readProductsLink("?importar=1")).toEqual({ kind: "import" });
+    for (const search of [
+      "?importar=Entrada",
+      "?importar=ENTRADA",
+      "?importar=entradas",
+      "?importar=entrad",
+      "?importar=entrada%20",
+      "?importar=entrada,1",
+      "?importar=1&importar=entrada",
+    ]) {
+      expect(readProductsLink(search)).not.toEqual({ kind: "receipts" });
+    }
+    expect(readProductsLink("?importar=entradas")).toEqual({ kind: "none" });
+  });
+
+  it("deixa o produto e o formulário novo à frente do importar", () => {
+    expect(readProductsLink(`?produto=${ID}&importar=entrada`)).toMatchObject({
+      kind: "product",
+    });
+    expect(readProductsLink("?importar=entrada&novo=1")).toEqual({
+      kind: "receipts",
+    });
+  });
+
+  it("dá o botão do Estoque a quem lê o catálogo e ajusta o estoque", () => {
+    expect(canReceiveBySpreadsheet("owner")).toBe(true);
+    expect(canReceiveBySpreadsheet("staff")).toBe(false);
+    expect(canReceiveBySpreadsheet("")).toBe(false);
   });
 });
