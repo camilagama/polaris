@@ -41,6 +41,8 @@ const TOTAL_PARTS =
 const TABELA_IN_MONO = /font-mono[^>]*>[^<]*tabela/;
 const TABELA_THEN_MONO_AMOUNT =
   /font-sans">tabela<\/span> <span class="[^"]*font-mono[^"]*">R\$ 139,90<\/span>/;
+const COST_NOTE =
+  /<span class="([^"]*)">Custo desconhecido\. Margem indeterminada\.<\/span>/;
 const SALE_ID = "77777777-7777-4777-8777-777777777777";
 
 const sale: ConfirmedSaleView = {
@@ -109,6 +111,12 @@ beforeEach(() => {
 });
 
 describe("the sale as a receipt", () => {
+  it("balances the cost note of an item so the last line is not a lone word", () => {
+    const note = render().match(COST_NOTE);
+    expect(note?.[1]).toContain("text-balance");
+    expect(note?.[1]).toContain("text-support");
+  });
+
   it("puts the identifier last, in mono, and not among the dates at the top", () => {
     const markup = render();
     expect(markup.split(SALE_ID)).toHaveLength(2);

@@ -2,7 +2,7 @@ import type { BillingPlanView } from "@polaris/contracts";
 import { saoPauloDateOf } from "@polaris/domain/billing/provider-period";
 import { tabHref } from "../app-shell/navigation-model";
 import { countText } from "../lib/count-text";
-import { clockPartsInTimezone } from "../lib/dates";
+import { clockPartsInTimezone, daysBetween } from "../lib/dates";
 import { formatCalendarDate } from "../lib/format";
 import { isRecord } from "../lib/is-record";
 import { createListenerSet } from "../lib/listener-set";
@@ -45,8 +45,7 @@ const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Whole calendar days from `today` to `day` (both `AAAA-MM-DD`), never negative. */
 export function daysUntil(day: string, today: string): number {
-  const at = (date: string) => new Date(`${date}T00:00:00.000Z`).getTime();
-  return Math.max(0, Math.round((at(day) - at(today)) / DAY_MS));
+  return Math.max(0, daysBetween(today, day));
 }
 
 /** "(7 dias)" next to the end of the grace; the last day is said as such. */
