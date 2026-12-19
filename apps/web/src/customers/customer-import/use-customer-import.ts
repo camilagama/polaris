@@ -4,13 +4,17 @@ import {
   type ImportStep,
   stepAfter,
 } from "../../catalog/product-import/import-model";
-import { IMPORT_CALL_INTERVAL_MS } from "../../catalog/product-import-send";
+import {
+  IMPORT_CALL_INTERVAL_MS,
+  REGIME_PAUSE_STEPS_MS,
+} from "../../catalog/product-import-send";
 import { browserConnection } from "../../lib/browser-connection";
 import { useCurrentOrganization } from "../../lib/current-organization";
 import { orpcClient } from "../../lib/orpc";
 import { readWithRetry } from "../../lib/read-with-retry";
 import {
   isConnectionFailure,
+  isPlatformCut,
   readErrorMessage,
   rpcErrorCode,
 } from "../../lib/rpc-error";
@@ -34,19 +38,16 @@ import {
   readCustomerFileBytes,
 } from "./customer-import-model";
 
-/**
- * Command ID and customer ID are born once per row with the run, so a resend after a lost answer replays the command
- * instead of creating twice. Without the offline runtime `customer.create` has no key, so a resend first asks the
- * store whether the phone or e-mail is already there. Calls keep the interval of `IMPORT_CALL_INTERVAL_MS` so the
- * session's sales keep their quota. Nothing about the person goes into an error, log or metric.
- */
-
 const MAX_ROW_RETRIES = 2;
 const MAX_RATE_LIMITED_IN_A_ROW = 3;
 const RATE_LIMITED_FALLBACK_MS = 60_000;
 const RATE_LIMITED_MIN_MS = 1000;
 const RATE_LIMITED_MAX_MS = 120_000;
 const AUTO_CONTINUES = 2;
+const PERMISSION_REJECTIONS: ReadonlySet<string> = new Set([
+  "capability_not_in_lease",
+  "lease_invalid",
+]);
 
 interface CustomerRunRow extends CustomerImportRow {
   readonly commandId: string;
@@ -62,6 +63,13 @@ export interface CustomerImportRun {
   readonly skipped: Set<number>;
   readonly via: "device" | "server";
 }
+
+/**
+ * Command ID and customer ID are born once per row with the run, so a resend after a lost answer replays the command
+ * instead of creating twice. Without the offline runtime `customer.create` has no key, so a resend first asks the
+ * store whether the phone or e-mail is already there. Calls keep the interval of `IMPORT_CALL_INTERVAL_MS` so the
+ * session's sales keep their quota. Nothing about the person goes into an error, log or metric.
+ */
 
 export function createCustomerRun(
   rows: readonly CustomerImportRow[],
@@ -165,6 +173,7 @@ async function keepPace(
 }
 
 interface Tries {
+  cuts: number;
   rateLimited: number;
   retries: number;
 }
@@ -218,6 +227,15 @@ async function afterFailure(
     tries.retries = 0;
     return null;
   }
+  if (isPlatformCut(error)) {
+    const pause =
+      REGIME_PAUSE_STEPS_MS[
+        Math.min(tries.cuts, REGIME_PAUSE_STEPS_MS.length - 1)
+      ];
+    tries.cuts += 1;
+    await clock.wait(pause ?? 0, dependencies.signal);
+    return null;
+  }
   if (isTransient(error)) {
     tries.retries += 1;
     return tries.retries > MAX_ROW_RETRIES
@@ -247,6 +265,7 @@ async function tryRow(
       row,
       await dependencies.send(row, attempt, dependencies.signal)
     );
+    tries.cuts = 0;
     tries.rateLimited = 0;
     tries.retries = 0;
     dependencies.onProgress?.(run);
@@ -268,7 +287,7 @@ export async function runCustomerImport(
     now: dependencies.now ?? Date.now,
     wait: dependencies.wait ?? waitFor,
   };
-  const tries: Tries = { rateLimited: 0, retries: 0 };
+  const tries: Tries = { cuts: 0, rateLimited: 0, retries: 0 };
   for (;;) {
     const row = run.rows[run.nextIndex];
     if (row === undefined) {
@@ -283,12 +302,12 @@ export async function runCustomerImport(
 }
 
 export function deviceSender(
-  runtime: OfflineRuntime,
+  runtime: OfflineRuntime | null,
   organizationId: string
 ): SendRow {
   return async (row) => {
-    const stores = runtime.context();
-    if (!stores || stores.organizationId !== organizationId) {
+    const stores = runtime?.context();
+    if (!(runtime && stores) || stores.organizationId !== organizationId) {
       throw new Error("offline_runtime_unavailable");
     }
     await createOfflineCustomer({
@@ -315,7 +334,13 @@ export function deviceSender(
         stores.writer,
         row.commandId
       ).catch(() => undefined);
-      return { code: queued.rejection?.code ?? null, kind: "refused" };
+      const code = queued.rejection?.code ?? null;
+      if (code !== null && PERMISSION_REJECTIONS.has(code)) {
+        throw Object.assign(new Error("customer_not_allowed"), {
+          code: "FORBIDDEN",
+        });
+      }
+      return { code, kind: "refused" };
     }
     throw new Error("customer_not_confirmed");
   };
@@ -345,15 +370,9 @@ export function serverSender(organizationId: string): SendRow {
   };
 }
 
-interface Pace {
-  fromIndex: number;
-  startedAt: number;
-}
-
 export interface CustomerImportState {
   file: File | null;
   fileProblem: string | null;
-  pace: Pace | null;
   plan: CustomerImportPlan | null;
   reading: boolean;
   run: CustomerImportRun | null;
@@ -375,7 +394,6 @@ export interface CustomerImportActions {
 const INITIAL: CustomerImportState = {
   file: null,
   fileProblem: null,
-  pace: null,
   plan: null,
   reading: false,
   run: null,
@@ -526,7 +544,7 @@ export function useCustomerImport({
         return;
       }
       const sender =
-        run.via === "device" && runtimeRef.current !== null
+        run.via === "device"
           ? deviceSender(runtimeRef.current, organizationId)
           : serverSender(organizationId);
       let continues = 0;
@@ -537,7 +555,6 @@ export function useCustomerImport({
         const fromIndex = run.nextIndex;
         setState((current) => ({
           ...current,
-          pace: { fromIndex, startedAt: Date.now() },
           step: { kind: "running" },
         }));
         // biome-ignore lint/performance/noAwaitInLoops: one run at a time; a stop with no answer continues it

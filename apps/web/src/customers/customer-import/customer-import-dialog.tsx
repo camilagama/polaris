@@ -85,8 +85,6 @@ import {
   useCustomerImport,
 } from "./use-customer-import";
 
-/** Loaded as its own chunk and kept out of the precache: there is no import offline. */
-
 const FILE_NAME_ID = "customer-import-file-name";
 const FILE_HINT_ID = "customer-import-file-hint";
 const PREVIEW_REASON_ID = "customer-import-preview-reason";
@@ -685,6 +683,8 @@ export interface CustomerImportDialogProps {
 function firstFocus() {
   return document.getElementById(CUSTOMER_IMPORT_PICK_BUTTON_ID) ?? true;
 }
+
+/** Loaded as its own chunk and kept out of the precache: there is no import offline. */
 
 export function CustomerImportDialog({
   finalFocus,

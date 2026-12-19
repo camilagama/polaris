@@ -25,11 +25,6 @@ import {
   NAME_REQUIRED_TEXT,
 } from "../customers-model";
 
-/**
- * A customer "already exists" when the store has one with the same phone (as typed) or e-mail (any case), archived
- * ones included. Nothing is neutralized on the way in; formula cells are handled where the CSV is written.
- */
-
 type CustomerImportColumn = "email" | "name" | "notes" | "phone";
 
 const CUSTOMER_IMPORT_COLUMNS: readonly CustomerImportColumn[] = [
@@ -94,7 +89,8 @@ export const CUSTOMER_FILE_PROBLEM_MESSAGES: Record<
   missing_contact_column:
     'O arquivo precisa de uma coluna "Telefone" ou "E-mail".',
   missing_name_column: 'O arquivo precisa de uma coluna "Nome".',
-  repeated_column: "Uma coluna aparece duas vezes no arquivo.",
+  repeated_column:
+    "Duas colunas do arquivo são o mesmo dado (por exemplo, Telefone e Celular). Deixe só uma delas.",
   too_large: `O arquivo passa de ${IMPORT_MAX_MEGABYTES} MB. Divida em arquivos menores.`,
   too_many_columns: `Uma linha tem mais de ${IMPORT_MAX_COLUMNS} colunas. Confira se o arquivo foi salvo como CSV.`,
   too_many_rows: `O arquivo passa de ${IMPORT_MAX_ROWS} linhas. Divida em arquivos menores.`,
@@ -329,6 +325,11 @@ function storeKeys(
   }
   return keys;
 }
+
+/**
+ * A customer "already exists" when the store has one with the same phone (as typed) or e-mail (any case), archived
+ * ones included. Nothing is neutralized on the way in; formula cells are handled where the CSV is written.
+ */
 
 export function planCustomerImport(
   read: Extract<CustomerFileRead, { kind: "ok" }>,

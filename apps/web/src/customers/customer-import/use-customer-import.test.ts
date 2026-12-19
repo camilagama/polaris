@@ -168,6 +168,34 @@ describe("the run", () => {
     expect(run.results.get(4)).toEqual({ kind: "created" });
   });
 
+  it("pauses for the regime of the platform with growing steps, sends the same row again, and never gives up on it", async () => {
+    const run = createCustomerRun(rowsOf(2), "server");
+    const clock = fakeClock();
+    const cut = Object.assign(new Error("cut"), {
+      data: { reason: "platform_cut" },
+      status: 503,
+    });
+    let cuts = 4;
+    const ids: string[] = [];
+    const stop = await runCustomerImport(run, {
+      ...clock,
+      retryAfterMs: () => null,
+      send: (row) => {
+        ids.push(row.commandId);
+        if (row.rowNumber === 2 && cuts > 0) {
+          cuts -= 1;
+          return Promise.reject(cut);
+        }
+        return Promise.resolve({ kind: "created" });
+      },
+    });
+    expect(stop).toEqual({ kind: "done" });
+    expect(clock.state.waits.filter((ms) => ms >= 120_000)).toEqual([
+      120_000, 300_000, 600_000, 600_000,
+    ]);
+    expect(new Set(ids.slice(0, 5)).size).toBe(1);
+  });
+
   it("stops for good when the server refuses the call itself (session, permission)", async () => {
     const run = createCustomerRun(rowsOf(3), "server");
     const stop = await runCustomerImport(run, {
@@ -592,5 +620,31 @@ describe("the form's way of saving with the runtime", () => {
     });
     expect(stop.kind).toBe("interrupted");
     expect((await outbox.snapshot()).commands).toEqual([]);
+  });
+
+  it("does not fall back to the form's path when the runtime is gone: the run pauses and the queue is untouched", async () => {
+    const { outbox } = await setup();
+    const run = runOf(1);
+    const stop = await runCustomerImport(run, {
+      ...fakeClock(),
+      retryAfterMs: () => null,
+      send: deviceSender(null, ORGANIZATION),
+    });
+    expect(stop.kind).toBe("interrupted");
+    expect(orpc.create).not.toHaveBeenCalled();
+    expect((await outbox.snapshot()).commands).toEqual([]);
+  });
+
+  it("stops for good when the server says the device may no longer create customers, instead of queueing the rows after it", async () => {
+    const { runtime, server } = await setup();
+    server.rejectCode = "capability_not_in_lease";
+    const run = runOf(3);
+    const stop = await runCustomerImport(run, {
+      ...fakeClock(),
+      retryAfterMs: () => null,
+      send: deviceSender(runtime, ORGANIZATION),
+    });
+    expect(stop.kind).toBe("refused");
+    expect(run.nextIndex).toBe(0);
   });
 });
