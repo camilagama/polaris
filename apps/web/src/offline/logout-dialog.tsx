@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { countText } from "@/lib/count-text";
+import { countText, pluralWord } from "@/lib/count-text";
 import { escapeKeeps } from "@/lib/escape-keeps";
 import { Block } from "@/ui/block";
 import { Button } from "@/ui/button";
@@ -51,7 +51,7 @@ function discardText(sending: number, total: number): string {
   const apaga = `Isto apaga ${countText(total, "alteração", "alterações")} deste aparelho`;
   const encerra = "e depois encerra a sessão.";
   if (sending === 0) {
-    return `${apaga}, sem ${total === 1 ? "enviá-la" : "enviá-las"} ao Polaris, ${encerra}`;
+    return `${apaga}, sem ${pluralWord(total, "enviá-la", "enviá-las")} ao Polaris, ${encerra}`;
   }
   return `${apaga} ${encerra} ${sentText(sending, total)}`;
 }
@@ -111,7 +111,7 @@ export function LogoutDialog({
       <p className="text-muted-foreground" id="logout-description">
         Este aparelho guarda {countText(total, "alteração", "alterações")} que o
         Polaris ainda não recebeu. Se você sair agora sem enviar,{" "}
-        {total === 1 ? "ela se perde" : "elas se perdem"}.
+        {pluralWord(total, "ela se perde", "elas se perdem")}.
       </p>
       <ul className="m-0 grid list-none gap-1.5 p-0 text-support">
         {blocked.map((item) => (
