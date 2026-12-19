@@ -1,3 +1,4 @@
+import type { LocalCustomerReadModel } from "@polaris/contracts";
 import { buildOfflineLeaseClaims } from "@polaris/domain/offline/offline-lease";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stepAfter } from "../../catalog/product-import/import-model";
@@ -440,6 +441,17 @@ describe("the form's way of saving without the runtime", () => {
     expect(orpc.create).toHaveBeenCalledTimes(1);
   });
 
+  it("a customer someone else made with the same phone between the preview and the resend is 'repeated', never 'created'", async () => {
+    orpc.findPossibleDuplicates.mockResolvedValue({
+      matches: [{ customer: { id: "someone-elses" }, matchedBy: "phone" }],
+    });
+    const [row] = createCustomerRun(rowsOf(1), "server").rows;
+    expect(
+      await serverSender(ORGANIZATION)(row as never, 1, undefined)
+    ).toEqual({ kind: "repeated" });
+    expect(orpc.create).not.toHaveBeenCalled();
+  });
+
   it("AC-CD1-3: a connection that drops in the middle, and 'continuar', create each customer once", async () => {
     const store = new Map<string, string>();
     orpc.create.mockImplementation((input: { name: string; phone: string }) => {
@@ -582,6 +594,64 @@ describe("the form's way of saving with the runtime", () => {
     expect(second).toEqual({ kind: "done" });
     expect(server.customers.size).toBe(1);
     expect(server.executions).toBe(1);
+  });
+
+  it("a command already in the queue is not queued nor written again: the row the device holds (already replaced by the server's) stays as it is", async () => {
+    const { outbox, runtime, server, writer } = await setup();
+    server.lostResponses = 3;
+    const run = runOf(1);
+    const clock = fakeClock();
+    const first = await runCustomerImport(run, {
+      ...clock,
+      retryAfterMs: () => null,
+      send: deviceSender(runtime, ORGANIZATION),
+    });
+    expect(first.kind).toBe("interrupted");
+    expect((await outbox.snapshot()).commands).toHaveLength(1);
+    const customerId = run.rows[0]?.customerId as string;
+    const confirmed = {
+      ...(writer.data.customers.get(customerId) as LocalCustomerReadModel),
+      version: 4,
+    };
+    await writer.upsert("customers", [confirmed]);
+    const upsert = vi.spyOn(writer, "upsert");
+    server.lostResponses = 0;
+    expect(
+      await deviceSender(runtime, ORGANIZATION)(
+        run.rows[0] as never,
+        3,
+        undefined
+      )
+    ).toEqual({ kind: "created" });
+    expect(upsert).not.toHaveBeenCalled();
+    expect(writer.data.customers.get(customerId)).toEqual(confirmed);
+    expect(server.executions).toBe(1);
+    expect((await outbox.snapshot()).commands).toEqual([]);
+  });
+
+  it("a command in the queue whose local row is missing gets the row written again, without a second command", async () => {
+    const { outbox, runtime, server, writer } = await setup();
+    server.lostResponses = 3;
+    const run = runOf(1);
+    const first = await runCustomerImport(run, {
+      ...fakeClock(),
+      retryAfterMs: () => null,
+      send: deviceSender(runtime, ORGANIZATION),
+    });
+    expect(first.kind).toBe("interrupted");
+    const customerId = run.rows[0]?.customerId as string;
+    await writer.remove("customers", [customerId]);
+    server.lostResponses = 0;
+    expect(
+      await deviceSender(runtime, ORGANIZATION)(
+        run.rows[0] as never,
+        3,
+        undefined
+      )
+    ).toEqual({ kind: "created" });
+    expect(writer.data.customers.has(customerId)).toBe(true);
+    expect(server.executions).toBe(1);
+    expect((await outbox.snapshot()).commands).toEqual([]);
   });
 
   it("a row the server rejects is refused with its code and leaves nothing in the queue or on the device, and the next row still goes", async () => {
