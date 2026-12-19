@@ -96,7 +96,7 @@ export function HelpPage() {
           <TitleLine>
             <ScreenTitle>{HELP_LABEL}</ScreenTitle>
           </TitleLine>
-          <p className="m-0 text-muted-foreground">{HELP_INTRO}</p>
+          <p className="m-0 text-pretty text-muted-foreground">{HELP_INTRO}</p>
         </header>
         <ContactCard
           address={SUPPORT_EMAIL}
