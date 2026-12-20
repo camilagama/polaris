@@ -54,6 +54,8 @@ import { useStepFocus } from "./use-step-focus";
 
 const newId = () => crypto.randomUUID();
 
+const CANCEL_TITLE = "Cancelar venda";
+
 /* the (i) of the title comes before the form: focus goes to the reason, not to the (i) */
 const focusReason = () => document.getElementById("sale-cancel-reason") ?? true;
 
@@ -277,8 +279,8 @@ export function SaleCancelPanel({
         <DialogForm onSubmit={handleSubmit}>
           <DialogHeader>
             <div className="flex items-center gap-1">
-              <DialogTitle>Cancelar venda</DialogTitle>
-              <HelpTip about="Cancelar venda">{CANCELLATION_HELP}</HelpTip>
+              <DialogTitle>{CANCEL_TITLE}</DialogTitle>
+              <HelpTip about={CANCEL_TITLE}>{CANCELLATION_HELP}</HelpTip>
             </div>
             {confirming ? null : (
               <DialogDescription>{CANCELLATION_EXPLANATION}</DialogDescription>

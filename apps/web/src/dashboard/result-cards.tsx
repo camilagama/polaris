@@ -39,6 +39,10 @@ import type { ComparisonDays, ComparisonSales } from "./use-period-summary";
 /** What the margin says when no cost of the period is known (never a margin made of zero costs). */
 const NO_COST_MARGIN = "Sem custo informado";
 
+const TICKET_TITLE = "Ticket médio";
+
+const MARGIN_TITLE = "Margem";
+
 /** What the result says while a day with no cost is read, in place of the dash: the cause, not "sem valor". */
 const NO_COST_DAY = (input: MissingInput) => `${missingShort(input)} neste dia`;
 
@@ -332,17 +336,20 @@ export function ResultCardsView({
         chip={chipOf(read.ticket)}
         date={date}
         entity="ticket"
-        help={{ about: "Ticket médio", text: read.ticket.help }}
+        help={{ about: TICKET_TITLE, text: read.ticket.help }}
         id="result-kpi-ticket"
         note={read.ticket.count || null}
         strip
         {...(drawn
           ? {
-              range: range(read.ticket, `Ticket médio, por ${unit} do período`),
+              range: range(
+                read.ticket,
+                `${TICKET_TITLE}, por ${unit} do período`
+              ),
               spark: spark(kpis.series.ticket, "var(--chart-ticket)", "range"),
             }
           : {})}
-        title="Ticket médio"
+        title={TICKET_TITLE}
         value={
           <HeroValue amount={read.ticket.value} reading={index !== null} tile />
         }
@@ -369,13 +376,13 @@ function MarginCard({
     <KpiTile
       entity="result"
       help={{
-        about: "Margem",
+        about: MARGIN_TITLE,
         text: "Resultado estimado dividido pelas vendas líquidas do período.",
       }}
       id="result-kpi-margin"
       {...(noCost ? { note: NO_COST_MARGIN } : {})}
       strip
-      title="Margem"
+      title={MARGIN_TITLE}
       value={
         <HeroPercent
           text={

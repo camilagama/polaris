@@ -48,9 +48,7 @@ function pausedForAcceptance(
 ): SyncStatusLabel {
   const parts = ["Envio pausado até o aceite dos termos"];
   if (waiting > 0) {
-    parts.push(
-      countText(waiting, "alteração guardada", "alterações guardadas")
-    );
+    parts.push(keptText(waiting));
   }
   if (rejected > 0) {
     parts.push(`${countText(rejected, "precisa", "precisam")} de atenção`);
@@ -103,6 +101,10 @@ export interface SyncStatusScreen {
 
 const NEEDS_INTERNET = "esta tela precisa de conexão";
 
+function keptText(waiting: number): string {
+  return countText(waiting, "alteração guardada", "alterações guardadas");
+}
+
 /**
  * The last sync failed: `server_busy` when the server died on it (the regime of the Free plan: nothing was refused,
  * and what waits is kept here), `sync_failed` for any other failure; null otherwise.
@@ -117,7 +119,7 @@ function failedSyncLabel(
       short: waiting > 0 ? `Ocupado · ${formatQuantity(waiting)}` : "Ocupado",
       text:
         waiting > 0
-          ? `Envio demorado · ${countText(waiting, "alteração guardada", "alterações guardadas")} neste aparelho`
+          ? `Envio demorado · ${keptText(waiting)} neste aparelho`
           : "Envio demorado · tentando novamente sozinho",
       tone: "offline",
     };
@@ -128,7 +130,7 @@ function failedSyncLabel(
       short: "Envio falhou",
       text:
         waiting > 0
-          ? `Não foi possível enviar · ${countText(waiting, "alteração guardada", "alterações guardadas")}`
+          ? `Não foi possível enviar · ${keptText(waiting)}`
           : "Não foi possível sincronizar agora",
       tone: "offline",
     };
@@ -222,7 +224,7 @@ function baseStatusLabel(
 function offlineText(waiting: number, onlineOnly: boolean): string {
   const kept =
     waiting > 0
-      ? `${countText(waiting, "alteração guardada", "alterações guardadas")}, ${pluralWord(waiting, "envia", "enviam")} quando voltar`
+      ? `${keptText(waiting)}, ${pluralWord(waiting, "envia", "enviam")} quando voltar`
       : null;
   return ["Sem conexão", kept, onlineOnly ? NEEDS_INTERNET : null]
     .filter(Boolean)

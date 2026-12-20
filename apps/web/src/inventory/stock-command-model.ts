@@ -206,6 +206,7 @@ export const COST_DECIMAL_PLACES = 6;
 export const COST_TEXT_INVALID = `Use um valor em reais, com até ${COST_DECIMAL_PLACES} casas decimais. Ex.: 12,34.`;
 const COST_TEXT_THOUSANDS = "Digite sem ponto de milhar. Ex.: 1234,50.";
 const POSITIVE_WHOLE_TEXT = "Use um número inteiro maior que zero.";
+const BALANCE_AFTER_LABEL = "Saldo depois";
 const MAX_COST_WHOLE_TEXT = formatQuantity(
   BigInt("9".repeat(MAX_INVENTORY_COST_INTEGER_DIGITS))
 );
@@ -747,7 +748,7 @@ export function stockSummary(
         value: formatCalendarDate(body.occurredOn),
       },
       {
-        label: "Saldo depois",
+        label: BALANCE_AFTER_LABEL,
         value: `${unitsText(target.quantity + body.quantity)} (hoje ${formatQuantity(target.quantity)})`,
       }
     );
@@ -797,7 +798,7 @@ export function stockSummary(
   lines.push(
     { label: "Data da baixa", value: formatCalendarDate(body.occurredOn) },
     {
-      label: "Saldo depois",
+      label: BALANCE_AFTER_LABEL,
       value: `${unitsText(target.quantity - body.quantity)} (hoje ${formatQuantity(target.quantity)})`,
     }
   );

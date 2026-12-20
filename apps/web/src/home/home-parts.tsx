@@ -186,7 +186,9 @@ export function BlockError({
   return (
     <Alert className={cn("max-w-xl", className)} variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
-      <AlertTitle>{onRetry ? withoutRetryAsk(message) : message}</AlertTitle>
+      <AlertTitle className="text-pretty">
+        {onRetry ? withoutRetryAsk(message) : message}
+      </AlertTitle>
       {onRetry ? (
         <AlertDescription>
           <RetryButton

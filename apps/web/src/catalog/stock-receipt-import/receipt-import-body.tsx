@@ -2,18 +2,15 @@ import CircleAlertIcon from "lucide-react/dist/esm/icons/circle-alert";
 import CircleCheckIcon from "lucide-react/dist/esm/icons/circle-check";
 import DownloadIcon from "lucide-react/dist/esm/icons/download";
 import {
-  type MouseEvent,
   type ReactNode,
   type Ref,
   useCallback,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { FILE_ROWS_LABEL } from "@/lib/import-stop-text";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
-import { dialogEntries } from "@/ui/dialog-history";
 import {
   Field,
   FieldContent,
@@ -29,9 +26,9 @@ import { ResultAlert } from "@/ui/result-notice";
 import { SegmentedFilter } from "@/ui/segmented-filter";
 import { StatusLine } from "@/ui/status-line";
 import { SUPPORT_CLASS } from "@/ui/title-class";
+import { useLeavingClick } from "@/ui/use-leaving-click";
 import { navigateInApp } from "../../app-shell/address";
 import { useCurrentOrganization } from "../../lib/current-organization";
-import { isPlainClick } from "../../lib/plain-click";
 import type { ImportFileCopy } from "../product-import/import-file-step";
 import {
   downloadCsv,
@@ -480,28 +477,7 @@ const STOCK_HREF = "/inventory";
  * window keeps the browser's own way and the dialog stays on the result.
  */
 function SeeStockButton({ onLeave }: { onLeave: () => void }) {
-  const going = useRef<boolean>(false);
-  const handleClick = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>) => {
-      if (!isPlainClick(event)) {
-        return;
-      }
-      event.preventDefault();
-      if (going.current) {
-        return;
-      }
-      going.current = true;
-      onLeave();
-      // after the render that closed the dialog, and after the step back that takes its entry out of the history
-      window.setTimeout(() => {
-        dialogEntries().afterSteps(() => {
-          navigateInApp(STOCK_HREF);
-          going.current = false;
-        });
-      }, 0);
-    },
-    [onLeave]
-  );
+  const handleClick = useLeavingClick(onLeave, () => navigateInApp(STOCK_HREF));
   return (
     <LinkButton
       href={STOCK_HREF}

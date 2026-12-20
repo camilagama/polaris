@@ -332,7 +332,7 @@ function ActiveGoal({
 function NoGoal() {
   return (
     <StripBody>
-      <p className={SUPPORT_CLASS}>
+      <p className={cn(SUPPORT_CLASS, "text-pretty")}>
         Defina quanto quer vender no mês e acompanhe aqui.
       </p>
       <LinkButton
