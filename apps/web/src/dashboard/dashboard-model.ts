@@ -235,6 +235,9 @@ export interface ChainRow {
 /** What the subtotals from the CMV on say when no cost of the period is known: the dash, and why. */
 const NO_KNOWN_COST_NOTE = "Sem custo conhecido no período.";
 
+const FEE_UNKNOWN_ONE = "venda sem taxa conhecida";
+const FEE_UNKNOWN_MANY = "vendas sem taxa conhecida";
+
 /** What a card of the estimated result says when no cost of the goods is known (the Resultado and the Início). */
 export const NO_KNOWN_COST_RESULT = "Sem custo informado: não dá para estimar.";
 
@@ -328,11 +331,11 @@ function lineNote(
   }
   if (id === "processingFees" && quality.processingFeesUnknown > 0) {
     const count = quality.processingFeesUnknown;
-    return `Não inclui ${quantityText(count, "venda sem taxa conhecida", "vendas sem taxa conhecida")}.`;
+    return `Não inclui ${quantityText(count, FEE_UNKNOWN_ONE, FEE_UNKNOWN_MANY)}.`;
   }
   if (id === "anticipationFees" && quality.anticipationFeesUnknown > 0) {
     const count = quality.anticipationFeesUnknown;
-    return `Não inclui ${quantityText(count, "venda sem taxa conhecida", "vendas sem taxa conhecida")}.`;
+    return `Não inclui ${quantityText(count, FEE_UNKNOWN_ONE, FEE_UNKNOWN_MANY)}.`;
   }
   if (id === "operatingExpenses" && quality.operatingExpenses === 0) {
     return "Nenhuma despesa registrada.";
