@@ -266,6 +266,7 @@ const COVERED: Readonly<Record<string, readonly Case[]>> = {
     stateOf("assinatura Pro ativo", { planPrices: true }),
   ],
   "settings:catalogo-publico": states("catálogo público no ar"),
+  "settings:estoque": states("configurações estoque"),
   "settings:formas-de-receber": [stateOf("perfis de pagamento lista")],
   "settings:lista": [SETTINGS_LIST],
   "settings:seus-dados": [DATA_EXPORT],

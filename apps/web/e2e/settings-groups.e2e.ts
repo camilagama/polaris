@@ -128,6 +128,7 @@ test("o dono vê uma faixa só, sem nomes de grupo, na ordem de antes e sem Senh
   expect(await tabNames(page)).toEqual([
     "Formas de receber",
     "Catálogo público",
+    "Estoque",
     "Assinatura",
     "Seus dados",
   ]);
@@ -136,15 +137,19 @@ test("o dono vê uma faixa só, sem nomes de grupo, na ordem de antes e sem Senh
   await expect(list(page).locator("[role=none]")).toHaveCount(0);
   await expect(page.getByText(GROUP_LABEL)).toHaveCount(0);
   const boxes = await Promise.all(
-    ["Formas de receber", "Catálogo público", "Assinatura", "Seus dados"].map(
-      (name) => tab(page, name).boundingBox()
-    )
+    [
+      "Formas de receber",
+      "Catálogo público",
+      "Estoque",
+      "Assinatura",
+      "Seus dados",
+    ].map((name) => tab(page, name).boundingBox())
   );
   const tops = new Set(boxes.map((box) => Math.round(box?.y ?? -1)));
   expect(tops.size).toBe(1);
 });
 
-test("sem capacidade e sem autosserviço a faixa só tem Formas de receber e Catálogo público", async ({
+test("sem capacidade e sem autosserviço a faixa só tem Formas de receber, Catálogo público e Estoque", async ({
   page,
 }) => {
   await openSettings(page, "/configuracoes", {
@@ -155,6 +160,7 @@ test("sem capacidade e sem autosserviço a faixa só tem Formas de receber e Cat
   expect(await tabNames(page)).toEqual([
     "Formas de receber",
     "Catálogo público",
+    "Estoque",
   ]);
 });
 
@@ -168,6 +174,7 @@ test("as capacidades escondem o que escondiam: Assinatura só com billing:manage
   expect(await tabNames(page)).toEqual([
     "Formas de receber",
     "Catálogo público",
+    "Estoque",
     "Seus dados",
   ]);
 });
@@ -175,6 +182,7 @@ test("as capacidades escondem o que escondiam: Assinatura só com billing:manage
 for (const [address, name] of [
   ["/configuracoes", "Formas de receber"],
   ["/configuracoes?aba=catalogo-publico", "Catálogo público"],
+  ["/configuracoes?aba=estoque", "Estoque"],
   ["/configuracoes?aba=assinatura", "Assinatura"],
   ["/configuracoes?aba=seus-dados", "Seus dados"],
   ["/subscription", "Assinatura"],
@@ -238,14 +246,11 @@ test("as setas andam pela faixa toda e Enter abre", async ({ page }) => {
   await openSettings(page, "/configuracoes?aba=catalogo-publico");
   await tab(page, "Catálogo público").focus();
   await page.keyboard.press("ArrowRight");
-  await expect(tab(page, "Assinatura")).toBeFocused();
-  await expect(tab(page, "Assinatura")).toHaveAttribute("tabindex", "0");
+  await expect(tab(page, "Estoque")).toBeFocused();
+  await expect(tab(page, "Estoque")).toHaveAttribute("tabindex", "0");
   await expect(tab(page, "Catálogo público")).toHaveAttribute("tabindex", "-1");
   await page.keyboard.press("Enter");
-  await expect(tab(page, "Assinatura")).toHaveAttribute(
-    "aria-selected",
-    "true"
-  );
+  await expect(tab(page, "Estoque")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowLeft");
   await expect(tab(page, "Catálogo público")).toBeFocused();
 });
@@ -327,25 +332,26 @@ test("a página tem um título só, uma faixa só e nenhum título de grupo", as
   expect(tree).not.toMatch(GROUP_LABEL_IN_TREE);
 });
 
-const FOUR = [
+const FIVE = [
   "Formas de receber",
   "Catálogo público",
+  "Estoque",
   "Assinatura",
   "Seus dados",
 ];
 
 test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => {
-  test("o dono vê as quatro linhas numa lista só, sem títulos de grupo, sem faixa e sem rolar de lado", async ({
+  test("o dono vê as cinco linhas numa lista só, sem títulos de grupo, sem faixa e sem rolar de lado", async ({
     page,
   }) => {
     await openSettings(page, "/configuracoes", { size: PHONE });
     await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
-    expect(await rowNames(page)).toEqual(FOUR);
+    expect(await rowNames(page)).toEqual(FIVE);
     await expect(page.getByRole("list")).toHaveCount(1);
     await expect(page.getByRole("list", { name: TITLE })).toBeVisible();
     await expect(
       page.getByRole("list", { name: TITLE }).getByRole("listitem")
-    ).toHaveCount(4);
+    ).toHaveCount(5);
     await expect(page.getByText(GROUP_LABEL)).toHaveCount(0);
     await expect(page.getByRole("tablist")).toHaveCount(0);
     await expect(page.locator("[data-tabs-edge]")).toHaveCount(0);
@@ -360,12 +366,12 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
     );
   });
 
-  for (const name of FOUR) {
+  for (const name of FIVE) {
     test(`${name} abre em um toque a partir da lista, com o voltar visível, e o voltar devolve o foco à linha`, async ({
       page,
     }) => {
       await openSettings(page, "/configuracoes", { size: PHONE });
-      const row = page.getByRole("link", { exact: true, name });
+      const row = rows(page).filter({ hasText: name });
       await row.click();
       await expect(voltar(page)).toBeVisible();
       await expect(voltar(page)).toBeFocused();
@@ -373,22 +379,22 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
       expect(page.url()).toContain("aba=");
       await expect(page.getByRole("tablist")).toHaveCount(0);
       await voltar(page).click();
-      await expect(rows(page)).toHaveCount(4);
+      await expect(rows(page)).toHaveCount(5);
       expect(new URL(page.url()).search).toBe("");
       await expect(row).toBeFocused();
     });
   }
 
-  for (const name of FOUR) {
+  for (const name of FIVE) {
     test(`${name}: o voltar do navegador, na tela da aba, leva à lista com o foco na linha`, async ({
       page,
     }) => {
       await openSettings(page, "/configuracoes", { size: PHONE });
-      const row = page.getByRole("link", { exact: true, name });
+      const row = rows(page).filter({ hasText: name });
       await row.click();
       await expect(voltar(page)).toBeFocused();
       await page.goBack();
-      await expect(rows(page)).toHaveCount(4);
+      await expect(rows(page)).toHaveCount(5);
       await expect(page).toHaveURL(LIST_ADDRESS);
       await expect(row).toBeFocused();
       await page.goForward();
@@ -408,7 +414,7 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
     await page.goForward();
     await expect(voltar(page)).toBeVisible();
     await page.goBack();
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(5);
     await expect(row).toBeFocused();
   });
 
@@ -422,7 +428,7 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
     await page.reload();
     await expect(voltar(page)).toBeVisible();
     await page.goBack();
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(5);
     await expect(page).toHaveURL(LIST_ADDRESS);
     await expect(row).toBeFocused();
   });
@@ -433,10 +439,10 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
     await openSettings(page, "/configuracoes", { size: PHONE });
     await page.goto("/health");
     await page.goto("/configuracoes");
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(5);
     await page.getByRole("link", { exact: true, name: "Seus dados" }).click();
     await voltar(page).click();
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(5);
     await expect(page).toHaveURL(LIST_ADDRESS);
     await page.goBack();
     await expect(page).toHaveURL(HEALTH_ADDRESS);
@@ -460,7 +466,7 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
     await page.goto("/health");
     await page.goto("/configuracoes?aba=seus-dados");
     await voltar(page).click();
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(5);
     await expect(page).toHaveURL(LIST_ADDRESS);
     await expect(
       page.getByRole("link", { exact: true, name: "Seus dados" })
@@ -472,6 +478,7 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
   for (const [address, name] of [
     ["/configuracoes?aba=formas-de-receber", "Formas de receber"],
     ["/configuracoes?aba=catalogo-publico", "Catálogo público"],
+    ["/configuracoes?aba=estoque", "Estoque"],
     ["/configuracoes?aba=assinatura", "Assinatura"],
     ["/configuracoes?aba=seus-dados", "Seus dados"],
     ["/subscription", "Assinatura"],
@@ -488,7 +495,7 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
         page.getByRole("heading", { exact: true, name })
       ).toBeVisible();
       await voltar(page).click();
-      await expect(rows(page)).toHaveCount(4);
+      await expect(rows(page)).toHaveCount(5);
     });
   }
 
@@ -496,7 +503,7 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
     page,
   }) => {
     await openSettings(page, "/configuracoes?aba=nenhuma", { size: PHONE });
-    await expect(rows(page)).toHaveCount(4);
+    await expect(rows(page)).toHaveCount(5);
     expect(page.url()).toContain("aba=nenhuma");
   });
 
@@ -534,10 +541,11 @@ test.describe("a lista de Configurações no celular (abaixo de 760 px)", () => 
       role: "staff",
       size: PHONE,
     });
-    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page)).toHaveCount(3);
     expect(await rowNames(page)).toEqual([
       "Formas de receber",
       "Catálogo público",
+      "Estoque",
     ]);
     await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
   });
@@ -611,7 +619,7 @@ for (const fontPixels of [20, 24]) {
         size: { height: 740, width: 320 },
       });
       await expectReflowFont(page, fontPixels);
-      await expect(rows(page)).toHaveCount(4);
+      await expect(rows(page)).toHaveCount(5);
       await assertNothingClipped(page.locator("main"));
       await assertNoPageScroll(page);
     }

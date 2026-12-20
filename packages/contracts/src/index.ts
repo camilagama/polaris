@@ -1837,6 +1837,9 @@ const lowStockThreshold = z.number().int().min(1).max(9999).nullable();
 
 const stockSettings = z.object({ lowStockThreshold });
 
+export const stockSettingsReadModelSchema = stockSettings;
+export type StockSettingsReadModel = z.infer<typeof stockSettings>;
+
 const emailPreference = z.object({
   sent: z.number().int().nonnegative(),
   tips: z.boolean(),
