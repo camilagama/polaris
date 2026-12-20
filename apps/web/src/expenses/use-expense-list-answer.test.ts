@@ -159,11 +159,11 @@ describe("useExpenseList: the figures on screen are the ones of the last answer"
     list
       .mockResolvedValueOnce(
         answerOf(["e1", "e2"], "cursor-1", {
-          count: 6,
-          total: "65.00",
+          count: 5,
+          total: "52.00",
           totalsByCategory: [
             categoryTotal(RENT, 4, "40.00"),
-            categoryTotal(ENERGY, 2, "25.00"),
+            categoryTotal(ENERGY, 1, "12.00"),
           ],
         })
       )

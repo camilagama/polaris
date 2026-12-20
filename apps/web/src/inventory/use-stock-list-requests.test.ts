@@ -108,8 +108,14 @@ describe("useStockList: what the stock list asks the server", () => {
     act(() => {
       result.current.loadMore();
     });
-    await waitFor(() => expect(listBalances).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(namesOf(result.current.state.entries)).toEqual([
+        "Camiseta",
+        "Calça",
+      ])
+    );
 
+    expect(listBalances).toHaveBeenCalledTimes(2);
     expect(listBalances.mock.calls[0]?.[0]).not.toHaveProperty("withCover");
     expect(listBalances.mock.calls[1]?.[0]).not.toHaveProperty("withCover");
   });
@@ -143,8 +149,9 @@ describe("useStockList: what the stock list asks the server", () => {
     act(() => {
       result.current.setFilters({ stock: "with_stock" });
     });
-    await waitFor(() => expect(listBalances).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
+    expect(listBalances).toHaveBeenCalledTimes(2);
     expect(listBalances.mock.calls[1]?.[0]).toMatchObject({
       stock: "with_stock",
     });
@@ -158,15 +165,19 @@ describe("useStockList: the search", () => {
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(listBalances).toHaveBeenCalledTimes(1);
 
-    act(() => {
-      result.current.setFilters({ query: "cam" });
-    });
+    for (const typed of ["c", "ca", "cam"]) {
+      act(() => {
+        result.current.setFilters({ query: typed });
+      });
+    }
     await new Promise((later) => setTimeout(later, 100));
 
     expect(listBalances).toHaveBeenCalledTimes(1);
     expect(result.current.filters.query).toBe("cam");
 
     await waitFor(() => expect(listBalances).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
+    expect(listBalances).toHaveBeenCalledTimes(2);
     expect(listBalances.mock.calls[1]?.[0]).toMatchObject({ query: "cam" });
   });
 });
