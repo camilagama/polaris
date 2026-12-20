@@ -99,6 +99,7 @@ export const MAX_SALE_ADJUSTMENTS = 20;
 const MAX_QUANTITY = 2_147_483_647;
 const SALE_IN_FUTURE_TEXT = "A data e hora da venda não podem estar no futuro.";
 const TOTAL_LIMIT_TEXT = "Algum valor ou o total da venda é grande demais.";
+const UNKNOWN_FEE_TEXT = "desconhecida, não é zero";
 /** Select value meaning "the operator chose to sell without a payment profile". */
 export const NO_PROFILE_CHOICE = "none";
 
@@ -1206,7 +1207,7 @@ export function describeFee(
     };
   }
   if (fee.amount === null) {
-    return { text: "desconhecida, não é zero", tone: "unknown" };
+    return { text: UNKNOWN_FEE_TEXT, tone: "unknown" };
   }
   if (fee.mode === "none") {
     return { text: "R$ 0,00 (sem taxa na forma de receber)", tone: "zero" };
@@ -2454,7 +2455,7 @@ function feesTotalOf(
   }
   const sum = sumOfFees([first.feeCents, second.feeCents]);
   if (sum === null) {
-    return { text: "desconhecida, não é zero", tone: "unknown" };
+    return { text: UNKNOWN_FEE_TEXT, tone: "unknown" };
   }
   return {
     text: formatBrlAmount(moneyOfCents(sum)),
