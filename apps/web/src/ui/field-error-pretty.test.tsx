@@ -6,6 +6,8 @@ import { FieldError } from "@/ui/field";
 
 const MESSAGE = "Escolha uma forma de receber ou “Não informar”.";
 
+Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+
 let host: HTMLElement | undefined;
 let root: Root | undefined;
 
@@ -27,7 +29,7 @@ afterEach(() => {
 });
 
 describe("FieldError line breaking", () => {
-  it("renders the text under an element with text-pretty, so a closing word never stands alone", () => {
+  it("puts text-pretty on the container of the message text", () => {
     const alert = render().querySelector('[data-slot="field-error"]');
     const textElement = [...(alert?.querySelectorAll("div") ?? [])].find(
       (element) => element.textContent === MESSAGE
